@@ -26,13 +26,13 @@ function expireIdeas(store) {
     const previous = Date.parse(readJson(marker, {})?.at);
     if (Number.isFinite(previous) && now - previous < 3600000) return { status: 200, expired: 0 };
     let expired = 0;
-    const done = store.change((current) => {
-      // work not reconciled yet counts first: an idea someone is building never expires (#805)
-      const { list } = applyFacts(current, readFacts(store.factsFile).facts, { now, clone: store.clone(), view: current.view });
+    const done = store.change((list) => {
+      // an idea that work not reconciled yet takes out of the Inbox never expires (#805); the list itself stays as read
+      const ahead = new Map(applyFacts(list, readFacts(store.factsFile).facts, { now, clone: store.clone(), view: list.view }).list.items.map((item) => [item.id, item]));
       const facts = [];
       for (const item of list.items) {
         const reason = dueReason(item, store.config.findings.inboxDays, now);
-        if (!reason) continue;
+        if (!reason || !ahead.get(item.id).inbox) continue;
         const result = triage(list, item.id, "decline", { reason }, { by: "trickster", now });
         if (result.error) return result;
         facts.push(...result.facts);
