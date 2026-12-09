@@ -16,6 +16,7 @@ const crypto = require("node:crypto");
 const { gitPaths, hashDir, verifyCopy, devVersion } = require("../../hooks/pinned");
 const { CONFIG_FILE, FORMAT, validateConfig, withDefaults, isInside } = require("../lib/config");
 const { MIGRATIONS, REPAIRS } = require("../lib/migrations");
+const { strictNote } = require("../lib/config-profiles");
 const { isRelease, compareVersions } = require("../lib/dev-version");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { trustDir } = require("../lib/main-checkout");
@@ -160,6 +161,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     }
     const context = { root: where.top };
     for (const step of REPAIRS.filter((one) => one.config)) { const notice = step.notice(next, context); next = step.config(next, context); if (notice) notices.push(notice); }
+    notices.push(strictNote(next.prGate?.profiles)); // #677 C2: a note only, nothing rewrites a stored value
     next.version = FORMAT;
     next.trickster = next.channel === "dev" ? "dev" : VERSION; // the dev pin: the exact version is current.json's
     const errors = validateConfig(next);

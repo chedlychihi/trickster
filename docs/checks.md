@@ -14,8 +14,9 @@ A story's override ends on its `merged` fact (never on the story list alone); an
 `check --light`, `ship` and `merge` print one line, `profile: strict (forced: scripts/hooks/x.js) · local affected · CI linux, windows · review risky`,
 worked out by `profileAt` from the base's definitions (never the branch's; an unreadable base is strict) and the diff: a
 changed file on the router's risky list, a risky route, or an unread diff gives `strict`, whatever was chosen. Today only
-`review` and `local` act: under `strict` `merge` and the train ask the security-reviewer's APPROVED at the PR head; CI
-and `ship` follow from the later parts of `docs/specs/gates-read-profile.md`.
+`review`, `local` and `ci.required` act: under `strict` `merge` and the train ask the security-reviewer's APPROVED at the PR
+head, and on the GitHub route also wait for the runs of `strict.ci.required` (see "The GitHub route"). `ci.runs` is only
+printed: the generated workflow runs both systems. `ship` follows from a later part of `docs/specs/gates-read-profile.md`.
 When `local` is `affected`, `check --light` also prints an `affected:` block after that line: the test files a scan of
 imports and paths says the change reaches, with a reason each. On the local route it is a plan only; every selected lane
 still runs in full. When the base's `prGate.ci` is `github`, `check --light` runs those files (`full` too; `none` runs no
@@ -64,6 +65,9 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
 - `trickster check` plans the lanes from the files the branch changed (a lane runs when one of its `files` globs
   matches), runs them one attempt each under a timeout that kills the process tree, and prints each lane's result.
   `--lane <name>` runs one lane; `--all` runs every lane without the cache; `--light` is the shipping check.
+- `runtime.parallelLanes` (default `false`; `true` or 1-8) runs independent lanes side by side, longest first; a lane
+  with `alone: true`, the local check and the screenshot lane run by themselves afterwards. A side-by-side `node --test`
+  lane gets its share of the processors. Spec: `docs/specs/parallel-lanes.md`.
 - A red `node --test <files>` lane records its failed files in the trust folder (`rerun-failed.json`). The next check
   or ship runs them first, and alone when nothing in the repository changed and the recorded run was complete. A
   forced lane records too, but runs every file. The merge gate, `--all` and `--no-post` never read or write the record;
@@ -126,6 +130,11 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   changed files with the base's baselines. It holds the merge lock while `waitChecks` polls every 15 seconds.
   Required names come from `prGate.requiredChecks`: every entry must pass and be a `trickster-ci` `pull_request`
   run linked under this repository's GitHub Actions runs. A failed or cancelled check of another workflow blocks the merge; the generated run outside the list never does (printed with `(not required)`).
+- Under `strict` the required names are `prGate.requiredChecks` plus the systems of `prGate.profiles.strict.ci.required`
+  (default: both, within `strict.ci.runs`; `[]` adds none). A GitHub train adds them when one of its PRs is strict, each
+  split half by its own PRs. A refusal for an added run ends `(strict: prGate.profiles.strict.ci.required)`. A fallback PR
+  is judged without them, so a project whose second system is red stores one system in a PR of its own. `quick` and
+  `standard` wait for the list only. `update` notes a stored value that leaves a system of `runs` out.
 - A missing required run refuses after two minutes; pending required runs wait up to `ciWaitMinutes`. Pending
   non-required checks do not delay the merge. A moved head refuses; rerun merge to wait for the new head.
 - After waiting, merge fetches the base and head again, checks ancestry, then reads checks again on that exact head.
