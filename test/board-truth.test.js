@@ -103,7 +103,7 @@ test("stage counts on the other pages: a cell per Board column; a zero stage is 
   assert.doesNotMatch(startTag(oneByAttr(page, "data-legend", "building"), "<[^>]*data-legend[^>]*>"), /\sdata-(zero|you)\b/);
 });
 
-test("stage counts on the other pages: each cell counts the store's stories and opens its stage; Inbox opens the drawer", { timeout: 120000 }, async (t) => {
+test("stage counts on the other pages: each cell counts the store's stories and opens its stage; Inbox goes to its column", { timeout: 120000 }, async (t) => {
   const run = await truth(t, { github: false }); // no PR read: a story is drawn in its stored stage
   const page = await run.get("/todo");
   const items = run.where.store.read().items.filter((one) => one.level !== "main");

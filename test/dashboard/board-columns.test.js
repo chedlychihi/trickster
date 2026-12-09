@@ -28,7 +28,7 @@ test("the Inbox column holds its stories and carries the stale count on its head
   const inbox = oneByAttr(page, "data-col", "inbox");
   assert.deepEqual(byAttr(inbox, "data-story").map((card) => Number(attr(card, "data-story"))), [22, 24, 25, 26], "the snoozed one is out");
   const head = oneByAttr(inbox, "data-col-head", "inbox");
-  assert.match(text(head), /^Inbox 4 1 stale$/);
+  assert.match(text(head), /^Inbox 4 1 stale 1 snoozed$/);
 });
 
 test("?col= keeps one stage's cards; the Inbox part is its column (row 1)", { timeout: 120000 }, async (t) => {

@@ -235,4 +235,7 @@ the 60 s rebuild; running times drawn by the band, goal rail, top bar and Done r
 
 Part 2, stage row built (#680): `test/dashboard/board-stage-row.test.js`; names as the mock, a Tests column, no counts
 strip, group by main story or failed count on the Board, the id copy. The other pages keep their counts strip (#405).
-Left: header (#782), In flight (#783), Inbox triage (#781), picture diff (#780).
+Left: header (#782), In flight (#783), picture diff (#780).
+
+Part 2, Inbox triage built (#781): `test/dashboard/panel-triage.test.js`; the four actions and keys 1, 2, 3, H in an
+Inbox story's panel, the drawer removed, every opener goes to `/#inbox`, the snoozed count on the column head.
