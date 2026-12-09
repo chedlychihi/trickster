@@ -1,4 +1,6 @@
 <!-- template: spec v3 -->
+# Skill assess (#820)
+
 Feature: skill `assess`
 Goal: judge a part of a project from both sides and get the five improvements worth making.
 Who: the owner, when they ask to assess or compare a part.
