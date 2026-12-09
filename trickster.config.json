@@ -1,5 +1,5 @@
 {
-  "version": 12,
+  "version": 13,
   "trickster": "dev",
   "channel": "dev",
   "project": {
@@ -878,8 +878,7 @@
             "windows"
           ],
           "required": [
-            "linux",
-            "windows"
+            "linux"
           ]
         },
         "review": "risky"
