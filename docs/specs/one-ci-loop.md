@@ -32,7 +32,8 @@ only the names are compared; this also tightens the lane reuse). Such a head car
    cancelled check of any name; a pending one does not. The final read in `merge.js` and the train applies the same rule: a required name pending on a
    version-only head counts as green when it was green on the parent. A parent that was not green waits, as today.
 2. **Approvals.** `ready()`'s risky-route verdict: at a version-only head, the security-reviewer's verdict at the
-   parent counts (`verdictAt` on the head, else on `versionParent`). Two steps back never count.
+   parent counts (`verdictAt` on the head, else on `versionParent`). Two steps back never count. #611 Part 1 replaces this by
+   `approval-carry.js`: a chain of clean merges of the base may end in one version-only commit, for both roles.
 3. **Reviewer head.** `headOf` (`scripts/hooks/review-gate.js`) reads `refs/heads/<branch>` and
    `refs/remotes/origin/<branch>`; when one is an ancestor of the other, the newer one is the head. Unrelated refs
    keep the local one. The merge's pushed version commit is then the head a verify pass is recorded on. (The start of a reviewer asks no green since #715: docs/specs/reviews-beside-check.md.)

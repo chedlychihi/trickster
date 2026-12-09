@@ -1,0 +1,144 @@
+// #611 Part 1 (docs/specs/one-proof-per-tree.md, values 2-7): a reviewer's APPROVED at head H carries to the PR head H2 over clean
+// merges of the base, decided by the merge gate from git alone (never by the stop hook or an agent's claim). `carryOf` is the rule
+// 2a-2e of one role; `atGate` is the one call merge.js (and so the train) makes: the switch, the facts (2f), the printed lines.
+// Fail closed: a git fact that is unreadable, a bound of 8 s that runs out or a merge-tree exit other than 0/1 is "not carried".
+// Tests: test/unit/approval-carry.test.js, test/journeys/approval-carry-merge.test.js.
+const { spawnSync } = require("node:child_process");
+const { isDeepStrictEqual } = require("node:util");
+const Facts = require("../story/facts");
+const RC = require("../story/round-cap");
+const { refOf } = require("../story/clone");
+const { remoteBase } = require("../lib/branches");
+const { switchLine, get } = require("../lib/switches");
+const { versionParent, VERSION_FILES } = require("./merge-gate");
+
+const SHA = /^[0-9a-f]{40}$/;
+const MAX_CHAIN = 32;
+// a stalled fetch ends itself inside the 8 s bound (spawnSync kills git, not always its git-remote-https child)
+const FETCH = ["-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=6", "fetch", "--quiet", "origin"];
+
+/** One git call with an argument array and the 8 s bound → { status (null: not run or cut), out } */
+function run(root, ...args) {
+  const done = spawnSync("git", args, { cwd: root, encoding: "utf8", shell: false, windowsHide: true, maxBuffer: 32 * 1024 * 1024, timeout: 8000, killSignal: "SIGKILL" });
+  return { status: done.error ? null : done.status, out: done.stdout || "" };
+}
+const no = (rule, why) => { throw Object.assign(new Error(why), { rule }); };
+/** The output of a git call that must exit 0, else the refusal */
+function must(root, args, rule, why) {
+  const done = run(root, ...args);
+  return done.status === 0 ? done.out.trim() : no(rule, `${why} (git ${args.find((one) => /^[a-z]/.test(one) && !one.includes("="))} exit ${done.status})`);
+}
+/** Whether `a` is an ancestor of `b` (or the same); any exit but 0 and 1 is unreadable */
+function ancestor(root, a, b) {
+  const { status } = run(root, "merge-base", "--is-ancestor", a, b);
+  return status === 0 ? true : status === 1 ? false : no("2a", `${a.slice(0, 9)} or ${b.slice(0, 9)} is not readable here`);
+}
+
+/** P(x): the paths differing between merge-base(x, tip) and x → Map path → "mode blob" (a version file whose JSON apart from `version` is the base's is no PR path) */
+function pathsOf(root, x, tip) {
+  const mb = must(root, ["merge-base", x, tip], "2d", "no merge base");
+  const parts = must(root, ["diff-tree", "-r", "-z", "--no-renames", "--no-abbrev", mb, x], "2d", "the PR's paths are unreadable").split("\0");
+  const out = new Map();
+  for (let at = 0; at + 1 < parts.length; at += 2) {
+    const meta = parts[at].split(" ");
+    if (!parts[at].startsWith(":") || meta.length < 5) no("2d", "a path list cut short");
+    out.set(parts[at + 1], `${meta[1]} ${meta[3]}`);
+  }
+  const plain = (rev, file) => { const json = JSON.parse(must(root, ["show", `${rev}:${file}`], "2d", `${file} is unreadable`)); delete json.version; return json; };
+  for (const file of VERSION_FILES) if (out.has(file) && isDeepStrictEqual(plain(mb, file), plain(x, file))) out.delete(file);
+  return out;
+}
+
+/**
+ * The carry of `role` ("card" | "security") from its approved head verdictShas[role] to `headSha`, rules 2a-2e (3 is 2d for every path).
+ * → { carried: true, from, files, base, chain, why } | { carried: false, rule: "2a".."2e", why }; never throws
+ */
+function carryOf(ctx, { root = ctx?.root, base, headSha, pr, role, verdictShas }) {
+  const ref = `refs/trickster-merge/carry-${process.pid}-${pr?.number}`;
+  try {
+    const from = String(verdictShas?.[role] || "").toLowerCase(), head = String(headSha).toLowerCase();
+    if (!SHA.test(from)) no("2e", `no APPROVED verdict of the ${role}-reviewer at an ancestor of the PR head`);
+    if (from === head) no("2e", `the ${role} approval is at the PR head itself: nothing to carry, the plain rule decides`);
+    must(root, [...FETCH, `+refs/pull/${pr.number}/head:${ref}`], "2a", "the PR head was not fetched");
+    if (must(root, ["rev-parse", ref], "2a", "the PR head is unreadable").toLowerCase() !== head || String(pr.headRefOid).toLowerCase() !== head) no("2a", "the PR head moved: run merge again");
+    must(root, [...FETCH, `+refs/heads/${base}:${remoteBase(base)}`], "2a", `${base} was not fetched`);
+    const tip = must(root, ["rev-parse", remoteBase(base)], "2a", `${base} is unreadable`);
+    if (!ancestor(root, from, head)) no("2a", `${from.slice(0, 9)} is not an ancestor of the PR head (a rebase or a forced push)`);
+    // 2b: from the head back along first parents to `from`: merges whose second parent is in the base; one Version commit may end the chain
+    const merges = [], chain = [];
+    for (let at = 0, cur = head; cur !== from; at += 1) {
+      const [, ...parents] = must(root, ["rev-list", "--parents", "-n", "1", cur], "2b", "a commit is unreadable").split(" ");
+      if (at > MAX_CHAIN) no("2b", `more than ${MAX_CHAIN} commits since ${from.slice(0, 9)}`);
+      chain.push(cur);
+      if (parents.length === 2) {
+        if (!ancestor(root, parents[1], tip)) no("2b", `${cur.slice(0, 9)} merges ${parents[1].slice(0, 9)}, which is not in ${base}`);
+        merges.push([cur, ...parents]);
+      } else if (!(at === 0 && parents.length === 1 && versionParent(root, cur) === parents[0])) no("2b", `${cur.slice(0, 9)} is a commit added since the approval, not a merge of ${base}`);
+      cur = parents[0];
+    }
+    // 2c: git's own merge of the two parents, clean, is the merge's tree
+    for (const [merge, one, other] of merges) {
+      const made = run(root, "merge-tree", "--write-tree", one, other);
+      if (made.status !== 0) no("2c", made.status === 1 ? `${merge.slice(0, 9)} merges with a conflict resolved by hand` : `merge-tree is not readable (exit ${made.status})`);
+      if (made.out.split(/\r?\n/)[0].trim() !== must(root, ["rev-parse", `${merge}^{tree}`], "2c", "a tree is unreadable")) no("2c", `${merge.slice(0, 9)} differs from git's own merge: a hand edit or other merge settings`);
+    }
+    // 2d (and 3): the PR's own diff is unchanged, every path with its mode and blob
+    const before = pathsOf(root, from, tip), after = pathsOf(root, head, tip);
+    const moved = [...new Set([...before.keys(), ...after.keys()])].find((file) => before.get(file) !== after.get(file));
+    if (moved !== undefined) no("2d", `${moved} changed since ${from.slice(0, 9)}`);
+    return { carried: true, from, files: after.size, base: tip, chain, why: `clean merge of ${base} ${tip.slice(0, 7)}, ${after.size} PR files unchanged` };
+  } catch (error) {
+    return { carried: false, rule: error.rule || "2a", why: String(error.message).replace(/\s+/g, " ").slice(0, 200) };
+  } finally { run(root, "update-ref", "-d", ref); }
+}
+
+/** Per role the latest APPROVED verdict sha that is an ancestor of `head`, else null → { card, security }; `refs` are the story's refs */
+function approvedShas(facts, refs, head, { root }) {
+  const seen = new Map();
+  const behind = (sha) => { if (!seen.has(sha)) seen.set(sha, SHA.test(sha) && run(root, "merge-base", "--is-ancestor", sha, head).status === 0); return seen.get(sha); };
+  // a sha counts only while the newest verdict at it is still APPROVED (2e): a later CHANGES at the same H overturns it
+  const of = (role) => facts.findLast((one) => one.kind === "verdict" && refs.includes(String(one.story)) && one.data?.role === `${role}-reviewer`
+    && one.data.verdict === "APPROVED" && behind(String(one.data.sha).toLowerCase())
+    && Facts.verdictAt(facts, refs, `${role}-reviewer`, one.data.sha) === "APPROVED")?.data.sha.toLowerCase() || null;
+  return { card: of("card"), security: of("security") };
+}
+
+/**
+ * The gate's one call (merge.js `ready`, so the train too): for each required role of the story with no verdict at the PR head, the
+ * carry from its approved head. Prints the switch line, one line per role and returns { roles: { card?: from, security?: from }, fact, lines }
+ * (opts.carry of `settle`) or null; never throws. Rule 2f lives here: no later non-APPROVED verdict, no round-cap question, not Done.
+ */
+function atGate(ctx, gate, store, story, pr) {
+  try {
+    if (!story) return null;
+    const refs = [String(story.id), refOf(story.id, store.clone())], head = String(pr.headRefOid).toLowerCase();
+    const list = Facts.readFacts(store.factsFile).facts.filter((one) => refs.includes(String(one.story)));
+    const need = (story.route?.path === "risky" ? ["card", "security"] : ["card"]).filter((role) => Facts.verdictAt(list, refs, `${role}-reviewer`, head) !== "APPROVED");
+    const verdictShas = need.length ? approvedShas(list, refs, head, { root: ctx.root }) : {};
+    if (!need.some((role) => verdictShas[role])) return null;
+    console.log(switchLine(ctx.root, "approvalCarry"));
+    if (get(ctx.root, "approvalCarry").value !== "on") return null;
+    const base = pr.baseRefName || gate.config.branches.base, out = { roles: {}, lines: [] };
+    for (const role of need) {
+      let got = carryOf(ctx, { root: ctx.root, base, headSha: head, pr, role, verdictShas });
+      if (got.carried) {
+        const objection = [got.from, ...got.chain].find((sha) => { const value = Facts.verdictAt(list, refs, `${role}-reviewer`, sha); return value && value !== "APPROVED"; });
+        if (story.stage === "done") got = { carried: false, rule: "2f", why: "the story is Done" };
+        else if (RC.openOf(story)) got = { carried: false, rule: "2f", why: "a round-cap question is open" };
+        else if (objection) got = { carried: false, rule: "2f", why: `a later verdict at ${objection.slice(0, 9)} is not APPROVED` };
+      }
+      if (!got.carried) { console.log(`not carried: ${got.rule}: ${got.why} (${role}: a fresh review is needed)`); continue; }
+      out.roles[role] = got.from; out.base = got.base; out.files = got.files;
+      out.lines.push(`approval carried from ${got.from.slice(0, 9)} to ${head.slice(0, 9)}: ${got.why}`);
+    }
+    if (!out.lines.length) return null;
+    out.lines.forEach((line) => console.log(line));
+    out.fact = { from: Object.values(out.roles)[0], roles: out.roles, base: out.base, files: out.files, why: out.lines.join("; ") };
+    return out;
+  } catch (error) {
+    console.log(`not carried: 2a: ${String(error.message).replace(/\s+/g, " ").slice(0, 200)}`);
+    return null;
+  }
+}
+
+module.exports = { carryOf, approvedShas, atGate };
