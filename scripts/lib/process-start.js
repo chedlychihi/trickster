@@ -4,8 +4,12 @@ const path = require("node:path");
 const { execFile, execFileSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
 
+const os = require("node:os");
+
+// cwd is the temp folder: a private profile makes PowerShell write Microsoft\Windows\PowerShell\ModuleAnalysisCache into its
+// working folder, an untracked file in a checkout that ends a check with "source changed while running" (#776)
 const query = (file, args) => new Promise((resolve) => {
-  execFile(file, args, { encoding: "utf8", windowsHide: true, timeout: 10000 }, (error, stdout) => resolve(error ? null : stdout.trim() || null));
+  execFile(file, args, { encoding: "utf8", windowsHide: true, timeout: 10000, cwd: os.tmpdir() },(error, stdout) => resolve(error ? null : stdout.trim() || null));
 });
 
 const powershell = () => path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
@@ -45,7 +49,7 @@ function startedAtSync(pid) {
   let ms = null;
   try {
     if (process.platform === "win32") {
-      const ticks = execFileSync(powershell(), startArgs(pid), { encoding: "utf8", windowsHide: true, timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }).trim();
+      const ticks = execFileSync(powershell(), startArgs(pid), { encoding: "utf8", windowsHide: true, timeout: 5000, cwd: os.tmpdir(), stdio: ["ignore", "pipe", "ignore"] }).trim();
       ms = Number((BigInt(ticks) - EPOCH_TICKS) / 10000n);
     } else if (process.platform === "linux") {
       const boot = Number(/^btime (\d+)/m.exec(readFileSync("/proc/stat", "utf8"))[1]);
