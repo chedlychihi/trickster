@@ -75,3 +75,12 @@ test("a link to a missing story draws the board with a not-found line; a hostile
   assert.equal(byAttr(hostile.body, "data-column").length, 0);
   assert.ok(!hostile.body.includes(HOSTILE));
 });
+
+test("the kind reads lowercase and muted, as the target says", T, async (t) => {
+  const { dashboard } = await start(t);
+
+  const panel = await get(dashboard, "/api/part/panel-27");
+
+  const kind = oneByAttr(panel, "data-panel-kind");
+  assert.match(kind, /<span class="muted">[a-z-]+(?: · [^<]*)?<\/span>/);
+});

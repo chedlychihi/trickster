@@ -16,7 +16,7 @@ function head(item) {
     + `<button type="button" data-story-edit>Edit ${icon("pencil", 14)}</button><button type="button" data-copy-link>Copy link ${icon("copy", 14)}</button><a class="button panel-close" href="/" data-panel-close aria-label="Close" title="Close (Esc)">${icon("x", 14)}</a></div>`;
 }
 
-const kindRow = (item) => `<p class="pkind" data-panel-kind><span class="muted">${kindLabel(item.kind)}${item.size ? ` · ${esc(item.size)}` : ""}</span>`
+const kindRow = (item) => `<p class="pkind" data-panel-kind><span class="muted">${kindLabel(item.kind).toLowerCase()}${item.size ? ` · ${esc(item.size)}` : ""}</span>`
   + `${item.route?.path === "risky" ? chip({ text: "risky route", tone: "red", icon: "risk" }) : ""}</p>`;
 
 /** "In Building since 9 Dec, 14:52: moved from Tests by merge-train (why)." from the story's last stage move */
