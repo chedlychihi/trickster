@@ -15,14 +15,17 @@ const noun = (n) => `${n} slot${n === 1 ? "" : "s"}`;
 const inflight = new Map(); // sample file -> the sample being taken now: two jobs of this process share one
 const asked = new Map(); // `pid:startedAt` -> { at, ok }: a holder's start is queried at most every 10 s (a PowerShell spawn on Windows)
 
-/** The ceiling (heavySlots) and the load keys, from the main checkout's config; `heavySlots` when it cannot be read. */
+/** The ceiling and the load keys, from the main checkout's config; `heavySlots` when it cannot be read. The ceiling is the active work profile's
+ * `heavy` knob when it is a number (#813), else `heavySlots`. */
 function settings(root, heavySlots = 2) {
   const { loadConfig, withDefaults } = require("./config");
   const fallback = { ceiling: heavySlots, load: withDefaults({}).load };
   try {
     const main = root ? mainCheckout(root) : null;
     const config = main ? loadConfig(main) : null;
-    return config ? { ceiling: config.heavySlots, load: config.load } : fallback;
+    if (!config) return fallback;
+    const heavy = require("./workflow-mode").profileOf(root, config).heavy;
+    return { ceiling: Number.isInteger(heavy) ? heavy : config.heavySlots, load: config.load };
   } catch { return fallback; }
 }
 
