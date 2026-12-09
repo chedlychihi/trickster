@@ -70,6 +70,17 @@ test("a running check with a red lane is open by default", T, async (t) => {
   assert.equal(isOpen(jobOf(await pageOf(t, where), "2100-red")), true);
 });
 
+test("the console of a failed lane says failed, with no live, pulse or caret", T, async (t) => {
+  const where = board3(t, { withRuns: false });
+  where.record("2150-failed", { at: stamp(60000), pid: process.pid, branch: "feature/a-6-search", story: 6,
+    lanes: [{ name: "unit", status: "red", seconds: 20, tail: ["not ok 1"] }, { name: "docs", status: "running", startedAt: stamp(30000) }] });
+
+  const shown = oneByAttr(jobOf(await pageOf(t, where), "2150-failed"), "data-console");
+
+  assert.match(text(shown), /unit ?failed/);
+  assert.doesNotMatch(shown, /live|pulse|data-caret/);
+});
+
 test("each running agent is one row, in the Agents panel above the running checks", T, async (t) => {
   const flight = flightOf(await pageOf(t, board3(t)));
 
