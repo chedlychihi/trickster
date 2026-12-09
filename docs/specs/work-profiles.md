@@ -11,15 +11,15 @@ Who: the owner, at session start, before gaming, before sleeping.
 1. Two choices, per clone: the **work profile** (how much runs) and **away** (off, or on until a time). Away works on
    top of any profile.
 2. Built-in profiles; each knob editable under `work.profiles.<name>`: `builders` (0 to 8), `heavy` (1 to 8 or
-   `"heavySlots"`), `priority` (`low` or `normal`). `work.default` is `normal`; it replaces `modes.default` (migrated)
-   and may not be `night`.
+   `"heavySlots"`), `priority` (`low` or `normal`), `stories` (1 to 20: the most stories in flight). `work.default` is
+   `normal`; it replaces `modes.default` (migrated) and may not be `night`.
 
-   | Profile | builders | heavy        | priority |
-   |---------|----------|--------------|----------|
-   | light   | 1        | 1            | low      |
-   | normal  | 2        | `heavySlots` | normal   |
-   | turbo   | 3        | `heavySlots` | normal   |
-   | night   | 2        | `heavySlots` | normal   |
+   | Profile | builders | heavy        | priority | stories |
+   |---------|----------|--------------|----------|---------|
+   | light   | 1        | 1            | low      | 2       |
+   | normal  | 2        | `heavySlots` | normal   | 6       |
+   | turbo   | 3        | `heavySlots` | normal   | 8       |
+   | night   | 2        | `heavySlots` | normal   | 8       |
 
    `light` here builds with one builder (today's Light builds in the main conversation). `low` lowers agents' own work
    only, never a check, ship or merge lane.
@@ -51,17 +51,30 @@ Who: the owner, at session start, before gaming, before sleeping.
     only print. Subagents may not write `trickster.work` or `trickster.autoMerge`.
 12. Always the owner's, away or not: lane approvals, switches, round-cap answers, restarting their dashboard.
 
-13. `modes.awayPriority` has no use any more: the migration removes it (the profile's `priority` replaces it).
+13. **Story cap** (owner 09-12: "the story cap should be a setting in the profile"). The start check's overall limit of
+    stories in flight is the active profile's `stories`. The values follow `builders` (3 stories per builder: 6, 9
+    capped at 8 as the repo's own value; light has one builder and low priority, so 2). Precedence, first that applies:
+    (a) `work.profiles.<active>.stories` set in the config; (b) for `normal` only, an explicit `stories.caps.inFlight`,
+    read as `normal`'s value; (c) the built-in value. This is a read fallback, not a migration, the smaller of the two:
+    no file is rewritten, an older pinned copy and a downgrade still read the key, and a migration would have to choose
+    between the key and an edited profile knob and could lose one. `stories.caps.inFlight` never reaches another
+    profile. `stories.caps.inFlightPerMain` stays a config key, read under every profile. `trickster work <profile>`
+    changes the cap for the next start at once (the profile is read at every start, nothing is cached). The refusal
+    names both: `held by inFlight (n/m in flight ...; profile <name>: work.profiles.<name>.stories)`; when the legacy
+    key decided, it names `stories.caps.inFlight`. Stories already in flight are never stopped by a lower cap.
+
+14. `modes.awayPriority` has no use any more: the migration removes it (the profile's `priority` replaces it).
 
 ## Touches
 
-**Files and callers**: `scripts/lib/workflow-mode.js` (and every reader of `currentMode`/`awayHold`), `away-back.js`,
+**Files and callers**: `scripts/story/mains.js` (`capOf`, `heldBy`: the profile's cap), `scripts/hooks/agents-status.js`
+and `scripts/story/store.js` (the refusal text), `scripts/lib/workflow-mode.js` (and every reader of `currentMode`/`awayHold`), `away-back.js`,
 `machine.js`, `heavy-slot.js`, `config.js`, `migrations.js`, `scripts/ship/merge.js`, `train.js`, `train-github.js`,
 `scripts/hooks/fact-guard.js`, `welcome.js`, `guided-collab.js`, `scripts/codex/jobs.js`, setup's permission rules,
 `skills/orchestrate/{SKILL,modes,notice,batch}.md`, `skills/where/SKILL.md`, `docs/specs/one-away-mode.md`, docs.
 **Old tests**: `test/attended-away*.test.js`, `test/one-away-mode.test.js`, `test/phase2-config.test.js`,
 `test/github-merge-train-frame*.test.js`.
-**Lanes**: unit, lib, merge, docs. **Build items**: 10. **In flight**: #706 uses heavy slots in `check.js`.
+**Lanes**: unit, lib, merge, docs. **Build items**: 11. **In flight**: #706 uses heavy slots in `check.js`.
 **Reuse**: the away timer and end marker, the train's ready rule, `baseGate`, the config-touching check of the GitHub
 train, the Allow rules of `profile` and `switch`.
 
@@ -99,10 +112,15 @@ uncommitted edit, an older copy not seeing away, away never ending, a merge whil
 - Journey, away: `any` merges an approved PR; refused without approval, without `autoMerge`, for a config or workflow
   PR, for a subagent; `train` holds a single merge; `none` holds both trains; a branch or uncommitted config saying
   `any` over a base `none` is held; the expired marker holds all.
+- Story cap (`test/unit/work-profiles-cap.test.js`): each profile's `stories` default and range; the cap read from the
+  active profile; a profile switch changes the next start decision; an explicit `stories.caps.inFlight` is `normal`'s
+  value and no other profile's, an explicit profile `stories` beats it; the refusal names the profile and
+  `work.profiles.<name>.stories`; `inFlightPerMain` still holds under every profile.
 - Guard: a subagent's `trickster work <change>` and key writes are refused.
 - Skill text: the owner's words map to value 4.
 
 ## Status
 
 09-12: specced; spec and security passes: 10 findings folded in. Tests first: the commit "Tests first: work profiles
-(failing)" on this branch. Next: the build.
+(failing)" on this branch. Owner 09-12: the story cap is a profile knob (value 13; tests commit "Tests first: #813 story cap as a profile
+knob (failing)"). Next: the build.
