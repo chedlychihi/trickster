@@ -49,8 +49,9 @@ function results(ctx, repo, checks, list, head) {
   for (const name of NAMES.filter((one) => !list.includes(one))) {
     const entries = (checks.checks || []).filter((one) => one.name === name && kindOf(one, list, repo) === "non-required");
     for (const entry of entries.length ? entries : [null]) {
-      const said = word(ctx, repo, entry, head);
-      const missing = said.startsWith("missing");
+      // #865: the generated workflow runs Windows on main and nightly only, so no entry on a PR is normal, not "missing"
+      const said = entry || name !== NAMES[1] ? word(ctx, repo, entry, head) : "not run on pull requests (runs on main and nightly)";
+      const missing = said.startsWith("missing") || said.startsWith("not run");
       console.log(`CI result ${name}, not required: ${said}${missing ? "" : shown(entry.link)}`);
       if (missing) console.log(`CI result ${name}, last finished: ${lastFinished(ctx, repo, name)}`);
     }
