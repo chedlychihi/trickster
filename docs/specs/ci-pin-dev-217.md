@@ -1,9 +1,7 @@
 <!-- template: spec v3 -->
 # Move the CI pin to dev.217 (#853)
 
-## Goal
-
-The CI workflow of this repo runs the pinned trickster copy at a dev tag. The pin (dev.204) reads config format 12 only, so
+Goal: the CI workflow of this repo runs the pinned trickster copy at a dev tag. The pin (dev.204) reads config format 12 only, so
 a PR that migrates this repo's config to format 13 (PR 375, #813) fails CI at `approve --all` with "config format newer than
 this package knows (12)". The pin moves to dev.217 (tag v0.1.4-dev.217, commit de90cc344a3a980eaefac1b97123406b1a0f7a4b),
 which reads 13.
@@ -15,14 +13,14 @@ which reads 13.
 2. The tag is read from this clone; a moved tag is refused by `trickster update` as before (this chore does not touch the update).
 3. #846 (updates without a chore PR) replaces the per-update pin move with a thin fixed workflow; this chore is the last one of its kind.
 
-## Test plan
+## Touches
 
-- The PR's own CI run: the pin check line passes; `approve --all` reads the format-12 config with dev.217; the lanes run.
-- After it merges, PR 375 re-runs CI with its format-13 config and passes `approve --all`.
+`.github/workflows/trickster-ci.yml`, `docs/specs/ci-pin-dev-217.md`.
 
-## Status
+## Alternatives and non-goals
 
-Built: two lines. Not yet run on GitHub.
+- Wait for #846 (no pin in the file): PR 375 and every format-13 PR stay red until then.
+- Not in scope: any change to the update command, the config, or the plugin settings.
 
 ## Design probe
 
@@ -32,6 +30,20 @@ Wins: PR 375 and every format-13 PR pass `approve --all` in CI.
 Cost: two lines and this spec; one more chore PR of the kind #846 removes.
 Changeability: reverting is the same two lines back to the old commit.
 
-## Touches
+## Rollout
 
-`.github/workflows/trickster-ci.yml`, `docs/specs/ci-pin-dev-217.md`.
+No key, no migration; the next CI run of any PR uses the new pin.
+
+## Contract
+
+CI runs the tag's commit exactly (the `rev-parse HEAD` check line stops the job on any other commit).
+Threat model: a sloppy agent. Bug classes: a wrong or moved commit; a pin that cannot read the repo's config.
+
+## Test plan
+
+- The PR's own CI run: the pin check line passes; `approve --all` reads the format-12 config with dev.217; the lanes run.
+- After it merges, PR 375 re-runs CI with its format-13 config and passes `approve --all`.
+
+## Status
+
+Built: two lines. Not yet run on GitHub.
