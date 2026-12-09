@@ -5,6 +5,7 @@ const { DEFAULT_CHECK, unapprovedLanes, unapprovedText, configChanges, screensho
 const { changedFiles, checkPlan } = require("./plan");
 const { cacheFor, runCachedLane, subset } = require("./cache");
 const { runLane } = require("./runner");
+const { batches, inBatches } = require("./schedule");
 const { shortTempEnv } = require("./short-temp");
 const { screenshotLane } = require("./screenshots");
 const { linkedStory } = require("../ship/story");
@@ -41,23 +42,23 @@ async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map
   const run = checkRecord(ctx, plan);
   const cap = cpuCap();
   if (cap.capped) console.log(capWarning(cap));
-  try { for (const [index, lane] of plan.lanes.entries()) {
-    run.poll();
-    if (run.signal.aborted) break;
+  const crash = new AbortController(); // #706: a lane that threw stops the ones beside it
+  const signal = AbortSignal.any([run.signal, crash.signal]);
+  const runOne = async ({ lane, index }, side) => {
     // #228: the ship's check stops at its first red lane; the lanes after it are named, never run
-    if ((failFast || handlers[lane.name]) && run.record.lanes.some((one) => one.status === "red")) { run.end(index, { name: lane.name, status: "unrun", seconds: 0, reason: "an earlier lane is red" }); continue; }
+    if ((failFast || handlers[lane.name]) && run.record.lanes.some((one) => one.status === "red")) { run.end(index, { name: lane.name, status: "unrun", seconds: 0, reason: "an earlier lane is red" }); return; }
     run.start(index);
     // Approval precedes even a cache hit, so an unapproved changed command cannot borrow a green result.
     const approved = await approve(trust, lane.command, { pass, lane: lane.name, root, testGlob: lane.testGlob });
     let result;
     if (!approved) result = { name: lane.name, status: "red", reason: "unapproved", seconds: 0, attempts: [] };
     else if (reused.has(lane.name)) result = { name: lane.name, status: "skipped", reason: `reused green of ${reused.get(lane.name).sha}`, seconds: 0, attempts: [] };
-    else if (handlers[lane.name]) result = await handlers[lane.name](run.signal);
+    else if (handlers[lane.name]) result = await handlers[lane.name](signal);
     else {
       const files = only[lane.name]; // #677 A6: the affected test files of a narrowed lane
       console.log(`${lane.name}: running ${files ? `${files.length} affected files: ${files.join(" ")}` : lane.command}`);
       const rerun = all ? null : plan.forced?.includes(lane.name) ? "order" : "use"; // #700
-      const options = { trust, pass, env, signal: run.signal, onTail: (lines) => run.tail(index, lines) };
+      const options = { trust, pass, env, side, signal, onTail: (lines) => run.tail(index, lines) };
       const cached = { ...options, watch: health?.watch(lane), cache, rerun, only: files, noCache: plan.noCache || plan.forced?.includes(lane.name) || !lane.files?.length };
       result = noPost ? await runLane(root, lane, { ...options, reuse: files && (() => subset(lane, testParts(lane.command), files)) })
         : await runCachedLane(root, lane, cached);
@@ -68,7 +69,11 @@ async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map
     run.end(index, { ...result, command: lane.command, ...(rawReason === "timeout" ? { reason: rawReason } : {}) });
     remember?.(lane, result);
     console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""} (${result.seconds.toFixed(3)}s)`);
-  } } finally { run.close(); }
+  };
+  try {
+    const queue = batches(plan.lanes, { setting: config.runtime.parallelLanes, usable: cap.usable, handlers, reused, state: ctx.state });
+    await inBatches(queue, runOne, { stopped: () => (run.poll(), run.signal.aborted), crash: () => crash.abort() });
+  } finally { run.close(); }
   if (run.signal.aborted) console.log("Stopped from the dashboard");
   return run.record.lanes;
 }

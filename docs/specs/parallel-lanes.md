@@ -76,3 +76,4 @@ results between lanes, a stop that leaves a child alive, the source changing und
 09-12: specced (owner: off by default, by processor count, running lanes finish, PC and CI). Next: spec review,
 tests first.
 09-12: tests first: 6c6d0326. Next: build.
+09-12: built, off by default, config format 13. Next: review; then turn it on here after the pin moves.

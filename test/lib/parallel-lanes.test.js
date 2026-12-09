@@ -54,9 +54,9 @@ for (const [cpus, most] of [["8/8", 2], ["12/32", 3]]) {
 test("a new config format adds the keys and leaves the setting off", { timeout: 5000 }, () => {
   const { MIGRATIONS } = require("../../scripts/lib/migrations");
   const { FORMAT } = config();
-  assert.ok(FORMAT > 11, "an older pinned copy refuses the keys: they need a new format");
+  assert.ok(FORMAT > 12, "an older pinned copy refuses the keys: they need a new format");
   assert.equal(MIGRATIONS.filter((one) => one.to === FORMAT).length, 1);
-  const raw = MIGRATIONS.filter((one) => one.to > 11 && one.config).reduce((next, one) => one.config(next), { version: 11, trickster: PIN });
+  const raw = MIGRATIONS.filter((one) => one.to > 12 && one.config).reduce((next, one) => one.config(next), { version: 12, trickster: PIN });
   assert.ok(!raw.runtime?.parallelLanes);
 });
 
