@@ -235,7 +235,12 @@ the 60 s rebuild; running times drawn by the band, goal rail, top bar and Done r
 
 Part 2, stage row built (#680): `test/dashboard/board-stage-row.test.js`; names as the mock, a Tests column, no counts
 strip, group by main story or failed count on the Board, the id copy. The other pages keep their counts strip (#405).
-Left: header (#782), In flight (#783), picture diff (#780).
+Left: In flight (#783), picture diff (#780).
 
 Part 2, Inbox triage built (#781): `test/dashboard/panel-triage.test.js`; the four actions and keys 1, 2, 3, H in an
 Inbox story's panel, the drawer removed, every opener goes to `/#inbox`, the snoozed count on the column head.
+
+Part 2, header and sidebar built (#782): `test/dashboard/header-sidebar.test.js`; the header is the title with the open
+and done counts, needs-you, the search box (it opens the palette; live filtering is part 4), + Idea and the connection
+dot, which speaks only after 5 s without the stream; the sidebar is 212 px, the Inbox last with its count, the owner line
+at its foot. Left: the goal rail in the Board's sidebar (the goal moves into In flight, #783).
