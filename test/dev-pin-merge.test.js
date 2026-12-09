@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
-const { project, minimalConfig, gitIn, PIN, ROOT } = require("./helpers/project");
+const { minimalConfig, gitIn, PIN, ROOT, templateSet } = require("./helpers/project");
 const { laneOf } = require("./helpers/merge-gate");
 const { put, read } = require("./helpers/ship");
 const { NEWER, setCurrent, currentOf, tagRepo, claudeHome, laneLock, temp, VERSION_FILES, devMerge, VERSION, BEFORE } = require("./helpers/dev-pin");
@@ -19,11 +19,16 @@ const { generate } = require("../scripts/install/ci-workflow");
 const { FORMAT } = require("../scripts/lib/config");
 const { OWNER } = require(path.join(ROOT, "hooks", "pinned.js"));
 
+// the git fixture built once per file and copied per test (#711); a test that wrote into a template fails the file
+const tpls = templateSet();
+test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
+const merging = (t, claude = {}, options = {}) => devMerge(t, claude, { template: tpls, ...options });
+
 const SKIP = (reason) => `Update skipped: ${reason}; run /trickster:update`;
 const nonEmpty = (text) => text.split(/\r?\n/).filter((line) => line.trim());
 
 test("dev merge, main checkout clean on main: merged and tagged, then pulled, the plugin moved, current.json moved, /reload-plugins last", (t) => {
-  const p = devMerge(t);
+  const p = merging(t);
   const run = p.merge();
   assert.equal(run.status, 0, p.say(run));
   const merged = read(p.file)[0].mergeCommit.oid;
@@ -40,7 +45,7 @@ test("dev merge, main checkout clean on main: merged and tagged, then pulled, th
 // #389 (docs/specs/remote-refs.md): the Version commit goes onto origin's main, never onto a tag named origin/main (here a
 // commit conflicting with the PR's A/input.txt): the PR is up to date with the branch, so it merges and is tagged
 test("dev merge: a tag named origin/main is not the base the Version commit merges onto: merged and tagged", (t) => {
-  const p = devMerge(t);
+  const p = merging(t);
   p.git("checkout", "-q", "--detach");
   put(p.main, "A/input.txt", "from the tag\n"); p.git("add", "-A"); p.git("commit", "-qm", "the tag's commit");
   p.git("tag", "origin/main"); p.git("checkout", "-q", "main");
@@ -56,7 +61,7 @@ const BUSY = [
 ];
 for (const [what, reason, make] of BUSY) {
   test(`dev merge, main checkout busy (${what}): merged and tagged, the update skipped with its reason`, (t) => {
-    const p = devMerge(t);
+    const p = merging(t);
     make(p);
     const head = p.git("rev-parse", "HEAD").trim();
     const current = fs.readFileSync(p.current);
@@ -72,7 +77,7 @@ for (const [what, reason, make] of BUSY) {
 }
 
 test("dev merge: an untracked file alone does not make the main checkout busy", (t) => {
-  const p = devMerge(t);
+  const p = merging(t);
   put(p.main, "notes é.txt", "mine");
   const run = p.merge();
   assert.equal(run.status, 0, p.say(run));
@@ -82,7 +87,7 @@ test("dev merge: an untracked file alone does not make the main checkout busy", 
 
 // #265: PR #108's head carried the version one commit below its tip; the merge pushed an empty "Version" commit
 test("dev merge: a head whose version files already carry the version, under a later commit, merges as is with no new commit", (t) => {
-  const p = devMerge(t);
+  const p = merging(t);
   for (const file of VERSION_FILES) put(p.wt, file, `${JSON.stringify({ name: "shop", version: VERSION }, null, 2)}\n`);
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", `Version ${VERSION}`);
   p.commit("A/input.txt", "three", "later work");
@@ -95,7 +100,7 @@ test("dev merge: a head whose version files already carry the version, under a l
 });
 
 test("dev merge: a head where only package.json carries the version still gets the Version commit", (t) => {
-  const p = devMerge(t);
+  const p = merging(t);
   put(p.wt, "package.json", `${JSON.stringify({ name: "shop", version: VERSION }, null, 2)}\n`);
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "package.json alone at the version");
   const head = p.publish();
@@ -108,7 +113,7 @@ test("dev merge: a head where only package.json carries the version still gets t
 });
 
 test("dev merge: the CLI fallback (local scope, no #ref) edits the settings, the main checkout is left clean", (t) => {
-  const p = devMerge(t, { moves: false, extra: { FAKE_CLAUDE_DIRTY: "1" } });
+  const p = merging(t, { moves: false, extra: { FAKE_CLAUDE_DIRTY: "1" } });
   const run = p.merge();
   assert.equal(run.status, 0, p.say(run));
   const calls = p.claude.calls().map((one) => one.args.join(" "));
@@ -125,7 +130,7 @@ test("dev merge: the CLI fallback (local scope, no #ref) edits the settings, the
 test("dev merge on the github route: the update leaves a workflow on a saved pin alone, so the main checkout stays clean for the next merge", { timeout: 240000 }, (t) => {
   const gate = { version: FORMAT, trickster: "dev", prGate: { ci: "github", requiredChecks: NAMES, ciWaitMinutes: 3 } };
   const A = "a".repeat(40), flow = generate(A);
-  const p = devMerge(t, {}, { gate, base: { [FLOW]: flow } });
+  const p = merging(t, {}, { gate, base: { [FLOW]: flow } });
   put(p.main, ".trickster/pkg/v" + BEFORE + ".json", JSON.stringify({ version: BEFORE, commit: A }));
   Object.assign(p.env, publicEnv());
   put(p.dir, "github.json.statuses", "{}");
@@ -158,7 +163,7 @@ const until = async (check, what) => {
 };
 
 test("race: two updates at once in one clone run the claude steps once; the other prints the skip line", { timeout: 180000 }, async (t) => {
-  const p = project(t, { config: minimalConfig({ version: 3, trickster: "dev", channel: "dev", branches: { base: "main" } }) });
+  const p = tpls.copy(t, { config: minimalConfig({ version: 3, trickster: "dev", channel: "dev", branches: { base: "main" } }) });
   setCurrent(p.main, PIN);
   const release = path.join(temp(t), "go");
   const claude = claudeHome(t, { main: p.main, from: PIN, to: NEWER, extra: { FAKE_CLAUDE_WAIT: release } });
@@ -187,7 +192,7 @@ const pushedNothing = (p) => {
 };
 
 test("dev merge, local route: a lane the Version commit cannot reuse (it reads the version files) runs once, in one gate", (t) => {
-  const p = devMerge(t, {}, { lanes: [laneOf("A", "A", ["A/**"]), laneOf("V", "A", ["A/**", "package.json"]), laneOf("B", "B", ["B/**"])] });
+  const p = merging(t, {}, { lanes: [laneOf("A", "A", ["A/**"]), laneOf("V", "A", ["A/**", "package.json"]), laneOf("B", "B", ["B/**"])] });
   const run = p.merge();
   assert.equal(run.status, 0, p.say(run));
   assert.deepEqual(p.ran().sort(), ["A", "B", "V"], "each lane once");
@@ -196,7 +201,7 @@ test("dev merge, local route: a lane the Version commit cannot reuse (it reads t
 });
 
 test("dev merge, red gate: nothing pushed, no tag, the red record names the PR", (t) => {
-  const p = devMerge(t);
+  const p = merging(t);
   p.onBase("B/old.txt", "BROKEN"); gitIn(p.wt, "merge", "-q", "--no-edit", "main"); p.prHead = p.publish();
   const run = p.merge();
   assert.notEqual(run.status, 0, p.say(run));
@@ -208,7 +213,7 @@ test("dev merge, red gate: nothing pushed, no tag, the red record names the PR",
 });
 
 test("dev merge, behind the base: brought up to date, one gate on the Version commit, merged and tagged", (t) => {
-  const p = devMerge(t);
+  const p = merging(t);
   p.prHead = p.remoteGit("rev-parse", "refs/heads/feature/x");
   p.onBase("B/base.txt", "base\n");
   const run = p.merge();
@@ -221,7 +226,7 @@ test("dev merge, behind the base: brought up to date, one gate on the Version co
 });
 
 test("dev merge, behind the base with a conflict: refused, nothing pushed, the merge-conflict record kept (guard)", (t) => {
-  const p = devMerge(t);
+  const p = merging(t);
   p.prHead = p.remoteGit("rev-parse", "refs/heads/feature/x");
   p.onBase("A/input.txt", "from the base\n");
   const run = p.merge();
@@ -233,7 +238,7 @@ test("dev merge, behind the base with a conflict: refused, nothing pushed, the m
 });
 
 test("dev merge, a retry whose head already is the Version commit: gated once, merged, tagged (guard)", (t) => {
-  const p = devMerge(t);
+  const p = merging(t);
   for (const file of VERSION_FILES) put(p.wt, file, `${JSON.stringify({ name: "shop", version: VERSION }, null, 2)}\n`);
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", `Version ${VERSION}`);
   const head = p.publish();
