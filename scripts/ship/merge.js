@@ -21,7 +21,7 @@ const { publishes, devHead, tagMerge } = require("./dev-release");
 const { profileAt } = require("../lib/profile");
 const { lineOf } = require("./profile-gate");
 const { strictAdds, requiring, keyed } = require("../lib/config-ci");
-const { needsLook } = require("../lib/ui-targets");
+const { needsLook } = require("../lib/ui-targets"); const AM = require("./away-merge"); // #813
 
 const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft";
 
@@ -158,8 +158,7 @@ async function main(args, cwd = process.cwd(), cause) {
   args = args.filter((one) => one !== "--no-wait");
   if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr> [--no-wait] | merge --train [--max <n>]: name the PR number");
   const ctx = context(cwd);
-  const held = require("../lib/workflow-mode").awayHold(ctx.root, ctx.config, "merge"); // Away on, or its time ran out unseen (#448)
-  if (held) throw new Error(held);
+  AM.early(ctx); // away's time up
   const repo = requireRepo(ctx);
   const lock = await mergeLock(ctx.root, `#${args[0]}`);
   let added = [];
@@ -171,6 +170,7 @@ async function main(args, cwd = process.cwd(), cause) {
     if (!into.includes(base)) throw new Error(`PR #${pr.number} goes into ${clean(base)}: merge takes a PR into ${into.join(" or ")} only (branches.base and branches.live of origin's config); retarget it to ${trusted.base} on GitHub`);
     // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
     let gate = baseGate(ctx.root, base);
+    const away = AM.guard(ctx, gate, "single", pr); // away: work.awayMerge of the base, autoMerge, the main conversation, no config or workflow change; away's time up holds
     const github = gate.config.prGate.ci === "github";
     const judged = git(ctx.root, "rev-parse", remoteBase(base)); // as baseGate fetched it, before any gate runs
     const route = github ? CI.route(ctx, gate, pr) : { fallback: false };
@@ -178,7 +178,7 @@ async function main(args, cwd = process.cwd(), cause) {
     console.log(route.line || switchLine(ctx.root, "localGate"));
     const changed = lastChange(ctx.state); if (changed) console.log(changed);
     if (route.skipped) console.log("local gate: off, skipped for this PR (config, workflow or risky path); the required check decides");
-    const got = ready(ctx, gate, repo, pr, { ...route, wait, show: true }), { checks, story, store } = got;
+    const got = ready(ctx, gate, repo, pr, { ...route, wait, show: true, approved: away }), { checks, story, store } = got;
     gate = requiring(gate, added = got.added);
     cause.story = story?.id;
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check

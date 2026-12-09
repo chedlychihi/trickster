@@ -61,16 +61,17 @@ test("counts: a merge needs green checks AND an approved review", (t) => {
 
 // --- config keys, modes, migration ---------------------------------------------------------------------------------
 
-test("config: modes gains away, awayLengths, morning and awayPriority, with their defaults; bad values name their key", () => {
+test("config: modes gains awayLengths and morning, with their defaults; bad values name their key; awayPriority is gone (#813 value 14)", () => {
   const { withDefaults, MODES } = lib("config");
   assert.deepEqual(MODES, ["Light", "Normal", "Turbo", "Away"]);
   const modes = withDefaults(valid()).modes;
   assert.equal(withDefaults(valid()).work?.default, "normal");
   assert.deepEqual(modes.awayLengths, [1, 3, 5]);
   assert.equal(modes.morning, "08:00");
-  assert.equal(modes.awayPriority, "below-normal");
-  assert.deepEqual(errorsOf(valid({ modes: { awayLengths: [2, 4],morning: "07:30", awayPriority: "normal" } })), []);
-  for (const [key, value] of [["awayLengths", "3"], ["awayLengths", [0]], ["morning", "8am"], ["morning", "25:00"], ["awayPriority", "high"]]) {
+  assert.equal(modes.awayPriority, undefined);
+  assert.deepEqual(errorsOf(valid({ modes: { awayLengths: [2, 4],morning: "07:30" } })), []);
+  assert.deepEqual(errorsOf(valid({ modes: { awayPriority: "normal" } })), ["modes.awayPriority: unknown key"]);
+  for (const [key, value] of [["awayLengths", "3"], ["awayLengths", [0]], ["morning", "8am"], ["morning", "25:00"]]) {
     const errors = errorsOf(valid({ modes: { [key]: value } }));
     assert.equal(errors.length, 1, JSON.stringify(errors));
     assert.ok(errors[0].startsWith(`modes.${key}: `) && !/unknown key/.test(errors[0]), errors[0]);
@@ -169,8 +170,8 @@ function priorityOf(t, mode, extra = {}) {
 }
 
 // #281: a check lane below normal under a CPU cap timed out load-sensitive tests; Away lowers only agents' own work,
-// never a check, ship or merge lane, whatever modes.awayPriority says
-test("priority: a lane run in Away starts at normal priority, with the default awayPriority below-normal", { timeout: CHECK_HANG + 60000 }, (t) => {
+// never a check, ship or merge lane, whatever the profile's priority says
+test("priority: a lane run in Away starts at normal priority, whatever the profile's priority knob", { timeout: CHECK_HANG + 60000 }, (t) => {
   // from normal ourselves: a host that starts us below normal (Windows CI, #452) would pass it down to the lane
   try { os.setPriority(os.constants.priority.PRIORITY_NORMAL ?? 0); } catch { /* raising needs a right on Unix, where we start at normal */ }
   assert.equal(priorityOf(t, "away"), os.constants.priority.PRIORITY_NORMAL ?? 0);

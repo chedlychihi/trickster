@@ -91,10 +91,10 @@ function start(input, ctx) {
   const refusal = BUILDS.includes(role) ? gateRefusal(ctx.store, story, { for: role }) : null;
   if (refusal) { process.stderr.write(`Blocked: ${refusal}\n`); lib.problem(ctx, story.id, "brief-refused", role, refusal); refusalCause(ctx, refusal, story.id); return 2; }
   // a builder or test-writer start over an in-flight cap: refused, naming the cap and the stories in flight; the cap fact keeps the story in To do
-  const held = ["builder", "test-writer"].includes(role) ? require("../story/mains").heldBy(ctx.store.read(), story, ctx.store.config) : null;
+  const held = ["builder", "test-writer"].includes(role) ? require("../story/mains").heldBy(ctx.store.read(), story, ctx.store.config, ctx.root) : null;
   if (held) {
     fact(ctx, story.id, "agent-started", { role });
-    const why = `#${story.id} is held by ${held.cap} (${held.reason}): finish one in flight first, or raise stories.caps.${held.cap} in trickster.config.json`;
+    const why = `#${story.id} is held by ${held.cap} (${held.reason}): finish one in flight first, or raise ${held.knob || `stories.caps.${held.cap}`} in trickster.config.json`;
     process.stderr.write(`Blocked: ${why}\n`);
     lib.problem(ctx, story.id, "brief-refused", role, why);
     refusalCause(ctx, why, story.id);

@@ -36,6 +36,7 @@ const USAGE = `trickster ${VERSION}
   references [<command>]            picked references: add, reject, list [--area <name> | --story <id>], researched, drop
   switch [<name> [<value> | --clear]]  list, print or set the clone's owner switches (the local merge gate: localGate on|off)
   profile [<name> | --clear] [--story <id>]  print or choose quick, standard, strict for this clone or story
+  work [<profile>] [--away <hours|HH:MM|open|off>]  print or choose the work profile (light, normal, turbo, night) and away
   traps add "<line>" | flush [--batch]  queue an agent-trap line; flush the queue to the docs/traps branch (one docs PR a day or at Batch done)
   hook <name>                         run one hook of this package (the plugin's hooks call it)
   dashboard [--port N] [--restart]    the local dashboard on 127.0.0.1: prints its address and start token;
@@ -200,6 +201,7 @@ function main(argv) {
   if (command === "references") return require("../scripts/references/cli").main(rest);
   if (command === "switch") return require("../scripts/switch/cli").main(rest);
   if (command === "profile") return require("../scripts/profile/cli").main(rest);
+  if (command === "work") return require("../scripts/work/cli").main(rest);
   if (command === "codex") return require("../scripts/codex/cli").main(rest);
   if (command === "import") return require("../scripts/import/cli").main(rest);
   if (command === "check") return require("../scripts/lanes/check").main(rest);
