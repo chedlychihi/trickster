@@ -253,3 +253,7 @@ Refinement round done, owner answers applied (09-12): the spec-reviewer and the 
 (later CHANGES, strict card carry, Version commit, lane without files, merge-tree variability, how H is found, the
 settle path); the owner took all, and chose the Version commit option a. Next: the first metric (one script run over the
 last 20 merged PRs, a builder step before Part 1), then the test-writer's tests-first commit of Part 1.
+
+Part 1 built (feature/a-611-part1): `scripts/ship/approval-carry.js`, the switch row, `settle`'s `opts.carry`, `merge.js`'s one
+call (the train shares `ready`); `dev-release.js` needed no call of its own (nothing there reads a verdict; a rerun at the Version
+commit asks the carry through `ready`). Part 2 not started.

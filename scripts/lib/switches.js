@@ -14,6 +14,11 @@ const SWITCHES = [{
   reader: ["scripts/ship/merge.js", "scripts/ship/ci-merge.js"],
   line: (value) => `local gate: ${value}`,
   looser: "the local merge gate no longer runs for config, workflow and risky-path PRs",
+}, {
+  name: "approvalCarry", type: "onoff", default: "on", owner: true,
+  reader: ["scripts/ship/approval-carry.js"],
+  line: (value) => `approval carry: ${value}`,
+  looser: "an approval no longer carries over a clean merge of the base, so every new head needs fresh reviews (a stricter rule: turning it off only adds reviews)",
 }];
 /** Gates no row may take (the secret scan, protected branches, --no-verify and hook bypass, the pinned-copy SHA, tests first) */
 const NOT_SWITCHABLE = ["secretScan", "protectedBranches", "noVerify", "hookBypass", "pinSha", "testsFirst"];
