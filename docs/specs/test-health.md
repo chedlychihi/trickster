@@ -46,7 +46,7 @@ data). 3. How tests are run (lanes side by side, only affected tests, fewer proc
 evidence), `rerun-record.js` (key exported), `slowest.js`, `scripts/lib/config.js` (lane schema, `tests`),
 `scripts/lib/migrations.js`, `trickster.config.json`, docs; new `skills/test-audit/SKILL.md`; the Batch done step of
 `skills/orchestrate/batch.md`. The merge gate, `--all` and `--no-post` write no history.
-**Old tests**: `test/journeys/slowest.test.js`, `test/red-evidence*.test.js`, `test/orchestrate-skill.test.js`.
+**Old tests**: `test/phase2-config.test.js`, `test/journeys/slowest.test.js`, `test/red-evidence*.test.js`, `test/orchestrate-skill.test.js`.
 **Lanes**: lib, unit, docs. **Build items**: 8 for part A, 3 for part B. **In flight**: none on these files.
 **Reuse**: the rerun record's key, `readFails`, `readTimes`, the story store's steps, `artifacts` `withLock` and
 `writeJson` (the trust folder is shared by worktrees).
