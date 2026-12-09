@@ -80,7 +80,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
   and the after pictures at the end of the build, before the ux-reviewer's picture check; it never judges.
 - Long checks: a builder names one in its hand-off; the main conversation starts `trickster:qa-runner` (failing lines only), and the builder
   never waits for it; red is a fix round. The full suite runs only in `trickster:pr-shipper`'s ship check.
-- A module worth a review (large, churned, many fixes): suggest `trickster:module-reviewer` (skill `module-review`); the owner decides; no schedule.
+- A module worth a review (large, churned, many fixes): suggest `trickster:module-reviewer` (skill `module-review`); the owner decides; no schedule. The same class of finding or fix keeps coming back: suggest `assess` once per story; never start it.
 - Tiny route: spec Q&A → builder (failing test commit, then fix commit) → card-reviewer → pr-shipper;
   skip spec-reviewer and test-writer. The full suite runs once in the ship check, `trickster check --light`.
 - Each agent works in its own worktree (skill `worktree`), writes its result to a hand-off file and returns a short
