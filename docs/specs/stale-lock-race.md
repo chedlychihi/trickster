@@ -53,6 +53,15 @@ Wins: at most one holder after a stale reading, with no new dependency.
 Cost: one rename and one read per takeover; a crash between rename and remove leaves one small file, cleaned later.
 Changeability: one helper; a stronger scheme (lease) changes only `takeOverStale`.
 
+## Rollout
+
+No key, no migration; the next run of any command uses the new takeover.
+
+## Contract
+
+After a stale reading at most one waiter holds the lock; a loser never runs its critical section while another holds it.
+Threat model: a sloppy agent. Bug classes: two holders; a live lock displaced and lost; renamed files piling up.
+
 ## Test plan
 
 `test/lib/stale-lock-race.test.js` (lane `lib`, pattern `test/lib/**`), child `test/helpers/stale-lock-child.js`:
