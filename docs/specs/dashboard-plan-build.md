@@ -1,3 +1,4 @@
+<!-- template: spec v3 -->
 # Dashboard plan: the mock, the build parts, tests and status (story #404)
 
 Part of `docs/specs/dashboard-plan.md` (decisions, behaviour, budgets) and `dashboard-plan-keep.md` (the keep-list).
@@ -121,6 +122,39 @@ After part 4 no dashboard test reads a served sheet or names a class only for it
   first set.
 - The other pages keep today's look until #405.
 
+## Spec values
+
+The budgets are in `docs/specs/dashboard-plan.md`, "Spec values"; layout and look values in the mock and its look file.
+
+## Touches
+
+`scripts/dashboard/**` (server, data, events, parts, board, board-card, lanes, panel, shell, prs, assets);
+`scripts/story/estimates.js` (once per state); `scripts/lanes/screenshots.js` and `shoot.js` (the picture diff,
+`steps`, the screens set); `scripts/lib/config.js` (`ui.screenshotLane.pages` entries); `rules/screens.md` (this PR);
+`docs/specs/dashboard.md` (trimmed in this PR), `board-redesign.md` and the `dashboard-part*` specs (a line naming this plan
+as superseding their board and panel sections, in the part that changes them); `docs/rules/taste.md`;
+`docs/parity.md` (Dashboard; rows 52 and 109 in part 2); `trickster.config.json`: in each part, the lanes: every new test file added to its lane's `files` and `command` (dashboard lane), every retired file removed from both (`test/merge-train.test.js` names every test file);
+`docs/specs/trickster.md` `## Status` and `README.md` in each part's PR. Files stay under 260 lines.
+
+## Alternatives and non-goals
+
+The choices and their alternatives are in `docs/specs/dashboard-plan.md`. Not here: the other pages (#405), narrow screens.
+
+## Design probe
+Uncovered: other pages keep today's markup (follow-up #405); narrow screens (Not included, desktop only).
+General form: the `ui/` components and the one state cache; later parts adopt them, none copies markup or adds a cache.
+Wins: each part pays on its own screen now; part 2 regroups ready rows and columns later.
+Cost: one PR per part, affected tests and one review each; the owner looks at screen changes once.
+Changeability: a look change goes in one `ui/` file and `ui.css`; a speed change in the state cache.
+
+## Rollout
+
+One PR per part, behind no flag; each part ends with its first real run.
+
+## Contract
+
+No config or state format change before part 5, which widens `ui.screenshotLane.pages`.
+
 ## Test plan
 
 Failing first, per part, in the part's first commit (`Tests first: #404 part <n> …`). Servers start on port 0 in a
@@ -145,7 +179,7 @@ temp project (spaces and non-ASCII in its path) and are stopped by the test. Eac
    the story panel with Accept, Duplicate, Decline and Snooze, each one moves the story out of the Inbox, and no
    drawer is drawn (rows 9, 71); On hold, Waiting first use, Done fold (rows 13, 69, 70); no agents dialog
    (row 17); owner line in the sidebar foot (row 32); a self-parent shows no main; a hostile title stays escaped.
-   Picture diff (`test/picture-diff.test.js`): equal PNGs flag nothing; a changed box is flagged with its bounds;
+   Picture diff (`test/dashboard/picture-diff.test.js`): equal PNGs flag nothing; a changed box is flagged with its bounds;
    different sizes are flagged whole; a broken PNG is refused by name.
 3. Peek (`test/dashboard-peek.test.js`): Space and Enter open it with the card's data before the request ends (rows
    5, 35, 61); open A then B with A's reply last: the peek shows B only; the URL is `/story/<id>`, back closes, a
@@ -166,19 +200,8 @@ Rule (`test/ui-rules.test.js`, this branch): `rules/screens.md` requires a scree
 Not testable by a test: whether a flagged difference matters (the ux-reviewer), the 200 ms click (the first real run),
 and the owner's Look.
 Test files: `test/dashboard-speed.test.js`, `test/dashboard-budget.test.js`, `test/dashboard-board.test.js`,
-`test/picture-diff.test.js`, `test/dashboard-peek.test.js`, `test/dashboard-basics.test.js`,
+`test/dashboard/picture-diff.test.js`, `test/dashboard-peek.test.js`, `test/dashboard-basics.test.js`,
 `test/dashboard-screens.test.js`, `test/ui-rules.test.js`; the rewritten files above.
-
-## Touches
-
-`scripts/dashboard/**` (server, data, events, parts, board, board-card, lanes, panel, shell, prs, assets);
-`scripts/story/estimates.js` (once per state); `scripts/lanes/screenshots.js` and `shoot.js` (the picture diff,
-`steps`, the screens set); `scripts/lib/config.js` (`ui.screenshotLane.pages` entries); `rules/screens.md` (this PR);
-`docs/specs/dashboard.md` (trimmed in this PR), `board-redesign.md` and the `dashboard-part*` specs (a line naming this plan
-as superseding their board and panel sections, in the part that changes them); `docs/rules/taste.md`;
-`docs/parity.md` (Dashboard; rows 52 and 109 in part 2); `trickster.config.json`: in each part, the lanes: every new test file added to its lane's `files` and `command` (dashboard lane; picture diff
-in the lib lane), every retired file removed from both (`test/merge-train.test.js` names every test file);
-`docs/specs/trickster.md` `## Status` and `README.md` in each part's PR. Files stay under 260 lines.
 
 ## First real run
 

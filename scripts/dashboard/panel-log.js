@@ -1,8 +1,9 @@
-// The story panel's Move log (with Undo last move and Move) and Log (#22's entries grouped by the stage the story was
+// The story panel's Move to, its Move log and Log (#22's entries grouped by the stage the story was
 // in), and the text chips of a log line (docs/specs/dashboard-part4.md "Move log", "Log"). Pure; every text escaped
 // before a link or chip is made; only http(s) URLs become links. Tests: test/dashboard-part4.test.js.
 const { esc, day, pad, dayLabel, githubPrUrl } = require("./html");
 const { stageGlyph } = require("./stages");
+const { inlineForm } = require("./ui");
 
 const ddmm = (at) => (day(at) || "").slice(0, 5);
 const stamp = (at) => { const d = new Date(at); return Number.isNaN(d.getTime()) ? "" : `${dayLabel(at)}, ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -23,12 +24,17 @@ function decorate(text, { repo = null, prefixes = [] } = {}) {
   });
 }
 
-function moveLog(item, { label, stages }) {
+function moveLog(item, { label }) {
   const log = item.history || [];
   const rows = log.map((entry, index) => `<li class="move-row"><div><b>${index ? esc(label(log[index - 1].stage)) : "Created"} → ${esc(label(entry.stage))}</b> · <span class="muted">${esc(entry.by || "?")}</span> · <span class="faint">${esc(stamp(entry.at))}</span></div>${entry.why ? `<div class="muted">${esc(entry.why)}</div>` : ""}</li>`).join("");
-  const options = stages.filter((stage) => !stage.extension).map((stage) => `<option value="${esc(stage.id)}"${stage.id === item.stage ? " selected" : ""}>${esc(stage.label)}</option>`).join("");
-  return `<section class="psec" data-move-log><h3>Move log</h3>${rows ? `<ol class="move-rows">${rows}</ol>` : ""}<div class="move-bar">`
-    + `<form class="row" data-stage-form="${item.id}" data-expect="${esc(item.updatedAt)}"><label>Move to <select name="stage">${options}</select></label><button>Move</button></form></div></section>`;
+  return `<section class="psec" data-move-log><h3>Move log</h3>${rows ? `<ol class="move-rows">${rows}</ol>` : ""}</section>`;
+}
+
+function moveForm(item, { stages }) {
+  const options = stages.filter((stage) => !stage.extension).map((stage) => [stage.id, stage.label, stage.id === item.stage]);
+  return `<section class="psec" data-move><h3>Move to stage</h3><div class="move-bar">`
+    + `${inlineForm({ data: { "data-stage-form": item.id, "data-expect": item.updatedAt }, submit: { label: "Move", kind: "plain" },
+      fields: [{ label: "Move to", hideLabel: true, name: "stage", type: "select", options }] })}</div></section>`;
 }
 
 /** The stage a log entry belongs to: the last stage log entry at or before it; before the first, the first */
@@ -68,4 +74,4 @@ function logSection(item, { label, chips }) {
   return `<section class="psec" data-log><h3>Log · ${entries.length}</h3>${body}</section>`;
 }
 
-module.exports = { linked, decorate, moveLog, stageAt, logSection, stamp, ddmm };
+module.exports = { linked, decorate, moveForm, moveLog, stageAt, logSection, stamp, ddmm };

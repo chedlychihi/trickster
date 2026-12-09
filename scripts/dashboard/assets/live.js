@@ -2,9 +2,8 @@
 (function () {
   const kit = window.trickster ||= {};
   const hint = document.querySelector("[data-refresh]");
-  const dot = document.querySelector("[data-live]");
+  const words = document.querySelector("[data-live]");
   const connection = document.querySelector('.connection [data-ui="dot"]');
-  const banner = document.querySelector("[data-reconnect]");
   const host = document.querySelector("#toast-host");
   let toastTimer;
   kit.toast = (text, { label, run } = {}) => {
@@ -32,6 +31,21 @@
     toastTimer = setTimeout(() => host.replaceChildren(), label && typeof run === "function" ? 8000 : 6000);
   };
 
+  // Running times and ages (data-since) are counted here, so they stay right while the server idles
+  function countSince() {
+    for (const node of document.querySelectorAll("[data-since]")) {
+      const { since, as } = node.dataset;
+      const ms = Date.now() - Date.parse(since);
+      if (!Number.isFinite(ms)) continue;
+      const min = Math.max(0, Math.floor(ms / 60000));
+      node.textContent = as === "ago" ? (min < 1 ? "just now" : min < 60 ? `${min} min ago` : min < 1440 ? `${Math.floor(min / 60)} h ago` : `${Math.floor(min / 1440)} d ago`)
+        : `${as === "floor" ? min : Math.max(0, Math.round(ms / 60000))} min`;
+    }
+  }
+  kit.countSince = countSince;
+  countSince();
+  setInterval(countSince, 15000);
+
   let version = document.body.dataset.version;
   let reloading = false, working = false;
   const pending = new Set();
@@ -51,7 +65,7 @@
     return control.value !== control.defaultValue;
   }
   const busy = () => document.querySelector("dialog[open]") || typing(document.activeElement)
-    || [...document.querySelectorAll("main input, main textarea, main select")].some(dirty);
+    || [...document.querySelectorAll("main input, main textarea, main select, [data-ui=form] input, [data-ui=form] textarea, [data-ui=form] select")].some(dirty); // the panel sits outside main
   const showHint = () => { hint.hidden = !pending.size; };
   function partUrl(id) {
     const search = location.search || "";
@@ -59,7 +73,7 @@
     return `/api/part/${encodeURIComponent(id)}${search}`;
   }
 
-  // A part drawn empty (data-lazy: the Inbox rows, the Done cards) is fetched when opened and left out of live refreshes until then
+  // A part drawn empty (data-lazy: the Done cards) is fetched when opened and left out of live refreshes until then
   const lazyNode = (id) => Boolean(nodeOf(id)?.dataset?.lazy); // the part's own element carries it
   kit.loadPart = async (id) => {
     if (!lazyNode(id)) return;
@@ -67,12 +81,11 @@
       const res = await fetch(partUrl(id), { cache: "no-store" });
       if (!res.ok || !lazyNode(id)) return;
       nodeOf(id).outerHTML = await res.text();
+      countSince();
       kit.boardSwapped?.(id);
-      kit.drawerSwapped?.();
     } catch { /* The next open tries again. */ }
   };
   document.addEventListener("click", (event) => { const one = event.target.closest?.("[data-lazy-load]"); if (one) kit.loadPart(one.dataset.lazyLoad); });
-  if (location.hash === "#inbox") kit.loadPart("inbox");
 
   async function flush(force = false) {
     if (working || !pending.size) return;
@@ -108,6 +121,7 @@
           }
         }
       }
+      countSince(); // a swapped part carries the label of its draw time
       const nextPanel = document.querySelector("[data-story-panel]");
       if (nextPanel && scroll !== undefined) nextPanel.scrollTop = scroll;
     } finally {
@@ -129,13 +143,12 @@
     setTimeout(() => flush(), 0);
   });
 
-  let connected = false, opened = false, refreshedOnOpen = false, bannerTimer, fallbackTimer;
+  let connected = false, opened = false, refreshedOnOpen = false, lostTimer, fallbackTimer;
+  // The connection speaks only when the stream stays lost: a reload or a restarting server is back within 5 s
   function offline() {
     connected = false;
-    dot.dataset.state = "off";
-    if (connection) connection.dataset.status = "faint";
-    dot.textContent = "reconnecting";
-    if (!bannerTimer) bannerTimer = setTimeout(() => { banner.textContent = "Connection lost: reconnecting…"; banner.hidden = false; }, 5000);
+    words.dataset.state = "off";
+    if (!lostTimer) lostTimer = setTimeout(() => { words.textContent = "Connection lost: reconnecting"; if (connection) connection.dataset.status = "red"; }, 5000);
     if (!fallbackTimer) fallbackTimer = setTimeout(fallback, 30000);
   }
   async function fallback() {
@@ -158,12 +171,11 @@
     const reconnect = opened;
     refreshedOnOpen = reconnect;
     opened = connected = true;
-    clearTimeout(bannerTimer); bannerTimer = null;
+    clearTimeout(lostTimer); lostTimer = null;
     clearTimeout(fallbackTimer); fallbackTimer = null;
-    banner.hidden = true;
-    dot.dataset.state = "on";
-    if (connection) connection.dataset.status = "green";
-    dot.textContent = "live";
+    words.dataset.state = "on";
+    if (connection) connection.dataset.status = "faint";
+    words.textContent = "";
     if (reconnect) queue(all());
   });
   stream.addEventListener("error", offline);

@@ -12,7 +12,7 @@
 //    shell (a command naming it is refused here, no more). Monitor runs a shell command: its input is read from
 //    tool_input.command, and when that is absent from every string field (the field is not documented).
 // 2. The text layer, second: a command part holding `story fact` or `story set` with `--force`, `look-ok` after
-//    `fact`, `story undo` / `story restore` (#376), `story retro close` (#395) or `story answer` (#84 Part 0: the owner answers a question), typed by a subagent (the input carries agent_id) is refused (exit 2). It matches words, after dropping
+//    `fact`, `story undo` / `story restore` (#376), `story retro close` (#395), a write of tracks or plan notes (#698) or `story answer` (#84 Part 0: the owner answers a question), typed by a subagent (the input carries agent_id) is refused (exit 2). It matches words, after dropping
 //    quotes, escape characters and empty $() / ${…}; the launcher is not matched (trickster.exe, a quoted path, node
 //    bin/trickster.js). A leading echo is text, unless the part holds a backtick or a parenthesis (a subshell). Known
 //    limits: variables (T=story; trickster $T fact …), splatting and command substitution inside a word; the call log
@@ -26,6 +26,8 @@
 //    file_path naming .git/config (or .git\config) is refused, the content is never read.
 // #420 Part 1: a subagent's write to runs.jsonl or checks.json is refused (a redirect, tee, a copy or move, a writing cmdlet, sed -i). Known limits: a
 //    variable holding the path, `node -e`, a .NET call, and the Write and Edit tools; the merge gate re-runs the base's lanes, so a forged green costs a review round.
+// #749: a call naming profile.json, approvals.json, switches.json or .git/trickster is refused unless a reader (cat, grep, Get-Content ...) starts it; known limits: a
+//    name built at run time, a script file or a variable holding the path (the sloppy-agent limit, as for runs.jsonl).
 // Anything else passes and a failure never blocks. Tests: test/journeys/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
@@ -51,8 +53,11 @@ function refusal(command) {
   const joined = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ");
   // #420 Part 1: the runs log and the saved greens are the checks' own: a redirect or tee into one, or a writing command naming one
   const NAMED = /runs\.jsonl|checks\.json/i;
-  const WRITER = /\b(?:cp|mv|copy|move|ren|rename|rm|del|truncate|dd|install|ln|set-content|add-content|out-file|copy-item|move-item|rename-item|remove-item|clear-content|new-item)\b/i;
+  const WRITER = /(?<![-\w])(?:cp|mv|copy|move|ren|rename|rm|del|truncate|dd|install|ln|set-content|add-content|out-file|copy-item|move-item|rename-item|remove-item|clear-content|new-item|sc|ac|ni|mi|cpi|xcopy|robocopy)\b/i;
   if (/(?:>>?|\btee\b(?:\s+-\w+)*)\s*(?:"[^"]*|'[^']*|[^\s|;&]*)(?:runs\.jsonl|checks\.json)/i.test(joined) || joined.split(/[;|\r\n]|&&/).some((one) => NAMED.test(one) && (WRITER.test(one) || /\bsed\b.*\s(?:-[a-z]*i|--in-place)/i.test(one)))) return "the runs log and the saved checks are the check's own: a subagent never writes runs.jsonl or checks.json";
+  // #749, #750: the owner's proof files and the trust folder: a call naming one needs a reader first (scripts/hooks/trust-guard.js)
+  const trust = require("./trust-guard").refusal(joined);
+  if (trust) return trust;
   for (const raw of joined.split(/[&;|\r\n]/)) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);
@@ -67,8 +72,14 @@ function refusal(command) {
       }
       if (words.includes("--clear") || (choice && choice !== "strict")) return "only the owner chooses a profile: an agent may only print or choose strict";
     }
+    const sw = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+switch(?=\s|$)(.*)/i.exec(part);
+    if (sw) { // printing (no value) passes; a value or --clear sets
+      const words = sw[1].trim().split(/\s+/).filter(Boolean);
+      if (words.length > 1 || words[0]?.startsWith("--")) return "only the owner sets a switch: an agent may only print it";
+    }
     if (/\bstory\s+retro\s+close\b/i.test(part)) return "a subagent never closes the retro's problems: only the main conversation does (#395)";
     if (/\bstory\s+(undo|restore)\b/i.test(part)) return "a subagent never undoes a move or restores the story list: only the main conversation does (#376)";
+    if (/\bstory\s+(?:track\s+(?:add|set|order|move|remove|retire)|status\s+(?:need|step))\b/i.test(part)) return "Tracks and plan notes are the owner's: report it in your hand-off";
     // the owner answers a question (the round-cap one decides a story's fate, #84 Part 0): a subagent never does
     if (/\bstory\s+answer\b/i.test(part)) return "a subagent never answers a question: the owner does (trickster story answer)";
     if (!found) continue;
@@ -111,7 +122,7 @@ function trustFile(file, cwd, real = fs.realpathSync.native) {
     // the typed name, and the file's real name when it exists (an 8.3 short name, a case alias); a stream path throws: the typed name stays
     const names = [clean(path.basename(full))];
     try { names.push(clean(path.basename(real(full)))); } catch { /* not an existing file */ }
-    return names.find((name) => /^(profile|approvals)\.json$/.test(name)) || null;
+    return names.find((name) => /^(profile|approvals|switches)\.json$/.test(name)) || null;
   } catch { return null; }
 }
 

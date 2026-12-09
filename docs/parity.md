@@ -258,7 +258,7 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 | Feature | Original file:lines | Trickster today | Story | Notes |
 |---|---|---|---|---|
 | Hook stub: a session behind main runs the current hooks | .claude/hooks/run-main.js:1-49 | done hooks/pinned.js:1-177 (the pinned copy, not the main checkout's) | n/a | A hook change reaches a project through `trickster update`. |
-| Refuse python | .claude/hooks/no-python.js:1-43 | done scripts/hooks/no-python.js:1-43 | n/a | Same code. |
+| Refuse python | .claude/hooks/no-python.js:1-43 | done scripts/hooks/no-python.js | n/a | Allows modules and script files (#761). |
 | Shell traps: inline scripts, foreground sleep | .claude/hooks/shell-traps.js:1-136 | done scripts/hooks/shell-traps.js:1-191 | n/a | |
 | PR body checked on `gh pr create` / `gh pr edit` | .claude/hooks/pr-format.js:1-157; scripts/check-pr-body.js:1-93 | done scripts/hooks/pr-format.js:1-70 (the project's template, `prGate.prTemplate`, lib/config.js:212) | n/a | The `## Patch notes` section belongs to the release notes (#66). |
 | A PR only with a green local check of its commit | .claude/hooks/pr-format.js:1-157 (CLAUDE.md:43-44) | done scripts/ship/ship.js:1-111 (ship runs the check, then pushes and opens the PR) | n/a | A raw `gh pr create` is not gated; skill ship-a-branch sends PRs through `trickster ship`. |

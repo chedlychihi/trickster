@@ -65,7 +65,7 @@ function refusal(result, required, { anyRed = false, parentGreen = [], github, r
 
 /** The one wait of the github route (value 6): resolves the last read ({ checks }) once every required check on the PR's
  * head is green; rejects with the refusal. A non-required check is never waited for */
-async function waitChecks(ctx, repo, { number, headRefOid }, required, { minutes = DEFAULTS.ciWaitMinutes, now = Date.now, sleep = pause, list } = {}) {
+async function waitChecks(ctx, repo, { number, headRefOid }, required, { minutes = DEFAULTS.ciWaitMinutes, now = Date.now, sleep = pause, list, fallback = false } = {}) {
   const look = () => {
     const pr = ghJson(["pr", "view", String(number), "--repo", repo, "--json", "headRefOid,mergeable"], { cwd: ctx.root });
     if (pr?.headRefOid !== headRefOid) throw new Error("PR head moved during the wait; run merge again");
@@ -77,11 +77,11 @@ async function waitChecks(ctx, repo, { number, headRefOid }, required, { minutes
     const result = readChecks(ctx, repo, number);
     look(); // after the read: checks of a head that moved meanwhile never count
     const red = (result.checks || []).filter((one) => isRed(one) && !nonRequired(one, { repo, list }));
-    if (red.length) throw new Error(redLine(red, repo));
+    if (red.length) throw Object.assign(new Error(redLine(red, repo)), { red: { lane: clean(red[0].name), tests: [] } }); // the train splits on it (#702)
     const of = (name) => (result.checks || []).filter((one) => one.name === name);
     const missing = required.filter((name) => !of(name).length);
     if (result.error || (!missing.length && !required.some((name) => of(name).some((one) => one.bucket === "pending")))) {
-      const why = refusal(result, required, { anyRed: true, github: repo, repo, list });
+      const why = refusal(result, required, { anyRed: true, repo, list, ...(fallback ? {} : { github: repo }) });
       if (why) throw new Error(why);
       return result;
     }
@@ -91,4 +91,13 @@ async function waitChecks(ctx, repo, { number, headRefOid }, required, { minutes
   }
 }
 
-module.exports = { readChecks, report, refusal, waitChecks, clean };
+/** The head sha of the run behind a check's `link` (…/actions/runs/<id>/…), lower case, or null; the one place that asks gh */
+function runHead(ctx, repo, link) {
+  const id = /\/actions\/runs\/(\d+)(?:\/|$)/.exec(String(link))?.[1];
+  if (!id) return null;
+  // shortcut: `gh run view <id> --json headSha` is assumed, not verified against real GitHub; upgrade when a gh answers otherwise
+  const sha = ghJson(["run", "view", id, "--repo", repo, "--json", "headSha"], { cwd: ctx.root })?.headSha;
+  return sha ? String(sha).toLowerCase() : null;
+}
+
+module.exports = { readChecks, report, refusal, waitChecks, clean, shown, runHead };

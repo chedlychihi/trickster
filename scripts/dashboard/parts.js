@@ -13,7 +13,8 @@ const { RUN_ID } = require("./data");
 
 const CORE = { "/": ["Board", boardPage], "/todo": ["To-do list", todoPage], "/checks": ["Checks", checksPage],
   "/runs": ["Runs", runsPage], "/changes": ["What changed", require("./changes-page").whatChangedPage], "/codex": ["Codex inbox", codexPage], "/sweep": ["Sweep", require("./sweep").sweepPage] };
-const hash = (text) => crypto.createHash("sha256").update(text).digest("hex");
+// A counted label (data-since) is left out of the hash: time passing alone changes no part, the page counts it itself
+const hash = (text) => crypto.createHash("sha256").update(text.replace(/(<[^<>]*\sdata-since=[^<>]*>)[^<]*/g, "$1")).digest("hex");
 
 /** What was drawn from this state (state.drawn, kept with the state by state-cache.js), drawn once per key */
 const kept = (state, key, make) => {
@@ -40,8 +41,9 @@ function createParts({ root, config, registry }) {
       const extension = registry.pages.find((one) => path === `/x/${one.slug}` && !one.problem);
       if (story) {
         const panel = drawPart(`panel-${story[1]}`, state, "/", watch);
-        if (!panel) return null;
-        return { title: `#${story[1]}`, active: "/", body: pageOf(state) + panel };
+        // a link to a story that is gone: the Board and one line, still a 404 (the id is digits)
+        if (!panel) return { status: 404, title: "Board", active: "/", body: `<p class="empty" data-story-missing>Story #${story[1]} was not found.</p>${pageOf(state)}` };
+        return { title: "Board", active: "/", body: pageOf(state) + panel };
       }
       if (changes) { title = `Codex changes #${changes[1]}`; active = "/codex"; body = changesPage(state, Number(changes[1])); }
       else if (run && RUN_ID.test(run[1])) { title = `Run ${run[1]}`; active = "/runs"; body = runPage(state, run[1]); }
@@ -65,9 +67,9 @@ function createParts({ root, config, registry }) {
       draws[`card-${item.id}`] = () => getBoard()[`card-${item.id}`];
       draws[`panel-${item.id}`] = () => storyPanel(state, registry, item.id);
     }
-    for (const stage of registry.stages.filter((one) => one.id !== "tests")) draws[`col-${stage.id}`] = () => getBoard()[`col-${stage.id}`];
-    for (const id of ["head", "head-bare", "inflight", "filters", "board-cols", "lanes", "colheads", "after-merge", "first-use", "goal-rail"]) draws[id] = () => getBoard()[id];
-    for (const id of ["inbox", "done"]) draws[id] = () => kept(state, `${id}-whole|${asked(state)}`, () => boardOf(state).lazy[id]()); // the part fetch gets the rows; the page holds counts only
+    for (const stage of registry.stages) draws[`col-${stage.id}`] = () => getBoard()[`col-${stage.id}`];
+    for (const id of ["head", "head-bare", "inflight", "filters", "board-cols", "after-merge", "first-use"]) draws[id] = () => getBoard()[id];
+    draws.done = () => kept(state, `done-whole|${asked(state)}`, () => boardOf(state).lazy.done()); // the part fetch gets the cards; the page holds the count only
     draws["nav-counts"] = () => navCounts(state, registry, active);
     draws["top-live"] = () => liveZone(state);
     draws["top-needs"] = () => needsZone(state, needsYou(state.list.items, state.prs, state));

@@ -98,11 +98,6 @@ test("migrate-workflow: a malformed stories.json fails the run and leaves no jou
   assert.equal(fs.readFileSync(p.listFile, "utf8"), "{ not json", "the file is as it was");
 });
 
-test("the panel client keeps no Undo-last-move code: its route is gone", () => {
-  const text = fs.readFileSync(path.join(ROOT, "scripts", "dashboard", "assets", "panel.js"), "utf8");
-  assert.doesNotMatch(text, /undoMove|data-stage-undo|stageUndo/);
-});
-
 test("scripts/story/stories.js stays under 260 lines", () => {
   assert.ok(fs.readFileSync(path.join(ROOT, "scripts", "story", "stories.js"), "utf8").split("\n").length <= 260);
 });

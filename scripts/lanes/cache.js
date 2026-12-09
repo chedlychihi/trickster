@@ -6,11 +6,14 @@ const { createHash } = require("node:crypto");
 const { sourceVersion } = require("../lib/source");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { retainLanes } = require("../lib/retention");
+const { CONFIG_FILE } = require("../lib/config");
 const { matches } = require("./plan");
 const { testParts } = require("./approval");
+const { rerunFor } = require("./rerun-record");
+const { MANIFESTS, scan, resolve } = require("./import-map");
 
-function fingerprint(root, lane) {
-  const source = sourceVersion(root, { blankVersion: true, relevant: (file) => MANIFESTS.has(file) || matches(file, lane.files || []) });
+function fingerprint(root, lane, again) {
+  const source = sourceVersion(root, { again, blankVersion: true, relevant: (file) => shared(file) || matches(file, lane.files || []) });
   const hash = createHash("sha256").update(lane.command).update("\0");
   if (lane.testGlob) hash.update(`testGlob=${JSON.stringify(lane.testGlob)}\0`);
   return hash.update(source.fingerprint).digest("hex");
@@ -54,52 +57,55 @@ function cacheFor(dir, retentionDays) {
 
 const hashOf = (...parts) => parts.reduce((hash, part) => hash.update(String(part)).update("\0"), createHash("sha256")).digest("hex");
 
-const MANIFESTS = new Set(["package.json", ".claude-plugin/plugin.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"]);
+// lane tests read the config and the workflows, so an edit to either changes every lane key
+const shared = (file) => MANIFESTS.has(file) || file === CONFIG_FILE || file.startsWith(".github/");
 /** The key of a testParts lane's file entries: its command, node major, package.json and its lock files, test/helpers/** and the lane's non-test files */
-function fileBase(root, lane, parts, pass = []) {
+function fileBase(root, lane, parts, pass = [], again) {
   const tests = new Set(parts.paths);
-  const relevant = (file) => MANIFESTS.has(file) || file.startsWith("test/helpers/") || (matches(file, lane.files) && !tests.has(file));
+  const relevant = (file) => shared(file) || file.startsWith("test/helpers/") || (matches(file, lane.files) && !tests.has(file));
   const { command, files, args, ...entry } = lane; // literal test paths have their own hashes below
   return hashOf(parts.head, JSON.stringify(entry), JSON.stringify(args?.slice(0, -parts.paths.length)),
-    JSON.stringify([...new Set(pass)].sort()), process.platform, process.versions.node.split(".")[0], sourceVersion(root, { relevant, blankVersion: true }).fingerprint);
+    JSON.stringify([...new Set(pass)].sort()), process.platform, process.versions.node.split(".")[0], sourceVersion(root, { relevant, again, blankVersion: true }).fingerprint);
 }
 
-const REQUIRE = /require\(\s*(['"])(\.{1,2}\/[^'"]+)\1\s*\)/g;
-/** A test file's hash: its text and every repository file it requires (relative `require`, transitively) */
+/** A test file's hash: its text and every repository file it requires or imports by a relative literal, transitively */
 function fileHash(root, file) {
   const seen = new Set(), hash = createHash("sha256");
-  const isFile = (one) => { try { return fs.statSync(path.join(root, one)).isFile(); } catch { return false; } };
   const visit = (rel) => {
     if (seen.has(rel)) return;
     seen.add(rel);
     let text;
     try { text = fs.readFileSync(path.join(root, rel), "utf8"); } catch { hash.update(`${rel}\0<missing>\0`); return; }
     hash.update(`${rel}\0`).update(text).update("\0");
-    for (const [, , spec] of text.matchAll(REQUIRE)) {
-      const base = path.posix.normalize(path.posix.join(path.posix.dirname(rel), spec));
-      if (base.startsWith("../")) continue; // outside the repository
-      visit([base, `${base}.js`, `${base}.json`, `${base}/index.js`].find(isFile) || base);
+    for (const spec of scan(text).requires) {
+      const next = resolve(root, rel, spec);
+      if (next) visit(next); // null: outside the repository
     }
   };
   visit(file);
   return hash.digest("hex");
 }
 
+/** The lane's command (and a glob lane's args) for these test files only; approval of its head covers it */
+const subset = (lane, parts, files) => ({ command: [parts.head, ...files].join(" "),
+  ...(lane.args ? { args: [...lane.args.slice(0, -parts.paths.length), ...files] } : {}) });
+
 /** #375: a `node --test <files>` lane runs only its files changed since a green run; one exit code: only a green run saves */
-function runFileCachedLane(root, lane, parts, { cache, noCache, ...options }) {
+function runFileCachedLane(root, lane, parts, { cache, noCache, rerun, only, ...options }) {
   let base, hashes, ran;
   return require("./runner").runLane(root, lane, { ...options,
     reuse: () => {
       base = fileBase(root, lane, parts, options.pass);
       hashes = Object.fromEntries(parts.paths.map((file) => [file, fileHash(root, file)]));
       const saved = noCache ? {} : cache.files(lane.name, base);
-      ran = parts.paths.filter((file) => saved[file] !== hashes[file]);
-      if (!ran.length) return { status: "skipped", reason: `cached: ${parts.paths.length} files` };
-      return ran.length < parts.paths.length ? { command: [parts.head, ...ran].join(" "),
-        ...(lane.args ? { args: [...lane.args.slice(0, -parts.paths.length), ...ran] } : {}) } : null;
+      const wanted = only || parts.paths;
+      ran = wanted.filter((file) => saved[file] !== hashes[file]);
+      if (!ran.length) return { status: "skipped", reason: `cached: ${wanted.length} files` };
+      return rerun?.plan(ran) || (ran.length < parts.paths.length ? subset(lane, parts, ran) : null);
     },
-    save: (result) => {
-      const green = result.status === "green" && base === fileBase(root, lane, parts, options.pass);
+    save: (result, one, cut) => {
+      rerun?.save(one, cut);
+      const green = result.status === "green" && base === fileBase(root, lane, parts, options.pass, true);
       const fresh = green ? ran.filter((file) => fileHash(root, file) === hashes[file]) : [];
       return cache.saveFiles(lane.name, base, { green: Object.fromEntries(fresh.map((file) => [file, hashes[file]])), drop: green ? [] : ran });
     },
@@ -107,18 +113,25 @@ function runFileCachedLane(root, lane, parts, { cache, noCache, ...options }) {
 }
 
 /** Lookup and publication share the runner's lock. options carries the check's AbortSignal through the cache. */
-async function runCachedLane(root, lane, { cache, noCache, ...options }) {
+async function runCachedLane(root, lane, { cache, noCache, rerun: mode, only, ...options }) {
+  // #700: check and ship only; a narrowed run (#677) neither uses nor rewrites the whole lane's failed-files record
+  const rerun = only ? null : rerunFor(root, lane, { trust: options.trust, pass: options.pass, mode });
   const parts = lane.cache && testParts(lane.command);
-  if (parts) return runFileCachedLane(root, lane, parts, { cache, noCache, ...options });
+  if (parts) return runFileCachedLane(root, lane, parts, { cache, noCache, rerun, only, ...options });
   let hash;
-  const key = () => hashOf(fingerprint(root, lane), JSON.stringify(lane), JSON.stringify([...new Set(options.pass || [])].sort()), process.platform, process.versions.node.split(".")[0]);
+  const key = (again) => hashOf(fingerprint(root, lane, again), JSON.stringify(lane), JSON.stringify([...new Set(options.pass || [])].sort()), process.platform, process.versions.node.split(".")[0]);
   return require("./runner").runLane(root, lane, { ...options,
     reuse: () => {
+      if (only) return subset(lane, testParts(lane.command), only);
       hash = lane.cache ? key() : null;
-      return !noCache && lane.cache && cache.has(lane.name, hash) ? { status: "skipped", reason: "cached" } : null;
+      if (!noCache && lane.cache && cache.has(lane.name, hash)) return { status: "skipped", reason: "cached" };
+      return rerun?.plan(testParts(lane.command).paths);
     },
-    save: (result) => cache.save(lane.name, hash, lane.cache && result.status === "green" && hash === key()),
+    save: (result, one, cut) => {
+      rerun?.save(one, cut);
+      return cache.save(lane.name, hash, lane.cache && result.status === "green" && hash === key(true));
+    },
   });
 }
 
-module.exports = { fingerprint, cacheFor, runCachedLane };
+module.exports = { fingerprint, cacheFor, runCachedLane, subset };

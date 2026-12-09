@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
-const FORMAT = 9; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
+const FORMAT = 13; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
 const MODES = ["Light", "Normal", "Turbo", "Away"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
@@ -49,8 +49,10 @@ const prefix = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(value) && 
 // A lane name is a key of the lane cache: a word, so never __proto__ or another prototype name
 const laneName = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value) && plain(value), "must be a word like unit (letters, digits, . _ -; not first _ or .; no Object.prototype name)");
 const positive = rule({ type: "number" }, (value) => Number.isFinite(value) && value > 0, "must be a positive number");
-const LANE = { name: laneName, command: str, files: list(str), testGlob: Workflow.testGlob, cache: bool, lock: bool, lockWaitSeconds: positive, timeoutMinutes: int(1, 1440),
+const LANE = { name: laneName, command: str, files: list(str), testGlob: Workflow.testGlob, junit: str, cache: bool, lock: bool, lockWaitSeconds: positive, timeoutMinutes: int(1, 1440), alone: bool,
   failCount: rule(str, isRegex, "not a valid regular expression") };
+// #706: false (one lane at a time), true (by processor count) or the most lanes at once
+const parallel = { type: "custom", check: (value, at) => (typeof value === "boolean" || (Number.isInteger(value) && value >= 1 && value <= 8) ? [] : [`${at}: must be true, false or an integer from 1 to 8 (${JSON.stringify(value)})`]) };
 // A project's own story or fact kind: a lowercase word (shown on the story, may name a branch prefix)
 const kindName = rule(str, (value) => /^[a-z][a-z0-9-]*$/.test(value) && plain(value), "must be a lowercase word like review (letters, digits, -; no Object.prototype name)");
 const EXTENSION = {
@@ -73,7 +75,7 @@ const SCHEMA = obj({
   version: rule(int(1), (value) => value <= FORMAT, `config format newer than this package knows (${FORMAT}): update trickster`),
   channel: oneOf(["release", "dev"]), // dev: merge tags <next>-dev.<N> (setup-install); pin "dev" = pkg/current.json (dev-pin)
   trickster: rule(str, (value) => value === "dev" || /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(value), 'must be a version number like 1.0.0, or "dev"'),
-  project: obj({ name: str, owner: str, brief: str }),
+  project: obj({ name: str, owner: str, brief: str, goals: str }),
   branches: obj({ base: branch, live: branch, protected: list(branch), prefixes: list(prefix) }),
   lanes: list(obj(LANE, ["name", "command", "files"])),
   fallbackLane: str,
@@ -83,10 +85,12 @@ const SCHEMA = obj({
   env: obj({ pass: list(rule(str, (value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), "must be an environment variable name")) }),
   ui: obj({ screenshotLane: obj({ command: str, url: str, pages: { type: "custom", check: require("./config-pages").errors } }, ["command", "url"]), lookStep: bool, uxReviewer: bool, browser: str,
     reference: obj({ url: httpUrl, pages: list(str) }, ["url"]), files: list(str), tokens: rule(str, (value) => isInside(value) && /\.(css|js|cjs)$/.test(value), "must be a .css, .js or .cjs file path inside the repository") }),
-  runtime: obj({ shortTemp: bool, paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
+  runtime: obj({ shortTemp: bool, parallelLanes: parallel, paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
   state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
   audit: obj({ longDocsExempt: list(str) }),
-  prGate: obj({ localCheck: str, status: str, testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
+  lint: obj({ maxLines: int(0), specMarker: bool }), // #760, docs/specs/lint-settings.md
+  tests: obj({ slowFileSeconds: int(1), onFinding: oneOf(["story", "report", "off"]) }), // #704, docs/specs/test-health.md
+  prGate: obj({ localCheck: str, status: str, redLogBytes: int(1), testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
   dashboard: obj({ port: int(1, 65535), wip: { type: "map", values: int(1, 99) },
     stageHints: { type: "map", values: rule(str, (value) => value.length <= 120, "must be at most 120 characters") } }),
@@ -104,7 +108,7 @@ const SCHEMA = obj({
   referencesRejected: list(obj({ name: rejectedName,
     reason: rule(str, (value) => value.length <= 200 && !/[\r\n\u2028\u2029]/.test(value), "must be one line, at most 200 characters"),
     date }, ["name", "reason", "date"])),
-  referenceMaxAgeDays: int(1), merge: obj({ trainMax: int(1), trainWaitMinutes: int(1) }), learn: require("./config-learn").SCHEMA, handoff: require("./config-handoff").SCHEMA, ...PLANNER.SCHEMA, // merge --train (docs/specs/merge-train.md); learn, handoff: config-learn.js, config-handoff.js; planner: lib/config-planner.js
+  referenceMaxAgeDays: int(1), ...require("./config-merge").SCHEMA, learn: require("./config-learn").SCHEMA, handoff: require("./config-handoff").SCHEMA, ...PLANNER.SCHEMA, // merge --train (docs/specs/merge-train.md); learn, handoff: config-learn.js, config-handoff.js; planner: lib/config-planner.js
   changelog: obj({ fragments: { type: "disabled", item: rule(str, isInside, "must be a relative folder inside the repository") } }), // #668: false = direct CHANGELOG.md edits
   extensions: list({ type: "extension" }),
 }, ["trickster"]);
@@ -124,7 +128,7 @@ function validateConfig(raw) {
   if (errors.length) return errors;
   errors.push(...CI.errors(raw.prGate));
   errors.push(...Profiles.errors(raw.prGate));
-  const columns = require("../story/stages").stagesOf(raw.extensions || []).stages.filter((one) => !["inbox", "tests", "done", "hold"].includes(one.id) && !(one.extension && one.after === "merge")).map((one) => one.id);
+  const columns = require("../story/stages").stagesOf(raw.extensions || []).stages.filter((one) => !["inbox", "done", "hold"].includes(one.id) && !(one.extension && one.after === "merge")).map((one) => one.id);
   for (const key of ["wip", "stageHints"]) for (const stage of Object.keys(raw.dashboard?.[key] || {})) {
     if (!columns.includes(stage)) errors.push(`dashboard.${key}.${stage}: must name a Board column`);
   }
@@ -175,10 +179,12 @@ const DEFAULTS = {
   load: { minUsablePercent: 50, maxBusyPercent: 50, timeoutFactor: 3 },
   env: { pass: [] },
   ui: null, // no UI: no screenshot lane, no look step
-  runtime: { shortTemp: false, paths: [], protected: [], docsMap: {}, scanRoots: [] },
+  runtime: { shortTemp: false, parallelLanes: false, paths: [], protected: [], docsMap: {}, scanRoots: [] },
   state: { dir: ".trickster", retentionDays: 30 },
   audit: { longDocsExempt: ["CHANGELOG.md"] },
-  prGate: { localCheck: "trickster check", status: "local checks", testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [], router: Router.DEFAULTS, profiles: Profiles.DEFAULTS, ...CI.DEFAULTS },
+  lint: { maxLines: 0, specMarker: false }, // 0: no line limit
+  tests: { slowFileSeconds: 100, onFinding: "story" },
+  prGate: { localCheck: "trickster check", status: "local checks", redLogBytes: 65536, testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [], router: Router.DEFAULTS, profiles: Profiles.DEFAULTS, ...CI.DEFAULTS },
   devEnv: { start: null, perWorktree: null, worktreeRoot: ".claude/worktrees", linkDirs: [] },
   dashboard: { port: 7777 },
   stories: { staleDays: 14, caps: { mains: 7, inFlightPerMain: 2, inFlight: 4 }, doneWhenMax: 5 }, sweep: { quickWins: 3, perSection: 4 },
@@ -189,7 +195,7 @@ const DEFAULTS = {
   ...structuredClone(Workflow.DEFAULTS),
   references: [],
   referencesRejected: [],
-  referenceMaxAgeDays: 180, merge: { trainMax: 6, trainWaitMinutes: 15 }, learn: require("./config-learn").DEFAULTS, handoff: require("./config-handoff").DEFAULTS, ...structuredClone(PLANNER.DEFAULTS),
+  referenceMaxAgeDays: 180, ...structuredClone(require("./config-merge").DEFAULTS), learn: require("./config-learn").DEFAULTS, handoff: require("./config-handoff").DEFAULTS, ...structuredClone(PLANNER.DEFAULTS),
   changelog: { fragments: "docs/changes" },
   extensions: [],
 };

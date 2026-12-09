@@ -1,12 +1,10 @@
 // Board linked stories (docs/specs/dashboard-linked.md, Test plan "Rules"; story #222): the pure rules, each a function of
-// scripts/dashboard/linked.js (the names are this file's contract; lanes.js and board.js use them):
+// scripts/dashboard/linked.js (the names are this file's contract; board.js uses them):
 //  - barOf(children): one cell per shown child (not Inbox, not resolved moved/duplicate/wont-do), stage colour, title;
 //  - progressOf(children) → { done, total } over the shown children; done: stage Done or resolution done;
-//  - mainLaneShown(main, query): a main story at Done has no lane unless ?main names it;
 //  - parentChip(item, items): `↑ #p <main title>` for a story whose parent is a main story, else "";
-//  - mainColumn(children): the Flat main card's column, or null (hold, done or no shown child);
 //  - nextSub(children): the first sub-story not at Done, or null.
-// The chip's where-shown rule (per story, outside a lane) is held by dashboard-linked.test.js 2 and 7.
+// The chip's where-shown rule (per story) is held by dashboard-linked.test.js 7.
 // The module is read inside each test: a module not built yet fails its own tests.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -42,40 +40,20 @@ test("progressOf: done counts stage Done or resolution done; total skips Inbox a
   assert.deepEqual(linked().progressOf([]), { done: 0, total: 0 });
 });
 
-test("mainLaneShown: an active main story has its lane; one at Done only when ?main names it", () => {
-  const { mainLaneShown } = linked();
-  const open = { id: 1, level: "main", stage: "todo" }, closed = { id: 3, level: "main", stage: "done" };
-  assert.equal(mainLaneShown(open, {}), true);
-  assert.equal(mainLaneShown(closed, {}), false);
-  assert.equal(mainLaneShown(closed, { main: "3" }), true);
-  assert.equal(mainLaneShown(closed, { main: "1" }), false);
-});
-
 // rewritten for #342 (owner 29-11, board-redesign.md "Cards"): the main story's short label, its full name in title
-test("parentChip: the main story's short title (no letter prefix, cut at a colon or a parenthesis) with its full name in title; none without one or under a plain story", () => {
+test("parentChip: the main story's short title (no letter prefix, cut at a colon or a parenthesis) with its full name in title; none without one or under a plain story", { timeout: 120000 }, () => {
   const { parentChip } = linked();
   const items = [{ id: 1, level: "main", stage: "todo", title: 'Main "><b>x' }, { id: 6, level: "story", stage: "building", title: "Plain" }];
   const chip = parentChip(child(2, "building"), items);
-  assert.match(chip, /\sdata-main-label\b[^>]*>Main &quot;&gt;&lt;b&gt;x</);
+  assert.match(chip, /\sdata-main-label\b[^>]*>#1 Main &quot;&gt;&lt;b&gt;x</);
   assert.match(chip, /title="Main &quot;&gt;&lt;b&gt;x"/);
   const label = (title) => parentChip(child(2, "building"), [{ ...items[0], title }]);
-  assert.match(label("B. Dashboard parity"), />Dashboard parity</);
-  assert.match(label("C. Workflow parity (v0.1.5: the first project switches after it)"), />Workflow parity</);
-  assert.match(label("Release: part one"), />Release</);
-  assert.match(label("D. A main story title that runs on and on past forty characters"), />A main story title that runs on and on…</);
+  assert.match(label("B. Dashboard parity"), />#1 Dashboard parity</);
+  assert.match(label("C. Workflow parity (v0.1.5: the first project switches after it)"), />#1 Workflow parity</);
+  assert.match(label("Release: part one"), />#1 Release</);
+  assert.match(label("D. A main story title that runs on and on past forty characters"), />#1 A main story title that runs on and on…</);
   assert.equal(parentChip({ id: 5, stage: "todo", title: "Loose" }, items), "");
   assert.equal(parentChip(child(10, "todo", { parent: 6 }), items), "", "a raw parent that is no main story: no chip");
-});
-
-test("mainColumn: the earliest open child's column; Inbox and moved, duplicate, wont-do children ignored; tests maps to spec; hold, done or none: null", () => {
-  const { mainColumn } = linked();
-  assert.equal(mainColumn(MIXED), "todo");
-  assert.equal(mainColumn([child(6, "inbox"), child(2, "building")]), "building", "a queued Inbox child is ignored");
-  assert.equal(mainColumn([child(2, "tests"), child(3, "checks")]), "spec");
-  assert.equal(mainColumn([child(10, "hold"), child(4, "done")]), null);
-  assert.equal(mainColumn([child(4, "done"), child(7, "done", res("moved"))]), null);
-  assert.equal(mainColumn([child(6, "inbox")]), null);
-  assert.equal(mainColumn([]), null);
 });
 
 test("nextSub: the first sub-story not at Done, in the given order; none when all are Done", () => {

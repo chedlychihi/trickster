@@ -13,11 +13,11 @@ file of this folder is read only at the step that names it (`trickster rule skil
 
 Silent steps first, said only when one needs you: skill `sync` (this clone on the latest base branch; on the dev channel its
 `trickster update --latest` moves the clone to the newest dev tag without asking), `trickster doctor` (fix any problem it names;
-say the mode only when it is not Normal), and `trickster dashboard --ensure` (none running starts one, never in Away; say its one
-address line). Then `trickster story orchestrate`: print the saved hand-off or checkpoint (after a compact, the one the PreCompact
-hook saved) in at most 12 lines with the batch line and what needs you. Ask **one** question (question tool, at most 3 options):
+say the mode only when it is not Normal), and `trickster dashboard --ensure` (none running starts one, even in Away; Away keeps a
+running one at any SHA; say its one address or reason line). Then `trickster story orchestrate`: it prints the view of `trickster story status`
+(the saved hand-off under Notes); tell it in at most 12 lines, with no plan line of your own. Ask **one** question (question tool, at most 3 options):
 "Continue the batch, start a new batch, or look at the Inbox?", then go on the answer (`list.md`, the sweep; `plan.md`). Issue intake and the noted
-rules wait for Batch done (`batch.md`); an idea during a batch is kept hidden until then.
+rules wait for Batch done (`batch.md`); an idea during a batch goes to the Inbox at once, its 14 days start at Batch done.
 
 ## The state is the story list
 
@@ -27,14 +27,15 @@ conversation; long output goes to files. Related stories are a round: one branch
 
 ## Leaving: the Away block
 
-The same call prints "Needs you: 3 merges, 2 specs, 4 triage items, 1 look (about 25 min)" and "Then Away for up to
-5 h: #a, #b" (the stories that fit, with specs done). Say both, then **one** question (question tool):
+The same call prints the view, what waits under "Needs you:", and "Then Away for up to 5 h: #a, #b" (the stories that fit,
+with specs done). Say both, then **one** question (question tool):
 "Do the block now / later / skip". The same offer comes when the user says they are leaving (the hook adds it), unless they only ask
 about Away. The block, one question-tool round each, in this order, nothing skipped silently: (a) merges: every green,
 reviewed PR in one multi-select; (b) the `later` log entries (proposals waiting for you) and each UI story's Look OK; (c) triage through the
 sweep (`list.md`, "The sweep"): Inbox exits, re-homes, quick wins and the path in one round; (d) spec and re-spec Q&A for every story the Away plan
 needs. Then one question: "Away for 1 h / 3 h / 5 h / until morning" (the config's `modes.awayLengths`), with the plan;
-Away: `modes.md` (night and away are its two ways in). Only a whole-message "back", "stop away" or "normal mode" ends Away (any other message keeps it): show the block again. Triage and spec rounds: `list.md`.
+Away: `modes.md` (night and away are its two ways in). Only a whole-message "back", "stop away" or "normal mode" ends Away (any other message keeps it): at return (or when its time ran out) show the `story status --since …` the hook names and what it adds,
+never the backlog. Triage and spec rounds: `list.md`.
 
 ## Priorities
 
@@ -51,7 +52,7 @@ user's pick, then tell the user in at most 5 lines only what changed for them, e
 ## Slots, modes, merging
 
 Slots per mode: `notice.md`; the modes (Light, Normal, Turbo, Away): `modes.md`. Merging, improvements and Batch
-done: `batch.md`.
+done: `batch.md`. After each merge: `trickster story catch-up --merged <sha>`, then re-ship and a delta review (`notice.md`, step 3).
 
 ## The playbook loop
 

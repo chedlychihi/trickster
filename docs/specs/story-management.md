@@ -21,6 +21,7 @@ Flow:
      b. duplicate of #n: its text joins #n's log (kind `moved-in`), the item resolves `duplicate`;
      c. decline: resolves `wont-do` with the user's reason;
      d. snooze: until a date, or until #n has a new fact; then it is back in the Inbox.
+     Work needs no exit: a builder, test-writer or Codex start, a built, a PR or a merge takes the item out (#805).
   3. A story is born with "Done when" (1-5 lines). The orchestrator checks a new step against it; a step outside is
      offered as an Inbox item instead (scope creep stops here). A story without "Done when" can't leave Todo (adding
      one in Todo is allowed; `story add|set --done-when` gives it). Inbox, Done and on-hold stories are exempt from
@@ -140,7 +141,7 @@ Read 25-11 (`docs/references/jira.md`, `linear.md`, `github-issues.md`):
       "Part N" step); a merged PR with parts open is noted as a part (step, `mergedPrs`) and never flagged.
    c. Orchestrate starts the dashboard silently at session start: none running → started detached from the main
       checkout (it outlives the session); one running an older version or from another folder → replaced; one chat
-      line with the address; never in Away.
+      line with the address, or why none started; in Away only a missing one starts, a running one is kept (#701).
 3. Skills and rules: new rule `rules/story-writing.md`, `triage`, `orchestrate` (`list.md`, `notice.md`), `session-end`, the agent-report rule (reports
    go to the log), the stale line, the re-triage after a main-story change, the Away rule.
 

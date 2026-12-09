@@ -2,7 +2,7 @@
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { loadConfig, parseConfig, CONFIG_FILE } = require("../lib/config");
-const { stateDir, trustDir } = require("../lib/main-checkout");
+const { stateDir, trustDir, mainCheckout } = require("../lib/main-checkout");
 
 /** git with an optional bound in ms, or a function giving it per call (#715: a hook's reads are cut); none: unbounded */
 const gitWith = (timeout) => (root, ...args) => {
@@ -64,4 +64,14 @@ function baseGate(root, base, { fetch = true, timeout } = {}) {
   return { config, template: show(config.prGate.prTemplate.replace(/\\/g, "/").replace(/^\.\//, "")) };
 }
 
-module.exports = { git, gitWith, source, context, template, baseGate, repoOf, requireRepo };
+/**
+ * The base and live names merge, the train and ship's secret scan trust (#671): origin's config of the base the main
+ * checkout names, never this checkout's and never a PR's base. Throws saying why when unreadable.
+ */
+function trustedBranches(root, options) {
+  const main = mainCheckout(root), local = main && loadConfig(main);
+  if (!local) throw new Error(`no ${CONFIG_FILE} in the main checkout: the base and live branch cannot be read`);
+  return baseGate(root, local.branches.base, options).config.branches;
+}
+
+module.exports = { git, gitWith, source, context, template, baseGate, trustedBranches, repoOf, originRepo, requireRepo };

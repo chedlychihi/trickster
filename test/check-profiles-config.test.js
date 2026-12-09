@@ -10,7 +10,7 @@ const TABLE = {
   default: "standard",
   quick: { local: "none", ci: { runs: ["linux"], required: ["linux"] }, review: "none" },
   standard: { local: "affected", ci: { runs: ["linux", "windows"], required: ["linux"] }, review: "one" },
-  strict: { local: "full", ci: { runs: ["linux", "windows"], required: ["linux"] }, review: "risky" }, // #673 A9: the picked run only
+  strict: { local: "full", ci: { runs: ["linux", "windows"], required: ["linux", "windows"] }, review: "risky" }, // #677 C2: both systems
 };
 const config = (profiles) => ({ version: 9, trickster: "1.0.0", prGate: { profiles } });
 const errorsOf = (profiles) => validateConfig(config(profiles)).join("\n");
@@ -35,6 +35,27 @@ test("strict: a stored ci.required of both systems stays valid and an update lea
   const raw = { version: 9, trickster: "1.0.0", prGate: { profiles: both } };
   const after = [...MIGRATIONS, ...REPAIRS].reduce((next, step) => (typeof step.config === "function" ? step.config(next) : next), structuredClone(raw));
   assert.deepEqual(after.prGate.profiles, both);
+});
+
+test("strict: with no stored ci.required the default is clamped to the stored runs, so the config loads (#677 C2)", () => {
+  for (const runs of [["linux"], ["windows"]]) {
+    assert.equal(errorsOf({ strict: { ci: { runs } } }), "", String(runs));
+    assert.deepEqual(withDefaults(config({ strict: { ci: { runs } } })).prGate.profiles.strict.ci.required, runs);
+  }
+});
+
+test("strict: a stored ci.required of one system is kept (#677 C2, guard)", () => {
+  assert.deepEqual(withDefaults(config({ strict: { ci: { required: ["linux"] } } })).prGate.profiles.strict.ci.required, ["linux"]);
+});
+
+test("config check: every strict ci the format allowed before still loads (#677 C2, guard)", () => {
+  for (const runs of [undefined, ["linux"], ["linux", "windows"]]) {
+    for (const required of [undefined, ["linux"], []]) {
+      const ci = { ...(runs && { runs }), ...(required && { required }) };
+      assert.equal(errorsOf({ strict: { ci } }), "", JSON.stringify(ci));
+    }
+  }
+  assert.equal(errorsOf({ strict: { ci: { runs: ["windows"], required: ["windows"] } } }), "");
 });
 
 test("config check: the value 4 table written out in full is valid", () => {

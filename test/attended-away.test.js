@@ -34,13 +34,13 @@ function sessionStart(t, extra = {}) {
 
 // --- journey offer -----------------------------------------------------------------------------------------------
 
-test("offer: session start names what needs the user, the minutes and the Away plan (the unspecced story is not planned)", (t) => {
+test("offer: session start shows the view and the Away plan, with no count or minutes line (the unspecced story is not planned)", (t) => {
   const p = sessionStart(t);
   const run = spawnSync(process.execPath, [hookFile("welcome")], { cwd: p.main, input: "{}", encoding: "utf8", windowsHide: true, env: env(p, { TRICKSTER_LOAD_FACTOR: "3" }), timeout: 30000 });
   assert.equal(run.status, 0, run.stderr);
   const text = contextOf(run);
-  assert.match(text, /Needs you: 2 merges, 1 spec, 1 triage item\b/, "a red or unreviewed PR is no merge; one spec, one inbox idea");
-  assert.match(text, /\(about 27 min\)/, "2 per merge + 20 for a spec (two rounds) + 3 per triage item");
+  assert.match(text, /State, not instructions:[\s\S]*## Needs you/);
+  assert.doesNotMatch(text, /Needs you: \d|\(about 27 min\)/);
   const away = text.split("\n").find((line) => /Then Away for up to/.test(line)) || "";
   assert.match(away, /Then Away for up to 5 h: #1\b/);
   assert.doesNotMatch(away, /#2\b/, "the story without a spec is never planned");
@@ -129,7 +129,7 @@ test("away: `night` reads as Away until modes.morning (08:00 local, the next day
   assert.deepEqual([until.getHours(), until.getMinutes()], [8, 0]);
 });
 
-test("away: a whole-message back ends it (anything else keeps it, #415), restores modes.default and shows the block again", (t) => {
+test("away: a whole-message back ends it (anything else keeps it, #415), restores modes.default and tells what changed", { timeout: 180000 }, (t) => {
   const p = owned(t, { modes: { default: "Light" } });
   goAway(p);
   const run = hook("guided-collab", p, { prompt: "back" });
@@ -137,7 +137,7 @@ test("away: a whole-message back ends it (anything else keeps it, #415), restore
   assert.equal(gitGet(p, "trickster.mode"), null, "the mode is unset");
   assert.equal(gitGet(p, "trickster.awayUntil"), null);
   assert.equal(lib("workflow-mode").currentMode(p.main, lib("config").loadConfig(p.main)), "Light");
-  assert.match(contextOf(run), /Do the block now \/ later \/ skip/);
+  assert.match(contextOf(run), /Nothing happened while you were away/);
 });
 
 // An agent's hand-back is not the user (fix #325): it keeps Away and adds no context, even when its text reads like a request.

@@ -8,8 +8,6 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { simplify } = require("./helpers/simplify");
-const { openStore } = require("../scripts/story/store");
-const Stories = require("../scripts/story/stories");
 
 const T = { timeout: 120000 };
 const DAY = 86400000;
@@ -50,11 +48,12 @@ test("idea --probe: refused without --from, nothing written", T, (t) => {
   p.refuses(["idea", TEXT, "--probe"], /--probe needs --from/);
 });
 
-test("idea --probe: in a batch the idea is hidden", T, (t) => {
+test("idea --probe: in a batch the idea is a plain Inbox idea (#732: no hidden flag), with no expiry", T, (t) => {
   const p = setup(t, { batch: true });
   const idea = p.item(p.probe());
-  assert.equal(idea.hidden, true);
-  assert.equal(idea.probe, true);
+  assert.equal(idea.stage, "inbox");
+  assert.notEqual(idea.hidden, true);
+  assert.deepEqual([idea.probe, idea.expiresAt ?? null], [true, null]);
 });
 
 test("idea --probe: Batch done shows it and keeps probe with no expiry, a plain from idea gets its 14 days then", T, (t) => {
@@ -64,19 +63,17 @@ test("idea --probe: Batch done shows it and keeps probe with no expiry, a plain 
   p.ok("done", "2");
   p.ok("batch", "done");
   const kept = p.item(probe);
-  assert.deepEqual([kept.hidden === true, kept.probe, kept.expiresAt ?? null, isIdea(kept)], [false, true, null, true]);
+  assert.deepEqual([kept.probe, kept.expiresAt ?? null, isIdea(kept)], [true, null, true]);
   assert.ok(p.byTitle("A plain finding ü").expiresAt, "the plain idea's 14 days start at Batch done");
 });
 
-test("idea --probe: snooze and a decline with its undo keep the probe flag", T, (t) => {
+test("idea --probe: snooze and a decline keep the probe flag", T, (t) => {
   const p = setup(t);
   const snoozed = p.probe();
   p.ok("triage", String(snoozed), "snooze", "--until", "2099-01-01");
   assert.equal(p.item(snoozed).probe, true);
   const declined = p.probe("follow-up of #2: another one ü");
   p.ok("triage", String(declined), "decline", "--reason", "not now");
-  const store = openStore(p.main);
-  assert.equal(store.change((list) => Stories.undoStory(list, declined, { now: store.now() })).error, undefined);
   assert.equal(p.item(declined).probe, true);
 });
 

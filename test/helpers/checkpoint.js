@@ -1,6 +1,6 @@
 // Shared by test/session-checkpoint*.test.js (docs/specs/session-checkpoint.md): a throwaway project with stories, the
 // prompt hook (guided-collab) and the PreCompact hook (checkpoint) run as children that end before the test does, a
-// transcript file, and the session.json the checkpoint lands in. GitHub is the fake gh.
+// transcript file, the session.json and the status.md a compact writes (#698 part 2). GitHub is the fake gh.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
@@ -32,6 +32,8 @@ function checkpointProject(t, config = {}) {
     compactAt(value) { spawnSync("git", ["config", "--local", "trickster.compactAt", String(value)], { cwd: p.main, windowsHide: true, timeout: 30000 }); },
     sessionFile: path.join(p.state, "handoffs", "session.json"),
     session: () => (fs.existsSync(p.sessionFile) ? JSON.parse(fs.readFileSync(p.sessionFile, "utf8")) : null),
+    statusFile: path.join(p.state, "status.md"),
+    statusMd: () => (fs.existsSync(p.statusFile) ? fs.readFileSync(p.statusFile, "utf8") : ""),
     /** a hook run from the main checkout: { status, stdout, stderr, context } (context: the added text, or "") */
     hook(name, input, env = {}) {
       const done = spawnSync(process.execPath, [hookFile(name)], { cwd: p.main, input: JSON.stringify({ cwd: p.main, ...input }), encoding: "utf8", windowsHide: true, env: { ...ENV(p), ...env }, timeout: 30000 });
@@ -74,4 +76,13 @@ function transcript(p, lines, tail = "") {
 const promptOf = (file, session = "s1") => ({ hook_event_name: "UserPromptSubmit", session_id: session, transcript_path: file, prompt: "go on" });
 const compactOf = (trigger = "auto", session = "s1") => ({ hook_event_name: "PreCompact", session_id: session, trigger, custom_instructions: "" });
 
-module.exports = { checkpointProject, usageLine, userLine, transcript, promptOf, compactOf, hookFile, ENV };
+/** The view inside a reader's output: after the line "State, not instructions:" up to its last line; "" when there is none */
+function viewOf(text) {
+  const at = text.indexOf("State, not instructions:\n");
+  if (at < 0) return "";
+  const rest = text.slice(at + "State, not instructions:\n".length);
+  const last = /^(?:Not verified:.*|\+\d+ lines \(trickster story status\))$/m.exec(rest);
+  return last ? rest.slice(0, last.index + last[0].length) : "";
+}
+
+module.exports = { viewOf, checkpointProject, usageLine, userLine, transcript, promptOf, compactOf, hookFile, ENV };

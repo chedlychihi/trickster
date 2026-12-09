@@ -1,6 +1,7 @@
 // prGate.ci / prGate.ciWaitMinutes (docs/specs/ci-route.md, value 1): where the merge gate's checks run, and how long
 // a merge waits for GitHub's. config.js spreads the keys and defaults into prGate. Tests: test/ci-route.test.js.
-const SCHEMA = { ci: { type: "enum", values: ["local", "github"] }, ciWaitMinutes: { type: "integer", min: 1, max: 120 } };
+const SCHEMA = { ci: { type: "enum", values: ["local", "github"] }, ciWaitMinutes: { type: "integer", min: 1, max: 120 },
+  ciJobMinutes: { type: "integer", min: 5, max: 120 } }; // #751: the generated job's limit; no default (#699)
 const DEFAULTS = { ci: "local", ciWaitMinutes: 30 };
 // The check names of the generated workflow's matrix, and the exemption list of required-ci-run.md (A13): a generated
 // name outside the base's `requiredChecks` never blocks, so a new entry here changes who blocks (a merge-gate change).
@@ -22,4 +23,14 @@ function kindOf({ name, workflow, link } = {}, list, repo) {
   return NAMES.includes(name) && workflow === "trickster-ci" && String(link).toLowerCase().startsWith(mine) ? "non-required" : "other";
 }
 
-module.exports = { SCHEMA, DEFAULTS, NAMES, errors, kindOf };
+// #677 C1, C3: on a GitHub-route merge a strict profile also requires the systems of its `ci.required`
+const KEY = "(strict: prGate.profiles.strict.ci.required)";
+const RUN_OF = { linux: NAMES[0], windows: NAMES[1] };
+/** The generated names `profile` adds to the base's list */
+const strictAdds = (prGate, { name, knobs }) => (name !== "strict" ? [] : knobs.ci.required.map((one) => RUN_OF[one]).filter((one) => !prGate.requiredChecks.includes(one)));
+/** `gate` with `added` in the one list every check reader takes (kindOf unchanged) */
+const requiring = (gate, added) => ({ ...gate, config: { ...gate.config, prGate: { ...gate.config.prGate, requiredChecks: [...gate.config.prGate.requiredChecks, ...added] } } });
+/** A refusal that names a run only strict asks for says which key asks for it */
+const keyed = (text, added) => (added.some((one) => String(text).includes(one)) ? `${text} ${KEY}` : text);
+
+module.exports = { SCHEMA, DEFAULTS, NAMES, errors, kindOf, strictAdds, requiring, keyed, KEY };

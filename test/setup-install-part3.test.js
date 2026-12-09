@@ -23,14 +23,14 @@ const VERSION_FILES = ["package.json", ".claude-plugin/plugin.json"];
 
 // ---------- merge in a dev project
 
-/** A shipping project on 0.1.2 (version files on the base, tag v0.1.2 and `tags` on the remote) with PR #1 open */
+/** A shipping project on 0.1.2 (version files on the base, tags v0.1.2, v0.1.2-dev.1 and `tags` on the remote) with PR #1 open */
 function devMerge(t, { channel = "dev", tags = [] } = {}) {
   const p = gating(t, { channel });
   p.env.FAKE_GH_FOLLOW = "1"; // a push to the PR's branch moves the PR's head, as on GitHub
   for (const file of VERSION_FILES) put(p.wt, file, `${JSON.stringify({ name: "shop", version: "0.1.2", description: "kept" }, null, 2)}\n`);
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "base: version files");
   p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "origin", "main");
-  for (const tag of ["v0.1.2", ...tags]) p.git("tag", tag);
+  for (const tag of ["v0.1.2", "v0.1.2-dev.1", ...tags]) p.git("tag", tag);
   p.git("push", "-q", "origin", "--tags");
   p.base = p.git("rev-parse", "main").trim();
   p.commit("A/input.txt", "two");
@@ -131,7 +131,7 @@ test("dev merge: a PR whose head is a protected branch is refused before the bum
 });
 
 // #278 (PR #113): a red gate left its pushed Version commit as the PR's head. Lane B (the fallback the version files
-// select) is red on the head's B/old.txt, which the PR's own diff (A/input.txt, lane A) never selects.
+// select) is red on the head's B/old.txt, which the PR's own diff (A/input.txt, lane A) never selects (#733: one gate).
 test("dev merge: a gate red on the version commit pushes nothing, the PR's head stays as it was", (t) => {
   const p = devMerge(t);
   p.onBase("B/old.txt", "BROKEN");
@@ -141,19 +141,19 @@ test("dev merge: a gate red on the version commit pushes nothing, the PR's head 
   assert.equal(read(p.file)[0].headRefOid, p.prHead, "the PR's head SHA as it was");
 });
 
-// #229: the Version commit changes only the two version files, so the gate reuses its parent's green lanes (lane B
-// covers the PR's notes.txt and the version files); a lane the parent never ran still runs on it (#278's lane B case).
-test("dev merge: the Version commit's gate reuses the PR head's green lanes, no lane runs twice", (t) => {
+// #229, #733: one gate, on the Version commit; each lane runs once on it (lane B covers the PR's notes.txt and the
+// version files; lane A the PR's own files), none twice.
+test("dev merge: the one gate on the Version commit runs each lane once", (t) => {
   const p = devMerge(t);
   p.commit("notes.txt", "x"); p.prHead = p.publish();
   const run = p.merge();
   assert.equal(run.status, 0, p.say(run));
-  assert.deepEqual(p.ran().sort(), ["A", "B"], "each lane once: on the PR's head, reused for the Version commit");
+  assert.deepEqual(p.ran().sort(), ["A", "B"], "each lane once, on the Version commit");
 });
-test("dev merge: a lane the PR head's gate never ran still runs on the Version commit, the reused one does not", (t) => {
+test("dev merge: both lanes run once, in the one gate on the Version commit", (t) => {
   const p = devMerge(t);
   assert.equal(p.merge().status, 0);
-  assert.deepEqual(p.ran(), ["A", "B"], "A on the PR's head; only B (the version files' lane) on the Version commit");
+  assert.deepEqual(p.ran(), ["A", "B"], "A and B (the version files' lane), once, on the Version commit");
 });
 
 test("release merge: no bump, no tag; the PR merges at its own head", (t) => {
@@ -163,7 +163,7 @@ test("release merge: no bump, no tag; the PR merges at its own head", (t) => {
   assert.equal(read(p.file)[0].state, "MERGED");
   assert.equal(p.tip(), p.prHead, "no commit added to the PR's branch");
   assert.equal(p.tagCalls().length, 0);
-  assert.deepEqual(p.remoteGit("tag", "--list").split("\n"), ["v0.1.2"]);
+  assert.deepEqual(p.remoteGit("tag", "--list").split("\n"), ["v0.1.2", "v0.1.2-dev.1"]);
 });
 
 // ---------- update to a dev tag

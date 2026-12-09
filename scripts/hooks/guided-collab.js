@@ -37,7 +37,9 @@ const LEAVING_CONTEXT = [
   "Run trickster story orchestrate, say what needs them and what would run without them, then ask with the question tool: Do the block now / later / skip.",
   "After the block (merges, morning steps and looks, triage, specs), ask: Away for 1 h / 3 h / 5 h / until morning, with the plan; never merge while Away.",
 ].join(" ");
-const BACK_CONTEXT = 'Away ended: the user is back (only a whole-message "back", "stop away" or "normal mode" ends it). Show the block again as at session start: run trickster story orchestrate, say what needs them, and ask: Do the block now / later / skip.';
+const ONLY_DELTA = "Tell them only what changed while away, as one short list (below); never mention the backlog.";
+const BACK_CONTEXT = `Away ended: the user is back (only a whole-message "back", "stop away" or "normal mode" ends it). ${ONLY_DELTA}`;
+const DAY = 24 * 3600e3;
 const SYNC_CONTEXT = "The user typed the keyword sync: run skill sync now, nothing else.";
 const TOUR_CONTEXT = [
   "The user typed the keyword tour: give the 5-step tour now, one short paragraph per step, then ask if they want to try step 2:",
@@ -69,7 +71,7 @@ function recordTranscript(payload) {
     map[payload.cwd] = { session: String(payload.session_id || ""), path: payload.transcript_path, at: new Date().toISOString() };
     // the 50 newest cwds: worktrees come and go
     require("../lib/artifacts").writeJson(file, Object.fromEntries(Object.entries(map).sort((a, b) => String(b[1]?.at).localeCompare(String(a[1]?.at))).slice(0, 50)));
-  } catch { /* no state folder: learn falls back to the folders */ }
+  } catch { return; /* no state folder: learn falls back to the folders */ }
 }
 
 /** The context to add for a prompt, or null */
@@ -92,9 +94,18 @@ function endedLine() {
     // read the mode first: an Away whose time ran out unnoticed is recorded now, so this prompt clears it
     try { const config = require("../lib/config").loadConfig(root); if (config) mode.currentMode(root, config); } catch { /* an unreadable mode: the marker as it is */ }
     const at = mode.awayEndedAt(root);
+    const from = at && mode.gitConfig(root, "trickster.awayEndedFrom"); // read before the marker goes
     mode.clearEnded(root);
-    return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: the summary waited for you (the session hand-off: trickster story handoff).` : null;
+    return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: the summary waited for you. Run ${mode.statusCommand(from)} and show it. ${ONLY_DELTA}\n${delta(root, from || at - DAY)}` : null;
   } catch { return null; }
+}
+
+/** What changed since Away started (#692); from: the stored start, or a time when none was stored */
+function delta(root, from) {
+  try {
+    const store = require("../story/store").openStore(root);
+    return require("../story/orchestrate").awayLines(store, new Date(from).toISOString(), { cwd: root }).join("\n");
+  } catch { return "What changed while away could not be read (trickster changes --since 24h)."; }
 }
 
 /** The reload line, once per session id and version (one session kept, as known-errors.js); null otherwise */
@@ -112,18 +123,19 @@ function reloadLine(sessionId) {
   return `trickster ${version} is installed: type /reload-plugins`;
 }
 
-/** An explicit "back", "stop away" or "normal mode" ends Away; anything else keeps it (mode back to modes.default, awayUntil unset); true when it was Away */
+/** An explicit "back", "stop away" or "normal mode" ends Away; anything else keeps it (mode back to modes.default, awayUntil unset); the return's context when it was Away, else null */
 function endAway(prompt) {
   try {
     const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
     const config = require("../lib/config").loadConfig(root);
     const mode = require("../lib/workflow-mode");
-    if (!config || mode.currentMode(root, config) !== "Away") return false;
+    if (!config || mode.currentMode(root, config) !== "Away") return null;
     // only an explicit "back", "stop away" or "normal mode" ends Away (switch part D, value 5; #415)
-    if (require("../lib/away-back").stillAway(prompt)) return false;
+    if (require("../lib/away-back").stillAway(prompt)) return null;
+    const from = mode.gitConfig(root, "trickster.awayStarted"); // read before the keys go
     mode.endAway(root);
-    return true;
-  } catch { return false; } // never blocks the prompt
+    return `${BACK_CONTEXT} Run ${mode.statusCommand(from)} and show it.\n${delta(root, from || Date.now() - DAY)}`;
+  } catch { return null; } // never blocks the prompt
 }
 
 function main() {
@@ -132,7 +144,7 @@ function main() {
   recordTranscript(payload);
   // a missing or non-string prompt is no owner's prompt: it keeps Away and awayEndedAt (docs/specs/one-away-mode.md, value 5)
   const user = typeof payload?.prompt === "string" && !notTheUser(payload.prompt);
-  const additionalContext = [reloadLine(payload?.session_id), user ? endedLine() : null, user && endAway(payload?.prompt) ? BACK_CONTEXT : null, user ? promptContext(payload?.prompt) : null, user && CORRECTION.test(String(payload?.prompt || "")) ? CORRECTION_CONTEXT : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
+  const additionalContext = [reloadLine(payload?.session_id), user ? endedLine() : null, user ? endAway(payload?.prompt) : null, user ? promptContext(payload?.prompt) : null, user && CORRECTION.test(String(payload?.prompt || "")) ? CORRECTION_CONTEXT : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
   const systemMessage = setupLines(payload);
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return 0;

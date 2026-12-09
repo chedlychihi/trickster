@@ -26,7 +26,7 @@ green before a merge.
    |----------|----------|----------------|----------------|--------|
    | quick    | none     | linux          | linux          | none   |
    | standard | affected | linux, windows | linux          | one    |
-   | strict   | full     | linux, windows | the picked run | risky  |
+   | strict   | full     | linux, windows | linux, windows | risky  |
 
    An optional system never blocks (owner, 05-12): it is not waited for, and one that is red at the merge's last read
    is printed, then the merge goes on. This is the one exception to "any red
@@ -59,7 +59,7 @@ green before a merge.
   changes nothing. A choice loosened after a green run
   never reuses a stricter run's verdict silently.
 - **One source per key.** `prGate.ci` stays the only route switch; the profile's CI knob is `runs` and `required`,
-  both within the generated names. The required run is the one picked in `prGate.requiredChecks` (`required-ci-run.md`, A9); the profile's `required` is stored, never read by a gate. With `prGate.ci: "local"` the CI knob is ignored.
+  both within the generated names. The required run is the one picked in `prGate.requiredChecks` (`required-ci-run.md`, A9); on a GitHub-route merge `strict` adds the systems of its `ci.required` to it (`gates-read-profile.md`, C1 to C3). With `prGate.ci: "local"` the CI knob is ignored.
   `prGate.testsFirst` off wins over value 9. Forced strict uses the router's risky paths (`routeOf`) plus
   `trickster.config.json`: no second list.
 - **Schema.** `prGate.profiles` = `{ default, quick|standard|strict: { local, ci: { runs, required }, review } }`, every
@@ -71,7 +71,7 @@ green before a merge.
   |----------|--------------------------------------------|-------------------------------------------|
   | quick    | refused when chosen (value 5), names why   | nothing; Linux                            |
   | standard | affected lanes; the local gate             | affected test files; Linux                |
-  | strict   | every lane; the local gate                 | every lane; the picked run                |
+  | strict   | every lane; the local gate                 | every lane; the pick plus `ci.required`   |
 
 - **Quick** skips only the tests-first check and the review; the secret scan, lint and audit stay.
 - **Output.** `trickster profile` prints the effective profile, its source (default, clone, story, forced) and its
@@ -90,7 +90,7 @@ green before a merge.
    at merge time.
 8. **Fixed in every profile:** protected branches, no `--no-verify`, the secret scan, the pinned-copy SHA check, one
    story = one branch = one PR.
-9. **Tests first.** `standard` and `strict` keep the tests-first gate. `quick` does not require it.
+9. **Tests first.** `standard` and `strict` keep the tests-first gate. Tests first stays in every profile; only `prGate.testsFirst` changes it (#677 D1).
 10. **No re-run for docs.** When every file changed since a green run or an approval is a plain doc (`docs/**/*.md`,
     `README.md`, `CHANGELOG.md`), both are kept; only the lanes naming those files run again. Instruction files
     (`CLAUDE.md`, `AGENTS.md`, `agents/**`, `skills/**`, `rules/**`), links, renames from or to another path and

@@ -10,8 +10,9 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { loadConfig, withDefaults } = require("../lib/config");
 const { ghAsync } = require("../lib/gh");
-const { mainCheckout } = require("../lib/main-checkout");
-const { addStory } = require("../story/stories");
+const { mainCheckout, stateDir } = require("../lib/main-checkout");
+const { logTo } = require("./crash-log");
+const { idea } = require("../story/inbox");
 const { typedSet } = require("../story/typed-set");
 const { openStore } = require("../story/store");
 const { esc } = require("./html");
@@ -25,7 +26,7 @@ const { action } = require("./actions");
 const { createPrs } = require("./prs");
 const { panelAction, bodyCap, pictureFile } = require("./actions-panel");
 
-const ASSETS = { ...Object.fromEntries(SHEETS.map((name) => [name, "text/css; charset=utf-8"])), "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "board-drawer.js": "text/javascript; charset=utf-8", "board-peek.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8",
+const ASSETS = { ...Object.fromEntries(SHEETS.map((name) => [name, "text/css; charset=utf-8"])), "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "board-peek.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8",
   "panel.js": "text/javascript; charset=utf-8", "panel-edit.js": "text/javascript; charset=utf-8" };
 const BODY_MAX = 16 * 1024;
 const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage", "/api/stories/<id>/answer", "/api/inbox/<id>/triage", "/api/checks/<id>/stop",
@@ -77,11 +78,18 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     return Object.assign({}, entry.state, { prs: list, drawn: entry.drawn });
   };
   const parts = createParts({ root, config, registry });
+  const dir = stateDir(root, { config });
+  const log = dir ? logTo({ file: path.join(dir, "logs", "dashboard.log") }) : () => {};
+  // Read once; the tag names the version, so a browser keeps its copy until another version (or another asset) answers
+  const assets = new Map(Object.keys(ASSETS).map((name) => {
+    const body = fs.readFileSync(path.join(__dirname, "assets", name), "utf8");
+    return [name, { body, etag: `"${require("../../package.json").version}-${crypto.createHash("sha256").update(body).digest("hex").slice(0, 16)}"` }];
+  }));
   const events = createEvents({ read, snapshot: parts.snapshot, version: versionIn, boot: token, tickMs, pingMs, onOpen: prs.open, onIdle: prs.idle });
 
-  const send = (res, status, body, type = "application/json; charset=utf-8") => {
+  const send = (res, status, body, type = "application/json; charset=utf-8", headers = {}) => {
     res.writeHead(status, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'" });
+      "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'", ...headers });
     res.end(typeof body === "string" ? body : JSON.stringify(body));
   };
   const page = (res, status, title, active, body, state) => {
@@ -101,7 +109,10 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
 
   function get(req, res, route, url) {
     const [name, id, more] = route;
-    if (name === "assets" && Object.hasOwn(ASSETS, id ?? "") && !more) return send(res, 200, fs.readFileSync(path.join(__dirname, "assets", id), "utf8"), ASSETS[id]);
+    if (name === "assets" && assets.has(id) && !more) {
+      const { body, etag } = assets.get(id), same = req.headers["if-none-match"] === etag;
+      return send(res, same ? 304 : 200, same ? "" : body, ASSETS[id], { "cache-control": "no-cache", etag });
+    }
     // pid, main checkout, version, the code folder and the pinned SHA it started on: a launcher trusts (or stops) only the dashboard its own pid file names
     if (name === "api" && id === "ping" && !more) return send(res, 200, { app: "trickster-dashboard", pid: process.pid, main: mainCheckout(root), version: require("../../package.json").version, code: path.join(__dirname, "..", ".."), sha });
     if (name === "api" && id === "events" && !more) return events.subscribe(req, res);
@@ -125,7 +136,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     let drawn;
     try { drawn = parts.drawBody(`/${route.join("/")}`, state); }
     catch (error) { return page(res, 500, "Page failed", "", `<section class="card problems"><p>The page extension failed: ${esc(String(error?.message || error).split("\n")[0])}</p></section>`, state); }
-    if (drawn) return page(res, 200, drawn.title, drawn.active, drawn.body, state);
+    if (drawn) return page(res, drawn.status || 200, drawn.title, drawn.active, drawn.body, state);
     return page(res, 404, "Not found", "", '<p class="empty">No such page.</p>', state);
   }
 
@@ -142,7 +153,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     const acted = panelAction(store, parts, body, now()) || action(store, parts, body, now(), { ownerBar: req.headers["sec-fetch-site"] === "same-origin" && Boolean(req.headers.origin) }); // a round-cap answer is the owner's ruling: action() checks the bar under the store lock (#84 Part 0)
     if (acted) return send(res, acted.status, acted.body);
     let result = null;
-    if (parts.join("/") === "api/stories") result = store.change((list) => { const added = addStory(list, { text: String(body.text ?? ""), stage: "inbox" }, { by: "you", now: now() }); if (added.item && list.batch) added.item.hidden = true; return added; }); // an open batch keeps the idea for after it
+    if (parts.join("/") === "api/stories") result = store.change((list) => idea(list, String(body.text ?? ""), { by: "you", now: now(), config: store.config }));
     else if (parts[0] === "api" && parts[1] === "stories" && /^\d+$/.test(parts[2] || "") && parts[3] === "stage" && parts.length === 4) {
       // the same gate as `trickster story set` (a fact-decided stage refused, the story rules); no force from a page
       result = typedSet(store, parts[2], { stage: String(body.stage ?? "") }, { by: "you", agent: false, now: now(), expect: body.expect });
@@ -166,7 +177,12 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     token, postRoutes: POST_ROUTES, registry, streams: events.streams,
     listen() {
       return new Promise((resolve, reject) => {
-        server = http.createServer((req, res) => route(req, res).catch((error) => { if (!res.headersSent) send(res, error.status || 500, { error: error.message }); }));
+        server = http.createServer((req, res) => {
+          const from = performance.now();
+          route(req, res).catch((error) => { if (!res.headersSent) send(res, error.status || 500, { error: error.message }); })
+            // the handler's time; the path without its query (a search is the owner's text)
+            .finally(() => log(`${req.method} ${String(req.url).split("?")[0].slice(0, 200)} ${res.statusCode} ${Math.round(performance.now() - from)} ms`));
+        });
         server.once("error", reject);
         server.listen(listenPort, host, () => {
           if (user === undefined) ghLogin(root).then((found) => { login = found; });

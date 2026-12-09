@@ -10,7 +10,17 @@ How a change is checked from a branch to a release. The lanes are the project's 
 choice; `--clear --story 123` removes only that story's override. The order is story, clone, then the base config's
 `prGate.profiles.default` (`standard`). Choices live in `<trustDir>/profile.json`, next to `approvals.json`, shared
 by the clone's worktrees. Old profile and decision files in the state folder are ignored, never migrated.
-A story's override ends when it merges; an unknown hand-edited profile name is reported and uses the default.
+A story's override ends on its `merged` fact (never on the story list alone); an unknown hand-edited profile name is reported and uses the default.
+`check --light`, `ship` and `merge` print one line, `profile: strict (forced: scripts/hooks/x.js) · local affected · CI linux, windows · review risky`,
+worked out by `profileAt` from the base's definitions (never the branch's; an unreadable base is strict) and the diff: a
+changed file on the router's risky list, a risky route, or an unread diff gives `strict`, whatever was chosen. Today only
+`review`, `local` and `ci.required` act: under `strict` `merge` and the train ask the security-reviewer's APPROVED at the PR
+head, and on the GitHub route also wait for the runs of `strict.ci.required` (see "The GitHub route"). `ci.runs` is only
+printed: the generated workflow runs both systems. `ship` follows from a later part of `docs/specs/gates-read-profile.md`.
+When `local` is `affected`, `check --light` also prints an `affected:` block after that line: the test files a scan of
+imports and paths says the change reaches, with a reason each. On the local route it is a plan only; every selected lane
+still runs in full. When the base's `prGate.ci` is `github`, `check --light` runs those files (`full` too; `none` runs no
+lane). Such a narrowed green posts no status and is never a lane green: CI runs every lane.
 The base's name comes from `origin/HEAD`, else the main checkout's config, never a worktree's branch config.
 
 The definitions under `prGate.profiles` have these defaults; each key can be changed in the project's base config:
@@ -40,13 +50,32 @@ Updates write the defaults and announce that `standard` selects affected local t
 `prGate.profiles.default` to `strict` restores the full definition. Part b1 stores choices and records effective
 changes as `profile-set` facts. Gates and the dashboard do not read these choices yet; current checks still apply.
 
+## Per-clone switches
+
+`trickster switch` lists the owner's switches for this clone (`localGate: on (default on)`, a `*` when not default, and
+`heavySlots` as a read-only config key); `trickster switch <name> <value>` sets one, `--clear` returns it to the default.
+They live in `<trustDir>/switches.json`, never in the repo; the proof, the ask and deny rules and the guards are those of
+the check profile command (an agent may only print). `localGate off` (default `on`): with `prGate.ci: "github"` a PR that edits
+`trickster.config.json`, `.github/**` or a risky path no longer falls back to the local merge gate; the required checks decide.
+An unreadable diff, the workflow check, the secret scan, the review gate and the dev version commit stay. Every reader prints
+`local gate: on|off`; `trickster doctor` warns after 24 h off the default. Spec: `docs/specs/local-gate-switch.md`.
+
 ## PR checks
 
 - `trickster check` plans the lanes from the files the branch changed (a lane runs when one of its `files` globs
   matches), runs them one attempt each under a timeout that kills the process tree, and prints each lane's result.
   `--lane <name>` runs one lane; `--all` runs every lane without the cache; `--light` is the shipping check.
+- `runtime.parallelLanes` (default `false`; `true` or 1-8) runs independent lanes side by side, longest first; a lane
+  with `alone: true`, the local check and the screenshot lane run by themselves afterwards. A side-by-side `node --test`
+  lane gets its share of the processors. Spec: `docs/specs/parallel-lanes.md`.
+- A red `node --test <files>` lane records its failed files in the trust folder (`rerun-failed.json`). The next check
+  or ship runs them first, and alone when nothing in the repository changed and the recorded run was complete. A
+  forced lane records too, but runs every file. The merge gate, `--all` and `--no-post` never read or write the record;
+  the merge gate still reuses a saved green, also one from a failed-files-only rerun. Spec:
+  `docs/specs/rerun-failed-tests.md`.
 - On the local route, each green lane on a clean checkout is saved in this clone's `checks.json`, even when another lane fails. Check,
   ship and the merge gate reuse the newest retained green matching that lane's full entry, files, package manifests,
+  `trickster.config.json`, `.github/**`,
   `env.pass`, Node major and platform. They print `reused green <lanes> of <sha>; running <lanes>` and record skipped
   rows with the source sha. A red lane voids every saved green with its key; an older record without keys reuses nothing.
 - A version-only edit to `package.json` or `.claude-plugin/plugin.json` keeps lane keys unchanged. Other manifest
@@ -66,6 +95,12 @@ changes as `profile-set` facts. Gates and the dashboard do not read these choice
   (default `local checks`). The same HEAD with the same lanes prints `Reused green check of <sha>`.
 - After the lanes, a check with a test file over 20 s ends with one line, `Slowest: <file> <s> s, …` (the 5 slowest
   files, paths from the project root); nothing is printed when none is over 20 s.
+- `check` and `ship` keep the last 20 runs of each test file (time, pass or fail, content) in the trust folder
+  (`test-history.json`), from Node's runner or from a lane's `junit: "<report.xml>"`: a repository-relative `.xml` path
+  git ignores, removed before each run of the lane. A file red then green on the same content is flaky; one over
+  `tests.slowFileSeconds` (default 100) in 3 runs in a row is slow. `tests.onFinding` is `story` (default: a note on the
+  story `Punch list: tests`), `report` (one line) or `off`; a finding is not repeated for 30 days and never changes the
+  check's result. `--all` and `--no-post` write no history. Spec: `docs/specs/test-health.md`.
 - On the local route, `trickster ship` runs the light check, pushes and opens the PR; its first red lane stops the rest.
 
 - `prGate.ci` says where the merge gate's checks run: `local` (default) or `github`, which needs
@@ -81,25 +116,33 @@ changes as `profile-set` facts. Gates and the dashboard do not read these choice
 - There is no runner trust: environment markers are never read and grant no approval, including when set by hand
   on the owner's PC. `check --no-post` requires the same clone approvals as any check. Failed checks save their
   cause; they leave existing certification alone. No green evidence is reused or saved by `--no-post`.
+  A red `--no-post` also prints the log, every line behind `| ` (test output cannot forge a workflow command), the last
+  `prGate.redLogBytes` bytes (default 65536); the print survives a failed save.
 - The generated workflow runs `node ../pin/bin/trickster.js approve --all` in `project/` immediately before each
   check step. It approves every lane of the checked-out config in that fresh clone, including extension lanes,
   screenshots and a custom local-check. Every command is validated before any approval is saved: one refused
   command saves none. Each lane prints its usual approval line; already approved lanes are safe to repeat.
   The same guards as `approve <lane>` apply, including the owner's Allow prompt, the agent guard and the Away hold.
 - Doctor hints GitHub's fork-PR setting to require approval for all outside collaborators.
-- `ship` runs the cheap gates (including secrets and tests-first), checks the PR body and protected branch, then
-  pushes and opens the PR. It runs no lane and posts no local status.
+- `ship` runs the cheap gates (including secrets and tests-first), checks the PR body and protected branch, audits
+  the changed files for new doc problems, then pushes and opens the PR. It runs no lane and posts no local status.
 - `merge <pr>` reads the base's config, fetches the exact head, refuses conflicts or a behind branch, and audits
   changed files with the base's baselines. It holds the merge lock while `waitChecks` polls every 15 seconds.
   Required names come from `prGate.requiredChecks`: every entry must pass and be a `trickster-ci` `pull_request`
   run linked under this repository's GitHub Actions runs. A failed or cancelled check of another workflow blocks the merge; the generated run outside the list never does (printed with `(not required)`).
+- Under `strict` the required names are `prGate.requiredChecks` plus the systems of `prGate.profiles.strict.ci.required`
+  (default: both, within `strict.ci.runs`; `[]` adds none). A GitHub train adds them when one of its PRs is strict, each
+  split half by its own PRs. A refusal for an added run ends `(strict: prGate.profiles.strict.ci.required)`. A fallback PR
+  is judged without them, so a project whose second system is red stores one system in a PR of its own. `quick` and
+  `standard` wait for the list only. `update` notes a stored value that leaves a system of `runs` out.
 - A missing required run refuses after two minutes; pending required runs wait up to `ciWaitMinutes`. Pending
   non-required checks do not delay the merge. A moved head refuses; rerun merge to wait for the new head.
 - After waiting, merge fetches the base and head again, checks ancestry, then reads checks again on that exact head.
   Unread, missing, unknown or non-green required checks refuse. The merge uses `--match-head-commit`.
 - Changes to `.github/**` (any letter case) or `trickster.config.json`, including deletions and either side of a
   rename, use the base's local gate. An unread diff also falls back. Missing required runs are not demanded on this
-  fallback; any red check or existing pending required check still refuses.
+  fallback; any red check still refuses, and an existing pending required check is waited for the same way.
+  `merge <pr> --no-wait` refuses a pending check at once on either route.
 - After saving a pin with `trickster update`, set `prGate.ci` to `github` and run setup. Setup writes
   `.github/workflows/trickster-ci.yml` and adds `check (ubuntu-latest)` to `requiredChecks` only when no generated name is listed, keeping other names.
   The workflow checks out the saved trickster commit in `pin/` and the PR in `project/`, with Node 22 on both OSes,
@@ -108,21 +151,28 @@ changes as `profile-set` facts. Gates and the dashboard do not read these choice
 - Merge requires the base workflow to equal the generated bytes for a pin saved in this clone. A PR changing it
   must use the clone's current pin and passes through the local fallback; deleting it refuses. Other workflows may
   not claim `trickster-ci` or required check names. Unread workflow trees or files refuse.
-- Setup leaves an identical workflow alone and refuses a different existing file. Update rewrites only the pin in
-  an otherwise generated workflow; absent or edited files are named and left alone. Links and junctions in the
-  workflow path refuse before writes. Commit workflow pin changes in a PR. This repo uses `github` since #672.
-- A run that is not required is not a gate: the merge does not wait for it, but once it ends red or cancelled it
-  blocks. Ship and merge run no lane on this route, so what only the unrequired system runs (on this repo: Windows
+- Setup leaves an identical workflow alone, rewrites generated text for another pin and refuses other text. A release
+  update rewrites only the pin in an otherwise generated workflow; a dev update leaves a workflow canonical for
+  another saved pin alone and names `trickster update --workflow` (which moves it); absent or edited files are named
+  and left alone. The closing line names the workflow only when it changed. Links and junctions in the workflow path
+  refuse before writes. Commit workflow pin changes in a PR. This repo uses `github` since #672.
+- A run that is not required is not a gate: the merge does not wait for it and its result never blocks. Ship and
+  `merge <pr>` print it for the head: `green`, `red`, `cut` (the time limit), `cut (reason unknown)` or `missing`, and
+  with a `missing` the system's last finished result. The job limit is per system: the default profile's
+  `ci.minutes.linux` / `.windows`, else `prGate.ciJobMinutes`, else 30 and 60. Ship and merge run no lane on this route, so what only the unrequired system runs (on this repo: Windows
   path, process, shim and link code, some safety tests among them) can regress and merge unseen. Running `trickster
   check` on that system first is a convention nothing checks (#673).
 - On the dev channel, `publish` pushes the version commit, posts no local status and calls the same wait for that
   exact new head. The parent's green checks do not certify it. GitHub ship/merge never read or write `checks.json`
-  as proof, including when a workflow/config change requires the local fallback.
+  as proof; the local fallback for a workflow/config change is the exception: its gate reads and saves greens as on the local route (#737).
 
 ## The local gate
 
 - `trickster merge` is the only way a PR reaches the base branch. It checks the lanes and `trickster doctor --audit`
   on the PR head and refuses on a red lane, a missing tests-first commit or an audit finding.
+- The text lint is the project's choice, off by default: `lint.maxLines` (a `.js` or `.md` file over it) and
+  `lint.specMarker` (a `docs/specs/` file with no template mark). The pre-commit hook reads the checkout's config; both
+  merge routes read the base's ([lint settings](specs/lint-settings.md)).
 - The audits judge a PR by the base branch's baselines (`.trickster-baselines/`, one file per area: doc sizes, near
   copies, test quality, code smells): a count raised over the base's number is a finding in its file, so a PR cannot
   raise a ratchet. `doctor --audit --update-baseline` lowers a number and records a new one, never raises one.

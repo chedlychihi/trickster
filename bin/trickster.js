@@ -14,22 +14,27 @@ const LATER = {}; // every listed command is built (phases 1-9)
 const USAGE = `trickster ${VERSION}
   setup --detect | --answers <file>   what /trickster:setup runs: --detect prints what it proposes (writes nothing);
                                       --answers writes trickster.config.json, .gitignore, the plugin pin and the clone letter;
-                                      --shim puts trickster on your own terminal's PATH (on your yes), --remove-shim undoes it
+                                      --shim puts trickster on your own terminal's PATH (on your yes), --remove-shim undoes it;
+                                      --statusline [--replace] shows the running agents in Claude Code's status line
   tools                               the suggested tools: ✅ found, ❌ missing with its install command (you run it)
   approve <lane> | --all              record the owner's approval of one lane's command or every lane in this clone
   check [--light | --all | --lane <name>] [--no-post] [--story <id>]  gates, touched lanes and a UI story's screenshots;
                                       --all is the release run (every lane, no cache with releaseRunsAll)
   ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR; prints its checks
-  merge <pr>                          enforce the local status, required PR checks, template, tests-first, Look OK and the local merge gate
+  merge <pr> [--no-wait]              enforce the local status, required PR checks (waited for on GitHub CI), template, tests-first, Look OK and the local merge gate
   merge --train [--max <n>]           merge every ready, approved PR in order after one gate run; a red train splits in halves
   runs [--last N]                     recent check and ship runs
   changes [--since <date|24h|7d|handoff>]  merged work by main story since a point (default: the last session hand-off)
   shot <url> <out.png> [--width N] [--height N] [--steps <file.json>]  a full-page picture with the installed Chrome or Edge, headless, temp profile removed
                                       (agents never start a browser themselves; ui.browser names another)
+  shot --diff <built.png> <target.png>  the differing boxes of two PNGs, or "no difference"
   codex run|collect <story>           sandboxed job in a full clone; collect tests-first patches or uncommitted work
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
+  story status [--json] [--no-file] [--since <ISO>]  the plan as one view (local data only), also written to <state>/status.md
+  story track add|set|order|move|remove|retire|list    tracks of the plan view; story status need add|done: notes; status step add|state|done|drop|clear: goal steps
   changelog join [--version <heading>]  move the story fragments (docs/changes) into CHANGELOG.md; commit it yourself
   references [<command>]            picked references: add, reject, list [--area <name> | --story <id>], researched, drop
+  switch [<name> [<value> | --clear]]  list, print or set the clone's owner switches (the local merge gate: localGate on|off)
   profile [<name> | --clear] [--story <id>]  print or choose quick, standard, strict for this clone or story
   traps add "<line>" | flush [--batch]  queue an agent-trap line; flush the queue to the docs/traps branch (one docs PR a day or at Batch done)
   hook <name>                         run one hook of this package (the plugin's hooks call it)
@@ -45,7 +50,8 @@ const USAGE = `trickster ${VERSION}
   doctor --docs-impact [--base branch] docs map notes for changes in this branch
   story check-tests <id>              tests-first commits and the tests-written fact's commit in git
   update [--source <repository>]      what /trickster:update runs: check this plugin against its tag, save it as the pinned
-                                      copy, back up and migrate the config and state
+                                      copy, back up and migrate the config and state; --workflow moves the CI workflow's pin to this
+                                      version's; --to <version> names a move back on purpose
   update --latest [--source <repo>]   the newest tag of the project's channel through --from-chat (session start, /sync);
                                       one update at a time per clone
   update --from-chat <version>        what /trickster:update runs: moves the plugin to <version> through the claude CLI (in the
@@ -113,6 +119,7 @@ function doctor() {
       lines.push(...require("../scripts/checks/doctor").laneNotes(state.top, config));
       lines.push(...require("../scripts/checks/doctor").tagNotes(state.top, config));
       lines.push(...require("../scripts/checks/doctor").ciNotes(config));
+      lines.push(...require("../scripts/checks/doctor").switchNotes(state.top));
       lines.push(...require("../scripts/install/plugin-settings").allowHint(state.top)); // #383: read only
       if (loaded.refused.length) configProblem = "override refused";
       try {
@@ -191,6 +198,7 @@ function main(argv) {
   if (command === "story") return require("../scripts/story/cli").main(rest);
   if (command === "changelog") return require("../scripts/story/changelog").main(rest);
   if (command === "references") return require("../scripts/references/cli").main(rest);
+  if (command === "switch") return require("../scripts/switch/cli").main(rest);
   if (command === "profile") return require("../scripts/profile/cli").main(rest);
   if (command === "codex") return require("../scripts/codex/cli").main(rest);
   if (command === "import") return require("../scripts/import/cli").main(rest);

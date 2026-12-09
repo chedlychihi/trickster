@@ -20,10 +20,13 @@ const { NAMES } = require("../lib/config-ci");
 const CI = require("./ci-file");
 const { cloneIdOf, setCloneId } = require("../story/clone");
 const { ownHooks } = require("../lib/git-hooks");
-const { analyse } = require("./analyse");
+const { analyse, sweep } = require("./analyse");
+const { words: profileWords, NAMES: PROFILES } = require("../lib/config-profiles");
+const { isDeepStrictEqual } = require("node:util");
 const { prepareSettings, SETTINGS, ALLOW } = require("./plugin-settings");
 const { resolve } = require("../lib/overrides");
 const { playbooks } = require("../lib/playbooks");
+const { isRelease } = require("../lib/dev-version");
 
 const VERSION = require("../../package.json").version;
 const REFERENCES = "docs/references/*"; // reference pictures: docs/references/<name>/ (screen targets), never committed
@@ -52,13 +55,22 @@ function configOf(answers, current = {}) {
   // the dev pin (docs/specs/dev-pin.md): a dev-channel project keeps "dev", its version is the clone's current.json
   const config = { ...current, version: FORMAT, trickster: current.channel === "dev" ? "dev" : VERSION, project: { ...current.project, name: p.name } };
   for (const key of ["owner", "brief"]) { if (p[key]) config.project[key] = p[key]; else delete config.project[key]; }
-  config.branches = { ...current.branches, base: b.base, live: b.live, protected: [...new Set([b.live, b.base])] };
+  if (extras.goals !== undefined) {
+    const goals = typeof extras.goals === "string" ? extras.goals.trim() : extras.goals;
+    if (goals === "") delete config.project.goals; else config.project.goals = goals;
+  }
+  // custom protected entries stay (setup-sweep value 9); only an old base or live that moved leaves the list
+  const old = [current.branches?.base, current.branches?.live];
+  const kept = (current.branches?.protected || []).filter((name) => name === b.live || name === b.base || !old.includes(name));
+  config.branches = { ...current.branches, base: b.base, live: b.live, protected: [...new Set([...kept, b.live, b.base])] };
   config.lanes = lanes;
   if (lanes.length) config.fallbackLane = lanes.some((lane) => lane.name === current.fallbackLane) ? current.fallbackLane : lanes[0].name;
   else delete config.fallbackLane;
   if (extras.ui === false) delete config.ui;
   else if (object(extras.ui)) config.ui = uiOf(extras.ui, current.ui);
   config.codex = { ...current.codex, enabled: Boolean(extras.codex) };
+  if (extras.ci !== undefined) config.prGate = { ...config.prGate, ci: extras.ci };
+  if (extras.profile !== undefined) config.prGate = { ...config.prGate, profiles: { ...config.prGate?.profiles, default: extras.profile } };
   // required-ci-run.md A2: the pick is the list; Ubuntu is added only when no generated name is listed, never the second
   const listed = config.prGate?.requiredChecks || [];
   if (config.prGate?.ci === "github" && !NAMES.some((name) => listed.includes(name))) config.prGate = { ...config.prGate, requiredChecks: [...listed, NAMES[0]] };
@@ -67,7 +79,10 @@ function configOf(answers, current = {}) {
 
 /** A2 and A8: which CI run is required, and the names outside the generated two to move out in the switch PR */
 function ciLines(config) {
-  if (config.prGate?.ci !== "github") return [];
+  if (config.prGate?.ci !== "github") {
+    const waits = config.prGate?.requiredChecks || [];
+    return waits.length ? [`Checks run on this PC, and a merge still waits for ${waits.join(", ")} (prGate.requiredChecks)`] : [];
+  }
   const listed = config.prGate.requiredChecks || [], picked = NAMES.filter((name) => listed.includes(name)), other = listed.filter((name) => !NAMES.includes(name));
   return [picked.length === 1 ? `Required CI run: ${picked[0]}; the other never blocks (prGate.requiredChecks)`
     : "Required CI runs: both block; remove one name from prGate.requiredChecks to make it non-blocking",
@@ -84,13 +99,13 @@ function ignoredHere(top, target) {
   return path.basename(source) === ".gitignore" && !path.relative(top, source).startsWith("..");
 }
 
-/** Adds `<dir>/` to .gitignore (one atomic write) unless git already ignores it there; `probe`: a path the line must ignore */
-function gitignore(top, dir, probe) {
+/** Adds `<dir>/` to .gitignore (one atomic write) unless git already ignores it there; `probe`: a path the line must ignore; `line`: a line other than `<dir>/` */
+function gitignore(top, dir, probe, line) {
   const name = dir.replace(/\\/g, "/").replace(/\/$/, "");
   if (ignoredHere(top, probe || `${name}/`)) return false;
   const file = path.join(top, ".gitignore");
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
-  writeText(file, `${text}${text && !text.endsWith("\n") ? "\n" : ""}${name}/\n`);
+  writeText(file, `${text}${text && !text.endsWith("\n") ? "\n" : ""}${line || `${name}/`}\n`);
   return true;
 }
 
@@ -121,13 +136,17 @@ function detect(root, { env = process.env, home = os.homedir() } = {}) {
   const settings = prepareSettings(top, VERSION, current.channel); // an invalid .claude/settings.json is named before anything
   const facts = analyse(top, { env, home, suggested: SUGGESTED });
   const known = withDefaults(validateConfig(current).length ? {} : current);
+  const saved = { ci: current.prGate?.ci, profile: current.prGate?.profiles?.default, goals: current.project?.goals };
   const answers = {
     project: { name: current.project?.name || facts.name, owner: current.project?.owner || gitName(top), brief: current.project?.brief || "", clone: cloneIdOf(stateDir(top, { config: known })) || "a" },
     branches: { base: current.branches?.base || facts.base, live: current.branches?.live || facts.live },
     lanes: current.lanes || facts.lanes,
-    extras: { ui: current.ui ? { command: current.ui.screenshotLane?.command, url: current.ui.screenshotLane?.url, files: current.ui.files, tokens: current.ui.tokens, reference: current.ui.reference } : facts.ui || false, codex: current.codex?.enabled ?? facts.codex, need: "" },
+    extras: { ui: current.ui ? { command: current.ui.screenshotLane?.command, url: current.ui.screenshotLane?.url, files: current.ui.files, tokens: current.ui.tokens, reference: current.ui.reference } : facts.ui || false, codex: current.codex?.enabled ?? facts.codex, need: "", ...Object.fromEntries(Object.entries(saved).filter(([, value]) => value !== undefined)) },
   };
-  return { configured, answers, allow: settings.unallowed, found: { version: VERSION, languages: facts.languages, codexFound: facts.codex, suggestedTools: facts.tools.missing }, hooks: ownHooks(top, path.join(top, known.state.dir, "githooks")) };
+  // a teammate: the config is committed and this clone never ran setup (no clone letter)
+  const teammate = configured && !cloneIdOf(stateDir(top, { config: known }));
+  const profiles = Object.fromEntries(PROFILES.map((name) => [name, profileWords(name, known.prGate.profiles[name])]));
+  return { configured, teammate, answers, allow: settings.unallowed, found: { version: VERSION, languages: facts.languages, codexFound: facts.codex, suggestedTools: facts.tools.missing, profiles, sweep: sweep(top) }, hooks: ownHooks(top, path.join(top, known.state.dir, "githooks")) };
 }
 
 /** The answers' own shape (the config check below covers the rest) */
@@ -146,38 +165,54 @@ function shapeProblems(answers) {
 
 /** Writes everything from the confirmed answers; 0, or 1 with nothing written */
 function apply(root, answers, { out = console.log, err = (line) => process.stderr.write(`${line}\n`), locked = false } = {}) {
-  let top, saveSettings, config;
+  let top, saveSettings, config, devChannel, same, changed = false;
+  const note = (line) => { changed = true; out(line); };
   try {
     top = topOf(root);
     const configFile = path.join(top, CONFIG_FILE);
     const current = fs.existsSync(configFile) ? readJson(configFile, {}, { warn: () => {} }) || {} : {};
-    saveSettings = prepareSettings(top, VERSION, current.channel, answers?.extras?.allow === true ? ALLOW : []);
+    // #762: `update` refuses a dev version without the dev channel, so a config holding none gets it
+    devChannel = current.channel === undefined && !isRelease(VERSION);
+    const channelled = devChannel ? { ...current, channel: "dev" } : current;
+    saveSettings = prepareSettings(top, VERSION, channelled.channel, answers?.extras?.allow === true ? ALLOW : []);
     const problems = shapeProblems(answers);
-    if (!problems.length) { config = configOf(answers, current); problems.push(...validateConfig(config)); }
+    if (!problems.length) { config = configOf(answers, channelled); problems.push(...validateConfig(config)); }
     if (problems.length) throw new Error(`nothing written: ${problems.join("; ")}`);
+    // an unchanged config is not rewritten: the file's own line ends and key order stay
+    same = fs.existsSync(configFile) && !validateConfig(current).length && isDeepStrictEqual(withDefaults(config), withDefaults(current));
     // Share update's clone lock on github only; re-read all inputs after acquiring it.
     if (config.prGate?.ci === "github" && !locked) return withLock(path.join(trustDir(top), "update"),
       () => apply(root, answers, { out, err, locked: true }), { timeoutMs: 0 });
     playbooks(top, withDefaults(config)); // refuse unsafe paths before writing the workflow
-    const saveWorkflow = CI.setup(top, withDefaults(config), out);
+    const saveWorkflow = CI.setup(top, withDefaults(config), note);
     saveWorkflow();
-    for (const { file } of playbooks(top, withDefaults(config), { create: true })) out(`Created ${file}: commit this project's playbook`);
+    for (const { file } of playbooks(top, withDefaults(config), { create: true })) note(`Created ${file}: commit this project's playbook`);
   } catch (error) { err(`trickster setup: ${error.message}`); return 1; }
   const state = withDefaults(config).state.dir;
-  saveSettings();
-  out(`${SETTINGS}: the plugin ${config.trickster === "dev" ? "follows the dev tags" : `pinned at v${VERSION}`}; Claude Code asks you before each trickster approve`);
+  if (saveSettings()) note(`${SETTINGS}: the plugin ${config.trickster === "dev" ? "follows the dev tags" : `pinned at v${VERSION}`}; Claude Code asks you before each trickster approve`);
   if (saveSettings.added.length) out(`${SETTINGS}: allowed ${saveSettings.added.length} of trickster's own commands (permissions.allow)`);
-  if (gitignore(top, state)) out(`Added ${state}/ to .gitignore`);
-  if (gitignore(top, REFERENCES, REFERENCES_PROBE)) out(`Added ${REFERENCES}/ to .gitignore`);
-  writeJson(path.join(top, CONFIG_FILE), config);
-  out(`Wrote ${CONFIG_FILE}: commit it and ${SETTINGS} in a PR`);
-  for (const line of ciLines(config)) out(line);
-  if (workflowBlock(top, config)) out("Added the ## Workflow block to CLAUDE.md");
-  const letter = setCloneId(stateDir(top, { config: withDefaults(config) }), answers.project.clone || "a");
-  if (letter.error) err(letter.error);
+  if (gitignore(top, state)) note(`Added ${state}/ to .gitignore`);
+  if (gitignore(top, REFERENCES, REFERENCES_PROBE)) note(`Added ${REFERENCES}/ to .gitignore`);
+  if (!same) {
+    writeJson(path.join(top, CONFIG_FILE), config);
+    note(`Wrote ${CONFIG_FILE}: commit it and ${SETTINGS} in a PR`);
+    if (devChannel) out(`${CONFIG_FILE}: "channel": "dev" written, because the plugin ${VERSION} is a dev version`);
+    for (const line of ciLines(config)) out(line);
+    const { profiles } = withDefaults(config).prGate;
+    out(profileWords(profiles.default, profiles[profiles.default]));
+  }
+  if (workflowBlock(top, config)) note("Added the ## Workflow block to CLAUDE.md");
+  const folder = stateDir(top, { config: withDefaults(config) });
+  const known = cloneIdOf(folder);
+  const letter = setCloneId(folder, answers.project.clone || "a");
+  if (letter.error) err(letter.error); else if (!known) changed = true;
   const need = String(answers.extras.need || "").trim();
-  if (need) require("../story/cli").main(["add", `Skill: ${need}`, "--details", `Build a project skill in .claude/skills/ for: ${need} (named at setup)`], { cwd: top, out, err });
-  out("Next: trickster update (saves the pinned copy), then trickster doctor --git-hooks, then trickster approve <lane> per lane.");
+  const title = `Skill: ${need}`;
+  if (need && !require("../story/store").openStore(top, { config: withDefaults(config), importing: true }).read().items.some((item) => item.title === title)) {
+    changed = true;
+    require("../story/cli").main(["add", title, "--details", `Build a project skill in .claude/skills/ for: ${need} (named at setup)`], { cwd: top, out, err });
+  }
+  out(changed ? "Next: trickster update (saves the pinned copy), then trickster doctor --git-hooks, then trickster approve <lane> per lane." : "Unchanged: setup wrote nothing.");
   return 0;
 }
 
@@ -195,19 +230,25 @@ function allowFrom(root, from, out) {
   return 0;
 }
 
-/** `trickster setup --detect | --answers <file> | --allow | --shim | --remove-shim` (the shim: on the user's yes, scripts/install/shim.js) */
+/** `trickster setup --detect | --answers <file> | --allow | --statusline [--replace] | --shim | --remove-shim` (the shim: on the user's yes, scripts/install/shim.js) */
 function main(args, { cwd = process.cwd(), out = console.log, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
   try {
     if (args.length === 1 && args[0] === "--detect") { out(JSON.stringify(detect(cwd), null, 2)); return 0; }
     if (args[0] === "--allow" && args.length <= 2) return allowFrom(cwd, args[1], out);
     if (args.length === 1 && (args[0] === "--shim" || args[0] === "--remove-shim")) return require("./shim").main(args, { out });
+    if (args[0] === "--statusline" && (args.length === 1 || (args.length === 2 && args[1] === "--replace"))) {
+      const { write, LOCAL } = require("./statusline");
+      const done = write(cwd, { replace: args.length === 2, out });
+      if (done.wrote && gitignore(done.main, LOCAL, LOCAL, LOCAL)) out(`Added ${LOCAL} to .gitignore`);
+      return 0;
+    }
     if (args.length === 2 && args[0] === "--answers") {
       let answers;
       try { answers = JSON.parse(fs.readFileSync(args[1], "utf8").replace(/^﻿/, "")); } catch (error) { err(`trickster setup: the answers file ${args[1]} is not readable JSON (${error.message})`); return 1; }
       return apply(cwd, answers, { out, err });
     }
   } catch (error) { err(`trickster setup: ${error.message}`); return 1; }
-  err("trickster setup --detect | --answers <file> | --allow | --shim | --remove-shim (type /trickster:setup in Claude Code)");
+  err("trickster setup --detect | --answers <file> | --allow | --statusline [--replace] | --shim | --remove-shim (type /trickster:setup in Claude Code)");
   return 1;
 }
 

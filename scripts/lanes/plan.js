@@ -80,4 +80,15 @@ function makePlan(config, files, { all = false, lane, light = false, configLanes
     noCache: false, forced: [...forced], empty };
 }
 
-module.exports = { matches, allLanes, changedFiles, mergeBase, makePlan };
+// An affected-lane CI check runs every lane when no glob matches, rather than only the configured fallback.
+function checkPlan(config, files, opts) {
+  const plan = makePlan(opts.noPost ? { ...config, fallbackLane: "" } : config, files, opts);
+  if (opts.noPost && !opts.all && !opts.lane && !plan.lanes.length) {
+    const full = makePlan(config, files, { all: true });
+    return { ...full, noCache: false, forced: full.lanes.map((lane) => lane.name) };
+  }
+  if (opts.noPost && opts.all) plan.noCache = true;
+  return plan;
+}
+
+module.exports = { matches, allLanes, changedFiles, mergeBase, makePlan, checkPlan };

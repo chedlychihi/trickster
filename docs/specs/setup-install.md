@@ -77,7 +77,7 @@ Open questions: none (decisions below).
   | `push` | `--no-verify` and its prefixes | `-n` (dry run) |
   | `merge`, `rebase`, `am`, `cherry-pick` | `--no-verify` and its prefixes | `-n` (no stat) |
   | `stash` | every form (bare, `push`, `pop`, `apply`, `drop`, `clear`, `-u`), for the main conversation and agents alike: the stash list is shared by every worktree. The refusal says "commit WIP on your own branch instead" | |
-  | any | `-c core.hooksPath=…` (any case), `config … core.hooksPath`, `GIT_CONFIG_PARAMETERS` / `GIT_CONFIG_COUNT` set for the call | |
+  | any | `-c core.hooksPath=…` (any case), `config … core.hooksPath` (a read too; the refusal names `trickster doctor --setup`), `config` removing the `core` section or renaming it or another to it (`--remove-section`, `--rename-section`, `remove-section`, `rename-section`), `config --edit` / `-e` / `edit` (prefixes and clusters too), `GIT_CONFIG_PARAMETERS` / `GIT_CONFIG_COUNT` set for the call | other sections, `core.editor` |
 
   A write to the approvals file means: a redirect (`>`, `>>`, `Out-File`, `Set-Content`, `Add-Content`, `tee`) or a
   `cp` / `mv` / `Copy-Item` / `Move-Item` / `rm` / `Remove-Item` whose target is that file. Reading it and a text that
@@ -126,7 +126,9 @@ Open questions: none (decisions below).
   #278; that gate reuses the PR head's green lanes, #229), waits for its checks, merges, then creates the tag with `gh api
   repos/<r>/git/refs`; a 422 (the tag exists: another merge won) stops with that message, the merge kept and the
   next merge taking `N+1`. `update.js`'s check that the tag's versions equal its name holds unchanged. A `release`
-  project never moves to a dev tag; semver order (`0.1.3-dev.2` < `0.1.3`).
+  project never moves to a dev tag; semver order (`0.1.3-dev.2` < `0.1.3`). Only a project that publishes dev versions
+  releases (#764): its base has `.claude-plugin/plugin.json` and origin has a `v<x.y.z>-dev.<N>` tag; any other `dev`
+  project merges with no Version commit, tag or dev-pin update. A new plugin makes its first dev tag by hand.
 - Tools list (replaced by [switch-part-c](switch-part-c.md) Spec values 3, config FORMAT 7): `tools.suggested` is a
   list of `{ name, install }` (`install` optional, one line of at most 200 characters, only printed, read from the
   config at origin/<base>); the default is the six names of issue #48 without installs. No `tools/suggested.json`.

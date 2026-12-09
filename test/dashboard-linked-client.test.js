@@ -4,7 +4,7 @@
 //  - a card is `a.story-card[data-story="<id>"]`; a main story's card (Flat) and panel carry `data-level="main"`;
 //  - `p` on the selected card opens its panel the way Enter does (a click on the card; the test's click handler puts the
 //    panel's `aside[data-story-panel]` in the page), then that panel's `dialog[data-edit]` with `[name="parent"]` focused;
-//  - the panel's `section[data-subs]` holds `button[data-sub-add]` (it shows an `input[name="title"]` in the section,
+//  - the panel's `section[data-subs]` holds `button[data-sub-add]` (it shows the drawn `[data-sub-form="add"]` and its `input[name="title"]`,
 //    focused; Enter posts, Esc cancels) and `button[data-sub-link]` (it shows `input[data-link-filter]`, focused, over
 //    the drawn `[data-link-pick="<id>"][data-updated]` rows `#id title`; Enter takes the first row the words match).
 // The scripts are read inside each test: a script not built yet fails its own tests.
@@ -49,7 +49,9 @@ function subsPage() {
   env.add = h("button", { type: "button", "data-sub-add": "" }, "Add");
   env.link = h("button", { type: "button", "data-sub-link": "" }, "Link existing");
   env.picks = [h("li", { "data-link-pick": "12", "data-updated": "2026-11-27T09:00:12.000Z" }, "#12 Codex work"), h("li", { "data-link-pick": "34", "data-updated": "2026-11-27T09:00:34.000Z" }, "#34 Loose end")];
-  env.section = h("section", { class: "psec", "data-subs": "" }, h("h3", {}, "Sub-stories · 1 of 3 done"), env.add, env.link, h("ul", { "data-link-list": "", hidden: "" }, ...env.picks));
+  env.section = h("section", { class: "psec", "data-subs": "" }, h("h3", {}, "Sub-stories · 1 of 3 done"), env.add, env.link,
+    h("form", { "data-sub-form": "add" }, h("input", { name: "title" })), h("form", { "data-sub-form": "link" }, h("input", { "data-link-filter": "" })),
+    h("ul", { "data-link-list": "", hidden: "" }, ...env.picks));
   env.aside = h("aside", { class: "story-panel", "data-story-panel": "27", "data-level": "main", "data-updated": U0 }, env.section);
   env.body.append(h("div", { "data-part": "panel-27" }, env.aside));
   env.answer = { id: 35, stage: "todo" };
@@ -137,7 +139,7 @@ test("Add: Esc cancels; nothing posted", async () => {
   key(env, input, "Escape");
   await env.flush(10);
   assert.equal(posts(env).length, 0);
-  assert.ok(!input.isConnected || "hidden" in input.attrs, "the input goes away");
+  assert.equal(input.closest("form").hidden, true, "the form goes away");
 });
 
 test("Link existing: the filter takes the focus; Enter takes the first matching row and posts part 4's Edit { fields: { parent }, expect }", async () => {

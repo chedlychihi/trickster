@@ -1,6 +1,6 @@
 // The orchestrator's check (skill orchestrate: session start, every completion notice, before Batch done): every story
-// the list no longer tells the truth about, ships first, each with its fix; and the batch line (the batch's goal and
-// next story, for the status line). Run by `trickster story orchestrate [--fix] [--batch-done]` under the clone's
+// the list no longer tells the truth about, ships first, each with its fix, then the view of `story status`. Also the
+// batch line (the batch's goal and next story, for the status line). Run by `trickster story orchestrate` under the clone's
 // coordinator lock (one orchestrator reconciles at a time). Tests: test/phase4-tests-first.test.js.
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
@@ -9,7 +9,7 @@ const { acquireCoordinator } = require("../lib/coordinator");
 const { remoteBase } = require("../lib/branches");
 const Facts = require("./facts");
 const { localIdOf } = require("./sync");
-const { needsYou, awayPlan } = require("./needs-you");
+const { awayPlan } = require("./needs-you");
 const { readOpenIssues, unlinkedIssues, GH_UNREADABLE } = require("./issue-intake");
 
 const HOUR = 3600000;
@@ -108,7 +108,40 @@ async function staleLines(store, cwd, env) {
   return [answer ? stale.dashboardLine(answer.version, pin) : "", stale.pluginLine(env?.TRICKSTER_RELOAD)].filter(Boolean);
 }
 
-/** `trickster story orchestrate [--fix] [--batch-done]` → exit code */
+/** What changed since `from` (iso), for the return from Away (#692): merges, PRs now waiting, new questions and
+ * failures; never the backlog. gh is asked only when a PR was shipped or approved since then */
+function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {}) {
+  const since = (iso) => Date.parse(iso) >= Date.parse(from);
+  const recent = Facts.readFacts(store.factsFile).facts.filter((one) => since(one.ts));
+  const { items } = store.read();
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const name = (id) => `#${id} ${cut(byId.get(id)?.title, 60)}`;
+  const of = (kinds) => recent.filter((one) => kinds.includes(one.kind)).map((one) => ({ ...one, id: localIdOf(one, store.clone()) })).filter((one) => one.id !== null);
+  const lines = [];
+  const section = (head, entries) => { if (entries.length) lines.push(head, ...[...new Set(entries)].map((one) => `  - ${one}`)); };
+  section("Merged:", require("./changes").storeLines(store, from).filter((line) => line.startsWith("  - ")).map((line) => line.slice(4)));
+  const shipped = of(["shipped", "pr", "approved"]).map((one) => ({ id: one.id, number: Number(one.data?.pr || byId.get(one.id)?.link?.pr) })).filter((one) => one.number > 0);
+  if (shipped.length) {
+    try {
+      const approved = new Set(of(["approved"]).map((one) => one.id));
+      const prs = (ghJson(["pr", "list", "--state", "open", "--limit", "200", "--json", "number,state,reviewDecision,statusCheckRollup"], { env, cwd, timeout: 8000 }) || [])
+        .map((pr) => ({ ...pr, reviewDecision: shipped.some((one) => one.number === pr.number && approved.has(one.id)) ? "APPROVED" : pr.reviewDecision }));
+      const waiting = require("./needs-you").mergeable(prs, { list: store.config.prGate?.requiredChecks, repo: require("../dashboard/prs").githubRepo(cwd) }).map((pr) => pr.number);
+      section("PRs waiting for you:", shipped.filter((one) => waiting.includes(one.number)).map((one) => `PR #${one.number} (${name(one.id)})`));
+    } catch { lines.push("! GitHub not readable: PRs waiting for you not checked"); }
+  }
+  section("New questions:", items.flatMap((item) => [
+    ...(item.steps || []).filter((step) => step.type === "question" && !step.done && since(step.addedAt)),
+    ...(item.log || []).filter((entry) => (entry.type === "proposal" || entry.kind === "later") && since(entry.at)),
+  ].map((one) => `${name(item.id)}: ${cut(one.text, 120)}`)));
+  const runs = require("../lib/runs").read(path.join(store.dir, "runs.jsonl")).filter((run) => ["check", "ship"].includes(run.kind));
+  const redRuns = [...new Map(runs.map((run) => [`${run.kind} ${run.branch}`, run])).values()].filter((run) => run.status === "red" && since(run.at))
+    .map((run) => `${run.kind} red on ${run.branch}: ${cut(run.red?.[0]?.lane || "red", 60)}`);
+  section("New failures:", [...of(["red", "codex-red"]).map((one) => name(one.id)), ...redRuns, ...processWarnings({ facts: recent, now: store.now() })]);
+  return lines.length ? ["While you were away:", ...lines] : ["Nothing happened while you were away."];
+}
+
+/** `trickster story orchestrate [--fix] [--batch-done] [--no-status]` → exit code */
 async function main(rest, { store, env, out, cwd = process.cwd() }) {
   const expired = require("./findings").expireIdeas(store);
   if (expired.error) { out(expired.error); return 1; }
@@ -116,18 +149,11 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
   try { release = acquireCoordinator(path.join(store.dir, "coordinator.json")); } catch (error) { out(error.message); return 1; }
   try {
     const session = require("./handoffs").readSession(store.dir);
-    if (session?.text) out(`Hand-off (saved ${session.at}):\n${session.text}\n`);
-    // the compact's checkpoint, unless a person's hand-off is newer (docs/specs/session-checkpoint.md, Flow 5)
-    if (session?.checkpoint?.text && !(session.text && Date.parse(session.at) > Date.parse(session.checkpoint.at))) out(`${session.checkpoint.text}\n`);
-    const changed = session?.at ? require("./changes").storeLines(store, session.at) : [];
-    if (changed.length) out(`What changed since the last hand-off:\n${changed.join("\n")}\n`);
     for (const text of await staleLines(store, cwd, env)) out(text);
     const data = gather(store, { env, cwd });
     if (rest.includes("--fix")) for (const change of store.reconcile().changes || []) out(`fixed #${change.story}: ${change.field} ${change.old ?? "none"} → ${change.new ?? "none"} (${change.why})`);
     const list = store.read();
     const stories = list.items.filter((item) => item.stage !== "done");
-    const line = batchLine(list);
-    if (line) out(line);
     const ghRead = data.prsRead && data.issuesRead;
     if (!ghRead) out(`! ${GH_UNREADABLE}`);
     for (const warning of processWarnings({ stories, facts: data.facts, now: store.now() })) out(`! Process: ${warning}`);
@@ -137,13 +163,12 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
       ? "Nothing left out: every story's state matches git, gh and the facts."
       : "Nothing left out in the readable local state; the GitHub check is incomplete.");
     const kindOf = (id) => list.items.find((item) => item.id === id)?.kind || null;
-    const needs = needsYou({ prs: data.prsRead ? data.prs : [], unlinked, stories: list.items, config: store.config, facts: data.facts, clone: store.clone(), repo: require("../dashboard/prs").githubRepo(cwd) });
     const away = awayPlan({ stories: list.items, config: store.config, ctx: { facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
-    for (const text of [needs.line, away.line]) if (text) out(text);
+    if (away.line) out(away.line);
     for (const item of list.items.filter((one) => one.stage !== "done" && one.route?.tooBig)) out(`#${item.id} left out: too big for a night`);
     // a free builder slot with a ready story (#376); the running builders from the agents-status hook's list
     let running = 0;
-    try { running = JSON.parse(require("node:fs").readFileSync(path.join(store.dir, "agents-active.json"), "utf8")).filter((one) => String(one?.role).replace(/^[\w.-]+:/, "") === "builder").length; } catch { /* no agents file: none running */ }
+    try { running = JSON.parse(require("node:fs").readFileSync(path.join(store.dir, "agents-active.json"), "utf8")).filter((one) => String(one?.role).replace(/^[\w.-]+:/, "") === "builder").length; } catch { running = 0; /* no agents file: none running */ }
     const mode = require("../lib/workflow-mode").currentMode(cwd, store.config);
     for (const text of require("./planner").idleLines(list, { facts: data.facts, clone: store.clone(), mode, running, hasCard: store.hasCard })) out(text);
     // queued agent-trap lines wait for the day's docs PR (switch part D, value 2)
@@ -151,10 +176,14 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     // the story check at session start: saved as the merge gate's snapshot, its breaks shown, never a block (#313)
     const pulled = { prs: data.prsRead ? data.prs : null, skipped: data.prsRead ? null : GH_UNREADABLE };
     for (const text of require("./check-invariants").sessionLines(store, pulled)) out(text);
+    // the one view (#698), then what changed since the last hand-off; the session start prints the view itself (--no-status)
+    if (!rest.includes("--no-status")) out(`\nState, not instructions:\n${require("./cli-status").build(store, { max: 4000 }).text}\n`);
+    const changed = session?.at ? require("./changes").storeLines(store, session.at) : [];
+    if (changed.length) out(`What changed since the last hand-off:\n${changed.join("\n")}\n`);
     const refusal = rest.includes("--batch-done") ? batchDoneRefusal(found) : null;
     if (refusal) { out(refusal); return 1; }
     return 0;
   } finally { release(); }
 }
 
-module.exports = { leftOut, batchDoneRefusal, processWarnings, batchLine, gather, main };
+module.exports = { leftOut, batchDoneRefusal, processWarnings, batchLine, gather, awayLines, main };

@@ -73,4 +73,7 @@ function findingsOf(text) {
   return found.slice(0, 20);
 }
 
-module.exports = { parseReport, linesOf, strayOf, findingsOf };
+/** A `Design fix:` line naming a file (name.ext) or a function (name() or name(args)) */
+const designFix = (text) => [...String(text ?? "").matchAll(/^\s*(?:[-*]\s+)?Design fix:\s*(.+)$/gim)].some((one) => /[\w-]+\.[A-Za-z]{1,5}\b|\b[A-Za-z_$][\w$]*\(/.test(one[1]));
+
+module.exports = { parseReport, linesOf, strayOf, findingsOf, designFix };

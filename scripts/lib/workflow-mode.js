@@ -28,12 +28,17 @@ function nextMorning(morning = "08:00", now = new Date()) {
 
 const DAY = 24 * 3600e3;
 const setKey = (root, key, value) => git(root, "config", "--local", key, value);
+/** setKey that never throws: a locked config is written by a later read */
+const trySet = (root, key, value) => { try { setKey(root, key, value); return true; } catch { return false; } };
 
 /** Ends Away: the keys go, the mode reads as the config's default again */
 const endAway = (root) => { unset(root, "trickster.mode"); unset(root, "trickster.awayUntil"); unset(root, "trickster.awayStarted"); };
 
 /** When Away's time ran out (docs/specs/switch-part-d.md, value 3): its end, recorded once; a failed write keeps Away for the next read */
 function recordEnded(root, until) {
+  // the start outlives the keys, for the return's summary (#692)
+  const started = read(root, "trickster.awayStarted");
+  if (started && !read(root, "trickster.awayEndedAt")) trySet(root, "trickster.awayEndedFrom", started); // a failed write: the summary takes the last 24 h
   try { if (!read(root, "trickster.awayEndedAt")) setKey(root, "trickster.awayEndedAt", new Date(Number.isFinite(until) ? until : Date.now()).toISOString()); return true; } catch { return false; } // false: the keys stay, the next read retries
 }
 /** The time Away ran out while the owner was away, or null: unreadable, future or Away on again counts as none; with
@@ -42,7 +47,7 @@ function awayEndedAt(root, now = Date.now(), { lapse = true } = {}) {
   const at = Date.parse(read(root, "trickster.awayEndedAt"));
   return Number.isFinite(at) && at <= now && (!lapse || now - at <= DAY) && named(read(root, "trickster.mode")) !== "Away" ? new Date(at) : null;
 }
-const clearEnded = (root) => unset(root, "trickster.awayEndedAt");
+const clearEnded = (root) => { unset(root, "trickster.awayEndedAt"); unset(root, "trickster.awayEndedFrom"); };
 
 /** The end of an Away that is on: awayUntil, else min(awayStarted, now) + 24 h (NaN: unreadable, Away ends); stamps an
  * absent awayStarted, never throwing (a failed write: Away, the next read stamps) */
@@ -57,10 +62,10 @@ function awayEnd(root, configured, config, now) {
   }
   if (rawUntil || present(root, "trickster.awayUntil")) return NaN; // present but unreadable: Away ends (only an absent key is open-ended)
   const rawStarted = read(root, "trickster.awayStarted");
-  if (!rawStarted && !present(root, "trickster.awayStarted")) { try { setKey(root, "trickster.awayStarted", new Date(now).toISOString()); } catch { /* locked: the next read stamps */ } return now + DAY; }
+  if (!rawStarted && !present(root, "trickster.awayStarted")) { trySet(root, "trickster.awayStarted", new Date(now).toISOString()); return now + DAY; }
   const started = Date.parse(rawStarted);
   if (!Number.isFinite(started)) return NaN; // present but unreadable: Away ends (one rule, no extension)
-  if (started > now) try { setKey(root, "trickster.awayStarted", new Date(now).toISOString()); } catch { /* locked: clamped again next read */ }
+  if (started > now) trySet(root, "trickster.awayStarted", new Date(now).toISOString()); // locked: clamped again next read
   return Math.min(started, now) + DAY;
 }
 
@@ -71,6 +76,8 @@ function currentMode(root, config, now = Date.now()) {
     return resolveMode({ configured, config });
   }
   const until = awayEnd(root, configured, config, now);
+  // set by hand with an end only: the first read is the start the return's summary counts from (#692)
+  if (!present(root, "trickster.awayStarted")) trySet(root, "trickster.awayStarted", new Date(now).toISOString());
   if (until > now) return "Away";
   if (!recordEnded(root, until)) return "Away"; // Away ends only once the marker is written
   endAway(root);
@@ -117,6 +124,9 @@ function setMode(root, mode, { until, morning } = {}) {
   return found;
 }
 
+/** The command that shows what happened since `from` (an Away's start, #698 value 25); unreadable: the plain view */
+const statusCommand = (from) => (Number.isFinite(Date.parse(from)) ? `trickster story status --since ${new Date(Date.parse(from)).toISOString()}` : "trickster story status (it shows the last 24 hours)");
+
 /** Pure: user (this PC's GitHub login) is the config's project.owner; an unread login or no owner is nobody */
 function isOwner({ config, user = "" }) {
   const owner = String(config.project?.owner || "").trim().toLowerCase();
@@ -126,4 +136,4 @@ function isOwner({ config, user = "" }) {
 /** The playbook's owner file on the owner's clone, else null */
 const ownerPlaybook = ({ config, user }) => (isOwner({ config, user }) ? config.playbook.owner : null);
 
-module.exports = { awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };
+module.exports = { statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };

@@ -6,10 +6,13 @@ const { trustDir } = require("../lib/main-checkout");
 const { PARENT_ENV } = require("../lib/parent-watch");
 const { approve } = require("./approval");
 const { scrubEnvironment } = require("./environment");
-const { cpuCap, laneMask, setAffinity } = require("../lib/cpu");
+const { cpuCap, laneMask, laneCpus, setAffinity } = require("../lib/cpu");
+const { started } = require("./schedule");
 const { lowerPriority } = require("../lib/priority");
 const { acquireLane } = require("../lib/artifacts");
 const { timesSetup, readTimes } = require("./slowest");
+const { readFails } = require("./file-fails");
+const { scrub } = require("../checks/secrets");
 
 /** The lane worker (worker.js): runs one command and kills its whole tree at its timeout or when this process or the
  * IPC channel goes (a disconnect is how the screenshot lane stops its server) */
@@ -23,7 +26,7 @@ function spawnWorker() {
   });
 }
 
-function attempt(root, lane, env, signal, onTail) {
+function attempt(root, lane, env, signal, onTail, side = 1) {
   return new Promise((resolve) => {
     const start = performance.now();
     const times = timesSetup(env);
@@ -32,25 +35,25 @@ function attempt(root, lane, env, signal, onTail) {
     const abort = () => { if (worker.connected) worker.send({ stop: true }); }; // not disconnect(): it keeps "close" from firing
     signal?.addEventListener("abort", abort, { once: true });
     let result;
-    let diagnostic = "";
+    let diagnostic = "", stopOutput = "";
     worker.stderr.on("data", (chunk) => { diagnostic += chunk; });
-    worker.on("message", (message) => { if (Array.isArray(message?.tail)) onTail?.(message.tail); else result = message; });
+    worker.on("message", (message) => { if (Array.isArray(message?.tail)) onTail?.(message.tail); else if (typeof message?.stopOutput === "string") stopOutput = scrub(message.stopOutput); else result = message; });
     worker.on("error", (error) => { result = { error: error.message }; });
     worker.on("close", () => {
       signal?.removeEventListener("abort", abort);
       result ??= { error: diagnostic || "lane worker stopped before reporting a result" };
       const match = lane.failCount ? new RegExp(lane.failCount).exec(result.output || "") : null;
       const failCount = match?.[1] !== undefined && /^\d+$/.test(match[1]) ? Number(match[1]) : (result.code === 0 ? 0 : 1);
-      resolve({ ...result, fileTimes: readTimes(times, root), output: result.output || "", failCount, seconds: (performance.now() - start) / 1000,
+      resolve({ ...result, failed: readFails(times, root), fileTimes: readTimes(times, root), output: result.output || (signal?.aborted ? stopOutput : ""), failCount, seconds: (performance.now() - start) / 1000,
         status: signal?.aborted ? "stopped" : result.code === 0 && !result.reason && !result.error && failCount === 0 ? "green" : "red" });
     });
     worker.on("spawn", async () => {
       if (signal?.aborted) { abort(); return; }
       if (lane.lowerPriority) lowerPriority(worker, root); // agent work in Away only (#318); lanes never set it (#281)
-      const mask = laneMask(cpuCap()); // read per lane: a cap lifted mid-run is seen by the next lane (#223)
+      const cap = cpuCap(), mask = laneMask(cap); // read per lane: a cap lifted mid-run is seen by the next lane (#223)
       if (mask) await setAffinity(worker.pid, mask); // before the command starts: the worker's children inherit it
       if (signal?.aborted) return; // the abort listener already told the worker to stop
-      if (worker.connected) worker.send({ root, command: lane.command, executable: lane.executable, args: lane.args,
+      if (worker.connected) worker.send({ root, ...started(lane, laneCpus(cap), side), executable: lane.executable,
         input: lane.input, timeoutMinutes: lane.timeoutMinutes ?? 15, env });
     });
   });
@@ -58,13 +61,18 @@ function attempt(root, lane, env, signal, onTail) {
 
 // `keep`: names put back after the scrub for this run only (the custom local check keeps the heavy-slot marker, #375)
 const kept = (scrubbed, env, keep) => ({ ...scrubbed, ...Object.fromEntries(keep.filter((name) => env[name] !== undefined).map((name) => [name, env[name]])) });
-/** on a CPU-capped machine a lane's product timeouts scale by 3 (#323); a value kept through env.pass wins */
-const withLoadFactor = (env) => (cpuCap().capped && env.TRICKSTER_LOAD_FACTOR === undefined ? { ...env, TRICKSTER_LOAD_FACTOR: "3" } : env);
+/** on a CPU-capped machine a lane's product timeouts scale by 3 (#323); a value kept through env.pass wins, and
+ * `side` lanes at once raise a smaller one (#706) */
+function withLoadFactor(env, side) {
+  const now = env.TRICKSTER_LOAD_FACTOR ?? (cpuCap().capped ? "3" : undefined);
+  const factor = side > 1 && !(Number(now) >= side) ? String(side) : now;
+  return factor === undefined ? env : { ...env, TRICKSTER_LOAD_FACTOR: factor };
+}
 
-const withoutTimes = ({ fileTimes, ...rest }) => rest; // the times are for the Slowest line, not for the cache or the record
+const withoutTimes = ({ fileTimes, failed, ...rest }) => rest; // reporter evidence stays out of the cache and attempts
 
 async function runLane(root, lane, { trust = trustDir(root), pass = [], env = process.env, keep = [],
-  reuse, save, onWait = console.log, signal, onTail } = {}) {
+  reuse, save, onWait = console.log, signal, onTail, watch, side = 1 } = {}) {
   if (!trust) throw new Error(`not in a git checkout: ${root}`);
   if (lane.testGlob && !lane.args) throw new Error(`${lane.name}: a testGlob lane runs only after expandLane (its test files are checked there)`);
   const startedAt = new Date().toISOString();
@@ -84,10 +92,18 @@ async function runLane(root, lane, { trust = trustDir(root), pass = [], env = pr
   try {
     if (signal?.aborted) return stopped();
     const reused = await reuse?.(); // after acquiring: another worktree may have just saved a green result
-    const cached = reused?.status ? reused : null; // { command }: run that narrower command (the per-file cache, #375)
-    const one = cached || await attempt(root, reused?.command ? { ...lane, ...reused } : lane, withLoadFactor(kept(scrubEnvironment(env, pass), env, keep)), signal, onTail);
-    if (!cached) await save?.(withoutTimes(one)); // publish before releasing the lock
-    return { ...one, name: lane.name, startedAt, seconds: (performance.now() - start) / 1000,
+    const cached = reused?.status ? reused : null;
+    // { command }: run that narrower command (#375); { parts }: such commands in turn, up to the first red (#700)
+    const parts = reused?.parts || [reused];
+    let one = cached, ran = 0;
+    for (; !cached && ran < parts.length && (!one || one.status === "green"); ran += 1) {
+      const seen = watch?.(); // #704: the test history, around each attempt
+      const next = await attempt(root, { ...lane, ...parts[ran] }, withLoadFactor(kept(scrubEnvironment(env, pass), env, keep), side), signal, onTail, side);
+      seen?.(next);
+      one = one ? { ...next, output: `${one.output || ""}${next.output || ""}`, fileTimes: { ...one.fileTimes, ...next.fileTimes } } : next;
+    }
+    if (!cached) await save?.(withoutTimes(one), one, ran < parts.length); // publish before releasing the lock
+    return { ...one, name: lane.name, command: lane.command, startedAt, seconds: (performance.now() - start) / 1000,
       attempts: cached ? [] : [withoutTimes(one)], ...(waited ? { waited, output: `${waited}\n${one.output || ""}` } : {}) };
   } finally { await lock?.release(); }
 }
