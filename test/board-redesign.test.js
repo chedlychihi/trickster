@@ -1,9 +1,7 @@
 // Board redesign part 1 (docs/specs/board-redesign.md, story #342, Test plan part 1 "Rules"): the served Board over the
 // board3 fixture (helpers/board3.js). The spec names the behaviour; the page contract these tests hold it by:
-//  - header: three `[data-zone="left|middle|right"]`; middle: `[data-inbox-open]` ("Inbox N"), `[data-live-facts]`
-//    ("N agents · N checks running"), the last finished run `[data-last-run]` ("Last run: #7 Filters · unit failed · 1 min ago",
-//    a link to /runs; none without a run); right in order: `[data-stale]` (only when
-//    older), `[data-needs-pill]` ("N need you"), `[data-live]`, `[data-idea-open]`;
+//  - header: two `[data-zone="left|right"]` (#782, test/dashboard/header-sidebar.test.js); right in order: `[data-stale]`
+//    (only when older), `[data-needs-pill]` ("N need you"), `[data-idea-open]`;
 //  - the needs-you popover `[data-needs-pop]` holds one `[data-need="<id>"]` row per need, each with one `.primary` verb;
 //  - columns: `<section data-col="<id>">` with its head `[data-col-head="<id>"]` (the count is its last number); a
 //    story is an element with `data-story="<id>"`; every card drawn (#370: no `[data-more]`); `[data-over-limit]` in Next's head;
@@ -15,7 +13,7 @@
 //    cells, a neutral `[data-reason]` pill); Waiting first use is `[data-panel="first-use"]` (drawn only with a story) with
 //    rows `[data-first-use="<id>"]` and `button[data-mark-used]`; there is no rail (`[data-rail]`);
 //  - card chips: `[data-agent-chip]` (an agent runs on it), `.kind-chip`, `[data-main-label]`, `[data-route-chip]`; the title
-//    `.card-title` is the short title with the full one in its `title`; the header's `[data-last-run]` link to /runs;
+//    `.card-title` is the short title with the full one in its `title`;
 //  - under 1100 px: `[data-stage-tabs]` with one `[data-stage-tab="<id>"]` per column (CSS: board-redesign-client).
 // Dashboards start on port 0 and stop
 // with their test.
@@ -51,25 +49,9 @@ function small(t, { todo = 1, stages = [], config = {} } = {}) {
   return { ...where, store, add, move };
 }
 
-test("header: three zones on one line; left Board · project · branch; middle Inbox and live facts; right needs pill, live, + Idea in that order", async (t) => {
-  const where = board3(t);
-  const page = await get(await serve(t, where.main));
-  const [left, middle, right] = ["left", "middle", "right"].map((zone) => oneByAttr(page, "data-zone", zone));
-  assert.match(text(left), /Board/);
-  assert.match(text(left), /shop/);
-  assert.match(text(left), /\bmain\b/, "the branch");
-  assert.match(text(oneByAttr(middle, "data-inbox-open")), /^Inbox 4\b/);
-  assert.equal(text(oneByAttr(middle, "data-live-facts")), "2 agents · 2 checks running");
-  const at = ["data-needs-pill", "data-live", "data-idea-open"].map((name) => right.search(new RegExp(`\\s${name}\\b`)));
-  assert.ok(at.every((index) => index >= 0), `right zone holds the pill, live and Idea: ${at}`);
-  assert.deepEqual([...at].sort((a, b) => a - b), at, "needs pill, live, + Idea");
+test("header: the needs-you pill counts the stories that wait on you", async (t) => {
+  const right = oneByAttr(await get(await serve(t, board3(t).main)), "data-zone", "right");
   assert.match(text(oneByAttr(right, "data-needs-pill")), /\b3 need you\b/);
-});
-
-test("header: with no run it counts no running check", async (t) => {
-  const page = await get(await serve(t, board3(t, { withRuns: false }).main));
-  const middle = oneByAttr(page, "data-zone", "middle");
-  assert.match(text(oneByAttr(middle, "data-live-facts")), /^2 agents · 0 checks running$/);
 });
 
 test("header: the stale-version pill sits in the right zone before the needs-you pill", async (t) => {
