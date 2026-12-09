@@ -33,8 +33,8 @@ test("header: the stale-version pill is an amber ui pill", async (t) => {
 });
 
 test("Inbox: the stale count is an amber ui pill; the triage bar is four small ui buttons keeping their data-triage", async (t) => {
-  const dashboard = await serve(t, board3(t).main), page = await get(dashboard), rows = await get(dashboard, "/?col=inbox");
-  const stale = byAttr(oneByAttr(page, "data-inbox"), "data-ui", "pill").find((one) => /\b1 stale\b/.test(text(one)));
+  const dashboard = await serve(t, board3(t).main), page = await get(dashboard), rows = await get(dashboard, "/story/22");
+  const stale = byAttr(oneByAttr(page, "data-col-head", "inbox"), "data-ui", "pill").find((one) => /\b1 stale\b/.test(text(one)));
   assert.equal(attr(stale || "", "data-status"), "amber", "the Inbox head's N stale");
   const bar = byAttr(rows, "data-triage");
   assert.deepEqual([...new Set(bar.map((one) => attr(one, "data-triage")))].sort(), ["accept", "decline", "duplicate", "snooze"]);

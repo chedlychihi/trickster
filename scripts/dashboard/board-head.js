@@ -1,5 +1,5 @@
-// The stage counts strip of the pages beside the Board ("Inbox 5 · Todo 57 · …": a cell filters with ?stage=, Inbox opens
-// the drawer, a zero cell is dimmed, Look and Merge carry the owner mark), and the Board's filter row: All / Mine / Codex,
+// The stage counts strip of the pages beside the Board ("Inbox 5 · Todo 57 · …": a cell filters with ?stage=, Inbox goes
+// to the Board's Inbox column, a zero cell is dimmed, Look and Merge carry the owner mark), and the Board's filter row: All / Mine / Codex,
 // the set filters as chips with "+ Filter", the Hand-off and the Plan. The counts are never filtered.
 // Tests: test/board-redesign.test.js.
 const { esc } = require("./html");
@@ -34,7 +34,7 @@ function stageCells(stages, query) {
   const legend = stages.map((one) => {
     const body = `${stageGlyph(one.id)}<span>${esc(one.label)}</span><b>${one.n}</b>`, flags = `${one.n ? "" : " data-zero"}${one.n && ["look", "merge"].includes(one.id) ? " data-you" : ""}`;
     const muted = one.n ? "" : " muted";
-    return one.id === "inbox" ? `<button type="button" class="legend-item${muted}" data-legend="inbox" data-inbox-open${flags}>${body}</button>`
+    return one.id === "inbox" ? `<a class="legend-item${muted}" data-legend="inbox" data-inbox-open href="/#inbox"${flags}>${body}</a>`
       : `<a class="legend-item${muted}" data-legend="${esc(one.id)}" href="${href(query, "stage", query.stage === one.id ? null : one.id)}"${query.stage === one.id ? ' aria-current="true"' : ""}${flags}>${body}</a>`;
   }).join("");
   return `<nav class="legend stage-cells">${legend}</nav>`;

@@ -22,9 +22,8 @@
 .need>div.row>button,.need>div.row>.button{display:inline-flex;align-items:center;height:26px;min-height:0;padding:0 9px}
 .inline-box{padding:10px;margin-top:6px;border:1px solid var(--accent-line);border-radius:var(--r-7);background:var(--accent-soft)}
 .inline-box textarea{width:100%;min-height:70px;margin-bottom:8px}.inline-box input[type=number]{width:85px}.inline-box label{color:var(--muted);font-size:var(--fs-4)}
-.inbox-strip,.running-strip,.after-merge{background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-7);padding:12px}
-.running-strip>h2{color:var(--amber);margin-bottom:2px}.chip-help{color:var(--faint);font-size:var(--fs-4);margin:0 0 8px}.inbox-strip h2{display:flex;align-items:center;gap:4px;color:var(--stage-inbox-ink)}
-.inbox-row{border-top:1px solid var(--line);padding:6px 0}
+.running-strip,.after-merge{background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-7);padding:12px}
+.running-strip>h2{color:var(--amber);margin-bottom:2px}.chip-help{color:var(--faint);font-size:var(--fs-4);margin:0 0 8px}
 .run-row{border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);border-radius:var(--r-7);padding:9px;margin-bottom:8px;background:var(--card)}
 .run-row[data-state=stopping]{opacity:.7}.run-row [aria-disabled=true]{pointer-events:none;opacity:.5}
 .run-lanes{display:flex;gap:6px;margin-top:8px}.run-cell{font-size:var(--fs-4);border:1px solid var(--line2);border-radius:var(--r-4);padding:3px 7px}.run-cell.waiting{border-style:dashed;color:var(--faint)}
@@ -54,7 +53,7 @@
 /* #342 Board redesign (docs/specs/board-redesign.md; targets docs/pictures/342/final/): header zones, stage bar, grid, band */
 .top[data-head]{display:grid;gap:12px;align-items:center;padding:12px 0}
 .zone{display:flex;align-items:center;gap:10px;min-width:0}.zone.mid{justify-content:center}.zone.right{justify-content:flex-end}.zone[data-zone=left] h1{font-size:var(--fs-13)}
-.quiet{border-color:var(--line2);color:var(--muted);font-size:var(--fs-6)}[data-part=top-live],[data-part=top-needs]{display:contents}
+.quiet{border-color:var(--line2);color:var(--muted);font-size:var(--fs-6)}[data-snoozed]{white-space:nowrap;font-size:var(--fs-5)}a.quiet{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:4px 10px;color:var(--muted)}[data-part=top-live],[data-part=top-needs]{display:contents}
 .needs-pill{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
 .needs-pill [data-ui=pill]{height:28px;padding:0 12px;font-size:var(--fs-6);font-weight:600}.needs-pill.on [data-ui=pill]{background:var(--you-soft);border-color:var(--you-line);color:var(--you)}
 .button.primary{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600;padding:4px 10px}
@@ -83,8 +82,6 @@
 .panel-head[aria-expanded=false] .chev{transform:rotate(-90deg)}.panel-head[aria-expanded=true] .fold-sum{display:none}.panel-head[aria-expanded=false]~.panel-body{display:none}
 .panel-body{display:flex;flex-direction:column;gap:6px;margin-top:6px;font-size:var(--fs-6)}
 .done-list{display:flex;flex-direction:column}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:440px;max-width:100vw;z-index:30;background:var(--panel);border-left:1px solid var(--line2);padding:14px;overflow:auto;box-shadow:-8px 0 24px #0008}
-.drawer .inbox-strip{border:0;padding:0;background:none}.drawer [data-inbox-item]:not(.current){display:none}
 .story-card.peek{box-shadow:0 0 0 1px var(--accent)}.stage-tabs{display:none}
 /* #342 screen pass (final-board-1440x900): band rows, Next rows, rich cards (7r C with B's labels) */
 .legend{margin-top:6px}.flight-row{margin-top:6px;gap:14px}
@@ -99,7 +96,6 @@
 .rich .kind-chip{font-size:var(--fs-3);font-weight:600;padding:1px 6px;border-radius:var(--r-2)}
 .segs{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:2px}.segs i{height:4px;border-radius:var(--r-1);background:var(--line2)}.segs i.d{background:var(--green)}
 .card-line{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:var(--fs-5);color:var(--muted)}
-.drawer>header{flex-wrap:wrap;gap:6px 10px;font-size:var(--fs-6);margin-bottom:10px}.drawer .inbox-strip>.row:first-child{display:none}.drawer [data-triage=accept]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
 .peek-body{display:none}.story-card[data-peek] .peek-body{display:flex;flex:1 1 100%;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:6px;font-size:var(--fs-6)}
 .peek-verbs{display:flex;gap:6px;margin-top:4px}.peek-verbs .you{background:var(--you);border-color:var(--you);color:var(--bg);font-weight:600}
 .peek-step:before{content:"☐ ";color:var(--muted)}.peek-shots{display:flex;gap:4px}.peek-shot img{width:84px;height:48px;object-fit:cover;border-radius:var(--r-3);border:1px solid var(--line2)}.story-card.next-row[data-peek]{height:auto;flex-wrap:wrap;padding:8px 10px}
@@ -112,7 +108,6 @@
 /* #342 screen pass 2 (final-board.html, measured side by side) */
 .side .nav .nav-count{margin-left:auto}
 .legend{gap:4px 16px;font-size:var(--fs-6)}.legend-item{color:var(--muted);font-size:var(--fs-6)}.legend-item .stage-glyph{width:13px;height:13px}.legend-item b{color:var(--text)}
-.legend-item[data-legend=inbox]{text-underline-offset:3px}
 [data-inflight][open] .sum{display:none}[data-inflight] .sum{display:inline-flex;gap:10px;min-width:0;overflow:hidden}
 .panel-head .count{background:var(--line2);color:var(--muted);border-radius:var(--r-3);padding:0 7px;font-size:var(--fs-4);font-weight:500}
 .pulse{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--green-soft);flex:none}.pulse.a{background:var(--amber);box-shadow:0 0 0 3px var(--yellow-soft)}
@@ -123,11 +118,6 @@
 .pr-green{font:var(--fs-4) var(--mono);color:var(--green-ink);background:var(--green-soft);border:1px solid var(--green-line);border-radius:var(--r-3);padding:1px 7px}
 .panel[data-panel=done]{padding:0 14px}.panel[data-panel=done]>.panel-head{height:40px;font-size:var(--fs-8)}.panel[data-panel=done]>.panel-head b{font-size:var(--fs-9)}
 [data-needs-pop] .button.primary{background:var(--you);border-color:var(--you)}
-.drawer:not([hidden]){box-shadow:0 0 0 100vmax #0009,-8px 0 24px #000a;width:460px;padding:16px;display:flex;flex-direction:column;gap:12px}.drawer>header b{font-size:var(--fs-12)}.drawer .ghost{border:0}
-.drawer .inbox-row{border:1px solid var(--accent-line);background:var(--accent-soft);border-radius:var(--radius);padding:14px}.drawer .inbox-row>.row{flex-wrap:wrap;gap:10px}
-.drawer .inbox-row>.row>.ellipsis{order:1;flex:1 1 100%;white-space:normal;font-size:var(--fs-11);line-height:1.45}.drawer .inbox-row>.row>button{order:2}
-.drawer [data-triage]:after{margin-left:6px;font:var(--fs-4) var(--mono);border:1px solid var(--line2);border-radius:var(--r-3);padding:0 4px}.drawer [data-triage=accept]:after{content:"1";border-color:transparent;background:#fff8;color:var(--bg)}
-.drawer [data-triage=duplicate]:after{content:"2"}.drawer [data-triage=decline]:after{content:"3"}.drawer [data-triage=snooze]:after{content:"H"}
 /* #342 fix round (owner 29-11): no rail; agents in the In flight band (inflight-A.png); chips on every card; Done with its closed rows (done-closed.png) */
 .chips{display:flex;gap:4px;align-items:center;flex:none}.chips>*,.card-meta>*{flex:none;white-space:nowrap}.card-meta{gap:4px 5px}
 .agent-chip{display:inline-flex;align-items:center;gap:5px;font:600 var(--fs-3) Inter,"Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--green-soft);border:1px solid var(--green-line);border-radius:var(--r-2);padding:1px 6px}.agent-chip i{width:6px;height:6px;border-radius:50%}
@@ -152,3 +142,4 @@
 .panel-head~.panel-body{display:none}.panel-head[aria-expanded] .fold-sum{display:inline;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.panel-head .chev{transform:rotate(-90deg)}.panel-head b{font-size:var(--fs-9);white-space:nowrap}
 .filter-row [data-ui=menu]:not([data-display]),.filter-row>.muted{display:none}#app{overflow-x:hidden}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+#inbox{scroll-margin-top:72px}
