@@ -4,7 +4,7 @@
 // second coordinator in. Tests: test/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { lockHolder } = require("./artifacts");
+const { lockHolder, takeOverStale } = require("./artifacts");
 const { pidAlive } = require("./parent-watch");
 
 const pidIn = (file) => { try { return JSON.parse(fs.readFileSync(file, "utf8")).pid; } catch { return null; } }; // gone or unreadable: not ours
@@ -19,7 +19,7 @@ function acquireCoordinator(file, { pid = process.pid, isAlive = pidAlive } = {}
       const holder = lockHolder(file, isAlive);
       if (holder.pid === null) continue; // released meanwhile: try again
       if (!holder.stale) throw new Error(`Another coordinator (pid ${holder.pid}) runs on this clone: wait for it (${file})`);
-      fs.rmSync(file, { force: true });
+      takeOverStale(file, holder.text, fs); // a lost race costs this attempt; the next sees the new live holder
       continue;
     }
     try { fs.writeFileSync(fd, JSON.stringify({ pid, at: new Date().toISOString() })); } finally { fs.closeSync(fd); }
