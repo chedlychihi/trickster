@@ -1,6 +1,6 @@
 /* The story panel, part 4 (docs/specs/dashboard-part4.md "Spec values"); the aside itself is look.css's .story-panel */
 .story-panel{padding:0 var(--s5) var(--s5)}
-.panel-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;height:56px;width:auto;margin:0 calc(-1 * var(--s5));padding:0 4px 0 var(--s5);background:var(--panel);border-bottom:1px solid var(--line)}
+.story-panel .panel-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;height:56px;width:auto;margin:0 calc(-1 * var(--s5));padding:0 4px 0 var(--s5);background:var(--panel);border-bottom:1px solid var(--line)}
 
 .panel-head .panel-close{float:none}
 .ptitle{font-size:var(--fs-12);font-weight:800;line-height:1.3;margin:var(--s2) 0 8px}
