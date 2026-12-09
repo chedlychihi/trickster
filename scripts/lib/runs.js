@@ -18,12 +18,13 @@ function recordRed(ctx, kind, { red, reason, story }) {
   const rows = red?.length ? red : [{ lane: kind === "ship" ? "ship" : reason || "check", text: reason || "red" }];
   require("../story/retro-record").recordFor(ctx, rows.map((one) => ({ signal: `red-${kind}`, subject: one.lane, cause: `${kind} red: ${one.lane}`, evidence: `${one.test || one.text || "red"}; log ${log}`, by: kind })), { story });
 }
-function appendRun(ctx, kind, { sha, lanes = [], status = "red", reason, started, red, story }) {
+function appendRun(ctx, kind, { sha, lanes = [], status = "red", reason, started, red, story, redOnBase }) {
   const file = path.join(ctx.state, "runs.jsonl");
   withLock(file, () => {
     const rows = retainRuns(read(file), ctx.config.state);
     const row = { kind, branch: ctx.branch, sha, lanes, status, ...(reason ? { reason } : {}), seconds: (Date.now() - started) / 1000, at: new Date().toISOString() };
     if (status === "red" && red?.length) row.red = red.slice(0, 10).map((one) => ({ lane: one.lane, test: String(one.test || one.tests?.[0] || one.text || "red").slice(0, 200), ...(one.tests?.length ? { tests: one.tests.slice(0, 10).map((line) => String(line).slice(0, 200)) } : {}) }));
+    if (redOnBase?.length) row.redOnBase = redOnBase; // #837: lanes passed because the merge base was already red
     // one atomic rewrite with the new row: a crash leaves the old log, never a half row
     writeText(file, [...rows, row].map((item) => `${JSON.stringify(item)}\n`).join(""));
   });
