@@ -14,7 +14,8 @@ const LATER = {}; // every listed command is built (phases 1-9)
 const USAGE = `trickster ${VERSION}
   setup --detect | --answers <file>   what /trickster:setup runs: --detect prints what it proposes (writes nothing);
                                       --answers writes trickster.config.json, .gitignore, the plugin pin and the clone letter;
-                                      --shim puts trickster on your own terminal's PATH (on your yes), --remove-shim undoes it
+                                      --shim puts trickster on your own terminal's PATH (on your yes), --remove-shim undoes it;
+                                      --statusline [--replace] shows the running agents in Claude Code's status line
   tools                               the suggested tools: ✅ found, ❌ missing with its install command (you run it)
   approve <lane> | --all              record the owner's approval of one lane's command or every lane in this clone
   check [--light | --all | --lane <name>] [--no-post] [--story <id>]  gates, touched lanes and a UI story's screenshots;
@@ -26,9 +27,11 @@ const USAGE = `trickster ${VERSION}
   changes [--since <date|24h|7d|handoff>]  merged work by main story since a point (default: the last session hand-off)
   shot <url> <out.png> [--width N] [--height N] [--steps <file.json>]  a full-page picture with the installed Chrome or Edge, headless, temp profile removed
                                       (agents never start a browser themselves; ui.browser names another)
+  shot --diff <built.png> <target.png>  the differing boxes of two PNGs, or "no difference"
   codex run|collect <story>           sandboxed job in a full clone; collect tests-first patches or uncommitted work
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
   story status [--json] [--no-file] [--since <ISO>]  the plan as one view (local data only), also written to <state>/status.md
+  story track add|set|order|move|remove|retire|list    tracks of the plan view; story status need add|done: notes; status step add|state|done|drop|clear: goal steps
   changelog join [--version <heading>]  move the story fragments (docs/changes) into CHANGELOG.md; commit it yourself
   references [<command>]            picked references: add, reject, list [--area <name> | --story <id>], researched, drop
   switch [<name> [<value> | --clear]]  list, print or set the clone's owner switches (the local merge gate: localGate on|off)

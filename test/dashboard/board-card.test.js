@@ -10,22 +10,33 @@ const card = (page, id) => oneByAttr(page, "data-story", String(id));
 const status = (page, id) => oneByAttr(card(page, id), "data-card-status");
 const item = (where, id) => where.store.read().items.find((one) => one.id === id);
 
-test("card: id pill with its stage and the main story, title, description, then agent, PR, route, kind and time", T, async (t) => {
+test("card: id pill with its stage and the main story, title, description, then agent and PR, and kind and route icons on the time line", T, async (t) => {
   const where = board3(t);
   where.patch(6, { details: "Search over every product name", route: { path: "risky" } });
 
   const page = await pageOf(t, where);
 
   const six = card(page, 6);
-  assert.match(text(six), /^#6 #2 Search Search box Search over every product name 0\/1 builder #31 risky feature (just now|\d+ min ago)/);
+  assert.match(text(six), /^#6 #2 Search Search box Search over every product name 0\/1 builder #31 (just now|\d+ min ago)/);
   assert.equal(attr(oneByAttr(six, "data-ui", "id-pill"), "data-stage"), "building");
   assert.equal(attr(oneByAttr(six, "data-main-label"), "title"), "Search");
   assert.equal(text(oneByAttr(status(page, 6), "data-agent-chip")), "builder");
   assert.equal(attr(oneByAttr(status(page, 6), "data-ui", "pr-link"), "data-status"), "amber");
   assert.equal(attr(oneByAttr(status(page, 6), "data-route-chip"), "data-icon"), "risk");
   assert.equal(attr(oneByAttr(status(page, 6), "data-kind-chip"), "data-icon"), "spark");
+  const foot = oneByAttr(status(page, 6), "data-card-foot");
+  assert.deepEqual(byAttr(foot, "role", "img").map((one) => [attr(one, "aria-label"), attr(one, "title"), text(one)]), [["feature", "feature", ""], ["risky", "risky", ""]]);
+  assert.equal(byAttr(foot, "data-card-time").length, 1, "on the time's line");
+  assert.equal(byAttr(foot, "data-agent-chip").length, 0);
   const time = oneByAttr(status(page, 6), "data-card-time");
   assert.deepEqual([attr(time, "data-since"), attr(time, "data-as")], [item(where, 6).updatedAt, "ago"]);
+});
+
+test("card: with no agent, PR or check there is no chip row", T, async (t) => {
+  const four = card(await pageOf(t, board3(t)), 4);
+
+  assert.equal(byAttr(four, "data-card-chips").length, 0);
+  assert.equal(byAttr(four, "data-card-foot").length, 1);
 });
 
 test("card: a Next story is the same card, with its description", T, async (t) => {

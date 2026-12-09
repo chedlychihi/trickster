@@ -66,10 +66,8 @@ test("the shortening of a long step never splits an emoji into a lone surrogate"
   assert.ok(!LONE.test(out), "no half emoji in the printed line");
 });
 
-test("the panel's step row shows a long step shortened with \"…\", not the whole text", () => {
+test("the panel's step row shows a long step whole (#681)", () => {
   const html = steps({ id: 1, stage: "todo", steps: [{ id: 1, type: "todo", text: WHOLE, done: false }] });
   const shown = html.match(/<span class="step-text"[^>]*>([^<]*)<\/span>/)[1];
-  assert.ok(shown.endsWith("…"), `the row's visible text ends with "…": ${shown.slice(-20)}`);
-  assert.ok(points(shown) < 400, "the row is one short line");
-  assert.ok(!LONE.test(shown), "no half emoji");
+  assert.equal(shown, WHOLE);
 });

@@ -46,13 +46,12 @@ test("the needs popover is a pop menu holding the needs pill and its rows", asyn
   assert.ok(byAttr(menus[0], "data-need").length >= 3, "its need rows");
 });
 
-test("the header's Display, Hand-off and Plan are menu-look ui menus keeping their hooks", async (t) => {
+test("the filter row's Hand-off and Plan are menu-look ui menus keeping their hooks", async (t) => {
   const page = await get(await serve(t, board3(t).main));
-  for (const hook of ["data-display", "data-session", "data-plan"]) {
+  for (const hook of ["data-session", "data-plan"]) {
     const one = oneByAttr(page, hook);
     assert.deepEqual([attr(one, "data-ui"), attr(one, "data-look")], ["menu", "menu"], hook);
   }
-  assert.ok(oneByAttr(page, "data-display").includes('name="group"'), "Display keeps its radios");
 });
 
 test("the needs popover with nothing to answer draws its calm empty line inside a section", async (t) => {

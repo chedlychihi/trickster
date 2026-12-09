@@ -4,7 +4,7 @@
 
 - Pacing, every mode: before starting a `trickster:builder`, a `trickster:test-writer` or a Codex job, read the plan usage (the desktop app's usage tool; with no usage tool, say so once
   and go on). At or over `modes.usageCap` (% of the weekly limit, default 85) start nothing new; running agents finish; the hand-off says "paused at <n>% weekly usage".
-- Normal: 2 `trickster:builder` agents, Turbo: 3, Light: 0 (the main conversation builds); every mode 2 `trickster:test-writer` agents and 1 of every
+- Normal: 2 `trickster:builder` agents, Turbo: 3, Light: 0 (the main conversation builds); every mode 2 `trickster:test-writer` agents, 2 `trickster:spec-reviewer` (one is `Pass: builder`) and 1 of every
   other role. The start check (`card save`, `card brief`) refuses a story on a file another in-flight story declares (`planner.overlap`). Away: one heavy job at a time (`modes.md`). A night plan starts no more check-running agents than `heavySlots` (config, default 2).
   A story whose card has over 4 Build items is `too big for a night`: the plan leaves it out; the split is proposed at `card save`.
 - Small changes take the tiny route at card save: docs only, or a Build expecting at most `prGate.router.tinyMaxLines`
@@ -42,7 +42,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
    - After each merge, run `trickster story catch-up --merged <sha>` (the merge's sha): it merges the new base into each open story branch (its worktree), never pushes, and names a conflict. A clean catch-up: re-ship (ship finds `behind: 0`), then a delta review: `trickster:card-reviewer` with the brief's diff `git diff <new>^1 <new>` (the base merge's own diff; `<new>` is on the catch-up line), and on the risky route `trickster:security-reviewer` too: both verdicts are needed at the new sha. The approval never carries over; the new head gets a new CI run. A conflict: resume that story's builder
      with the file names, one round, then re-ship. `merge.syncMax`, `merge.syncScope` and `merge.syncTimeoutSeconds` tune it.
    - A screen change: the card-reviewer's "Matches the targets"; its decision lines to the owner once (multi-select),
-     then `trickster:ux-reviewer` (`ui.uxReviewer`): its picture check (CHANGES go back to the builder, one fix round), then taste ideas, then the user's look (`ui.lookStep`).
+     then `trickster:ux-reviewer` (`ui.uxReviewer`): its picture check (CHANGES go back to the builder, one fix round), then taste ideas, then the user's look (`ui.lookStep`). First look: add the brief line `Look: first` to the first build only, when the story is not tiny, `ui.lookStep` is on and the run is attended. On `DONE_WITH_CONCERNS (first look)` (not built: no review yet) take its picture, start a fresh `trickster:builder` from the hand-off, then ask the owner one question; Away or unattended asks nothing. A change goes by message to that builder, test first (stopped: a fix brief); no answer: the build goes on; never record `look-ok`.
    - `trickster:pr-shipper` ships every built, approved branch with trickster ship outside Light; the main conversation never runs the tests, the check or the ship itself (skill `ship-a-branch`), except on the direct path.
 4. A slot is free → the pick question: each job's card (`job-card.md`), then the brief (`trickster story card brief
    <id>`). Split a job over 3 fix items, one phase, or 3 pages or screens; files disjoint. A `trickster:builder` past ~150 turns or
@@ -62,7 +62,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 
 - Normal route: one `trickster:builder` writes failing tests first, then code; one `trickster:card-reviewer` reviews.
   An open normal story already on the full chain finishes on it, as its agent facts record.
-- Risky chain: spec-reviewer, security-reviewer (spec pass), isolation-reviewer, test-writer, builder, card-reviewer, security-reviewer.
+- Risky chain: spec-reviewer (twice, skill `feature-build` step 3), security-reviewer (spec pass), isolation-reviewer, test-writer, builder, card-reviewer, security-reviewer.
   `trickster:security-reviewer` and `trickster:isolation-reviewer` review twice. The spec brief says "Spec pass: no build yet: read the spec and the code it names,
   write the attack list (bypass forms, unsafe states) to `<scratchpad>/handoff/<id>-attack-list.md`, verdict line with the spec commit's sha";
   the list goes into the spec's Test plan before the test-writer. After the build, `trickster:card-reviewer` and
@@ -75,12 +75,12 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 - Round cap: after 2 fix rounds the hook asks the owner (`trickster story answer <id>.<step> "more|accept|split|drop[: <reason>]"`, or the dashboard); never answer it, no fix brief before.
 - A screen change, any route: `trickster:ux-reviewer` reviews twice. Spec pass: next to `trickster:spec-reviewer`
   (the compare-first round), it reads the spec and the targets and writes the picture list (each state and size to
-  check) into the spec's Test plan before the test-writer. After the build, its picture check (step 3) checks the
+  check) into the spec's Test plan before the test-writer; commit nothing until it stops. After the build, its picture check (step 3) checks the
   screens against that list. `trickster:screens-checker` takes the before pictures at spec time (from the same list)
   and the after pictures at the end of the build, before the ux-reviewer's picture check; it never judges.
 - Long checks: a builder names one in its hand-off; the main conversation starts `trickster:qa-runner` (failing lines only), and the builder
   never waits for it; red is a fix round. The full suite runs only in `trickster:pr-shipper`'s ship check.
-- A module worth a review (large, churned, many fixes): suggest `trickster:module-reviewer` (skill `module-review`); the owner decides; no schedule.
+- A module worth a review (large, churned, many fixes): suggest `trickster:module-reviewer` (skill `module-review`); the owner decides; no schedule. The same class of finding or fix keeps coming back: suggest `assess` once per story; never start it.
 - Tiny route: spec Q&A → builder (failing test commit, then fix commit) → card-reviewer → pr-shipper;
   skip spec-reviewer and test-writer. The full suite runs once in the ship check, `trickster check --light`.
 - Each agent works in its own worktree (skill `worktree`), writes its result to a hand-off file and returns a short

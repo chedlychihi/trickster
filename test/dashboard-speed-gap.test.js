@@ -31,7 +31,7 @@ test("a key change 1 s after the rebuild: the request is served the kept state",
   clock.at += 1000;
   change();
   assert.equal((await ask(dashboard, "/")).status, 200);
-  assert.equal((await ask(dashboard, "/api/part/inbox")).status, 200);
+  assert.equal((await ask(dashboard, "/api/part/col-inbox")).status, 200);
   assert.equal(calls.readState, 0);
 });
 
@@ -68,8 +68,8 @@ test("a POST drops the kept state: the next read, inside 5 s, rebuilds and shows
   const first = where.store.read().items.find((one) => one.id === 1);
   assert.equal(json(await move(dashboard, 1, { stage: "inbox", expect: first.updatedAt })).status, 200);
   reset();
-  const inbox = await ask(dashboard, "/api/part/inbox");
-  assert.match(inbox.body, /data-inbox-item="1"/);
+  const inbox = await ask(dashboard, "/api/part/col-inbox");
+  assert.match(inbox.body, /data-story="1"/);
   assert.equal(calls.readState, 1);
 });
 

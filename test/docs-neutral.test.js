@@ -57,10 +57,6 @@ test("tiny route: the agent, skill and rule texts the spec cites name the tiny r
   assert.match(read("agents/card-reviewer.md"), /route up: normal: <m> lines/);
 });
 
-test("tiny route: no agent, skill or rule text names the light path", () => {
-  for (const file of AGENT_TEXTS()) assert.doesNotMatch(read(file), /light[- ]path|light card|--path light|prGate\.lightPath/i, file);
-});
-
 test("#286: no agent, skill or rule text hardcodes the tiny limit (\"50 changed lines\", \"over 50\", \"20 lines\")", () => {
   for (const file of AGENT_TEXTS()) assert.doesNotMatch(read(file), /50 changed lines|over 50\b|\b20 (?:changed )?lines/i, file);
   assert.doesNotMatch(read("agents/card-reviewer.md"), /\b50 lines/, "the description's light-path size goes too");

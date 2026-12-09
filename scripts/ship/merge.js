@@ -21,6 +21,7 @@ const { publishes, devHead, tagMerge } = require("./dev-release");
 const { profileAt } = require("../lib/profile");
 const { lineOf } = require("./profile-gate");
 const { strictAdds, requiring, keyed } = require("../lib/config-ci");
+const { needsLook } = require("../lib/ui-targets");
 
 const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft";
 
@@ -84,6 +85,13 @@ function securityAt(pr, story, store, { file, why }, unread) {
   throw new Error(why === "risky route" ? `risky route needs the security-reviewer's APPROVED at ${sha}` : `#${story.id} ${touches}: run the security-reviewer on PR head ${sha}, then merge again`);
 }
 
+/** The owner's shortest way to the Look OK: the dashboard has its button only on a Your look card */
+function lookWay(story) {
+  if (story.stage === "look") return "press Look OK on its card on the dashboard";
+  // the fallback is always named: this process's PATH (Claude Code adds the plugin's trickster) says nothing about the owner's terminal
+  return `the owner records it: trickster story fact ${story.id} look-ok --by you; no trickster in your terminal: run trickster setup --shim in Claude Code first`;
+}
+
 /** Every check `merge <pr>` makes before its gate (and a train's ready rule: `approved` too); throws the first refusal */
 function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show = false, wait = false } = {}) {
   openHead(pr);
@@ -113,9 +121,8 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) throw new Error(format.errors.join("\n"));
   if (story && needsTests(story, gate.config)) testsFirstAtHead(ctx, gate, store, story, pr);
-  if (story && gate.config.ui?.lookStep && !hasFact(store, story.id, "look-ok", "you"))
-    throw new Error(`#${story.id} needs the user's Look OK before merge (the owner records it: trickster story fact ${story.id} look-ok --by you; an agent's is refused)`);
-  // strict asks the security-reviewer (#677 P6)
+  if (story && gate.config.ui?.lookStep && needsLook(files, gate.config) && !hasFact(store, story.id, "look-ok", "you"))
+    throw new Error(`#${story.id} needs the user's Look OK before merge (${lookWay(story)}; an agent's is refused)`);
   if (profile.knobs.review === "risky" && (story || profile.source === "forced")) securityAt(pr, story, store, profile, unread);
   // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
   // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0)

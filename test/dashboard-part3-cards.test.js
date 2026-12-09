@@ -2,7 +2,7 @@
 // the column heads, After merge, On hold, Needs you and the Inbox strip, over the fixture of helpers/board3.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { board3, serve, ask, part, elements, first, attr, text, dayLabel, DAY, HOSTILE } = require("./helpers/board3");
+const { board3, serve, ask, part, elements, first, attr, text, dayLabel, DAY, HOSTILE, oneByAttr } = require("./helpers/board3");
 
 const get = async (dashboard, query = "") => { const answer = await ask(dashboard, `/${query}`); assert.equal(answer.status, 200, query); return answer.body; };
 const card = (page, id) => first(page, `<a\\b[^>]*\\bdata-story="${id}"`, "a");
@@ -14,7 +14,8 @@ const origin = (where, url) => where.git("remote", "add", "origin", url);
 test("card: id, kind, agent, the changed stamp and the stalled warning; no Codex mark, you badge, milestone, tag or steps", { timeout: 120000 }, async (t) => {
   const where = board3(t);
   const page = await get(await serve(t, where.main));
-  assert.match(text(card(page, 6)), /^#6 #2 Search\b.*builder\b.*feature\b/);
+  assert.match(text(card(page, 6)), /^#6 #2 Search\b.*builder\b/);
+  assert.equal(attr(oneByAttr(card(page, 6), "data-kind-chip"), "aria-label"), "feature");
   assert.doesNotMatch(text(card(page, 6)), /v1|Edit search\.js/);
   assert.doesNotMatch(text(card(page, 4)), /\bui\b|\bv1\b/);
   assert.match(text(card(page, 12)), /\bcodex\b/, "a running Codex job is the agent chip");

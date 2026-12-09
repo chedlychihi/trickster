@@ -34,13 +34,13 @@ function sessionStart(t, extra = {}) {
 
 // --- journey offer -----------------------------------------------------------------------------------------------
 
-test("offer: session start names what needs the user, the minutes and the Away plan (the unspecced story is not planned)", (t) => {
+test("offer: session start shows the view and the Away plan, with no count or minutes line (the unspecced story is not planned)", (t) => {
   const p = sessionStart(t);
   const run = spawnSync(process.execPath, [hookFile("welcome")], { cwd: p.main, input: "{}", encoding: "utf8", windowsHide: true, env: env(p, { TRICKSTER_LOAD_FACTOR: "3" }), timeout: 30000 });
   assert.equal(run.status, 0, run.stderr);
   const text = contextOf(run);
-  assert.match(text, /Needs you: 2 merges, 1 spec, 1 triage item\b/, "a red or unreviewed PR is no merge; one spec, one inbox idea");
-  assert.match(text, /\(about 27 min\)/, "2 per merge + 20 for a spec (two rounds) + 3 per triage item");
+  assert.match(text, /State, not instructions:[\s\S]*## Needs you/);
+  assert.doesNotMatch(text, /Needs you: \d|\(about 27 min\)/);
   const away = text.split("\n").find((line) => /Then Away for up to/.test(line)) || "";
   assert.match(away, /Then Away for up to 5 h: #1\b/);
   assert.doesNotMatch(away, /#2\b/, "the story without a spec is never planned");

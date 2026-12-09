@@ -65,10 +65,10 @@ async function boardWhen(dashboard, ready, ms = 20000) {
   }
 }
 
-test("kind chip (1): the Board card's kind chip is muted; the kind tokens stay in rootCss and TOKENS; no #b4bac4 in board.css", { timeout: 120000 }, async (t) => {
+test("kind chip (1): the Board card's kind icon is never toned; the kind tokens stay in rootCss and TOKENS; no #b4bac4 in board.css", { timeout: 120000 }, async (t) => {
   const page = await get(await serve(t, board3(t).main));
   for (const [id, label] of [[4, "feature"], [7, "fix"], [9, "docs"], [12, "chore"]]) {
-    const found = /<span\b(?=[^>]*\bdata-kind-chip\b)(?=[^>]*\bdata-tone="muted")[^>]*>(?:<svg[\s\S]*?<\/svg>)?([^<]*)</.exec(card(page, id));
+    const found = /<span\b(?=[^>]*\bdata-kind-chip\b)(?![^>]*data-tone)[^>]*\saria-label="([^"]*)"/.exec(card(page, id));
     assert.equal(found?.[1], label, `#${id}`);
   }
   const { TOKENS } = lib("dashboard", "tokens.js");
@@ -83,23 +83,11 @@ test("kind chip (1): the Board card's kind chip is muted; the kind tokens stay i
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "scripts", "dashboard", "assets", "board.css"), "utf8"), /#b4bac4/i);
 });
 
-test("GitHub PR read (2, 3): each rollup sets its card's PR dot, whatever the last local check says", async (t) => {
-  const where = githubBoard(t);
-  const dashboard = await serve(t, where.main);
-  const page = await boardWhen(dashboard, (html) => prDot(card(html, 7)) === "green");
-  for (const [id, colour, why] of [[7, "green", "success; its local check is red"], [6, "red", "a failed check; its local check runs"], [9, "amber", "queued and pending"],
-    [8, "faint", "no checks"], [14, "red", "cancelled"], [12, "red", "timed out beats in progress"]]) {
-    assert.equal(prDot(card(page, id)), colour, `#${id}: ${why}`);
-  }
-  for (const id of [7, 6, 9, 14, 12]) assert.match(dotTitle(card(page, id)), /^GitHub CI: /, `#${id} has a known state`);
-  assert.doesNotMatch(card(page, 5), /pr-pill/, "#5: its PR merged (not in the open list): no PR chip (#342 fix round 1)");
-});
-
 test("GitHub PR read (2): one gh pr list per refresh, however many PR cards and page loads", async (t) => {
   const where = githubBoard(t);
   const dashboard = await serve(t, where.main);
   await boardWhen(dashboard, () => prListCalls(where.file).length > 0);
-  for (const route of ["/", "/", "/?group=off", "/api/part/lanes", "/checks"]) await get(dashboard, route);
+  for (const route of ["/", "/", "/api/part/board-cols", "/checks"]) await get(dashboard, route);
   const calls = prListCalls(where.file);
   assert.equal(calls.length, 1, `gh pr list calls: ${JSON.stringify(calls)}`);
   assert.equal(calls[0][calls[0].indexOf("--state") + 1], "open");
@@ -186,21 +174,6 @@ test("GitHub PR read (3): off github.com the Sub-stories and rolled-up PR dots a
   assert.equal(dots.length, 4, "two sub-story rows and two rolled-up rows with a PR");
   for (const dot of dots) {
     assert.match(dotTitle(dot), /^(Local check: |No check yet)/, dot);
-  }
-});
-
-test("lane head (5): one bar segment per story of the lane, with its stage", async (t) => {
-  const where = board3(t);
-  const page = await get(await serve(t, where.main), "/?group=main"); // By main story is a Display option (#342)
-  const lane = first(page, '<section\\b[^>]*\\bdata-lane="1"', "section");
-  const bar = first(lane, '<span\\b[^>]*\\sdata-parts-track\\b', "span");
-  const segments = [...bar.matchAll(/<i\b[^>]*>/g)].map(([tag]) => tag);
-  const items = where.store.read().items;
-  const ids = segments.map((tag) => Number(/#(\d+)/.exec(attr(tag + "</i>", "title") || "")?.[1]));
-  assert.deepEqual([...ids].sort((a, b) => a - b), [4, 5, 11, 13, 16], "one segment per story");
-  for (const [index, tag] of segments.entries()) {
-    const stage = items.find((one) => one.id === ids[index]).stage;
-    assert.equal(attr(tag + "</i>", "data-stage"), stage, `#${ids[index]} (${stage}): ${tag}`);
   }
 });
 

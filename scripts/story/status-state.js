@@ -10,7 +10,7 @@ const STATE_MAX = 40;
 const IN_FLIGHT_IDS = ["unknown", "look", "waiting-merge", "shipped", "check-running", "check-red", "approved", "review", "building", "tests-written", "in-progress"];
 const DONE_IDS = ["merged", "ended"];
 
-/** The suffix: `, needs you`, else `, waits for #n`, else `, silent <n> h` (an agent on it, no news for 2 hours) */
+/** The suffix: `, needs you`, else `, waits for #n`, else `, silent <n> h` (an agent on it, no news for 2 hours), else `, <role> working` */
 function suffixOf(item, now) {
   if (item.needs) return ", needs you";
   const open = (item.after || []).find((entry) => !entry.doneAt);
@@ -18,7 +18,8 @@ function suffixOf(item, now) {
   if (!item.agent) return "";
   const at = (value) => (value ? Date.parse(value) : NaN);
   const news = Math.max(...[item.agentAt, ...(item.steps || []).map((one) => one.at), ...(item.log || []).map((one) => one.at)].map(at).filter(Number.isFinite), -Infinity);
-  return news > -Infinity && now - news > 2 * HOUR ? `, silent ${Math.floor((now - news) / HOUR)} h` : "";
+  if (news === -Infinity) return "";
+  return now - news > 2 * HOUR ? `, silent ${Math.floor((now - news) / HOUR)} h` : `, ${oneLine(String(item.agent).replace(/^[\w.-]+:/, ""), 20)} working`;
 }
 
 /** The word of the first row that holds: { id, text } (ctx: { latest: fact | undefined, view, checks, specs, extra, labelOf, now }) */
@@ -46,7 +47,7 @@ function wordOf(item, ctx) {
   if (["todo", "spec"].includes(stage)) {
     const found = specs?.get(item.id);
     if (found && (!found.specs || found.specs.length)) return { id: "specced", text: "specced, not started" };
-    if (specs?.note && !found) return { id: "not-started", text: "not started" }; // the spec budget ran out: unread, not "no spec"
+    if (specs?.note) return { id: "not-started", text: "not started" }; // a read was cut (budget, git): an entry with no spec is unread, not "no spec"
     return needsSpec(item, extra) ? { id: "no-spec", text: "no spec" } : { id: "not-started", text: "not started" };
   }
   return { id: "stage", text: `at ${labelOf(stage)}` };

@@ -251,4 +251,7 @@ findings, CHANGES) applied the same night with the orchestrator's rulings. Tests
 Part 1a built (branch feature/a-698-status-and-tracks): values 1-12. Choices the tests fixed: an extension stage prints
 row 19 whatever the latest fact; `shortTitle` clips a colon head of 41-48 characters to 40; the Merged line sits under
 the phase line; the `State, not instructions:` line is the readers' (part 2); `deadline` is not read (every source is
-local). Parts 1b, 2, 3: not built.
+local). Part 1b tests first: 1a360c0a. Part 1b built (branch feature/a-698-tracks):
+values 13-17. Choices the spec left open: a name whose slug passes 30 characters is refused; `track list --json` is the
+`tracks` array; a track's `merged` is a list of `{ id, title }`; `status need add` logs nothing on its story; a main story
+is not moved while one of its parts is listed in another track (`track remove` it first). Parts 2, 3: not built.

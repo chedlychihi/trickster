@@ -1,5 +1,5 @@
 {
-  "version": 11,
+  "version": 12,
   "trickster": "dev",
   "channel": "dev",
   "project": {
@@ -203,6 +203,7 @@
         "test/session-checkpoint-warn.test.js",
         "test/session-checkpoint.test.js",
         "test/story-list-safety.test.js",
+        "test/story-list-safety-rules.test.js",
         "test/story-list-safety-fixes.test.js",
         "test/journeys/cloud-return.test.js",
         "test/helpers/**",
@@ -237,6 +238,9 @@
         "test/story-outside-clean.test.js",
         "test/journeys/status.test.js",
         "test/status-view.test.js",
+        "test/status-readers.test.js",
+        "test/status-tracks.test.js",
+        "test/status-goal.test.js",
         "test/journeys/review-release.test.js",
         "test/overlap-refuse.test.js",
         "test/overlap-inflight.test.js",
@@ -275,6 +279,7 @@
         "test/session-checkpoint-warn.test.js",
         "test/session-checkpoint.test.js",
         "test/story-list-safety.test.js",
+        "test/story-list-safety-rules.test.js",
         "test/story-list-safety-fixes.test.js",
         "test/journeys/cloud-return.test.js",
         "test/journeys/guardrails-rounds.test.js",
@@ -307,6 +312,9 @@
         "test/story-outside-clean.test.js",
         "test/journeys/status.test.js",
         "test/status-view.test.js",
+        "test/status-readers.test.js",
+        "test/status-tracks.test.js",
+        "test/status-goal.test.js",
         "test/journeys/review-release.test.js",
         "test/journeys/brief-names-story.test.js",
         "test/overlap-refuse.test.js",
@@ -706,6 +714,7 @@
         "test/journeys/local-gate-switch-guard.test.js",
         "test/parallel-builds-config.test.js",
         "test/lane-guard.test.js",
+        "test/refinement-round.test.js",
         "test/unit/**"
       ],
       "testGlob": [
@@ -816,6 +825,7 @@
         "test/journeys/local-gate-switch-guard.test.js",
         "test/parallel-builds-config.test.js",
         "test/lane-guard.test.js",
+        "test/refinement-round.test.js",
         "test/unit/**/*.test.js"
       ]
     }
