@@ -9,7 +9,9 @@ Owner decision 09-12, temporary until parallel CI jobs (#705) give a Windows run
 
 1. `prGate.profiles.strict.ci.required` in this repo's `trickster.config.json` is `["linux"]`; `runs` stays
    `["linux", "windows"]`.
-2. A finished red Windows run still blocks (docs/checks.md, #673); only the wait for it ends.
+2. A Windows run that is not required never waits and never blocks, red or cancelled: the gate prints it as
+   "(not required)" (docs/checks.md; required-ci-run.md A4). Until #705 a red Windows run blocks nothing. The owner
+   accepted this on 09-12 after the security review corrected the first wording.
 3. The code default of the strict profile is unchanged (`linux`, `windows`): this is this repo's own config, not the product.
 4. Restore `windows` in `required` when #705 is merged and a Windows run finishes under 30 minutes.
 
@@ -21,11 +23,11 @@ Owner decision 09-12, temporary until parallel CI jobs (#705) give a Windows run
 ## Alternatives and non-goals
 
 Rerun Windows once: refused, it hit the limit on every run for 3 days. Build #705 first: queued next, it needs its own
-review rounds. Non-goal: any change of the product default, the config format, or the red-run rule.
+review rounds. Non-goal: any change of the product default, the config format, or the rule for a non-required run.
 
 ## Design probe
 
-Uncovered: a strict PR that breaks only Windows merges on Ubuntu; its finished red Windows run then blocks later PRs.
+Uncovered: a strict PR that breaks only Windows merges on Ubuntu; its red run is only printed.
 General form: a required run that cannot finish is a gate that cannot pass; narrow it by config, restore it by config.
 Wins: strict PRs (hooks, config, gates) merge after the Ubuntu run, about 18 minutes.
 Cost: the Windows wait is no longer a pre-merge proof for strict PRs until #705.
@@ -38,11 +40,13 @@ No migration, no format change. The key already exists and is valid with a store
 ## Contract
 
 Threat model: a sloppy agent. Bug class: a strict PR merging with a Windows lane it never ran. Mitigation: the Windows run
-still starts on every PR and a finished red one blocks; the owner chose this (09-12).
+still starts on every PR and its result is printed, but a red one blocks nothing; the owner accepted this (09-12).
+CLAUDE.md and one-ci-loop.md say a finished red Windows run blocks: true again once `windows` is back in `required`.
 
 ## Test plan
 
-- The PR's own Ubuntu run is the proof: the merge gate reads strict `required` as `linux` and merges on it.
+- The PR edits the config, so its own merge uses the base's gate. The proof is the next strict PR (PR 374) merging on
+  its Ubuntu run alone.
 - Existing check-profiles tests still pass (they pin the code default, not this config).
 
 ## Status
