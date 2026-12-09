@@ -7,34 +7,45 @@ Owner 09-12: all nine fixes; this spec is fixes 1 and 2. Fix 3 (Windows off the 
 
 ## Spec values
 
-1. `merge.syncScope` takes a third value `"none"`: `story catch-up` (scripts/ship/base-sync.js) merges main into no open
-   branch after a merge and prints one line `skipped: syncScope none`. `"touching"` stays the product default; this repo
-   sets `"none"` once value 2 has landed (a branch that nobody syncs must still be mergeable).
-2. A new setting `merge.behindOk` (`"off"` default, `"clean"`): with `"clean"` the merge gate no longer refuses a PR
-   whose head is behind its base (`upToDate`, scripts/ship/ci-merge.js) when ALL of these hold, read from git by the gate:
-   a. `git merge-tree --write-tree --no-messages <base> <head>` exits 0 (no conflict);
-   b. no path the PR changes (`base...head`) is also changed on the base since the merge base (`merge-base..base`), by
-      path, with renames off (the same rule 2d of docs/specs/one-proof-per-tree.md);
-   c. the PR's required CI run is green at its own head, and the approvals stand at that head (no merge-in, so nothing to
-      carry);
-   d. none of the files the base changed is a strict file (the safety paths of `prGate.profiles.strict`) or the CI workflow.
-   Any other case keeps today's refusal `behind <base>: merge it in, CI runs again`. A failed or timed-out git read is
-   "behind" (fail closed, 8 s bound).
-3. The merge prints one line when it accepts a behind head: `behind <base> accepted: clean merge, <n> PR files, none
-   changed on <base> since <sha7>`; the merged result is the PR head merged into main by GitHub, tested only on main
-   afterwards (the accepted trade-off: a semantic clash between two clean, non-overlapping changes shows on main's run).
-4. Main's own run after the merge is the net: a red run on main is reported by the dashboard and `trickster status` as
-   "main red after #<pr>" naming the last accepted-behind merge (so the clash is traced at once).
-5. Safety gates stay as they are: the strict profile, `--no-verify`, the secret scan, the pinned-copy check and the merge
-   gate's other checks are untouched; `behindOk` is a config key of the gate, owner-only like `approvalCarry`.
+1. `merge.syncScope` takes a third value `"none"`: `story catch-up` (scripts/ship/base-sync.js) returns before its wait and
+   merges main into no open branch, printing `skipped: syncScope none`. `"touching"` stays the product default. The
+   re-ship (scripts/ship/ship.js, `syncBase`) also skips its merge-in when `behindOk` is on and the head is behind
+   cleanly. The orchestrate notice and the team playbook say what `none` means.
+2. `merge.behindOk` (`"off"` default, `"clean"`), a config key (the project-wide default, changed by a PR on the risky
+   route; the base's config judges the merge) plus a per-clone owner switch `behindOk` (onoff, default on, owner-only,
+   stricter: off only) like `approvalCarry` for a blocker. With `clean`, `upToDate` (scripts/ship/ci-merge.js) accepts a
+   head behind its base when ALL hold, read from git, 8 s bound, any failure = behind:
+   a. the merge-tree of base and head (write-tree, no messages) exits 0 (no conflict);
+   b. from the result tree R: a no-renames diff-tree of head against R touches no path the PR changes (path, mode and
+      blob compared; covers renames, directory renames and attributes); version files (`package.json`,
+      `.claude-plugin/plugin.json`) are ignored: the dev Version commit bumps them on every merge;
+   c. the required CI run is green at the PR's own head and the approvals stand at that head;
+   d. no file main changed since the merge base matches `riskyHit` (scripts/story/route.js: `LIGHT_EXCLUDED`,
+      `runtime.protected`, `router.riskyPaths`) or `^\.github/` or `trickster.config.json` (ci-merge.js:56).
+   Otherwise today's refusal stays. The work lives only in `ci-merge.upToDate`, called at both sites (before and after
+   the wait, `after: true`); each call re-judges against the base sha it fetched; `headMoved` propagates unchanged.
+3. Dev channel: on accept, `devHead` (scripts/ship/dev-release.js) bumps the version with `onto: null` on the PR head
+   (no merge of the base into it), so no merge-in push and no restart of CI beyond the Version commit's own.
+4. One line when a behind head is accepted, printed once from the `after` call: `behind <base> accepted: clean merge,
+   <n> PR files, base <sha7>`. The sha judged is pinned and printed.
+5. The net is main's own run: depends on #865 (the workflow also runs on push to main). The accepted-behind merge is
+   recorded as a `merged` fact field `behind: true` (clone-local); `lastFinished` (scripts/ship/ci-result.js) read with
+   `--branch main --event push` names it when main goes red ("main red after PR <n>, merged behind <base>").
+6. Safety gates stay: strict profile, `--no-verify`, the secret scan, the pinned-copy check, the other merge gate checks.
+   Threat model: a sloppy agent merging a PR whose green is stale. Bug classes: overlap by rename, directory rename,
+   mode, strict file on main, base moved during the wait, head moved, unreadable git failing open, a fork PR,
+   `behindOk` set in the PR's own config (the base's config judges).
 
 ## Touches
 
-- `scripts/ship/ci-merge.js` (`upToDate`), `scripts/ship/base-sync.js` (`none`), `scripts/lib/config-merge.js` (the enum
-  and the new key), `scripts/ship/behind-ok.js` (new, one module for value 2), `scripts/ship/merge.js` (one call).
-- `scripts/story/status.js` or the dashboard reader for value 4 (the smallest place that already shows main's run).
-- `docs/specs/parallel-builds.md` (value 7), `docs/specs/one-ci-loop.md`, `docs/checks.md`, `docs/changes/864-behind-ok.md`.
-- Tests: `test/unit/behind-ok.test.js`, `test/journeys/behind-ok-merge.test.js`.
+- `scripts/ship/ci-merge.js` (`upToDate`), `scripts/ship/behind-ok.js` (new), `scripts/ship/base-sync.js`,
+  `scripts/ship/ship.js` (`syncBase`), `scripts/ship/dev-release.js`, `scripts/lib/config-merge.js`,
+  `scripts/lib/switches.js`, `scripts/ship/ci-result.js` (reuse), the merged-fact writer.
+- Old tests: `test/parallel-builds-config.test.js` (defaults deepEqual, enum list), `test/journeys/catch-up-wait.test.js`.
+- Docs: `docs/specs/parallel-builds.md` (value 7), `docs/specs/one-ci-loop.md`, `docs/checks.md`,
+  `skills/orchestrate/notice.md`, `docs/rules/team-playbook.md`, `docs/changes/864-behind-ok.md`.
+- New tests: `test/unit/behind-ok.test.js`, `test/journeys/behind-ok-merge.test.js` (lane `files` entries).
+- In flight: #860 (PR #383, merge.js and approval-carry; lands first), #865 (workflow), #705.
 
 ## Alternatives and non-goals
 
@@ -46,7 +57,7 @@ Owner 09-12: all nine fixes; this spec is fixes 1 and 2. Fix 3 (Windows off the 
 
 ## Design probe
 
-Uncovered: two clean changes that break each other without touching a common path (a helper's callers); only main's run
+Uncovered: [accepted as the trade-off] two clean changes that break each other without touching a common path (a helper's callers); only main's run
   catches it, the PR's run was green at the old base.
 General form: a proof (green run, approval) about a PR head stays true at a newer base when the PR's inputs and main's
   changes are provably disjoint; this is the same rule as the approval carry (#860) applied to CI.
@@ -70,14 +81,15 @@ Changeability: `behindOk` is one switch; value 2d (strict paths) is a list in th
 
 ## Test plan
 
-1. Unit: disjoint clean PR → ok; shared path → not ok (names it); merge-tree conflict → not ok; a strict file on main →
+1. Unit: a rename and a directory rename on main of a PR path; a mode change; disjoint clean PR → ok; shared path → not ok (names it); merge-tree conflict → not ok; a strict file on main →
    not ok; unreadable git → not ok; mode change; a rename on main of a PR path.
 2. Journey: a PR behind main with a disjoint change merges with `behindOk: clean` and prints the accepted line; the same
    PR with an overlapping path is refused with today's text; `off` refuses as today.
 3. `syncScope: none`: catch-up prints the skip line and merges nothing.
-4. Main red after an accepted-behind merge is named in the status line.
+4. Main red after an accepted-behind merge is named (fact field, lastFinished on main).
+5. Races: main moves during the wait (re-judged, one accepted line); head moves (headMoved, not behind).
+6. Dev channel: an accepted behind head gets its Version commit with no merge-in. A fork PR and a PR-own config setting behindOk are refused.
 
 ## Status
 
-Spec written 09-12 from the owner's "all 9 steps" and the flow assessment; no Q&A round yet on 2d (which paths count as
-strict) and the 100 percent rule for approvals; tests not written, nothing built.
+Spec reviewed 09-12 (3 must-fix applied: dev route, the net via #865, real strict set from riskyHit). Build waits for #860 (PR #383) and #865. Tests not written, nothing built.
