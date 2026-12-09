@@ -36,6 +36,9 @@ Owner 09-12: all nine fixes; this spec is fixes 1 and 2. Fix 3 (Windows off the 
    mode, strict file on main, base moved during the wait, head moved, unreadable git failing open, a fork PR,
    `behindOk` set in the PR's own config (the base's config judges).
 
+7. Streak limit (owner Q&A 09-12): after 3 behind merges in a row with no green run on main since, the next PR waits
+   for a green main run (`behind: true` facts counted since the last green push run). Then the counter resets.
+
 ## Touches
 
 - `scripts/ship/ci-merge.js` (`upToDate`), `scripts/ship/behind-ok.js` (new), `scripts/ship/base-sync.js`,
@@ -68,9 +71,9 @@ Changeability: `behindOk` is one switch; value 2d (strict paths) is a list in th
 
 ## Rollout
 
-- Default `merge.behindOk: "off"`, `merge.syncScope: "touching"`: no change for other projects. This repo turns on
-  `behindOk: "clean"` first, then `syncScope: "none"` in a second step after one week of data (merges accepted behind,
-  reds on main after them).
+- Owner Q&A 09-12: accept a behind PR when clean and no shared file; forced merge-in for risky paths, the CI workflow
+  and trickster.config.json only (package.json and the lockfile do not force one); both `behindOk: "clean"` and
+  `syncScope: "none"` are set in this repo at once; the product defaults stay `off` and `touching` for other projects.
 - No migration step: the keys are optional with defaults; a config naming them validates.
 
 ## Contract
@@ -92,4 +95,4 @@ Changeability: `behindOk` is one switch; value 2d (strict paths) is a list in th
 
 ## Status
 
-Spec reviewed 09-12 (3 must-fix applied: dev route, the net via #865, real strict set from riskyHit). Build waits for #860 (PR #383) and #865. Tests not written, nothing built.
+Spec reviewed 09-12 (3 must-fix applied: dev route, the net via #865, real strict set from riskyHit). Owner Q&A done 09-12 (gate loosening yes, forced files, both at once, streak 3). Build waits for #860 (PR #383) and #865. Tests not written, nothing built.
