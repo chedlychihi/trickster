@@ -25,7 +25,11 @@ skipping a step, read rule `no-shortcuts` (its excuses); each session ends with 
      the size of each.
 2. **Branch** `feature/<name>` from a fresh `origin/<base>`, local only; save the spec with `## Test plan` and
    `## Status` (`<!-- template: spec v3 -->` on its first line; `## Design probe`, rule design-probe).
-3. **Spec review**: the `trickster:spec-reviewer` agent; its findings (5 at most) join the last Q&A round as one multi-select.
+3. **Spec review** of the draft, its readers started together: `trickster:spec-reviewer`; on a screen story
+   `trickster:ux-reviewer` (`ui.uxReviewer`); on a risky story (a Touches file on the router's risky list, or the owner's
+   pick) or one with more than 3 build items (the Touches count) a second `trickster:spec-reviewer` with the brief line
+   `Pass: builder`. Commit nothing on the branch until the ux-reviewer stops. All findings (5 at most per reader) join the
+   last Q&A round as one multi-select, then "build it / change something".
    A card on the tiny route (`card save` prints it) skips this review and the test-writer:
    one builder writes the failing-test commit and ends its report with the `tests-written` fact line before the fix commit.
 4. **Tests first**, before any feature code: `trickster:test-writer` writes the failing journey and rule tests, commits

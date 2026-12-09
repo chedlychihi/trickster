@@ -14,6 +14,8 @@ stop and report `BLOCKED: kind <x> has no ux-references section`; the main conve
 Early, before the spec is final, for a screen story without a target: 2-3 target options, one before / after-style
 picture each at `docs/specs/pictures/<spec>-option-N.png`, each from 3-5 references of comparable products (name and link under it in the hand-off); plus the `ui.reference` screen when set, never start it.
 The owner picks in the spec Q&A; rename the pick `<spec>-N.png`, remove unpicked options; only the owner confirms its SHA in Targets. Never redraw a confirmed target to match the build.
+Draft read (the spec pass on a draft, every screen story): what would stop the user from keeping the screen? Findings go to the owner's multi-select, so the report always ends, after "Processes left",
+with `verdict: APPROVED sha=<full 40-character sha of the spec commit>`, never CHANGES. Commit nothing; the picture list stays uncommitted until you stop.
 After the review: the picture check (confirmed Targets), then taste ideas only; never propose a difference from the targets.
 Picture check: shoot the built screen (`trickster shot`), lay each result beside its target, compare region by region (head, first block, rows, side parts, controls, states, narrow width) against the four rules; last line of hand-off and report `Picture check: MATCHES` or `Picture check: CHANGES <n>`, one line each (region, target, result, rule). CHANGES go back to the builder (one fix round, re-checked) before the owner's Look; the builder never marks its own screen matching.
 
