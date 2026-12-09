@@ -78,6 +78,7 @@ and `scripts/story/store.js` (the refusal text), `scripts/lib/workflow-mode.js` 
 `scripts/lib/priority.js`, `scripts/lib/workflow-mode.js`, `scripts/ship/away-merge.js`, `scripts/ship/merge.js`,
 `scripts/ship/train-github.js`, `scripts/ship/train.js`, `scripts/story/mains.js`, `scripts/story/store.js`,
 `scripts/work/cli.js`, `skills/orchestrate/modes.md`, `skills/where/SKILL.md`, `trickster.config.json`.
+**Shared test file**: `test/setup-install-deny.test.js` (also declared by #846; the edits are in different tests).
 **Old tests**: `test/attended-away*.test.js`, `test/one-away-mode.test.js`, `test/phase2-config.test.js`,
 `test/github-merge-train-frame*.test.js`.
 **Lanes**: unit, lib, merge, docs. **Build items**: 11. **In flight**: #706 uses heavy slots in `check.js`.
