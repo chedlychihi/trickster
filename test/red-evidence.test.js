@@ -61,6 +61,14 @@ test("readFails on a broken line, an empty file and a missing file returns the w
   assert.deepEqual(readFails(mk(null), root), []);
 });
 
+test("relativeFile names a file that is gone relative to a root reached by another name (#776: 8.3 TEMP)", (t) => {
+  const dir = folder(t);
+  fs.mkdirSync(path.join(dir, "real"));
+  const link = path.join(dir, "link");
+  fs.symlinkSync(path.join(dir, "real"), link, "junction");
+  assert.equal(lanes("slowest").relativeFile(link, path.join(link, "test", "gone.test.js")), "test/gone.test.js");
+});
+
 test("failing drops the exact line `failing tests:` of the spec reporter's summary", () => {
   const { failing } = require(path.join(ROOT, "scripts", "lib", "failing-tests.js"));
   assert.deepEqual(failing("✖ failing tests:\n✖ a (1ms)"), ["a"]);
