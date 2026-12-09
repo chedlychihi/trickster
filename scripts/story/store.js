@@ -163,7 +163,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
       // the check and the append under the list's lock, on the list as the facts already written leave it (a start another process appended and has not reconciled yet counts)
       const done = change((list) => {
         const fresh = applyFacts(list, Facts.readFacts(factsFile).facts, { now: now(), clone: clone() }).list;
-        held = require("./mains").heldBy(fresh, fresh.items.find((item) => item.id === parseRef(story).id), settings);
+        held = require("./mains").heldBy(fresh, fresh.items.find((item) => item.id === parseRef(story).id), settings, root);
         const line = held ? { story, kind: "capped", by: fact.by, data: { ...held, role: fact.data?.role || "codex" } } : { ...fact, story };
         Facts.appendFact(factsFile, Facts.stamp(line), now());
         return { status: 200, list };

@@ -84,10 +84,11 @@ test("21. a state file at start: one needs-you line, no start, file untouched; t
   });
 });
 
-test("22. Away: merge --train merges a group on this route, merge <pr> is refused; Away's time up unseen: the train is refused, nothing pushed", T, async (t) => {
+test("22. Away with work.awayMerge train: merge --train merges a group on this route, merge <pr> is refused; Away's time up unseen: the train is refused, nothing pushed", T, async (t) => {
   await t.test("Away on", T, (t) => {
-    const p = gtrain(t, [{}, {}]);
+    const p = gtrain(t, [{}, {}], { work: { awayMerge: "train" } });
     goAway(p);
+    p.git("config", "--local", "trickster.autoMerge", "true");
     const single = p.run("merge", ["1"]);
     assert.equal(single.status, 1);
     assert.match(say(single), /Away never merges/);
