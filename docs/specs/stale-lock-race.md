@@ -76,4 +76,4 @@ Failing today: both waiters enter (events interleave); `io.renameSync` is never 
 
 ## Status
 
-Tests written (failing), fix not built yet.
+Built: tests pass (test/lib/stale-lock-race.test.js 4 of 4); the sweep of old `.stale-*` files has no test of its own.
