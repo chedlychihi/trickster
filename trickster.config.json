@@ -421,6 +421,7 @@
         "test/journeys/local-gate-switch-prints.test.js",
         "test/gates-read-profile.test.js",
         "test/gates-read-profile-line.test.js",
+        "test/gates-read-profile-ci.test.js",
         "test/merge/**"
       ],
       "testGlob": [
@@ -456,6 +457,7 @@
         "test/journeys/local-gate-switch-prints.test.js",
         "test/gates-read-profile.test.js",
         "test/gates-read-profile-line.test.js",
+        "test/gates-read-profile-ci.test.js",
         "test/merge/**/*.test.js"
       ]
     },
