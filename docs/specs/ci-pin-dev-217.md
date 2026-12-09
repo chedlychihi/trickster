@@ -1,0 +1,33 @@
+<!-- template: spec v3 -->
+# Move the CI pin to dev.217 (#853)
+
+## Goal
+
+The CI workflow of this repo runs the pinned trickster copy at a dev tag. The pin (dev.204) reads config format 12 only, so
+a PR that migrates this repo's config to format 13 (PR 375, #813) fails CI at `approve --all` with "config format newer than
+this package knows (12)". The pin moves to dev.217 (tag v0.1.4-dev.217, commit de90cc344a3a980eaefac1b97123406b1a0f7a4b),
+which reads 13.
+
+## Spec values
+
+1. The checkout `ref:` and the `rev-parse HEAD` check line in `.github/workflows/trickster-ci.yml` name the full commit of
+   v0.1.4-dev.217; no other line changes.
+2. The tag is read from this clone; a moved tag is refused by `trickster update` as before (this chore does not touch the update).
+3. #846 (updates without a chore PR) replaces the per-update pin move with a thin fixed workflow; this chore is the last one of its kind.
+
+## Test plan
+
+- The PR's own CI run: the pin check line passes; `approve --all` reads the format-12 config with dev.217; the lanes run.
+- After it merges, PR 375 re-runs CI with its format-13 config and passes `approve --all`.
+
+## Status
+
+Built: two lines. Not yet run on GitHub.
+
+## Design probe
+
+The pin lags the code every time the config format moves. Designed backward from the finished state: no pin in the file (#846).
+
+## Touches
+
+`.github/workflows/trickster-ci.yml`, `docs/specs/ci-pin-dev-217.md`.
