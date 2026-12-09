@@ -37,10 +37,10 @@ test("config: the four built-in profiles, work.default normal and work.awayMerge
   assert.equal(got?.default, "normal");
   assert.equal(got.awayMerge, "any");
   assert.deepEqual(got.profiles, {
-    light: { builders: 1, heavy: 1, priority: "low" },
-    normal: { builders: 2, heavy: "heavySlots", priority: "normal" },
-    turbo: { builders: 3, heavy: "heavySlots", priority: "normal" },
-    night: { builders: 2, heavy: "heavySlots", priority: "normal" },
+    light: { builders: 1, heavy: 1, priority: "low", stories: 2 },
+    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6 },
+    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8 },
+    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8 },
   });
 });
 
@@ -48,7 +48,7 @@ test("config: overriding one knob of a profile keeps its other knobs and the oth
   const raw = valid({ work: { profiles: { light: { builders: 0 } } } });
   assert.deepEqual(lib("config").validateConfig(raw), []);
   const { profiles } = lib("config").withDefaults(raw).work;
-  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low" });
+  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2 });
   assert.equal(profiles.turbo.builders, 3);
 });
 
