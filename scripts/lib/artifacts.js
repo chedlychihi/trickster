@@ -68,15 +68,42 @@ function readJson(file, fallback = null, { warn = (line) => process.stderr.write
 
 /** The lock's holder: { pid, stale } (an unreadable lock older than 2 s is stale: its writer died mid-write) */
 function lockHolder(lock, isAlive) {
+  let text; // what was read: takeOverStale checks the file it renames still holds it
   try {
-    const { pid } = JSON.parse(fs.readFileSync(lock, "utf8"));
-    return { pid, stale: !isAlive(pid) };
+    text = fs.readFileSync(lock, "utf8");
+    const { pid } = JSON.parse(text);
+    return { pid, stale: !isAlive(pid), text };
   } catch (error) {
     if (error.code === "ENOENT") return { pid: null, stale: false }; // released meanwhile: try again
     let age = 0;
     try { age = Date.now() - fs.statSync(lock).mtimeMs; } catch { /* released meanwhile: try again */ }
-    return { pid: "unknown", stale: age > 2000 };
+    return { pid: "unknown", stale: age > 2000, text };
   }
+}
+
+/**
+ * A waiter that read `staleText` as a stale lock takes it over: true when this waiter won and may create the lock.
+ * The lock is renamed to a unique name (one rename wins; ENOENT, or EPERM/EACCES/EBUSY on Windows, is a lost race);
+ * a file that is not the stale text was a faster waiter's live lock: linked back, lost. #823
+ * shortcut: between that rename and the link-back the live holder's lock name is empty for microseconds; a lease would close it.
+ */
+function takeOverStale(lock, staleText, io = fs) {
+  const dir = path.dirname(lock);
+  const stale = `${path.basename(lock)}.stale-`;
+  const aside = path.join(dir, `${stale}${process.pid}-${require("node:crypto").randomBytes(4).toString("hex")}`);
+  try { io.renameSync(lock, aside); } catch (error) {
+    if (["ENOENT", "EPERM", "EACCES", "EBUSY"].includes(error.code)) return false;
+    throw error;
+  }
+  let won = false;
+  try {
+    won = fs.readFileSync(aside, "utf8") === staleText;
+    if (!won) try { fs.linkSync(aside, lock); } catch { /* the name is taken again: that lock stands */ }
+  } finally { fs.rmSync(aside, { force: true }); }
+  if (won) for (const name of fs.readdirSync(dir).filter((one) => one.startsWith(stale))) { // a crashed winner's leftover, older than 1 hour
+    try { if (Date.now() - fs.statSync(path.join(dir, name)).mtimeMs > 3600000) fs.rmSync(path.join(dir, name), { force: true }); } catch { /* gone meanwhile */ }
+  }
+  return won;
 }
 
 /**
@@ -103,7 +130,7 @@ function withLock(file, fn, { timeoutMs = 10000, everyMs = 50, pause = sleep, is
       if (error.code !== "EEXIST") throw error;
     }
     const holder = lockHolder(lock, isAlive);
-    if (holder.stale) { fs.rmSync(lock, { force: true }); continue; }
+    if (holder.stale) { takeOverStale(lock, holder.text, io); continue; }
     if (Date.now() >= deadline) throw new Error(`${file} is locked by pid ${holder.pid} (${lock})`);
     pause(everyMs);
   }
@@ -226,5 +253,5 @@ async function acquireLane(name, { onWait = console.log, root = process.cwd(), w
   }
 }
 
-module.exports = { writeJson, writeText, readJson, setAside, withLock, lockHolder, copyTree,
+module.exports = { writeJson, writeText, readJson, setAside, withLock, lockHolder, takeOverStale, copyTree,
   acquireLane, tryMachineLock, lockFolder, pauseAsync };
