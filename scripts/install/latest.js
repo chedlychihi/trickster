@@ -7,7 +7,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { gitPaths, devVersion, cloneVersion } = require("../../hooks/pinned");
+const { gitPaths, devVersion, ownVersion } = require("../../hooks/pinned");
 const { readJson, withLock, lockFolder } = require("../lib/artifacts");
 const { pidAlive } = require("../lib/parent-watch");
 const { trustDir } = require("../lib/main-checkout");
@@ -65,7 +65,7 @@ function afterMerge(root, { version, base, out = console.log }) {
     const pulled = git(main, "pull", "--ff-only", "--quiet");
     if (pulled.error || pulled.status !== 0) return skip(`git pull --ff-only failed in the main checkout (${lastLine(pulled)})`);
     const raw = readJson(path.join(main, CONFIG_FILE), null, { warn: () => {} });
-    const pin = raw && cloneVersion(raw, path.join(main, raw.state?.dir ?? ".trickster"));
+    const pin = raw && ownVersion(raw, path.join(main, raw.state?.dir ?? ".trickster"));
     let newer;
     try { newer = !pin || compareVersions(version, pin) > 0; } catch { newer = true; /* a pin that is no version: the update decides */ }
     if (!newer) return skip(`trickster ${version} is not newer than this clone's pin ${pin}: the pin never moves back`);
@@ -86,7 +86,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = (line) => pr
     const raw = readJson(path.join(where.main, CONFIG_FILE), null, { warn: () => {} });
     if (!raw) throw new Error(`no readable ${CONFIG_FILE} in ${where.main}: run /trickster:setup first`);
     const ran = locked(where.main, () => {
-      const state = path.join(where.main, raw.state?.dir ?? ".trickster"), current = cloneVersion(raw, state);
+      const state = path.join(where.main, raw.state?.dir ?? ".trickster"), current = ownVersion(raw, state);
       if (raw.pin) { out(`Held at trickster ${raw.pin} by the config's pin: update it with /trickster:update`); return 0; }
       let tags;
       try { tags = listTags(checkSource(at >= 0 ? args[at + 1] : defaultSource())); } catch (error) { out(`Update skipped: ${String(error.message).trim().split("\n")[0].trim()}; run /trickster:update`); return 0; }

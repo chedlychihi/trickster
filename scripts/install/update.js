@@ -14,7 +14,7 @@
 // Tests: test/journeys/update.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { gitPaths, hashDir, verifyCopy, devVersion, namedVersion } = require("../../hooks/pinned");
+const { gitPaths, hashDir, verifyCopy, ownVersion, namedVersion } = require("../../hooks/pinned");
 const { CONFIG_FILE, FORMAT, validateConfig, withDefaults, isInside } = require("../lib/config");
 const { MIGRATIONS, REPAIRS } = require("../lib/migrations");
 const { strictNote } = require("../lib/config-profiles");
@@ -68,9 +68,8 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
   const repaired = repairPlaybooks(raw, where.top);
   const usable = withDefaults(repaired.config); // a refused path counts as its default; both update paths save the reset
   playbooks(where.top, usable); // an unsafe default is refused before recovery, staging or config writes
-  const named = raw.channel === "dev" && !raw.pin ? undefined : namedVersion(raw); // a dev project's version is always the clone's own (a format-1 fixture may still say otherwise)
-  const pinned = named ?? devVersion(state); // the config's exact version (`pin`, or the format-13 pin), else this clone's own (current.json); none yet: nothing to compare
-  const own = !named; // the version is the clone's own: a state migrated past this version is a revert, not a move back
+  const pinned = ownVersion(raw, state); // the config's exact version (`pin`, or the format-13 pin), else this clone's own (current.json); none yet: nothing to compare
+  const own = !raw.pin && (raw.channel === "dev" || !namedVersion(raw)); // the version is the clone's own: a state migrated past this version is a revert, not a move back
   const migratedPast = own && (readJson(path.join(state, MARKER), {}).format ?? 1) > FORMAT; // goBack restores the backup this version left (dev only): a revert, not a move back
   if (to === undefined && !migratedPast && pinned && older(VERSION, pinned)) refuse(`refused: this plugin is trickster ${VERSION}, older than this clone's pin ${pinned}: a plain update never moves the pin back. Reload the plugin or run /trickster:update. To go back on purpose: trickster update --from-chat ${VERSION}. Nothing changed.`);
   const workflow = CI.update(where.top, usable, out, { force }); // path/link refusal precedes recovery, staging and every write

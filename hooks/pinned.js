@@ -85,6 +85,8 @@ function devVersion(state) {
 /** The exact version a config names (`pin`, or the format-13 `trickster`), else this clone's current.json one, else null */
 const namedVersion = (raw) => [raw?.pin, raw?.trickster].find((one) => /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(one));
 const cloneVersion = (raw, state) => namedVersion(raw) ?? devVersion(state);
+/** The version `update` and session start compare with: a dev project's is always the clone's own (a format-1 config may still hold an exact one) */
+const ownVersion = (raw, state) => (raw?.channel === "dev" && !raw.pin ? undefined : namedVersion(raw)) ?? devVersion(state);
 
 /** What a hook started in `folder` would run: { skip } (not a trickster project), { problem, pin } or { dir, pin, sha, reload } */
 function inspect(folder) {
@@ -189,4 +191,4 @@ if (require.main === module) {
   try { process.exitCode = git ? gitHook(argv.slice(1)) : main(argv); } catch (error) { process.stderr.write(`trickster hooks/pinned.js: ${error.message}\n`); process.exitCode = git ? 1 : 0; }
 }
 
-module.exports = { hookMs, hashDir, verifyCopy, devVersion, cloneVersion, namedVersion, inspect, isGitWrite, fixLine, gitPaths, gitHook, OWNER };
+module.exports = { hookMs, hashDir, verifyCopy, devVersion, cloneVersion, namedVersion, ownVersion, inspect, isGitWrite, fixLine, gitPaths, gitHook, OWNER };
