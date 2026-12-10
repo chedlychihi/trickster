@@ -1,4 +1,4 @@
-// The story panel's Move log (with Undo last move and Move) and Log (#22's entries grouped by the stage the story was
+// The story panel's Move to, its Move log and Log (#22's entries grouped by the stage the story was
 // in), and the text chips of a log line (docs/specs/dashboard-part4.md "Move log", "Log"). Pure; every text escaped
 // before a link or chip is made; only http(s) URLs become links. Tests: test/dashboard-part4.test.js.
 const { esc, day, pad, dayLabel, githubPrUrl } = require("./html");
@@ -24,13 +24,17 @@ function decorate(text, { repo = null, prefixes = [] } = {}) {
   });
 }
 
-function moveLog(item, { label, stages }) {
+function moveLog(item, { label }) {
   const log = item.history || [];
   const rows = log.map((entry, index) => `<li class="move-row"><div><b>${index ? esc(label(log[index - 1].stage)) : "Created"} → ${esc(label(entry.stage))}</b> · <span class="muted">${esc(entry.by || "?")}</span> · <span class="faint">${esc(stamp(entry.at))}</span></div>${entry.why ? `<div class="muted">${esc(entry.why)}</div>` : ""}</li>`).join("");
+  return `<section class="psec" data-move-log><h3>Move log</h3>${rows ? `<ol class="move-rows">${rows}</ol>` : ""}</section>`;
+}
+
+function moveForm(item, { stages }) {
   const options = stages.filter((stage) => !stage.extension).map((stage) => [stage.id, stage.label, stage.id === item.stage]);
-  return `<section class="psec" data-move-log><h3>Move log</h3>${rows ? `<ol class="move-rows">${rows}</ol>` : ""}<div class="move-bar">`
+  return `<section class="psec" data-move><h3>Move to stage</h3><div class="move-bar">`
     + `${inlineForm({ data: { "data-stage-form": item.id, "data-expect": item.updatedAt }, submit: { label: "Move", kind: "plain" },
-      fields: [{ label: "Move to", name: "stage", type: "select", options }] })}</div></section>`;
+      fields: [{ label: "Move to", hideLabel: true, name: "stage", type: "select", options }] })}</div></section>`;
 }
 
 /** The stage a log entry belongs to: the last stage log entry at or before it; before the first, the first */
@@ -70,4 +74,4 @@ function logSection(item, { label, chips }) {
   return `<section class="psec" data-log><h3>Log · ${entries.length}</h3>${body}</section>`;
 }
 
-module.exports = { linked, decorate, moveLog, stageAt, logSection, stamp, ddmm };
+module.exports = { linked, decorate, moveForm, moveLog, stageAt, logSection, stamp, ddmm };

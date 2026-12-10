@@ -30,9 +30,14 @@ function needs(t, { prs = [], issues = [], stories = [], later = [], look = [] }
   for (const id of look) require("./helpers/stage-moves").legacyMove(require("../scripts/story/store").openStore(p.main), id, "look");
   // a `proposal` log entry (kind `later` before #313: a proposal waiting for the user) on the story with that number (stories are numbered from 1)
   for (const id of later) assert.equal(cli(p, ["story", "log", String(id), "--kind", "proposal", "--exit", "decline", "pick a name"]).status, 0);
-  const out = cli(p, ["story", "orchestrate"]);
-  assert.equal(out.status, 0, out.stderr);
-  return out.stdout.split("\n").find((line) => /Needs you: /.test(line)) || "";
+  // #698 part 2: orchestrate no longer prints the counts line, so the rule is read from its function
+  const store = require("../scripts/story/store").openStore(p.main);
+  const items = store.read().items;
+  const { readOpenIssues, unlinkedIssues } = require("../scripts/story/issue-intake");
+  const open = readOpenIssues({ env: env(p), cwd: p.main });
+  assert.equal(open.issuesRead, true);
+  const { facts } = require("../scripts/story/facts").readFacts(store.factsFile);
+  return require("../scripts/story/needs-you").needsYou({ prs, unlinked: unlinkedIssues(open.issues, items), stories: items, config: store.config, facts, clone: store.clone() }).line;
 }
 
 test("counts: a UI story waiting for Look OK is one look, 2 minutes; a `later` log entry is a morning step, a morning: / later: step text no longer is (story management PR 2)", (t) => {
@@ -56,44 +61,45 @@ test("counts: a merge needs green checks AND an approved review", (t) => {
 
 // --- config keys, modes, migration ---------------------------------------------------------------------------------
 
-test("config: modes gains away, awayLengths, morning and awayPriority, with their defaults; bad values name their key", () => {
+test("config: modes gains awayLengths and morning, with their defaults; bad values name their key; awayPriority is gone (#813 value 14)", () => {
   const { withDefaults, MODES } = lib("config");
   assert.deepEqual(MODES, ["Light", "Normal", "Turbo", "Away"]);
   const modes = withDefaults(valid()).modes;
-  assert.equal(modes.default, "Normal");
+  assert.equal(withDefaults(valid()).work?.default, "normal");
   assert.deepEqual(modes.awayLengths, [1, 3, 5]);
   assert.equal(modes.morning, "08:00");
-  assert.equal(modes.awayPriority, "below-normal");
-  assert.deepEqual(errorsOf(valid({ modes: { default: "Away", awayLengths: [2, 4], morning: "07:30", awayPriority: "normal" } })), []);
-  for (const [key, value] of [["awayLengths", "3"], ["awayLengths", [0]], ["morning", "8am"], ["morning", "25:00"], ["awayPriority", "high"]]) {
+  assert.equal(modes.awayPriority, undefined);
+  assert.deepEqual(errorsOf(valid({ modes: { awayLengths: [2, 4],morning: "07:30" } })), []);
+  assert.deepEqual(errorsOf(valid({ modes: { awayPriority: "normal" } })), ["modes.awayPriority: unknown key"]);
+  for (const [key, value] of [["awayLengths", "3"], ["awayLengths", [0]], ["morning", "8am"], ["morning", "25:00"]]) {
     const errors = errorsOf(valid({ modes: { [key]: value } }));
     assert.equal(errors.length, 1, JSON.stringify(errors));
     assert.ok(errors[0].startsWith(`modes.${key}: `) && !/unknown key/.test(errors[0]), errors[0]);
   }
 });
 
-test("migration: a config whose modes.default is Night becomes Normal (Away is never a default), and a second run changes nothing", () => {
+test("migration: a config whose modes.default is Night becomes work.default normal (Away is never a default), and a second run changes nothing", () => {
   const { MIGRATIONS, REPAIRS } = lib("migrations");
   const steps = [...MIGRATIONS, ...REPAIRS].filter((step) => typeof step.config === "function");
   const run = (raw) => steps.reduce((next, step) => step.config(next), structuredClone(raw));
   const old = valid({ modes: { default: "Night" } });
   const fixed = run(old);
-  assert.equal(fixed.modes.default, "Normal");
+  assert.deepEqual([fixed.work?.default, fixed.modes?.default], ["normal", undefined]);
   assert.deepEqual(errorsOf(fixed), []);
   assert.deepEqual(run(fixed), fixed);
   const kept = run(valid());
   delete kept.prGate?.profiles; // format 9 writes prGate.profiles (#641)
   if (kept.prGate && !Object.keys(kept.prGate).length) delete kept.prGate;
   assert.deepEqual(kept, valid(), "a config without modes is left alone");
-  assert.equal(run(valid({ modes: { default: "Light" } })).modes.default, "Light");
+  assert.equal(run({ ...valid(), version: 11, modes: { default: "Light" } }).work?.default, "light");
 });
 
-test("modes: a default of Away or Night reads as Normal; with no awayUntil the mode is Normal and merge is not refused for Away", (t) => {
+test("modes: an old default of Away or Night reads as normal;with no awayUntil the mode is Normal and merge is not refused for Away", (t) => {
   const { currentMode } = lib("workflow-mode");
   for (const word of ["Away", "Night"]) {
     const p = project(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" }, modes: { default: word } }) });
     const config = lib("config").loadConfig(p.main);
-    assert.equal(config.modes.default, "Normal", `modes.default ${word}`);
+    assert.equal(config.work?.default, "normal", `modes.default ${word}`);
     assert.equal(currentMode(p.main, config), "Normal");
     fs.writeFileSync(path.join(p.dir, "gh.json"), "[]");
     const run = cli(p, ["merge", "5"]);
@@ -142,7 +148,6 @@ test("review fixes: fact-guard refuses agent Write and Edit of config and config
 // --- spawn priority ------------------------------------------------------------------------------------------------
 
 const CHECK_HANG = 240000;
-
 /**
  * A lane that reports its own priority once the worker is past its spawn step, proven by order, never a wait (#64): a
  * lowering would run in the runner before it sends the command, or in the worker right after spawn; the worker reads
@@ -165,8 +170,8 @@ function priorityOf(t, mode, extra = {}) {
 }
 
 // #281: a check lane below normal under a CPU cap timed out load-sensitive tests; Away lowers only agents' own work,
-// never a check, ship or merge lane, whatever modes.awayPriority says
-test("priority: a lane run in Away starts at normal priority, with the default awayPriority below-normal", { timeout: CHECK_HANG + 60000 }, (t) => {
+// never a check, ship or merge lane, whatever the profile's priority says
+test("priority: a lane run in Away starts at normal priority, whatever the profile's priority knob", { timeout: CHECK_HANG + 60000 }, (t) => {
   // from normal ourselves: a host that starts us below normal (Windows CI, #452) would pass it down to the lane
   try { os.setPriority(os.constants.priority.PRIORITY_NORMAL ?? 0); } catch { /* raising needs a right on Unix, where we start at normal */ }
   assert.equal(priorityOf(t, "away"), os.constants.priority.PRIORITY_NORMAL ?? 0);
@@ -200,7 +205,8 @@ test("skills: modes.md describes Away (the former Night) with the rules of the r
   const modes = text("skills", "orchestrate", "modes.md");
   assert.match(modes, /\*\*Away\*\*/);
   assert.doesNotMatch(modes, /\*\*Night\*\*/, "Night is Away's alias, not a mode of its own");
-  for (const rule of [/one heavy job at a time/i, /later: /, /morning: /, /Decided: /, /never merge/i, /usage limit/i, /awayUntil/, /below-normal/, /"back", "stop away" or "normal mode"/, /hand-off/i]) assert.match(modes, rule);
+  for (const rule of [/trickster work/, /work\.awayMerge/, /trickster\.autoMerge/, /later: /, /morning: /, /Decided: /, /usage limit/i, /"back", "stop away" or "normal mode"/, /hand-off/i]) assert.match(modes, rule);
+  for (const gone of [/one heavy job at a time/i, /below-normal/, /git config trickster\.(mode|away)/]) assert.doesNotMatch(modes, gone);
   assert.match(text("skills", "orchestrate", "notice.md"), /Away/);
 });
 

@@ -4,7 +4,7 @@ const DEFAULTS = {
   default: "standard",
   quick: { local: "none", ci: { runs: ["linux"], required: ["linux"] }, review: "none" },
   standard: { local: "affected", ci: { runs: ["linux", "windows"], required: ["linux"] }, review: "one" },
-  strict: { local: "full", ci: { runs: ["linux", "windows"], required: ["linux"] }, review: "risky" },
+  strict: { local: "full", ci: { runs: ["linux", "windows"], required: ["linux", "windows"] }, review: "risky" },
 };
 const choice = (values) => ({ type: "enum", values });
 const object = (keys) => ({ type: "object", keys, required: [] });
@@ -18,6 +18,8 @@ function withDefaults(raw = {}) {
   const table = structuredClone(DEFAULTS);
   table.default = raw.default ?? table.default;
   for (const name of NAMES) table[name] = { ...table[name], ...structuredClone(raw[name]), ci: { ...table[name].ci, ...structuredClone(raw[name]?.ci) } };
+  // #677 C2: strict's default never names a system outside the stored runs, so no stored config is refused
+  if (!raw.strict?.ci?.required) table.strict.ci.required = table.strict.ci.required.filter((one) => table.strict.ci.runs.includes(one));
   return table;
 }
 
@@ -36,4 +38,16 @@ function errors(gate = {}) {
   return bad;
 }
 
-module.exports = { NAMES, DEFAULTS, SCHEMA, withDefaults, errors };
+/** `trickster update`: one line when a stored strict.ci.required leaves a system of strict.ci.runs out, else null */
+function strictNote(raw = {}) {
+  const { runs, required } = withDefaults(raw).strict.ci;
+  if (runs.every((one) => required.includes(one))) return null;
+  return `strict requires only ${required.join(" and ") || "the base's list"}; to require both, store them in prGate.profiles.strict.ci.required`;
+}
+
+const LOCAL = { full: "every lane runs on this PC", affected: "the affected lanes run on this PC", none: "nothing runs on this PC" };
+const REVIEW = { none: "no review", one: "one review", risky: "review by risk" };
+/** A profile's settings in words, with where to change them (docs/specs/setup-sweep.md, value 3) */
+const words = (name, { local, ci, review }) => `Check profile ${name}: ${LOCAL[local]}; with GitHub CI, ${ci.runs.join(" and ") || "nothing"} runs and ${ci.required.join(" and ") || "nothing"} blocks; ${REVIEW[review]}. Change it: trickster profile <name> (this clone), prGate.profiles in trickster.config.json (everyone).`;
+
+module.exports = { NAMES, DEFAULTS, SCHEMA, withDefaults, errors, words, strictNote };

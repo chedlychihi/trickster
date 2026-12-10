@@ -1,17 +1,16 @@
-// The Board's Flat columns (docs/specs/board-redesign.md "Columns", board-redesign-part2.md "Next", "Stage counts and empty
-// columns"): one panel per stage with stories, its head "Next 57" with the amber "over limit" pill (dashboard.wip.<stage>; Next
-// defaults to 20), Next drawn as compact 40 px rows; every column draws all its cards and its body scrolls (#370: no cap, no "+N
-// more", no script hides a card); with a goal Next draws the goal path first, then the other stories below it; an empty stage is a
-// slim strip in its own place; under 1100 px stage tabs (stage + count). Every text escaped. Tests: test/board-redesign.test.js,
-// test/board-truth.test.js.
+// The Board's one stage row (docs/specs/dashboard-plan.md "Board (part 2)"): one panel per stage with stories, its head
+// "Todo 57" with the amber "over limit" pill (dashboard.wip.<stage>; Todo defaults to 20); every column shows at most five cards and scrolls inside (#806: ui.css); with a goal Todo draws the goal path first, then the other stories below it; an empty stage
+// is a slim box in its own place. #406 part 9: every stage is a ui `column`, the Inbox first (its stale and snoozed counts on its head);
+// Done is no column: its section sits under the row (rail.js). The widths are ui `gridOf`. Every text escaped.
+// Tests: test/board-redesign.test.js, test/board-truth.test.js, test/dashboard/board-columns.test.js.
 const { esc, part } = require("./html");
-const { stageGlyph, stageColour } = require("./stages");
-const { HINTS } = require("./lanes");
-const { pill } = require("./ui");
+const { pill, column, gridOf } = require("./ui");
 
+const HINTS = { todo: "Waiting for its spec, in your order.", spec: "Its spec is being written and agreed.", tests: "Spec agreed; its failing tests are being written.",
+  building: "Code being written against the tests.", checks: "Built; under review and its checks.", look: "Waiting for you to look at what changed.", merge: "Approved; waiting for its merge." };
 const limitOf = (state, id) => state.config.dashboard.wip?.[id] ?? (id === "todo" ? 20 : null);
 
-/** Next with a goal: its path first in batch order under "Goal path N", then the others below it in the same body */
+/** Todo with a goal: its path first in batch order under "Goal path N", then the others below it in the same body */
 function goalRows(batch, cards, draw) {
   const rank = new Map(batch.ids.map((id, i) => [id, i]));
   const path = cards.filter((item) => rank.has(item.id)).sort((a, b) => rank.get(a.id) - rank.get(b.id)), rest = cards.filter((item) => !rank.has(item.id));
@@ -19,36 +18,34 @@ function goalRows(batch, cards, draw) {
   return `${head}${path.concat(rest).map(draw).join("")}`;
 }
 
-/** One column's section (its part `col-<id>`): head, every card */
-function columnHtml(state, stage, cards, draw) {
-  const n = cards.length, limit = limitOf(state, stage.id), batch = state.list.batch;
-  const over = limit && n > limit ? `<span data-over-limit title="Limit ${limit}: finish one before starting another">${pill({ text: "over limit", status: "amber" })}</span>` : "";
-  const rows = stage.id === "todo" && batch?.ids?.length ? goalRows(batch, cards, draw) : cards.map(draw).join("");
-  return part(`col-${stage.id}`, `<section class="col" data-col="${esc(stage.id)}" data-column="${esc(stage.id)}" style="--c:${stageColour(stage.id)}">`
-    + `<header class="col-head" data-col-head="${esc(stage.id)}">${stageGlyph(stage.id)}<b>${esc(stage.label)}</b><span class="grow"></span>${over}<span class="count">${n}</span></header>`
-    + `<div class="col-body" data-scroll>${rows}</div></section>`);
-}
-
-/** An empty stage: a slim strip with its label and 0, its hint in title */
-function emptyStrip(state, stage) {
+/** One stage's column (its part `col-<id>`): its cards under the head, or the slim box with `count` */
+function columnHtml(state, stage, cards, draw, { count = cards.length, actions = "", note = "" } = {}) {
+  const limit = limitOf(state, stage.id), batch = state.list.batch;
+  const over = limit && count > limit ? `<span data-over-limit title="Limit ${limit}: finish one before starting another">${pill({ text: "over limit", status: "amber" })}</span>` : "";
+  const rows = stage.id === "todo" && batch?.ids?.length && cards.length ? goalRows(batch, cards, draw) : cards.map(draw).join("");
   const hint = state.config.dashboard.stageHints?.[stage.id] || HINTS[stage.id] || stage.label;
-  return `<a class="empty-strip" data-empty-strip="${esc(stage.id)}" href="?stage=${encodeURIComponent(stage.id)}" title="${esc(`${stage.label}: ${hint}`)}">${stageGlyph(stage.id)}<span>${esc(stage.label)}</span><b>0</b></a>`;
+  const empty = { href: `?stage=${encodeURIComponent(stage.id)}`, title: `${stage.label}: ${hint}${note ? ` · ${note}` : ""}` };
+  return part(`col-${stage.id}`, column({ stage, count, cards: rows, empty, actions: over + actions, data: count ? {} : { "data-empty-strip": stage.id } }));
 }
 
 /** The stage tabs (shown under 1100 px by board.css): one per column with its count */
 const stageTabs = (columns, counts, query) => `<nav class="stage-tabs" data-stage-tabs>${columns.map((stage, i) => `<button type="button" class="stage-tab" data-stage-tab="${esc(stage.id)}" aria-pressed="${query.stage ? query.stage === stage.id : i === 0}">${esc(stage.label)} <b>${counts.get(stage.id) || 0}</b></button>`).join("")}</nav>`;
 
-/** The Flat board: the columns in order, a slim strip where a stage is empty (part `board-cols`, its members the non-empty stages) */
-function flatBoard(state, columns, active, where, draw) {
-  const parts = {}, members = [];
-  for (const stage of columns) {
-    const cards = active.filter((item) => where(item) === stage.id);
-    parts[`col-${stage.id}`] = columnHtml(state, stage, cards, draw);
+/** The stage row: Inbox, the columns in order (part `board-cols`, its members the stages drawing cards) */
+function flatBoard(state, columns, active, where, draw, { inbox }) {
+  const parts = {}, members = [], filled = [];
+  const add = (stage, cards, extra) => {
+    parts[`col-${stage.id}`] = columnHtml(state, stage, cards, draw, extra);
+    filled.push(cards.length > 0);
     if (cards.length) members.push(stage.id);
-  }
-  const widths = columns.map((stage) => (members.includes(stage.id) ? "minmax(0,1fr)" : "40px")).join(" ");
-  const cells = columns.map((stage) => (members.includes(stage.id) ? parts[`col-${stage.id}`] : emptyStrip(state, stage))).join("");
-  return { parts, members, html: part("board-cols", `<div class="board-cols" data-board-cols style="--colw:${widths || "minmax(0,1fr)"}">${cells}</div>`) };
+  };
+  const snoozed = inbox.snoozed ? `${inbox.snoozed} snoozed` : "";
+  add(inbox.stage, inbox.cards, { note: snoozed, actions: (inbox.stale ? `<span data-stale-count>${pill({ text: `${inbox.stale} stale`, status: "amber" })}</span>` : "")
+    + (snoozed ? `<span class="faint" data-snoozed>${snoozed}</span>` : "") });
+  // the Inbox column is the target of /#inbox (header, sidebar, counts strip, key i)
+  parts[`col-${inbox.stage.id}`] = parts[`col-${inbox.stage.id}`].replace("data-part=", 'id="inbox" data-part=');
+  for (const stage of columns) add(stage, active.filter((item) => where(item) === stage.id));
+  return { parts, members, html: part("board-cols", `<div class="board-cols" data-board-cols style="--colw:${gridOf(filled)}">${Object.values(parts).join("")}</div>`) };
 }
 
-module.exports = { flatBoard, stageTabs, columnHtml };
+module.exports = { flatBoard, stageTabs, columnHtml, HINTS };

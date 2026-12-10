@@ -17,7 +17,7 @@ function redPr(t, pr, red, saved) {
   const clean = (text) => scrub(text).replace(/\s+/g, " ").trim(), lane = clean(red.lane), tests = (red.tests || []).map(clean);
   const reason = red.reason && clean(red.reason);
   fact(pr, "red", reason ? { pr: pr.number, reason } : { pr: pr.number, lane, tests });
-  const what = reason || `lane ${lane} failed${tests.length ? ` (${tests.join(", ")})` : ""}`;
+  const what = reason || `lane ${lane} failed${tests.length ? ` (${tests.join(", ")})` : ""}${red.note ? ` ${red.note}` : ""}`;
   if (saved === undefined) saved = saveCause(causeTrust(t.ctx.root), { command: "merge --train", story: pr.story?.id,
     pr: pr.number, head: pr.headRefOid, reason: what, output: what });
   console.log(`Needs you: PR #${pr.number} is red in the merge train: ${what}; fix it on its branch and ship again${saved ? ` (cause: ${saved.file})` : ""}`);

@@ -2,8 +2,7 @@
 // `waiting`, not Done; "Try: …" from the fact's data, Mark used; not drawn at 0 stories) and the Done panel, always open (#370):
 // its head "Done N" beside the All / With PR / Closed without PR segments (board-keys.js shows the pressed view) and every row newest first (✓, id, title, main story, PR, the last picture 84×48,
 // age), then the "Closed without PR" sub-header and rows in the same columns with a neutral reason pill in place of the PR.
-// The rail (Agents and last runs) is gone: running agents are in the In flight band (band.js), the last run is in the
-// header (topbar.js). Panel heads are fold buttons (board-keys.js keeps them). Every text escaped. Tests: test/board-redesign*.test.js.
+// The rail (Agents and last runs) is gone: running agents and the last runs are in the In flight band (band.js). Panel heads are fold buttons (board-keys.js keeps them). Every text escaped. Tests: test/board-redesign*.test.js.
 const { esc, ago, part } = require("./html");
 const { shot } = require("./board-card");
 const { mainOf } = require("./filters");
@@ -61,8 +60,8 @@ function doneFold(state, keep = () => true, lazy = false) {
   const closedHead = closed.length ? `<div class="closed-head" data-closed-head><b>Closed without PR</b><span class="count">${closed.length}</span><span class="muted ellipsis" data-closed-hint title="newest first · same columns, the reason in place of the PR">newest first · same columns, the reason in place of the PR</span></div>` : "";
   const segment = (id, label, n) => `<button type="button" data-done-seg="${id}" aria-pressed="${id === "all"}">${label} ${n}</button>`;
   const segs = `<span class="seg done-segs" data-done-segs>${segment("all", "All", done.length)}${segment("pr", "With PR", shipped.length)}${segment("closed", "Closed without PR", closed.length)}</span>`;
-  // not a fold: a plain head, the list one box that scrolls inside (board-truth.css)
-  return part("done", `<section class="panel" data-panel="done"><div class="panel-head" data-done-head><b>Done</b><span class="count">${done.length}</span></div>${segs}<div class="panel-body"><div class="done-list" data-scroll>${lazy ? `<button type="button" class="ghost" data-lazy-load="done">Show the ${done.length} done</button>` : `${shippedRows}${closedHead}${closedRows}`}</div></div></section>`).replace('data-part="done"', lazy ? 'data-part="done" data-lazy="done"' : 'data-part="done"');
+  // #806: a fold under the board, folded at first, its state kept per browser (board-keys.js); the list is one box that scrolls inside (board-truth.css)
+  return part("done", `<section class="panel" data-panel="done"><button type="button" class="panel-head" data-fold data-done-head aria-expanded="false"><span class="chev" aria-hidden="true">▾</span><b>Done</b><span class="count">${done.length}</span></button>${segs}<div class="panel-body"><div class="done-list" data-scroll>${lazy ? `<button type="button" class="ghost" data-lazy-load="done">Show the ${done.length} done</button>` : `${shippedRows}${closedHead}${closedRows}`}</div></div></section>`).replace('data-part="done"', lazy ? 'data-part="done" data-lazy="done"' : 'data-part="done"');
 }
 
 module.exports = { firstUsePanel, firstUses, doneFold, panel };

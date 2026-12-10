@@ -1,13 +1,13 @@
 // The fake gh's part for the GitHub merge train (docs/specs/github-merge-train-tests.md, "The fake gh gains"). Only the
 // train's journeys switch it on, each by an env hook, so every other test sees the fake gh as before.
 //   FAKE_GH_CI=1: a PR without a row in FAKE_GH_FILE.checks gets the two required checks derived from the files its head
-//     holds: A/ci-red (fail), A/ci-cancel (cancel), A/ci-pending (pending forever), A/ci-none (no checks), A/ci-otherflow
+//     holds: A/ci-red (fail), A/ci-winred (Windows alone fails), A/ci-cancel (cancel), A/ci-pending (pending forever), A/ci-none (no checks), A/ci-otherflow
 //     (another workflow), A/ci-otherrepo (a run of another repository); `gh run view <id> --json headSha` answers the head of
 //     PR <id> (the run id of every link is the PR number), or a wrong sha with A/ci-badsha.
 //   FAKE_GH_AFTER_PUSH / FAKE_GH_AFTER_READY / FAKE_GH_AFTER_CHECKS (the first checks read, before the train is built) = action[,action]: run before the train PR is created (after the push), and at the end
-//     of `pr ready` (the open window); `_N`: how many times (default 1). Actions: base (another merge lands on main), member:<n>
+//     of `pr ready` (the open window); FAKE_GH_AFTER_MERGE: right after `pr merge` merged; `_N`: how many times (default 1). Actions: base (another merge lands on main), member:<n>
 //     (feature/pr<n> is pushed), merged:<n> / closed:<n> (by hand), trainpush (a commit on the train branch), snap:<name> (FAKE_GH_STATE_FILE copied to <file>.snap-<name>), hold (until <file>.release), foreignpr (an open PR
-//     of that branch by someone else), checks:red|cancel (the train PR's checks turn).
+//     of that branch by someone else), checks:red|cancel|winred (the train PR's checks turn).
 //   FAKE_GH_AFTER_REREAD = the same actions, run at the first `pr view <member> --json state,headRefOid` (the re-read after the CI wait:
 //     after certify, before `pr ready`); more actions: retarget:<branch> (the train PR's base becomes <branch>), checks:pending (a rerun).
 //   FAKE_GH_CREATE_HEAD=other: the train PR is created with a head that is not the pushed tip.
@@ -23,7 +23,7 @@ function derivedChecks(c, pr) {
   if (has("none")) return [];
   const repo = has("otherrepo") ? "other/shop" : c.option("--repo") || "acme/shop";
   const bucket = has("red") ? "fail" : has("cancel") ? "cancel" : has("pending") ? "pending" : "pass";
-  return NAMES.map((name) => ({ name, bucket, workflow: has("otherflow") ? "other" : "trickster-ci", event: "pull_request", link: `https://github.com/${repo}/actions/runs/${pr.number}/job/1` }));
+  return NAMES.map((name) => ({ name, bucket: has("winred") && name === NAMES[1] ? "fail" : bucket, workflow: has("otherflow") ? "other" : "trickster-ci", event: "pull_request", link: `https://github.com/${repo}/actions/runs/${pr.number}/job/1` }));
 }
 
 function runView(c) {
@@ -57,7 +57,7 @@ const ACTIONS = {
   },
   checks: (c, kind) => {
     const pr = c.load(c.file, []).filter(isTrain).at(-1), table = c.load(`${c.file}.checks`, {});
-    table[pr.number] = NAMES.map((name) => ({ name, bucket: { red: "fail", pending: "pending" }[kind] || "cancel", workflow: "trickster-ci", event: "pull_request", link: `https://github.com/acme/shop/actions/runs/${pr.number}/job/1` }));
+    table[pr.number] = NAMES.map((name) => ({ name, bucket: kind === "winred" ? (name === NAMES[1] ? "fail" : "pass") : { red: "fail", pending: "pending" }[kind] || "cancel", workflow: "trickster-ci", event: "pull_request", link: `https://github.com/acme/shop/actions/runs/${pr.number}/job/1` }));
     c.save(`${c.file}.checks`, table);
   },
 };

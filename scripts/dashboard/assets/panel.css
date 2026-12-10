@@ -1,21 +1,12 @@
 /* The story panel, part 4 (docs/specs/dashboard-part4.md "Spec values"); the aside itself is look.css's .story-panel */
-.story-panel{padding:0 14px 14px}
-.panel-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;margin:0 -14px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.story-panel{padding:0 var(--s5) var(--s5)}
+.story-panel .panel-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;height:56px;width:auto;margin:0 calc(-1 * var(--s5));padding:0 4px 0 var(--s5);background:var(--panel);border-bottom:1px solid var(--line)}
 
 .panel-head .panel-close{float:none}
-.ptitle{font-size:var(--fs-12);font-weight:600;line-height:1.3;margin:14px 0 8px}
+.ptitle{font-size:var(--fs-12);font-weight:800;line-height:1.3;margin:var(--s2) 0 8px}
 .you-changed{color:var(--you);font-size:var(--fs-4);font-weight:400}
-.pchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.pchips [data-ui=chip]{padding:1px 8px;border-radius:var(--radius);font-size:var(--fs-6)}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.pchips [data-ui=chip]{padding:1px 8px;font-size:var(--fs-6)}
 /* Stepper: the reference's look; lifecycle.js draws it */
-.story-panel .stepper{margin:4px 0 10px}
-.story-panel .st i{width:22px;height:22px;border:2px solid var(--line2);background:var(--bg);color:var(--bg);font-size:var(--fs-4)}
-.story-panel .st.done i{background:var(--c);border-color:var(--c)}
-.story-panel .st.done small{color:color-mix(in srgb,var(--c) 70%,transparent)}
-.story-panel .st.now i{background:var(--bg);border-color:var(--c);box-shadow:none;font-size:0}
-.story-panel .st.now i:after{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
-.story-panel .st.now{font-weight:700}.story-panel .st.todo{color:var(--faint)}
-.story-panel .st small{font-size:var(--fs-2);color:var(--faint)}.story-panel .st.now small{color:var(--c)}
-.story-panel .st:not(:last-child):after{top:11px;left:calc(50% + 13px);width:calc(100% - 26px)}
 .hold-mark{color:var(--amber);font-size:var(--fs-6);margin:0 0 8px}
 .next{color:var(--muted);font-size:var(--fs-6);margin:0 0 12px}
 .asking{background:var(--you-soft);border:1px solid var(--you-line);border-radius:var(--r-7);padding:12px;margin:0 0 14px;display:grid;gap:8px}
@@ -27,7 +18,7 @@
 .done-when{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .step-row{display:flex;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .step-row input{width:auto}.step-box{display:inline-block}.step-n{font-family:var(--mono)}
-.step-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.step-text{flex:1;min-width:0;overflow-wrap:anywhere}
 .step-row.done .step-text{color:var(--muted)}.step-more{flex-basis:100%;font-size:var(--fs-6);color:var(--muted)}
 .move-rows{list-style:none;margin:0;padding:0}.move-row{padding:8px 0;border-bottom:1px solid var(--line)}
 .move-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
@@ -48,10 +39,13 @@
 .add-picture{cursor:pointer}
 .note-text{white-space:pre-wrap}
 /* The Edit dialog's fields (its frame is ui.css's dialog) */
-[data-edit] .field{display:grid;gap:4px;font-size:var(--fs-6);font-weight:600}[data-edit] .field small{display:block;font-size:var(--fs-6);font-weight:400;margin-top:4px}
-[data-edit] .field :is(input,textarea,select){font-weight:400}[data-edit] .field :is(input,textarea){padding:6px 8px}
-[data-edit] .field select{background:var(--panel);height:32px}
-[data-edit] .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+[data-edit] label{display:flex;flex-direction:column;gap:var(--s1);min-width:0;font-size:var(--fs-6);font-weight:600}
+[data-edit] [data-hint]{margin-left:var(--s1);font-size:var(--fs-5);font-weight:400;color:var(--muted)}
+[data-edit] label>[name]{width:100%;height:30px;padding:0 var(--s3);background:var(--bg);border:1px solid var(--line2);border-radius:var(--r-7);font-size:var(--fs-7);font-weight:400}
+[data-edit] label>textarea[name]{padding:var(--s2) var(--s3);line-height:1.45;resize:none}
+[data-edit] label>[name=details]{height:82px}[data-edit] label>[name=doneWhen]{height:64px}[data-edit] label>textarea[name=needs]{padding-block:var(--s1)}
+[data-edit] [data-row]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3)}
+[data-edit] header [data-ui=button]:not(:hover){background:var(--card)}[data-edit] footer kbd{line-height:1.45}
 [data-edit] input:disabled,[data-edit] select:disabled{border-style:dashed;color:var(--faint)}
 .field-error{color:var(--red);font-size:var(--fs-6);font-weight:400;margin:0}
 /* Card pictures (dashboard-story-panel.md "Card pictures") */
@@ -81,9 +75,30 @@
 .card-counts{display:flex;gap:8px;align-items:center}
 .story-panel .psec .button{display:inline-block;width:fit-content;border:1px solid var(--line2);border-radius:var(--r-5);padding:4px 10px;color:var(--text)}
 .story-panel details.psec>summary{cursor:pointer}
-[data-subs] .linked-bar{margin:0 0 6px}[data-subs] .linked-bar i{max-width:none}[data-subs]>h3:not(:first-child){margin-top:14px}
+[data-subs]>[data-ui=stage-graph]{margin:0 0 6px}[data-subs]>h3:not(:first-child){margin-top:14px}
 .sub-row{display:flex;align-items:center;gap:8px;height:26px;padding:4px 6px;border-radius:var(--r-5);font-size:var(--fs-8);color:var(--text)}.sub-row:hover{background:var(--card-h)}
 .sub-row .stage-glyph{flex:none;width:14px;height:14px}.sub-row .ellipsis{flex:1}.sub-row .faint{flex:none;font-size:var(--fs-6)}
 .sub-buttons{margin-top:8px}.sub-buttons button,.story-panel .sub-buttons .button{padding:6px 10px}
 .link-list{list-style:none;margin:4px 0 0;padding:0}.link-list button{display:block;width:100%;text-align:left;border:0;background:none;padding:2px 6px;border-radius:var(--r-5);font-size:var(--fs-8)}.link-list button:hover{background:var(--card-h)}
 .rolled-row{display:flex;align-items:center;gap:8px;padding:4px 6px;font-size:var(--fs-6)}.rolled-row .ellipsis{flex:1}
+/* Inbox triage in the panel (target dashboard-plan-4.png): the bar under the Next line, its forms inside it */
+.triage{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2);padding:var(--s3);margin:var(--s3) 0;border:1px solid var(--accent-line);background:var(--accent-soft);border-radius:var(--r-8)}
+.triage>b{margin-right:var(--s2);font-size:var(--fs-4);font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--accent-ink)}
+.triage>[data-ui=button]{font-weight:600}.triage>[data-ui=button][data-kind=plain]{background:var(--card)}
+.triage>p{width:100%;margin:0;font-size:var(--fs-5)}
+.triage>[data-triage-form]{width:100%;margin:0;padding:var(--s2) 0 0;border:0;border-top:1px solid var(--accent-line);border-radius:0;background:none}
+.triage label{gap:var(--s2)}
+/* The peek (#681, target dashboard-plan-2.png): it slides over the board; kind row, since line, details as text, loading
+   lines and the error box */
+.story-panel[data-slide]{animation:peek-in .16s ease-out}@keyframes peek-in{from{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.story-panel[data-slide]{animation:none}}
+.panel-head .grow{flex:1}.panel-head .panel-close{display:inline-flex;align-items:center;justify-content:center;min-width:38px;min-height:28px}
+.pkind{display:flex;align-items:center;gap:var(--s2);margin:var(--s4) 0 0;font-size:var(--fs-6);color:var(--muted)}
+.psince{margin:0 0 var(--s2);font-size:var(--fs-7);color:var(--muted);overflow-wrap:anywhere}.psince b{color:var(--text)}.pcalm{margin:0 0 var(--s3)}
+.pdetails{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--fs-8);line-height:1.6}
+[data-peek-wait]>i{display:block;height:10px;margin:var(--s3) 0;border-radius:var(--r-3);background:var(--line)}[data-peek-wait]>i:nth-child(3){width:60%}[data-peek-wait]>p{color:var(--muted);font-size:var(--fs-6)}
+[data-peek-error]{margin-top:var(--s4);padding:var(--s3);border:1px solid var(--red-line);border-radius:var(--r-7);background:var(--red-soft);color:var(--red-ink)}[data-peek-error]>i{display:none}
+[data-history]>[data-ui=fold]{margin-left:var(--s4)}[data-history]>summary .faint{font-weight:400}
+/* the aside is the box: its article takes no frame from board.css .panel; heads as the target */
+.story-panel>article.panel{padding:0;border:0;border-radius:0;background:none}
+.story-panel .psec>h3{font-size:var(--fs-4);font-weight:800;text-transform:uppercase;letter-spacing:.05em}[data-details]+.psec{border-top:0}

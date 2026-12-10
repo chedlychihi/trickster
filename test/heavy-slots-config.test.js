@@ -118,6 +118,22 @@ test("Light mode runs one heavy job at a time even with heavySlots 3", T, async 
   assert.equal(job.code, 0, job.output);
 });
 
+// #813 (docs/specs/work-profiles.md, value 2): the profile's `heavy` knob, on a free machine so only the knob can hold it
+for (const [name, profile, extra] of [["the light profile", "light", {}], ["a normal profile overridden to heavy 1", "normal", { work: { profiles: { normal: { heavy: 1 } } } }]]) {
+  test(`${name} runs one heavy job at a time even with heavySlots 3`, T, async (t) => {
+    const p = checking(t, "normal", { heavySlots: 3, ...extra });
+    p.git("config", "trickster.work", profile);
+    const first = holder(t, 1, 11);
+    const job = start(t, p.wt, ["check"], freeEnv());
+    await until(() => WAIT.test(job.output) || job.code !== null, "the waiting line");
+    assert.match(job.output, WAIT, job.output);
+    assert.equal(count(p, "A"), 0);
+    first.stop();
+    await job.done;
+    assert.equal(job.code, 0, job.output);
+  });
+}
+
 test("with one of two holders killed, the waiting check takes its slot and runs while the other still holds", T, async (t) => {
   const p = checking(t, "normal");
   const first = holder(t, 1, 11); holder(t, 2, 12);
@@ -181,6 +197,7 @@ test("config: a load with only maxBusyPercent is valid and the other two keys ta
 
 test("config: no migration step writes a load key", () => {
   const { MIGRATIONS } = require(path.join(ROOT, "scripts", "lib", "migrations.js"));
+  assert.ok(MIGRATIONS.every((step) => !/load|maxBusyPercent|minUsablePercent|timeoutFactor/.test(`${step.config}${step.notice}`)), "no step touches the load keys");
   for (const step of MIGRATIONS.filter((one) => one.config)) assert.equal(step.config({ version: 1, trickster: PIN }).load, undefined, `to: ${step.to}`);
 });
 

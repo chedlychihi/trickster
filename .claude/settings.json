@@ -113,7 +113,8 @@
     "trickster": {
       "source": {
         "source": "github",
-        "repo": "chedlychihi/trickster"
+        "repo": "chedlychihi/trickster",
+        "ref": "main"
       }
     }
   }

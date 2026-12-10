@@ -8,7 +8,7 @@ const DEFAULTS = { tinyMaxLines: 20, tinyPaths: ["docs/**", "*.md"], riskyPaths:
   "**/hooks/**", "**/install/**", "**/*install*.*", "**/*auth*", "**/*secret*", "**/*permission*",
   "scripts/git-guard.js", "scripts/lib/process-start.js", "scripts/lanes/approval*.js",
   // the files that define the gates (#677 P8)
-  "scripts/lanes/check.js", "scripts/lanes/cache.js", "scripts/lanes/plan.js", "scripts/lanes/import-map.js", "scripts/lib/profile.js",
+  "scripts/lanes/check.js", "scripts/lanes/schedule.js", "scripts/lanes/cache.js", "scripts/lanes/plan.js", "scripts/lanes/import-map.js", "scripts/lib/profile.js",
   "scripts/lib/config-profiles.js", "scripts/lib/config-ci.js", "scripts/lib/config-router.js", "scripts/lib/migrations.js",
   "scripts/story/route.js", "scripts/story/cards.js", "scripts/profile/**"] };
 

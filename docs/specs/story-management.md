@@ -21,6 +21,7 @@ Flow:
      b. duplicate of #n: its text joins #n's log (kind `moved-in`), the item resolves `duplicate`;
      c. decline: resolves `wont-do` with the user's reason;
      d. snooze: until a date, or until #n has a new fact; then it is back in the Inbox.
+     Work needs no exit: a builder, test-writer or Codex start, a built, a PR or a merge takes the item out (#805).
   3. A story is born with "Done when" (1-5 lines). The orchestrator checks a new step against it; a step outside is
      offered as an Inbox item instead (scope creep stops here). A story without "Done when" can't leave Todo (adding
      one in Todo is allowed; `story add|set --done-when` gives it). Inbox, Done and on-hold stories are exempt from

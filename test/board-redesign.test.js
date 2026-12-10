@@ -1,12 +1,8 @@
 // Board redesign part 1 (docs/specs/board-redesign.md, story #342, Test plan part 1 "Rules"): the served Board over the
 // board3 fixture (helpers/board3.js). The spec names the behaviour; the page contract these tests hold it by:
-//  - header: three `[data-zone="left|middle|right"]`; middle: `[data-inbox-open]` ("Inbox N"), `[data-live-facts]`
-//    ("N agents · N checks running"), the last finished run `[data-last-run]` ("Last run: #7 Filters · unit failed · 1 min ago",
-//    a link to /runs; none without a run), the red pill `.pill.red` ("N lane red"); right in order: `[data-stale]` (only when
-//    older), `[data-needs-pill]` ("N need you"), `[data-live]`, `[data-idea-open]`;
+//  - header: two `[data-zone="left|right"]` (#782, test/dashboard/header-sidebar.test.js); right in order: `[data-stale]`
+//    (only when older), `[data-needs-pill]` ("N need you"), `[data-idea-open]`;
 //  - the needs-you popover `[data-needs-pop]` holds one `[data-need="<id>"]` row per need, each with one `.primary` verb;
-//  - the stage cells (#355 removed the proportional bar): one `[data-legend="<id>"]` per stage ("Next 4"), a link to `?stage=<id>`
-//    (Inbox: `[data-inbox-open]`), a zero stage `muted`;
 //  - columns: `<section data-col="<id>">` with its head `[data-col-head="<id>"]` (the count is its last number); a
 //    story is an element with `data-story="<id>"`; every card drawn (#370: no `[data-more]`); `[data-over-limit]` in Next's head;
 //    an empty stage is a slim strip `[data-empty-strip="<id>"]` (#355: no end rail);
@@ -17,9 +13,9 @@
 //    cells, a neutral `[data-reason]` pill); Waiting first use is `[data-panel="first-use"]` (drawn only with a story) with
 //    rows `[data-first-use="<id>"]` and `button[data-mark-used]`; there is no rail (`[data-rail]`);
 //  - card chips: `[data-agent-chip]` (an agent runs on it), `.kind-chip`, `[data-main-label]`, `[data-route-chip]`; the title
-//    `.card-title` is the short title with the full one in its `title`; the header's `[data-last-run]` link to /runs;
+//    `.card-title` is the short title with the full one in its `title`;
 //  - under 1100 px: `[data-stage-tabs]` with one `[data-stage-tab="<id>"]` per column (CSS: board-redesign-client).
-// By main story is `?group=main` (Flat is the default, dashboard-linked.md:18). Dashboards start on port 0 and stop
+// Dashboards start on port 0 and stop
 // with their test.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -31,13 +27,13 @@ const { project, minimalConfig, PIN } = require("./helpers/project");
 const { devAfter } = require("./helpers/dev-pin");
 
 const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
-const COLUMNS = ["todo", "spec", "building", "checks", "look", "merge"];
+const COLUMNS = ["todo", "spec", "tests", "building", "checks", "look", "merge"];
 const lastNumber = (html) => Number(/(\d+)\D*$/.exec(text(html))?.[1]);
 const storyIds = (html) => [...html.matchAll(/\sdata-story="(\d+)"/g)].map((hit) => Number(hit[1]));
 /** The open stories per column of the fixture's store, and the Inbox without the snoozed */
 function expected(where) {
   const items = where.store.read().items.filter((one) => one.level !== "main");
-  const n = Object.fromEntries(COLUMNS.map((id) => [id, items.filter((one) => (one.stage === "tests" ? "spec" : one.stage) === id).length]));
+  const n = Object.fromEntries(COLUMNS.map((id) => [id, items.filter((one) => one.stage === id).length]));
   n.inbox = items.filter((one) => one.stage === "inbox" && !(one.snoozeUntil && Date.parse(one.snoozeUntil) > Date.now())).length;
   return n;
 }
@@ -53,27 +49,9 @@ function small(t, { todo = 1, stages = [], config = {} } = {}) {
   return { ...where, store, add, move };
 }
 
-test("header: three zones on one line; left Board · project · branch; middle Inbox, live facts, red lane pill; right needs pill, live, + Idea in that order", async (t) => {
-  const where = board3(t);
-  const page = await get(await serve(t, where.main));
-  const [left, middle, right] = ["left", "middle", "right"].map((zone) => oneByAttr(page, "data-zone", zone));
-  assert.match(text(left), /Board/);
-  assert.match(text(left), /shop/);
-  assert.match(text(left), /\bmain\b/, "the branch");
-  assert.match(text(oneByAttr(middle, "data-inbox-open")), /^Inbox 4\b/);
-  assert.equal(text(oneByAttr(middle, "data-live-facts")), "2 agents · 2 checks running");
-  assert.equal(attr(byAttr(middle, "data-ui", "pill").find((one) => text(one) === "1 lane red") || "", "data-status"), "red", "the red lane pill is a ui pill");
-  const at = ["data-needs-pill", "data-live", "data-idea-open"].map((name) => right.search(new RegExp(`\\s${name}\\b`)));
-  assert.ok(at.every((index) => index >= 0), `right zone holds the pill, live and Idea: ${at}`);
-  assert.deepEqual([...at].sort((a, b) => a - b), at, "needs pill, live, + Idea");
+test("header: the needs-you pill counts the stories that wait on you", async (t) => {
+  const right = oneByAttr(await get(await serve(t, board3(t).main)), "data-zone", "right");
   assert.match(text(oneByAttr(right, "data-needs-pill")), /\b3 need you\b/);
-});
-
-test("header: no red lane pill when no lane is red", async (t) => {
-  const page = await get(await serve(t, board3(t, { withRuns: false }).main));
-  const middle = oneByAttr(page, "data-zone", "middle");
-  assert.match(text(oneByAttr(middle, "data-live-facts")), /^2 agents · 0 checks running$/);
-  assert.doesNotMatch(middle, /lane red/);
 });
 
 test("header: the stale-version pill sits in the right zone before the needs-you pill", async (t) => {
@@ -95,26 +73,22 @@ test("needs-you popover: one row per need with its id and why, one filled verb e
   assert.match(text(rows.find((row) => attr(row, "data-need") === "11")), /#11.*Which tax rule applies\?/);
 });
 
-test("stage counts: the labelled cells, the column heads and the ?stage= filter agree (rewritten for #355: no proportional bar)", async (t) => {
+test("stage counts: the column heads and the ?stage= filter agree", async (t) => {
   const where = board3(t);
   const dashboard = await serve(t, where.main);
   const page = await get(dashboard);
   const want = expected(where);
-  assert.equal(byAttr(page, "data-stage-bar").length, 0, "the proportional bar is gone");
-  for (const id of ["inbox", ...COLUMNS]) assert.equal(lastNumber(oneByAttr(page, "data-legend", id)), want[id], `legend ${id}`);
   for (const id of COLUMNS) {
+    if (!want[id]) { assert.equal(lastNumber(oneByAttr(page, "data-empty-strip", id)), 0, `empty ${id}`); continue; }
     assert.equal(lastNumber(oneByAttr(page, "data-col-head", id)), want[id], `column head ${id}`);
     const filtered = await get(dashboard, `/?stage=${id}`);
     assert.equal(storyIds(oneByAttr(filtered, "data-col", id)).length, want[id], `?stage=${id}`);
   }
 });
 
-test("legend: an item links to ?stage=<id> and that page shows only that stage; Inbox opens the drawer", async (t) => {
+test("?stage=<id> shows only that stage", async (t) => {
   const where = board3(t);
   const dashboard = await serve(t, where.main);
-  const page = await get(dashboard);
-  assert.match(oneByAttr(page, "data-legend", "building"), /href="\/?\?stage=building"/);
-  assert.match(oneByAttr(page, "data-legend", "inbox"), /\sdata-inbox-open\b/);
   const filtered = await get(dashboard, "/?stage=building");
   const shown = [...new Set(byAttr(filtered, "data-col").flatMap(storyIds))].sort((a, b) => a - b);
   assert.deepEqual(shown, [6, 12, 14], "only the Build stories");
@@ -127,26 +101,24 @@ test("Next: the server draws all 35 rows with no '+N more' line, the head counts
   assert.equal(storyIds(next).length, 35, "#370: no 30-card cap");
   assert.equal(byAttr(page, "data-more").length, 0, "#370: no '+N more in <stage>' line");
   assert.equal(lastNumber(oneByAttr(page, "data-col-head", "todo")), 35);
-  assert.equal(lastNumber(oneByAttr(page, "data-legend", "todo")), 35);
   assert.ok(byAttr(oneByAttr(page, "data-col-head", "todo"), "data-over-limit").length, "35 is over the default 20");
   assert.equal(attr(byAttr(oneByAttr(page, "data-col-head", "todo"), "data-ui", "pill").find((one) => text(one) === "over limit") || "", "data-status"), "amber", "a ui pill");
   const roomy = small(t, { todo: 35, config: { dashboard: { wip: { todo: 50 } } } });
   assert.equal(byAttr(oneByAttr(await get(await serve(t, roomy.main)), "data-col-head", "todo"), "data-over-limit").length, 0, "35 is within 50");
 });
 
-test("empty columns are slim strips in place with their counts, legend muted; a story arriving unfolds its column (rewritten for #355: no end rail)", async (t) => {
+test("empty columns are slim strips in place with their counts; a story arriving unfolds its column (rewritten for #355: no end rail)", async (t) => {
   const where = small(t, { todo: 1, stages: ["building"] });
   const dashboard = await serve(t, where.main);
   const page = await get(dashboard);
-  assert.deepEqual(byAttr(page, "data-empty-strip").map((one) => attr(one, "data-empty-strip")), ["spec", "checks", "look", "merge"]);
+  assert.deepEqual(byAttr(page, "data-empty-strip").map((one) => attr(one, "data-empty-strip")), ["inbox", "spec", "tests", "checks", "look", "merge"]);
   for (const one of byAttr(page, "data-empty-strip")) assert.equal(lastNumber(one), 0);
   assert.equal(byAttr(page, "data-col", "spec").length, 0, "no Spec panel");
   assert.ok(byAttr(page, "data-col", "todo").length && byAttr(page, "data-col", "building").length);
-  assert.match(attr(oneByAttr(page, "data-legend", "spec"), "class") || "", /\bmuted\b/);
-  where.move(where.add("Arrives in Spec"), "tests");
+  where.move(where.add("Arrives in Tests"), "tests");
   const after = await get(dashboard);
-  assert.equal(byAttr(after, "data-col", "spec").length, 1, "Spec unfolds");
-  assert.equal(byAttr(after, "data-empty-strip", "spec").length, 0);
+  assert.equal(byAttr(after, "data-col", "tests").length, 1, "Tests unfolds");
+  assert.equal(byAttr(after, "data-empty-strip", "tests").length, 0);
 });
 
 /** board3 plus shipped stories (newest 2 h, 5 h, 2.5 d ago); 16, 20 and 21 are shipped already; 17, 18, 19 are closed without a PR */
@@ -165,11 +137,11 @@ function withDone(t) {
   return { where, newest, second, third };
 }
 
-test("Done: always open, its head 'Done N' is no fold button; it holds the All / With PR / Closed without PR segments with their counts", async (t) => {
+test("Done: a fold under the board, folded at first (#806); its head 'Done N' is its button; it holds the All / With PR / Closed without PR segments with their counts", async (t) => {
   const { where } = withDone(t);
   const panel = oneByAttr(await get(await serve(t, where.main)), "data-panel", "done");
-  assert.equal(byAttr(panel, "data-fold").length, 0, "#370: not collapsible");
-  assert.match(text(oneByAttr(panel, "data-done-head")), /^Done 9$/);
+  assert.equal(byAttr(panel, "data-fold").length, 1, "#806: collapsible");
+  assert.match(text(oneByAttr(panel, "data-done-head")), /Done 9$/);
   const segs = byAttr(oneByAttr(panel, "data-done-segs"), "data-done-seg");
   assert.deepEqual(segs.map((one) => [attr(one, "data-done-seg"), text(one)]), [["all", "All 9"], ["pr", "With PR 6"], ["closed", "Closed without PR 3"]]);
   assert.equal(attr(segs[0], "aria-pressed"), "true", "All is on");
@@ -202,7 +174,6 @@ test("Done: open, the shipped rows newest first with the PR and the last picture
   assert.doesNotMatch(panel, /<script>alert/, "a hostile decline reason is escaped");
   assert.match(text(closed[2]), /Not needed "><script>alert\(1\)<\/script>/, "and shown as text");
 });
-
 
 test("under 1100 px: stage tabs, one per column with its count", async (t) => {
   const where = board3(t);

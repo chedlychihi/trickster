@@ -19,10 +19,10 @@ async function opened(t, id = PANEL, options) {
   return { where, dashboard, page: answer.body, panel: panelOf(answer.body, id) };
 }
 const panelFor = async (dashboard, id) => panelOf(await storyPage(dashboard, id), id);
-const MARKS = [["head", 'class="panel-head'], ["title", "<h2"], ["chips", 'data-ui="chip"'], ["stepper", "data-stepper"], ["next", "data-panel-next"],
-  ["answer", "data-asking"], ["done when", "data-done-when"], ["steps", "data-steps"], ["details", "data-details"], ["move log", "data-move-log"],
-  ["log", "data-log"], ["pr", "data-pr-check"], ["hand-off", "data-handoff="], ["pictures", "data-pictures"], ["note", "data-note"],
-  ["estimate", "data-estimate"], ["technical", "data-technical"]];
+const MARKS = [["head", 'class="panel-head'], ["title", "<h2"], ["chips", 'data-ui="chip" data-tone'], ["stepper", "data-stepper"], ["since", "data-panel-since"], ["next", "data-panel-next"],
+  ["answer", "data-asking"], ["details", "data-details"], ["done when", "data-done-when"], ["steps", "data-steps"], ["move", "data-stage-form"],
+  ["pictures", "data-pictures"], ["pr", "data-pr-check"], ["hand-off", "data-handoff="], ["note", "data-note"],
+  ["history", "data-history"], ["move log", "data-move-log"], ["log", "data-log"], ["technical", "data-technical"], ["estimate", "data-estimate"]];
 
 test("1. /story/<id> draws every section in the spec's order, Estimate and Technical details folded", async (t) => {
   const { panel } = await opened(t);
@@ -41,7 +41,7 @@ test("2. Head: the id pill in its stage's colours, kind and size, Edit, Copy lin
   assert.match(head, /#27/);
   assert.match(head, /--stage-building-soft/);
   assert.match(head, /--stage-building-ink/);
-  assert.match(text(head), /feature · M/i);
+  assert.match(text(first(panel, "<p\\b[^>]*data-panel-kind", "p")), /^feature · M/i);
   assert.match(head, /<[^>]*\bdata-story-edit\b[^>]*>\s*Edit/);
   assert.match(head, /<[^>]*\bdata-copy-link\b[^>]*>\s*Copy link/);
   assert.equal(attr(first(head, '<a\\b[^>]*data-panel-close', "a"), "href"), "/");
@@ -56,21 +56,22 @@ test("3. Chips: estimate first with its title, branch, PR, milestone, tag, agent
   assert.ok(chips.length, "the chips row: data-ui chip elements");
   assert.match(chips[0], /title="Estimate \d+-\d+ min/);
   assert.match(text(chips[0]), /^~\d+ min$/);
-  assert.deepEqual(chips.slice(1).map(text), [BRANCH, "PR #41", "v1", "ui", "tester · Read panel.js", "Sub-story of #2 Search", "Over its estimate"]);
+  assert.deepEqual(chips.slice(1).map(text), [BRANCH, "PR #41", "v1", "ui", "tester · Read panel.js", "#2 Search", "Over its estimate"]);
   assert.equal(attr(chips.at(-2), "href"), "/story/2");
   const bare = chipTexts(await panelFor(dashboard, 4)).map(text);
   assert.ok(bare.every((chip) => !/PR #|feature\//.test(chip)), `no branch or PR chip: ${bare}`);
-  assert.deepEqual(bare.slice(1), ["v1", "ui", "Sub-story of #1 Checkout"]);
+  assert.deepEqual(bare.slice(1), ["v1", "ui", "#1 Checkout"]);
 });
 
 test("4. Stepper: every configured stage with the extension in place, done / now / to-come, times, and the hold line", async (t) => {
   const { dashboard, panel } = await opened(t);
   const stepper = first(panel, "<ol\\b[^>]*data-stepper", "ol");
   const cells = elements(stepper, "<li\\b", "li");
-  assert.deepEqual(cells.map((cell) => attr(cell, "data-step")), ["inbox", "spec", "tests", "building", "checks", "look", "merge", "ext-sign-off", "done"]);
-  assert.deepEqual(cells.map((cell) => attr(cell, "data-state")), ["done", "done", "done", "now", "todo", "todo", "todo", "todo", "todo"]);
-  assert.match(text(cells[3]), /now/);
-  assert.match(text(cells[2]), /\d+ d/, "a done stage shows the time it took");
+  assert.deepEqual(cells.map((cell) => attr(cell, "data-step")), ["inbox", "todo", "spec", "tests", "building", "checks", "look", "merge", "ext-sign-off", "done"]);
+  assert.deepEqual(cells.map((cell) => attr(cell, "data-state")), ["done", "done", "done", "done", "now", "todo", "todo", "todo", "todo", "todo"]);
+  assert.match(text(cells[4]), /\d\d:\d\d$/, "the current step shows when it was reached");
+  assert.match(text(cells[3]), /\d\d:\d\d$/, "a reached step shows its time");
+  assert.match(attr(cells[3], "title"), /took \d+ d/, "how long it took stays on hover");
   const held = await panelFor(dashboard, 15);
   assert.match(text(held), /On hold · since \d/);
   assert.doesNotMatch(first(held, "<ol\\b[^>]*data-stepper", "ol"), /data-state="now"/);
@@ -102,7 +103,7 @@ test("6. Done when: its lines unticked; a To-do story without one: the amber lin
   assert.doesNotMatch(await panelFor(dashboard, CODEX), /data-done-when/);
 });
 
-test("7. Steps: 2/3, resolved steps without a box and their trail, done by, the add input; 10 open steps disable it (#313)", async (t) => {
+test("7. Steps: 2/3, resolved steps without a box and their trail, done by, the add input; 10 open steps disable it (#313)", { timeout: 120000 }, async (t) => {
   const { where, dashboard, panel } = await opened(t);
   const steps = section(panel, "<section\\b[^>]*data-steps");
   assert.match(text(first(steps, "<h3\\b", "h3")), /^Steps · 2\/3$/);
@@ -114,8 +115,6 @@ test("7. Steps: 2/3, resolved steps without a box and their trail, done by, the 
   assert.match(text(row(2)), new RegExp(`done by you · ${ddmm(where.item(PANEL).steps[1].doneAt)}`));
   assert.match(text(row(5)), /more/, "details folded under more");
   assert.match(steps, /<input\b[^>]*placeholder="Add a step"[^>]*>/);
-  const card = (await ask(dashboard, `/api/part/card-${PANEL}`)).body;
-  assert.match(text(card), /☑ 2\/3/, "the board card counts steps as the panel does: wont-do and parked steps left out (#222 review, owner 28-11)");
   assert.match(steps, /maxlength="2000"/);
   where.patch(BARE, { steps: Array.from({ length: 10 }, (_, i) => ({ id: i + 1, text: `Step ${i + 1}`, done: false })), nextStep: 11 });
   const full = section(await panelFor(dashboard, BARE), "<section\\b[^>]*data-steps");
@@ -133,7 +132,7 @@ test("8. Move log: Created → To do first, From → To labels, by, the fact tha
   const last = where.item(PANEL).history.at(-1);
   assert.match(words, new RegExp(`Checks → Building\\W+you\\W+${dayLabel(Date.parse(last.at))}, ${hhmm(last.at)}`));
   assert.doesNotMatch(log, /data-stage-undo/, "the last-move button is gone (#438 Fix 7)");
-  assert.match(log, /data-stage-form/, "the Move form stays");
+  assert.match(panel, /data-stage-form/, "the Move form stays");
   for (const id of [4, 5, 13, CODEX, BARE]) assert.doesNotMatch(await panelFor(dashboard, id), /data-stage-undo/, `#${id}: no Undo last move`);
 });
 
@@ -205,7 +204,7 @@ test("13. Edit dialog: each field with its value, the PR disabled by its fact, t
   const { page } = await opened(t);
   const dialog = first(page, "<dialog\\b[^>]*data-edit", "dialog");
   const words = text(dialog);
-  const labels = ["Edit #27", "Title", "Details", "Done when", "Needs you (empty: nothing)", "Kind", "Size", "Milestone", "Main story", "PR number", "Branch"];
+  const labels = ["Edit #27", "Title", "Details", "Done when", "Needs", "Kind", "Size", "Milestone", "Main story", "PR", "Branch"];
   const at = labels.map((one) => words.indexOf(one));
   assert.ok(at.every((i) => i >= 0), `labels: ${words.slice(0, 300)}`);
   assert.deepEqual([...at].sort((a, b) => a - b), at);

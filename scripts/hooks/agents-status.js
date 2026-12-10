@@ -60,7 +60,7 @@ function start(input, ctx) {
   // Away's time ran out (switch part D, value 3): nothing new builds until the owner is back; running agents finish their step
   if (["builder", "test-writer", "codex"].includes(role)) {
     const mode = require("../lib/workflow-mode");
-    try { mode.currentMode(ctx.root, ctx.store.config); } catch { /* an unreadable mode never blocks */ }
+    try { mode.currentMode(ctx.root, ctx.store.config); } catch (error) { failed(ctx, error); } // an unreadable mode never blocks
     if (mode.awayEndedAt(ctx.root, Date.now(), { lapse: false })) { const why = "Away's time is up: nothing new starts until the owner is back"; process.stderr.write(`Blocked: ${why} (their next message clears this)\n`); refusalCause(ctx, why); return 2; }
   }
   const prompt = input.tool_input?.prompt || "";
@@ -68,7 +68,7 @@ function start(input, ctx) {
   const gates = require("./agent-gates");
   const gated = gates.gatedRoles(ctx.store.config).includes(role);
   const unread = (why) => { // fail open (#707): the agent is listed by its description and the main conversation is told
-    edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input?.description || role, 60), since }]);
+    edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input?.description || role, 60), since, ...ctx.session }]);
     process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `trickster: the story list could not be read (${why}): this agent's facts will not be recorded; run trickster doctor` } }));
     return 0;
   };
@@ -87,14 +87,14 @@ function start(input, ctx) {
   }
   // a list that read as empty (set aside) while the facts name stories: the start passes, the main conversation is told
   if (!story && gated && list.next > 1) return unread("empty, but the facts name stories");
-  if (!story) { edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input?.description || role, 60), since }]); return 0; }
+  if (!story) { edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input?.description || role, 60), since, ...ctx.session }]); return 0; }
   const refusal = BUILDS.includes(role) ? gateRefusal(ctx.store, story, { for: role }) : null;
   if (refusal) { process.stderr.write(`Blocked: ${refusal}\n`); lib.problem(ctx, story.id, "brief-refused", role, refusal); refusalCause(ctx, refusal, story.id); return 2; }
   // a builder or test-writer start over an in-flight cap: refused, naming the cap and the stories in flight; the cap fact keeps the story in To do
-  const held = ["builder", "test-writer"].includes(role) ? require("../story/mains").heldBy(ctx.store.read(), story, ctx.store.config) : null;
+  const held = ["builder", "test-writer"].includes(role) ? require("../story/mains").heldBy(ctx.store.read(), story, ctx.store.config, ctx.root) : null;
   if (held) {
     fact(ctx, story.id, "agent-started", { role });
-    const why = `#${story.id} is held by ${held.cap} (${held.reason}): finish one in flight first, or raise stories.caps.${held.cap} in trickster.config.json`;
+    const why = `#${story.id} is held by ${held.cap} (${held.reason}): finish one in flight first, or raise ${held.knob || `stories.caps.${held.cap}`} in trickster.config.json`;
     process.stderr.write(`Blocked: ${why}\n`);
     lib.problem(ctx, story.id, "brief-refused", role, why);
     refusalCause(ctx, why, story.id);
@@ -105,7 +105,7 @@ function start(input, ctx) {
   if (gate?.refused) { process.stderr.write(`Blocked: ${gate.refused}\n`); lib.problem(ctx, story.id, "brief-refused", role, gate.refused); refusalCause(ctx, gate.refused, story.id); return 2; }
   // the brief's `Lens: <name>` line (a risky route's lens review): its verdict's lens= must equal it (agent-gates.js)
   const lens = /^Lens:[ \t]*([a-z][a-z0-9-]{0,39})[ \t]*$/m.exec(prompt)?.[1];
-  edit(ctx, (entries) => [...entries, entryFor(role, story, since, lens ? { lens } : {})]);
+  edit(ctx, (entries) => [...entries, entryFor(role, story, since, { ...ctx.session, ...(lens ? { lens } : {}) })]);
   const card = /card on story #(\d+), branch ([\w./-]*[\w-])/i.exec(prompt);
   fact(ctx, story.id, "agent-started", { role, ...(card && Number(card[1]) === story.id ? { branch: card[2] } : {}), ...(lens ? { lens } : {}), ...(gate?.head ? { head: gate.head } : {}) });
   const seen = gates.reviewersOf(ctx.store.config).includes(role) ? [...gates.earlierClasses(ctx, story.id).values()] : [];
@@ -133,11 +133,11 @@ function resume(input, ctx) {
   const ref = storyOfAgent(input, ctx);
   const id = Number(String(ref ?? "").replace(/^[a-z]-/, "")) || null;
   const since = new Date(ctx.now).toISOString();
-  if (!id) { edit(ctx, (entries) => (entries.some((one) => one.agentId === input.agent_id) ? null : [...entries, { role: input.agent_type, job: input.agent_type, since, agentId: input.agent_id }])); return; }
+  if (!id) { edit(ctx, (entries) => (entries.some((one) => one.agentId === input.agent_id) ? null : [...entries, { role: input.agent_type, job: input.agent_type, since, agentId: input.agent_id, ...ctx.session }])); return; }
   const items = ctx.store.read().items;
   const story = items.find((one) => one.id === id) || { id, title: "" };
   if (mainStoryRefusal(items, story)) return;
-  edit(ctx, (entries) => (entries.some((one) => one.agentId === input.agent_id) ? null : [...entries, entryFor(input.agent_type, story, since, { agentId: input.agent_id })]));
+  edit(ctx, (entries) => (entries.some((one) => one.agentId === input.agent_id) ? null : [...entries, entryFor(input.agent_type, story, since, { agentId: input.agent_id, ...ctx.session })]));
   fact(ctx, id, "agent-resumed", { role: input.agent_type, agentId: input.agent_id });
 }
 
@@ -237,7 +237,7 @@ function main() {
   try {
     if (!loadConfig(root)) return 0; // not a trickster project
     const store = openStore(root);
-    ctx = { root, store, now: Number(process.env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json") };
+    ctx = { root, store, now: Number(process.env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json"), session: input.session_id ? { session_id: String(input.session_id) } : {} };
   } catch { return 0; } // a bad config: doctor names it; the session is never blocked for it
   const handlers = { PreToolUse: input.tool_name === "Agent" ? start : null, PostToolUse: tool, SubagentStart: begin, SubagentStop: stop };
   try { return handlers[input.hook_event_name]?.(input, ctx) ?? 0; } catch (error) { failed(ctx, error); return 0; } finally {

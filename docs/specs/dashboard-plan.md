@@ -133,8 +133,9 @@ any build, its values written as the dashboard's look file (a taste line, adding
   one confirm) and the live console; it ends with a folded "last 3 runs" line (Q7). Nothing running: one calm line.
   The agents dialog is gone (Q8).
 - One stage row only: the columns (the pipeline counts strip is dropped, Q3). Non-empty stages share equal widths; an
-  empty stage is a slim labelled column (horizontal label and count). Columns do not scroll on their own: the whole
-  board scrolls. The board is flat: group by main story is dropped (Q4). The Inbox column head carries the stale
+  empty stage is a slim labelled column (horizontal label and count). Every stage column shows at most 5 cards' height and scrolls inside to the rest (its head stays
+  visible; a live update keeps its scroll, #806). Done is no column: it is a foldable section under the row (count in
+  its head, folded at first, the fold kept per browser). The board is flat: group by main story is dropped (Q4). The Inbox column head carries the stale
   count (F12); the head line's failed count is dropped.
 - One card per story: top line a coloured id pill with its stage icon (Q1; a click copies `#n (title)`, built here)
   and the main story's short name; the title (at most 2 lines); a 2-line description under it (Q15, #385); one bottom
@@ -232,3 +233,23 @@ dashboard tests and no code in this branch yet.
 Part 1 built (#679, on top of #659): `test/dashboard/speed.test.js`, `test/dashboard/budget.test.js`. Left: the finished
 lane that shows running (`scripts/lanes/`); drawing only the changed parts on a change; a full-hash backstop in place of
 the 60 s rebuild; running times drawn by the band, goal rail, top bar and Done rows.
+
+Part 2, stage row built (#680): `test/dashboard/board-stage-row.test.js`; names as the mock, a Tests column, no counts
+strip, group by main story or failed count on the Board, the id copy. The other pages keep their counts strip (#405).
+Left: In flight (#783), picture diff (#780).
+
+Part 2, Inbox triage built (#781): `test/dashboard/panel-triage.test.js`; the four actions and keys 1, 2, 3, H in an
+Inbox story's panel, the drawer removed, every opener goes to `/#inbox`, the snoozed count on the column head.
+
+Part 2, header and sidebar built (#782): `test/dashboard/header-sidebar.test.js`; the header is the title with the open
+and done counts, needs-you, the search box (it opens the palette; live filtering is part 4), + Idea and the connection
+dot, which speaks only after 5 s without the stream; the sidebar is 212 px, the Inbox last with its count, the owner line
+at its foot.
+
+Part 2, In flight and After-merge built (#783): `test/dashboard/in-flight.test.js`; the goal row (the goal rail is gone),
+agents then one folded row per running check, the folded last 3 runs, both folds kept per browser. The filter row's Plan
+menu stays (its lanes and parked count have no other place).
+
+Part 3, the peek built (#681): `test/dashboard/peek.test.js`, `test/dashboard/peek-panel.test.js`; click, Space or Enter
+open it from the card's data, the panel route fills it, `/story/<id>`, now / details / history. Left: Copy link on a
+story outside the Board shows only the id until the reply; j/k move no DOM focus (part 4).

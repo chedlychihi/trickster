@@ -9,7 +9,7 @@ const TABLE = {
   default: "standard",
   quick: { local: "none", ci: { runs: ["linux"], required: ["linux"] }, review: "none" },
   standard: { local: "affected", ci: { runs: ["linux", "windows"], required: ["linux"] }, review: "one" },
-  strict: { local: "full", ci: { runs: ["linux", "windows"], required: ["linux"] }, review: "risky" },
+  strict: { local: "full", ci: { runs: ["linux", "windows"], required: ["linux", "windows"] }, review: "risky" }, // #677 C2: step 9 writes the defaults
 };
 const step9 = () => { const step = MIGRATIONS.find((one) => one.to === 9); assert.ok(step, "MIGRATIONS has no step `to: 9`"); return step; };
 const noticeOf = (raw) => (typeof step9().notice === "function" ? step9().notice(raw) : step9().notice);

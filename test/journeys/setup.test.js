@@ -5,37 +5,15 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, PIN, ROOT, gitIn } = require("../helpers/project");
+const { PIN, ROOT, gitIn } = require("../helpers/project");
+const { nodeApp, ok } = require("../helpers/node-app");
 const { isRelease } = require("../../scripts/lib/dev-version");
 
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const cli = (cwd, args) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 60000 });
-const setup = () => require("../../scripts/install/setup");
-const ok = 'node -e "process.exit(0)"';
 const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "PowerShell(trickster approve:*)", "PowerShell(trickster.cmd approve:*)"];
-
-/** A node project with no trickster config: package.json scripts, src/, test/ and test/e2e/, a .gitignore without .trickster/ */
-function nodeApp(t, { scripts = { test: ok }, extra = {} } = {}) {
-  const p = project(t, { config: null });
-  fs.writeFileSync(path.join(p.main, "package.json"), JSON.stringify({ name: "shop-web", scripts, ...extra }, null, 2));
-  for (const dir of ["src", "test", path.join("test", "e2e")]) { fs.mkdirSync(path.join(p.main, dir), { recursive: true }); fs.writeFileSync(path.join(p.main, dir, "a.js"), ""); }
-  fs.writeFileSync(path.join(p.main, ".gitignore"), "node_modules/\n");
-  gitIn(p.main, "add", "-A");
-  gitIn(p.main, "commit", "-q", "-m", "app");
-  p.config = path.join(p.main, "trickster.config.json");
-  p.settings = path.join(p.main, ".claude", "settings.json");
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-home é "));
-  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-bin é "));
-  p.home = home; p.bin = bin;
-  t.after(() => { for (const rm of [() => fs.rmSync(home, { recursive: true, force: true }), () => fs.rmSync(bin, { recursive: true, force: true })]) { try { rm(); } catch { /* left in temp */ } } });
-  p.detect = (env = { PATH: p.bin }) => setup().detect(p.main, { env, home: p.home });
-  p.apply = (answers) => { const lines = []; const code = setup().apply(p.main, answers, { out: (line) => lines.push(line), err: (line) => lines.push(line) }); return { code, text: lines.join("\n") }; };
-  p.snapshot = () => ["trickster.config.json", ".gitignore", ".claude/settings.json", ".trickster"].map((name) => fs.existsSync(path.join(p.main, name)) && fs.statSync(path.join(p.main, name)).isFile() ? fs.readFileSync(path.join(p.main, name), "utf8") : fs.existsSync(path.join(p.main, name)));
-  return p;
-}
 
 test("setup --detect proposes everything and writes nothing; a test:<x> lane covers test/<x>/** when that folder exists", (t) => {
   const p = nodeApp(t, { scripts: { test: ok, "test:e2e": ok, "test:smoke": ok } });
@@ -68,14 +46,14 @@ test("setup --answers writes the config, .gitignore, the plugin pin with the ask
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.equal(fs.existsSync(path.join(p.dir, "ran.txt")), false, "no lane command runs at setup");
   const config = read(p.config);
-  assert.equal(config.trickster, isRelease(PIN) ? PIN : "dev"); // #762: a dev version of the plugin is on the dev channel
+  assert.deepEqual([config.trickster, config.channel, config.minVersion], [undefined, isRelease(PIN) ? "stable" : "dev", isRelease(PIN) ? PIN : undefined]); // #762: a dev version of the plugin is on the dev channel; #846: a floor, no exact version
   assert.equal(config.project.brief, "A shop.");
   assert.deepEqual(require("../../scripts/lib/config").validateConfig(config), []);
   assert.equal(read(path.join(p.main, ".trickster", "clone.json")).cloneId, "a");
   assert.equal(spawnSync("git", ["check-ignore", "-q", ".trickster/"], { cwd: p.main }).status, 0, ".trickster/ gitignored");
   const settings = read(p.settings);
   assert.equal(settings.enabledPlugins["trickster@trickster"], true);
-  assert.equal(settings.extraKnownMarketplaces.trickster.source.ref, isRelease(PIN) ? `v${PIN}` : undefined);
+  assert.equal(settings.extraKnownMarketplaces.trickster.source.ref, isRelease(PIN) ? "stable" : "main");
   for (const rule of ASK) assert.ok(settings.permissions.ask.includes(rule), rule);
   // the other ways an agent could approve its own lane (review of #42): the CLI through node, a direct write
   for (const rule of ["Bash(node *trickster* approve*)", "PowerShell(node *trickster* approve*)"]) assert.ok(settings.permissions.ask.includes(rule), rule);

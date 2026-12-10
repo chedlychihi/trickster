@@ -14,6 +14,8 @@ Part 2: the readers switch over (needs part 1a only).
     own about the plan, the batch, the stories in flight or what needs the owner. A hook passes a
     `deadline` of 3000 ms for the whole model: a read not done by then is skipped and named in Not verified
     (value 11), and the text has its hard clip (value 12), so a hook always returns in time and in size.
+    A skipped read is named `facts not read`, `PR and branch states not read`, `check files not read` or
+    `session hand-off not read`; the list itself is always read. `status.md` is whole, never cut at 4000.
 19. What a fresh session needs, kept from the checkpoint text. (a) A fourth suffix, `, <role> working` (the
     story's `agent`, with news in the last 2 hours); the order is `needs you`, `waits for #n`, `silent <n>
     h`, `<role> working`, still one at most, so a compacted orchestrator sees an agent is on the story and
@@ -31,7 +33,8 @@ Part 2: the readers switch over (needs part 1a only).
     `story orchestrate` run by hand prints, in order: the left-out rows as today, the view, `What changed
     since the last hand-off` as today. Deleted from `orchestrate.js` `main`: the print of the hand-off
     text (119; it is the Notes part now), of `session.checkpoint.text` (120-121), of `batchLine` (129-130)
-    and of `needs.line` (142; the Away plan line stays: an offer, not state). Flags and exit codes stay.
+    and of `needs.line` (142; the Away plan line stays: an offer, not state). With `needs.line` go its spec and
+    triage counts, minutes and "Done when" line (owner 08-12). Flags and exit codes stay.
 22. The compact hook (`scripts/hooks/checkpoint.js`) clears the context mark as today and writes
     `status.md` (specs budget 0); it saves nothing else. `handoff.checkpoint: false` turns the file write
     off; the view prints at session start either way. Deleted: `checkpointText`, `MAX`, `PAST`,
@@ -55,6 +58,8 @@ Part 2: the readers switch over (needs part 1a only).
     what went red, the proposals and questions logged since. It asks nothing about triage and prints no
     backlog count and no time estimate; the attended block is offered at session start and when the owner
     leaves, never at the return (#692). There is no `--since away` keyword.
+    The return's `awayLines` (waiting PRs, new questions, red runs) stay in the hook's context, beside the
+    view (owner 08-12).
 26. Replaced and edited. Replaced: a plan file and a night report written by hand (a project's old ones
     are its own files, never deleted by the tool); the checkpoint text; orchestrate's batch, hand-off and
     Needs-you lines. Kept: `session.json` (the notes and their history of 20), `handoffs/<id>.json`.
@@ -72,7 +77,8 @@ Part 3: goal steps (needs part 1b).
     A step's state, first match: `done` typed -> `done`; tied to a story -> that story's state of value 5,
     done when `merged` or `ended`; tied to a PR -> from the view alone: `PR #n open`, `merged` (done), `PR
     #n not in the view`; else the typed state, `not started` when none. A typed state on a tied step is
-    refused (`step <n> follows #<id>`). With stored steps for the open batch the table shows them and not
+    refused (`step <n> follows #<id>`). A step's number is stable (never reused: not after drop, clear or a new
+    batch). A tied PR closed without merge shows the word `closed` (not done). With stored steps for the open batch the table shows them and not
     the derived ones (value 9); the heading counts the steps not done. `--json` steps gain `pr`.
 28. Steps of another batch: when `goal.batch` is not the open batch's name (a new `batch set`, `batch
     clear`), the stored steps are not printed and the next plan write drops them. `step add` with no open
@@ -219,5 +225,6 @@ Test files: `test/status-readers.test.js`, `test/status-goal.test.js`.
 
 ## Status
 
-06-12: written with the main file; spec review 1 applied. Not built. Part 2 waits for part 1a; part 3 for
+06-12: written with the main file; spec review 1 applied. Part 2 tests first: c7f91bec; built (#787). Part 3 waits for
 part 1b.
+Part 3 (#799) tests first: e012be4a; built.

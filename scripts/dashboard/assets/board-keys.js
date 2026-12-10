@@ -1,15 +1,35 @@
-// Board selection, changed stamps and lane folding are browser preferences, restored after live swaps.
+// Board selection, changed stamps and panel folds are browser preferences, restored after live swaps.
 (function () {
   const kit = window.trickster ||= {};
+  // `i`: the Board's Inbox column, from any page. 1, 2, 3, H: the open Inbox story's triage; registered first, so the
+  // board's own 1-5 and h see the key as taken.
+  document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")
+      || document.activeElement?.isContentEditable || document.querySelector("dialog[open]")) return;
+    const key = event.key.toLowerCase();
+    const exit = { 1: "accept", 2: "duplicate", 3: "decline", h: "snooze" }[key];
+    const triage = exit && document.querySelector(`[data-story-panel] [data-triage="${exit}"]`);
+    // o, c: Look OK and Needs changes of the open peek's story, else the focused or selected card (its own verb buttons)
+    const verdict = { o: "ok", c: "changes" }[key];
+    const open = verdict && document.querySelector("[data-story-panel]")?.dataset.storyPanel;
+    const card = verdict && (open ? cards().find((one) => one.dataset.story === open)
+      : document.activeElement?.closest?.("a.story-card") || cards().find((one) => one.dataset.story === selected));
+    const look = card?.querySelector(`[data-look="${verdict}"]`);
+    if (triage) triage.click();
+    else if (look) look.click();
+    else if (key === "i") location.href = "/#inbox";
+    else return;
+    event.preventDefault();
+  });
   const cards = () => [...document.querySelectorAll("a.story-card[data-story]")];
   let selected = null;
   const read = (key) => { try { return JSON.parse(window.localStorage.getItem(key) || "null"); } catch { return null; } };
   const save = (key, value) => { try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* Private browsing. */ } };
   let opened = read("trickster:opened");
-  const folds = read("trickster:lanes") || {};
   const panels = read("trickster:folds") || {}; // #342: each panel head's fold, per viewer
   const wired = new WeakSet();
-  let flightOpen = null; // null: never touched, the server's drawing stands
+  const kept = new Map(); // job rows and recent runs: kept while the page lives
+  const SAVED = ["inflight", "after-merge"]; // these two folds are kept per browser, with the panels'
   let doneShow = "all"; // the Done panel's view (all, pr, closed), kept across live swaps
   /** Press the Done segment `id` and let board.css show only its rows (data-done-show on the panel) */
   function showDone(id) {
@@ -18,7 +38,11 @@
       for (const seg of panel.querySelectorAll("[data-done-seg]")) seg.setAttribute("aria-pressed", String(seg.dataset.doneSeg === id));
     }
   }
+  const scrolls = {}; // each column's card list scroll, kept across live swaps (a swap draws a new list)
+  const columnOf = (node) => node.closest?.("[data-column]")?.dataset.column;
+  document.addEventListener("scroll", (event) => { const col = event.target?.matches?.("[data-scroll]") && columnOf(event.target); if (col) scrolls[col] = event.target.scrollTop; }, true);
   function restore() {
+    for (const list of document.querySelectorAll("[data-column] [data-scroll]")) { const top = scrolls[columnOf(list)]; if (top) list.scrollTop = top; }
     const first = opened === null;
     opened ||= {};
     for (const card of cards()) {
@@ -30,44 +54,24 @@
       card.classList.toggle("selected", selected === id);
     }
     save("trickster:opened", opened);
-    for (const lane of document.querySelectorAll("[data-lane]")) {
-      const details = lane.querySelector("details");
-      if (!details) continue;
-      if (Object.hasOwn(folds, lane.dataset.lane)) details.open = folds[lane.dataset.lane];
-      if (!wired.has(details)) {
-        wired.add(details);
-        details.addEventListener("toggle", () => { folds[lane.dataset.lane] = details.open; save("trickster:lanes", folds); });
-      }
-    }
-    for (const flight of document.querySelectorAll("[data-inflight]")) { // the In flight fold: the user's choice survives a live swap, not a page load (#404 part 2)
-      if (flightOpen !== null) flight.open = flightOpen;
-      if (!wired.has(flight)) {
-        wired.add(flight);
-        flight.addEventListener("toggle", () => { flightOpen = flight.open; });
-      }
+    for (const fold of document.querySelectorAll("details[data-fold-key]")) { // untouched: as the server drew it
+      const key = fold.dataset.foldKey, saved = SAVED.includes(key);
+      const was = saved ? panels[key] : kept.get(key);
+      if (was !== undefined) fold.open = was;
+      if (wired.has(fold)) continue;
+      wired.add(fold);
+      fold.addEventListener("toggle", () => {
+        if (!saved) { kept.set(key, fold.open); return; }
+        panels[key] = fold.open;
+        save("trickster:folds", panels);
+      });
     }
     for (const head of document.querySelectorAll("[data-panel] > button[data-fold]")) {
       const id = head.closest("[data-panel]").dataset.panel;
       if (Object.hasOwn(panels, id)) head.setAttribute("aria-expanded", String(panels[id]));
     }
-    const display = read("trickster:display");
-    for (const radio of document.querySelectorAll('[data-display] input[name="group"]')) if (display) radio.checked = radio.value === display;
     if (doneShow !== "all") showDone(doneShow);
-    fitGrid();
     tabs();
-    // Grid widths are restored from the swapped heads, including newly empty columns.
-    const page = document.querySelector(".board-page");
-    if (page) page.style.setProperty("--board-grid", [...document.querySelectorAll(".colheads .ch")].map((head) => head.classList.contains("folded") ? "34px" : "minmax(170px,1fr)").join(" "));
-  }
-  const narrow = () => Boolean(window.matchMedia?.("(max-width:1100px)").matches);
-  /** #370: the column row runs from its top to the window's bottom edge; Done sits below, the page scrolls to it (none on a narrow screen) */
-  function fitGrid() {
-    const grid = document.querySelector("[data-board-grid]");
-    if (!grid || narrow() || typeof window.innerHeight !== "number") return;
-    const top = grid.getBoundingClientRect().top + (window.scrollY || 0);
-    // the screen height; a still passes it as h<px> in the hash (headless shots report innerHeight ~100 px short)
-    const screen = Number(/h(\d+)/.exec(location.hash || "")?.[1]) || window.innerHeight;
-    grid.style.height = `${Math.max(360, screen - top)}px`;
   }
   /** Under 1100 px one stage at a time: the pressed tab's column shows (board.css) */
   function tabs(id) {
@@ -76,7 +80,6 @@
     const on = id || all.find((tab) => tab.getAttribute("aria-pressed") === "true")?.dataset.stageTab || all[0].dataset.stageTab;
     for (const tab of all) tab.setAttribute("aria-pressed", String(tab.dataset.stageTab === on));
     for (const col of document.querySelectorAll('.board-cols > [data-part^="col-"]')) col.classList.toggle("tab-on", col.dataset.part === `col-${on}`);
-    if (narrow() && !tabs.folded) { tabs.folded = true; for (const band of document.querySelectorAll("details[data-inflight]")) band.open = false; }
   }
   document.addEventListener("click", (event) => { const tab = event.target.closest?.("[data-stage-tab]"); if (tab) tabs(tab.dataset.stageTab); });
   document.addEventListener("click", (event) => {
@@ -86,24 +89,10 @@
     head.setAttribute("aria-expanded", String(open));
     panels[head.closest("[data-panel]").dataset.panel] = open;
     save("trickster:folds", panels);
-    fitGrid();
   });
   document.addEventListener("click", (event) => { const seg = event.target.closest?.("[data-done-seg]"); if (seg) { doneShow = seg.dataset.doneSeg; showDone(doneShow); } });
-  document.addEventListener("change", (event) => {
-    const radio = event.target.closest?.('[data-display] input[name="group"]');
-    if (!radio || !radio.checked) return;
-    save("trickster:display", radio.value);
-    const query = new URLSearchParams(location.search);
-    if (radio.value === "main") query.set("group", "main"); else query.delete("group");
-    try { location.search = query.toString() ? `?${query}` : ""; } catch { /* no navigation */ }
-  });
   kit.boardSwapped = restore;
   restore();
-  // The remembered Display (#355): a Board opened without `group` while "main" is stored goes to ?group=main once; "flat" or an explicit group stays
-  const search = location.search || "";
-  if (read("trickster:display") === "main" && location.pathname === "/" && !/[?&]group=/.test(search)) {
-    try { location.search = `${search ? `${search}&` : "?"}group=main`; } catch { /* no navigation */ }
-  }
   function select(card) {
     if (!card) return;
     selected = card.dataset.story;
@@ -124,7 +113,7 @@
   }
   document.addEventListener("click", (event) => {
     const card = event.target.closest?.("a.story-card[data-story]");
-    if (!card) return;
+    if (!card || event.target.closest("[data-copy-id]")) return; // copying the id reads nothing
     selected = card.dataset.story;
     opened[selected] = card.dataset.updated;
     save("trickster:opened", opened);
@@ -138,13 +127,17 @@
     const key = event.key;
     if (["j", "k"].includes(key)) select(list[Math.max(0, Math.min(list.length - 1, index + (key === "j" ? 1 : -1)))]);
     else if (["h", "l"].includes(key)) {
-      const columns = [...document.querySelectorAll(".colheads .ch")].map((head) => head.dataset.column);
+      const columns = [...document.querySelectorAll("[data-board-cols] [data-column]")].map((column) => column.dataset.column);
       const col = current?.closest("[data-column]")?.dataset.column;
       for (let i = columns.indexOf(col) + (key === "l" ? 1 : -1); i >= 0 && i < columns.length; i += key === "l" ? 1 : -1) {
         const next = list.find((card) => card.closest("[data-column]")?.dataset.column === columns[i]);
         if (next) { select(next); break; }
       }
-    } else if (key === "Enter") current?.click();
+    } else if (key === "Enter") {
+      const link = document.activeElement?.closest?.("a"); // a focused card wins over the selected one; another link is its own
+      if (link && !link.dataset.story) return;
+      (link || current)?.click();
+    }
     else if (key === "p" && current) setParent(current);
     else if (key === "a" && current) document.querySelector(`[data-need="${current.dataset.story}"]`)?.querySelector("[data-answer]")?.click();
     else if (key === "?") document.querySelector("dialog[data-shortcuts]")?.showModal();

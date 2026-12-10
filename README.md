@@ -8,39 +8,30 @@ dashboard shows every story's stage.
 
 ### Install (Windows, PowerShell)
 
-You need Node 22 or later, git, the GitHub CLI (`gh`), Claude Code, and access to the private
-`chedlychihi/trickster` repository. Run steps 1-4 in PowerShell at your project's root (a git repository).
+You need Node 22 or later, git, Claude Code 2.1.275 or later, and the GitHub CLI signed in (`gh auth login`).
+Your project is a git repository with a GitHub `origin`. Setup proposes test commands for JavaScript/TypeScript and
+Python; for another language, tell Claude the command.
 
-1. Let git reach the private repository (once per PC):
+1. In PowerShell at your project's root:
    ```powershell
-   gh auth login
-   gh auth setup-git
+   claude plugin install trickster --marketplace chedlychihi/trickster#stable --scope project
    ```
-2. Find the newest dev tag (the first line, for example `refs/tags/v0.1.4-dev.94`):
-   ```powershell
-   git ls-remote --tags --refs --sort=-v:refname https://github.com/chedlychihi/trickster.git "v*-dev.*"
-   ```
-3. Add the marketplace at that tag, for this project only:
-   ```powershell
-   claude plugin marketplace add "chedlychihi/trickster#v0.1.4-dev.94" --scope project
-   ```
-4. Install the plugin for this project:
-   ```powershell
-   claude plugin install trickster@trickster --scope project
-   ```
-5. Start Claude Code in the project and type `/trickster:setup`. Claude reads the repository and shows one summary
-   (branches, test commands); nothing is written before your OK. It then writes `trickster.config.json`, saves the
-   pinned copy, installs the git safety hooks and asks you to Allow each test command once.
-6. Check it: ask Claude to run `trickster doctor --setup`; every line should be `ok`. Setup offers to put `trickster`
+   `#stable` is the latest release. For the newest development code, end with `#main` instead.
+2. Start Claude Code in the project and type `/trickster:setup`. Claude reads the repository and asks about your
+   goals: solo or team, live or not, speed or safety first, where checks run (this PC or GitHub CI). It proposes a
+   check profile from the answers, then shows one summary (branches, test commands); nothing is written before your OK.
+   It then writes `trickster.config.json`, saves the pinned copy, installs the git safety hooks (if the project has its
+   own hooks, it asks before chaining them) and asks you to Allow each test command once (and whether to allow
+   trickster's own commands). From a development version, it sets the dev channel.
+3. Check it: ask Claude to run `trickster doctor --setup`; every line should be `ok`. Setup offers to put `trickster`
    on your own PATH (`trickster setup --shim`) so you can run `trickster doctor` in PowerShell too.
-7. Commit `trickster.config.json`, `.gitignore`, `.claude/settings.json` and `CLAUDE.md` in one PR and merge it on
-   GitHub.
+4. Commit `trickster.config.json`, `.gitignore`, `.claude/settings.json`, `CLAUDE.md` and both playbooks in one PR and
+   merge it on GitHub.
 
 Setup and update create missing team and owner playbooks: commit them; session start and `trickster doctor` name a deleted one with `Playbook missing: <file>: run trickster update` (owner file on the owner's clone only).
 
-To prepare GitHub checks, save the pin with `trickster update`, set `prGate.ci` to `"github"`, then rerun
-`/trickster:setup`. Commit the generated `.github/workflows/trickster-ci.yml` and config. Update also refreshes the
-workflow pin; commit that diff in a PR. Follow [Checks](docs/checks.md) for the remaining hosted-run setup.
+With GitHub CI, setup writes `.github/workflows/trickster-ci.yml`: commit it with the config. Update refreshes its
+pin (dev channel: `trickster update --workflow`); commit that diff in a PR. Follow [Checks](docs/checks.md) for the remaining hosted-run setup.
 
 ### How it works
 
@@ -50,7 +41,7 @@ the ready PRs. Modes (say the word to switch):
 - **Light**: one story at a time, built by the main conversation.
 - **Normal** (default): up to 2 builder agents at once.
 - **Turbo**: every free slot proposed at once.
-- **Away**: you leave; Claude works on unattended and never merges a single PR (a merge train may). Say "night" (or
+- **Away**: you leave; Claude works on unattended and may merge an approved PR as `work.awayMerge` allows (default `any`; `train` or `none` hold more). Say "night" (or
   pick a length) for the block and a plan with an end time, or "away" / "brb" to keep the current plan going (at most
   24 h).
 
@@ -69,7 +60,7 @@ the ready PRs. Modes (say the word to switch):
 - "Fix: the login form accepts an empty password": a short spec, one failing regression test, then the fix.
 - "Where do things stand?" (or `/trickster:where`): the stories in flight and what needs you; the dashboard shows the
   same.
-- `/trickster:update`: Claude moves the plugin to the newest dev tag and saves the new pinned copy; then
+- `/trickster:update`: Claude moves the plugin to the newest release (dev channel: newest dev tag) and saves the pinned copy; then
   `/reload-plugins`.
 
 ### Help
@@ -90,12 +81,13 @@ Your project keeps only its `trickster.config.json` and a gitignored `.trickster
 
 - `setup`, `update`, `doctor` (`--setup`, `--audit`, `--secrets`, `--packages`, `--specs`, `--docs-impact`, `--git-hooks`,
   `--restore`): install, pin, migrate and check this clone.
+- `setup --statusline` (`--replace` over your own): Claude Code's status line shows the running agents in this clone.
 - `story` (list, add, set, show, card, plan, check, fact, watch, undo, …): the stories, their facts and job cards.
 - `check` (`--light`, `--all`, `--lane <name>`), `approve <lane>`: the local gates and lane approvals.
 - `profile [<name> | --clear] [--story <id>]`: inspect or choose `quick`, `standard`, `strict`; every call asks Claude Code's Allow prompt, printing too ([Checks](docs/checks.md#choosing-a-check-profile)).
 - `ship`, `merge <pr>` (`--train`): sync, check, push and open a PR; the local merge gate.
-- `dashboard` (`--port`, `--restart`, `--ensure`), `runs`, `changes`, `shot <url> <out.png>`: the local dashboard, run
-  history, merged work, screenshots.
+- `dashboard` (`--port`, `--restart`, `--ensure`), `runs`, `changes`, `shot <url> <out.png>` (`shot --diff <built.png> <target.png>`):
+  the local dashboard, run history, merged work, screenshots and their differences.
 - `codex run|collect <story>`, `references`, `traps`, `rule`, `tools`, `import --from <adapter>`: optional Codex jobs,
   picked references, agent traps, rules as agents read them, suggested tools, importing another workflow's stories.
 

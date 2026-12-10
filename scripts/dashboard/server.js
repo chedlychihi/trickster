@@ -26,7 +26,7 @@ const { action } = require("./actions");
 const { createPrs } = require("./prs");
 const { panelAction, bodyCap, pictureFile } = require("./actions-panel");
 
-const ASSETS = { ...Object.fromEntries(SHEETS.map((name) => [name, "text/css; charset=utf-8"])), "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "board-drawer.js": "text/javascript; charset=utf-8", "board-peek.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8",
+const ASSETS = { ...Object.fromEntries(SHEETS.map((name) => [name, "text/css; charset=utf-8"])), "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "board-peek.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8",
   "panel.js": "text/javascript; charset=utf-8", "panel-edit.js": "text/javascript; charset=utf-8" };
 const BODY_MAX = 16 * 1024;
 const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage", "/api/stories/<id>/answer", "/api/inbox/<id>/triage", "/api/checks/<id>/stop",
@@ -136,7 +136,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     let drawn;
     try { drawn = parts.drawBody(`/${route.join("/")}`, state); }
     catch (error) { return page(res, 500, "Page failed", "", `<section class="card problems"><p>The page extension failed: ${esc(String(error?.message || error).split("\n")[0])}</p></section>`, state); }
-    if (drawn) return page(res, 200, drawn.title, drawn.active, drawn.body, state);
+    if (drawn) return page(res, drawn.status || 200, drawn.title, drawn.active, drawn.body, state);
     return page(res, 404, "Not found", "", '<p class="empty">No such page.</p>', state);
   }
 

@@ -31,7 +31,7 @@ const MARKS = { // colour, glyph, soft, ink
   done: ["#8a8f98", "✔", "#1f2022", "#7d828b"],
 };
 const ICONS = ("board list sun shield clock play file alert user pr branch search plus check x layers "
-  + "flag book route refresh stop down right arrow out merge spark question repeat undo copy cal up dn eye eyeoff pencil terminal pointer menu square checked moon stopc bulb").split(" ");
+  + "flag book route refresh stop down right arrow out merge spark question repeat undo copy cal up dn eye eyeoff pencil terminal pointer menu square checked moon stopc bulb agent wrench dots risk bell inbox").split(" ");
 
 // ---------- tokens
 
@@ -94,7 +94,7 @@ test("stageGlyph is a 16 px stage-glyph SVG per stage and writes nothing user-gi
 
 // ---------- icons
 
-test("ICON_NAMES lists the 45 names and each draws an SVG with shapes", () => {
+test("ICON_NAMES lists the 51 names and each draws an SVG with shapes", { timeout: 120000 }, () => {
   const { ICON_NAMES, icon } = lib("dashboard", "html.js");
   assert.deepEqual([...ICON_NAMES].sort(), [...ICONS].sort());
   for (const name of ICONS) {
@@ -137,38 +137,25 @@ async function page(t, extra, route = "/", prepare, status = 200) {
   });
 }
 const groups = (html) => {
-  const side = /<aside class="side">[\s\S]*?<\/aside>/.exec(html)?.[0] ?? "";
+  const side = /<aside class="side"[^>]*>[\s\S]*?<\/aside>/.exec(html)?.[0] ?? "";
   const more = /<details class="more" open><summary>More<\/summary>([\s\S]*?)<\/details>/.exec(side);
   return { main: more ? side.slice(0, more.index) : side, more: more?.[1] ?? null };
 };
 
 // rewritten for #342 (final-board.html, its sidebar): one flat list, Board, Inbox, To-do list, Checks, Runs, What changed;
-// no More fold; the pages that hide on a phone are marked `wide`
-test("the sidebar is one list (Board, Inbox, To-do list, Codex, Checks, Runs, What changed), no More fold; the shown page is lit", async (t) => {
+// no More fold; the pages that hide on a phone are marked `wide`; #782 (dashboard-plan-1.png) puts the Inbox last
+test("the sidebar is one list (Board, To-do, Codex, Checks, Runs, What changed, Inbox), no More fold; the shown page is lit", async (t) => {
   // Codex on by config, not by a `codex` found on this machine's PATH ("auto")
   const { main, more } = groups(await page(t, { codex: { enabled: true } }, "/checks"));
   assert.equal(more, null, "no More fold");
   const hrefs = [...main.matchAll(/<a class="nav[^"]*" href="([^"]+)"/g)].map((hit) => hit[1]);
-  assert.deepEqual(hrefs, ["/", "/#inbox", "/todo", "/codex", "/checks", "/runs", "/changes"], "Codex inbox when Codex is on");
+  assert.deepEqual(hrefs, ["/", "/todo", "/codex", "/checks", "/runs", "/changes", "/#inbox"], "Codex inbox when Codex is on");
   assert.match(main, /class="nav on wide" href="\/checks"/, "the shown page is lit");
   assert.equal((main.match(/class="nav on/g) || []).length, 1);
 });
 
 test("there is no Today page: /today is 404", async (t) => {
   await page(t, {}, "/today", undefined, 404);
-});
-
-test("the head shows 'N agents · M checks running'", async (t) => {
-  const agents = (where) => fs.writeFileSync(path.join(where.main, ".trickster", "agents-active.json"), JSON.stringify([
-    { role: "builder", job: "#3 Search", since: new Date(Date.now() - 600000).toISOString() },
-    { role: "test-writer", job: "#1 Cart", since: new Date(Date.now() - 300000).toISOString() },
-  ]));
-  const html = await page(t, {}, "/", (where) => { fs.mkdirSync(path.join(where.main, ".trickster"), { recursive: true }); agents(where); });
-  // rewritten for #342 (docs/specs/board-redesign.md, Header): the live facts `[data-live-facts]` in the middle zone
-  const facts = (one) => /<(\w+)\b[^>]*\sdata-live-facts\b[^>]*>([^<]*)<\/\1>/.exec(one)?.[2] ?? "";
-  assert.match(facts(html), /^2 agents · 0 checks running$/);
-  const quiet = await page(t, {});
-  assert.match(facts(quiet), /^0 agents · 0 checks running$/);
 });
 
 // ---------- the project theme

@@ -42,14 +42,14 @@ test("config check: \"dev\" with channel dev is valid; with channel release (or 
 
 // ---------- 2. update on the dev channel
 
-test("first update of a dev project writes \"dev\", drops the marketplace ref, records current.json; a newer dev tag moves only current.json", (t) => {
+test("first update of a dev project drops the exact version, follows branch main, records current.json; a newer dev tag moves only current.json", (t) => {
   const p = project(t, { config: minimalConfig({ channel: "dev", branches: { base: "main" } }) });
   const config = path.join(p.wt, "trickster.config.json"), settings = path.join(p.wt, ".claude", "settings.json");
   const first = cli(ROOT, p.wt, ["update", "--source", sourceRepo(t).dir]);
   assert.equal(first.status, 0, first.stdout + first.stderr);
-  assert.equal(read(config).trickster, "dev");
+  assert.equal(read(config).trickster, undefined, "no exact version in the config (#846)");
   const source = read(settings).extraKnownMarketplaces.trickster.source;
-  assert.equal(Object.hasOwn(source, "ref"), false, JSON.stringify(source));
+  assert.equal(source.ref, "main", JSON.stringify(source));
   assert.equal(currentOf(p.main).version, PIN);
   assert.ok(Number.isFinite(Date.parse(currentOf(p.main).at)), "current.json says when");
   assert.ok(first.stdout.includes(PR_LINE), `the config and settings changed: commit them\n${first.stdout}`);
@@ -122,7 +122,7 @@ test("hooks on the dev pin: no current.json in this clone is refused, naming /tr
   saveVersion(p.main, PIN);
   const ran = fire(p.wt, "shell-traps", bash("git commit -m x"));
   assert.equal(ran.status, 2, ran.stderr);
-  assert.ok(ran.stderr.includes("no dev version is installed in this clone: type /trickster:update"), ran.stderr);
+  assert.ok(ran.stderr.includes("no version is installed in this clone: type /trickster:update"), ran.stderr);
 });
 
 test("hooks on the release channel: a plugin older than the pin is refused as today (no reload warning)", (t) => {
@@ -187,16 +187,16 @@ test("update --latest in a release project never takes a dev tag", (t) => {
   assert.deepEqual(claude.calls(), []);
 });
 
-test("a re-run of setup on the dev channel keeps \"dev\" and writes no marketplace ref", (t) => {
+test("a re-run of setup on the dev channel keeps channel dev and follows branch main", (t) => {
   const p = project(t, { config: devConfig({ project: { name: "shop" } }) });
   setCurrent(p.main, PIN);
   const answers = { project: { name: "shop", clone: "a" }, branches: { base: "main", live: "main" }, lanes: [], extras: { codex: false } };
   const lines = [];
   const code = require(path.join(ROOT, "scripts", "install", "setup.js")).apply(p.main, answers, { out: (line) => lines.push(line), err: (line) => lines.push(line) });
   assert.equal(code, 0, lines.join("\n"));
-  assert.equal(read(path.join(p.main, "trickster.config.json")).trickster, "dev");
+  assert.deepEqual([read(path.join(p.main, "trickster.config.json")).channel, read(path.join(p.main, "trickster.config.json")).trickster], ["dev", undefined]);
   const source = read(path.join(p.main, ".claude", "settings.json")).extraKnownMarketplaces.trickster.source;
-  assert.equal(Object.hasOwn(source, "ref"), false, JSON.stringify(source));
+  assert.equal(source.ref, "main", JSON.stringify(source));
 });
 
 // ---------- #762: the installed plugin's own version picks the channel a first setup writes
@@ -214,30 +214,30 @@ test("setup on a dev version writes the dev channel and says so, so update saves
   const p = project(t, { config: null });
   const plugin = devPackage(t, "9.0.0-dev.1");
   const summary = setupWith(p, plugin);
-  assert.deepEqual([configOf(p).channel, configOf(p).trickster], ["dev", "dev"], summary);
-  assert.equal(read(path.join(p.main, ".claude", "settings.json")).extraKnownMarketplaces.trickster.source.ref, undefined);
+  assert.deepEqual([configOf(p).channel, configOf(p).trickster], ["dev", undefined], summary);
+  assert.equal(read(path.join(p.main, ".claude", "settings.json")).extraKnownMarketplaces.trickster.source.ref, "main");
   assert.match(summary, /channel[^\n]*\bdev\b|\bdev\b[^\n]*channel/i);
   const update = cli(plugin, p.main, ["update", "--source", plugin]);
   assert.equal(update.status, 0, update.stdout + update.stderr);
   assert.equal(currentOf(p.main).version, "9.0.0-dev.1");
 });
 
-test("setup on a release version writes no channel", { timeout: 120000 }, (t) => {
+test("setup on a release version writes channel stable and the version as the floor", { timeout: 120000 }, (t) => {
   const p = project(t, { config: null });
   setupWith(p, packageAt(temp(t), "9.0.0"));
-  assert.equal(Object.hasOwn(configOf(p), "channel"), false);
+  assert.deepEqual([configOf(p).channel, configOf(p).minVersion, configOf(p).trickster], ["stable", "9.0.0", undefined]);
 });
 
 test("a re-run of setup on a dev version writes the dev channel into a config that holds none", { timeout: 120000 }, (t) => {
   const p = project(t, { config: JSON.stringify({ version: 3, trickster: "9.0.0-dev.1" }) });
   setupWith(p, packageAt(temp(t), "9.0.0-dev.1"));
-  assert.deepEqual([configOf(p).channel, configOf(p).trickster], ["dev", "dev"]);
+  assert.deepEqual([configOf(p).channel, configOf(p).trickster], ["dev", undefined]);
 });
 
 test("a re-run of setup keeps the channel the config holds, whatever the plugin's version", { timeout: 120000 }, (t) => {
   for (const [version, channel] of [["9.0.0-dev.1", "release"], ["9.0.0", "dev"]]) {
     const p = project(t, { config: JSON.stringify({ version: 3, trickster: channel === "dev" ? "dev" : "9.0.0", channel }) });
     setupWith(p, packageAt(temp(t), version));
-    assert.equal(configOf(p).channel, channel, version);
+    assert.equal(configOf(p).channel, channel === "release" ? "stable" : channel, version); // "release" is the old name of stable
   }
 });

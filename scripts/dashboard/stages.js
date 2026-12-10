@@ -11,6 +11,8 @@ const STAGE_MARKS = Object.freeze(Object.fromEntries(Object.entries(values).map(
 const EXTENSION = Object.freeze({ colour: "#38bdf8", glyph: "◍", soft: "#16303d", ink: "#8fd3f5" });
 const known = (stage) => typeof stage === "string" && Object.hasOwn(STAGE_MARKS, stage);
 const stageMark = (stage) => known(stage) ? STAGE_MARKS[stage] : EXTENSION;
+/** A stage a component may draw: a core one by id, or the registry's extension stage */
+const drawable = (stage) => Boolean(stage) && (stage.extension === true || known(stage.id));
 // Only a known id reaches the CSS variable name; colourOf keeps returning the core hex value.
 const stageColour = (stage) => known(stage) ? `var(--stage-${stage})` : EXTENSION.colour;
 
@@ -19,15 +21,21 @@ const PATHS = {
   checks: "M8 8V2A6 6 0 1 1 2 8Z", look: "M8 8V2A6 6 0 1 1 2 8Z", merge: "M8 8V2A6 6 0 1 1 3 11.5Z",
 };
 
-/** The reference's 16 px stage drawing. Nothing supplied by a story is interpolated into the SVG. */
-function stageGlyph(stage) {
+// The reference's 16 px stage drawing. Nothing supplied by a story is interpolated into the SVG.
+function drawing(stage) {
   const colour = stageColour(stage);
   const base = `<circle cx="8" cy="8" r="6" fill="none" stroke="${colour}" stroke-width="1.6"${stage === "inbox" ? ' stroke-dasharray="2 2"' : ""}/>`;
   const path = typeof stage === "string" && Object.hasOwn(PATHS, stage) ? `<path d="${PATHS[stage]}" fill="${colour}"/>` : "";
   const detail = stage === "look" ? '<circle cx="8" cy="8" r="2" fill="var(--bg)"/>'
     : stage === "hold" ? `<path d="M6.4 5.5v5M9.6 5.5v5" stroke="${colour}" stroke-width="1.6"/>` : "";
   const body = stage === "done" ? `<circle cx="8" cy="8" r="6.8" fill="var(--stage-done-soft)"/><path d="M5 8.2l2 2 4-4.2" stroke="${colour}" stroke-width="1.7" fill="none"/>` : base + path + detail;
-  return `<svg class="stage-glyph" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">\n${body}</svg>`;
+  return body;
 }
+/** The glyph inline, or (`sprite`, a core stage) pointing at the page's one drawing of it (glyphSymbols) */
+function stageGlyph(stage, sprite = false) {
+  const own = sprite && known(stage);
+  return `<svg class="stage-glyph" width="16" height="16"${own ? "" : ' viewBox="0 0 16 16"'} aria-hidden="true">${own ? `<use href="#glyph-${stage}"/>` : `\n${drawing(stage)}`}</svg>`;
+}
+const glyphSymbols = () => Object.keys(STAGE_MARKS).map((id) => `<symbol id="glyph-${id}" viewBox="0 0 16 16">${drawing(id)}</symbol>`).join("");
 
-module.exports = { STAGE_MARKS, stageMark, stageColour, stageGlyph };
+module.exports = { STAGE_MARKS, stageMark, stageColour, stageGlyph, glyphSymbols, drawable };

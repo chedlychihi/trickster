@@ -20,6 +20,8 @@ const { localGate, versionParent } = require("./merge-gate");
 const { publishes, devHead, tagMerge } = require("./dev-release");
 const { profileAt } = require("../lib/profile");
 const { lineOf } = require("./profile-gate");
+const { strictAdds, requiring, keyed } = require("../lib/config-ci"); const AC = require("./approval-carry"); // #611
+const { needsLook } = require("../lib/ui-targets"); const AM = require("./away-merge"); // #813
 
 const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft";
 
@@ -74,13 +76,20 @@ function testsFirstAtHead(ctx, gate, store, story, pr) {
 }
 
 /** P6: the security-reviewer's latest verdict at the PR head is APPROVED (none blocks as CHANGES does); the refusal names the command that fixes it */
-function securityAt(pr, story, store, { file, why }, unread) {
+function securityAt(pr, story, store, { file, why }, unread, carry) {
   const touches = unread ? `diff not read (${unread})` : file ? `touches ${file} (strict)` : `is strict (${why})`, sha = String(pr.headRefOid).slice(0, 7);
   if (!story) throw new Error(`PR #${pr.number} ${touches}: its security review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}, then the security-reviewer`);
   const { verdictAt, readFacts } = require("../story/facts");
-  if (verdictAt(readFacts(store.factsFile).facts, refsOf(store, story), "security-reviewer", pr.headRefOid) === "APPROVED") return;
+  if (verdictAt(readFacts(store.factsFile).facts, refsOf(store, story), "security-reviewer", pr.headRefOid) === "APPROVED" || carry?.roles.security) return;
   if (unread) throw new Error(`#${story.id} ${touches}: run merge again; if it stays unread, run the security-reviewer on PR head ${sha}`);
   throw new Error(why === "risky route" ? `risky route needs the security-reviewer's APPROVED at ${sha}` : `#${story.id} ${touches}: run the security-reviewer on PR head ${sha}, then merge again`);
+}
+
+/** The owner's shortest way to the Look OK: the dashboard has its button only on a Your look card */
+function lookWay(story) {
+  if (story.stage === "look") return "press Look OK on its card on the dashboard";
+  // the fallback is always named: this process's PATH (Claude Code adds the plugin's trickster) says nothing about the owner's terminal
+  return `the owner records it: trickster story fact ${story.id} look-ok --by you; no trickster in your terminal: run trickster setup --shim in Claude Code first`;
 }
 
 /** Every check `merge <pr>` makes before its gate (and a train's ready rule: `approved` too); throws the first refusal */
@@ -93,9 +102,17 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
     if (statuses.find((one) => one.context === gate.config.prGate.status)?.state !== "success")
       throw new Error(`PR head ${pr.headRefOid} has no green ${gate.config.prGate.status} status; run trickster check on that commit`);
   }
+  const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName });
+  // the profile is worked out here once (#677 P5): the base's definitions over the PR's own diff
+  let files = null, unread = null;
+  try { files = CI.diffOf(ctx, gate, pr); } catch (error) { unread = clean((String(error.stderr || "").trim() || error.message).split(/\r?\n/)[0]); /* unread diff: strict, forced */ }
+  const profile = profileAt(ctx, { config: gate.config, story, files });
+  if (show) console.log(lineOf(profile));
+  // C1: on CI, never for a fallback PR (judged by the local gate), strict adds its systems to the base's list
+  const added = github && !fallback ? strictAdds(gate.config.prGate, profile) : [];
   // gh pr checks reads the PR's current head; --match-head-commit refuses a head that moved since pr view
   const checks = readChecks(ctx, repo, pr.number);
-  const list = gate.config.prGate.requiredChecks, kinds = { repo, list };
+  const list = requiring(gate, added).config.prGate.requiredChecks, kinds = { repo, list };
   report(checks, list, kinds);
   // #739: a merge that will wait leaves the pending required checks to its wait; red ones still refuse here
   const waited = (name) => wait && github && (checks.checks || []).some((one) => one.name === name && one.bucket === "pending");
@@ -103,27 +120,22 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
   if (red) throw new Error(red);
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) throw new Error(format.errors.join("\n"));
-  const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName });
   if (story && needsTests(story, gate.config)) testsFirstAtHead(ctx, gate, store, story, pr);
-  if (story && gate.config.ui?.lookStep && !hasFact(store, story.id, "look-ok", "you"))
-    throw new Error(`#${story.id} needs the user's Look OK before merge (the owner records it: trickster story fact ${story.id} look-ok --by you; an agent's is refused)`);
-  // the profile is worked out here once (#677 P5): the base's definitions over the PR's own diff; strict asks the security-reviewer (P6)
-  let files = null, unread = null;
-  try { files = CI.diffOf(ctx, gate, pr); } catch (error) { unread = clean((String(error.stderr || "").trim() || error.message).split(/\r?\n/)[0]); /* unread diff: strict, forced */ }
-  const profile = profileAt(ctx, { config: gate.config, story, files });
-  if (show) console.log(lineOf(profile));
-  if (profile.knobs.review === "risky" && (story || profile.source === "forced")) securityAt(pr, story, store, profile, unread);
+  if (story && gate.config.ui?.lookStep && needsLook(files, gate.config) && !hasFact(store, story.id, "look-ok", "you"))
+    throw new Error(`#${story.id} needs the user's Look OK before merge (${lookWay(story)}; an agent's is refused)`);
+  const carry = AC.atGate(ctx, gate, store, story, pr); // #611: an approval carried over a clean merge of the base
+  if (profile.knobs.review === "risky" && (story || profile.source === "forced")) securityAt(pr, story, store, profile, unread, carry);
   // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
   // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0)
   // #702: `approved` counts at the PR's own head only (`stands`), never any approved fact of the story
   const standing = () => Boolean(story) && stands(readFacts(store.factsFile).facts.filter((one) => refsOf(store, story).includes(String(one.story))), String(pr.headRefOid).toLowerCase());
-  if (approved && story && !standing()) settleAtHead(ctx, store, story, pr);
+  if (approved && story && !standing()) settleAtHead(ctx, store, story, pr, carry);
   if (approved && !standing()) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
-  return { story, store, checks };
+  return { story, store, checks, added, carry };
 }
 
 /** #715: the approval of the story's verdicts at the PR head, written by the merge (its gates passed: the green is given); never refuses */
-const settleAtHead = (ctx, store, story, pr) => require("../hooks/review-gate").settle({ root: ctx.root, store, now: Date.now() }, story.id, pr.headRefOid, "merge", { green: true });
+const settleAtHead = (ctx, store, story, pr, carry) => require("../hooks/review-gate").settle({ root: ctx.root, store, now: Date.now() }, story.id, pr.headRefOid, "merge", { green: true, carry });
 
 /** A failing test's name without colour escapes or control characters (it comes from a lane's output) */
 const plain = (line) => String(line).replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, "").replace(/[\x00-\x1f\x7f-\x9f]/g, "");
@@ -147,10 +159,10 @@ async function main(args, cwd = process.cwd(), cause) {
   args = args.filter((one) => one !== "--no-wait");
   if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr> [--no-wait] | merge --train [--max <n>]: name the PR number");
   const ctx = context(cwd);
-  const held = require("../lib/workflow-mode").awayHold(ctx.root, ctx.config, "merge"); // Away on, or its time ran out unseen (#448)
-  if (held) throw new Error(held);
+  AM.early(ctx); // away's time up
   const repo = requireRepo(ctx);
   const lock = await mergeLock(ctx.root, `#${args[0]}`);
+  let added = [];
   try {
     const pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", PR_FIELDS], { cwd: ctx.root });
     Object.assign(cause, { pr: pr.number, head: pr.headRefOid });
@@ -158,16 +170,17 @@ async function main(args, cwd = process.cwd(), cause) {
     const trusted = trustedBranches(ctx.root), base = pr.baseRefName || trusted.base, into = [...new Set([trusted.base, trusted.live])];
     if (!into.includes(base)) throw new Error(`PR #${pr.number} goes into ${clean(base)}: merge takes a PR into ${into.join(" or ")} only (branches.base and branches.live of origin's config); retarget it to ${trusted.base} on GitHub`);
     // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
-    const gate = baseGate(ctx.root, base);
+    let gate = baseGate(ctx.root, base);
+    const away = AM.guard(ctx, gate, "single", pr); // away: work.awayMerge of the base, autoMerge, the main conversation, no config or workflow change; away's time up holds
     const github = gate.config.prGate.ci === "github";
     const judged = git(ctx.root, "rev-parse", remoteBase(base)); // as baseGate fetched it, before any gate runs
     const route = github ? CI.route(ctx, gate, pr) : { fallback: false };
     gate.githubFallback = route.fallback;
     console.log(route.line || switchLine(ctx.root, "localGate"));
-    const changed = lastChange(ctx.state);
-    if (changed) console.log(changed);
+    const changed = lastChange(ctx.state); if (changed) console.log(changed);
     if (route.skipped) console.log("local gate: off, skipped for this PR (config, workflow or risky path); the required check decides");
-    const { checks, story, store } = ready(ctx, gate, repo, pr, { ...route, wait, show: true });
+    const got = ready(ctx, gate, repo, pr, { ...route, wait, show: true, approved: away }), { checks, story, store } = got;
+    gate = requiring(gate, added = got.added);
     cause.story = story?.id;
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);
@@ -205,13 +218,16 @@ async function main(args, cwd = process.cwd(), cause) {
       const red = refusal(finalChecks, required, { anyRed: true, parentGreen, ...kinds });
       if (red) throw new Error(red);
     }
-    if (story) settleAtHead(ctx, store, story, pr); // for the record: nothing reads it here
+    if (story) settleAtHead(ctx, store, story, pr, got.carry); // for the record: nothing reads it here
     mergePr(ctx, repo, pr, head);
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);
     if (version) released(ctx, repo, pr, version);
     rebuildGraph(ctx, gate.config, base);
     return 0;
+  } catch (error) {
+    error.message = keyed(error.message, added); // #677 C3
+    throw error;
   } finally { lock.release(); }
 }
 

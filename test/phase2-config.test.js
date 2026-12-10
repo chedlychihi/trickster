@@ -25,7 +25,7 @@ test("a minimal config gets every default", () => {
   const config = lib("config").withDefaults(valid());
   assert.deepEqual(config.branches, { base: "dev", live: "main", protected: ["main", "dev"], prefixes: ["feature", "fix", "chore", "docs"] });
   assert.deepEqual(config.state, { dir: ".trickster", retentionDays: 30 });
-  assert.equal(config.modes.default, "Normal");
+  assert.equal(config.work?.default, "normal");
   assert.equal(config.dashboard.port, 7777);
   assert.equal(config.prGate.status, "local checks");
   assert.deepEqual(config.lanes, []);
@@ -44,7 +44,7 @@ test("the spec's example config is valid", () => {
 test("loadConfig reads a BOM and CRLF config from the project root; no config: null", (t) => {
   const { loadConfig } = lib("config");
   const p = project(t, { config: `\uFEFF{\r\n  "version": 1,\r\n  "trickster": "${PIN}",\r\n  "modes": { "default": "Night" }\r\n}\r\n` });
-  assert.equal(loadConfig(p.main).modes.default, "Normal", "Away is time-boxed, never a default: Night reads as Normal");
+  assert.equal(loadConfig(p.main).work?.default, "normal", "Away is time-boxed, never a default: Night reads as normal");
   const bare = project(t, { config: null });
   assert.equal(loadConfig(bare.main), null);
 });
@@ -68,7 +68,7 @@ test("bad types are refused, naming the key and what it must be", () => {
   assert.match(one(valid({ state: { retentionDays: 0 } }), "state.retentionDays"), /integer/);
   assert.match(one(valid({ lanes: {} }), "lanes"), /list/);
   assert.match(one(valid({ releaseRunsAll: "yes" }), "releaseRunsAll"), /true or false/);
-  assert.match(one(valid({ modes: { default: "Fast" } }), "modes.default"), /Light.+Normal.+Turbo.+Away/);
+  assert.match(one(valid({ work: { default: "Fast" } }), "work.default"), /light.+normal.+turbo/);
   assert.match(one(valid({ codex: { enabled: "maybe" } }), "codex.enabled"), /auto/);
   assert.match(one(valid({ project: "shop" }), "project"), /object/);
   assert.match(one(valid({ env: { pass: ["DATABASE URL"] } }), "env.pass[0]"), /variable name/);
@@ -168,16 +168,15 @@ test("baseBranch: the config's base; TRICKSTER_BASE_BRANCH only for the live bra
 
 // --- modes and the owner -----------------------------------------------------------------------------------------
 
-test("modes: this clone's git setting, else the config's modes.default", () => {
+test("modes: this clone's git setting, else the config's work.default", () => {
   const { withDefaults } = lib("config");
   const { resolveMode, MODES } = lib("workflow-mode");
   assert.deepEqual(MODES, ["Light", "Normal", "Turbo", "Away"]);
   assert.equal(resolveMode({ config: withDefaults(valid()) }), "Normal");
-  const light = withDefaults(valid({ modes: { default: "Light" } }));
+  const light = withDefaults(valid({ work: { default: "light" } }));
   assert.equal(resolveMode({ config: light }), "Light");
   assert.equal(resolveMode({ config: light, configured: "turbo" }), "Turbo");
   assert.equal(resolveMode({ config: light, configured: "fast" }), "Light", "an unknown setting: the default");
-  assert.equal(withDefaults(valid({ modes: { default: "Away" } })).modes.default, "Normal", "Away is time-boxed, never a default");
 });
 
 test("setMode stores the mode in this clone only; an unknown mode is refused", (t) => {
@@ -200,4 +199,16 @@ test("the owner: the playbook's owner part on the owner's clone only (project.ow
   assert.equal(ownerPlaybook({ config, user: "bob" }), null);
   assert.equal(ownerPlaybook({ config, user: "" }), null, "an unread login is not the owner");
   assert.equal(ownerPlaybook({ config: withDefaults(valid()), user: "" }), null, "no owner named: nobody");
+});
+
+test("test health (#704): tests.slowFileSeconds, tests.onFinding and lanes[].junit, with defaults and format 12", () => {
+  const lanes = [{ name: "u", command: "run", files: ["src/**"], junit: "reports/u.xml" }];
+  assert.deepEqual(errorsOf(valid({ lanes, tests: { slowFileSeconds: 5, onFinding: "report" } })), []);
+  for (const onFinding of ["story", "off"]) assert.deepEqual(errorsOf(valid({ tests: { onFinding } })), []);
+  assert.match(errorsOf(valid({ tests: { onFinding: "red" } })).join(), /tests\.onFinding/);
+  assert.match(errorsOf(valid({ tests: { slowFileSeconds: 0 } })).join(), /tests\.slowFileSeconds/);
+  assert.deepEqual(lib("config").withDefaults(valid()).tests, { slowFileSeconds: 100, onFinding: "story" });
+  const step = lib("migrations").MIGRATIONS.find((one) => one.to === 12);
+  assert.ok(step, "a migration step to format 12");
+  assert.deepEqual(step.config(valid({ version: 11 })), valid({ version: 11 }), "the new keys are optional: none written");
 });

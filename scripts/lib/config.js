@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
-const FORMAT = 10; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
+const FORMAT = 15; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
 const MODES = ["Light", "Normal", "Turbo", "Away"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
@@ -13,7 +13,7 @@ const { stageRepair } = require("./stage-repair");
 const { isThemeToken, isThemeValue } = require("../dashboard/tokens"); const PLANNER = require("./config-planner");
 const Router = require("./config-router"); const TOOLS = require("./config-tools"); const KnownErrors = require("./known-errors-config"); // prGate.router (#300); tools, graph (#377); knownErrors (#378)
 const Workflow = require("./config-workflow"); const CI = require("./config-ci"); // prGate.ci (#644)
-const Profiles = require("./config-profiles");
+const Profiles = require("./config-profiles"); const Work = require("./config-work"); // #813
 
 class ConfigError extends Error {
   constructor(message, errors = [message]) {
@@ -49,8 +49,10 @@ const prefix = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(value) && 
 // A lane name is a key of the lane cache: a word, so never __proto__ or another prototype name
 const laneName = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value) && plain(value), "must be a word like unit (letters, digits, . _ -; not first _ or .; no Object.prototype name)");
 const positive = rule({ type: "number" }, (value) => Number.isFinite(value) && value > 0, "must be a positive number");
-const LANE = { name: laneName, command: str, files: list(str), testGlob: Workflow.testGlob, cache: bool, lock: bool, lockWaitSeconds: positive, timeoutMinutes: int(1, 1440),
+const LANE = { name: laneName, command: str, files: list(str), testGlob: Workflow.testGlob, junit: str, cache: bool, lock: bool, lockWaitSeconds: positive, timeoutMinutes: int(1, 1440), alone: bool,
   failCount: rule(str, isRegex, "not a valid regular expression") };
+// #706: false (one lane at a time), true (by processor count) or the most lanes at once
+const parallel = { type: "custom", check: (value, at) => (typeof value === "boolean" || (Number.isInteger(value) && value >= 1 && value <= 8) ? [] : [`${at}: must be true, false or an integer from 1 to 8 (${JSON.stringify(value)})`]) };
 // A project's own story or fact kind: a lowercase word (shown on the story, may name a branch prefix)
 const kindName = rule(str, (value) => /^[a-z][a-z0-9-]*$/.test(value) && plain(value), "must be a lowercase word like review (letters, digits, -; no Object.prototype name)");
 const EXTENSION = {
@@ -69,11 +71,15 @@ const EXTENSION = {
   }, ["replaces", "file"]),
 };
 
+const VERSION_NUMBER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const SCHEMA = obj({
   version: rule(int(1), (value) => value <= FORMAT, `config format newer than this package knows (${FORMAT}): update trickster`),
-  channel: oneOf(["release", "dev"]), // dev: merge tags <next>-dev.<N> (setup-install); pin "dev" = pkg/current.json (dev-pin)
-  trickster: rule(str, (value) => value === "dev" || /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(value), 'must be a version number like 1.0.0, or "dev"'),
-  project: obj({ name: str, owner: str, brief: str }),
+  channel: oneOf(["stable", "release", "dev"]), // "release": the old name of stable, read as stable; dev: merge tags <next>-dev.<N> (setup-install)
+  // the exact version lives in <state>/pkg/current.json (docs/specs/update-no-chore-pr.md); `trickster` is the format-13 pin until migrated
+  trickster: rule(str, (value) => value === "dev" || VERSION_NUMBER.test(value), 'must be a version number like 1.0.0, or "dev"'),
+  minVersion: rule(str, (value) => VERSION_NUMBER.test(value), "must be a version number like 1.0.0"),
+  pin: rule(str, (value) => VERSION_NUMBER.test(value), "must be a version number like 1.0.0"),
+  project: obj({ name: str, owner: str, brief: str, goals: str }),
   branches: obj({ base: branch, live: branch, protected: list(branch), prefixes: list(prefix) }),
   lanes: list(obj(LANE, ["name", "command", "files"])),
   fallbackLane: str,
@@ -83,10 +89,12 @@ const SCHEMA = obj({
   env: obj({ pass: list(rule(str, (value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), "must be an environment variable name")) }),
   ui: obj({ screenshotLane: obj({ command: str, url: str, pages: { type: "custom", check: require("./config-pages").errors } }, ["command", "url"]), lookStep: bool, uxReviewer: bool, browser: str,
     reference: obj({ url: httpUrl, pages: list(str) }, ["url"]), files: list(str), tokens: rule(str, (value) => isInside(value) && /\.(css|js|cjs)$/.test(value), "must be a .css, .js or .cjs file path inside the repository") }),
-  runtime: obj({ shortTemp: bool, paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
+  runtime: obj({ shortTemp: bool, parallelLanes: parallel, paths: list(str), protected: list(str), docsMap: { type: "map", values: str }, scanRoots: list(str) }),
   state: obj({ dir: rule(str, isInside, "must be a relative folder inside the main checkout"), retentionDays: int(1) }),
   audit: obj({ longDocsExempt: list(str) }),
+  check: obj({ replayRedOnBase: bool }), // #837, docs/specs/replay-red-lane.md
   lint: obj({ maxLines: int(0), specMarker: bool }), // #760, docs/specs/lint-settings.md
+  tests: obj({ slowFileSeconds: int(1), onFinding: oneOf(["story", "report", "off"]) }), // #704, docs/specs/test-health.md
   prGate: obj({ localCheck: str, status: str, redLogBytes: int(1), testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
   dashboard: obj({ port: int(1, 65535), wip: { type: "map", values: int(1, 99) },
@@ -94,9 +102,9 @@ const SCHEMA = obj({
   stories: obj({ staleDays: int(1), doneDays: int(1), caps: obj({ mains: int(1), inFlightPerMain: int(1), inFlight: int(1), openPerMain: int(1) }), doneWhenMax: int(1, 5) }), knownErrors: KnownErrors.SCHEMA, traps: obj({ file: str }), sweep: obj({ quickWins: int(1), perSection: int(1) }),
   codex: obj({ enabled: oneOf(["auto", true, false]), worktreeRoot: str, timeoutMinutes: rule({ type: "number" }, (value) => Number.isFinite(value) && value > 0 && value <= 1440, "must be minutes above 0, at most 1440") }),
   modes: obj({ default: oneOf([...MODES, "Night"]), awayLengths: rule(list({ type: "number" }), (value) => value.length > 0 && value.every((hours) => hours > 0), "must be a list of hours above 0"),
-    morning: rule(str, (value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value), "must be a time like 08:00"), awayPriority: oneOf(["below-normal", "normal"]),
+    morning: rule(str, (value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value), "must be a time like 08:00"),
     usageCap: int(50, 100) }), // percent of the weekly plan limit: no new build, test-writer or Codex job at or over it (#449)
-  playbook: obj({ team: str, owner: str }),
+  playbook: obj({ team: str, owner: str }), work: Work.SCHEMA,
   ...TOOLS.SCHEMA,
   ...Workflow.SCHEMA,
   references: list(obj({ name: referenceName, link: httpsLink,
@@ -108,7 +116,7 @@ const SCHEMA = obj({
   referenceMaxAgeDays: int(1), ...require("./config-merge").SCHEMA, learn: require("./config-learn").SCHEMA, handoff: require("./config-handoff").SCHEMA, ...PLANNER.SCHEMA, // merge --train (docs/specs/merge-train.md); learn, handoff: config-learn.js, config-handoff.js; planner: lib/config-planner.js
   changelog: obj({ fragments: { type: "disabled", item: rule(str, isInside, "must be a relative folder inside the repository") } }), // #668: false = direct CHANGELOG.md edits
   extensions: list({ type: "extension" }),
-}, ["trickster"]);
+});
 // Optional theme entries share their name and value rules with the dashboard's style output.
 SCHEMA.keys.dashboard.keys.theme = { type: "map", keys: rule(str, isThemeToken, "unknown theme token"),
   values: rule(str, isThemeValue, "must be a safe CSS token value of up to 200 characters") };
@@ -125,7 +133,7 @@ function validateConfig(raw) {
   if (errors.length) return errors;
   errors.push(...CI.errors(raw.prGate));
   errors.push(...Profiles.errors(raw.prGate));
-  const columns = require("../story/stages").stagesOf(raw.extensions || []).stages.filter((one) => !["inbox", "tests", "done", "hold"].includes(one.id) && !(one.extension && one.after === "merge")).map((one) => one.id);
+  const columns = require("../story/stages").stagesOf(raw.extensions || []).stages.filter((one) => !["inbox", "done", "hold"].includes(one.id) && !(one.extension && one.after === "merge")).map((one) => one.id);
   for (const key of ["wip", "stageHints"]) for (const stage of Object.keys(raw.dashboard?.[key] || {})) {
     if (!columns.includes(stage)) errors.push(`dashboard.${key}.${stage}: must name a Board column`);
   }
@@ -166,7 +174,7 @@ function validateConfig(raw) {
 
 const DEFAULTS = {
   version: 1,
-  channel: "release",
+  channel: "stable",
   project: {},
   branches: { base: "dev", live: "main", prefixes: ["feature", "fix", "chore", "docs"] }, // protected: live + base
   lanes: [],
@@ -176,16 +184,18 @@ const DEFAULTS = {
   load: { minUsablePercent: 50, maxBusyPercent: 50, timeoutFactor: 3 },
   env: { pass: [] },
   ui: null, // no UI: no screenshot lane, no look step
-  runtime: { shortTemp: false, paths: [], protected: [], docsMap: {}, scanRoots: [] },
+  runtime: { shortTemp: false, parallelLanes: false, paths: [], protected: [], docsMap: {}, scanRoots: [] },
   state: { dir: ".trickster", retentionDays: 30 },
   audit: { longDocsExempt: ["CHANGELOG.md"] },
+  check: { replayRedOnBase: true },
   lint: { maxLines: 0, specMarker: false }, // 0: no line limit
+  tests: { slowFileSeconds: 100, onFinding: "story" },
   prGate: { localCheck: "trickster check", status: "local checks", redLogBytes: 65536, testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [], router: Router.DEFAULTS, profiles: Profiles.DEFAULTS, ...CI.DEFAULTS },
   devEnv: { start: null, perWorktree: null, worktreeRoot: ".claude/worktrees", linkDirs: [] },
   dashboard: { port: 7777 },
-  stories: { staleDays: 14, caps: { mains: 7, inFlightPerMain: 2, inFlight: 4 }, doneWhenMax: 5 }, sweep: { quickWins: 3, perSection: 4 },
+  stories: { staleDays: 14, caps: { mains: 7, inFlightPerMain: 2 }, doneWhenMax: 5 }, sweep: { quickWins: 3, perSection: 4 },
   codex: { enabled: "auto", worktreeRoot: null },
-  modes: { default: "Normal", awayLengths: [1, 3, 5], morning: "08:00", awayPriority: "below-normal", usageCap: 85 },
+  modes: { awayLengths: [1, 3, 5], morning: "08:00", usageCap: 85 }, work: Work.DEFAULTS,
   playbook: { team: "docs/rules/team-playbook.md", owner: "docs/rules/owner-playbook.md" },
   ...structuredClone(TOOLS.DEFAULTS),
   ...structuredClone(Workflow.DEFAULTS),
@@ -203,8 +213,9 @@ function withDefaults(raw) {
   config.stories.caps = { ...DEFAULTS.stories.caps, ...config.stories.caps };
   config.prGate.router = Router.withDefaults(config.prGate.router);
   config.prGate.profiles = Profiles.withDefaults(config.prGate.profiles);
+  const old = String(raw.modes?.default ?? "").toLowerCase(); // a format-13 file read as it is: modes.default is work.default
+  config.work = Work.withDefaults({ ...(raw.work || {}), default: raw.work?.default ?? (Work.NAMES.includes(old) && old !== "night" ? old : undefined) });
   config.branches.protected ??= [...new Set([config.branches.live, config.branches.base])];
-  if (["away", "night"].includes(String(config.modes.default).toLowerCase())) config.modes.default = "Normal"; // Away is time-boxed (awayUntil), never a default
   config.lanes = config.lanes.map((lane) => ({ lock: true, lockWaitSeconds: 1800, ...lane }));
   // Glob lanes opt into file caching; an explicit releaseRunsAll still forces every test on --all.
   if (raw.releaseRunsAll === undefined && [...config.lanes, ...config.extensions.filter((one) => one.kind === "lane")].some((lane) => lane.testGlob)) config.releaseRunsAll = false;

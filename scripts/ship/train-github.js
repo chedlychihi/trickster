@@ -7,7 +7,6 @@ const crypto = require("node:crypto");
 const { git } = require("./context");
 const { gh, ghJson } = require("../lib/gh");
 const { remoteBase, isProtected } = require("../lib/branches");
-const { currentMode, awayHold } = require("../lib/workflow-mode");
 const CI = require("./ci-merge");
 const { waitChecks, runHead, clean } = require("./pr-checks");
 const { nextVersion, versionOn } = require("./dev-release");
@@ -16,6 +15,7 @@ const { released, rebuildGraph, PR_FIELDS } = require("./merge");
 const T = require("./train");
 const Own = require("./train-github-own");
 const { trainText } = require("./train-github-text");
+const { requiring, keyed, KEY } = require("../lib/config-ci");
 
 const RENAMES = { renames: true };
 const VIEW = "state,headRefName,headRefOid,baseRefName,isCrossRepository";
@@ -23,11 +23,9 @@ const FORBIDDEN = (file) => /^\.github\//i.test(file) || /^trickster\.config\.js
 const diffFiles = (root, from, to) => git(root, "diff", "--name-only", "--no-renames", "-z", from, to).split("\0").filter(Boolean);
 const view = (t, number, fields) => ghJson(["pr", "view", String(number), "--repo", t.repo, "--json", fields], { cwd: t.ctx.root });
 
-/** Before anything: Away's time up unseen refuses (Away itself may merge a train); a state file left by a run gives one line */
+/** Before anything (the away hold is train.js's, #813): a state file left by a run gives one line */
 function start(t) {
   const { ctx } = t;
-  const held = currentMode(ctx.root, ctx.config) !== "Away" && awayHold(ctx.root, ctx.config, "merge");
-  if (held) throw new Error(held);
   if (!Own.read(ctx)) return null;
   console.log("Needs you: an earlier merge train left its state file (train-github.json in the state folder): close its PR trickster-train/* and delete that branch on GitHub, then delete the file. Nothing started");
   return 1;
@@ -157,7 +155,7 @@ function stillOurs(t, st, onto) {
   let why = null;
   try {
     if (!Own.ours(view(t, st.pr, VIEW), st)) why = "is no longer this train's own (closed, retargeted or its head moved)";
-    else if ((why = CI.decideChecks(t.ctx, t.gate, t.repo, { number: st.pr, headRefOid: st.tip }).why)) why = `has no green required checks at its tip any more (${clean(why)})`;
+    else if ((why = CI.decideChecks(t.ctx, t.gate, t.repo, { number: st.pr, headRefOid: st.tip }).why)) why = `has no green required checks at its tip any more (${keyed(clean(why), t.added)})`;
     else if (onto && T.remoteNow(t, onto.pr).base !== onto.sha) why = "was built on a base that moved: run again";
   } catch (error) { t.own = null; why = `could not be read (${clean(T.firstLine(error.message))}); its branch ${st.branch} and the state file stay`; }
   if (!why) return true;
@@ -219,14 +217,18 @@ function land(t, st, made) {
 /** One group: built on the current base, one train PR, one CI wait; merged when green, split when red, rebuilt (at most `merge.trainRebuilds` times a run) when the base or a member moved */
 async function runGroup(t, prs) {
   const step = t.record.step, cap = t.gate.config.merge.trainRebuilds;
+  t.plain ||= t.gate; // the base's own list: each group, a split half included, adds what its own members ask (#677 C1)
   for (let todo = prs; todo.length;) {
     step("sync", "running");
     const made = await make(t, todo);
     if (!made) return;
+    t.added = [...new Set(made.members.flatMap((pr) => pr.added))];
+    t.gate = requiring(t.plain, t.added);
     const st = open(t, made);
     step("sync", "green"); step("merge gate", "running");
     try { await certify(t, st); } catch (error) {
-      if (!error.red) throw error;
+      if (!error.red) { error.message = keyed(error.message, t.added); throw error; }
+      if (t.added.includes(error.red.lane)) error.red.note = KEY; // C3: the red run is one only strict asks for
       step("merge gate", "red");
       abandon(t, "red, split in halves");
       return split(t, made.members, error);

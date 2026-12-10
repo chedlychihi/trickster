@@ -44,7 +44,7 @@ Reuse: `html.js` `esc`/`icon`/`part`; `tokens.js` `TOKENS`, `rootCss` and `theme
 - Board sites (Decision 4): `board.js`, `board-*.js`, `band.js`, `goal.js`, `rail.js`, `after-merge.js`, `inbox.js`,
   `linked.js`, `lifecycle.js`, `panel*.js`, `edit-dialog.js`, `actions-panel.js`. The shell (`shell.js`, `topbar.js`:
   header, sidebar, nav pills, `+ Idea`, connection dot) is shared and may change on every page (#404 part 2 rewrites
-  it). Shared helpers (`run-rows.js`, `lanes.js` `HINTS`): the Board's call sites switch to the component; the
+  it). Shared helpers (`run-rows.js`, `board-cols.js` `HINTS`): the Board's call sites switch to the component; the
   helper's output for the other pages stays byte-equal. Other pages: `checks.js`, `changes-page.js`, `codex.js`,
   `lists.js`, `sweep.js` and the Runs / Run pages are not touched.
 - New repeated elements: id pill 14 sites in 12 files (band.js:72, goal.js:64, rail.js:32/46, topbar.js:49,
@@ -257,4 +257,4 @@ Spec agreed (owner answers 01-12). Parts 1 and 2 built (#365). Re-spec 01-12 (#4
 Part 4 implemented: dot, idPill and prLink share the Board's CI-first/local-fallback PR rule; other-page HTML stays equal. Legacy PR-dot assertions follow the data-ui choice (5). Part 5 built: chip, pill and button on the Board; tests first: 728fbf4.
 Part 6 built: fold, menu and section on the Board; tests first: ef46e8a.
 Part 7 built: row on the Board, the swimlane is .swimlane; tests first: 920e468e (its two files are in test/dashboard/).
-Part 10 built: dialog and inlineForm on the Board (the Stop and Decline confirms stay inline, keep-list row 11); tests first: d1b9a60.
+Part 10 built: dialog and inlineForm on the Board (the Stop and Decline confirms stay inline, keep-list row 11); tests first: d1b9a60. Part 8 built (#483): the Board's one card to target 1; tests first: eb9bb99cc. Part 9 built: column + gridOf and stageGraph on the Board (Tests has its own column since #680; the card's sub-story bar came with #483); tests first: 297bcea3.

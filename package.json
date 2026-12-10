@@ -1,14 +1,14 @@
 {
   "name": "trickster",
-  "version": "0.1.4-dev.185",
+  "version": "0.1.4-dev.224",
   "private": true,
   "description": "A development workflow for Claude Code on any repository: stories, facts, spec and tests first, checks, ship and merge gate.",
   "bin": {
     "trickster": "bin/trickster.js"
   },
   "scripts": {
-    "test": "node --test --test-timeout=300000 \"test/**/*.test.js\"",
-    "test:tools": "node --test --test-timeout=300000 \"test/tools/**/*.test.js\"",
+    "test": "node --test --test-timeout=300000 --test-force-exit \"test/**/*.test.js\"",
+    "test:tools": "node --test --test-timeout=300000 --test-force-exit \"test/tools/**/*.test.js\"",
     "tools": "node scripts/claude-tools.js",
     "prepare": "node scripts/install-hooks.js"
   },

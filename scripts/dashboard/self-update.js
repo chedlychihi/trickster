@@ -19,10 +19,9 @@ function restartPlan({ running, pinned, tried }) {
 /** The pin's record and folder in this clone: { pin, state, saved } (no hashing) or null */
 function pinOf(main) {
   const { stateDir } = require("../lib/main-checkout");
-  const { devVersion } = require("../../hooks/pinned");
   const state = stateDir(main);
   const raw = require("../lib/config").loadConfig(main);
-  const pin = raw?.trickster === "dev" ? devVersion(state) : raw?.trickster;
+  const pin = require("../../hooks/pinned").cloneVersion(raw, state);
   if (!pin) return null;
   let saved = null;
   try { saved = JSON.parse(fs.readFileSync(path.join(state, "pkg", `v${pin}.json`), "utf8")).sha256; } catch { /* no record: the check names it */ }

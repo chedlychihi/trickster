@@ -8,11 +8,11 @@ const { dataAttrs } = require("./data-attrs");
 const TONES = Object.freeze(["neutral", "muted", "faint", "accent", "you", "green", "red", "amber", "blue", "violet", "red-ink",
   "kind-feature", "kind-fix", "kind-docs", "kind-other", ...Object.keys(STAGE_MARKS).map((id) => `stage-${id}`)]);
 
-function chip({ text, tone, icon, title, href, data } = {}) {
+function chip({ text, tone, icon, title, href, data, sprite } = {}) {
   const known = typeof tone === "string" && TONES.includes(tone) ? tone : "neutral";
   const glyph = typeof icon === "string" && ICON_NAMES.includes(icon);
   const tag = href ? "a" : "span";
-  return `<${tag} data-ui="chip" data-tone="${known}"${glyph ? ` data-icon="${icon}"` : ""}${href ? ` href="${esc(href)}"` : ""}${dataAttrs(data, true)}${title == null ? "" : ` title="${esc(title)}"`}>${glyph ? drawIcon(icon, 12) : ""}${esc(text)}</${tag}>`;
+  return `<${tag} data-ui="chip" data-tone="${known}"${glyph ? ` data-icon="${icon}"` : ""}${href ? ` href="${esc(href)}"` : ""}${dataAttrs(data, true)}${title == null ? "" : ` title="${esc(title)}"`}>${glyph ? drawIcon(icon, 12, sprite) : ""}${esc(text)}</${tag}>`;
 }
 
 function pill({ text, status } = {}) {

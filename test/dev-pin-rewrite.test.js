@@ -1,6 +1,6 @@
-// #720 (docs/specs/dev-pin-rewrite.md, Test plan 1-6, 8, 9; row 7 is in test/dev-pin-merge.test.js): `trickster update`
-// rewrites the generated CI workflow's pin only on a release move, a --workflow run, a config write or an unsaved
-// commit; a dev update leaves a workflow canonical for another saved pin alone. A plain update by a plugin older than
+// #720 (docs/specs/dev-pin-rewrite.md, Test plan 1-6, 8, 9; row 7 is in test/dev-pin-merge.test.js), moved by #846
+// (docs/specs/update-no-chore-pr.md, value 3): the CI workflow is one fixed text with no pin, so `trickster update` only
+// rewrites an older file with a pin commit in it (the migration's PR) and leaves the fixed one alone. A plain update by a plugin older than
 // the clone's pin is refused unless --to names it. Interfaces the tests fix: `update --workflow`, `update --to <v>`.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -13,13 +13,14 @@ const { NEWER, setCurrent, currentOf, devPackage, claudeHome } = require("./help
 const { FLOW, configured, setup } = require("./helpers/ci-flow");
 const { NAMES } = require("./helpers/ci-clock");
 const { generate } = require("../scripts/install/ci-workflow");
+const { legacy } = require("../scripts/install/ci-workflow-legacy");
 const { FORMAT } = require("../scripts/lib/config");
 
 const slow = { timeout: 240000 };
 const OLD = "0.0.1-dev.1", A = "a".repeat(40);
 const GITHUB = { ci: "github", requiredChecks: NAMES };
-const REWROTE = `Rewrote the pin in ${FLOW}: commit it in a PR`;
-const left = (held, commit, version) => `${FLOW}: left on the pin of trickster ${held} (commit ${commit.slice(0, 12)}); this clone is on ${version}. To move it: trickster update --workflow, then commit it in a PR`;
+const REWROTE = `Rewrote ${FLOW}: commit it in a PR`;
+const old = (commit) => legacy(commit, { linux: 30, windows: 60 }); // the file of the exact-pin days
 const run = (cwd, args, { pkg = ROOT, env = {} } = {}) => {
   const done = spawnSync(process.execPath, [path.join(pkg, "bin", "trickster.js"), ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...env } });
   return { status: done.status, text: `${done.stdout}\n${done.stderr}` };
@@ -41,44 +42,42 @@ function dev(t, ci = GITHUB) {
   p.commit = commitOf(p, PIN);
   record(p, OLD, A);
   setCurrent(p.main, OLD);
-  if (ci.ci === "github") put(p.flow, generate(A));
+  if (ci.ci === "github") put(p.flow, generate());
   p.git("add", "-A"); p.git("commit", "-qm", "the project on its saved pin");
   p.update = (...args) => run(p.main, ["update", "--source", p.source, ...args]);
   return p;
 }
 
-test("dev update leaves a workflow canonical for another saved pin alone, names the held pin, and leaves git clean", slow, (t) => {
+test("dev update leaves the fixed workflow alone and git clean", slow, (t) => {
   const p = dev(t);
   fs.utimesSync(p.flow, 1000000000, 1000000000);
   const [before, stamp] = [bytes(p.flow), fs.statSync(p.flow).mtimeMs];
   const done = p.update();
   assert.equal(done.status, 0, done.text);
-  assert.ok(done.text.includes(left(OLD, A, PIN)), done.text);
   assert.ok(!done.text.includes(REWROTE), done.text);
   assert.ok(bytes(p.flow).equals(before), "the workflow's bytes");
   assert.equal(fs.statSync(p.flow).mtimeMs, stamp, "the workflow's time stamp");
   assert.equal(p.git("status", "--porcelain").trim(), "");
 });
 
-test("release update from a saved pin rewrites the workflow to the new version's commit, as today", slow, (t) => {
+test("update from an exact pin rewrites the older pinned workflow to the fixed one (the migration's PR)", slow, (t) => {
   const p = project(t, { config: minimalConfig({ version: FORMAT, trickster: "0.0.1", branches: { base: "main" }, prGate: GITHUB }) });
   const flow = path.join(p.main, FLOW), pkg = devPackage(t, "0.9.0");
   record(p, "0.0.1", A);
-  put(flow, generate(A));
+  put(flow, old(A));
   const done = run(p.main, ["update", "--source", pkg], { pkg });
   assert.equal(done.status, 0, done.text);
   assert.ok(done.text.includes(REWROTE), done.text);
-  assert.equal(fs.readFileSync(flow, "utf8"), generate(commitOf(p, "0.9.0")));
+  assert.equal(fs.readFileSync(flow, "utf8"), generate());
 });
 
-test("update --workflow moves a left-alone pin to the current one, with today's line", slow, (t) => {
-  const p = dev(t), before = bytes(p.flow);
-  assert.equal(p.update().status, 0);
-  assert.ok(bytes(p.flow).equals(before), "the plain update left it");
+test("update --workflow rewrites an older pinned workflow to the fixed one, with its line", slow, (t) => {
+  const p = dev(t);
+  put(p.flow, old(A));
   const done = p.update("--workflow");
   assert.equal(done.status, 0, done.text);
   assert.ok(done.text.includes(REWROTE), done.text);
-  assert.equal(fs.readFileSync(p.flow, "utf8"), generate(p.commit));
+  assert.equal(fs.readFileSync(p.flow, "utf8"), generate());
 });
 
 test("update --workflow on prGate.ci local says there is no workflow to rewrite and exits 0", slow, (t) => {
@@ -101,23 +100,24 @@ test("dev update never writes an absent or hand-edited workflow, with or without
   });
 });
 
-test("dev update rewrites generated text for a commit this clone never saved", slow, (t) => {
+test("dev update rewrites an older pinned workflow whatever commit it names", slow, (t) => {
   const p = dev(t);
-  fs.writeFileSync(p.flow, generate("b".repeat(40)));
+  fs.writeFileSync(p.flow, old("b".repeat(40)));
   const done = p.update();
   assert.equal(done.status, 0, done.text);
   assert.ok(done.text.includes(REWROTE), done.text);
-  assert.equal(fs.readFileSync(p.flow, "utf8"), generate(p.commit));
+  assert.equal(fs.readFileSync(p.flow, "utf8"), generate());
 });
 
-test("dev update that migrates the config rewrites the workflow and its closing line names it", slow, (t) => {
+test("dev update that migrates the config and finds an older pinned workflow rewrites it, and its closing line names it", slow, (t) => {
   const p = dev(t);
   fs.writeFileSync(p.config, minimalConfig({ trickster: "dev", channel: "dev", branches: { base: "main" }, prGate: GITHUB }));
+  put(p.flow, old(A));
   p.git("add", "-A"); p.git("commit", "-qm", "an old config format");
   const done = p.update();
   assert.equal(done.status, 0, done.text);
   assert.ok(done.text.includes(REWROTE), done.text);
-  assert.equal(fs.readFileSync(p.flow, "utf8"), generate(p.commit));
+  assert.equal(fs.readFileSync(p.flow, "utf8"), generate());
   assert.match(done.text, new RegExp(`commit trickster\\.config\\.json and \\.claude/settings\\.json and ${FLOW.replace(/[./]/g, "\\$&")} in a PR`));
 });
 
@@ -171,14 +171,14 @@ test("update --from-chat <version> starts the plugin's update with --to <version
   assert.equal(started.args[started.args.indexOf("--to") + 1], PIN, JSON.stringify(started.args));
 });
 
-test("setup rewrites an existing workflow generated for another pin to the current one, with its line", slow, (t) => {
+test("setup rewrites an existing older pinned workflow to the fixed one, with its line", slow, (t) => {
   const p = configured(t);
   record(p, "0.0.1", A);
-  put(p.flow, generate(A));
+  put(p.flow, old(A));
   const done = setup(p);
   assert.equal(done.status, 0, done.text);
-  assert.ok(done.text.includes(`Rewrote the pin in ${FLOW}: commit it in the setup PR`), done.text);
-  assert.equal(fs.readFileSync(p.flow, "utf8"), generate(p.commit));
+  assert.ok(done.text.includes(`Rewrote ${FLOW}: commit it in the setup PR`), done.text);
+  assert.equal(fs.readFileSync(p.flow, "utf8"), generate());
 });
 
 // ---------- round 1 (security review): the move-back refusal's skips are narrow
