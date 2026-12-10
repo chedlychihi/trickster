@@ -23,6 +23,8 @@ Owner decisions 10-12 (recorded verbatim, all owner-decided):
   session, no PR needed; the owner's rule: workflow parts are settings users change during a session, not literals and not
   stricter than the user's setting."
 - **D2** "proof modes ci, local, train; defaults quick=local, standard=ci, strict=ci; one proof per PR."
+- **D2 refinement** (owner-decided, 10-12; owner words: "quick profile ci ubuntu for me"): quick proves a PR by CI on Ubuntu
+  only, not by a local run. Defaults are now quick=ci, standard=ci, strict=ci. This replaces "quick=local" of D2.
 - **D3** "A safety rule may force stricter than the user's setting ONLY on the existing forced-strict paths (hooks, merge
   gate, CI workflow, config: as `trickster` already forces strict for risky paths today); everything else follows the
   user's setting and can change during a session."
@@ -30,7 +32,8 @@ Owner decisions 10-12 (recorded verbatim, all owner-decided):
 Values (built from D1 to D3; a value not in D1 to D3 is marked "builder's choice, open" in Status):
 
 1. **New keys, exactly two** (both optional, both in each profile; every other key is reused unchanged):
-   - `prGate.profiles.<name>.proof`: `"ci"`, `"local"` or `"train"`. Defaults: quick `local`, standard `ci`, strict `ci` (D2).
+   - `prGate.profiles.<name>.proof`: `"ci"`, `"local"` or `"train"`. Defaults: quick `ci`, standard `ci`, strict `ci` (D2 refinement). Quick keeps today's shape: `local: none`, `ci.runs: ["linux"]`,
+     `ci.required: ["linux"]` (the name `check (ubuntu-latest)`).
    - `prGate.profiles.<name>.ci.parallel`: boolean. Defaults: quick `false`, standard `true`, strict `true` (D1).
    `local` (`full|affected|none`), `ci.runs`, `ci.required`, `ci.minutes`, `review` keep their meaning and defaults.
 2. **Proof modes** (one per PR; the merge reads exactly one):
@@ -71,7 +74,7 @@ Values (built from D1 to D3; a value not in D1 to D3 is marked "builder's choice
    dashboard switch writes the same fields from the server behind its start token. The per-story/clone state is outside
    every branch, so a PR cannot loosen its own proof (check-profiles value 7 holds).
 7. **Config check** (`config-profiles.js errors`, restating check-profiles value 5): some proof run must be real. `proof: ci`
-   with empty `ci.runs` or `ci.required` is refused ("proof ci needs a required run"); `local` and `train` need no CI run, so
+   with empty `ci.runs` or `ci.required` is refused ("proof ci needs a required run"; quick satisfies it: linux runs and is required); `local` and `train` need no CI run, so
    `ci.runs: []` with `local: none` is accepted only when `proof` is `local` or `train` (the proof is a full run). A
    profile with `proof: train` under `prGate.ci: "local"` is accepted. The old refusal "default profile local none with ci
    local" falls with value 3 (the route makes the proof `local`, a full run). `trickster profile` no longer refuses a
@@ -98,11 +101,10 @@ Values (built from D1 to D3; a value not in D1 to D3 is marked "builder's choice
    accepts as the BASE file: the new text, either old fixed text (one-job, parallel of #705) and the saved legacy pins; the
    HEAD must equal the new text. So a repo moves once, in one workflow PR (value 11), and `ciParallel` no longer reaches the file.
 10. **Migration, format 16** (`migrations.js`, `config.js` FORMAT 15 to 16, optional keys written to every existing profile):
-    `proof` per profile where absent (quick `local`, standard `ci`, strict `ci`) and `ci.parallel` per profile where absent:
+    `proof` per profile where absent (quick `ci`, standard `ci`, strict `ci`) and `ci.parallel` per profile where absent:
     the old `prGate.ciParallel` when it was stored (true or false for all three), else the defaults (quick off, standard and
     strict on); then `prGate.ciParallel` is deleted. A project with no `profiles` block gets no block (defaults apply, as at
-    step 9). Notice, in plain words, names what changed: "quick now proves a PR by one local full run instead of Linux CI
-    (restore: prGate.profiles.quick.proof ci); standard and strict now run CI as parallel lane jobs (restore:
+    step 9). Notice, in plain words, names what changed: "every profile now names its proof (all three: ci, as before); standard and strict now run CI as parallel lane jobs (restore:
     prGate.profiles.<name>.ci.parallel false, or trickster profile --ci-parallel off for you); prGate.ciParallel is gone".
     A project on `prGate.ci: "local"` gets the keys with the same defaults and the route rule (value 3).
 11. **Generated-file transition.** Format step 16 does not write the workflow; `trickster update` prints the one command
@@ -158,8 +160,8 @@ Gates per proof: `ci` reads the required runs (the GitHub route's wait, unchange
 gate (every lane) at the merged head; `train` reads the tip run of the train. A PR is judged by exactly one.
 Uncovered: a forged label (shape only); GitHub protection requiring the CI name under proof local (Open 1); unread CI minutes under local.
 General form: a proof is a name with a reader; adding a fourth mode (a remote runner, #674) adds a reader and one enum value.
-Wins: a quick PR costs one local run and no CI wait; a user switches between waiting on CI and running locally in a session.
-Cost: one more profile knob pair and a state field; `local` proof costs a full local run (about 17 min on this repo).
+Wins: a user switches between waiting on CI and running locally in a session.
+Cost: one more profile knob pair and a state field; a `local` proof costs a full local run (about 17 min on this repo).
 Changeability: the modes live in one switch in `ci-merge.js`; the shape in the plan step; the defaults in `config-profiles.js`.
 
 ## Rollout
@@ -169,7 +171,7 @@ changes once (value 9), so every repo on `prGate.ci: "github"` gets one workflow
 the merge gate refuses that first PR with the older installed generator (as #705), so the owner merges it on GitHub once
 `check (ubuntu-latest)` is green. Until it lands the old files stay valid (the compare accepts both old texts). Order: this
 PR (product), then the pin chore of this repository (format 16, new workflow), then the real run (a quick PR proven
-locally, a standard PR in serial by `trickster profile --ci-parallel off`, a train of two PRs).
+by Ubuntu CI, a standard PR in serial by `trickster profile --ci-parallel off`, a train of two PRs).
 Rollback: `trickster update` is forward only, so rollback is by settings, each at once: `proof: "ci"` in every profile
 restores today's reading; `ci.parallel` on or off per profile restores either shape; reverting the generator needs the old
 tag and `trickster update --workflow`. The old `ciParallel` value is kept in the notice, never lost.
@@ -189,7 +191,7 @@ source (one mode, one reader, test row 6); a forged label (shape only); a workfl
 
 Marks: lasting = keeps proving the rule; transitional = proves the migration only (deleted after the pin chore).
 `test/unit/profile-proof-config.test.js`:
-  1. (lasting) defaults: quick `local`/off, standard `ci`/on, strict `ci`/on; a non-boolean `parallel` and an unknown `proof` are refused naming the key.
+  1. (lasting) defaults: quick `ci`/off (`local: none`, runs and required linux), standard `ci`/on, strict `ci`/on; a non-boolean `parallel` and an unknown `proof` are refused naming the key.
   2. (lasting) `errors`: `proof ci` with empty `ci.required` refused; `local` and `train` with `ci.runs: []` and `local: none` accepted.
   3. (lasting) the route rule: `prGate.ci: "local"` makes the effective proof `local`; GitHub route keeps the profile's.
 `test/unit/profile-proof-state.test.js`:
@@ -200,7 +202,7 @@ Marks: lasting = keeps proving the rule; transitional = proves the migration onl
   8. (lasting) `ci.parallel` off for the user stays off on a forced path.
   9. (lasting) no other force: a table-driven check that the only code paths producing a stricter-than-user value are the forced paths.
 `test/journeys/profile-proof-merge.test.js` (fake `gh` and git, as the merge journeys):
-  10. (lasting) a quick PR merges after one local full run, CI unread; the `merged` fact says `proof: "local"` with the head sha.
+  10. (lasting) a PR under a user-set `--proof local` merges after one local full run, CI unread; the `merged` fact says `proof: "local"` with the head sha.
   11. (lasting) a train of two `train` PRs: one tip run, both merged, each fact `proof: "train"`.
 `test/journeys/profile-proof-workflow.test.js` (through `trickster setup` and `check --plan`):
   12. (lasting) the generated file is one text with the plan job, matrices and result jobs; no `parallel` argument exists.
@@ -217,13 +219,13 @@ Open (owner), each with the recommended default the build uses unless told other
 1. **Branch protection vs a non-CI proof.** On GitHub a protected base that requires `check (ubuntu-latest)` refuses a merge
    proven by `local` or `train`. Recommended: `proof local` and `train` are accepted only when the base's required names
    the gate reads do not include the generated names for that profile's route; otherwise `trickster profile` and the config
-   check name the mismatch and the merge says so. Needs the owner's call on whether quick projects drop the protection.
+   check name the mismatch and the merge says so. Needs the owner's call on whether a project drops the protection.
 2. **How a per-clone or per-story `ci.parallel` reaches CI.** Recommended: the PR label `trickster-serial` set by `ship`
    (value 9); alternatives (a commit trailer, a workflow-dispatch input) cost more. Pushes to main use the base default.
-3. **Quick under `local` proof runs a full local run (about 17 min here) where `quick` meant "nothing local".** D2 says
-   `local`; recommended: keep it, since quick skips only tests-first and review, and the notice says how to restore `ci`.
-4. **CI still runs under `local` and `train`** (unread, minutes spent). Recommended: accept for v1; first follow-up is a
+3. **CI still runs under `local` and `train`** (unread, minutes spent). Recommended: accept for v1; first follow-up is a
    label-driven empty plan.
-5. **Train proof for a single ready PR** (a train of one). Recommended: `merge --train` accepts it; `merge <pr>` still refuses.
-6. **Forced strict raising `proof` only, never `parallel`** (value 4, from D3's "everything else follows the user's setting").
+4. **Train proof for a single ready PR** (a train of one). Recommended: `merge --train` accepts it; `merge <pr>` still refuses.
+5. **Forced strict raising `proof` only, never `parallel`** (value 4, from D3's "everything else follows the user's setting").
    Recommended: as written.
+Closed 10-12: the old open item "quick under local proof costs a full local run" is gone: the owner refined D2, quick is `ci` on Ubuntu
+(`local: none`), so no 17-minute local run and nothing to decide. `ci.parallel` for quick stays off (one Ubuntu job).
