@@ -1,4 +1,4 @@
-<!-- template: spec -->
+<!-- template: spec v3 -->
 # Which jobs Codex takes: a work-profile setting (#889)
 
 Owner decisions, Q&A 10-12.
@@ -42,6 +42,17 @@ the one schema of the work profiles (`scripts/lib/config-work.js`).
    only when it prints `takes`.
 5. Nothing else changes: Codex off stays off; the tiny-route refusal and the tests-first gate keep their order
    (this refusal comes after them).
+
+## Alternatives and non-goals
+
+Non-goals: a stored story-kind field; a team-floor list in this change; judging a job by its words.
+
+## Design probe
+Uncovered: a card with no Files path counts as code; an either card is checked only at codex run; both stated above.
+General form: reuses pathsIn, routeOf, isScreenChange and profileOf; the kind function is the one place any later rule reads.
+Wins: refusals now stop bad Codex jobs; later the planner reads one `codex kind` line.
+Cost: one small module, about 14 fast tests, no extra CI minutes, one owner decision already made.
+Changeability: a new kind is one entry in kinds.js and the codexNever enum.
 
 ## Test plan
 
