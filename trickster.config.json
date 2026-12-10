@@ -855,6 +855,7 @@
   ],
   "fallbackLane": "unit",
   "prGate": {
+    "ciParallel": true,
     "requiredChecks": [
       "check (ubuntu-latest)"
     ],
