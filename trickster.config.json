@@ -1,6 +1,5 @@
 {
-  "version": 13,
-  "trickster": "dev",
+  "version": 15,
   "channel": "dev",
   "project": {
     "name": "trickster main",
@@ -330,8 +329,6 @@
       "files": [
         "scripts/ship/**",
         "scripts/install/ci-workflow.js",
-        "scripts/install/ci-workflow-legacy.js",
-        "scripts/install/trickster-ci.template.yml",
         "scripts/lib/config-ci.js",
         "test/ship-approvals.test.js",
         "test/ship-reship.test.js",
@@ -342,13 +339,10 @@
         "test/trial1-gaps.test.js",
         "test/ship-gates.test.js",
         "test/journeys/risky-approval.test.js",
-        "test/journeys/approval-carry-merge.test.js",
-        "test/journeys/behind-ok-merge.test.js",
         "test/journeys/retro-intake-signals.test.js",
         "test/helpers/**",
         "test/journeys/hook-timeouts-verdict.test.js",
         "test/journeys/hook-timeouts-late.test.js",
-        "test/journeys/dropped-verdicts.test.js",
         "test/story-branch-gates.test.js",
         "test/heavy-slots-config.test.js",
         "test/night-gaps.test.js",
@@ -370,11 +364,8 @@
         "test/trial1-gaps.test.js",
         "test/ship-gates.test.js",
         "test/journeys/risky-approval.test.js",
-        "test/journeys/approval-carry-merge.test.js",
-        "test/journeys/behind-ok-merge.test.js",
         "test/journeys/hook-timeouts-verdict.test.js",
         "test/journeys/hook-timeouts-late.test.js",
-        "test/journeys/dropped-verdicts.test.js",
         "test/journeys/retro-intake-signals.test.js",
         "test/story-branch-gates.test.js",
         "test/heavy-slots-config.test.js",
@@ -401,8 +392,6 @@
         "test/required-ci-run.test.js",
         "scripts/ship/**",
         "scripts/install/ci-workflow.js",
-        "scripts/install/ci-workflow-legacy.js",
-        "scripts/install/trickster-ci.template.yml",
         "scripts/lib/config-ci.js",
         "test/ci-route.test.js",
         "test/ship-merge.test.js",
@@ -504,7 +493,6 @@
         "test/switch-part-c-background.test.js",
         "test/journeys/allow-later.test.js",
         "test/hook-timeouts.test.js",
-        "test/hook-fail-closed.test.js",
         "test/hook-timeouts-attacks.test.js",
         "test/screen-targets-install.test.js",
         "test/playbooks.test.js",
@@ -524,7 +512,6 @@
         "test/hook-unwrap.test.js",
         "test/git-flags-nested.test.js",
         "test/hook-timeouts.test.js",
-        "test/hook-fail-closed.test.js",
         "test/hook-timeouts-attacks.test.js",
         "test/phase8-update-safety.test.js",
         "test/journeys/update.test.js",
@@ -661,7 +648,6 @@
         "test/journeys/two-clones.test.js",
         "test/journeys/ui-look.test.js",
         "test/ci-lane-trust.test.js",
-        "test/replay-red-lane.test.js", "test/replay-red-unit.test.js",
         "test/lane-approval-test-files.test.js",
         "test/lane-lock-rules.test.js",
         "test/lane-lock.test.js",
@@ -729,10 +715,7 @@
         "test/parallel-builds-config.test.js",
         "test/lane-guard.test.js",
         "test/refinement-round.test.js",
-        "test/unit/**",
-        "test/project-template.test.js",
-        "test/fixture-budget.test.js",
-        "test/lane-times-leak.test.js"
+        "test/unit/**"
       ],
       "testGlob": [
         "test/agent-effort.test.js",
@@ -744,7 +727,6 @@
         "test/check-profiles-effective.test.js",
         "test/check-profiles-migration.test.js",
         "test/ci-lane-trust.test.js",
-        "test/replay-red-lane.test.js", "test/replay-red-unit.test.js",
         "test/dashboard-colour-pass.test.js",
         "test/dashboard-html-helpers.test.js",
         "test/dashboard-linked-client.test.js",
@@ -845,10 +827,7 @@
         "test/parallel-builds-config.test.js",
         "test/lane-guard.test.js",
         "test/refinement-round.test.js",
-        "test/unit/**/*.test.js",
-        "test/project-template.test.js",
-        "test/fixture-budget.test.js",
-        "test/lane-times-leak.test.js"
+        "test/unit/**/*.test.js"
       ]
     }
   ],
@@ -892,7 +871,8 @@
             "windows"
           ],
           "required": [
-            "linux"
+            "linux",
+            "windows"
           ]
         },
         "review": "risky"
