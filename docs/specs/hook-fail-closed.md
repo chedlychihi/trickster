@@ -95,3 +95,5 @@ Run: `node --test test/hook-fail-closed.test.js test/hook-timeouts.test.js test/
 ## Status
 
 Built (10-12, #824): `hooks/pinned.js` (`isGitWrite` widened, the exit table in `main()` and its catch, a load error held, the budget from the stub's start, `git rev-parse` bounded at 10 s, the child's stderr held so a crash is one line) and `scripts/hooks/shell-gates.js` (unreadable input, gate crash). Test plan 13 (a real session shows the refusal line) is the owner's one live look, not done.
+Review round 1: a child's last stderr line and every error text reach the refusal as printable ASCII, cut to 200 characters, quoted `(child said: "...")`; a plugin.json that is not an object is a load error.
+Later (they pass only during a failure; the live `ghMerge` parse stays the gate): quoted-form evasions of the text match, unreadable stdin, the Windows tree kill of a hook's grandchildren, and a real `ran.error` case (the stub spawns `process.execPath` with no seam, so a test cannot make the spawn itself fail; the folder case proves exit 1 only).

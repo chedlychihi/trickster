@@ -24,7 +24,7 @@ const isInside = (dir) => typeof dir === "string" && dir.trim() !== "" && !path.
 // In the plugin: ../.claude-plugin/plugin.json; the git hooks' copy keeps plugin.json beside it. Neither: a crash
 const PLUGIN_FILE = [path.join(__dirname, "..", ".claude-plugin", "plugin.json"), path.join(__dirname, "plugin.json")].find((file) => fs.existsSync(file));
 let PLUGIN = {}, LOAD_ERROR; // #824: an unreadable plugin.json is held and thrown inside the run, whose catch still refuses a guarded command
-try { PLUGIN = JSON.parse(fs.readFileSync(PLUGIN_FILE || "plugin.json", "utf8")); } catch (error) { LOAD_ERROR = error; }
+try { PLUGIN = JSON.parse(fs.readFileSync(PLUGIN_FILE || "plugin.json", "utf8")); if (!PLUGIN || typeof PLUGIN !== "object") throw new Error("plugin.json is not an object"); } catch (error) { LOAD_ERROR = error; PLUGIN = {}; }
 const START = Date.now(); // the hook's budget counts from here
 const OWNER = /github\.com[/:]([^/]+)\//.exec(`${PLUGIN.repository}/`)?.[1] || "<owner>"; // from the plugin, never the config
 
@@ -160,7 +160,11 @@ const eventOf = (input) => { try { return JSON.parse(input).hook_event_name; } c
 const OWN_TERMINAL = "Run the command in your own terminal (outside Claude Code), where this hook does not run; try again when the machine is less busy.";
 
 /** The hook did not finish: a guarded command is refused (2) with one line, anything else passes (0) with one line */
-function unfinished(name, input, cause) {
+function unfinished(name, input, cause, said = "") {
+  // #824: text from a child or an error reaches the model: printable ASCII only, cut, quoted
+  const plain = (text, max) => String(text).replace(/[^\x20-\x7e]/g, "?").slice(0, max);
+  name = plain(name, 40);
+  cause = plain(cause, 200) + (said ? ` (child said: "${plain(said, 200).replace(/"/g, "'")}")` : "");
   if (refuses(input, name)) { process.stderr.write(`Blocked: the ${name} hook ${cause}, so it was not checked. ${OWN_TERMINAL}\n`); return 2; }
   process.stderr.write(`trickster hooks/pinned.js: the ${name} hook ${cause}, so this call was not checked.\n`);
   return 0;
@@ -191,7 +195,7 @@ function main(argv) {
   if (!ran.error && (ran.status === 0 || ran.status === 2)) { process.stderr.write(ran.stderr || ""); return ran.status; }
   const last = String(ran.stderr || "").trim().split(/\r?\n/).filter(Boolean).pop();
   const cause = ran.error?.code === "ETIMEDOUT" || ran.status === 124 ? `timed out (limit ${budget} ms)` : ran.error ? `did not run (${ran.error.message})` : ran.signal ? `was stopped by ${ran.signal}` : `exited with ${ran.status}`;
-  return unfinished(name, input, last ? `${cause}: ${last.slice(0, 200)}` : cause);
+  return unfinished(name, input, cause, last);
 }
 
 /** A git hook (git runs it at the checkout's top): the verified copy's git-guard decides; anything else refuses (1) */
