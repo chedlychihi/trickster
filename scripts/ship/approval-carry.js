@@ -45,7 +45,12 @@ function pathsOf(root, x, tip) {
     out.set(parts[at + 1], `${meta[1]} ${meta[3]}`);
   }
   const plain = (rev, file) => { const json = JSON.parse(must(root, ["show", `${rev}:${file}`], "2d", `${file} is unreadable`)); delete json.version; return json; };
-  for (const file of VERSION_FILES) if (out.has(file) && isDeepStrictEqual(plain(mb, file), plain(x, file))) out.delete(file);
+  for (const file of VERSION_FILES) {
+    if (!out.has(file)) continue;
+    // #730: a version file the PR itself adds counts by its content apart from `version`, so a version commit on top leaves the PR's paths as they were
+    if (run(root, "cat-file", "-e", `${mb}:${file}`).status !== 0) out.set(file, `added ${JSON.stringify(plain(x, file))}`);
+    else if (isDeepStrictEqual(plain(mb, file), plain(x, file))) out.delete(file);
+  }
   return out;
 }
 
@@ -141,4 +146,48 @@ function atGate(ctx, gate, store, story, pr) {
   }
 }
 
-module.exports = { carryOf, approvedShas, atGate };
+/**
+ * #730 (docs/specs/approval-head.md): the story's non-forced `approved` facts count at the PR head only at that sha, or over version
+ * commits and clean merges of the base (the approvalCarry switch off: the head itself only). → { counts, from }; `from` is the newest
+ * approved sha (null: no such fact), the one a refusal names
+ */
+function approvedAt(ctx, gate, store, story, pr) {
+  const refs = [String(story.id), refOf(story.id, store.clone())], head = String(pr.headRefOid).toLowerCase();
+  const shas = Facts.readFacts(store.factsFile).facts.filter((one) => one.kind === "approved" && one.via !== "forced" && refs.includes(String(one.story)))
+    .map((one) => String(one.data?.sha).toLowerCase()).filter((sha) => SHA.test(sha));
+  const from = shas.at(-1) || null;
+  if (shas.includes(head)) return { counts: true, from };
+  if (get(ctx.root, "approvalCarry").value !== "on") return { counts: false, from };
+  const base = pr.baseRefName || gate.config.branches.base;
+  return { counts: shas.some((sha) => { const c = carryOf(ctx, { root: ctx.root, base, headSha: head, pr, role: "card", verdictShas: { card: sha } }); return c.carried; }), from };
+}
+
+/** #730: throws the one-line refusal of an approval left behind (the approved sha, the head, the reviewer to run); `approved`: a train asks */
+function staleRefusal(ctx, gate, store, story, pr, { approved, carry }) {
+  const head = String(pr.headRefOid).toLowerCase(), list = Facts.readFacts(store.factsFile).facts, refs = [String(story.id), refOf(story.id, store.clone())];
+  // `merge <pr>`: a forced accept is the owner's, a verdict held at the head or carried releases it; a train needs an approved fact that counts
+  if (!approved && (list.some((one) => one.kind === "approved" && one.via === "forced" && refs.includes(String(one.story)))
+    || carry?.roles.card || Facts.verdictAt(list, refs, "card-reviewer", head) === "APPROVED")) return;
+  const at = approvedAt(ctx, gate, store, story, pr);
+  if (!at.counts && at.from) throw new Error(`PR #${pr.number}: #${story.id}'s approval is at ${at.from.slice(0, 7)}, not at the PR head ${head.slice(0, 7)}: run the card-reviewer on ${head.slice(0, 7)}`);
+}
+
+/** #730: the sha of the latest APPROVED verdict of `role` ("security") of the story, or null (a refusal names it) */
+const lastApproved = (store, story, role) => {
+  const refs = [String(story.id), refOf(story.id, store.clone())];
+  return Facts.readFacts(store.factsFile).facts.findLast((one) => one.kind === "verdict" && refs.includes(String(one.story)) && one.data?.role === `${role}-reviewer` && one.data.verdict === "APPROVED")?.data.sha || null;
+};
+
+/** #730: the words a security refusal adds when an APPROVED of the security-reviewer sits at an older sha */
+const behind = (store, story) => { const left = lastApproved(store, story, "security"); return left ? ` (its APPROVED is at ${left.slice(0, 7)}, not at the PR head)` : ""; };
+
+/** #730: the strict route's security APPROVED, held at an older sha, carried to the PR head (no later non-APPROVED verdict on the way; the switch on) */
+function securityCarried(ctx, gate, store, story, pr) {
+  const from = lastApproved(store, story, "security"), head = String(pr.headRefOid).toLowerCase(), refs = [String(story.id), refOf(story.id, store.clone())];
+  if (!from || get(ctx.root, "approvalCarry").value !== "on" || story.stage === "done" || RC.openOf(story)) return false; // 2f
+  const list = Facts.readFacts(store.factsFile).facts, seen = (sha) => Facts.verdictAt(list, refs, "security-reviewer", sha);
+  const got = carryOf(ctx, { root: ctx.root, base: pr.baseRefName || gate.config.branches.base, headSha: head, pr, role: "security", verdictShas: { security: from.toLowerCase() } });
+  return got.carried && ![got.from, ...got.chain].some((sha) => seen(sha) && seen(sha) !== "APPROVED");
+}
+
+module.exports = { carryOf, approvedShas, atGate, approvedAt, staleRefusal, behind, securityCarried };

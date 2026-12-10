@@ -1,0 +1,1 @@
+An approval now counts only at the PR's head sha (#730): `merge <pr>` and both merge trains refuse a story whose non-forced `approved` fact sits on an older sha, unless only version commits and clean merges of the base came after it. The refusal names the approved sha, the head and the reviewer to run; a forced accept is unchanged.

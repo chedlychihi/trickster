@@ -17,7 +17,11 @@ review route (the `approved` fact; on the strict route also the security-reviewe
 3. A forced `approved` fact keeps today's meaning: the trains never count it, `merge <pr>` is the owner's accept.
 4. The refusal is one line naming the approved sha, the head, and the reviewer to run on the head.
 
-Test plan: the "#730" tests of `test/review-release-merge.test.js` (`merge <pr>`, strict route, both trains).
+
+## Touches
+
+`scripts/ship/merge.js` (`ready`, `securityAt`: the refusal), `scripts/ship/approval-carry.js` (`approvedAt`, `staleRefusal`, `behind`, `securityCarried`: the one
+shared head check, built on `carryOf`); `test/review-release-merge.test.js`. Not touched: the files of #705, #866, #858.
 
 ## Alternatives and non-goals
 
@@ -30,6 +34,25 @@ Wins: closes the hole now; later gates reuse the same check
 Cost: one builder, two reviews; a code push after review needs a delta review
 Changeability: what may sit on an approved sha is decided in one function
 
+## Rollout
+
+- No config key, no state format change, no `MIGRATIONS` or `REPAIRS` step. The `approvalCarry` switch (#611) off: an approval counts at its own sha only.
+- Pin window: a project gets the rule with the next plugin update. Undo: revert the commit.
+- Risky route (a merge safety gate): test-writer, then security-reviewer.
+
+## Contract
+
+- New: the refusal `PR #<n>: #<id>'s approval is at <sha7>, not at the PR head <sha7>: run the card-reviewer on <sha7>` (`merge <pr>` and both trains);
+  on the strict route the security refusal gains `(its APPROVED is at <sha7>, not at the PR head)`.
+- Kept: every other merge and train refusal, the forced fact's meaning, the verdict-at-head release.
+
+## Test plan
+
+The "#730" tests of `test/review-release-merge.test.js` (`merge <pr>`, strict route, both trains).
+
 ## Status
 
-Tests first committed. Not built.
+Built (branch fix/a-730-approval-sha). The "#730" tests pass.
+
+Later: the carry rule (`carryOf`) lets only the head commit be a version commit, so version commit then base merge is not carried
+(spec value 1 says "one or more in a row"); widen `carryOf` rather than add a second rule.
