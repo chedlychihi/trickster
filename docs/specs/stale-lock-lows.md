@@ -65,3 +65,6 @@ Failing today: the first three; the sweep test passes today and pins value 4.
 Built: see the tests-first and fix commits.
 Later: a permanently unreadable aside is retried only until the deadline; a lease would close the empty-name window
 of #823 (`shortcut:` in `stale-lock.js`).
+Review round 1 (#849): the link-back is tried 3 times, 20 ms apart. The aside is removed only when the takeover won,
+the link succeeded, or the link met EEXIST (a third waiter's lock stands). On any other link error (EPERM, EBUSY, no
+hard links) the aside is KEPT and the takeover is lost; the 1-hour sweep removes it later. Fail closed.

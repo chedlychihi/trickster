@@ -5,6 +5,17 @@ const crypto = require("node:crypto");
 
 const HOUR = 3600000;
 
+/** The aside linked back to the lock name, a few tries: true when the file is home or the name is taken again (EEXIST) */
+function linkBack(aside, lock) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try { fs.linkSync(aside, lock); return true; } catch (error) {
+      if (error.code === "EEXIST") return true;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+    }
+  }
+  return false;
+}
+
 /**
  * A waiter that read `staleText` as a stale lock takes it over: true when this waiter won and may create the lock.
  * The lock is renamed to a unique name (one rename wins; ENOENT, or EPERM/EACCES/EBUSY on Windows, is a lost race);
@@ -21,18 +32,20 @@ function takeOverStale(lock, staleText, io = fs) {
     throw error;
   }
   let won = false;
+  let lost = null;
   try {
     const old = Date.now() - fs.statSync(aside).mtimeMs > 2000;
     fs.utimesSync(aside, new Date(), new Date()); // the sweep below measures time since this takeover, not the lock's age
-    let readable = false;
-    try { readable = Number.isInteger(JSON.parse(staleText).pid); } catch { readable = false; /* empty or half-written */ }
-    won = fs.readFileSync(aside, "utf8") === staleText && (readable || old);
-  } catch { won = false; /* unreadable (a scanner holds it): cannot tell whose it is, put it back */ }
-  try {
-    if (!won) try { fs.linkSync(aside, lock); } catch { won = false; /* the name is taken again: that lock stands */ }
-  } finally { try { fs.rmSync(aside, { force: true }); } catch { won = !!won; /* the sweep removes it later */ } }
+    let pid; // undefined for an empty or half-written text
+    try { pid = JSON.parse(staleText).pid; } catch (error) { pid = error.name; }
+    won = fs.readFileSync(aside, "utf8") === staleText && (Number.isInteger(pid) || old);
+  } catch (error) { lost = error; /* unreadable (a scanner holds it): cannot tell whose it is, not ours */ }
+  // The aside is removed only when it is ours to drop: won, linked back, or the name is taken again (EEXIST).
+  // Any other link error: it may be the only copy of a live lock, so it stays for the 1-hour sweep (fail closed).
+  let leftover = lost;
+  if (won || linkBack(aside, lock)) try { fs.rmSync(aside, { force: true }); } catch (error) { leftover = error; /* the sweep removes it later */ }
   if (won) for (const name of fs.readdirSync(dir).filter((one) => one.startsWith(stale))) { // a crashed winner's leftover, older than 1 hour
-    try { if (Date.now() - fs.statSync(path.join(dir, name)).mtimeMs > HOUR) fs.rmSync(path.join(dir, name), { force: true }); } catch { continue; /* gone meanwhile */ }
+    try { if (Date.now() - fs.statSync(path.join(dir, name)).mtimeMs > HOUR) fs.rmSync(path.join(dir, name), { force: true }); } catch (error) { leftover = error; /* gone meanwhile, or held: the next winner retries */ }
   }
   return won;
 }
