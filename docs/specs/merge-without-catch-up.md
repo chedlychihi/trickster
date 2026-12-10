@@ -93,6 +93,10 @@ Changeability: `behindOk` is one switch; value 2d (strict paths) is a list in th
 5. Races: main moves during the wait (re-judged, one accepted line); head moves (headMoved, not behind).
 6. Dev channel: an accepted behind head gets its Version commit with no merge-in. A fork PR and a PR-own config setting behindOk are refused.
 
+Tests (owner rule #869: lasting = keeps proving the rule; transitional = proves only the migration, none here):
+- lasting: `test/unit/behind-ok.test.js` (rows 1; the module's inputs: `behindOk(ctx { root, config, state }, { base, head })`, streak read from `state` facts), `test/journeys/behind-ok-merge.test.js` (rows 2, 5, 6; the net, row 4, is not tested here: the fact writer and `lastFinished` on main come with #865), `syncScope none` in `test/journeys/catch-up-wait.test.js`, and the defaults/enum rows in `test/parallel-builds-config.test.js` (rewritten, same checks).
+- transitional: none. Not covered: row 5's "main moves onto a shared path during the wait" (the fake wait moves main by an empty commit only); the fork refusal passes today (guard).
+
 ## Status
 
-Spec reviewed 09-12 (3 must-fix applied: dev route, the net via #865, real strict set from riskyHit). Owner Q&A done 09-12 (gate loosening yes, forced files, both at once, streak 3). Build waits for #860 (PR #383) and #865. Tests not written, nothing built.
+Spec reviewed 09-12 (3 must-fix applied: dev route, the net via #865, real strict set from riskyHit). Owner Q&A done 09-12 (gate loosening yes, forced files, both at once, streak 3). Build waits for #860 (PR #383) and #865. Tests first: see the branch's "Tests first: #866" commit (failing); nothing built.
