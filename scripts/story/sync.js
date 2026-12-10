@@ -48,7 +48,7 @@ function factTarget(item, fact) {
     case "closed": return { step: `PR #${data.pr} closed without a merge` };
     case "hold": return item.resolution ? {} : { hold: { reason: String(data.reason || "on hold").slice(0, 200) } };
     case "unhold": return { hold: null };
-    case "forced": { const { stage, ...fields } = data.fields || {}; return { ...fields, ...(fields.pr !== undefined ? { pr: Number(fields.pr) || null } : {}) }; }
+    case "forced": { const { stage, movedFrom, ...fields } = data.fields || {}; return { ...fields, ...(fields.pr !== undefined ? { pr: Number(fields.pr) || null } : {}) }; }
     default: return {};
   }
 }
@@ -71,7 +71,7 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     return { item: { ...next, touchedAt: iso(Math.max(Date.parse(item.touchedAt) || 0, Date.parse(fact.ts) || now)) }, changes: [], notes: [] };
   }
   const target = factTarget(item, fact);
-  if (samePr(item, { pr: target.pr, branch: target.branch }, view)) {
+  if (!(fact.kind === "forced" && fact.data?.fields?.movedFrom) && samePr(item, { pr: target.pr, branch: target.branch }, view)) { // a forced branch move (#887) passed typed-set's rule
     const text = `PR #${target.pr ?? item.link?.pr} ignored: #${item.id} is linked to PR #${item.link?.pr}`;
     return { item: require("./management").logEntry(item, "note", text, { by: fact.by, now }).item, changes: [], notes: [] };
   }

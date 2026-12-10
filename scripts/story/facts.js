@@ -92,8 +92,8 @@ const verdictAt = (facts, refs, role, sha) => (/^[0-9a-f]{40,64}$/i.test(String(
 /** A forced fact sets only a stage (one of the stages), an agent (a role, or none) or a PR (its number, or none) */
 function forcedProblem(fields) {
   if (!fields || typeof fields !== "object" || Array.isArray(fields)) return "a forced fact's fields are an object";
-  const other = Object.keys(fields).filter((key) => !["stage", "agent", "pr"].includes(key));
-  if (other.length) return `a forced fact sets only stage, agent or pr (not ${other.join(", ")})`;
+  const other = Object.keys(fields).filter((key) => !["stage", "agent", "pr", "branch", "movedFrom"].includes(key));
+  if (other.length) return `a forced fact sets only stage, agent or pr (a branch only with its move; not ${other.join(", ")})`;
   if ("stage" in fields && !STAGE_IDS.includes(fields.stage)) return `A stage is one of: ${STAGE_IDS.join(", ")}`;
   if ("pr" in fields && !["none", null].includes(fields.pr) && !(Number.isInteger(Number(String(fields.pr).replace("#", ""))) && Number(String(fields.pr).replace("#", "")) > 0)) return "A PR is its number (or none)";
   if ("agent" in fields && fields.agent !== null && (typeof fields.agent !== "string" || !/^[\w-]{1,40}$/.test(fields.agent))) return "An agent is its role (builder, test-writer, …) or none";
