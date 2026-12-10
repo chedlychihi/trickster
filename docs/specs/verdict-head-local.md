@@ -115,4 +115,4 @@ test 5 covers the same drop, then removed.
 
 ## Status
 
-Spec written 09-12 (owner Q&A); spec review applied 10-12. Tests first: not started.
+Spec written 09-12 (owner Q&A); spec review applied 10-12. Tests first: the commit "Tests first: #858 verdict head read locally first (failing)" (test/journeys/verdict-head-local.test.js).
