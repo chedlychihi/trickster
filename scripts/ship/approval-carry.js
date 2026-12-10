@@ -166,7 +166,7 @@ function approvedAt(ctx, gate, store, story, pr) {
   if (get(ctx.root, "approvalCarry").value !== "on") return { counts: false, from };
   const base = pr.baseRefName || gate.config.branches.base;
   const list = Facts.readFacts(store.factsFile).facts; // rule 2f applies to an approved fact as to a verdict
-  return { counts: shas.some((sha) => { const c = carryOf(ctx, { root: ctx.root, base, headSha: head, pr, role: "card", verdictShas: { card: sha } }); return c.carried && !endedBy(story, list, refs, "card", [c.from, ...c.chain]); }), from };
+  return { counts: shas.toReversed().some((sha) => { const c = carryOf(ctx, { root: ctx.root, base, headSha: head, pr, role: "card", verdictShas: { card: sha } }); return c.carried && !endedBy(story, list, refs, "card", [c.from, ...c.chain]); }), from };
 }
 
 /** #730: throws the one-line refusal of an approval left behind (the approved sha, the head, the reviewer to run); `approved`: a train asks */

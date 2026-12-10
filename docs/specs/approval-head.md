@@ -21,7 +21,7 @@ review route (the `approved` fact; on the strict route also the security-reviewe
 ## Touches
 
 `scripts/ship/merge.js` (`ready`, `securityAt`: the refusal), `scripts/ship/approval-carry.js` (`approvedAt`, `staleRefusal`, `behind`, `securityCarried`: the one
-shared head check, built on `carryOf`); `test/review-approval-head.test.js`. Not touched: the files of #705, #866, #858.
+shared head check, built on `carryOf`); `test/unit/review-approval-head.test.js`. Not touched: the files of #705, #866, #858.
 
 ## Alternatives and non-goals
 
@@ -48,7 +48,7 @@ Changeability: what may sit on an approved sha is decided in one function
 
 ## Test plan
 
-The tests of `test/review-approval-head.test.js` (`merge <pr>`, strict route, both trains).
+The tests of `test/unit/review-approval-head.test.js` (`merge <pr>`, strict route, both trains).
 
 ## Status
 

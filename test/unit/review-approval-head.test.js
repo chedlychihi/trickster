@@ -4,11 +4,11 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { gitIn } = require("./helpers/project");
-const { gating } = require("./helpers/merge-gate");
-const { train } = require("./helpers/merge-train");
-const { gtrain } = require("./helpers/github-train");
-const { put, read } = require("./helpers/ship");
+const { gitIn } = require("../helpers/project");
+const { gating } = require("../helpers/merge-gate");
+const { train } = require("../helpers/merge-train");
+const { gtrain } = require("../helpers/github-train");
+const { put, read } = require("../helpers/ship");
 
 const say = (r) => `${r.stdout}\n${r.stderr}`;
 const said = (p, story, sha, verdict = "APPROVED", role = "card-reviewer") => p.fact(story, "verdict", "hook", { role, verdict, sha });
@@ -153,12 +153,12 @@ for (const [route, make, left] of [["local", train, /PR #1 not ready/], ["GitHub
   });
 
   /** a carried approval still meets rule 2f: a CHANGES at the head, a Done story and an open round-cap question end it */
-  const store = (p) => require("../scripts/story/store").openStore(p.main);
+  const store = (p) => require("../../scripts/story/store").openStore(p.main);
   const CLOSED = {
     "a card CHANGES at the carried head": (p, head) => said(p, 1, head, "CHANGES"),
     "a Done story": (p) => assert.equal(store(p).record({ story: "1", kind: "merged", by: "trickster", data: { pr: 102 } }).status, 200),
     "an open round-cap question": (p, head) => assert.ok(!store(p).change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => (item.id === 1
-      ? require("../scripts/story/round-cap").ask(item, { sha: head, findings: ["A/pr1.txt:1 a problem"], fixRounds: 3, more: 0, now: Date.now() }) : item)) } })).error),
+      ? require("../../scripts/story/round-cap").ask(item, { sha: head, findings: ["A/pr1.txt:1 a problem"], fixRounds: 3, more: 0, now: Date.now() }) : item)) } })).error),
   };
   test(`#730 ${route} train refuses a carried approval when rule 2f ends it`, { timeout: 300000 }, async (t) => {
     for (const [name, close] of Object.entries(CLOSED)) await t.test(name, { timeout: 300000 }, (t) => {
