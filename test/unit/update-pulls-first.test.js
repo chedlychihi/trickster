@@ -75,3 +75,158 @@ test("a main whose only changes equal the base's is reset to it, the diff backed
   assert.equal(backups.length, 1, "one backup");
   assert.match(fs.readFileSync(path.join(trust(p), "update-reset", backups[0]), "utf8"), /trickster\.config\.json/);
 });
+
+/** A refused CLI run must preserve tracked bytes and the index, and save the update's cause. */
+function refused(p, src, reason) {
+  const head = p.git("rev-parse", "HEAD"), before = status(p.main);
+  const diff = p.git("diff", "HEAD"), staged = p.git("diff", "--cached");
+  const config = fs.readFileSync(path.join(p.main, "trickster.config.json"));
+  const ran = run(p.main, src.dir);
+  assert.equal(ran.status, 1, ran.stdout + ran.stderr);
+  assert.match(ran.stderr, reason);
+  assert.equal(p.git("rev-parse", "HEAD"), head);
+  assert.equal(status(p.main), before);
+  assert.equal(p.git("diff", "HEAD"), diff);
+  assert.equal(p.git("diff", "--cached"), staged);
+  assert.deepEqual(fs.readFileSync(path.join(p.main, "trickster.config.json")), config);
+  const causes = files(path.join(trust(p), "causes")).filter((name) => name.endsWith(".json"));
+  assert.equal(causes.length, 1);
+  const cause = JSON.parse(fs.readFileSync(path.join(trust(p), "causes", causes[0]), "utf8"));
+  assert.equal(cause.command, "update");
+  assert.match(cause.reason, reason);
+  assert.deepEqual(files(path.join(trust(p), "update-reset")), []);
+}
+
+test("a diverged main refuses without writing or resetting, including leftovers equal to the base", (t) => {
+  const { p, src, ahead } = behindMain(t);
+  fs.appendFileSync(path.join(p.main, NOTES), "local commit\n");
+  p.git("add", NOTES);
+  p.git("commit", "-qm", "local divergence");
+  refused(p, src, /diverg|fast-forward/i);
+  fs.writeFileSync(path.join(p.main, "trickster.config.json"), ahead);
+  // Cause records are distinct for these two different refusals.
+  for (const name of files(path.join(trust(p), "causes"))) fs.unlinkSync(path.join(trust(p), "causes", name));
+  refused(p, src, /diverg|fast-forward/i);
+});
+
+test("a failing fetch refuses with the git reason and no tracked write", (t) => {
+  const { p, src } = behindMain(t);
+  const missing = path.join(p.dir, "missing origin.git");
+  p.git("remote", "set-url", "origin", missing);
+  refused(p, src, /git fetch origin main.*(?:repository|remote)/i);
+});
+
+/** A tiny main whose tracked binary file has a newer version on origin, also left uncommitted locally. */
+function leftover(t) {
+  const p = project(t, { config: OLD });
+  p.file = path.join(p.main, NOTES);
+  fs.writeFileSync(p.file, Buffer.from([0, 0x80, 0xff, 10]));
+  p.git("add", NOTES);
+  p.git("commit", "-qm", "old bytes");
+  bareRemote(p);
+  p.next = Buffer.from([0, 0x81, 0xfe, 13, 10]);
+  fs.writeFileSync(p.file, p.next);
+  p.git("add", NOTES);
+  p.git("commit", "-qm", "base bytes");
+  p.git("push", "-q", "origin", "main");
+  p.tip = p.git("rev-parse", "HEAD");
+  p.git("reset", "--hard", "HEAD~1");
+  fs.writeFileSync(p.file, p.next);
+  return p;
+}
+const pull = (p, config = {}) => require("../../scripts/install/pull-first").pullFirst({ top: p.main, main: p.main }, config, () => {});
+
+test("staged binary leftovers are compared as bytes, backed up and reset before fast-forward", (t) => {
+  const p = leftover(t);
+  p.git("add", NOTES);
+  const before = p.git("diff", "HEAD");
+  pull(p); // no branches.base: defaults to main
+  assert.equal(p.git("rev-parse", "HEAD"), p.tip);
+  assert.equal(status(p.main), "");
+  assert.deepEqual(fs.readFileSync(p.file), p.next);
+  const backups = files(path.join(trust(p), "update-reset"));
+  assert.equal(backups.length, 1);
+  assert.equal(fs.readFileSync(path.join(trust(p), "update-reset", backups[0]), "utf8"), before);
+});
+
+test("a byte mismatch refuses all leftovers without a reset or backup", (t) => {
+  const p = leftover(t);
+  const mine = Buffer.from([0, 0x82, 0xfe, 13, 10]); // both invalid UTF-8 bytes must stay distinct
+  fs.writeFileSync(p.file, mine);
+  const head = p.git("rev-parse", "HEAD");
+  assert.throws(() => pull(p), { name: "Error", message: /commit or stash them, then run trickster update/ });
+  assert.equal(p.git("rev-parse", "HEAD"), head);
+  assert.deepEqual(fs.readFileSync(p.file), mine);
+  assert.deepEqual(files(path.join(trust(p), "update-reset")), []);
+});
+
+test("a failed backup write refuses before resetting any file", (t) => {
+  const p = leftover(t), head = p.git("rev-parse", "HEAD");
+  fs.mkdirSync(trust(p), { recursive: true });
+  fs.writeFileSync(path.join(trust(p), "update-reset"), "blocked\n");
+  assert.throws(() => pull(p), /backup|back up/i);
+  assert.equal(p.git("rev-parse", "HEAD"), head);
+  assert.deepEqual(fs.readFileSync(p.file), p.next);
+  assert.equal(fs.readFileSync(path.join(trust(p), "update-reset"), "utf8"), "blocked\n");
+});
+
+test("a dirty file deleted by the base refuses", (t) => {
+  const p = leftover(t);
+  p.git("reset", "--hard", p.tip.trim());
+  p.git("rm", NOTES);
+  p.git("commit", "-qm", "base deletes file");
+  p.git("push", "-q", "origin", "main");
+  p.git("reset", "--hard", "HEAD~1");
+  const mine = Buffer.concat([p.next, Buffer.from([1])]);
+  fs.writeFileSync(p.file, mine);
+  assert.throws(() => pull(p), /commit or stash them/);
+  assert.deepEqual(fs.readFileSync(p.file), mine);
+  assert.deepEqual(files(path.join(trust(p), "update-reset")), []);
+});
+
+test("dirty refusals name at most ten files and count the rest", (t) => {
+  const p = project(t, { config: OLD });
+  const names = Array.from({ length: 12 }, (_, i) => `dirty ${String(i).padStart(2, "0")} é.txt`);
+  for (const name of names) fs.writeFileSync(path.join(p.main, name), "old\n");
+  p.git("add", "-A");
+  p.git("commit", "-qm", "files");
+  bareRemote(p);
+  for (const name of names) fs.appendFileSync(path.join(p.main, name), "mine\n");
+  assert.throws(() => pull(p), (error) => {
+    for (const name of names.slice(0, 10)) assert.ok(error.message.includes(name));
+    for (const name of names.slice(10)) assert.ok(!error.message.includes(name));
+    assert.match(error.message, /and 2 more/);
+    return true;
+  });
+});
+
+test("a rename must also preserve the dirty source, even when its destination equals the base", (t) => {
+  const p = project(t, { config: OLD }), target = "renamed é.txt";
+  fs.writeFileSync(path.join(p.main, NOTES), "same\n");
+  p.git("add", NOTES);
+  p.git("commit", "-qm", "source");
+  bareRemote(p);
+  fs.writeFileSync(path.join(p.main, target), "same\n");
+  p.git("add", target);
+  p.git("commit", "-qm", "base also has destination");
+  p.git("push", "-q", "origin", "main");
+  p.git("reset", "--hard", "HEAD~1");
+  p.git("mv", NOTES, target);
+  const before = status(p.main);
+  assert.throws(() => pull(p), /commit or stash them/);
+  assert.equal(status(p.main), before);
+  assert.equal(fs.existsSync(path.join(p.main, NOTES)), false);
+  assert.equal(fs.readFileSync(path.join(p.main, target), "utf8"), "same\n");
+});
+
+test("no origin, a different branch and a feature worktree skip the pull", (t) => {
+  const p = project(t, { config: OLD });
+  fs.appendFileSync(path.join(p.main, "trickster.config.json"), "\n");
+  assert.doesNotThrow(() => pull(p));
+  bareRemote(p);
+  p.git("remote", "set-url", "origin", path.join(p.dir, "missing.git"));
+  assert.doesNotThrow(() => pull(p, { branches: { base: "other" } }));
+  const { pullFirst } = require("../../scripts/install/pull-first");
+  assert.doesNotThrow(() => pullFirst({ top: p.wt, main: p.main }, {}, () => {}));
+  assert.equal(fs.readFileSync(path.join(p.main, "trickster.config.json"), "utf8"), `${OLD}\n`);
+});

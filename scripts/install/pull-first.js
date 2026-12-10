@@ -1,0 +1,83 @@
+// #885 (docs/specs/update-pulls-first.md): synchronize a main checkout before update writes anything. Only leftovers
+// whose bytes the base already has may be reset, after their diff is saved in the clone's trust folder.
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { trustDir } = require("../lib/main-checkout");
+const { UpdateError } = require("./update-parts");
+
+// Keep stdout as bytes: decoding git show as UTF-8 would make distinct binary contents compare equal.
+const git = (cwd, ...args) => spawnSync("git", args, { cwd, windowsHide: true, timeout: 120000, maxBuffer: 64 * 1024 * 1024 });
+const refuse = (message) => { throw new UpdateError(message); };
+
+function checked(main, ...args) {
+  const ran = git(main, ...args);
+  if (ran.error || ran.status !== 0) {
+    const reason = ran.stderr?.toString("utf8").trim() || ran.error?.message || `exit ${ran.status}`;
+    refuse(`git ${args.join(" ")} failed: ${reason.split(/\r?\n/).pop()}`);
+  }
+  return ran.stdout;
+}
+
+/** The tracked files with uncommitted changes (-z keeps spaces and non-ASCII names whole); shared with #880. */
+function dirtyFiles(main) {
+  const parts = checked(main, "status", "--porcelain", "-z", "--untracked-files=no").toString("utf8").split("\0");
+  const files = [];
+  for (let i = 0; i < parts.length; i += 1) {
+    if (parts[i].length < 4) continue;
+    files.push(parts[i].slice(3));
+    if (/[RC]/.test(parts[i].slice(0, 2))) i += 1; // a rename's next entry is its old name (X or Y column: `git add -N`)
+  }
+  return files;
+}
+
+/** Resolve both paths first: Windows can name the same checkout by case or an 8.3 short path. */
+function sameCheckout(where) {
+  const real = (dir) => { const found = fs.realpathSync.native(dir); return process.platform === "win32" ? found.toLowerCase() : found; };
+  try { return real(where.top) === real(where.main); } catch { return false; }
+}
+
+function equalsBase(main, base, file) {
+  try {
+    const local = path.join(main, file);
+    if (!fs.lstatSync(local).isFile()) return false;
+    const shown = git(main, "show", `${base}:${file}`);
+    return !shown.error && shown.status === 0 && fs.readFileSync(local).equals(shown.stdout);
+  } catch { return false; }
+}
+
+/** A different checkout/branch, or no origin, retains update's existing behaviour. */
+function pullFirst(where, config, out = console.log) {
+  if (!sameCheckout(where)) return;
+  const main = where.main, base = config?.branches?.base ?? "main";
+  if (checked(main, "branch", "--show-current").toString("utf8").trim() !== base) return;
+  if (!checked(main, "remote").toString("utf8").split(/\r?\n/).includes("origin")) return;
+  checked(main, "fetch", "origin", base);
+  const remote = `origin/${base}`, ref = `refs/remotes/${remote}`; // a tag named origin/main cannot shadow the branch
+  const [ahead, behind] = checked(main, "rev-list", "--left-right", "--count", `HEAD...${ref}`).toString("utf8").trim().split(/\s+/).map(Number);
+  // Refuse divergence before even backing up or resetting leftovers. A local branch ahead of origin is already current.
+  if (ahead && behind) refuse(`the main checkout has diverged from ${remote}: cannot fast-forward; reconcile the branches, then run trickster update`);
+  const files = dirtyFiles(main);
+  if (files.length) {
+    // Include a rename's deleted source too, while keeping #880's displayed dirty-file list unchanged.
+    const changed = checked(main, "diff", "--name-only", "--no-renames", "-z", "HEAD").toString("utf8").split("\0").filter(Boolean);
+    if (![...new Set([...files, ...changed])].every((file) => equalsBase(main, ref, file))) {
+      const shown = files.slice(0, 10).map((name) => name.replace(/[\u0000-\u001f\u007f]/g, "?")).join(", ") + (files.length > 10 ? ` and ${files.length - 10} more` : "");
+      refuse(`uncommitted files in the main checkout: ${shown}; commit or stash them, then run trickster update`);
+    }
+    const diff = checked(main, "diff", "HEAD");
+    let backup;
+    try {
+      const dir = path.join(trustDir(main), "update-reset");
+      fs.mkdirSync(dir, { recursive: true });
+      backup = path.join(dir, `${new Date().toISOString().replace(/[:.]/g, "-")}.diff`);
+      fs.writeFileSync(backup, diff, { flag: "wx" });
+    } catch (error) { refuse(`could not back up the main checkout's changes before reset: ${error.message}`); }
+    out(`Saved the main checkout's changes in ${backup}.`);
+    checked(main, "reset", "--hard");
+  }
+  checked(main, "merge", "--ff-only", ref);
+  out(`Pulled the main checkout from ${remote} (fast-forward only).`);
+}
+
+module.exports = { pullFirst, dirtyFiles };

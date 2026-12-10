@@ -29,13 +29,19 @@ No `origin`, main not on the base branch, or a run from a feature worktree: unch
 2. Dirty main (one other tracked file edited): exit 1, file named, config, HEAD and status unchanged, one cause record.
 3. Main whose only change equals the base's config: reset, fast-forwarded, status clean, one diff backup under
    `update-reset` naming the config.
-Not tested here (card): diverged main, fetch failure, no origin (existing journeys keep passing unchanged).
+4. Diverged main (also with leftovers equal to the base) and a failing fetch refuse without a tracked write or reset;
+   each CLI refusal saves a cause record with command `update`.
+5. Staged binary leftovers, byte mismatches, failed backup writes, deleted base files and renamed sources; the ten-name
+   limit; no origin, a different branch and a feature worktree preserve their existing behaviour.
 
 ## Reuse
 Extends `scripts/install/update.js:updateNow` (a step before `CI.update` and the migrations) and reuses
 `scripts/install/latest.js:dirtyFiles` (move it to a shared module, with its tests) and `scripts/lib/causes.js`
-(`main` of update.js already saves the cause on a refusal). Tests: new file `test/unit/update-pulls-first.test.js`
-(new: none exists; `test/journeys/update.test.js` runs from a worktree without an origin).
+(`main` of update.js already saves the cause on a refusal). Shared step: `scripts/install/pull-first.js`.
+Tests: `test/unit/update-pulls-first.test.js`; `test/journeys/update.test.js` runs from a worktree without an origin.
 
 ## Status
-tests first: the branch's first commit "Tests first: update pulls first".
+Implemented: pull first, re-read the config, refuse dirty/diverged/unreachable main, and back up matching leftovers
+before resetting them. The 12 pull-first tests and 48 existing update/dev-pin tests pass; regression tests were
+verified failing before implementation. `trickster doctor --audit` has pre-existing findings outside the changed
+files. The owner's main-checkout real run remains pending (this job is workspace-only and offline).
