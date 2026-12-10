@@ -76,8 +76,11 @@ Direct calls (`execFileSync`/`spawnSync`/`spawn` of `"git"`), each `file:line`: 
 
 ## Design probe
 
-Finished state: one place decides timeout, no-shell, windowsHide, buffer and error shape for every subprocess; a new
-caller gets them by default. Adding a binary later needs no change in `run.js`.
+Uncovered: [accepted] `hooks/pinned.js:39` and `bin/` keep their own spawn (they run before lib exists); a binary other than git can still be spawned directly (non-goal).
+General form: one subprocess helper decides timeout, no-shell, windowsHide, buffer and error shape for every child; git is its first rule, `gh` and others join by adding a name to the rule test.
+Wins: 28 unbounded git calls get a bound; one error shape instead of two; a new caller gets all of it by default.
+Cost: one module (about 50 lines) and a mechanical move of 46 files; each call site keeps its own trim and catch.
+Changeability: the default is one constant plus one env override; a new binary needs no change in run.js.
 
 ## Rollout
 
