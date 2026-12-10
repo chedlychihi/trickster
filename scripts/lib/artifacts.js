@@ -5,7 +5,6 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { pidAlive } = require("./parent-watch");
 const { takeOverStale } = require("./stale-lock");
-const { readState } = require("./state-read");
 
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
@@ -54,9 +53,8 @@ function setAside(file, at = new Date()) {
   return target;
 }
 
-/** Missing: fallback. Unreadable stories: typed refusal. Other files that fail to parse: aside, named through `warn`. */
+/** The parsed file; `fallback` when it is missing; a file that fails to parse is set aside, named through `warn` */
 function readJson(file, fallback = null, { warn = (line) => process.stderr.write(`${line}\n`), now = () => new Date() } = {}) {
-  if (path.basename(file) === "stories.json") return readState(file, fallback);
   let text;
   try { text = fs.readFileSync(file, "utf8"); } catch (error) {
     if (error.code === "ENOENT") return fallback;

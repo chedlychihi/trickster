@@ -136,7 +136,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
   function record(fact, { foreign = false, reconcile: then = true } = {}) {
     const problem = Facts.problemOf(fact, factKinds);
     if (problem) return { status: 400, error: problem };
-    readState(file, null); // a storyless fact must not append before discovering an unreadable story list
+    if (fact.kind !== "hook-failed") readState(file, null); // a fact must not append before discovering an unreadable list; the hook failure report itself must still land
     let story = null;
     let held = null;
     let starts = false;
