@@ -433,7 +433,9 @@
         "test/gates-read-profile.test.js",
         "test/gates-read-profile-line.test.js",
         "test/gates-read-profile-ci.test.js",
-        "test/merge/**"
+        "test/merge/**",
+        "test/journeys/profile-proof-merge.test.js",
+        "test/journeys/profile-proof-compare.test.js"
       ],
       "testGlob": [
         "test/ship-merge.test.js",
@@ -469,7 +471,9 @@
         "test/gates-read-profile.test.js",
         "test/gates-read-profile-line.test.js",
         "test/gates-read-profile-ci.test.js",
-        "test/merge/**/*.test.js"
+        "test/merge/**/*.test.js",
+        "test/journeys/profile-proof-merge.test.js",
+        "test/journeys/profile-proof-compare.test.js"
       ]
     },
     {
@@ -511,7 +515,8 @@
         "test/playbooks.test.js",
         "scripts/lib/playbooks.js",
         "test/playbooks-safety.test.js",
-        "test/install/**"
+        "test/install/**",
+        "test/journeys/profile-proof-workflow.test.js"
       ],
       "testGlob": [
         "test/ci-route-setup.test.js",
@@ -545,7 +550,8 @@
         "test/playbooks.test.js",
         "test/playbooks-safety.test.js",
         "test/playbooks-lows.test.js",
-        "test/install/**/*.test.js"
+        "test/install/**/*.test.js",
+        "test/journeys/profile-proof-workflow.test.js"
       ]
     },
     {
