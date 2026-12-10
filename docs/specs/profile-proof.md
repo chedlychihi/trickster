@@ -156,10 +156,7 @@ after the dev tag, as check-profiles value 12) and `.github/workflows/trickster-
 
 Gates per proof: `ci` reads the required runs (the GitHub route's wait, unchanged); `local` reads the merge gate's local
 gate (every lane) at the merged head; `train` reads the tip run of the train. A PR is judged by exactly one.
-Uncovered: the label forged or missing (shape only, both shapes cover every lane); a stale clone choice after the
-story merged (ends with the `merged` fact); a project whose branch protection on GitHub requires `check (ubuntu-latest)`
-while the profile's proof is `local` (GitHub refuses the merge itself: Status, open question 1); a quick PR with CI still
-running, unread (minutes spent, no wrong result); a config lane named `_all` (plan red).
+Uncovered: a forged label (shape only); GitHub protection requiring the CI name under proof local (Open 1); unread CI minutes under local.
 General form: a proof is a name with a reader; adding a fourth mode (a remote runner, #674) adds a reader and one enum value.
 Wins: a quick PR costs one local run and no CI wait; a user switches between waiting on CI and running locally in a session.
 Cost: one more profile knob pair and a state field; `local` proof costs a full local run (about 17 min on this repo).
