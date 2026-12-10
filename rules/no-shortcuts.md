@@ -28,6 +28,7 @@ with why:
 - [ ] Tests first: the failing commit and the reason each test failed
 - [ ] Your tests now pass (command and count)
 - [ ] The tests the change affects pass (count)
+- [ ] Touched lanes: `[x] touched lanes: unit 212/212, journeys 40/40`, or `not required by profile light`; name `OS: <os>; lanes not run on linux` (#863)
 - [ ] Screens looked at (files), or "no screen changed"
 - [ ] Docs your change made wrong updated, `trickster doctor --audit` clean
 - [ ] Processes left: none

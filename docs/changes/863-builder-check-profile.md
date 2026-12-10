@@ -1,0 +1,1 @@
+The builder's own check follows the work profile (#863): `work.profiles.<name>.builderCheck` (`related` | `touched` | `all`; light `related`, normal, turbo, night `touched`). The job card prints the profile's command (`trickster check --no-post --story <id>`, `--all --no-post` for all); a red touched lane is the builder's to fix, never DONE red.

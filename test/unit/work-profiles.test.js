@@ -37,10 +37,10 @@ test("config: the four built-in profiles, work.default normal and work.awayMerge
   assert.equal(got?.default, "normal");
   assert.equal(got.awayMerge, "any");
   assert.deepEqual(got.profiles, {
-    light: { builders: 1, heavy: 1, priority: "low", stories: 2 },
-    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6 },
-    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8 },
-    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8 },
+    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "related" },
+    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "touched" },
+    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched" },
+    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched" },
   });
 });
 

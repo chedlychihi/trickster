@@ -48,7 +48,7 @@ and correct. The template below is Claude's own checklist; the user sees only th
    Risky cards and builder briefs require the test-writer's fact; Codex jobs keep the test-writer.
    A visual-only value is screenshot-checked and measured against its target, never unit-tested by reading CSS;
    behaviour still gets tests first. Missing/unconfirmed Targets: refuse before tests or code (Screen comparison).
-4. **Build** until those tests pass; locally only the affected tests.
+4. **Build** until those tests pass; locally the affected tests, plus the touched lanes at the end when the work profile's `builderCheck` is `touched` (#863).
 5. **Preview at the end**: Claude reads every screen or output itself first and fixes what reads wrong; then the
    user's look (a UI). Each behaviour refinement starts with its test; visual-only refinements use screenshots.
    Something a person uses gets **one real run** done the way that person would (from the release, through Claude

@@ -60,6 +60,7 @@ Builds on `work-profiles.md` (#813), `replay-red-lane.md` (#837) and `check-prof
 - `CLAUDE.md` "Checks and CI minutes": "While building (agents too): the affected test files only" becomes the profile's value.
 - `rules/no-shortcuts.md`: the proof-list line of value 7. `docs/checks.md`: the knob and the builder's form; `docs/specs/work-profiles.md`: the table gets the column.
 - A change fragment `docs/changes/863-builder-check-profile.md`.
+- Spec miss: `test/faster-stories-rules.test.js` (builder.md asserted `check --light --story <id>`) now asserts the card's `check --no-post --story <id>`; `test/unit/work-profiles.test.js` first test gets `builderCheck` in its deepEqual.
 - Tests: `test/unit/work-profiles*.test.js` (defaults and schema), `test/unit/job-card-builder-check.test.js` (new, in the unit lane's `files`),
   and the existing replay fixture `test/replay-red-lane.test.js` (a case added).
 - Not touched: `scripts/lanes/check.js` and `plan.js` (no new option), the merge gate, the replay code, `trickster ship`,
@@ -126,5 +127,5 @@ default is settled), per owner rule #869.
 
 ## Status
 
-Spec drafted 09-12 from the owner's answers; not built. Next: spec review, then the test-writer's tests-first commit.
+Built 10-12 on branch feature/a-863-builder-check-profile: knob and defaults (`config-work.js`), card placeholder `{{builderCheck}}` (`cards.js` `builderCheckText`), docs and rules. Next: review.
 Tests first: the branch's `Tests first: #863 builder check follows the work profile (failing)` commit (9 failing; the replay-lane cases 3, 5, 6 pin today's behaviour and pass).
