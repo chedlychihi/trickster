@@ -64,10 +64,15 @@ function route(ctx, gate, pr) {
 /** A PR that edits the pick is judged by the base's list (A11): one note, never a refusal; an unreadable head config says nothing */
 function pickNote(ctx, gate, pr) {
   try {
-    const head = fetched(ctx, pr, (ref) => JSON.parse(git(ctx.root, "show", `${ref}:trickster.config.json`)).prGate?.requiredChecks);
+    const headConfig = fetched(ctx, pr, (ref) => JSON.parse(git(ctx.root, "show", `${ref}:trickster.config.json`)));
+    const head = headConfig.prGate?.requiredChecks;
     const text = (list) => clean(list.join(", ")).slice(0, 200);
     if (Array.isArray(head) && text(head) !== text(gate.config.prGate.requiredChecks))
       console.log(`note: this PR changes prGate.requiredChecks from ${text(gate.config.prGate.requiredChecks)} to ${text(head)}; the base's list judged this merge`);
+    for (const key of ["pin", "minVersion", "channel"]) { // which trickster version judges later PRs (#872)
+      const [a, b] = [gate.config[key], headConfig[key] ?? (key === "channel" ? "stable" : undefined)].map((v) => clean(String(v ?? "none")).slice(0, 200));
+      if (a !== b) console.log(`note: this PR changes ${key} from ${a} to ${b}; it changes which trickster version judges later PRs`);
+    }
   } catch (error) { return error.message; } // an unreadable head config: no note, never a refusal
 }
 

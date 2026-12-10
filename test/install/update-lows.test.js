@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { project, minimalConfig, ROOT } = require("../helpers/project");
-const { NEWER, saveVersion, setCurrent, currentOf, devPackage, claudeHome } = require("../helpers/dev-pin");
+const { NEWER, saveVersion, setCurrent, currentOf, claudeHome } = require("../helpers/dev-pin");
 const { bytes, cli, stable, release } = require("../helpers/update-no-pr");
 
 const slow = { timeout: 240000 };
@@ -34,8 +34,7 @@ test("update --from-chat refuses a plugin cache copy that differs from the tag, 
   const claude = claudeHome(t, { main: p.main, from: "0.1.2", to: NEWER });
   const bin = path.join(claude.home, ".claude", "plugins", "cache", "trickster", "trickster", NEWER, "bin", "trickster.js");
   fs.appendFileSync(bin, "\n// tampered after the tag\n");
-  const tagged = devPackage(t, NEWER); // the tag's own files: the cache copy is not them
-  const ran = cli(ROOT, p.main, ["update", "--from-chat", NEWER], { ...claude.env, TRICKSTER_SOURCE: tagged });
+  const ran = cli(ROOT, p.main, ["update", "--from-chat", NEWER], claude.env); // the tag (TRICKSTER_SOURCE) holds the untampered bin
   assert.equal(ran.status, 1, ran.stdout + ran.stderr);
   assert.match(ran.stdout, /plugin cache .* differs from tag/);
   assert.deepEqual(claude.updates(), [], "the cache copy never ran");
