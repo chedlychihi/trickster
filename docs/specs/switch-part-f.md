@@ -20,13 +20,13 @@ decisions (cloud session, Away style; open questions are listed in the Status).
 
 1. isolation-reviewer (`agents/isolation-reviewer.md`, read-only like the card-reviewer, `model: sonnet`, `effort:
    medium`). Sits next to the security-reviewer on the risky route and reviews twice: a spec pass (writes an isolation
-   list of shared state the job touches to `<scratchpad>/handoff/<id>-isolation-list.md`; it goes into the spec's Test plan
+   list of shared state the job touches to `<handoff-dir>/<id>-isolation-list.md`; it goes into the spec's Test plan
    before the test-writer) and a build pass (the diff against that list). Checks, each as file:line, problem and fix:
    worktrees, temp folders, ports, global git config, the user's home, other clones. Question: does the change reach
    outside its checkout, or leak between parallel agents? A finding that reaches outside the checkout is must-fix. Report
    shape as the security-reviewer's (8 lines, "Processes left: none", last line `verdict: … sha=<sha>`).
 2. qa-runner (`agents/qa-runner.md`, `model: haiku`, `effort: low`). Runs the long checks it is briefed with (test
-   files, `npm test`, `trickster check`) in the named worktree, writes the full output to `<scratchpad>/handoff/<job>-qa.log`
+   files, `npm test`, `trickster check`) in the named worktree, writes the full output to `<handoff-dir>/<job>-qa.log`
    and reports the failing lines only (30 at most, each `file:line` or test name plus its message), with counts
    (`pass/fail/skipped`) and "Processes left: none". It changes no file and never approves a lane. The main
    conversation starts it: `trickster:builder` runs no long check itself but names it in its hand-off; the qa-runner

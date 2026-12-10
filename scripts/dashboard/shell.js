@@ -83,7 +83,7 @@ ${problems}${body.includes('data-part="head"') || active === "/changes" ? "" : b
 <dialog class="palette" data-palette aria-label="Search or jump"><input data-palette-input placeholder="Story or page…" aria-label="Search"><nav data-palette-list>${jumps(pages, open)}</nav></dialog>
 ${ideaDialog()}
 ${dialog({ title: "Keyboard shortcuts", data: { "data-shortcuts": "" }, body: SHORTCUTS.map((line) => `<p>${esc(line)}</p>`).join("") })}
-${iconSprite()}<div id="toast-host" role="status" aria-live="polite"></div><script src="/assets/live.js"></script><script src="/assets/client.js"></script><script src="/assets/board-keys.js"></script><script src="/assets/board-actions.js"></script><script src="/assets/board-peek.js"></script><script src="/assets/panel.js"></script><script src="/assets/panel-edit.js"></script></body></html>`;
+${iconSprite()}<div id="toast-host" role="status" aria-live="polite"></div><script src="/assets/live.js"></script><script src="/assets/client.js"></script><script src="/assets/board-keys.js"></script><script src="/assets/board-actions.js"></script><script src="/assets/board-peek.js"></script><script src="/assets/board-status.js"></script><script src="/assets/panel.js"></script><script src="/assets/panel-edit.js"></script></body></html>`;
 }
 
 module.exports = { shell, navCounts, CORE, MORE, SHEETS };

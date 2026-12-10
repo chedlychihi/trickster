@@ -1,0 +1,85 @@
+// The Board's in-process status overview (#873): one live part, using the same model as story status.
+const { esc, icon, part, day } = require("./html");
+const { fold, section, idPill } = require("./ui");
+const { listReports } = require("./reports");
+
+function statusData(state) {
+  const { goal, tracks, needs } = require("../story/cli-status").build(state.store).model;
+  const facts = require("../story/tracks").localFacts(state.store);
+  const next = require("../story/planner").rankPath(state.list, { facts }).path.slice(0, 3);
+  return { plan: goal, tracks, next, needs };
+}
+
+const empty = (text) => `<p class="status-empty muted" data-empty>${esc(text)}</p>`;
+const pill = (id) => id == null ? "" : idPill({ id, href: `/story/${Number(id)}`, shape: "tag" });
+const tone = (id) => /merged|ended/.test(id) ? "merged" : /tests/.test(id) ? "tests" : id === "parked" ? "parked" : /building|progress|review|shipped|check|approved|merge|look/.test(id) ? "working" : "filed";
+const stateChip = (state) => `<span class="status-state" data-tone="${tone(state?.id || "")}" title="${esc(state?.text)}"><i></i>${esc(state?.text || "filed")}</span>`;
+function bar(states, count = states.length) {
+  const total = Math.max(1, count);
+  return `<span class="status-progress" aria-label="${esc(states.filter((id) => tone(id) === "merged").length)} of ${esc(count)} done">${Array.from({ length: total }, (_, at) => `<i data-tone="${tone(states[at] || "filed")}"></i>`).join("")}</span>`;
+}
+const block = (name, title, count, body, actions = "") => section({ title, count, actions, body, data: { [`data-status-${name}`]: "" } });
+
+function planHtml(plan, state) {
+  const steps = plan.steps || [];
+  return block("plan", "Plan", `${plan.left} left of ${steps.length}`,
+    `<h3>${esc(plan.title || "No plan yet")}</h3>${state.list.batch?.goal ? `<p class="status-direction muted">${esc(state.list.batch.goal)}</p>` : ""}`
+    + bar(steps.map((step) => step.done ? "merged" : step.state?.id), steps.length)
+    + (steps.filter((step) => !step.done).map((step) => `<div class="status-step">${pill(step.story)}<span class="ellipsis" title="${esc(step.text)}">${esc(step.story ? step.text.replace(/^#\d+ \((.*)\)$/, "$1") : step.text)}</span>${stateChip(step.state)}</div>`).join("") || empty(steps.length ? "All plan steps are done." : "Choose a plan to see its steps.")));
+}
+
+function tracksHtml(tracks, reports) {
+  const legend = `<span class="status-legend">${["merged", "working", "tests", "parked", "filed"].map((id) => stateChip({ id, text: id })).join("")}</span>`;
+  return block("tracks", "Tracks", tracks.length, tracks.map((track) => {
+    const rows = [...track.rows, ...(track.later || [])], merged = track.merged?.length || 0;
+    const states = [...Array(merged).fill("merged"), ...rows.map((row) => row.state.id)];
+    const done = states.filter((id) => tone(id) === "merged").length;
+    const files = reports.flatMap((group) => group.files.map((file) => ({ ...file, group: group.id })))
+      .filter((file) => rows.some((row) => file.name.startsWith(`${row.id}-`))).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    const report = files[0];
+    const health = report ? `<button type="button" class="status-health" data-report-open data-report-group="${esc(report.group)}" data-report-name="${esc(report.name)}" title="${esc(report.name)} · ${esc(day(report.at))}">${icon("file", 12)}</button>` : "";
+    return `<div class="status-track" data-status-track="${esc(track.id)}"><div class="status-track-head"><b title="${esc(track.direction)}">${esc(track.name)}</b>${health}${bar(states)}<span class="muted">${done}/${states.length}</span></div>`
+      + `<div class="status-chips">${rows.map((row) => `<span class="status-story">${pill(row.id)}${stateChip(row.state)}</span>`).join("") || empty("Nothing open.")}</div>${report ? `<span class="status-report-age muted">Report ${esc(day(report.at))}</span>` : ""}</div>`;
+  }).join("") || empty("No tracks yet."), legend);
+}
+
+function nextHtml(next, state) {
+  return block("next", "Next", next.length, next.map((entry, at) => {
+    const item = state.list.items.find((one) => one.id === entry.id);
+    return `<div class="status-next" data-status-next-row><span class="muted">${at + 1}</span>${pill(entry.id)}<span class="ellipsis" title="${esc(entry.title)}">${esc(entry.title)}</span><span class="muted">${esc(item?.stage || "")}</span></div>`;
+  }).join("") || empty("Nothing queued."));
+}
+
+function needsHtml(needs) {
+  return block("needs", "Needs you", needs.length, needs.map((need) => {
+    const proposals = need.source === "proposals" ? /\d+ proposals?$/.exec(need.text)?.[0] : "";
+    let title = need.text.replace(/^#\d+\s*/, "");
+    if (proposals) title = title.replace(/:\s*\d+ proposals?$/, "");
+    return `<div class="status-need" data-status-need>${pill(need.story)}<span class="ellipsis" title="${esc(need.text)}">${esc(title)}</span>${proposals ? `<span class="muted">${esc(proposals)}</span>` : ""}</div>`;
+  }).join("") || empty("Nothing needs you."));
+}
+
+function reportsHtml(groups, now) {
+  const time = (at) => day(at).slice(0, 5) === day(now).slice(0, 5) ? day(at).slice(-5) : day(at).slice(0, 5);
+  return block("reports", "Reports", groups.reduce((n, group) => n + group.files.length, 0), groups.map((group) => `<div class="status-report-group"><p class="muted">${esc(group.label)}</p>${group.files.map((file) => `<button type="button" data-report-open data-report-group="${esc(group.id)}" data-report-name="${esc(file.name)}">${icon("file", 14)}<span class="ellipsis">${esc(file.name)}</span><time class="muted" datetime="${esc(file.at)}" title="${esc(day(file.at))}">${esc(time(file.at))}</time></button>`).join("")}</div>`).join("") || empty("No reports yet."));
+}
+
+function statusHtml(state) {
+  let summary = `<b>Status</b> <span class="muted">Status unavailable</span>`, body;
+  try {
+    const { plan, tracks, next, needs } = statusData(state);
+    const reports = listReports(state.root, state.config);
+    const newest = reports.flatMap((group) => group.files).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+    const done = plan.steps.filter((step) => step.done).length;
+    const segments = Array.from({ length: 10 }, (_, at) => at < Math.round(10 * done / (plan.steps.length || 1)) ? "merged" : "filed");
+    summary = `${icon("route", 14)}<b>Status</b> <span class="muted">Plan <strong>${esc(plan.title || "No plan yet")}</strong></span> ${bar(segments)} <span class="muted">· ${esc(plan.left)} left ·</span> <b class="status-you">${esc(needs.length)} need you</b>`
+      + (newest ? `<span class="status-newest muted">newest report ${esc(day(newest.at).slice(-5))}</span>` : "");
+    body = `<div class="status-columns">${planHtml(plan, state)}<div class="status-middle">${tracksHtml(tracks, reports)}${nextHtml(next, state)}</div>${needsHtml(needs)}${reportsHtml(reports, state.now)}</div>`;
+  } catch (error) {
+    body = `<p class="status-empty" data-status-error role="status">Could not read status: ${esc(error.message || "unavailable")}</p>`;
+  }
+  return section({ look: "box", data: { "data-status-box": "" }, body: fold({ summary, body, data: { "data-status-band": "", "data-fold-key": "status" } }) });
+}
+
+const statusPart = (state) => part("status", statusHtml(state));
+module.exports = { statusData, statusHtml, statusPart };

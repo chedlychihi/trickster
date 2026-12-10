@@ -112,4 +112,8 @@ Test files: `test/dashboard/status-band.test.js`, `test/dashboard/status-reports
 ## Status
 
 Spec agreed 10-12 (owner Q&A); targets confirmed 10-12. Tests first: the branch's `Tests first: dashboard status band (#873)` commit.
-Open question: the key `work.profiles.<name>.handoffDir` needs `scripts/lib/config-work.js` (schema), which this job's Don't touch list names (`scripts/lib/config*.js`).
+Implemented: the Status live part above In flight, browser fold persistence, three columns with wrapping chips,
+bounded report reads and a right side reader, plus the profile hand-off folder. The Board cache watches plan.json
+and all listed report metadata. Empty lists, reader loading and read failures have visible states.
+The owner permits the `handoffDir` key in `scripts/lib/config-work.js`; other config schemas remain untouched.
+The resolver rejects paths or existing ancestors that lead outside the repository, naming the profile key.
