@@ -34,6 +34,47 @@ lost the lines has no verdict to read. For a story at Waiting merge an APPROVED 
 5. The hand-back's verdict is read from the hand-back text first: a PostToolUse `SubagentHandback` message ending in the
    verdict line is recorded at the stop even when the stop's last message is only an acknowledgement.
 
+## Spec values
+
+- No verdict line at all: no verdict fact, no round, one `no verdict yet` note.
+- Second such stop of the same role (no verdict fact of the role between): one `question` step `No verdict: #<id> <role> ...`.
+- Malformed line, wrong or short sha, wrong lens, repeated class, empty CHANGES, unresolved branch: still CHANGES and a round.
+- Gh down at Waiting merge: no approval, one finding. A non-reviewer's stop: unchanged. No new key.
+
+## Touches
+
+`scripts/hooks/agent-gates.js`, `scripts/hooks/agents-status.js`, `scripts/story/round-cap.js`; tests named in the Test plan.
+
+## Alternatives and non-goals
+
+Reading a verdict from anywhere but the report's last lines: refused. A new config key for the second-stop count: not needed.
+
+## Reuse
+
+Extends `agent-gates.js` `verdictOf`/`judge` and the story store's `question` step (`scripts/story/round-cap.js` `ask`) and
+the `logReport` note; no new file. Tests extend `dropped-verdicts.test.js` and the `rounding`/`gating` helpers. new: none exists
+(searched: "no verdict", `WHY`, `question` steps, `logReport`). If test 6 or 7 passes today, the hand-back read is already
+right and the reported #883 loss came from the gh-down path or a lost `mine.lines`; the builder finds which with the
+fake-gh and entry cases and fixes that root.
+
+## Design probe
+
+Uncovered: a reviewer that never stops again (killed): no second stop, no question; the merge gate still refuses and names
+the reviewer to run.
+General form: every reviewer stop ends with a verdict fact, a fail-closed CHANGES fact, or a visible no-verdict state.
+Changeability: one place (`judge`), no new key.
+Wins: one visible state per stop; no waiting reviewer costs a round.
+Cost: a reviewer that never answers shows only at its second stop.
+
+## Rollout
+
+No config or state format change.
+
+
+## Contract
+
+`judge` (agent-gates.js): a reviewer stop with no verdict line makes no verdict fact; `RC.askNoVerdict` (round-cap.js) adds the question once per role while one is open.
+
 ## Test plan
 
 In `test/journeys/dropped-verdicts.test.js` (extended; rewrites in `guardrails-rounds.test.js` and
@@ -50,25 +91,6 @@ Rewritten old tests (their rule changed, same behaviours checked): the "no verdi
 APPROVED test in `guardrails-rounds.test.js` (now: no fact), the empty-report test in `dropped-verdicts.test.js`, the
 ux/isolation row in `guardrails-counting.test.js` (now a malformed line). Every other old test stays.
 
-## Reuse
-
-Extends `agent-gates.js` `verdictOf`/`judge` and the story store's `question` step (`scripts/story/round-cap.js` `ask`) and
-the `logReport` note; no new file. Tests extend `dropped-verdicts.test.js` and the `rounding`/`gating` helpers. new: none exists
-(searched: "no verdict", `WHY`, `question` steps, `logReport`). If test 6 or 7 passes today, the hand-back read is already
-right and the reported #883 loss came from the gh-down path or a lost `mine.lines`; the builder finds which with the
-fake-gh and entry cases and fixes that root.
-
-## Design probe
-
-Uncovered: a reviewer that never stops again (killed): no second stop, no question; the merge gate still refuses and names
-the reviewer to run.
-General form: every reviewer stop ends with a verdict fact, a fail-closed CHANGES fact, or a visible no-verdict state.
-Changeability: one place (`judge`), no new key.
-
-## Rollout
-
-No config or state format change.
-
 ## Status
 
-Spec written 10-12. Tests first: see the branch's first commit.
+Spec written 10-12. Built 10-12: a reviewer stop with no verdict line is a "no verdict yet" note (a role's second one a "No verdict" question); a hand-back keeps its last 8 lines (it kept the first 8); the verdict write waits up to 40 s for the story store (a 10 s timeout lost the #883 verdict silently, most likely cause).

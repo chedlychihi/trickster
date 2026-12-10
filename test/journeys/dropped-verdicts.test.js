@@ -61,7 +61,9 @@ test("stops with no verdict line never count toward the fix-round cap; the verdi
 test("a verdict after a no-verdict stop is recorded and approves; the earlier stop left no CHANGES", { timeout: 240000 }, (t) => {
   const p = rounding(t);
   p.say("card-reviewer", "waiting on background work");
-  p.approve("card-reviewer");
+  p.say("card-reviewer", `APPROVED: ok
+Processes left: none
+verdict: APPROVED sha=${p.head()}`);
   assert.deepEqual(p.verdicts().map((one) => one.data.verdict), ["APPROVED"]);
 });
 
@@ -120,4 +122,14 @@ test("a refused verdict (a wrong full sha) leaves exactly one finding, not a sec
   p.verdict("card-reviewer", "APPROVED", { sha: "a".repeat(40) });
   assert.equal(p.findings().length, 1, JSON.stringify(p.item().log));
   assert.equal(notRecorded(p).length, 0);
+});
+
+test("a verdict-less later stop of a reviewer that already approved leaves the APPROVED standing (#876, story 880)", { timeout: 240000 }, (t) => {
+  const p = rounding(t);
+  p.say("card-reviewer", `APPROVED: ok
+Processes left: none
+verdict: APPROVED sha=${p.head()}`);
+  p.say("card-reviewer", "nothing new to report");
+  assert.deepEqual(p.verdicts().map((one) => one.data.verdict), ["APPROVED"]);
+  assert.equal(yet(p).length, 1, JSON.stringify(p.item().log));
 });
