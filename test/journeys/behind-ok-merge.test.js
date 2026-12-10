@@ -103,8 +103,8 @@ test("race: the head moves during the wait: headMoved, not behind", slow, (t) =>
 });
 
 /** the dev channel (as test/ci-route-merge.test.js `dev`): PR #1 green at its head, the Version commit's checks start pending */
-function dev(t, on) {
-  const p = train(t, [{}], { dev: true, behind: true, prGate: GITHUB, base: flowFiles(), template: tpls, merge: { behindOk: "clean" } });
+function dev(t, on, bump = true) {
+  const p = train(t, [{}], { dev: true, behind: bump, prGate: GITHUB, base: flowFiles(), template: tpls, merge: { behindOk: "clean" } });
   savedPin(p.main);
   Object.assign(p.env, publicEnv());
   put(p.dir, "github.json.statuses", "{}");
@@ -118,6 +118,9 @@ if (args[0] === "pr" && args[1] === "checks") {
 require(${JSON.stringify(path.join(ROOT, "test", "helpers", "fake-gh.js"))});
 `);
   p.env.TRICKSTER_GH = router;
+  if (!bump) { // main moves, but its version files stay: the Version commit of the PR cannot clash
+    put(p.main, "B/base.txt", "base moved\n"); p.git("add", "-A"); p.git("commit", "-qm", "base: moved"); p.git("push", "-q", "origin", "main");
+  }
   fastClock(p, on);
   return p;
 }
@@ -130,4 +133,14 @@ test("dev channel: main bumped the version files, so a behind head still needs i
   assert.match(p.remoteGit("log", "-1", "--format=%s", tip), /^Version /);
   assert.equal(p.remoteGit("rev-list", "--parents", "-n", "1", `${tip}^`).split(" ").length, 3, "the base was merged into the head first");
   assert.doesNotMatch(`${run.stdout}`, /accepted/);
+});
+
+test("dev channel: main did not change the version files: the Version commit goes directly on the PR's own head, no merge-in", slow, (t) => {
+  const p = dev(t, (n, tools) => { if (n === 2) tools.mark(".version-green"); }, false);
+  const run = p.run("merge", ["1"]);
+  assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
+  const tip = p.remoteGit("rev-parse", "refs/heads/feature/pr1");
+  assert.match(p.remoteGit("log", "-1", "--format=%s", tip), /^Version /);
+  assert.equal(p.remoteGit("rev-parse", `${tip}^`), p.heads[0], "the Version commit's only parent is the PR's own head");
+  assert.match(run.stdout, ACCEPTED);
 });

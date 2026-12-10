@@ -108,3 +108,36 @@ test("after 3 behind merges in a row with no green main run the next is not ok; 
   merged(3);
   no(call(r), /3|green|main/);
 });
+
+// Review round 1 (#866): the streak counts the clone's marks (behind-prs.json) as well as the merged facts: the watcher writes a fact
+// on a 60 s tick and skips a storyless PR, so a batch of merges would show none.
+const withState = (t, marks) => {
+  const r = repo(t);
+  r.onMain("main moves", { "docs/readme.md": lines("doc").replace("doc 20\n", "doc 20 changed\n") });
+  r.state = path.join(r.dir, "state é"); fs.mkdirSync(r.state);
+  if (marks !== undefined) fs.writeFileSync(path.join(r.state, "behind-prs.json"), typeof marks === "string" ? marks : JSON.stringify(marks));
+  return r;
+};
+const NOW = new Date().toISOString();
+
+test("three marks and no fact: the next behind merge is not ok (the watcher has not written the facts yet)", T, (t) => {
+  no(call(withState(t, { 1: NOW, 2: NOW, 3: NOW })), /3|green|main/);
+});
+
+test("two marks are fine; a fact and a mark of the same PR count once", T, (t) => {
+  const r = withState(t, { 1: NOW, 2: NOW, 3: NOW });
+  const { appendFact } = require("../../scripts/story/facts");
+  fs.writeFileSync(path.join(r.state, "behind-prs.json"), JSON.stringify({ 1: NOW, 2: NOW }));
+  appendFact(path.join(r.state, "facts.jsonl"), { story: "1", kind: "merged", by: "watcher", data: { pr: 1, behind: true } });
+  assert.equal(call(r).ok, true, "PR 1 as fact and mark, PR 2 as mark: two");
+});
+
+test("an unreadable or malformed marks file fails closed", T, async (t) => {
+  for (const bad of ["{not json", "[1,2]", "7"]) await t.test(bad, T, (t) => no(call(withState(t, bad)), /marks|not read/));
+});
+
+test("a mark older than the last green main run does not count", T, (t) => {
+  const r = withState(t, { 1: "2000-01-01T00:00:00.000Z", 2: "2000-01-01T00:00:00.000Z", 3: "2000-01-01T00:00:00.000Z" });
+  const got = require("../../scripts/ship/behind-ok").behindOk({ root: r.work, config: CONFIG, state: r.state }, { base: "main", head: r.H }, { read: () => Date.now() });
+  assert.equal(got.ok, true, JSON.stringify(got));
+});
