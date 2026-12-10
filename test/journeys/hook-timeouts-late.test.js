@@ -127,15 +127,15 @@ test("C8: on the risky route a late card and security APPROVED at the PR head wr
   assert.equal(p.factsOf("approved").length, 1);
 });
 
-test("B2: the late path's gh call is bounded (8 s): a gh that never answers ends with no approval and the hook finishing", T, (t) => {
+test("B2: the late path's gh call is bounded (30 s, inside the 38 s stop deadline, #858): a gh that never answers ends with no approval and the hook finishing", T, (t) => {
   const p = late(t);
   const hang = path.join(p.dir, "hang-gh.js");
-  fs.writeFileSync(hang, `require("node:fs").writeFileSync(${JSON.stringify(path.join(p.dir, "gh-called"))}, "1");\nsetTimeout(() => {}, 40000); // ends by itself\n`);
+  fs.writeFileSync(hang, `require("node:fs").writeFileSync(${JSON.stringify(path.join(p.dir, "gh-called"))}, "1");\nsetTimeout(() => {}, 70000); // ends by itself\n`);
   p.env.TRICKSTER_GH = hang;
   const started = Date.now();
   p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
   assert.ok(fs.existsSync(path.join(p.dir, "gh-called")), "the late path asked GitHub");
-  assert.ok(Date.now() - started < 30000, `the hook finished in ${Date.now() - started} ms, not after gh's 40 s`);
+  assert.ok(Date.now() - started < 46000, `the hook finished in ${Date.now() - started} ms, not after gh's 70 s`);
   assert.equal(p.factsOf("approved").length, 0);
 });
 
