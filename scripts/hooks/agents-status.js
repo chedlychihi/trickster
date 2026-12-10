@@ -165,7 +165,7 @@ function tool(input, ctx) {
     // The hand-back's message is the agent's real report: its first line waits on the entry for the stop
     if (input.tool_name === "SubagentHandback") {
       const report = firstLine(input.tool_input?.message);
-      const lines = linesOf(input.tool_input?.message).slice(0, 8).map((line) => clip(line, 300));
+      const lines = linesOf(input.tool_input?.message).slice(-8).map((line) => clip(line, 300));
       const stray = strayOf(input.tool_input?.message)[0];
       return report ? Object.assign(mine, { report, agentId: input.agent_id }, lines.length ? { lines, findings: findingsOf(input.tool_input?.message), designFix: designFix(input.tool_input?.message) } : {}, stray ? { stray: clip(stray, 300) } : {}) && entries : null;
     }
@@ -222,7 +222,7 @@ function stopped(input, ctx) {
   // the retro intake's signals (#395): the findings and the CHANGES rounds
   for (const one of bad) lib.problem(ctx, id, "fact-line", one.kind, `${one.line}: ${one.why}`);
   if (parsed.verdict?.verdict === "CHANGES" && /reviewer$/.test(role)) lib.rounds(ctx, id, role, parsed.verdict.sha, before);
-  const verdict = parsed.verdict?.verdict || (require("./agent-gates").reviewersOf(ctx.store.config).includes(role) ? "CHANGES" : null);
+  const verdict = parsed.verdict?.verdict || (bad.some((one) => /^verdict/.test(one.kind)) ? "CHANGES" : null); // #876: no verdict line at all is no verdict
   if (bad.length || (verdict && verdict !== "APPROVED")) ctx.cause = { command: "agents-status stop", story: id,
     reason: bad.length ? bad.map((one) => `${one.kind}: ${one.why}`).join("; ") : `agent stopped: ${verdict}`,
     output: input.last_assistant_message || mine?.report || "agent stopped" };

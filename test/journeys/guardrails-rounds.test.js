@@ -88,16 +88,15 @@ function failsClosed(name, bad) {
     assert.equal(p.questions().length, 1, "the third round, counted");
   });
 }
-failsClosed("a report with no verdict line", (p) => p.verdict("card-reviewer", "APPROVED", { line: "" }));
 failsClosed("a malformed verdict line", (p) => p.verdict("card-reviewer", "APPROVED", { line: `verdict: LGTM sha=${p.head()}` }));
 failsClosed("a short sha", (p) => p.verdict("card-reviewer", "APPROVED", { sha: p.head().slice(0, 7) }));
 failsClosed("a sha of an older head", (p, old) => p.verdict("card-reviewer", "APPROVED", { sha: old }));
 
-test("fail closed: a bare APPROVED first line is no longer an approval: no approved fact, a CHANGES verdict fact", T, (t) => {
+test("a bare APPROVED first line is no approval and, with no verdict line at all, no CHANGES fact either (#876: no verdict yet)", T, (t) => {
   const p = rounding(t);
   p.say("card-reviewer", "APPROVED: spec and quality");
   assert.equal(p.factsOf("approved").length, 0);
-  assert.deepEqual(p.verdicts().map((one) => [one.data.role, one.data.verdict, one.data.sha, one.data.why]), [["card-reviewer", "CHANGES", p.head(), WHY]]);
+  assert.equal(p.verdicts().length, 0, JSON.stringify(p.verdicts()));
 });
 
 test("fail closed: a stop of a reviewer started on a branch that does not resolve writes a CHANGES fact on sha unknown", T, (t) => {

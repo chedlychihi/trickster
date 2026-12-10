@@ -12,11 +12,13 @@ const { readJson, withLock, lockFolder } = require("../lib/artifacts");
 const { pidAlive } = require("../lib/parent-watch");
 const { trustDir } = require("../lib/main-checkout");
 const { CONFIG_FILE } = require("../lib/config");
+const { saveCause, causeTrust } = require("../lib/causes");
 const { pickUpdate, compareVersions } = require("../lib/dev-version");
 const { defaultSource, checkSource, listTags } = require("./source");
 const { updateFromChat } = require("./plugin-update");
 
 const ANOTHER = "another trickster update is running in this clone";
+const DIRTY = "the main checkout has uncommitted changes";
 const git = (cwd, ...args) => spawnSync("git", args, { cwd, encoding: "utf8", windowsHide: true, timeout: 120000 });
 const lastLine = (ran) => (ran.stderr || ran.error?.message || `exit ${ran.status}`).trim().split(/\r?\n/).pop();
 
@@ -49,9 +51,31 @@ function checkRunning(main) {
 function busyReason(main, base) {
   const branch = git(main, "branch", "--show-current").stdout?.trim();
   if (branch !== base) return `the main checkout is on ${branch || "a detached HEAD"}, not ${base}`;
-  if (git(main, "status", "--porcelain", "--untracked-files=no").stdout?.trim()) return "the main checkout has uncommitted changes";
+  if (git(main, "status", "--porcelain", "--untracked-files=no").stdout?.trim()) return DIRTY;
   if (checkRunning(main)) return "a check is running in the main checkout";
   return null;
+}
+
+/** The tracked files with uncommitted changes in `main` (-z: names with spaces and non-ASCII letters stay whole) */
+function dirtyFiles(main) {
+  const parts = (git(main, "status", "--porcelain", "-z", "--untracked-files=no").stdout || "").split("\0");
+  const files = [];
+  for (let i = 0; i < parts.length; i += 1) {
+    if (parts[i].length < 4) continue;
+    files.push(parts[i].slice(3));
+    if (/[RC]/.test(parts[i].slice(0, 2))) i += 1; // a rename's next entry is its old name (X or Y column: `git add -N`)
+  }
+  return files;
+}
+
+/** #880 (docs/specs/pin-update-dirty.md): a dirty main checkout names its files, the rerun command and a cause record */
+function namedDirty(main, out) {
+  const files = dirtyFiles(main);
+  if (!files.length) return;
+  const shown = files.slice(0, 10).map((name) => name.replace(/[\u0000-\u001f\u007f]/g, "?")).join(", ") + (files.length > 10 ? ` and ${files.length - 10} more` : "");
+  const reason = `pin update skipped: uncommitted files in the main checkout: ${shown}; commit or stash them, then run trickster update --latest`;
+  out(reason);
+  saveCause(causeTrust(main), { command: "merge", reason, output: `${reason}\n` }, { err: () => {} });
 }
 
 /** After `trickster merge` tagged dev `version`: the main checkout pulled and moved to it, or one skip line; exit 0 */
@@ -60,7 +84,7 @@ function afterMerge(root, { version, base, out = console.log }) {
   const main = gitPaths(root)?.main;
   if (!main) return skip(`no main checkout found from ${root}`);
   const busy = busyReason(main, base);
-  if (busy) return skip(busy);
+  if (busy) { skip(busy); if (busy === DIRTY) namedDirty(main, out); return 0; }
   const ran = locked(main, () => {
     const pulled = git(main, "pull", "--ff-only", "--quiet");
     if (pulled.error || pulled.status !== 0) return skip(`git pull --ff-only failed in the main checkout (${lastLine(pulled)})`);
