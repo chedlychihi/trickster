@@ -78,5 +78,5 @@ test("update from chat: the version is read from trickster's own plugin list ent
   const code = require(path.join(ROOT, "scripts", "install", "plugin-update.js")).updateFromChat(p.main, { version: PIN, claude: [process.execPath, path.join(__dirname, "helpers", "fake-claude.js")], home, runUpdate: () => 0, out: () => {} });
   assert.equal(code, 0);
   const lines = fs.readFileSync(files.log, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line).args.join(" ")).filter((line) => line !== "plugin list");
-  assert.ok(lines.includes(`plugin marketplace add ${OWNER}/trickster#v${PIN} --scope project`), `the version is unknown, so the fallback runs: ${lines.join(" | ")}`);
+  assert.ok(lines.includes(`plugin marketplace add ${OWNER}/trickster#stable --scope project`), `the version is unknown, so the fallback runs: ${lines.join(" | ")}`);
 });

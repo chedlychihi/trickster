@@ -1,6 +1,8 @@
 <!-- template: spec -->
 # Feature spec: setup and install (area #19)
 
+> Updated by #846 (`docs/specs/update-no-chore-pr.md`): the marketplace `ref` is the branch `stable` (dev: `main`), never `#v<version>`; the config holds `channel` and `minVersion` instead of `trickster`; the `claude` CLI steps add the marketplace at `#stable`.
+
 Feature: setup and install, the area spec (#19; issue #48 and story #11 folded in), built in four parts
 Goal: a project installs, updates and guards trickster from Claude Code alone, end to end. On 24-11 and 25-11 the owner
   hit every gap: a plugin update needed CLI lines from their own terminal and still left the plugin on the old

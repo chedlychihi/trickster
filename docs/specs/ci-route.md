@@ -1,6 +1,8 @@
 <!-- template: spec -->
 # Feature spec: checks run local or on GitHub (story #441)
 
+> Updated by #846 (`docs/specs/update-no-chore-pr.md`): the workflow is one fixed text for every version (no pin commit in it): it reads `channel` and `minVersion` from the config, picks the tag with `git ls-remote --tags` and checks its commit. The old pinned file stays accepted until `update` rewrites it.
+
 Owner 02-12: tests should not have to run on the owner's PC. The trickster repo went public the same day, so GitHub
 Actions minutes are free. Both routes stay: each project picks where its merge gate's checks run. Q&A 02-12 (all
 recommended); spec review round 1 (10 findings) and the security spec pass (18) settled with their recommended fixes.

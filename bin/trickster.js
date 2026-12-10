@@ -51,8 +51,9 @@ const USAGE = `trickster ${VERSION}
   doctor --docs-impact [--base branch] docs map notes for changes in this branch
   story check-tests <id>              tests-first commits and the tests-written fact's commit in git
   update [--source <repository>]      what /trickster:update runs: check this plugin against its tag, save it as the pinned
-                                      copy, back up and migrate the config and state; --workflow moves the CI workflow's pin to this
-                                      version's; --to <version> names a move back on purpose
+                                      copy, back up and migrate the config and state; --workflow rewrites the CI workflow
+                                      to the fixed text; --to <version> names a move back on purpose; --auto asks the owner
+                                      before a format migration; --rollback puts the previous saved copy back
   update --latest [--source <repo>]   the newest tag of the project's channel through --from-chat (session start, /sync);
                                       one update at a time per clone
   update --from-chat <version>        what /trickster:update runs: moves the plugin to <version> through the claude CLI (in the
@@ -99,7 +100,7 @@ function doctor() {
   if (cap) lines.push(cap);
   if (state.top) lines.push(`project: ${state.top} (main checkout ${state.main})`);
   if (state.skip) lines.push(`not a trickster project here: ${state.skip}`);
-  if (state.pin) lines.push(state.dev ? `pin: dev → ${state.pin} (current.json)` : `pin: ${state.pin} (trickster.config.json)`);
+  if (state.pin) lines.push(state.dev ? `version: ${state.pin} (this clone's current.json)` : `pin: ${state.pin} (trickster.config.json)`);
   if (state.problem) lines.push(`problem: ${state.problem}. ${fixLine(state.pin)}`);
   if (state.dir) lines.push(`pinned copy: ${state.dir}, verified (sha256 ${state.sha.slice(0, 12)})`);
   const shimNote = require("../scripts/install/shim").shimNote(); // a note: the exit code stays

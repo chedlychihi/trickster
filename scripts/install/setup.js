@@ -52,8 +52,10 @@ function uiOf(given, current = {}) {
 /** The config these answers make, over the current one (its other keys kept) */
 function configOf(answers, current = {}) {
   const { project: p, branches: b, lanes, extras } = answers;
-  // the dev pin (docs/specs/dev-pin.md): a dev-channel project keeps "dev", its version is the clone's current.json
-  const config = { ...current, version: FORMAT, trickster: current.channel === "dev" ? "dev" : VERSION, project: { ...current.project, name: p.name } };
+  // docs/specs/update-no-chore-pr.md: channel and floor, never an exact version (the clone's is current.json); a format-13 pin becomes the floor
+  const { trickster, ...rest } = current, dev = current.channel === "dev";
+  const floor = rest.minVersion ?? (/^\d/.test(trickster) ? trickster : Object.keys(current).length ? undefined : VERSION);
+  const config = { ...rest, version: FORMAT, channel: dev ? "dev" : "stable", ...(dev || !floor ? {} : { minVersion: floor }), project: { ...current.project, name: p.name } };
   for (const key of ["owner", "brief"]) { if (p[key]) config.project[key] = p[key]; else delete config.project[key]; }
   if (extras.goals !== undefined) {
     const goals = typeof extras.goals === "string" ? extras.goals.trim() : extras.goals;
@@ -189,7 +191,7 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
     for (const { file } of playbooks(top, withDefaults(config), { create: true })) note(`Created ${file}: commit this project's playbook`);
   } catch (error) { err(`trickster setup: ${error.message}`); return 1; }
   const state = withDefaults(config).state.dir;
-  if (saveSettings()) note(`${SETTINGS}: the plugin ${config.trickster === "dev" ? "follows the dev tags" : `pinned at v${VERSION}`}; Claude Code asks you before each trickster approve`);
+  if (saveSettings()) note(`${SETTINGS}: the plugin follows the ${config.channel === "dev" ? "dev tags (branch main)" : "branch stable"}; Claude Code asks you before each trickster approve`);
   if (saveSettings.added.length) out(`${SETTINGS}: allowed ${saveSettings.added.length} of trickster's own commands (permissions.allow)`);
   if (gitignore(top, state)) note(`Added ${state}/ to .gitignore`);
   if (gitignore(top, REFERENCES, REFERENCES_PROBE)) note(`Added ${REFERENCES}/ to .gitignore`);
