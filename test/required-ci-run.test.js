@@ -78,7 +78,7 @@ test("refusal: a required run that is not green still blocks; a replaced run is 
 test("refusal: a red entry of kind other blocks (guard): another workflow, look-alike links, hidden characters, a trailing space", () => {
   const reds = [run(WINDOWS, "fail", { workflow: "other" }), run(WINDOWS, "fail", { link: "https://github.com/o/r-x/actions/runs/1" }),
     run(WINDOWS, "fail", { link: "http://github.com/o/r/actions/runs/1" }), run(WINDOWS, "fail", { link: "" }),
-    run(`${WINDOWS}​`, "fail"), run(`${WINDOWS} `, "fail"), run("lint", "fail", { workflow: "other" })];
+    run(`${WINDOWS}​`, "fail"), run(`${WINDOWS} `, "cancel"), run("lint", "fail", { workflow: "other" })];
   for (const red of reds) for (const github of [REPO, undefined]) assert.match(verdict([run(LINUX), red], [LINUX], { github }) || "", /PR checks red:/, JSON.stringify(red));
 });
 

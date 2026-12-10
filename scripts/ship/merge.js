@@ -186,7 +186,7 @@ async function main(args, cwd = process.cwd(), cause) {
       // publish already waited for a new version head (not on the fallback); a rerun with the version already present waits here again.
       if (wait && head === pr.headRefOid) await waitChecks(ctx, repo, current, required, { minutes: gate.config.prGate.ciWaitMinutes, list: required });
       CI.upToDate(ctx, gate, current, { after: true });
-      results(ctx, repo, CI.finalChecks(ctx, gate, repo, current, route), required, head);
+      results(ctx, repo, CI.finalChecks(ctx, gate, repo, current, { ...route, fallback: false }) /* strict's whole CI list, also beside the base's lanes */, required, head);
     } else require("./proof").finalLocal(ctx, gate, repo, pr, head, judged);
     if (story) settleAtHead(ctx, store, story, pr, got.carry); // for the record: nothing reads it here
     require("./proof").mark(ctx, pr.number, gate.proof, gate.proofSha || head);

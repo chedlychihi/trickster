@@ -9,7 +9,7 @@ const { DEFAULTS, kindOf } = require("../lib/config-ci");
 // names, buckets, links and gh's errors are GitHub's text: never printed with hidden characters
 const clean = (text) => String(text).replace(new RegExp(HIDING.source, "g"), "");
 const shown = (link) => (clean(link || "").startsWith("https://github.com/") ? ` ${clean(link)}` : "");
-const isRed = (one) => one.bucket === "fail";
+const isRed = (one) => one.bucket === "fail" || one.bucket === "cancel";
 const pending = (one) => ["pending", "cancel"].includes(one.bucket);
 // owner and repository names are case-insensitive on GitHub
 const isRun = (one, repo) => one.workflow === "trickster-ci" && one.event === "pull_request" && String(one.link).toLowerCase().startsWith(`https://github.com/${repo}/actions/runs/`.toLowerCase());

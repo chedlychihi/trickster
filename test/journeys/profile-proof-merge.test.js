@@ -131,3 +131,16 @@ test("11: a train of one PR is accepted and its merged fact says proof train", {
   assert.deepEqual(p.states(), { 1: "MERGED" });
   assert.deepEqual(p.facts("merged").map((fact) => fact.data.proof), ["train"]);
 });
+
+test("11: a mixed dev train: a ci member waits for CI on its Version commit, a train member does not (#870 review B2)", { timeout: 300000 }, (t) => {
+  const { fastClock } = require("../helpers/ci-clock"), { savedPin, publicEnv, flowFiles } = require("../helpers/ci-flow");
+  const p = train(t, [{}, {}], { dev: true, prGate: LOCAL_GATE, ...config, base: flowFiles() });
+  savedPin(p.main); Object.assign(p.env, publicEnv());
+  const lint = (bucket) => [run("lint", bucket)];
+  fs.writeFileSync(`${p.file}.checks`, JSON.stringify({ 1: lint("pass"), 2: lint("pending") }));
+  fastClock(p, () => fs.writeFileSync(`${process.env.FAKE_GH_FILE}.checks`, JSON.stringify({ 1: [], 2: [{ name: "lint", bucket: "pass", workflow: "trickster-ci", event: "pull_request", link: "https://github.com/acme/shop/actions/runs/1/job/2" }] })));
+  choose(p, "--proof", "ci", "--story", "2");
+  const done = p.train();
+  assert.ok(p.waits() >= 1, `the ci member waited for CI on its Version commit: ${say(done)}`);
+  assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" }, say(done));
+});

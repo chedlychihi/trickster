@@ -48,11 +48,12 @@ function checks(ctx, gate, repo, pr, profile, { wait = false, fallback = false }
   return { checks: result, added };
 }
 
-/** Single-PR reader selection; the old fallback path is now the full local proof, with no CI read. */
+/** Single-PR reader selection. One rule (owner 10-12): a PR that edits its own gate files or has an unread diff (route.fallback, from route.reason) is also run by
+ * the base's local lanes, beside its proof; a `local` proof is that run. Strict's CI list is still read for a `ci` proof. */
 function prepare(gate, route, { profile }) {
   refuseByHand(profile);
   gate.proof = profile.proof;
-  gate.githubFallback = route.fallback = reader(profile) === "local";
+  gate.githubFallback = route.fallback = route.fallback || reader(profile) === "local";
 }
 
 /** A local verdict is bound to the same head and base, even with --no-wait. */

@@ -57,7 +57,7 @@ test("other workflows merge with expressions in runs-on, shell && and cron *", s
   const result = p.merge();
   assert.equal(result.status, 0, p.say(result));
   assert.equal(read(p.file)[0].state, "MERGED");
-  assert.deepEqual(p.ran(), [], "a workflow change is proven by CI, no local lane run (#870)");
+  assert.ok(p.ran().length > 0, "workflow changes still run the base's lanes (#870)");
 });
 
 // Real git trees distinguish a deleted file from an unread object/ref. No workflow text is executed. The base holds
@@ -246,7 +246,7 @@ test("Pin move: a workflow change must name the current pin and merge on strict 
   const done = p.merge();
   assert.equal(done.status, 0, p.say(done));
   assert.equal(p.merged(), true);
-  assert.deepEqual(p.ran(), [], "no local lane run (#870)");
+  assert.ok(p.ran().length > 0, "the base's lanes ran (#870)");
 });
 
 test("Pin move: old or unknown changed pins and deletion refuse before lanes or merge", slow, async (t) => {

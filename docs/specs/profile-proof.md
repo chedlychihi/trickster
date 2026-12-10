@@ -43,7 +43,7 @@ Values (built from D1 to D3 and O1 to O6; a value not in them is marked "builder
    `local`, `ci.runs`, `ci.required`, `ci.minutes`, `review` keep their meaning and defaults.
 2. **Proof modes** (one per PR; the merge reads exactly one):
    - `ci`: the proof is the required runs, read as today on the GitHub route: the pick of `prGate.requiredChecks`, plus
-     strict's `ci.required` (`strictAdds`). The merge gate runs no local lane run of its own; `local` still says what `ship`
+     strict's `ci.required` (`strictAdds`). The merge gate runs no local lane run of its own, except for a config or workflow edit or an unread diff (below); `local` still says what `ship`
      runs before the push. A profile's `ci.runs` and `ci.required` only add names to what `requiredChecks` already requires.
    - `local`: the proof is one local run of every lane (the local gate over the final tree, a full run whatever the `local`
      knob says), green at the head being merged. It reuses the existing `route.fallback` path of `merge.js` (lines 175-205),
@@ -69,7 +69,10 @@ Values (built from D1 to D3 and O1 to O6; a value not in them is marked "builder
    `trickster.config.json`, `runtime.protected`, the router's risky paths, an unread base or diff) the profile becomes
    `strict` and `proof` becomes the stricter of the user's effective proof and strict's (order `local` < `train` < `ci`).
    `ci.parallel` is shape, not safety: never forced, always the user's effective value. A code path that forces anything
-   else is a bug (test rows 9a to 9e). A PR editing the workflow gets proof `ci` (strict), whatever the user set.
+   else is a bug (test rows 9a to 9e). A PR editing the workflow gets proof `ci` (strict), whatever the user set. Owner 10-12: a PR that edits its own gate files
+   (`trickster.config.json`, `.github/`) or has an unread diff is ALSO run by the base's local lanes on the PR head (one rule, `proof.prepare`,
+   from `route.fallback`), beside its proof and strict's whole CI list, so a branch never judges its own gate alone; the `localGate`
+   switch off skips it. Later a profile setting, default on (#884).
 5. **`trickster profile` verbs** (one entry; every call asks, as today):
    - `trickster profile [<name> | --clear] [--story <id>]` unchanged: a name chooses all its knobs.
    - New: `--proof ci|local|train` and `--ci-parallel on|off`, with or without a name and `--story`; `trickster profile --proof

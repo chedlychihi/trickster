@@ -81,7 +81,11 @@ test("A-13: a fallback PR whose required run GitHub has not created yet: the oth
   const p = hosted(t, { prGate: only(LINUX), checks: [run(WINDOWS, "fail")], files: { ".github/workflows/x.yml": OTHER } });
   secured(p);
   refused(p, p.merge(), /check \(windows-latest\) fail/); // #870: a workflow edit is strict CI proof, which requires both runs
-  assert.deepEqual(p.ran(), [], "no local lane run");
+  assert.deepEqual(p.ran(), [], "refused before any lane ran or after: the red Windows run decides");
+  const green = hosted(t, { prGate: only(LINUX), checks: both(), files: { ".github/workflows/x.yml": OTHER } });
+  secured(green);
+  merged(green, green.merge()); // strict's list green: the base's lanes ran beside it (#870, owner 10-12)
+  assert.ok(green.ran().length > 0, "localGate ran");
 });
 
 test("A-15 (guards): an edited or duplicated trickster-ci workflow is refused", slow, async (t) => {
