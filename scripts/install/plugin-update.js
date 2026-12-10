@@ -20,6 +20,7 @@ const { gitPaths, OWNER } = require("../../hooks/pinned");
 const { readJson } = require("../lib/artifacts");
 const { prepareSettings } = require("./plugin-settings");
 const { CONFIG_FILE } = require("../lib/config");
+const { defaultSource, tagCommit, fetchTag, differences } = require("./source");
 
 const PLUGIN = "trickster@trickster";
 const real = (dir) => { try { return fs.realpathSync.native(dir).toLowerCase(); } catch { return path.resolve(dir).toLowerCase(); } };
@@ -81,10 +82,19 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
   return (runUpdate || ((from) => defaultUpdate(from, { version, home, out, auto })))(main);
 }
 
+/** The files of the plugin cache copy `dir` that differ from tag v<version>; ["?", why] when the tag cannot be read (fails closed) */
+function cacheDiffers(dir, version) {
+  const source = process.env.TRICKSTER_SOURCE || defaultSource(); // the env is a test seam, as TRICKSTER_CLAUDE
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-cache-"));
+  try { fetchTag(source, version, tagCommit(source, version), tmp); return differences(dir, tmp); } catch (error) { return ["?", error.message]; } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+
 /** `trickster update` of the new plugin, from its own folder in Claude Code's plugin cache */
 function defaultUpdate(cwd, { version, home, out, auto }) {
   const bin = path.join(home, ".claude", "plugins", "cache", "trickster", "trickster", version, "bin", "trickster.js");
   if (!fs.existsSync(bin)) { out(`trickster update: the plugin v${version} is not in ${path.dirname(path.dirname(bin))}: reload plugins, then run /trickster:update again`); return 1; }
+  const differ = cacheDiffers(path.dirname(path.dirname(bin)), version);
+  if (differ.length) { out(`trickster update: the plugin cache copy of v${version} ${differ[0] === "?" ? `cannot be checked against tag v${version} (${differ[1]})` : `differs from tag v${version} (${differ.slice(0, 5).join(", ")}${differ.length > 5 ? ", …" : ""})`}: reload plugins, then run /trickster:update again. Nothing changed.`); return 1; }
   // HELD: this process may hold the update lock for it (latest.js); update.js lets only its own child through
   const ran = spawnSync(process.execPath, [bin, "update", "--to", version, ...(auto ? ["--auto"] : [])], { cwd, stdio: "inherit", windowsHide: true, env: { ...process.env, TRICKSTER_UPDATE_HELD: String(process.pid) } });
   return ran.status ?? 1;

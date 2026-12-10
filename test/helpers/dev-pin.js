@@ -90,20 +90,26 @@ function claudeHome(t, { main, from = PIN, to, moves = true, extra = {} }) {
   fs.writeFileSync(files.updates, "");
   fs.writeFileSync(files.state, JSON.stringify({ version: from, target: to, moves }));
   // the new plugin's `trickster update` (plugin-update.js defaultUpdate runs it from the cache): recorded, current.json moved
-  const bin = path.join(home, ".claude", "plugins", "cache", "trickster", "trickster", to, "bin", "trickster.js");
-  fs.mkdirSync(path.dirname(bin), { recursive: true });
-  fs.writeFileSync(bin, `const fs = require("node:fs"), path = require("node:path");
+  // its files are the tag's own: update from chat verifies the cache copy against the tag (#872), TRICKSTER_SOURCE names it
+  const tagged = packageAt(temp(t), to);
+  fs.writeFileSync(path.join(tagged, "bin", "trickster.js"), `const fs = require("node:fs"), path = require("node:path");
 fs.appendFileSync(${JSON.stringify(files.updates)}, JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd() }) + "\\n");
 const file = path.join(process.cwd(), ".trickster", "pkg", "current.json");
 fs.mkdirSync(path.dirname(file), { recursive: true });
 fs.writeFileSync(file, JSON.stringify({ version: ${JSON.stringify(to)}, at: new Date().toISOString() }));
 `);
+  const git = initRepo(tagged);
+  git("add", "-A"); git("commit", "-q", "-m", `trickster ${to}`); git("tag", "-a", `v${to}`, "-m", `v${to}`);
+  const cache = path.join(home, ".claude", "plugins", "cache", "trickster", "trickster", to);
+  for (const part of PARTS) copyTree(path.join(tagged, part), path.join(cache, part));
   // the install record of the main checkout on the target (what the final check of update from chat reads, #316)
   fs.writeFileSync(path.join(home, ".claude", "plugins", "installed_plugins.json"), JSON.stringify({ version: 2, plugins: { "trickster@trickster": [{ scope: "project", projectPath: main, version: to }] } }));
-  const env = { HOME: home, USERPROFILE: home, TRICKSTER_LOCKS_DIR: path.join(home, ".trickster", "locks"), TRICKSTER_CLAUDE: FAKE_CLAUDE, FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state,
+  const env = { HOME: home, USERPROFILE: home, TRICKSTER_LOCKS_DIR: path.join(home, ".trickster", "locks"), TRICKSTER_CLAUDE: FAKE_CLAUDE, TRICKSTER_SOURCE: tagged, FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state,
     FAKE_CLAUDE_SETTINGS: path.join(main, ".claude", "settings.json"), ...extra };
   const lines = (file) => fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
-  return { home, env, calls: () => lines(files.log).filter((one) => one.args[1] !== "list"), updates: () => lines(files.updates) };
+  return { home, env, calls: () => lines(files.log).filter((one) => one.args[1] !== "list"), updates: () => lines(files.updates),
+    /** `bin/trickster.js` replaced in the tag and the cache copy alike (a test that runs the real CLI from the cache) */
+    setBin: (text) => { for (const dir of [tagged, cache]) fs.writeFileSync(path.join(dir, "bin", "trickster.js"), text); git("add", "-A"); git("commit", "-q", "-m", "bin"); git("tag", "-f", "-a", `v${to}`, "-m", `v${to}`); } };
 }
 
 /** A lane lock of a live check (this process) naming `main` as its worktree, in `home`'s lock folder: main is busy */
