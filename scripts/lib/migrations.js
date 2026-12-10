@@ -113,7 +113,7 @@ const MIGRATIONS = [{
     : `the config holds channel and minVersion now (floor ${raw.minVersion ?? raw.trickster}); updates take no PR any more`),
   config: ({ trickster, ...raw }) => (raw.channel === "dev" ? raw
     : { ...raw, channel: "stable", ...(raw.minVersion ?? trickster ? { minVersion: raw.minVersion ?? trickster } : {}) }),
-}];
+}, require("./migrations-16").STEP];
 
 const lanesOf = (raw) => (Array.isArray(raw.lanes) ? raw.lanes.filter((lane) => typeof lane?.command === "string" && Array.isArray(lane.files) && !lane.testGlob) : []);
 const testPaths = (lane) => lane.command.split(/\s+/).filter((token) => /^test\/[^*?]+\.js$/.test(token));
@@ -244,6 +244,6 @@ const REPAIRS = [{
 }, {
   // #732: the `hidden` flag is gone; the ideas an open batch hid are plain Inbox ideas with no expiry
   state: (dir) => require("../story/migrate-hidden").freeHidden(dir),
-}];
+}, require("./migrations-16").REPAIR];
 
 module.exports = { MIGRATIONS, REPAIRS };

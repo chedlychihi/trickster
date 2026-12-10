@@ -1,15 +1,16 @@
 // prGate.ci / prGate.ciWaitMinutes (docs/specs/ci-route.md, value 1): where the merge gate's checks run, and how long
 // a merge waits for GitHub's. config.js spreads the keys and defaults into prGate. Tests: test/ci-route.test.js.
 const SCHEMA = { ci: { type: "enum", values: ["local", "github"] }, ciWaitMinutes: { type: "integer", min: 1, max: 120 },
-  ciJobMinutes: { type: "integer", min: 5, max: 120 }, ciParallel: { type: "boolean" } }; // #751: the generated job's limit; no default (#699)
-const DEFAULTS = { ci: "local", ciWaitMinutes: 30, ciParallel: false }; // ciParallel: one job per lane (docs/specs/parallel-ci-jobs.md)
+  ciJobMinutes: { type: "integer", min: 5, max: 120 }, ciParallel: { type: "custom", check: (value, at) => [`${at}: is gone (#870): set prGate.profiles.<name>.ci.parallel`] } }; // #751: the generated job's limit; no default (#699)
+const DEFAULTS = { ci: "local", ciWaitMinutes: 30 };
 // The check names of the generated workflow's matrix, and the exemption list of required-ci-run.md (A13): a generated
 // name outside the base's `requiredChecks` never blocks, so a new entry here changes who blocks (a merge-gate change).
 const NAMES = ["check (ubuntu-latest)", "check (windows-latest)"];
 
 /** ci "github" needs one generated name in the list (the pick); both is accepted, a name outside the two as today */
 function errors(prGate) {
-  if (prGate?.ci !== "github" || NAMES.some((name) => (prGate.requiredChecks || []).includes(name))) return [];
+  const proofs = Object.values(require("./config-profiles").withDefaults(prGate?.profiles)).filter((one) => one && typeof one === "object").map((one) => one.proof);
+  if (prGate?.ci !== "github" || NAMES.some((name) => (prGate.requiredChecks || []).includes(name)) || proofs.every((proof) => proof !== "ci")) return [];
   return [`prGate.requiredChecks: prGate.ci "github" needs one of ${NAMES.map((name) => JSON.stringify(name)).join(", ")}`];
 }
 

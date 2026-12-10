@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
-const FORMAT = 15; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
+const FORMAT = 16; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
 const MODES = ["Light", "Normal", "Turbo", "Away"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
@@ -132,7 +132,7 @@ function validateConfig(raw) {
   if (raw.trickster === "dev" && raw.channel !== "dev") errors.push('trickster: "trickster": "dev" needs "channel": "dev"');
   if (errors.length) return errors;
   errors.push(...CI.errors(raw.prGate));
-  errors.push(...Profiles.errors(raw.prGate));
+  errors.push(...Profiles.errors(raw.prGate, raw));
   const columns = require("../story/stages").stagesOf(raw.extensions || []).stages.filter((one) => !["inbox", "done", "hold"].includes(one.id) && !(one.extension && one.after === "merge")).map((one) => one.id);
   for (const key of ["wip", "stageHints"]) for (const stage of Object.keys(raw.dashboard?.[key] || {})) {
     if (!columns.includes(stage)) errors.push(`dashboard.${key}.${stage}: must name a Board column`);
