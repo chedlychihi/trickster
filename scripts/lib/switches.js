@@ -8,12 +8,17 @@ const { trustDir } = require("./main-checkout");
 
 const ROOT = path.join(__dirname, "..", "..");
 const DAY_WARN_HOURS = 24;
-/** A row: name, type (onoff | number with min, max), default (the safe value), owner (always true), reader (files that print the line), line(value), looser */
+/** A row: name, type (onoff | number with min, max), default (the safe value), owner (always true), reader (files that print the line), line(value), looser, stricter (true: turning it off adds rules, the notice says so) */
 const SWITCHES = [{
   name: "localGate", type: "onoff", default: "on", owner: true,
   reader: ["scripts/ship/merge.js", "scripts/ship/ci-merge.js"],
   line: (value) => `local gate: ${value}`,
   looser: "the local merge gate no longer runs for config, workflow and risky-path PRs",
+}, {
+  name: "approvalCarry", type: "onoff", default: "on", owner: true,
+  reader: ["scripts/ship/approval-carry.js"],
+  line: (value) => `approval carry: ${value}`,
+  looser: "an approval no longer carries over a clean merge of the base, so every new head needs fresh reviews", stricter: true,
 }];
 /** Gates no row may take (the secret scan, protected branches, --no-verify and hook bypass, the pinned-copy SHA, tests first) */
 const NOT_SWITCHABLE = ["secretScan", "protectedBranches", "noVerify", "hookBypass", "pinSha", "testsFirst"];

@@ -59,6 +59,8 @@ function generate(commit, minutes = limitsOf()) {
 
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '0 3 * * *'
@@ -67,7 +69,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: trickster-ci-\${{ github.ref }}
+  group: trickster-ci-\${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -75,7 +77,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: \${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest","windows-latest"]') }}
     runs-on: \${{ matrix.os }}
     timeout-minutes: ${limit}
     steps:
@@ -98,22 +100,22 @@ jobs:
         with:
           node-version: 22
       - name: Approve the PR lanes
-        if: github.event_name != 'schedule'
+        if: github.event_name != 'schedule' && github.event_name != 'push'
         working-directory: project
         shell: bash
         run: node ../pin/bin/trickster.js approve --all
       - name: Check the PR
-        if: github.event_name != 'schedule'
+        if: github.event_name != 'schedule' && github.event_name != 'push'
         working-directory: project
         shell: bash
         run: node ../pin/bin/trickster.js check --no-post
       - name: Approve every lane nightly
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || github.event_name == 'push'
         working-directory: project
         shell: bash
         run: node ../pin/bin/trickster.js approve --all
       - name: Check every lane nightly
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || github.event_name == 'push'
         working-directory: project
         shell: bash
         run: node ../pin/bin/trickster.js check --all --no-post

@@ -47,10 +47,10 @@ function greenAt(root, store, id, sha, { timeout = gate.budget() } = {}) {
   try { return Object.hasOwn(gate.greensOf({ root, store }), sha) ? green() : none(`no green check at ${sha.slice(0, 9)} in checks.json`); } catch (error) { return unread(error.message); }
 }
 
-/** Whether the verdicts at `sha` are all there, the story is open and no round-cap question is */
-function open(item, list, refs, sha) {
+/** Whether the verdicts at `sha` are all there (a role in `carry`, #611: carried by the merge gate), the story is open and no round-cap question is */
+function open(item, list, refs, sha, carry) {
   const roles = item?.route?.path === "risky" ? ["card-reviewer", "security-reviewer"] : ["card-reviewer"];
-  return Boolean(item) && item.stage !== "done" && !RC.openOf(item) && roles.every((role) => Facts.verdictAt(list, refs, role, sha) === "APPROVED");
+  return Boolean(item) && item.stage !== "done" && !RC.openOf(item) && roles.every((role) => carry?.roles?.[role.split("-")[0]] || Facts.verdictAt(list, refs, role, sha) === "APPROVED");
 }
 
 /** A non-forced `approved` fact already stands for `sha` (a forced one never counts) */
@@ -66,10 +66,11 @@ const stands = (list, sha) => list.some((one) => one.kind === "approved" && one.
 function settle(ctx, id, sha, by, opts = {}) {
   const { root, store } = ctx;
   sha = String(sha).toLowerCase();
+  const carry = by === "merge" ? opts.carry : null; // #611: only the merge gate carries an approval; the hook's and the check's are ignored
   try {
     const refs = [String(id), refOf(id, store.clone())];
     const facts = () => gate.facts({ store }, id);
-    if (!FULL.test(sha) || !open(store.read().items.find((one) => one.id === id), facts(), refs, sha)) return { skipped: true };
+    if (!FULL.test(sha) || !open(store.read().items.find((one) => one.id === id), facts(), refs, sha, carry)) return { skipped: true };
     if (stands(facts(), sha)) return { stands: true };
     const timeout = opts.timeout || gate.budget(); // codeAt and greenAt share it
     let held = null;
@@ -78,12 +79,12 @@ function settle(ctx, id, sha, by, opts = {}) {
       if (answer.state !== "green") held = answer.reason;
     }
     if (held && !opts.role) return { held };
-    const shown = held ? `${opts.role}: APPROVED at ${sha.slice(0, 9)} held: ${clip(held, 250)}; it counts when the check is green at that sha` : by === "hook" ? null : `approved at ${sha.slice(0, 9)}: released by the ${by}`;
+    const shown = held ? `${opts.role}: APPROVED at ${sha.slice(0, 9)} held: ${clip(held, 250)}; it counts when the check is green at that sha` : by === "hook" ? null : `approved at ${sha.slice(0, 9)}: released by the ${by}${carry ? `; ${carry.lines.join("; ")}` : ""}`;
     let wrote = false;
     const done = store.change((list) => {
       const item = list.items.find((one) => one.id === id);
-      if (!open(item, facts(), refs, sha) || stands(facts(), sha)) return { status: 200 };
-      const fact = held ? [] : [{ story: String(id), kind: "approved", by, ts: new Date(ctx.now).toISOString(), data: { sha, ...(opts.agentId ? { agentId: opts.agentId } : {}) } }];
+      if (!open(item, facts(), refs, sha, carry) || stands(facts(), sha)) return { status: 200 };
+      const fact = held ? [] : [{ story: String(id), kind: "approved", by, ts: new Date(ctx.now).toISOString(), data: { sha, ...(carry ? { carried: carry.fact } : {}), ...(opts.agentId ? { agentId: opts.agentId } : {}) } }];
       wrote = !held;
       if (!shown) return { status: 200, list, facts: fact };
       const lined = withItem(list, String(id), (current) => logEntry(current, "note", shown, { by: "hook", now: ctx.now }), { now: ctx.now });
