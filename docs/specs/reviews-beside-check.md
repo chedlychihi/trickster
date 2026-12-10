@@ -50,7 +50,7 @@ Open questions: none open.
    `finalChecks` and `greenAt` call one shared function that prints nothing; no second reader. No PR, a merged or
    closed PR, another head, a pending, missing or red run: `none`. gh fails or is cut at the bound: `unread`.
 6. Bounds: every gh call and every git read on this path gets an explicit `timeout` (8000 ms; `readChecks` gains
-   an optional `timeout`, default unchanged for the merge). No fetch runs in a hook. The hook passes the bound from
+   an optional `timeout`, default unchanged for the merge). (Superseded by docs/specs/verdict-head-local.md: the PR head of a late verdict is fetched from git first, #858.) The hook passes the bound from
    `TRICKSTER_REVIEW_READ_MS` when set (the tests' seam). Stop hook budget against its 60 s: `liveHead` 8 s, the
    route read 8 s, `pr view`, `pr checks`, `pr view` 24 s, the lock wait 10 s: 50 s at worst.
 7. `settle({ root, store, now }, id, sha, by, opts)` is the only writer of a non-forced `approved` fact. Order:

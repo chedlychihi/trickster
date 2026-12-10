@@ -86,18 +86,6 @@ function lateAt(ctx, id, item) {
   return /^[1-9]\d*$/.test(number) ? number : null;
 }
 
-/** The PR's head, branch and state read live from GitHub (8 s), or null with one stderr line when gh fails (nothing is approved then) */
-function liveHead(ctx, number) {
-  try {
-    const view = require("../lib/gh").ghJson(["pr", "view", number, "--json", "headRefOid,headRefName,state"], { cwd: ctx.root, timeout: require("./review-gate").readMs() });
-    if (typeof view?.headRefOid !== "string") throw new Error("no head in its answer");
-    return { head: view.headRefOid, branch: view.headRefName, state: view.state };
-  } catch (error) {
-    process.stderr.write(`trickster: could not read PR #${number} from GitHub (gh pr view: ${clip(error.message, 120)}); no approval recorded, report again when gh answers\n`);
-    return null;
-  }
-}
-
 /** The `Lens: <name>` line of the brief this agent was started with: on its entry, else its role's last start fact on the story */
 function briefLens(ctx, id, role, mine) {
   if (mine) return mine.lens || null;
@@ -117,14 +105,14 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed }) 
   let closed = null;
   let also = null; // gh down: the local head, the second place a CHANGES or BLOCKED lands
   if (number) {
-    const live = liveHead(ctx, number);
+    const live = require("./verdict-head").liveHead(ctx, number); // #858: git first (state and branch null: unknown), then GitHub
     // gh down: an APPROVED approves nothing (no fact); CHANGES and BLOCKED keep their fail-closed fact, at the full sha the reviewer judged
     // (the PR head, which the local branch may be ahead of), else the local head
-    if (!live) {
-      if (said.verdict === "APPROVED") { bad.push({ line: "", kind: "verdict", why: `GitHub could not be read for PR #${number}: no approval recorded, report again when gh answers` }); return null; }
+    if (live.failed) {
+      if (said.verdict === "APPROVED") { bad.push({ line: "", kind: "verdict", why: `GitHub could not be read for PR #${number} (${live.failed}): no approval recorded, report again when gh answers` }); return null; }
       if (/^[0-9a-f]{40}$/i.test(said.sha) && said.sha.toLowerCase() !== head.head.toLowerCase()) { also = head.head; head = { branch: head.branch, head: said.sha }; }
     }
-    else if (live.state === "OPEN" && live.branch === head.branch) head = { branch: head.branch, head: live.head };
+    else if (live.state === null || (live.state === "OPEN" && live.branch === head.branch)) head = { branch: head.branch, head: live.head };
     else { closed = `PR #${number} is ${live.state === "OPEN" ? `on ${live.branch}, not ${head.branch}` : String(live.state).toLowerCase()}`; head = null; }
   }
   const line = said && `verdict: ${said.verdict} sha=${said.sha}${said.lens ? ` lens=${said.lens}` : ""}`;

@@ -5,6 +5,8 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
+Verdict head read locally first (#858): the stop hook reads a late reviewer's PR head from git (a private fetch of `refs/pull/<n>/head`) before GitHub, so a slow GitHub no longer drops an APPROVED; one 38 s deadline per stop, and the finding names the cause.
+
 Parallel CI jobs (#705): `prGate.ciParallel` (default false) makes the generated workflow run each lane as its own job per system
 (`plan`, `lanes-ubuntu`, `lanes-windows`, result jobs `check (<system>)` that fail closed through `trickster ci-verdict`). `trickster check
 --plan [--all]` prints the lane list. A pull request runs the Ubuntu jobs only; Windows lane jobs count as non-required
