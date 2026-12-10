@@ -62,9 +62,9 @@ fake-gh and entry cases and fixes that root.
 Uncovered: a reviewer that never stops again (killed): no second stop, no question; the merge gate still refuses and names
 the reviewer to run.
 General form: every reviewer stop ends with a verdict fact, a fail-closed CHANGES fact, or a visible no-verdict state.
-Changeability: one place (`judge`), no new key.
 Wins: one visible state per stop; no waiting reviewer costs a round.
 Cost: a reviewer that never answers shows only at its second stop.
+Changeability: one place (`judge`), no new key.
 
 ## Rollout
 
