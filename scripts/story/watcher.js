@@ -59,7 +59,7 @@ function backlogPrs(sync, { startedAt, env, cwd }) {
  * matches this clone's story by its ref, else by its link (number or branch), never an Inbox idea's link: a link typed on
  * an idea is no work and must not close it (#805). A close only by the story's own PR.
  */
-function factsOf(list, prs, known, clone) {
+function factsOf(list, prs, known, clone, behindDir) {
   const seen = new Set(known.filter((fact) => ["merged", "closed"].includes(fact.kind)).map((fact) => `${fact.story}:${fact.kind}:${fact.data?.pr}`));
   const facts = [];
   const foreign = [];
@@ -75,7 +75,7 @@ function factsOf(list, prs, known, clone) {
     if (!own && !(list.foreign || []).some((one) => one.ref === story) && !foreign.some((one) => one.ref === story)) foreign.push({ ref: story, title: titleWithoutRef(pr.title), pr: pr.number, branch: pr.headRefName || null, mergedAt: pr.mergedAt || null });
     if (seen.has(`${story}:${kind}:${pr.number}`)) continue;
     seen.add(`${story}:${kind}:${pr.number}`);
-    const data = kind === "merged" ? { pr: pr.number, base: pr.baseRefName || null, sha: pr.mergeCommit?.oid || null, at: pr.mergedAt || null, title: pr.title, branch: pr.headRefName || null } : { pr: pr.number };
+    const data = kind === "merged" ? { pr: pr.number, base: pr.baseRefName || null, sha: pr.mergeCommit?.oid || null, at: pr.mergedAt || null, title: pr.title, branch: pr.headRefName || null, ...(require("./behind-marks").marked(behindDir, pr.number) ? { behind: true } : {}) } : { pr: pr.number }; // #866
     facts.push({ story, kind, by: "watcher", data, own: Boolean(own) });
   }
   return { facts, foreign };
@@ -91,7 +91,7 @@ function tick(store, { env = process.env, cwd } = {}) {
   // facts not applied yet and the one-time repair first: a worked story is out of the Inbox before the link match
   const ready = store.reconcile();
   if (ready.error) return { status: ready.status, error: `Stories not reconciled: ${ready.error}` };
-  const found = factsOf(store.read(), read.prs, Facts.readFacts(store.factsFile).facts, store.clone());
+  const found = factsOf(store.read(), read.prs, Facts.readFacts(store.factsFile).facts, store.clone(), store.dir);
   for (const { own, ...fact } of found.facts) {
     const recorded = store.record(fact, { foreign: !own, reconcile: false });
     if (recorded.error) return { status: recorded.status, error: `PR #${fact.data.pr} not recorded: ${recorded.error}` };

@@ -137,7 +137,7 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
 - Doctor hints GitHub's fork-PR setting to require approval for all outside collaborators.
 - `ship` runs the cheap gates (including secrets and tests-first), checks the PR body and protected branch, audits
   the changed files for new doc problems, then pushes and opens the PR. It runs no lane and posts no local status.
-- `merge <pr>` reads the base's config, fetches the exact head, refuses conflicts or a behind branch, and audits
+- `merge <pr>` reads the base's config, fetches the exact head, refuses conflicts or a behind branch (unless `merge.behindOk: "clean"` in the base's config finds a clean merge sharing no path, #866), and audits
   changed files with the base's baselines. It holds the merge lock while `waitChecks` polls every 15 seconds.
   Required names come from `prGate.requiredChecks`: every entry must pass and be a `trickster-ci` `pull_request`
   run linked under this repository's GitHub Actions runs. A failed or cancelled check of another workflow blocks the merge; the generated run outside the list never does (printed with `(not required)`).

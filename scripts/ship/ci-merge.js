@@ -64,11 +64,47 @@ function route(ctx, gate, pr) {
 /** A PR that edits the pick is judged by the base's list (A11): one note, never a refusal; an unreadable head config says nothing */
 function pickNote(ctx, gate, pr) {
   try {
-    const head = fetched(ctx, pr, (ref) => JSON.parse(git(ctx.root, "show", `${ref}:trickster.config.json`)).prGate?.requiredChecks);
+    const headConfig = fetched(ctx, pr, (ref) => JSON.parse(git(ctx.root, "show", `${ref}:trickster.config.json`)));
+    const head = headConfig.prGate?.requiredChecks;
     const text = (list) => clean(list.join(", ")).slice(0, 200);
     if (Array.isArray(head) && text(head) !== text(gate.config.prGate.requiredChecks))
       console.log(`note: this PR changes prGate.requiredChecks from ${text(gate.config.prGate.requiredChecks)} to ${text(head)}; the base's list judged this merge`);
+    for (const key of ["pin", "minVersion", "channel"]) { // which trickster version judges later PRs (#872)
+      const [a, b] = [gate.config[key], headConfig[key] ?? (key === "channel" ? "stable" : undefined)].map((v) => clean(String(v ?? "none")).slice(0, 200));
+      if (a !== b) console.log(`note: this PR changes ${key} from ${a} to ${b}; it changes which trickster version judges later PRs`);
+    }
   } catch (error) { return error.message; } // an unreadable head config: no note, never a refusal
+}
+
+/**
+ * #866: with merge.behindOk "clean" in the BASE's config (never the PR's) and the clone's switch on, a head behind its base that git shows
+ * clean and disjoint (behind-ok.js) is accepted → the judged result, or null. A fork PR is never accepted. A moved head throws.
+ * A final call (`after`) says so once and marks the PR for the merged fact (the watcher adds `behind: true`).
+ */
+function acceptBehind(ctx, gate, pr, { after = false } = {}) {
+  const BO = require("./behind-ok"), base = baseOf(gate, pr);
+  if (!BO.enabled(ctx.root, gate.config) || pr.isCrossRepository !== false) return null;
+  let got;
+  try { got = fetched(ctx, pr, (ref) => BO.behindOk({ root: ctx.root, config: gate.config, state: ctx.state, repo: ctx.repo }, { base, head: ref })); } catch (error) {
+    if (error.message === headMoved().message) throw error;
+    return null;
+  }
+  if (!got.ok) return null;
+  if (after) {
+    console.log(`behind ${base} accepted: clean merge, ${got.files} PR files, base ${got.since.slice(0, 7)}`);
+    try { require("../story/behind-marks").mark(ctx.state, pr.number); } catch (error) { throw new Error(`behind ${base} not accepted: the mark of this merge is not written (${String(error.message).slice(0, 120)}); nothing merged`); }
+  }
+  return got;
+}
+
+/** After the merge: the PR's merge commit goes into its mark (a green main run clears it only through that commit); unread = never cleared */
+function recordMerge(ctx, repo, pr) {
+  try {
+    const Marks = require("../story/behind-marks");
+    if (!Marks.marked(ctx.state, pr.number)) return;
+    const sha = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "mergeCommit"], { cwd: ctx.root })?.mergeCommit?.oid;
+    if (sha) Marks.setSha(ctx.state, pr.number, sha);
+  } catch (error) { console.log(`behind: merge commit of PR #${pr.number} not recorded (${String(error.message).split("\n")[0].slice(0, 100)}); its mark stays uncleared`); }
 }
 
 /** Unknown ancestry is behind, never permission to merge. The second call follows the wait, under the merge lock. */
@@ -84,6 +120,7 @@ function upToDate(ctx, gate, pr, { after = false } = {}) {
     fetched(ctx, pr, (ref) => git(ctx.root, "merge-base", "--is-ancestor", remoteBase(base), ref));
   } catch (error) {
     if (error.message === headMoved().message) throw error;
+    if (acceptBehind(ctx, gate, pr, { after })) return;
     throw new Error(behind);
   }
 }
@@ -133,4 +170,4 @@ function decideChecks(ctx, gate, repo, pr, { fallback = false, timeout } = {}) {
 const requiredFor = (gate, result, fallback) => gate.config.prGate.requiredChecks
   .filter((name) => !fallback || result.checks?.some((one) => one.name === name));
 
-module.exports = { route, diffOf, upToDate, auditHead, finalChecks, decideChecks, requiredFor };
+module.exports = { recordMerge, acceptBehind, route, diffOf, upToDate, auditHead, finalChecks, decideChecks, requiredFor };

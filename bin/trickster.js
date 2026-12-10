@@ -206,6 +206,7 @@ function main(argv) {
   if (command === "codex") return require("../scripts/codex/cli").main(rest);
   if (command === "import") return require("../scripts/import/cli").main(rest);
   if (command === "check") return require("../scripts/lanes/check").main(rest);
+  if (command === "ci-verdict") return require("../scripts/lib/ci-verdict").verdict(rest);
   if (command === "ship") return require("../scripts/ship/ship").main(rest);
   if (command === "merge") return require("../scripts/ship/merge").main(rest);
   if (command === "runs") return require("../scripts/lib/runs").main(rest);

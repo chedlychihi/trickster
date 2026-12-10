@@ -42,6 +42,7 @@ function waitFor(root, bases, sha, seconds) {
 function catchUp(store, { merged, env = process.env, out = console.log, err = console.error } = {}) {
   if (!/^[0-9a-f]{7,64}$/i.test(merged || "")) { err("Usage: trickster story catch-up --merged <sha>"); return 1; }
   const { syncMax = 6, syncScope = "touching", syncTimeoutSeconds = 60 } = store.config.merge || {};
+  if (syncScope === "none") { out("skipped: syncScope none"); return 0; } // #866: no open branch is brought up to the base
   const root = store.root, baseOf = store.config.branches.base;
   const prs = prsByBranch(root, env), trees = worktrees(root);
   const stories = store.read().items.filter((item) => isOpen(item) && item.link?.branch).sort((a, b) => a.id - b.id)

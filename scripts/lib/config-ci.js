@@ -1,8 +1,8 @@
 // prGate.ci / prGate.ciWaitMinutes (docs/specs/ci-route.md, value 1): where the merge gate's checks run, and how long
 // a merge waits for GitHub's. config.js spreads the keys and defaults into prGate. Tests: test/ci-route.test.js.
 const SCHEMA = { ci: { type: "enum", values: ["local", "github"] }, ciWaitMinutes: { type: "integer", min: 1, max: 120 },
-  ciJobMinutes: { type: "integer", min: 5, max: 120 } }; // #751: the generated job's limit; no default (#699)
-const DEFAULTS = { ci: "local", ciWaitMinutes: 30 };
+  ciJobMinutes: { type: "integer", min: 5, max: 120 }, ciParallel: { type: "boolean" } }; // #751: the generated job's limit; no default (#699)
+const DEFAULTS = { ci: "local", ciWaitMinutes: 30, ciParallel: false }; // ciParallel: one job per lane (docs/specs/parallel-ci-jobs.md)
 // The check names of the generated workflow's matrix, and the exemption list of required-ci-run.md (A13): a generated
 // name outside the base's `requiredChecks` never blocks, so a new entry here changes who blocks (a merge-gate change).
 const NAMES = ["check (ubuntu-latest)", "check (windows-latest)"];
@@ -20,7 +20,10 @@ function kindOf({ name, workflow, link } = {}, list, repo) {
   if (list.includes(name)) return "required";
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo ?? "")) return "other";
   const mine = `https://github.com/${repo}/actions/runs/`.toLowerCase();
-  return NAMES.includes(name) && workflow === "trickster-ci" && String(link).toLowerCase().startsWith(mine) ? "non-required" : "other";
+  // a lane job of the parallel form (value 4): non-required when its system's result job is not in the list
+  const lane = /^lane [\w.-]+ \((ubuntu|windows)-latest\)$/.exec(name || "");
+  const named = NAMES.includes(name) || (lane && !list.includes(`check (${lane[1]}-latest)`));
+  return named && workflow === "trickster-ci" && String(link).toLowerCase().startsWith(mine) ? "non-required" : "other";
 }
 
 // #677 C1, C3: on a GitHub-route merge a strict profile also requires the systems of its `ci.required`

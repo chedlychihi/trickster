@@ -134,8 +134,9 @@ function flowPairs(text) {
 /** The text with the PR's own limits when they are valid, else the base's (a PR may change the keys and the file together) */
 function headText(ctx, pr, prGate) {
   try {
-    return generate(undefined, limitsOf(JSON.parse(show(ctx.root, pr.headRefOid, "trickster.config.json").replace(/^﻿/, "")).prGate));
-  } catch { return generate(undefined, limitsOf(prGate)); }
+    const head = JSON.parse(show(ctx.root, pr.headRefOid, "trickster.config.json").replace(/^﻿/, "")).prGate;
+    return generate(undefined, limitsOf(head), { parallel: head?.ciParallel === true });
+  } catch { return generate(undefined, limitsOf(prGate), { parallel: prGate.ciParallel === true }); }
 }
 
 function workflowCheck(ctx, gate, pr, files) {
@@ -144,7 +145,7 @@ function workflowCheck(ctx, gate, pr, files) {
   if (!baseFiles.includes(FLOW)) throw differs();
   const before = blob(ctx.root, base, FLOW), prGate = gate.config.prGate;
   const accepted = [limitsOf(prGate), prGate.ciJobMinutes ?? 30, LEGACY_JOB_MINUTES]; // the numbers: one-number files before #699
-  const fixed = accepted.some((m) => matches(before, generate(undefined, m)));
+  const fixed = accepted.some((m) => [false, true].some((parallel) => matches(before, generate(undefined, m, { parallel })))); // the base file is either fixed text; the head compare follows the config
   if (!fixed && !savedPins(ctx.root, gate.config).some((commit) => accepted.some((m) => matches(before, legacy(commit, m))))) throw differs();
   if (!headFiles.includes(FLOW)) throw new Error(`CI workflow ${FLOW} cannot be deleted: run trickster setup/update`);
   const after = blob(ctx.root, pr.headRefOid, FLOW);

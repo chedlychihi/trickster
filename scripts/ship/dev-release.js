@@ -135,7 +135,9 @@ async function devHead(ctx, gate, repo, pr, before) {
   const base = pr.baseRefName || gate.config.branches.base;
   git(ctx.root, "fetch", "--quiet", "origin", `+refs/heads/${base}:${remoteBase(base)}`);
   const onto = { sha: git(ctx.root, "rev-parse", remoteBase(base)), name: `origin/${base}` };
-  const { head, version } = versionCommit(ctx, gate, repo, pr, onto);
+  // #866: a head behind cleanly (merge.behindOk) gets its Version commit on itself: no merge-in, unless main bumped the version files (its bump would clash with ours)
+  const accepted = gate.config.prGate.ci === "github" && !gate.githubFallback && require("./ci-merge").acceptBehind(ctx, gate, pr);
+  const { head, version } = versionCommit(ctx, gate, repo, pr, accepted && !accepted.versionTouched ? null : onto);
   if (gate.config.prGate.ci !== "github" || gate.githubFallback) { // the one gate of a dev merge, on the Version commit (#733)
     try { await localGate(ctx, gate, { ...pr, headRefOid: head }, { local: head !== pr.headRefOid }); } catch (error) {
       if (error.red && head !== pr.headRefOid) error.message += `\n(${head.slice(0, 7)} is the Version commit of PR #${pr.number} at ${pr.headRefOid.slice(0, 7)}, not pushed)`;

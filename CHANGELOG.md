@@ -5,6 +5,11 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
+Parallel CI jobs (#705): `prGate.ciParallel` (default false) makes the generated workflow run each lane as its own job per system
+(`plan`, `lanes-ubuntu`, `lanes-windows`, result jobs `check (<system>)` that fail closed through `trickster ci-verdict`). `trickster check
+--plan [--all]` prints the lane list. A pull request runs the Ubuntu jobs only; Windows lane jobs count as non-required
+unless `check (windows-latest)` is required. The merge wait holds while a lane job is pending (`docs/specs/parallel-ci-jobs.md`).
+
 Check profiles (#641 b1): config format 9 adds quick, standard and strict definitions, defaulting to standard.
 `trickster profile` prints the effective profile and source, sets clone or story choices atomically under a lock,
 and clears them in the clone's trust folder beside approvals.json. Claude Code's Allow prompt is the owner proof:

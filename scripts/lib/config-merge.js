@@ -3,7 +3,8 @@
 // both parts in. Every key has a default: no FORMAT bump. Tests: test/parallel-builds-config.test.js.
 const int = (min) => ({ type: "integer", min, max: Infinity });
 const SCHEMA = { merge: { type: "object", required: [], keys: { trainMax: int(1), trainWaitMinutes: int(1), trainRebuilds: int(0), syncMax: int(1),
-  syncScope: { type: "enum", values: ["touching", "all"] }, syncTimeoutSeconds: int(1) } } };
-const DEFAULTS = { merge: { trainMax: 6, trainWaitMinutes: 15, trainRebuilds: 2, syncMax: 6, syncScope: "touching", syncTimeoutSeconds: 60 } };
+  syncScope: { type: "enum", values: ["touching", "all", "none"] }, syncTimeoutSeconds: int(1),
+  behindOk: { type: "enum", values: ["off", "clean"] } } } };
+const DEFAULTS = { merge: { trainMax: 6, trainWaitMinutes: 15, trainRebuilds: 2, syncMax: 6, syncScope: "touching", syncTimeoutSeconds: 60, behindOk: "off" } };
 
 module.exports = { SCHEMA, DEFAULTS };
