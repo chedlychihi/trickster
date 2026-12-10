@@ -41,8 +41,9 @@ Owner answers 09-12; spec review changes applied 10-12.
    verdict is never a verdict; an APPROVED counts only after `settle` reads the PR open at that sha with its checks green.
 7. State and branch limits: the local read cannot see the PR's state or its head branch, so `liveHead` returns
    `state: null`. In `verdictOf` (`agent-gates.js:127-128`) a null state skips both the closed-PR check and the
-   `live.branch === head.branch` check; the judged head is the PR's (the sha must equal it). `settle` still reads the PR
-   (`githubGreen`: open, head equals sha) before it writes an approved fact for a card or security approval. A lensed or
+   `live.branch === head.branch` check; the judged head is the PR's (the sha must equal it). With `prGate.ci` "github", `settle` still reads the PR
+   (`githubGreen`: open, head equals sha) before it writes an approved fact for a card or security approval; with "local"
+   it reads only `checks.json`, and `merge.js` refuses a PR that is not open, so a closed PR is harmless there. A lensed or
    ux verdict (no settle) on a PR whose branch differs from the brief, or on a closed or merged PR, is recorded at the
    PR's head sha: harmless (the sha is the PR's head; the story is done or no approval is written). Head moved between
    read and record: one read per stop, recorded under the store lock, `settle` reads again and holds a moved head.
@@ -53,6 +54,9 @@ Owner answers 09-12; spec review changes applied 10-12.
 the cause text and the retry), `scripts/hooks/review-reads.js` (`ghReadMs`, the 38 s anchored deadline in `budget`),
 `scripts/hooks/agents-status.js` (`stop()` sets the anchor), `scripts/hooks/review-gate.js` (re-export),
 `docs/specs/reviews-beside-check.md` (value 6: the sentence "No fetch runs in a hook" is superseded by this spec).
+New files: `scripts/hooks/verdict-head.js` (`liveHead` moved out of `agent-gates.js`: local read, gh fallback, retry),
+`scripts/hooks/head-fetch.js` (the fetch as its own child, whole-tree kill on timeout), test helpers
+`test/helpers/timed-gh.js` and `test/helpers/hang-upload-pack.js`.
 Read, not changed: `review-settle.js` (`githubGreen` keeps its own PR read, now cut by the deadline),
 `scripts/story/facts.js`. Tests: `test/journeys/verdict-head-local.test.js` (new, lane entry in `trickster.config.json`);
 `hook-timeouts-late.test.js` C5 and R1 and `review-release-github.test.js` set the env seam and keep passing; any that
@@ -116,3 +120,5 @@ test 5 covers the same drop, then removed.
 ## Status
 
 Spec written 09-12 (owner Q&A); spec review applied 10-12. Tests first: the commit "Tests first: #858 verdict head read locally first (failing)" (test/journeys/verdict-head-local.test.js). Built 10-12: `scripts/hooks/verdict-head.js` (`liveHead`, moved out of agent-gates.js to keep it small), `head-fetch.js` (the fetch runner that kills the git tree), `ghReadMs`/`anchorAt`/`budget` in review-reads.js, the anchor in `stop()`. hook-timeouts-late B2 changed (it pinned the 8 s GitHub bound: a spec miss); R1 kept: it covers the CHANGES fact with GitHub down, which test 5 does not.
+
+Later (security review lows, not built): head-fetch.js builds the taskkill path from `process.env.SystemRoot` (use a fixed path); a hung taskkill (5 s) outlasts the ms+4000 backstop; add `--no-write-fetch-head` to the fetch; two contended store-lock waits after a spent 38 s deadline reach about 58 s (the 12 s margin assumes one); test 9b (CRLF trim) has no Windows run.
