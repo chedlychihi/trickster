@@ -16,6 +16,7 @@ const { saveCause, causeTrust } = require("../lib/causes");
 const { pickUpdate, compareVersions } = require("../lib/dev-version");
 const { defaultSource, checkSource, listTags } = require("./source");
 const { updateFromChat } = require("./plugin-update");
+const { dirtyFiles } = require("./pull-first");
 
 const ANOTHER = "another trickster update is running in this clone";
 const DIRTY = "the main checkout has uncommitted changes";
@@ -54,18 +55,6 @@ function busyReason(main, base) {
   if (git(main, "status", "--porcelain", "--untracked-files=no").stdout?.trim()) return DIRTY;
   if (checkRunning(main)) return "a check is running in the main checkout";
   return null;
-}
-
-/** The tracked files with uncommitted changes in `main` (-z: names with spaces and non-ASCII letters stay whole) */
-function dirtyFiles(main) {
-  const parts = (git(main, "status", "--porcelain", "-z", "--untracked-files=no").stdout || "").split("\0");
-  const files = [];
-  for (let i = 0; i < parts.length; i += 1) {
-    if (parts[i].length < 4) continue;
-    files.push(parts[i].slice(3));
-    if (/[RC]/.test(parts[i].slice(0, 2))) i += 1; // a rename's next entry is its old name (X or Y column: `git add -N`)
-  }
-  return files;
 }
 
 /** #880 (docs/specs/pin-update-dirty.md): a dirty main checkout names its files, the rerun command and a cause record */

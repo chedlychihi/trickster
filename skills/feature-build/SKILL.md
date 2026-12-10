@@ -22,6 +22,10 @@ skipping a step, read rule `no-shortcuts` (its excuses); each session ends with 
    from the answers (never ask about tests); show it in the summary before "build it / change something".
    - Two reasonable designs and a choice costly to undo (shared structure, config format, safety gate), not on small or tiny work: suggest `assess` once per story; never start it, the owner says yes.
    - A new screen is drawn once: the recommended version, never 2-3 options; the user says what's off.
+   - Design before drawing, on every screen story, even when the user only asked for "cheap": its kind needs a section
+     in `ux-references` (none: skill `ux-research` first, before any drawing); the `trickster:ux-reviewer` makes the
+     target from that section, citing at least 2 patterns and how it uses the space. Never offer a hand-made mock or
+     today's screen as the target, and never send a screen story to a builder or test-writer without a confirmed target.
    - Would it copy a pattern once more? Ask whether to build it on a refactor (one shared piece) or the quick way, with
      the size of each.
 2. **Branch** `feature/<name>` from a fresh `origin/<base>`, local only; save the spec with `## Test plan` and
