@@ -57,7 +57,8 @@ test("main renaming the directory a PR file sits in is not ok", T, (t) => {
 
 test("a mode change on main of a PR path is not ok (path, mode and blob are compared)", T, (t) => {
   const r = repo(t);
-  onMainDo(r, "chmod", (git) => git("update-index", "--chmod=+x", "src/f.txt"));
+  // chmod the file too: on Linux (core.fileMode) `add -A` would read the 644 file back; on Windows update-index sets the mode
+  onMainDo(r, "chmod", (git) => { fs.chmodSync(path.join(r.work, "src/f.txt"), 0o755); git("update-index", "--chmod=+x", "src/f.txt"); });
   no(call(r), /src\/f\.txt/);
 });
 

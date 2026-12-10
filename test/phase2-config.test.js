@@ -75,8 +75,9 @@ test("bad types are refused, naming the key and what it must be", () => {
   assert.match(one(valid({ lanes: [{ name: "unit", command: "npm test", files: ["src/**"], failCount: "(" }] }), "lanes[0].failCount"), /regular expression/);
 });
 
-test("the pin: required, a version number", () => {
-  assert.deepEqual(errorsOf({ version: 1 }), ["trickster: missing"]);
+test("the pin: optional (format 13 only), a version number", () => {
+  // #846: the exact pin lives in <state>/pkg/current.json; `trickster` is the format-13 pin until migrated, so it may be absent
+  assert.deepEqual(errorsOf({ version: 1 }), []);
   assert.match(errorsOf(valid({ trickster: "latest" }))[0], /^trickster: .*version/);
   assert.match(errorsOf(valid({ version: 99 }))[0], /^version: /, "a config format newer than this package");
 });

@@ -90,7 +90,7 @@ test("migration: a config whose modes.default is Night becomes work.default norm
   const kept = run(valid());
   delete kept.prGate?.profiles; // format 9 writes prGate.profiles (#641)
   if (kept.prGate && !Object.keys(kept.prGate).length) delete kept.prGate;
-  assert.deepEqual(kept, valid(), "a config without modes is left alone");
+  assert.deepEqual(kept, { version: 1, channel: "stable", minVersion: valid().trickster }, "a config without modes keeps only the #846 pin move");
   assert.equal(run({ ...valid(), version: 11, modes: { default: "Light" } }).work?.default, "light");
 });
 
