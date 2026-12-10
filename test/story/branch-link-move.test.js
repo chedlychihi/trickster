@@ -40,3 +40,14 @@ test("a linked PR keeps the refusal", T, (t) => {
   const p = setup(t, { pr: 405, branch: OLD });
   assert.equal(move(p).status, 409);
 });
+
+test("replay: a forced fact with movedFrom frees only a branch move, never a PR relink or a wrong movedFrom", T, (t) => {
+  const forced = (p, fields) => p.store().record({ story: "1", kind: "forced", by: "claude", via: "forced", data: { fields, reason: "r" } });
+  const linked = setup(t, { pr: 405, branch: OLD });
+  forced(linked, { pr: 999, movedFrom: "x" });
+  forced(linked, { branch: NEW, movedFrom: OLD });
+  assert.deepEqual([linked.store().read().items[0].link.pr, linked.store().read().items[0].link.branch], [405, OLD], "a PR link never moves");
+  const wrong = setup(t, { pr: null, branch: OLD });
+  forced(wrong, { branch: NEW, movedFrom: "x" });
+  assert.equal(wrong.store().read().items[0].link.branch, OLD, "movedFrom must be the linked branch");
+});

@@ -29,6 +29,12 @@ function outOfInbox(item) {
   return next;
 }
 
+/** A forced branch move (#887) passes the one-branch rule only as typed-set made it: just branch + movedFrom, from the story's own PR-less branch */
+const isMove = (item, fact) => {
+  const fields = fact.kind === "forced" ? fact.data?.fields : null;
+  return Boolean(fields) && typeof fields.branch === "string" && Object.keys(fields).every((key) => ["branch", "movedFrom"].includes(key)) && fields.movedFrom === item.link?.branch && !item.link?.pr;
+};
+
 /** What one fact asks of its story: { agent, pr, branch, needs, step, merge, hold } (each only when it decides it) */
 function factTarget(item, fact) {
   const data = fact.data || {};
@@ -71,7 +77,7 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     return { item: { ...next, touchedAt: iso(Math.max(Date.parse(item.touchedAt) || 0, Date.parse(fact.ts) || now)) }, changes: [], notes: [] };
   }
   const target = factTarget(item, fact);
-  if (!(fact.kind === "forced" && fact.data?.fields?.movedFrom) && samePr(item, { pr: target.pr, branch: target.branch }, view)) { // a forced branch move (#887) passed typed-set's rule
+  if (!isMove(item, fact) && samePr(item, { pr: target.pr, branch: target.branch }, view)) {
     const text = `PR #${target.pr ?? item.link?.pr} ignored: #${item.id} is linked to PR #${item.link?.pr}`;
     return { item: require("./management").logEntry(item, "note", text, { by: fact.by, now }).item, changes: [], notes: [] };
   }
@@ -136,7 +142,7 @@ function repairInbox(list, facts, { now = Date.now(), clone = null, view = {} } 
     if (!item.inbox || item.resolution) return item;
     const seen = facts.filter((fact) => localIdOf(fact, clone) === item.id).slice(0, item.factsSeen || 0);
     const parked = seen.findLastIndex((fact) => fact.kind === "resolved" && fact.data?.kind === "parked" && fact.data.step === undefined);
-    const work = seen.slice(parked + 1).filter((fact) => isWork(fact) && !(fact.kind === "merged" && item.level === "main") && !samePr(item, factTarget(item, fact), view));
+    const work = seen.slice(parked + 1).filter((fact) => isWork(fact) && !(fact.kind === "merged" && item.level === "main") && !(isMove(item, fact) || samePr(item, factTarget(item, fact), view)));
     if (!work.length) return item;
     const merge = work.findLast((fact) => fact.kind === "merged");
     if (!merge) return outOfInbox(item);
