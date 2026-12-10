@@ -909,7 +909,8 @@
     "ci": "github"
   },
   "codex": {
-    "enabled": true
+    "enabled": true,
+    "timeoutMinutes": 120
   },
   "stories": {
     "caps": {
