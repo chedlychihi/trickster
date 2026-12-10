@@ -57,7 +57,7 @@ function linkFrom(fields, current = null) {
 }
 
 /** The fields add and set share, put on `item` (a copy); a refusal, else null (kinds: the project's own) */
-function applyFields(list, item, fields, kinds = [], config = {}) {
+function applyFields(list, item, fields, kinds = [], config = {}, move = false) {
   const managementError = management.applyFields(item, fields, config);
   if (managementError) return managementError;
   if ("title" in fields) {
@@ -110,7 +110,7 @@ function applyFields(list, item, fields, kinds = [], config = {}) {
   const linked = linkFrom(fields, item.link);
   if (linked.error) return linked;
   const conflict = links.samePr(item, linked.link || { pr: null, branch: null }, list.view);
-  if (conflict) return refused(409, conflict);
+  if (conflict && !move) return refused(409, conflict); // move: typed-set allowed an unpushed branch to move (#887)
   if (JSON.stringify(linked.link) !== JSON.stringify(item.link)) item.linkedAt = linked.link ? item.updatedAt : null;
   item.link = linked.link;
   if ("parent" in fields) {
@@ -175,7 +175,7 @@ function addStory(list, fields = {}, { by = "claude", now, kinds = [], config = 
  * A story changed: the fields of addStory, plus stage (inbox, todo, hold with a reason, done: flags and a resolution; the
  * others are derived); expect: its updatedAt when the reader read it (changed since: refused); a new group puts it last there
  */
-function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kinds = [], config = {} } = {}) {
+function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kinds = [], config = {}, move = false } = {}) {
   const found = find(list, ref);
   if (!found.item) return found;
   const previous = found.item;
@@ -183,7 +183,7 @@ function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kin
   // The timestamp is also an optimistic concurrency token, even within the same millisecond.
   now = Math.max(Date.parse(iso(now)), (Date.parse(previous.updatedAt) || 0) + 1);
   let item = { ...previous, updatedAt: iso(now) };
-  const bad = applyFields(list, item, fields, kinds, config);
+  const bad = applyFields(list, item, fields, kinds, config, move);
   if (bad) return bad;
   const stage = fields.stage;
   if (stage !== undefined) {
