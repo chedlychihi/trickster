@@ -87,13 +87,18 @@ function profileAt(ctx, { config, story = null, files }) {
   const force = !config ? "forced: base not read" : !files ? "forced: diff not read" : story?.route?.path === "risky" ? "risky route" : file ? `forced: ${file}` : null;
   const state = readState(ctx.trust, ctx.state), chosen = current(table.default, state, story?.id);
   const done = force && chosen.name !== "strict" ? { name: "strict", source: "forced" } : chosen;
-  const shape = require("../ship/proof").settle({ gate: config?.prGate, table, chosen: chosen.name, done: done.name, overrides: overridesOf(state, story?.id) });
+  const shape = require("../ship/proof").settle({ gate: config?.prGate, table, chosen: chosen.name, done: done.name, forced: !!force,
+    workflow: files?.some((one) => /^\.github\/workflows\//i.test(one)), overrides: overridesOf(state, story?.id) });
   return { ...done, why: done.source === "forced" ? force : done.source, knobs: table[done.name], ...shape, ...(file && done.source === "forced" ? { file } : {}) };
 }
 
 /** Claude Code's Allow prompt proves owner consent. Lock and replace trust state, logging facts in the state folder. */
 function change(trust, { dir, table, name, story = null, clear = false, set = {}, unset = [], agent, now = Date.now, warn = console.error }) {
   const knobs = Object.keys(set).length > 0 || unset.length > 0;
+  for (const [key, value] of Object.entries(set)) {
+    if (!(key === "proof" && require("../ship/proof").MODES.includes(value)) && !(key === "parallel" && typeof value === "boolean")) throw new Error(`unknown profile knob ${key}: ${JSON.stringify(value)}`);
+  }
+  if (unset.some((key) => !["proof", "parallel"].includes(key))) throw new Error("unknown profile knob to clear");
   if (agent && (clear || knobs || name !== "strict")) throw new Error("only the owner chooses a profile or its proof and shape; an agent may only print or choose strict");
   if (name != null) rank(name);
   else if (!clear && !knobs) throw new Error("nothing to change: give a profile name, --proof, --ci-parallel or --clear");

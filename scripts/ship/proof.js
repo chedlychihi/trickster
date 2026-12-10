@@ -11,14 +11,16 @@ const stricter = (a, b) => (MODES.indexOf(a) >= MODES.indexOf(b) ? a : b);
  * (strict when forced); `overrides` the clone's or story's `{ proof?, parallel? }`; `gate` the base's prGate (null: unread).
  * Forced strict raises `proof` only (D3, O6), never `parallel`. → { proof, proofWhy, parallel, parallelWhy }
  */
-function settle({ gate, table, chosen, done, overrides = {} }) {
+function settle({ gate, table, chosen, done, overrides = {}, forced = false, workflow = false }) {
   let proof = overrides.proof ?? table[chosen].proof, proofWhy = overrides.proof ? "override" : "profile";
-  if (done !== chosen && stricter(table[done].proof, proof) !== proof) { proof = table[done].proof; proofWhy = "forced"; }
+  if ((forced || done !== chosen) && stricter(table[done].proof, proof) !== proof) { proof = table[done].proof; proofWhy = "forced"; }
   if (gate?.ci === "local") { proof = "local"; proofWhy = "route local"; }
   else if (gate && proof !== "ci") {
-    const named = table[done].ci.required.map((one) => RUN_OF[one]).find((name) => (gate.requiredChecks || []).includes(name));
+    const names = [RUN_OF.linux, ...(done === "strict" ? table[done].ci.required.map((one) => RUN_OF[one]) : [])];
+    const named = names.find((name) => (gate.requiredChecks || []).includes(name));
     if (named) { proof = "ci"; proofWhy = `requiredChecks names ${named}`; }
   }
+  if (workflow && gate?.ci !== "local") { proof = "ci"; proofWhy = "forced"; }
   const parallel = overrides.parallel ?? table[chosen].ci.parallel;
   return { proof, proofWhy, parallel, parallelWhy: overrides.parallel === undefined ? "profile" : "override" };
 }
@@ -31,4 +33,56 @@ function refuseByHand(profile) {
 /** Which reader the merge uses for this proof: "ci" (required runs), "local" (one full local run, no CI read) */
 const reader = (profile) => (profile.proof === "ci" ? "ci" : "local");
 
-module.exports = { MODES, RUN_OF, stricter, settle, refuseByHand, reader };
+/** Ready is shared with the train: it reads only CI proofs and never refuses a train proof by hand. */
+function checks(ctx, gate, repo, pr, profile, { wait = false } = {}) {
+  if (reader(profile) !== "ci") return { checks: { checks: [] }, added: [] };
+  const { strictAdds, requiring } = require("../lib/config-ci");
+  const CI = require("./pr-checks");
+  const added = strictAdds(gate.config.prGate, profile), list = requiring(gate, added).config.prGate.requiredChecks;
+  const result = CI.readChecks(ctx, repo, pr.number);
+  CI.report(result, list, { repo, list });
+  const required = list.filter((name) => !wait || (result.checks || []).some((one) => one.name === name && one.bucket !== "pending"));
+  const red = CI.refusal(result, required, { anyRed: true, github: repo, repo, list });
+  if (red) throw new Error(require("../lib/config-ci").keyed(red, added));
+  return { checks: result, added };
+}
+
+/** Single-PR reader selection; the old fallback path is now the full local proof, with no CI read. */
+function prepare(gate, route, { profile }) {
+  refuseByHand(profile);
+  gate.proof = profile.proof;
+  gate.githubFallback = route.fallback = reader(profile) === "local";
+}
+
+/** A local verdict is bound to the same head and base, even with --no-wait. */
+function finalLocal(ctx, gate, repo, pr, head, judged) {
+  const { git } = require("./context"), { remoteBase } = require("../lib/branches");
+  const current = require("../lib/gh").ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "headRefOid"], { cwd: ctx.root });
+  if (current.headRefOid !== head) throw new Error("PR head moved during the wait; run merge again");
+  const base = pr.baseRefName || gate.config.branches.base;
+  git(ctx.root, "fetch", "--quiet", "origin", `+refs/heads/${base}:${remoteBase(base)}`);
+  if (git(ctx.root, "rev-parse", remoteBase(base)) !== judged) throw new Error("base moved during the wait: run merge again");
+}
+
+const path = require("node:path"), fs = require("node:fs");
+const marksFile = (state) => path.join(state, "proof-prs.json");
+function recorded(state, number) {
+  try { return JSON.parse(fs.readFileSync(marksFile(state), "utf8"))[number] || {}; } catch { return {}; }
+}
+function mark(ctx, number, proof, sha) {
+  const { readJson, writeJson, withLock } = require("../lib/artifacts"), file = marksFile(ctx.state);
+  withLock(file, () => writeJson(file, { ...readJson(file, {}), [number]: { proof, ...(proof === "local" ? { sha } : {}) } }));
+}
+
+/** Called after ship has pushed and the PR exists. Creating an existing label is idempotent. */
+function label(ctx, repo, pr, { parallel }) {
+  const { gh, ghJson } = require("../lib/gh"), name = "trickster-serial";
+  const labels = ghJson(["label", "list", "--repo", repo, "--search", name, "--json", "name", "--limit", "100"], { cwd: ctx.root });
+  if (!labels.some((one) => one.name === name)) {
+    try { gh(["label", "create", name, "--repo", repo, "--description", "Run the selected lanes in one job"], { cwd: ctx.root }); }
+    catch (error) { if (!/already exists/i.test(error.message)) throw error; }
+  }
+  gh(["pr", "edit", String(pr.number), "--repo", repo, parallel ? "--remove-label" : "--add-label", name], { cwd: ctx.root });
+}
+
+module.exports = { MODES, RUN_OF, stricter, settle, refuseByHand, reader, checks, prepare, finalLocal, mark, recorded, label };

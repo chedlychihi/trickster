@@ -72,7 +72,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
   const own = !raw.pin && (raw.channel === "dev" || !namedVersion(raw)); // the version is the clone's own: a state migrated past this version is a revert, not a move back
   const migratedPast = own && (readJson(path.join(state, MARKER), {}).format ?? 1) > FORMAT; // goBack restores the backup this version left (dev only): a revert, not a move back
   if (to === undefined && !migratedPast && pinned && older(VERSION, pinned)) refuse(`refused: this plugin is trickster ${VERSION}, older than this clone's pin ${pinned}: a plain update never moves the pin back. Reload the plugin or run /trickster:update. To go back on purpose: trickster update --from-chat ${VERSION}. Nothing changed.`);
-  const workflow = CI.update(where.top, usable, out, { force }); // path/link refusal precedes recovery, staging and every write
+  const workflow = CI.update(where.top, usable, out, { force, defer: format < 16 && !force }); // preflight every path before writes
   if (recoverRunning(state, configFile, out)) return updateNow(root, { source, out, rename, workflow: force, to, auto }); // from the restored config
   clearStaging(path.join(state, "pkg"));
   const from = pinned ?? VERSION; // a version number only: it names folders (pkg/v<from>, the backup)
@@ -152,6 +152,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     const offer = saveSettings.unallowed;
     if (offer.length) out(`offer: allow trickster's own commands in ${SETTINGS}: ${offer.join(", ")}. On the owner's yes run: trickster setup --allow`);
     for (const notice of notices.filter(Boolean)) out(`notice: ${notice}`);
+    if (format < 16 && raw.prGate?.ci === "github" && !force) out("Workflow transition: run trickster update --workflow");
     for (const line of overrideWarnings(where.top, next, path.join(state, "pkg", `v${from}`), copy, from, VERSION)) out(line);
     prune(state, backup);
     fs.rmSync(aside, { recursive: true, force: true });

@@ -1,5 +1,5 @@
 // Lanes as parallel CI jobs (docs/specs/parallel-ci-jobs.md, #705), Test plan 5 to 9: the workflow `trickster setup` writes
-// for prGate.ciParallel. Read as text (no GitHub in a test): job blocks, names, needs, the fail-closed result job.
+// for profile ci.parallel. Read as text (no GitHub in a test): job blocks, names, needs, the fail-closed result job.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -9,8 +9,8 @@ const { setup, configured } = require("../helpers/ci-flow");
 const slow = { timeout: 240000 };
 
 /** setup on a github-route project (parallel or not): { text, jobs: { <id>: block }, config } */
-function written(t, ciParallel, extraGate = {}) {
-  const p = configured(t, { ci: "github", requiredChecks: [LINUX, WINDOWS], ...(ciParallel ? { ciParallel } : {}), ...extraGate }, { lanes: [{ name: "alpha-unit", command: "node -e 0", files: ["src/**"] }], fallbackLane: "alpha-unit" });
+function written(t, parallel, extraGate = {}) {
+  const p = configured(t, { ci: "github", requiredChecks: [LINUX, WINDOWS], profiles: { standard: { ci: { parallel } } }, ...extraGate }, { lanes: [{ name: "alpha-unit", command: "node -e 0", files: ["src/**"] }], fallbackLane: "alpha-unit" });
   const done = setup(p);
   assert.equal(done.status, 0, done.text);
   const text = fs.readFileSync(p.flow, "utf8").replace(/\r\n/g, "\n");
@@ -21,9 +21,10 @@ function written(t, ciParallel, extraGate = {}) {
 }
 const byName = (jobs, name) => Object.values(jobs).find((block) => new RegExp(`^    name: ${name.replace(/[()]/g, "\\$&")}$`, "m").test(block));
 
-test("off: the workflow stays one check job and has no plan job", slow, (t) => {
+test("off: the fixed workflow keeps the plan and lane jobs; the plan chooses serial at run time", slow, (t) => {
   const { jobs } = written(t, false);
-  assert.deepEqual(Object.keys(jobs), ["check"]);
+  assert.deepEqual(Object.keys(jobs), ["plan", "lanes-ubuntu", "lanes-windows", "result-ubuntu", "result-windows"]);
+  assert.match(jobs.plan, /TRICKSTER_SERIAL/);
 });
 
 test("on: a plan job feeds a lane matrix per system from its output, fail-fast off", slow, (t) => {
@@ -46,7 +47,8 @@ test("on: the result jobs keep the required names, always run and need the plan 
     const block = byName(jobs, name);
     assert.ok(block, `a job named ${name} in ${Object.keys(jobs)}`);
     // a pull request runs Ubuntu only (#865): the Windows result job exists on push, nightly and by hand
-    assert.match(block, name === LINUX ? /^    if: always\(\)$/m : /^    if: always\(\) && github\.event_name != 'pull_request'$/m, name);
+    assert.match(block, name === LINUX ? /^    if: always\(\) && /m : /^    if: always\(\) && github\.event_name != 'pull_request' && /m, name);
+    assert.match(block, /github\.event\.label\.name == 'trickster-serial'/, name);
     assert.match(block, new RegExp(`^    needs: \\[plan, ${own}\\]$`, "m"), name);
     assert.ok(!block.includes(other), `${name} must not need ${other}`);
     assert.match(block, /ci-verdict --plan \$\{\{ needs\.plan\.result \}\} --lanes \$\{\{ needs\.lanes-\w+\.result \}\}/, name);

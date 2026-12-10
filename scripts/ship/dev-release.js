@@ -153,6 +153,7 @@ async function publish(ctx, gate, repo, pr, { head, version, before }) {
   await mergeable(ctx, repo, pr);
   push(ctx, pr, head, version);
   await shown(ctx, repo, pr.number, head);
+  if (["local", "train"].includes(gate.proof)) return head; // the full local/tip run is the only reader (#870)
   const required = gate.config.prGate.requiredChecks;
   if (gate.config.prGate.ci === "github") {
     if (!gate.githubFallback) await waitChecks(ctx, repo, { ...pr, headRefOid: head }, required, { minutes: gate.config.prGate.ciWaitMinutes, list: required });

@@ -83,9 +83,9 @@ test("green rule: only passing trickster-ci pull_request runs of the repository 
   }
 });
 
-test("green rule: a cancelled required check reads 'cancelled: run it again', a skipped one is refused too", () => {
+test("green rule: a replaced required check is pending; a skipped one is refused (#870)", () => {
   const says = green([run(LINUX, "cancel"), run(WINDOWS)]) || "";
-  assert.match(says, literal(LINUX)); assert.match(says, /cancelled: run it again/);
+  assert.match(says, literal(LINUX)); assert.match(says, /pending/);
   assert.match(green([run(LINUX), run(WINDOWS, "skipping")]) || "", /windows-latest[^]*skipping/);
 });
 
@@ -139,9 +139,11 @@ test("waitChecks: a red check of another workflow (kind other) refuses", slow, a
   await assert.rejects(f.wait(), /docs/);
 });
 
-test("waitChecks: a cancelled required check refuses 'cancelled: run it again'", slow, async (t) => {
+test("waitChecks: a cancelled first run waits for its replacement (#870)", slow, async (t) => {
   const f = faked(t, [run(LINUX, "cancel"), run(WINDOWS)]);
-  await assert.rejects(f.wait(), /cancelled: run it again/);
+  f.on = () => f.checks(both());
+  await f.wait();
+  assert.equal(f.sleeps.length, 1);
 });
 
 test("waitChecks: a required check still pending at the wait's end is refused with the minutes", slow, async (t) => {

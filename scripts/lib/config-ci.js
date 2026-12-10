@@ -1,7 +1,7 @@
 // prGate.ci / prGate.ciWaitMinutes (docs/specs/ci-route.md, value 1): where the merge gate's checks run, and how long
 // a merge waits for GitHub's. config.js spreads the keys and defaults into prGate. Tests: test/ci-route.test.js.
 const SCHEMA = { ci: { type: "enum", values: ["local", "github"] }, ciWaitMinutes: { type: "integer", min: 1, max: 120 },
-  ciJobMinutes: { type: "integer", min: 5, max: 120 }, ciParallel: { type: "custom", check: (value, at) => [`${at}: is gone (#870): set prGate.profiles.<name>.ci.parallel`] } }; // #751: the generated job's limit; no default (#699)
+  ciJobMinutes: { type: "integer", min: 5, max: 120 } }; // #751: the generated job's limit; no default (#699)
 const DEFAULTS = { ci: "local", ciWaitMinutes: 30 };
 // The check names of the generated workflow's matrix, and the exemption list of required-ci-run.md (A13): a generated
 // name outside the base's `requiredChecks` never blocks, so a new entry here changes who blocks (a merge-gate change).

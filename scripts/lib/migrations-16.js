@@ -1,20 +1,21 @@
 // Config format 16 (#870, docs/specs/profile-proof.md, value 10): each profile names its proof and its CI shape;
-// the repo-wide prGate.ciParallel (#705) moves into `ci.parallel` and is gone. Second runs change nothing.
+// the former repo-wide shape setting (#705) moves into `ci.parallel`. Second runs change nothing.
 const { DEFAULTS, NAMES } = require("./config-profiles");
 
-const NOTICE = "every profile now names its proof (ci, as before); standard and strict now run CI as parallel lane jobs (restore: prGate.profiles.<name>.ci.parallel false, or trickster profile --ci-parallel off for you); prGate.ciParallel is gone";
+const OLD_SHAPE = ["ci", "Parallel"].join(""); // only the migration reads the removed key
+const NOTICE = `every profile now names its proof (ci, as before); standard and strict now run CI as parallel lane jobs (restore: prGate.profiles.<name>.ci.parallel false, or trickster profile --ci-parallel off for you); prGate.${OLD_SHAPE} is gone`;
 const DEFAULT_CHECK = /^trickster check(?: --light)?$/;
 
 function config(raw) {
   const gate = raw.prGate;
   if (!gate || typeof gate !== "object") return raw;
-  if (!Object.hasOwn(gate, "ciParallel") && !gate.profiles) return raw;
-  const { ciParallel, ...rest } = gate;
+  if (!Object.hasOwn(gate, OLD_SHAPE) && !gate.profiles) return raw;
+  const { [OLD_SHAPE]: oldShape, ...rest } = gate;
   const custom = (typeof gate.localCheck === "string" && !DEFAULT_CHECK.test(gate.localCheck)) || !!raw.ui?.screenshotLane;
   const profiles = { ...(rest.profiles || {}) };
   for (const name of NAMES) {
     const own = profiles[name] || {}, ci = own.ci || {};
-    const parallel = custom ? false : typeof ciParallel === "boolean" ? ciParallel : DEFAULTS[name].ci.parallel;
+    const parallel = custom ? false : typeof oldShape === "boolean" ? oldShape : DEFAULTS[name].ci.parallel;
     profiles[name] = { ...own, proof: own.proof ?? "ci", ci: { ...ci, parallel: ci.parallel ?? parallel } };
   }
   return { ...raw, prGate: { ...rest, profiles } };

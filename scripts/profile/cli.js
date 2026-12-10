@@ -69,14 +69,14 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     if (options.name || options.clear || options.proof !== undefined || options.parallel !== undefined) {
       // Profile choices retain agent attribution regardless of how long a suspended call took to resume.
       const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, started, [], Infinity);
-      if (agent && (options.proof !== undefined || options.parallel !== undefined)) throw new Error("only the owner chooses a proof or the CI shape; an agent may not use --proof or --ci-parallel");
+      if (agent && (options.proof !== undefined || options.parallel !== undefined || options.unset.length)) throw new Error("only the owner chooses a proof or the CI shape; an agent may not use --proof or --ci-parallel");
       result = Profile.change(trust, { ...options, set: knobValues(options), dir, table, agent, warn: err });
     }
     const state = Profile.readState(trust, dir, err);
     const chosen = result?.to || Profile.current(table.default, state, options.story, err);
     const knobs = table[chosen.name];
     const shape = require("../ship/proof").settle({ gate: config.prGate, table, chosen: chosen.name, done: chosen.name, overrides: Profile.overridesOf(state, options.story) });
-    out(`profile: ${chosen.name} (source: ${chosen.source})`);
+    out(`profile: ${chosen.name} (source: ${chosen.source}) · proof ${shape.proof} · parallel ${shape.parallel ? "on" : "off"}`);
     out(`local: ${knobs.local}`);
     out(`ci runs: ${knobs.ci.runs.join(", ")}`);
     out(`ci required: ${knobs.ci.required.join(", ")}`);

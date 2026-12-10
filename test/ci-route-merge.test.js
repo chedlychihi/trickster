@@ -71,7 +71,7 @@ test("merge on github refuses what is not green, each with its line", slow, asyn
     "a red check, with its link": [[run(LINUX, "fail"), run(WINDOWS)], /check \(ubuntu-latest\)[\s\S]*actions\/runs\/1\/job\/2/],
     "pending at the base's wait": [both("pending"), /CI still running after 3 min/],
     "a required check never started": [[run(LINUX)], /no CI run started for check \(windows-latest\)/],
-    "a cancelled check": [[run(LINUX, "cancel"), run(WINDOWS)], /cancelled: run it again/],
+    "a cancelled first run stays pending": [[run(LINUX, "cancel"), run(WINDOWS)], /CI still running after 3 min/],
     "a skipped required check": [[run(LINUX), run(WINDOWS, "skipping")], /windows-latest[\s\S]*skipping/],
     "a status named like a required check": [[run(LINUX), run(WINDOWS, "pass", { workflow: "", event: "", link: "" })], /check \(windows-latest\)/],
   };
@@ -137,7 +137,7 @@ test("merge: the base's config decides the route, never the checkout's", slow, (
 
 // --- value 4: the fallback to the local gate, and the workflow check ---------------------------------------------
 const OTHER = "name: other\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps: []\n";
-test("merge on github: a PR touching the workflows or the config is certified by localGate alone", slow, async (t) => {
+test("merge on github: a workflow or config edit forces strict CI proof and runs no local gate (#870 values 2, 4)", slow, async (t) => {
   const config = (p) => JSON.stringify({ ...read(path.join(p.wt, "trickster.config.json")), project: { name: "renamed" } });
   const cases = {
     "a workflow file": { files: { ".github/workflows/x.yml": OTHER }, risky: true },
@@ -146,11 +146,11 @@ test("merge on github: a PR touching the workflows or the config is certified by
     "a rename out of .github/": { base: { ".github/notes.txt": "kept" }, files: {}, change: (p) => { fs.mkdirSync(path.join(p.wt, "docs"), { recursive: true }); gitIn(p.wt, "mv", ".github/notes.txt", "docs/notes.txt"); gitIn(p.wt, "commit", "-qm", "move"); } },
   };
   for (const [name, { change, risky, ...options }] of Object.entries(cases)) await t.test(name, slow, (t) => {
-    const p = hosted(t, { ...options, checks: [run("lint", "pending", { workflow: "other" })] });
+    const p = hosted(t, { ...options, checks: [...both(), run("lint", "pending", { workflow: "other" })] });
     if (change) { change(p); p.sha = p.open(); }
     if (risky) secured(p); // #677 spec miss: a risky path is strict, it needs its story's security APPROVED
-    merged(p, p.merge()); // no required check demanded, the pending other one not waited for
-    assert.ok(p.ran().length > 0, "localGate ran");
+    merged(p, p.merge()); // the generated required runs decide; the unrelated pending check is not waited for
+    assert.deepEqual(p.ran(), [], "CI proof runs no local merge gate");
     assert.equal(p.waits(), 0);
   });
 });
@@ -230,7 +230,7 @@ test("dev merge on github: the old head's green never counts for the version com
 
 // #733 (docs/specs/version-only-second-gate.md): the fallback keeps no lane evidence, so a lane that runs on the PR head
 // and again on the Version commit runs twice; the dev channel gates once, on the Version commit
-test("dev merge on the fallback: a PR touching the workflows runs each lane once, in one gate, on the Version commit", slow, (t) => {
+test("dev merge with a workflow edit uses strict CI on the Version commit and no local lanes (#870)", slow, (t) => {
   const p = dev(t, undefined, { files: { ".github/workflows/x.yml": OTHER, "A/pr1.txt": "change 1\n" } });
   secured(p, { branch: "feature/pr1", sha: p.heads[0], add: false });
   fs.writeFileSync(`${p.file}.version-green`, ""); // the fallback demands no required check, an other pending one is not waited for
@@ -238,8 +238,8 @@ test("dev merge on the fallback: a PR touching the workflows runs each lane once
   assert.equal(result.status, 0, p.say(result));
   assert.deepEqual(p.states(), { 1: "MERGED" });
   const ran = p.ran().sort();
-  assert.ok(ran.length > 0, "localGate ran");
+  assert.deepEqual(ran, [], "CI proof runs no local merge gate");
   assert.deepEqual(ran, [...new Set(ran)], "no lane ran twice");
-  assert.equal((result.stdout.match(/^Merge gate: PR #\d+ at /gm) || []).length, 1, "one gate line");
+  assert.equal((result.stdout.match(/^Merge gate: PR #\d+ at /gm) || []).length, 0, "no local gate line under CI proof");
   assert.match(p.remoteGit("log", "-1", "--format=%s", p.merges()[0].head), /^Version /);
 });

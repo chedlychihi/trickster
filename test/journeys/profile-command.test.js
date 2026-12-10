@@ -108,13 +108,12 @@ test("profile <name>: when the choice does not change the effective profile, no 
   assert.equal(p.setFacts().length, 0);
 });
 
-test("profile quick: refused on a project whose prGate.ci is local (value 5), naming why", T, (t) => {
+test("profile quick: accepted on route local, whose merge proof is a full local run (#870 value 7)", T, (t) => {
   const p = profileProject(t);
   const done = p.run(["quick"]);
-  assert.notEqual(done.status, 0);
-  assert.match(done.stderr, /prGate\.ci/);
-  assert.match(done.stderr, /local/);
-  assert.equal(p.saved(), null);
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(done.stdout, /proof: local \(route local\)/);
+  assert.equal(p.saved().clone, "quick");
 });
 
 test("profile quick: accepted when the project's CI is GitHub's", T, (t) => {

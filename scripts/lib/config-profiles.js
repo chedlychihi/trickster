@@ -10,7 +10,7 @@ const choice = (values) => ({ type: "enum", values });
 const object = (keys) => ({ type: "object", keys, required: [] });
 const systems = { type: "array", items: { type: "string", test: (value) => ["linux", "windows"].includes(value), says: "unknown CI system" } };
 const limit = { type: "integer", min: 5, max: 120 }; // #699: the generated job's timeout-minutes per system
-const profile = object({ proof: choice(["ci", "local", "train"]), local: choice(["full", "affected", "none"]),
+const profile = object({ proof: choice(require("../ship/proof").MODES), local: choice(["full", "affected", "none"]),
   ci: object({ runs: systems, required: systems, parallel: { type: "boolean" }, minutes: object({ linux: limit, windows: limit }) }), review: choice(["none", "one", "risky"]) });
 const SCHEMA = object({ default: choice(NAMES), ...Object.fromEntries(NAMES.map((name) => [name, profile])) });
 

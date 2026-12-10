@@ -1,5 +1,6 @@
 <!-- template: spec -->
 # Check profiles: quick, standard, strict (#641)
+Proof and CI shape are extended by [profile-proof.md](profile-proof.md) (#870).
 
 Owner decisions, 03-12. A small change costs the same checks as a large one: on #639 the full local run (about
 17 minutes) ran three times, once after a three-line doc edit, and Ubuntu CI tested it again. Projects must be able

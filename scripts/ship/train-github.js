@@ -195,7 +195,7 @@ function land(t, st, made) {
     let inside = true;
     try { git(ctx.root, "merge-base", "--is-ancestor", head, merge); } catch { inside = false; }
     if (inside) {
-      T.fact(pr, "merged", { pr: pr.number, base: t.base, sha: merge, train: members.length, via: "github-train" });
+      T.fact(pr, "merged", { pr: pr.number, base: t.base, sha: merge, train: members.length, via: "github-train", proof: "train" });
       if (one.state === "OPEN") gh(["pr", "close", String(pr.number), "--repo", repo, "--comment", `Merged by the merge train, PR #${n}.`], { cwd: ctx.root });
     } else if (one.state === "OPEN") {
       gh(["pr", "comment", String(pr.number), "--repo", repo, "--body", `This PR was pushed after merge train PR #${n} was built: the push is not in the train's merge.`], { cwd: ctx.root });

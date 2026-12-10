@@ -67,9 +67,9 @@ test("refusal: a non-required run never refuses, whatever its bucket, on github,
   assert.equal(verdict([run(WINDOWS, "fail", { event: "workflow_dispatch" })], []), null, "local base, nothing required");
 });
 
-test("refusal: a required run that is not green still blocks (guard), cancelled with its hint", () => {
+test("refusal: a required run that is not green still blocks; a replaced run is pending (#870)", () => {
   for (const bucket of ["fail", "skipping", "weird"]) assert.match(verdict([run(LINUX, bucket), run(WINDOWS)]) || "", /required PR checks not green: check \(ubuntu-latest\)/, bucket);
-  assert.match(verdict([run(LINUX, "cancel"), run(WINDOWS)]) || "", /cancelled: run it again/);
+  assert.match(verdict([run(LINUX, "cancel"), run(WINDOWS)]) || "", /check \(ubuntu-latest\) pending/);
   assert.match(verdict([...both(), run(LINUX, "fail")]) || "", literal(LINUX), "a second red entry of the required name");
   assert.match(verdict([run(WINDOWS)], [LINUX]) || "", /check \(ubuntu-latest\) missing/);
   assert.match(verdict([run(LINUX), run(WINDOWS, "pass", { workflow: "x" })], [WINDOWS]) || "", /not a trickster-ci pull_request run of o\/r/, "a required entry must be a run");
@@ -78,7 +78,7 @@ test("refusal: a required run that is not green still blocks (guard), cancelled 
 test("refusal: a red entry of kind other blocks (guard): another workflow, look-alike links, hidden characters, a trailing space", () => {
   const reds = [run(WINDOWS, "fail", { workflow: "other" }), run(WINDOWS, "fail", { link: "https://github.com/o/r-x/actions/runs/1" }),
     run(WINDOWS, "fail", { link: "http://github.com/o/r/actions/runs/1" }), run(WINDOWS, "fail", { link: "" }),
-    run(`${WINDOWS}​`, "fail"), run(`${WINDOWS} `, "cancel"), run("lint", "fail", { workflow: "other" })];
+    run(`${WINDOWS}​`, "fail"), run(`${WINDOWS} `, "fail"), run("lint", "fail", { workflow: "other" })];
   for (const red of reds) for (const github of [REPO, undefined]) assert.match(verdict([run(LINUX), red], [LINUX], { github }) || "", /PR checks red:/, JSON.stringify(red));
 });
 
@@ -125,9 +125,11 @@ test("waitChecks: the non-required run still pending at the end is not waited fo
   await assert.rejects(g.wait([LINUX], 3, { list: [LINUX] }), /CI still running after 3 min/);
 });
 
-test("waitChecks: both runs cancelled (a replaced run) refuses for the required one only", slow, async (t) => {
+test("waitChecks: replaced runs stay pending until the current run is green (#870)", slow, async (t) => {
   const f = faked(t, [run(LINUX, "cancel"), run(WINDOWS, "cancel")]);
-  await assert.rejects(f.wait([LINUX], 30, { list: [LINUX] }), (error) => /cancelled: run it again/.test(error.message) && error.message.includes(LINUX) && !error.message.includes(WINDOWS));
+  f.on = () => f.checks(both());
+  await f.wait([LINUX], 30, { list: [LINUX] });
+  assert.equal(f.sleeps.length, 1);
 });
 
 test("waitChecks: without a list, or with one that is not an array, a red generated run refuses (guard)", slow, async (t) => {
@@ -155,12 +157,7 @@ test("waitChecks: a red required run refuses; a required run never created after
 test("NAMES equals the matrix names the generated workflow writes", () => {
   const { generate } = require("../scripts/install/ci-workflow");
   const NAMES = require("../scripts/lib/config-ci").NAMES;
-  // one-job text (#865): the matrix is fromJSON of the event; the widest list is the one after `||`
-  const yml = generate("a".repeat(40));
-  const job = /^jobs:\r?\n\s+(\w+):/m.exec(yml)[1];
-  const widest = /\|\| '\[([^\]]*)\]'/.exec(yml)[1].split(",").map((one) => one.trim().replace(/"/g, ""));
-  assert.deepEqual(NAMES, widest.map((os) => `${job} (${os})`));
-  // parallel text: the result jobs carry the same names
-  const parallel = generate("a".repeat(40), undefined, { parallel: true });
+  // #870: one text, whose result jobs keep both names for either runtime shape.
+  const parallel = generate("a".repeat(40));
   assert.deepEqual([...parallel.matchAll(/^    name: (check \([\w-]+\))$/gm)].map((one) => one[1]), NAMES);
 });

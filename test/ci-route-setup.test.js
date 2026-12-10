@@ -25,14 +25,14 @@ function generated(t, extra = {}) {
   return { ...p, yml: fs.readFileSync(p.flow, "utf8").replace(/\r\n/g, "\n").replace(/(^|\s)#.*$/gm, "$1") };
 }
 
-test("setup writes the trickster-ci workflow: one check job on both systems, PR, manual and nightly runs, Node 22", slow, (t) => {
+test("setup writes one fixed workflow with lane matrices and result jobs, PR, manual and nightly runs, Node 22", slow, (t) => {
   const { yml } = generated(t);
   assert.match(yml, /^name: trickster-ci\s*$/m);
-  assert.match(yml, /^jobs:\n\s+check:\s*$/m);
-  assert.match(yml, /os: \$\{\{ fromJSON\(github\.event_name == 'pull_request' && '\["ubuntu-latest"\]' \|\| '\["ubuntu-latest","windows-latest"\]'\) \}\}/, "#865: Windows off pull requests");
-  assert.match(yml, /runs-on:\s*\$\{\{\s*matrix\.os\s*\}\}/);
+  assert.match(yml, /^jobs:\n\s+plan:\s*$/m);
+  assert.match(yml, /^  lanes-windows:\n\s+needs: plan\n\s+if: github.event_name != 'pull_request'/m, "#865: Windows off pull requests");
+  for (const system of ["ubuntu", "windows"]) assert.match(yml, new RegExp(`^    runs-on: ${system}-latest$`, "m"));
   for (const trigger of ["pull_request", "push", "workflow_dispatch", "schedule"]) assert.match(yml, new RegExp(`^\\s+${trigger}:`, "m"), trigger);
-  assert.match(yml, /timeout-minutes:\s*\$\{\{ matrix\.os == 'windows-latest' && 60 \|\| 30 \}\}/);
+  for (const minutes of [30, 60]) assert.match(yml, new RegExp(`timeout-minutes: ${minutes}`));
   assert.match(yml, /group:\s*trickster-ci-\$\{\{ github\.event_name == 'pull_request' && github\.ref \|\| github\.run_id \}\}\s*\n\s*cancel-in-progress:\s*true/);
   assert.match(yml, /node-version:\s*["']?22["']?/);
 });
@@ -67,17 +67,20 @@ test("setup writes a workflow that checks with the pinned copy only: per PR the 
   assert.match(yml, /working-directory:\s*project\b/);
   assert.match(yml, /github\.event_name\s*[!=]=\s*'schedule'/, "the full run is the scheduled one");
   assert.doesNotMatch(yml, /\bnpx\b|\.trickster\/pkg/);
-  for (const [, run] of yml.matchAll(/\brun:[ \t]*([|>]-?\n(?:[ \t]{8,}.*\n)+|.*)/g)) assert.doesNotMatch(run, /\$\{\{/, run);
+  for (const [, run] of yml.matchAll(/\brun:[ \t]*([|>]-?\n(?:[ \t]{8,}.*\n)+|.*)/g)) assert.doesNotMatch(run.replaceAll("${{ matrix.lane }}", "lane"), /\$\{\{/, run);
 });
 
-test("setup writes a workflow that runs approve --all in project/ right before each check step", slow, (t) => {
+test("setup writes a workflow that approves all in each matrix job before its lane or serial check", slow, (t) => {
   const { yml } = generated(t);
-  const steps = yml.split(/\n\s*- (?=uses:|name:|run:)/);
-  const checks = steps.map((step, at) => (/\brun:[ \t]*node \.\.\/pin\/bin\/trickster\.js check\b/.test(step) ? at : -1)).filter((at) => at >= 0);
-  assert.equal(checks.length, 2, "the PR check step and the nightly one");
-  for (const at of checks) {
-    assert.match(steps[at - 1], /\brun:[ \t]*node \.\.\/pin\/bin\/trickster\.js approve --all\s*$/m, `step ${at - 1} approves`);
-    assert.match(steps[at - 1], /working-directory:\s*project\b/);
+  const matrices = [...yml.matchAll(/^  lanes-(?:ubuntu|windows):\n([\s\S]*?)(?=^  \w|$(?![\s\S]))/gm)];
+  assert.equal(matrices.length, 2);
+  for (const [, block] of matrices) {
+    const steps = block.split(/\n\s*- (?=uses:|name:|run:)/);
+    const approved = steps.findIndex(step => /run: node \.\.\/pin\/bin\/trickster\.js approve --all/.test(step));
+    const checks = steps.map((step, at) => (/run: node \.\.\/pin\/bin\/trickster\.js check\b/.test(step) ? at : -1)).filter(at => at >= 0);
+    assert.equal(checks.length, 3, "named lane, serial PR, serial full");
+    assert.ok(approved >= 0 && checks.every(at => approved < at));
+    assert.match(steps[approved], /working-directory:\s*project\b/);
   }
   assert.doesNotMatch(yml, /GITHUB_WORKSPACE/, "no marker is exported or read");
 });
@@ -162,7 +165,7 @@ function aged(t) {
 
 test("update rewrites an older pinned workflow to the fixed text", slow, (t) => {
   const p = aged(t);
-  const done = cli(p.main, ["update"]);
+  const done = cli(p.main, ["update", "--workflow"]);
   assert.equal(done.status, 0, done.stdout + done.stderr);
   assert.equal(fs.readFileSync(p.flow, "utf8"), p.fresh);
 });
@@ -233,14 +236,14 @@ test("setup treats a committed workflow checked out with autocrlf=true as identi
 test("update rewrites an older pinned workflow checked out with autocrlf=true to the fixed text", slow, (t) => {
   const p = aged(t);
   checkoutCRLF(p);
-  const done = cli(p.main, ["update"]);
+  const done = cli(p.main, ["update", "--workflow"]);
   assert.equal(done.status, 0, done.stdout + done.stderr);
   assert.equal(fs.readFileSync(p.flow, "utf8").replace(/\r\n/g, "\n"), p.fresh);
 });
 
 test("restoring a rewritten CRLF workflow preserves its original checkout bytes", slow, (t) => {
   const p = aged(t), before = checkoutCRLF(p);
-  const workflow = require("../scripts/install/ci-file").update(p.main, read(p.config), () => {});
+  const workflow = require("../scripts/install/ci-file").update(p.main, read(p.config), () => {}, { force: true });
   workflow.save();
   assert.equal(fs.readFileSync(p.flow, "utf8"), p.fresh);
   workflow.restore();
@@ -249,6 +252,6 @@ test("restoring a rewritten CRLF workflow preserves its original checkout bytes"
 test("update keeps a configured prGate.ciJobMinutes when it rewrites an older pinned file (#751)", slow, (t) => {
   const p = aged(t), c = read(p.config), at = (s) => withLimits(s, 45, 45);
   fs.writeFileSync(p.flow, at(p.stale));
-  require("../scripts/install/ci-file").update(p.main, { ...c, prGate: { ...c.prGate, ciJobMinutes: 45 } }, () => {}).save();
+  require("../scripts/install/ci-file").update(p.main, { ...c, prGate: { ...c.prGate, ciJobMinutes: 45 } }, () => {}, { force: true }).save();
   assert.equal(fs.readFileSync(p.flow, "utf8"), at(p.fresh));
 });

@@ -60,12 +60,12 @@ test("dev update leaves the fixed workflow alone and git clean", slow, (t) => {
   assert.equal(p.git("status", "--porcelain").trim(), "");
 });
 
-test("update from an exact pin rewrites the older pinned workflow to the fixed one (the migration's PR)", slow, (t) => {
+test("update --workflow from an exact pin writes the fixed workflow in its explicit workflow PR (#870)", slow, (t) => {
   const p = project(t, { config: minimalConfig({ version: FORMAT, trickster: "0.0.1", branches: { base: "main" }, prGate: GITHUB }) });
   const flow = path.join(p.main, FLOW), pkg = devPackage(t, "0.9.0");
   record(p, "0.0.1", A);
   put(flow, old(A));
-  const done = run(p.main, ["update", "--source", pkg], { pkg });
+  const done = run(p.main, ["update", "--source", pkg, "--workflow"], { pkg });
   assert.equal(done.status, 0, done.text);
   assert.ok(done.text.includes(REWROTE), done.text);
   assert.equal(fs.readFileSync(flow, "utf8"), generate());

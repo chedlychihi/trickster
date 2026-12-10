@@ -5,9 +5,16 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
+Profile proof (#870): format 16 adds `proof` (ci, local or train) and `ci.parallel` per profile. All profiles default to CI;
+quick defaults to serial, standard and strict to parallel. Owner overrides use `trickster profile --proof` and
+`--ci-parallel`; forced strict raises proof without changing shape. Merge reads one proof, records it, and local proof
+runs every lane with the moved-base recheck. One fixed workflow chooses its shape from `trickster-serial` and
+`TRICKSTER_SERIAL`; cancelled first runs stay pending. Update migrates the former repo setting and names
+`trickster update --workflow` for the separate workflow PR. Spec: `docs/specs/profile-proof.md`.
+
 Verdict head read locally first (#858): the stop hook reads a late reviewer's PR head from git (a private fetch of `refs/pull/<n>/head`) before GitHub, so a slow GitHub no longer drops an APPROVED; one 38 s deadline per stop, and the finding names the cause.
 
-Parallel CI jobs (#705): `prGate.ciParallel` (default false) makes the generated workflow run each lane as its own job per system
+Parallel CI jobs (#705, profile setting since #870): `prGate.profiles.<name>.ci.parallel` makes the fixed workflow run each lane as its own job per system
 (`plan`, `lanes-ubuntu`, `lanes-windows`, result jobs `check (<system>)` that fail closed through `trickster ci-verdict`). `trickster check
 --plan [--all]` prints the lane list. A pull request runs the Ubuntu jobs only; Windows lane jobs count as non-required
 unless `check (windows-latest)` is required. The merge wait holds while a lane job is pending (`docs/specs/parallel-ci-jobs.md`).
@@ -18,8 +25,8 @@ and clears them in the clone's trust folder beside approvals.json. Claude Code's
 setup and every update ask on the verb, so every `trickster profile` call asks, printing too. Tokens and chat-decision files
 are removed; stale state-folder choices are ignored. Agents can only print or choose strict regardless of call age.
 The approvals guards also protect profile.json, for the Write and Edit tools too, and effective changes leave profile-set facts. Base selection uses
-origin/HEAD only when an origin remote exists and it names the base or live branch, else the main checkout's config. The local CI route refuses a chosen profile whose local run is none,
-including the configured default; unchosen quick stays valid. Gates and the dashboard do not read profiles yet.
+origin/HEAD only when an origin remote exists and it names the base or live branch, else the main checkout's config.
+The local route proves a PR by a full merge run regardless of its profile's shipping local knob (#870).
 
 Dashboard speed (#659): the server keeps one state per change (size and time of the story, fact, agent, view and config
 files, the git config and the check, codex, card and hand-off records; a POST drops it) and the parts drawn from it, so a
