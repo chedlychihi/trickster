@@ -856,6 +856,10 @@
     }
   ],
   "fallbackLane": "unit",
+  "merge": {
+    "behindOk": "clean",
+    "syncScope": "none"
+  },
   "prGate": {
     "requiredChecks": [
       "check (ubuntu-latest)"
