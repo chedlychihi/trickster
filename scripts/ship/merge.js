@@ -76,13 +76,13 @@ function testsFirstAtHead(ctx, gate, store, story, pr) {
 }
 
 /** P6: the security-reviewer's latest verdict at the PR head is APPROVED (none blocks as CHANGES does); the refusal names the command that fixes it */
-function securityAt(pr, story, store, { file, why }, unread, carry) {
+function securityAt(pr, story, store, { file, why }, unread, carry, held) {
   const touches = unread ? `diff not read (${unread})` : file ? `touches ${file} (strict)` : `is strict (${why})`, sha = String(pr.headRefOid).slice(0, 7);
   if (!story) throw new Error(`PR #${pr.number} ${touches}: its security review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}, then the security-reviewer`);
   const { verdictAt, readFacts } = require("../story/facts");
-  if (verdictAt(readFacts(store.factsFile).facts, refsOf(store, story), "security-reviewer", pr.headRefOid) === "APPROVED" || carry?.roles.security) return;
+  if (verdictAt(readFacts(store.factsFile).facts, refsOf(store, story), "security-reviewer", pr.headRefOid) === "APPROVED" || carry?.roles.security || held?.()) return;
   if (unread) throw new Error(`#${story.id} ${touches}: run merge again; if it stays unread, run the security-reviewer on PR head ${sha}`);
-  throw new Error(why === "risky route" ? `risky route needs the security-reviewer's APPROVED at ${sha}` : `#${story.id} ${touches}: run the security-reviewer on PR head ${sha}, then merge again`);
+  throw new Error(why === "risky route" ? `risky route needs the security-reviewer's APPROVED at ${sha}${AC.behind(store, story)}` : `#${story.id} ${touches}: run the security-reviewer on PR head ${sha}${AC.behind(store, story)}, then merge again`);
 }
 
 /** The owner's shortest way to the Look OK: the dashboard has its button only on a Your look card */
@@ -124,13 +124,13 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
   if (story && gate.config.ui?.lookStep && needsLook(files, gate.config) && !hasFact(store, story.id, "look-ok", "you"))
     throw new Error(`#${story.id} needs the user's Look OK before merge (${lookWay(story)}; an agent's is refused)`);
   const carry = AC.atGate(ctx, gate, store, story, pr); // #611: an approval carried over a clean merge of the base
-  if (profile.knobs.review === "risky" && (story || profile.source === "forced")) securityAt(pr, story, store, profile, unread, carry);
+  if (profile.knobs.review === "risky" && (story || profile.source === "forced")) securityAt(pr, story, store, profile, unread, carry, () => story && AC.securityCarried(ctx, gate, store, story, pr));
   // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
-  // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0)
-  // #702: `approved` counts at the PR's own head only (`stands`), never any approved fact of the story
+  // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0); #702: `stands` counts the head only
   const standing = () => Boolean(story) && stands(readFacts(store.factsFile).facts.filter((one) => refsOf(store, story).includes(String(one.story))), String(pr.headRefOid).toLowerCase());
   if (approved && story && !standing()) settleAtHead(ctx, store, story, pr, carry);
-  if (approved && !standing()) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
+  if (story && !(approved && standing())) AC.staleRefusal(ctx, gate, store, story, pr, { approved, carry }); // #730: refuses an approval left behind
+  if (approved && !standing() && !(story && AC.approvedAt(ctx, gate, store, story, pr).counts)) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
   return { story, store, checks, added, carry };
 }
 
