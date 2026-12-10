@@ -19,7 +19,8 @@ const GIT_READS = new Set(["diff", "log", "show", "status", "commit"]);
 const SKIP = new Set(["sudo", "env", "time", "call"]);
 const SHELLS = new Set(["cmd", "powershell", "pwsh", "bash", "sh"]);
 const WRITING = /^(?:--(?:output|pre|ext-diff|textconv|no-index|exec-path|open-files-in-pager)(?:=.*)?|-OutFile)$/i;
-const WHY = "the profile choice, the approvals, the switches and the trust folder are the owner's: a subagent never writes profile.json, approvals.json or switches.json (reading is allowed)";
+const WHY = (name) => `${name} is the owner's (profile, approvals, switches, trust folder): a subagent never writes it; ask the owner. A read passes as a plain call to cat, head, tail, rg or ls`;
+const named = (call) => (NAME.exec(plain(call)) || NAME.exec(call) || ["a trust file"])[0];
 
 /** Statements → { raw, stages: [{ words, redirects: [{ op, word }] }] }; quotes join into the word, a quoted | ; & > never splits */
 function parse(text) {
@@ -91,8 +92,8 @@ function judge(text) {
 function refusal(command) {
   const call = String(command || "");
   if (!mentions(call)) return null;
-  if (UNMODELLED.test(call)) return WHY;
-  return judge(call.replace(/\\\r?\n/g, " ")) ? WHY : null;
+  if (UNMODELLED.test(call)) return WHY(named(call));
+  return judge(call.replace(/\\\r?\n/g, " ")) ? WHY(named(call)) : null;
 }
 
 module.exports = { refusal };

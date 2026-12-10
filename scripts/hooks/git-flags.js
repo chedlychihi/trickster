@@ -178,7 +178,7 @@ const MESSAGES = {
   "core.hooksPath": "Blocked: core.hooksPath skips git hooks: use the normal git hooks. To check that the git hooks run, run `trickster doctor --setup`.",
   [CORE_CONFIG]: "Blocked: removing or renaming git's core section, or editing the config file, can switch the git hooks off: set one key with `git config <name> <value>`.",
   [REF_WRITE]: "Blocked: story branch refs and merges change only through trickster's merge gate; write the endpoint and GraphQL query as plain text.",
-  [TOO_COMPLEX]: "git-flags: command too complex to check; split it",
+  [TOO_COMPLEX]: "git-flags: command too complex to check within its time budget; run each git command as its own call",
   [ENCODED]: "git-flags: -EncodedCommand can't be checked; run the command as plain text",
   [UNCLEAR]: "git-flags: a wrapper option that is abbreviated or clustered can't be checked and may hide a flag that skips git hooks; write it in full",
   [ESCAPED]: "Blocked: a git subcommand or commit/push/merge flag written with an escape (\\ or `) cannot be checked and may hide one that skips git hooks: write it plainly.",
