@@ -33,12 +33,71 @@ test("gh down at Waiting merge: an APPROVED at the PR head approves nothing and 
   assert.match(notRecorded(p)[0].text, /GitHub could not be read for PR #7/);
 });
 
-test("a reviewer stop with an empty report keeps its CHANGES fact and leaves a 'no valid verdict line' finding", { timeout: 240000 }, (t) => {
+// #876 (docs/specs/stop-without-verdict.md): a stop with no verdict line at all is "no verdict yet", never a CHANGES round
+const yet = (p) => p.item().log.filter((one) => /^no verdict yet/.test(one.text));
+const asked = (p) => p.item().steps.filter((step) => step.type === "question" && /^No verdict: #1 /.test(step.text));
+
+test("a reviewer stop with an empty report writes no verdict fact and no finding, only a 'no verdict yet' note", { timeout: 240000 }, (t) => {
   const p = rounding(t);
   p.say("security-reviewer", "");
+  assert.equal(p.verdicts().length, 0, JSON.stringify(p.verdicts()));
+  assert.equal(yet(p).length, 1, JSON.stringify(p.item().log));
+  assert.equal(notRecorded(p).length, 0);
+  assert.equal(asked(p).length, 0, "one stop is not the end");
+});
+
+test("stops with no verdict line never count toward the fix-round cap; the verdict that follows counts as the third round", { timeout: 240000 }, (t) => {
+  const p = rounding(t);
+  p.rounds(2);
+  p.fix();
+  p.say("card-reviewer", "waiting on background work\nProcesses left: 1");
+  p.say("card-reviewer", "still waiting\nProcesses left: 1");
+  assert.equal(p.verdicts().length, 2, "no CHANGES fact from the waiting stops");
+  assert.equal(p.questions().length, 0, "no round counted");
+  p.changes(["src/f3.js:3 problem 3"]);
+  assert.equal(p.questions().length, 1, "the real verdict is the third round");
+});
+
+test("a verdict after a no-verdict stop is recorded and approves; the earlier stop left no CHANGES", { timeout: 240000 }, (t) => {
+  const p = rounding(t);
+  p.say("card-reviewer", "waiting on background work");
+  p.approve("card-reviewer");
+  assert.deepEqual(p.verdicts().map((one) => one.data.verdict), ["APPROVED"]);
+});
+
+test("the same reviewer role stopping twice with no verdict at all shows 'No verdict' under Needs you", { timeout: 240000 }, (t) => {
+  const p = rounding(t);
+  p.say("security-reviewer", "waiting");
+  p.say("security-reviewer", "waiting");
+  assert.equal(asked(p).length, 1, JSON.stringify(p.item().steps));
+  assert.ok(p.item().needs.includes(`Answer step ${asked(p)[0].id}:`), p.item().needs);
+  assert.equal(p.verdicts().length, 0);
+});
+
+test("a malformed verdict line is still a CHANGES fact (only a missing line is 'no verdict yet')", { timeout: 240000 }, (t) => {
+  const p = rounding(t);
+  p.verdict("card-reviewer", "APPROVED", { line: `verdict: LGTM sha=${p.head()}` });
   assert.deepEqual(p.verdicts().map((one) => one.data.verdict), ["CHANGES"]);
-  assert.equal(notRecorded(p).length, 1, JSON.stringify(p.item().log));
-  assert.match(notRecorded(p)[0].text, /no valid verdict line/);
+  assert.equal(yet(p).length, 0);
+});
+
+test("a hand-back whose last lines are the verdict is recorded even when the stop's last message has none", { timeout: 240000 }, (t) => {
+  const p = rounding(t);
+  const type = "trickster:security-reviewer";
+  const id = "hb-1";
+  assert.equal(p.start("security-reviewer").status, 0);
+  const message = ["APPROVED: reviewed é", ...Array.from({ length: 12 }, (_, at) => `Later: idea ${at}`), "Processes left: none", `verdict: APPROVED sha=${p.head()}`].join("\n");
+  assert.equal(p.hook({ hook_event_name: "PostToolUse", tool_name: "SubagentHandback", agent_id: id, agent_type: type, tool_input: { message } }).status, 0);
+  assert.equal(p.hook({ hook_event_name: "SubagentStop", agent_type: type, agent_id: id, last_assistant_message: "Report handed back." }).status, 0);
+  assert.deepEqual(p.verdicts().map((one) => [one.data.role, one.data.verdict, one.data.sha]), [["security-reviewer", "APPROVED", p.head()]]);
+});
+
+test("a hand-back-shaped last message (the report quoted after a closing line) records its verdict line", { timeout: 240000 }, (t) => {
+  const p = rounding(t);
+  assert.equal(p.start("security-reviewer").status, 0);
+  const report = `SubagentHandback delivered:\nAPPROVED: reviewed é\nProcesses left: none\n\nverdict: APPROVED sha=${p.head()}\n`;
+  p.stop("security-reviewer", report);
+  assert.deepEqual(p.verdicts().map((one) => one.data.verdict), ["APPROVED"], JSON.stringify(p.item().log));
 });
 
 test("a resumed reviewer (same agent id, no start event) records its verdict again, and no 'not recorded' finding", { timeout: 240000 }, (t) => {

@@ -33,13 +33,13 @@ test("two stops of reviewers on a branch that does not resolve (sha unknown) are
 });
 
 for (const role of ["ux-reviewer", "isolation-reviewer"]) {
-  test(`${role}: its CHANGES on three heads ask, and a stop with no verdict line is a CHANGES verdict fact on the head`, T, (t) => {
+  test(`${role}: its CHANGES on three heads ask, and a stop with a malformed verdict line is a CHANGES verdict fact on the head`, T, (t) => {
     const p = rounding(t);
     p.changes(["src/a.js:1 one"], role);
     p.fix();
     p.changes(["src/b.js:2 two"], role);
     p.fix();
-    p.verdict(role, "APPROVED", { line: "" });
+    p.verdict(role, "APPROVED", { line: `verdict: LGTM sha=${p.head()}` });
     const fact = p.verdicts().findLast((one) => one.data.sha === p.head());
     assert.deepEqual([fact?.data.role, fact?.data.verdict, fact?.data.why], [role, "CHANGES", WHY], JSON.stringify(p.verdicts()));
     assert.equal(p.questions().length, 1);
