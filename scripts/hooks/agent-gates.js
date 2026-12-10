@@ -1,7 +1,8 @@
 // What the agent-stop hook (agents-status.js) does with a reviewer's report (#84 Part 0, docs/specs/orchestrator-guardrails-
 // parts.md): the verdict is valid only on the branch's full head sha and with the lens its brief named; a reviewer stop with
 // no valid verdict writes a CHANGES verdict fact on the head instead (fail closed: it counts as a round and never
-// approves); the CHANGES rounds since the story's reset (scripts/story/route.js `rounds`) past `review.fixRounds` make the
+// approves); a stop with no verdict line at all (#876, docs/specs/stop-without-verdict.md) is no report: no fact, no round,
+// a "no verdict yet" note, a "No verdict" question at a role's second one; the CHANGES rounds since the story's reset (scripts/story/route.js `rounds`) past `review.fixRounds` make the
 // round-cap question (scripts/story/round-cap.js), written in the same store change as the verdict fact, so two stops at
 // once make one question; an open question holds back every approval from the hook. Only the listed reviewer roles give
 // verdicts. Tests: test/journeys/guardrails-rounds.test.js, guardrails-counting.test.js, guardrails-threats.test.js.
@@ -144,12 +145,14 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
   let findings = handed ? mine.findings : findingsOf(input.last_assistant_message);
   const fixed = handed ? mine.designFix : designFix(input.last_assistant_message);
   const item = ctx.store.read().items.find((one) => one.id === id);
-  let result = reviewer ? verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed }) : null;
+  // #876: no verdict line at all (not malformed, not stray): a reviewer that stopped to wait; no fact, no round, a note
+  const silent = reviewer && !parsed.verdict && !bad.some((one) => /^(verdict|stray)/.test(one.kind));
+  let result = reviewer && !silent ? verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed }) : null;
   const emptyChanges = result?.valid && parsed.verdict?.verdict === "CHANGES" && findings.length === 0;
   if (emptyChanges) bad.push({ line: `verdict: CHANGES sha=${parsed.verdict.sha}`, kind: "verdict", why: "CHANGES needs at least one must-fix finding; use APPROVED with Later: ideas" });
   if (emptyChanges) result = { ...result, said: null, valid: false }; // fail closed: a CHANGES at the head, so an earlier APPROVED at that sha no longer stands
   // #854: a stop that leaves no verdict from its own line says so on the story (a refusal above already did)
-  if (reviewer && !result?.valid && !bad.some((one) => /^verdict/.test(one.kind))) bad.push({ line: "", kind: "verdict", why: WHY });
+  if (reviewer && !silent && !result?.valid && !bad.some((one) => /^verdict/.test(one.kind))) bad.push({ line: "", kind: "verdict", why: WHY });
   const at = new Date(ctx.now).toISOString();
   const refs = [String(id), refOf(id, ctx.store.clone())];
   const added = result && { story: String(id), kind: "verdict", by: "hook", ts: at, data: result.data };
@@ -159,7 +162,14 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
     const changed = withItem(list, String(id), (current) => {
       let next = current;
       for (const one of bad) { const e = logEntry(next, "finding", clip(one.line ? `fact line not recorded: "${clip(one.line, 150)}": ${one.why}` : `verdict line not recorded: ${one.why}`, 300), { by: "hook", now: ctx.now, fields: { sha: /commit=([0-9a-f]{7,40})/i.exec(one.line)?.[1] || "none" } }); if (!e.error) next = e.item; }
-      if (result?.valid) {
+      if (silent) {
+        const earlier = next.log.filter((one) => String(one.text).startsWith(`no verdict yet: ${role} `));
+        const since = earlier.length ? Date.parse(earlier[earlier.length - 1].at) : 0;
+        const judged = Facts.readFacts(ctx.store.factsFile).facts.some((one) => one.kind === "verdict" && refs.includes(String(one.story)) && String(one.data?.role).split("/")[0] === role && Date.parse(one.ts) >= since);
+        const e = logEntry(next, "note", clip(`no verdict yet: ${role} stopped without a verdict line${report ? ` (${report})` : ""}`, 300), { by: "hook", now: ctx.now, kind: "report" });
+        if (!e.error) next = e.item;
+        if (earlier.length && !judged && next.stage !== "done") next = RC.askNoVerdict(next, { role, now: ctx.now });
+      } else if (result?.valid) {
         const e = logEntry(next, "report", clip(`${result.data.role}: ${result.data.verdict} sha=${result.data.sha}${report ? ` (${report})` : ""}`, 300), { by: "hook", now: ctx.now, fields: { role: result.data.role, verdict: result.data.verdict, sha: result.data.sha }, kind: "report" });
         if (e.error) return e;
         next = e.item;
@@ -179,7 +189,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad })
       return { item: next };
     }, { now: ctx.now });
     return changed.error || !added ? changed : { ...changed, facts: second ? [added, second] : [added] };
-  });
+  }, { lockMs: 40000 }); // #876: a busy store (many agents at once, a 3 MB list) made the 10 s wait fail silently: the verdict was lost
   if (done.error) { io.failed(`verdict of ${role} for #${id}: ${done.error}`); return; }
   // #715: an APPROVED counts once the check at its sha is green: settle (review-settle.js) writes the approved fact, or logs it held
   // (a Done story's reviewer counts rounds and approves nothing; an open round-cap question holds every approval: both in settle)
