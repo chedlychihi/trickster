@@ -88,9 +88,9 @@ test("review: a plugin agent's name (trickster:builder) is its role: the gate bl
   hook("agents-status", { hook_event_name: "SubagentStop", cwd: main, agent_type: "trickster:card-reviewer", agent_id: "r1", last_assistant_message: "APPROVED: spec and quality" });
   const facts = fs.readFileSync(path.join(main, ".trickster", "facts.jsonl"), "utf8");
   assert.match(facts, /"kind":"built"/);
-  // #84 Part 0 (fail closed): the bare APPROVED first line approves nothing; the stop is a CHANGES verdict fact
+  // #84 Part 0, #876: the bare APPROVED first line approves nothing; with no verdict line at all it is no CHANGES fact either
   assert.doesNotMatch(facts, /"kind":"approved"/);
-  assert.match(facts, /"kind":"verdict".*"role":"card-reviewer".*"verdict":"CHANGES"/);
+  assert.doesNotMatch(facts, /"kind":"verdict"/);
   // #276: the stop report lands in the story's log, never as a step
   const item = JSON.parse(fs.readFileSync(path.join(main, ".trickster", "stories.json"), "utf8")).items.find((one) => one.id === 1);
   assert.ok(item.log.some((entry) => entry.kind === "report" && entry.text === "builder: DONE: built"), JSON.stringify(item.log));
