@@ -163,8 +163,9 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   and left alone. The closing line names the workflow only when it changed. Links and junctions in the workflow path
   refuse before writes. Commit workflow pin changes in a PR. This repo uses `github` since #672.
 - A run that is not required is not a gate: the merge does not wait for it and its result never blocks. Ship and
-  `merge <pr>` print it for the head: `green`, `red`, `cut` (the time limit), `cut (reason unknown)` or `missing`, and
-  with a `missing` the system's last finished result. The job limit is per system: the default profile's
+  `merge <pr>` print it for the head: `green`, `red`, `cut` (the time limit), `cut (reason unknown)`, `missing` or, for Windows on a PR, `not run on pull requests` (#865), and
+  with a `missing` or `not run` the system's last finished result. The generated workflow runs Windows on pushes to main,
+  nightly and by hand, never on a PR, so it never waits or blocks a PR; list `check (windows-latest)` in `requiredChecks` and no PR run ever appears (the merge refuses after 2 minutes). The job limit is per system: the default profile's
   `ci.minutes.linux` / `.windows`, else `prGate.ciJobMinutes`, else 30 and 60. Ship and merge run no lane on this route, so what only the unrequired system runs (on this repo: Windows
   path, process, shim and link code, some safety tests among them) can regress and merge unseen. Running `trickster
   check` on that system first is a convention nothing checks (#673).
