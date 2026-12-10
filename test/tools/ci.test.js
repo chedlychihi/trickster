@@ -17,7 +17,10 @@ test("the CI workflow runs trickster check on every PR, by hand and nightly, on 
   assert.match(yml, /^\s*schedule:/m, "a nightly run");
   assert.doesNotMatch(yml, /pull_request_target/, "never pull_request_target: a PR's code never gets the base's token");
   assert.match(yml, /^  push:\r?\n    branches: \[main\]$/m, "a push runs only on main (#865)");
-  assert.match(yml, /os: \$\{\{ fromJSON\(github\.event_name == 'pull_request' && '\["ubuntu-latest"\]' \|\| '\["ubuntu-latest","windows-latest"\]'\) \}\}/, "Windows never runs on a pull request (#865)");
+  // the serial form picks the systems in a matrix; the parallel form (#705) gives Windows its own job with an `if`
+  const serialPick = /os: \$\{\{ fromJSON\(github\.event_name == 'pull_request' && '\["ubuntu-latest"\]' \|\| '\["ubuntu-latest","windows-latest"\]'\) \}\}/;
+  const windowsJobs = yml.split(/\r?\n(?=  [\w-]+:\r?\n)/).filter((job) => /runs-on:\s*windows-latest/.test(job));
+  assert.ok(serialPick.test(yml) || (windowsJobs.length > 0 && windowsJobs.every((job) => /^\s*if: (?:always\(\) && )?github\.event_name != 'pull_request'\r?$/m.test(job))), "Windows never runs on a pull request (#865)");
   assert.match(yml, /fail-fast:\s*false/, "each system reports on its own");
   assert.match(yml, /persist-credentials:\s*false/, "the checkout keeps no token for later steps");
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "README.md"), "utf8"), /runs only by hand/, "README follows the workflow");
