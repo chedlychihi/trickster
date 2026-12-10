@@ -14,12 +14,14 @@ Who: the owner, at session start, before gaming, before sleeping.
    `"heavySlots"`), `priority` (`low` or `normal`), `stories` (1 to 20: the most stories in flight). `work.default` is
    `normal`; it replaces `modes.default` (migrated) and may not be `night`.
 
-   | Profile | builders | heavy        | priority | stories |
-   |---------|----------|--------------|----------|---------|
-   | light   | 1        | 1            | low      | 2       |
-   | normal  | 2        | `heavySlots` | normal   | 6       |
-   | turbo   | 3        | `heavySlots` | normal   | 8       |
-   | night   | 2        | `heavySlots` | normal   | 8       |
+   | Profile | builders | heavy        | priority | stories | builderCheck |
+   |---------|----------|--------------|----------|---------|--------------|
+   | light   | 1        | 1            | low      | 2       | related      |
+   | normal  | 2        | `heavySlots` | normal   | 6       | touched      |
+   | turbo   | 3        | `heavySlots` | normal   | 8       | touched      |
+   | night   | 2        | `heavySlots` | normal   | 8       | touched      |
+
+   `builderCheck` (#863, `docs/specs/builder-check-profile.md`; `related` | `touched` | `all`) is the builder's own check before DONE.
 
    `light` here builds with one builder (today's Light builds in the main conversation). `low` lowers agents' own work
    only, never a check, ship or merge lane.
