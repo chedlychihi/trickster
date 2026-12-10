@@ -4,6 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { pidAlive } = require("./parent-watch");
+const { takeOverStale } = require("./stale-lock");
 
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
@@ -79,31 +80,6 @@ function lockHolder(lock, isAlive) {
     try { age = Date.now() - fs.statSync(lock).mtimeMs; } catch { /* released meanwhile: try again */ }
     return { pid: "unknown", stale: age > 2000, text };
   }
-}
-
-/**
- * A waiter that read `staleText` as a stale lock takes it over: true when this waiter won and may create the lock.
- * The lock is renamed to a unique name (one rename wins; ENOENT, or EPERM/EACCES/EBUSY on Windows, is a lost race);
- * a file that is not the stale text was a faster waiter's live lock: linked back, lost. #823
- * shortcut: between that rename and the link-back the live holder's lock name is empty for microseconds; a lease would close it.
- */
-function takeOverStale(lock, staleText, io = fs) {
-  const dir = path.dirname(lock);
-  const stale = `${path.basename(lock)}.stale-`;
-  const aside = path.join(dir, `${stale}${process.pid}-${require("node:crypto").randomBytes(4).toString("hex")}`);
-  try { io.renameSync(lock, aside); } catch (error) {
-    if (["ENOENT", "EPERM", "EACCES", "EBUSY"].includes(error.code)) return false;
-    throw error;
-  }
-  let won = false;
-  try {
-    won = fs.readFileSync(aside, "utf8") === staleText;
-    if (!won) try { fs.linkSync(aside, lock); } catch { /* the name is taken again: that lock stands */ }
-  } finally { fs.rmSync(aside, { force: true }); }
-  if (won) for (const name of fs.readdirSync(dir).filter((one) => one.startsWith(stale))) { // a crashed winner's leftover, older than 1 hour
-    try { if (Date.now() - fs.statSync(path.join(dir, name)).mtimeMs > 3600000) fs.rmSync(path.join(dir, name), { force: true }); } catch { /* gone meanwhile */ }
-  }
-  return won;
 }
 
 /**
