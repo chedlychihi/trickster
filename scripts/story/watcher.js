@@ -166,14 +166,14 @@ async function stopWatcher(state) {
 }
 
 /** Started by a dashboard (TRICKSTER_PARENT_PID): ends when it is gone, its pid dead or its start changed */
-function followParent(env) {
-  if (!env[PARENT_ENV]) return;
-  exitWithParent({ env });
+function followParent(env, stop) {
+  if (!env[PARENT_ENV]) return () => {};
+  const parent = exitWithParent({ env, exit: () => stop(1) });
   const ppid = Number(env[PARENT_ENV]);
   const parentStart = env.TRICKSTER_PARENT_START;
-  if (!parentStart) return;
-  const timer = setInterval(() => processStart(ppid).then((start) => { if (start && !sameStart(start, parentStart)) process.exit(1); }, () => {}), 30000);
-  timer.unref();
+  const timer = parentStart ? setInterval(() => processStart(ppid).then((start) => { if (start && !sameStart(start, parentStart)) stop(1); }, () => {}), 30000) : null;
+  timer?.unref();
+  return () => { clearInterval(parent.timer); clearInterval(timer); };
 }
 
 /** `story watch`: one tick (--once), or every 60 s while this process lives */
@@ -188,17 +188,27 @@ function watch(store, { once = false, env = process.env, out = console.log, err 
   if (once) return report(tick(store, { env }));
   return (async () => {
     const pidFile = path.join(store.dir, "watcher.pid");
-    followParent(env);
+    let timer, finish, stopped = false;
+    let unfollow = () => {};
+    const ended = new Promise((resolve) => { finish = resolve; });
+    const stop = (code) => { stopped = true; clearInterval(timer); unfollow(); process.exitCode = code; finish(code); };
+    unfollow = followParent(env, stop);
     // a dashboard's restart: the old watcher ends within a second of its dashboard, so wait for it a little
     let mine = await claim(pidFile);
-    for (const end = Date.now() + (env[PARENT_ENV] ? 10000 : 0); !mine && Date.now() < end; mine = await claim(pidFile)) await pauseAsync(500);
-    if (!mine) { out("The watcher already runs in this clone"); return 0; }
+    for (const end = Date.now() + (env[PARENT_ENV] ? 10000 : 0); !mine && !stopped && Date.now() < end; mine = await claim(pidFile)) await pauseAsync(500);
+    if (stopped) return ended;
+    if (!mine) { unfollow(); out("The watcher already runs in this clone"); return 0; }
     process.on("exit", () => { try { if (JSON.parse(fs.readFileSync(pidFile, "utf8")).pid === process.pid) fs.rmSync(pidFile); } catch { /* gone already */ } });
-    for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(0));
-    const run = () => { try { report(tick(store, { env })); } catch (error) { err(`watcher tick failed: ${error.message}`); } };
+    for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => stop(0));
+    const run = () => {
+      try { report(tick(store, { env })); } catch (error) {
+        if (error instanceof require("../lib/state-read").UnreadableStateError) stop(require("./state-refusal").reportStateError(error, { root: store.root, command: "story watch", err }));
+        else err(`watcher tick failed: ${error.message}`);
+      }
+    };
     run();
-    setInterval(run, TICK_MS);
-    return new Promise(() => {}); // runs until stopped
+    if (!stopped) timer = setInterval(run, TICK_MS);
+    return ended;
   })();
 }
 

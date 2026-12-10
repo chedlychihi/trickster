@@ -8,6 +8,8 @@ let child;
 let stopping = false;
 let output = ""; // the live output (last 64 KB), also read by abandon()
 let timeout;
+let tailTimer = null;
+let stopTimer;
 let timesFolder; // the lane's trickster-times-* folder: the runner removes it, this worker when the runner died (#711)
 // The runner reads this pipe; once it died, a write fails with EPIPE as an 'error' event that, unhandled, killed the worker
 // before it removed the times folder (#711). The report is lost with the runner: keep why, never crash.
@@ -70,6 +72,8 @@ async function treeGone(pids) {
 function abandon() {
   if (stopping) return;
   stopping = true;
+  clearTimeout(timeout);
+  clearTimeout(tailTimer);
   let killed = false;
   const kill = () => {
     if (killed) return;
@@ -79,13 +83,22 @@ function abandon() {
       child?.kill("SIGKILL");
       process.stderr.write(`${error.message}\n`);
     }
-    treeGone(pids).then(() => { removeTimes(); process.exit(1); });
+    treeGone(pids).then(() => { removeTimes(); finish(1); });
   };
   // the last 16,000 bytes go first and are written before the kill; a stop right after the first output keeps it
-  setTimeout(kill, 1000).unref(); // the send callback may never come: the lane's tree dies anyway
+  stopTimer = setTimeout(kill, 1000); stopTimer.unref(); // the send callback may never come: the lane's tree dies anyway
   try { if (process.connected && output) process.send({ stopOutput: byteTail(output, STOP_OUTPUT) }, kill); else kill(); } catch { kill(); }
 }
-exitWithParent({ everyMs: 100, exit: abandon });
+const parentWatch = exitWithParent({ everyMs: 100, exit: abandon });
+function finish(code) {
+  clearTimeout(timeout);
+  clearTimeout(tailTimer);
+  clearTimeout(stopTimer);
+  clearInterval(parentWatch.timer);
+  child?.stdin?.destroy(); child?.stdout?.destroy(); child?.stderr?.destroy(); child?.unref();
+  process.exitCode = code;
+  if (process.connected) process.disconnect();
+}
 process.on("disconnect", abandon);
 process.on("SIGINT", abandon);
 process.on("SIGTERM", abandon);
@@ -106,7 +119,6 @@ process.once("message", ({ stop, command, executable: direct, args: argv, input,
   let error;
   let reaped;
   // Only the tail is kept: it holds the summary, and the output goes over IPC and into checks/*.json for retentionDays.
-  let tailTimer = null;
   const sendTail = () => { tailTimer = null; if (!stopping && process.connected) process.send({ tail: lastLines() }); };
   const collect = (chunk) => { output = (output + chunk).slice(-OUTPUT_LIMIT); tailTimer ??= setTimeout(sendTail, TAIL_MS); };
   child.stdout.setEncoding("utf8"); child.stderr.setEncoding("utf8");
@@ -129,7 +141,7 @@ process.once("message", ({ stop, command, executable: direct, args: argv, input,
     // A lane that exits normally may leave background processes. POSIX: its process group goes too. Windows: the shell
     // is gone, so taskkill /T can no longer find its tree; leftovers live on (spec, Known gaps).
     if (!windows) try { process.kill(-child.pid, "SIGKILL"); } catch (err) { if (err.code !== "ESRCH") error ??= err.message; }
-    if (process.connected) process.send({ code, signal, output, reason, error }, () => process.exit(0));
-    else process.exit(1);
+    if (process.connected) process.send({ code, signal, output, reason, error }, () => finish(0));
+    else finish(1);
   });
 });

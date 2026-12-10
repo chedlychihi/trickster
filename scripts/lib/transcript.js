@@ -36,7 +36,7 @@ function locate({ flag, cwd = process.cwd(), state, since, env = process.env }) 
   if (flag) return isFile(flag) ? flag : null;
   if (state) {
     let map = {};
-    try { map = JSON.parse(fs.readFileSync(path.join(state, "transcript-path.json"), "utf8")) || {}; } catch { map = {}; } // none recorded
+    try { map = JSON.parse(fs.readFileSync(path.join(state, "transcript-path.json"), "utf8")) || {}; } catch { map = {}; } // best-effort path hint: fall back to scanning session folders
     const here = real(cwd);
     const entry = Object.entries(map).find(([key]) => real(key) === here)?.[1];
     if (entry?.path && isFile(entry.path)) return entry.path;

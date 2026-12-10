@@ -107,7 +107,7 @@ test("review: with a story on the list a builder start naming no story is refuse
   assert.equal(start(open.main).status, 2); // #707: with a story on the list the gate no longer depends on testsFirst
 });
 
-test("review: a lock file still empty (its writer between open and write) is held; an old empty one is removed", (t) => {
+test("review: an unreadable coordinator lock stays held even when old", (t) => {
   const { acquireCoordinator } = lib("lib", "coordinator.js");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-coord-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -118,9 +118,8 @@ test("review: a lock file still empty (its writer between open and write) is hel
   assert.deepEqual(fs.readdirSync(dir), ["coordinator.json"]);
   const old = new Date(Date.now() - 10000);
   fs.utimesSync(file, old, old);
-  const release = acquireCoordinator(file, { pid: 5, isAlive: () => true });
-  assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).pid, 5);
-  release();
+  assert.throws(() => acquireCoordinator(file, { pid: 5, isAlive: () => true }), /Another coordinator/);
+  assert.equal(fs.readFileSync(file, "utf8"), "", "age never permits taking over unreadable state");
 });
 
 test("review: pr-format: a checklist line of the template is left as is only while its box is unticked", () => {
