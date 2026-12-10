@@ -1,7 +1,7 @@
-<!-- template: spec v2 -->
+<!-- template: spec -->
 # Hook timeouts: a safety hook that times out lets the action through unchecked (#410)
 
-## Spec
+## Spec values
 
 Bug fix. Under load (a merge train and 5 agents), Claude Code printed "A hook didn't answer in time" three times and ran the action unchecked.
 - `hooks/hooks.json` runs one combined `shell-gates` hook for Bash|PowerShell PreToolUse (pr-format, no-python, shell-traps and git-flags in one node start, first refusal wins, their messages kept); every safety (PreToolUse) hook has a 60 s timeout; story-state and known-errors stay 10 s (not gates). The git hooks stay the backstop.
@@ -17,6 +17,10 @@ Bug fix. Under load (a merge train and 5 agents), Claude Code printed "A hook di
 - hooks/pinned.js spawns the hook with a 50 s timeout (`TRICKSTER_HOOK_TIMEOUT_MS` shortens it in tests); on a timeout a git commit or push is refused (exit 2), any other action passes with one stderr line naming the hook; bin/trickster.js's spawn is bounded too.
 - Late verdict: after Waiting merge (stage merge, a non-forced `pr` fact) the report's full sha must equal the PR head read live with `gh pr view <n> --json headRefOid,headRefName,state` (n matches `^[1-9]\d*$`, argument array, 8 s timeout): the PR is open and its branch is the story's branch. Else no approved fact, a finding; gh failing at Waiting merge: an APPROVED writes nothing; a CHANGES/BLOCKED writes its fail-closed fact at the reported full sha and at the local head; one stderr line names gh, exit 0. A short sha prints the full-sha line. Risky route: both verdict facts are written at the PR head. Before Waiting merge the old rule (local head) stays.
 - Known limit, not a fix round: a non-risky `approved` fact carries no sha. gh down, a CHANGES naming a wrong sha while the local branch is ahead of the unknown PR head P: the earlier APPROVED at P stands; once GitHub answers, merge passes P unless the branch is pushed first, so the reviewer re-runs when GitHub is back.
+
+## Test plan
+
+Built with the spec: `test/hook-timeouts.test.js` and `test/hook-timeouts-attacks.test.js`; the widened behaviour (#824) is in `test/hook-fail-closed.test.js`.
 
 ## Status
 
