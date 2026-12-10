@@ -24,9 +24,9 @@ test("the CI workflow runs trickster check on every PR, by hand and nightly, on 
   assert.match(yml, /fail-fast:\s*false/, "each system reports on its own");
   assert.match(yml, /persist-credentials:\s*false/, "the checkout keeps no token for later steps");
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "README.md"), "utf8"), /runs only by hand/, "README follows the workflow");
-  assert.match(yml, /runs-on:\s*\$\{\{\s*matrix\.os\s*\}\}/);
+  assert.ok(/runs-on:\s*\$\{\{\s*matrix\.os\s*\}\}/.test(yml) || (/runs-on:\s*ubuntu-latest/.test(yml) && windowsJobs.length > 0), "both systems have a job");
   assert.match(yml, /node-version:\s*["']?22["']?/);
-  assert.match(yml, /run:\s*node \.\.\/pin\/bin\/trickster\.js check --no-post/);
+  assert.match(yml, /run:\s*node \.\.\/pin\/bin\/trickster\.js check (?:--lane \$\{\{ matrix\.lane \}\} )?--no-post/);
   assert.doesNotMatch(yml, /secrets\./, "no secrets");
   assert.match(yml, /permissions:\s*\r?\n\s*contents:\s*read/, "read-only token");
 });
