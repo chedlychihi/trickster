@@ -139,14 +139,13 @@ const pull = (p, config = {}) => require("../../scripts/install/pull-first").pul
 test("staged binary leftovers are compared as bytes, backed up and reset before fast-forward", (t) => {
   const p = leftover(t);
   p.git("add", NOTES);
-  const before = p.git("diff", "HEAD");
   pull(p); // no branches.base: defaults to main
   assert.equal(p.git("rev-parse", "HEAD"), p.tip);
   assert.equal(status(p.main), "");
   assert.deepEqual(fs.readFileSync(p.file), p.next);
   const backups = files(path.join(trust(p), "update-reset"));
   assert.equal(backups.length, 1);
-  assert.equal(fs.readFileSync(path.join(trust(p), "update-reset", backups[0]), "utf8"), before);
+  assert.match(fs.readFileSync(path.join(trust(p), "update-reset", backups[0]), "latin1"), /GIT binary patch/);
 });
 
 test("a byte mismatch refuses all leftovers without a reset or backup", (t) => {
@@ -217,6 +216,27 @@ test("a rename must also preserve the dirty source, even when its destination eq
   assert.equal(status(p.main), before);
   assert.equal(fs.existsSync(path.join(p.main, NOTES)), false);
   assert.equal(fs.readFileSync(path.join(p.main, target), "utf8"), "same\n");
+});
+
+test("staged content hidden behind base bytes in the worktree (MM) refuses, nothing reset", (t) => {
+  const p = leftover(t);
+  fs.writeFileSync(p.file, "PRECIOUS\n");
+  p.git("add", NOTES);
+  fs.writeFileSync(p.file, p.next);
+  assert.throws(() => pull(p), /commit or stash them/);
+  assert.equal(p.git("show", `:${NOTES}`), "PRECIOUS\n");
+  assert.deepEqual(files(path.join(trust(p), "update-reset")), []);
+});
+
+test("a merge in progress and a mode-only change refuse before any reset", (t) => {
+  const p = leftover(t), head = p.git("rev-parse", "HEAD");
+  fs.writeFileSync(path.join(p.main, ".git", "MERGE_HEAD"), `${head}\n`);
+  assert.throws(() => pull(p), /merge is in progress/);
+  fs.unlinkSync(path.join(p.main, ".git", "MERGE_HEAD"));
+  p.git("update-index", "--chmod=+x", NOTES);
+  assert.throws(() => pull(p), /commit or stash them/);
+  assert.equal(p.git("rev-parse", "HEAD"), head);
+  assert.deepEqual(files(path.join(trust(p), "update-reset")), []);
 });
 
 test("no origin, a different branch and a feature worktree skip the pull", (t) => {

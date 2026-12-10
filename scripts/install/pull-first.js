@@ -41,8 +41,17 @@ function equalsBase(main, base, file) {
   try {
     const local = path.join(main, file);
     if (!fs.lstatSync(local).isFile()) return false;
-    const shown = git(main, "show", `${base}:${file}`);
-    return !shown.error && shown.status === 0 && fs.readFileSync(local).equals(shown.stdout);
+    const shown = git(main, "show", `${base}:${file}`), staged = git(main, "show", `:${file}`);
+    if (shown.error || shown.status !== 0 || staged.error || staged.status !== 0) return false;
+    // Worktree AND index bytes must equal the base, and no mode (exec bit) change may be hidden.
+    const mode = (...args) => git(main, ...args).stdout.toString("utf8").split(/\s/)[0];
+    const raw = git(main, "diff", "--raw", "--no-renames", "HEAD", "--", file).stdout.toString("utf8").split(/\s/);
+    const current = raw[0] ? raw[1] : mode("ls-tree", "HEAD", "--", file);
+    // An index entry equal to HEAD's holds nothing staged (the backup covers the worktree); any other index content must equal the base's.
+    const head = git(main, "show", `HEAD:${file}`), baseMode = mode("ls-tree", base, "--", file), indexMode = mode("ls-files", "-s", "--", file);
+    const indexOk = staged.stdout.equals(shown.stdout) || (head.status === 0 && staged.stdout.equals(head.stdout));
+    return fs.readFileSync(local).equals(shown.stdout) && indexOk && baseMode === current
+      && (indexMode === baseMode || indexMode === mode("ls-tree", "HEAD", "--", file));
   } catch { return false; }
 }
 
@@ -57,6 +66,7 @@ function pullFirst(where, config, out = console.log) {
   const [ahead, behind] = checked(main, "rev-list", "--left-right", "--count", `HEAD...${ref}`).toString("utf8").trim().split(/\s+/).map(Number);
   // Refuse divergence before even backing up or resetting leftovers. A local branch ahead of origin is already current.
   if (ahead && behind) refuse(`the main checkout has diverged from ${remote}: cannot fast-forward; reconcile the branches, then run trickster update`);
+  if (git(main, "rev-parse", "-q", "--verify", "MERGE_HEAD").status === 0) refuse("a merge is in progress in the main checkout; finish or abort it, then run trickster update");
   const files = dirtyFiles(main);
   if (files.length) {
     // Include a rename's deleted source too, while keeping #880's displayed dirty-file list unchanged.
@@ -65,7 +75,7 @@ function pullFirst(where, config, out = console.log) {
       const shown = files.slice(0, 10).map((name) => name.replace(/[\u0000-\u001f\u007f]/g, "?")).join(", ") + (files.length > 10 ? ` and ${files.length - 10} more` : "");
       refuse(`uncommitted files in the main checkout: ${shown}; commit or stash them, then run trickster update`);
     }
-    const diff = checked(main, "diff", "HEAD");
+    const diff = Buffer.concat([checked(main, "diff", "--binary", "HEAD"), checked(main, "diff", "--cached", "--binary")]);
     let backup;
     try {
       const dir = path.join(trustDir(main), "update-reset");
