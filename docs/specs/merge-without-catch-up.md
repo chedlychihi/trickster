@@ -47,8 +47,8 @@ Owner 09-12: all nine fixes; this spec is fixes 1 and 2. Fix 3 (Windows off the 
 
 - `scripts/ship/ci-merge.js` (`upToDate`), `scripts/ship/behind-ok.js` (new), `scripts/ship/base-sync.js`,
   `scripts/ship/ship.js` (`syncBase`), `scripts/ship/dev-release.js`, `scripts/lib/config-merge.js`,
-  `scripts/lib/switches.js`, `scripts/ship/ci-result.js` (reuse), the merged-fact writer.
-- Old tests: `test/parallel-builds-config.test.js` (defaults deepEqual, enum list), `test/journeys/catch-up-wait.test.js`.
+  `scripts/lib/switches.js`, `scripts/ship/ci-result.js` (reuse), the merged-fact writer; also built: `scripts/ship/merge.js` (one statement on the `mergePr` line; #730 also declares this file and is not in flight), `scripts/story/behind-marks.js` (new), `scripts/story/watcher.js` (reads the marks), `docs/specs/merge-without-catch-up.md`.
+- Old tests: `test/parallel-builds-config.test.js` (defaults deepEqual, enum list), `test/journeys/catch-up-wait.test.js`, `test/local-gate-switch-registry.test.js` (the registry names `behindOk`), helper `test/helpers/fake-gh.js` (answers `isCrossRepository: false`).
 - Docs: `docs/specs/parallel-builds.md` (value 7), `docs/specs/one-ci-loop.md`, `docs/checks.md`,
   `skills/orchestrate/notice.md`, `docs/rules/team-playbook.md`, `docs/changes/864-behind-ok.md`.
 - New tests: `test/unit/behind-ok.test.js`, `test/journeys/behind-ok-merge.test.js` (lane `files` entries).
