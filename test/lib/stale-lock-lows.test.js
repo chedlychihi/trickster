@@ -72,3 +72,55 @@ test("the sweep removes only this lock's asides older than 1 hour", { timeout: 2
   assert.equal(withLock(path.join(dir, "state.json"), () => "ran", { isAlive: () => false, pause: () => {} }), "ran");
   assert.deepEqual(fs.readdirSync(dir).sort(), [names.fresh, names.other, names.plain].sort());
 });
+
+/** the link-back fails with `code` (a filesystem without hard links, a scanner); the lock under test is a live one */
+function linkFails(t, code) {
+  t.mock.method(fs, "linkSync", (...args) => { throw Object.assign(new Error(`${code}: link`), { code }); });
+}
+const survivors = (dir) => fs.readdirSync(dir).map((name) => fs.readFileSync(path.join(dir, name), "utf8"));
+
+for (const code of ["EPERM", "EBUSY"]) {
+  test(`a link-back refused with ${code} keeps the file (an aside) and loses the takeover`, { timeout: 20000 }, (t) => {
+    const dir = folder(t);
+    const lock = path.join(dir, "state.json.lock");
+    fs.writeFileSync(lock, live());
+    linkFails(t, code);
+    assert.equal(takeOverStale(lock, stale()), false);
+    t.mock.restoreAll();
+    assert.deepEqual(survivors(dir), [live()], "the only copy of the live lock is not deleted");
+  });
+}
+
+test("a read error plus a refused link-back keeps the file", { timeout: 20000 }, (t) => {
+  const dir = folder(t);
+  const lock = path.join(dir, "state.json.lock");
+  fs.writeFileSync(lock, live());
+  watchAside(t, () => { throw Object.assign(new Error("EBUSY"), { code: "EBUSY" }); });
+  linkFails(t, "EPERM");
+  assert.equal(takeOverStale(lock, stale()), false);
+  t.mock.restoreAll();
+  assert.deepEqual(survivors(dir), [live()]);
+});
+
+test("a link-back that meets EEXIST keeps the third waiter's lock and drops the aside", { timeout: 20000 }, (t) => {
+  const dir = folder(t);
+  const lock = path.join(dir, "state.json.lock");
+  fs.writeFileSync(lock, live());
+  const real = fs.linkSync;
+  t.mock.method(fs, "linkSync", (from, to) => { fs.writeFileSync(to, "third"); return real(from, to); });
+  assert.equal(takeOverStale(lock, stale()), false);
+  t.mock.restoreAll();
+  assert.deepEqual(survivors(dir), ["third"]);
+});
+
+test("a failed removal of the aside never throws and keeps the takeover result", { timeout: 20000 }, (t) => {
+  const dir = folder(t);
+  const lock = path.join(dir, "state.json.lock");
+  fs.writeFileSync(lock, stale());
+  const real = fs.rmSync;
+  t.mock.method(fs, "rmSync", (file, ...rest) => {
+    if (String(file).includes(".stale-")) throw Object.assign(new Error("EBUSY: rm"), { code: "EBUSY" });
+    return real(file, ...rest);
+  });
+  assert.equal(takeOverStale(lock, stale()), true);
+});
