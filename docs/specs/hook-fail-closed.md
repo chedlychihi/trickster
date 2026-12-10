@@ -37,7 +37,7 @@ Claude Code itself passes a hook that exits non-zero other than 2, or times out;
 ## Touches
 
 `hooks/pinned.js` (isGitWrite, refuses, main's status handling, the catch, inspect's git timeout, the spawn timeout),
-`scripts/hooks/shell-gates.js` (unreadable input), `docs/specs/hook-timeouts.md` (Status), `test/hook-fail-closed.test.js` (new),
+`scripts/hooks/shell-gates.js` (unreadable input), `test/hook-fail-closed.test.js` (new),
 `trickster.config.json` (the new test joins both lane lists that hold `test/hook-timeouts.test.js`, same commit).
 Old tests to change: `test/hook-timeouts.test.js` "unreadable input ... pass" (asserts exit 0 on `not json` for shell-gates);
 `test/hook-timeouts-attacks.test.js` B1 (a timeout lets any other command pass: still true, the merge case is added);
