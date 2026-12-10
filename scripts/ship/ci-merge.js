@@ -71,6 +71,27 @@ function pickNote(ctx, gate, pr) {
   } catch (error) { return error.message; } // an unreadable head config: no note, never a refusal
 }
 
+/**
+ * #866: with merge.behindOk "clean" in the BASE's config (never the PR's) and the clone's switch on, a head behind its base that git shows
+ * clean and disjoint (behind-ok.js) is accepted → the judged result, or null. A fork PR is never accepted. A moved head throws.
+ * A final call (`after`) says so once and marks the PR for the merged fact (the watcher adds `behind: true`).
+ */
+function acceptBehind(ctx, gate, pr, { after = false } = {}) {
+  const BO = require("./behind-ok"), base = baseOf(gate, pr);
+  if (!BO.enabled(ctx.root, gate.config) || pr.isCrossRepository) return null;
+  let got;
+  try { got = fetched(ctx, pr, (ref) => BO.behindOk({ root: ctx.root, config: gate.config, state: ctx.state, repo: ctx.repo }, { base, head: ref })); } catch (error) {
+    if (error.message === headMoved().message) throw error;
+    return null;
+  }
+  if (!got.ok) return null;
+  if (after) {
+    console.log(`behind ${base} accepted: clean merge, ${got.files} PR files, base ${got.since.slice(0, 7)}`);
+    try { require("../story/behind-marks").mark(ctx.state, pr.number); } catch { /* the mark is a record only; the merge goes on */ }
+  }
+  return got;
+}
+
 /** Unknown ancestry is behind, never permission to merge. The second call follows the wait, under the merge lock. */
 function upToDate(ctx, gate, pr, { after = false } = {}) {
   const base = baseOf(gate, pr);
@@ -84,6 +105,7 @@ function upToDate(ctx, gate, pr, { after = false } = {}) {
     fetched(ctx, pr, (ref) => git(ctx.root, "merge-base", "--is-ancestor", remoteBase(base), ref));
   } catch (error) {
     if (error.message === headMoved().message) throw error;
+    if (acceptBehind(ctx, gate, pr, { after })) return;
     throw new Error(behind);
   }
 }
@@ -133,4 +155,4 @@ function decideChecks(ctx, gate, repo, pr, { fallback = false, timeout } = {}) {
 const requiredFor = (gate, result, fallback) => gate.config.prGate.requiredChecks
   .filter((name) => !fallback || result.checks?.some((one) => one.name === name));
 
-module.exports = { route, diffOf, upToDate, auditHead, finalChecks, decideChecks, requiredFor };
+module.exports = { acceptBehind, route, diffOf, upToDate, auditHead, finalChecks, decideChecks, requiredFor };

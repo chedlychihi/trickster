@@ -19,6 +19,11 @@ const SWITCHES = [{
   reader: ["scripts/ship/approval-carry.js"],
   line: (value) => `approval carry: ${value}`,
   looser: "an approval no longer carries over a clean merge of the base, so every new head needs fresh reviews", stricter: true,
+}, {
+  name: "behindOk", type: "onoff", default: "on", owner: true,
+  reader: ["scripts/ship/ci-merge.js"],
+  line: (value) => `behind ok: ${value}`,
+  looser: "a PR behind its base is no longer merged when the merge is clean and shares no file: the base is merged into it first, CI runs again", stricter: true,
 }];
 /** Gates no row may take (the secret scan, protected branches, --no-verify and hook bypass, the pinned-copy SHA, tests first) */
 const NOT_SWITCHABLE = ["secretScan", "protectedBranches", "noVerify", "hookBypass", "pinSha", "testsFirst"];

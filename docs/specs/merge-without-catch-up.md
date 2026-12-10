@@ -99,4 +99,4 @@ Tests (owner rule #869: lasting = keeps proving the rule; transitional = proves 
 
 ## Status
 
-Spec reviewed 09-12 (3 must-fix applied: dev route, the net via #865, real strict set from riskyHit). Owner Q&A done 09-12 (gate loosening yes, forced files, both at once, streak 3). Build waits for #860 (PR #383) and #865. Tests first: see the branch's "Tests first: #866" commit (failing); nothing built.
+Spec reviewed 09-12 (3 must-fix applied: dev route, the net via #865, real strict set from riskyHit). Owner Q&A done 09-12 (gate loosening yes, forced files, both at once, streak 3). Value 3 limited (owner/coordinator 10-12): no merge-in on the dev channel only when the version files do not clash (main's own Version bump conflicts with the PR's); else today's merge-in. Built 10-12 (#866): `scripts/ship/behind-ok.js`, `acceptBehind` in `ci-merge.js`, the `behindOk` switch, `syncScope none`; the merged fact's `behind` comes from the clone's marks (`scripts/story/behind-marks.js`) read by the watcher. A green main run is the last finished push run read through `lastFinished`.

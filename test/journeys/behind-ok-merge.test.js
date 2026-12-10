@@ -54,7 +54,7 @@ test("off (the default) refuses a disjoint behind PR as today, and says nothing 
 test("clean: a risky path, the CI workflow or trickster.config.json on main forces the merge-in, as today", slow, async (t) => {
   for (const file of [".github/workflows/other.yml", "trickster.config.json", "scripts/hooks/guard.js"]) await t.test(file, slow, (t) => {
     const p = hosted(t, clean);
-    p.onBase(file, file.endsWith(".json") ? "{}\n" : "x\n");
+    p.onBase(file, file.endsWith(".json") ? `${fs.readFileSync(path.join(p.main, file), "utf8")}\n` : "x\n");
     refused(p, p.merge(), BEHIND);
   });
 });
@@ -72,7 +72,9 @@ test("clean: the PR's own config cannot switch it on: the base's config judges",
   p.commit("trickster.config.json", `${JSON.stringify({ ...config, merge: { behindOk: "clean" } }, null, 2)}\n`);
   p.sha = p.open();
   p.onBase("B/base.txt", "moved");
-  refused(p, p.merge(), BEHIND);
+  const run = p.merge();
+  refused(p, run, /behind main: merge it in, CI runs again|touches trickster\.config\.json \(strict\)/);
+  assert.doesNotMatch(p.say(run), /accepted/);
 });
 
 test("clean: a fork PR is refused (never accepted behind)", slow, (t) => {
@@ -102,10 +104,7 @@ test("race: the head moves during the wait: headMoved, not behind", slow, (t) =>
 
 /** the dev channel (as test/ci-route-merge.test.js `dev`): PR #1 green at its head, the Version commit's checks start pending */
 function dev(t, on) {
-  const p = train(t, [{}], { dev: true, behind: true, prGate: GITHUB, base: flowFiles(), template: tpls });
-  const file = path.join(p.main, "trickster.config.json"), config = JSON.parse(fs.readFileSync(file, "utf8"));
-  fs.writeFileSync(file, JSON.stringify({ ...config, merge: { behindOk: "clean" } }, null, 2));
-  p.git("add", "-A"); p.git("commit", "-qm", "base: behindOk"); p.git("push", "-q", "origin", "main");
+  const p = train(t, [{}], { dev: true, behind: true, prGate: GITHUB, base: flowFiles(), template: tpls, merge: { behindOk: "clean" } });
   savedPin(p.main);
   Object.assign(p.env, publicEnv());
   put(p.dir, "github.json.statuses", "{}");
@@ -123,12 +122,12 @@ require(${JSON.stringify(path.join(ROOT, "test", "helpers", "fake-gh.js"))});
   return p;
 }
 
-test("dev channel: an accepted behind head gets its Version commit directly on it, with no merge of the base into the branch", slow, (t) => {
+test("dev channel: main bumped the version files, so a behind head still needs its merge-in (the Version commit would clash): today's behaviour", slow, (t) => {
   const p = dev(t, (n, tools) => { if (n === 2) tools.mark(".version-green"); });
   const run = p.run("merge", ["1"]);
   assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
   const tip = p.remoteGit("rev-parse", "refs/heads/feature/pr1");
   assert.match(p.remoteGit("log", "-1", "--format=%s", tip), /^Version /);
-  assert.equal(p.remoteGit("rev-parse", `${tip}^`), p.heads[0], "the Version commit's only parent is the PR's own head");
-  assert.equal(p.remoteGit("rev-list", "--parents", "-n", "1", tip).split(" ").length, 2, "one parent: no merge commit");
+  assert.equal(p.remoteGit("rev-list", "--parents", "-n", "1", `${tip}^`).split(" ").length, 3, "the base was merged into the head first");
+  assert.doesNotMatch(`${run.stdout}`, /accepted/);
 });

@@ -31,7 +31,7 @@ rest. Owner-only workflow: the owner playbook.
 - A story with commits on its branch or an open PR is finished before anything new starts.
 - A bug found while building is fixed in that story; another open story when it owns the files; its own fix story only when none does.
 - Stories sharing files, area or spec: the start check refuses the second (`planner.overlap`) and offers `story set <id> --parent <other>`: related small stories go on one PR in ordered parts, one part in flight, the part the owner sees first.
-- After each merge the orchestrator runs `trickster story catch-up --merged <sha>`, then re-ships and starts a delta review (the base merge's diff only); with 2 or more ready PRs use the train; merge the most-clashing PR first.
+- With `merge.syncScope: "none"` and `merge.behindOk: "clean"` (this repo, #866) a merge needs no catch-up: a behind PR merges when its merge with main is clean and shares no file; `trickster switch behindOk off` (owner) turns it off. Otherwise: after each merge the orchestrator runs `trickster story catch-up --merged <sha>`, then re-ships and starts a delta review (the base merge's diff only); with 2 or more ready PRs use the train; merge the most-clashing PR first.
 - While a local merge or check gate runs, no builder or test-writer runs tests.
 - Decide a change's home (story, branch, worktree) before the first write; a blocked tool means re-plan, never a workaround.
 - A new thing found on the way is fixed only if it blocks the session's goal, else parked as one line on its story.
