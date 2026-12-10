@@ -16,7 +16,8 @@ Flow:
   4. A red check or a CHANGES → one fix round with both lists; the new head gets one check and one review.
 Who can do what: reviewers give verdicts as today; only the hook, the check and the merge write `approved`.
 Created / changed: no new file or fact kind; `approved` facts always carry `sha`.
-Ends / cleanup: a held approval is only a verdict fact: nothing to sweep; a new head makes it stale.
+Ends / cleanup: a held approval is only a verdict fact: nothing to sweep; a new head makes it stale, except that the merge gate
+carries an approval over a clean merge of the base (#611, `docs/specs/one-proof-per-tree.md`, rules 2a-2f; switch `approvalCarry`).
 Settings: none. The route is the base's `prGate.ci`, the required run the base's `prGate.requiredChecks`.
 Notifications: one story log line per held approval and one per release; no finding, no problem entry.
 Reuse: `greensOf`, `triggered`, `headOf`, `atStart` (`scripts/hooks/review-gate.js`); `judge`

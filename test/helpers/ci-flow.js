@@ -46,8 +46,8 @@ function setup(p, env) {
 }
 
 /** A project with a saved pin whose config is on `prGate`; `extra`: other config keys */
-function configured(t, prGate = { ci: "github", requiredChecks: NAMES }, extra = {}) {
-  const p = project(t, { config: minimalConfig({ branches: { base: "main", live: "main" }, prGate, ...extra }) });
+function configured(t, prGate = { ci: "github", requiredChecks: NAMES }, { template, ...extra } = {}) { // template: a templateSet (#711)
+  const p = (template || { copy: project }).copy(t, { config: minimalConfig({ branches: { base: "main", live: "main" }, prGate, ...extra }) });
   p.commit = savedPin(p.main);
   p.flow = path.join(p.main, FLOW);
   p.config = path.join(p.main, "trickster.config.json");

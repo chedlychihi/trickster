@@ -40,8 +40,8 @@ No migration, no format change. The key already exists and is valid with a store
 ## Contract
 
 Threat model: a sloppy agent. Bug class: a strict PR merging with a Windows lane it never ran. Mitigation: the Windows run
-still starts on every PR and its result is printed, but a red one blocks nothing; the owner accepted this (09-12).
-CLAUDE.md and one-ci-loop.md say a finished red Windows run blocks: true again once `windows` is back in `required`.
+no longer starts on a PR (#865: it runs on main and nightly) and its result is printed there; a red one blocks nothing; the owner accepted this (09-12).
+Restoring `windows` in `required` would make every merge wait for a run that never appears on a PR (#865).
 
 ## Test plan
 

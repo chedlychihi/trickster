@@ -342,10 +342,12 @@
         "test/trial1-gaps.test.js",
         "test/ship-gates.test.js",
         "test/journeys/risky-approval.test.js",
+        "test/journeys/approval-carry-merge.test.js",
         "test/journeys/retro-intake-signals.test.js",
         "test/helpers/**",
         "test/journeys/hook-timeouts-verdict.test.js",
         "test/journeys/hook-timeouts-late.test.js",
+        "test/journeys/dropped-verdicts.test.js",
         "test/story-branch-gates.test.js",
         "test/heavy-slots-config.test.js",
         "test/night-gaps.test.js",
@@ -367,8 +369,10 @@
         "test/trial1-gaps.test.js",
         "test/ship-gates.test.js",
         "test/journeys/risky-approval.test.js",
+        "test/journeys/approval-carry-merge.test.js",
         "test/journeys/hook-timeouts-verdict.test.js",
         "test/journeys/hook-timeouts-late.test.js",
+        "test/journeys/dropped-verdicts.test.js",
         "test/journeys/retro-intake-signals.test.js",
         "test/story-branch-gates.test.js",
         "test/heavy-slots-config.test.js",
@@ -721,7 +725,10 @@
         "test/parallel-builds-config.test.js",
         "test/lane-guard.test.js",
         "test/refinement-round.test.js",
-        "test/unit/**"
+        "test/unit/**",
+        "test/project-template.test.js",
+        "test/fixture-budget.test.js",
+        "test/lane-times-leak.test.js"
       ],
       "testGlob": [
         "test/agent-effort.test.js",
@@ -834,7 +841,10 @@
         "test/parallel-builds-config.test.js",
         "test/lane-guard.test.js",
         "test/refinement-round.test.js",
-        "test/unit/**/*.test.js"
+        "test/unit/**/*.test.js",
+        "test/project-template.test.js",
+        "test/fixture-budget.test.js",
+        "test/lane-times-leak.test.js"
       ]
     }
   ],

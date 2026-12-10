@@ -62,7 +62,7 @@ test("the table refuses a row named after a gate that is not switchable (secret 
 test("an extension cannot add a row: the config check refuses a switch kind and the table has no other source", () => {
   const { SWITCHES } = switches();
   const { validateConfig } = require("../scripts/lib/config");
-  assert.deepEqual(SWITCHES.map((one) => one.name).filter((name) => name !== "localGate"), [], "part 1 has localGate alone");
+  assert.deepEqual(SWITCHES.map((one) => one.name).filter((name) => !["localGate", "approvalCarry"].includes(name)), [], "the table has localGate and approvalCarry only");
   assert.notEqual(validateConfig({ version: 9, trickster: "1.0.0", extensions: [{ kind: "switch", name: "mine" }] }).join("\n"), "");
 });
 
@@ -130,4 +130,12 @@ test("REPAIRS: the settings repair adds the ask and deny rules to an install tha
   assert.ok(after.permissions.ask.includes("Bash(trickster approve:*)") && after.permissions.deny.includes("Edit(**/trickster/approvals.json)"), "the owner's rules stay");
   assert.equal(after.model, "x");
   assert.deepEqual(repair(after), after);
+});
+
+test("the table has approvalCarry (#611): onoff, default on, owner, read by ship/approval-carry.js, never a gate that cannot be switched", () => {
+  const { SWITCHES, NOT_SWITCHABLE } = switches();
+  const row = SWITCHES.find((one) => one.name === "approvalCarry");
+  assert.ok(row, "an approvalCarry row");
+  assert.deepEqual([row.type, row.default, row.owner, row.reader], ["onoff", "on", true, ["scripts/ship/approval-carry.js"]]);
+  assert.equal(NOT_SWITCHABLE.includes("approvalCarry"), false);
 });
