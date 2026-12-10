@@ -58,3 +58,13 @@ test("row 11: syncScope=all syncs that branch too (key unknown today)", T, (t) =
   assert.equal(run.status, 0, p.say(run));
   assert.equal(isIn(p.trees[apartId], sha), true);
 });
+
+test("#866: syncScope=none prints the skip line and merges nothing into any open branch (key value unknown today)", T, (t) => {
+  const p = parallel(t, { merge: { syncScope: "none" } });
+  const touchId = p.story(touching(1));
+  const before = p.head(touchId);
+  const run = p.catchUp(p.land({ "A/c.txt": "theirs\n" }));
+  assert.equal(run.status, 0, p.say(run));
+  assert.match(run.stdout, /skipped: syncScope none/);
+  assert.equal(p.head(touchId), before, "even a touching branch is left alone");
+});

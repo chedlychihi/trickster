@@ -129,6 +129,19 @@ test("A-27: the note strips hidden characters and clips each list to 200; an unr
   assert.ok(!/this PR changes prGate\.requiredChecks/.test(broken.say(after)), broken.say(after));
 });
 
+test("#872: a PR changing pin, minVersion or channel gets one note per key, naming both sides; the merge goes on", slow, (t) => {
+  const p = hosted(t, { prGate: only(LINUX), files: {}, config: { minVersion: "0.1.0" }, checks: [run(LINUX), run(WINDOWS, "fail")] });
+  const file = path.join(p.wt, "trickster.config.json");
+  p.commit("trickster.config.json", JSON.stringify({ ...read(file), minVersion: "0.1.9", pin: "0.1.9" }));
+  secured(p, { sha: p.open() });
+  const result = p.merge();
+  merged(p, result);
+  const said = p.say(result);
+  assert.ok(said.includes("note: this PR changes minVersion from 0.1.0 to 0.1.9; it changes which trickster version judges later PRs"), said);
+  assert.ok(said.includes("note: this PR changes pin from none to 0.1.9; it changes which trickster version judges later PRs"), said);
+  assert.ok(!said.includes("changes channel"), said);
+});
+
 // --- A-17, A-18: the local base and the switch -------------------------------------------------------------------
 /** a local base requiring `names`, PR #1 published with `checks` */
 function onLocal(t, names, checks, files = { "A/input.txt": "two" }) {

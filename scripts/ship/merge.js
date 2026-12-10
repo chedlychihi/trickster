@@ -219,7 +219,7 @@ async function main(args, cwd = process.cwd(), cause) {
       if (red) throw new Error(red);
     }
     if (story) settleAtHead(ctx, store, story, pr, got.carry); // for the record: nothing reads it here
-    mergePr(ctx, repo, pr, head);
+    mergePr(ctx, repo, pr, head); CI.recordMerge(ctx, repo, pr); // #866
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);
     if (version) released(ctx, repo, pr, version);

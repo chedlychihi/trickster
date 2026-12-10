@@ -39,14 +39,19 @@ function limitsOf(prGate = {}) {
   return { linux: own?.linux ?? prGate.ciJobMinutes ?? 30, windows: own?.windows ?? prGate.ciJobMinutes ?? 60 };
 }
 
-/** The one fixed workflow text (docs/specs/update-no-chore-pr.md, value 3), the same for every version. The first
+/** The fixed workflow text (docs/specs/update-no-chore-pr.md, value 3), the same for every version. The first
  * argument (the pin commit of the exact-pin days) is ignored, so an older caller still gets the one text.
- * minutes: { linux, windows }, or the one number of the files before #699 */
-function generate(_commit, minutes = limitsOf()) {
+ * minutes: { linux, windows }, or the one number of the files before #699.
+ * { parallel }: the second fixed text of docs/specs/parallel-ci-jobs.md (one job per lane), as data, never a commit */
+function generate(_commit, minutes = limitsOf(), { parallel = false } = {}) {
   const one = typeof minutes !== "object";
   if ((one ? [minutes] : [minutes.linux, minutes.windows]).some((value) => !Number.isInteger(value) || value < 5 || value > 120)) throw new Error("the CI job limit must be an integer from 5 to 120");
+  const text = (name) => fs.readFileSync(path.join(__dirname, name), "utf8").replace(/\r\n/g, "\n");
+  const steps = text("trickster-ci-steps.yml").split("__OWNER__").join(OWNER);
+  const fill = (template) => template.split("__STEPS__\n").join(steps);
+  if (parallel) return fill(text("trickster-ci-parallel.template.yml")).replace("__LINUX__", () => String(one ? minutes : minutes.linux)).replace("__WINDOWS__", () => String(one ? minutes : minutes.windows));
   const limit = one ? String(minutes) : "${{ matrix.os == 'windows-latest' && " + minutes.windows + " || " + minutes.linux + " }}";
-  return fs.readFileSync(TEMPLATE, "utf8").replace(/\r\n/g, "\n").replace("__LIMIT__", () => limit).replace("__OWNER__", () => OWNER);
+  return fill(text("trickster-ci.template.yml")).replace("__LIMIT__", () => limit);
 }
 
 module.exports = { FLOW, generate, limitsOf, savedPins, savedPinList, publiclyReadable };

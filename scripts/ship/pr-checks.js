@@ -85,7 +85,9 @@ async function waitChecks(ctx, repo, { number, headRefOid }, required, { minutes
       if (why) throw new Error(why);
       return result;
     }
-    if (missing.length && now() - start >= 2 * 60000) throw new Error(`no CI run started for ${clean(missing.join(", "))} (Actions may be disabled, or a fork run waits for approval)`);
+    // a result job's check run may exist only after the plan and its lane jobs are done: only those pending jobs hold the 2 minute refusal (parallel-ci-jobs value 6)
+    const pending = (result.checks || []).some((one) => one.bucket === "pending" && isRun(one, repo) && /^(?:plan|lane [\w.-]+ \((?:ubuntu|windows)-latest\))$/.test(one.name));
+    if (missing.length && !pending && now() - start >= 2 * 60000) throw new Error(`no CI run started for ${clean(missing.join(", "))} (Actions may be disabled, or a fork run waits for approval)`);
     if (now() - start >= minutes * 60000) throw new Error(`CI still running after ${minutes} min`);
     await sleep(15000);
   }

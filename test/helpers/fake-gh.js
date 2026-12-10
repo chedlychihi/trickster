@@ -35,7 +35,7 @@ const shown = prs.filter((pr) => !option("--head") || pr.headRefName === option(
     return op === ">=" ? at >= bound : op === "<=" ? at <= bound : op === ">" ? at > bound : at < bound;
   }))
   .sort((a, b) => closedAt(b) - closedAt(a) || b.number - a.number)
-  .map((pr) => ({ ...pr, headRefOid: headOf(pr) }));
+  .map((pr) => ({ isCrossRepository: false, ...pr, headRefOid: headOf(pr) })); // real gh always gives the field (#866: a missing one counts as a fork)
 process.stdout.write(JSON.stringify(shown.slice(0, Number(option("--limit") || 30))));
 
 function other() {
@@ -107,7 +107,7 @@ function other() {
     }
     if (option("--json") === "state,headRefOid") T.after(c, "REREAD");
     if (process.env.FAKE_GH_UNREADABLE && pr.state === "MERGED" && T.isTrain(pr)) { process.stderr.write("fake gh: HTTP 502\n"); process.exitCode = 1; return; }
-    answer({ ...pr, mergeable }); return;
+    answer({ isCrossRepository: false, ...pr, mergeable }); return;
   }
   // gh pr checks --json: FAKE_GH_FILE.checks maps a PR number to its checks; like gh, exit 1 when one failed or none
   // exist, 8 when one is pending (the JSON still printed)

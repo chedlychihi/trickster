@@ -42,5 +42,5 @@ test("router config: the `to: 5` step drops prGate.lightPath (false: nothing tin
   assert.equal(step.notice(structuredClone(base)), null, "no notice without the key");
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "scripts", "lib", "migrations.js"), "utf8"), /Optional keys[^\n]*prGate\.lightPath/, "the header's no-step example drops it");
   const routed = { ...base, prGate: { router: { tinyMaxLines: 10 } } };
-  for (const other of [...MIGRATIONS, ...REPAIRS]) if (other.config) { const out = other.config(structuredClone(routed)); delete out.prGate.profiles; /* format 9 (#641) */ assert.deepEqual(out, routed); }
+  for (const other of [...MIGRATIONS, ...REPAIRS]) if (other.config && other.to !== 15 /* #846 swaps the pin for channel and minVersion */) { const out = other.config(structuredClone(routed)); delete out.prGate.profiles; /* format 9 (#641) */ assert.deepEqual(out, routed); }
 });

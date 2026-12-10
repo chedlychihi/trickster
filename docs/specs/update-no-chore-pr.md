@@ -158,6 +158,8 @@ channel `release` loads as `stable`; a dev project gets no floor. Not run by a f
 `stable` branch of the trickster repository, which the release step must move to each release tag. A `--auto` update writes no
 committed file (settings, config and workflow are the owner's update). Old tests changed: see the hand-off.
 
+Lows built in #872 (branch `fix/a-872-update-lows`): `rollbackNow` refuses a `state.dir` outside the project (`isInside`); `cacheDiffers` checks the plugin cache copy against the tag before it runs and fails closed; `pickNote` in `ci-merge.js` prints a note for a PR that changes `pin`, `minVersion` or `channel`. A cache copy that differs only in line endings passes (`differences` ignores them).
+
 Fix round 1 (security review). This repo's `trickster.config.json` stays at format 12 on purpose: the installed pinned copy
 (0.1.4-dev.219) reads format 13, so its pre-commit hook refuses a format 15 config, and the pinned copy is never edited nor a
 hook bypassed. The migration was run on the file and is clean (version and the `trickster` key only). So

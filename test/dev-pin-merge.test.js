@@ -138,7 +138,7 @@ test("dev merge on the github route: the update leaves the fixed workflow alone,
   fastClock(p);
   const wrapper = path.join(p.claude.home, ".claude", "plugins", "cache", "trickster", "trickster", VERSION, "bin", "trickster.js");
   const source = sourceRepo(t).dir;
-  fs.writeFileSync(wrapper, `Promise.resolve(require(${JSON.stringify(path.join(ROOT, "bin", "trickster.js"))}).main(["update", "--source", ${JSON.stringify(source)}])).then((code) => { process.exitCode = code; });\n`);
+  p.claude.setBin(`Promise.resolve(require(${JSON.stringify(path.join(ROOT, "bin", "trickster.js"))}).main(["update", "--source", ${JSON.stringify(source)}])).then((code) => { process.exitCode = code; });\n`);
   const run = p.merge();
   assert.equal(run.status, 0, p.say(run));
   assert.equal(nonEmpty(run.stdout).at(-1), `Updated this clone to ${VERSION}: type /reload-plugins`, p.say(run));

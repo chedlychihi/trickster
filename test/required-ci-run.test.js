@@ -153,8 +153,14 @@ test("waitChecks: a red required run refuses; a required run never created after
 
 // --- A13: the exemption list -------------------------------------------------------------------------------------
 test("NAMES equals the matrix names the generated workflow writes", () => {
-  const yml = require("../scripts/install/ci-workflow").generate("a".repeat(40));
+  const { generate } = require("../scripts/install/ci-workflow");
+  const NAMES = require("../scripts/lib/config-ci").NAMES;
+  // one-job text (#865): the matrix is fromJSON of the event; the widest list is the one after `||`
+  const yml = generate("a".repeat(40));
   const job = /^jobs:\r?\n\s+(\w+):/m.exec(yml)[1];
-  const systems = /os:\s*\[([^\]]*)\]/.exec(yml)[1].split(",").map((one) => one.trim());
-  assert.deepEqual(require("../scripts/lib/config-ci").NAMES, systems.map((os) => `${job} (${os})`));
+  const widest = /\|\| '\[([^\]]*)\]'/.exec(yml)[1].split(",").map((one) => one.trim().replace(/"/g, ""));
+  assert.deepEqual(NAMES, widest.map((os) => `${job} (${os})`));
+  // parallel text: the result jobs carry the same names
+  const parallel = generate("a".repeat(40), undefined, { parallel: true });
+  assert.deepEqual([...parallel.matchAll(/^    name: (check \([\w-]+\))$/gm)].map((one) => one[1]), NAMES);
 });
