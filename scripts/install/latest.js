@@ -74,7 +74,7 @@ function namedDirty(main, out) {
   const shown = files.slice(0, 10).join(", ") + (files.length > 10 ? ` and ${files.length - 10} more` : "");
   const reason = `pin update skipped: uncommitted files in the main checkout: ${shown}; commit or stash them, then run trickster update --latest`;
   out(reason);
-  saveCause(causeTrust(main), { command: "update", reason, output: `${reason}\n` }, { err: () => {} });
+  saveCause(causeTrust(main), { command: "merge", reason, output: `${reason}\n` }, { err: () => {} });
 }
 
 /** After `trickster merge` tagged dev `version`: the main checkout pulled and moved to it, or one skip line; exit 0 */

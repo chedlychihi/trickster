@@ -16,6 +16,11 @@ Skip as today (merge and tag stand, exit 0, no pull, no claude call). Additional
 The existing skip line stays unchanged (`Update skipped: the main checkout has uncommitted changes; run /trickster:update`).
 Other skip reasons (other branch, running check, pull failed) are unchanged and write no cause.
 
+## Spec values
+1. At most 10 file names in the line, then `and N more`.
+2. Rerun command: `trickster update --latest`.
+3. Cause record command: `merge`; only the dirty-checkout skip writes one.
+
 ## Test plan
 1. Dirty main checkout (two tracked files changed, names with a space and a non-ASCII letter): the output names both
    files and `trickster update --latest`; exit code 0.
@@ -30,4 +35,5 @@ and `scripts/lib/causes.js:saveCause`/`causeTrust` (as `scripts/install/update.j
 `test/dev-pin-merge.test.js` runs the whole merge, too heavy for a file-name check).
 
 ## Status
-tests first: the branch's first commit "Tests first: pin update names dirty files (#880)"
+tests first: the branch's first commit "Tests first: pin update names dirty files (#880)" (6e5e2bb6); built 10-12
+(`dirtyFiles`, `namedDirty` in `scripts/install/latest.js`).
