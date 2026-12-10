@@ -7,6 +7,7 @@ passes, so CI keeps one Ubuntu run and the local `trickster check` covers Window
 ## Spec values
 
 - 07-12 (#749): the owner's per-clone switch `localGate off` (`trickster switch`, `docs/specs/local-gate-switch.md`) ends the local fallback of a config, workflow or risky-path PR: its required check decides.
+- 10-12 (#866): with `merge.behindOk: "clean"` in the base's config the merge gate accepts a PR head behind its base when git shows a clean merge sharing no path (`scripts/ship/behind-ok.js`, `docs/specs/merge-without-catch-up.md`): one merge restarts no other PR's run; main's own run is the net.
 
 - 05-12 (#672): replaced. `.github/workflows/trickster-ci.yml` (generated) runs `ubuntu-latest` and `windows-latest`;
   this repo's `prGate.requiredChecks` is `["check (ubuntu-latest)"]`. Windows is not a gate: its run is not waited
