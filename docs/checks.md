@@ -46,6 +46,11 @@ The loader that prints the base config reads the main checkout's working-tree co
 With `prGate.ci: "local"`, a chosen profile with local `none` is refused, including the default at config validation.
 An unchosen `quick` definition remains valid. A profile with CI off and local `none` is invalid on either route.
 
+A builder's own check (#863) follows the work profile, not this table: `work.profiles.<name>.builderCheck` is `related`
+(affected files only, light's default), `touched` (the card's `trickster check --no-post --story <id>`: the lanes the
+changed files select, as CI plans them, no status posted; default of normal, turbo, night) or `all` (`check --all --no-post`).
+A builder never runs `check --light`; a lane the replay finds already red on main is named, not fixed.
+
 Updates write the defaults and announce that `standard` selects affected local tests instead of a full run; setting
 `prGate.profiles.default` to `strict` restores the full definition. Part b1 stores choices and records effective
 changes as `profile-set` facts. Gates and the dashboard do not read these choices yet; current checks still apply.
