@@ -1,0 +1,88 @@
+// #835 (docs/specs/hook-refusal-texts.md): each hook refusal ends with one remedy that fits it; the refusal itself still happens.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT, project } = require("../helpers/project");
+const { storyProject } = require("../helpers/story-mgmt");
+const { run } = require("../helpers/git-flags");
+
+const T = { timeout: 120000 };
+const hooks = (name) => require(path.join(ROOT, "scripts", "hooks", name));
+const WRONG_FACT = /Report the wrong fact/i;
+
+test("fact-guard: a refusal about no fact ends with its own remedy, never the wrong-fact line", T, () => {
+  const { refusal } = hooks("fact-guard.js");
+  const cases = [
+    ["trickster switch autoMerge on", /only the owner sets a switch.*ask the owner to run it/],
+    ["trickster profile turbo", /only the owner chooses a profile.*ask the owner to run it/],
+    ["trickster work turbo", /only the owner chooses the work profile.*ask the owner to run it/],
+    ["trickster story retro close 5", /only the main conversation does.*name the problem in your hand-off/],
+    ["trickster story restore", /only the main conversation does.*say in your hand-off what to undo or restore/],
+    ["trickster story answer 3 yes", /the owner does.*put the question in your hand-off/],
+    ["trickster story fact 1 look-ok", /never records it.*leave it to the owner/],
+  ];
+  for (const [command, remedy] of cases) {
+    const why = refusal(command);
+    assert.ok(why, `still refused: ${command}`);
+    assert.match(why, remedy, command);
+    assert.doesNotMatch(why, WRONG_FACT, command);
+  }
+});
+
+test("fact-guard: only the forced-fact refusal tells the agent to report the wrong fact, and the hook prints it once", T, (t) => {
+  const { main } = project(t);
+  const guard = (command) => spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "fact-guard.js")], {
+    input: JSON.stringify({ tool_name: "Bash", tool_input: { command }, agent_id: "builder", cwd: main }), cwd: main, encoding: "utf8", windowsHide: true, timeout: 30000,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: main } });
+  const forced = guard('trickster story fact 1 merged --force "x"');
+  assert.equal(forced.status, 2);
+  assert.equal((forced.stderr.match(/report the wrong fact in your hand-off/gi) || []).length, 1, forced.stderr);
+  const other = guard("trickster switch autoMerge on");
+  assert.equal(other.status, 2);
+  assert.doesNotMatch(other.stderr, WRONG_FACT);
+  assert.match(other.stderr, /ask the owner to run it/);
+});
+
+test("trust-guard: the refusal names the file that tripped it and the reader that passes", T, () => {
+  const { refusal } = hooks("trust-guard.js");
+  const why = refusal("echo {} > switches.json");
+  assert.ok(why, "a write is still refused");
+  assert.match(why, /switches\.json/);
+  assert.match(why, /ask the owner/);
+  assert.match(why, /cat, head, tail, rg or ls/);
+  assert.equal(refusal("cat switches.json"), null, "a plain read still passes");
+});
+
+test("git-flags: the too-complex refusal names the budget and the way to split", T, () => {
+  const done = run(Array(2000).fill("echo a").join("; "), "Bash", false, { TRICKSTER_GIT_FLAGS_BUDGET_MS: "1" });
+  assert.equal(done.code, 2, done.stderr);
+  assert.match(done.stderr, /too complex to check within its time budget; run each git command as its own call/);
+});
+
+test("story CLI: a subagent's refused --force names the 30 s window the main conversation can trip", T, (t) => {
+  const p = storyProject(t);
+  p.ok("add", "Cart");
+  const read = () => ["stories.json", "facts.jsonl"].map((name) => (fs.existsSync(path.join(p.state, name)) ? fs.readFileSync(path.join(p.state, name), "utf8") : ""));
+  const before = read();
+  const as = (...args) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, TRICKSTER_AGENT: "builder" } });
+  for (const args of [["set", "1", "--title", "X", "--force", "y"], ["fact", "1", "merged", "--data", "{}", "--force", "y"]]) {
+    const done = as(...args);
+    assert.equal(done.status, 1, done.stderr);
+    assert.match(done.stderr, /ask the main conversation/, args[0]);
+    assert.match(done.stderr, /a subagent's call in the last 30 s .*run it again after 30 s/, args[0]);
+  }
+  assert.deepEqual(read(), before, "nothing written");
+});
+
+test("pr-format: the refusal ends with a body skeleton built from the template's headings", T, (t) => {
+  const { main } = project(t);
+  fs.mkdirSync(path.join(main, ".github"), { recursive: true });
+  fs.writeFileSync(path.join(main, ".github", "pull_request_template.md"), "## What changed\n- what changed, in one line each\n\n## How it was tested\n- the commands and their counts\n");
+  const { gate } = hooks("pr-format.js");
+  const done = gate({ tool_name: "Bash", cwd: main, tool_input: { command: 'gh pr create --title "Cart" --body "nothing"' } });
+  assert.equal(done.code, 2, "a body without the headings is still refused");
+  assert.match(done.message, /Start from this body:\n## What changed\n<write here>\n\n## How it was tested\n<write here>\n$/);
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "scripts", "hooks", "pr-format.js"), "utf8"), /phase 5/);
+});

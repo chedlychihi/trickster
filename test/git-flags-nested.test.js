@@ -110,7 +110,7 @@ test("refuses a line the check can't finish within its budget: many items, a lon
   for (const [kind, line] of Object.entries(lines)) {
     const done = run(line, "Bash", false, BUDGET);
     assert.equal(done.code, 2, `${kind}: should refuse over budget (stderr: ${done.stderr})`);
-    assert.match(done.stderr, /command too complex to check; split it/, kind);
+    assert.match(done.stderr, /too complex to check within its time budget; run each git command as its own call/, kind);
   }
 });
 
@@ -145,7 +145,7 @@ test("answers a megabyte line of alternating wrappers within its budget instead 
   const line = "sudo nohup ".repeat(120000) + "git commit -n -m x";
   const done = run(line, "Bash", false, BUDGET); // 1 ms, below the line's read time on any machine: the budget fires
   assert.equal(done.code, 2, `refused, not timed out (stderr: ${done.stderr.slice(0, 200)})`);
-  assert.match(done.stderr, /git-flags: command too complex to check; split it/, "the budget fired");
+  assert.match(done.stderr, /git-flags: command too complex to check within its time budget; run each git command as its own call/, "the budget fired");
   assert.doesNotMatch(done.stderr, /-n skips git hooks/, "the budget message only");
 });
 
