@@ -39,6 +39,9 @@ Owner 09-12: all nine fixes; this spec is fixes 1 and 2. Fix 3 (Windows off the 
 
 7. Streak limit (owner Q&A 09-12): after 3 behind merges in a row with no green run on main since, the next PR waits
    for a green main run (`behind: true` facts counted since the last green push run). Then the counter resets.
+   Review round 2: a green main run clears a behind merge only when the PR's merge commit (the mark's `sha`, written after the merge, or the
+   `merged` fact's `data.sha`) is an ancestor of the run's head (`lastFinished` raw returns `headSha`; `git merge-base --is-ancestor`, bounded, fail
+   closed). No time comparison. A mark with no merge sha, or no readable green run, is not cleared.
 
 ## Touches
 
@@ -105,3 +108,5 @@ Spec reviewed 09-12 (3 must-fix applied: dev route, the net via #865, real stric
 Review round 1 (10-12): the streak counts the clone's marks (`behind-prs.json` in the state folder, written at the accepted merge) as well as the `merged` facts, one per PR number; an unreadable or malformed marks file is not ok. The marks file lives in the state folder, which no guard protects beyond the clone's own permissions: a sloppy agent could delete it (accepted, same trust as facts.jsonl). Paths compare lowercased; a missing `isCrossRepository` counts as a fork.
 Deferred step: this repo's own `merge: { "behindOk": "clean", "syncScope": "none" }` (one `merge` block after `heavySlots`) is not in trickster.config.json: the pinned schema does not know the keys yet. It is kept in C:\Users\chihi\AppData\Local\Temp\claude\s\877653297000\scratchpad\config.new; apply it in a follow-up commit once the pin knows the keys.
 Later (review lows c-f, not taken): see the review notes of #866.
+Review round 2 (10-12): clearing is by ancestry, not by time (a green run of an earlier main commit finishing later cleared a mark wrongly); `mark` and `marked` build on `all()` (no rename aside) and `mark` throws on an unreadable file, which refuses the merge; a failed mark write refuses the merge before it runs. Test plan row 7: unit rows for ancestry, an earlier green head, a mark without sha, no green run, a malformed marks file.
+Later: the leftover mark of a PR whose merge failed after the mark overcounts and fails closed (it waits for a green run that contains a later merge; it has no merge sha, so only a rewrite of the marks file clears it).

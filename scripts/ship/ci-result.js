@@ -37,7 +37,7 @@ function lastFinished(ctx, repo, name, { branch, event, raw } = {}) {
     const runs = read("run", "list", "--workflow", "trickster-ci", "--status", "completed", "--limit", String(LOOK_BACK), ...(branch ? ["--branch", branch] : []), ...(event ? ["--event", event] : []), "--json", "databaseId,headSha,url,updatedAt");
     for (const run of runs) {
       const job = read("run", "view", String(run.databaseId), "--json", "jobs").jobs.find((one) => one.name === name);
-      if (RESULT[job?.conclusion] && raw) return { result: RESULT[job.conclusion], at: Date.parse(run.updatedAt) || 0 }; // #866: the streak limit reads it
+      if (RESULT[job?.conclusion] && raw) return { result: RESULT[job.conclusion], at: Date.parse(run.updatedAt) || 0, headSha: String(run.headSha || "") }; // #866: the streak limit reads it
       if (RESULT[job?.conclusion]) return `${RESULT[job.conclusion]} at ${clean(run.headSha).slice(0, 7)}${shown(run.url)}`;
     }
     if (raw) return null;

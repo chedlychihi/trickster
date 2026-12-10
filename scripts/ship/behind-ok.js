@@ -13,11 +13,11 @@ const STREAK = 3; // behind merges in a row with no green main run since: the ne
 const VERSION_FILES = ["package.json", ".claude-plugin/plugin.json"]; // the dev Version commit bumps them on every merge
 const FORCED = [/^\.github\//i, /^trickster\.config\.json$/i]; // the CI workflow and the config: a merge-in, as before
 
-/** The last green push run on `base`, as a time in ms, or null (unread and red count as not green): lastFinished of ci-result.js */
+/** The last green push run on `base`, as { at, headSha }, or null (unread and red count as not green): lastFinished of ci-result.js */
 function lastGreen(ctx, base) {
   const { lastFinished } = require("./ci-result");
   const got = ctx.repo ? lastFinished(ctx, ctx.repo, require("../lib/config-ci").NAMES[0], { branch: base, event: "push", raw: true }) : null;
-  return got?.result === "green" ? got.at : null;
+  return got?.result === "green" ? { at: got.at, headSha: got.headSha } : null;
 }
 
 /** → { ok: true, files, since } or { ok: false, why }; never throws. read: the reader of the last green main run (tests stub it) */
@@ -47,13 +47,16 @@ function behindOk(ctx, { base, head }, { read = lastGreen } = {}) {
     // the streak: PRs this clone accepted behind (its marks, written at the merge) and the merged facts of the watcher, one per PR number
     const marks = Marks.all(ctx.state || root);
     if (!marks) return { ok: false, why: "behind-prs.json (the marks of behind merges) is not read: wait for a green run on " + base };
-    const seen = new Map(Object.entries(marks).map(([pr, at]) => [String(pr), Date.parse(at) || 0]));
+    const seen = new Map(Object.entries(marks).map(([pr, mark]) => [String(pr), String(mark?.sha || "")])); // PR number -> its merge commit ("" before it exists)
     for (const fact of Facts.readFacts(path.join(ctx.state || root, "facts.jsonl")).facts) {
-      if (fact.kind === "merged" && fact.data?.behind === true) seen.set(String(fact.data.pr ?? fact.story), Math.max(seen.get(String(fact.data.pr ?? fact.story)) || 0, Date.parse(fact.ts) || 0));
+      const key = String(fact.data?.pr ?? fact.story);
+      if (fact.kind === "merged" && fact.data?.behind === true) seen.set(key, seen.get(key) || String(fact.data.sha || ""));
     }
     if (seen.size >= STREAK) {
+      // a green run clears a PR only when its merge commit is an ancestor of the run's head (no time comparison; no sha or no run: not cleared)
       const green = read(ctx, base);
-      if ([...seen.values()].filter((at) => !(green && at <= green)).length >= STREAK) return { ok: false, why: `${STREAK} behind merges in a row and no green run on ${base} since: wait for one` };
+      const cleared = (sha) => { try { return Boolean(green?.headSha) && /^[0-9a-f]{7,64}$/i.test(sha) && /^[0-9a-f]{7,64}$/i.test(green.headSha) && git(root, "merge-base", "--is-ancestor", sha, green.headSha) !== null; } catch { return false; } };
+      if ([...seen.values()].filter((sha) => !cleared(sha)).length >= STREAK) return { ok: false, why: `${STREAK} behind merges in a row and no green run on ${base} since: wait for one` };
     }
     return { ok: true, files: mine.length, since, versionTouched: theirs.some((file) => VERSION_FILES.includes(file)) }; // dev: main's own Version bump clashes with ours
   } catch (error) { return { ok: false, why: `not read: ${String(error.message).split("\n")[0].slice(0, 160)}` }; }

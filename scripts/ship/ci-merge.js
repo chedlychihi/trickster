@@ -87,9 +87,19 @@ function acceptBehind(ctx, gate, pr, { after = false } = {}) {
   if (!got.ok) return null;
   if (after) {
     console.log(`behind ${base} accepted: clean merge, ${got.files} PR files, base ${got.since.slice(0, 7)}`);
-    try { require("../story/behind-marks").mark(ctx.state, pr.number); } catch { /* the mark is a record only; the merge goes on */ }
+    try { require("../story/behind-marks").mark(ctx.state, pr.number); } catch (error) { throw new Error(`behind ${base} not accepted: the mark of this merge is not written (${String(error.message).slice(0, 120)}); nothing merged`); }
   }
   return got;
+}
+
+/** After the merge: the PR's merge commit goes into its mark (a green main run clears it only through that commit); unread = never cleared */
+function recordMerge(ctx, repo, pr) {
+  try {
+    const Marks = require("../story/behind-marks");
+    if (!Marks.marked(ctx.state, pr.number)) return;
+    const sha = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "mergeCommit"], { cwd: ctx.root })?.mergeCommit?.oid;
+    if (sha) Marks.setSha(ctx.state, pr.number, sha);
+  } catch { /* no merge commit read: the mark stays uncleared (fails closed) */ }
 }
 
 /** Unknown ancestry is behind, never permission to merge. The second call follows the wait, under the merge lock. */
@@ -155,4 +165,4 @@ function decideChecks(ctx, gate, repo, pr, { fallback = false, timeout } = {}) {
 const requiredFor = (gate, result, fallback) => gate.config.prGate.requiredChecks
   .filter((name) => !fallback || result.checks?.some((one) => one.name === name));
 
-module.exports = { acceptBehind, route, diffOf, upToDate, auditHead, finalChecks, decideChecks, requiredFor };
+module.exports = { recordMerge, acceptBehind, route, diffOf, upToDate, auditHead, finalChecks, decideChecks, requiredFor };
