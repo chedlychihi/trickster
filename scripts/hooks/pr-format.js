@@ -92,7 +92,7 @@ function gate(input) {
   }
   const result = checkBody(body, template);
   if (result.ok) return { code: 0 };
-  return { code: 2, message: [`Blocked: this PR description doesn't follow the project's PR template (${config.prGate.prTemplate}; skill pr-format):`, ...result.errors.map((error) => `- ${error}`)].join("\n") + `\nStart from this body:\n${lf(template).split("\n").filter((line) => HEADING.test(line)).map((line) => `## ${line.replace(/^#+\s+/, "").trim()}\n<write here>`).join("\n\n")}\n` };
+  return { code: 2, message: [`Blocked: this PR description doesn't follow the project's PR template (${config.prGate.prTemplate}; skill pr-format):`, ...result.errors.map((error) => `- ${error}`)].join("\n") + `\nStart from this body:\n${lf(template).split("\n").filter((line) => HEADING.test(line)).map((line) => `## ${line.replace(/^#+\s+/, "").trim().replace(/[^\x20-\x7e]/g, "?").slice(0, 80)}\n<write here>`).join("\n\n")}\n` };
 }
 
 function main() {

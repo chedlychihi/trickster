@@ -14,10 +14,11 @@ Who: a subagent (and the main conversation) that a hook or the story CLI refuses
 2. **trust-guard** names the file that tripped it, says "ask the owner" and names the readers that pass alone
    (cat, head, tail, rg or ls).
 3. **git-flags** "too complex": says the check passed its time budget and "run each git command as its own call".
-4. **Story CLI** `--force` refusals (`story set`, `story fact`): "ask the main conversation to run it", plus the one case
-   that is not a subagent: a subagent's call in the last 30 s trips the call-log check; "run it again after 30 s".
+4. **Story CLI** `--force` refusals (`story set`, `story fact`): "ask the main conversation to run it"; for a false
+   refusal (a subagent's call in the last 30 s) "the owner can run it from a terminal". Never "run it again": a refused
+   agent must not retry.
 5. **pr-format** refusal ends with "Start from this body:" and a skeleton of the template's `##` headings, each with
-   `<write here>`; its file header drops the stale "phase 5" line.
+   `<write here>`, a heading cut to 80 printable ASCII characters; its file header drops the stale "phase 5" line.
 6. No hook refuses a different set of calls: only text changes.
 
 ## Touches
@@ -63,5 +64,7 @@ Every call refused before is refused now with the same exit code. Only stderr (a
 
 ## Status
 
-10-12: specced (owner: take recommended). Tests first, then built. Later: the Write/Edit trust-file text; hooks other
-work declares.
+10-12: specced (owner: take recommended). Tests first, then built. Review round 1: the call log, dashboard token, Away
+marker and runs/checks refusals got remedies ("ask the owner"; "run `trickster check` to record a result"); the 30 s hint
+no longer says to retry; headings print as ASCII. Later: the Write/Edit trust-file text; typed-set.js's "only the main
+conversation forces a field" (not a refusal the story names); hooks other work declares.
