@@ -1,5 +1,5 @@
 // One `git fetch` of a PR head ref for the stop hook (#858, docs/specs/verdict-head-local.md), run as `node head-fetch.js <root> <spec> <ms>`.
-// A hook cannot kill a git child tree from spawnSync (it kills git, not the helper git started), so this runner owns the
+// A hook cannot kill a git child tree from a synchronous call, which kills git and not the helper git started, so this runner owns the
 // fetch: on the bound it kills the whole tree (taskkill /T on Windows, the process group elsewhere). Exit 0: fetched; 1: git
 // failed (its stderr is passed on); 2: cut.
 const { spawn, spawnSync } = require("node:child_process");
@@ -18,7 +18,7 @@ const kill = () => {
   try {
     if (windows) spawnSync(path.join(process.env.SystemRoot || "C:\\Windows", "System32", "taskkill.exe"), ["/T", "/F", "/PID", String(child.pid)], { windowsHide: true, timeout: 5000, stdio: "ignore" });
     else process.kill(-child.pid, "SIGKILL");
-  } catch { /* gone already */ }
+  } catch (error) { err += ` kill: ${error.message}`; }
 };
 const timer = setTimeout(() => { cut = true; kill(); }, Number(ms) || 8000);
 child.on("error", (error) => { clearTimeout(timer); process.stderr.write(error.message); process.exitCode = 1; });

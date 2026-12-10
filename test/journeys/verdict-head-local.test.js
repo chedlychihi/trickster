@@ -15,7 +15,6 @@ const { both } = require("../helpers/ci-clock");
 const { shortTempEnv } = require("../../scripts/lanes/short-temp");
 const { appendFact } = require("../../scripts/story/facts");
 
-const T = { timeout: 240000 };
 const sh = (file) => `'${file.replace(/\\/g, "/")}'`;
 const report = (sha, verdict = "APPROVED") => `${verdict}: reviewed é\nProcesses left: none\nverdict: ${verdict} sha=${sha}`;
 const until = async (check, ms, what) => { for (const end = Date.now() + ms; !check();) { if (Date.now() > end) assert.fail(`timed out waiting for ${what}`); await new Promise((resolve) => setTimeout(resolve, 50)); } };
@@ -60,7 +59,7 @@ function hang(t, p, { go = false } = {}) {
   return out;
 }
 
-test("1: local path: origin holds refs/pull/7/head at the PR head: approved with no gh call, the private ref deleted, no origin/* ref written", T, (t) => {
+test("1: local path: origin holds refs/pull/7/head at the PR head: approved with no gh call, the private ref deleted, no origin/* ref written", { timeout: 240000 }, (t) => {
   const p = waiting(t);
   const before = p.originRefs();
   p.pull(p.pr);
@@ -74,7 +73,7 @@ test("1: local path: origin holds refs/pull/7/head at the PR head: approved with
   assert.equal(p.originRefs(), before);
 });
 
-test("2: the fetch fails with an old private ref left over: it is not used; gh is called and decides", T, async (t) => {
+test("2: the fetch fails with an old private ref left over: it is not used; gh is called and decides", { timeout: 240000 }, async (t) => {
   const p = waiting(t);
   const h = hang(t, p, { go: true });
   const stale = p.head(); // the leftover points at a commit that is not the PR head
@@ -90,7 +89,7 @@ test("2: the fetch fails with an old private ref left over: it is not used; gh i
   assert.equal(p.privateRefs(), "");
 });
 
-test("3: stale: the PR head moved on origin; the reviewer's APPROVED names the old sha: refused; the new head approves", T, (t) => {
+test("3: stale: the PR head moved on origin; the reviewer's APPROVED names the old sha: refused; the new head approves", { timeout: 240000 }, (t) => {
   const p = waiting(t);
   const moved = p.head();
   p.pull(moved);
@@ -102,7 +101,7 @@ test("3: stale: the PR head moved on origin; the reviewer's APPROVED names the o
 });
 
 for (const [name, change] of [["fork PR", { fork: true }], ["renamed branch", { headRefName: "renamed/y" }], ["another PR's branch", { headRefName: "feature/other" }]]) {
-  test(`4: ${name}: the PR number picks the head; another PR's sha is refused`, T, (t) => {
+  test(`4: ${name}: the PR number picks the head; another PR's sha is refused`, { timeout: 240000 }, (t) => {
     const p = waiting(t);
     const other = p.head(); // PR #8 and the origin branch feature/x sit here
     p.github(change, { headRefName: "feature/x", headRefOid: other });
@@ -116,7 +115,7 @@ for (const [name, change] of [["fork PR", { fork: true }], ["renamed branch", { 
   });
 }
 
-test("5: fetch and gh both fail: the calls are local, gh, a 2 s wait, local; no approval, no verdict fact; the finding names both causes", T, (t) => {
+test("5: fetch and gh both fail: the calls are local, gh, a 2 s wait, local; no approval, no verdict fact; the finding names both causes", { timeout: 240000 }, (t) => {
   const p = waiting(t);
   fs.renameSync(p.remote, `${p.remote}.gone`);
   p.env.FAKE_GH_DOWN = "1";
@@ -130,7 +129,7 @@ test("5: fetch and gh both fail: the calls are local, gh, a 2 s wait, local; no 
   assert.ok(calls[2].t - calls[1].t >= 1500, `a 2 s wait before the second local read (${calls[2].t - calls[1].t} ms)`);
 });
 
-test("6: the head moves between the read and the record: the read head is recorded, settle reads again and holds the approval", T, (t) => {
+test("6: the head moves between the read and the record: the read head is recorded, settle reads again and holds the approval", { timeout: 240000 }, (t) => {
   const p = waiting(t);
   assert.equal(p.build().status, 0);
   p.baseGate();
@@ -144,7 +143,7 @@ test("6: the head moves between the read and the record: the read head is record
   assert.equal(p.calls().filter((args) => args[1] === "view").length, 1, "only settle read the PR from GitHub");
 });
 
-test("7: deadline: both reads slow: the stop returns inside the 38 s window (gh given its 30 s), well inside 60 s; settle never starts", T, async (t) => {
+test("7: deadline: both reads slow: the stop returns inside the 38 s window (gh given its 30 s), well inside 60 s; settle never starts", { timeout: 240000 }, async (t) => {
   const p = waiting(t);
   hang(t, p); // the fetch hangs until the 8 s bound cuts it
   p.env.TIMED_GH_SLEEP_MS = "60000"; // gh answers past its 30 s bound
@@ -158,7 +157,7 @@ test("7: deadline: both reads slow: the stop returns inside the 38 s window (gh 
   assert.match(p.findings()[0].text, /GitHub could not be read for PR #7 \(fetch: .+; gh: .+\)/);
 });
 
-test("7b: with no anchor the shared read window stays 32 s and a read gets at most its own bound (injected clock)", T, (t) => {
+test("7b: with no anchor the shared read window stays 32 s and a read gets at most its own bound (injected clock)", { timeout: 240000 }, (t) => {
   let now = 1_000_000;
   t.mock.method(Date, "now", () => now);
   const { budget } = require("../../scripts/hooks/review-reads");
@@ -170,7 +169,7 @@ test("7b: with no anchor the shared read window stays 32 s and a read gets at mo
   assert.equal(left(), 1, "spent: a read is cut at once");
 });
 
-test("8: null state: a lensed verdict on another branch's PR and on a closed PR is recorded at the PR head with no approval; an empty CHANGES still refuses", T, (t) => {
+test("8: null state: a lensed verdict on another branch's PR and on a closed PR is recorded at the PR head with no approval; an empty CHANGES still refuses", { timeout: 240000 }, (t) => {
   const p = waiting(t);
   p.pull(p.pr);
   p.github({ headRefName: "feature/other" });
@@ -184,7 +183,7 @@ test("8: null state: a lensed verdict on another branch's PR and on a closed PR 
   p.noGh();
 });
 
-test("9a: origin path with spaces and non-ASCII letters, an 8.3 TEMP/TMP: the head still comes from git", T, (t) => {
+test("9a: origin path with spaces and non-ASCII letters, an 8.3 TEMP/TMP: the head still comes from git", { timeout: 240000 }, (t) => {
   const p = waiting(t);
   assert.ok(/ /.test(p.remote) && /[^\x00-\x7f]/.test(p.remote), p.remote);
   p.env = shortTempEnv(p.env); // win32: TEMP and TMP in their 8.3 form; elsewhere unchanged
@@ -195,7 +194,7 @@ test("9a: origin path with spaces and non-ASCII letters, an 8.3 TEMP/TMP: the he
   assert.equal(p.privateRefs(), "");
 });
 
-test("9b: CRLF after the rev-parse answer is trimmed (a git that prints CR LF)", { ...T, skip: process.platform === "win32" && "a PATH shim for git is POSIX only" }, (t) => {
+test("9b: CRLF after the rev-parse answer is trimmed (a git that prints CR LF)", { timeout: 240000, skip: process.platform === "win32" && "a PATH shim for git is POSIX only" }, (t) => {
   const p = waiting(t);
   const real = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gitshim-"));
@@ -209,7 +208,7 @@ test("9b: CRLF after the rev-parse answer is trimmed (a git that prints CR LF)",
   p.noGh();
 });
 
-test("9c: a fetch cut by its bound leaves no git child alive (its pids are gone)", T, async (t) => {
+test("9c: a fetch cut by its bound leaves no git child alive (its pids are gone)", { timeout: 240000 }, async (t) => {
   const p = waiting(t);
   const h = hang(t, p);
   Object.assign(p.env, { TRICKSTER_REVIEW_READ_MS: "1000", FAKE_GH_DOWN: "1" });
@@ -219,7 +218,7 @@ test("9c: a fetch cut by its bound leaves no git child alive (its pids are gone)
   assert.equal(p.privateRefs(), "");
 });
 
-test("10: the fetch child gets the prompt-off env, the lowSpeed flags and gc.auto=0", T, (t) => {
+test("10: the fetch child gets the prompt-off env, the lowSpeed flags and gc.auto=0", { timeout: 240000 }, (t) => {
   const p = waiting(t);
   p.pull(p.pr);
   p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
@@ -232,7 +231,7 @@ test("10: the fetch child gets the prompt-off env, the lowSpeed flags and gc.aut
   assert.deepEqual(env, { GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "Never" });
 });
 
-test("11: the gh bound is its own 30 s (ghReadMs), TRICKSTER_REVIEW_READ_MS moves only the git bound; an injected clock caps it by what is left", T, (t) => {
+test("11: the gh bound is its own 30 s (ghReadMs), TRICKSTER_REVIEW_READ_MS moves only the git bound; an injected clock caps it by what is left", { timeout: 240000 }, (t) => {
   const reads = require("../../scripts/hooks/review-reads");
   assert.equal(typeof reads.ghReadMs, "function", "review-reads exports ghReadMs");
   assert.equal(reads.ghReadMs, require("../../scripts/hooks/review-gate").ghReadMs, "re-exported by review-gate");

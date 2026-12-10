@@ -18,7 +18,7 @@ function localHead(ctx, number, ms) {
     const head = git("rev-parse", "--verify", "--quiet", `${ref}^{commit}`).trim();
     if (!/^[0-9a-f]{40}$/i.test(head)) throw new Error("no 40-hex head in its answer");
     return head;
-  } finally { try { git("update-ref", "-d", ref); } catch { /* none was written */ } }
+  } finally { try { git("update-ref", "-d", ref); } catch (error) { process.stderr.write(`trickster: private ref ${ref} not deleted: ${clip(error.message, 80)}\n`); } }
 }
 
 /** { head, branch, state } (git: branch and state are null, unknown) or { failed: "<causes>" } when neither source answered */
