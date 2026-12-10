@@ -45,3 +45,14 @@ test("row 16: under planner.overlap=warn the same line is a warning and the ship
   assert.ok(p.say(run).includes(LINE), p.say(run));
   assert.equal(p.pushed(), true);
 });
+
+test("#888 row 8: a file the other story's spec says its change stays out of does not stop the ship", T, (t) => {
+  const mark = require("../scripts/audit/doc-templates").SPEC_MARKS.at(-1);
+  const p = parallel(t);
+  p.story({ files: ["B/only.txt"], branch: "feature/x", tree: false });
+  p.story({ branch: "feature/a-2-other", changed: { "docs/specs/other-é.md": `<!-- template: ${mark} -->\n# Spec: other (story #2)\n\n## Touches\n\n- \`A/input.txt\`: the change stays out of this file\n\n## Test plan\n\n- none\n` } });
+  p.commit("A/input.txt", "changed by story 1\n");
+  const run = p.run("ship", [...p.args, "--story", "1"]);
+  assert.equal(run.status, 0, p.say(run));
+  assert.doesNotMatch(p.say(run), /Undeclared change:.*declared by/);
+});

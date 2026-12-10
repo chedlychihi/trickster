@@ -88,3 +88,42 @@ test("guard (passes today): another story with only a saved card, no branch, is 
   assert.equal(run.status, 0, p.say(run));
   assert.doesNotMatch(p.say(run), /refused/);
 });
+
+// #888 (docs/specs/collect-overlap-gaps.md, rows 7-9): paths the other story says it stays out of are not files it changes.
+const spec = (...lines) => [`<!-- template: ${require("../scripts/audit/doc-templates").SPEC_MARKS.at(-1)} -->`, "# Spec: the other change (story #1)", "", "## Touches", "", ...lines, "", "## Test plan", "", "- none", ""].join("\n");
+const SPEC_FILE = "docs/specs/other-é.md";
+
+test("row 7 (guard, passes today): a path under the other card's Don't touch heading is not a declared file", T, (t) => {
+  const p = parallel(t);
+  const card = require("./helpers/planner-specs").cardText("src/own.js").replace("- the rest", "- `src/a.js`\n- `src/b.js`");
+  p.story({ branch: "feature/a-1-first", tree: false });
+  Cards.saveCard(p.store.dir, 1, card, { for: "either", now: Date.now() });
+  p.story();
+  const run = p.save(2, "src/a.js");
+  assert.equal(run.status, 0, p.say(run));
+  assert.doesNotMatch(p.say(run), /refused/);
+  p.story();
+  assert.match(p.save(3, "src/own.js").stderr, /refused: #1 declares src\/own\.js/, "its Files still count");
+});
+
+test("row 8: a spec Touches line saying the change stays out of a file does not declare it; the other lines do", T, (t) => {
+  const p = parallel(t);
+  p.story({ branch: "feature/a-1-first", changed: { [SPEC_FILE]: spec("- `src/a.js`: the change stays out of this file", "- `src/b.js`") } });
+  p.story();
+  const free = p.save(2, "src/a.js");
+  assert.equal(free.status, 0, p.say(free));
+  assert.doesNotMatch(p.say(free), /refused/);
+  p.story();
+  const held = p.save(3, "src/b.js");
+  assert.equal(held.status, 1, p.say(held));
+  assert.match(held.stderr, /refused: #1 declares src\/b\.js/);
+});
+
+test("row 9 (guard, passes today): a Touches line that does not say stays out still declares its file", T, (t) => {
+  const p = parallel(t);
+  p.story({ branch: "feature/a-1-first", changed: { [SPEC_FILE]: spec("- `src/a.js`: the change rewrites the reader") } });
+  p.story();
+  const run = p.save(2, "src/a.js");
+  assert.equal(run.status, 1, p.say(run));
+  assert.match(run.stderr, /refused: #1 declares src\/a\.js/);
+});
