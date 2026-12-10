@@ -25,6 +25,7 @@ function options(args) {
     if (args[i] === "--all") result.all = true;
     else if (args[i] === "--light") result.light = true;
     else if (args[i] === "--no-post") result.noPost = true;
+    else if (args[i] === "--plan") result.plan = true;
     else if (args[i] === "--story" && args[i + 1] && !args[i + 1].startsWith("--")) result.story = args[++i];
     else if (args[i] === "--lane" && args[i + 1] && !args[i + 1].startsWith("--")) result.lane = args[++i];
     else throw new Error(`unknown or incomplete check option ${args[i]}`);
@@ -246,6 +247,7 @@ function main(args, cwd = process.cwd()) {
   let opts, ctx;
   try { opts = options(args); ctx = context(cwd); }
   catch (error) { return require("../lib/causes").withCause(cwd, { command: "check" }, () => { throw error; }); }
+  if (opts.plan) { console.log(require("./plan-line").planLine(ctx, opts)); return 0; }
   const run = (cause = {}) => {
     console.log(require("../lib/switches").switchLine(ctx.root, "localGate"));
     ctx.cause = cause;

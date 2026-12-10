@@ -51,7 +51,8 @@ Config keys with defaults; none is a literal in code. `planner.*` in `scripts/li
 5. `planner.groupSmall`: `true` (default): the refusal offers the shared branch; `false` only refuses.
 6. `merge.syncMax`: 6. At most this many branches are caught up per merge; the rest are named.
 7. `merge.syncScope`: `"touching"` (default; owner, 06-12: only branches whose files meet the merged files; the rest
-   sync at ship, as today) or `"all"` (every open branch).
+   sync at ship, as today), `"all"` (every open branch) or `"none"` (#866: the catch-up prints `skipped: syncScope none` and merges main
+   into no branch; with `merge.behindOk: "clean"` the merge needs no catch-up, docs/specs/merge-without-catch-up.md).
 8. `merge.syncTimeoutSeconds`: 60. The most the catch-up polls `origin/<base>` for the merged sha (replaces a fixed wait).
 9. Not settings (stay literal): a conflicted catch-up merge is aborted and never pushed; the head sha binds the
    approval; the delta review runs after every base merge that changes the head.

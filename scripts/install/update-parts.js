@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { gitPaths, verifyCopy } = require("../../hooks/pinned");
-const { CONFIG_FILE, withDefaults } = require("../lib/config");
+const { CONFIG_FILE, withDefaults, isInside } = require("../lib/config");
 const { compareVersions } = require("../lib/dev-version");
 const { readJson, writeJson } = require("../lib/artifacts");
 const { loadOverrides, coreFile } = require("../lib/overrides");
@@ -59,7 +59,9 @@ function rollbackNow(root, { out = console.log } = {}) {
   if (!where) throw new UpdateError(`not in a git checkout: ${root}`);
   const raw = readJson(path.join(where.top, CONFIG_FILE), null, { warn: () => {} });
   if (!raw) throw new UpdateError(`no readable ${CONFIG_FILE} in ${where.top}: run /trickster:setup first`);
-  const state = path.join(where.main, raw.state?.dir ?? ".trickster");
+  const stateName = raw.state?.dir ?? ".trickster";
+  if (!isInside(stateName)) throw new UpdateError(`${CONFIG_FILE}: state.dir must be a relative folder inside the main checkout`);
+  const state = path.join(where.main, stateName);
   const file = path.join(state, "pkg", CURRENT), now = readJson(file, {}, { warn: () => {} });
   if (!now.previous) throw new UpdateError("no previous copy to roll back to. Nothing changed.");
   if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(String(now.previous))) throw new UpdateError(`the previous copy ${JSON.stringify(now.previous)} is not a version number. Nothing changed.`); // it names a folder

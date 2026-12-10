@@ -67,12 +67,16 @@ for (const tool of ["Bash", "PowerShell"]) {
   });
 }
 
-test("shell-gates: a subagent's call, unreadable input and an empty command pass like the four", (t) => {
+test("shell-gates: a subagent's call, an empty command and unreadable input naming nothing guarded pass like the four", (t) => {
   const cwd = folder(t);
   assert.equal(run("shell-gates", cwd, { tool_name: "Bash", agent_id: "a1", tool_input: { command: "ls" } }).status, 0);
   assert.equal(run("shell-gates", cwd, { tool_name: "Bash", tool_input: {} }).status, 0);
   const bad = spawnSync(process.execPath, [path.join(HOOKS, "shell-gates.js")], { input: "not json", encoding: "utf8", windowsHide: true, timeout: 60000 });
   assert.equal(bad.status, 0, bad.stderr);
+  // #824: unreadable input that names a guarded command is refused (exit 2); one that names nothing guarded still passes
+  const garbled = spawnSync(process.execPath, [path.join(HOOKS, "shell-gates.js")], { input: 'gh pr merge 5 {"not json', encoding: "utf8", windowsHide: true, timeout: 60000 });
+  assert.equal(garbled.status, 2, garbled.stderr);
+  assert.match(garbled.stderr, /^Blocked:/);
 });
 
 test("hooks.json: the SubagentStop agents-status hook (the late verdict's gh call) has a 60 s timeout", () => {

@@ -31,16 +31,18 @@ function word(ctx, repo, entry, head) {
 }
 
 /** The system's newest green or red job of the workflow, with its commit and link */
-function lastFinished(ctx, repo, name) {
+function lastFinished(ctx, repo, name, { branch, event, raw } = {}) {
   const read = (...args) => ghJson([...args, "--repo", repo], { cwd: ctx.root, timeout: 15000 });
   try {
-    const runs = read("run", "list", "--workflow", "trickster-ci", "--status", "completed", "--limit", String(LOOK_BACK), "--json", "databaseId,headSha,url");
+    const runs = read("run", "list", "--workflow", "trickster-ci", "--status", "completed", "--limit", String(LOOK_BACK), ...(branch ? ["--branch", branch] : []), ...(event ? ["--event", event] : []), "--json", "databaseId,headSha,url,updatedAt");
     for (const run of runs) {
       const job = read("run", "view", String(run.databaseId), "--json", "jobs").jobs.find((one) => one.name === name);
+      if (RESULT[job?.conclusion] && raw) return { result: RESULT[job.conclusion], at: Date.parse(run.updatedAt) || 0, headSha: String(run.headSha || "") }; // #866: the streak limit reads it
       if (RESULT[job?.conclusion]) return `${RESULT[job.conclusion]} at ${clean(run.headSha).slice(0, 7)}${shown(run.url)}`;
     }
+    if (raw) return null;
     return `none in the last ${LOOK_BACK} finished runs`;
-  } catch (error) { return `not read (${why(error)})`; }
+  } catch (error) { if (raw) return null; return `not read (${why(error)})`; }
 }
 
 /** checks: readChecks' answer for the PR; list: the base's requiredChecks; head: the sha the lines speak of */
@@ -58,4 +60,4 @@ function results(ctx, repo, checks, list, head) {
   }
 }
 
-module.exports = { results };
+module.exports = { results, lastFinished };
