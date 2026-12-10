@@ -61,7 +61,13 @@
       "Bash(node *trickster* switch*)",
       "PowerShell(trickster switch:*)",
       "PowerShell(trickster.cmd switch:*)",
-      "PowerShell(node *trickster* switch*)"
+      "PowerShell(node *trickster* switch*)",
+      "Bash(trickster work:*)",
+      "Bash(trickster.cmd work:*)",
+      "PowerShell(trickster work:*)",
+      "PowerShell(trickster.cmd work:*)",
+      "Bash(node *trickster* work*)",
+      "PowerShell(node *trickster* work*)"
     ],
     "allow": [
       "Bash(rtk grep *)",
