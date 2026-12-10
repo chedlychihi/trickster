@@ -2,7 +2,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
-const { tryMachineLock, lockFolder, pauseAsync, readJson } = require("./artifacts");
+const { tryMachineLock, lockFolder, pauseAsync } = require("./artifacts");
+const { readState, UnreadableStateError } = require("./state-read");
 const { pidAlive } = require("./parent-watch");
 const starts = require("./process-start"); // through the module: a test stubs processStart
 const { machine, settings, liveHolders } = require("./machine");
@@ -16,10 +17,15 @@ const ASK_EVERY = 10000; // a live row's start is asked again at most this often
  * A row whose pid now runs another process (Windows reuses pids) is a crashed ship's: its start differs, so it is skipped. */
 async function waiting(clone, folder = lockFolder()) {
   let names = [];
-  try { names = fs.readdirSync(folder).filter((name) => /^heavy-wait-.+\.json$/.test(name)); } catch { return []; }
+  try { names = fs.readdirSync(folder).filter((name) => /^heavy-wait-.+\.json$/.test(name)); } catch (error) {
+    if (error.code === "ENOENT") return [];
+    throw new UnreadableStateError(folder, error);
+  }
   const key = cloneKey(clone);
   const rows = names.flatMap((name) => {
-    try { const row = JSON.parse(fs.readFileSync(path.join(folder, name), "utf8")); return row.clone === key && pidAlive(row.pid) ? [row] : []; } catch { return []; }
+    try { const row = readState(path.join(folder, name), null); return row?.clone === key && pidAlive(row.pid) ? [row] : []; } catch {
+      return [{ id: name, branch: `unreadable ${name}`, rank: -Number.MAX_VALUE, at: 0 }]; // unknown ownership blocks the queue; never grants a slot
+    }
   });
   for (const row of rows) { // a matched row is asked again: its process may end and Windows give the pid to another
     if (!row.start || dead.has(row.id) || Date.now() - (asked.get(row.id) ?? -Infinity) < ASK_EVERY) continue;
@@ -44,7 +50,11 @@ async function acquireHeavy({ mode, job, story, clone, branch, rank, heavySlots,
   // every live holder is named, not only the one just met; one holder reads "held by <job> #<story>, since <time>"
   const notice = (met) => {
     const live = [];
-    for (let n = 1; n <= 8; n += 1) { const row = readJson(path.join(folder, `heavy-${n}.json`), null, { warn: () => {} }); if (row && pidAlive(row.pid)) live.push(row); }
+    for (let n = 1; n <= 8; n += 1) {
+      try { const row = readState(path.join(folder, `heavy-${n}.json`), null); if (row && pidAlive(row.pid)) live.push(row); } catch {
+        live.push({ job: `unreadable heavy-${n}.json`, story: "unknown" }); // the notice must not move aside an occupied slot
+      }
+    }
     if (!live.some((row) => row.pid === met.pid)) live.push(met);
     say(`waiting for a heavy-job slot (held by ${live.map((row) => `${row.job} #${row.story}`).join(" and ")}, since ${live.map((row) => row.startedAt).sort()[0]})`);
   };
@@ -95,7 +105,7 @@ async function holdsSlot(pid, folder = lockFolder()) {
   try { names = fs.readdirSync(folder).filter((name) => /^heavy-\d+\.json$/.test(name)); } catch { return false; }
   for (const name of names) {
     let slot;
-    try { slot = JSON.parse(fs.readFileSync(path.join(folder, name), "utf8")); } catch { continue; }
+    try { slot = JSON.parse(fs.readFileSync(path.join(folder, name), "utf8")); } catch { continue; } // unknown ownership never permits a child to bypass taking its own slot
     if (slot.pid !== pid) continue;
     const start = await starts.processStart(pid).catch(() => null);
     return !start || !slot.start || starts.sameStart(start, slot.start);

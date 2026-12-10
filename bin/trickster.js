@@ -235,9 +235,9 @@ function main(argv) {
 
 if (require.main === module) {
   // a synchronous throw becomes a rejection too: one line, never a stack
-  new Promise((resolve) => resolve(main(process.argv.slice(2)))).then((code) => { process.exitCode = code; }, (error) => {
+  new Promise((resolve) => resolve(main(process.argv.slice(2)))).then((code) => { process.exitCode ??= code; }, (error) => {
     process.stderr.write(`trickster: ${error.message}\n`);
-    process.exitCode = 1;
+    process.exitCode ||= 1;
   });
 }
 
