@@ -94,4 +94,4 @@ Run: `node --test test/hook-fail-closed.test.js test/hook-timeouts.test.js test/
 
 ## Status
 
-Spec revised 10-12 after the spec review (5 findings applied), owner asleep: every choice is the recommended safe default. Not built; tests not written.
+Spec revised 10-12 after the spec review (5 findings applied), owner asleep: every choice is the recommended safe default. Not built; tests first: see the branch commit "Tests first: #824 guarded commands fail closed (failing)".

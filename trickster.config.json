@@ -502,6 +502,8 @@
         "test/switch-part-c-background.test.js",
         "test/journeys/allow-later.test.js",
         "test/hook-timeouts.test.js",
+
+        "test/hook-fail-closed.test.js",
         "test/hook-timeouts-attacks.test.js",
         "test/screen-targets-install.test.js",
         "test/playbooks.test.js",
@@ -521,6 +523,8 @@
         "test/hook-unwrap.test.js",
         "test/git-flags-nested.test.js",
         "test/hook-timeouts.test.js",
+
+        "test/hook-fail-closed.test.js",
         "test/hook-timeouts-attacks.test.js",
         "test/phase8-update-safety.test.js",
         "test/journeys/update.test.js",

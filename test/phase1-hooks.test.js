@@ -135,7 +135,7 @@ test("a copy that fails its SHA check: commit and push refused naming trickster 
   const p = project(t);
   const copy = saveCopy(p.main);
   fs.writeFileSync(path.join(copy, "scripts", "hooks", "probe.js"), PROBE); // changed after update recorded the SHA
-  for (const command of ["git commit -m x", "git -C . push origin feature/x", "cd x && git commit --amend"]) {
+  for (const command of ["git commit -m x", "git -C . push origin feature/x", "cd x && git commit --amend", "gh pr merge 5", "gh api -X PUT repos/o/r/pulls/5/merge"]) { // #824: merges too
     const run = fire(p.wt, "shell-traps", bash(command));
     assert.equal(run.status, 2, command);
     assert.match(run.stderr, /SHA/);
@@ -146,6 +146,7 @@ test("a copy that fails its SHA check: commit and push refused naming trickster 
   assert.equal(other.stdout, "", "the tampered copy never runs");
   assert.match(other.stderr, /trickster update/, "with a warning");
   assert.equal(fire(p.wt, "known-errors", bash("git commit -m x", "PostToolUseFailure")).status, 0, "a post-tool hook never blocks");
+  assert.equal(fire(p.wt, "known-errors", bash("gh pr merge 5", "PostToolUse")).status, 0, "a post-tool merge payload never blocks (#824)");
   const powershell = { hook_event_name: "PreToolUse", tool_name: "PowerShell", tool_input: { command: "git.exe commit -m x" } };
   assert.equal(fire(p.wt, "shell-traps", powershell).status, 2, "a PowerShell git.exe commit too");
 });
