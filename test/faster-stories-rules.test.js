@@ -18,9 +18,9 @@ test("notice.md: no qa-runner hop before the reviewers; a red goes back to the b
   assert.match(notice, /(RED|red).{0,200}fix round/, "a red is a fix round");
 });
 
-test("builder.md: the builder runs `trickster check --light --story <id>` itself, never a bare check or npm test, and reports check: GREEN <sha9>", () => {
+test("builder.md: the builder runs the card's own check (#863: never check --light), never a bare check or npm test, and reports check: GREEN <sha9>", () => {
   const builder = text("agents", "builder.md");
-  assert.match(builder, /trickster check --light --story <id>/);
+  assert.match(builder, /trickster check --no-post --story <id>/);
   assert.match(builder, /check: GREEN <sha9>/);
   assert.match(builder, /never (?:a bare )?`?trickster check`?(?: or)? `?npm test`?|never run a bare `trickster check` or `npm test`/i);
   assert.doesNotMatch(builder, /Never run `trickster check` or `npm test`: name a long check/);

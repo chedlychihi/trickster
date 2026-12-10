@@ -204,12 +204,13 @@ Test files: `test/journeys/review-gate.test.js`, `test/journeys/review-release.t
 - `autoShip` at the check's end finds an agent still in the worktree: its skip line lands in the log; ship by hand.
 - No story linked at the check's end, or a crash before `settle`: the verdict fact stands; a later moment settles.
 
+The head an approval counts at: docs/specs/approval-head.md (#730).
+
 ## Known limits
 
 - On the GitHub route a held approval is released only by the merge: until then the story shows no `approved`.
-- The train reads the existence of a non-forced `approved` fact, not its sha, as today; a CHANGES after a written
-  `approved`, or a later red at its sha, does not withdraw it. Covered only on the risky route (`merge.js:87`
-  re-reads the security verdict at the PR head). The normal route is a follow-up story, not this one.
+- A CHANGES after a written `approved`, or a later red at its sha, does not withdraw it. Covered only on the risky
+  route (`securityAt` reads the latest security verdict).
 - A PR that falls back to the local merge gate (it edits `.github/` or the config) is still judged here by its CI
   run; the merge runs the local gate after, as today.
 - Value 11 is a text rule: no hook stops an orchestrator that sends two briefs. Sloppy, not hostile.

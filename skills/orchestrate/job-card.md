@@ -50,8 +50,8 @@ The project: {{brief}} Other agents work in parallel on this computer: stay insi
    `git worktree add -b <branch> {{wt}} origin/<base>` for a new branch; the branch the brief names already exists (it
    holds the spec and the failing tests): `git worktree add {{wt}} <branch>`. Never commit, merge or push on a protected branch; never `--no-verify`; no `git stash`.
 3. Tests first: run the card's tests once, see them fail for the right reason, then change the code until they pass.
-4. Before you finish: only the affected test files, never the full suite; then `trickster doctor --audit`; no file past 800 lines.
-   Never run `npm test` or `trickster check` while building; the full suite runs once at ship.
+4. Before you finish: {{builderCheck}}
+   Never the full suite or `npm test` while building; the full suite runs once at ship.
 5. Docs: only the lines your change makes wrong, in the same branch; a doc at its size limit gets no new line (say so).
 6. [builder] Commit on your branch (the message ends with the co-author line you were given). Do NOT push and do NOT open a PR.
 7. Write `{{prbody}}` in the project's PR template (`prGate.prTemplate`), every placeholder replaced.

@@ -162,12 +162,32 @@ test("the Version commit ends a chain: one commit that changes `version` alone c
   assert.equal(got.files, 2, "the two version files are not PR paths");
 });
 
-test("two commits after the merge-in do not carry: one Version commit only (2b)", T, (t) => {
+// #730 spec value 1 (the owner's decision): version commits and clean base merges may follow the approval in a row, in any order, any number
+test("two Version commits after the merge-in carry (#730)", T, (t) => {
   const r = repo(t);
   r.onMain("main moves", { "src/app.js": "// app, moved\n" });
   r.mergeIn();
   r.put("package.json", manifest({ version: "1.0.1" })); r.put(".claude-plugin/plugin.json", manifest({ version: "1.0.1" }));
   r.commit("Version 1.0.1");
+  r.put("package.json", manifest({ version: "1.0.2" })); r.put(".claude-plugin/plugin.json", manifest({ version: "1.0.2" }));
+  const got = r.carry(r.publish(r.commit("Version 1.0.2")));
+  assert.equal(got.carried, true, JSON.stringify(got));
+});
+
+test("a Version commit, then a merge of the base, carries (#730: the dev release order)", T, (t) => {
+  const r = repo(t);
+  r.put("package.json", manifest({ version: "1.0.1" })); r.put(".claude-plugin/plugin.json", manifest({ version: "1.0.1" }));
+  r.commit("Version 1.0.1");
+  r.onMain("main moves", { "src/app.js": "// app, moved\n" });
+  const got = r.carry(r.publish(r.mergeIn()));
+  assert.equal(got.carried, true, JSON.stringify(got));
+});
+
+test("a code commit between Version commits still breaks the carry (2b)", T, (t) => {
+  const r = repo(t);
+  r.put("package.json", manifest({ version: "1.0.1" })); r.put(".claude-plugin/plugin.json", manifest({ version: "1.0.1" }));
+  r.commit("Version 1.0.1");
+  r.put("src/more.js", "// more\n"); r.commit("more code");
   r.put("package.json", manifest({ version: "1.0.2" })); r.put(".claude-plugin/plugin.json", manifest({ version: "1.0.2" }));
   r.refused(r.carry(r.publish(r.commit("Version 1.0.2"))), "2b");
 });

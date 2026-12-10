@@ -60,7 +60,7 @@ GitHub CI (`trickster-ci`) runs `trickster check` on Ubuntu on every PR; a merge
 Windows runs only on pushes to main, nightly and by hand (#865): its result is shown (dashboard, status, merge output),
 never waited for and never enforced (`docs/checks.md`).
 
-- While building (agents too): the affected test files only.
+- While building (agents too): the affected test files; at the end the work profile's `builderCheck` adds `trickster check --no-post --story <id>` (`touched`, the default of normal, turbo, night) or `--all --no-post` (`all`); light is `related`: affected files only.
 - Before the push: `npm test` exits 0 once; until `runtime.shortTemp` is on, path, temp or process changes run it
   again with `TEMP`/`TMP` at an 8.3 short path.
 - Push once, when the required runs are green. A flaky test is fixed, never re-run.

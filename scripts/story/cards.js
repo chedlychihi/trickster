@@ -10,6 +10,7 @@ const { readJson, writeJson } = require("../lib/artifacts");
 const { resolve } = require("../lib/overrides");
 const Facts = require("./facts");
 const { refOf } = require("./clone");
+const { builderCheckText } = require("./builder-check");
 const { childrenOf } = require("./links");
 const { KINDS, extensionKinds, likeOf } = require("./stages");
 
@@ -230,6 +231,7 @@ function rules(who, { root, config, scratchpad } = {}) {
   const fill = {
     "{{brief}}": (config.project?.brief || `${config.project?.name || "This project"} (no project.brief in trickster.config.json)`) + goals,
     "{{wt}}": wt,
+    "{{builderCheck}}": builderCheckText(root, config), // #863
     // a builder's PR body sits beside its hand-off (agents/builder.md names the same file)
     "{{prbody}}": who === "either" ? "<worktree root>/handoff/<id>-pr-body.md" : `${root_}/handoff/<id>-pr-body.md`,
     "{{handoff}}": `${who === "either" ? "<worktree root>" : root_}/handoff/<id>-${who === "codex" ? "codex" : "builder"}.md`,
