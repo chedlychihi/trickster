@@ -67,7 +67,7 @@ test("ci-verdict: fails closed on every result but success, naming the job and t
   for (const lanes of ["failure", "cancelled", "skipped", "", "weird"]) {
     const done = verdict(t, "success", lanes);
     assert.equal(done.status, 1, `lanes ${lanes}: ${done.text}`);
-    assert.match(done.text, new RegExp(`check red: lanes ${lanes || "\(empty\)"}`), `lanes ${lanes}: ${done.text}`);
+    assert.match(done.text, new RegExp(`check red: lanes ${lanes || "\\(empty\\)"}`), `lanes ${lanes}: ${done.text}`);
   }
   const plan = verdict(t, "failure", "skipped");
   assert.equal(plan.status, 1);

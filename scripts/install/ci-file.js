@@ -30,18 +30,21 @@ function read(top) {
   return { raw, text: raw === null ? null : raw.replace(/\r\n/g, "\n") };
 }
 
-/** true when the text is generated text (line ends aside): the fixed one, or the older one with a pin commit; the limits may be any valid ones */
+/** true when the text is generated text (line ends aside): either fixed text, or the older one with a pin commit; the limits may be any valid ones */
 function generatedFor(text) {
   // any valid limits, per system or the one number before #699: setup may rewrite it
-  const [, windows, linux, one] = /^    timeout-minutes: (?:\$\{\{ matrix\.os == 'windows-latest' && (\d+) \|\| (\d+) \}\}|(\d+))$/m.exec(text || "") || [];
+  const parallel = /^  lanes-ubuntu:$/m.test(text || "");
+  const lane = (id) => new RegExp(String.raw`^  ${id}:\n[\s\S]*?^    timeout-minutes: (\d+)$`, "m").exec(text || "")?.[1];
+  const [, windows, linux, one] = parallel ? [, lane("lanes-windows"), lane("lanes-ubuntu")]
+    : /^    timeout-minutes: (?:\$\{\{ matrix\.os == 'windows-latest' && (\d+) \|\| (\d+) \}\}|(\d+))$/m.exec(text || "") || [];
   const minutes = one ? Number(one) : { linux: Number(linux), windows: Number(windows) };
   const commit = /^          ref: ([0-9a-f]{40})$/m.exec(text || "")?.[1];
-  try { return Boolean(one || linux) && (text === generate(undefined, minutes) || (commit !== undefined && text === legacy(commit, minutes))); } catch { return false; }
+  try { return Boolean(one || linux) && (text === generate(undefined, minutes, { parallel }) || (commit !== undefined && text === legacy(commit, minutes))); } catch { return false; }
 }
 
 function setup(top, config, out) {
   if (config.prGate?.ci !== "github") return () => {};
-  const before = read(top), text = generate(undefined, limitsOf(config.prGate));
+  const before = read(top), text = generate(undefined, limitsOf(config.prGate), { parallel: config.prGate.ciParallel === true });
   if (before.text !== null && before.text !== text && !generatedFor(before.text)) throw new Error(`${FLOW} already exists and differs: left unchanged; restore the generated file before setup`);
   publiclyReadable(top);
   return () => {
@@ -61,7 +64,7 @@ function update(top, config, out, { force = false } = {}) {
     changed: () => written !== undefined,
     save() {
       if (!generated || read(top).raw !== before.raw) { out(`${FLOW}: ${before.text === null ? "absent" : "hand-edited or changed"}; left unchanged, run trickster setup/update`); return; }
-      const text = generate(undefined, limitsOf(config.prGate));
+      const text = generate(undefined, limitsOf(config.prGate), { parallel: config.prGate.ciParallel === true });
       if (text !== before.text) { writeText(workflowPath(top), text); written = text; out(`Rewrote ${FLOW}: commit it in a PR`); }
     },
     restore() { if (written && read(top).raw === written) writeText(workflowPath(top), before.raw); },

@@ -10,7 +10,7 @@ const slow = { timeout: 240000 };
 
 /** setup on a github-route project (parallel or not): { text, jobs: { <id>: block }, config } */
 function written(t, ciParallel, extraGate = {}) {
-  const p = configured(t, { ci: "github", requiredChecks: [LINUX, WINDOWS], ...(ciParallel ? { ciParallel } : {}), ...extraGate });
+  const p = configured(t, { ci: "github", requiredChecks: [LINUX, WINDOWS], ...(ciParallel ? { ciParallel } : {}), ...extraGate }, { lanes: [{ name: "alpha-unit", command: "node -e 0", files: ["src/**"] }], fallbackLane: "alpha-unit" });
   const done = setup(p);
   assert.equal(done.status, 0, done.text);
   const text = fs.readFileSync(p.flow, "utf8").replace(/\r\n/g, "\n");
@@ -19,7 +19,7 @@ function written(t, ciParallel, extraGate = {}) {
   for (let i = 0; i < parts.length; i += 2) jobs[parts[i]] = parts[i + 1];
   return { text, jobs, config: JSON.parse(fs.readFileSync(p.config, "utf8")) };
 }
-const byName = (jobs, name) => Object.values(jobs).find((block) => new RegExp(`^    name: ${name.replace(/[()]/g, "\$&")}$`, "m").test(block));
+const byName = (jobs, name) => Object.values(jobs).find((block) => new RegExp(`^    name: ${name.replace(/[()]/g, "\\$&")}$`, "m").test(block));
 
 test("off: the workflow stays one check job and has no plan job", slow, (t) => {
   const { jobs } = written(t, false);
@@ -45,8 +45,9 @@ test("on: the result jobs keep the required names, always run and need the plan 
   for (const [name, own, other] of [[LINUX, "lanes-ubuntu", "lanes-windows"], [WINDOWS, "lanes-windows", "lanes-ubuntu"]]) {
     const block = byName(jobs, name);
     assert.ok(block, `a job named ${name} in ${Object.keys(jobs)}`);
-    assert.match(block, /^    if: always\(\)$/m, name);
-    assert.match(block, new RegExp(`^    needs: \[plan, ${own}\]$`, "m"), name);
+    // a pull request runs Ubuntu only (#865): the Windows result job exists on push, nightly and by hand
+    assert.match(block, name === LINUX ? /^    if: always\(\)$/m : /^    if: always\(\) && github\.event_name != 'pull_request'$/m, name);
+    assert.match(block, new RegExp(`^    needs: \\[plan, ${own}\\]$`, "m"), name);
     assert.ok(!block.includes(other), `${name} must not need ${other}`);
     assert.match(block, /ci-verdict --plan \$\{\{ needs\.plan\.result \}\} --lanes \$\{\{ needs\.lanes-\w+\.result \}\}/, name);
   }

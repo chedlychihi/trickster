@@ -40,7 +40,8 @@ test("check --plan refuses a custom localCheck: a lane run never runs it, so the
 test("check --plan refuses an empty plan (a config with no lane) instead of printing nothing", slow, (t) => {
   const run = check(changedA(t, { lanes: [], fallbackLane: "" }), ["--plan"]);
   assert.equal(run.status, 1, out(run));
-  assert.match(out(run), /no lane selected/);
+  // the config check refuses such a config before the plan does; the plan's own refusal (no lane selected) is the second belt
+  assert.match(out(run), /no lane selected|fallbackLane: must be a non-empty string/);
   assert.ok(!/lanes=/.test(run.stdout));
 });
 
@@ -48,5 +49,5 @@ test("check --plan refuses a lane name outside [A-Za-z0-9._-]: it reaches a shel
   const lanes = [{ name: "a b;c", command: command("A.js"), files: ["A/**"], cache: true }];
   const run = check(changedA(t, { lanes, fallbackLane: "" }), ["--plan"]);
   assert.equal(run.status, 1, out(run));
-  assert.match(out(run), /lane name "a b;c"/);
+  assert.match(out(run), /lane name "a b;c"|lanes.0..name: must be a word/); // the config check names it first; the plan refuses it too
 });

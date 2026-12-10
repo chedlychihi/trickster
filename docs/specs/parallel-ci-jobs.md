@@ -15,6 +15,9 @@ Open questions: none (owner decisions 09-12; see Status).
 
 ## Order with the other stories
 
+Both landed before this build (09-12): #846 (one fixed text, `generate` takes no commit) and #865 (a pull request runs Ubuntu
+only; Windows runs on push to main, nightly and by hand). The text below keeps the plan; the Status says what the build did.
+
 - #846 (updates without a chore PR) lands FIRST. It makes the workflow one fixed text that fetches the tag at run time
   and reads `channel` and `minVersion` from the config. This story is built on that shape: the parallel form is a
   second fixed text with the same fetch, verify-commit and version-print steps in every job, and no commit in it.
@@ -53,8 +56,8 @@ Open questions: none (owner decisions 09-12; see Status).
    (`failure`, `cancelled`, `skipped`, empty, unknown text) exits 1 printing the first of plan, lanes that is not
    success, e.g. `check red: lanes cancelled`. Fail closed: a lane job skipped because `plan` failed, or cancelled by a
    newer push, makes the result job red. The result job always runs and reports its own result.
-6. The merge wait counts a missing required name as pending while any `trickster-ci` pull_request check of this head is
-   pending (a result job's check run may exist only after its `needs` are done); with no such check the 2 minute
+6. The merge wait counts a missing required name as pending while the `plan` job or a lane job of a `trickster-ci`
+   pull_request run of this head is pending (narrowed in the build: a pending result job alone keeps today's refusal; a result job's check run may exist only after its `needs` are done); with no such check the 2 minute
    refusal `no CI run started` stays. The train's wait (`train-github.js`) uses the same function.
 7. Each lane job runs `approve --all` as today (the runner is thrown away; approving one lane protects nothing, and
    `unapprovedLanes` lists every lane whose command differs from the base, so a one-lane approval would turn the other
@@ -64,6 +67,12 @@ Open questions: none (owner decisions 09-12; see Status).
    compare and `headText` of `ship/ci-workflow.js` pass the form as data to `generate`). Off restores the one-job file.
 9. This repository turns the setting on in a FOLLOW-UP PR after `trickster update` brings the feature into its pin (the
    pinned gate refuses an unknown key before). The "real run" check belongs to that PR.
+
+8b. Pull requests (#865): `lanes-windows` and the Windows result job carry `if: github.event_name != 'pull_request'` (the result
+   job `always() && ...`), so a PR run is `plan`, the Ubuntu lane jobs and `check (ubuntu-latest)`; push to main, nightly and
+   by-hand runs have both systems. The plan step is `check --plan` for a PR and by hand, `check --plan --all` on push and
+   nightly (as the one-job file's nightly steps). Lane names are `[A-Za-z0-9._-]` (plan refuses others), the only text a
+   run step takes from the plan; the lane list is read from the checkout's config by the fetched version, never from the PR's generator.
 
 ## Edge cases
 
@@ -150,6 +159,13 @@ Not tested by a fixture (checked in the follow-up PR's real run): the matrix on 
 
 ## Status
 
-09-12: spec written and failing tests committed (branch `feature/a-705-parallel-ci-jobs`, "Tests first"); no production code.
-Next: build items 1-4 after #846 lands. Open: none. Risk named for the builder: the tests read the workflow through
-`trickster setup`, so they hold on #846's fixed text; on today's pinned text they fail first for the missing key.
+09-12: spec written and failing tests committed (branch `feature/a-705-parallel-ci-jobs`, "Tests first").
+09-12 build (on #846 and #865): `generate(_, minutes, { parallel })` fills `trickster-ci-parallel.template.yml`; the checkout,
+setup and fetch steps are one shared `trickster-ci-steps.yml` used by both fixed texts (the one-job text is byte-equal to
+before). `ci-file.js` `generatedFor` reads either text; `ship/ci-workflow.js` accepts either form for the BASE file and
+compares the head to the form its own config names. New: `scripts/lanes/plan-line.js`, `scripts/lib/ci-verdict.js`, config
+key, `kindOf`, `waitChecks`. The strict profile stays linux-only (`kindOf` marks the Windows lane jobs non-required).
+Test fixes: the tests built regexes with unescaped `(`, `[` in template strings and expected an empty-plan or bad-name
+refusal the config check makes first (the plan keeps its own refusals as a second belt); the Windows result job's `if` is
+`always() && github.event_name != 'pull_request'`. Not done: this repository's own switch (value 9). The merge gate refuses
+this PR (the installed generator is older); the owner merges it on GitHub.
