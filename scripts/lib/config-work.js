@@ -4,14 +4,14 @@ const NAMES = ["light", "normal", "turbo", "night"];
 const DEFAULTS = {
   default: "normal", awayMerge: "any",
   profiles: {
-    light: { builders: 1, heavy: 1, priority: "low", stories: 2 },
-    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6 },
-    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8 },
-    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8 },
+    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "related" },
+    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "touched" },
+    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched" },
+    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched" },
   },
 };
 const heavy = { type: "custom", check: (value, at) => (value === "heavySlots" || (Number.isInteger(value) && value >= 1 && value <= 8) ? [] : [`${at}: must be "heavySlots" or an integer from 1 to 8 (${JSON.stringify(value)})`]) };
-const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8 }, heavy, priority: { type: "enum", values: ["low", "normal"] }, stories: { type: "integer", min: 1, max: 20 } } };
+const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8 }, heavy, priority: { type: "enum", values: ["low", "normal"] }, stories: { type: "integer", min: 1, max: 20 }, builderCheck: { type: "enum", values: ["related", "touched", "all"] } } }; // #863
 const SCHEMA = { type: "object", required: [], keys: {
   default: { type: "enum", values: ["light", "normal", "turbo"] }, // night is away: never a default
   awayMerge: { type: "string" }, // any | train | none; an unknown value holds as none (read where merges decide)

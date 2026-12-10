@@ -37,7 +37,7 @@ skipping a step, read rule `no-shortcuts` (its excuses); each session ends with 
    "Tests first: <feature> (failing)" and ends its report with the `fact: tests-written …` line (the agent-stop hook records it; never `story fact`). Each test fails because the feature is
    missing, never a typo or a missing import. Without that fact no card and no `trickster:builder` start (the tests-first gate).
 5. **The build**: the job card (skill `orchestrate`, `job-card.md`), then `trickster:builder`; or the main conversation
-   itself in Light mode. Locally only the affected tests, never the full suite; never run `npm test` or `trickster check`.
+   itself in Light mode. Locally the affected tests, plus the touched lanes once at the end when the work profile's `builderCheck` says so (the card names it); never the full suite or `npm test`.
    Tiny route: owner rounds stay with that builder; one card-reviewer review on the whole branch at the end.
 6. **Self-preview**: read every screen or output the feature shows as its user before asking anyone to look; fix
    what is wrong as refine round 1, each fix with its test.
