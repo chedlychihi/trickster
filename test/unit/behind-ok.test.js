@@ -136,8 +136,40 @@ test("an unreadable or malformed marks file fails closed", T, async (t) => {
   for (const bad of ["{not json", "[1,2]", "7"]) await t.test(bad, T, (t) => no(call(withState(t, bad)), /marks|not read/));
 });
 
-test("a mark older than the last green main run does not count", T, (t) => {
-  const r = withState(t, { 1: "2000-01-01T00:00:00.000Z", 2: "2000-01-01T00:00:00.000Z", 3: "2000-01-01T00:00:00.000Z" });
-  const got = require("../../scripts/ship/behind-ok").behindOk({ root: r.work, config: CONFIG, state: r.state }, { base: "main", head: r.H }, { read: () => Date.now() });
-  assert.equal(got.ok, true, JSON.stringify(got));
+// Review round 2 (#866): a green main run clears a PR only when the PR's merge commit is an ancestor of the run's head; no time comparison.
+const judged = (r, marks, green) => {
+  fs.writeFileSync(path.join(r.state, "behind-prs.json"), JSON.stringify(marks));
+  return require("../../scripts/ship/behind-ok").behindOk({ root: r.work, config: CONFIG, state: r.state }, { base: "main", head: r.H }, { read: () => green });
+};
+const marksAt = (sha) => ({ 1: { at: NOW, sha }, 2: { at: NOW, sha }, 3: { at: NOW, sha } });
+
+test("a green run whose head contains the PRs' merge commits clears them (the merge commit itself counts)", T, (t) => {
+  const r = withState(t);
+  const sha = r.git("rev-parse", "origin/main");
+  assert.equal(judged(r, marksAt(sha), { at: 1, headSha: sha }).ok, true);
+});
+
+test("a green run of an EARLIER main commit, finished after the marks, clears nothing", T, (t) => {
+  const r = withState(t);
+  const sha = r.git("rev-parse", "origin/main"), earlier = r.git("rev-parse", "origin/main~1");
+  no(judged(r, marksAt(sha), { at: Date.now() + 60000, headSha: earlier }), /3|green|main/);
+});
+
+test("a mark with no merge sha is never cleared, whatever the green run", T, (t) => {
+  const r = withState(t);
+  no(judged(r, { 1: { at: NOW }, 2: NOW, 3: { at: NOW } }, { at: Date.now() + 60000, headSha: r.git("rev-parse", "origin/main") }), /3|green|main/);
+});
+
+test("an unreadable green run (no reader answer) clears nothing", T, (t) => {
+  const r = withState(t);
+  no(judged(r, marksAt(r.git("rev-parse", "origin/main")), null), /3|green|main/);
+});
+
+test("the marks module: mark throws on a malformed file and leaves it in place (fail closed, no rename aside)", T, (t) => {
+  const r = withState(t, "{not json");
+  const Marks = require("../../scripts/story/behind-marks");
+  assert.throws(() => Marks.mark(r.state, 7));
+  assert.equal(Marks.marked(r.state, 7), false);
+  assert.equal(fs.readFileSync(path.join(r.state, "behind-prs.json"), "utf8"), "{not json");
+  assert.deepEqual(fs.readdirSync(r.state).filter((name) => name.startsWith("behind-prs")), ["behind-prs.json"]);
 });
