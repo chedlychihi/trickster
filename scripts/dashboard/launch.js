@@ -99,8 +99,14 @@ async function main(args, cwd = process.cwd()) {
   // The pid file goes with this process, unless a restart already wrote its own
   const ours = () => readJson(pidFile, null, { warn: () => {} })?.pid === process.pid;
   process.on("exit", () => { try { if (ours()) fs.rmSync(pidFile, { force: true }); } catch { /* exiting: nothing left to tell */ } });
-  for (const signal of ["SIGINT", "SIGTERM", "SIGBREAK"]) process.on(signal, () => { dashboard.close().finally(() => process.exit(0)); });
-  if (opts.watcher) await startWatcher(root, mainCheckout(root), sha);
+  let stopWatcher = () => {}, stopping = false;
+  const stop = async () => {
+    if (stopping) return;
+    stopping = true;
+    try { await stopWatcher(); } finally { await dashboard.close(); process.exitCode = 0; }
+  };
+  for (const signal of ["SIGINT", "SIGTERM", "SIGBREAK"]) process.on(signal, stop);
+  if (opts.watcher) { stopWatcher = await startWatcher(root, mainCheckout(root), sha); if (stopping) await stopWatcher(); }
   console.log(`trickster dashboard: ${url}\n  start token (every POST needs it; the page carries it): ${dashboard.token}\n  Ctrl+C stops it; trickster dashboard --restart replaces it`);
   return 0;
 }
@@ -112,10 +118,17 @@ async function startWatcher(root, main, sha) {
   const { PARENT_ENV } = require("../lib/parent-watch");
   const env = { ...require("../lib/background").backgroundEnv(), [PARENT_ENV]: String(process.pid), TRICKSTER_PARENT_START: await require("../lib/process-start").ownStart() };
   const child = require("node:child_process").spawn(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "watch"], { cwd: root, env, stdio: "ignore", windowsHide: true });
+  let closed = false;
+  child.once("close", () => { closed = true; });
   child.on("error", () => {});
   require("../lib/background").atNormal(child);
   child.unref();
-  require("./self-update").watchPin({ main, running: sha });
+  const timer = require("./self-update").watchPin({ main, running: sha });
+  return () => {
+    clearInterval(timer);
+    if (closed || child.exitCode !== null || child.signalCode !== null) return;
+    return new Promise((resolve) => { child.once("close", resolve); child.kill(); });
+  };
 }
 
 module.exports = { main, options, ping };

@@ -5,7 +5,8 @@
 // unapplied and named on the story. Tests: test/phase3-stories.test.js, test/journeys/state.test.js.
 const path = require("node:path");
 const fs = require("node:fs");
-const { readJson, writeJson, withLock } = require("../lib/artifacts");
+const { writeJson, withLock } = require("../lib/artifacts");
+const { readState } = require("../lib/state-read");
 const { stateDir } = require("../lib/main-checkout");
 const { loadConfig, withDefaults } = require("../lib/config");
 const { FORMAT, normalize } = require("./stories");
@@ -32,9 +33,8 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
   // and past an import's maxId (stories the adapter left in the source)
   const floored = (list) => {
     const ids = Facts.readFacts(factsFile).facts.map((fact) => localIdOf(fact, clone())).filter((id) => id !== null);
-    // A plain read: readJson would move a corrupt import.json aside, and import refuses to rerun without it
-    let maxId;
-    try { maxId = JSON.parse(fs.readFileSync(path.join(dir, "import.json"), "utf8"))?.maxId; } catch { maxId = null; }
+    // The import's id floor is authoritative too: never reuse an id after an unreadable import record.
+    const maxId = readState(path.join(dir, "import.json"), null)?.maxId;
     if (Number.isSafeInteger(maxId)) ids.push(maxId);
     return { ...list, next: Math.max(list.next, ...ids.map((id) => id + 1)) };
   };
@@ -55,13 +55,13 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
     return Object.defineProperty({ ...list, items }, "view", { value: view, enumerable: false });
   };
   const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, ...item }) => item) });
-  const read = () => observed(floored(normalize(readJson(file, null), { kinds })));
+  const read = () => observed(floored(normalize(readState(file, null), { kinds })));
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
   function change(apply, { lockMs } = {}) {
     try {
       return withLock(file, () => {
-        const raw = readJson(file, null);
+        const raw = readState(file, null);
         if (raw?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${raw.version}): update trickster first` };
         const loaded = floored(normalize(raw, { kinds }));
         // the one-time Inbox repair (sync.js), saved only with a write that saves the list
@@ -136,6 +136,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
   function record(fact, { foreign = false, reconcile: then = true } = {}) {
     const problem = Facts.problemOf(fact, factKinds);
     if (problem) return { status: 400, error: problem };
+    readState(file, null); // a storyless fact must not append before discovering an unreadable story list
     let story = null;
     let held = null;
     let starts = false;

@@ -54,8 +54,9 @@ async function withBase(ctx, base, run, { commit, prefix = PREFIX, config = ctx.
   const names = linkNames(config, ctx.root);
   clearStale(ctx.root, names, prefix, label);
   const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), `${prefix}${process.pid}-`)), "base");
-  const onSignal = (signal) => { removeBase(ctx.root, dir, names, label); process.exit(signal === "SIGINT" ? 130 : 143); };
-  process.once("SIGINT", onSignal); process.once("SIGTERM", onSignal);
+  const onSignal = (signal) => { removeBase(ctx.root, dir, names, label); process.exitCode = signal === "SIGINT" ? 130 : 143; };
+  const onInt = () => onSignal("SIGINT"), onTerm = () => onSignal("SIGTERM");
+  process.once("SIGINT", onInt); process.once("SIGTERM", onTerm);
   try {
     git(ctx.root, "worktree", "add", "--detach", "--quiet", dir, commit || baseRef(ctx.root, base));
     for (const name of names) {
@@ -66,7 +67,7 @@ async function withBase(ctx, base, run, { commit, prefix = PREFIX, config = ctx.
     }
     return await run(dir);
   } finally {
-    process.off("SIGINT", onSignal); process.off("SIGTERM", onSignal);
+    process.off("SIGINT", onInt); process.off("SIGTERM", onTerm);
     removeBase(ctx.root, dir, names, label);
   }
 }

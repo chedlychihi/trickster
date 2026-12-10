@@ -139,15 +139,15 @@ test("10: a test-writer with a card line plus a parent id still has its fact lin
   assert.deepEqual(written.map((one) => [String(one.story).replace(/^[a-z]-/, ""), one.via]), [["1", "hook"]]);
 });
 
-test("11a: a list that does not parse (facts name stories): moved aside, the start passes with the context line", (t) => {
+test("11a: a list that does not parse stays in place; the start passes with the unreadable context line", (t) => {
   const p = world(t);
   const list = path.join(p.state, "stories.json");
   fs.writeFileSync(list, "{not json é");
   const aside = start(p, "test-writer", CARD(1));
   assert.equal(aside.status, 0, aside.stderr);
-  assert.match(contextOf(aside), /trickster: the story list could not be read \(empty, but the facts name stories\): this agent's facts will not be recorded; run trickster doctor/);
-  assert.ok(!fs.existsSync(list), "the file was moved aside");
-  assert.ok(fs.readdirSync(p.state).some((name) => name.startsWith("stories.json.") && !name.endsWith(".lock")), "a set-aside copy stays");
+  assert.match(contextOf(aside), /trickster: the story list could not be read \(.+\): this agent's facts will not be recorded; run trickster doctor/);
+  assert.equal(fs.readFileSync(list, "utf8"), "{not json \u00e9", "the unreadable state stays byte for byte");
+  assert.ok(!fs.readdirSync(p.state).some((name) => name.startsWith("stories.json.corrupt-")), "no aside is created");
 });
 
 test("11b: a list that cannot be read (its path is a folder): the start passes, a hook-failed fact, the context line with the error", (t) => {

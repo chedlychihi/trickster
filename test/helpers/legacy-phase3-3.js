@@ -91,7 +91,7 @@ test("CLI: estimate and plan, the story of a branch, a decision, a round, a hand
   assert.match(run("handoff", "session"), /Next: #1's review/);
 });
 
-test("review 1: the list deleted or set aside, a new story never reuses an id its facts already name", (t) => {
+test("review 1: a corrupt list is refused; after explicit deletion, a new story never reuses an id its facts name", (t) => {
   const p = project(t);
   const run = (...args) => { const done = story(p.wt, args); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
   run("clone", "a");
@@ -101,8 +101,11 @@ test("review 1: the list deleted or set aside, a new story never reuses an id it
   assert.match(run("add", "Third"), /Added #3: Third/);
   fs.writeFileSync(path.join(p.main, ".trickster", "stories.json"), "{ torn");
   const again = story(p.wt, ["add", "Fourth"]);
-  assert.equal(again.status, 0, again.stderr);
-  assert.match(again.stdout, /Added #4: Fourth/);
+  assert.equal(again.status, 1, again.stderr);
+  assert.match(again.stderr.trimEnd().split(/\r?\n/).pop(), /^cause: /);
+  assert.equal(fs.readFileSync(path.join(p.main, ".trickster", "stories.json"), "utf8"), "{ torn");
+  fs.rmSync(path.join(p.main, ".trickster", "stories.json"));
+  assert.match(run("add", "Fourth"), /Added #4: Fourth/);
 });
 
 test("review 2: a torn last line of the facts log never swallows the next fact", (t) => {

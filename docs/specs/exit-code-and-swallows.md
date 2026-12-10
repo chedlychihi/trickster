@@ -13,7 +13,9 @@ Who: every command and hook that ends a process; every reader of the state files
    "missing": probe on main: with a corrupt `stories.json`, `story list` exits 0 with an empty list (file moved aside),
    and `story add` then writes a new list that reuses #1. `plan.json` is refused already, without a cause record.
 
-## Decision (owner 10-12)
+## Spec values
+
+Decision (owner 10-12):
 
 1. Replace all 9 exits, signal handlers included: set `process.exitCode`, close servers and children, let the loop end.
    A hard stop after cleanup stays only where the loop cannot end (a child that never returns): the spec names it
@@ -70,4 +72,6 @@ Open questions: none.
 
 ## Status
 
-Tests first: (commit below).
+Tests first: `74d1e77e`; spec: `d83eda6a`. Built on `fix/a-839-exit-code-swallows`: graceful exits, typed state reads,
+story and plan refusal causes, conservative lock/queue reads and documented hint fallbacks. The two regression test
+files pass unchanged. Uncommitted implementation; final verification and existing audit findings are reported with the job.

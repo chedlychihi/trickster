@@ -127,7 +127,7 @@ test("a real child started with exitWithParent does not outlive its parent", asy
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const child = path.join(dir, "child.js");
   const started = path.join(dir, "started");
-  fs.writeFileSync(child, `require(${JSON.stringify(path.join(ROOT, "scripts", "lib", "parent-watch.js"))}).exitWithParent({ everyMs: 100 });\nrequire("fs").writeFileSync(${JSON.stringify(started)}, "1");\nsetInterval(() => {}, 1000);\n`);
+  fs.writeFileSync(child, `require(${JSON.stringify(path.join(ROOT, "scripts", "lib", "parent-watch.js"))}).exitWithParent({ everyMs: 100 }).timer.ref();\nrequire("fs").writeFileSync(${JSON.stringify(started)}, "1");\n`);
   const parent = path.join(dir, "parent.js");
   // The parent ends at once, often before the child runs a line: the child must still know whom to watch
   fs.writeFileSync(parent, `const c = require("child_process").spawn(process.execPath, [${JSON.stringify(child)}], { detached: true, stdio: "ignore", windowsHide: true, env: { ...process.env, TRICKSTER_PARENT_PID: String(process.pid) } });\nc.unref();\nconsole.log(c.pid);\n`);

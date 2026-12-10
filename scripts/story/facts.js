@@ -4,6 +4,7 @@
 // sync.js turns the lines into each story's stage, agent and PR. Tests: test/phase3-stories.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
+const { readState } = require("../lib/state-read");
 
 // The kinds of a story's fact, in the daily loop's order (spec Flow 4); hook-failed and learned (story learn's counts,
 // docs/specs/watch-and-learn.md) have no story
@@ -80,7 +81,7 @@ const stamp = (fact) => ({ ...fact, via: fact.via || (fact.by === "hook" ? "hook
 function authorProblem(fact, stateDir, id) {
   if (fact.kind === "approved" && fact.data?.carried && fact.by !== "merge") return `#${id}: a carried approval is written by the merge gate only (#611)`;
   if (fact.kind !== "tests-written" || fact.by !== "builder") return null;
-  const item = require("../lib/artifacts").readJson(require("node:path").join(stateDir, "stories.json"), null)?.items?.find((one) => one?.id === Number(id));
+  const item = readState(path.join(stateDir, "stories.json"), null)?.items?.find((one) => one?.id === Number(id));
   return item && (item.route?.path || "normal") !== "risky" ? null : `#${id} is on the risky route: the test-writer records tests-written`;
 }
 
@@ -118,10 +119,9 @@ function appendFact(file, fact, now = Date.now()) {
 
 /** The facts in append order; a broken or half-written line skipped with a warning → { facts, warnings } */
 function readFacts(file) {
-  if (!fs.existsSync(file)) return { facts: [], warnings: [] };
   const facts = [];
   const warnings = [];
-  fs.readFileSync(file, "utf8").split("\n").forEach((line, at) => {
+  readState(file, "", { parse: (text) => text }).split("\n").forEach((line, at) => {
     if (!line.trim()) return;
     try {
       const fact = JSON.parse(line);

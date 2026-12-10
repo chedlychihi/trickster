@@ -67,7 +67,7 @@ function recordTranscript(payload) {
   try {
     const file = require("node:path").join(require("../lib/main-checkout").stateDir(process.env.CLAUDE_PROJECT_DIR || process.cwd()), "transcript-path.json");
     let map = {};
-    try { map = JSON.parse(fs.readFileSync(file, "utf8")); } catch { map = {}; } // none yet
+    try { map = JSON.parse(fs.readFileSync(file, "utf8")); } catch { map = {}; } // best-effort transcript hint: learn can scan the session folders
     map[payload.cwd] = { session: String(payload.session_id || ""), path: payload.transcript_path, at: new Date().toISOString() };
     // the 50 newest cwds: worktrees come and go
     require("../lib/artifacts").writeJson(file, Object.fromEntries(Object.entries(map).sort((a, b) => String(b[1]?.at).localeCompare(String(a[1]?.at))).slice(0, 50)));
@@ -116,7 +116,7 @@ function reloadLine(sessionId) {
     const file = require("node:path").join(require("../lib/main-checkout").stateDir(process.env.CLAUDE_PROJECT_DIR || process.cwd()), "reload-seen.json");
     const session = String(sessionId || "none");
     let seen = {};
-    try { seen = JSON.parse(fs.readFileSync(file, "utf8")); } catch { seen = {}; } // nothing seen yet
+    try { seen = JSON.parse(fs.readFileSync(file, "utf8")); } catch { seen = {}; } // best-effort marker: a lost one only repeats the reload hint
     if (seen[session] === version) return null;
     fs.writeFileSync(file, JSON.stringify({ [session]: version }));
   } catch { /* no state folder: say it anyway */ }

@@ -15,9 +15,13 @@ function pidAlive(pid) {
  * shortcut: on Windows a pid can go to a new process soon after its owner ends, and the watch then sees a live
  * parent; compare the parent's start time when an orphan shows up that way.
  */
-function exitWithParent({ env = process.env, ppid = Number(env[PARENT_ENV]), everyMs = 1000, isAlive = pidAlive, exit = (code) => process.exit(code) } = {}) {
+function exitWithParent({ env = process.env, ppid = Number(env[PARENT_ENV]), everyMs = 1000, isAlive = pidAlive, exit } = {}) {
   if (!Number.isInteger(ppid) || ppid <= 0) throw new Error(`exitWithParent: the spawner must pass its pid in ${PARENT_ENV} (got ${JSON.stringify(env[PARENT_ENV] ?? null)})`);
-  const check = () => { if (!isAlive(ppid)) exit(1); };
+  const check = () => {
+    if (isAlive(ppid)) return;
+    clearInterval(timer);
+    if (exit) exit(1); else process.exitCode = 1;
+  };
   const timer = setInterval(check, everyMs);
   timer.unref();
   return { timer, check };
