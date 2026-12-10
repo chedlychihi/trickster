@@ -3,7 +3,7 @@
 // the built fact's. An APPROVED counts only when the check at its sha is green: review-settle.js (`greenAt`, `settle`); the shared
 // reads (checks.json, the facts, the read bound) are in review-reads.js. Tests: test/journeys/review-gate.test.js.
 const { execFileSync } = require("node:child_process");
-const { BUILDS, readMs, facts, triggered, codeAt } = require("./review-reads");
+const { BUILDS, readMs, ghReadMs, facts, triggered, codeAt } = require("./review-reads");
 const { settle, greenAt } = require("./review-settle");
 
 const GATED = ["card-reviewer", "security-reviewer"];
@@ -36,4 +36,4 @@ function atStart(ctx, { role, story, prompt }) {
   return { head };
 }
 
-module.exports = { atStart, headOf, settle, greenAt, readMs };
+module.exports = { atStart, headOf, settle, greenAt, readMs, ghReadMs };

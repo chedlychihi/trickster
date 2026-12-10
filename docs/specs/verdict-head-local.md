@@ -115,4 +115,4 @@ test 5 covers the same drop, then removed.
 
 ## Status
 
-Spec written 09-12 (owner Q&A); spec review applied 10-12. Tests first: the commit "Tests first: #858 verdict head read locally first (failing)" (test/journeys/verdict-head-local.test.js).
+Spec written 09-12 (owner Q&A); spec review applied 10-12. Tests first: the commit "Tests first: #858 verdict head read locally first (failing)" (test/journeys/verdict-head-local.test.js). Built 10-12: `scripts/hooks/verdict-head.js` (`liveHead`, moved out of agent-gates.js to keep it small), `head-fetch.js` (the fetch runner that kills the git tree), `ghReadMs`/`anchorAt`/`budget` in review-reads.js, the anchor in `stop()`. hook-timeouts-late B2 changed (it pinned the 8 s GitHub bound: a spec miss); R1 kept: it covers the CHANGES fact with GitHub down, which test 5 does not.

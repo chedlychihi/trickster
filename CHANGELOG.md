@@ -5,6 +5,8 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
+Verdict head read locally first (#858): the stop hook reads a late reviewer's PR head from git (a private fetch of `refs/pull/<n>/head`) before GitHub, so a slow GitHub no longer drops an APPROVED; one 38 s deadline per stop, and the finding names the cause.
+
 Check profiles (#641 b1): config format 9 adds quick, standard and strict definitions, defaulting to standard.
 `trickster profile` prints the effective profile and source, sets clone or story choices atomically under a lock,
 and clears them in the clone's trust folder beside approvals.json. Claude Code's Allow prompt is the owner proof:
