@@ -145,7 +145,8 @@ Values (built from D1 to D3 and O1 to O6; a value not in them is marked "builder
 `scripts/ship/ci-merge.js` (one reader per proof), `scripts/ship/merge-gate.js`, `scripts/ship/train.js` (`reuseFrom`
 at line 101: members of each proof gated as stated in value 2; the `merged` fact's `proof`), `scripts/ship/ship.js` (label,
 after the PR exists), `scripts/ship/ci-workflow.js` (compare list, `headText`), `scripts/ship/pr-checks.js` (a cancelled run
-is pending), `scripts/install/ci-file.js`, `scripts/install/ci-workflow.js` (`generate` without the form argument; env,
+is pending), `scripts/install/ci-file.js`, `scripts/install/update.js` (the `--workflow` line), `scripts/story/watcher.js`
+(one line), `scripts/install/ci-workflow.js` (`generate` without the form argument; env,
 label `if`), `scripts/install/trickster-ci-parallel.template.yml` (the one template), `scripts/lanes/plan-line.js`
 (`TRICKSTER_SERIAL`, `_all`), `docs/specs/check-profiles.md`, `parallel-ci-jobs.md`, `gates-read-profile.md` (a pointer line
 each), `docs/checks.md`, `CHANGELOG.md`, `trickster.config.json` (the lane `files` entries of the new tests: lanes `unit`,
