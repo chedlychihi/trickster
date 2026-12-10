@@ -43,6 +43,7 @@ rest. Owner-only workflow: the owner playbook.
 - Every report is ticked against its brief; a skipped item goes back with "why" the same turn.
 - A CHANGES verdict goes back to the same builder, tests first.
 - Check Codex's usage limit (newest `.trickster/codex/*.log`) before giving it work.
+- Codex never builds UI: a screen story (dashboard pages, assets, styles) and its fix rounds go to a Claude builder (owner 10-12).
 - Custom agents only when the user asks.
 - Correct the rule where it lives, the same turn.
 
