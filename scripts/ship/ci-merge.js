@@ -78,7 +78,7 @@ function pickNote(ctx, gate, pr) {
  */
 function acceptBehind(ctx, gate, pr, { after = false } = {}) {
   const BO = require("./behind-ok"), base = baseOf(gate, pr);
-  if (!BO.enabled(ctx.root, gate.config) || pr.isCrossRepository) return null;
+  if (!BO.enabled(ctx.root, gate.config) || pr.isCrossRepository !== false) return null;
   let got;
   try { got = fetched(ctx, pr, (ref) => BO.behindOk({ root: ctx.root, config: gate.config, state: ctx.state, repo: ctx.repo }, { base, head: ref })); } catch (error) {
     if (error.message === headMoved().message) throw error;

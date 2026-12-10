@@ -343,7 +343,6 @@
         "test/ship-gates.test.js",
         "test/journeys/risky-approval.test.js",
         "test/journeys/approval-carry-merge.test.js",
-
         "test/journeys/behind-ok-merge.test.js",
         "test/journeys/retro-intake-signals.test.js",
         "test/helpers/**",
@@ -372,7 +371,6 @@
         "test/ship-gates.test.js",
         "test/journeys/risky-approval.test.js",
         "test/journeys/approval-carry-merge.test.js",
-
         "test/journeys/behind-ok-merge.test.js",
         "test/journeys/hook-timeouts-verdict.test.js",
         "test/journeys/hook-timeouts-late.test.js",

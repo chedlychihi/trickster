@@ -6,6 +6,7 @@ const { gitWith } = require("./context");
 const { remoteBase } = require("../lib/branches");
 const { riskyHit } = require("../story/route");
 const Facts = require("../story/facts");
+const Marks = require("../story/behind-marks");
 
 const BOUND_MS = 8000;
 const STREAK = 3; // behind merges in a row with no green main run since: the next one waits
@@ -37,15 +38,22 @@ function behindOk(ctx, { base, head }, { read = lastGreen } = {}) {
     }
     if (!/^[0-9a-f]{40,64}$/.test(tree)) return { ok: false, why: "merge-tree gave no result tree" };
     const mine = names(fork, tip);
-    const shared = names(tip, tree).filter((file) => mine.includes(file) && !VERSION_FILES.includes(file));
+    const same = new Set(mine.map((file) => file.toLowerCase())); // a Windows checkout folds case
+    const shared = names(tip, tree).filter((file) => same.has(file.toLowerCase()) && !VERSION_FILES.includes(file));
     if (shared.length) return { ok: false, why: `${base} also changes ${shared.slice(0, 3).join(", ")}` };
     const theirs = names(fork, since);
     const strict = riskyHit(theirs, config, root) ?? theirs.find((file) => FORCED.some((one) => one.test(file)));
     if (strict) return { ok: false, why: `${base} changed ${strict}, a file that forces the merge-in` };
-    const behind = Facts.readFacts(path.join(ctx.state || root, "facts.jsonl")).facts.filter((fact) => fact.kind === "merged" && fact.data?.behind === true);
-    if (behind.length >= STREAK) {
+    // the streak: PRs this clone accepted behind (its marks, written at the merge) and the merged facts of the watcher, one per PR number
+    const marks = Marks.all(ctx.state || root);
+    if (!marks) return { ok: false, why: "behind-prs.json (the marks of behind merges) is not read: wait for a green run on " + base };
+    const seen = new Map(Object.entries(marks).map(([pr, at]) => [String(pr), Date.parse(at) || 0]));
+    for (const fact of Facts.readFacts(path.join(ctx.state || root, "facts.jsonl")).facts) {
+      if (fact.kind === "merged" && fact.data?.behind === true) seen.set(String(fact.data.pr ?? fact.story), Math.max(seen.get(String(fact.data.pr ?? fact.story)) || 0, Date.parse(fact.ts) || 0));
+    }
+    if (seen.size >= STREAK) {
       const green = read(ctx, base);
-      if (behind.filter((fact) => !(green && Date.parse(fact.ts) <= green)).length >= STREAK) return { ok: false, why: `${STREAK} behind merges in a row and no green run on ${base} since: wait for one` };
+      if ([...seen.values()].filter((at) => !(green && at <= green)).length >= STREAK) return { ok: false, why: `${STREAK} behind merges in a row and no green run on ${base} since: wait for one` };
     }
     return { ok: true, files: mine.length, since, versionTouched: theirs.some((file) => VERSION_FILES.includes(file)) }; // dev: main's own Version bump clashes with ours
   } catch (error) { return { ok: false, why: `not read: ${String(error.message).split("\n")[0].slice(0, 160)}` }; }

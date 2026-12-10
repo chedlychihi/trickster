@@ -25,7 +25,8 @@ Owner 09-12: all nine fixes; this spec is fixes 1 and 2. Fix 3 (Windows off the 
    Otherwise today's refusal stays. The work lives only in `ci-merge.upToDate`, called at both sites (before and after
    the wait, `after: true`); each call re-judges against the base sha it fetched; `headMoved` propagates unchanged.
 3. Dev channel: on accept, `devHead` (scripts/ship/dev-release.js) bumps the version with `onto: null` on the PR head
-   (no merge of the base into it), so no merge-in push and no restart of CI beyond the Version commit's own.
+   (no merge of the base into it), so no merge-in push and no restart of CI beyond the Version commit's own. Only when main did not change the
+   version files since the merge base (its own Version bump would clash with ours); else today's merge-in.
 4. One line when a behind head is accepted, printed once from the `after` call: `behind <base> accepted: clean merge,
    <n> PR files, base <sha7>`. The sha judged is pinned and printed.
 5. The net is main's own run: depends on #865 (the workflow also runs on push to main). The accepted-behind merge is
@@ -91,7 +92,7 @@ Changeability: `behindOk` is one switch; value 2d (strict paths) is a list in th
 3. `syncScope: none`: catch-up prints the skip line and merges nothing.
 4. Main red after an accepted-behind merge is named (fact field, lastFinished on main).
 5. Races: main moves during the wait (re-judged, one accepted line); head moves (headMoved, not behind).
-6. Dev channel: an accepted behind head gets its Version commit with no merge-in. A fork PR and a PR-own config setting behindOk are refused.
+6. Dev channel: an accepted behind head gets its Version commit with no merge-in when main did not change the version files; when it did, the merge-in stays. A fork PR and a PR-own config setting behindOk are refused.
 
 Tests (owner rule #869: lasting = keeps proving the rule; transitional = proves only the migration, none here):
 - lasting: `test/unit/behind-ok.test.js` (rows 1; the module's inputs: `behindOk(ctx { root, config, state }, { base, head })`, streak read from `state` facts), `test/journeys/behind-ok-merge.test.js` (rows 2, 5, 6; the net, row 4, is not tested here: the fact writer and `lastFinished` on main come with #865), `syncScope none` in `test/journeys/catch-up-wait.test.js`, and the defaults/enum rows in `test/parallel-builds-config.test.js` (rewritten, same checks).
@@ -100,3 +101,7 @@ Tests (owner rule #869: lasting = keeps proving the rule; transitional = proves 
 ## Status
 
 Spec reviewed 09-12 (3 must-fix applied: dev route, the net via #865, real strict set from riskyHit). Owner Q&A done 09-12 (gate loosening yes, forced files, both at once, streak 3). Value 3 limited (owner/coordinator 10-12): no merge-in on the dev channel only when the version files do not clash (main's own Version bump conflicts with the PR's); else today's merge-in. Built 10-12 (#866): `scripts/ship/behind-ok.js`, `acceptBehind` in `ci-merge.js`, the `behindOk` switch, `syncScope none`; the merged fact's `behind` comes from the clone's marks (`scripts/story/behind-marks.js`) read by the watcher. A green main run is the last finished push run read through `lastFinished`.
+
+Review round 1 (10-12): the streak counts the clone's marks (`behind-prs.json` in the state folder, written at the accepted merge) as well as the `merged` facts, one per PR number; an unreadable or malformed marks file is not ok. The marks file lives in the state folder, which no guard protects beyond the clone's own permissions: a sloppy agent could delete it (accepted, same trust as facts.jsonl). Paths compare lowercased; a missing `isCrossRepository` counts as a fork.
+Deferred step: this repo's own `merge: { "behindOk": "clean", "syncScope": "none" }` (one `merge` block after `heavySlots`) is not in trickster.config.json: the pinned schema does not know the keys yet. It is kept in C:\Users\chihi\AppData\Local\Temp\claude\s\877653297000\scratchpad\config.new; apply it in a follow-up commit once the pin knows the keys.
+Later (review lows c-f, not taken): see the review notes of #866.
