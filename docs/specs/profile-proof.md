@@ -238,7 +238,7 @@ Not tested by a fixture (the pin chore's real run): the label on a real PR run, 
 ## Status
 
 10-12: specced from the owner's decisions D1 to D3, the refinement of D2 and the owner answers O1 to O6 (all recorded in Spec
-values); spec review round 1 applied (10 findings). Nothing built; next: the tests-first commit.
+values); spec review round 1 applied (10 findings). Nothing built; tests first: 4a356f9f (failing; the builder is next).
 Open (owner), each with the default the build uses unless told otherwise:
 1. **The label may leave the first run in the other shape** (value 9: `ship` pushes before the PR exists). Recommended: accept;
    the `labeled` re-run follows and the merge waits for the last head's run.
