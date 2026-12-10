@@ -11,9 +11,14 @@ const { retainLanes } = require("../lib/retention");
 const BUILDS = ["builder", "codex"];
 /** The bound of every gh call and git read of the review path: 8 s, TRICKSTER_REVIEW_READ_MS (the tests' seam) */
 const readMs = () => (Number(process.env.TRICKSTER_REVIEW_READ_MS) > 0 ? Number(process.env.TRICKSTER_REVIEW_READ_MS) : 8000);
-/** One shared read budget of 32 s (the stop hook's 60 s limit minus its lock wait and live head read): a function every git read and
- * gh call asks anew, getting at most one bound and never more than what is left (1 ms once spent: the call is cut at once) */
-const budget = (ms = readMs()) => { const end = Date.now() + 32000; return () => Math.max(1, Math.min(ms, end - Date.now())); };
+/** The bound of the GitHub read of a verdict's PR head (#858): 30 s, its own unit (the env key moves only the git bound) */
+const ghReadMs = () => 30000;
+/** The stop hook's anchor (#858, agents-status.js `stop()`): every read of that stop ends 38 s after it (the hook limit is 60 s) */
+let anchor = null;
+const anchorAt = (at) => { anchor = at; };
+/** One shared read budget: 38 s from the stop's anchor, else a 32 s window from now (in-process tests, other callers): a function
+ * every git read and gh call asks anew, getting at most one bound and never more than what is left (1 ms once spent: cut at once) */
+const budget = (ms = readMs()) => { const end = anchor === null ? Date.now() + 32000 : anchor + 38000; return () => Math.max(1, Math.min(ms, end - Date.now())); };
 
 /** checks.json's greens by sha: throws when the file is unreadable; a missing file has none. EBUSY and EPERM retry a few times */
 function greensOf(ctx) {
@@ -47,4 +52,4 @@ function codeAt(ctx, sha, timeout = budget()) {
   try { return branchCommits(ctx.root, ctx.store, sha, { timeout }).some((one) => !one.merge && one.files.some((file) => isCodeFile(file, ctx.store.config))); } catch (error) { return !/^base branch not found/.test(error.message); }
 }
 
-module.exports = { BUILDS, readMs, budget, greensOf, facts, triggered, codeAt };
+module.exports = { BUILDS, readMs, ghReadMs, anchorAt, budget, greensOf, facts, triggered, codeAt };
