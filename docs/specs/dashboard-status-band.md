@@ -65,7 +65,7 @@ Today the band does not exist; each line takes the picture (owner 10-12), except
 **Old tests**: `test/board-redesign-band.test.js` and `test/dashboard/in-flight.test.js` (the In flight band stays unchanged), `test/board-redesign-client.test.js` (folds survive a reload; `SAVED` grows by one key).
 **Lanes**: dashboard, story, docs.
 **Build items**: 8.
-**In flight**: PR 405 (profile proof) changes `scripts/lib/config*.js`, `migrations.js`, `scripts/ship/*`, `scripts/install/*`: this change stays out of those files.
+**In flight**: PR 405 (#870, profile proof): this change stays out of every file it changes (the ship, install and config schema scripts and the migrations), except `scripts/lib/config-work.js` for the `handoffDir` key.
 
 ## Alternatives and non-goals
 
