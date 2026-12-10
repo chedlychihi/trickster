@@ -107,7 +107,10 @@ only; Windows runs on push to main, nightly and by hand). The text below keeps t
 `scripts/lanes/check.js` (`--plan`), `scripts/lanes/plan.js`, `scripts/lib/config-ci.js` (`SCHEMA`, `kindOf`),
 `scripts/ship/pr-checks.js` (`waitChecks`), `scripts/lib/config.js` (schema spread), `bin/trickster.js` (`ci-verdict`),
 `docs/specs/ci-route.md`, `docs/specs/ci-job-minutes.md`, `CHANGELOG.md`; tests `test/install/parallel-ci-jobs-config.test.js`,
-`test/install/parallel-ci-jobs-workflow.test.js`, `test/install/parallel-ci-jobs-plan.test.js`. Value 9 later:
+`test/install/parallel-ci-jobs-workflow.test.js`, `test/install/parallel-ci-jobs-plan.test.js`; also built:
+`scripts/install/trickster-ci-parallel.template.yml`, `scripts/install/trickster-ci-steps.yml`,
+`scripts/install/trickster-ci.template.yml` (unchanged text, shared steps), `scripts/lanes/plan-line.js` (`--plan` kept
+out of `check.js`, which is at 260 lines), `test/required-ci-run.test.js` (the NAMES test reads the fromJSON matrix). Value 9 later:
 `trickster.config.json`, `.github/workflows/trickster-ci.yml`.
 **Old tests** (re-check, none rewritten unless they read the single-job text): `test/ci-job-minutes.test.js`,
 `test/dev-pin-rewrite.test.js`, `test/helpers/ci-flow.js:97-98`, `test/required-ci-run.test.js:156`, `test/short-temp.test.js:59`,
@@ -139,6 +142,13 @@ General form: the plan is data (a JSON lane list from the config at run time), s
 Wins: results in about 8 min on Ubuntu and under the limit on Windows; the file never changes with a lane edit.
 Cost: about 25 percent more billed Ubuntu minutes (repeated checkout and setup), more jobs in the UI.
 Changeability: the job shape lives in `generate`; the verdict rule in `ci-verdict.js`; the lane list in the config only.
+
+## Rollout
+
+The form is off by default (`prGate.ciParallel`), so merging this changes no project. This repo turns it on in a later
+PR (value 9) after `trickster update` pins the new tag; that PR regenerates `.github/workflows/trickster-ci.yml`. The
+merge gate refuses a PR whose workflow differs from the installed generator, so the owner merges this PR on GitHub once
+`check (ubuntu-latest)` is green. Rollback: set `ciParallel` off and regenerate; the one-job text is unchanged.
 
 ## Contract
 
