@@ -81,7 +81,7 @@ function flush(ctx, { batch = false, now = new Date() } = {}) {
     if (!rows.length) return { lines: 0, message: "Traps: nothing queued" };
     const day = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     let record = {};
-    try { record = JSON.parse(fs.readFileSync(flushed, "utf8")) || {}; } catch { record = {}; }
+    try { record = JSON.parse(fs.readFileSync(flushed, "utf8")) || {}; } catch { record = {}; } // best-effort flush hint: the remote branch is checked before any write
     if (!batch && record.day === day) return { lines: 0, message: `Traps: ${rows.length} waiting; today's flush is done (trickster traps flush --batch at Batch done)` };
     git(ctx.root, "-c", "protocol.ext.allow=never", "fetch", "-q", "origin", "--", base);
     const remote = git(ctx.root, "ls-remote", "--heads", "origin", BRANCH).split(/\s+/)[0] || "";

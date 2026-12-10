@@ -99,6 +99,8 @@ function change(label, verbs, [verb, ...rest], { store, out, err, local }) {
   for (const key of verbs === STEPS ? ["story"] : ["before", "story"]) if (input[key] !== undefined) input[key] = number(input[key]);
   if (bad.length) return fail(bad[0]);
   const done = T.write(store, (plan, list) => verbs[verb]({ ...input, now: store.now() }, plan, list));
+  if (done.stateError) return require("./state-refusal").reportStateError(done.stateError,
+    { root: store.root, command: `story ${label} ${verb}`, err, message: `trickster story ${label}: ${done.error}` });
   if (done.error) return fail(done.error);
   out(done.said);
   return 0;
@@ -113,7 +115,9 @@ function run(command, args, context) {
   const since = at < 0 ? null : Date.parse(args[at + 1]);
   if (at >= 0 && !Number.isFinite(since)) { err("trickster story status: --since needs an ISO time"); return 1; }
   if (command === "track") {
-    if (T.readPlan(store.dir).unreadable) { err("trickster story track list: plan.json does not parse: fix or delete it"); return 1; }
+    const plan = T.readPlan(store.dir);
+    if (plan.unreadable) return require("./state-refusal").reportStateError(plan.stateError,
+      { root: store.root, command: "story track list", err, message: "trickster story track list: plan.json does not parse: fix or delete it" });
     const { tracks } = build(store, { since }).model;
     out(args.includes("--json") ? JSON.stringify(tracks, null, 2) : trackLines(tracks).join("\n"));
     return 0;

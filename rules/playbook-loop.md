@@ -16,6 +16,8 @@ lines only on the owner's yes; the code never moves them by itself (setup may ap
   add the check, and rerun the job from the fixed rule (a fresh brief); never patch it in the chat.
 - A mistake two agents made → one trap line queued with `trickster traps add "<line>"` (flushed to the traps file's
   docs PR at Batch done; the agent traps: `trickster rule rule:agent-traps`).
+- A product gap (the flow let a mistake through that any user could make without knowing the feature) is fixed in its
+  home in the same session, on its own small branch and PR, before the job goes on; never a note or a story for later.
 - Private memory keeps only personal facts (hours, this computer's tools), never a rule.
 
 ## The two playbooks (the mechanism; each project writes its own content)

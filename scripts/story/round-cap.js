@@ -52,6 +52,15 @@ function ask(item, { sha, findings, fixRounds, more, now }) {
   return { ...item, steps: [...(item.steps || []), step], nextStep: id + 1, needs, updatedAt: at };
 }
 
+/** #876: the "No verdict" question (a reviewer role stopped twice with no verdict line), once: the item with its step, else unchanged */
+function askNoVerdict(item, { role, now }) {
+  const head = `No verdict: #${item.id} ${role} stopped twice without a verdict line`;
+  if ((item.steps || []).some((step) => step.type === "question" && !step.done && step.by === "hook" && step.text.startsWith(`No verdict: #${item.id} ${role} `))) return item;
+  const id = item.nextStep || Math.max(1, ...(item.steps || []).map((step) => step.id + 1));
+  const step = { ...makeStep(id, head, { now, type: "question" }), by: "hook" };
+  return { ...item, steps: [...(item.steps || []), step], nextStep: id + 1, needs: [item.needs, `${askLine(id)} ${clip(head, 160)}`].filter(Boolean).join("\n"), updatedAt: new Date(now).toISOString() };
+}
+
 /**
  * The answer to the story's question step `stepId` as one list change: the step resolved by the owner with its decision
  * entry (source `source`, `at` the step's doneAt), then the effects of accept (each open finding one Inbox idea, `approved`
@@ -121,4 +130,4 @@ function finish(store, id, drop, { now, env = process.env } = {}) {
   return found.skipped ? { ...done, note: found.skipped } : done;
 }
 
-module.exports = { WORDS, USAGE, isRoundCap, openOf, parse, questionText, ask, answer, finish };
+module.exports = { WORDS, USAGE, isRoundCap, openOf, parse, questionText, ask, askNoVerdict, answer, finish };

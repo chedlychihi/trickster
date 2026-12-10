@@ -37,7 +37,6 @@ const FIELDS = [["--title", "title"], ["--details", "details"], ["--kind", "kind
   ["--branch", "branch"], ["--story-branch", "storyBranch"], ["--parent", "parent"], ["--tag", "tag"], ["--size", "size"], ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
 const SWITCHES = [["--force-split", "forceSplit"], ["--seen", "seen"]];
 const { typedSet, agentProposal } = require("./typed-set");
-
 function parse(args) {
   const option = (name) => { const at = args.indexOf(name); return at < 0 || args[at + 1] === undefined ? undefined : args[at + 1]; };
   const all = (name) => args.flatMap((arg, at) => (arg === name && args[at + 1] !== undefined ? [args[at + 1]] : []));
@@ -75,6 +74,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     if (error.name === "ConfigError" || /not in a git checkout|has not imported/.test(error.message)) { err(`trickster story: ${error.message}`); return 1; }
     throw error;
   }
+  require("../lib/state-read").readState(store.file, null); // refuse before commands can write pictures, facts or clone metadata
   const now = store.now;
   // who called: TRICKSTER_AGENT, else the agent of the logged call that holds this command (call-log.js)
   const caller = () => env.TRICKSTER_AGENT || require("./call-log").callerAgent(store.dir, startedAt, args);
@@ -112,7 +112,6 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const id = target.id;
   if (command === "set" || command === "add") { const bad = unknownFlag(rest); if (bad) return fail(bad); }
   const change = (apply) => store.change(apply);
-
   switch (command) {
     case "check-tests": return require("../checks/feature-tests").run(cwd, store, id, { out, err });
     case "list": out(listText(store.read(), { file: store.file, all: rest.includes("--all"), config: store.config })); return 0;
@@ -256,4 +255,5 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   }
 }
 
-module.exports = { main, parse };
+module.exports = { main: (args, options = {}) => require("./state-refusal").withStateErrors(() => main(args, options),
+  { root: options.cwd, err: options.err, command: `story ${args.slice(0, 2).join(" ")}` }), parse };

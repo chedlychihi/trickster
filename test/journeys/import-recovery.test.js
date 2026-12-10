@@ -30,12 +30,15 @@ test("import recovery: a list rebuilt by doctor keeps the maxId floor of the sto
   assert.deepEqual(read(path.join(p.state, "stories.json")).items.map((s) => s.id), [7, 42, 121]);
 });
 
-test("import recovery: a story read leaves a corrupt import.json in place and the list still works", (t) => {
+test("import recovery: a story read refuses a corrupt import.json and leaves the id floor in place", (t) => {
   const p = fixture(t);
   ok(p.import());
   const marker = path.join(p.state, "import.json");
   fs.writeFileSync(marker, "{ not json");
-  assert.match(ok(p.run(["story", "list"])), /Keep the open change/);
+  const done = p.run(["story", "list"]);
+  assert.equal(done.status, 1, done.stderr);
+  assert.match(done.stderr, /import\.json could not be read/);
+  assert.match(done.stderr.trimEnd().split(/\r?\n/).pop(), /^cause: /);
   assert.equal(fs.readFileSync(marker, "utf8"), "{ not json");
 });
 
