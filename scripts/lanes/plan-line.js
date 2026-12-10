@@ -1,7 +1,10 @@
 // `trickster check --plan [--all]` (docs/specs/parallel-ci-jobs.md, value 3): the one place the CI lane list is made.
-// Prints `lanes=["a","b"]` (the $GITHUB_OUTPUT format); runs no lane and no gate, writes no state. Refusals throw.
+// Prints `lanes=["a","b"]` (the $GITHUB_OUTPUT format); runs no lane, writes no state. It runs the cheap gates (secret
+// scan, tests-first, rule churn) as the one-job form does, so a red gate makes the plan, and with it every result job, red.
+// Refusals throw.
 const { DEFAULT_CHECK, configChanges } = require("./unapproved");
 const { changedFiles, checkPlan } = require("./plan");
+const { cheapGates } = require("../checks/cheap-gates");
 
 const SAFE = /^[A-Za-z0-9._-]+$/; // a lane name reaches a shell and a job name
 
@@ -12,8 +15,13 @@ function planLine(ctx, opts = {}) {
   if (!DEFAULT_CHECK.test(config.prGate.localCheck) || config.ui?.screenshotLane)
     throw new Error("this project needs the one-job workflow: run trickster update --workflow (a lane run never runs the local check or the screenshots)");
   const base = config.branches.base;
-  const files = all ? [] : changedFiles(root, base);
-  const plan = checkPlan(config, files, { all, noPost: true, configLanes: configChanges(root, base, config) });
+  const changed = changedFiles(root, base);
+  const log = console.log;
+  console.log = console.error; // a gate note on stdout would corrupt the $GITHUB_OUTPUT line
+  let clean;
+  try { clean = cheapGates(ctx, changed, { base }); } finally { console.log = log; }
+  if (!clean) throw new Error("the cheap gates are red (secret scan, tests-first or rule churn): see above");
+  const plan = checkPlan(config, all ? [] : changed, { all, noPost: true, configLanes: configChanges(root, base, config) });
   if (!plan.lanes.length) throw new Error("no lane selected: the plan is empty");
   const bad = plan.lanes.find((lane) => !SAFE.test(lane.name));
   if (bad) throw new Error(`lane name ${JSON.stringify(bad.name)} must match [A-Za-z0-9._-]+`);

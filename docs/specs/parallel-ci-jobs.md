@@ -43,8 +43,11 @@ only; Windows runs on push to main, nightly and by hand). The text below keeps t
      `trickster ci-verdict --plan ${{ needs.plan.result }} --lanes ${{ needs.lanes-<system>.result }}` (value 5).
 3. `trickster check --plan [--all]`: prints exactly one line `lanes=["a","b"]` (the `$GITHUB_OUTPUT` format) for the
    lanes `checkPlan` selects with `noPost` (no `--all`: the changed files against the base; `--all`: every lane; the
-   nightly and by-hand runs use `--all`), runs no lane and no gate, writes no state. It exits 1, printing the reason,
-   when: the plan is empty (a config with no lane; today CI never has an empty plan, so empty is always red); the config
+   push and nightly runs use `--all`; a pull request and a by-hand run do not, as in the template and 8b), runs no lane,
+   writes no state. It runs the cheap gates first (`cheapGates`: secret scan, tests-first, rule churn; its notes go to
+   stderr, never into the output line) on the changed files against the base, as the one-job form's `check --no-post`
+   does, and exits 1 when one is red, so a red gate makes `plan` red and every result job red (value 5). It exits 1,
+   printing the reason, when: a cheap gate is red; the plan is empty (a config with no lane; today CI never has an empty plan, so empty is always red); the config
    has a custom `prGate.localCheck` or a screenshot lane (`ui.screenshotLane`), because `--lane` runs never run the local
    check: `this project needs the one-job workflow: run trickster update --workflow`; a lane name outside
    `[A-Za-z0-9._-]` (names reach a shell and a job name).
@@ -61,7 +64,7 @@ only; Windows runs on push to main, nightly and by hand). The text below keeps t
    refusal `no CI run started` stays. The train's wait (`train-github.js`) uses the same function.
 7. Each lane job runs `approve --all` as today (the runner is thrown away; approving one lane protects nothing, and
    `unapprovedLanes` lists every lane whose command differs from the base, so a one-lane approval would turn the other
-   lane jobs red). The lane approvals, the secret scan, the pinned-copy SHA check and the tag-commit check run in every job.
+   lane jobs red). Which gate runs where (never "every gate in every job"): see the table in the Design probe.
 8. Rollout: `ci-file.js` `generatedFor` recognises both fixed texts, so `update` and `setup` never read a parallel file as
    hand-edited; the form is decided by `prGate.ciParallel`; flipping it changes config and workflow in one PR (the base
    compare and `headText` of `ship/ci-workflow.js` pass the form as data to `generate`). Off restores the one-job file.
@@ -120,6 +123,15 @@ One matrix over system and lane with one result job: a red lane of one system wo
 name; refused (one lane job per system). Splitting one lane over several jobs: not built.
 
 ## Design probe
+
+Gates per job (the one-job form runs `approve --all` and `check --no-post`, which holds the cheap gates and every lane):
+
+| job | gates it runs |
+|-----|---------------|
+| every job | the fetch step: the tag's commit checked against `git ls-remote` before any trickster code runs (the one-job form has no pinned-copy SHA check either) |
+| `plan` | `check --plan`: the cheap gates (secret scan, tests-first, rule churn), then the lane list; red gate or red plan: no lane runs |
+| `lanes-*` | `approve --all`, then `check --lane <name> --no-post`: the unapproved-lane check and that lane's command; no cheap gate, no local check |
+| result jobs | `ci-verdict`: green only when `plan` and the system's lane jobs are exactly `success` |
 
 Uncovered: a lane that needs another lane's output (setting stays off); a form stale against the config (plan job, value 3);
 the required result not yet reported (value 6); a non-required system's lane job (value 4).
