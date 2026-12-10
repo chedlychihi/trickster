@@ -1,3 +1,4 @@
+<!-- template: spec v2 -->
 # Hook timeouts: a safety hook that times out lets the action through unchecked (#410)
 
 ## Spec
@@ -20,3 +21,5 @@ Bug fix. Under load (a merge train and 5 agents), Claude Code printed "A hook di
 ## Status
 
 Built (01-12, #410): `scripts/hooks/shell-gates.js` runs git-flags, no-python, shell-traps and pr-format (each exports `gate(input)`) in one node start; every PreToolUse hook has 60 s in `hooks/hooks.json`; `hooks/pinned.js` times a hook out at 50 s (`TRICKSTER_HOOK_TIMEOUT_MS`), `bin/trickster.js` kills the child at 80% of that (exit 124); the late verdict reads the PR head live in `scripts/hooks/agent-gates.js`. SIGKILL ends only the node child: the git and gh children of a hook have their own timeouts. A bad config no longer switches pr-format off: the default template path is checked.
+
+Widened (10-12, #824, `docs/specs/hook-fail-closed.md`): a hook that crashed, exited other than 0 or 2 or timed out now refuses every guarded command (the merge calls too, not only commit and push); the child's limit is the stub's 50 s minus the time `inspect()` took (at least 1 s).

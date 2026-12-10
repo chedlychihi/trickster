@@ -54,7 +54,7 @@ function fake(source, { binIsFolder = false } = {}) {
   fs.mkdirSync(path.join(box.copy, "bin"));
   fs.writeFileSync(path.join(box.copy, "package.json"), JSON.stringify({ version: VERSION }));
   fs.writeFileSync(path.join(box.copy, "scripts", "lib", "config.js"), "exports.FORMAT = 99;\n");
-  if (binIsFolder) { fs.mkdirSync(path.join(box.copy, "bin", "trickster.js")); fs.writeFileSync(path.join(box.copy, "bin", "trickster.js", "index.js"), ""); }
+  if (binIsFolder) { fs.mkdirSync(path.join(box.copy, "bin", "trickster.js")); } // no index.js inside: node would run one as the folder's main and exit 0
   else fs.writeFileSync(path.join(box.copy, "bin", "trickster.js"), source);
   fs.writeFileSync(`${box.copy}.json`, JSON.stringify({ version: VERSION, commit: "0".repeat(40), sha256: hashDir(box.copy) }));
   return box.copy;

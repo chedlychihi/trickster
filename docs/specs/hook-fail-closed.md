@@ -94,4 +94,4 @@ Run: `node --test test/hook-fail-closed.test.js test/hook-timeouts.test.js test/
 
 ## Status
 
-Spec revised 10-12 after the spec review (5 findings applied), owner asleep: every choice is the recommended safe default. Not built; tests first: see the branch commit "Tests first: #824 guarded commands fail closed (failing)".
+Built (10-12, #824): `hooks/pinned.js` (`isGitWrite` widened, the exit table in `main()` and its catch, a load error held, the budget from the stub's start, `git rev-parse` bounded at 10 s, the child's stderr held so a crash is one line) and `scripts/hooks/shell-gates.js` (unreadable input, gate crash). Test plan 13 (a real session shows the refusal line) is the owner's one live look, not done.
