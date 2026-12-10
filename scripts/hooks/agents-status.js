@@ -181,7 +181,13 @@ function tool(input, ctx) {
   return 0;
 }
 
+/** One anchor per stop (#858): every review read of it ends 38 s after this line (review-reads.js `budget`) */
 function stop(input, ctx) {
+  require("./review-reads").anchorAt(Date.now());
+  try { return stopped(input, ctx); } finally { require("./review-reads").anchorAt(null); }
+}
+
+function stopped(input, ctx) {
   if (!input.agent_id && !input.agent_type) return 0;
   // The entry off first: whatever fails after it, the agent never stays on the list
   let mine = null;
