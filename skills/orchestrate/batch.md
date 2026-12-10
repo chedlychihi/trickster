@@ -6,7 +6,7 @@
   otherwise it stays open for its author and your reply says it is ready to merge.
 - Merge approved PRs as a train (`trickster merge --train`: one gate run, merged in order, a red train split in halves).
   With autoMerge, start one when 2 or more PRs are ready, or one has waited `merge.trainWaitMinutes` (default 15);
-  without it, say one line "N PRs ready: trickster merge --train". Away merges trains too; agents never start one.
+  without it, say one line "N PRs ready: trickster merge --train". Away merges as `work.awayMerge` allows (`modes.md`); agents never start a train.
 - The PR without shared code first; work held for a merge (file moves, shared refactors) starts once nothing open uses
   those files.
 

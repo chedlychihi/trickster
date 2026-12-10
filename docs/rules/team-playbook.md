@@ -50,7 +50,9 @@ rest. Owner-only workflow: the owner playbook.
 
 - A problem is fixed at its root in the product; a red is read from its saved cause, never by re-running; never cut a background run's output.
 - Each red also fixes the plan-time step that would have caught it (card line, rule, trap, earlier check) and is logged with `trickster story retro log` the same turn.
-- An open PR's new head goes out with `trickster ship`, never `git push`. CI green first, then the reviews.
+- An open PR's new head goes out with `trickster ship`, never `git push`. CI green first, then the reviews. A new head needs fresh
+  approvals, except a head that only merged the base cleanly with the PR's own files unchanged: the merge gate carries the
+  approval then (`approval carried from ...`; switch `approvalCarry`, spec `one-proof-per-tree.md`).
 - Several ready PRs: one `trickster merge --train`. A lone one: merge, wait for CI once, merge again.
 
 ## Releases

@@ -68,6 +68,12 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
 - `runtime.parallelLanes` (default `false`; `true` or 1-8) runs independent lanes side by side, longest first; a lane
   with `alone: true`, the local check and the screenshot lane run by themselves afterwards. A side-by-side `node --test`
   lane gets its share of the processors. Spec: `docs/specs/parallel-lanes.md`.
+- A red `node --test <files>` lane is replayed once on the merge base, its failed files only. When every failed file also
+  fails there, the lane passes with `<lane>: already red on main (base <sha9>)`, `runs.jsonl` gets
+  `redOnBase: [{ lane, sha, files }]`, the PR status is posted with the note in its description, and the lane is never
+  saved as a reusable green. Any other outcome (a file red only on the PR, a green base, a crash, a timeout, a lane that
+  is not `node --test`) keeps it red, with `<lane>: replay on main inconclusive (<why>)` when the replay did not decide.
+  `check.replayRedOnBase: false` turns it off (default `true`). Spec: `docs/specs/replay-red-lane.md`.
 - A red `node --test <files>` lane records its failed files in the trust folder (`rerun-failed.json`). The next check
   or ship runs them first, and alone when nothing in the repository changed and the recorded run was complete. A
   forced lane records too, but runs every file. The merge gate, `--all` and `--no-post` never read or write the record;
@@ -157,8 +163,9 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   and left alone. The closing line names the workflow only when it changed. Links and junctions in the workflow path
   refuse before writes. Commit workflow pin changes in a PR. This repo uses `github` since #672.
 - A run that is not required is not a gate: the merge does not wait for it and its result never blocks. Ship and
-  `merge <pr>` print it for the head: `green`, `red`, `cut` (the time limit), `cut (reason unknown)` or `missing`, and
-  with a `missing` the system's last finished result. The job limit is per system: the default profile's
+  `merge <pr>` print it for the head: `green`, `red`, `cut` (the time limit), `cut (reason unknown)`, `missing` or, for Windows on a PR, `not run on pull requests` (#865), and
+  with a `missing` or `not run` the system's last finished result. The generated workflow runs Windows on pushes to main,
+  nightly and by hand, never on a PR, so it never waits or blocks a PR; list `check (windows-latest)` in `requiredChecks` and no PR run ever appears (the merge refuses after 2 minutes). The job limit is per system: the default profile's
   `ci.minutes.linux` / `.windows`, else `prGate.ciJobMinutes`, else 30 and 60. Ship and merge run no lane on this route, so what only the unrequired system runs (on this repo: Windows
   path, process, shim and link code, some safety tests among them) can regress and merge unseen. Running `trickster
   check` on that system first is a convention nothing checks (#673).

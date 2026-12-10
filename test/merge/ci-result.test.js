@@ -86,10 +86,11 @@ test("merge prints missing and the system's last finished result, with its commi
   assert.ok(listed.length > 0 && listed.every((args) => args.join(" ").includes("trickster-ci")), JSON.stringify(listed));
 });
 
-test("merge prints missing for a head with no Windows run at all", slow, (t) => {
+test("merge prints 'not run on pull requests' for a head with no Windows run at all (#865)", slow, (t) => {
   const p = project(t, null, { older: [workflowRun(5, OLDER, "failure")] });
   const result = p.merge();
-  printed(p, result, "missing\\b");
+  printed(p, result, "not run on pull requests\\b");
+  assert.ok(!resultLine(p.say(result), "windows", "missing\\b"), p.say(result));
   assert.ok(lines(p.say(result)).some((line) => line.includes(OLDER.slice(0, 7)) && /\bred\b/i.test(line)), p.say(result));
 });
 

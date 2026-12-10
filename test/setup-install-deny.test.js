@@ -67,6 +67,27 @@ test("setup and update (prepareSettings) write the profile rules once into exist
   assert.equal(fs.readFileSync(file, "utf8"), once, "a second run adds nothing");
 });
 
+// #813 (docs/specs/work-profiles.md, value 11): a change of work profile or away asks, as profile and switch do
+const WORK_ASK = ["Bash", "PowerShell"].flatMap((shell) => [`${shell}(trickster work:*)`, `${shell}(trickster.cmd work:*)`, `${shell}(node *trickster* work*)`]);
+
+test("setup and update write the ask rules of `trickster work` once, in both shells and forms, and they match a change", (t) => {
+  const { ASK, prepareSettings } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
+  for (const rule of WORK_ASK) assert.ok(ASK.includes(rule), rule);
+  for (const shell of ["Bash", "PowerShell"]) {
+    for (const command of ["trickster work turbo", "trickster work --away off", "trickster.cmd work night", "node .trickster/pkg/v1/bin/trickster.js work --away open"]) {
+      assert.equal(denies(ASK, shell, command), true, `${shell} asks: ${command}`);
+    }
+  }
+  const top = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "trickster é ü "));
+  t.after(() => { try { fs.rmSync(top, { recursive: true, force: true, maxRetries: 3 }); } catch { /* never throws */ } });
+  fs.mkdirSync(path.join(top, ".claude"));
+  const file = path.join(top, ".claude", "settings.json");
+  fs.writeFileSync(file, JSON.stringify({ permissions: { ask: ["Bash(rm:*)"] } }));
+  prepareSettings(top)();
+  const { ask } = JSON.parse(fs.readFileSync(file, "utf8")).permissions;
+  for (const rule of ["Bash(rm:*)", ...WORK_ASK]) assert.equal(ask.filter((one) => one === rule).length, 1, rule);
+});
+
 test("the settings repair removes exactly the text rules once; the owner's rules and the kept ones stay", () => {
   const { REPAIRS } = lib("migrations");
   const repair = (settings) => REPAIRS.reduce((next, step) => step.settings ? step.settings(next) : next, structuredClone(settings));

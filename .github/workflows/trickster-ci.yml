@@ -2,6 +2,8 @@ name: trickster-ci
 
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '0 3 * * *'
@@ -10,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: trickster-ci-${{ github.ref }}
+  group: trickster-ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -18,45 +20,69 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest","windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ matrix.os == 'windows-latest' && 60 || 30 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: chedlychihi/trickster
-          ref: 9c079791642ff5ecde9c091e0d134209e0b03378
-          path: pin
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
           path: project
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify the trickster pin
-        working-directory: pin
-        shell: bash
-        run: test "$(git rev-parse HEAD)" = "9c079791642ff5ecde9c091e0d134209e0b03378"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22
+      # One fixed file: trickster.config.json names the channel and the floor (minVersion); the newest tag the channel
+      # allows is fetched here, and its commit is checked against `git ls-remote` before any of its code runs.
+      - name: Fetch the trickster version the config allows
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node - <<'JS'
+          const fs = require('fs'), cp = require('child_process');
+          const url = 'https://github.com/chedlychihi/trickster.git';
+          const git = (...args) => cp.execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+          // a pull request reads channel, minVersion and pin from its BASE commit: its own config cannot pick the version that judges it
+          const text = process.env.BASE_SHA ? git('-C', 'project', 'show', process.env.BASE_SHA + ':trickster.config.json') : fs.readFileSync('project/trickster.config.json', 'utf8');
+          const config = JSON.parse(text.replace(/^﻿/, ''));
+          const commits = {};
+          for (const line of git('ls-remote', '--tags', url).split('\n')) {
+            const [sha, ref] = line.split('\t');
+            const found = /^refs\/tags\/(v\d+\.\d+\.\d+(?:-dev\.\d+)?)(\^\{\})?$/.exec(ref || '');
+            if (found && (found[2] || !commits[found[1]])) commits[found[1]] = sha;
+          }
+          const key = (tag) => /^v?(\d+)\.(\d+)\.(\d+)(?:-dev\.(\d+))?$/.exec(tag).slice(1).map((part) => (part === undefined ? Infinity : Number(part)));
+          const order = (a, b) => { const [x, y] = [key(a), key(b)]; const at = x.findIndex((part, index) => part !== y[index]); return at < 0 ? 0 : x[at] < y[at] ? -1 : 1; };
+          const dev = config.channel === 'dev';
+          const allowed = Object.keys(commits).filter((tag) => tag.includes('-dev.') === dev && (!config.minVersion || order(tag, config.minVersion) >= 0));
+          const tag = config.pin ? 'v' + config.pin : allowed.sort(order).pop();
+          if (!tag || !commits[tag]) throw new Error('no trickster tag fits channel ' + (config.channel || 'stable') + ' and minVersion ' + config.minVersion);
+          fs.mkdirSync('pin');
+          git('-C', 'pin', 'init', '-q');
+          git('-C', 'pin', 'fetch', '-q', '--depth', '1', url, 'refs/tags/' + tag);
+          git('-C', 'pin', 'checkout', '-q', '--detach', 'FETCH_HEAD');
+          const head = git('-C', 'pin', 'rev-parse', 'HEAD').trim();
+          if (head !== commits[tag]) throw new Error('tag ' + tag + ' is at ' + head + ', not ' + commits[tag]);
+          console.log('trickster ' + tag + ' commit ' + head);
+          JS
       - name: Approve the PR lanes
-        if: github.event_name != 'schedule'
+        if: github.event_name != 'schedule' && github.event_name != 'push'
         working-directory: project
         shell: bash
         run: node ../pin/bin/trickster.js approve --all
       - name: Check the PR
-        if: github.event_name != 'schedule'
+        if: github.event_name != 'schedule' && github.event_name != 'push'
         working-directory: project
         shell: bash
         run: node ../pin/bin/trickster.js check --no-post
       - name: Approve every lane nightly
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || github.event_name == 'push'
         working-directory: project
         shell: bash
         run: node ../pin/bin/trickster.js approve --all
       - name: Check every lane nightly
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || github.event_name == 'push'
         working-directory: project
         shell: bash
         run: node ../pin/bin/trickster.js check --all --no-post

@@ -131,8 +131,8 @@ function invalidate(ctx, sha, lanes, { root = ctx.root, keys } = {}) {
     publish(ctx, all, all[file?.sha]);
   });
 }
-function post(ctx, sha) {
+function post(ctx, sha, note = require("../lanes/replay-red").postNote(ctx) || "Local checks passed") {
   ghJson(["api", `repos/${requireRepo(ctx)}/statuses/${sha}`, "--method", "POST", "-f", "state=success",
-    "-f", `context=${ctx.config.prGate.status}`, "-f", "description=Local checks passed"], { cwd: ctx.root });
+    "-f", `context=${ctx.config.prGate.status}`, "-f", `description=${note.slice(0, 140)}`], { cwd: ctx.root });
 }
 module.exports = { laneKey, keysOf, findGreens, greenLanes, reusable, reusableTree, reuse, save, invalidate, uncertify, post, pushed };

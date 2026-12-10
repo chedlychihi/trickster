@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { gitIn, ROOT } = require("./helpers/project");
+const { gitIn, ROOT, templateSet } = require("./helpers/project");
 const { gating } = require("./helpers/merge-gate");
 const { train } = require("./helpers/merge-train");
 const { put, read } = require("./helpers/ship");
@@ -16,12 +16,15 @@ const { FLOW, savedPin, publicEnv, flowText, flowFiles } = require("./helpers/ci
 const [LINUX, WINDOWS] = NAMES;
 const { GITHUB, hosted, refused, merged } = require("./helpers/ci-hosted");
 const slow = { timeout: 240000 };
+// the git fixture built once per file and copied per test (#711); a test that wrote into a template fails the file
+const tpls = templateSet();
+test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
 const posts = (p) => p.calls().filter((args) => args[0] === "api" && (args.includes("--method") || args.includes("-X")) && /statuses/.test(args[1]));
 
 // --- value 3: ship -----------------------------------------------------------------------------------------------
 test("ship on github: the cheap gates still refuse before the push; a clean branch opens its PR, no lane run, no status", slow, (t) => {
-  const p = gating(t, { prGate: GITHUB });
+  const p = gating(t, { prGate: GITHUB, template: tpls });
   const created = () => p.calls().filter((args) => args[1] === "create").length;
   const pushed = () => gitIn(p.dir, "--git-dir", p.remote, "for-each-ref", "--format=%(refname)", "refs/heads/feature/x").trim();
   const { openStore } = require("../scripts/story/store"); const { addStory } = require("../scripts/story/stories");
@@ -120,7 +123,7 @@ require(${JSON.stringify(path.join(ROOT, "test", "helpers", "fake-gh.js"))});
 });
 
 test("merge: the base's config decides the route, never the checkout's", slow, (t) => {
-  const local = gating(t);
+  const local = gating(t, { template: tpls });
   local.commit("A/input.txt", "two"); local.publish();
   const config = (p, prGate) => put(p.wt, "trickster.config.json", JSON.stringify({ ...read(path.join(p.wt, "trickster.config.json")), prGate }));
   config(local, GITHUB); // uncommitted: the checkout says github, the base local
@@ -185,7 +188,7 @@ test("merge on github: a generated workflow and untouched base matrix names or r
 // --- value 5: the dev channel ------------------------------------------------------------------------------------
 /** A dev-channel project on the github route with PR #1 green at its head; the Version commit's checks start pending */
 function dev(t, on, pr = {}) {
-  const p = train(t, [pr], { dev: true, prGate: GITHUB, base: flowFiles() });
+  const p = train(t, [pr], { dev: true, prGate: GITHUB, base: flowFiles(), template: tpls });
   savedPin(p.main);
   Object.assign(p.env, publicEnv());
   put(p.dir, "github.json.statuses", "{}");

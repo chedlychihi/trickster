@@ -1,4 +1,5 @@
 // Lane worker: runs one lane command as a child, streams its output and reports its result.
+const fs = require("node:fs");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
 const { exitWithParent, pidAlive } = require("../lib/parent-watch");
@@ -7,6 +8,11 @@ let child;
 let stopping = false;
 let output = ""; // the live output (last 64 KB), also read by abandon()
 let timeout;
+let timesFolder; // the lane's trickster-times-* folder: the runner removes it, this worker when the runner died (#711)
+// The runner reads this pipe; once it died, a write fails with EPIPE as an 'error' event that, unhandled, killed the worker
+// before it removed the times folder (#711). The report is lost with the runner: keep why, never crash.
+let reportLost;
+process.stderr.on("error", (error) => { reportLost = error.message; });
 const windows = process.platform === "win32";
 const OUTPUT_LIMIT = 64 * 1024;
 const lastLines = () => output.split(/\r?\n/).filter((line) => line.trim()).slice(-TAIL_LINES);
@@ -41,6 +47,13 @@ function killTree() {
   return [-child.pid];
 }
 
+/** Removes the times folder once the lane tree is gone; only a trickster-times-* folder, never throws */
+function removeTimes() {
+  try {
+    if (timesFolder && path.basename(timesFolder).startsWith("trickster-times-")) fs.rmSync(timesFolder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  } catch (error) { try { process.stderr.write(`times folder left: ${error.message}\n`); } catch { timesFolder = undefined; /* the runner is gone: nothing more to report */ } }
+}
+
 /** A tree kill returns before its processes are gone: resolves once none of pids runs, or after WAIT_MS naming the rest */
 async function treeGone(pids) {
   const deadline = Date.now() + WAIT_MS;
@@ -66,7 +79,7 @@ function abandon() {
       child?.kill("SIGKILL");
       process.stderr.write(`${error.message}\n`);
     }
-    treeGone(pids).then(() => process.exit(1));
+    treeGone(pids).then(() => { removeTimes(); process.exit(1); });
   };
   // the last 16,000 bytes go first and are written before the kill; a stop right after the first output keeps it
   setTimeout(kill, 1000).unref(); // the send callback may never come: the lane's tree dies anyway
@@ -81,6 +94,7 @@ process.on("SIGTERM", abandon);
 process.on("message", (message) => { if (message?.stop) abandon(); });
 process.once("message", ({ stop, command, executable: direct, args: argv, input, root, env, timeoutMinutes }) => {
   if (stop) return;
+  if (env?.TRICKSTER_FILE_TIMES) timesFolder = path.dirname(env.TRICKSTER_FILE_TIMES);
   // Lane commands are the user's approved text and must use the platform shell's quoting.
   const upperEnv = Object.fromEntries(Object.entries(env).map(([name, value]) => [name.toUpperCase(), value]));
   const executable = windows ? (upperEnv.COMSPEC || path.join(upperEnv.SYSTEMROOT || "C:\\Windows", "System32", "cmd.exe")) : "/bin/sh";
