@@ -15,7 +15,6 @@ const { savedPin, publicEnv, flowFiles } = require("../helpers/ci-flow");
 const { appendFact } = require("../../scripts/story/facts");
 const { GITHUB, hosted, refused, merged } = require("../helpers/ci-hosted");
 
-const slow = { timeout: 240000 };
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
@@ -26,7 +25,7 @@ const clean = { config: { template: tpls, merge: { behindOk: "clean" } } };
 /** the PR edits line 1 of A/shared.txt; `onBase` later edits line 20 (a clean merge that shares a path) */
 const shared = { base: { "A/shared.txt": lines("line") }, files: { "A/shared.txt": lines("line").replace("line 1\n", "line 1 by the PR\n") } };
 
-test("clean: the accepted line is printed once, names the PR files and the base sha, and the merge pins the PR's own head", slow, (t) => {
+test("clean: the accepted line is printed once, names the PR files and the base sha, and the merge pins the PR's own head", { timeout: 240000 }, (t) => {
   const p = hosted(t, clean);
   p.onBase("B/base.txt", "moved");
   const run = p.merge();
@@ -37,13 +36,13 @@ test("clean: the accepted line is printed once, names the PR files and the base 
   assert.equal(call[call.indexOf("--match-head-commit") + 1], p.sha, "no merge-in: the PR's own head merges");
 });
 
-test("clean: an overlapping path (a clean merge) is refused with today's text, nothing merges", slow, (t) => {
+test("clean: an overlapping path (a clean merge) is refused with today's text, nothing merges", { timeout: 240000 }, (t) => {
   const p = hosted(t, { ...clean, ...shared });
   p.onBase("A/shared.txt", lines("line").replace("line 20\n", "line 20 by main\n"));
   refused(p, p.merge(), BEHIND);
 });
 
-test("off (the default) refuses a disjoint behind PR as today, and says nothing of acceptance", slow, (t) => {
+test("off (the default) refuses a disjoint behind PR as today, and says nothing of acceptance", { timeout: 240000 }, (t) => {
   const p = hosted(t, { config: { template: tpls } });
   p.onBase("B/base.txt", "moved");
   const run = p.merge();
@@ -51,22 +50,22 @@ test("off (the default) refuses a disjoint behind PR as today, and says nothing 
   assert.doesNotMatch(p.say(run), /accepted/);
 });
 
-test("clean: a risky path, the CI workflow or trickster.config.json on main forces the merge-in, as today", slow, async (t) => {
-  for (const file of [".github/workflows/other.yml", "trickster.config.json", "scripts/hooks/guard.js"]) await t.test(file, slow, (t) => {
+test("clean: a risky path, the CI workflow or trickster.config.json on main forces the merge-in, as today", { timeout: 240000 }, async (t) => {
+  for (const file of [".github/workflows/other.yml", "trickster.config.json", "scripts/hooks/guard.js"]) await t.test(file, { timeout: 240000 }, (t) => {
     const p = hosted(t, clean);
     p.onBase(file, file.endsWith(".json") ? `${fs.readFileSync(path.join(p.main, file), "utf8")}\n` : "x\n");
     refused(p, p.merge(), BEHIND);
   });
 });
 
-test("clean: three behind merges in a row with no green main run: the fourth waits (refused with today's text)", slow, (t) => {
+test("clean: three behind merges in a row with no green main run: the fourth waits (refused with today's text)", { timeout: 240000 }, (t) => {
   const p = hosted(t, clean);
   for (const n of [1, 2, 3]) appendFact(path.join(p.state, "facts.jsonl"), { story: String(n), kind: "merged", by: "merge", via: "merge", data: { pr: n, behind: true } });
   p.onBase("B/base.txt", "moved");
   refused(p, p.merge(), BEHIND);
 });
 
-test("clean: the PR's own config cannot switch it on: the base's config judges", slow, (t) => {
+test("clean: the PR's own config cannot switch it on: the base's config judges", { timeout: 240000 }, (t) => {
   const p = hosted(t, { config: { template: tpls } });
   const file = path.join(p.wt, "trickster.config.json"), config = JSON.parse(fs.readFileSync(file, "utf8"));
   p.commit("trickster.config.json", `${JSON.stringify({ ...config, merge: { behindOk: "clean" } }, null, 2)}\n`);
@@ -77,7 +76,7 @@ test("clean: the PR's own config cannot switch it on: the base's config judges",
   assert.doesNotMatch(p.say(run), /accepted/);
 });
 
-test("clean: a fork PR is refused (never accepted behind)", slow, (t) => {
+test("clean: a fork PR is refused (never accepted behind)", { timeout: 240000 }, (t) => {
   const p = hosted(t, clean);
   p.onBase("B/base.txt", "moved");
   put(p.dir, "github.json", JSON.stringify(read(p.file).map((pr) => ({ ...pr, isCrossRepository: true }))));
@@ -87,7 +86,7 @@ test("clean: a fork PR is refused (never accepted behind)", slow, (t) => {
   assert.equal(p.merged(), false);
 });
 
-test("race: main moves again during the wait: the second call re-judges the new base and prints one accepted line for it", slow, (t) => {
+test("race: main moves again during the wait: the second call re-judges the new base and prints one accepted line for it", { timeout: 240000 }, (t) => {
   const p = hosted(t, { ...clean, checks: both("pending"), on: (n, tools) => { if (n === 1) tools.moveBase(); if (n === 2) tools.green(); } });
   p.onBase("B/base.txt", "moved");
   const run = p.merge();
@@ -96,7 +95,7 @@ test("race: main moves again during the wait: the second call re-judges the new 
   assert.deepEqual(run.stdout.match(ACCEPTED).map((line) => line.slice(-7)), [main], p.say(run));
 });
 
-test("race: the head moves during the wait: headMoved, not behind", slow, (t) => {
+test("race: the head moves during the wait: headMoved, not behind", { timeout: 240000 }, (t) => {
   const p = hosted(t, { ...clean, checks: both("pending"), on: (n, tools) => { if (n === 1) tools.moveHead(); } });
   p.onBase("B/base.txt", "moved");
   refused(p, p.merge(), /PR head moved during the wait; run merge again/);
@@ -125,7 +124,7 @@ require(${JSON.stringify(path.join(ROOT, "test", "helpers", "fake-gh.js"))});
   return p;
 }
 
-test("dev channel: main bumped the version files, so a behind head still needs its merge-in (the Version commit would clash): today's behaviour", slow, (t) => {
+test("dev channel: main bumped the version files, so a behind head still needs its merge-in (the Version commit would clash): today's behaviour", { timeout: 240000 }, (t) => {
   const p = dev(t, (n, tools) => { if (n === 2) tools.mark(".version-green"); });
   const run = p.run("merge", ["1"]);
   assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
@@ -135,7 +134,7 @@ test("dev channel: main bumped the version files, so a behind head still needs i
   assert.doesNotMatch(`${run.stdout}`, /accepted/);
 });
 
-test("dev channel: main did not change the version files: the Version commit goes directly on the PR's own head, no merge-in", slow, (t) => {
+test("dev channel: main did not change the version files: the Version commit goes directly on the PR's own head, no merge-in", { timeout: 240000 }, (t) => {
   const p = dev(t, (n, tools) => { if (n === 2) tools.mark(".version-green"); }, false);
   const run = p.run("merge", ["1"]);
   assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);

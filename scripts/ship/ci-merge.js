@@ -99,7 +99,7 @@ function recordMerge(ctx, repo, pr) {
     if (!Marks.marked(ctx.state, pr.number)) return;
     const sha = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "mergeCommit"], { cwd: ctx.root })?.mergeCommit?.oid;
     if (sha) Marks.setSha(ctx.state, pr.number, sha);
-  } catch { /* no merge commit read: the mark stays uncleared (fails closed) */ }
+  } catch (error) { console.log(`behind: merge commit of PR #${pr.number} not recorded (${String(error.message).split("\n")[0].slice(0, 100)}); its mark stays uncleared`); }
 }
 
 /** Unknown ancestry is behind, never permission to merge. The second call follows the wait, under the merge lock. */
