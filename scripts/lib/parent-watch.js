@@ -20,7 +20,9 @@ function exitWithParent({ env = process.env, ppid = Number(env[PARENT_ENV]), eve
   const check = () => {
     if (isAlive(ppid)) return;
     clearInterval(timer);
-    if (exit) exit(1); else process.exitCode = 1;
+    if (exit) return exit(1);
+    process.exitCode = 1;
+    process.kill(process.pid, "SIGTERM"); // an open handle (a browser pipe) would keep the orphan alive otherwise
   };
   const timer = setInterval(check, everyMs);
   timer.unref();
