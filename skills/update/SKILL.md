@@ -19,12 +19,12 @@ Ask through the question tool and move lines only on the owner's explicit yes. W
 place. The update code never edits CLAUDE.md for this; missing playbooks are created from their template outlines,
 and existing ones are left byte for byte. New corrections go to their home under `playbook-loop`.
 
-1. **Which version.** Run `trickster --version` (the plugin's version) and read `trickster` in `trickster.config.json`
-   (the pin). The target is the newest release tag (`git ls-remote --tags` of the plugin's repository, or the version
-   the owner named); a project with `channel: "dev"` takes the newest tag, dev tags (`v<next>-dev.<N>`) included, and
-   `trickster update` refuses a dev version in a `release` project. Tag refs are `#v<version>`; a tag is never moved.
-   On the dev channel the pin is `"dev"` and the clone's version is `.trickster/pkg/current.json`'s (none yet: this
-   clone has no dev version; install the newest dev tag).
+1. **Which version.** Run `trickster --version` (the plugin's version) and read `.trickster/pkg/current.json` (this
+   clone's version; `pin` in `trickster.config.json` when the project sets one). The target is the newest release tag
+   (`git ls-remote --tags` of the plugin's repository, or the version the owner named); a project with `channel:
+   "dev"` takes the newest tag, dev tags (`v<next>-dev.<N>`) included, and `trickster update` refuses a dev version in
+   a `stable` project. The config holds only `channel` and `minVersion` (the floor): no update needs a PR. A tag is
+   never moved. `trickster update --rollback` puts the previous saved copy back.
    - Same version as the pin and the plugin: the update re-saves this clone's pinned copy (a new clone, or a missing
      copy). Skip the plugin step: run `trickster update` and go to step 4.
    - The plugin is installed and updated in the main checkout, never for a worktree's path. The command does this
@@ -37,12 +37,12 @@ and existing ones are left byte for byte. New corrections go to their home under
 2. **Confirm** with the question tool (AskUserQuestion), naming the move: "Update trickster from <pin> to <version>?
    It moves the plugin, backs up the state and the config first, and saves the new pinned copy."
 3. **Run** `trickster update --from-chat <version>`. It does the following, one line per step:
-   - Moves the marketplace ref in `.claude/settings.json` to `#v<version>` (dev channel: no ref).
+   - Keeps the marketplace ref in `.claude/settings.json` on the branch `stable` (dev channel: `main`), never a version.
    - Runs `claude plugin marketplace update trickster` and `claude plugin update trickster@trickster` in the main
      checkout.
    - Only when the plugin is still on the old version: removes the marketplace at project scope (always
-     `--scope project`), adds it again at `#v<version>`, and installs the plugin at project scope. On the dev channel
-     these three use `--scope local` and the add has no `#ref`; then `.claude/settings.json` is restored to its
+     `--scope project`), adds it again at `#stable`, and installs the plugin at project scope. On the dev channel
+     these three use `--scope local` and the add has no `#ref` (the settings keep `ref: main`); then `.claude/settings.json` is restored to its
      committed bytes, so the CLI leaves no change to commit.
    - Runs `trickster update` from the new plugin: it checks the plugin's files against the tag's commit (a moved tag or
      a plugin that differs is refused, nothing changes), backs up the state and the config, saves the pinned copy,

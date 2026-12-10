@@ -105,6 +105,14 @@ const MIGRATIONS = [{
     if (Object.keys(modes).length) next.modes = modes; else delete next.modes;
     return next;
   },
+}, {
+  // Updates without a chore PR (#846, docs/specs/update-no-chore-pr.md): channel and floor replace the exact pin, which
+  // lives in each clone's <state>/pkg/current.json; the old channel name "release" is "stable"
+  to: 15,
+  notice: (raw) => (raw.channel === "dev" ? "the config holds channel dev and no minVersion now; updates take no PR any more"
+    : `the config holds channel and minVersion now (floor ${raw.minVersion ?? raw.trickster}); updates take no PR any more`),
+  config: ({ trickster, ...raw }) => (raw.channel === "dev" ? raw
+    : { ...raw, channel: "stable", ...(raw.minVersion ?? trickster ? { minVersion: raw.minVersion ?? trickster } : {}) }),
 }];
 
 const lanesOf = (raw) => (Array.isArray(raw.lanes) ? raw.lanes.filter((lane) => typeof lane?.command === "string" && Array.isArray(lane.files) && !lane.testGlob) : []);

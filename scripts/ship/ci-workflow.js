@@ -4,7 +4,8 @@ const { remoteBase } = require("../lib/branches");
 const { HIDING } = require("../lanes/approval");
 const { createHash } = require("node:crypto");
 const { NAMES } = require("../lib/config-ci");
-const { FLOW, generate, limitsOf, currentPin, savedPins } = require("../install/ci-workflow");
+const { FLOW, generate, limitsOf, savedPins } = require("../install/ci-workflow");
+const { legacy } = require("../install/ci-workflow-legacy"); // the exact-pin file: a base file of that kind stays accepted until `update` rewrites it
 
 // The literal every workflow merged before #751 holds; accepted for the BASE file only, the head compare stays exact.
 const LEGACY_JOB_MINUTES = 15;
@@ -131,10 +132,10 @@ function flowPairs(text) {
 }
 
 /** The text with the PR's own limits when they are valid, else the base's (a PR may change the keys and the file together) */
-function headText(ctx, pr, commit, prGate) {
+function headText(ctx, pr, prGate) {
   try {
-    return generate(commit, limitsOf(JSON.parse(show(ctx.root, pr.headRefOid, "trickster.config.json").replace(/^﻿/, "")).prGate));
-  } catch { return generate(commit, limitsOf(prGate)); }
+    return generate(undefined, limitsOf(JSON.parse(show(ctx.root, pr.headRefOid, "trickster.config.json").replace(/^﻿/, "")).prGate));
+  } catch { return generate(undefined, limitsOf(prGate)); }
 }
 
 function workflowCheck(ctx, gate, pr, files) {
@@ -143,10 +144,11 @@ function workflowCheck(ctx, gate, pr, files) {
   if (!baseFiles.includes(FLOW)) throw differs();
   const before = blob(ctx.root, base, FLOW), prGate = gate.config.prGate;
   const accepted = [limitsOf(prGate), prGate.ciJobMinutes ?? 30, LEGACY_JOB_MINUTES]; // the numbers: one-number files before #699
-  if (!savedPins(ctx.root, gate.config).some((commit) => accepted.some((m) => matches(before, generate(commit, m))))) throw differs();
+  const fixed = accepted.some((m) => matches(before, generate(undefined, m)));
+  if (!fixed && !savedPins(ctx.root, gate.config).some((commit) => accepted.some((m) => matches(before, legacy(commit, m))))) throw differs();
   if (!headFiles.includes(FLOW)) throw new Error(`CI workflow ${FLOW} cannot be deleted: run trickster setup/update`);
   const after = blob(ctx.root, pr.headRefOid, FLOW);
-  if (after !== before && !matches(after, headText(ctx, pr, currentPin(ctx.root, { ...gate.config, trickster: ctx.config.trickster }), prGate))) throw differs();
+  if (after !== before && !matches(after, headText(ctx, pr, prGate))) throw differs();
   const labels = [...new Set([...gate.config.prGate.requiredChecks, ...NAMES])].flatMap((name) => [name, name.replace(/ \([^)]*\)$/, "")]);
   const changed = files.filter(isWorkflow).filter((file) => headFiles.includes(file));
   // Base workflows retain their existing identity/opaque guards; additional name restrictions judge only PR changes.
