@@ -28,6 +28,9 @@ try { PLUGIN = JSON.parse(fs.readFileSync(PLUGIN_FILE || "plugin.json", "utf8"))
 const START = Date.now(); // the hook's budget counts from here
 const OWNER = /github\.com[/:]([^/]+)\//.exec(`${PLUGIN.repository}/`)?.[1] || "<owner>"; // from the plugin, never the config
 
+/** Text that reaches the model or the owner's screen: printable ASCII only (replace first, cut second) */
+const ascii = (text, max = 400) => String(text).replace(/[^\x20-\x7e]/g, "?").slice(0, max);
+
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")); // a Windows editor's BOM
 
 /** The checkout's top folder and the main checkout (git's common dir), or null outside git */
@@ -162,26 +165,25 @@ const OWN_TERMINAL = "Run the command in your own terminal (outside Claude Code)
 /** The hook did not finish: a guarded command is refused (2) with one line, anything else passes (0) with one line */
 function unfinished(name, input, cause, said = "") {
   // #824: text from a child or an error reaches the model: printable ASCII only, cut, quoted
-  const plain = (text, max) => String(text).replace(/[^\x20-\x7e]/g, "?").slice(0, max);
-  name = plain(name, 40);
-  cause = plain(cause, 200) + (said ? ` (child said: "${plain(said, 200).replace(/"/g, "'")}")` : "");
+  name = ascii(name, 40);
+  cause = ascii(cause, 200) + (said ? ` (child said: "${ascii(said, 200).replace(/"/g, "'")}")` : "");
   if (refuses(input, name)) { process.stderr.write(`Blocked: the ${name} hook ${cause}, so it was not checked. ${OWN_TERMINAL}\n`); return 2; }
   process.stderr.write(`trickster hooks/pinned.js: the ${name} hook ${cause}, so this call was not checked.\n`);
   return 0;
 }
 
 let stdin; // read once: main and the catch both need it
-const readStdin = () => { if (stdin === undefined) { try { stdin = fs.readFileSync(0, "utf8"); } catch (error) { stdin = ""; process.stderr.write(`trickster hooks/pinned.js: no stdin (${error.code || error.message})\n`); } } return stdin; };
+const readStdin = () => { if (stdin === undefined) { try { stdin = fs.readFileSync(0, "utf8"); } catch (error) { stdin = ""; process.stderr.write(`trickster hooks/pinned.js: no stdin (${ascii(error.code || error.message)})\n`); } } return stdin; };
 
 function main(argv) {
   const name = argv[0] || "";
-  if (!/^[\w-]+$/.test(name)) { process.stderr.write(`trickster hooks/pinned.js: not a hook name: ${name}\n`); return 0; }
+  if (!/^[\w-]+$/.test(name)) { process.stderr.write(`trickster hooks/pinned.js: not a hook name: ${ascii(name, 40)}\n`); return 0; }
   const input = readStdin();
   if (LOAD_ERROR) throw LOAD_ERROR;
   const state = inspect(process.env.CLAUDE_PROJECT_DIR || process.cwd());
   if (state.skip) return 0;
   if (state.problem) {
-    const message = `trickster: ${state.problem}. ${fixLine(state.pin)}\n`;
+    const message = `trickster: ${ascii(state.problem)}. ${ascii(fixLine(state.pin))}\n`;
     if (refuses(input, name)) { process.stderr.write(`Blocked: no commit, push or merge until the pinned package is trusted (${name} hook). ${message}`); return 2; }
     // the session-start version check: the session is told first, so it says so before any work
     if (eventOf(input) === "SessionStart") process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: `trickster refused this session's workflow: ${message.trim()} Tell the user this first; no commit or push works until then.` } }));
@@ -201,7 +203,7 @@ function main(argv) {
 /** A git hook (git runs it at the checkout's top): the verified copy's git-guard decides; anything else refuses (1) */
 function gitHook([hook, ...args]) {
   const state = inspect(process.cwd()); // never CLAUDE_PROJECT_DIR: git, not the session, says where the commit is
-  const refuse = (why) => { process.stderr.write(`trickster: ${hook} refused: ${why}\n`); return 1; };
+  const refuse = (why) => { process.stderr.write(`trickster: ${ascii(hook, 40)} refused: ${ascii(why)}\n`); return 1; };
   if (state.skip) return refuse(`${state.skip}, so the protected branches are unknown. Restore it, or leave trickster with \`git config --unset core.hooksPath\` in your own terminal`);
   if (state.problem) return refuse(`${state.problem}. ${fixLine(state.pin)}`);
   const ran = spawnSync(process.execPath, [path.join(state.dir, "scripts", "git-guard.js"), hook, ...args], { stdio: "inherit", windowsHide: true });
@@ -214,7 +216,7 @@ if (require.main === module) {
   // a crashed plugin hook refuses a guarded command and lets the rest pass; a crashed git hook refuses (fail closed)
   const git = argv[0] === "--git";
   try { process.exitCode = git ? gitHook(argv.slice(1)) : main(argv); } catch (error) {
-    if (git) process.stderr.write(`trickster hooks/pinned.js: ${error.message}\n`);
+    if (git) process.stderr.write(`trickster hooks/pinned.js: ${ascii(error.message)}\n`);
     // #824: a stub that crashed checked nothing: a guarded command is refused, anything else passes
     let code = 0;
     if (!git) code = unfinished(argv[0] || "", readStdin(), `crashed (${error.message})`);
@@ -222,4 +224,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { hookMs, hashDir, verifyCopy, devVersion, cloneVersion, namedVersion, ownVersion, inspect, isGitWrite, fixLine, gitPaths, gitHook, OWNER };
+module.exports = { ascii, hookMs, hashDir, verifyCopy, devVersion, cloneVersion, namedVersion, ownVersion, inspect, isGitWrite, fixLine, gitPaths, gitHook, OWNER };

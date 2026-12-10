@@ -23,7 +23,7 @@ function runGates(input, gates, io) {
   let crashed = false;
   for (const gate of gates) {
     let result;
-    try { result = gate.check(input); } catch (error) { crashed = true; io.err(`trickster shell-gates: ${gate.name} crashed (${error.message}); the other gates still ran\n`); continue; }
+    try { result = gate.check(input); } catch (error) { crashed = true; io.err(`trickster shell-gates: ${gate.name} crashed (${String(error.message).replace(/[^\x20-\x7e]/g, "?").slice(0, 200)}); the other gates still ran\n`); continue; }
     if (result?.code === 2) { io.err(result.message || `Blocked by ${gate.name}\n`); io.cause?.(gate.name, result.rule || result.message || `Blocked by ${gate.name}`); return 2; }
     if (result?.context) contexts.push(result.context);
   }
