@@ -90,7 +90,7 @@ test("A-15 (guards): an edited or duplicated trickster-ci workflow is refused", 
     "a job renamed": yml.replace(/^(\s+)check:/m, "$1verify:"),
     "a matrix value changed": yml.replace("windows-latest", "macos-latest"),
     "timeout raised": withLimits(yml, 60, 60),
-    "a leg added": yml.replace(/(os:\s*\[[^\]]*)\]/, "$1, macos-latest]"),
+    "a leg added": yml.replace('"windows-latest"]', '"windows-latest","macos-latest"]'), // #705: the legs are a JSON list in the os expression
   };
   await each(t, edits, (t, text) => { const p = hosted(t, { prGate: only(LINUX), files: { [FLOW]: text } }); refused(p, p.merge(), /differs from the generated one/); });
   const twin = "name: \"trickster-ci\"\non: pull_request\njobs:\n  x:\n    runs-on: ubuntu-latest\n    steps: []\n";
