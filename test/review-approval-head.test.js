@@ -10,7 +10,6 @@ const { train } = require("./helpers/merge-train");
 const { gtrain } = require("./helpers/github-train");
 const { put, read } = require("./helpers/ship");
 
-const T = { timeout: 300000 };
 const say = (r) => `${r.stdout}\n${r.stderr}`;
 const said = (p, story, sha, verdict = "APPROVED", role = "card-reviewer") => p.fact(story, "verdict", "hook", { role, verdict, sha });
 const forced = (p, story) => fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story, kind: "approved", by: "you", via: "forced", data: {} })}\n`);
@@ -66,8 +65,8 @@ const mergedOne = (p) => {
   assert.equal(read(p.file)[0].state, "MERGED");
 };
 
-test("#730 `merge <pr>` refuses an approval left behind by", T, async (t) => {
-  for (const [name, move] of Object.entries(STALE)) await t.test(name, T, (t) => {
+test("#730 `merge <pr>` refuses an approval left behind by", { timeout: 300000 }, async (t) => {
+  for (const [name, move] of Object.entries(STALE)) await t.test(name, { timeout: 300000 }, (t) => {
     const { p, sha } = versioned(t);
     p.fact(1, "approved", "hook", { sha });
     move(p);
@@ -79,13 +78,13 @@ test("#730 `merge <pr>` refuses an approval left behind by", T, async (t) => {
   });
 });
 
-test("#730 `merge <pr>` still merges after", T, async (t) => {
+test("#730 `merge <pr>` still merges after", { timeout: 300000 }, async (t) => {
   const cases = {
     ...COUNTS,
     "a code commit with a forced accept": (p) => { STALE["a code commit"](p); forced(p, 1); },
     "a code commit with an APPROVED held at the new head": (p) => { STALE["a code commit"](p); said(p, 1, gitIn(p.wt, "rev-parse", "HEAD").trim()); },
   };
-  for (const [name, move] of Object.entries(cases)) await t.test(name, T, (t) => {
+  for (const [name, move] of Object.entries(cases)) await t.test(name, { timeout: 300000 }, (t) => {
     const { p, sha } = versioned(t);
     p.fact(1, "approved", "hook", { sha });
     move(p);
@@ -101,8 +100,8 @@ function strict(t) {
   return { p, sha };
 }
 
-test("#730 strict route: the security APPROVED still counts after", T, async (t) => {
-  for (const [name, move] of Object.entries(COUNTS)) await t.test(name, T, (t) => {
+test("#730 strict route: the security APPROVED still counts after", { timeout: 300000 }, async (t) => {
+  for (const [name, move] of Object.entries(COUNTS)) await t.test(name, { timeout: 300000 }, (t) => {
     const { p } = strict(t);
     move(p);
     p.publish();
@@ -110,7 +109,7 @@ test("#730 strict route: the security APPROVED still counts after", T, async (t)
   });
 });
 
-test("#730 strict route: a code commit after the security APPROVED is refused, naming both shas", T, (t) => {
+test("#730 strict route: a code commit after the security APPROVED is refused, naming both shas", { timeout: 300000 }, (t) => {
   const { p, sha } = strict(t);
   STALE["a code commit"](p);
   const head = p.publish();
@@ -120,7 +119,7 @@ test("#730 strict route: a code commit after the security APPROVED is refused, n
   assert.equal(read(p.file)[0].state, "OPEN");
 });
 
-test("#730 strict route: a security CHANGES at a version commit wins over the APPROVED under it", T, (t) => {
+test("#730 strict route: a security CHANGES at a version commit wins over the APPROVED under it", { timeout: 300000 }, (t) => {
   const { p } = strict(t);
   bump(p);
   said(p, 1, p.publish(), "CHANGES", "security-reviewer");
@@ -143,8 +142,8 @@ function moved(p, move) {
 const ONE = [{ files: { ...VERSIONS, "A/pr1.txt": "one\n" } }];
 
 for (const [route, make, left] of [["local", train, /PR #1 not ready/], ["GitHub", gtrain, /PR #1 left the train/]]) {
-  test(`#730 ${route} train takes a PR whose approval still counts after`, T, async (t) => {
-    for (const [name, move] of Object.entries(COUNTS)) await t.test(name, T, (t) => {
+  test(`#730 ${route} train takes a PR whose approval still counts after`, { timeout: 300000 }, async (t) => {
+    for (const [name, move] of Object.entries(COUNTS)) await t.test(name, { timeout: 300000 }, (t) => {
       const p = make(t, ONE);
       moved(p, move);
       const done = p.train();
@@ -161,8 +160,8 @@ for (const [route, make, left] of [["local", train, /PR #1 not ready/], ["GitHub
     "an open round-cap question": (p, head) => assert.ok(!store(p).change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => (item.id === 1
       ? require("../scripts/story/round-cap").ask(item, { sha: head, findings: ["A/pr1.txt:1 a problem"], fixRounds: 3, more: 0, now: Date.now() }) : item)) } })).error),
   };
-  test(`#730 ${route} train refuses a carried approval when rule 2f ends it`, T, async (t) => {
-    for (const [name, close] of Object.entries(CLOSED)) await t.test(name, T, (t) => {
+  test(`#730 ${route} train refuses a carried approval when rule 2f ends it`, { timeout: 300000 }, async (t) => {
+    for (const [name, close] of Object.entries(CLOSED)) await t.test(name, { timeout: 300000 }, (t) => {
       const p = make(t, ONE);
       close(p, moved(p, baseMerge));
       const done = p.train();
@@ -171,8 +170,8 @@ for (const [route, make, left] of [["local", train, /PR #1 not ready/], ["GitHub
     });
   });
 
-  test(`#730 ${route} train leaves a stale approval out, naming both shas, after`, T, async (t) => {
-    for (const [name, move] of Object.entries(STALE)) await t.test(name, T, (t) => {
+  test(`#730 ${route} train leaves a stale approval out, naming both shas, after`, { timeout: 300000 }, async (t) => {
+    for (const [name, move] of Object.entries(STALE)) await t.test(name, { timeout: 300000 }, (t) => {
       const p = make(t, ONE);
       const head = moved(p, move);
       const done = p.train();
