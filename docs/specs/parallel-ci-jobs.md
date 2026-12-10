@@ -99,6 +99,17 @@ only; Windows runs on push to main, nightly and by hand). The text below keeps t
   belongs to a head that moved, which the merge refuses anyway.
 - Form stale against the config (a PR adds a custom `localCheck` or empties the lanes): `plan` goes red (value 3).
 
+### Gates per job
+
+The one-job form runs `approve --all` and `check --no-post`, which holds the cheap gates and every lane.
+
+| job | gates it runs |
+|-----|---------------|
+| every job | the fetch step: the tag's commit checked against `git ls-remote` before any trickster code runs (the one-job form has no pinned-copy SHA check either) |
+| `plan` | `check --plan`: the cheap gates (secret scan, tests-first, rule churn), then the lane list; red gate or red plan: no lane runs |
+| `lanes-*` | `approve --all`, then `check --lane <name> --no-post`: the unapproved-lane check and that lane's command; no cheap gate, no local check |
+| result jobs | `ci-verdict`: green only when `plan` and the system's lane jobs are exactly `success` |
+
 ## Touches
 
 **Files and callers**: new `docs/specs/parallel-ci-jobs.md`, `scripts/lib/ci-verdict.js`; changed
@@ -127,15 +138,7 @@ name; refused (one lane job per system). Splitting one lane over several jobs: n
 
 ## Design probe
 
-Gates per job (the one-job form runs `approve --all` and `check --no-post`, which holds the cheap gates and every lane):
-
-| job | gates it runs |
-|-----|---------------|
-| every job | the fetch step: the tag's commit checked against `git ls-remote` before any trickster code runs (the one-job form has no pinned-copy SHA check either) |
-| `plan` | `check --plan`: the cheap gates (secret scan, tests-first, rule churn), then the lane list; red gate or red plan: no lane runs |
-| `lanes-*` | `approve --all`, then `check --lane <name> --no-post`: the unapproved-lane check and that lane's command; no cheap gate, no local check |
-| result jobs | `ci-verdict`: green only when `plan` and the system's lane jobs are exactly `success` |
-
+Gates per job: the table under "Gates per job" below the edge cases.
 Uncovered: a lane that needs another lane's output (setting stays off); a form stale against the config (plan job, value 3);
 the required result not yet reported (value 6); a non-required system's lane job (value 4).
 General form: the plan is data (a JSON lane list from the config at run time), so other runners (#674) can read it.
