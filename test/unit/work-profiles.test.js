@@ -48,7 +48,7 @@ test("config: overriding one knob of a profile keeps its other knobs and the oth
   const raw = valid({ work: { profiles: { light: { builders: 0 } } } });
   assert.deepEqual(lib("config").validateConfig(raw), []);
   const { profiles } = lib("config").withDefaults(raw).work;
-  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2 });
+  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "related" });
   assert.equal(profiles.turbo.builders, 3);
 });
 
@@ -65,6 +65,18 @@ test("config: knobs take their ranges; a bad value, a user's own profile name an
   assert.ok(errors({ profiles: { mine: { builders: 1 } } }).some((line) => line.startsWith("work.profiles.mine")), "no user-defined profiles");
   assert.deepEqual(errors({ default: "turbo" }), []);
   for (const bad of ["night", "away", "fast"]) assert.ok(errors({ default: bad }).some((line) => line.startsWith("work.default: ")), bad);
+});
+
+// #863 (docs/specs/builder-check-profile.md, Test plan 1; lasting): the builder's own check is one optional knob per profile
+test("config: builderCheck reads related, touched or all per profile; any other value is refused naming its key", () => {
+  const { validateConfig, withDefaults } = lib("config");
+  for (const value of ["related", "touched", "all"]) {
+    const raw = valid({ work: { profiles: { normal: { builderCheck: value } } } });
+    assert.deepEqual(validateConfig(raw), [], value);
+    assert.equal(withDefaults(raw).work.profiles.normal.builderCheck, value);
+  }
+  const found = validateConfig(valid({ work: { profiles: { normal: { builderCheck: "x" } } } }));
+  assert.ok(found.some((line) => line.startsWith("work.profiles.normal.builderCheck: must be one of")), found.join(" | "));
 });
 
 test("migration: modes.default becomes work.default, the other modes keys stay, a second run changes nothing", () => {

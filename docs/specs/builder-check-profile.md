@@ -127,3 +127,4 @@ default is settled), per owner rule #869.
 ## Status
 
 Spec drafted 09-12 from the owner's answers; not built. Next: spec review, then the test-writer's tests-first commit.
+Tests first: the branch's `Tests first: #863 builder check follows the work profile (failing)` commit (9 failing; the replay-lane cases 3, 5, 6 pin today's behaviour and pass).
