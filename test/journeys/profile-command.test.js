@@ -178,8 +178,9 @@ test("profile: with no origin remote, an origin/HEAD naming the job branch chang
   const p = hijacked(t);
   p.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/heads/feature/x");
   strictFromMain(p);
-  assert.notEqual(p.run(["quick"]).status, 0, "a looser choice is judged by the main checkout's config (prGate.ci local) too");
-  assert.equal(p.saved(), null);
+  const quick = p.run(["quick"]); // #870 value 7: route local accepts quick; the proof line shows whose config judged it
+  assert.equal(quick.status, 0, quick.stderr);
+  assert.match(quick.stdout, /proof: local \(route local\)/, "judged by the main checkout's config (prGate.ci local), not the branch's github one");
 });
 
 test("profile: with an origin remote, an origin/HEAD naming the pushed job branch changes nothing", T, (t) => {

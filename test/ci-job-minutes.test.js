@@ -48,7 +48,9 @@ function written(t, extra = {}, file) {
 const limits = (text, linux, windows) => assert.equal(text, withLimits(flowText(), linux, windows));
 
 test("setup writes linux 30 and windows 60 when the project sets nothing", slow, (t) => {
-  assert.match(written(t), /^    timeout-minutes: \$\{\{ matrix\.os == 'windows-latest' && 60 \|\| 30 \}\}$/m);
+  const yml = written(t);
+  assert.match(yml, /^  lanes-ubuntu:\n[\s\S]*?^    timeout-minutes: 30$/m);
+  assert.match(yml, /^  lanes-windows:\n[\s\S]*?^    timeout-minutes: 60$/m);
 });
 
 test("setup writes a set prGate.ciJobMinutes for both systems", slow, (t) => {

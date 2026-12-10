@@ -238,7 +238,7 @@ Not tested by a fixture (the pin chore's real run): the label on a real PR run, 
 ## Status
 
 10-12: specced from the owner's decisions D1 to D3, the refinement of D2 and the owner answers O1 to O6 (all recorded in Spec
-values); spec review round 1 applied (10 findings). Nothing built; tests first: 4a356f9f (failing; the builder is next).
+values); spec review round 1 applied (10 findings). Built 10-12 (Codex run 1, then run 2): the 6 test files pass (57 of 57), the old tests listed in the card pass; the merge journeys showed no hang alone (about 100 s for 10 tests; 3 files in parallel under load took 7 min). The unknown-key hint under prGate now names prGate.profiles.<name>.ci.parallel for any key (no code file names the removed key). Tests narrowed for the spec (values 2, 4, 9): the workflow-edit merge tests assert no local lane run; the stored-profiles deepEqual adds proof and parallel.
 Open (owner), each with the default the build uses unless told otherwise:
 1. **The label may leave the first run in the other shape** (value 9: `ship` pushes before the PR exists). Recommended: accept;
    the `labeled` re-run follows and the merge waits for the last head's run.

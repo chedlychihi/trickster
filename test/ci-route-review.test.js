@@ -7,7 +7,7 @@ const { gitIn, PIN, templateSet } = require("./helpers/project");
 const { train } = require("./helpers/merge-train");
 const { gating } = require("./helpers/merge-gate");
 const { put, read } = require("./helpers/ship");
-const { NAMES } = require("./helpers/ci-clock");
+const { NAMES, both } = require("./helpers/ci-clock");
 const { FLOW, savedPin, flowText, flowFiles, pinMerge } = require("./helpers/ci-flow");
 const { context } = require("../scripts/ship/context");
 const { secured } = require("./helpers/secured"); // #677: a risky path is strict, it needs a security APPROVED
@@ -53,11 +53,11 @@ test("other workflows merge with expressions in runs-on, shell && and cron *", s
   p.git("push", "-q", "origin", "main");
   p.commit(FILE, "name: other\non:\n  pull_request:\n  schedule:\n    - cron: '0 * * * *'\njobs:\n  lint:\n    strategy:\n      matrix:\n        os: [ubuntu-latest, windows-latest]\n    runs-on: ${{ matrix.os }}\n    steps:\n      - run: echo a && echo b\n");
   secured(p, { sha: p.publish() });
-  put(p.dir, "github.json.checks", JSON.stringify({ 1: [] }));
+  put(p.dir, "github.json.checks", JSON.stringify({ 1: both() })); // #870: a workflow edit is proven by strict CI
   const result = p.merge();
   assert.equal(result.status, 0, p.say(result));
   assert.equal(read(p.file)[0].state, "MERGED");
-  assert.ok(p.ran().length > 0, "workflow changes still use the local fallback");
+  assert.deepEqual(p.ran(), [], "a workflow change is proven by CI, no local lane run (#870)");
 });
 
 // Real git trees distinguish a deleted file from an unread object/ref. No workflow text is executed. The base holds
@@ -239,14 +239,14 @@ test("Pin move: a base generated for any saved pin passes on release and dev", s
   });
 });
 
-test("Pin move: a workflow change must name the current pin and merge through the local fallback", slow, (t) => {
+test("Pin move: a workflow change must name the current pin and merge on strict CI proof", slow, (t) => {
   const p = pinMerge(t, { head: "current" });
   assert.equal(p.route().fallback, true);
-  secured(p, { sha: gitIn(p.wt, "rev-parse", "HEAD").trim() });
+  secured(p, { sha: gitIn(p.wt, "rev-parse", "HEAD").trim() }); put(p.dir, "github.json.checks", JSON.stringify({ 1: both() }));
   const done = p.merge();
   assert.equal(done.status, 0, p.say(done));
   assert.equal(p.merged(), true);
-  assert.ok(p.ran().length > 0);
+  assert.deepEqual(p.ran(), [], "no local lane run (#870)");
 });
 
 test("Pin move: old or unknown changed pins and deletion refuse before lanes or merge", slow, async (t) => {

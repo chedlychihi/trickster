@@ -34,7 +34,7 @@ function refuseByHand(profile) {
 const reader = (profile) => (profile.proof === "ci" ? "ci" : "local");
 
 /** Ready is shared with the train: it reads only CI proofs and never refuses a train proof by hand. */
-function checks(ctx, gate, repo, pr, profile, { wait = false } = {}) {
+function checks(ctx, gate, repo, pr, profile, { wait = false, fallback = false } = {}) {
   if (reader(profile) !== "ci") return { checks: { checks: [] }, added: [] };
   const { strictAdds, requiring } = require("../lib/config-ci");
   const CI = require("./pr-checks");
@@ -42,7 +42,8 @@ function checks(ctx, gate, repo, pr, profile, { wait = false } = {}) {
   const result = CI.readChecks(ctx, repo, pr.number);
   CI.report(result, list, { repo, list });
   const required = list.filter((name) => !wait || (result.checks || []).some((one) => one.name === name && one.bucket !== "pending"));
-  const red = CI.refusal(result, required, { anyRed: true, github: repo, repo, list });
+  // a red run refuses here only for a workflow or config edit (as before #870); otherwise the merge's wait and final read, or the GitHub train's tip, judge it
+  const red = fallback && CI.refusal(result, required, { anyRed: true, github: repo, repo, list });
   if (red) throw new Error(require("../lib/config-ci").keyed(red, added));
   return { checks: result, added };
 }

@@ -67,7 +67,7 @@ test("setup writes a workflow that checks with the pinned copy only: per PR the 
   assert.match(yml, /working-directory:\s*project\b/);
   assert.match(yml, /github\.event_name\s*[!=]=\s*'schedule'/, "the full run is the scheduled one");
   assert.doesNotMatch(yml, /\bnpx\b|\.trickster\/pkg/);
-  for (const [, run] of yml.matchAll(/\brun:[ \t]*([|>]-?\n(?:[ \t]{8,}.*\n)+|.*)/g)) assert.doesNotMatch(run.replaceAll("${{ matrix.lane }}", "lane"), /\$\{\{/, run);
+  for (const [, run] of yml.matchAll(/\brun:[ \t]*([|>]-?\n(?:[ \t]{8,}.*\n)+|.*)/g)) assert.doesNotMatch(run.replace(/\$\{\{ (?:matrix\.lane|needs\.[\w-]+\.result) \}\}/g, "x"), /\$\{\{/, run);
 });
 
 test("setup writes a workflow that approves all in each matrix job before its lane or serial check", slow, (t) => {

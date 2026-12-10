@@ -100,25 +100,27 @@ test("dev update never writes an absent or hand-edited workflow, with or without
   });
 });
 
-test("dev update rewrites an older pinned workflow whatever commit it names", slow, (t) => {
+test("dev update --workflow rewrites an older pinned workflow whatever commit it names (#870)", slow, (t) => {
   const p = dev(t);
   fs.writeFileSync(p.flow, old("b".repeat(40)));
-  const done = p.update();
+  const done = p.update("--workflow");
   assert.equal(done.status, 0, done.text);
   assert.ok(done.text.includes(REWROTE), done.text);
   assert.equal(fs.readFileSync(p.flow, "utf8"), generate());
 });
 
-test("dev update that migrates the config and finds an older pinned workflow rewrites it, and its closing line names it", slow, (t) => {
+test("dev update that migrates the config prints the one workflow command and leaves the older pinned workflow alone (#870 value 11)", slow, (t) => {
   const p = dev(t);
   fs.writeFileSync(p.config, minimalConfig({ trickster: "dev", channel: "dev", branches: { base: "main" }, prGate: GITHUB }));
   put(p.flow, old(A));
   p.git("add", "-A"); p.git("commit", "-qm", "an old config format");
+  const before = bytes(p.flow);
   const done = p.update();
   assert.equal(done.status, 0, done.text);
-  assert.ok(done.text.includes(REWROTE), done.text);
-  assert.equal(fs.readFileSync(p.flow, "utf8"), generate());
-  assert.match(done.text, new RegExp(`commit trickster\\.config\\.json and \\.claude/settings\\.json and ${FLOW.replace(/[./]/g, "\\$&")} in a PR`));
+  assert.ok(done.text.includes("Workflow transition: run trickster update --workflow"), done.text);
+  assert.ok(!done.text.includes(REWROTE), done.text);
+  assert.deepEqual(bytes(p.flow), before);
+  assert.ok(!done.text.includes(`and ${FLOW} in a PR`), "the closing line names no workflow file it did not write");
 });
 
 test("a plain update by a plugin older than the dev pin is refused, naming both versions, and changes nothing", slow, (t) => {

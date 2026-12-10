@@ -36,7 +36,7 @@ module.exports = (EXTENSION) => {
       }
       case "object":
         if (!isObject(value)) return fail("must be an object");
-        for (const key of Object.keys(value)) if (!Object.hasOwn(spec.keys, key)) errors.push(`${at ? `${at}.` : ""}${key}: unknown key${at === "prGate" && key === ["ci", "Parallel"].join("") ? "; set prGate.profiles.<name>.ci.parallel" : ""}`);
+        for (const key of Object.keys(value)) if (!Object.hasOwn(spec.keys, key)) errors.push(`${at ? `${at}.` : ""}${key}: unknown key${at === "prGate" ? " (CI and proof settings are per profile: prGate.profiles.<name>.ci.parallel, .proof)" : ""}`);
         for (const [key, child] of Object.entries(spec.keys)) {
           const where = at ? `${at}.${key}` : key;
           if (value[key] === undefined) { if (spec.required.includes(key)) errors.push(`${where}: missing`); }

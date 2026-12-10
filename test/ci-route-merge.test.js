@@ -25,7 +25,7 @@ const posts = (p) => p.calls().filter((args) => args[0] === "api" && (args.inclu
 // --- value 3: ship -----------------------------------------------------------------------------------------------
 test("ship on github: the cheap gates still refuse before the push; a clean branch opens its PR, no lane run, no status", slow, (t) => {
   const p = gating(t, { prGate: GITHUB, template: tpls });
-  const created = () => p.calls().filter((args) => args[1] === "create").length;
+  const created = () => p.calls().filter((args) => args[0] === "pr" && args[1] === "create").length; // #870: ship also creates the shape label
   const pushed = () => gitIn(p.dir, "--git-dir", p.remote, "for-each-ref", "--format=%(refname)", "refs/heads/feature/x").trim();
   const { openStore } = require("../scripts/story/store"); const { addStory } = require("../scripts/story/stories");
   openStore(p.wt).change((list) => addStory(list, { title: "Feature", kind: "feature" }));

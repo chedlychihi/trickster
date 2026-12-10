@@ -102,7 +102,7 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
   try { files = CI.diffOf(ctx, gate, pr); } catch (error) { unread = clean((String(error.stderr || "").trim() || error.message).split(/\r?\n/)[0]); /* unread diff: strict, forced */ }
   const profile = profileAt(ctx, { config: gate.config, story, files });
   if (show) console.log(lineOf(profile));
-  const { checks, added } = require("./proof").checks(ctx, gate, repo, pr, profile, { wait });
+  const { checks, added } = require("./proof").checks(ctx, gate, repo, pr, profile, { wait, fallback });
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) throw new Error(format.errors.join("\n"));
   if (story && needsTests(story, gate.config)) testsFirstAtHead(ctx, gate, store, story, pr);
