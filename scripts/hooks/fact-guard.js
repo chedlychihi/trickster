@@ -70,23 +70,23 @@ function refusal(command) {
         if (words[at] === "--story") { at++; continue; }
         if (words[at] === "--clear" || !words[at].startsWith("--")) { choice = words[at]; break; }
       }
-      if (words.includes("--clear") || (choice && choice !== "strict")) return "only the owner chooses a profile: an agent may only print or choose strict";
+      if (words.includes("--clear") || (choice && choice !== "strict")) return "only the owner chooses a profile: an agent may only print or choose strict; ask the owner to run it";
     }
     const sw = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+switch(?=\s|$)(.*)/i.exec(part);
     if (sw) { // printing (no value) passes; a value or --clear sets
       const words = sw[1].trim().split(/\s+/).filter(Boolean);
-      if (words.length > 1 || words[0]?.startsWith("--")) return "only the owner sets a switch: an agent may only print it";
+      if (words.length > 1 || words[0]?.startsWith("--")) return "only the owner sets a switch: an agent may only print it; ask the owner to run it";
     }
     const work = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+work(?=\s|$)(.*)/i.exec(part); // #813: printing passes; a profile or --away sets
-    if (work && work[1].trim()) return "only the owner chooses the work profile and away: an agent may only print it";
-    if (/\bstory\s+retro\s+close\b/i.test(part)) return "a subagent never closes the retro's problems: only the main conversation does (#395)";
-    if (/\bstory\s+(undo|restore)\b/i.test(part)) return "a subagent never undoes a move or restores the story list: only the main conversation does (#376)";
+    if (work && work[1].trim()) return "only the owner chooses the work profile and away: an agent may only print it; ask the owner to run it";
+    if (/\bstory\s+retro\s+close\b/i.test(part)) return "a subagent never closes the retro's problems: only the main conversation does (#395); name the problem in your hand-off";
+    if (/\bstory\s+(undo|restore)\b/i.test(part)) return "a subagent never undoes a move or restores the story list: only the main conversation does (#376); say in your hand-off what to undo or restore";
     if (/\bstory\s+(?:track\s+(?:add|set|order|move|remove|retire)|status\s+(?:need|step))\b/i.test(part)) return "Tracks and plan notes are the owner's: report it in your hand-off";
     // the owner answers a question (the round-cap one decides a story's fate, #84 Part 0): a subagent never does
-    if (/\bstory\s+answer\b/i.test(part)) return "a subagent never answers a question: the owner does (trickster story answer)";
+    if (/\bstory\s+answer\b/i.test(part)) return "a subagent never answers a question: the owner does (trickster story answer); put the question in your hand-off";
     if (!found) continue;
-    if (/(^|\s)--force\b/.test(part)) return "a subagent never forces: only the main conversation repairs a record, with story fact|set … --force";
-    if (found[1].toLowerCase() === "fact" && found[2].split(/[\s&<>|;()]+/).includes("look-ok")) return "look-ok is the owner's fact: a subagent never records it";
+    if (/(^|\s)--force\b/.test(part)) return "a subagent never forces: only the main conversation repairs a record, with story fact|set … --force; report the wrong fact in your hand-off";
+    if (found[1].toLowerCase() === "fact" && found[2].split(/[\s&<>|;()]+/).includes("look-ok")) return "look-ok is the owner's fact: a subagent never records it; leave it to the owner";
   }
   return null;
 }
@@ -161,7 +161,7 @@ function main() {
   const command = commandOf(input.tool_input);
   const why = input.agent_id ? refusal(command) : null;
   if (why) {
-    process.stderr.write(`Blocked: ${why}. Report the wrong fact in your hand-off; the main conversation repairs it.\n`);
+    process.stderr.write(`Blocked: ${why}.\n`);
     try { require("../lib/causes").hookCause(input, "fact-guard", why); } catch { process.stderr.write("cause: could not save the cause record\n"); }
     return 2;
   }
