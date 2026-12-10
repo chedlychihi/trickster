@@ -48,7 +48,7 @@ function pathsOf(root, x, tip) {
   for (const file of VERSION_FILES) {
     if (!out.has(file)) continue;
     // #730: a version file the PR itself adds counts by its content apart from `version`, so a version commit on top leaves the PR's paths as they were
-    if (run(root, "cat-file", "-e", `${mb}:${file}`).status !== 0) out.set(file, `added ${JSON.stringify(plain(x, file))}`);
+    if (run(root, "cat-file", "-e", `${mb}:${file}`).status !== 0) out.set(file, `added ${out.get(file).split(" ")[0]} ${JSON.stringify(plain(x, file))}`);
     else if (isDeepStrictEqual(plain(mb, file), plain(x, file))) out.delete(file);
   }
   return out;
@@ -69,7 +69,7 @@ function carryOf(ctx, { root = ctx?.root, base, headSha, pr, role, verdictShas }
     must(root, [...FETCH, `+refs/heads/${base}:${remoteBase(base)}`], "2a", `${base} was not fetched`);
     const tip = must(root, ["rev-parse", remoteBase(base)], "2a", `${base} is unreadable`);
     if (!ancestor(root, from, head)) no("2a", `${from.slice(0, 9)} is not an ancestor of the PR head (a rebase or a forced push)`);
-    // 2b: from the head back along first parents to `from`: merges whose second parent is in the base; one Version commit may end the chain
+    // 2b: from the head back along first parents to `from`: merges whose second parent is in the base; Version commits (#730: any number, in any order) may sit among them
     const merges = [], chain = [];
     for (let at = 0, cur = head; cur !== from; at += 1) {
       const [, ...parents] = must(root, ["rev-list", "--parents", "-n", "1", cur], "2b", "a commit is unreadable").split(" ");
@@ -78,7 +78,7 @@ function carryOf(ctx, { root = ctx?.root, base, headSha, pr, role, verdictShas }
       if (parents.length === 2) {
         if (!ancestor(root, parents[1], tip)) no("2b", `${cur.slice(0, 9)} merges ${parents[1].slice(0, 9)}, which is not in ${base}`);
         merges.push([cur, ...parents]);
-      } else if (!(at === 0 && parents.length === 1 && versionParent(root, cur) === parents[0])) no("2b", `${cur.slice(0, 9)} is a commit added since the approval, not a merge of ${base}`);
+      } else if (!(parents.length === 1 && versionParent(root, cur) === parents[0])) no("2b", `${cur.slice(0, 9)} is a commit added since the approval, not a merge of ${base}`);
       cur = parents[0];
     }
     // 2c: git's own merge of the two parents, clean, is the merge's tree
@@ -108,6 +108,14 @@ function approvedShas(facts, refs, head, { root }) {
   return { card: of("card"), security: of("security") };
 }
 
+/** Rule 2f of one role: why a carry that git allows still ends (a Done story, an open round-cap question, a later non-APPROVED verdict at one of `shas`), else null */
+function endedBy(story, list, refs, role, shas) {
+  if (story.stage === "done") return "the story is Done";
+  if (RC.openOf(story)) return "a round-cap question is open";
+  const objection = shas.find((sha) => { const value = Facts.verdictAt(list, refs, `${role}-reviewer`, sha); return value && value !== "APPROVED"; });
+  return objection ? `a later verdict at ${objection.slice(0, 9)} is not APPROVED` : null;
+}
+
 /**
  * The gate's one call (merge.js `ready`, so the train too): for each required role of the story with no verdict at the PR head, the
  * carry from its approved head. Prints the switch line, one line per role and returns { roles: { card?: from, security?: from }, fact, lines }
@@ -127,10 +135,8 @@ function atGate(ctx, gate, store, story, pr) {
     for (const role of need) {
       let got = carryOf(ctx, { root: ctx.root, base, headSha: head, pr, role, verdictShas });
       if (got.carried) {
-        const objection = [got.from, ...got.chain].find((sha) => { const value = Facts.verdictAt(list, refs, `${role}-reviewer`, sha); return value && value !== "APPROVED"; });
-        if (story.stage === "done") got = { carried: false, rule: "2f", why: "the story is Done" };
-        else if (RC.openOf(story)) got = { carried: false, rule: "2f", why: "a round-cap question is open" };
-        else if (objection) got = { carried: false, rule: "2f", why: `a later verdict at ${objection.slice(0, 9)} is not APPROVED` };
+        const ended = endedBy(story, list, refs, role, [got.from, ...got.chain]);
+        if (ended) got = { carried: false, rule: "2f", why: ended };
       }
       if (!got.carried) { console.log(`not carried: ${got.rule}: ${got.why} (${role}: a fresh review is needed)`); continue; }
       out.roles[role] = got.from; out.base = got.base; out.files = got.files;
@@ -159,7 +165,8 @@ function approvedAt(ctx, gate, store, story, pr) {
   if (shas.includes(head)) return { counts: true, from };
   if (get(ctx.root, "approvalCarry").value !== "on") return { counts: false, from };
   const base = pr.baseRefName || gate.config.branches.base;
-  return { counts: shas.some((sha) => { const c = carryOf(ctx, { root: ctx.root, base, headSha: head, pr, role: "card", verdictShas: { card: sha } }); return c.carried; }), from };
+  const list = Facts.readFacts(store.factsFile).facts; // rule 2f applies to an approved fact as to a verdict
+  return { counts: shas.some((sha) => { const c = carryOf(ctx, { root: ctx.root, base, headSha: head, pr, role: "card", verdictShas: { card: sha } }); return c.carried && !endedBy(story, list, refs, "card", [c.from, ...c.chain]); }), from };
 }
 
 /** #730: throws the one-line refusal of an approval left behind (the approved sha, the head, the reviewer to run); `approved`: a train asks */
@@ -179,15 +186,15 @@ const lastApproved = (store, story, role) => {
 };
 
 /** #730: the words a security refusal adds when an APPROVED of the security-reviewer sits at an older sha */
-const behind = (store, story) => { const left = lastApproved(store, story, "security"); return left ? ` (its APPROVED is at ${left.slice(0, 7)}, not at the PR head)` : ""; };
+const behind = (store, story) => { const left = lastApproved(store, story, "security"); return SHA.test(String(left).toLowerCase()) ? ` (its APPROVED is at ${left.slice(0, 7)}, not at the PR head)` : ""; };
 
 /** #730: the strict route's security APPROVED, held at an older sha, carried to the PR head (no later non-APPROVED verdict on the way; the switch on) */
 function securityCarried(ctx, gate, store, story, pr) {
   const from = lastApproved(store, story, "security"), head = String(pr.headRefOid).toLowerCase(), refs = [String(story.id), refOf(story.id, store.clone())];
-  if (!from || get(ctx.root, "approvalCarry").value !== "on" || story.stage === "done" || RC.openOf(story)) return false; // 2f
-  const list = Facts.readFacts(store.factsFile).facts, seen = (sha) => Facts.verdictAt(list, refs, "security-reviewer", sha);
+  if (!from || get(ctx.root, "approvalCarry").value !== "on") return false;
+  const list = Facts.readFacts(store.factsFile).facts;
   const got = carryOf(ctx, { root: ctx.root, base: pr.baseRefName || gate.config.branches.base, headSha: head, pr, role: "security", verdictShas: { security: from.toLowerCase() } });
-  return got.carried && ![got.from, ...got.chain].some((sha) => seen(sha) && seen(sha) !== "APPROVED");
+  return got.carried && !endedBy(story, list, refs, "security", [got.from, ...got.chain]);
 }
 
 module.exports = { carryOf, approvedShas, atGate, approvedAt, staleRefusal, behind, securityCarried };

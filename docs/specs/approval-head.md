@@ -52,7 +52,11 @@ The tests of `test/review-approval-head.test.js` (`merge <pr>`, strict route, bo
 
 ## Status
 
-Built (branch fix/a-730-approval-sha). The "#730" tests pass.
+Built (branch fix/a-730-approval-sha). The #730 tests pass. Review round 1 fixed: rule 2f (a Done story, an open round-cap question, a later non-APPROVED
+verdict on the way) now ends a carried approval fact too (one shared `endedBy` in `approval-carry.js`); `carryOf` takes any number of version commits and clean
+base merges in a row (the #611 test "one Version commit only" changed for it: the owner's value 1).
 
-Later: the carry rule (`carryOf`) lets only the head commit be a version commit, so version commit then base merge is not carried
-(spec value 1 says "one or more in a row"); widen `carryOf` rather than add a second rule.
+Later:
+- A forced `approved` fact has no sha, so it releases `merge <pr>` at any later head (value 3, the owner's accept).
+- `carryOf` fetches twice per approved fact it tries.
+- `securityCarried` writes no carry fact (the strict route's security carry leaves no record).

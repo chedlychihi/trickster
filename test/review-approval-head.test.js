@@ -27,7 +27,7 @@ const commit = (p, files, message) => {
   for (const [file, text] of Object.entries(files)) put(p.wt, file, text);
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", message);
 };
-const bump = (p, extra = "") => commit(p, Object.fromEntries(Object.keys(VERSIONS).map((file) => [file, `{ "name": "shop", "version": "1.0.1"${extra} }\n`])), "Version 1.0.1");
+const bump = (p, extra = "", version = "1.0.1") => commit(p, Object.fromEntries(Object.keys(VERSIONS).map((file) => [file, `{ "name": "shop", "version": "${version}"${extra} }\n`])), `Version ${version}`);
 const onBase = (p) => { put(p.main, "B/base.txt", "moved\n"); p.git("add", "-A"); p.git("commit", "-qm", "base moved"); p.git("push", "-q", "origin", "main"); };
 const baseMerge = (p) => { onBase(p); gitIn(p.wt, "merge", "-q", "--no-ff", "--no-edit", "main"); };
 /** what lands on top of the approved sha and keeps the approval */
