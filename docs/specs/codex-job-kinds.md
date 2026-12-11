@@ -43,6 +43,15 @@ the one schema of the work profiles (`scripts/lib/config-work.js`).
 5. Nothing else changes: Codex off stays off; the tiny-route refusal and the tests-first gate keep their order
    (this refusal comes after them).
 
+## Touches
+
+- `scripts/codex/kinds.js` (new): kind of a job, refusal text, the `codex kind` line.
+- `scripts/lib/config-work.js`: schema keys `codexNever`, `codexPromptPaths`.
+- `scripts/story/cli-cards.js`: `card save --for codex` refusal.
+- `scripts/codex/jobs.js`: `codex run` refusal.
+- `scripts/codex/cli.js`: `codex kind <story>`.
+- `skills/orchestrate/SKILL.md`, `docs/specs/work-profiles.md`: offer rule, one line naming the keys.
+
 ## Alternatives and non-goals
 
 Non-goals: a stored story-kind field; a team-floor list in this change; judging a job by its words.
@@ -53,6 +62,16 @@ General form: reuses pathsIn, routeOf, isScreenChange and profileOf; the kind fu
 Wins: refusals now stop bad Codex jobs; later the planner reads one `codex kind` line.
 Cost: one small module, about 14 fast tests, no extra CI minutes, one owner decision already made.
 Changeability: a new kind is one entry in kinds.js and the codexNever enum.
+
+## Rollout
+
+Ships with the next version; the keys are optional, so a config without them gets the defaults. An old pinned copy
+rejects the unknown keys until it updates.
+
+## Contract
+
+`trickster codex kind <id>` prints `#<id> kind: <kind>; Codex: takes|never (work.profiles.<profile>.codexNever)`;
+the refusals of `card save --for codex` and `codex run` exit non-zero and name the kind and the setting.
 
 ## Test plan
 
