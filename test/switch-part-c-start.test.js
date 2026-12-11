@@ -48,6 +48,7 @@ function statefulLauncher(p, state) {
   let answer = null;
   return {
     calls,
+    owns: async () => null,
     alive: () => true,
     ping: async () => answer,
     stop: async (pid) => { calls.push(["stop", pid]); },

@@ -15,7 +15,7 @@ const { readJson, tryMachineLock, pauseAsync } = require("../lib/artifacts");
 const { pidAlive } = require("../lib/parent-watch");
 const { scaled } = require("../lib/load-factor");
 const { backgroundEnv } = require("../lib/background");
-const { ownsPort, validPid } = require("./port-owner");
+const { ownsPort, provenOurs } = require("./port-owner");
 
 const real = (file) => { try { return fs.realpathSync.native(file).toLowerCase(); } catch { return null; } };
 const sameFolder = (a, b) => Boolean(a && b) && real(a) !== null && real(a) === real(b);
@@ -62,17 +62,18 @@ function realLauncher(state, { stop = waits.stop, start = waits.start } = {}) {
 
 async function decide({ main, state, mode, code, port, launcher }) {
   const record = readJson(path.join(state, "dashboard.json"), null, { warn: () => {} });
-  let found = { ...record, port: record?.port }, answer = record?.pid && launcher.alive(record.pid) ? await launcher.ping(record.port) : null;
-  let ours = Boolean(answer) && answer.pid === record.pid && sameFolder(answer.main, main);
-  if (!ours && port) { // no pid file proves it: an orphan of this checkout may still hold the configured port (#841)
-    answer = await launcher.ping(port);
-    ours = Boolean(answer?.pid) && launcher.alive(answer.pid) && sameFolder(answer.main, main);
-    found = { pid: answer?.pid, port, url: `http://127.0.0.1:${port}` };
+  const look = async (pid, at, found) => { const answer = await launcher.ping(at); return { ...provenOurs(answer, { pid, port: at, main, same: sameFolder, owns: launcher.owns }), found, answer }; };
+  let proof = { ours: false };
+  if (record?.pid && launcher.alive(record.pid)) proof = await look(record.pid, record.port, record);
+  if (!proof.ours && port) { // no pid file proves it: an orphan of this checkout may still hold the configured port (#841)
+    const answer = await launcher.ping(port);
+    if (answer?.pid && launcher.alive(answer.pid)) proof = await look(answer.pid, port, { pid: answer.pid, port, url: `http://127.0.0.1:${port}` });
   }
-  if (ours && (mode === "Away" || answer.sha === code.sha)) return { action: "kept", line: `Dashboard: ${found.url}` };
+  const { ours, found } = proof;
+  if (ours && (mode === "Away" || proof.answer.sha === code.sha)) return { action: "kept", line: `Dashboard: ${found.url}` };
   if (ours) {
-    // the ping answer is self-reported: the pid must own the listening socket (and be a stoppable pid) before it is stopped
-    const why = !validPid(found.pid) ? `pid ${found.pid} is not a process this command may stop` : await launcher.owns?.(found.pid, found.port);
+    // the ping answer is self-reported: only a valid pid that owns the listening socket is stopped (port-owner.js)
+    const why = await proof.stopWhy();
     if (why) return failed(`the dashboard answering on port ${found.port} was not stopped: ${why}`);
     await launcher.stop(found.pid);
   }

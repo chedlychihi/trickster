@@ -18,7 +18,7 @@ const CODE = { dir: "pinned copy", sha: NEW };
 
 function launcher(answer) {
   const calls = [];
-  return { calls, alive: () => true, ping: async (port) => { calls.push(["ping", port]); return answer; },
+  return { calls, owns: async () => null, alive: () => true, ping: async (port) => { calls.push(["ping", port]); return answer; },
     stop: async (pid) => { calls.push(["stop", pid]); }, start: async () => { calls.push(["start"]); return { pid: 777, port: 7777, url: "http://127.0.0.1:7777" }; } };
 }
 const did = (fake, name) => fake.calls.filter(([call]) => call === name);
@@ -167,4 +167,28 @@ test("dashboard --restart: a foreign listener that answers ping with this checko
   assert.equal(await run.exited, 1);
   assert.equal(victim.exitCode, null, "the other process is still alive");
   assert.match(run.output(), /is not stopped: pid \d+ does not own the listening socket/);
+});
+
+test("dashboard --restart: a pid file naming another live process that a fake listener vouches for is not stopped", { timeout: 120000 }, async (t) => {
+  const p = where(t);
+  const port = await freePort();
+  const victim = sleeper(t, "setInterval(() => {}, 1000)");
+  const server = require("node:http").createServer((req, res) => res.end(JSON.stringify({ app: "trickster-dashboard", pid: victim.pid, main: p.main, sha: OLD })));
+  await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  fs.mkdirSync(path.join(p.main, ".trickster"), { recursive: true });
+  fs.writeFileSync(path.join(p.main, ".trickster", "dashboard.json"), JSON.stringify({ pid: victim.pid, port, url: `http://127.0.0.1:${port}`, token: "x" }));
+  const run = startCli(t, p.main, ["--restart", "--port", String(port)]);
+  assert.equal(await run.exited, 1);
+  assert.equal(victim.exitCode, null, "the other process is still alive");
+  assert.match(run.output(), /is not stopped: pid \d+ does not own the listening socket/);
+});
+
+test("ensure: a launcher with no port-owner check stops nothing", { timeout: 120000 }, async (t) => {
+  const p = where(t);
+  const fake = launcher({ pid: 4242, main: p.main, sha: OLD });
+  delete fake.owns;
+  const done = await ensure(p, fake);
+  assert.equal(done.action, "failed");
+  assert.equal(did(fake, "stop").length + did(fake, "start").length, 0);
 });

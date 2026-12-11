@@ -14,7 +14,7 @@ const { readJson, writeJson } = require("../lib/artifacts");
 const { pidAlive } = require("../lib/parent-watch");
 const { createDashboard } = require("./server");
 const { installCrashLog } = require("./crash-log");
-const { ownsPort } = require("./port-owner");
+const { ownsPort, provenOurs } = require("./port-owner");
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -49,25 +49,24 @@ const samePath = (a, b) => {
 };
 
 /**
- * true only when the pid file's process is this clone's dashboard: the port answers with that very pid and this main
- * checkout. A pid Windows gave to another process, or another clone's dashboard on the port, is never trusted or killed.
+ * This clone's running dashboard: { pid, port, url, token, stopWhy() } or null. The pid file's process when the port
+ * answers with that very pid and this main checkout (a pid Windows gave to another process, or another clone's
+ * dashboard on the port, is never trusted); else the one answering on `port` for this main (an orphan without a pid
+ * file). Found is not yet stoppable: `stopWhy()` (port-owner.js, the one decision) is null only for a valid pid that
+ * owns the listening socket, the answer being self-reported.
  */
-async function isOurs(running, main) {
-  if (!running?.pid || running.pid === process.pid || !pidAlive(running.pid)) return false;
-  const answer = await ping(running.port);
-  return Boolean(answer) && answer.pid === running.pid && samePath(answer.main, main);
-}
-
-/** This clone's running dashboard: the pid file's when it proves itself, else the one answering on `port` for this main (an orphan without a pid file); null otherwise */
 async function findOurs({ record, port, main }) {
-  if (await isOurs(record, main)) return record;
+  const look = async (pid, at, found) => {
+    const proof = provenOurs(await ping(at), { pid, port: at, main, same: samePath, owns: ownsPort });
+    return proof.ours ? { ...found, stopWhy: proof.stopWhy } : null;
+  };
+  if (record?.pid && record.pid !== process.pid && pidAlive(record.pid)) {
+    const ours = await look(record.pid, record.port, record);
+    if (ours) return ours;
+  }
   const answer = port ? await ping(port) : null;
-  if (!answer?.pid || answer.pid === process.pid || !samePath(answer.main, main)) return null;
-  // the answer is self-reported: only a live pid that owns the listening socket on the port is ever stopped
-  const why = pidAlive(answer.pid) ? await ownsPort(answer.pid, port) : `pid ${answer.pid} is not running`;
-  if (why) { process.stderr.write(`trickster dashboard: the dashboard answering on port ${port} is not stopped: ${why}
-`); return null; }
-  return { pid: answer.pid, port, url: `http://127.0.0.1:${port}`, token: null };
+  if (!answer?.pid || answer.pid === process.pid) return null;
+  return look(answer.pid, port, { pid: answer.pid, port, url: `http://127.0.0.1:${port}`, token: null });
 }
 
 async function main(args, cwd = process.cwd()) {
@@ -88,7 +87,11 @@ async function main(args, cwd = process.cwd()) {
   }
   const pidFile = path.join(dir, "dashboard.json");
   const running = readJson(pidFile, null, { warn: () => {} });
-  const found = await findOurs({ record: running, port: opts.port ?? config.dashboard.port, main: mainCheckout(root) });
+  let found = await findOurs({ record: running, port: opts.port ?? config.dashboard.port, main: mainCheckout(root) });
+  if (found && opts.restart) {
+    const why = await found.stopWhy();
+    if (why) { process.stderr.write(`dashboard: the one answering on port ${found.port} is not stopped: ${why}\n`); found = null; }
+  }
   if (found) {
     if (!opts.restart) {
       console.log(`trickster dashboard: already running at ${found.url} (pid ${found.pid})${found.token ? `; start token ${found.token}` : ""}\n  --restart replaces it`);
