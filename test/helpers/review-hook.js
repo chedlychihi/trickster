@@ -17,7 +17,8 @@ function reviewing(p) {
   // #884: the old `verdict: X sha=…` last line of a report is run as `trickster verdict` first (test/helpers/verdict-command.js)
   p.command = (role, agentId, args) => command(p, role, agentId, args);
   p.viaCommand = (input) => viaCommand(p, input);
-  p.hook = (raw) => { const input = p.viaCommand(raw); return spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "agents-status.js")], {
+  p.begun = new Set(); // agents a test started itself run the verdict command themselves: a verdict: line in their report stays text
+  p.hook = (raw) => { if (raw.hook_event_name === "SubagentStart") p.begun.add(raw.agent_id); const input = p.begun.has(raw.agent_id) ? raw : p.viaCommand(raw); return spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "agents-status.js")], {
     input: JSON.stringify({ cwd: p.main, ...input }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000,
     env: { ...p.env, CLAUDE_PROJECT_DIR: p.main } }); };
   p.review = (role, { story = 1, branch = "feature/x", verdict, sha }) => {

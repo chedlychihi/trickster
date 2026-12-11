@@ -113,8 +113,11 @@ test("a resumed reviewer (same agent id, no start event) records its verdict aga
   const prompt = "Job card on story #1, branch feature/x. Read it with: trickster story card show 1";
   assert.equal(p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: type, prompt } }).status, 0);
   for (const round of [1, 2]) {
-    if (round === 2) assert.equal(p.hook({ hook_event_name: "SubagentStart", agent_type: type, agent_id: id }).status, 0);
-    assert.equal(p.hook({ hook_event_name: "SubagentStop", agent_type: type, agent_id: id, last_assistant_message: report }).status, 0);
+    if (round === 2) {
+      assert.equal(p.hook({ hook_event_name: "SubagentStart", agent_type: type, agent_id: id }).status, 0);
+      assert.equal(p.command("security-reviewer", id, ["APPROVED", "--sha", p.head()]).status, 0, p.verdictRun?.stderr); // started by the test: it runs the command itself
+    }
+    assert.equal(p.hook({ hook_event_name: "SubagentStop", agent_type: type, agent_id: id, last_assistant_message: round === 2 ? report.replace(/\nverdict:.*$/, "") : report }).status, 0);
   }
   assert.deepEqual(p.verdicts().map((one) => [one.data.role, one.data.verdict]), [["security-reviewer", "APPROVED"], ["security-reviewer", "APPROVED"]]);
   assert.equal(notRecorded(p).length, 0);

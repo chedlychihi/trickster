@@ -216,9 +216,13 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
   if (done.error) { io.failed(`verdict of ${role} for #${id}: ${done.error}`); return; }
   // #715: an APPROVED counts once the check at its sha is green: settle (review-settle.js) writes the approved fact, or logs it held
   // (a Done story's reviewer counts rounds and approves nothing; an open round-cap question holds every approval: both in settle)
-  if (!result?.valid || result.said.verdict !== "APPROVED" || result.said.lens || !["card-reviewer", "security-reviewer"].includes(role)) return;
-  const settled = require("./review-gate").settle({ root: ctx.root, store: ctx.store, now: ctx.now }, id, result.data.sha, "hook", { role, agentId });
-  if (settled.written || settled.stands) io.note(require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id)); // #228
+  // a class of an earlier round needs a Design fix line, which only the report holds: the command's APPROVED waits and the stop settles it (or fails it closed above)
+  const priorClass = (name, sha) => earlierClasses(ctx, id, (one) => one.data?.agentId === agentId && one.data?.sha === sha).has(String(name).trim().toLowerCase());
+  if (command && result?.valid && (result.said.classes || []).some((name) => priorClass(name, result.data.sha))) return;
+  const approving = result?.valid ? result : own?.data.verdict === "APPROVED" && repeats.length && fixed && !String(own.data.role).includes("/") ? { valid: true, said: { verdict: "APPROVED" }, data: own.data } : null;
+  if (!approving?.valid || approving.said.verdict !== "APPROVED" || approving.said.lens || !["card-reviewer", "security-reviewer"].includes(role)) return;
+  const settled = require("./review-gate").settle({ root: ctx.root, store: ctx.store, now: ctx.now }, id, approving.data.sha, "hook", { role, agentId });
+  if (settled.written || settled.stands) io.note(require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id, command ? agentId : null)); // #228; a verdict command runs inside its reviewer, whose own entry must not block the ship
 }
 
 module.exports = { earlierClasses, judge, reviewersOf, gatedRoles, storyIn, branchHead, briefLens, WHY };
