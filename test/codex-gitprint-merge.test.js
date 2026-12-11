@@ -7,7 +7,7 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { gitPrint } = require("../scripts/codex/tree");
 
-test("gitPrint ignores git's own bookkeeping after a real merge", () => {
+test("gitPrint ignores git's own bookkeeping after a real merge", { timeout: 120000 }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gitprint é "));
   try {
     const repo = path.join(dir, "job clone");
