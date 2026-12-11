@@ -56,6 +56,8 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   if (!card || card.for === "builder" || !Cards.check(card.text, store.config).ok) throw new Error("A complete Codex or either job card is required");
   const gate = Cards.gateRefusal(store, item, { for: "codex" });
   if (gate) throw new Error(gate);
+  const never = require("./kinds").refusal(item.id, card.text, store.config, root);
+  if (never) throw new Error(never);
   const launch = executable(config.bin);
   const source = require("../lib/main-checkout").mainCheckout(root);
   const baseRoot = outside(source, config.worktreeRoot);

@@ -64,3 +64,5 @@ rule:playbook-loop`), and in the same turn log it for the retro: `trickster stor
 
 Skill `codex`: run a saved card with `trickster codex run <story>`, read its report and collect its patches with
 `trickster codex collect <story>`. Review the inbox's Changes view before the normal local check and ship.
+Offer Codex for a story only when `trickster codex kind <story>` prints `Codex: takes`; `never` (screens, prompts, risky
+jobs by default, `work.profiles.<name>.codexNever`) goes to a builder.
