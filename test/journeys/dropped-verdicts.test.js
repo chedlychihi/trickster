@@ -76,19 +76,22 @@ test("the same reviewer role stopping twice with no verdict at all shows 'No ver
   assert.equal(p.verdicts().length, 0);
 });
 
-test("a malformed verdict line is still a CHANGES fact (only a missing line is 'no verdict yet')", { timeout: 240000 }, (t) => {
+test("a malformed verdict text line records no verdict (#884: no CHANGES fact either) and tells the reviewer to run the command; it is no 'no verdict yet' stop", { timeout: 240000 }, (t) => {
   const p = rounding(t);
   p.verdict("card-reviewer", "APPROVED", { line: `verdict: LGTM sha=${p.head()}` });
-  assert.deepEqual(p.verdicts().map((one) => one.data.verdict), ["CHANGES"]);
+  assert.deepEqual(p.verdicts(), []);
+  assert.equal(p.findings().filter((one) => /verdict not recorded: run trickster verdict/.test(one.text)).length, 1, JSON.stringify(p.item().log));
   assert.equal(yet(p).length, 0);
 });
 
-test("a hand-back whose last lines are the verdict is recorded even when the stop's last message has none", { timeout: 240000 }, (t) => {
+test("a verdict command run before the hand-back is recorded once, though the stop's last message has no verdict at all and the hand-back's lines carry none", { timeout: 240000 }, (t) => {
   const p = rounding(t);
   const type = "trickster:security-reviewer";
   const id = "hb-1";
   assert.equal(p.start("security-reviewer").status, 0);
-  const message = ["APPROVED: reviewed é", ...Array.from({ length: 12 }, (_, at) => `Later: idea ${at}`), "Processes left: none", `verdict: APPROVED sha=${p.head()}`].join("\n");
+  assert.equal(p.hook({ hook_event_name: "SubagentStart", agent_type: type, agent_id: id }).status, 0);
+  assert.equal(p.command("security-reviewer", id, ["APPROVED", "--sha", p.head()]).status, 0, p.verdictRun?.stderr);
+  const message = ["APPROVED: reviewed é", ...Array.from({ length: 12 }, (_, at) => `Later: idea ${at}`), "Processes left: none"].join("\n");
   assert.equal(p.hook({ hook_event_name: "PostToolUse", tool_name: "SubagentHandback", agent_id: id, agent_type: type, tool_input: { message } }).status, 0);
   assert.equal(p.hook({ hook_event_name: "SubagentStop", agent_type: type, agent_id: id, last_assistant_message: "Report handed back." }).status, 0);
   assert.deepEqual(p.verdicts().map((one) => [one.data.role, one.data.verdict, one.data.sha]), [["security-reviewer", "APPROVED", p.head()]]);

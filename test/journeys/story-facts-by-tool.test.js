@@ -12,6 +12,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, project, minimalConfig } = require("../helpers/project");
+const { viaCommand } = require("../helpers/verdict-command");
 const { storyProject, CLI } = require("../helpers/story-mgmt");
 
 const HOOK = path.join(ROOT, "scripts", "hooks", "agents-status.js");
@@ -29,7 +30,7 @@ function setup(t) {
 /** The hook as Claude Code runs it: one event on stdin */
 const hook = (p, input) => spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ cwd: p.main, ...input }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, CLAUDE_PROJECT_DIR: p.main } });
 const startAgent = (p, role) => hook(p, { hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: role, prompt: "Job card on story #1, branch feature/a-1-cart. Read it with: trickster story card show 1" } });
-const stopAgent = (p, role, report) => hook(p, { hook_event_name: "SubagentStop", agent_type: `trickster:${role}`, agent_id: `${role}-1`, last_assistant_message: report });
+const stopAgent = (p, role, report) => hook(p, viaCommand(p, { hook_event_name: "SubagentStop", agent_type: `trickster:${role}`, agent_id: `${role}-1`, last_assistant_message: report })); // #884: a verdict line is the reviewer's command first
 const log = (p) => p.item(1).log || [];
 
 test("a fact typed by hand is refused naming the tool, whatever its kind; nothing written", (t) => {

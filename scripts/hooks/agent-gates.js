@@ -61,11 +61,11 @@ function branchHead(ctx, id) {
 }
 
 /** The classes of the story's earlier verdict facts (#438 Fix 9b), each in its first spelling, compared lowercased and trimmed */
-function earlierClasses(ctx, id) {
+function earlierClasses(ctx, id, skip = () => false) {
   const refs = [String(id), refOf(id, ctx.store.clone())];
   const seen = new Map();
   for (const one of Facts.readFacts(ctx.store.factsFile).facts) {
-    if (one.kind !== "verdict" || !refs.includes(String(one.story))) continue;
+    if (one.kind !== "verdict" || !refs.includes(String(one.story)) || skip(one)) continue;
     for (const name of [].concat(one.data?.classes || [])) if (!seen.has(String(name).trim().toLowerCase())) seen.set(String(name).trim().toLowerCase(), String(name).trim());
   }
   return seen;
@@ -135,6 +135,13 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, ag
   return { said: null, data: { role, verdict: "CHANGES", sha: head?.head ?? "unknown", why: WHY }, valid: false };
 }
 
+/** The item with one finding entry per refused line or verdict (`bad`: { line, why }) */
+function findingsFor(item, bad, now) {
+  let next = item;
+  for (const one of bad) { const e = logEntry(next, "finding", clip(one.line ? `fact line not recorded: "${clip(one.line, 150)}": ${one.why}` : `verdict line not recorded: ${one.why}`, 300), { by: "hook", now, fields: { sha: /commit=([0-9a-f]{7,40})/i.exec(one.line)?.[1] || "none" } }); if (!e.error) next = e.item; }
+  return next;
+}
+
 /**
  * The reviewer stop's whole outcome under the story store's lock: the report entry, the verdict fact, the round-cap
  * question; then the approved fact when the report allows it. io: { fact, note, failed } of the hook.
@@ -146,13 +153,24 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
   let findings = command ? [] : handed ? mine.findings : findingsOf(input.last_assistant_message);
   const fixed = command || (handed ? mine.designFix : designFix(input.last_assistant_message)); // shortcut: the repeat-class rule is not applied to the command's classes, it has no report to hold a Design fix line
   const item = ctx.store.read().items.find((one) => one.id === id);
-  const result = command ? verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, agentId }) : null;
-  if (command && !result?.valid) return { refused: bad.map((one) => one.why).join("; ") || WHY }; // no fact, no round, no finding: the reviewer retries
+  let result = command ? verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, agentId }) : null;
+  if (command && !result?.valid) { // no fact, no round: one finding says why (as #854), the reviewer retries
+    if (!bad.length) bad.push({ line: "", kind: "verdict", why: WHY });
+    ctx.store.change((list) => withItem(list, String(id), (current) => ({ item: findingsFor(current, bad, ctx.now) }), { now: ctx.now }), { lockMs: 40000 });
+    return { refused: bad.map((one) => one.why).join("; ") };
+  }
   // #884: a stop records no verdict from text; one after the agent's own command adds nothing, one with a text line says to run it
   const own = reviewer && !command && agentId ? Facts.readFacts(ctx.store.factsFile).facts.findLast((one) => one.kind === "verdict" && one.data?.agentId === agentId) : null;
   const judged = Boolean(own);
   // the report's findings reach an open round-cap question the command opened before the report existed (same sha: the question joins them)
   const late = own?.data.verdict === "CHANGES" && findings.length > 0 ? own : null;
+  // the report's reading of a CHANGES the agent recorded by command (#884): a must-fix finding, and a Design fix line for a class of an earlier round; each a finding, the fact stays
+  if (own?.data.verdict === "CHANGES" && findings.length === 0) bad.push({ line: "", kind: "verdict", why: "CHANGES needs at least one must-fix finding; use APPROVED with Later: ideas" });
+  const early = own?.data.verdict === "CHANGES" ? earlierClasses(ctx, id, (one) => one.data?.agentId === agentId && one.data?.sha === own.data.sha) : new Map();
+  const repeats = (own?.data.classes || []).filter((name) => early.has(String(name).trim().toLowerCase()));
+  if (repeats.length && !fixed) bad.push({ line: "", kind: "verdict", why: `the class "${repeats[0]}" came up in an earlier round: add a "Design fix:" line naming a file or function (earlier classes: ${[...early.values()].join("; ")})` });
+  // fail closed as the old text path did: a repeat class without its Design fix line puts a CHANGES on the head the command judged (shortcut: an approved fact the command already settled is not taken back here)
+  if (repeats.length && !fixed) result = { said: null, valid: false, data: { role: own.data.role, verdict: "CHANGES", sha: own.data.sha, agentId, why: "repeat class without a Design fix line (naming a file or function)" } };
   const wrote = reviewer && !command && !judged && Boolean(parsed.text || bad.some((one) => one.kind === "stray"));
   if (wrote) { bad.push({ line: "", kind: "verdict-text", why: NOT_RECORDED }); process.stderr.write(`trickster: ${NOT_RECORDED}\n`); }
   // #876: no verdict line at all (not malformed, not stray): a reviewer that stopped to wait; no fact, no round, a note
@@ -164,7 +182,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
   const done = ctx.store.change((list) => {
     const changed = withItem(list, String(id), (current) => {
       let next = current;
-      for (const one of bad) { const e = logEntry(next, "finding", clip(one.line ? `fact line not recorded: "${clip(one.line, 150)}": ${one.why}` : `verdict line not recorded: ${one.why}`, 300), { by: "hook", now: ctx.now, fields: { sha: /commit=([0-9a-f]{7,40})/i.exec(one.line)?.[1] || "none" } }); if (!e.error) next = e.item; }
+      next = findingsFor(next, bad, ctx.now);
       if (silent) {
         const earlier = next.log.filter((one) => String(one.text).startsWith(`no verdict yet: ${role} `));
         const since = earlier.length ? Date.parse(earlier[earlier.length - 1].at) : 0;

@@ -7,32 +7,16 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, gitIn } = require("./project");
 const { shipping, read } = require("./ship");
+const { command, viaCommand } = require("./verdict-command");
 
-const GUARD = path.join(ROOT, "scripts", "hooks", "fact-guard.js");
-const OLD_LINE = /\r?\nverdict:\s*(APPROVED|CHANGES)\s+sha=([0-9a-f]{7,40})(?:\s+lens=\S+)?(?:\s+classes=(.*?))?\s*$/i;
 const SECTIONS = ["Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"];
 
 /** p.hook(input) runs the hook; p.review(role, { story, branch, verdict, sha }) starts and stops one reviewer → the stop's run */
 function reviewing(p) {
   let count = 0;
-  /** #884: a reviewer runs `trickster verdict` itself. The old tests end a report in `verdict: X sha=<sha> [classes=a;b]`: that last line is
-   *  typed as the command (the fact-guard hook logs it under the agent's id, then the CLI runs: p.verdictRun is its run) and the stop carries the report without it */
-  p.command = (role, agentId, args) => {
-    const logged = spawnSync(process.execPath, [GUARD], { input: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", agent_id: agentId, agent_type: `trickster:${role}`,
-      tool_input: { command: `trickster verdict ${args.join(" ")}` } }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...p.env, CLAUDE_PROJECT_DIR: p.main } });
-    assert.equal(logged.status, 0, logged.stderr);
-    return (p.verdictRun = p.run("verdict", args, { cwd: p.main, env: p.env }));
-  };
-  p.viaCommand = (input) => {
-    const message = input.last_assistant_message;
-    const found = input.hook_event_name === "SubagentStop" && /reviewer$/.test(input.agent_type || "") && typeof message === "string" ? OLD_LINE.exec(message.replace(/\s+$/, "")) : null;
-    if (!found) return input;
-    const role = input.agent_type.replace(/^[\w.-]+:/, "");
-    const agentId = input.agent_id || `${role}-${++count}`;
-    spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "agents-status.js")], { input: JSON.stringify({ cwd: p.main, hook_event_name: "SubagentStart", agent_type: input.agent_type, agent_id: agentId }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...p.env, CLAUDE_PROJECT_DIR: p.main } });
-    p.command(role, agentId, [found[1].toUpperCase(), "--sha", found[2], ...(found[3] ? ["--classes", found[3]] : [])]);
-    return { ...input, agent_id: agentId, last_assistant_message: message.replace(/\s+$/, "").slice(0, found.index) };
-  };
+  // #884: the old `verdict: X sha=…` last line of a report is run as `trickster verdict` first (test/helpers/verdict-command.js)
+  p.command = (role, agentId, args) => command(p, role, agentId, args);
+  p.viaCommand = (input) => viaCommand(p, input);
   p.hook = (raw) => { const input = p.viaCommand(raw); return spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "agents-status.js")], {
     input: JSON.stringify({ cwd: p.main, ...input }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000,
     env: { ...p.env, CLAUDE_PROJECT_DIR: p.main } }); };

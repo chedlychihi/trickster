@@ -41,6 +41,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const said = { verdict: value, sha: given.sha, ...(gates.briefLens(ctx, id, role, mine) ? { lens: gates.briefLens(ctx, id, role, mine) } : {}), ...(classes?.length ? { classes } : {}) };
   const before = value === "CHANGES" ? lib.changesBefore(ctx, id, role) : 0;
   let failed = null;
+  require("../hooks/review-reads").anchorAt(Date.now()); // the stop's budget for the live head read (#858), now the command's
   const done = gates.judge(ctx, { fact: () => {}, note: (text) => { if (text) out(text); }, failed: (error) => { failed = error; } },
     { id, role, agentId, report: "", mine, input: {}, parsed: { facts: [], verdict: said }, bad: [], command: true });
   if (done?.refused) return fail(`refused, no verdict recorded: ${done.refused}`);

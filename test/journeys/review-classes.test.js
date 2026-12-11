@@ -23,8 +23,9 @@ function report(p, verdict, classes, { lines = [], role = "card-reviewer", closi
     const start = p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: `trickster:${role}`, prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } });
     assert.equal(start.status, 0, start.stderr);
   }
-  const text = [`${verdict}: reviewed é`, ...lines, "Processes left: none", `verdict: ${verdict} sha=${p.head()}${classes === null ? "" : ` classes=${classes}`}`].join("\n");
   const agent = { agent_type: `trickster:${role}`, agent_id: resumed || `${role}-${++ids}` };
+  // #884: the old verdict line is the reviewer's own `trickster verdict` command (the stop's report no longer carries it)
+  const text = p.viaCommand({ hook_event_name: "SubagentStop", ...agent, last_assistant_message: [`${verdict}: reviewed é`, ...lines, "Processes left: none", `verdict: ${verdict} sha=${p.head()}${classes === null ? "" : ` classes=${classes}`}`].join("\n") }).last_assistant_message;
   if (closing !== undefined) {
     const back = p.hook({ hook_event_name: "PostToolUse", tool_name: "SubagentHandback", ...agent, tool_input: { message: text } });
     assert.equal(back.status, 0, back.stderr);

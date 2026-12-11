@@ -220,8 +220,10 @@ function stopped(input, ctx) {
   require("./agent-gates").judge(ctx, { fact: (...args) => fact(ctx, ...args), note, failed: (error) => failed(ctx, error) }, { id, role, agentId, report, mine, input, parsed, bad });
   // the retro intake's signals (#395): the findings and the CHANGES rounds
   for (const one of bad) lib.problem(ctx, id, "fact-line", one.kind, `${one.line}: ${one.why}`);
-  if (bad.length) ctx.cause = { command: "agents-status stop", story: id,
-    reason: bad.map((one) => `${one.kind}: ${one.why}`).join("; "),
+  // the agent's own verdict command (#884) is what its stop reports as the verdict
+  const verdict = agentId ? require("../story/facts").readFacts(ctx.store.factsFile).facts.findLast((one) => one.kind === "verdict" && one.data?.agentId === agentId)?.data.verdict : null;
+  if (bad.length || (verdict && verdict !== "APPROVED")) ctx.cause = { command: "agents-status stop", story: id,
+    reason: bad.length ? bad.map((one) => `${one.kind}: ${one.why}`).join("; ") : `agent stopped: ${verdict}`,
     output: input.last_assistant_message || mine?.report || "agent stopped" };
   return 0;
 }
