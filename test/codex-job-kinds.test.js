@@ -14,7 +14,6 @@ const { fixture, CARD } = require("./helpers/codex");
 const Cards = require("../scripts/story/cards");
 const { validateConfig } = require("../scripts/lib/config");
 
-const T = { timeout: 120000 };
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const UI = { ui: { files: ["web/**"] } };
 
@@ -50,7 +49,7 @@ for (const [kind, files, extra, route] of [
   ["prompts", ["skills/orchestrate/SKILL.md"], "", {}],
   ["risky", ["scripts/hooks/guard.js"], "## First real run\nA dry run.\n\n", {}],
 ]) {
-  test(`card save --for codex refuses a ${kind} card, names the setting and saves nothing`, T, (t) => {
+  test(`card save --for codex refuses a ${kind} card, names the setting and saves nothing`, { timeout: 120000 }, (t) => {
     const p = project(t, route);
     const done = p.save(files, "codex", extra);
     assert.notEqual(done.status, 0, done.stdout);
@@ -60,7 +59,7 @@ for (const [kind, files, extra, route] of [
   });
 }
 
-test("card save --for codex refuses a card with a Targets line as a screen card", T, (t) => {
+test("card save --for codex refuses a card with a Targets line as a screen card", { timeout: 120000 }, (t) => {
   const p = project(t);
   const done = p.save(["scripts/lib/cart.js"], "codex", "Targets: shots/cart.png@abcdef1 (owner confirmed)\n\n");
   assert.notEqual(done.status, 0, done.stdout);
@@ -68,26 +67,26 @@ test("card save --for codex refuses a card with a Targets line as a screen card"
   assert.equal(p.saved(), false);
 });
 
-test("card save --for codex takes a plain code card", T, (t) => {
+test("card save --for codex takes a plain code card", { timeout: 120000 }, (t) => {
   const p = project(t, UI);
   const done = p.save(["scripts/lib/cart.js"]);
   assert.equal(done.status, 0, done.stderr);
   assert.equal(p.saved(), true);
 });
 
-test("card save --for builder takes a screen card: the rule is about Codex only", T, (t) => {
+test("card save --for builder takes a screen card: the rule is about Codex only", { timeout: 120000 }, (t) => {
   const p = project(t, UI);
   const done = p.save(["web/cart.html"], "builder");
   assert.equal(done.status, 0, done.stderr);
 });
 
-test("codexNever [] lets Codex take a prompts card", T, (t) => {
+test("codexNever [] lets Codex take a prompts card", { timeout: 120000 }, (t) => {
   const p = project(t, { work: { profiles: { normal: { codexNever: [] } } } });
   const done = p.save(["skills/orchestrate/SKILL.md"]);
   assert.equal(done.status, 0, done.stderr);
 });
 
-test("codexPromptPaths replaces the default paths: a custom folder is prompts, skills/ no longer is", T, (t) => {
+test("codexPromptPaths replaces the default paths: a custom folder is prompts, skills/ no longer is", { timeout: 120000 }, (t) => {
   const p = project(t, { work: { profiles: { normal: { codexPromptPaths: ["prompts"] } } } });
   const custom = p.save(["prompts/review.md"]);
   assert.notEqual(custom.status, 0, custom.stdout);
@@ -96,7 +95,7 @@ test("codexPromptPaths replaces the default paths: a custom folder is prompts, s
   assert.equal(old.status, 0, old.stderr);
 });
 
-test("the clone's profile decides: the same card is taken under light (codexNever []) and refused under normal", T, (t) => {
+test("the clone's profile decides: the same card is taken under light (codexNever []) and refused under normal", { timeout: 120000 }, (t) => {
   const knobs = { work: { profiles: { light: { codexNever: [] } } } };
   const light = project(t, knobs, { profile: "light" });
   assert.equal(light.save(["skills/orchestrate/SKILL.md"]).status, 0);
@@ -106,7 +105,7 @@ test("the clone's profile decides: the same card is taken under light (codexNeve
   assert.match(refused.stderr, NEVER("normal"));
 });
 
-test("codex run refuses an either card of a never kind, naming the setting, and starts no job", T, (t) => {
+test("codex run refuses an either card of a never kind, naming the setting, and starts no job", { timeout: 120000 }, (t) => {
   const p = project(t);
   Cards.saveCard(p.store.dir, 1, cardOf(["rules/test-quality.md"]), { for: "either" });
   const done = p.run(["run", "1"]);
@@ -117,14 +116,14 @@ test("codex run refuses an either card of a never kind, naming the setting, and 
   assert.equal(fs.existsSync(path.join(p.main, ".trickster", "capture.json")), false, "the fake Codex was not called");
 });
 
-test("codex run still runs a code card (the rule refuses only never kinds)", T, (t) => {
+test("codex run still runs a code card (the rule refuses only never kinds)", { timeout: 120000 }, (t) => {
   const p = project(t);
   Cards.saveCard(p.store.dir, 1, cardOf(["value.js"]), { for: "codex" });
   const done = p.run(["run", "1"]);
   assert.equal(done.status, 0, done.stderr);
 });
 
-test("codex kind prints each kind and whether Codex takes it", T, (t) => {
+test("codex kind prints each kind and whether Codex takes it", { timeout: 120000 }, (t) => {
   const p = project(t, UI);
   for (const [files, kind, verdict] of [[["value.js"], "code", "takes"], [["web/cart.html"], "screen", "never"],
     [["agents/builder.md"], "prompts", "never"], [["scripts/hooks/guard.js"], "risky", "never"]]) {
