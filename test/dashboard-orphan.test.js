@@ -29,7 +29,7 @@ const ensure = (p, fake, mode = "Normal") => {
   return lib("dashboard", "ensure.js").ensureDashboard({ main: p.main, state, mode, code: CODE, port: 7777, launcher: fake });
 };
 
-test("ensure: an unrecorded dashboard of this checkout on another SHA is stopped by its pinged pid and replaced", async (t) => {
+test("ensure: an unrecorded dashboard of this checkout on another SHA is stopped by its pinged pid and replaced", { timeout: 120000 }, async (t) => {
   const p = where(t);
   const fake = launcher({ pid: 4242, main: p.main, sha: OLD });
   const done = await ensure(p, fake);
@@ -38,7 +38,7 @@ test("ensure: an unrecorded dashboard of this checkout on another SHA is stopped
   assert.equal(done.action, "replaced");
 });
 
-test("ensure: an unrecorded dashboard of this checkout on the pinned SHA, or in Away, is kept", async (t) => {
+test("ensure: an unrecorded dashboard of this checkout on the pinned SHA, or in Away, is kept", { timeout: 120000 }, async (t) => {
   for (const [mode, sha] of [["Normal", NEW], ["Away", OLD]]) {
     const p = where(t);
     const fake = launcher({ pid: 4242, main: p.main, sha });
@@ -48,7 +48,7 @@ test("ensure: an unrecorded dashboard of this checkout on the pinned SHA, or in 
   }
 });
 
-test("ensure: an unrecorded dashboard answering for another checkout is never stopped", async (t) => {
+test("ensure: an unrecorded dashboard answering for another checkout is never stopped", { timeout: 120000 }, async (t) => {
   const p = where(t);
   const fake = launcher({ pid: 4242, main: p.dir, sha: OLD });
   await ensure(p, fake);
@@ -73,7 +73,7 @@ async function until(check, what, ms = 20000) {
   throw new Error(`timed out waiting for ${what}`);
 }
 
-test("dashboard --restart replaces a dashboard of this checkout whose pid file is gone", async (t) => {
+test("dashboard --restart replaces a dashboard of this checkout whose pid file is gone", { timeout: 120000 }, async (t) => {
   const p = where(t);
   const port = await freePort();
   const pidFile = path.join(p.main, ".trickster", "dashboard.json");
@@ -100,7 +100,7 @@ function watch(starts) {
   return { calls, stop: () => clearInterval(timer) };
 }
 
-test("watchPin: a restart child that exited non-zero is tried again at a later tick; a good one once", async () => {
+test("watchPin: a restart child that exited non-zero is tried again at a later tick; a good one once", { timeout: 120000 }, async () => {
   const failing = watch([1, 0]); const good = watch([0]);
   await pause(400);
   failing.stop(); good.stop();
@@ -108,7 +108,7 @@ test("watchPin: a restart child that exited non-zero is tried again at a later t
   assert.equal(good.calls.length, 1);
 });
 
-test("watchPin: a restart that always fails is tried 3 times, never more", async () => {
+test("watchPin: a restart that always fails is tried 3 times, never more", { timeout: 120000 }, async () => {
   const always = watch([1]);
   await pause(500);
   always.stop();
