@@ -21,11 +21,11 @@ function cut(ctx, repo, link) {
 
 /** The word for one check entry: "missing" unless its run is a finished one of `head` */
 function word(ctx, repo, entry, head) {
-  if (!["pass", "fail", "cancel"].includes(entry?.bucket)) return "missing";
+  if (!["pass", "fail", "cancel"].includes(entry?.bucket) && !entry?.cancelled) return "missing";
   let sha = null, unread = "no head sha";
   try { sha = runHead(ctx, repo, entry.link); } catch (error) { unread = why(error); }
   if (sha && sha !== head.toLowerCase()) return "missing";
-  if (entry.bucket === "cancel") return cut(ctx, repo, entry.link);
+  if (entry.bucket === "cancel" || entry.cancelled) return cut(ctx, repo, entry.link);
   if (!sha) return `missing (run not read: ${unread})`; // never another head's green
   return entry.bucket === "pass" ? "green" : "red";
 }

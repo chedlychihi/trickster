@@ -29,7 +29,7 @@ function readChecks(ctx, repo, number, { timeout } = {}) {
   try {
     const checks = JSON.parse(run.stdout);
     if (Array.isArray(checks)) return { checks: checks.map((one) => ({ name: String(one.name), bucket: one.bucket === "cancel" ? "pending" : String(one.bucket || "unknown").toLowerCase(),
-      link: String(one.link || ""), workflow: String(one.workflow || ""), event: String(one.event || "") })) };
+      link: String(one.link || ""), workflow: String(one.workflow || ""), event: String(one.event || ""), ...(one.bucket === "cancel" && { cancelled: true }) })) };
   } catch { /* not JSON: see stderr */ }
   if (/no checks reported/i.test(run.stderr)) return { checks: [] };
   return { error: String(run.stderr || `gh exited ${run.status}`).trim().split("\n")[0] };

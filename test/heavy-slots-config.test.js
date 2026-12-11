@@ -158,7 +158,7 @@ test("the merge gate waits for a heavy slot before it runs its lanes", T, async 
   first.stop();
   await job.done;
   assert.equal(job.code, 0, job.output);
-  assert.deepEqual(p.ran(), ["A"], "the gate ran its lane after the slot was free");
+  assert.deepEqual(p.ran(), ["docs", "A", "B"], "a local proof is a full run: every lane ran after the slot was free (#870, profile-proof value 2)");
 });
 
 test("config: heavySlots 1 and 8 are valid, 0 and 9 and a non-integer are refused naming the key and its range", () => {
