@@ -11,6 +11,7 @@ const path = require("node:path");
 const Facts = require("../story/facts");
 const { rounds, due } = require("../story/route");
 const RC = require("../story/round-cap");
+const { isRoundCap } = require("../story/steps");
 const { withItem } = require("../story/stories");
 const { logEntry } = require("../story/management");
 const { findingsOf, designFix } = require("../story/fact-lines");
@@ -148,7 +149,10 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
   const result = command ? verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, agentId }) : null;
   if (command && !result?.valid) return { refused: bad.map((one) => one.why).join("; ") || WHY }; // no fact, no round, no finding: the reviewer retries
   // #884: a stop records no verdict from text; one after the agent's own command adds nothing, one with a text line says to run it
-  const judged = Boolean(reviewer && !command && agentId && Facts.readFacts(ctx.store.factsFile).facts.some((one) => one.kind === "verdict" && one.data?.agentId === agentId));
+  const own = reviewer && !command && agentId ? Facts.readFacts(ctx.store.factsFile).facts.findLast((one) => one.kind === "verdict" && one.data?.agentId === agentId) : null;
+  const judged = Boolean(own);
+  // the report's findings reach an open round-cap question the command opened before the report existed (same sha: the question joins them)
+  const late = own?.data.verdict === "CHANGES" && findings.length > 0 ? own : null;
   const wrote = reviewer && !command && !judged && Boolean(parsed.text || bad.some((one) => one.kind === "stray"));
   if (wrote) { bad.push({ line: "", kind: "verdict-text", why: NOT_RECORDED }); process.stderr.write(`trickster: ${NOT_RECORDED}\n`); }
   // #876: no verdict line at all (not malformed, not stray): a reviewer that stopped to wait; no fact, no round, a note
@@ -176,13 +180,14 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
         const e = require("../story/management").logReport(next, clip(`${role}: ${report}`, 300), { by: "hook", now: ctx.now });
         if (!e.error) next = e.item;
       }
-      if (result) {
+      if ((result || late) && !(late && !(next.steps || []).some((step) => isRoundCap(step) && step.by === "hook" && !step.done))) {
+        const data = result?.data || late.data;
         const before = Facts.readFacts(ctx.store.factsFile).facts;
-        const counted = rounds([...before, added].filter((one) => refs.includes(String(one.story))), next.steps, next.log);
+        const counted = rounds([...before, ...(added ? [added] : [])].filter((one) => refs.includes(String(one.story))), next.steps, next.log);
         const sha = counted.rounds.findLast((one) => one.verdict === "CHANGES")?.sha;
-        const counts = result.data.verdict === "CHANGES" || (result.data.verdict === "BLOCKED" && findings.length > 0);
+        const counts = data.verdict === "CHANGES" || (data.verdict === "BLOCKED" && findings.length > 0);
         if (due(counted, fixRoundsOf(ctx.store.config)) && sha) {
-          next = RC.ask(next, { sha, findings: counts && result.data.sha === sha ? findings : [], fixRounds: fixRoundsOf(ctx.store.config), more: path.relative(real(ctx.store.root), path.join(real(ctx.store.dir), "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now });
+          next = RC.ask(next, { sha, findings: counts && data.sha === sha ? findings : [], fixRounds: fixRoundsOf(ctx.store.config), more: path.relative(real(ctx.store.root), path.join(real(ctx.store.dir), "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now });
         }
       }
       return { item: next };
