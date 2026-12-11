@@ -167,7 +167,7 @@ function tool(input, ctx) {
       const report = firstLine(input.tool_input?.message);
       const lines = linesOf(input.tool_input?.message).slice(-8).map((line) => clip(line, 300));
       const stray = strayOf(input.tool_input?.message)[0];
-      return report ? Object.assign(mine, { report, agentId: input.agent_id }, lines.length ? { lines, findings: findingsOf(input.tool_input?.message), designFix: designFix(input.tool_input?.message) } : {}, stray ? { stray: clip(stray, 300) } : {}) && entries : null;
+      return report ? Object.assign(mine, { report, agentId: input.agent_id, handed: true, findings: findingsOf(input.tool_input?.message), designFix: designFix(input.tool_input?.message) }, lines.length ? { lines } : {}, stray ? { stray: clip(stray, 300) } : {}) && entries : null;
     }
     if (mine.doingAt && ctx.now - Date.parse(mine.doingAt) < THROTTLE_MS) return null;
     const args = input.tool_input || {};
@@ -205,7 +205,7 @@ function stopped(input, ctx) {
   const parsed = parseReport(mine?.lines?.length ? mine.lines : input.last_assistant_message, role);
   const bad = [...parsed.bad];
   // a fact or verdict line before other text counts for nothing: one finding says where they belong
-  const stray = mine?.stray || (mine?.lines?.length ? null : strayOf(input.last_assistant_message)[0]);
+  const stray = mine?.stray || (mine?.handed || mine?.lines?.length ? null : strayOf(input.last_assistant_message)[0]);
   if (stray) bad.push({ line: stray, kind: "stray", why: "fact and verdict lines are the report's last lines, after \"Processes left\"" });
   const blocked = (kind) => bad.some((one) => one.kind === kind);
   for (const one of parsed.facts) {

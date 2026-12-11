@@ -92,7 +92,7 @@ function verdictCaller(dir, before, word, sha, window = WINDOW_MS) {
     const own = new RegExp("^trickster\\S*\\s+verdict\\s+" + escape(String(word)) + "\\b.*" + escape(String(sha)), "i");
     const claims = path.join(dir, "verdict-claims");
     fs.mkdirSync(claims, { recursive: true });
-    for (const old of fs.readdirSync(claims)) { try { if (Date.now() - fs.statSync(path.join(claims, old)).mtimeMs > 10 * 60000) fs.rmSync(path.join(claims, old), { force: true }); } catch { /* another run took it */ } }
+    for (const old of fs.readdirSync(claims)) { try { if (Date.now() - fs.statSync(path.join(claims, old)).mtimeMs > 10 * 60000) fs.rmSync(path.join(claims, old), { force: true }); } catch { continue; } }
     for (const line of fs.readFileSync(path.join(dir, FILE), "utf8").split("\n").filter(Boolean).reverse()) {
       let call;
       try { call = JSON.parse(line); } catch { continue; }
@@ -102,7 +102,7 @@ function verdictCaller(dir, before, word, sha, window = WINDOW_MS) {
       try { fs.writeFileSync(path.join(claims, at + "-" + key), "", { flag: "wx" }); } catch { continue; } // taken by another run
       return { agent: agentOf(call), agentId: call.agentId || null };
     }
-  } catch { /* no log */ }
+  } catch { return null; } // no log
   return null;
 }
 

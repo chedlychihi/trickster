@@ -149,7 +149,7 @@ function findingsFor(item, bad, now) {
 function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, command = false }) {
   const reviewer = reviewersOf(ctx.store.config).includes(role);
   // the whole report is read from where its verdict was parsed: the hand-back (kept on the entry), else the last message (#755)
-  const handed = Boolean(mine?.lines?.length);
+  const handed = Boolean(mine?.handed || mine?.lines?.length); // #884: a hand-back keeps its findings even with no trailing fact lines
   let findings = command ? [] : handed ? mine.findings : findingsOf(input.last_assistant_message);
   const fixed = command || (handed ? mine.designFix : designFix(input.last_assistant_message)); // shortcut: the repeat-class rule is not applied to the command's classes, it has no report to hold a Design fix line
   const item = ctx.store.read().items.find((one) => one.id === id);
@@ -162,11 +162,12 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
   // #884: a stop records no verdict from text; one after the agent's own command adds nothing, one with a text line says to run it
   const own = reviewer && !command && agentId ? Facts.readFacts(ctx.store.factsFile).facts.findLast((one) => one.kind === "verdict" && one.data?.agentId === agentId) : null;
   const judged = Boolean(own);
+  if (judged) for (let at = bad.length - 1; at >= 0; at--) if (bad[at].kind === "stray" && /^verdict:/i.test(bad[at].line)) bad.splice(at, 1); // a text verdict line after the command is nothing
   // the report's findings reach an open round-cap question the command opened before the report existed (same sha: the question joins them)
   const late = own?.data.verdict === "CHANGES" && findings.length > 0 ? own : null;
   // the report's reading of a CHANGES the agent recorded by command (#884): a must-fix finding, and a Design fix line for a class of an earlier round; each a finding, the fact stays
   if (own?.data.verdict === "CHANGES" && findings.length === 0) bad.push({ line: "", kind: "verdict", why: "CHANGES needs at least one must-fix finding; use APPROVED with Later: ideas" });
-  const early = own?.data.verdict === "CHANGES" ? earlierClasses(ctx, id, (one) => one.data?.agentId === agentId && one.data?.sha === own.data.sha) : new Map();
+  const early = own ? earlierClasses(ctx, id, (one) => one.data?.agentId === agentId && one.data?.sha === own.data.sha) : new Map();
   const repeats = (own?.data.classes || []).filter((name) => early.has(String(name).trim().toLowerCase()));
   if (repeats.length && !fixed) bad.push({ line: "", kind: "verdict", why: `the class "${repeats[0]}" came up in an earlier round: add a "Design fix:" line naming a file or function (earlier classes: ${[...early.values()].join("; ")})` });
   // fail closed as the old text path did: a repeat class without its Design fix line puts a CHANGES on the head the command judged (shortcut: an approved fact the command already settled is not taken back here)

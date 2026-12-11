@@ -10,18 +10,18 @@ const { ROOT } = require("./project");
 const OLD_LINE = /\r?\nverdict:\s*(APPROVED|CHANGES)\s+sha=([0-9a-f]{7,40})(?:\s+lens=\S+)?(?:\s+classes=(.*?))?\s*$/i;
 let count = 0;
 
-const spawn = (p, file, input) => spawnSync(process.execPath, [file, ...(input.args || [])], { input: input.text, cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...(p.env || {}), CLAUDE_PROJECT_DIR: p.main } });
+const runNode = (p, file, input) => spawnSync(process.execPath, [file, ...(input.args || [])], { input: input.text, cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...(p.env || {}), CLAUDE_PROJECT_DIR: p.main } });
 
 /** the call of agent `agentId` of `role` to `trickster verdict <args>`, logged by the fact-guard hook (the CLI has not run yet) */
 function logCall(p, role, agentId, args) {
-  const logged = spawn(p, path.join(ROOT, "scripts", "hooks", "fact-guard.js"), { text: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", agent_id: agentId, agent_type: `trickster:${role}`, tool_input: { command: `trickster verdict ${args.join(" ")}` } }) });
+  const logged = runNode(p, path.join(ROOT, "scripts", "hooks", "fact-guard.js"), { text: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", agent_id: agentId, agent_type: `trickster:${role}`, tool_input: { command: `trickster verdict ${args.join(" ")}` } }) });
   assert.equal(logged.status, 0, logged.stderr);
 }
 
 /** `trickster verdict <args>` typed by agent `agentId` of `role`: the guard logs the call, then the CLI runs → the CLI's run */
 function command(p, role, agentId, args) {
   logCall(p, role, agentId, args);
-  return (p.verdictRun = spawn(p, path.join(ROOT, "bin", "trickster.js"), { args: ["verdict", ...args], text: "" }));
+  return (p.verdictRun = runNode(p, path.join(ROOT, "bin", "trickster.js"), { args: ["verdict", ...args], text: "" }));
 }
 
 /** a SubagentStop input ending in the old verdict line → the command run, then the input without that line (an agent id made when it has none); any other input as it is */
@@ -31,7 +31,7 @@ function viaCommand(p, input) {
   if (!found) return input;
   const role = input.agent_type.replace(/^[\w.-]+:/, "");
   const agentId = input.agent_id || `${role}-v${++count}`;
-  spawn(p, path.join(ROOT, "scripts", "hooks", "agents-status.js"), { text: JSON.stringify({ cwd: p.main, hook_event_name: "SubagentStart", agent_type: input.agent_type, agent_id: agentId }) });
+  runNode(p, path.join(ROOT, "scripts", "hooks", "agents-status.js"), { text: JSON.stringify({ cwd: p.main, hook_event_name: "SubagentStart", agent_type: input.agent_type, agent_id: agentId }) });
   command(p, role, agentId, [found[1].toUpperCase(), "--sha", found[2], ...(found[3] ? ["--classes", found[3]] : [])]);
   return { ...input, agent_id: agentId, last_assistant_message: message.replace(/\s+$/, "").slice(0, found.index) };
 }
