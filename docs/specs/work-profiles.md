@@ -22,6 +22,9 @@ Who: the owner, at session start, before gaming, before sleeping.
    | night   | 2        | `heavySlots` | normal   | 8       | touched      |
 
    `builderCheck` (#863, `docs/specs/builder-check-profile.md`; `related` | `touched` | `all`) is the builder's own check before DONE.
+   `handoffDir` (#873) is an optional repository-relative folder per profile, default `.trickster/handoffs`.
+   Agent job cards and the Board's Status reports use it. Existing ancestors resolve by real path; a path leading
+   outside the repository is a config error naming `work.profiles.<name>.handoffDir`. Changing it moves no files.
 
    `light` here builds with one builder (today's Light builds in the main conversation). `low` lowers agents' own work
    only, never a check, ship or merge lane.

@@ -64,7 +64,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
   An open normal story already on the full chain finishes on it, as its agent facts record.
 - Risky chain: spec-reviewer (twice, skill `feature-build` step 3), security-reviewer (spec pass), isolation-reviewer, test-writer, builder, card-reviewer, security-reviewer.
   `trickster:security-reviewer` and `trickster:isolation-reviewer` review twice. The spec brief says "Spec pass: no build yet: read the spec and the code it names,
-  write the attack list (bypass forms, unsafe states) to `<scratchpad>/handoff/<id>-attack-list.md`, verdict line with the spec commit's sha";
+  write the attack list (bypass forms, unsafe states) to `<handoff-dir>/<id>-attack-list.md`, verdict line with the spec commit's sha";
   the list goes into the spec's Test plan before the test-writer. After the build, `trickster:card-reviewer` and
   `trickster:security-reviewer` review the same diff against that list and new risks; the security-reviewer's
   blocking findings go to the builder as the card-reviewer's do. The isolation-reviewer checks shared state

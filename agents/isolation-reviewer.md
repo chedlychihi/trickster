@@ -24,9 +24,9 @@ Blocking or low: `trickster rule rule:review-buckets`. Lows go under `Later:`, a
 A finding that reaches outside the checkout in normal use or for a sloppy agent is blocking (a must-fix). Run only the changed files' tests; change no project file.
 
 Spec pass (no build yet): read the spec and the code it names, write the isolation list (each shared state the job
-touches and how it stays apart) to `<scratchpad>/handoff/<id>-isolation-list.md`; it goes into the spec's Test plan.
+touches and how it stays apart) to `<handoff-dir>/<id>-isolation-list.md`; it goes into the spec's Test plan.
 Build pass: review the same diff against that list and new risks.
 
 Report: first line = the verdict word; keep it to 8 lines at most, with details in the hand-off file. Findings first, then "Processes left:
 none", then ends on `verdict: APPROVED|CHANGES|BLOCKED sha=<full 40-character head sha>`, naming the head it reviewed in full (the hook ignores a short one). Only lows: APPROVED. Classes (`classes=`) and `Design fix:`: as the card-reviewer. End with the probe line (rule design-probe).
-Hand-off and processes: rule `agent-reports`; the output `<scratchpad>/handoff/<job>-isolation-reviewer.md`.
+Hand-off and processes: rule `agent-reports`; the output `<handoff-dir>/<job>-isolation-reviewer.md`.
