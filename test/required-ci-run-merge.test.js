@@ -200,7 +200,7 @@ test("A-19: a train on a local base: a red non-required run leaves no PR out; a 
   assert.deepEqual(green.states(), { 1: "MERGED" });
   const red = train(t, [{}], { prGate: { requiredChecks: ["lint"] } });
   put(red.dir, "github.json.checks", JSON.stringify({ 1: listed("fail") }));
-  assert.match(red.say(red.train()), /PR #1 not ready: required PR checks not green:[sS]*lint/); // requiredChecks is named: a local proof still reads it (#870)
+  assert.match(red.say(red.train()), /PR #1 not ready: required PR checks not green:[\s\S]*lint/); // requiredChecks is named: a local proof still reads it (#870)
   assert.deepEqual(red.states(), { 1: "OPEN" });
 });
 

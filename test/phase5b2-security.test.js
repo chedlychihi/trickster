@@ -80,7 +80,7 @@ test("merge re-reads after its gate: a new red, pending required or unread resul
     changingChecks(p, last);
     const run = p.merge();
     assert.equal(run.status, 1, p.say(run)); assert.match(run.stderr, says);
-    assert.deepEqual(p.ran(), ["A"], "the local gate ran between the green and refused reads");
+    assert.ok(p.ran().includes("A"), "the local gate ran between the green and refused reads"); // #870: a local proof runs every lane
     assert.equal(p.calls().filter((args) => args[0] === "pr" && args[1] === "checks").length, 2);
     assert.equal(p.merged(), false, "mergePr was never called");
     assert.equal(read(p.file)[0].state, "OPEN");
