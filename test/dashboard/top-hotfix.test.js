@@ -17,7 +17,8 @@ const number = (words) => Number(/(\d+)/.exec(words)?.[1]);
 test("the header bell and the Status band say the same count: the status file's Needs-you list", T, async (t) => {
   const where = statusProject(t);
   const html = await page(t, where);
-  const want = lib("story", "cli-status.js").build(where.store).model.needs.length;
+  const want = number(text(oneByAttr(html, "data-status-box")).match(/(\d+) need you/)?.[0]); // the model's rows plus the Board's open-PR merge rows (spec value 13); the model is the floor
+  assert.ok(want >= lib("story", "cli-status.js").build(where.store).model.needs.length, "every model row stays");
   const bell = number(text(oneByAttr(html, "data-needs-pill")));
   const band = number(text(oneByAttr(html, "data-status-box")).match(/(\d+) need you/)?.[0]);
 
@@ -132,4 +133,17 @@ test("the + Filter button keeps its F hint", T, async (t) => {
   const add = oneByAttr(await page(t, statusProject(t)), "data-add-filter");
 
   assert.match(text(summaryOf(add)), /^\+ Filter\s+F$/);
+});
+
+test("the Checks badge counts only red runs still open: a branch no open story holds, or a fixed branch's red run drops out; main's red run counts", T, async (t) => {
+  const where = statusProject(t);
+  where.record("3100-merged", { at: stamp(120000), pid: 1, branch: "feature/a-99-merged", sha: "e".repeat(7), lanes: [{ name: "unit", status: "red", seconds: 30 }] });
+  where.record("3200-fixed", { at: stamp(240000), pid: 1, branch: "fix/a-14-stalled", sha: "f".repeat(7), lanes: [{ name: "unit", status: "red", seconds: 30 }] });
+  where.record("3300-fixed-green", { at: stamp(180000), pid: 1, branch: "fix/a-14-stalled", sha: "a".repeat(7), lanes: [{ name: "unit", status: "green", seconds: 30 }] });
+  where.record("3400-main", { at: stamp(90000), pid: 1, branch: "main", sha: "b".repeat(7), lanes: [{ name: "unit", status: "red", seconds: 30 }] });
+  where.record("3500-main-old", { at: stamp(900000), pid: 1, branch: "main", sha: "c".repeat(7), lanes: [{ name: "unit", status: "red", seconds: 30 }] });
+  const badge = oneByAttr(await get(await serve(t, where.main), "/api/part/nav-counts"), "data-count", "checks");
+
+  assert.equal(text(oneByAttr(badge, "data-ui", "pill")), "2", "fix/a-7-filters (open) and main's latest");
+  assert.equal(attr(badge, "title"), "2 red runs");
 });

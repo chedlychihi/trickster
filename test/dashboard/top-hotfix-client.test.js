@@ -35,10 +35,12 @@ test("+N more client: a click shows the hidden chips, a second click hides them"
   more(env).click();
   assert.equal(rest(env).hidden, false, "shown");
   assert.equal(more(env).attrs["aria-expanded"], "true");
+  assert.equal(more(env).textContent, "less", "the button says less while expanded");
 
   more(env).click();
   assert.equal(rest(env).hidden, true, "hidden again");
   assert.equal(more(env).attrs["aria-expanded"], "false");
+  assert.equal(more(env).textContent, "+1 more", "and +N more when folded");
 });
 
 test("+N more client: the click does not fold the In flight band", T, () => {
