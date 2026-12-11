@@ -217,14 +217,11 @@ function stopped(input, ctx) {
   if (!parsed.facts.some((one) => one.kind === "built") && !blocked("built") && BUILDS.includes(role) && /^DONE(?!_WITH_CONCERNS)/.test(report)) fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx) });
   // the reviewers' verdicts, the rounds, the round-cap question and the approval: agent-gates.js (#84 Part 0)
   const note = (text) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logReport(item, clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
-  const before = parsed.verdict?.verdict === "CHANGES" ? lib.changesBefore(ctx, id, role) : 0; // counted before the judge logs this report
   require("./agent-gates").judge(ctx, { fact: (...args) => fact(ctx, ...args), note, failed: (error) => failed(ctx, error) }, { id, role, agentId, report, mine, input, parsed, bad });
   // the retro intake's signals (#395): the findings and the CHANGES rounds
   for (const one of bad) lib.problem(ctx, id, "fact-line", one.kind, `${one.line}: ${one.why}`);
-  if (parsed.verdict?.verdict === "CHANGES" && /reviewer$/.test(role)) lib.rounds(ctx, id, role, parsed.verdict.sha, before);
-  const verdict = parsed.verdict?.verdict || (bad.some((one) => /^verdict/.test(one.kind)) ? "CHANGES" : null); // #876: no verdict line at all is no verdict
-  if (bad.length || (verdict && verdict !== "APPROVED")) ctx.cause = { command: "agents-status stop", story: id,
-    reason: bad.length ? bad.map((one) => `${one.kind}: ${one.why}`).join("; ") : `agent stopped: ${verdict}`,
+  if (bad.length) ctx.cause = { command: "agents-status stop", story: id,
+    reason: bad.map((one) => `${one.kind}: ${one.why}`).join("; "),
     output: input.last_assistant_message || mine?.report || "agent stopped" };
   return 0;
 }
@@ -253,4 +250,4 @@ function main() {
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { entryOf };
+module.exports = { entryOf, storyOfAgent, jobId };

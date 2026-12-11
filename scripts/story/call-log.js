@@ -1,7 +1,8 @@
 // The call log (#313 part 3, fix rounds 6-8, owner 29-11): the fact-guard hook (scripts/hooks/fact-guard.js) appends every
 // Bash, PowerShell and Monitor call of a project, with the agent that made it (null: the main conversation), to
-// <state>/hook-calls.jsonl, one JSON line { at, agent, cwd, cmd }, about the last 200 kept. `cmd` holds only the
+// <state>/hook-calls.jsonl, one JSON line { at, agent, agentId, cwd, cmd, verdict }, about the last 200 kept. `cmd` holds only the
 // `story fact` / `set` / `undo` / `restore` (and `traps flush`, switch part D) text of the call (quotes dropped, a few hundred characters), null for any other command.
+// `agentId` is the agent's own id; `verdict` holds the call's `trickster verdict ...` text (a `;` in --classes kept) for the verdict command (#884, scripts/story/verdict.js).
 // The story CLI asks who called it. First, its own call: the latest line in the WINDOW_MS before its start whose cmd holds
 // its command, id, kind and flags; that line's agent decides (an agent: refused; null, the main conversation: allowed), so
 // the main conversation is not blocked by an agent running in the background. Only when no line matches (a command
@@ -26,12 +27,18 @@ function storyText(text) {
   return parts.length ? parts.slice(0, 4).join(" ; ") : null;
 }
 
+/** The `trickster verdict <word> ...` text of a shell call (quotes dropped, cut at a pipe, `&` or a line end; a `;` stays), or null */
+function verdictText(text) {
+  const found = /\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+verdict\s+(?:APPROVED|CHANGES)\b[^\n|&]*/i.exec(String(text || "").replace(/["'`\\]/g, ""));
+  return found ? found[0].trim().slice(0, CMD_MAX) : null;
+}
+
 /** One call appended; past twice KEEP lines the log is cut to its last KEEP through a temp file renamed over it; never throws */
-function logCall(dir, { agent = null, cwd = null, cmd = null, now = Date.now() } = {}) {
+function logCall(dir, { agent = null, agentId = null, cwd = null, cmd = null, verdict = null, now = Date.now() } = {}) {
   try {
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, FILE);
-    fs.appendFileSync(file, `${JSON.stringify({ at: new Date(now).toISOString(), agent, cwd, cmd })}\n`);
+    fs.appendFileSync(file, `${JSON.stringify({ at: new Date(now).toISOString(), agent, ...(agentId ? { agentId } : {}), cwd, cmd, ...(verdict ? { verdict } : {}) })}\n`);
     const lines = fs.readFileSync(file, "utf8").split("\n").filter(Boolean);
     if (lines.length <= 2 * KEEP) return;
     const temp = `${file}.${process.pid}.tmp`;
@@ -75,4 +82,18 @@ function callerAgent(dir, before = Date.now(), args = [], window = WINDOW_MS) {
   } catch { return null; } // no log
 }
 
-module.exports = { logCall, callerAgent, storyText, matches, FILE, KEEP, WINDOW_MS };
+/** The latest logged call in the window whose verdict text holds this word and sha -> { agent, agentId } (agent null: the main conversation), or null when none matches */
+function verdictCaller(dir, before, word, sha, window = WINDOW_MS) {
+  try {
+    const own = new RegExp(`^trickster\\S*\\s+verdict\\s+${escape(String(word))}\\b.*${escape(String(sha))}`, "i");
+    for (const line of fs.readFileSync(path.join(dir, FILE), "utf8").split("\n").filter(Boolean).reverse()) {
+      let call;
+      try { call = JSON.parse(line); } catch { continue; }
+      const at = Date.parse(call?.at);
+      if (at <= before && at >= before - window && typeof call.verdict === "string" && own.test(call.verdict)) return { agent: agentOf(call), agentId: call.agentId || null };
+    }
+  } catch { /* no log */ }
+  return null;
+}
+
+module.exports = { logCall, callerAgent, verdictText, verdictCaller, storyText, matches, FILE, KEEP, WINDOW_MS };
