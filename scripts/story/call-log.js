@@ -64,6 +64,8 @@ function matches(cmd, args) {
   });
 }
 
+/** The claim file of a logged verdict call (written by `verdictCaller`): that call is explained, it is no unmatched agent line */
+const claimOf = (dir, call) => path.join(dir, "verdict-claims", Date.parse(call.at) + "-" + String(call.agentId || "main").replace(/[^\w.-]/g, "_"));
 const agentOf = (call) => (typeof call?.agent === "string" && call.agent ? call.agent : null);
 
 /** The agent behind this CLI call (its name), or null: the main conversation, a terminal, or no log; see the header */
@@ -78,7 +80,7 @@ function callerAgent(dir, before = Date.now(), args = [], window = WINDOW_MS) {
     }
     const own = calls.findLast((call) => matches(call.cmd, args));
     if (own) return agentOf(own);
-    return agentOf(calls.findLast((call) => agentOf(call)));
+    return agentOf(calls.findLast((call) => agentOf(call) && !(typeof call.verdict === "string" && fs.existsSync(claimOf(dir, call)))));
   } catch { return null; } // no log
 }
 
@@ -98,8 +100,7 @@ function verdictCaller(dir, before, word, sha, window = WINDOW_MS) {
       try { call = JSON.parse(line); } catch { continue; }
       const at = Date.parse(call?.at);
       if (!(at <= before && at >= before - window && typeof call.verdict === "string" && own.test(call.verdict))) continue;
-      const key = String(call.agentId || "main").replace(/[^\w.-]/g, "_");
-      try { fs.writeFileSync(path.join(claims, at + "-" + key), "", { flag: "wx" }); } catch { continue; } // taken by another run
+      try { fs.writeFileSync(claimOf(dir, call), "", { flag: "wx" }); } catch { continue; } // taken by another run
       return { agent: agentOf(call), agentId: call.agentId || null };
     }
   } catch { return null; } // no log
