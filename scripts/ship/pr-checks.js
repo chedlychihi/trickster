@@ -14,7 +14,7 @@ const pending = (one) => ["pending", "cancel"].includes(one.bucket);
 // owner and repository names are case-insensitive on GitHub
 const isRun = (one, repo) => one.workflow === "trickster-ci" && one.event === "pull_request" && String(one.link).toLowerCase().startsWith(`https://github.com/${repo}/actions/runs/`.toLowerCase());
 const state = (one, github) => {
-  const bucket = clean(one.bucket || "") || "unknown";
+  const bucket = clean(one.cancelled ? "cancel" : one.bucket || "") || "unknown";
   return !github ? bucket : `${bucket === "cancel" ? "cancelled: run it again" : bucket}${shown(one.link)}`;
 };
 // required-ci-run.md A3, A4: a generated run outside the base's full list never blocks; with no repo or list it does
@@ -60,7 +60,7 @@ function refusal(result, required, { anyRed = false, parentGreen = [], github, r
   };
   const bad = required.map((name) => [name, of(name).length ? of(name).map(problem).find(Boolean) : "missing"]).filter(([, why]) => why);
   if (bad.length) return `required PR checks not green: ${bad.map(([name, why]) => `${clean(name)} ${why}`).join(", ")}`;
-  const red = anyRed ? checks.filter(isRed) : [];
+  const red = anyRed ? checks.filter((one) => isRed(one) || one.cancelled) : [];
   return red.length ? redLine(red, github) : null;
 }
 
