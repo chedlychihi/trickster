@@ -1,14 +1,6 @@
 <!-- template: spec v3 -->
 # Fix spec: a dashboard of this checkout that holds the port without a pid file (story #841)
 
-## Design probe
-
-Uncovered: a dashboard of any older pinned version, with a lost or never-written pid file; a watcher whose restart
-child failed. General form: "the dashboard of this checkout on the port" is proven by asking the port (`/api/ping`:
-pid and main checkout), the pid file is only a hint. Wins: `--ensure`, `--restart` and the watcher heal any orphan
-after an update. Cost: one more ping when the pid file does not prove a dashboard. Changeability: one
-function (`findOurs`) decides, three callers use it.
-
 ## Problem
 
 11-12: the pin moved dev.235 -> dev.236. A `--watcher` dashboard of dev.235 kept listening on 127.0.0.1:7777, its pid
@@ -43,6 +35,36 @@ Causes found by reading the code:
 2. The port searched is the config's `dashboard.port`; `--port 0` searches nothing.
 3. Never stop: a pid that did not answer, or answered for another main checkout.
 4. Watcher: 3 starts per SHA at most, one per tick (60 s); an Away refusal (non-zero) is retried after Away ends.
+
+## Touches
+
+- `scripts/dashboard/launch.js`, `scripts/dashboard/ensure.js`, `scripts/dashboard/self-update.js`
+- `test/dashboard-orphan.test.js` (new); no older test changes.
+
+## Alternatives and non-goals
+
+- Not chosen: a Stop-Process by name or a port scan for other ports; only the configured port, and only a ping answer that proves this checkout.
+- Non-goals: the pid file format, `/api/ping`, the Away rules, the pinned-copy SHA check.
+
+## Design probe
+
+Uncovered: an older-version dashboard with no pid file; a watcher whose restart child failed.
+
+General form: this checkout's dashboard on the port is proven by `/api/ping` (pid, main); the pid file is a hint.
+
+Wins: `--ensure`, `--restart` and the watcher heal any orphan after an update.
+
+Cost: one more ping when the pid file proves nothing.
+
+Changeability: one function (`findOurs`) decides, the callers use it.
+
+## Rollout
+
+Ships with the next pinned version; no migration. A leftover dashboard is replaced on the next `--ensure` or `--restart`.
+
+## Contract
+
+`dashboard --ensure` and `--restart` stop a dashboard answering on `dashboard.port` for this main checkout even without a pid file, and never one of another checkout or a foreign program. `watchPin` starts a SHA at most 3 times.
 
 ## Test plan
 
