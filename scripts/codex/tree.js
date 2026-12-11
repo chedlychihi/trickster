@@ -16,7 +16,7 @@ function emptyHooks() {
   }
   return noHooks;
 }
-const safe = () => ["-c", "core.autocrlf=false", "-c", "core.fsmonitor=false", "-c", `core.hooksPath=${emptyHooks()}`, "-c", "diff.external="];
+const safe = () => ["--no-replace-objects", "-c", "core.autocrlf=false", "-c", "core.fsmonitor=false", "-c", `core.hooksPath=${emptyHooks()}`, "-c", "diff.external="];
 
 function git(root, args, options = {}) {
   return execFileSync("git", [...safe(), ...args], { cwd: root, encoding: "utf8", windowsHide: true,
