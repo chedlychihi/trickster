@@ -1,3 +1,4 @@
+<!-- template: spec -->
 # Feature spec: switch must part F, agents (story #380)
 
 The agent rows of the owner's switch triage (30-11, `docs/parity.md` "Switch triage"). Owner picks 30-11, taken as
