@@ -35,7 +35,7 @@ function verdict(p, who, args) {
 const stop = (p, who, report) => p.hook({ hook_event_name: "SubagentStop", agent_type: `trickster:${who.role}`, agent_id: who.agentId, last_assistant_message: report });
 const yet = (p) => p.item().log.filter((one) => /^no verdict yet/.test(one.text));
 
-test("a reviewer's verdict command records one verdict fact tied to its agent id, role and the story of its card", T, (t) => {
+test("a reviewer's verdict command records one verdict fact tied to its agent id, role and the story of its card", { timeout: 120000 }, (t) => {
   const p = gating(t);
   const who = begin(p, "security-reviewer", "sec-1");
   const done = verdict(p, who, ["APPROVED", "--sha", p.head()]);
@@ -44,7 +44,7 @@ test("a reviewer's verdict command records one verdict fact tied to its agent id
     [["1", "security-reviewer", "APPROVED", p.head(), "sec-1"]]);
 });
 
-test("--classes a;b is recorded as the classes of the fact (the call log keeps the whole text past the semicolon)", T, (t) => {
+test("--classes a;b is recorded as the classes of the fact (the call log keeps the whole text past the semicolon)", { timeout: 120000 }, (t) => {
   const p = gating(t);
   const who = begin(p, "card-reviewer", "card-1");
   const done = verdict(p, who, ["CHANGES", "--sha", p.head(), "--classes", "stale state;missing check"]);
@@ -52,7 +52,7 @@ test("--classes a;b is recorded as the classes of the fact (the call log keeps t
   assert.deepEqual(p.verdicts().map((one) => [one.data.verdict, one.data.classes]), [["CHANGES", ["stale state", "missing check"]]]);
 });
 
-test("two reviewers in parallel on one story each get their own role and agent id", T, (t) => {
+test("two reviewers in parallel on one story each get their own role and agent id", { timeout: 120000 }, (t) => {
   const p = gating(t);
   const card = begin(p, "card-reviewer", "card-1");
   const security = begin(p, "security-reviewer", "sec-1");
@@ -62,7 +62,7 @@ test("two reviewers in parallel on one story each get their own role and agent i
     [["card-reviewer", "CHANGES", "card-1"], ["security-reviewer", "APPROVED", "sec-1"]]);
 });
 
-test("a re-approval by the same agent at a new sha is recorded: one fact per head", T, (t) => {
+test("a re-approval by the same agent at a new sha is recorded: one fact per head", { timeout: 120000 }, (t) => {
   const p = gating(t);
   const who = begin(p, "security-reviewer", "sec-1");
   const first = p.head();
@@ -75,7 +75,7 @@ test("a re-approval by the same agent at a new sha is recorded: one fact per hea
   assert.deepEqual(p.verdicts().map((one) => [one.data.agentId, one.data.sha]), [["sec-1", first], ["sec-1", second]]);
 });
 
-test("the main conversation cannot record a verdict, also while an agent's other commands sit in the call log", T, (t) => {
+test("the main conversation cannot record a verdict, also while an agent's other commands sit in the call log", { timeout: 120000 }, (t) => {
   const p = gating(t);
   const who = begin(p, "security-reviewer", "sec-1");
   spawnSync(process.execPath, [GUARD], { input: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", agent_id: who.agentId, agent_type: "trickster:security-reviewer", tool_input: { command: "trickster story show 1" } }),
@@ -86,7 +86,7 @@ test("the main conversation cannot record a verdict, also while an agent's other
   assert.equal(p.verdicts().length, 0);
 });
 
-test("a short or a wrong sha is refused with no fact; the full head of the story's branch is the only sha", T, (t) => {
+test("a short or a wrong sha is refused with no fact; the full head of the story's branch is the only sha", { timeout: 120000 }, (t) => {
   const p = gating(t);
   const who = begin(p, "card-reviewer", "card-1");
   const short = verdict(p, who, ["APPROVED", "--sha", p.head().slice(0, 9)]);
@@ -98,7 +98,7 @@ test("a short or a wrong sha is refused with no fact; the full head of the story
   assert.equal(p.verdicts().length, 0);
 });
 
-test("an agent that is not a reviewer (a builder) cannot record a verdict", T, (t) => {
+test("an agent that is not a reviewer (a builder) cannot record a verdict", { timeout: 120000 }, (t) => {
   const p = gating(t);
   const who = begin(p, "builder", "build-1");
   const done = verdict(p, who, ["APPROVED", "--sha", p.head()]);
@@ -107,7 +107,7 @@ test("an agent that is not a reviewer (a builder) cannot record a verdict", T, (
   assert.equal(p.verdicts().length, 0);
 });
 
-test("an APPROVED by command from the card-reviewer settles like the old line did: the approval stands on a green check", T, (t) => {
+test("an APPROVED by command from the card-reviewer settles like the old line did: the approval stands on a green check", { timeout: 120000 }, (t) => {
   const p = gating(t);
   assert.equal(p.build().status, 0);
   p.green();
@@ -117,7 +117,7 @@ test("an APPROVED by command from the card-reviewer settles like the old line di
   assert.equal(p.approvals().length, 1, JSON.stringify(p.item().log));
 });
 
-test("a reviewer's stop whose report only has a verdict: text line records no verdict fact and tells it to run the command", T, (t) => {
+test("a reviewer's stop whose report only has a verdict: text line records no verdict fact and tells it to run the command", { timeout: 120000 }, (t) => {
   const p = gating(t);
   const who = begin(p, "security-reviewer", "sec-1");
   const stopped = stop(p, who, `APPROVED: reviewed é\nProcesses left: none\nverdict: APPROVED sha=${p.head()}`);
@@ -128,7 +128,7 @@ test("a reviewer's stop whose report only has a verdict: text line records no ve
   assert.ok(p.findings().some((one) => NOT_RECORDED.test(one.text)), JSON.stringify(p.item().log));
 });
 
-test("a stop after a verdict command adds nothing: no second fact, no 'no verdict yet' note, no finding", T, (t) => {
+test("a stop after a verdict command adds nothing: no second fact, no 'no verdict yet' note, no finding", { timeout: 120000 }, (t) => {
   const p = gating(t);
   const who = begin(p, "security-reviewer", "sec-1");
   assert.equal(verdict(p, who, ["APPROVED", "--sha", p.head()]).status, 0);
