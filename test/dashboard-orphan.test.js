@@ -84,7 +84,9 @@ test("dashboard --restart replaces a dashboard of this checkout whose pid file i
   const record = await until(() => { try { return JSON.parse(fs.readFileSync(pidFile, "utf8")); } catch { return null; } }, "the new pid file", 8000)
     .catch((error) => { throw new Error(`${error.message}; output: ${fresh.output()}`); });
   assert.equal(record.pid, fresh.child.pid, "the new dashboard holds the port");
-  await Promise.race([orphan.exited, pause(15000).then(() => { throw new Error("the orphan was not stopped"); })]);
+  let giveUp;
+  const late = new Promise((_, reject) => { giveUp = setTimeout(() => reject(new Error("the orphan was not stopped")), 15000); });
+  await Promise.race([orphan.exited, late]).finally(() => clearTimeout(giveUp));
   assert.doesNotMatch(fresh.output(), /taken by another program/);
 });
 
@@ -92,17 +94,25 @@ test("dashboard --restart replaces a dashboard of this checkout whose pid file i
 
 function watch(starts) {
   const calls = [];
+  const ticks = { reads: 0 };
   const timer = lib("dashboard", "self-update.js").watchPin({
     main: "main", running: OLD, everyMs: 15,
-    read: () => ({ saved: NEW }), check: () => ({ dir: "copy", sha: NEW }),
+    read: () => { ticks.reads += 1; return { saved: NEW }; }, check: () => ({ dir: "copy", sha: NEW }),
     start: () => { calls.push(Date.now()); return Promise.resolve(starts[Math.min(calls.length - 1, starts.length - 1)]); },
   });
-  return { calls, stop: () => clearInterval(timer) };
+  return { calls, ticks, stop: () => clearInterval(timer) };
+}
+
+// five more ticks than any start budget needs: a start past the limit would show by then
+async function settle(...watchers) {
+  const from = watchers.map((w) => w.ticks.reads);
+  await until(() => watchers.every((w, i) => w.ticks.reads >= from[i] + 5), "five more watcher ticks");
 }
 
 test("watchPin: a restart child that exited non-zero is tried again at a later tick; a good one once", { timeout: 120000 }, async () => {
   const failing = watch([1, 0]); const good = watch([0]);
-  await pause(400);
+  await until(() => failing.calls.length >= 2 && good.calls.length >= 1, "the expected starts");
+  await settle(failing, good);
   failing.stop(); good.stop();
   assert.equal(failing.calls.length, 2, "failed once, then started");
   assert.equal(good.calls.length, 1);
@@ -110,7 +120,8 @@ test("watchPin: a restart child that exited non-zero is tried again at a later t
 
 test("watchPin: a restart that always fails is tried 3 times, never more", { timeout: 120000 }, async () => {
   const always = watch([1]);
-  await pause(500);
+  await until(() => always.calls.length >= 3, "the third start");
+  await settle(always);
   always.stop();
   assert.equal(always.calls.length, 3);
 });

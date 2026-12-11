@@ -39,7 +39,9 @@ Causes found by reading the code:
 ## Touches
 
 - `scripts/dashboard/launch.js`, `scripts/dashboard/ensure.js`, `scripts/dashboard/self-update.js`
-- `test/dashboard-orphan.test.js` (new); no older test changes.
+- `scripts/dashboard/port-owner.js` (new): the stop gate; nothing is stopped unless the pid owns the listening socket.
+- `test/dashboard-orphan.test.js` (new).
+- Two older tests edited for the stop gate: `test/story-readers.test.js` and `test/switch-part-c-start.test.js` (their fake dashboards now own the port).
 
 ## Alternatives and non-goals
 
