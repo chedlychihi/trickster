@@ -54,7 +54,7 @@ function lensOfBrief(name, { brief, lens }, role) {
     const p = rounding(t);
     p.verdict("card-reviewer", "APPROVED", { brief, lens, line: lens ? undefined : `verdict: APPROVED sha=${p.head()}` });
     assert.deepEqual(p.verdicts().map((one) => [one.data.role, one.data.verdict]), [[role, "APPROVED"]]);
-    assert.equal(p.factsOf("approved").length, 0);
+    assert.equal(p.factsOf("approved").length, role.includes("/") ? 0 : 1, "a lens review approves nothing; the plain role does");
   });
 }
 lensOfBrief("briefed performance, says windows-process", { brief: "performance", lens: "windows-process" }, "card-reviewer/performance");
