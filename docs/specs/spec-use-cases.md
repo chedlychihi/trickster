@@ -35,13 +35,18 @@ Open questions: none
 1. Template `spec v4` = `spec v3`'s sections with `Use cases` and `User journeys` first, before `Spec values`. Old
    marks (`spec`, `spec v2`, `spec v3`) stay valid; a spec new on a branch, or re-marked, needs `spec v4` (the
    newest mark, `SPEC_MARKS.at(-1)`, never a literal).
-2. `## Use cases`: one line each, `- <who> wants <goal> when <situation> → Spec value <n> | Not included |
-   follow-up #<id>`. At least 1, at most 15 lines. `Spec value <n>` names a numbered item that exists.
+2. `## Use cases`: one use case per line starting `- ` at column 0, `- <who> wants <goal> when <situation> →
+   Spec value <n> | Not included | follow-up #<id>`; an indented line continues the one above. At least 1, at most
+   15 use cases (blank and continuation lines not counted). `->` is accepted for `→`. `Spec value <n>` names an item
+   of `## Spec values`: a line `<n>. ` at column 0. `Not included` needs the case in the head's `Not included:`.
 3. `## User journeys`: four labels, once each, in order: `First and daily:`, `Failure and recovery:`, `Another person
-   or machine:`, `Leaving and off:`. Each answer is numbered steps per journey, each journey ending
-   `→ test: <name>` where `## Test plan` holds `Journey <name>`; or `none: <reason of at least 4 words>`.
+   or machine:`, `Leaving and off:`. Under a label, one journey per line starting `- ` (steps inline, `1. … 2. …`),
+   each ending `→ test: <name>` (`->` accepted). `<name>` matches a Test plan line `Journey <name>` exactly (case
+   kept, backticks stripped, up to ` (` or the line end). Or the answer is `none: <reason of at least 4 words>`;
+   `none: same as <label> above` is one such reason. At most 30 non-blank lines, 600 characters per label.
 4. One labelled-section reader, extracted from `probeSection`: heading, labels, order, once, empty, `none:` reason,
-   max lines and answer length as data. Design probe keeps its labels, limits and messages word for word.
+   max lines and answer length as data; text in fenced code and comments is skipped (`visible`). Design probe keeps
+   its labels, 12 lines, 240 characters and messages word for word.
 5. Draft first: before round 1 the main conversation drafts both sections from the code and the request; round 1
    shows the draft and asks what is wrong or missing. The owner never writes use cases from scratch.
 6. Scope: a feature or behaviour change fills both sections. A bug fix spec states one `Use case:` line (the use
@@ -52,7 +57,19 @@ Open questions: none
    problem and `card save` refuses. `warn`: both print the same line prefixed `warning:` and go on.
 9. The spec-reviewer adds one check: each use case's outcome is true (the Spec value covers it; a Not included one
    is in `Not included:`), each journey kind is answered honestly, and it names obvious missing use cases.
-10. Messages, each naming the file: `section "## Use cases": line <n> has no outcome (Spec value n | Not included |
+10. Card save, by the spec's mark (old marks = every mark but the newest, `SPEC_MARKS.slice(0, -1)`, replacing
+    `EXEMPT`); "on base" = the base ref holds the file with the same mark:
+    - `spec v4`: the probe check, then the use-case checks (values 2-3).
+    - `spec v3` on base: the probe check only, as today. `spec`/`spec v2` on base: skipped, as today.
+    - any old mark new on the branch or re-marked (v2 → v3 too): refused, `… needs "<!-- template: spec v4 -->" and
+      the sections "## Use cases", "## User journeys", "## Design probe"`.
+    - `designProbe.kinds: false` turns off the probe check only; the mark rule and the use-case checks follow
+      `specCases`.
+11. Which profile: `card save` and `doctor --audit` use the clone's active profile (`workflow-mode.profileOf`).
+    The check's cheap gate (`lintFile`, what CI runs) uses the committed `work.default` profile's `specCases`, locally
+    and in CI alike, so a local green never turns red in CI. A warning is a finding with `level: "warning"`:
+    printed as `warning: <line>`, never counted as a problem, never a non-zero exit.
+12. Messages, each naming the file: `section "## Use cases": line <n> has no outcome (Spec value n | Not included |
     follow-up #id)`; `section "## Use cases": Spec value <n> does not exist`; `section "## User journeys": "<label>:"
     names test "<name>", not a Journey in ## Test plan`; the labelled-reader messages of value 4 for the rest.
 
@@ -61,17 +78,19 @@ Open questions: none
 **Files and callers**: `scripts/audit/doc-templates.js` (`TEMPLATES`, `templateProblems`; callers `scanDocs` ←
   `doctor --audit`, `scripts/checks/cheap-gates.js:lintFile`); `scripts/story/probe-section.js` (`probeSection`;
   callers `doc-templates.js`, `scripts/story/specs.js:parseSource`, `scripts/story/design-probe.js`); new
-  `scripts/story/use-cases.js`; `scripts/story/design-probe.js` (card save: old-mark message names the newest mark);
-  `scripts/lib/config-work.js` (`knobs`, `DEFAULTS`); `rules/feature-spec.md`; `agents/spec-reviewer.md` (30 lines,
-  limit 40); `skills/feature-build/SKILL.md` (line 27, the template mark); `rules/doc-templates.md`.
+  `scripts/story/use-cases.js`; `scripts/story/design-probe.js` (`EXEMPT`, `oldOnBase`, `cardRefusal`: the mark
+  matrix of value 10); `scripts/audit/doc-templates.js:scanDocs` and `scripts/checks/cheap-gates.js:lintFile` (gain a
+  `specCases` option; callers: doctor audit, the check's gate runner); `scripts/lib/workflow-mode.js:profileOf` (read
+  only); `scripts/lib/config-work.js` (`knobs`, `DEFAULTS`); `rules/feature-spec.md`; `agents/spec-reviewer.md` (35
+  lines, limit 40); `skills/feature-build/SKILL.md` (line 27, the template mark); `rules/doc-templates.md`.
 **Old tests**: `test/design-probe-card.test.js` (`notOld` expects `spec v3`; tests 150-180 on mark changes);
   `test/design-probe-lint.test.js`; `test/design-probe-text.test.js`; `test/phase4-tests-first.test.js` (TEMPLATES);
   `test/phase4b-docs-targets.test.js`; `test/helpers/probe-spec.js` (spec builder, gains v4 sections).
 **Lanes**: the lanes listing `test/design-probe-lint.test.js` (trickster.config.json lines 712, 823); the new test file
   joins the same lanes with a literal `{ timeout: 120000 }`.
 **Build items**: 7 (template + lint, reader extract, use-case checks, card save, knob, rule + reviewer text, tests).
-**In flight**: #884 (every workflow value is a profile knob, WIP 692410a9) edits `config-work.js`: #884 lands first,
-  this rebases onto it. PR 413 (#888) edits `scripts/story/specs.js`: no overlap with the lines here.
+**In flight**: #884 (every workflow value is a profile knob, WIP 692410a9) edits `knobs` in `config-work.js`: #884
+  merges first; this branch's build starts after it, rebased. PR 413 (#888) edits `scripts/story/specs.js`: no overlap with the lines here.
 
 ## Alternatives and non-goals
 
@@ -92,12 +111,12 @@ Changeability: a fifth journey kind is one label in the data list plus the rule 
 ## Rollout
 
 The mark arrives with the version: an older pinned copy reading a v4 spec reports `unknown template "spec v4"`, so
-this repo's own specs move to v4 only after the pin update. The knob is optional; an older pin never sees it (no
-config write). Undo: drop `spec v4` from `TEMPLATES`; v4 specs then lint as unknown until re-marked.
+this repo's own specs move to v4 only after the pin update. The knob is optional, but an older pin reports
+`unknown key` for it (`config-check.js`): a clone sets `specCases` only after its pin carries this version. Undo: drop `spec v4` from `TEMPLATES`; v4 specs then lint as unknown until re-marked.
 
 ## Contract
 
-New: mark `spec v4`; config key `work.profiles.<name>.specCases`; the messages of value 10. Changed: the card-save
+New: mark `spec v4`; config key `work.profiles.<name>.specCases`; the messages of value 12. Changed: the card-save
 old-mark refusal names `spec v4` (readers: `test/design-probe-card.test.js`). Kept: every Design probe message and
 label; marks `spec`, `spec v2`, `spec v3` stay valid.
 
@@ -106,15 +125,27 @@ label; marks `spec`, `spec v2`, `spec v3` stay valid.
 Journey spec-v4-lint (`test/spec-use-cases.test.js`):
   1. A v4 spec with both sections filled and true links → `doctor --audit` lists no problem for it.
   2. Refused (`block`): a use case without an outcome, a missing Spec value, a journey test not in the Test plan, a
-     label missing or out of order, `none` without a reason → each value-10 line, file named.
+     label missing or out of order, `none` without a reason → each value-12 line, file named.
   3. `warn` profile: the same spec → the same lines prefixed `warning:`, exit 0, card saved.
-  4. Card save: a spec new on the branch marked `spec v3` → refused naming `spec v4`; one on base marked v3 → saved.
+  4. Card save matrix (value 10): new v4 valid → saved; new v3, new v2, v2 re-marked v3 → refused naming v4; v3 on
+     base with a bad probe → refused by the probe; v2 on base → saved; `designProbe.kinds: false` with a v4 use-case
+     gap under `block` → refused.
+  5. Heading order: Use cases or User journeys missing, or after `## Spec values` → the template-order line.
+  6. Limits: 0 use cases and 16 use cases → refused; a continuation line and blank lines are not counted; `->` and
+     `follow-up #12` and `Not included` (listed in the head) pass; `Not included` not in the head → refused.
+  7. Journeys: two journeys under one label, each with its test → passes; one without → refused; `none: same as
+     First and daily above` passes; text in fenced code or a comment is ignored.
+  8. `doctor --audit` under `warn` prints `warning:` lines and exits 0; under `block` lists problems and exits 1;
+     `lintFile` uses `work.default`'s value even when the clone's active profile differs.
+  9. Config: `specCases: "loose"` → refused by the config check; missing → light warn, others block.
 Journey spec-v4-text (`test/spec-use-cases.test.js`):
-  5. `rules/feature-spec.md` template shows v4 with the four labels; Q&A rules say draft first; the fix line exists.
-  6. `agents/spec-reviewer.md` has the coverage check; the file stays at most 40 lines.
-Rules (unit tests): the labelled reader with the Design probe labels gives today's messages word for word; with the
-  journey labels it accepts `none: <4 words>` and refuses `none`; `specCases` default per profile, a bad value refused.
-Test files: `test/spec-use-cases.test.js`, `test/design-probe-card.test.js`, `test/design-probe-lint.test.js`
+  10. `rules/feature-spec.md` template shows v4 with the four labels; Q&A rules say draft first; the fix line exists.
+  11. `agents/spec-reviewer.md` has the coverage check; the file stays at most 40 lines.
+Rules (unit tests): the labelled reader with the Design probe labels gives today's messages word for word (existing
+  `test/design-probe-lint.test.js` unchanged and green); with the journey labels it accepts `none: <4 words>` and
+  refuses `none`.
+Test files: `test/spec-use-cases.test.js`, `test/design-probe-card.test.js`, `test/design-probe-lint.test.js`,
+  `test/design-probe-text.test.js`, `test/phase4-tests-first.test.js`
 
 ## Status
 
