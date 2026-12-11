@@ -153,6 +153,10 @@
         "test/codex-partial.test.js",
         "test/codex-heavy-timeout.test.js",
         "test/codex-collect-lanes.test.js",
+        "test/codex-collect-gaps.test.js",
+        "test/codex-collect-forged-base.test.js",
+        "test/codex-gitprint-merge.test.js",
+        "test/codex-job-kinds.test.js",
         "test/codex/**"
       ],
       "testGlob": [
@@ -164,6 +168,10 @@
         "test/codex-partial.test.js",
         "test/codex-heavy-timeout.test.js",
         "test/codex-collect-lanes.test.js",
+        "test/codex-collect-gaps.test.js",
+        "test/codex-collect-forged-base.test.js",
+        "test/codex-gitprint-merge.test.js",
+        "test/codex-job-kinds.test.js",
         "test/codex/**/*.test.js"
       ]
     },
@@ -949,5 +957,12 @@
   "lint": {
     "maxLines": 260,
     "specMarker": true
-  }
+  },
+  "extensions": [
+    {
+      "kind": "override",
+      "replaces": "rule:ux-references",
+      "file": "docs/rules/ux-references.md"
+    }
+  ]
 }

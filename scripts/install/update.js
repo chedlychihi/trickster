@@ -28,6 +28,7 @@ const { playbooks, repairPlaybooks } = require("../lib/playbooks");
 const CI = require("./ci-file");
 const { FLOW } = require("./ci-workflow");
 const { CURRENT, UpdateError, older, refreshGitHooks, overrideWarnings, clearStaging, writeCurrent, rollbackNow } = require("./update-parts");
+const { pullFirst } = require("./pull-first");
 
 const ROOT = path.join(__dirname, "..", "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
@@ -53,8 +54,11 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
   if (!where) refuse(`not in a git checkout: ${root}`);
   const configFile = path.join(where.top, CONFIG_FILE);
   if (!fs.existsSync(configFile)) refuse(`no ${CONFIG_FILE} in ${where.top}: run /trickster:setup first`);
-  let raw;
-  try { raw = JSON.parse(fs.readFileSync(configFile, "utf8").trimStart()); } catch (error) { refuse(`${CONFIG_FILE} is not valid JSON (${error.message})`); }
+  const readConfig = () => {
+    try { return JSON.parse(fs.readFileSync(configFile, "utf8").trimStart()); } catch (error) { refuse(`${CONFIG_FILE} is not valid JSON (${error.message})`); }
+  };
+  pullFirst(where, readConfig(), out); // only the base comes from the old config; synchronize before any update write
+  const raw = readConfig(); // the fetched config, never the pre-pull migration input
   const format = raw.version ?? 1;
   if (format > FORMAT) refuse(`${CONFIG_FILE} is format ${format}, newer than trickster ${VERSION} reads (${FORMAT}): update the plugin to the version that wrote it, then /trickster:update`);
   if (!isRelease(VERSION) && raw.channel !== "dev") refuse(`trickster ${VERSION} is a dev version and ${CONFIG_FILE} channel is ${raw.channel ?? "stable"} (the default): a stable project moves to releases only; set "channel": "dev" to take dev versions. Nothing changed.`);

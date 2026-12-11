@@ -26,7 +26,7 @@ Picture check: shoot the built screen (`trickster shot`), lay each result beside
 3. Draw each idea once: one before / after pair per idea.
 4. A taste seen twice (two screens, or said twice) becomes a line for `docs/rules/taste.md`, in the hand-off.
 
-Hand-off and processes: rule `agent-reports`; the output `<scratchpad>/handoff/<job>-ux-reviewer.md`.
+Hand-off and processes: rule `agent-reports`; the output `<handoff-dir>/<job>-ux-reviewer.md`.
 
 Report: first line = the count of ideas, at most 8 lines, details in the hand-off file: one sentence per idea, its before / after pictures, the file to change, the proposed rule
 lines; the main conversation shows the pictures and asks once which ideas to apply.

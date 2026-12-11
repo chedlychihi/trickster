@@ -25,9 +25,11 @@ const { createEvents } = require("./events");
 const { action } = require("./actions");
 const { createPrs } = require("./prs");
 const { panelAction, bodyCap, pictureFile } = require("./actions-panel");
+const { readReport } = require("./reports");
+const { renderMarkdown } = require("./markdown");
 
 const ASSETS = { ...Object.fromEntries(SHEETS.map((name) => [name, "text/css; charset=utf-8"])), "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "board-peek.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8",
-  "panel.js": "text/javascript; charset=utf-8", "panel-edit.js": "text/javascript; charset=utf-8" };
+  "board-status.js": "text/javascript; charset=utf-8", "panel.js": "text/javascript; charset=utf-8", "panel-edit.js": "text/javascript; charset=utf-8" };
 const BODY_MAX = 16 * 1024;
 const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage", "/api/stories/<id>/answer", "/api/inbox/<id>/triage", "/api/checks/<id>/stop",
   "/api/stories/<id>/steps", "/api/stories/<id>/steps/<n>", "/api/stories/<id>/note", "/api/stories/<id>/edit", "/api/stories/<id>/pictures",
@@ -118,6 +120,12 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     if (name === "api" && id === "events" && !more) return events.subscribe(req, res);
     const state = read();
     state.query = url.searchParams;
+    if (name === "api" && id === "reports" && route.length === 4) {
+      const report = readReport(root, state.config, more, route[3]);
+      if (report.status !== 200 || url.searchParams.has("file")) return send(res, 404, { error: "Not found" });
+      const { name: title, at, size, text, truncated } = report;
+      return send(res, 200, { name: title, at, size, html: renderMarkdown(text), truncated });
+    }
     if (name === "api" && id === "pictures" && route.length === 3) {
       const found = pictureFile(state.store, more);
       if (!found) return send(res, 404, { error: "Not found" });
