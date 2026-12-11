@@ -11,6 +11,8 @@ const { ROOT, project, minimalConfig } = require("./helpers/project");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
 const CLI = path.join(ROOT, "bin", "trickster.js");
+const POLL_MS = 100;
+const STOP_MS = 15000;
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const where = (t) => project(t, { config: minimalConfig({ project: { name: "shop", owner: "alice" } }) });
 const OLD = "a".repeat(64), NEW = "b".repeat(64);
@@ -64,12 +66,13 @@ function startCli(t, cwd, args) {
   const child = spawn(process.execPath, [CLI, "dashboard", ...args], { cwd, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
   let out = "";
   for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => { out += chunk; });
-  const exited = new Promise((resolve) => child.on("exit", (code) => resolve(code)));
+  let gone = false;
+  const exited = new Promise((resolve) => child.on("exit", (code) => { gone = true; resolve(code); }));
   t.after(async () => { try { child.kill(); } catch { /* gone */ } await exited; });
-  return { child, exited, output: () => out };
+  return { child, exited, stopped: () => gone, output: () => out };
 }
 async function until(check, what, ms = 20000) {
-  for (const end = Date.now() + ms; Date.now() < end; await pause(100)) { const value = check(); if (value) return value; }
+  for (const end = Date.now() + ms; Date.now() < end; await pause(POLL_MS)) { const value = check(); if (value) return value; }
   throw new Error(`timed out waiting for ${what}`);
 }
 
@@ -84,9 +87,7 @@ test("dashboard --restart replaces a dashboard of this checkout whose pid file i
   const record = await until(() => { try { return JSON.parse(fs.readFileSync(pidFile, "utf8")); } catch { return null; } }, "the new pid file", 8000)
     .catch((error) => { throw new Error(`${error.message}; output: ${fresh.output()}`); });
   assert.equal(record.pid, fresh.child.pid, "the new dashboard holds the port");
-  let giveUp;
-  const late = new Promise((_, reject) => { giveUp = setTimeout(() => reject(new Error("the orphan was not stopped")), 15000); });
-  await Promise.race([orphan.exited, late]).finally(() => clearTimeout(giveUp));
+  await until(() => orphan.stopped(), "the orphan to stop", STOP_MS);
   assert.doesNotMatch(fresh.output(), /taken by another program/);
 });
 
