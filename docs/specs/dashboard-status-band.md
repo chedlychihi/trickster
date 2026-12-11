@@ -2,7 +2,7 @@
 # Dashboard Status band (#873 part 1)
 
 Feature: A collapsible Status band on the Board
-Targets: `docs/specs/pictures/dashboard-status-band-1.png@b1db807` (expanded), `-2.png@6b061b4` (collapsed) (owner confirmed 10-12); before: `docs/specs/pictures/dashboard-status-band-before.jpg`; reference: patterns in `docs/rules/ux-references.md` "Status overview"
+Targets: `docs/specs/pictures/dashboard-status-band-1.png@b1db807`, `-2.png@6b061b4` (owner confirmed); 1 expanded, 2 collapsed, confirmed 10-12; before: `docs/specs/pictures/dashboard-status-band-before.jpg`; reference: patterns in `docs/rules/ux-references.md` "Status overview"
 Goal: The owner reads tracks, plan, next stories, hand-offs and status markdown in chat or in files. The dashboard shows none of it.
 Who: the owner, at each Board visit.
 Flow: see Spec values 1-8.
