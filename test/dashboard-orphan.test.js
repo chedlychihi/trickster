@@ -1,0 +1,116 @@
+// #841 (docs/specs/dashboard-orphan.md): a dashboard of this checkout that holds the port without a pid file is
+// recognised by its ping answer, replaced by --ensure and --restart, and the watcher retries a failed restart.
+// Every dashboard a test starts is killed by that test; ports are free ones, never 7777.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const net = require("node:net");
+const path = require("node:path");
+const { spawn } = require("node:child_process");
+const { ROOT, project, minimalConfig } = require("./helpers/project");
+
+const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
+const CLI = path.join(ROOT, "bin", "trickster.js");
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const where = (t) => project(t, { config: minimalConfig({ project: { name: "shop", owner: "alice" } }) });
+const OLD = "a".repeat(64), NEW = "b".repeat(64);
+const CODE = { dir: "pinned copy", sha: NEW };
+
+function launcher(answer) {
+  const calls = [];
+  return { calls, alive: () => true, ping: async (port) => { calls.push(["ping", port]); return answer; },
+    stop: async (pid) => { calls.push(["stop", pid]); }, start: async () => { calls.push(["start"]); return { pid: 777, port: 7777, url: "http://127.0.0.1:7777" }; } };
+}
+const did = (fake, name) => fake.calls.filter(([call]) => call === name);
+// no pid file in the state folder: the dashboard answering on the port is an orphan
+const ensure = (p, fake, mode = "Normal") => {
+  const state = path.join(p.main, ".trickster");
+  fs.mkdirSync(state, { recursive: true });
+  return lib("dashboard", "ensure.js").ensureDashboard({ main: p.main, state, mode, code: CODE, port: 7777, launcher: fake });
+};
+
+test("ensure: an unrecorded dashboard of this checkout on another SHA is stopped by its pinged pid and replaced", async (t) => {
+  const p = where(t);
+  const fake = launcher({ pid: 4242, main: p.main, sha: OLD });
+  const done = await ensure(p, fake);
+  assert.deepEqual(did(fake, "stop"), [["stop", 4242]]);
+  assert.equal(did(fake, "start").length, 1);
+  assert.equal(done.action, "replaced");
+});
+
+test("ensure: an unrecorded dashboard of this checkout on the pinned SHA, or in Away, is kept", async (t) => {
+  for (const [mode, sha] of [["Normal", NEW], ["Away", OLD]]) {
+    const p = where(t);
+    const fake = launcher({ pid: 4242, main: p.main, sha });
+    const done = await ensure(p, fake, mode);
+    assert.equal(done.action, "kept", done.line);
+    assert.equal(did(fake, "stop").length + did(fake, "start").length, 0);
+  }
+});
+
+test("ensure: an unrecorded dashboard answering for another checkout is never stopped", async (t) => {
+  const p = where(t);
+  const fake = launcher({ pid: 4242, main: p.dir, sha: OLD });
+  await ensure(p, fake);
+  assert.equal(did(fake, "stop").length, 0);
+});
+
+// ---------- journey: a real orphan
+
+const freePort = () => new Promise((resolve, reject) => {
+  const server = net.createServer().on("error", reject).listen(0, "127.0.0.1", () => { const { port } = server.address(); server.close(() => resolve(port)); });
+});
+function startCli(t, cwd, args) {
+  const child = spawn(process.execPath, [CLI, "dashboard", ...args], { cwd, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+  let out = "";
+  for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => { out += chunk; });
+  const exited = new Promise((resolve) => child.on("exit", (code) => resolve(code)));
+  t.after(async () => { try { child.kill(); } catch { /* gone */ } await exited; });
+  return { child, exited, output: () => out };
+}
+async function until(check, what, ms = 20000) {
+  for (const end = Date.now() + ms; Date.now() < end; await pause(100)) { const value = check(); if (value) return value; }
+  throw new Error(`timed out waiting for ${what}`);
+}
+
+test("dashboard --restart replaces a dashboard of this checkout whose pid file is gone", async (t) => {
+  const p = where(t);
+  const port = await freePort();
+  const pidFile = path.join(p.main, ".trickster", "dashboard.json");
+  const orphan = startCli(t, p.main, ["--port", String(port)]);
+  await until(() => fs.existsSync(pidFile), "the orphan's pid file");
+  fs.rmSync(pidFile);
+  const fresh = startCli(t, p.main, ["--restart", "--port", String(port)]);
+  const record = await until(() => { try { return JSON.parse(fs.readFileSync(pidFile, "utf8")); } catch { return null; } }, "the new pid file", 8000)
+    .catch((error) => { throw new Error(`${error.message}; output: ${fresh.output()}`); });
+  assert.equal(record.pid, fresh.child.pid, "the new dashboard holds the port");
+  await Promise.race([orphan.exited, pause(15000).then(() => { throw new Error("the orphan was not stopped"); })]);
+  assert.doesNotMatch(fresh.output(), /taken by another program/);
+});
+
+// ---------- the watcher retries a failed restart
+
+function watch(starts) {
+  const calls = [];
+  const timer = lib("dashboard", "self-update.js").watchPin({
+    main: "main", running: OLD, everyMs: 15,
+    read: () => ({ saved: NEW }), check: () => ({ dir: "copy", sha: NEW }),
+    start: () => { calls.push(Date.now()); return Promise.resolve(starts[Math.min(calls.length - 1, starts.length - 1)]); },
+  });
+  return { calls, stop: () => clearInterval(timer) };
+}
+
+test("watchPin: a restart child that exited non-zero is tried again at a later tick; a good one once", async () => {
+  const failing = watch([1, 0]); const good = watch([0]);
+  await pause(400);
+  failing.stop(); good.stop();
+  assert.equal(failing.calls.length, 2, "failed once, then started");
+  assert.equal(good.calls.length, 1);
+});
+
+test("watchPin: a restart that always fails is tried 3 times, never more", async () => {
+  const always = watch([1]);
+  await pause(500);
+  always.stop();
+  assert.equal(always.calls.length, 3);
+});
