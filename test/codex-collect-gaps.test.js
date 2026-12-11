@@ -29,7 +29,7 @@ function doneJob(t) {
 }
 const held = (p, run) => { assert.equal(run.status, 1, run.stdout + run.stderr); assert.match(run.stderr, HOLD); assert.equal(p.job().state, "done", "the record stays done"); };
 
-test("row 1: a job whose only new commit merges origin's base is collected, the merge kept in the branch", T, (t) => {
+test("row 1: a job whose only new commit merges origin's base is collected, the merge kept in the branch", { timeout: 120000 }, (t) => {
   const p = doneJob(t), landed = p.land();
   p.inJob("fetch", "-q", "origin"); p.inJob("merge", "-q", "--no-ff", "-m", "Merge origin/main", "origin/main");
   const run = p.collect();
@@ -41,7 +41,7 @@ test("row 1: a job whose only new commit merges origin's base is collected, the 
   assert.equal(p.inJob("show", `${branch}:landed é.txt`).trim(), "from the base");
 });
 
-test("row 1: a merge of the base after a second base commit is collected as well", T, (t) => {
+test("row 1: a merge of the base after a second base commit is collected as well", { timeout: 120000 }, (t) => {
   const p = doneJob(t); p.land("one.txt");
   p.inJob("fetch", "-q", "origin"); p.inJob("merge", "-q", "--no-ff", "-m", "Merge origin/main", "origin/main");
   p.land("two.txt");
@@ -51,14 +51,14 @@ test("row 1: a merge of the base after a second base commit is collected as well
   assert.equal(p.job().state, "collected");
 });
 
-test("row 1: a merge of the base that adds an edit of its own keeps the refusal", T, (t) => {
+test("row 1: a merge of the base that adds an edit of its own keeps the refusal", { timeout: 120000 }, (t) => {
   const p = doneJob(t); p.land();
   p.inJob("fetch", "-q", "origin"); p.inJob("merge", "-q", "--no-commit", "--no-ff", "origin/main");
   put(p.job().worktree, "sneaky.txt", "not from the base\n"); p.inJob("add", "sneaky.txt"); p.inJob("commit", "-qm", "Merge origin/main (with an edit)");
   p.rehash(); held(p, p.collect());
 });
 
-test("row 1: a plain commit keeps the refusal, even beside a clean merge of the base", T, (t) => {
+test("row 1: a plain commit keeps the refusal, even beside a clean merge of the base", { timeout: 120000 }, (t) => {
   const p = doneJob(t);
   put(p.job().worktree, "extra.txt", "x\n"); p.inJob("add", "extra.txt"); p.inJob("commit", "-qm", "an own commit");
   p.rehash(); held(p, p.collect());
@@ -68,7 +68,7 @@ test("row 1: a plain commit keeps the refusal, even beside a clean merge of the 
   q.rehash(); held(q, q.collect());
 });
 
-test("row 1: a merge of another branch than the base keeps the refusal", T, (t) => {
+test("row 1: a merge of another branch than the base keeps the refusal", { timeout: 120000 }, (t) => {
   const p = doneJob(t);
   p.git("switch", "-q", "-c", "side"); p.land("side.txt"); p.git("switch", "-q", "main");
   p.inJob("fetch", "-q", "origin"); p.inJob("merge", "-q", "--no-ff", "-m", "Merge origin/side", "origin/side");
@@ -82,7 +82,7 @@ const redJob = (t) => {
   return p;
 };
 
-test("row 2: a red job whose final tests now pass is collected, the earlier red stays recorded", T, (t) => {
+test("row 2: a red job whose final tests now pass is collected, the earlier red stays recorded", { timeout: 120000 }, (t) => {
   const p = redJob(t);
   const run = p.collect();
   assert.equal(run.status, 0, run.stdout + run.stderr);
@@ -91,7 +91,7 @@ test("row 2: a red job whose final tests now pass is collected, the earlier red 
   assert.match(p.inJob("show", `${p.job().branch}:value.js`), /42/);
 });
 
-test("row 2: a red job whose final tests fail is refused and stays red", T, (t) => {
+test("row 2: a red job whose final tests fail is refused and stays red", { timeout: 120000 }, (t) => {
   const p = redJob(t);
   put(p.job().worktree, "test/value.test.js", "require('node:assert/strict').equal(require('../value'), 7);\n");
   const run = p.collect();
