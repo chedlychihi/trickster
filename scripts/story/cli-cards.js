@@ -53,6 +53,8 @@ function card(rest, { store, out, err, local, cwd, env }) {
       if (route.path === "tiny" && who === "either") { who = "builder"; err(`note: #${id} is on the tiny route: saved --for builder (its builder writes the test)`); }
       const gate = Cards.gateRefusal(store, found.item, { route: route.path, for: who });
       if (gate) return fail(`Card refused: ${gate}`);
+      const never = who === "codex" && require("../codex/kinds").refusal(id, text, store.config, store.root);
+      if (never) return fail(`Card refused: ${never}`);
       const probe = require("./design-probe").cardRefusal(store, found.item, { route: route.path });
       if (probe) return fail(probe);
       if (missing) return fail(missing);
