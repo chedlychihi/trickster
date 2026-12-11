@@ -74,7 +74,7 @@ test("A-9: a red entry named like the other run but from another workflow refuse
   const fallback = hosted(t, { prGate: only(LINUX), checks: red, files: { ".github/workflows/x.yml": OTHER } });
   refused(fallback, fallback.merge(), /PR checks red:|required PR checks not green: check \(windows-latest\) fail/); // a workflow edit is strict CI proof (#870)
   const local = onLocal(t, [], red);
-  merged(local, local.merge()); // #870: proof local reads no CI
+  merged(local, local.merge()); // #870: a local proof reads no CI when no requiredChecks is named
 });
 
 test("A-13: a fallback PR whose required run GitHub has not created yet: the other generated run is still judged by the full list", slow, (t) => {
@@ -160,7 +160,7 @@ test("A-17: on a local base a red trickster-ci run merges while neither generate
   const p = onLocal(t, [], [run(LINUX), run(WINDOWS, "fail")]);
   merged(p, p.merge());
   const other = onLocal(t, [], [run(LINUX), lint("fail")]);
-  merged(other, other.merge()); // #870: proof local reads no CI, another workflow's red included
+  merged(other, other.merge()); // #870: no requiredChecks named, so a local proof reads no CI, another workflow's red included
 });
 
 test("A-18: the switch needs no bypass: PR 1 on a local base, the window, PR 2 on the github base", slow, async (t) => {
@@ -169,10 +169,10 @@ test("A-18: the switch needs no bypass: PR 1 on a local base, the window, PR 2 o
     secured(p);
     merged(p, p.merge());
   });
-  await t.test("the same PR without the old workflow's check merges: proof local reads no CI (#870)", slow, (t) => {
+  await t.test("the same PR without the old workflow's check is refused as missing (guard)", slow, (t) => {
     const p = onLocal(t, ["test"], [run(LINUX), run(WINDOWS, "fail")], { [FLOW]: flowText() });
     secured(p);
-    merged(p, p.merge());
+    refused(p, p.merge(), /required PR checks not green: test missing/); // requiredChecks is named: a local proof still reads it (#870)
   });
   const window = { prGate: only(LINUX), base: { [OLD]: OTHER } };
   await t.test("in the window another PR merges with the old workflow green", slow, (t) => {
@@ -200,9 +200,8 @@ test("A-19: a train on a local base: a red non-required run leaves no PR out; a 
   assert.deepEqual(green.states(), { 1: "MERGED" });
   const red = train(t, [{}], { prGate: { requiredChecks: ["lint"] } });
   put(red.dir, "github.json.checks", JSON.stringify({ 1: listed("fail") }));
-  const redResult = red.train();
-  assert.equal(redResult.status, 0, red.say(redResult)); // #870: proof local reads no CI, a red required run included
-  assert.deepEqual(red.states(), { 1: "MERGED" });
+  assert.match(red.say(red.train()), /PR #1 not ready: required PR checks not green:[sS]*lint/); // requiredChecks is named: a local proof still reads it (#870)
+  assert.deepEqual(red.states(), { 1: "OPEN" });
 });
 
 test("A-20: the dev channel: publish goes on with a red non-required run on the version commit, on a local base and on github; a red required one refuses", slow, async (t) => {
@@ -215,7 +214,7 @@ test("A-20: the dev channel: publish goes on with a red non-required run on the 
   };
   const cases = {
     "local, non-required red": [{ requiredChecks: ["lint"] }, listed("pass"), 0],
-    "local, required red (CI unread, #870)": [{ requiredChecks: ["lint"] }, listed("fail"), 0],
+    "local, required red": [{ requiredChecks: ["lint"] }, listed("fail"), 1],
     "github, non-required red": [only(LINUX), [run(LINUX), run(WINDOWS, "fail")], 0],
     "github, required red": [only(LINUX), [run(LINUX, "fail"), run(WINDOWS)], 1],
   };

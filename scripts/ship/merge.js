@@ -187,7 +187,7 @@ async function main(args, cwd = process.cwd(), cause) {
       if (wait && head === pr.headRefOid) await waitChecks(ctx, repo, current, required, { minutes: gate.config.prGate.ciWaitMinutes, list: required });
       CI.upToDate(ctx, gate, current, { after: true });
       results(ctx, repo, CI.finalChecks(ctx, gate, repo, current, { ...route, fallback: false }) /* strict's whole CI list, also beside the base's lanes */, required, head);
-    } else require("./proof").finalLocal(ctx, gate, repo, pr, head, judged);
+    } else require("./proof").finalLocal(ctx, gate, repo, pr, head, judged, checks);
     if (story) settleAtHead(ctx, store, story, pr, got.carry); // for the record: nothing reads it here
     require("./proof").mark(ctx, pr.number, gate.proof, gate.proofSha || head);
     mergePr(ctx, repo, pr, head); CI.recordMerge(ctx, repo, pr); // #866

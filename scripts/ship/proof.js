@@ -35,9 +35,10 @@ const reader = (profile) => (profile.proof === "ci" ? "ci" : "local");
 
 /** Ready is shared with the train: it reads only CI proofs and never refuses a train proof by hand. */
 function checks(ctx, gate, repo, pr, profile, { wait = false, fallback = false } = {}) {
-  if (reader(profile) !== "ci") return { checks: { checks: [] }, added: [] };
   const { strictAdds, requiring } = require("../lib/config-ci");
   const CI = require("./pr-checks");
+  if (readsLocalChecks(gate)) return localChecks(ctx, gate, repo, pr, CI);
+  if (reader(profile) !== "ci") return { checks: { checks: [] }, added: [] };
   const added = strictAdds(gate.config.prGate, profile), list = requiring(gate, added).config.prGate.requiredChecks;
   const result = CI.readChecks(ctx, repo, pr.number);
   CI.report(result, list, { repo, list });
@@ -56,9 +57,30 @@ function prepare(gate, route, { profile }) {
   gate.githubFallback = route.fallback = route.fallback || reader(profile) === "local";
 }
 
-/** A local verdict is bound to the same head and base, even with --no-wait. */
-function finalLocal(ctx, gate, repo, pr, head, judged) {
+/** A local proof reads no CI unless the config names requiredChecks: that safety gate stays (CLAUDE.md), read as before #870 */
+const readsLocalChecks = (gate) => gate.config.prGate.ci !== "github" && gate.config.prGate.requiredChecks.length > 0;
+function localChecks(ctx, gate, repo, pr, CI) {
+  const statuses = require("../lib/gh").ghJson(["api", `repos/${repo}/commits/${pr.headRefOid}/statuses`, "--paginate", "--slurp"], { cwd: ctx.root }).flat();
+  if (statuses.find((one) => one.context === gate.config.prGate.status)?.state !== "success")
+    throw new Error(`PR head ${pr.headRefOid} has no green ${gate.config.prGate.status} status; run trickster check on that commit`);
+  const result = CI.readChecks(ctx, repo, pr.number), list = gate.config.prGate.requiredChecks, kinds = { repo, list };
+  CI.report(result, list, kinds);
+  const red = CI.refusal(result, require("./ci-merge").requiredFor(gate, result, false), { anyRed: true, ...kinds });
+  if (red) throw new Error(red);
+  return { checks: result, added: [] };
+}
+
+/** A local verdict is bound to the same head and base, even with --no-wait; with requiredChecks a new red still refuses. */
+function finalLocal(ctx, gate, repo, pr, head, judged, checks) {
   const { git } = require("./context"), { remoteBase } = require("../lib/branches");
+  if (readsLocalChecks(gate)) {
+    const CI = require("./pr-checks"), required = gate.config.prGate.requiredChecks, kinds = { repo, list: required };
+    const parentGreen = require("./merge-gate").versionParent(ctx.root, head) === pr.headRefOid && !CI.refusal(checks, required, kinds) ? required : [];
+    const again = CI.readChecks(ctx, repo, pr.number);
+    CI.report(again, required, kinds);
+    const red = CI.refusal(again, required, { anyRed: true, parentGreen, ...kinds });
+    if (red) throw new Error(red);
+  }
   const current = require("../lib/gh").ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "headRefOid"], { cwd: ctx.root });
   if (current.headRefOid !== head) throw new Error("PR head moved during the wait; run merge again");
   const base = pr.baseRefName || gate.config.branches.base;
