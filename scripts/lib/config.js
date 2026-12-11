@@ -212,7 +212,7 @@ function withDefaults(raw) {
   for (const [key, value] of Object.entries(structuredClone(raw))) config[key] = isObject(value) && isObject(config[key]) ? { ...config[key], ...value } : value;
   config.stories.caps = { ...DEFAULTS.stories.caps, ...config.stories.caps };
   config.prGate.router = Router.withDefaults(config.prGate.router);
-  config.prGate.profiles = Profiles.withDefaults(config.prGate.profiles);
+  config.prGate.profiles = Profiles.withDefaults(raw.prGate?.profiles, config);
   const old = String(raw.modes?.default ?? "").toLowerCase(); // a format-13 file read as it is: modes.default is work.default
   config.work = Work.withDefaults({ ...(raw.work || {}), default: raw.work?.default ?? (Work.NAMES.includes(old) && old !== "night" ? old : undefined) });
   config.branches.protected ??= [...new Set([config.branches.live, config.branches.base])];

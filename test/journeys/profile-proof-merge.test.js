@@ -6,11 +6,13 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { ROOT } = require("../helpers/project");
+const { ROOT, templateSet } = require("../helpers/project");
 const { hosted, refused, merged } = require("../helpers/ci-hosted");
 const { train, say } = require("../helpers/merge-train");
 const { both, run, NAMES } = require("../helpers/ci-clock");
 const { secured } = require("../helpers/secured");
+const tpls = templateSet(); // the git fixture built once per file, copied per test (#711)
+test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
 const [LINUX, WINDOWS] = NAMES;
 const MOVE = path.join(ROOT, "test", "helpers", "move-base-lane.js");
@@ -114,7 +116,7 @@ test("8b: and a red required run then blocks, as under any ci proof", { timeout:
 
 // --- 11: the train -----------------------------------------------------------------------------------------------------
 test("11: a train of two train PRs gates the group's tip once and each merged fact says proof train", { timeout: 300000 }, (t) => {
-  const p = train(t, [{}, {}]);
+  const p = train(t, [{}, {}], { template: tpls });
   choose(p, "--proof", "train");
   const done = p.train();
   assert.equal(done.status, 0, say(done));
@@ -124,7 +126,7 @@ test("11: a train of two train PRs gates the group's tip once and each merged fa
 });
 
 test("11: a train of one PR is accepted and its merged fact says proof train", { timeout: 300000 }, (t) => {
-  const p = train(t, [{}]);
+  const p = train(t, [{}], { template: tpls });
   choose(p, "--proof", "train");
   const done = p.train();
   assert.equal(done.status, 0, say(done));
@@ -134,7 +136,7 @@ test("11: a train of one PR is accepted and its merged fact says proof train", {
 
 test("11: a mixed dev train: a ci member waits for CI on its Version commit, a train member does not (#870 review B2)", { timeout: 300000 }, (t) => {
   const { fastClock } = require("../helpers/ci-clock"), { savedPin, publicEnv, flowFiles } = require("../helpers/ci-flow");
-  const p = train(t, [{}, {}], { dev: true, prGate: LOCAL_GATE, ...config, base: flowFiles() });
+  const p = train(t, [{}, {}], { dev: true, prGate: LOCAL_GATE, ...config, base: flowFiles(), template: tpls });
   savedPin(p.main); Object.assign(p.env, publicEnv());
   const lint = (bucket) => [run("lint", bucket)];
   fs.writeFileSync(`${p.file}.checks`, JSON.stringify({ 1: lint("pass"), 2: lint("pending") }));

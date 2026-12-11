@@ -14,10 +14,12 @@ const profile = object({ proof: choice(require("../ship/proof").MODES), local: c
   ci: object({ runs: systems, required: systems, parallel: { type: "boolean" }, minutes: object({ linux: limit, windows: limit }) }), review: choice(["none", "one", "risky"]) });
 const SCHEMA = object({ default: choice(NAMES), ...Object.fromEntries(NAMES.map((name) => [name, profile])) });
 
-function withDefaults(raw = {}) {
-  const table = structuredClone(DEFAULTS);
+const DEFAULT_CHECK = /^trickster check(?: --light)?$/;
+/** `config`: the whole config; a custom local check or a screenshot lane turns the unstated parallel default off (a lane job never runs them) */
+function withDefaults(raw = {}, config = {}) {
+  const table = structuredClone(DEFAULTS), custom = !DEFAULT_CHECK.test(config.prGate?.localCheck ?? "trickster check") || config.ui?.screenshotLane;
   table.default = raw.default ?? table.default;
-  for (const name of NAMES) table[name] = { ...table[name], ...structuredClone(raw[name]), ci: { ...table[name].ci, ...structuredClone(raw[name]?.ci) } };
+  for (const name of NAMES) table[name] = { ...table[name], ...structuredClone(raw[name]), ci: { ...table[name].ci, ...(custom && { parallel: false }), ...structuredClone(raw[name]?.ci) } };
   // #677 C2: strict's default never names a system outside the stored runs, so no stored config is refused
   if (!raw.strict?.ci?.required) table.strict.ci.required = table.strict.ci.required.filter((one) => table.strict.ci.runs.includes(one));
   return table;
@@ -30,7 +32,7 @@ function errors(gate = {}, raw = {}) {
   for (const name of NAMES) {
     const { local, ci, proof } = table[name], at = `prGate.profiles.${name}`;
     for (const system of ci.required) if (!ci.runs.includes(system)) bad.push(`${at}.ci.required: ${system} is outside ci.runs`);
-    if (ci.parallel && (!/^trickster check(?: --light)?$/.test(gate.localCheck ?? "trickster check") || raw.ui?.screenshotLane)) bad.push(`${at}.ci.parallel: true is refused with a custom prGate.localCheck or ui.screenshotLane (a lane job never runs them); use false`);
+    if (gate.profiles?.[name]?.ci?.parallel === true && ci.parallel && (!/^trickster check(?: --light)?$/.test(gate.localCheck ?? "trickster check") || raw.ui?.screenshotLane)) bad.push(`${at}.ci.parallel: true is refused with a custom prGate.localCheck or ui.screenshotLane (a lane job never runs them); use false`);
     if (proof === "ci" && !ci.runs.length && local === "none") bad.push(`${at}: CI off and local none leave no real test run; choose local affected or full`);
   }
   return bad;

@@ -69,7 +69,7 @@ const MIGRATIONS = [{
   notice: (raw) => (Object.hasOwn(raw.prGate || {}, "profiles") ? null
     : 'check profile is now standard: local affected instead of full; set prGate.profiles.default to "strict" to restore the full run'),
   config: (raw) => (Object.hasOwn(raw.prGate || {}, "profiles") ? raw
-    : { ...raw, prGate: { ...raw.prGate, profiles: structuredClone(require("./config-profiles").DEFAULTS) } }),
+    : { ...raw, prGate: { ...raw.prGate, profiles: formatNine() } }), // the format-9 shape: step 16 fills proof and ci.parallel (a custom check or screenshot lane stays serial)
 }, {
   // Lint settings (#760, docs/specs/lint-settings.md): the step writes no key, so both are off until the project sets them
   to: 10,
@@ -115,6 +115,7 @@ const MIGRATIONS = [{
     : { ...raw, channel: "stable", ...(raw.minVersion ?? trickster ? { minVersion: raw.minVersion ?? trickster } : {}) }),
 }, require("./migrations-16").STEP];
 
+const formatNine = () => { const table = structuredClone(require("./config-profiles").DEFAULTS); for (const one of Object.values(table)) if (one?.ci) { delete one.proof; delete one.ci.parallel; } return table; };
 const lanesOf = (raw) => (Array.isArray(raw.lanes) ? raw.lanes.filter((lane) => typeof lane?.command === "string" && Array.isArray(lane.files) && !lane.testGlob) : []);
 const testPaths = (lane) => lane.command.split(/\s+/).filter((token) => /^test\/[^*?]+\.js$/.test(token));
 const testFolders = (lane) => [...new Set(testPaths(lane).map((file) => file.slice(0, file.lastIndexOf("/"))))];
