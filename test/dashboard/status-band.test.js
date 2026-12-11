@@ -70,3 +70,25 @@ test("status band: it sits above In flight, as its own live part the part route 
   const swapped = await get(dashboard, "/api/part/status");
   assert.ok(byAttr(swapped, "data-status-band").length === 1, "/api/part/status draws it for the live swap");
 });
+
+test("status band: a track is one row with its name, bar, count, two story chips and +n; the legend stays in the Tracks head", T, () => {
+  const row = (id, state) => ({ id, title: `story ${id}`, state: { id: state, text: state } });
+  const tracks = [{ id: "t1", name: "Big track", direction: "go", merged: [1, 2], later: [],
+    rows: [row(11, "building"), row(12, "filed"), row(13, "filed"), row(14, "tests"), row(15, "parked")] }];
+  const html = lib("dashboard", "status-band.js").tracksHtml(tracks, []);
+  const one = byAttr(html, "data-status-track");
+  assert.equal(one.length, 1, "one row for the track");
+  assert.equal((one[0].match(/class="status-story"/g) || []).length, 2, "at most two chips");
+  assert.match(text(one[0]), /Big track.*2\/7.*#11.*building.*#12.*filed.*\+3/, text(one[0]));
+  assert.doesNotMatch(one[0], /#13\b|#14\b/, "the other open stories are not drawn");
+  const head = /<header[\s\S]*?<\/header>/.exec(oneByAttr(html, "data-status-tracks"))?.[0] || "";
+  assert.match(head, /status-legend/, "the legend is in the Tracks column head");
+});
+
+test("status band: the expanded band draws NEXT with the planner's stories right after Tracks", T, async (t) => {
+  const where = statusProject(t);
+  const band = oneByAttr(await get(await serve(t, where.main)), "data-status-band");
+  const next = oneByAttr(band, "data-status-next");
+  assert.ok(byAttr(next, "data-status-next-row").length > 0 && byAttr(next, "data-status-next-row").length <= 3, "up to three rows with their state");
+  assert.ok(band.indexOf("data-status-tracks") < band.indexOf("data-status-next"), "NEXT is under Tracks");
+});

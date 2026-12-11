@@ -228,7 +228,8 @@ function rules(who, { root, config, scratchpad } = {}) {
   const codexRoot = (config.codex?.worktreeRoot || "<codex worktree root>").replace(/\\/g, "/");
   const root_ = who === "codex" ? codexRoot : (scratchpad || "<scratchpad>").replace(/\\/g, "/");
   const wt = who === "either" ? "<worktree root>/<short-name>" : `${root_}/<short-name>`;
-  const reports = require("./handoff-folder").handoffDir(root, config).replace(/\\/g, "/");
+  // the shared card (either) names a folder inside the job's own worktree; a builder's hand-off sits in the profile folder
+  const reports = who === "either" ? "<worktree root>/handoff" : require("./handoff-folder").handoffDir(root, config).replace(/\\/g, "/");
   const fill = {
     "{{brief}}": (config.project?.brief || `${config.project?.name || "This project"} (no project.brief in trickster.config.json)`) + goals,
     "{{wt}}": wt,

@@ -57,3 +57,18 @@ test("hand-off folder: prompts, skills and rules that name a hand-off folder poi
   const rule = fs.readFileSync(path.join(ROOT, "rules", "agent-reports.md"), "utf8");
   assert.ok(rule.includes(".trickster/handoffs") && rule.includes("handoffDir"), "the rule says where the folder is and which key moves it");
 });
+
+test("hand-off folder: a refused folder cannot leave a codex job running; the shared card keeps its files inside the worktree", T, (t) => {
+  const where = owned(t);
+  const current = lib("lib", "workflow-mode.js").profileName(where.main, where.config);
+  const bad = moved(where.config, current, "../outside");
+  const cards = lib("story", "cards.js");
+  assert.throws(() => cards.rules("builder", { root: where.main, config: bad }), /handoffDir/, "a builder card names the profile folder, so a bad one is refused");
+  assert.doesNotThrow(() => cards.rules("codex", { root: where.main, config: bad }), "the codex rules never read the folder");
+  const either = slashes(cards.rules("either", { root: where.main, config: bad }));
+  assert.ok(either.includes("<worktree root>/handoff/<id>-builder.md"), "the shared card keeps the hand-off inside the job's worktree");
+  assert.doesNotMatch(either, /\.trickster\/handoffs/, "never the main checkout's folder");
+  // the refusal comes before the job is saved (scripts/codex/jobs.js): rules() runs ahead of the lock and saveJob
+  const source = fs.readFileSync(path.join(ROOT, "scripts", "codex", "jobs.js"), "utf8");
+  assert.ok(source.indexOf('Cards.rules("codex"') < source.indexOf("saveJob(store, job)"), "rules are resolved before the job is marked running");
+});

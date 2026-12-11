@@ -3,8 +3,18 @@ const { esc, icon, part, day } = require("./html");
 const { fold, section, idPill } = require("./ui");
 const { listReports } = require("./reports");
 
+const kept = new Map(); // dir -> { sig, at, model }: the story model costs ~0.5 s, kept while the state files are unchanged
+const KEEP_MS = 60000;
+function modelOf(store) {
+  const sig = require("./state-cache").signature(store.root, store.dir), old = kept.get(store.dir);
+  if (old && old.sig === sig && Date.now() - old.at < KEEP_MS) return old.model;
+  const { model } = require("../story/cli-status").build(store, { modelOnly: true });
+  kept.set(store.dir, { sig, at: Date.now(), model });
+  return model;
+}
+
 function statusData(state) {
-  const { goal, tracks, needs } = require("../story/cli-status").build(state.store).model;
+  const { goal, tracks, needs } = modelOf(state.store);
   const facts = require("../story/tracks").localFacts(state.store);
   const next = require("../story/planner").rankPath(state.list, { facts }).path.slice(0, 3);
   return { plan: goal, tracks, next, needs };
@@ -38,8 +48,9 @@ function tracksHtml(tracks, reports) {
       .filter((file) => rows.some((row) => file.name.startsWith(`${row.id}-`))).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
     const report = files[0];
     const health = report ? `<button type="button" class="status-health" data-report-open data-report-group="${esc(report.group)}" data-report-name="${esc(report.name)}" title="${esc(report.name)} · ${esc(day(report.at))}">${icon("file", 12)}</button>` : "";
-    return `<div class="status-track" data-status-track="${esc(track.id)}"><div class="status-track-head"><b title="${esc(track.direction)}">${esc(track.name)}</b>${health}${bar(states)}<span class="muted">${done}/${states.length}</span></div>`
-      + `<div class="status-chips">${rows.map((row) => `<span class="status-story">${pill(row.id)}${stateChip(row.state)}</span>`).join("") || empty("Nothing open.")}</div>${report ? `<span class="status-report-age muted">Report ${esc(day(report.at))}</span>` : ""}</div>`;
+    const open = rows.filter((row) => tone(row.state.id) !== "merged"), more = open.length - 2; // one row per track: two chips, then +n
+    return `<div class="status-track" data-status-track="${esc(track.id)}"><span class="status-track-name"><b class="ellipsis" title="${esc(track.direction)}">${esc(track.name)}</b>${health}</span>${bar(states)}<span class="muted">${done}/${states.length}</span>`
+      + `<span class="status-chips">${open.slice(0, 2).map((row) => `<span class="status-story">${pill(row.id)}${stateChip(row.state)}</span>`).join("") || `<span class="muted">Nothing open</span>`}${more > 0 ? `<span class="muted status-more">+${more}</span>` : ""}</span></div>`;
   }).join("") || empty("No tracks yet."), legend);
 }
 
@@ -82,4 +93,4 @@ function statusHtml(state) {
 }
 
 const statusPart = (state) => part("status", statusHtml(state));
-module.exports = { statusData, statusHtml, statusPart };
+module.exports = { statusData, statusHtml, statusPart, tracksHtml };

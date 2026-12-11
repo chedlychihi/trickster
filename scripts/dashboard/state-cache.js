@@ -20,8 +20,10 @@ function signature(root, dir, config) {
     try { names = fs.readdirSync(path.join(dir, folder)).filter((name) => /\.(json|md|stop)$/.test(name)); } catch (error) { if (error.code !== "ENOENT") throw error; } // no records yet
     parts.push(folder, ...names.map((name) => `${name}=${stamp(path.join(dir, folder, name))}`));
   }
-  try { parts.push(JSON.stringify(require("./reports").listReports(root, config))); }
-  catch (error) { parts.push(`reports-error:${error.message}`); }
+  if (config) { // no config: the state files only (the status band keeps its story model by them)
+    try { parts.push(JSON.stringify(require("./reports").listReports(root, config))); }
+    catch (error) { parts.push(`reports-error:${error.message}`); }
+  }
   return parts.join("|");
 }
 
@@ -53,4 +55,4 @@ function versionIn(state) {
   return state.drawn.get("version");
 }
 
-module.exports = { createStateCache, versionIn };
+module.exports = { createStateCache, versionIn, signature };

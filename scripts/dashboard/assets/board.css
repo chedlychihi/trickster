@@ -7,7 +7,7 @@
 .status-you{color:var(--you)}.status-newest{margin-left:auto;font-size:11px;white-space:nowrap}
 .status-columns{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.8fr) minmax(0,.85fr);grid-template-rows:min-content 1fr;border-top:1px solid var(--line)}
 [data-status-band]>.status-columns{padding-bottom:0}
-.status-columns [data-ui=section]{min-width:0;padding:14px 16px;border:0;border-bottom:1px solid var(--line)}
+.status-columns section[data-ui=section]{min-width:0;padding:14px 16px;border:0;border-bottom:1px solid var(--line)}
 .status-columns [data-ui=section]>header{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:11px}
 .status-columns [data-ui=section]>header h4{margin:0;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
 .status-columns [data-ui=section]>header .count{font-size:11px}
@@ -32,13 +32,12 @@
 .status-step>.status-state{max-width:40%;border:1px solid var(--line2);border-radius:3px;padding:2px 6px}
 .status-need{border-left:3px solid var(--you);padding-left:12px;margin-left:-16px}
 .status-need>.muted{white-space:nowrap;font-size:11px}
-.status-legend{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}.status-legend .status-state{font-size:10px}
-.status-track{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px 10px;align-items:start;padding:9px 0;border-top:1px solid var(--line);font-size:12px}
-.status-track-head{display:flex;align-items:center;gap:10px}.status-track-head>b{flex:1;overflow-wrap:anywhere}
-.status-track-head>.status-progress{flex:0 1 90px;height:6px;margin:0}.status-track-head>.muted{font-size:11px;min-width:28px;text-align:right}
-.status-chips{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
-.status-story{display:inline-flex;align-items:center;gap:5px;padding:2px 5px;border:1px solid var(--line2);border-radius:3px;max-width:100%}
-.status-story [data-ui=id-pill]{border:0;padding:0;background:none}.status-report-age{grid-column:2;display:block;font-size:10px}
+.status-legend{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;min-width:0;margin-left:auto}.status-legend .status-state{font-size:10px;white-space:nowrap}
+.status-track{display:grid;grid-template-columns:minmax(0,1fr) 80px 34px minmax(0,255px);align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:12px}
+.status-track-name{display:flex;align-items:center;gap:6px;min-width:0}.status-track-name>b{min-width:0}.status-track>.status-progress{height:6px;margin:0}.status-track>.muted{font-size:11px;white-space:nowrap;text-align:right}
+.status-chips{display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;white-space:nowrap}.status-more{font-size:11px}
+.status-story{display:inline-flex;align-items:center;gap:5px;padding:2px 5px;border:1px solid var(--line2);border-radius:3px;flex:none;max-width:112px}.status-story .status-state{overflow:hidden;text-overflow:ellipsis}
+.status-story [data-ui=id-pill]{border:0;padding:0;background:none}
 .board-page button.status-health{display:inline-flex;border:0;background:none;padding:0;min-height:20px;color:var(--muted)}
 .status-next>.muted:last-child{margin-left:auto;font-size:11px;white-space:nowrap}
 .status-report-group>p{font-size:11px;margin:18px 0 6px;overflow-wrap:anywhere}
@@ -47,7 +46,7 @@
 .status-report-group>[data-report-open] .ico{flex:none;color:var(--muted)}
 .status-report-group>[data-report-open]:hover{background:var(--card-h)}
 .status-report-group>[data-report-open][aria-pressed=true]{border-left-color:var(--accent);background:var(--accent-soft)}
-@media(max-width:1000px){.status-columns{display:block}.status-middle{border-inline:0}[data-status-band]>summary{flex-wrap:wrap;padding-block:8px}.status-newest{margin-left:auto}}
+@media(max-width:1000px){.status-track{grid-template-columns:minmax(0,1fr) 80px 34px}.status-chips{grid-column:1/-1}.status-columns{display:block}.status-middle{border-inline:0}[data-status-band]>summary{flex-wrap:wrap;padding-block:8px}.status-newest{margin-left:auto}}
 .board-page h2,.board-page h3{font-size:var(--fs-6);margin:0 0 8px;font-weight:600}
 .board-page .row{display:flex;align-items:center;gap:8px;min-width:0}
 .board-page button,.board-page .button{font-size:var(--fs-4);padding:5px 9px}
