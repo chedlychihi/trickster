@@ -45,7 +45,7 @@ test("events: a move names both columns and the stage counts in one changed; a t
   for (const part of ["col-todo", "col-building", "head-bare"]) assert.ok(changes(reader)[0].data.parts.includes(part), part);
   edit(where, 1, { title: "Cart total, renamed" });
   await reader.waitFor((one) => changes(one).length >= 2);
-  assert.deepEqual(changes(reader)[1].data.parts, ["card-1"]);
+  assert.deepEqual(changes(reader)[1].data.parts, ["card-1", "status"]); // the Status band lists the story title too (#873)
 });
 
 test("events: an add and a removal name their columns", async (t) => {

@@ -68,7 +68,7 @@ function createParts({ root, config, registry }) {
       draws[`panel-${item.id}`] = () => storyPanel(state, registry, item.id);
     }
     for (const stage of registry.stages) draws[`col-${stage.id}`] = () => getBoard()[`col-${stage.id}`];
-    for (const id of ["head", "head-bare", "inflight", "filters", "board-cols", "after-merge", "first-use"]) draws[id] = () => getBoard()[id];
+    for (const id of ["head", "head-bare", "status", "inflight", "filters", "board-cols", "after-merge", "first-use"]) draws[id] = () => getBoard()[id];
     draws.done = () => kept(state, `done-whole|${asked(state)}`, () => boardOf(state).lazy.done()); // the part fetch gets the cards; the page holds the count only
     draws["nav-counts"] = () => navCounts(state, registry, active);
     draws["top-live"] = () => liveZone(state);

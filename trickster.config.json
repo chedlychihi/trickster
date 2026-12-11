@@ -945,5 +945,12 @@
   "lint": {
     "maxLines": 260,
     "specMarker": true
-  }
+  },
+  "extensions": [
+    {
+      "kind": "override",
+      "replaces": "rule:ux-references",
+      "file": "docs/rules/ux-references.md"
+    }
+  ]
 }

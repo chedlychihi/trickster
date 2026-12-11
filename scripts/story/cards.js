@@ -228,13 +228,15 @@ function rules(who, { root, config, scratchpad } = {}) {
   const codexRoot = (config.codex?.worktreeRoot || "<codex worktree root>").replace(/\\/g, "/");
   const root_ = who === "codex" ? codexRoot : (scratchpad || "<scratchpad>").replace(/\\/g, "/");
   const wt = who === "either" ? "<worktree root>/<short-name>" : `${root_}/<short-name>`;
+  // the shared card (either) names a folder inside the job's own worktree; a builder's hand-off sits in the profile folder
+  const reports = who === "either" ? "<worktree root>/handoff" : require("./handoff-folder").handoffDir(root, config).replace(/\\/g, "/");
   const fill = {
     "{{brief}}": (config.project?.brief || `${config.project?.name || "This project"} (no project.brief in trickster.config.json)`) + goals,
     "{{wt}}": wt,
     "{{builderCheck}}": builderCheckText(root, config), // #863
     // a builder's PR body sits beside its hand-off (agents/builder.md names the same file)
-    "{{prbody}}": who === "either" ? "<worktree root>/handoff/<id>-pr-body.md" : `${root_}/handoff/<id>-pr-body.md`,
-    "{{handoff}}": `${who === "either" ? "<worktree root>" : root_}/handoff/<id>-${who === "codex" ? "codex" : "builder"}.md`,
+    "{{prbody}}": `${reports}/<id>-pr-body.md`,
+    "{{handoff}}": `${reports}/<id>-builder.md`,
   };
   let tag = null;
   const kept = part.split("\n").flatMap((line) => {
@@ -245,7 +247,6 @@ function rules(who, { root, config, scratchpad } = {}) {
   });
   return Object.entries(fill).reduce((out, [token, value]) => out.split(token).join(value), kept.join("\n")).trim();
 }
-
 /** The `## Cloud build` part of job-card.md (a project's override brings its own), up to the next `## ` heading */
 function cloudRules({ root, config } = {}) {
   const text = lf(fs.readFileSync(resolve(root, config, "skill", "orchestrate/job-card"), "utf8"));

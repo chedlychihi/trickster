@@ -1,4 +1,4 @@
-// The Board (docs/specs/board-redesign.md "Board", dashboard-plan.md "Board (part 2)"): the In flight band (runs and
+// The Board (docs/specs/board-redesign.md "Board", dashboard-plan.md "Board (part 2)"): Status, In flight (runs and
 // agents), the filters, then one stage row over the full width (a column per stage, slim boxes for empty ones), Waiting
 // first use (only with a story), Done, On hold and After merge.
 // The header (three zones, the needs-you popover) is the shell's (topbar.js). Every story text is escaped.
@@ -14,6 +14,7 @@ const { headContent, filterRow } = require("./board-head");
 const { inboxOf } = require("./inbox");
 const { afterMerge } = require("./after-merge");
 const { bandPart } = require("./band");
+const { statusPart } = require("./status-band");
 const { flatBoard, stageTabs } = require("./board-cols");
 const { firstUsePanel, doneFold } = require("./rail");
 const LABELS = { todo: "Todo", look: "Look", merge: "Merge" };
@@ -72,6 +73,7 @@ function boardParts(state, registry, search = state.query) {
   // no strip on the Board: the part only carries the needs count for the tab title (live.js)
   parts.head = `<div data-part="head" data-needs-n="${needs.length}" hidden></div>`;
   parts["head-bare"] = boardHead(state, registry);
+  parts.status = statusPart(state);
   parts.inflight = bandPart(state, registry);
   parts.filters = part("filters", filterRow(state, query));
   // The first page holds the Done cards only when loaded on opening; `lazy` draws them whole
@@ -87,7 +89,7 @@ function boardParts(state, registry, search = state.query) {
 }
 function boardPage(state, registry, drawn = boardParts(state, registry)) {
   const { parts, query } = drawn;
-  return `<div class="board-page" data-board>${parts.head}${parts.inflight}${parts.filters}<div class="board-grid" data-board-grid>${parts.tabs}<div class="board-main">${parts["board-cols"]}</div></div>`
+  return `<div class="board-page" data-board>${parts.head}${parts.status}${parts.inflight}${parts.filters}<div class="board-grid" data-board-grid>${parts.tabs}<div class="board-main">${parts["board-cols"]}</div></div>`
     + `${parts["first-use"]}${parts.done}${parts["after-merge"]}${parts["col-hold"]}</div>`;
 }
 
