@@ -153,6 +153,9 @@
         "test/codex-partial.test.js",
         "test/codex-heavy-timeout.test.js",
         "test/codex-collect-lanes.test.js",
+        "test/codex-collect-gaps.test.js",
+        "test/codex-collect-forged-base.test.js",
+        "test/codex-gitprint-merge.test.js",
         "test/codex-job-kinds.test.js",
         "test/codex/**"
       ],
@@ -165,6 +168,9 @@
         "test/codex-partial.test.js",
         "test/codex-heavy-timeout.test.js",
         "test/codex-collect-lanes.test.js",
+        "test/codex-collect-gaps.test.js",
+        "test/codex-collect-forged-base.test.js",
+        "test/codex-gitprint-merge.test.js",
         "test/codex-job-kinds.test.js",
         "test/codex/**/*.test.js"
       ]
