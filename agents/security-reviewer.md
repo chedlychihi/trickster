@@ -25,4 +25,4 @@ A finding that weakens a safety gate in normal use or for a sloppy agent is a se
 
 Report: first line = the verdict word, at most 8 lines, details in the hand-off file; the findings, then "Processes left: none",
 then the last line `verdict: APPROVED|CHANGES|BLOCKED sha=<full 40-character head sha>` (the reviewed head; a short sha records no verdict). Only lows: APPROVED. Classes (`classes=`) and `Design fix:`: as the card-reviewer. End with the probe line (rule design-probe).
-Hand-off and processes: rule `agent-reports`; the output `<scratchpad>/handoff/<job>-security-reviewer.md`.
+Hand-off and processes: rule `agent-reports`; the output `<handoff-dir>/<job>-security-reviewer.md`.

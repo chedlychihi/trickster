@@ -36,4 +36,4 @@ Lows go under `Later:`; reviewers stay read-only. The orchestrator keeps ONE pun
 
 Report: first line = APPROVED or FIXES, last line, after "Processes left", `verdict: APPROVED|CHANGES|BLOCKED sha=<full 40-character head sha>` (of the reviewed commit; a short sha records no verdict) (the hook records `approved` from it), at most 8 lines, details in the hand-off file: Each finding names its class (a short noun phrase); put `classes=<a>;<b>` after the sha on the verdict line, reusing the spellings the start hook listed. A repeated bug class (seen in an earlier round) needs a `Design fix:` line naming a file or function, so at round 2; further lows of it go under `Known limits`. Per verdict file:line, problem and fix; commands and results;
 "Processes left: none"; the targets' "Checked:" line. End with the probe line (rule design-probe). Only the owner confirms targets or answers decisions; never redraw a target to match a build.
-Hand-off and processes: rule `agent-reports`; the output `<scratchpad>/handoff/<job>-card-reviewer.md`.
+Hand-off and processes: rule `agent-reports`; the output `<handoff-dir>/<job>-card-reviewer.md`.
