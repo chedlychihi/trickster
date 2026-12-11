@@ -62,4 +62,4 @@ No behaviour of a command changes; safety gates are untouched.
 ## Status
 
 11-12: text values 1-5 built on PR 414; spec completed with the owner Q&A (values 6-10). Next: failing tests for
-values 6-10 (text and close test), then the text and the close guard.
+values 6-10 (text and close test), then the text and the close guard. Tests first (values 6-10): see the branch commit "Tests first: root cause first values 6-10 (#893)".
