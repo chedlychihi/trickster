@@ -154,6 +154,7 @@
         "test/codex-heavy-timeout.test.js",
         "test/codex-collect-lanes.test.js",
         "test/codex-collect-gaps.test.js",
+        "test/codex-job-kinds.test.js",
         "test/codex/**"
       ],
       "testGlob": [
@@ -166,6 +167,7 @@
         "test/codex-heavy-timeout.test.js",
         "test/codex-collect-lanes.test.js",
         "test/codex-collect-gaps.test.js",
+        "test/codex-job-kinds.test.js",
         "test/codex/**/*.test.js"
       ]
     },
