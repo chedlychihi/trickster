@@ -114,3 +114,57 @@ test("watchPin: a restart that always fails is tried 3 times, never more", { tim
   always.stop();
   assert.equal(always.calls.length, 3);
 });
+
+// ---------- the ping answer is self-reported: nothing is stopped unless the pid owns the listening socket
+
+test("ensure: an answering dashboard of this checkout whose pid does not own the port is not stopped", { timeout: 120000 }, async (t) => {
+  const p = where(t);
+  const fake = launcher({ pid: 4242, main: p.main, sha: OLD });
+  fake.owns = async (pid, port) => `pid ${pid} does not own the listening socket on port ${port}`;
+  const done = await ensure(p, fake);
+  assert.equal(done.action, "failed");
+  assert.match(done.line, /was not stopped: pid 4242 does not own/);
+  assert.equal(did(fake, "stop").length + did(fake, "start").length, 0);
+});
+
+test("ensure: a pid of -1, 0, 1, a fraction or a string is refused, never stopped", { timeout: 120000 }, async (t) => {
+  for (const pid of [-1, 0, 1, 1.5, "4242", process.pid]) {
+    const p = where(t);
+    const fake = launcher({ pid, main: p.main, sha: OLD });
+    fake.owns = async () => null;
+    await ensure(p, fake);
+    assert.equal(did(fake, "stop").length, 0, String(pid));
+  }
+});
+
+const sleeper = (t, code) => {
+  const child = spawn(process.execPath, ["-e", code], { windowsHide: true, stdio: ["ignore", "pipe", "ignore"] });
+  const gone = new Promise((resolve) => child.on("exit", resolve));
+  t.after(async () => { try { child.kill(); } catch { /* gone */ } await gone; });
+  return child;
+};
+
+test("ownsPort: the listening child is proven, another live pid and a bad pid are not", { timeout: 120000 }, async (t) => {
+  const { ownsPort } = lib("dashboard", "port-owner.js");
+  const port = await freePort();
+  const owner = sleeper(t, `require("net").createServer().listen(${port}, "127.0.0.1", () => console.log("up")); setInterval(() => {}, 1000)`);
+  await new Promise((resolve) => owner.stdout.once("data", resolve));
+  const other = sleeper(t, "setInterval(() => {}, 1000)");
+  assert.equal(await ownsPort(owner.pid, port), null);
+  assert.match(await ownsPort(other.pid, port), /does not own the listening socket/);
+  assert.match(await ownsPort(-1, port), /not a process/);
+  assert.match(await ownsPort(owner.pid, port, "plan9"), /no way to check/);
+});
+
+test("dashboard --restart: a foreign listener that answers ping with this checkout's main and another live pid is not stopped", { timeout: 120000 }, async (t) => {
+  const p = where(t);
+  const port = await freePort();
+  const victim = sleeper(t, "setInterval(() => {}, 1000)");
+  const server = require("node:http").createServer((req, res) => res.end(JSON.stringify({ app: "trickster-dashboard", pid: victim.pid, main: p.main, sha: OLD })));
+  await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const run = startCli(t, p.main, ["--restart", "--port", String(port)]);
+  assert.equal(await run.exited, 1);
+  assert.equal(victim.exitCode, null, "the other process is still alive");
+  assert.match(run.output(), /is not stopped: pid \d+ does not own the listening socket/);
+});

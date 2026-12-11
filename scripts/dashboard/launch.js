@@ -14,6 +14,7 @@ const { readJson, writeJson } = require("../lib/artifacts");
 const { pidAlive } = require("../lib/parent-watch");
 const { createDashboard } = require("./server");
 const { installCrashLog } = require("./crash-log");
+const { ownsPort } = require("./port-owner");
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -61,7 +62,11 @@ async function isOurs(running, main) {
 async function findOurs({ record, port, main }) {
   if (await isOurs(record, main)) return record;
   const answer = port ? await ping(port) : null;
-  if (!answer?.pid || answer.pid === process.pid || !pidAlive(answer.pid) || !samePath(answer.main, main)) return null;
+  if (!answer?.pid || answer.pid === process.pid || !samePath(answer.main, main)) return null;
+  // the answer is self-reported: only a live pid that owns the listening socket on the port is ever stopped
+  const why = pidAlive(answer.pid) ? await ownsPort(answer.pid, port) : `pid ${answer.pid} is not running`;
+  if (why) { process.stderr.write(`trickster dashboard: the dashboard answering on port ${port} is not stopped: ${why}
+`); return null; }
   return { pid: answer.pid, port, url: `http://127.0.0.1:${port}`, token: null };
 }
 
