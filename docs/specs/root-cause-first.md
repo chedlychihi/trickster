@@ -13,6 +13,15 @@ Who: the orchestrator and every agent, in every project that installs trickster.
 4. A story or note for such a problem starts its details with `Root cause:`, then `Improve:`, then `Fix:`.
 5. Once the root cause is fixed, the lesson goes where agents read it: a line in the project's team playbook (or the
    owner playbook), or a trap that stops the mistake (`rule:agent-traps`), in the same PR as the fix.
+6. Scope (owner Q&A 11-12): anything that held work up: a gate refusal, a review round, a failed or stuck agent, a
+   redundant step, a bug met while working. A plain feature request is not in scope.
+7. Order: a blocker gets the smallest unblock now (fix blockers now); its story stays open until the root cause is
+   found, improved and the lesson recorded.
+8. Lesson home: a mistake a script can detect becomes a trap that stops it; anything else is one playbook line. The
+   orchestrator proposes the home, the owner says yes, and it lands in the fix's PR.
+9. Story shape: the headings `Root cause`, `Improve`, `Fix` in that order; `Improve` names the rule, gate, prompt or
+   code changed and the lesson's home. The story does not close while `Root cause` is empty.
+10. Every new story or behaviour change, an owner-dictated rule included, gets one Q&A round before its test-writer.
 
 ## Touches
 
@@ -45,7 +54,12 @@ No behaviour of a command changes; safety gates are untouched.
 
 - Text test: skill, `playbook-loop` and `story-writing` each say root cause first and the Root cause, Improve, Fix
   order; the team playbook line points at the rule.
+- Text test: the three product files name the scope (anything that held work up), unblock-then-root-cause, the lesson
+  home (trap if a script can detect it, else a playbook line, owner's yes) and the one Q&A round before a test-writer.
+- Close test: `story resolve <id> done` on a story whose problem shape has an empty `Root cause` is refused, naming
+  the heading.
 
 ## Status
 
-11-12: specced; tests first, then the text.
+11-12: text values 1-5 built on PR 414; spec completed with the owner Q&A (values 6-10). Next: failing tests for
+values 6-10 (text and close test), then the text and the close guard.
