@@ -19,6 +19,14 @@ function liveZone(state) {
   return part("top-live", `<span class="muted" data-head-counts>${stories.length - done} open · ${done} done</span>`);
 }
 
+/** The bell's rows: the status file's Needs-you list (status-band.js statusData, the Status band's own source), in the popover's shape */
+const KINDS = { needs: "question", merge: "merge", look: "look" };
+function needsOf(state) {
+  let needs;
+  try { needs = require("./status-band").statusData(state).needs; } catch { return []; } // the status model is unreadable: the bell shows nothing waiting
+  return needs.map((need) => ({ id: need.story, kind: KINDS[need.source] || "blocker", text: String(need.text).replace(/^.*?: /, "") }));
+}
+
 /** The needs-you pill and its popover: one row per need (id, title, why) with one filled verb */
 const GROUPS = [["look", "Your look"], ["merge", "Merge"], ["question", "Questions"], ["blocker", "Blockers"]];
 function needsZone(state, needs) {
@@ -50,8 +58,8 @@ function stalePill(state) {
 function topBar(state, title, needs) {
   return `<header class="top" data-head><div class="zone" data-zone="left"><h1>${esc(title)}</h1>${state ? liveZone(state) : ""}</div>`
     + `<div class="zone" data-zone="right">${state ? stalePill(state) : ""}<span class="lost">${icon("x", 13)}<span data-live data-state="off" role="status"></span></span>${state ? needsZone(state, needs) : ""}`
-    + `<button type="button" data-refresh hidden>changed: refresh</button><button type="button" class="search-box" data-palette-open aria-keyshortcuts="/ Control+K">${icon("search", 14)}<span>Search stories</span> <kbd>/</kbd></button>`
+    + `<button type="button" data-refresh hidden>changed: refresh</button><button type="button" class="search-box" data-palette-open aria-label="Search stories" aria-keyshortcuts="/ Control+K">${icon("search", 14)}<span>Search stories</span> <kbd>/</kbd></button>`
     + `${button({ label: "Idea", icon: "plus", kind: "primary", data: { "data-idea-open": "" } })}<span class="connection" data-connection>${dot({ status: "faint", title: "Connection" })}</span></div></header>`;
 }
 
-module.exports = { topBar, liveZone, needsZone };
+module.exports = { topBar, liveZone, needsZone, needsOf };

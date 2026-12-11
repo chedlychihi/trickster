@@ -1,8 +1,12 @@
 /* Board blocks follow the reference palette; the shell and panel remain in look.css. */
 .board-page{display:flex;flex-direction:column;gap:var(--s3)}
 /* Status reuses the In flight frame, with wrapping story chips and independent columns. */
-[data-status-box][data-ui=section]{padding:0;background:var(--panel)}
-[data-status-box] [data-status-band]>summary{display:flex;align-items:center;gap:8px;height:auto;min-height:38px;padding:0 12px;font-size:var(--fs-4)}
+/* One band component (#890): Status and In flight share this frame, summary row and label column. */
+[data-band-box][data-ui=section]{padding:0;background:var(--panel)}
+[data-band-box] [data-ui=fold]>summary{gap:var(--s2);min-height:38px;padding:var(--s1) var(--s3);font-size:var(--fs-4)}
+[data-inflight]>summary,[data-status-band]>summary{min-height:38px}
+[data-band-label]{flex:0 0 90px;white-space:nowrap;color:var(--text)}
+[data-inflight]>summary [data-count],.status-you{white-space:nowrap}
 [data-status-band]>summary strong{color:var(--text);font-weight:600}
 .status-you{color:var(--you)}.status-newest{margin-left:auto;font-size:var(--fs-4);white-space:nowrap}
 .status-columns{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.8fr) minmax(0,.85fr);grid-template-rows:min-content 1fr;border-top:1px solid var(--line)}
@@ -24,7 +28,7 @@
 [data-tone=working]>i,.status-progress>i[data-tone=working]{background:var(--blue)}
 [data-tone=tests]>i,.status-progress>i[data-tone=tests]{background:var(--accent)}
 [data-tone=parked]>i,.status-progress>i[data-tone=parked]{background:var(--muted)}
-[data-status-band]>summary>.status-progress{flex:0 1 88px;height:5px;margin:0}
+[data-band-box] summary>.status-progress{flex:0 1 88px;height:5px;margin:0}
 .status-step,.status-need,.status-next{display:flex;align-items:center;gap:8px;min-height:32px;font-size:var(--fs-6);min-width:0}
 .status-step>.ellipsis,.status-need>.ellipsis,.status-next>.ellipsis{flex:1}
 .status-state{display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-4);color:var(--muted);min-width:0;overflow-wrap:anywhere}
@@ -107,7 +111,7 @@
 .legend-item i{width:8px;height:8px;border-radius:var(--r-1)}.legend-item.muted,.legend-item.muted b{color:var(--muted)}.legend-item[aria-current=true]{text-decoration:underline}
 .filter-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:var(--fs-6)}.filter-chip{color:var(--text)}
 [data-ui=menu] nav label{display:flex;gap:8px;align-items:center;padding:6px 8px}[data-ui=menu] nav input{width:auto}
-.run-summary{color:var(--muted)}.run-summary:before{content:"●";color:var(--amber);margin-right:5px}
+.run-summary{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}.run-summary:before{content:"●";color:var(--amber);margin-right:5px}
 .console{font:var(--fs-5)/1.55 var(--mono);color:var(--colhead);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-6);min-width:0}
 .con-head{display:flex;gap:8px;font:var(--fs-5) Inter,"Segoe UI",system-ui,sans-serif;color:var(--muted)}.con-line{white-space:pre;overflow:hidden;text-overflow:ellipsis}
 .con-line.green{color:var(--green-ink)}.con-line.red{color:var(--red-ink)}.con-line[data-caret]:after{content:"▍";margin-left:2px;animation:board-caret 1s steps(1) infinite}@keyframes board-caret{50%{opacity:0}}
@@ -151,11 +155,12 @@
 /* #342 screen pass 2 (final-board.html, measured side by side) */
 .side .nav .nav-count{margin-left:auto}.side .nav-count[data-count=inbox] [data-ui=pill]{border:0;padding:0;background:none;font-size:var(--fs-5);font-weight:600}
 .legend{gap:4px 16px;font-size:var(--fs-6)}.legend-item{color:var(--muted);font-size:var(--fs-6)}.legend-item .stage-glyph{width:13px;height:13px}.legend-item b{color:var(--text)}
-[data-inflight][open] .sum{display:none}[data-inflight] .sum{display:inline-flex;gap:10px;min-width:0;overflow:hidden}
+[data-inflight][open] .sum{display:none}[data-inflight] .sum,[data-sum-rest]{display:inline-flex;gap:10px;min-width:0;overflow:hidden}[data-sum-rest][hidden]{display:none}
+.sum-more{min-height:0;padding:0 var(--s2);border-color:var(--line2);border-radius:var(--r-3);font-size:var(--fs-4);color:var(--muted);white-space:nowrap}
 .panel-head .count{background:var(--line2);color:var(--muted);border-radius:var(--r-3);padding:0 7px;font-size:var(--fs-4);font-weight:500}
 .pulse{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--green-soft);flex:none}.pulse.a{background:var(--amber);box-shadow:0 0 0 3px var(--yellow-soft)}
 .con-head{align-items:center}.con-head b{color:var(--text)}
-.menu.add>summary{border-style:dashed;color:var(--muted)}.menu.add>summary:after{content:none}
+.menu.add>summary{border:1px solid var(--line2);color:var(--muted)}.menu.add>summary:after{content:none}
 .board-cols{grid-template-columns:var(--colw)}
 .panel[data-panel=first-use]{border-left:4px solid var(--violet)}
 .pr-green{font:var(--fs-4) var(--mono);color:var(--green-ink);background:var(--green-soft);border:1px solid var(--green-line);border-radius:var(--r-3);padding:1px 7px}

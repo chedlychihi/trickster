@@ -85,20 +85,20 @@ function reportsHtml(groups, now) {
 }
 
 function statusHtml(state) {
-  let summary = `<b>Status</b> <span class="muted">Status unavailable</span>`, body;
+  let summary = `<b data-band-label>Status</b> <span class="muted">Status unavailable</span>`, body;
   try {
     const { plan, tracks, next, needs, states } = statusData(state);
     const reports = listReports(state.root, state.config);
     const newest = reports.flatMap((group) => group.files).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
     const done = plan.steps.filter((step) => step.done).length;
     const segments = Array.from({ length: 10 }, (_, at) => at < Math.round(10 * done / (plan.steps.length || 1)) ? "merged" : "filed");
-    summary = `${icon("route", 14)}<b>Status</b> <span class="muted">Plan <strong>${esc(plan.title || "No plan yet")}</strong></span> ${bar(segments)} <span class="muted">· ${esc(plan.left)} left ·</span> <b class="status-you">${esc(needs.length)} need you</b>`
+    summary = `<b data-band-label>Status</b> <span class="muted">Plan <strong>${esc(plan.title || "No plan yet")}</strong></span> ${bar(segments)} <span class="muted">· ${esc(plan.left)} left ·</span> <b class="status-you">${esc(needs.length)} need you</b>`
       + (newest ? `<span class="status-newest muted">newest report ${esc(day(newest.at).slice(-5))}</span>` : "");
     body = `<div class="status-columns">${planHtml(plan, state)}<div class="status-middle">${tracksHtml(tracks, reports)}${nextHtml(next, state, states)}</div>${needsHtml(needs)}${reportsHtml(reports, state.now)}</div>`;
   } catch (error) {
     body = `<p class="status-empty" data-status-error role="status">Could not read status: ${esc(error.message || "unavailable")}</p>`;
   }
-  return section({ look: "box", data: { "data-status-box": "" }, body: fold({ summary, body, data: { "data-status-band": "", "data-fold-key": "status" } }) });
+  return section({ look: "box", data: { "data-status-box": "", "data-band-box": "" }, body: fold({ summary, body, data: { "data-status-band": "", "data-fold-key": "status" } }) });
 }
 
 const statusPart = (state) => part("status", statusHtml(state));
