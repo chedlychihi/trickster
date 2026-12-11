@@ -148,7 +148,7 @@ async function collect(root, text, { env = process.env } = {}) {
     const unchanged = () => { const now = readJob(store, item.id); return now?.state === job.state && now.startedAt === job.startedAt; };
     slot = await acquireHeavy({ mode: currentMode(root, store.config), job: "codex-collect", story: item.id, heavySlots: store.config.heavySlots, root });
     checkGitSetup(job);
-    const real = jobHead(job, store.config.branches.base);
+    const real = jobHead(job, store.config.branches.base, require("../lib/main-checkout").mainCheckout(root));
     if (git(job.worktree, ["branch", "--show-current"]).trim() !== job.branch) throw new Error("Job branch changed since start");
     const target = snapshot(job.worktree);
     const stage = fs.mkdtempSync(path.join(path.dirname(job.worktree), `collect-${job.id}-`));

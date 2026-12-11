@@ -82,10 +82,12 @@ function gitPrint(worktree) {
 }
 
 /**
- * The job clone's real head: the base itself, or a chain of merges of `origin/<main>` (the job's own fetched ref) on it,
+ * The job clone's real head: the base itself, or a chain of merges of `<main>` (as the source repo has it) on it,
  * each with the tree git's own merge of its parents gives. Any other commit: the refusal.
  */
-function jobHead(job, main) {
+function jobHead(job, main, source) {
+  // the trusted base shas come from the source repo: the job clone's own refs are the agent's to write
+  const trusted = [`refs/remotes/origin/${main}`, `refs/heads/${main}`].flatMap((ref) => { try { return [git(source, ["rev-parse", "--verify", `${ref}^{commit}`]).trim()]; } catch { return []; } });
   const head = git(job.worktree, ["rev-parse", "HEAD"]).trim();
   const hold = new Error("Job HEAD moved since start; review its commits before collection");
   if (head === job.base) return head;
@@ -93,7 +95,7 @@ function jobHead(job, main) {
   const ok = (cmd) => { try { return git(job.worktree, cmd); } catch { return null; } };
   if (rows.at(-1)?.[1] !== job.base) throw hold;
   for (const [sha, first, second, ...more] of rows) {
-    if (!second || more.length || ok(["merge-base", "--is-ancestor", second, `refs/remotes/origin/${main}`]) === null) throw hold;
+    if (!second || more.length || !trusted.some((one) => ok(["merge-base", "--is-ancestor", second, one]) !== null)) throw hold;
     const merged = ok(["merge-tree", "--write-tree", first, second])?.split("\n")[0].trim();
     if (!merged || merged !== git(job.worktree, ["rev-parse", `${sha}^{tree}`]).trim()) throw hold;
   }

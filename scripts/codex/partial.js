@@ -27,7 +27,7 @@ async function partial(root, text, { env = process.env } = {}) {
   try {
     const job = closable(store, item, "collect");
     checkGitSetup(job);
-    const real = jobHead(job, store.config.branches.base);
+    const real = jobHead(job, store.config.branches.base, require("../lib/main-checkout").mainCheckout(root));
     if (git(job.worktree, ["branch", "--show-current"]).trim() !== job.branch) throw new Error("Job branch changed since start");
     const target = snapshot(job.worktree);
     const before = git(job.worktree, ["log", "--format=%s", job.base]).split(/\r?\n/).filter((line) => line.startsWith(`wip: #${item.id} Codex run `)).length;
