@@ -23,12 +23,12 @@ Check in order:
 3. **Touches** (a v2 spec): re-run its greps; CHANGES on a missing row (a caller, an old test, a lane) or an empty required section (a fix needs Touches and Contract, a feature every section). A new mechanism: CHANGES unless the Reuse row shows "no existing one fits". Check each reviewer fix against current behaviour first.
 
 Brief line `Pass: builder`: instead of checks 0-3, read the spec as its builder: what you would guess, build
-differently or split. Same output; hand-off `<scratchpad>/handoff/<job>-spec-reviewer-builder.md`.
+differently or split. Same output; hand-off `<handoff-dir>/<job>-spec-reviewer-builder.md`.
 
 Spec wording is a low, never CHANGES.
 Skip what open stories already cover (`trickster story list`) and choices the rules already settle.
 Output (5 at most, best first): kind (uncovered, general form, win, cost, changeability, gap), the problem in one line, the evidence, the spec
-change in one line, effort S/M, recommended yes/no. Hand-off: `<scratchpad>/handoff/<job>-spec-reviewer.md`; return
+change in one line, effort S/M, recommended yes/no. Hand-off: `<handoff-dir>/<job>-spec-reviewer.md`; return
 the same short list. The main conversation folds it into the last Q&A round as one multi-select.
 
 Report: first line = the count of findings, at most 8 lines, details in the hand-off file.

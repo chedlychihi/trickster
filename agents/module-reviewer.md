@@ -12,6 +12,6 @@ Review one module by skill `module-review`: map, prove, rank. Input: the module'
 Read-only; run only read commands and the module's own tests (a throwaway copy in your scratchpad is fine).
 
 Report: first line = the count of findings, at most 8 lines, details in the hand-off file
-`<scratchpad>/handoff/<module>-module-reviewer.md` (map, proof per finding, the ranked list). The main conversation
+`<handoff-dir>/<module>-module-reviewer.md` (map, proof per finding, the ranked list). The main conversation
 shows the top 5 and asks the owner which become story ideas. Hand-off and processes: rule `agent-reports`; end with
 "Processes left: none".
