@@ -12,6 +12,7 @@ const DEFAULTS = {
 };
 const heavy = { type: "custom", check: (value, at) => (value === "heavySlots" || (Number.isInteger(value) && value >= 1 && value <= 8) ? [] : [`${at}: must be "heavySlots" or an integer from 1 to 8 (${JSON.stringify(value)})`]) };
 const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8 }, heavy, priority: { type: "enum", values: ["low", "normal"] }, stories: { type: "integer", min: 1, max: 20 }, builderCheck: { type: "enum", values: ["related", "touched", "all"] },
+  codexNever: { type: "array", items: { type: "enum", values: ["screen", "prompts", "risky"] } }, codexPromptPaths: { type: "array", items: { type: "string" } }, // #889
   handoffDir: { type: "string", test: (value) => require("../story/handoff-folder").validFolder(value), says: "must be a relative path inside the repository" },
 } }; // #863, #873
 const SCHEMA = { type: "object", required: [], keys: {
