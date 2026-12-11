@@ -54,7 +54,7 @@ function build(store, { since = null, specBudget = SPEC_BUDGET_MS, deadline = In
   const todo = specStories(list, plan);
   const specs = todo.length ? require("./specs").specSources(store, todo, { budgetMs: Math.max(0, Math.min(specBudget, deadline - Date.now())) }) : new Map();
   const notes = timed("session hand-off", () => notesOf(store.dir, skipped), "");
-  const model = statusModel({ list, facts, view, plan, checks, specs, config: store.config, now: store.now(), since: since ?? awaySince(store), skipped });
+  const model = statusModel({ list, facts, view, plan, checks, specs, config: store.config, now: store.now(), since: since ?? awaySince(store), skipped, withStates: modelOnly });
   if (modelOnly) return { model }; // the dashboard draws its own text: no print, no switch-line read
   // the switch lines and the Notes end the text, so the file and the print stay one text (test/journeys/status.test.js)
   const text = [statusText(model, { max }), switchLine(store.root, "localGate"), lastChange(store.dir), notes].filter(Boolean).join("\n");

@@ -14,16 +14,24 @@ function modelOf(store) {
 }
 
 function statusData(state) {
-  const { goal, tracks, needs } = modelOf(state.store);
+  const { goal, tracks, needs, states } = modelOf(state.store);
   const facts = require("../story/tracks").localFacts(state.store);
   const next = require("../story/planner").rankPath(state.list, { facts }).path.slice(0, 3);
-  return { plan: goal, tracks, next, needs };
+  return { plan: goal, tracks, next, needs, states };
 }
 
 const empty = (text) => `<p class="status-empty muted" data-empty>${esc(text)}</p>`;
 const pill = (id) => id == null ? "" : idPill({ id, href: `/story/${Number(id)}`, shape: "tag" });
 const tone = (id) => /merged|ended/.test(id) ? "merged" : /tests/.test(id) ? "tests" : id === "parked" ? "parked" : /building|progress|review|shipped|check|approved|merge|look/.test(id) ? "working" : "filed";
-const stateChip = (state) => `<span class="status-state" data-tone="${tone(state?.id || "")}" title="${esc(state?.text)}"><i></i>${esc(state?.text || "filed")}</span>`;
+// A chip shows the short stage word ("parked", "shipped"); the full state text stays in its title
+const shortWord = (state) => String(state?.text || "filed").split(/[,:;]/)[0].trim() || "filed";
+const stateChip = (state) => `<span class="status-state" data-tone="${tone(state?.id || "")}" title="${esc(state?.text)}"><i></i>${esc(shortWord(state))}</span>`;
+// NEXT's right side as the Board and In flight say it: "PR 405 · review", "builder working", "tests written"
+function nextState(state, item) {
+  const text = String(state?.text || item?.stage || ""), agent = /, ([^,]+ working)$/.exec(text)?.[1];
+  const word = state?.id === "building" && agent ? agent : shortWord({ text });
+  return item?.link?.pr && !/PR/.test(word) ? `PR ${item.link.pr} · ${word}` : word;
+}
 function bar(states, count = states.length) {
   const total = Math.max(1, count);
   return `<span class="status-progress" aria-label="${esc(states.filter((id) => tone(id) === "merged").length)} of ${esc(count)} done">${Array.from({ length: total }, (_, at) => `<i data-tone="${tone(states[at] || "filed")}"></i>`).join("")}</span>`;
@@ -40,7 +48,7 @@ function planHtml(plan, state) {
 
 function tracksHtml(tracks, reports) {
   const legend = `<span class="status-legend">${["merged", "working", "tests", "parked", "filed"].map((id) => stateChip({ id, text: id })).join("")}</span>`;
-  return block("tracks", "Tracks", tracks.length, tracks.map((track) => {
+  return block("tracks", "Tracks", tracks.length, !tracks.length ? empty("No tracks yet.") : `<div class="status-track-list">${tracks.map((track) => {
     const rows = [...track.rows, ...(track.later || [])], merged = track.merged?.length || 0;
     const states = [...Array(merged).fill("merged"), ...rows.map((row) => row.state.id)];
     const done = states.filter((id) => tone(id) === "merged").length;
@@ -51,21 +59,22 @@ function tracksHtml(tracks, reports) {
     const open = rows.filter((row) => tone(row.state.id) !== "merged"), more = open.length - 2; // one row per track: two chips, then +n
     return `<div class="status-track" data-status-track="${esc(track.id)}"><span class="status-track-name"><b class="ellipsis" title="${esc(track.direction)}">${esc(track.name)}</b>${health}</span>${bar(states)}<span class="muted">${done}/${states.length}</span>`
       + `<span class="status-chips">${open.slice(0, 2).map((row) => `<span class="status-story">${pill(row.id)}${stateChip(row.state)}</span>`).join("") || `<span class="muted">Nothing open</span>`}${more > 0 ? `<span class="muted status-more">+${more}</span>` : ""}</span></div>`;
-  }).join("") || empty("No tracks yet."), legend);
+  }).join("")}</div>`, legend);
 }
 
-function nextHtml(next, state) {
+function nextHtml(next, state, states = {}) {
   return block("next", "Next", next.length, next.map((entry, at) => {
     const item = state.list.items.find((one) => one.id === entry.id);
-    return `<div class="status-next" data-status-next-row><span class="muted">${at + 1}</span>${pill(entry.id)}<span class="ellipsis" title="${esc(entry.title)}">${esc(entry.title)}</span><span class="muted">${esc(item?.stage || "")}</span></div>`;
+    return `<div class="status-next" data-status-next-row><span class="muted">${at + 1}</span>${pill(entry.id)}<span class="ellipsis" title="${esc(entry.title)}">${esc(entry.title)}</span><span class="muted">${esc(nextState(states[entry.id], item))}</span></div>`;
   }).join("") || empty("Nothing queued."));
 }
 
 function needsHtml(needs) {
   return block("needs", "Needs you", needs.length, needs.map((need) => {
     const proposals = need.source === "proposals" ? /\d+ proposals?$/.exec(need.text)?.[0] : "";
-    let title = need.text.replace(/^#\d+\s*/, "");
+    let title = need.text;
     if (proposals) title = title.replace(/:\s*\d+ proposals?$/, "");
+    title = /^#\d+\s*\((.*)\)$/.exec(title)?.[1] ?? title.replace(/^#\d+\s*/, ""); // the status text writes "#id (title)": the row has its own id pill
     return `<div class="status-need" data-status-need>${pill(need.story)}<span class="ellipsis" title="${esc(need.text)}">${esc(title)}</span>${proposals ? `<span class="muted">${esc(proposals)}</span>` : ""}</div>`;
   }).join("") || empty("Nothing needs you."));
 }
@@ -78,14 +87,14 @@ function reportsHtml(groups, now) {
 function statusHtml(state) {
   let summary = `<b>Status</b> <span class="muted">Status unavailable</span>`, body;
   try {
-    const { plan, tracks, next, needs } = statusData(state);
+    const { plan, tracks, next, needs, states } = statusData(state);
     const reports = listReports(state.root, state.config);
     const newest = reports.flatMap((group) => group.files).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
     const done = plan.steps.filter((step) => step.done).length;
     const segments = Array.from({ length: 10 }, (_, at) => at < Math.round(10 * done / (plan.steps.length || 1)) ? "merged" : "filed");
     summary = `${icon("route", 14)}<b>Status</b> <span class="muted">Plan <strong>${esc(plan.title || "No plan yet")}</strong></span> ${bar(segments)} <span class="muted">· ${esc(plan.left)} left ·</span> <b class="status-you">${esc(needs.length)} need you</b>`
       + (newest ? `<span class="status-newest muted">newest report ${esc(day(newest.at).slice(-5))}</span>` : "");
-    body = `<div class="status-columns">${planHtml(plan, state)}<div class="status-middle">${tracksHtml(tracks, reports)}${nextHtml(next, state)}</div>${needsHtml(needs)}${reportsHtml(reports, state.now)}</div>`;
+    body = `<div class="status-columns">${planHtml(plan, state)}<div class="status-middle">${tracksHtml(tracks, reports)}${nextHtml(next, state, states)}</div>${needsHtml(needs)}${reportsHtml(reports, state.now)}</div>`;
   } catch (error) {
     body = `<p class="status-empty" data-status-error role="status">Could not read status: ${esc(error.message || "unavailable")}</p>`;
   }
@@ -93,4 +102,4 @@ function statusHtml(state) {
 }
 
 const statusPart = (state) => part("status", statusHtml(state));
-module.exports = { statusData, statusHtml, statusPart, tracksHtml };
+module.exports = { statusData, statusHtml, statusPart, tracksHtml, nextHtml, needsHtml };

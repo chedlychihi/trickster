@@ -92,3 +92,33 @@ test("status band: the expanded band draws NEXT with the planner's stories right
   assert.ok(byAttr(next, "data-status-next-row").length > 0 && byAttr(next, "data-status-next-row").length <= 3, "up to three rows with their state");
   assert.ok(band.indexOf("data-status-tracks") < band.indexOf("data-status-next"), "NEXT is under Tracks");
 });
+
+test("status band: track rows share one grid and a chip shows the short stage word with the full text in its title", T, () => {
+  const long = "parked: out of 0.1.4 (owner); needs a decision";
+  const tracks = [{ id: "t1", name: "Scripts and hooks quality", direction: "go", merged: [], later: [],
+    rows: [{ id: 21, title: "a", state: { id: "parked", text: long } }, { id: 22, title: "b", state: { id: "shipped", text: "shipped, PR #405 open" } }] }];
+  const html = lib("dashboard", "status-band.js").tracksHtml(tracks, []);
+  assert.equal(byAttr(html, "data-status-track").length, 1);
+  assert.match(html, /class="status-track-list"[^>]*><div class="status-track"/, "the rows sit in one grid, so the name column fits the longest name");
+  const chips = html.match(/<span class="status-state"[^>]*>.*?<\/span>/g).filter((chip) => !/merged|working|tests|filed/.test(text(chip)) || /parked|shipped/.test(text(chip)));
+  assert.ok(chips.some((chip) => text(chip) === "parked" && chip.includes(`title="${long}"`)), "parked chip: short word, full text in the title");
+  assert.ok(chips.some((chip) => text(chip) === "shipped" && chip.includes('title="shipped, PR #405 open"')), "shipped chip: short word, full text in the title");
+  assert.match(html, /Scripts and hooks quality/, "the whole track name is drawn");
+});
+
+test("status band: Needs you titles drop the wrapping brackets of the status text", T, () => {
+  const html = lib("dashboard", "status-band.js").needsHtml([
+    { text: "#279 (Away ends only when the user is really...): 1 proposal", story: 279, source: "proposals" },
+    { text: "#880 (Plain one)", story: 880, source: "red" }]);
+  const rows = byAttr(html, "data-status-need").map(text);
+  assert.ok(rows[0].includes("Away ends only when the user is really...") && !/\(Away|really\.\.\.\)/.test(rows[0]), rows[0]);
+  assert.ok(rows[1].includes("Plain one") && !rows[1].includes("("), rows[1]);
+});
+
+test("status band: Next shows the story state as the Board says it, not the bare stage", T, () => {
+  const items = [{ id: 1, stage: "building", link: { pr: 405 } }, { id: 2, stage: "building" }, { id: 3, stage: "tests" }];
+  const states = { 1: { id: "review", text: "review" }, 2: { id: "building", text: "building, builder working" }, 3: { id: "tests-written", text: "tests written" } };
+  const next = items.map((item) => ({ id: item.id, title: `story ${item.id}` }));
+  const html = lib("dashboard", "status-band.js").nextHtml(next, { list: { items } }, states);
+  assert.deepEqual(byAttr(html, "data-status-next-row").map((row) => text(row).replace(/^.*story \d\s*/, "")), ["PR 405 · review", "builder working", "tests written"]);
+});
