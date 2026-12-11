@@ -42,7 +42,11 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const before = value === "CHANGES" ? lib.changesBefore(ctx, id, role) : 0;
   let failed = null;
   require("../hooks/review-reads").anchorAt(Date.now()); // the stop's budget for the live head read (#858), now the command's
-  const done = gates.judge(ctx, { fact: () => {}, note: (text) => { if (text) out(text); }, failed: (error) => { failed = error; } },
+  const done = gates.judge(ctx, { fact: () => {}, note: (text) => { // an auto-ship line (or its skip) goes on the story's log, as the stop hook's note did
+      if (!text) return;
+      out(text);
+      store.change((list) => require("./stories").withItem(list, String(id), (item) => require("./management").logReport(item, String(text).replace(/\s+/g, " ").trim().slice(0, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
+    }, failed: (error) => { failed = error; } },
     { id, role, agentId, report: "", mine, input: {}, parsed: { facts: [], verdict: said }, bad: [], command: true });
   if (done?.refused) return fail(`refused, no verdict recorded: ${done.refused}`);
   if (failed) return fail(`not recorded: ${failed}`);
