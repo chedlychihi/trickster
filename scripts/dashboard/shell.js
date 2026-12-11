@@ -47,10 +47,16 @@ function navigation(registry, state) {
   return { main, more };
 }
 
+/** The finished red runs still open: on main, or on a branch an open story holds, with no later finished green run of that branch */
+function openRedRuns(state) {
+  const done = state.checks.filter((run) => !isRunning(run, state.now)), open = new Set(state.list.items.filter((item) => item.stage !== "done" && item.link?.branch).map((item) => item.link.branch));
+  const fixed = (run) => done.some((one) => one.branch === run.branch && Date.parse(one.at) > Date.parse(run.at) && (run.branch === "main" || !one.red)); // main: only its latest run counts
+  return done.filter((run) => run.red && run.branch && (run.branch === "main" || open.has(run.branch)) && !fixed(run));
+}
 function navCounts(state, registry, active = "/") {
   const { main, more } = navigation(registry, state);
   const checking = state.checks.some((run) => isRunning(run, state.now));
-  const redRuns = state.checks.filter((run) => !isRunning(run, state.now) && run.red).length, red = redRuns > 0; // the badge counts red runs (#890)
+  const redRuns = openRedRuns(state).length, red = redRuns > 0; // the badge counts the red runs still open (#890)
   const counts = { "/": ["board", needsYou(state.list.items, state.prs, state).length], "/checks": ["checks", red ? redRuns : checking ? 1 : 0],
     "/codex": ["codex", (state.jobs || []).filter((job) => ["running", "done"].includes(job.state)).length], "/#inbox": ["inbox", require("./inbox").inboxOf(state).n] };
   const links = (items) => items.map((page) => {

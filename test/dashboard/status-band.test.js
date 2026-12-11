@@ -20,7 +20,7 @@ test("status band: the Board draws it collapsed with the summary line of the goa
   const band = oneByAttr(page, "data-status-band");
   assert.equal(attr(band, "data-fold-key"), "status", "kept per browser by the fold key");
   assert.doesNotMatch(band.slice(0, band.indexOf(">") + 1), /\sopen\b/, "collapsed as drawn");
-  const { goal, needs } = model(where);
+  const { goal } = model(where), needs = lib("dashboard", "status-band.js").statusData(readState(where)).needs; // the one needs list (#890 answer 1)
   const summary = text(/<summary\b[\s\S]*?<\/summary>/.exec(band)?.[0] || "");
   assert.match(summary, new RegExp(`Status\\s+Plan ${goal.title} · ${goal.left} left · ${needs.length} need you`), summary);
 });
@@ -35,7 +35,8 @@ test("status band: the expanded data holds plan, tracks, next and needs you of t
   const rows = (tracks) => tracks.map((track) => [track.id, track.rows.map((row) => row.id)]);
   assert.deepEqual(rows(data.tracks), rows(fromView.tracks));
   assert.equal(data.tracks.length, 2, "the fixture's two tracks");
-  assert.deepEqual(data.needs.map((need) => need.text), fromView.needs.map((need) => need.text));
+  const own = data.needs.map((need) => need.text); // the model's rows all stay; the Board's merge rows come on top (#890 answer 1)
+  assert.deepEqual(own.filter((text) => fromView.needs.some((need) => need.text === text)), fromView.needs.map((need) => need.text));
   assert.ok(data.needs.length > 0, "the fixture has a story that needs the owner");
   const facts = lib("story", "tracks.js").localFacts(where.store);
   const path = lib("story", "planner.js").rankPath(where.store.read(), { facts }).path.map((entry) => entry.id);
@@ -52,7 +53,7 @@ test("status band: the expanded band draws its sections in order with one row pe
   assert.deepEqual([...at].sort((a, b) => a - b), at, "PLAN, TRACKS, NEXT, NEEDS YOU, REPORTS in that order");
   const fromView = model(where);
   assert.equal(byAttr(band, "data-status-track").length, fromView.tracks.length);
-  assert.equal(byAttr(band, "data-status-need").length, fromView.needs.length);
+  assert.equal(byAttr(band, "data-status-need").length, lib("dashboard", "status-band.js").statusData(readState(where)).needs.length);
   const tracksHtml = oneByAttr(band, "data-status-tracks");
   for (const track of fromView.tracks) for (const row of track.rows) assert.match(tracksHtml, new RegExp(`#${row.id}\\b`), `track ${track.id} names #${row.id}`);
 });

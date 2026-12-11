@@ -104,3 +104,5 @@ Test files: `test/dashboard/top-hotfix.test.js`, `test/dashboard/top-hotfix-css.
 Spec agreed 11-12 (owner answers, all final). Tests first: the branch's `Tests first: dashboard top hotfix (#890)` commit.
 
 Built 11-12 on branch fix/a-890-dashboard-top: all ten fixes; the 20 tests-first tests pass; after pictures `pictures/dashboard-top-hotfix-after-1440.png` and `-1024.png`. The bell reads the status file's needs; the Status band's route icon was dropped so both label columns align.
+
+Fix round 12-12: the one needs list keeps every kind the old pill counted (spec value 13); the Checks badge counts open red runs (value 11); the '+N more' button says 'less' while expanded (value 12). The Status box has no direct summary: `[data-status-box]` is the frame, its `<summary>` sits inside `[data-status-band]`.

@@ -13,8 +13,21 @@ function modelOf(store) {
   return model;
 }
 
+// The one needs list holds every kind the Board counted (#890), one row a story as the pill counts: the model's rows, plus a merge
+// or look row for each story the Board's needs list names (a merge row for an open PR) that the model has no row for; a story
+// a running merge train holds is not waiting. Proposals rows stay (the Status band's own).
+function withBoardNeeds(rows, state) {
+  const { needsYou } = require("./board"), { heldByTrain } = require("./run-rows");
+  const held = (id) => heldByTrain(state.list.items.find((item) => item.id === id) || {}, state), seen = new Set();
+  const kept = rows.filter((row) => !held(row.story) && (row.source === "proposals" || !seen.has(row.story) && seen.add(row.story)));
+  const extra = needsYou(state.list.items, state.prs, state).filter((row) => !seen.has(row.id) && ["look", "merge"].includes(row.kind))
+    .map((row) => ({ text: `#${row.id}: ${row.text}`, story: row.id, source: row.kind }));
+  return [...kept, ...extra];
+}
+
 function statusData(state) {
-  const { goal, tracks, needs, states } = modelOf(state.store);
+  const { goal, tracks, needs: modelNeeds, states } = modelOf(state.store);
+  const needs = withBoardNeeds(modelNeeds, state);
   const facts = require("../story/tracks").localFacts(state.store);
   const next = require("../story/planner").rankPath(state.list, { facts }).path.slice(0, 3);
   return { plan: goal, tracks, next, needs, states };

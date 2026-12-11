@@ -8,4 +8,6 @@ document.addEventListener("click", (event) => {
   if (!rest) return;
   rest.hidden = !rest.hidden;
   more.setAttribute("aria-expanded", String(!rest.hidden));
+  if (!more.getAttribute("data-fold")) more.setAttribute("data-fold", more.textContent); // the drawn "+N more"
+  more.textContent = rest.hidden ? more.getAttribute("data-fold") : "less";
 });
