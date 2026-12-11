@@ -47,10 +47,10 @@ function sameTree(left, right) {
   if (different.length) throw new Error(`Patches do not match the job working tree byte for byte: ${different.join(", ")}`);
 }
 
-function clone(root, target, base, branch) {
+function clone(root, target, base, branch, start = base) {
   // run from the target's parent, never inside `root`: its config is not read; a clone copies no config, info or hooks
   git(path.dirname(target), ["clone", "--no-hardlinks", "--no-checkout", "--", root, target]);
-  git(target, ["checkout", "-B", branch, base]);
+  git(target, ["checkout", "-B", branch, start]);
   for (const key of ["user.name", "user.email"]) {
     const value = git(root, ["config", "--get", key]).trim();
     if (value) git(target, ["config", key, value]);
@@ -77,8 +77,27 @@ function gitPrint(worktree) {
     if (stat.isDirectory()) { for (const name of fs.readdirSync(file).sort()) add(path.join(rel, name)); return; }
     hash.update(`${rel.replace(/\\/g, "/")}\0`).update(stat.isFile() ? fs.readFileSync(file) : `link ${fs.readlinkSync(file)}`).update("\0");
   };
-  for (const name of fs.readdirSync(dir).sort()) if (!MOVING.has(name) && !/_HEAD$/.test(name)) add(name);
+  for (const name of fs.readdirSync(dir).sort()) if (!MOVING.has(name) && !/^(COMMIT_EDITMSG|AUTO_MERGE|MERGE_\w+|\w+_HEAD)$/.test(name)) add(name);
   return hash.digest("hex");
+}
+
+/**
+ * The job clone's real head: the base itself, or a chain of merges of `origin/<main>` (the job's own fetched ref) on it,
+ * each with the tree git's own merge of its parents gives. Any other commit: the refusal.
+ */
+function jobHead(job, main) {
+  const head = git(job.worktree, ["rev-parse", "HEAD"]).trim();
+  const hold = new Error("Job HEAD moved since start; review its commits before collection");
+  if (head === job.base) return head;
+  const rows = git(job.worktree, ["rev-list", "--first-parent", "--parents", `${job.base}..${head}`]).split(/\r?\n/).filter(Boolean).map((line) => line.split(" "));
+  const ok = (cmd) => { try { return git(job.worktree, cmd); } catch { return null; } };
+  if (rows.at(-1)?.[1] !== job.base) throw hold;
+  for (const [sha, first, second, ...more] of rows) {
+    if (!second || more.length || ok(["merge-base", "--is-ancestor", second, `refs/remotes/origin/${main}`]) === null) throw hold;
+    const merged = ok(["merge-tree", "--write-tree", first, second])?.split("\n")[0].trim();
+    if (!merged || merged !== git(job.worktree, ["rev-parse", `${sha}^{tree}`]).trim()) throw hold;
+  }
+  return head;
 }
 
 /** Refuses a job whose clone's git setup differs from the one recorded at `run` (it could make git run its code) */
@@ -109,4 +128,4 @@ function changes(job) {
   }
 }
 
-module.exports = { git, snapshot, sameTree, clone, changes, gitPrint, checkGitSetup };
+module.exports = { git, snapshot, sameTree, clone, changes, gitPrint, checkGitSetup, jobHead };
