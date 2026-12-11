@@ -11,6 +11,7 @@ Run the `story …` commands below with `trickster`.
 - New ideas, review follow-ups and findings start in the Inbox (`story idea "<text>"`), never as steps.
 - A story or note for a problem that holds work up starts with `Root cause:` (why it happened), then `Improve:` (the
   rule, gate, prompt or code to change), then `Fix:` (today's case); unknown cause: `Root cause: unknown, find it`.
+  Once the root cause is fixed, the lesson goes where agents read it: a line in the project's team playbook (or the owner playbook), or a trap that stops the mistake (`trickster rule rule:agent-traps`, `scripts/lib/traps.js`), in the same PR as the fix.
 - Decisions, agent reports and notes go to the log (`trickster story log <id> --kind <kind> "<text>"`).
 - In Away, proposals and questions are `later` log entries; a choice covered by the spec is a `decision` entry.
 - Resolve every story and step with a reason: `done`, `moved`, `duplicate`, `wont-do` or `parked`; nothing is deleted.

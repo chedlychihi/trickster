@@ -11,6 +11,8 @@ Who: the orchestrator and every agent, in every project that installs trickster.
    today's case comes second.
 3. Where it lives: skill `orchestrate` ("The playbook loop"), rule `playbook-loop` and rule `story-writing`.
 4. A story or note for such a problem starts its details with `Root cause:`, then `Improve:`, then `Fix:`.
+5. Once the root cause is fixed, the lesson goes where agents read it: a line in the project's team playbook (or the
+   owner playbook), or a trap that stops the mistake (`rule:agent-traps`), in the same PR as the fix.
 
 ## Touches
 

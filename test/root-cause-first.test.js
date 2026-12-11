@@ -19,6 +19,12 @@ test("rule story-writing: a problem story starts Root cause, Improve, Fix", { ti
   assert.match(text("rules", "story-writing.md"), /Root cause:.{0,200}Improve:.{0,200}Fix:/);
 });
 
+test("the lesson goes where agents read it, in the same words in skill and both rules", { timeout: 120000 }, () => {
+  for (const f of [["skills", "orchestrate", "SKILL.md"], ["rules", "playbook-loop.md"], ["rules", "story-writing.md"]]) {
+    assert.match(text(...f), /the lesson goes where agents read it: a line in the project's team playbook \(or the owner playbook\), or a trap that stops the mistake.{0,120}in the same PR as the fix/i, f.join("/"));
+  }
+});
+
 test("team playbook points at rule playbook-loop", { timeout: 120000 }, () => {
   assert.match(text("docs", "rules", "team-playbook.md"), /root cause.{0,400}playbook-loop/i);
 });

@@ -61,6 +61,7 @@ rule:playbook-loop`), and in the same turn log it for the retro: `trickster stor
 --subject <rule> --cause "<what went wrong>" --evidence "<their words>"` (no story in play: leave out the id).
 A problem that holds work up (a bug, a workflow problem, a redundant step) gets its root cause first: the story's first
 goal is why it happened and improving that cause, then the fix of today's case (`Root cause:`, `Improve:`, `Fix:`).
+Once the root cause is fixed, the lesson goes where agents read it: a line in the project's team playbook (or the owner playbook), or a trap that stops the mistake (`trickster rule rule:agent-traps`, `scripts/lib/traps.js`), in the same PR as the fix.
 
 ## Codex jobs
 

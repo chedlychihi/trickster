@@ -49,6 +49,9 @@ rest. Owner-only workflow: the owner playbook.
 
 ## Checks
 
+- Every new `test()` call has a literal `{ timeout: 120000 }` (`doctor --audit` no-timeout).
+- A new test file joins its lane's `files` list in `trickster.config.json` in the same commit.
+- A changed spec carries every section `doctor --audit` asks for (Touches, Rollout, Contract, Design probe); run `trickster doctor --audit` before reporting.
 - A problem is fixed at its root in the product; a red is read from its saved cause, never by re-running; never cut a background run's output.
 - Each red also fixes the plan-time step that would have caught it (card line, rule, trap, earlier check) and is logged with `trickster story retro log` the same turn.
 - An open PR's new head goes out with `trickster ship`, never `git push`. CI green first, then the reviews. A new head needs fresh
