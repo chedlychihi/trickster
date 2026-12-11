@@ -14,6 +14,9 @@ lines only on the owner's yes; the code never moves them by itself (setup may ap
   audit), and a step "Playbook: <file> now says …" on the story that caused it. The retro counts those steps.
 - An agent's work comes back wrong → name the rule that was missing or unclear, change it (one line, its one home),
   add the check, and rerun the job from the fixed rule (a fresh brief); never patch it in the chat.
+- A problem that holds work up (a bug, a workflow problem, a redundant step) states its root cause first: the story's
+  first goal is finding why it happened and improving that cause (the rule, gate, prompt or code that let it happen),
+  then the fix of today's case.
 - A mistake two agents made → one trap line queued with `trickster traps add "<line>"` (flushed to the traps file's
   docs PR at Batch done; the agent traps: `trickster rule rule:agent-traps`).
 - A product gap (the flow let a mistake through that any user could make without knowing the feature) is fixed in its

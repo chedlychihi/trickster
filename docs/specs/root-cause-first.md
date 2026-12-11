@@ -27,7 +27,9 @@ story without the line.
 
 Uncovered: a problem with no knowable cause: `Root cause: unknown, find it` is the first goal.
 General form: every fix names the thing that let the problem happen.
-Wins: the same problem stops coming back. Cost: one line per problem story. Changeability: three text lines.
+Wins: the same problem stops coming back.
+Cost: one line per problem story.
+Changeability: three text lines.
 
 ## Rollout
 
