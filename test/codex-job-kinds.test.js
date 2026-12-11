@@ -36,7 +36,7 @@ function project(t, extra = {}, { profile } = {}) {
 }
 const NEVER = (name = "normal") => new RegExp(`work\\.profiles\\.${name}\\.codexNever`);
 
-test("config: codexNever and codexPromptPaths are valid work-profile keys; an unknown kind is refused naming the key", () => {
+test("config: codexNever and codexPromptPaths are valid work-profile keys; an unknown kind is refused naming the key", { timeout: 120000 }, () => {
   const base = { version: require("../scripts/lib/config").FORMAT, trickster: require("./helpers/project").PIN };
   const ok = { ...base, work: { profiles: { light: { codexNever: ["screen", "risky"], codexPromptPaths: ["docs/specs"] } } } };
   assert.deepEqual(validateConfig(ok), []);
@@ -135,7 +135,7 @@ test("codex kind prints each kind and whether Codex takes it", { timeout: 120000
   }
 });
 
-test("skill orchestrate offers Codex only for a taken kind, through trickster codex kind", () => {
+test("skill orchestrate offers Codex only for a taken kind, through trickster codex kind", { timeout: 120000 }, () => {
   const text = fs.readFileSync(path.join(ROOT, "skills", "orchestrate", "SKILL.md"), "utf8");
   assert.match(text, /trickster codex kind/);
 });
