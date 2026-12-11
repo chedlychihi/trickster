@@ -57,6 +57,14 @@ async function isOurs(running, main) {
   return Boolean(answer) && answer.pid === running.pid && samePath(answer.main, main);
 }
 
+/** This clone's running dashboard: the pid file's when it proves itself, else the one answering on `port` for this main (an orphan without a pid file); null otherwise */
+async function findOurs({ record, port, main }) {
+  if (await isOurs(record, main)) return record;
+  const answer = port ? await ping(port) : null;
+  if (!answer?.pid || answer.pid === process.pid || !pidAlive(answer.pid) || !samePath(answer.main, main)) return null;
+  return { pid: answer.pid, port, url: `http://127.0.0.1:${port}`, token: null };
+}
+
 async function main(args, cwd = process.cwd()) {
   const opts = options(args);
   const root = require("../../hooks/pinned.js").gitPaths(cwd)?.top || cwd;
@@ -69,20 +77,21 @@ async function main(args, cwd = process.cwd()) {
   const dir = stateDir(root, { config });
   if (!dir) throw new Error(`not in a git checkout: ${root}`);
   if (opts.ensure) {
-    const done = await require("./ensure").ensureDashboard({ main: mainCheckout(root), state: dir, mode, code: require("../../hooks/pinned.js").inspect(mainCheckout(root)) });
+    const done = await require("./ensure").ensureDashboard({ main: mainCheckout(root), state: dir, mode, code: require("../../hooks/pinned.js").inspect(mainCheckout(root)), port: config.dashboard.port });
     console.log(done.line);
     return done.action === "failed" ? 1 : 0;
   }
   const pidFile = path.join(dir, "dashboard.json");
   const running = readJson(pidFile, null, { warn: () => {} });
-  if (await isOurs(running, mainCheckout(root))) {
+  const found = await findOurs({ record: running, port: opts.port ?? config.dashboard.port, main: mainCheckout(root) });
+  if (found) {
     if (!opts.restart) {
-      console.log(`trickster dashboard: already running at ${running.url} (pid ${running.pid}); start token ${running.token}\n  --restart replaces it`);
+      console.log(`trickster dashboard: already running at ${found.url} (pid ${found.pid})${found.token ? `; start token ${found.token}` : ""}\n  --restart replaces it`);
       return 0;
     }
-    try { process.kill(running.pid); } catch (error) { if (error.code !== "ESRCH") throw error; }
-    for (const end = Date.now() + 10000; pidAlive(running.pid); await pause(100)) {
-      if (Date.now() > end) throw new Error(`the running dashboard (pid ${running.pid}) did not stop`);
+    try { process.kill(found.pid); } catch (error) { if (error.code !== "ESRCH") throw error; }
+    for (const end = Date.now() + 10000; pidAlive(found.pid); await pause(100)) {
+      if (Date.now() > end) throw new Error(`the running dashboard (pid ${found.pid}) did not stop`);
     }
   }
   installCrashLog({ file: path.join(dir, "logs", "dashboard.log") });

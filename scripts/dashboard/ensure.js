@@ -58,25 +58,30 @@ function realLauncher(state, { stop = waits.stop, start = waits.start } = {}) {
   };
 }
 
-async function decide({ main, state, mode, code, launcher }) {
+async function decide({ main, state, mode, code, port, launcher }) {
   const record = readJson(path.join(state, "dashboard.json"), null, { warn: () => {} });
-  const answer = record?.pid && launcher.alive(record.pid) ? await launcher.ping(record.port) : null;
-  const ours = Boolean(answer) && answer.pid === record.pid && sameFolder(answer.main, main);
-  if (ours && (mode === "Away" || answer.sha === code.sha)) return { action: "kept", line: `Dashboard: ${record.url}` };
-  if (ours) await launcher.stop(record.pid);
+  let found = record, answer = record?.pid && launcher.alive(record.pid) ? await launcher.ping(record.port) : null;
+  let ours = Boolean(answer) && answer.pid === record.pid && sameFolder(answer.main, main);
+  if (!ours && port) { // no pid file proves it: an orphan of this checkout may still hold the configured port (#841)
+    answer = await launcher.ping(port);
+    ours = Boolean(answer?.pid) && launcher.alive(answer.pid) && sameFolder(answer.main, main);
+    found = { pid: answer?.pid, url: `http://127.0.0.1:${port}` };
+  }
+  if (ours && (mode === "Away" || answer.sha === code.sha)) return { action: "kept", line: `Dashboard: ${found.url}` };
+  if (ours) await launcher.stop(found.pid);
   const started = await launcher.start(main, code);
   return { action: ours ? "replaced" : "started", line: `Dashboard: ${started.url}` };
 }
 
 /** { action: "started" | "replaced" | "kept" | "failed", line }; always one address or failure line */
-async function ensureDashboard({ main, state, mode, code, launcher = realLauncher(state) }) {
+async function ensureDashboard({ main, state, mode, code, port, launcher = realLauncher(state) }) {
   if (!code?.dir || !code.sha) return failed(code?.problem || code?.skip || "no verified pinned copy");
   try {
     const lock = path.join(state, "dashboard-ensure.lock");
     for (const end = Date.now() + scaled(waits.lock); ;) {
       const got = await tryMachineLock(lock, {});
       if (got.release) {
-        try { return await decide({ main, state, mode, code, launcher }); } finally { await got.release(); }
+        try { return await decide({ main, state, mode, code, port, launcher }); } finally { await got.release(); }
       }
       if (Date.now() > end) return failed("another session's start did not finish (dashboard-ensure.lock)");
       if (!got.again) await pauseAsync(100);
