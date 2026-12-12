@@ -29,7 +29,7 @@ const { readReport } = require("./reports");
 const { renderMarkdown } = require("./markdown");
 
 const ASSETS = { ...Object.fromEntries(SHEETS.map((name) => [name, "text/css; charset=utf-8"])), "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "board-peek.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8",
-  "board-status.js": "text/javascript; charset=utf-8", "panel.js": "text/javascript; charset=utf-8", "panel-edit.js": "text/javascript; charset=utf-8" };
+  "board-status.js": "text/javascript; charset=utf-8", "board-chips.js": "text/javascript; charset=utf-8", "panel.js": "text/javascript; charset=utf-8", "panel-edit.js": "text/javascript; charset=utf-8" };
 const BODY_MAX = 16 * 1024;
 const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage", "/api/stories/<id>/answer", "/api/inbox/<id>/triage", "/api/checks/<id>/stop",
   "/api/stories/<id>/steps", "/api/stories/<id>/steps/<n>", "/api/stories/<id>/note", "/api/stories/<id>/edit", "/api/stories/<id>/pictures",

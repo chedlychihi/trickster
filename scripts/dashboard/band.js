@@ -87,16 +87,23 @@ function recentHtml(state, registry) {
     body: rows || '<p class="calm muted">No runs yet</p>', data: { "data-recent-runs": "", "data-fold-key": "recent-runs" } });
 }
 
+const CHIPS = 4, CUT = 28; // the chip budget of the summary (1024-1440 px) and the longest chip text; the rest sits behind "+N more" (#890)
+/** One summary chip on one line: a text over CUT characters is cut to CUT - 1 plus an ellipsis, the full text on hover */
+const chip = (data, text) => `<span class="run-summary" ${data} title="${esc(text)}">${esc(text.length > CUT ? `${text.slice(0, CUT - 1)}…` : text)}</span>`;
+/** The first CHIPS chips, then the rest hidden behind a "+N more" button (assets/board-chips.js toggles it) */
+const chipsHtml = (chips) => chips.slice(0, CHIPS).join("") + (chips.length > CHIPS
+  ? `<span data-sum-rest hidden>${chips.slice(CHIPS).join("")}</span><button type="button" class="sum-more" data-sum-more aria-expanded="false">+${chips.length - CHIPS} more</button>` : "");
+
 function bandHtml(state, registry) {
   const running = state.checks.filter((run) => isRunning(run, Date.now()) && isRunning(run, state.now));
   const agents = state.agents.length;
-  const summary = running.map((run) => `<span class="run-summary" data-run-summary>${esc(run.kind || "check")} ${esc(labelOf(run))}${stepOf(run) ? ` · ${esc(stepOf(run))} running` : ""}</span>`).join("")
-    + state.agents.map((agent) => `<span class="run-summary" data-agent-summary>${esc(agent.role)}${agent.story ? ` #${Number(agent.story)}` : ""}</span>`).join("")
-    + idleLines(state).map((line) => `<span class="run-summary" data-idle-slot>${esc(line)}</span>`).join("");
+  const summary = chipsHtml([...running.map((run) => chip("data-run-summary", `${run.kind || "check"} ${labelOf(run)}${stepOf(run) ? ` · ${stepOf(run)} running` : ""}`)),
+    ...state.agents.map((agent) => chip("data-agent-summary", `${agent.role}${agent.story ? ` #${Number(agent.story)}` : ""}`)),
+    ...idleLines(state).map((line) => chip("data-idle-slot", line))]);
   const counts = `${agents ? `<span class="count" data-count="agents">${plural(agents, "agent")}</span>` : ""}${running.length ? `<span class="count" data-count="checks">${plural(running.length, "check")}</span>` : ""}`;
   const checks = section({ title: "Running checks", count: running.length, look: "rule", body: running.map((run) => jobHtml(run, state)).join("") || calm("No check is running.") });
   const jobs = running.length || agents ? agentsHtml(state) + checks : calm("Nothing is running.");
-  return section({ look: "box", body: fold({ summary: `<b>In flight</b> ${counts}<span class="sum">${summary}</span>`, open: true,
+  return section({ look: "box", data: { "data-band-box": "" }, body: fold({ summary: `<b data-band-label>In flight</b> ${counts}<span class="sum">${summary}</span>`, open: true,
     body: goalRow(state) + jobs + recentHtml(state, registry), data: { "data-inflight": "", "data-fold-key": "inflight" } }) });
 }
 
