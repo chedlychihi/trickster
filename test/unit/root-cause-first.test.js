@@ -25,8 +25,10 @@ test("the lesson goes where agents read it, in rule playbook-loop, the one home 
   }
 });
 
-test("skill and story-writing rule point at playbook-loop for the shared lines", { timeout: 120000 }, () => {
-  for (const f of [["skills", "orchestrate", "SKILL.md"], ["rules", "story-writing.md"]]) assert.match(text(...f), /rule `playbook-loop`/, f.join("/"));
+test("skill and story-writing rule each point at playbook-loop and name the four topics", { timeout: 120000 }, () => {
+  for (const f of [["skills", "orchestrate", "SKILL.md"], ["rules", "story-writing.md"]]) {
+    assert.match(text(...f), /scope.{0,40}order.{0,60}lesson.{0,20}home.{0,40}Q&A round.{0,80}rule `playbook-loop`/i, f.join("/"));
+  }
 });
 
 test("team playbook points at rule playbook-loop", { timeout: 120000 }, () => {

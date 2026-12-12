@@ -9,7 +9,9 @@ Who: the orchestrator and every agent, in every project that installs trickster.
 1. A workflow problem, bug or redundant step that holds work up states its root cause first: why it happened.
 2. The story's first goal is improving that cause (the rule, gate, prompt or code that let it happen); the fix of
    today's case comes second.
-3. Where it lives: skill `orchestrate` ("The playbook loop"), rule `playbook-loop` and rule `story-writing`.
+3. Where it lives: values 6-10 in full only in rule `playbook-loop`; skill `orchestrate` ("The playbook loop") and
+   rule `story-writing` keep one pointer line each to rule `playbook-loop`, naming scope, order, lesson home and the
+   Q&A round (owner 12-12; fewer-tokens allows no 8+ word sentence in two product files).
 4. A story or note for such a problem starts its details with `Root cause:`, then `Improve:`, then `Fix:`.
 5. Once the root cause is fixed, the lesson goes where agents read it: a line in the project's team playbook (or the
    owner playbook), or a trap that stops the mistake (`rule:agent-traps`), in the same PR as the fix.
@@ -54,12 +56,13 @@ No behaviour of a command changes; safety gates are untouched.
 
 - Text test: skill, `playbook-loop` and `story-writing` each say root cause first and the Root cause, Improve, Fix
   order; the team playbook line points at the rule.
-- Text test: the three product files name the scope (anything that held work up), unblock-then-root-cause, the lesson
-  home (trap if a script can detect it, else a playbook line, owner's yes) and the one Q&A round before a test-writer.
+- Text test: rule `playbook-loop` holds the scope (anything that held work up), unblock-then-root-cause, the lesson
+  home (trap if a script can detect it, else a playbook line, owner's yes) and the one Q&A round before a test-writer;
+  the skill and `story-writing` each have one pointer line naming those four topics and rule `playbook-loop`.
 - Close test: `story resolve <id> done` on a story whose problem shape has an empty `Root cause` is refused, naming
   the heading.
 
 ## Status
 
-11-12: text values 1-5 built on PR 414; spec completed with the owner Q&A (values 6-10). Next: failing tests for
-values 6-10 (text and close test), then the text and the close guard. Tests first (values 6-10): see the branch commit "Tests first: root cause first values 6-10 (#893)".
+12-12: values 1-10 built on PR 414; owner chose the pointer form for values 6-10 (full text only in rule
+`playbook-loop`, one pointer line each elsewhere). Tests: `test/unit/root-cause-first.test.js`.
