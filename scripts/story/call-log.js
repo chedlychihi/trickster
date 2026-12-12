@@ -81,7 +81,7 @@ function callerAgent(dir, before = Date.now(), args = [], window = WINDOW_MS) {
     }
     const own = calls.findLast((call) => matches(call.cmd, args));
     if (own) return agentOf(own);
-    if (args[0] === "work") return null; // #901: a terminal call is never logged, so no match of its own = the owner
+    if ((args[0] === "work" || args[0] === "switch") && !process.env.CLAUDECODE) return null; // #901: a plain terminal (no CLAUDECODE; Claude Code shells set it, children inherit) is the owner; inside Claude Code no own match falls to the window rule
     return agentOf(calls.findLast((call) => agentOf(call) && !(typeof call.verdict === "string" && fs.existsSync(claimOf(dir, call)))));
   } catch { return null; } // no log
 }
