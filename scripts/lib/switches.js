@@ -24,6 +24,11 @@ const SWITCHES = [{
   reader: ["scripts/ship/ci-merge.js"],
   line: (value) => `behind ok: ${value}`,
   looser: "a PR behind its base is no longer merged when the merge is clean and shares no file: the base is merged into it first, CI runs again", stricter: true,
+}, {
+  name: "dashboardStart", type: "onoff", default: "on", owner: true,
+  reader: ["scripts/hooks/setup-check.js"],
+  line: (value) => `dashboard start: ${value}`,
+  looser: "a session start no longer starts the dashboard",
 }];
 /** Gates no row may take (the secret scan, protected branches, --no-verify and hook bypass, the pinned-copy SHA, tests first) */
 const NOT_SWITCHABLE = ["secretScan", "protectedBranches", "noVerify", "hookBypass", "pinSha", "testsFirst"];

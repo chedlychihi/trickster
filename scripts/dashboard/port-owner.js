@@ -6,8 +6,8 @@
 const fs = require("node:fs");
 const { execFile } = require("node:child_process");
 
-/** a pid that may be stopped: a real process id, never init, this process or its parent */
-const validPid = (pid) => Number.isInteger(pid) && pid > 1 && pid !== process.pid && pid !== process.ppid;
+/** a pid that may be stopped: a real process id, never init or this process (its parent may be the dashboard a self-update replaces: the other proofs still decide) */
+const validPid = (pid) => Number.isInteger(pid) && pid > 1 && pid !== process.pid;
 
 const run = (file, args) => new Promise((resolve, reject) => {
   execFile(file, args, { windowsHide: true, timeout: 15000, maxBuffer: 8 * 1024 * 1024 }, (error, stdout) => (error ? reject(error) : resolve(String(stdout))));

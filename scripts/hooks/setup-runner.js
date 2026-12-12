@@ -1,33 +1,52 @@
-// The detached setup-check runner (setup-check.js starts it, docs/specs/switch-part-c.md Spec values 2): it holds
-// <state>/setup-check.lock with its pid and start, runs the check (argument array, no shell) and stops it by its pid at
-// the timeout (no result then), else writes <state>/setup-check.json { top, lines, at } atomically. Tests:
-// test/switch-part-c-setup.test.js.
+// The detached setup-check runner (setup-check.js starts it, docs/specs/switch-part-c.md Spec values 2; the dashboard
+// start: docs/specs/dashboard-session-start.md): it holds <state>/setup-check.lock with its pid and start, runs the check
+// (argument array, no shell; none in Away) and stops it by its pid at the timeout (no result then), else writes
+// <state>/setup-check.json { top, lines, at } atomically. Then it runs `ensure` (the pinned `dashboard --ensure`) the same
+// way; a failed or timed-out start adds one line behind the lines not shown yet. Tests: test/switch-part-c-setup.test.js,
+// test/unit/dashboard-start-runner.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { writeJson } = require("../lib/artifacts");
 const { ownStart } = require("../lib/process-start");
-const { noticeLines } = require("./setup-check");
+const { noticeLines, oneLine } = require("./setup-check");
+
+/** { out, err, code } of one argv, or null at the timeout; its own children go with it: on Windows libuv's kill-on-close job, elsewhere its process group */
+const run = (argv, cwd, timeoutMs) => new Promise((resolve) => {
+  const group = process.platform !== "win32";
+  const child = spawn(argv[0], argv.slice(1), { cwd, stdio: ["ignore", "pipe", "pipe"], windowsHide: true, detached: group });
+  let out = "", err = "";
+  const timer = setTimeout(() => { try { if (group) process.kill(-child.pid); else child.kill(); } catch { /* gone already */ } resolve(null); }, timeoutMs);
+  child.stdout.on("data", (chunk) => { out += chunk; });
+  child.stderr.on("data", (chunk) => { err += chunk; });
+  child.on("error", () => { clearTimeout(timer); resolve(null); });
+  child.on("close", (code) => { clearTimeout(timer); resolve({ out, err, code }); });
+});
+const lastLine = (text) => String(text).split(/\r?\n/).map((line) => line.trim()).filter(Boolean).pop();
+
+/** Adds `line` to the waiting lines of this checkout (a file of another checkout is replaced: its lines are not shown here) */
+function addLine(state, top, line) {
+  const file = path.join(state, "setup-check.json");
+  let lines = [];
+  try { const saved = JSON.parse(fs.readFileSync(file, "utf8")); if (saved?.top === top && Array.isArray(saved.lines)) lines = saved.lines; } catch { /* none waiting */ }
+  writeJson(file, { top, lines: [...lines, oneLine(line)], at: new Date().toISOString() });
+}
 
 async function main([job]) {
-  const { state, top, timeoutMs, check } = JSON.parse(job);
+  const { state, top, timeoutMs, check, ensure, ensureTimeoutMs } = JSON.parse(job);
   const lock = path.join(state, "setup-check.lock");
   const mine = JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), start: await ownStart() });
   fs.writeFileSync(lock, mine);
   try {
-    const out = await new Promise((resolve) => {
-      // its own children go with it at the timeout: on Windows libuv's kill-on-close job, elsewhere its process group
-      const group = process.platform !== "win32";
-      const child = spawn(check[0], check.slice(1), { cwd: top, stdio: ["ignore", "pipe", "ignore"], windowsHide: true, detached: group });
-      let text = "";
-      const timer = setTimeout(() => { try { if (group) process.kill(-child.pid); else child.kill(); } catch { /* gone already */ } resolve(null); }, timeoutMs);
-      child.stdout.on("data", (chunk) => { text += chunk; });
-      child.on("error", () => { clearTimeout(timer); resolve(null); });
-      child.on("close", () => { clearTimeout(timer); resolve(text); });
-    });
+    const done = check ? await run(check, top, timeoutMs) : null;
     let found = null;
-    try { found = JSON.parse(out); } catch { /* timed out or not JSON: no result */ }
+    try { found = JSON.parse(done?.out); } catch { /* timed out or not JSON: no result */ }
     if (found) writeJson(path.join(state, "setup-check.json"), { top, lines: noticeLines(found), at: new Date().toISOString() });
+    if (ensure) {
+      const ended = await run(ensure, top, ensureTimeoutMs);
+      if (!ended) addLine(state, top, `Dashboard not started: no answer in ${Math.round(ensureTimeoutMs / 1000)} s`);
+      else if (ended.code !== 0) addLine(state, top, lastLine(ended.out) || lastLine(ended.err) || `Dashboard not started: exit code ${ended.code}`);
+    }
   } finally {
     try { if (fs.readFileSync(lock, "utf8") === mine) fs.rmSync(lock, { force: true }); } catch { /* gone already */ }
   }
