@@ -71,7 +71,8 @@ const mark = (hook, word, name, red) => `<span ${hook} data-icon="${name}" role=
  * route icons, the changed mark (board-keys.js shows it) and the time */
 function statusLine(item, context) {
   const { state } = context, role = agentOf(item, state), route = item.route?.path;
-  const chips = `${role ? chip({ sprite: true, text: role, tone: roleTone(role, state), icon: "agent", title: role, data: { "data-agent-chip": "" } }) : ""}${checkChip(item, context)}`
+  const held = item.stage === "hold" && item.hold ? chip({ sprite: true, text: "On hold", tone: "amber", icon: "clock", title: item.hold.reason || "On hold", data: { "data-hold-chip": "" } }) : "";
+  const chips = `${held}${role ? chip({ sprite: true, text: role, tone: roleTone(role, state), icon: "agent", title: role, data: { "data-agent-chip": "" } }) : ""}${checkChip(item, context)}`
     + `${item.resolution?.kind === "parked" ? chip({ sprite: true, text: `Parked until ${item.resolution.until}`, tone: "amber", icon: "clock" }) : ""}`;
   return `<span data-card-status>${chips ? `<span data-card-chips>${chips}</span>` : ""}<span data-card-foot>`
     + `${item.kind ? mark("data-kind-chip", item.kind, Object.hasOwn(KIND_ICONS, item.kind) ? KIND_ICONS[item.kind] : "dots") : ""}`

@@ -94,7 +94,7 @@ function fullChain(store, item) {
   if (item.route?.path === "tiny") return false;
   const refs = [String(item.id), refOf(item.id, store.clone())];
   return Facts.readFacts(store.factsFile).facts.some((one) => refs.includes(String(one.story))
-    && ((one.kind === "agent-started" && ["test-writer", "spec-reviewer", "security-reviewer", "isolation-reviewer"].includes(one.data?.role))
+    && ((one.kind === "agent-started" && ["test-writer", "security-reviewer", "isolation-reviewer"].includes(one.data?.role))
       || (one.kind === "tests-written" && one.by === "test-writer")));
 }
 
@@ -112,9 +112,9 @@ function mainStoryRefusal(items, item) {
 
 /** null when the gates let the card or brief through; small-route builders write their own tests. */
 function gateRefusal(store, item, { route = item.route?.path, for: who = "builder" } = {}) {
-  const main = mainStoryRefusal(store.read().items, item);
+  const main = mainStoryRefusal(store.read().items, item) || require("./spec-ready").specReady(store, item, { route }); // the spec is ready first (#857)
   if (main) return main;
-  if ((who !== "codex" && (route === "tiny" || ((route || "normal") === "normal" && !fullChain(store, item))))
+  if (who === "test-writer" || (who !== "codex" && (route === "tiny" || ((route || "normal") === "normal" && !fullChain(store, item))))
     || !needsTests(item, store.config) || testsWrittenOf(store, item.id, item.link?.branch)) return null;
   return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's "Tests first:" commit and its fact (the agent-stop hook records it from the test-writer's report line "fact: tests-written branch=<b> commit=<sha> failing=<n>")`;
 }

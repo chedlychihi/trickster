@@ -82,7 +82,7 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     return { item: require("./management").logEntry(item, "note", text, { by: fact.by, now }).item, changes: [], notes: [] };
   }
   if (fact.kind === "merged" && item.level === "main") return { item, changes: [], notes: [] };
-  if (isWork(fact)) item = outOfInbox(item);
+  if (isWork(fact) || fact.kind === "spec-agreed") item = outOfInbox(item); // the owner's yes to a spec is its triage (#857)
   const why = `${fact.kind} ${fact.ts || ""}`.trim();
   const changes = [];
   const notes = [];
@@ -193,4 +193,4 @@ function groupChanges(list, now, touched = []) {
   return list;
 }
 
-module.exports = { AGENT_STAGE, factTarget, applyFact, repairInbox, applyFacts, localIdOf, groupChanges };
+module.exports = { isWork, AGENT_STAGE, factTarget, applyFact, repairInbox, applyFacts, localIdOf, groupChanges };

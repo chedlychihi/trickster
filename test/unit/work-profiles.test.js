@@ -48,7 +48,7 @@ test("config: overriding one knob of a profile keeps its other knobs and the oth
   const raw = valid({ work: { profiles: { light: { builders: 0 } } } });
   assert.deepEqual(lib("config").validateConfig(raw), []);
   const { profiles } = lib("config").withDefaults(raw).work;
-  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "related", specCases: "warn" });
+  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "related", specCases: "warn", specReady: "warn", refinement: "ask" }); // #857: the two new knobs, a spec miss
   assert.equal(profiles.turbo.builders, 3);
 });
 

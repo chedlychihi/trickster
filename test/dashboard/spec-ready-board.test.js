@@ -13,7 +13,7 @@ const holdLine = (html) => (/<details[^>]*hold-line[\s\S]*?<\/details>/.exec(htm
 
 /** board3 plus an Inbox Feature, a held Feature (with a reason), a plain Fix and a To do Feature (#4, Cart total) */
 function fixture(t) {
-  const where = board3(t);
+  const where = board3(t, { config: { work: { profiles: { normal: { stories: 20 } } } } }); // the fixture holds 7 in flight: the default cap of 6 would hold the test-writer's start
   const { add, patch, store } = where;
   const ids = {
     inbox: add({ title: "Agreed inbox feature", kind: "feature", stage: "inbox" }, "you"),
@@ -60,6 +60,10 @@ test("ready-on-board: a test-writer's start moves an agreed story from Spec to T
   f.agree(ids.todo);
   assert.ok(cardIds(column(await page(await serve(t, f.main)), "spec")).includes(ids.todo), "agreed: in Spec");
   f.store.record({ story: String(ids.todo), kind: "agent-started", by: "hook", data: { role: "test-writer" } });
+  // the stage is derived: the test-writer's "Tests first" commit puts the story's branch ahead of the base (the view's read of git)
+  f.patch(ids.todo, { link: { branch: "feature/a-4-cart", pr: null } });
+  const view = lib("story", "view.js");
+  view.writeView(f.store.dir, { ...view.readView(f.store.dir), branches: { "feature/a-4-cart": { head: "a".repeat(40), ahead: 1 } } });
   const html = await page(await serve(t, f.main));
   assert.ok(cardIds(column(html, "tests")).includes(ids.todo), "moved on to Tests");
   assert.ok(!cardIds(column(html, "spec")).includes(ids.todo));

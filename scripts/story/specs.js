@@ -142,7 +142,7 @@ function specSources(store, items, { git = runGit, budgetMs = null } = {}) {
       const text = textOf(branch || baseRef, file);
       if (text === null) continue;
       ids.forEach((id) => own.add(id));
-      sources.push({ key: file, ids, ...parseSource(text, "spec") });
+      sources.push({ key: file, ids, ref: branch || baseRef, ...parseSource(text, "spec") }); // ref: where it was read (#857)
     }
     const card = Cards.readCard(store.dir, item.id);
     if (card?.text) sources.push({ key: `card:${item.id}`, ids: [item.id], ...parseSource(card.text, "card") });

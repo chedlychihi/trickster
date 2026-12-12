@@ -82,12 +82,12 @@ test("ready-refused: the check runs before the tests-first gate and its early re
 
 test("ready-warn: specReady warn prints the same line with warning: in front and goes on at every door", { timeout: 240000 }, (t) => {
   const p = withStory(t, "fix", { work: { profiles: { normal: { specReady: "warn" } } } });
-  const answer = start(p, "test-writer");
-  assert.equal(answer.blocked, false, answer.text);
   const saved = p.run("card", "save", "1", p.card);
   assert.equal(saved.status, 0, saved.stderr);
   assert.match(saved.stderr, /warning: #1: the spec is not ready: no spec found/);
   assert.equal(p.run("card", "brief", "1").status, 0);
+  const answer = start(p, "test-writer"); // last: its start puts the story on the full chain, where card save and brief wait for tests-written (as in ready-fix)
+  assert.equal(answer.blocked, false, answer.text);
 });
 
 const raw = (work) => ({ version: 1, trickster: require("../helpers/project").PIN, work });
