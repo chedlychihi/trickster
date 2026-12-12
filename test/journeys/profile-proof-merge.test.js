@@ -134,3 +134,10 @@ test("11: a train of one PR is accepted and its merged fact says proof train", {
   assert.deepEqual(p.facts("merged").map((fact) => fact.data.proof), ["train"]);
 });
 // (the mixed dev train of #870 review B2 is gone: a named requiredChecks keeps every member on ci, O1, so a train and a ci member never meet in one config)
+
+test("a ci proof with an empty requiredChecks list is refused naming requiredChecks: no lane, no wait, no merge (#870)", { timeout: 240000 }, (t) => {
+  const p = hosted(t, { prGate: LOCAL_GATE, checks: [run(LINUX, "pending")], config });
+  choose(p, "--proof", "ci");
+  refused(p, p.merge(), /requiredChecks/);
+  assert.deepEqual(p.ran(), [], "no lane ran");
+});

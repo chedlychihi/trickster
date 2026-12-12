@@ -41,6 +41,7 @@ function checks(ctx, gate, repo, pr, profile, { wait = false, fallback = false }
   if (gate.config.prGate.ci !== "github") return localChecks(ctx, gate, repo, pr, CI);
   if (reader(profile) !== "ci") return { checks: { checks: [] }, added: [] };
   const added = strictAdds(gate.config.prGate, profile), list = requiring(gate, added).config.prGate.requiredChecks;
+  if (!list.length) throw new Error("this PR's proof is ci but prGate.requiredChecks is empty, so no run would prove it: name the required checks in requiredChecks or choose another proof");
   const result = CI.readChecks(ctx, repo, pr.number);
   CI.report(result, list, { repo, list });
   const required = list.filter((name) => !wait || (result.checks || []).some((one) => one.name === name && one.bucket !== "pending"));
