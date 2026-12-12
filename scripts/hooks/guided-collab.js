@@ -3,7 +3,8 @@
 // story, job card, agents); a prompt that is just "sync" runs skill sync, just "tour" gives the 5-step tour. Questions,
 // reviews and read-only asks get nothing. Never blocks: always exit 0, the context goes out as JSON. With
 // TRICKSTER_RELOAD=<version> (hooks/pinned.js: a dev clone's plugin is older than its current.json) it adds the reload
-// line once per session id (marker <state>/reload-seen.json, docs/specs/dev-pin.md). It records the payload's
+// line once per session id (marker <state>/reload-seen.json, docs/specs/dev-pin.md); with TRICKSTER_BEHIND=<version> (the
+// plugin is newer: an update stopped halfway, docs/specs/update-lock-race.md) that line instead. It records the payload's
 // transcript_path for `story learn` (docs/specs/watch-and-learn.md), and adds the context warning once the context
 // reaches handoff.warnPercent of the window (context-size.js, docs/specs/session-checkpoint.md).
 // Tests: test/phase4-tests-first.test.js, test/watch-and-learn-lib.test.js, test/session-checkpoint-warn.test.js.
@@ -108,18 +109,20 @@ function delta(root, from) {
   } catch { return "What changed while away could not be read (trickster changes --since 24h)."; }
 }
 
-/** The reload line, once per session id and version (one session kept, as known-errors.js); null otherwise */
-function reloadLine(sessionId) {
-  const version = process.env.TRICKSTER_RELOAD;
-  if (!version) return null;
+/** The reload line, or the unfinished update's, once per session id and version (one session kept, as known-errors.js); null otherwise */
+function pluginLine(sessionId) {
+  const { TRICKSTER_RELOAD: version, TRICKSTER_BEHIND: behind } = process.env;
+  if (!version && !behind) return null;
+  const told = version || `behind ${behind}`;
   try {
     const file = require("node:path").join(require("../lib/main-checkout").stateDir(process.env.CLAUDE_PROJECT_DIR || process.cwd()), "reload-seen.json");
     const session = String(sessionId || "none");
     let seen = {};
     try { seen = JSON.parse(fs.readFileSync(file, "utf8")); } catch { seen = {}; } // best-effort marker: a lost one only repeats the reload hint
-    if (seen[session] === version) return null;
-    fs.writeFileSync(file, JSON.stringify({ [session]: version }));
+    if (seen[session] === told) return null;
+    fs.writeFileSync(file, JSON.stringify({ [session]: told }));
   } catch { /* no state folder: say it anyway */ }
+  if (!version) return `trickster: the update to ${behind} did not finish; the hooks run ${require("../../package.json").version}. Type /trickster:update`;
   return `trickster ${version} is installed: type /reload-plugins`;
 }
 
@@ -144,7 +147,7 @@ function main() {
   recordTranscript(payload);
   // a missing or non-string prompt is no owner's prompt: it keeps Away and awayEndedAt (docs/specs/one-away-mode.md, value 5)
   const user = typeof payload?.prompt === "string" && !notTheUser(payload.prompt);
-  const additionalContext = [reloadLine(payload?.session_id), user ? endedLine() : null, user ? endAway(payload?.prompt) : null, user ? promptContext(payload?.prompt) : null, user && CORRECTION.test(String(payload?.prompt || "")) ? CORRECTION_CONTEXT : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
+  const additionalContext = [pluginLine(payload?.session_id), user ? endedLine() : null, user ? endAway(payload?.prompt) : null, user ? promptContext(payload?.prompt) : null, user && CORRECTION.test(String(payload?.prompt || "")) ? CORRECTION_CONTEXT : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
   const systemMessage = setupLines(payload);
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return 0;
