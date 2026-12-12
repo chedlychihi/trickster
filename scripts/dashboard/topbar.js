@@ -24,7 +24,8 @@ const KINDS = { needs: "question", merge: "merge", look: "look" };
 function needsOf(state) {
   let needs;
   try { needs = require("./status-band").statusData(state).needs; } catch { return []; } // the status model is unreadable: the bell shows nothing waiting
-  return needs.map((need) => ({ id: need.story, kind: KINDS[need.source] || "blocker", text: String(need.text).replace(/^.*?: /, "") }));
+  return needs.filter((need, i) => needs.findIndex((o) => o.story === need.story) === i).map((need) => // one row a story, as the pill counts (the Status band keeps a story's second row)
+     ({ id: need.story, kind: KINDS[need.source] || "blocker", text: String(need.text).replace(/^.*?: /, "") }));
 }
 
 /** The needs-you pill and its popover: one row per need (id, title, why) with one filled verb */
