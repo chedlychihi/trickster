@@ -142,6 +142,7 @@ Critic: spec-reviewer 12-12 at 7b31cdeb, 4 findings
 - the fold's own PR would be refused → Spec value 6
 - a clone or checkout may lack the recorded commit → Spec value 6
 - "since its last run" and "names it" were open, a comment would keep every spec → Spec value 3
+Owner: agreed 12-12, values 38b83023
 
 ## Status
-draft 12-12, the owner's answers and both critic reads folded in. Next: the owner's yes; the build waits for its turn in the plan.
+agreed 12-12. Next: the test-writer for part 1, at its turn in the plan (after #910, #857, #894, #855 and #713).
