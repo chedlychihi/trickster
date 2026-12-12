@@ -59,6 +59,9 @@ done: `batch.md`. After each merge: `trickster story catch-up --merged <sha>`, t
 A result came back wrong, or the user corrected you: fix the rule it ran on, not the chat (`trickster rule
 rule:playbook-loop`), and in the same turn log it for the retro: `trickster story retro log <id> --signal correction
 --subject <rule> --cause "<what went wrong>" --evidence "<their words>"` (no story in play: leave out the id).
+A problem that holds work up (a bug, a workflow problem, a redundant step) gets its root cause first: the story's first
+goal is why it happened and improving that cause, then the fix of today's case (`Root cause:`, `Improve:`, `Fix:`).
+The scope, the order, the lesson's home and the Q&A round: rule `playbook-loop`.
 
 ## Codex jobs
 
