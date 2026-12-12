@@ -52,4 +52,4 @@ Extends `scripts/lanes/check.js` (`audited`, `runCheck`), `scripts/lanes/unappro
 Approving a lane for the owner; a check for Codex jobs (collect has its own); the lessons part of #891.
 
 ## Status
-agreed 12-12.
+agreed 12-12. tests first: 9aabe1de8
