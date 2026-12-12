@@ -16,6 +16,6 @@
 - In Away, proposals are `proposal` log entries (`--kind proposal --exit <exit>`), on the Inbox item when no story is
   in play; a choice covered by the spec is a `decision` log entry. The user confirms declines, drops and `wont-do` resolutions.
 - Never start an interactive REPL or shell (python or node with no script).
-- A report's `fact:` and `verdict:` lines are its last lines, after "Processes left"; the hook reads only that block.
+- A report's `fact:` lines are its last lines, after "Processes left"; the hook reads only that block. A reviewer's verdict is the command `trickster verdict` (a `verdict:` text line records nothing).
 - Stop every process and background task you started (servers, watchers, test runs) before reporting.
 - State "Processes left: none" in the hand-off, or list each kept PID and why.

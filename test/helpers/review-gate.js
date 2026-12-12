@@ -56,7 +56,7 @@ function gating(t) {
     return { child, done: new Promise((resolve) => { child.on("error", () => resolve({ status: -1, out })); child.on("close", (status) => resolve({ status, out })); }) };
   };
   p.stopLater = (role, report, id = `${role}-late`) => p.later(process.execPath, [path.join(ROOT, "scripts", "hooks", "agents-status.js")], { env: { ...p.env, CLAUDE_PROJECT_DIR: p.main },
-    input: JSON.stringify({ cwd: p.main, hook_event_name: "SubagentStop", agent_type: `trickster:${role}`, agent_id: id, last_assistant_message: report }) });
+    input: JSON.stringify({ cwd: p.main, ...p.viaCommand({ hook_event_name: "SubagentStop", agent_type: `trickster:${role}`, agent_id: id, last_assistant_message: report }) }) });
   p.lightLater = () => p.later(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "check", "--light", "--story", "1"], { cwd: p.wt });
   p.fact = (fact) => Facts.appendFact(path.join(p.state, "facts.jsonl"), { story: "1", by: "hook", via: "tool", ...fact });
   /** the base branch's config on origin says prGate (pushed from main); the branch's own config is untouched */

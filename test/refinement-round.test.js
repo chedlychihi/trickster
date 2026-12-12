@@ -32,8 +32,8 @@ test("ux-reviewer reads a draft for what would stop the user keeping the screen"
   all(flat(read("agents", "ux-reviewer.md")), [/stop the user (from )?keeping the screen/i, /multi-select/]);
 });
 
-test("ux-reviewer's draft read ends with an APPROVED verdict line on the spec commit's full sha", { timeout: 10000 }, () => {
-  all(flat(read("agents", "ux-reviewer.md")), [/verdict: APPROVED sha=<full/, /spec commit/i]);
+test("ux-reviewer's draft read runs an APPROVED verdict command on the spec commit's full sha", { timeout: 10000 }, () => {
+  all(flat(read("agents", "ux-reviewer.md")), [/trickster verdict APPROVED --sha <full/, /spec commit/i]);
 });
 
 test("nothing is committed on the branch until the ux-reviewer's draft read stops", { timeout: 10000 }, () => {

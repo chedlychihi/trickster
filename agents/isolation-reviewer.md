@@ -28,5 +28,5 @@ touches and how it stays apart) to `<handoff-dir>/<id>-isolation-list.md`; it go
 Build pass: review the same diff against that list and new risks.
 
 Report: first line = the verdict word; keep it to 8 lines at most, with details in the hand-off file. Findings first, then "Processes left:
-none", then ends on `verdict: APPROVED|CHANGES|BLOCKED sha=<full 40-character head sha>`, naming the head it reviewed in full (the hook ignores a short one). Only lows: APPROVED. Classes (`classes=`) and `Design fix:`: as the card-reviewer. End with the probe line (rule design-probe).
+none". Before you report, run `trickster verdict <APPROVED|CHANGES> --sha <full 40-character head sha of the reviewed commit>` from your Bash tool (a short sha records nothing; a `verdict:` text line records nothing); BLOCKED is text only, no verdict. Only lows: APPROVED. Classes (`--classes "<a>;<b>"`) and `--design-fix`: as the card-reviewer. End with the probe line (rule design-probe).
 Hand-off and processes: rule `agent-reports`; the output `<handoff-dir>/<job>-isolation-reviewer.md`.
