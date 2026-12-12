@@ -22,7 +22,7 @@ const { handoffOf } = lib;
 const { loadConfig } = require("../lib/config");
 const { openStore } = require("../story/store");
 const { gateRefusal, mainStoryRefusal } = require("../story/cards");
-const { parseReport, linesOf, strayOf, findingsOf, designFix } = require("../story/fact-lines");
+const { parseReport, linesOf, strayOf, findingsOf } = require("../story/fact-lines");
 
 const HOOK = "agents-status";
 const THROTTLE_MS = 20000;
@@ -109,7 +109,7 @@ function start(input, ctx) {
   const card = /card on story #(\d+), branch ([\w./-]*[\w-])/i.exec(prompt);
   fact(ctx, story.id, "agent-started", { role, ...(card && Number(card[1]) === story.id ? { branch: card[2] } : {}), ...(lens ? { lens } : {}), ...(gate?.head ? { head: gate.head } : {}) });
   const seen = gates.reviewersOf(ctx.store.config).includes(role) ? [...gates.earlierClasses(ctx, story.id).values()] : [];
-  if (seen.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `Classes of #${story.id}'s earlier review rounds: ${seen.join("; ")}. Name each finding's class on the verdict line (classes=<a>;<b>), reusing these spellings; a repeated class needs a "Design fix:" line naming a file or function.` } }));
+  if (seen.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `Classes of #${story.id}'s earlier review rounds: ${seen.join("; ")}. Name each finding's class with trickster verdict --classes '<a>;<b>', reusing these spellings; a repeated class needs --design-fix <file or function>.` } }));
   return 0;
 }
 
@@ -167,7 +167,7 @@ function tool(input, ctx) {
       const report = firstLine(input.tool_input?.message);
       const lines = linesOf(input.tool_input?.message).slice(-8).map((line) => clip(line, 300));
       const stray = strayOf(input.tool_input?.message)[0];
-      return report ? Object.assign(mine, { report, agentId: input.agent_id, handed: true, findings: findingsOf(input.tool_input?.message), designFix: designFix(input.tool_input?.message) }, lines.length ? { lines } : {}, stray ? { stray: clip(stray, 300) } : {}) && entries : null;
+      return report ? Object.assign(mine, { report, agentId: input.agent_id, handed: true, findings: findingsOf(input.tool_input?.message) }, lines.length ? { lines } : {}, stray ? { stray: clip(stray, 300) } : {}) && entries : null;
     }
     if (mine.doingAt && ctx.now - Date.parse(mine.doingAt) < THROTTLE_MS) return null;
     const args = input.tool_input || {};

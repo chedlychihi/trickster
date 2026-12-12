@@ -19,19 +19,23 @@ text. Part 1 only; BLOCKED stays out (a reviewer that cannot judge reports BLOCK
 
 ## Spec values
 
-1. Command: `trickster verdict <APPROVED|CHANGES> --sha <sha> [--classes <a>;<b>]` (new top-level command, new file
+1. Command: `trickster verdict <APPROVED|CHANGES> --sha <sha> [--classes <a>;<b>] [--design-fix <file|function>]` (new top-level command, new file
    `scripts/story/verdict.js`, dispatched from `bin/trickster.js`). No other value for the first word.
-2. Caller: an agent only. The identity is `TRICKSTER_AGENT`, else the call log (`scripts/story/call-log.js`): the fact-guard
+2. Caller: an agent only. The identity is the call log (`scripts/story/call-log.js`): the fact-guard
    hook logs the call's `verdict` text (a `;` inside `--classes` never cuts it) and now the agent id as well as its role;
-   the CLI finds the latest line within the window whose text holds its own value and sha. No such line (the main
+   the CLI finds the latest line within the window whose text holds its own value and sha; a line that names the caller wins
+   over `TRICKSTER_AGENT`, which only grants when no line matches (a builder with `TRICKSTER_AGENT=card-reviewer` is a builder).
+   The auto-ship `except` applies only when the caller's own agents-active entry has the verdict's role. No such line (the main
    conversation, a terminal, an agent's other command in the log) is a refusal, never a fallback to "any agent line":
    exit 1, no fact, the message says only a reviewer agent records a verdict.
 3. Role and story: the role is the agent's (plugin prefix dropped) and must be a reviewer role (`reviewersOf`: the core four
    and `review.reviewers`), else refused naming reviewers. The story is the one of its job card (its `agents-active` entry by
    agent id, the facts as fallback as `storyOfAgent`); a lens its brief named makes the role `<role>/<lens>`.
 4. Sha: the full 40-character head of the story's branch (the PR head read live at Waiting merge, as the hook did); a short
-   or other sha is refused with no fact and the message names the full head. The repeat-class rule (a class from an earlier
-   round needs a `Design fix:` line in the report) stays in the hook's report reading, not in the command.
+   or other sha is refused with no fact and the message names the full head. The repeat-class rule is checked in the command (owner
+   12-12): an APPROVED or CHANGES whose class repeats an earlier round's class is refused with no fact unless
+   `--design-fix <file|function>` names a file or a function; nothing is held, and no stop or settle path reads a Design fix
+   line. `none` (any case) is no class (#899): one normalizer for the command, the fact lines and the earlier-classes reader.
 5. Fact: kind `verdict`, `data { role, verdict, sha, agentId, classes? }`, written under the store lock with the round-cap
    check, the story log report entry, and for an APPROVED of the card-reviewer or security-reviewer without a lens the same
    settle as today (`review-gate.settle`: the approval stands once the check at the sha is green). One fact per call; a

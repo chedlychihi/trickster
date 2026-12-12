@@ -70,4 +70,7 @@ function findingsOf(text) {
 /** A `Design fix:` line naming a file (name.ext) or a function (name() or name(args)) */
 const designFix = (text) => [...String(text ?? "").matchAll(/^\s*(?:[-*]\s+)?Design fix:\s*(.+)$/gim)].some((one) => /[\w-]+\.[A-Za-z]{1,5}\b|\b[A-Za-z_$][\w$]*\(/.test(one[1]));
 
-module.exports = { parseReport, linesOf, strayOf, findingsOf, designFix };
+/** The classes of a `--classes a;b` value, trimmed; "none" (any case) is no class (#899): the one reading of the command, the facts and the earlier-classes reader */
+const classesOf = (text) => (Array.isArray(text) ? text : String(text ?? "").split(";")).map((one) => String(one).trim()).filter((one) => one && one.toLowerCase() !== "none");
+
+module.exports = { parseReport, linesOf, strayOf, findingsOf, designFix, classesOf };

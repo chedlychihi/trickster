@@ -29,10 +29,11 @@ function viaCommand(p, input) {
   const message = input.last_assistant_message;
   const found = input.hook_event_name === "SubagentStop" && /reviewer$/.test(input.agent_type || "") && typeof message === "string" ? OLD_LINE.exec(message.replace(/\s+$/, "")) : null;
   if (!found) return input;
+  const fix = /^\s*(?:[-*]\s+)?Design fix:\s*(.+)$/im.exec(message)?.[1]?.trim(); // the report's Design fix line is the command's --design-fix
   const role = input.agent_type.replace(/^[\w.-]+:/, "");
   const agentId = input.agent_id || `${role}-v${++count}`;
   runNode(p, path.join(ROOT, "scripts", "hooks", "agents-status.js"), { text: JSON.stringify({ cwd: p.main, hook_event_name: "SubagentStart", agent_type: input.agent_type, agent_id: agentId }) });
-  command(p, role, agentId, [found[1].toUpperCase(), "--sha", found[2], ...(found[3] ? ["--classes", found[3]] : [])]);
+  command(p, role, agentId, [found[1].toUpperCase(), "--sha", found[2], ...(found[3] ? ["--classes", found[3]] : []), ...(fix ? ["--design-fix", fix] : [])]);
   return { ...input, agent_id: agentId, last_assistant_message: message.replace(/\s+$/, "").slice(0, found.index) };
 }
 

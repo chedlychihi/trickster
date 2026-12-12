@@ -41,15 +41,15 @@ function first(t, classes = "stale lock") {
   p.fix();
   return p;
 }
+/** #884: the command refuses a repeat class without --design-fix: no verdict fact at the head, no approval, the message and a finding name the flag and the earlier classes */
 function refusedAs(p, run) {
   assert.equal(run.status, 0, run.stderr);
-  const fact = last(p);
-  assert.equal(fact.data.verdict, "CHANGES", JSON.stringify(fact));
-  assert.match(String(fact.data.why), /Design fix/i);
+  assert.notEqual(p.verdictRun.status, 0, "the command refused");
+  assert.match(`${p.verdictRun.stdout}\n${p.verdictRun.stderr}`, /design-fix/i);
+  assert.equal(last(p), undefined, "a refused command records no verdict fact");
   assert.equal(p.factsOf("approved").length, 0, "a refused report approves nothing");
-  const finding = p.findings().at(-1);
+  const finding = p.findings().findLast((one) => /design-fix/i.test(one.text));
   assert.ok(finding, JSON.stringify(p.item().log));
-  assert.match(finding.text, /Design fix/i);
   assert.match(finding.text, /stale lock/i, "the refusal lists the earlier classes");
 }
 
@@ -61,7 +61,7 @@ test("the verdict fact records the classes of the report", T, (t) => {
   assert.match(classesOf(last(p)), /dead pid/);
 });
 
-test("a repeat class without a Design fix line is refused: a CHANGES fact naming it, a finding listing the earlier classes", T, (t) => {
+test("a repeat class without a Design fix line is refused by the command: no fact, a finding listing the earlier classes", T, (t) => {
   const p = first(t);
   refusedAs(p, report(p, "CHANGES", "stale lock", { lines: ["src/a.js:1 the lock again"] }));
 });
@@ -78,11 +78,7 @@ test("the same class in other case or spacing counts as a repeat", T, (t) => {
 
 test("an APPROVED that repeats a class without a Design fix is no approval", T, (t) => {
   const p = first(t);
-  const run = report(p, "APPROVED", "stale lock");
-  assert.equal(run.status, 0, run.stderr);
-  assert.notEqual(last(p).data.verdict, "APPROVED");
-  assert.match(String(last(p).data.why), /Design fix/i);
-  assert.equal(p.factsOf("approved").length, 0);
+  refusedAs(p, report(p, "APPROVED", "stale lock"));
 });
 
 test("a new class never needs a Design fix", T, (t) => {
