@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT, project, minimalConfig, saveCopy } = require("./helpers/project");
+const { ROOT, project, minimalConfig, saveCopy, dashboardStartOff } = require("./helpers/project");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const lib = (name) => require(path.join(ROOT, "scripts", "lib", name));
@@ -237,6 +237,7 @@ test("value 5: a payload with no prompt or a non-string one keeps Away; back, st
 test("value 6: session start says Away is on since the parsed time, prints no time for an unreadable one, and nothing after Away", (t) => {
   const p = owned(t);
   saveCopy(p.main);
+  dashboardStartOff(p.main); // the welcome hook would start a real dashboard (#259)
   fs.writeFileSync(path.join(p.dir, "gh.json"), "[]");
   const welcome = () => contextOf(hook("welcome", p, {}));
   const started = Date.now() - H;

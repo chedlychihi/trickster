@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT, project, saveCopy } = require("./helpers/project");
+const { ROOT, project, saveCopy, dashboardStartOff } = require("./helpers/project");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const run = (cwd, args, env) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", windowsHide: true, env: { ...process.env, ...env } });
@@ -16,6 +16,7 @@ const ISSUES = [{ number: 71, title: "Search is slow", state: "OPEN" }, { number
 function withIssues(t, extra = {}) {
   const p = project(t);
   saveCopy(p.main);
+  dashboardStartOff(p.main); // the welcome hook would start a real dashboard (#259)
   const file = path.join(p.dir, "gh.json");
   fs.writeFileSync(file, "[]");
   fs.writeFileSync(`${file}.issues`, JSON.stringify(ISSUES));
