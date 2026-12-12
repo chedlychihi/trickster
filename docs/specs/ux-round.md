@@ -1,95 +1,100 @@
 <!-- template: spec v4 -->
 # UX round: after each UI build the owner picks fixes for what still looks off (story #892)
 
-Feature: after a screen is built, the ux-reviewer lists its design problems with two fixes each and draws its picks; the owner answers in question
-  rounds; the builder fixes the chosen ones in one round, before the code reviews.
+Feature: after a screen is built, the ux-reviewer lists its design problems with two fixes each; the owner answers in question rounds; one drawing
+  shows the result; the builder makes the fixes in one round, before the code reviews.
 Goal: the owner, 11-12: screens get better while they are built, not weeks later. Model run: the dashboard top (#890), where ten problems were found after
   the build and cost a hotfix of their own.
 Who: the ux-reviewer (finds, draws); the main conversation (asks, because agents cannot); the owner (picks); the builder (fixes).
 Flow:
   1. The builder reports a screen change as built, its own checks green.
-  2. The ux-reviewer does its picture check, then lists the N worst design problems, each with two fixes and its pick, and draws the screen with its
-     picks applied (the draft).
-  3. The main conversation shows the built picture beside the draft and asks in rounds of up to 4 questions, worst problem first.
-  4. The answers update the draft once; the owner confirms it; it becomes the story's target picture.
-  5. The builder fixes everything picked in one round. Then the code reviews, the PR and the owner's look, as today.
-Who can do what: only the owner picks and confirms; the ux-reviewer changes no code; a confirmed target is never redrawn to match the build.
-Created / changed: the draft (an HTML file and its picture); the spec's `Targets:` line; one knob; three agent and skill texts.
-Ends / cleanup: the draft's HTML goes with the story's scratch folder; the confirmed picture stays with the spec, the target it replaces is removed.
+  2. The ux-reviewer shoots the built screen and lists the N worst design problems, each with two fixes, its pick and a crop.
+  3. The main conversation asks in rounds of up to 4 questions, worst problem first, each crop shown before its question.
+  4. The ux-reviewer draws the screen once with the picked fixes; the owner confirms it; it becomes the target of that screen and width.
+  5. The builder makes the picked fixes in one round. Then, once: the card review with its picture check, the other reviews, the PR, the look.
+Who can do what: only the owner picks and confirms a target; the ux-reviewer changes no code and no `Targets:` line; the main conversation writes the
+  confirmed SHA; no agent redraws a confirmed target to match the build.
+Created / changed: one drawing and its picture on the story; the spec's `Targets:` line and Compare list; one knob; the agent and skill texts.
+Ends / cleanup: crops and the drawing's HTML end with the ux-reviewer's folder; the replaced target's picture goes by `--replace`, as today.
 Settings: `work.profiles.<name>.uxFindings` (value 2); `ui.uxReviewer` off turns the whole round off, as today.
 Notifications: the question rounds only.
-Reuse: the picture check and `trickster shot` (`agents/ux-reviewer.md`), the Targets rules and their SHA confirmation (`docs/specs/screen-targets.md`), the owner's
-  look (`ui.lookStep`), `docs/rules/taste.md`, the decision lines of the card review.
-Not included: a UX round for a screen nobody changed; a check that stops a merge when a problem stays open; drawing options before the build, which the
-  spec step does already.
+Reuse: `trickster shot` with `--selector` or `--clip` for the crops, `trickster mockup init` for the drawing, `trickster story picture … --label … --replace`
+  and the Targets rules (`docs/specs/screen-targets.md`, `docs/specs/screen-targets-values.md`), the owner's look (`ui.lookStep`), the Inbox for follow-ups.
+Not included: a round for a screen nobody changed; a gate that stops a merge while a problem is open; target options before the build, which the spec
+  step does already.
 Open questions: none.
 
 ## Use cases
 
 - The owner wants to see what is still off when a screen is built → Spec value 3
 - The owner wants to choose between two fixes, or leave it, when a problem is shown → Spec value 4
-- The owner wants to see the result before it is built when several fixes are picked → Spec value 5
+- The owner wants to see the result before it is built when they have picked → Spec value 5
 - The owner wants fewer questions when the change is small → Spec value 2
 - The builder wants one list, not a trickle, when the owner has answered → Spec value 6
-- The owner wants the build to go on when they are away → Spec value 8
-- The owner wants a pick never to be asked twice when the same screen changes again → Spec value 7
+- The owner wants the screen merged and the problems kept for later when they are away → Spec value 8
+- The owner wants no second question about the same screen when a round will follow → Spec value 9
+- The owner wants a problem they left as is not asked again when the same screen changes → Spec value 7
 - A teammate wants their own number when they work on their clone → Spec value 2
 
 ## User journeys
 
 First and daily:
-- 1. a small screen change is built 2. five problems 3. two question rounds 4. the draft is confirmed 5. one fix round 6. reviews → test: ux-round-small
+- 1. a small screen change is built 2. five problems 3. two question rounds 4. the drawing is confirmed 5. one fix round 6. reviews → test: ux-round-texts
 Failure and recovery:
-- 1. the picture check fails 2. the builder fixes that first 3. then the round starts → test: ux-round-after-check
-- 1. the owner dismisses the questions 2. nothing is changed 3. the problems stay listed for their look → test: ux-round-dismissed
-Another person or machine: none: the round runs where the screen was built, and the target travels with the spec
+- 1. the screen cannot be drawn 2. the crops and the numbered picks are the order 3. the old target stays 4. the look decides → test: ux-round-texts
+- 1. the owner dismisses the questions 2. the same list comes back once, at the look 3. unanswered there: dropped → test: ux-round-texts
+Another person or machine: none: the round runs where the screen was built, and the target travels with the spec and the story
 Leaving and off:
-- 1. the owner is away 2. the round is listed, not asked 3. the story waits for their look as today → test: ux-round-away
-- 1. `uxFindings` is 0 2. the picture check runs alone → test: ux-round-off
+- 1. the owner is away 2. the screen merges as built 3. the problems wait as one story → test: ux-round-texts
+- 1. `uxFindings` is 0 2. no round, the reviews start at once → test: ux-round-knob
 
 ## Spec values
 
-1. When: every story that changes a file of `ui.files`, on any route but tiny, after the builder's `built` and before the card review. Once per story: a later fix
-   round gets the picture check only.
+1. When: every story that changes a file of `ui.files`, on the normal and risky routes, attended, after the builder's `built` and before the card review. Once per
+   story. Not on the tiny route and not on the direct path.
 2. How many: `work.profiles.<name>.uxFindings` `{ big, small }`, each 0 to 20, per clone. Defaults: 10 and 5 for normal, turbo and night; 3 and 3 for light. Big is a
-   new screen, or 3 or more parts changed (rows of the spec's `## Compare list`). The main conversation writes `Findings: <n>` in the ux-reviewer's brief.
-   N is a ceiling: fewer real problems give a shorter list, and none is a valid answer.
-3. One finding, worst for the user first: `<k>. <part>: <what is wrong, as the user meets it>`, `A: <fix>`, `B: <fix>`, `Pick: A|B, <why in a few words>`, and the
-   crop that shows it. The list replaces today's taste ideas. It never repeats a line of `taste.md` the owner decided the other way, nor a row the confirmed target
-   shows on purpose, unless a user cannot use it.
-4. The questions: one per finding, its options A and B (the pick first, with "(Recommended)") and "Leave as is"; 4 in a round, until all are answered. The built
-   picture and the draft are shown before the first round.
-5. The draft: the built page saved as one HTML file, the picks applied, shot at the same width as the built picture, next to it as `<spec>-draft.png`. The answers change it once.
-   The owner confirms it in one last question; then it is saved as a `Targets:` picture with its SHA, in place of the target of that screen. All "Leave as is": no
-   draft to confirm, the target stays.
-6. The fix brief holds the confirmed picture and the picked fixes as numbered lines. One round, tests first where behaviour changes. The picture check that follows
-   compares with the new target.
-7. A pick against the recommendation, and each "Leave as is", is one line in `docs/rules/taste.md`, by its rule.
-8. Unattended, the round is not asked and nothing is applied: the findings and the draft go to the return report, and the story waits for the owner's look
-   (`ui.lookStep`) as today. At their return the rounds come first, then the look.
+   new screen, or 3 or more rows in the spec's `## Compare list`. The main conversation writes `Findings: <n>` in the ux-reviewer's brief; without that line the
+   ux-reviewer uses 5. N is a ceiling: fewer real problems give a shorter list, and none is a valid answer.
+3. One finding, worst for the user first: `<k>. <part>: <what is wrong, as the user meets it>`, `A: <fix> (look|behaviour)`, `B: <fix> (look|behaviour)`,
+   `Pick: A|B, <why in a few words>`, and the file of its crop. The list replaces today's taste ideas. A finding may differ from a confirmed target only as this
+   question to the owner. The list leaves out what `docs/rules/taste.md` decided and what value 7 lists as left.
+4. The questions: one per finding, the pick first with "(Recommended)", the other fix, and "Leave as is"; at most 4 in a round, until all are asked.
+5. The drawing: a new run of the ux-reviewer, after the last answer, only when a fix was picked: the built screen on the mockup kit with the picked fixes, at the
+   width of the built picture. It says in one line which parts it could not draw. One question: "build this", or what is off (one redraw). On the yes the main conversation
+   saves it with `trickster story picture <id> <png> --label "<screen> <width>: final" --replace` and commits its SHA in `Targets:`. Other widths keep their targets.
+   A screen that cannot be drawn: no drawing, the old target stays, the numbered picks are the order.
+6. The fix brief to the same builder: the picked fixes as numbered lines, and the new target. A `look` fix adds or changes its Compare-list row. A `behaviour` fix
+   first gets its Spec value line and its failing test. One round. The picture check then runs once, with the card review, against the target in force.
+7. Every finding and its answer stays in the spec under `## UX round`, one line each. "Leave as is" goes no further than that list; `taste.md` keeps its own rule (a rule the owner
+   states, or the same pick seen twice).
+8. Unattended, no round runs before the merge and nothing is applied: the list is still made, the reviews and the merge go on as today, and the findings go into one
+   follow-up story per screen, `UX round: <screen>`, with their crops, named in the return report. The round does not hold the merge; the owner's look
+   does where the project turned `ui.lookStep` on, as today.
+9. With a round ahead, the first-look question (`Look: first`) is not asked: its picture opens the first round.
 
 ## Touches
 
-**Files and callers**: `agents/ux-reviewer.md` (31 lines, limit 40: the taste-idea part is replaced); `skills/orchestrate/notice.md` (89 lines, limit 90: its UX sentence points to the
-  new file); new `skills/orchestrate/ux-round.md` (the steps of values 3 to 8); `skills/orchestrate/modes.md` (the return); `rules/feature-spec.md` (194 lines: "taste ideas" becomes
-  the UX round); `scripts/lib/config-work.js` (the knob); `docs/specs/work-profiles.md`.
-**Old tests**: the text tests that name "taste ideas" or "3 ideas".
+**Files and callers**: `agents/ux-reviewer.md` (31 lines, limit 40: the taste-idea part and "never propose a difference from the targets" change); new
+  `skills/orchestrate/ux-round.md` (the steps of values 1 to 9); `skills/orchestrate/notice.md` (89 lines, limit 90: its screen line points there);
+  `skills/orchestrate/modes.md` (value 8); `rules/feature-spec.md` (194 lines: "taste ideas" becomes the round); `scripts/lib/config-work.js` (the knob);
+  `docs/specs/work-profiles.md`.
+**Old tests**: the text tests that name "taste ideas", "3 ideas" or the order of the picture check.
 **Lanes**: unit, docs.
 **Build items**: 3.
-**In flight**: #857 rewrites lines of `notice.md` and `feature-spec.md`; this build starts after it. #891 adds a knob to the same file.
+**In flight**: after #857 (it rewrites lines of `notice.md` and `feature-spec.md`) and #891 (a knob in the same file).
 
 ## Alternatives and non-goals
 
-After the code reviews, as the picture check runs today: every picked fix moves the head, so both reviews and CI run twice. Letting the builder apply the picks unasked:
-the owner's taste wins and is not known. A gate that counts answered findings: the owner's look already stops the merge.
+After the code reviews, as the picture check runs today: every picked fix moves the head, so both reviews and CI run twice. A drawing before the answers: up to two
+drawing runs for one screen. Applying the picks unasked: the owner's taste wins and is not known. One number for every size: the owner chose two on 11-12.
 
 ## Design probe
 
 Uncovered: a project without `ui.files` never gets a round
 General form: the same list could serve a page that is already live; today it starts from a build only
 Wins: the ten problems of the dashboard top would have been one fix round and not a story of their own.
-Cost: one ux-reviewer run that exists already gets longer; 2 to 3 question rounds for a big screen.
-Changeability: the number is a knob; the steps live in one file.
+Cost: two ux-reviewer runs per screen story (the list, the drawing) and 2 to 3 question rounds for a big one.
+Changeability: the numbers are a knob; the steps live in one file.
 
 ## Rollout
 
@@ -97,24 +102,32 @@ An optional knob, no migration. Stories already in review finish the old way.
 
 ## Contract
 
-New: knob `uxFindings`, brief line `Findings: <n>`, `skills/orchestrate/ux-round.md`. Changed: the ux-reviewer's taste ideas become findings; the picture check moves before
-the card review.
+New: knob `uxFindings`, brief line `Findings: <n>`, spec section `## UX round`, `skills/orchestrate/ux-round.md`. Changed: the ux-reviewer's taste ideas become findings; the
+round runs before the card review; the picture check runs once, after the fixes.
 
 ## Test plan
 
-Journey ux-round-small
-  The texts agree: `notice.md` sends every screen build to `ux-round.md` before the card review; that file holds the finding's form, the three options, 4 a round, the one
-  redraw, the confirmation and the one fix round; `ux-reviewer.md` holds the same form and the line `Findings:`.
-Journey ux-round-after-check
-  The text puts the picture check and its fix before the questions.
-Journey ux-round-dismissed
-  The text says: no answer, no change, the findings stay for the look.
-Journey ux-round-away
-  `modes.md` and `ux-round.md` agree: listed, not asked, asked at the return.
-Journey ux-round-off
-  `uxFindings` 0 and `ui.uxReviewer` off: the text runs the picture check alone, or nothing.
-Rules: the knob's defaults per profile, 0 to 20, a wrong value refused naming it; the line limits of the agent and skill files hold.
-First real run: the next screen story of this repository, its rounds timed.
+The round itself is agent work, proven by its first real run. The tests hold the parts code or a text limit can break.
+Journey ux-round-texts
+  `notice.md` names `ux-round.md` for a screen build, and the file exists and prints with `trickster rule skill:orchestrate/ux-round`; `ux-reviewer.md` holds `Findings:` and the finding's
+  form, and no longer the taste-idea part; the line limits of the agent, skill and rule files hold.
+Journey ux-round-knob
+  Defaults per profile; 0 and 20 pass, -1, 21 and an unknown key are refused naming the knob; a clone's own value wins.
+Rules: a spec with a `## UX round` section passes the v4 template.
+First real run: the next screen story of this repository; its rounds and its two agent runs are timed.
+
+## Critique
+
+Critic: spec-reviewer 12-12 at a58b1e78, 8 findings
+- the picture check was held three times → Spec value 6
+- it contradicts "never propose a difference from a target" → Spec value 3
+- who swaps the target and its SHA was not said → Spec value 5
+- saving a built page as one file is not possible, and the drawing is a run of its own → owner: drawn once, after the answers
+- the first look, away and dismissed were open → owner: away merges as built, the problems become a story
+- a behaviour change could slip in as a design fix → Spec value 6
+- one number instead of two is declined: the owner chose two on 11-12; a taste line per answer is dropped → Spec value 7
+- tests of wording prove little → Spec value 2
+Owner: agreed 12-12
 
 ## Status
-12-12: draft from the owner's picks of 11-12, waiting for its critic.
+agreed 12-12. Next: the test-writer, after #857 and #891 are on main.
