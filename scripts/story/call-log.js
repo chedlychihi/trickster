@@ -1,7 +1,7 @@
 // The call log (#313 part 3, fix rounds 6-8, owner 29-11): the fact-guard hook (scripts/hooks/fact-guard.js) appends every
 // Bash, PowerShell and Monitor call of a project, with the agent that made it (null: the main conversation), to
 // <state>/hook-calls.jsonl, one JSON line { at, agent, agentId, cwd, cmd, verdict }, about the last 200 kept. `cmd` holds only the
-// `story fact` / `set` / `undo` / `restore` (and `traps flush`, switch part D) text of the call (quotes dropped, a few hundred characters), null for any other command.
+// `story fact` / `set` / `undo` / `restore` (and `traps flush`, switch part D; the work command, #901, as `work ...`) text of the call (quotes dropped, a few hundred characters), null for any other command.
 // `agentId` is the agent's own id; `verdict` holds the call's `trickster verdict ...` text (a `;` in --classes kept) for the verdict command (#884, scripts/story/verdict.js).
 // The story CLI asks who called it. First, its own call: the latest line in the WINDOW_MS before its start whose cmd holds
 // its command, id, kind and flags; that line's agent decides (an agent: refused; null, the main conversation: allowed), so
@@ -23,7 +23,7 @@ const CMD_MAX = 300;
 
 /** The `story fact` / `set` / `undo` / `restore` parts of a shell text, quotes and escapes dropped, or null when it names none */
 function storyText(text) {
-  const parts = [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\b(?:story\s+(?:fact|set|undo|restore|answer)|traps\s+flush)\b[^\n;&|]*/gi)].map((one) => one[0].trim().slice(0, CMD_MAX));
+  const parts = [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\b(?:story\s+(?:fact|set|undo|restore|answer)|traps\s+flush)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)work\b[^\n;&|]*/gi)].map((one) => one[0].trim().slice(0, CMD_MAX));
   return parts.length ? parts.slice(0, 4).join(" ; ") : null;
 }
 
@@ -54,6 +54,7 @@ const escape = (word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  */
 function matches(cmd, args) {
   if (typeof cmd !== "string" || !args.length) return false;
+  if (args[0] === "work") return cmd.split(" ; ").some((part) => part.trim().split(/\s+/).join(" ") === args.join(" ")); // the same words (#901)
   if (args[0] === "traps") return cmd.split(" ; ").some((part) => /^traps\s+flush\b/.test(part.trim())); // the traps CLI: ["traps", "flush"]
   const flags = args.slice(2).map(String).filter((one) => /^--[\w-]+$/.test(one) && !/^--(data|by)$/.test(one));
   return cmd.split(" ; ").some((part) => {
@@ -80,6 +81,7 @@ function callerAgent(dir, before = Date.now(), args = [], window = WINDOW_MS) {
     }
     const own = calls.findLast((call) => matches(call.cmd, args));
     if (own) return agentOf(own);
+    if (args[0] === "work") return null; // #901: a terminal call is never logged, so no match of its own = the owner
     return agentOf(calls.findLast((call) => agentOf(call) && !(typeof call.verdict === "string" && fs.existsSync(claimOf(dir, call)))));
   } catch { return null; } // no log
 }
