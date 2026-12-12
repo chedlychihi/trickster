@@ -19,9 +19,9 @@ function modelOf(store) {
 function withBoardNeeds(rows, state) {
   const { needsYou } = require("./board"), { heldByTrain } = require("./run-rows");
   const held = (id) => heldByTrain(state.list.items.find((item) => item.id === id) || {}, state), seen = new Set();
-  const kept = rows.filter((row) => !held(row.story) && (row.source === "proposals" || !seen.has(row.story) && seen.add(row.story)));
+  const kept = rows.filter((row) => !held(row.story) && (seen.add(row.story), true)); // the model's own rows stay, even two of one story
   const extra = needsYou(state.list.items, state.prs, state).filter((row) => !seen.has(row.id) && ["look", "merge"].includes(row.kind))
-    .map((row) => ({ text: `#${row.id}: ${row.text}`, story: row.id, source: row.kind }));
+    .map((row) => ({ text: `#${row.id} (${row.text})`, story: row.id, source: row.kind }));
   return [...kept, ...extra];
 }
 
@@ -115,4 +115,4 @@ function statusHtml(state) {
 }
 
 const statusPart = (state) => part("status", statusHtml(state));
-module.exports = { statusData, statusHtml, statusPart, tracksHtml, nextHtml, needsHtml };
+module.exports = { withBoardNeeds, statusData, statusHtml, statusPart, tracksHtml, nextHtml, needsHtml };

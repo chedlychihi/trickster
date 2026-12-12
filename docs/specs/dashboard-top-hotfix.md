@@ -41,7 +41,7 @@ The screenshot `dashboard-top-hotfix-before.jpg` shows: the header bell says "3 
 8. Both summaries start with `<b data-band-label>`; its rule fixes the width (90 px or more, `flex:0 0`) and `white-space:nowrap`; `[data-count]` and `.status-you` are `white-space:nowrap`.
 9. The Checks badge number is the count of finished runs with a red lane in the state's checks; its `title` is `<n> red run` or `<n> red runs`; with none red and a run going, it keeps the running dot and count. The badge's dot colour stays red.
 10. `.menu.add>summary` has a solid 1px `--line2` border like `.seg`; the `+ Filter <kbd>F</kbd>` markup is unchanged.
-11. The badge (value 9) counts a finished red run only when its branch is main, or an open story (not Done) holds it as `link.branch`, and no later finished green run of that branch exists; a branch whose latest run is green or whose story is Done adds none. The title counts the same.
+11. The badge (value 9) counts a finished red run only when its branch is main, or an open story (not Done) holds it as `link.branch`, and no later finished green run of that branch exists; a branch whose latest run is green or whose story is Done adds none. The title counts the same. A finished red run with no branch (a hand-run check) counts the same, until a later finished green run with no branch.
 12. `board-chips.js` sets the button text to `less` on expand and back to `+N more` (N kept from the drawn text) on fold.
 13. The one needs list (value 1) is the model's rows plus the Board's merge and look rows the model lacks (an open PR makes a merge row; a story a running train holds is dropped), one row a story: the model reads local files only, the open PRs come from the dashboard.
 

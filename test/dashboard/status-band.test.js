@@ -123,3 +123,12 @@ test("status band: Next shows the story state as the Board says it, not the bare
   const html = lib("dashboard", "status-band.js").nextHtml(next, { list: { items } }, states);
   assert.deepEqual(byAttr(html, "data-status-next-row").map((row) => text(row).replace(/^.*story \d\s*/, "")), ["PR 405 · review", "builder working", "tests written"]);
 });
+
+test("status band: a merge row reads like the others (title, no stray colon) and two model rows of one story stay", T, () => {
+  const { withBoardNeeds, needsHtml } = lib("dashboard", "status-band.js");
+  const state = { list: { items: [{ id: 884, title: "Feature: every workflow part", stage: "merge", link: { pr: 9 } }] }, prs: [], store: {} };
+  const rows = withBoardNeeds([{ story: 7, text: "#7 (first)", source: "red" }, { story: 7, text: "#7 (second)", source: "look" }], state);
+  assert.equal(rows.filter((row) => row.story === 7).length, 2, "both model rows of #7 stay");
+  const merge = byAttr(needsHtml(rows), "data-status-need").map(text).find((row) => row.includes("884"));
+  assert.ok(merge && /Waiting merge: Feature: every workflow part/.test(merge) && !/#884\s*:/.test(merge) && !/^\s*#?884\s*:/.test(merge), merge);
+});

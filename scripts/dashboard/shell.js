@@ -51,7 +51,7 @@ function navigation(registry, state) {
 function openRedRuns(state) {
   const done = state.checks.filter((run) => !isRunning(run, state.now)), open = new Set(state.list.items.filter((item) => item.stage !== "done" && item.link?.branch).map((item) => item.link.branch));
   const fixed = (run) => done.some((one) => one.branch === run.branch && Date.parse(one.at) > Date.parse(run.at) && (run.branch === "main" || !one.red)); // main: only its latest run counts
-  return done.filter((run) => run.red && run.branch && (run.branch === "main" || open.has(run.branch)) && !fixed(run));
+  return done.filter((run) => run.red && (!run.branch || run.branch === "main" || open.has(run.branch)) && !fixed(run));
 }
 function navCounts(state, registry, active = "/") {
   const { main, more } = navigation(registry, state);
