@@ -79,7 +79,7 @@ Leaving and off:
 10. A screen story holds its screens, in the order they came, none replaced: `Before: <screen> <width>` when its spec is written (a new screen has none), each drawing at the owner's yes as
    `<screen> <width>: final` (a redraw asked before that yes is not attached; of two with one label the later is in force), `After: <screen> <width>` when it is built, and again after a
    fix round. The screens-checker attaches what it shoots; without one the main conversation attaches the Before and the builder the After, with `trickster story picture`. Every stored
-   picture gets its time (`at`); an older one without it counts as older than any other. The screens lane goes on refreshing its own pictures (`by: "screens"`), and only those.
+   picture gets its time (`at`); an older one without it counts as older than any other. The screens lane goes on refreshing its own pictures (`by: "screenshot-lane"`), and only those.
    Names on the dashboard, from one function every place uses: a label that starts with `Before` or `After` (any case) gives that name, one that ends in `: final` gives `Agreed`, any other labelled
    picture keeps its label in the panel; a picture without a label keeps today's rule (first Before, last After). A card that shows two shows the first and the last.
 11. A builder's `built` is refused, as without a green end check (`built-gate.js`), when the story's commits since its base change a screen (`isScreenChange`, as the job card's target check) and an
@@ -157,7 +157,7 @@ Critic: spec-reviewer 12-12 at 0c4b3731 (values 10 and 11), 8 findings
 - `builder.md` has no room; Codex is never given a screen job, so it needs no line → Spec value 11
 - no limit on how many pictures: declined, they are few and the owner wants all
 - a drawing is called After today → owner: `Agreed`
-Owner: agreed 12-12, values 414638c9
+Owner: agreed 12-12, values 4886a516
 
 ## Status
 agreed 12-12, values 10 and 11 in a refinement round the same day. Next: the test-writer, after #857 is on main.
