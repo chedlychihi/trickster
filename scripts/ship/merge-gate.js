@@ -18,6 +18,7 @@ const { isApproved, refusal } = require("../lanes/approval");
 const { unapprovedText, configChanges } = require("../lanes/unapproved");
 const { audit } = require("../audit/run");
 const { lintFile } = require("../checks/cheap-gates");
+const { specCasesOf } = require("../lib/config-work");
 const { pidAlive } = require("../lib/parent-watch");
 
 const REFS = "refs/trickster-merge";
@@ -116,11 +117,12 @@ function approvedHeadLanes(dir, trust, pass) {
 /** The audit rule: [{ blocked: [finding], notes: [file] }] of the head's findings against the base's, per changed file */
 async function judge(ctx, gate, { dir, base, files, baselines }) {
   const timeoutLanes = approvedHeadLanes(dir, ctx.trust, gate.config.env.pass);
-  const head = audit(dir, gate.config, { baselines, timeoutLanes }).findings;
+  const specCases = gate.config.work ? require("../lib/workflow-mode").profileOf(ctx.root, gate.config).specCases : "block"; // the clone's active profile (#896)
+  const head = audit(dir, gate.config, { baselines, timeoutLanes, specCases }).findings;
   const changed = new Set(files);
   const touched = [...new Set(head.map((one) => one.file))].filter((file) => changed.has(file));
   const before = touched.length
-    ? countBy(await withBase(ctx, base, (baseDir) => audit(baseDir, gate.config, { baselines }).findings, { ...WORKTREES, commit: git(ctx.root, "rev-parse", remoteBase(base)), config: gate.config }))
+    ? countBy(await withBase(ctx, base, (baseDir) => audit(baseDir, gate.config, { baselines, specCases }).findings, { ...WORKTREES, commit: git(ctx.root, "rev-parse", remoteBase(base)), config: gate.config }))
     : new Map();
   const now = countBy(head);
   const blockedFiles = touched.filter((file) => now.get(file) > (before.get(file) || 0));
@@ -219,7 +221,7 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.p
       else if (!content.dirty) Status.save(certified, commit, lanes, { root: dir, keys, reusedFrom });
       const { blocked, notes } = await auditChanged(ctx, gate, { dir, base, files });
       if (blocked.length) throw redError(["Merge gate: doctor --audit finds new problems in files this PR changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"), "audit", blocked.map((one) => one.text));
-      const oversize = files.filter((file) => fs.existsSync(path.join(dir, file))).flatMap((file) => lintFile(file, fs.readFileSync(path.join(dir, file), "utf8"), gate.config.lint)); // a deleted file has nothing to lint
+      const oversize = files.filter((file) => fs.existsSync(path.join(dir, file))).flatMap((file) => lintFile(file, fs.readFileSync(path.join(dir, file), "utf8"), { ...gate.config.lint, specCases: specCasesOf(gate.config.work) })); // a deleted file has nothing to lint
       if (oversize.length) throw redError(["Merge gate: lint finds problems in files this PR changes:", ...oversize.map((line) => `- ${line}`)].join("\n"), "lint", oversize);
       if (notes.length) console.log(`Audit note (not blocking): ${notes.join(", ")}`);
       if (full) gate.proofSha = commit; // the merged fact records the exact full run, including a temp merge

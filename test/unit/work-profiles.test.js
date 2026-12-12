@@ -37,10 +37,10 @@ test("config: the four built-in profiles, work.default normal and work.awayMerge
   assert.equal(got?.default, "normal");
   assert.equal(got.awayMerge, "any");
   assert.deepEqual(got.profiles, {
-    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "related" },
-    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "touched" },
-    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched" },
-    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched" },
+    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "related", specCases: "warn" },
+    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "touched", specCases: "block" },
+    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", specCases: "block" },
+    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", specCases: "block" },
   });
 });
 
@@ -48,7 +48,7 @@ test("config: overriding one knob of a profile keeps its other knobs and the oth
   const raw = valid({ work: { profiles: { light: { builders: 0 } } } });
   assert.deepEqual(lib("config").validateConfig(raw), []);
   const { profiles } = lib("config").withDefaults(raw).work;
-  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "related" });
+  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "related", specCases: "warn" });
   assert.equal(profiles.turbo.builders, 3);
 });
 

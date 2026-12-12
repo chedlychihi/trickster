@@ -12,6 +12,9 @@ and correct. The template below is Claude's own checklist; the user sees only th
 - **First read what's there**: the code, notes and specs it touches, and where the same concept already exists.
 - **Something a person uses** (an install, an update, a command, a page): the first round asks how comparable tools do
   it, and the spec follows that unless the user decides otherwise.
+- **Draft first**: before round 1, draft `## Use cases` and `## User journeys` from the code and the request; round 1
+  shows the draft and asks what is wrong or missing. The owner never writes them from scratch. A bug fix states one
+  `Use case:` line in its head: the use case it breaks.
 - **Short rounds of 3-4 questions** (fewer for a small change, more for a shared concept): goal and daily use; flow
   and screens; who may do what, abuse, races; lifecycle, settings, notifications; reuse and refactor; edge cases and
   failures; for a UI, a UX round (the drawing beside 3-5 references of the same use case) and a quality-of-life
@@ -32,10 +35,10 @@ and correct. The template below is Claude's own checklist; the user sees only th
 
 ## Workflow
 
-1. **Spec** from the Q&A rounds, saved as `docs/specs/<feature>.md` (`<!-- template: spec v3 -->` first): the filled
-   template, `## Spec values` (the exact values the user fixed, word for word), `## Touches`, `## Alternatives and
+1. **Spec** from the Q&A rounds, saved as `docs/specs/<feature>.md` (`<!-- template: spec v4 -->` first): the filled
+   template, `## Use cases`, `## User journeys`, `## Spec values` (the exact values the user fixed, word for word), `## Touches`, `## Alternatives and
    non-goals`, a `Design probe` section, `## Rollout`, `## Contract`, `## Test plan`, `## Status`. A fix fills Touches and Contract only; the
-   others are for a feature. Specs marked `spec` (Spec values, Test plan, Status) or `spec v2` stay valid.
+   others are for a feature. Specs marked `spec` (Spec values, Test plan, Status), `spec v2` or `spec v3` stay valid.
    A screen change: compare first, today's screen measured side by side against every target; EVERY difference in
    one Q&A round (take target, keep today's, or a value); answers in `## Compare list`, one line per element/property.
 2. **Checklist** (below) on the spec; the draft's readers start together (skill `feature-build` step 3); risky routes keep
@@ -62,11 +65,12 @@ and correct. The template below is Claude's own checklist; the user sees only th
 ## Template
 
 ```
-<!-- template: spec v3 -->
+<!-- template: spec v4 -->
 Feature: <name>
 Targets: docs/specs/pictures/<spec>-1.png@<sha7>, -2.png@<sha7> (owner confirmed); reference <page path>
 Goal: <one sentence, the user's problem>
 Who: <who uses it, how often>
+Use case: <a fix only: the one use case the bug breaks>
 Flow:
   1. <who> does <what> in <where> → <exactly what they see>
 Who can do what: <each action: who may do it; what anyone else gets>
@@ -80,6 +84,19 @@ Open questions: <the 2-3 decisions for the user>
 ```
 
 ```
+## Use cases   (1-15 lines, drafted before round 1; `->` works for `→`; an indented line continues the one above)
+- <who> wants <goal> when <situation> → Spec value <n> | Not included | follow-up #<id>
+
+## User journeys   (the four labels, once each, in order; a line per journey)
+First and daily:
+- 1. <step> 2. <step> → test: <name of a "Journey <name>" in the Test plan>
+Failure and recovery: <journeys, or none: <reason of at least 4 words>>
+Another person or machine: <journeys, or none: same as First and daily above>
+Leaving and off: <journeys, or none: <reason>>
+(at most 30 lines, 600 characters a label; `work.profiles.<name>.specCases` `block` | `warn`: light warns)
+
+## Spec values   (the user's exact values, numbered `1. `)
+
 ## Touches   (filled by grep at spec time; the spec-reviewer re-runs the greps)
 **Files and callers**: the files and functions the change edits, each with its callers
 **Old tests**: the tests reading each form it changes or removes, by file and test name
@@ -173,4 +190,5 @@ With the brief line `Look: first` it also stops there for the owner's first look
 - **Tests**: every flow step, refusal, race and cleanup has its Test plan line; the test files named in backticks.
 - **Targets**: a screen change names owner-confirmed pictures with matching SHAs and a `## Compare list`.
 - **Design probe**: rule design-probe.
+- **Use cases and journeys**: every use case ends in a Spec value, Not included or a follow-up; every journey has its test.
 - **Docs**: the notes the change touches (`runtime.docsMap`).

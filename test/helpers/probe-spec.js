@@ -24,9 +24,23 @@ function specText(id, { mark = "spec", markAt = 1, section = null, bom = false, 
   return (bom ? "﻿" : "") + (crlf ? text.replace(/\n/g, "\r\n") : text);
 }
 
+// Spec template v4 (docs/specs/spec-use-cases.md, #896): the sections in order as [heading, body]; `parts` replaces a body (null: drops the section)
+const CASES = ["- A developer wants a spec when starting a feature → Spec value 1", "- A teammate wants the same spec when working from another clone → Spec value 1", "- An owner wants a dashboard view when reviewing → Not included"].join("\n");
+const JOURNEYS = ["First and daily:", "- 1. Draft the spec 2. Answer round 1 → test: spec-flow", "Failure and recovery:", "- 1. The lint refuses 2. Fix the line → test: spec-flow",
+  "Another person or machine: none: same as First and daily above", "Leaving and off: none: nothing is created at run time"].join("\n");
+function v4Parts(parts = {}) {
+  const body = { "Use cases": CASES, "User journeys": JOURNEYS, "Spec values": "1. A value.", Touches: "- `src/cart.js`", "Alternatives and non-goals": "- none", "Design probe": sectionOf().split("\n").slice(1).join("\n"),
+    Rollout: "None.", Contract: "None.", "Test plan": "Journey spec-flow (`test/unit/x.test.js`):\n  1. A step.", Status: "Draft.", ...parts };
+  return ["Use cases", "User journeys", "Spec values", "Touches", "Alternatives and non-goals", "Design probe", "Rollout", "Contract", "Test plan", "Status"].filter((name) => body[name] !== null).map((name) => [name, body[name]]);
+}
+/** A valid spec v4 text naming story `id`; `head`: the head lines after the title; `parts`: see v4Parts; `mark`: line 1 */
+function v4Text(id, { mark = "spec v4", head = "Not included: a dashboard view", parts, sections = v4Parts(parts) } = {}) {
+  return [...(mark ? [`<!-- template: ${mark} -->`] : []), `# Probe fixture é: a change (story #${id})`, "", head, "", ...sections.flatMap(([name, text]) => [`## ${name}`, "", text, ""])].join("\n");
+}
+
 /** `docs/specs/<file>` with `text` committed on `branch` of the project p (made from main when new), in a temporary
  * worktree that is removed again: the checkouts never hold it. → { branch, file } */
-function commitSpec(p, id, { branch = `feature/${id}-probe`, file = "probe-fixture.md", text = specText(id, { mark: "spec v3", section: sectionOf() }) } = {}) { // default: a valid v3 spec (old marks pass only from the base)
+function commitSpec(p, id, { branch = `feature/${id}-probe`, file = "probe-fixture.md", text = v4Text(id) } = {}) { // default: a valid v4 spec (old marks pass only from the base)
   // specSources reads the base branch of the config (default dev, which a temp project lacks): it must exist
   const base = JSON.parse(fs.readFileSync(path.join(p.main, "trickster.config.json"), "utf8")).branches?.base || "dev";
   if (tryGit(p.main, "rev-parse", "--verify", "-q", `refs/heads/${base}`).status !== 0) gitIn(p.main, "branch", base, "main");
@@ -61,4 +75,4 @@ function withProbeSpec(p, id, { card = cardFile(p), ...options } = {}) {
   return card;
 }
 
-module.exports = { LABELS, ANSWERS, sectionOf, specText, commitSpec, cardFile, withProbeSpec };
+module.exports = { v4Text, v4Parts, LABELS, ANSWERS, sectionOf, specText, commitSpec, cardFile, withProbeSpec };

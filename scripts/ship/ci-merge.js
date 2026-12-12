@@ -10,6 +10,7 @@ const { remoteBase } = require("../lib/branches");
 const { withBase } = require("../lanes/base-worktree");
 const { auditChanged } = require("./merge-gate");
 const { lintFile } = require("../checks/cheap-gates");
+const { specCasesOf } = require("../lib/config-work");
 const { ghJson } = require("../lib/gh");
 const { readChecks, report, refusal, clean } = require("./pr-checks");
 const { workflowCheck } = require("./ci-workflow");
@@ -133,7 +134,7 @@ async function auditHead(ctx, gate, pr, files) {
     const { blocked, notes } = await auditChanged(ctx, gate, { dir, base, files });
     if (blocked.length) throw new Error(["Merge gate: doctor --audit finds new problems in files this PR changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"));
     const oversize = files.filter((file) => fs.existsSync(path.join(dir, file)))
-      .flatMap((file) => lintFile(file, fs.readFileSync(path.join(dir, file), "utf8"), gate.config.lint));
+      .flatMap((file) => lintFile(file, fs.readFileSync(path.join(dir, file), "utf8"), { ...gate.config.lint, specCases: specCasesOf(gate.config.work) }));
     if (oversize.length) throw new Error(["Merge gate: lint finds problems in files this PR changes:", ...oversize].join("\n"));
     if (notes.length) console.log(`Audit note (not blocking): ${notes.join(", ")}`);
   }, { commit: pr.headRefOid, config: gate.config, prefix: "trickster-ci-", label: "CI audit" });
