@@ -102,13 +102,15 @@ async function main(args, cwd = process.cwd()) {
       if (Date.now() > end) throw new Error(`the running dashboard (pid ${found.pid}) did not stop`);
     }
   }
-  installCrashLog({ file: path.join(dir, "logs", "dashboard.log") });
+  const log = installCrashLog({ file: path.join(dir, "logs", "dashboard.log") });
   const sha = opts.watcher ? require("./self-update").runningSha(mainCheckout(root)) : null;
   const dashboard = createDashboard({ root, port: opts.port ?? config.dashboard.port, sha });
   let url;
   try { url = await dashboard.listen(); } catch (error) {
     if (error.code !== "EADDRINUSE") throw error;
-    process.stderr.write(`trickster dashboard: port ${opts.port ?? config.dashboard.port} is taken by another program: --port <N> or dashboard.port in trickster.config.json\n`);
+    const why = `port ${opts.port ?? config.dashboard.port} is taken by another program: --port <N> or dashboard.port in trickster.config.json`;
+    log(`not started: ${why}`);
+    process.stderr.write(`trickster dashboard: ${why}\n`);
     return 1;
   }
   const port = dashboard.address().port;

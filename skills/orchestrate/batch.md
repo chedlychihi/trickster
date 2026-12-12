@@ -16,6 +16,8 @@ During a batch, note what the runs show: a slow step, a fix made twice, a flaky 
 manual step the user keeps doing, a rule an agent missed. Before Batch done: up to 3, each with its evidence, as
 triaged stories offered in the next batch question. New tooling only for a failure seen twice. Before this list, run
 learn as in skill `session-end` (step 6): its ideas count in the same 3 and show in the same line.
+Then run `trickster story lessons`: each repeated refusal it lists counts in the same 3, the most frequent first among them, with
+its count as evidence and its fix chosen as in rule `playbook-loop`. Unattended, they go to the return report with the other ideas.
 
 ## During the batch
 

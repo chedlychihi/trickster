@@ -65,6 +65,38 @@ test("the Windows query runs in the temp folder, never in the caller's folder (#
   assert.deepEqual(cwds.map((cwd) => fs.realpathSync.native(cwd)), Array(2).fill(fs.realpathSync.native(os.tmpdir())));
 });
 
+// #788: the same file came from the other PowerShell children; a cold sweep on the runner lives long enough to write it
+for (const [name, rel, start] of [
+  ["the job sweep", "scripts/codex/sweep.js", (sweep, dir) => sweep.sweep(dir)],
+  ["the lane CPU setter", "scripts/lib/cpu.js", (cpu) => { cpu.setAffinity(process.pid, 4, { SystemRoot: process.env.SystemRoot }); }],
+  ["the PATH shim's broadcast", "scripts/install/shim.js", (shim, dir) => shim.installShim({ home: dir, platform: "win32", registry: { get: () => null, set: () => {} } })],
+]) test(`${name} runs PowerShell in the temp folder, never in the caller's folder (#788)`, { timeout: 15000, skip: process.platform !== "win32" && "Windows only" }, (t) => {
+  const dir = path.dirname(lockFile(t));
+  const file = path.join(ROOT, rel);
+  const real = { execFile: childProcess.execFile, execFileSync: childProcess.execFileSync, spawnSync: childProcess.spawnSync };
+  const cwds = [];
+  for (const call of Object.keys(real)) childProcess[call] = (shell, args, options) => { assert.match(shell, /powershell/i); cwds.push(options.cwd || process.cwd()); };
+  delete require.cache[file];
+  t.after(() => { Object.assign(childProcess, real); delete require.cache[file]; });
+  start(require(file), dir);
+  assert.deepEqual(cwds.map((cwd) => fs.realpathSync.native(cwd)), [fs.realpathSync.native(os.tmpdir())]);
+});
+
+// #788: starting PowerShell alone (`-Command exit`) took 4.6 to 8.0 s on a PC with 2 of 20 CPUs usable, the query up to 11 s
+test("the start query waits for a PowerShell that needs 11 s to answer (#788)", { timeout: 15000, skip: process.platform !== "win32" && "Windows only" }, async (t) => {
+  const real = { execFile: childProcess.execFile, execFileSync: childProcess.execFileSync };
+  const killed = () => Object.assign(new Error("spawn powershell.exe ETIMEDOUT"), { code: "ETIMEDOUT" });
+  childProcess.execFile = (file, args, options, done) => (options.timeout < 11000 ? done(killed(), "") : done(null, "621355968010000000"));
+  childProcess.execFileSync = (file, args, options) => {
+    if (options.timeout < 11000) throw killed();
+    return "621355968010000000";
+  };
+  delete require.cache[MODULE];
+  t.after(() => { Object.assign(childProcess, real); delete require.cache[MODULE]; });
+  assert.equal(await require(MODULE).processStart(process.pid), "621355968010000000");
+  assert.equal(require(MODULE).startedAtSync(process.pid), 1000);
+});
+
 test("the derived own start and the queried start of this process agree within 2 s", { timeout: 30000, skip: platformSkip }, async () => {
   const { ownStart, processStart, sameStart } = starts();
   const own = await ownStart();

@@ -148,6 +148,16 @@ function saveCopy(main, { state = ".trickster", change } = {}) {
   return copy;
 }
 
+/**
+ * The per-clone switch dashboardStart off (docs/specs/dashboard-session-start.md, value 5). A fixture with a verified
+ * pinned copy that runs the welcome hook calls it, so no test starts a real dashboard and leaves it behind.
+ */
+function dashboardStartOff(main) {
+  const trust = require(path.join(ROOT, "scripts", "lib", "main-checkout.js")).trustDir(main);
+  fs.mkdirSync(trust, { recursive: true });
+  fs.writeFileSync(path.join(trust, "switches.json"), JSON.stringify({ dashboardStart: { value: "off", at: new Date().toISOString(), by: "owner" } }));
+}
+
 function bareRemote(p) {
   const remote = path.join(p.dir, "remote.git");
   gitIn(p.dir, "init", "--bare", "-q", remote);
@@ -172,4 +182,4 @@ function killIfOurs(pids, root) {
 /** A CLI run's output without the "not tested on <os>" line bin/trickster.js writes first to stderr off Windows */
 const withoutPlatformNote = (output) => output.replace(/^trickster: not tested on \S+\r?\n/, "");
 
-module.exports = { ROOT, PIN, HOME, DEV_CHANNEL, minimalConfig, project, projectTemplate, templateSet, saveCopy, copyTree, gitIn, tryGit, bareRemote, killIfOurs, withoutPlatformNote };
+module.exports = { ROOT, PIN, HOME, DEV_CHANNEL, minimalConfig, project, projectTemplate, templateSet, saveCopy, dashboardStartOff, copyTree, gitIn, tryGit, bareRemote, killIfOurs, withoutPlatformNote };

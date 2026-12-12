@@ -15,7 +15,7 @@ function docsFiles(dir) {
 }
 
 test("every file under docs/ has no first-project word and no personal path", () => {
-  for (const file of docsFiles(path.join(ROOT, "docs"))) {
+  for (const file of docsFiles(path.join(ROOT, "docs")).filter((one) => !/\.(png|jpe?g|gif)$/i.test(one))) { // a picture is bytes, not text: a word can occur in them by chance (#857, spec-ready-1.png)
     const text = fs.readFileSync(file, "utf8");
     const name = path.relative(ROOT, file);
     assert.doesNotMatch(text, FIRST_PROJECT_WORDS, name);

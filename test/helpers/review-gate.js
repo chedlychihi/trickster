@@ -28,6 +28,7 @@ function gating(t) {
   /** the builder's start and stop: with `fact` a built fact line on the head, else a DONE_WITH_CONCERNS report (no built fact) */
   p.build = ({ fact = true, branch = "feature/x" } = {}) => {
     if (p.start("builder", { branch }).status !== 0) throw new Error("builder start refused");
+    if (fact) p.addRuns([p.checkRow()]); // #904: a built fact needs the builder's green end check at this commit
     return p.stop("builder", fact ? `DONE: built é\nProcesses left: none\nfact: built branch=${branch} commit=${p.head()}` : "DONE_WITH_CONCERNS: one doubt é\nProcesses left: none");
   };
   p.approve = (role = "card-reviewer", sha = p.head()) => p.stop(role, `APPROVED: reviewed é\nProcesses left: none\nverdict: APPROVED sha=${sha}`);
@@ -38,6 +39,10 @@ function gating(t) {
   p.branch = (name, at = "HEAD") => gitIn(p.wt, "branch", name, at);
   /** a forged row in the state folder's runs.jsonl */
   p.forge = (rows) => put(p.state, "runs.jsonl", rows.map((row) => JSON.stringify(row)).join("\n") + "\n");
+  /** a `trickster check --no-post --story 1` row of runs.jsonl as the check writes it (#904); `extra` overrides, e.g. { status: "red" } */
+  p.checkRow = (extra = {}) => ({ kind: "check", branch: "feature/x", sha: p.head(), lanes: [], status: "green", story: "1", seconds: 1, at: new Date().toISOString(), ...extra });
+  /** rows appended to runs.jsonl, after the ones there */
+  p.addRuns = (rows) => fs.appendFileSync(path.join(p.state, "runs.jsonl"), rows.map((row) => `${JSON.stringify(row)}\n`).join(""));
   /** this clone's letter set to `a`, so a story's ref is `a-<id>` */
   p.cloneLetter = () => put(p.state, "clone.json", JSON.stringify({ cloneId: "a" }));
   p.allFacts = () => (p.read(path.join(p.state, "facts.jsonl")) || "").split(/\r?\n/).filter(Boolean).map(JSON.parse);

@@ -21,6 +21,7 @@ lines only on the owner's yes; the code never moves them by itself (setup may ap
 - Scope: anything that held work up (a gate refusal, a review round, a failed or stuck agent, a redundant step, a bug met while working); a plain feature request is not in scope.
 - Order: a blocker gets the smallest unblock now; its story stays open until the root cause is found, improved and the lesson is recorded.
 - Lesson home: if a script can detect the mistake, a trap stops it; else one playbook line. The orchestrator proposes the home, the owner says yes, it lands in the fix's PR.
+- A refusal that repeats (`trickster story lessons`, at Batch done): when `[told: trap …]` shows, agents already read it, so the fix is a story for the check (the refusal prints the exact command to run, or the check does it itself), never more text; else a script can detect it: one trap line; else one playbook line.
 - Every new story or behaviour change, an owner-dictated rule included, gets one Q&A round before its test-writer.
 - A mistake two agents made → one trap line queued with `trickster traps add "<line>"` (flushed to the traps file's
   docs PR at Batch done; the agent traps: `trickster rule rule:agent-traps`).
