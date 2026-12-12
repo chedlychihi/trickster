@@ -10,6 +10,7 @@ const { isOpen, shortName } = require("./planner");
 const { remoteBase } = require("../lib/branches");
 const { SPEC_MARKS } = require("../audit/doc-templates");
 const { probeSection } = require("./probe-section");
+const { useCaseProblems, journeyProblems } = require("./use-cases");
 
 const TIMEOUT = 10000;
 const SKIPPED = ["Test plan", "Status"];
@@ -68,7 +69,7 @@ function parseSource(text, kind = "spec") {
   const touches = (v2 ? lines.filter((one) => one.section === "Touches").map((one) => one.line) : blocksOf(lines, "Touches:")).join("\n");
   const claims = [...blocksOf(lines, "Created / changed:"), touches, ...lines.filter((one) => one.section.startsWith("Migration")).map((one) => one.line)].join("\n");
   const claimed = touches.split("\n").filter((line) => !/stays out of/i.test(line)).join("\n"); // a path the change stays out of is not declared
-  return { files: unique(filesIn(claimed)), depends: unique(dependsIn(lines)), formats: unique(formatsIn(claims)), mark: markOf(text), section: probeSection(text) };
+  return { files: unique(filesIn(claimed)), depends: unique(dependsIn(lines)), formats: unique(formatsIn(claims)), mark: markOf(text), section: probeSection(text), cases: markOf(text) === SPEC_MARKS.at(-1) ? [...useCaseProblems(text), ...journeyProblems(text)] : [] };
 }
 
 const runGit = (args, options) => spawnSync("git", args, { ...options, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });

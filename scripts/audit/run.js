@@ -32,6 +32,7 @@ function sourcesOf(root, roots, pattern = /\.(c|m)?js$/) {
 function audit(root, config, { update = false, baselines, timeoutLanes = [] } = {}) {
   const read = (area) => Baseline.read(area, root, baselines);
   const sizes = Sizes.measureDocs(root);
+  const specCases = config.work ? require("../lib/workflow-mode").profileOf(root, config).specCases : "block"; // the clone's active profile (#896, value 11)
   const sources = sourcesOf(root, config.runtime.scanRoots || []);
   const copies = Near.findNearCopies(sources);
   let scripts = {};
@@ -54,12 +55,13 @@ function audit(root, config, { update = false, baselines, timeoutLanes = [] } = 
     const smellsNext = Object.fromEntries(Object.entries(smells).map(([key, count]) => [key, Math.min(count, smellsBefore[key] ?? count)]));
     if (Baseline.write("codeSmells", smellsNext, root)) updated.push("codeSmells");
   }
+  const docFindings = scanDocs(root, { specCases });
   const nearBase = read("nearCopies");
   const qualityBase = read("testQuality");
   const smellBase = read("codeSmells");
   const findings = [
     ...Sizes.docProblems(sizes, read("docSizes")),
-    ...scanDocs(root),
+    ...docFindings.filter((one) => one.level !== "warning"),
     ...longDocs(root, config),
     ...copies.filter((copy) => counts[copy.file] > (nearBase[copy.file] || 0)).map((copy) => ({ file: copy.file, text: `${copy.file}: ${Near.describe(copy)}: pass the variant as data to the existing function (skill reuse-first)` })),
     ...Object.entries(smells).filter(([key, count]) => count > (smellBase[key] || 0))
@@ -68,7 +70,7 @@ function audit(root, config, { update = false, baselines, timeoutLanes = [] } = 
     ...Object.entries(quality).filter(([key, count]) => count > (qualityBase[key] || 0))
       .map(([key, count]) => ({ file: key.slice(0, key.lastIndexOf(":")), text: `${key}: ${count} call sites, baseline ${qualityBase[key] || 0} (rule test-quality)` })),
   ];
-  return { problems: findings.map((one) => one.text), findings, updated };
+  return { problems: findings.map((one) => one.text), findings, warnings: docFindings.filter((one) => one.level === "warning").map((one) => one.text), updated };
 }
 
 module.exports = { audit, sourcesOf };

@@ -165,6 +165,7 @@ function audit(args) {
   const config = loadConfig(root) || withDefaults({});
   const done = require("../scripts/audit/run").audit(root, config, { update: args.includes("--update-baseline") });
   for (const area of done.updated) console.log(`baseline ${area} updated (.trickster-baselines/)`);
+  for (const line of done.warnings) console.log(`warning: ${line}`);
   console.log(done.problems.length ? done.problems.map((line) => `- ${line}`).join("\n") : "Audit clean.");
   return done.problems.length ? 1 : 0;
 }
