@@ -32,7 +32,8 @@ Leaving and off: none: the guard has no setting to turn off
 
 ## Touches
 
-**Files and callers**: `scripts/hooks/git-flags.js` (the message of `reason.word`, about line 192); `docs/specs/git-flags-nested.md` (the message line).
+**Files and callers**: `scripts/hooks/git-flags.js` (the message of `reason.word`). `docs/specs/git-flags-nested.md` quotes the
+  first sentence, which stays true: not touched.
 **Old tests**: `test/git-flags-nested.test.js` (its message rows match a part of the line and stay).
 **Lanes**: the lane of `test/git-flags-nested.test.js`.
 
@@ -59,7 +60,7 @@ Changed: one refusal line gains a second sentence.
 ## Test plan
 
 Journey guard-message
-  A `cat` heredoc, a `node -e` and a `python -` command whose text names `git push` beside a runner: exit 2, the first sentence as today and
+  A `cat` heredoc whose body holds `$(` (a plain one passes today), a `node -e` and a `python -` command whose text names `git push` beside a runner: exit 2, the first sentence as today and
   the new one after it. The messages for `-EncodedCommand` and for a plain `git commit --no-verify` do not hold the new sentence.
 
 ## Critique
