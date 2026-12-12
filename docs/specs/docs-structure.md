@@ -55,14 +55,16 @@ Leaving and off:
 1. A living page: `docs/features/<page>.md`, one per thing a person would look up (Board, Runs, Checks, Ship, Merge), so a big area has several. Template `module-note` with three more sections: What it does, Agreed
    values, Settings, Data, Why it is so, Tests, Folded specs. Present tense, what is true on the base branch now. Over 12 KB the docs agent proposes a split; the limit is 15 KB (#910).
 2. The page itself says what code it covers, in its second line: `Covers: scripts/ship/, scripts/merge/*.js`. Two pages may cover the same folder. `runtime.docsMap` still works for a project that has it.
-3. The docs agent runs at Batch done, and in the daily docs pass when no batch ended that day. It reads every merge since its last run, with or without a spec, and updates the pages whose code changed. It folds a spec when
-   its story is merged, no part of it is open, and neither an open story nor the tree of an open branch names it. It never delays a merge, a batch or a release.
+3. The docs agent runs at Batch done, and in the daily docs pass when no batch ended that day. It reads every merge since the last merged docs PR of this
+   kind, with or without a spec, and updates the pages whose code changed. It folds a spec when its story is merged, no part of it is open, no open story has it as its spec or names it in its text, and no open branch
+   changes it. A mention in a code comment keeps nothing. Code that moved under a page before the docs PR merges: the agent looks at that page again. It never delays a merge, a batch or a release.
 4. Kept on the page: each agreed value that is still true, settings, contracts; in "Why it is so" one line per decision with the declined options, the date and the story. Not kept: rounds, critique, test plan,
    use cases, journeys.
 5. Every kept value is checked against the code, file and line in the hand-off. Two specs disagree and the code follows one: that one is kept, the other is named in "Why it is so". The code follows neither, or it
    cannot be told: the value goes on the owner's list, at most 10 a PR, and its spec stays until it is answered. Away: the list waits, the rest goes on.
-6. "Folded specs" lists `<spec file> (#<id>) <commit>`, the base branch's last commit that holds the file. That line is the only map from old to new: the gates that look a story's spec up (design probe, spec ready, the
-   planner, the merge gate) read the spec from that commit when its file is gone. Old mentions in code and tests are not rewritten. A new mention of a removed spec is refused in changed lines only, naming the page.
+6. "Folded specs" lists `<spec file> (#<id>, #<id>) <commit>`: every story the spec's title names, and the base branch's last commit that holds the file. That line is the only map from old to new: the gates that look a story's spec up (design probe, spec ready, the
+   planner, the merge gate) look the story up there on the base branch and read the spec from that commit when its file is gone; a commit this clone does not have is fetched once, then one line names the fix. Old mentions in code and tests are not rewritten. A new mention of a removed
+   spec is refused in changed lines only, naming the page; the Folded specs sections, the change files and the changelog are not looked at.
 7. A job card's brief has the line `Pages: <files>`, from value 2. The docs-impact line is no longer printed to a builder; it is the docs agent's reading list.
 8. A copied passage in changed lines, 3 sentences or 200 characters word for word the same as in another doc, is refused and the other file named. Not looked at: specs, change files, templates, code blocks, tables, a
    project's override of a rule. Before it is switched on, the docs of this repository are measured: at least 8 of 10 hits looked at by hand must be real copies, else the numbers go up.
@@ -77,7 +79,7 @@ Leaving and off:
 **Files and callers**: part 1: new `scripts/docs/pages.js` (pages, Covers, folded specs) and `scripts/docs/fold.js` (what can be folded, with reasons); `scripts/audit/doc-templates.js`; `scripts/checks/docs-impact.js`;
   `scripts/story/specs.js`, `scripts/story/design-probe.js`, `scripts/story/spec-ready.js` (a folded spec is found); `scripts/codex/kinds.js` (pages count as prompts, not code); `scripts/story/cards.js` (the Pages line);
   `scripts/lib/config-work.js`; `rules/doc-templates.md`, `rules/feature-spec.md`, `agents/docs-checker.md`, `skills/docs-check/SKILL.md`, `skills/orchestrate/batch.md`.
-  Part 2: new `scripts/audit/doc-copies.js`, `scripts/audit/run.js`, the refused new mention in `scripts/checks/doc-growth.js` (#910).
+  Part 2: new `scripts/audit/doc-copies.js`, `scripts/audit/run.js`, new `scripts/checks/gone-specs.js` (the refused new mention).
 **Old tests**: tests that read a spec file or list the template's sections, found by grep at build time.
 **Lanes**: docs, unit, story, codex.
 **Build items**: 5 in part 1, 2 in part 2, then one docs PR per page.
@@ -115,10 +117,11 @@ Journey docs-brief (`test/journeys/docs-structure.test.js`):
   1. A card whose files two pages cover → its brief names both
 Journey docs-folded-gates (`test/journeys/docs-structure.test.js`):
   1. A story with a folded spec → design probe, spec ready, the planner and the merge gate read it from git
-  2. The commit is missing → one clear line, nothing passes by mistake
+  2. A sub-story of the folded spec, and a branch made before the fold → found too
+  3. The commit is missing, also in a checkout without history → one clear line, nothing passes by mistake
 Journey docs-fold-off (`test/unit/docs-structure.test.js`):
   1. `off` → empty list, nothing proposed; a project with 4 merged specs → nothing proposed
-Rules (unit tests): Covers with a folder and a pattern; a new mention of a folded spec refused, an old one not; copies across line breaks and Windows line ends; what is not looked at.
+Rules (unit tests): Covers with a folder and a pattern; a new mention of a folded spec refused, an old one not, and the fold's own PR passes; copies across line breaks and Windows line ends; what is not looked at.
 First real run: the trial page of value 9.
 Test files: `test/journeys/docs-structure.test.js`, `test/unit/docs-structure.test.js`
 
@@ -134,6 +137,11 @@ Critic: spec-reviewer 12-12 at 333baa65, 8 findings
 - known places lack real files; `trickster.md` has no page → #910; owner: split over the pages, last
 - the copy check would cry wolf → Spec value 8, measured first
 - too big for one story → owner: size check first; here two parts; the index command is cut
+Critic: spec-reviewer 12-12 at 7b31cdeb, 4 findings
+- a spec serves several stories, the line named one → Spec value 6
+- the fold's own PR would be refused → Spec value 6
+- a clone or checkout may lack the recorded commit → Spec value 6
+- "since its last run" and "names it" were open, a comment would keep every spec → Spec value 3
 
 ## Status
-draft 12-12 with the owner's answers. Next: a short look by the critic at the new parts, then the owner's yes.
+draft 12-12, the owner's answers and both critic reads folded in. Next: the owner's yes; the build waits for its turn in the plan.
