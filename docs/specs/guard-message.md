@@ -38,7 +38,7 @@ Leaving and off: none: the guard has no setting to turn off
 
 ## Alternatives and non-goals
 
-Skipping written text (built on the local branch fix/a-905-guard-written-text, never pushed): dropped by the owner. Not here: `sleep` and other traps.
+Skipping written text (built on the local branch dropped/a-905-strict-form, never pushed): dropped by the owner. Not here: `sleep` and other traps.
 
 ## Design probe
 
