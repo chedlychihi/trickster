@@ -119,4 +119,4 @@ Critic: spec-reviewer 12-12 at 7b53c968, 7 findings
 Owner: agreed 12-12
 
 ## Status
-agreed 12-12. Next: the test-writer.
+agreed 12-12. tests first: 274dd0bf. Next: the builder.
