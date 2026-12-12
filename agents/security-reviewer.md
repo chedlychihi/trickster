@@ -23,6 +23,5 @@ Check the brief's `Head:` line against the branch tip first; a different tip mea
 Blocking or low: `trickster rule rule:review-buckets`. Lows go under `Later:`, as the card-reviewer.
 A finding that weakens a safety gate in normal use or for a sloppy agent is a security hole: blocking (a must-fix). Run only the changed files' tests, never the full suite; change no project file (a test run in a throwaway copy in your scratchpad is fine).
 
-Report: first line = the verdict word, at most 8 lines, details in the hand-off file; the findings, then "Processes left: none",
-then the last line `verdict: APPROVED|CHANGES|BLOCKED sha=<full 40-character head sha>` (the reviewed head; a short sha records no verdict). Only lows: APPROVED. Classes (`classes=`) and `Design fix:`: as the card-reviewer. End with the probe line (rule design-probe).
+Report: first line = the verdict word, at most 8 lines, details in the hand-off file; the findings, then "Processes left: none". Record the verdict with `trickster verdict <APPROVED|CHANGES> --sha <full 40-character head sha of the reviewed commit>` from your Bash tool before you report (a short sha or a `verdict:` text line records nothing); BLOCKED is text only. Only lows: APPROVED. Classes (`--classes "<a>;<b>"`) and `--design-fix`: as the card-reviewer. End with the probe line (rule design-probe).
 Hand-off and processes: rule `agent-reports`; the output `<handoff-dir>/<job>-security-reviewer.md`.

@@ -16,6 +16,7 @@ const { gating } = require("./helpers/merge-gate");
 const { fixture: codexFixture } = require("./helpers/codex");
 const { sourceRepo } = require("./helpers/source");
 const { storyProject } = require("./helpers/story-mgmt");
+const { viaCommand } = require("./helpers/verdict-command");
 
 // the git fixture built once per file and copied per test (#711); a test that wrote into a template fails the file
 const tpls = templateSet();
@@ -153,7 +154,7 @@ test("a CHANGES stop saves a cause; clean builder and APPROVED stops save none",
       timeout: 60000, env: { ...process.env, CLAUDE_PROJECT_DIR: p.main } });
     const start = send({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: role, prompt: "Job card on story #1, branch feature/a-1-cart." } });
     assert.equal(start.status, 0, start.stderr);
-    const run = send({ hook_event_name: "SubagentStop", agent_type: role, agent_id: role, last_assistant_message: report });
+    const run = send(viaCommand(p, { hook_event_name: "SubagentStop", agent_type: role, agent_id: role, last_assistant_message: report })); // #884: the verdict line is the reviewer's command first
     assert.equal(run.status, 0, run.stderr);
     assert.equal(p.facts().filter((one) => one.kind === "agent-stopped").length, 1);
     assert.equal(records(trust).length, role === "security-reviewer" ? 1 : 0, "only the CHANGES stop saves a cause");
