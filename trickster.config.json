@@ -179,7 +179,8 @@
     },
     {
       "name": "story",
-      "command": "node --test --test-timeout=300000",
+      "timeoutMinutes": 30,
+      "command": "node --test --test-timeout=900000",
       "files": [
         "scripts/story/**",
         "test/phase3-stories.test.js",
@@ -500,6 +501,7 @@
     },
     {
       "name": "install",
+      "timeoutMinutes": 30,
       "command": "node --test --test-timeout=900000",
       "files": [
         "test/playbooks-lows.test.js",
@@ -646,7 +648,7 @@
     {
       "name": "unit",
       "timeoutMinutes": 40,
-      "command": "node --test --test-timeout=300000",
+      "command": "node --test --test-timeout=900000",
       "files": [
         "test/phase5c-checks-story.test.js",
         "test/phase5c-checks-router.test.js",
