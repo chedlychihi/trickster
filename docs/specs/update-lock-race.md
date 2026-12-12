@@ -47,4 +47,4 @@ Extends `backup.js:stateEntries`, `pinned.js:inspect` (the `reload` branch is th
 Reinstalling the old plugin; locking the whole state folder during an update.
 
 ## Status
-agreed 12-12.
+agreed 12-12. tests first: the branch commit "Tests first: an update that fails halfway never blocks the clone (#429) (failing)".
