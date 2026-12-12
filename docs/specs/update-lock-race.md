@@ -48,3 +48,5 @@ Reinstalling the old plugin; locking the whole state folder during an update.
 
 ## Status
 agreed 12-12. tests first: the branch commit "Tests first: an update that fails halfway never blocks the clone (#429) (failing)".
+Built 12-12: `copyTree` `skipGone` (`artifacts.js`), `backup.js`, `updateRetrying` (`update.js`), `inspect` `behind` and `TRICKSTER_BEHIND` (`pinned.js`),
+`pluginLine` (`guided-collab.js`), the reason through `failed` (`plugin-update.js`, `latest.js`). Left: the first real run, the update after this merge.
