@@ -39,7 +39,7 @@ Open questions: none.
 - The owner wants unattended work to go on when nobody answers the round → Spec value 10
 - A teammate wants open stories to go on after the update when their tests are already written → Spec value 11
 - The owner wants to hear it when agreed values change after the yes → Spec value 14
-- The owner wants to see which specs are agreed when they open the board → Spec value 18
+- The owner wants to see which specs are agreed, the held ones too, when they open the board → Spec value 18
 - A sub-story wants its parent's critique to count when they share one spec → Spec value 3
 
 ## User journeys
@@ -100,12 +100,16 @@ Leaving and off:
 16. A Feature gets a scope round before its draft: one question-tool round of at most 3 questions, on the goal, who it is for and what
     stays out. What the request already answers is not asked; nothing left to ask, no round. A Fix has none. Unattended, the
     recommended answers are taken and listed as in value 10. This is rule text; no gate checks it, the closing round shows the answers.
-17. `trickster story spec-ready <id> --agreed` (or `--unattended`), run in the branch's worktree after the Q&A round, writes the `Owner:` line of value 5
-    or 10 into the spec and records the fact `spec-agreed`. With another step missing it refuses with value 7's line and writes nothing.
-18. The board: a story whose last fact of work is `spec-agreed` (no test-writer, builder or Codex start, no tests, build or check after it) has the
-    stage `spec`, with or without commits on its branch. The fact takes the story out of Inbox and On hold once, when it is recorded; put back there later, it stays.
-    A kind without a Spec stage (Fix, Docs, Chore) leaves them the same way and shows in To do. An agreed story never counts as "needs a spec" or as the owner's turn:
-    `scripts/story/needs-you.js` and `scripts/story/planner.js` read it as ready to start.
+17. `trickster story spec-ready <id> --agreed` (or `--unattended`) writes the `Owner:` line of value 5 or 10 into the spec, commits that one file on the
+    story's branch and records the fact `spec-agreed` with `{ branch, commit, spec, values }`. It runs in the worktree that has the branch checked out (found
+    through `git worktree list`). It refuses, and writes nothing: another step missing (value 7's line), no branch or no worktree, that file has other
+    uncommitted changes, a subagent (`fact-guard.js`: the owner's answer is the main conversation's to write down).
+18. The board: the store adds `agreed: true` to a story on every read when it has a `spec-agreed` fact, no work fact at all (`sync.js:isWork`), no
+    PR and no resolution. Its stage word does not change, so the in-flight caps, the planner and the retro read it as before. The Board draws an agreed story
+    in the Spec column when its kind has a Spec stage (project kinds too); a Fix, Docs or Chore story stays where it is drawn today. Agreed again after work began: nothing moves.
+    The fact takes the story out of the Inbox once, with or without an open batch: the owner's yes is its triage; put back there later, it stays.
+    A hold stays, with its reason: an agreed story on hold is drawn in Spec with an `On hold` chip (the reason on hover), no longer in the On hold line, and
+    is never offered as ready. An agreed story does not count as "needs a spec" (`needs-you.js:needsSpec`). Facts are per clone: another clone's board shows its own.
 
 ## Touches
 
@@ -113,13 +117,14 @@ Leaving and off:
   use; `scripts/story/cards.js` (260 lines, at its limit: `fullChain` loses a role, `gateRefusal` gains one call in an existing line);
   `scripts/story/cli-cards.js`, `scripts/codex/jobs.js` (doors through `gateRefusal`); `scripts/hooks/agents-status.js` line 91 (the
   `test-writer` joins the roles asked; 255 lines); `scripts/checks/tool-facts.js` (Light's line); the `story` command table; `scripts/story/fact-lines.js` and
-  `scripts/story/facts.js` (the kinds `critiqued`, role `spec-reviewer`, and `spec-agreed`, written by the command only); `scripts/story/sync.js` (leaves Inbox and On hold);
-  `scripts/story/history.js` (the stage word); `scripts/story/needs-you.js`, `scripts/story/planner.js`; `scripts/audit/doc-templates.js` (the section is
+  `scripts/story/facts.js` (the kinds `critiqued`, role `spec-reviewer`, and `spec-agreed`, written by the command only); `scripts/story/sync.js` (leaves the Inbox);
+  `scripts/story/store.js` (`agreed`); `scripts/story/needs-you.js`; `scripts/hooks/fact-guard.js`; `scripts/dashboard/board.js`, `scripts/dashboard/filters.js` or where `columnOf` lives,
+  `scripts/dashboard/board-card.js` (the chip, with `ui.js:chip`); `scripts/audit/doc-templates.js` (the section is
   allowed); `scripts/lib/config-work.js` (two knobs); `rules/feature-spec.md`, `skills/feature-build/SKILL.md`,
   `skills/orchestrate/notice.md`, `agents/spec-reviewer.md`.
 **Old tests**: the tests that start a test-writer or builder or save a card through the hook or the CLI; their shared
   fixtures gain a ready spec (the test-writer lists them by grep for `card save` and `agents-status`).
-**Lanes**: unit, story, docs.
+**Lanes**: unit, story, docs, dashboard.
 **Build items**: 7 (the board's stage, fact, section reader, gate, knobs, refinement offer text, rule texts).
 **In flight**: #904 edits `agents-status.js`, `hooks.json` and the report order: this build starts after #904 is on main.
 
@@ -145,7 +150,7 @@ Optional knobs, defaults in code, no migration. Value 11 keeps running stories g
 
 ## Contract
 
-New: fact kinds `critiqued`, `spec-agreed`; section `## Critique`; knobs `specReady`, `refinement`; the lines of values 7 and 14; command `story spec-ready` with `--agreed` and `--unattended`. Changed: the refinement round is
+New: fact kinds `critiqued`, `spec-agreed`; section `## Critique`; knobs `specReady`, `refinement`; the lines of values 7 and 14; command `story spec-ready` with `--agreed` and `--unattended`. Changed: an `On hold` chip on the story card; the refinement round is
 offered, not automatic; a critic's start no longer means the full chain. Kept: the tests-first gate, the Design probe and the use-case checks.
 
 ## Test plan
@@ -167,8 +172,9 @@ Journey ready-other-clone
 Journey ready-warn
   `warn` prints the line and goes on; an unknown knob value is refused by the config check.
 Journey ready-on-board
-  an Inbox and an On hold Feature: `--agreed` with a step missing writes nothing; ready, it writes the line and the fact, and the Board draws the story under Spec;
-  a Fix shows in To do; put back on hold it stays; a test-writer's start moves it to Tests; the needs-you count and the plan read it as ready.
+  an Inbox and an On hold Feature: `--agreed` with a step missing writes nothing; ready, it commits the line and records the fact; the Board draws both under Spec, the
+  held one with the chip and its reason; a test-writer's start moves them to Tests. A Fix stays in To do. Put back in the Inbox it stays there. The caps count is the same before and after;
+  the "needs a spec" count drops by one; a held story is not ready. A subagent's call, a dirty spec file and a story with no branch are refused.
 Rules: the tiny route, Docs and Chore pass without a spec; a story with `tests-written` passes; findings and lines counted, `->` read;
   the unattended `Owner:` line counts; a sub-story passes on its parent's spec; a normal story with a critic and no test-writer keeps the
   normal route; a hotfix is refused like any fix; no spec found is refused; `check --light` prints the warning once.
@@ -184,7 +190,13 @@ Critic: spec-reviewer 12-12 at 8a4b33f4, 8 findings
 - Light mode has no door → Spec value 8
 - put the check inside the Design probe's card refusal → declined: it runs at card save only, after the tests are written
 - unsupported claims, build items and readers left to guess → Spec value 9
-Owner: agreed 12-12, values e2fdbb05
+Critic: spec-reviewer 12-12 at 72e38e1d, 5 findings on values 17 and 18
+- it drops a hold that has a reason → owner: the hold stays, shown by a chip
+- it drops the open batch's rule for the Inbox → declined: the owner's yes to a spec is the triage
+- the stage word breaks for re-agreed, PR and no-commit stories, and other readers take it as "spec missing" → Spec value 18
+- anyone may write the fact, and its line may never be committed → Spec value 17
+- fact data, folder and other clones left to guess → Spec value 17
+Owner: agreed 12-12, values 6bf64607
 
 ## Status
 
