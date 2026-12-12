@@ -179,6 +179,7 @@
     },
     {
       "name": "story",
+      "timeoutMinutes": 30,
       "command": "node --test --test-timeout=300000",
       "files": [
         "scripts/story/**",
@@ -494,6 +495,7 @@
     },
     {
       "name": "install",
+      "timeoutMinutes": 30,
       "command": "node --test --test-timeout=900000",
       "files": [
         "test/playbooks-lows.test.js",
