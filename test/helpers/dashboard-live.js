@@ -9,7 +9,7 @@ const { ROOT, project, minimalConfig } = require("./project");
 const { legacyMove } = require("./stage-moves");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
-const TOKEN = "start-token-for-tests"; // trickster: allow-secret (a fixed test value)
+const { KEY: TOKEN, writeKey } = require("./dashboard-key"); // the clone's key (#900): every dashboard a test starts reads it from <state>/dashboard-key
 const EVIL = "<img src=x onerror=alert(1)>";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -46,7 +46,8 @@ const withExtensions = { codex: { enabled: true }, extensions: [{ kind: "page", 
 async function serve(t, root, options = {}) {
   const ticks = { n: 0 };
   const at = Date.now();
-  const dashboard = lib("dashboard", "server.js").createDashboard({ root, port: 0, token: TOKEN, user: "alice", tickMs: 40, pingMs: 90, rebuildGapMs: 0, now: () => { ticks.n += 1; return at; }, ...options });
+  writeKey(root);
+  const dashboard = lib("dashboard", "server.js").createDashboard({ root, port: 0, user: "alice", tickMs: 40, pingMs: 90, rebuildGapMs: 0, now: () => { ticks.n += 1; return at; }, ...options });
   await dashboard.listen();
   t.after(() => dashboard.close());
   return Object.assign(dashboard, { ticks });

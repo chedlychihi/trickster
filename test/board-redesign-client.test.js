@@ -19,7 +19,7 @@ const boardScripts = () => fs.readdirSync(ASSETS).filter((name) => /^board-.*\.j
 const U0 = "2026-11-29T10:00:00.000Z";
 
 /** A page with the given children; `storage`: the browser's localStorage, shared across reloads */
-function page(build, storage = new Map()) {
+function page(build, storage = new Map([["trickster-key", "t"]])) { // a browser that was given the link (#900)
   const env = makeEnv();
   env.window.localStorage = { getItem: (key) => (storage.has(key) ? storage.get(key) : null), setItem: (key, value) => storage.set(key, String(value)), removeItem: (key) => storage.delete(key) };
   env.window.FormData = class { constructor(form) { return form.querySelectorAll("input, textarea, select").filter((one) => one.name).map((one) => [one.name, one.value]); } };

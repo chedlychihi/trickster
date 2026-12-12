@@ -9,7 +9,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { project, minimalConfig, saveCopy, killIfOurs, ROOT, PIN } = require("../helpers/project");
-const { freePort, getJson } = require("../helpers/local-http");
+const { freePort } = require("../helpers/local-http");
+const { pingOf } = require("../helpers/dashboard-key");
 const { scaled } = require("../../scripts/lib/load-factor");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
@@ -107,10 +108,10 @@ require(path.join(root, "scripts", "dashboard", "launch.js")).main([], main).the
   t.after(async () => { try { old.kill(); } catch { /* gone */ } await oldGone; });
   const logText = () => { try { return fs.readFileSync(path.join(state, "logs", "dashboard.log"), "utf8").split("\n").filter((line) => !/GET \/api\/ping/.test(line)).join("\n"); } catch { return "(no dashboard.log)"; } };
   let record = null;
-  await until(async () => (record = readJson(path.join(state, "dashboard.json")))?.pid === old.pid && (await getJson(port, "/api/ping"))?.pid === old.pid, scaled(60000), "the old dashboard to answer");
+  await until(async () => (record = readJson(path.join(state, "dashboard.json")))?.pid === old.pid && (await pingOf(port, p.main))?.pid === old.pid, scaled(60000), "the old dashboard to answer");
   // from here the pin watcher starts the pinned copy's `dashboard --restart`: its parent is the old dashboard
   let answer = null;
-  await until(async () => (answer = await getJson(port, "/api/ping"))?.pid && answer.pid !== old.pid, scaled(40000), "the new copy to answer on the same port")
+  await until(async () => (answer = await pingOf(port, p.main))?.pid && answer.pid !== old.pid, scaled(40000), "the new copy to answer on the same port")
     .catch((error) => { throw new Error(`${error.message}; the old dashboard (pid ${old.pid}) still answers: ${(answer || {}).pid === old.pid}; dashboard.log:\n${logText()}`); });
   record = readJson(path.join(state, "dashboard.json"));
   assert.equal(record.pid, answer.pid, "the pid file names the new dashboard");
