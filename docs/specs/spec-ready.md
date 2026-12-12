@@ -172,19 +172,6 @@ Critic: spec-reviewer 12-12 at 8a4b33f4, 8 findings
 - Light mode has no door → Spec value 8
 - put the check inside the Design probe's card refusal → declined: it runs at card save only, after the tests are written
 - unsupported claims, build items and readers left to guess → Spec value 9
-Owner: agreed 12-12, values af556a35
-
-## Critique
-
-Critic: spec-reviewer 12-12 at 8a4b33f4, 8 findings
-- the critic's own start would force every normal story onto the full chain → Spec value 15
-- the section can be typed by hand, and later edits pass → Spec value 14
-- the doors differ and the early returns skip the check → Spec value 6
-- sub-stories that share a spec get no fact → Spec value 3
-- lock-outs: old marks, no spec found, hotfixes → Spec value 7
-- Light mode has no door → Spec value 8
-- put the check inside the Design probe's card refusal → declined: it runs at card save only, after the tests are written
-- unsupported claims, build items and readers left to guess → Spec value 9
 Owner: agreed 12-12, values a900ea34
 
 ## Status
