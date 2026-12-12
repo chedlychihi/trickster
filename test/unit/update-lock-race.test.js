@@ -83,7 +83,7 @@ const CHILD = `
   const [top, source, root, mode, counter] = process.argv.slice(1);
   const rename = fs.renameSync;
   fs.renameSync = (from, to) => {
-    if (/^v[^\\\\/]*$/.test(path.basename(to)) && path.basename(path.dirname(to)) === "pkg") { // the new copy landing
+    if (/^v[^\\\\/]*$/.test(path.basename(to)) && path.basename(path.dirname(to)) === "pkg" && !to.endsWith(".json")) { // the new copy landing, not its record
       const seen = fs.existsSync(counter) ? Number(fs.readFileSync(counter, "utf8")) : 0;
       fs.writeFileSync(counter, String(seen + 1));
       if (mode === "always" || seen < 1) throw Object.assign(new Error("ENOENT: injected, rename '" + from + "'"), { code: "ENOENT" });
