@@ -14,7 +14,7 @@ Created / changed: nothing is written; there is no new baseline file.
 Ends / cleanup: none.
 Settings: `work.profiles.<name>.docs` (value 5), `docs.homes` (value 4).
 Notifications: the refusal in the check only.
-Reuse: `docSize` in `scripts/audit/doc-sizes.js` (bytes with Unix line ends), `changedFiles` in `scripts/checks/files.js` (what the branch changed), the profile reader the other gates use. The ratchet with its
+Reuse: `docSize` in `scripts/audit/doc-sizes.js` (bytes with Unix line ends), `scanBase` and `baseRef` as `scripts/checks/cheap-gates.js` uses them (the fresh remote base, so a stale local main blames nobody), the profile reader the other gates use. The ratchet with its
   baseline and the 800 line limit in `scripts/audit/doc-lines.js` stay as they are for the places they cover.
 Not included: folding specs into pages, copied passages and references to removed specs (#906); shortening any doc that is too long today; the changelog.
 Open questions: none.
@@ -41,15 +41,16 @@ Leaving and off:
 
 ## Spec values
 
-1. A doc the branch changed is refused when it is over its kind's limit and longer than on the merge base with the base branch. A renamed doc is compared with its old file. A doc that is new in the branch
+1. A doc the branch changed is refused when it is over its kind's limit and more than 400 bytes longer than on the merge base with the base branch (a typo or one new line is never refused). A moved doc is compared with its old file. A doc that is new in the branch
    is refused when it is over the limit. A doc the branch did not change is never judged.
-2. Limits: a spec 15 KB, a rule 6 KB, a skill file 6 KB, an agent 6 KB, any other doc 15 KB; `CLAUDE.md` keeps its 8 KB. In a spec, the sections `## Critique` and `## Status` and the `Owner:` line are not counted.
+2. Limits: a spec 15 KB, a rule 6 KB, a skill file 6 KB, an agent 6 KB, any other doc 15 KB; `CLAUDE.md` keeps its 8 KB. In a spec, the sections `## Critique` and `## Status` and the `Owner:` line are not counted, neither now nor on the base.
    Not judged: the changelog, `docs/changes/`, `LICENSE`, files under a test folder.
 3. The refusal is one line per doc: `<file>: <size> KB, limit <limit> KB, <n> KB longer than on <base>: shorten it or move a part to its own file`.
-4. A new `.md` is refused outside the known places, and the line names them. Known places: the folders in `docs.homes`; without that key, every folder that holds a tracked `.md` on the merge base, plus `docs/specs`,
-   `docs/rules`, `docs/changes`, `docs/features`, `docs/templates`. A `README.md` is fine anywhere; a project without any docs is never refused. This repository sets `docs.homes`.
+4. A new `.md` is refused outside the known places, and the line names them. Known places, each with everything below it: the folders in `docs.homes`; without that key, every top folder, and every folder directly in `docs/`, that holds a tracked `.md` on the merge base, plus `docs/specs`,
+   `docs/rules`, `docs/changes`, `docs/features`, `docs/templates`. A `README.md` is fine anywhere; a project without any docs is never refused. This repository sets `docs.homes`: `docs/specs`, `docs/features`, `docs/rules`, `docs/changes`, `docs/references`, `docs/templates`, `rules`, `skills`, `agents`.
 5. `work.profiles.<name>.docs`: `{ growth: "block" | "warn" | "off", sizes: { spec, rule, skill, agent, doc } }` in KB, default `block` and the limits of value 2. `warn` prints the same lines and passes.
-6. It runs with the other cheap checks, in the local check and in CI. Without a merge base (a fresh clone with no history) it says one line and passes.
+   The project's values stand in `trickster.config.json`, and CI uses them with the project's default profile.
+6. It runs with the other cheap checks, in the local check and in CI. Without a merge base (a checkout without history) it passes with one line: the size check did not run, and the command that fetches the history.
 
 ## Touches
 
@@ -84,12 +85,13 @@ New: the two refusals, `docs.homes`, `work.profiles.<name>.docs`. Kept: the ratc
 ## Test plan
 
 Journey docs-growth (`test/unit/doc-growth.test.js`):
-  1. A long spec made longer → refused with both numbers; shorter or the same → passes
-  2. A long spec gets critique, owner and status lines → passes
-  3. A new spec over the limit → refused; renamed and not longer → passes
-  4. A long spec the branch did not touch → nothing said
+  1. A long spec made longer → refused with both numbers; shorter, the same or 400 bytes more → passes
+  2. The local main is old, and main's own growth came in by a merge → nothing said
+  3. A long spec gets critique, owner and status lines → passes
+  4. A new spec over the limit → refused; moved and not longer → passes
+  5. A long spec the branch did not touch → nothing said
 Journey docs-homes (`test/unit/doc-growth.test.js`):
-  1. A new doc in a folder without docs → refused, the places named; with `docs.homes` → only those count
+  1. A new doc in a folder without docs → refused, the places named; with `docs.homes` → only those count; a new skill's folder under `skills` → passes
   2. A `README.md` anywhere, and the first doc of a project without docs → pass
 Journey docs-growth-off (`test/unit/doc-growth.test.js`):
   1. `warn` prints and passes, `off` says nothing; no merge base → one line, passes
@@ -103,6 +105,11 @@ Critic: spec-reviewer 12-12 on the #906 draft at 333baa65, 8 findings; about thi
 - the size check exists and only lacks places, ship it first → owner: yes, as this story
 - "only shrink" refuses the critique and status lines every spec gets → Spec value 2
 - the known places lack real files and a project cannot name its own → Spec value 4
+Critic: spec-reviewer 12-12 at f5855249, 4 findings
+- a stale main or a moved file would refuse honest work → Reuse, Spec value 1
+- one letter more would be refused, and the critique counted on one side only → Spec values 1 and 2
+- a new skill's folder would be refused → Spec value 4
+- CI has no profile of its own: the project's profile values are in the committed config, now said → Spec value 5
 
 ## Status
-draft 12-12. Next: a short look by the critic at the comparison with the base branch, then the owner's yes.
+draft 12-12, both critic reads folded in. Next: the owner's yes, then the test-writer after #857 is on main.
