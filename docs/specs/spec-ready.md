@@ -211,4 +211,4 @@ Owner: agreed 12-12, values 6bf64607
 12-12: the owner chose the concept, no exception for hotfixes, one question when agreed values change,
 and a short scope round before a feature's draft. The critic's findings are folded in.
 12-12, after the first yes: the owner added the Spec column on the board (values 17 and 18, value 6's command).
-12-12: tests first: 39183311 (42 failing). Next: the builder.
+12-12: tests first: 39183311 (42 failing). Built on `feature/a-857-spec-ready`: `scripts/story/spec-ready.js` (the gate, one call in `cards.js:gateRefusal`), `scripts/story/spec-agree.js` (the command), the facts `critiqued` and `spec-agreed`, `agreed` in the store, the Spec column and the `On hold` chip on the Board, the two knobs, the four texts. Three of the test-writer's tests needed a fix (`ready-warn` order, the board fixture's in-flight cap, the branch the stage is derived from) and `work-profiles.test.js` one line (the Touches section missed it).

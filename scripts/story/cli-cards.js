@@ -51,12 +51,13 @@ function card(rest, { store, out, err, local, cwd, env }) {
       let who = option("--for") || "either";
       if (route.path === "tiny" && who === "codex") return fail(`Card refused: #${id} is on the tiny route: its builder writes the test; save it --for builder, or --route normal for Codex`);
       if (route.path === "tiny" && who === "either") { who = "builder"; err(`note: #${id} is on the tiny route: saved --for builder (its builder writes the test)`); }
+      // the design probe speaks first for a feature with no spec (its line says where it looked), then the spec-ready gate, then the tests-first gate (#857)
+      const probe = require("./design-probe").cardRefusal(store, found.item, { route: route.path, warn: (line) => err(`warning: ${line}`) });
+      if (probe) return fail(probe);
       const gate = Cards.gateRefusal(store, found.item, { route: route.path, for: who });
       if (gate) return fail(`Card refused: ${gate}`);
       const never = who === "codex" && require("../codex/kinds").refusal(id, text, store.config, store.root);
       if (never) return fail(`Card refused: ${never}`);
-      const probe = require("./design-probe").cardRefusal(store, found.item, { route: route.path, warn: (line) => err(`warning: ${line}`) });
-      if (probe) return fail(probe);
       if (missing) return fail(missing);
       if (!Cards.FORS.includes(who)) return fail(`--for is one of ${Cards.FORS.join(", ")}`);
       return withLock(path.join(store.dir, "story-start"), () => {

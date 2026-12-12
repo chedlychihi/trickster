@@ -4,7 +4,7 @@
 
 - Pacing, every mode: before starting a `trickster:builder`, a `trickster:test-writer` or a Codex job, read the plan usage (the desktop app's usage tool; with no usage tool, say so once
   and go on). At or over `modes.usageCap` (% of the weekly limit, default 85) start nothing new; running agents finish; the hand-off says "paused at <n>% weekly usage".
-- Normal: 2 `trickster:builder` agents, Turbo: 3, Light: 0 (the main conversation builds); every mode 2 `trickster:test-writer` agents, 2 `trickster:spec-reviewer` (one is `Pass: builder`) and 1 of every
+- Normal: 2 `trickster:builder` agents, Turbo: 3, Light: 0 (the main conversation builds); every mode 2 `trickster:test-writer` agents, 2 `trickster:spec-reviewer` (the critic; a second `Pass: builder` is offered on big work) and 1 of every
   other role. The start check (`card save`, `card brief`) refuses a story on a file another in-flight story declares (`planner.overlap`). Heavy jobs follow the profile's `heavy` knob (`modes.md`). A night plan starts no more check-running agents than `heavySlots` (config, default 2).
   A story whose card has over 4 Build items is `too big for a night`: the plan leaves it out; the split is proposed at `card save`.
 - Small changes take the tiny route at card save: docs only, or a Build expecting at most `prGate.router.tinyMaxLines`
@@ -72,6 +72,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
   list (`<id>-isolation-list.md`) goes into the Test plan too, and its blocking findings go to the builder the same way.
   After the build, two more `trickster:card-reviewer` start in parallel, each with one brief line, `Lens: windows-process` or
   `Lens: performance` (rule `lens-<name>` and the diff only); its verdict line ends `lens=<name>`, counted only when it equals the brief's.
+- Spec order: draft, critic, Q&A; no test-writer, job card, builder or Codex job starts before the spec's `Owner:` line (`trickster story spec-ready <id>` says what is missing). Unattended runs take the recommended answers (`--unattended`) and the return report lists those points.
 - Round cap: after 2 fix rounds the hook asks the owner (`trickster story answer <id>.<step> "more|accept|split|drop[: <reason>]"`, or the dashboard); never answer it, no fix brief before.
 - A screen change, any route: `trickster:ux-reviewer` reviews twice. Spec pass: next to `trickster:spec-reviewer`
   (the compare-first round), it reads the spec and the targets and writes the picture list (each state and size to
