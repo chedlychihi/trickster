@@ -8,8 +8,8 @@
   const LOOK = "This browser can only look. To make changes, run: trickster dashboard --link";
   const STALE = "This link was used or is too old. Run: trickster dashboard --link";
   const get = () => { try { return localStorage.getItem(NAME) || ""; } catch { return ""; } };
-  const set = (key) => { try { localStorage.setItem(NAME, key); } catch { /* storage refused: the browser only looks */ } };
-  const drop = () => { try { localStorage.removeItem(NAME); } catch { /* nothing kept */ } };
+  const set = (key) => { try { localStorage.setItem(NAME, key); return true; } catch { return false; } }; // storage refused: the browser only looks
+  const drop = () => { try { localStorage.removeItem(NAME); return true; } catch { return false; } };
 
   /** One JSON POST with the key; the answer, or an Error whose message is the toast's text (status and code kept) */
   async function post(url, body) {

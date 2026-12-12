@@ -197,7 +197,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
     if (!sameHost(req)) return send(res, 403, { error: "Open the dashboard at its own address (127.0.0.1 or localhost)" });
     // the key belongs to one address (Spec value 10): localhost is sent on to 127.0.0.1, path and query kept
     if (String(req.headers.host).toLowerCase().startsWith("localhost:")) return send(res, 307, "", "text/plain", { location: `http://127.0.0.1:${server.address().port}${req.url}` });
-    if (dir && !fs.existsSync(path.join(dir, "dashboard-key"))) try { writeKey(dir, key); } catch { /* the next request tries again */ } // the file was removed: the same key, so the browsers go on
+    if (dir && !fs.existsSync(path.join(dir, "dashboard-key"))) try { writeKey(dir, key); } catch (error) { log(`the key file was not written again (the next request tries): ${error.message}`); } // the file was removed: the same key, so the browsers go on
     if (foreignOrigin(req)) return send(res, 403, { error: "Requests from another page are refused" });
     if (req.method === "GET" || req.method === "HEAD") return get(req, res, parts, url);
     if (req.method === "POST") { cache.drop(); try { return await post(req, res, parts); } finally { cache.drop(); } } // never a kept state across a write

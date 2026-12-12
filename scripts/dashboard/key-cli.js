@@ -15,7 +15,7 @@ function postJson(port, route, body, key) {
       headers: { host: `127.0.0.1:${port}`, "content-type": "application/json", "content-length": Buffer.byteLength(data), "x-trickster-token": key } }, (res) => {
       let text = "";
       res.on("data", (chunk) => { text += chunk; });
-      res.on("end", () => { let json = null; try { json = JSON.parse(text); } catch { /* not JSON */ } resolve({ status: res.statusCode, json }); });
+      res.on("end", () => { let json = null; try { json = JSON.parse(text); } catch { json = null; } resolve({ status: res.statusCode, json }); });
     });
     req.on("error", () => resolve(null));
     req.on("timeout", () => req.destroy());
