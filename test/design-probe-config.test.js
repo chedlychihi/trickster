@@ -29,7 +29,7 @@ function setup(t, config, cardOptions) {
   p.feature = (title, kind = "feature") => {
     p.ok("add", title, "--kind", kind);
     const id = p.id(title);
-    commitSpec(p, id, { text: specText(id, { mark: "spec v3" }) });
+    commitSpec(p, id, { text: specText(id, { mark: "spec v4" }) });
     p.ok("fact", String(id), "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch: `feature/${id}-probe`, commit: "abc1234", failing: 2 })); // a risky card needs it
     return id;
   };

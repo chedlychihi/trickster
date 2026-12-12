@@ -149,5 +149,5 @@ Test files: `test/spec-use-cases.test.js`, `test/design-probe-card.test.js`, `te
 
 ## Status
 
-11-12: owner Q&A done (2 rounds); spec drafted. Next: spec-reviewer, test-writer, builder. Accept when: template and
+11-12: owner Q&A done (2 rounds); spec drafted; tests first: the branch commit "Tests first: spec template v4". Next: builder. Accept when: template and
 rule show it; the lint refuses a gap; the reviewer checks coverage; the next real spec (#891 re-spec) uses v4.
