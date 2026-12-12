@@ -77,19 +77,25 @@ Leaving and off:
    does where the project turned `ui.lookStep` on, as today.
 9. With a round ahead, the first-look question (`Look: first`) is not asked: its picture opens the first round.
 10. A screen story holds its screens, in the order they came, none replaced: `Before: <screen> <width>` when its spec is written (a new screen has none), each drawing at the owner's yes as
-   `<screen> <width>: final`, `After: <screen> <width>` when it is built, and again after a fix round. The screens-checker attaches the Before and After pictures it shoots; without one the
-   main conversation attaches the Before and the builder the After. All with `trickster story picture`, in the step that makes or confirms the picture. Where a story shows its first and last
-   picture, the last is named `After` only when its label starts with `After`; an agreed drawing is named `Agreed`.
-11. A builder's `built` for a story whose commits since the base change a file of `ui.files` is refused, as without a green end check (`built-gate.js`), while the story has no `After:` picture added
-   since the story's last `tests-written` fact. The refusal prints the command. A line `no picture: <reason>` in the report passes and goes to the story's log. A project without `ui.files`, the tiny route
-   and the direct path are not asked. A story list that cannot be read never refuses.
+   `<screen> <width>: final` (a redraw asked before that yes is not attached; of two with one label the later is in force), `After: <screen> <width>` when it is built, and again after a
+   fix round. The screens-checker attaches what it shoots; without one the main conversation attaches the Before and the builder the After, with `trickster story picture`. Every stored
+   picture gets its time (`at`); an older one without it counts as older than any other. The screens lane goes on refreshing its own pictures (`by: "screens"`), and only those.
+   Names on the dashboard, from one function every place uses: a label that starts with `Before` or `After` (any case) gives that name, one that ends in `: final` gives `Agreed`, any other labelled
+   picture keeps its label in the panel; a picture without a label keeps today's rule (first Before, last After). A card that shows two shows the first and the last.
+11. A builder's `built` is refused, as without a green end check (`built-gate.js`), when the story's commits since its base change a screen (`isScreenChange`, as the job card's target check) and an
+   `After: <screen> <width>` newer than the story's last `tests-written` fact is missing: one for each `<screen> <width>: final` on the story, or one at all when it has none. The screens lane's `after …`
+   pictures count for the second case. The refusal names each missing one with its command, and the line that passes instead: `no picture: <reason>`, kept in the story's log. Not asked: the
+   tiny route, the direct path, a profile whose `builderCheck` is `related` (light). A story list, base or git answer that cannot be read never refuses.
 
 ## Touches
 
 **Files and callers**: `agents/ux-reviewer.md` (31 lines, limit 40: the taste-idea part and "never propose a difference from the targets" change); new
   `skills/orchestrate/ux-round.md` (the steps of values 1 to 9); `skills/orchestrate/notice.md` (89 lines, limit 90: its screen line points there);
   `skills/orchestrate/modes.md` (value 8); `rules/feature-spec.md` (194 lines: "taste ideas" becomes the round); `scripts/lib/config-work.js` (the knob);
-  `docs/specs/work-profiles.md`; `scripts/hooks/built-gate.js` (value 11); `agents/screens-checker.md`, `agents/builder.md` (value 10); `scripts/dashboard/board-card.js` (`beforeAfter`) and its readers.
+  `docs/specs/work-profiles.md`; `scripts/hooks/built-gate.js` (value 11; the refusal carries the command, so `agents/builder.md`, at 39 of 40 lines, does not change);
+  `agents/screens-checker.md`, `scripts/story/cli.js` and `scripts/dashboard/actions-panel.js` and `scripts/lanes/screenshots.js` (`at`); the names: `scripts/dashboard/board-card.js` (`beforeAfter`, `peekBody`),
+  `scripts/dashboard/list-card.js`, `scripts/dashboard/rail.js`, `scripts/dashboard/panel.js`; `docs/specs/dashboard-story-panel.md` ("Card pictures"), `docs/specs/screen-targets.md` and
+  `docs/specs/screen-targets-values.md` (`--replace` stays for `built vs target` only).
 **Old tests**: the text tests that name "taste ideas", "3 ideas" or the order of the picture check.
 **Lanes**: unit, docs, dashboard, story.
 **Build items**: 5.
@@ -126,7 +132,7 @@ Journey ux-round-texts
 Journey ux-round-knob
   Defaults per profile; 0 and 20 pass, -1, 21 and an unknown key are refused naming the knob; a clone's own value wins.
 Journey story-screens
-  Three pictures in order on the story, the card names the last one Agreed, then After; `built` refused without an After picture, accepted with it or with `no picture:`; a story with no screen file is not asked.
+  Three pictures in order on the story, the card names the last one Agreed, then After; `built` refused without an After picture, accepted with it or with `no picture:`; two drawings need two After pictures; an After older than the tests is not enough; a story with no screen file, light, and an unreadable base are not asked; an unlabelled pair keeps its names.
 Rules: a spec with a `## UX round` section passes the v4 template.
 First real run: the next screen story of this repository; its rounds and its two agent runs are timed.
 
@@ -141,7 +147,17 @@ Critic: spec-reviewer 12-12 at a58b1e78, 8 findings
 - a behaviour change could slip in as a design fix → Spec value 6
 - one number instead of two is declined: the owner chose two on 11-12; a taste line per answer is dropped → Spec value 7
 - tests of wording prove little → Spec value 2
-Owner: values 1 to 9 agreed 12-12; values 10 and 11 from the owner's two answers of 12-12 (keep all pictures; the builder must add the After), their refinement round is open
+Critic: spec-reviewer 12-12 at 0c4b3731 (values 10 and 11), 8 findings
+- a stored picture has no time, so "added since" could not be read → Spec value 10
+- the screens lane rewrites its own pictures at each check → Spec value 10
+- which screen files, light and a failing git were open → Spec value 11
+- five places name pictures by position, one says so in a spec → Spec value 10
+- a redraw left two finals with one label → Spec value 10
+- one After passed for two screens → owner: one for each agreed drawing
+- `builder.md` has no room; Codex is never given a screen job, so it needs no line → Spec value 11
+- no limit on how many pictures: declined, they are few and the owner wants all
+- a drawing is called After today → owner: `Agreed`
+Owner: agreed 12-12, values 414638c9
 
 ## Status
-refinement round open (values 10 and 11). Next: its critic, one Q&A round, then the test-writer after #857 is on main.
+agreed 12-12, values 10 and 11 in a refinement round the same day. Next: the test-writer, after #857 is on main.
