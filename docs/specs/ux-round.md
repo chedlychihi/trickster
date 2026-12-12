@@ -183,6 +183,7 @@ Owner 12-12, after that yes, on a picture of the live board: the critique is mos
 - finish, balance, what leads the eye and repetition are all wanted → Spec value 13
 - compared with strong products, several and not one (the owner, after the sample on the live board was compared with Linear only); numbers on the picture; today's and the improved screen drawn side by side → Spec values 3, 4 and 5; the two fixes per problem and the rounds of 4 go
 - the owner's rule of 30-11 (desktop only) → narrow width only where a project has one
+Owner: agreed 12-12, values fa8a9f18
 
 ## Status
-Values 3, 4, 5 and 13 in a third refinement round 12-12 (the look first): a sample on the live board and the critic, then the owner's yes. The other values are agreed. Next: the test-writer, after #857 is on main.
+agreed 12-12, the look-first critique included. Next: the test-writer, after #857 is on main.
