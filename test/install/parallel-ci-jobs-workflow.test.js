@@ -47,8 +47,8 @@ test("on: the result jobs keep the required names, always run and need the plan 
     const block = byName(jobs, name);
     assert.ok(block, `a job named ${name} in ${Object.keys(jobs)}`);
     // a pull request runs Ubuntu only (#865): the Windows result job exists on push, nightly and by hand
-    assert.match(block, name === LINUX ? /^    if: always\(\) && /m : /^    if: always\(\) && github\.event_name != 'pull_request' && /m, name);
-    assert.match(block, /github\.event\.label\.name == 'trickster-serial'/, name);
+    assert.match(block, name === LINUX ? /^    if: always\(\)$/m : /^    if: always\(\) && github\.event_name != 'pull_request'$/m, name);
+    assert.doesNotMatch(block, /label/, name); // no skip on a label event: a skipped required result counts as Success (spec value 9)
     assert.match(block, new RegExp(`^    needs: \\[plan, ${own}\\]$`, "m"), name);
     assert.ok(!block.includes(other), `${name} must not need ${other}`);
     assert.match(block, /ci-verdict --plan \$\{\{ needs\.plan\.result \}\} --lanes \$\{\{ needs\.lanes-\w+\.result \}\}/, name);

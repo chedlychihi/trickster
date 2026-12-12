@@ -1,7 +1,7 @@
 // #870 (docs/specs/profile-proof.md, Test plan 6, 7, 8, 8b, 11; value 2): the merge reads exactly one proof. Fake gh and git
 // (the fixtures of test/ci-route-merge.test.js and test/journeys/merge-train.test.js), the wait's clock faked in the CLI.
 // The choice is the owner's own `trickster profile --proof` (the Allow tap is the proof); the config names no generated
-// check in requiredChecks, so a local or train proof is accepted (value 3).
+// check in requiredChecks, so a local or train proof is accepted (value 3: any named check, even a custom one, keeps ci, O1).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -20,7 +20,7 @@ const lane = (name, dir, files) => ({ name, command: `"${process.execPath}" "${M
 const LANES = [lane("docs", "docs", ["docs/**", "*.md"]), lane("A", "A", ["A/**"]), lane("B", "B", ["B/**"])];
 const ALL = ["A", "B", "docs"];
 const proofs = (proof) => ({ quick: { proof }, standard: { proof }, strict: { proof } });
-const LOCAL_GATE = { ci: "github", requiredChecks: ["lint"], ciWaitMinutes: 3, profiles: { default: "standard", ...proofs("local") } };
+const LOCAL_GATE = { ci: "github", requiredChecks: [], ciWaitMinutes: 3, profiles: { default: "standard", ...proofs("local") } };
 const config = { lanes: LANES, fallbackLane: "B" };
 
 /** the owner's own `trickster profile ...`: it must succeed */
@@ -133,16 +133,4 @@ test("11: a train of one PR is accepted and its merged fact says proof train", {
   assert.deepEqual(p.states(), { 1: "MERGED" });
   assert.deepEqual(p.facts("merged").map((fact) => fact.data.proof), ["train"]);
 });
-
-test("11: a mixed dev train: a ci member waits for CI on its Version commit, a train member does not (#870 review B2)", { timeout: 300000 }, (t) => {
-  const { fastClock } = require("../helpers/ci-clock"), { savedPin, publicEnv, flowFiles } = require("../helpers/ci-flow");
-  const p = train(t, [{}, {}], { dev: true, prGate: LOCAL_GATE, ...config, base: flowFiles(), template: tpls });
-  savedPin(p.main); Object.assign(p.env, publicEnv());
-  const lint = (bucket) => [run("lint", bucket)];
-  fs.writeFileSync(`${p.file}.checks`, JSON.stringify({ 1: lint("pass"), 2: lint("pending") }));
-  fastClock(p, () => fs.writeFileSync(`${process.env.FAKE_GH_FILE}.checks`, JSON.stringify({ 1: [], 2: [{ name: "lint", bucket: "pass", workflow: "trickster-ci", event: "pull_request", link: "https://github.com/acme/shop/actions/runs/1/job/2" }] })));
-  choose(p, "--proof", "ci", "--story", "2");
-  const done = p.train();
-  assert.ok(p.waits() >= 1, `the ci member waited for CI on its Version commit: ${say(done)}`);
-  assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" }, say(done));
-});
+// (the mixed dev train of #870 review B2 is gone: a named requiredChecks keeps every member on ci, O1, so a train and a ci member never meet in one config)

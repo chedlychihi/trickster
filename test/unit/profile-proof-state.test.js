@@ -9,7 +9,7 @@ const path = require("node:path");
 const { profileProject } = require("../helpers/profile");
 
 // a GitHub route whose protection names no generated check, every profile proving locally: a valid config for every proof
-const GATE = { prGate: { ci: "github", requiredChecks: ["lint"], profiles: ["quick", "standard", "strict"].reduce((all, name) => ({ ...all, [name]: { proof: "local" } }), {}) } };
+const GATE = { prGate: { ci: "github", requiredChecks: [], profiles: ["quick", "standard", "strict"].reduce((all, name) => ({ ...all, [name]: { proof: "local" } }), {}) } };
 const proofLine = (run) => /^proof: (\w+) \((\w[\w ]*)\)$/m.exec(run.stdout)?.slice(1).join(" ");
 
 test("overrides: a clone's --proof beats the table, a story's beats the clone's, and --clear --proof removes exactly one", { timeout: 180000 }, (t) => {
@@ -107,14 +107,14 @@ const { profileAt } = require("../../scripts/lib/profile");
 const { lineOf } = require("../../scripts/ship/profile-gate");
 const { withDefaults, FORMAT } = require("../../scripts/lib/config");
 
-/** a clone that chose quick and, as overrides, proof local and parallel off; a GitHub route whose protection names only Windows */
+/** a clone that chose quick and, as overrides, proof local and parallel off; a GitHub route whose protection names no check (any named check keeps proof ci, O1) */
 function forced(t, files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "profile é ü "));
   t.after(() => { try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
   const ctx = { root, state: path.join(root, "state"), trust: path.join(root, "trust") };
   for (const dir of [ctx.state, ctx.trust]) fs.mkdirSync(dir);
   fs.writeFileSync(path.join(ctx.trust, "profile.json"), JSON.stringify({ clone: "quick", knobs: { proof: "local", parallel: false }, stories: {} }));
-  const config = withDefaults({ version: FORMAT, trickster: "1.0.0", prGate: { ci: "github", requiredChecks: ["check (windows-latest)"] } });
+  const config = withDefaults({ version: FORMAT, trickster: "1.0.0", prGate: { ci: "github", requiredChecks: [] } });
   return lineOf(profileAt(ctx, { config, story: null, files }));
 }
 

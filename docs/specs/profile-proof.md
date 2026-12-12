@@ -62,7 +62,7 @@ Values (built from D1 to D3 and O1 to O6; a value not in them is marked "builder
    `config-ci.js errors` (it refuses `prGate.ci: "github"` without a generated name in `requiredChecks`) is relaxed only
    for a config whose every profile has proof `local` or `train`; any profile with proof `ci` keeps the refusal. The default
    config is all `ci`, so it never meets this. With `prGate.ci: "local"` (no GitHub route) the effective proof is `local`
-   whatever the profile says (printed `proof: local (route local)`); `merge --train` there still reads `train` as written.
+   whatever the profile says (printed `proof: local (route local)`); `merge --train` there still reads `train` as written. That route keeps its local gate as before #870 (green status, lanes by diff, green lanes reused; no CI read unless `requiredChecks` is named): the full run with no reuse is for a local or train proof on the GitHub route (`proof.byProfile`).
 4. **Effective settings** = the chosen profile's table (story, else clone, else the base's default; the base's config
    defines it, never the branch's), overlaid by the knob overrides of the same story or clone (value 5), then value 3. Forced
    strict (D3, O6): only on the existing forced paths (`riskyHit`: hooks, the merge gate, the CI workflow,

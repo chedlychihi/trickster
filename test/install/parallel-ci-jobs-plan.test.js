@@ -33,7 +33,7 @@ test("check --plan --all prints every lane, whatever changed", slow, (t) => {
 test("check --plan refuses a custom localCheck: a lane run never runs it, so the one-job workflow is needed", slow, (t) => {
   const run = check(changedA(t, { prGate: { localCheck: "node custom-check.js" } }), ["--plan"]);
   assert.equal(run.status, 1, out(run));
-  assert.match(out(run), /localCheck/); // #870 rejects parallel with a custom command at config validation
+  assert.match(out(run), /one-job workflow/); // #870: the plan itself always refuses, whatever ci.parallel
   assert.ok(!/lanes=/.test(run.stdout), "no lane list on a refusal");
 });
 

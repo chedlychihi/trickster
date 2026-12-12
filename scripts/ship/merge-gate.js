@@ -138,7 +138,7 @@ async function auditChanged(ctx, gate, { dir, base, files }) {
 /** Runs the gate for `pr` (number, headRefOid, baseRefName) against the base's `gate.config`; throws where it stops the merge.
  *  `local`: headRefOid is an unpushed commit of this clone (the dev channel's version commit), gated before its push */
 async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.proof } = {}) {
-  const full = proof === "local" || proof === "train";
+  const full = require("./proof").byProfile(gate, proof);
   const { root, trust } = ctx, sha = pr.headRefOid.toLowerCase(), base = pr.baseRefName || gate.config.branches.base;
   const ref = `${REFS}/${process.pid}`, short = sha.slice(0, 7), pass = gate.config.env.pass;
   clearStaleRefs(root);

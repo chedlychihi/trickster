@@ -30,13 +30,15 @@ function refuseByHand(profile) {
 }
 
 /** Which reader the merge uses for this proof: "ci" (required runs), "local" (one full local run, no CI read) */
+/** A local or train proof read from the profile on the GitHub route: the full run, no CI read. The no-GitHub route (`prGate.ci: "local"`) keeps its local gate as before: green status, lanes by diff, reuse. */
+const byProfile = (gate, proof) => (proof === "local" || proof === "train") && gate.config.prGate.ci === "github";
 const reader = (profile) => (profile.proof === "ci" ? "ci" : "local");
 
 /** Ready is shared with the train: it reads only CI proofs and never refuses a train proof by hand. */
 function checks(ctx, gate, repo, pr, profile, { wait = false, fallback = false } = {}) {
   const { strictAdds, requiring } = require("../lib/config-ci");
   const CI = require("./pr-checks");
-  if (readsLocalChecks(gate)) return localChecks(ctx, gate, repo, pr, CI);
+  if (gate.config.prGate.ci !== "github") return localChecks(ctx, gate, repo, pr, CI);
   if (reader(profile) !== "ci") return { checks: { checks: [] }, added: [] };
   const added = strictAdds(gate.config.prGate, profile), list = requiring(gate, added).config.prGate.requiredChecks;
   const result = CI.readChecks(ctx, repo, pr.number);
@@ -53,7 +55,7 @@ function checks(ctx, gate, repo, pr, profile, { wait = false, fallback = false }
 function prepare(gate, route, { profile }) {
   refuseByHand(profile);
   gate.proof = profile.proof;
-  gate.githubFallback = route.fallback = route.fallback || reader(profile) === "local";
+  gate.githubFallback = route.fallback = route.fallback || (gate.config.prGate.ci === "github" && reader(profile) === "local");
 }
 
 /** A local proof reads no CI unless the config names requiredChecks: that safety gate stays (CLAUDE.md), read as before #870 */
@@ -62,7 +64,9 @@ function localChecks(ctx, gate, repo, pr, CI) {
   const statuses = require("../lib/gh").ghJson(["api", `repos/${repo}/commits/${pr.headRefOid}/statuses`, "--paginate", "--slurp"], { cwd: ctx.root }).flat();
   if (statuses.find((one) => one.context === gate.config.prGate.status)?.state !== "success")
     throw new Error(`PR head ${pr.headRefOid} has no green ${gate.config.prGate.status} status; run trickster check on that commit`);
-  const result = CI.readChecks(ctx, repo, pr.number), list = gate.config.prGate.requiredChecks, kinds = { repo, list };
+  const list = gate.config.prGate.requiredChecks, kinds = { repo, list };
+  if (!list.length) return { checks: { checks: [] }, added: [] }; // a local proof reads no CI unless requiredChecks is named
+  const result = CI.readChecks(ctx, repo, pr.number);
   CI.report(result, list, kinds);
   const red = CI.refusal(result, require("./ci-merge").requiredFor(gate, result, false), { anyRed: true, ...kinds });
   if (red) throw new Error(red);
@@ -108,4 +112,4 @@ function label(ctx, repo, pr, { parallel }) {
   gh(["pr", "edit", String(pr.number), "--repo", repo, parallel ? "--remove-label" : "--add-label", name], { cwd: ctx.root });
 }
 
-module.exports = { MODES, RUN_OF, stricter, settle, refuseByHand, reader, readsLocalChecks, checks, prepare, finalLocal, mark, recorded, label };
+module.exports = { MODES, RUN_OF, stricter, settle, refuseByHand, reader, byProfile, readsLocalChecks, checks, prepare, finalLocal, mark, recorded, label };
