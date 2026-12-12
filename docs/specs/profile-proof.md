@@ -108,9 +108,9 @@ Values (built from D1 to D3 and O1 to O6; a value not in them is marked "builder
    - Serial: the plan prints `lanes=["_all"]`; the one job `lane _all (<system>)` runs `approve --all`, then per event: a
      pull request or by-hand run `check --no-post`; push to main and nightly `check --all --no-post` (today's one-job
      bodies). On push and nightly the Windows `_all` job runs too, as the Windows lane jobs do. Parallel: the lane list of #705.
-   - The guard: `TRICKSTER_SERIAL` does NOT bypass the `plan-line.js:17-19` refusal; a project with a custom `localCheck`
-     or `ui.screenshotLane` stays refused for the parallel plan. Its `ci.parallel` is `false` (value 7; step 16 writes it),
-     so its plan is always serial and `_all` runs the full `check`: the guard only fires when parallel is set by mistake.
+   - The guard: `TRICKSTER_SERIAL` does NOT bypass the `plan-line.js` refusal; `check --plan` always refuses a project with a custom
+     `localCheck` or `ui.screenshotLane`, whatever `ci.parallel`, event or variable. Such a project's workflow is the
+     one-job form (value 7; step 16 writes `ci.parallel` false), which never calls `--plan`.
    - Push, nightly and by-hand runs read the base default profile's `ci.parallel` (a plan step reads it from the checkout's
      config). `ship` sets the label from the effective `ci.parallel` (forced or not).
    - Label mechanics: the workflow's `pull_request` types add `labeled` and `unlabeled`, and no job skips on a label

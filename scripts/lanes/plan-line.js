@@ -16,7 +16,7 @@ function planLine(ctx, opts = {}) {
   const table = loadBaseConfig(root).prGate.profiles;
   const parallel = table[table.default].ci.parallel, pr = process.env.GITHUB_EVENT_NAME === "pull_request";
   const requested = ["1", "true"].includes(process.env.TRICKSTER_SERIAL);
-  if ((parallel || (pr && !requested)) && (!DEFAULT_CHECK.test(config.prGate.localCheck) || config.ui?.screenshotLane))
+  if ((!DEFAULT_CHECK.test(config.prGate.localCheck) || config.ui?.screenshotLane))
     throw new Error("this project needs the one-job workflow: run trickster update --workflow (a lane run never runs the local check or the screenshots)");
   const base = config.branches.base;
   const changed = changedFiles(root, base);
