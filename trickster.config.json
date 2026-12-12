@@ -259,6 +259,7 @@
         "test/overlap-inflight.test.js",
         "test/journeys/catch-up.test.js",
         "test/journeys/catch-up-wait.test.js",
+        "test/journeys/stale-specs.test.js",
         "test/story/**"
       ],
       "testGlob": [
@@ -337,6 +338,7 @@
         "test/overlap-inflight.test.js",
         "test/journeys/catch-up.test.js",
         "test/journeys/catch-up-wait.test.js",
+        "test/journeys/stale-specs.test.js",
         "test/story/**/*.test.js"
       ]
     },
