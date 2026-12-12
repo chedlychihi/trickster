@@ -19,9 +19,16 @@ const REPORTS = {
 /** one builder start and stop with `form`'s report → the stop's run */
 const build = (p, form) => { assert.equal(p.start("builder").status, 0); return p.stop("builder", REPORTS[form](p)); };
 const said = (p) => p.findings().filter((one) => one.text.includes(wording(p))).length;
-const refused = (p, form) => { // a stop that left no fact says so in one more finding
+/** the builder's hand-back (PreToolUse of SubagentHandback) after its start */
+const handBack = (p, message, id = "builder-hb") => p.hook({ hook_event_name: "PreToolUse", tool_name: "SubagentHandback", agent_type: "trickster:builder", agent_id: id, tool_input: { message } });
+const LINE = (p) => `Run trickster check --no-post --story 1 at ${p.sha9()}, then report again; if it stays red, report DONE_WITH_CONCERNS or BLOCKED without the fact line`;
+const refused = (p, form) => { // the hand-back is refused with the command; a stop that left no fact says so in one more finding
   const before = said(p);
-  const stop = build(p, form);
+  assert.equal(p.start("builder").status, 0);
+  const hand = handBack(p, REPORTS[form](p));
+  assert.equal(hand.status, 2, `${form}: hand-back refused: ${hand.stdout}${hand.stderr}`);
+  assert.ok(hand.stderr.includes(LINE(p)), hand.stderr);
+  const stop = p.stop("builder", REPORTS[form](p));
   assert.equal(stop.status, 0, stop.stderr);
   assert.equal(p.factsOf("built").length, 0, `${form}: no built fact`);
   assert.equal(said(p), before + 1, `${form}: the finding ${wording(p)} in ${JSON.stringify(p.findings().map((one) => one.text))}`);
@@ -56,6 +63,12 @@ test("a green row of another commit: no built fact and the finding", T, (t) => {
   for (const form of ["fact", "done"]) refused(p, form);
 });
 
+test("a green row of another branch: no built fact and the finding", T, (t) => {
+  const p = gating(t);
+  p.addRuns([p.checkRow({ branch: "feature/other" })]);
+  for (const form of ["fact", "done"]) refused(p, form);
+});
+
 test("a green row of a dirty tree: no built fact and the finding", T, (t) => {
   const p = gating(t);
   p.addRuns([p.checkRow({ dirty: true })]);
@@ -68,16 +81,14 @@ test("a newer red row after the green one: no built fact and the finding", T, (t
   for (const form of ["fact", "done"]) refused(p, form);
 });
 
-/** the builder's hand-back (PreToolUse of SubagentHandback) after its start */
-const handBack = (p, message, id = "builder-hb") => p.hook({ hook_event_name: "PreToolUse", tool_name: "SubagentHandback", agent_type: "trickster:builder", agent_id: id, tool_input: { message } });
-const LINE = (p) => `Run trickster check --no-post --story 1 at ${p.sha9()}, then report again; if it stays red, report DONE_WITH_CONCERNS or BLOCKED without the fact line`;
-
-test("a hand-back with a built fact line and no green check is refused (exit 2) with the line; the same report without the fact line passes", T, (t) => {
+test("a hand-back with no green check is refused (exit 2) with the line, by fact line and by a first line DONE; DONE_WITH_CONCERNS passes", T, (t) => {
   const p = gating(t);
   assert.equal(p.start("builder").status, 0);
-  const stopped = handBack(p, REPORTS.fact(p));
-  assert.equal(stopped.status, 2, stopped.stdout + stopped.stderr);
-  assert.ok(stopped.stderr.includes(LINE(p)), stopped.stderr);
+  for (const form of ["fact", "done"]) {
+    const stopped = handBack(p, REPORTS[form](p));
+    assert.equal(stopped.status, 2, `${form}: ${stopped.stdout}${stopped.stderr}`);
+    assert.ok(stopped.stderr.includes(LINE(p)), stopped.stderr);
+  }
   const plain = handBack(p, "DONE_WITH_CONCERNS: the check stays red é\nProcesses left: none");
   assert.equal(plain.status, 0, plain.stderr);
 });
@@ -129,4 +140,26 @@ test("a codex job's built needs no check row", T, (t) => {
   assert.equal(p.stop("codex", REPORTS.fact(p)).status, 0);
   assert.equal(p.factsOf("built").length, 1);
   assert.equal(p.findings().filter((one) => one.text.includes("built: no green")).length, 0);
+});
+
+test("a profile switched to light after the card: the hand-back passes and built is recorded with no row", T, (t) => {
+  const p = gating(t);
+  assert.equal(p.start("builder").status, 0); // started under the normal profile
+  profile(p, "light");
+  for (const form of ["fact", "done"]) assert.equal(handBack(p, REPORTS[form](p)).status, 0, form);
+  assert.equal(p.stop("builder", REPORTS.fact(p)).status, 0);
+  assert.equal(p.factsOf("built").length, 1);
+});
+
+test("a no row case with an unreadable first line: a report that is not DONE passes the hand-back with no row", T, (t) => {
+  const p = gating(t);
+  assert.equal(p.start("builder").status, 0);
+  assert.equal(handBack(p, "BLOCKED: no check é\nProcesses left: none").status, 0);
+});
+
+test("the built fact carries the unapproved lane names of its row", T, (t) => {
+  const p = gating(t);
+  p.addRuns([p.checkRow({ unapproved: ["B"] })]);
+  assert.equal(build(p, "fact").status, 0);
+  assert.deepEqual(p.factsOf("built")[0]?.data.unapproved, ["B"]);
 });

@@ -11,6 +11,7 @@ const path = require("node:path");
 const { parallel } = require("../helpers/parallel-builds");
 const { seed, count, put } = require("../helpers/lanes");
 const { gitIn } = require("../helpers/project");
+const { NAMES } = require("../helpers/ci-clock");
 
 const T = { timeout: 180000 };
 const ARGS = ["--no-post", "--story", "1"];
@@ -19,8 +20,8 @@ const rows = (p) => fs.readFileSync(path.join(p.state, "runs.jsonl"), "utf8").tr
 const lanesRun = (p) => ["A", "B"].filter((name) => count(p, name) > 0);
 
 /** story #1 on feature/x (declares B/only.txt) and story #2 (declares A/input.txt); the lint limit is 5 lines */
-function project(t) {
-  const p = parallel(t, { lint: { maxLines: 5 }, runtime: { scanRoots: ["src"] } });
+function project(t, extra = {}) {
+  const p = parallel(t, { lint: { maxLines: 5 }, runtime: { scanRoots: ["src"] }, ...extra });
   p.story({ files: ["B/only.txt"], branch: "feature/x", tree: false });
   p.story({ files: ["A/input.txt"], branch: "feature/a-2-other", tree: false });
   p.check = (args = ARGS) => { const run = p.run("check", args); return { status: run.status, out: p.say(run) }; };
@@ -64,9 +65,24 @@ test("a clean branch: the lanes run and the check is green", T, (t) => {
   assert.deepEqual(lanesRun(p), ["B"]);
 });
 
-/** B's command is not approved in this clone; A's is */
-function oneUnapproved(t) {
+const GITHUB = { ci: "github", requiredChecks: NAMES };
+test("--all --no-post --story runs the static checks too: all three named, exit 1, no lane started", T, (t) => {
   const p = project(t);
+  p.commit("B/big.js", "// 1\n// 2\n// 3\n// 4\n// 5\n// 6\n");
+  p.commit("src/x.js", CYCLE["src/x.js"]);
+  p.commit("src/y.js", CYCLE["src/y.js"]);
+  p.commit("A/input.txt", "changed by story 1\n");
+  const run = p.check(["--all", "--no-post", "--story", "1"]);
+  assert.equal(run.status, 1, run.out);
+  assert.match(run.out, /B\/big\.js: 6 lines \(limit 5\)/);
+  assert.match(run.out, /src\/x\.js: 1 import-cycle/);
+  assert.match(run.out, /Undeclared change: A\/input\.txt is declared by #2/);
+  assert.deepEqual(lanesRun(p), []);
+});
+
+/** B's command is not approved in this clone; A's is; the project's CI is GitHub unless `extra` says otherwise */
+function oneUnapproved(t, extra = { prGate: GITHUB }) {
+  const p = project(t, extra);
   seed(p, [p.config.lanes[0].command]);
   p.commit("A/input.txt", "changed by story 1\n");
   p.commit("B/only.txt", "changed by story 1\n");
@@ -79,6 +95,26 @@ test("an unapproved lane is left out and never started; the approved one runs, e
   assert.equal(run.status, 0, run.out);
   assert.deepEqual(lanesRun(p), ["A"], "B's command is never started");
   assert.match(run.out, /not run \(unapproved in this clone\): B; CI runs them/);
+});
+
+test("no approved lane left (GitHub CI): exit 0, the line names both lanes, neither command starts", T, (t) => {
+  const p = project(t, { prGate: GITHUB });
+  seed(p, []);
+  p.commit("A/input.txt", "changed by story 1\n");
+  p.commit("B/only.txt", "changed by story 1\n");
+  const run = p.check();
+  assert.equal(run.status, 0, run.out);
+  assert.match(run.out, /not run \(unapproved in this clone\): .*A.*B|not run \(unapproved in this clone\): .*B.*A/);
+  assert.deepEqual(lanesRun(p), []);
+  assert.deepEqual(rows(p).at(-1).unapproved?.slice().sort(), ["A", "B"]);
+});
+
+test("local CI (no GitHub): an unapproved lane stops the end check as today", T, (t) => {
+  const p = oneUnapproved(t, {});
+  const run = p.check();
+  assert.equal(run.status, 1, run.out);
+  assert.match(run.out, /approve/i);
+  assert.deepEqual(lanesRun(p), []);
 });
 
 test("--light refuses an unapproved lane as before, and starts no lane", T, (t) => {

@@ -22,6 +22,19 @@ test("the rule agent-reports gives the one order: summary, probe: line, Processe
   assert.ok(read("rules", "agent-reports.md").split("\n").some((line) => /probe:[\s\S]*Processes left[\s\S]*fact:/.test(line)));
 });
 
+test("hooks.json has a PreToolUse matcher for SubagentHandback that runs agents-status", T, () => {
+  const entries = JSON.parse(read("hooks", "hooks.json")).hooks.PreToolUse;
+  const found = entries.find((entry) => String(entry.matcher || "").split("|").includes("SubagentHandback"));
+  assert.ok(found, "a matcher naming SubagentHandback");
+  assert.ok(found.hooks.some((one) => /agents-status/.test(one.command)));
+});
+
+test("the builder's agent file names --story <id> for the all form too", T, () => {
+  const text = read("agents", "builder.md");
+  assert.ok(/--all --no-post/.test(text));
+  assert.doesNotMatch(text, /--all --no-post(?! --story)/);
+});
+
 test("a change to the CI workflow selects the lib lane (its test reads that file)", T, () => {
   const config = JSON.parse(read("trickster.config.json"));
   const lib = config.lanes.find((lane) => lane.name === "lib");
