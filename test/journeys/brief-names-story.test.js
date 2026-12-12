@@ -132,6 +132,7 @@ test("10: a test-writer with a card line plus a parent id still has its fact lin
   const p = intake(t, { story: false });
   p.ok("add", "Cart é", "--kind", "feature");
   p.ok("add", "Parent é", "--kind", "docs");
+  require("../helpers/spec-ready").readySpec(p, 1); // #857: a test-writer starts on a ready spec
   assert.equal(start(p, "test-writer", `${CARD(1)}\nParent story #2.`).status, 0);
   const stop = p.hook("agents-status", { hook_event_name: "SubagentStop", agent_type: "trickster:test-writer", agent_id: "tw-1", last_assistant_message: "DONE: 3 tests failing.\nProcesses left: none\nfact: tests-written branch=feature/x commit=abc1234 failing=3" });
   assert.equal(stop.status, 0, stop.stderr);

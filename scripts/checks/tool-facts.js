@@ -16,6 +16,8 @@ function recordTestsWritten(root, store, story, { branch, base }) {
   if (!light(root, store.config) || !needsTests(story, store.config) || testsWrittenOf(store, story.id, branch)) return;
   const { tests } = testsFirst(branchCommits(root, withBase(store, base), "HEAD"), store.config);
   if (!tests.length) return;
+  const unready = require("../story/spec-ready").notReady(store, story, { route: story.route?.path }); // before the record: value 11 would pass the story from then on (#857)
+  if (unready) console.log(`warning: ${unready}`);
   // failing: the check runs no test here, so no count is known; counted: false says so
   const done = store.record({ story: String(story.id), kind: "tests-written", by: "check", data: { branch, commit: tests[0].hash, failing: 0, counted: false } });
   if (done.error) throw new Error(done.error);

@@ -67,7 +67,7 @@ function withStories(t, kinds, config) {
   const where = project(t, config ? { config } : undefined);
   for (const [at, kind] of kinds.entries()) {
     assert.equal(story(where.main, ["add", `A ${kind} story`, "--kind", kind]).status, 0);
-    if (kind === "feature") commitSpec(where, at + 1); // a feature card needs its spec on the story's branch (#675)
+    if (["feature", "fix"].includes(kind)) commitSpec(where, at + 1, { file: `probe-${at + 1}.md` }); // a feature card needs its spec on the story's branch (#675); every tests-first story a ready one (#857)
   }
   return { ...where, card: writeFile(where.dir, "card.md", CARD) };
 }
@@ -187,7 +187,8 @@ test("agents-status: a builder started on a tests-first story without tests-writ
   assert.deepEqual(agents.map((one) => [one.role, one.job.startsWith("#1")]), [["builder", true]]);
   const facts = fs.readFileSync(path.join(state, "facts.jsonl"), "utf8");
   assert.match(facts, /"kind":"agent-started".*"role":"builder".*"branch":"feature\/x"/);
-  // its stop: the entry off, agent-stopped and (a DONE report) built
+  // its stop: the entry off, agent-stopped and (a DONE report) built; #904: built needs the builder's green end check at the branch head
+  fs.appendFileSync(path.join(state, "runs.jsonl"), `${JSON.stringify({ kind: "check", branch: "feature/x", sha: gitIn(main, "rev-parse", "feature/x").trim(), lanes: [], status: "green", story: "1", seconds: 1, at: new Date().toISOString() })}\n`);
   assert.equal(hook("agents-status", { hook_event_name: "SubagentStop", cwd: main, agent_type: "builder", agent_id: "ag1", last_assistant_message: "DONE: built on feature/x, 4/4 tests" }).status, 0);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(state, "agents-active.json"), "utf8")), []);
   const after = fs.readFileSync(path.join(state, "facts.jsonl"), "utf8");

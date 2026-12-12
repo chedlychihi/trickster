@@ -1,4 +1,5 @@
 // `trickster story …`, the project's memory around the stories (cli.js keeps the list itself):
+//   spec-ready <id> [--agreed | --unattended]   is the spec ready; write the owner's yes (spec-agree.js, #857)
 //   estimate <id> | plan <minutes>          a story's phases and total; the Next stories that fit in that time
 //   plan --path                             the planner: Path, Parallel now, Parked, Postponed, Clashes (planner.js, specs.js)
 //   catch-up --merged <sha>                 after a merge: each open story branch merges the new base, never pushes (ship/base-sync.js)
@@ -18,7 +19,7 @@ const { storyFor } = require("./check-story");
 const memory = require("./memory");
 const handoffs = require("./handoffs");
 
-const COMMANDS = ["estimate", "plan", "of", "decision", "decisions", "round", "handoff", "retro", "catch-up"];
+const COMMANDS = ["estimate", "plan", "of", "decision", "decisions", "round", "handoff", "retro", "catch-up", "spec-ready"];
 
 const roundLine = (round) => `Round ${round.id} (${round.area}, ${round.kind}): ${round.counts.open} open, ${round.counts.fixed} fixed, ${round.counts.dropped} dropped`;
 const readInput = (value) => JSON.parse(fs.existsSync(value) ? fs.readFileSync(value, "utf8") : value);
@@ -33,6 +34,7 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
   const ctx = () => ({ facts: facts(), now, clone: store.clone(), kindOf: kinds() });
   const mem = memory.memoryOf(store.dir);
   switch (command) {
+    case "spec-ready": return require("./spec-agree").run(rest, { store, env, out, err, local }); // #857: the spec's yes, written down
     case "estimate": {
       const ref = local(rest[0]);
       if (ref.error) return fail(ref.error);

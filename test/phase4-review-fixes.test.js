@@ -74,14 +74,16 @@ const testsWritten = (cwd, id, branch = "feature/x") => story(cwd, ["fact", Stri
 // ---------- review fixes (phase 4 review, 24-11)
 
 test("review: a plugin agent's name (trickster:builder) is its role: the gate blocks, built recorded, a bare APPROVED approves nothing", (t) => {
-  const { main } = withStories(t, ["feature"]);
+  const { main, dir } = withStories(t, ["feature"]);
   startChain(main);
+  require("./helpers/spec-ready").readySpec({ main, dir }, 1); // #857: the spec is ready, so the tests-first gate speaks
   const start = (role) => hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: role, prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } });
   const blocked = start("trickster:builder");
   assert.equal(blocked.status, 2);
   assert.match(blocked.stderr, /#1 has no tests-written fact/);
   testsWritten(main, 1);
   assert.equal(start("trickster:builder").status, 0);
+  fs.appendFileSync(path.join(main, ".trickster", "runs.jsonl"), `${JSON.stringify({ kind: "check", branch: "feature/x", sha: gitIn(main, "rev-parse", "feature/x").trim(), lanes: [], status: "green", story: "1", seconds: 1, at: new Date().toISOString() })}\n`); // #904: built needs the builder's green end check
   hook("agents-status", { hook_event_name: "SubagentStop", cwd: main, agent_type: "trickster:builder", agent_id: "b1", last_assistant_message: "DONE: built" });
   lib("ship", "status.js").save({ trust: lib("lib", "main-checkout.js").trustDir(main) }, gitIn(main, "rev-parse", "feature/x").trim(), []); // #420 Part 1: a reviewer starts on a green light check
   assert.equal(start("trickster:card-reviewer").status, 0);

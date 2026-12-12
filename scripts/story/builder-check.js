@@ -1,17 +1,23 @@
+/** The active work profile's builder check: { name, value }, read now */
+function builderCheckOf(root, config) {
+  const name = config.work ? require("../lib/workflow-mode").profileName(root, config) : "normal";
+  return { name, value: config.work?.profiles?.[name]?.builderCheck || "related" };
+}
+
 /** #863: the card's "Before you finish" text and proof-list line for the work profile's builderCheck (read at card time) */
 function builderCheckText(root, config) {
-  const name = config.work ? require("../lib/workflow-mode").profileName(root, config) : "normal";
-  const value = config.work?.profiles?.[name]?.builderCheck || "related";
+  const { name, value } = builderCheckOf(root, config);
   const audit = "`trickster doctor --audit`; no file past 800 lines.";
   if (value === "related") return [
     `only the affected test files, never the full suite; then ${audit}`,
     "   Never run `trickster check` while building.",
     `   Proof list: \`[x] touched lanes: not required by profile ${name}\`.`,
   ].join("\n");
-  const cmd = value === "all" ? "trickster check --all --no-post" : "trickster check --no-post --story <id>";
+  const cmd = value === "all" ? "trickster check --all --no-post --story <id>" : "trickster check --no-post --story <id>";
   return [
-    `the affected test files first (the fast loop); after your last code commit run \`${cmd}\` once (profile ${name}: ${value === "all" ? "every lane" : "every lane your changed files select, each in full"}), then ${audit}`,
+    `the affected test files first (the fast loop); after your last commit, as your last step, run \`${cmd}\` once (profile ${name}: ${value === "all" ? "every lane" : "every lane your changed files select, each in full"}), then ${audit}`,
     "   It is the only `trickster check` a builder runs: never `npm test`, never the bare form.",
+    "   A commit after it, a fix round too, needs it again: \"built\" counts only with this check green at that commit on a clean tree (#904).",
     "   Fix a red lane yourself (reproduce, one hypothesis, one change, one rerun; stop after 3 failed fixes and report each result); never DONE red: after 3 failed fixes report DONE_WITH_CONCERNS or BLOCKED.",
     "   A lane the run passes as \"already red on main (base <sha9>)\" is not your fault: copy that line into the report and list its failing test names; \"replay on main inconclusive\" stays red and is yours.",
     "   A lane that cannot finish in your 40 minutes: report \"touched lanes: <lane> not finished\", DONE_WITH_CONCERNS.",
@@ -19,4 +25,4 @@ function builderCheckText(root, config) {
   ].join("\n");
 }
 
-module.exports = { builderCheckText };
+module.exports = { builderCheckOf, builderCheckText };

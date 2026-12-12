@@ -24,8 +24,10 @@ const BUDGET = {
   "test/journeys/github-merge-train-review.test.js": 6,
   "test/journeys/github-merge-train.test.js": 8,
   "test/journeys/local-gate-switch-prints.test.js": 4,
-  "test/journeys/merge-train-split.test.js": 12,
-  "test/journeys/merge-train.test.js": 6,
+  "test/journeys/merge-train-split-2.test.js": 6,
+  "test/journeys/merge-train-split.test.js": 6,
+  "test/journeys/merge-train-2.test.js": 3,
+  "test/journeys/merge-train.test.js": 3,
   "test/journeys/red-evidence-train.test.js": 4,
   "test/journeys/retro-intake-signals.test.js": 6,
   "test/journeys/review-release-github.test.js": 1,
@@ -65,7 +67,8 @@ const BUDGET = {
   "test/ship-undeclared-touches.test.js": 3,
   "test/story-branch-gates.test.js": 2,
   "test/trial1-gaps.test.js": 6,
-  "test/version-only-checks.test.js": 12,
+  "test/version-only-checks-2.test.js": 5,
+  "test/version-only-checks.test.js": 6,
 };
 
 /** The source with comments and string contents blanked (code stays), so a pattern in text is not counted.
