@@ -42,12 +42,13 @@ Leaving and off:
 ## Spec values
 
 1. `trickster story lessons [--since <date>]` reads the cause records in this clone's trust folder (`causeTrust(root)`), by default from the batch's start
-   (`sessionStart`). It writes nothing. Its first line: `Refusals since <dd-mm HH:MM>: <n>, at least` (a storm over 500 an hour is not fully kept).
+   (`sessionStart`). It writes nothing. Its first line: `Refusals since <dd-mm HH:MM>: <n>, at least` (a storm over 500 an hour is not fully kept), in
+   local time, `<n>` without the lane records of value 2.
 2. Two refusals are the same when gate (`command`) and reason are equal after this: a sha (7 or more hex characters with a digit), `#<n>`, a date or
    time, quoted text (single, double or backtick) and a path become one mark each, then everything after the first `;` is dropped. Quoted text right after
    `agent trap ` stays. Records with a `lanes` field are left out. A group shows from `lessonMin` refusals.
 3. One line per group, most frequent first, at most 10: `<n>x <gate>: <reason, at most 160 characters>`, then ` [told: trap <name>]` when the reason holds
-   `agent trap` and a name. No group: `No refusal repeated`.
+   `agent trap` and a name. The reason shown is the newest record's own text, not the one with marks. No group: `No refusal repeated`.
 4. The proposal for a group, the first that fits:
    a. `[told: trap …]`: agents already read it. A fix story for the check: the refusal prints the exact command to run instead, or the check does
       the right thing by itself. No more text for agents;
