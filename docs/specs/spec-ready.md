@@ -203,4 +203,4 @@ Owner: agreed 12-12, values 6bf64607
 12-12: the owner chose the concept, no exception for hotfixes, one question when agreed values change,
 and a short scope round before a feature's draft. The critic's findings are folded in.
 12-12, after the first yes: the owner added the Spec column on the board (values 17 and 18, value 6's command).
-Next: the test-writer, after #904 is on main.
+12-12: tests first: 39183311 (42 failing). Next: the builder.
