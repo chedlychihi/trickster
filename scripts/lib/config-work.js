@@ -10,11 +10,16 @@ const DEFAULTS = {
     night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", specCases: "block", specReady: "block", refinement: "never" },
   },
 };
+// #910: the docs size check's knob `docs: { growth, sizes }` (KB); read through docsOf, so no profile table changes
+const DOC_SIZES = { spec: 15, rule: 6, skill: 6, agent: 6, doc: 15 };
+const DOC_KINDS = Object.keys(DOC_SIZES);
 const heavy = { type: "custom", check: (value, at) => (value === "heavySlots" || (Number.isInteger(value) && value >= 1 && value <= 8) ? [] : [`${at}: must be "heavySlots" or an integer from 1 to 8 (${JSON.stringify(value)})`]) };
 const lessonMin = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 2 && value <= 20) ? [] : [`${at}: lessonMin must be 0 (off) or an integer from 2 to 20 (${JSON.stringify(value)})`]) }; // #891
 const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8 }, heavy, priority: { type: "enum", values: ["low", "normal"] }, stories: { type: "integer", min: 1, max: 20 }, builderCheck: { type: "enum", values: ["related", "touched", "all"] }, specCases: { type: "enum", values: ["block", "warn"] }, // #896
   specReady: { type: "enum", values: ["block", "warn"] }, refinement: { type: "enum", values: ["always", "ask", "never"] }, // #857
   lessonMin,
+  docs: { type: "object", required: [], keys: { growth: { type: "enum", values: ["block", "warn", "off"] }, // #910
+    sizes: { type: "object", required: [], keys: Object.fromEntries(DOC_KINDS.map((kind) => [kind, { type: "integer", min: 1, max: 1000 }])) } } },
   codexNever: { type: "array", items: { type: "enum", values: ["screen", "prompts", "risky"] } }, codexPromptPaths: { type: "array", items: { type: "string" } }, // #889
   handoffDir: { type: "string", test: (value) => require("../story/handoff-folder").validFolder(value), says: "must be a relative path inside the repository" },
 } }; // #863, #873
@@ -37,4 +42,10 @@ function withDefaults(raw = {}) {
 /** The spec-use-case strictness of the committed `work.default` profile (the cheap gates: a local green is a CI green, #896) */
 const specCasesOf = (work) => work?.profiles?.[work.default]?.specCases ?? DEFAULTS.profiles[work?.default ?? DEFAULTS.default]?.specCases ?? "block";
 
-module.exports = { NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf };
+/** The docs size check's settings of the committed `work.default` profile, defaults filled in (#910) */
+const docsOf = (work) => {
+  const own = work?.profiles?.[work.default ?? DEFAULTS.default]?.docs;
+  return { growth: own?.growth ?? "block", sizes: { ...DOC_SIZES, ...own?.sizes } };
+};
+
+module.exports = { NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf };

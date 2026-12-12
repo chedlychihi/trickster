@@ -1,0 +1,86 @@
+// #910 (docs/specs/docs-size-check.md): a doc the branch changed may not get longer than its kind's limit; a new doc
+// must lie in a known place. Old long docs stay green. Committed state only (HEAD against the merge base).
+const { docSize } = require("../audit/doc-sizes");
+const { baseRef } = require("./feature-tests");
+const { git } = require("../ship/context");
+const { loadConfig } = require("../lib/config");
+const { docsOf } = require("../lib/config-work");
+
+const KB = 1024;
+const TOLERANCE = 400;
+// One table of kinds, first match wins: [kind, pattern]; the limit of a kind is `sizes[kind]` in KB (CLAUDE.md: 8)
+const KINDS = [["claude", /^CLAUDE\.md$/], ["spec", /^docs\/specs\//], ["rule", /^(docs\/)?rules\//], ["skill", /^(\.claude\/)?skills\//], ["agent", /^(\.claude\/)?agents\//], ["doc", /./]];
+const NOT_JUDGED = /^(CHANGELOG\.md|LICENSE.*|docs\/changes\/.*)$|(^|\/)tests?\//;
+const FIXED_HOMES = ["docs/specs", "docs/rules", "docs/changes", "docs/features", "docs/templates"];
+const HOW = "shorten it or move a part to its own file";
+
+/** The size of a doc; in a spec the Critique and Status sections and the Owner line are left out */
+function measured(text, kind) {
+  if (kind !== "spec") return docSize(text);
+  const kept = [];
+  let skip = false;
+  for (const line of String(text).replace(/\r\n/g, "\n").split("\n")) {
+    if (/^## /.test(line)) skip = /^## (Critique|Status)\s*$/.test(line);
+    if (!skip && !/^Owner:/.test(line)) kept.push(line);
+  }
+  return docSize(kept.join("\n"));
+}
+
+const kindOf = (file) => KINDS.find(([, pattern]) => pattern.test(file))[0];
+const kb = (bytes) => (bytes / KB).toFixed(1);
+const showOr = (root, ref, file) => { try { return git(root, "show", `${ref}:${file}`); } catch { return null; } };
+
+/** `[{ status, file, from }]` of the .md files the branch changed (git -z: names with spaces and accents stay whole) */
+function changedDocs(root, fork) {
+  const parts = git(root, "diff", "--name-status", "-z", "-M", "--no-ext-diff", fork, "HEAD", "--").split("\0");
+  const out = [];
+  for (let i = 0; i < parts.length; i += 1) {
+    const status = parts[i][0];
+    if (!status) continue;
+    const moved = status === "R" || status === "C";
+    const entry = { status, file: parts[i + (moved ? 2 : 1)], from: parts[i + 1] };
+    i += moved ? 2 : 1;
+    if (status !== "D" && /\.md$/.test(entry.file) && !NOT_JUDGED.test(entry.file)) out.push(entry);
+  }
+  return out;
+}
+
+/** The known places: docs.homes, else the folders holding a tracked .md on the merge base plus the fixed ones; null: no docs yet */
+function homesOf(root, fork, config) {
+  if (config.docs?.homes) return config.docs.homes.map((home) => home.replace(/\/+$/, ""));
+  const found = new Set();
+  for (const file of git(root, "ls-tree", "-r", "--name-only", "-z", fork).split("\0")) {
+    const parts = file.split("/");
+    if (!file.endsWith(".md") || parts.length < 2 || NOT_JUDGED.test(file)) continue;
+    found.add(parts[0] === "docs" && parts.length > 2 ? `docs/${parts[1]}` : parts[0]);
+  }
+  return found.size ? [...new Set([...found, ...FIXED_HOMES])].sort() : null;
+}
+
+/** `{ ok, lines }`: lines are what the check prints; ok is false only for a refusal under growth "block" */
+function docGrowth(root, { base } = {}) {
+  const config = loadConfig(root) || {}; // none (not a trickster project): the defaults
+  const { growth, sizes } = docsOf(config.work);
+  if (growth === "off") return { ok: true, lines: [] };
+  const name = base || config.branches?.base || "main";
+  let fork, ref;
+  try { ref = baseRef(root, name); fork = git(root, "merge-base", "HEAD", ref); } catch {
+    return { ok: true, lines: [`size check did not run: no merge base with ${name}; fetch the history with: git fetch --unshallow origin ${name}`] };
+  }
+  const lines = [], docs = changedDocs(root, fork);
+  const homes = docs.some((one) => one.status === "A") ? homesOf(root, fork, config) : null;
+  for (const { status, file, from } of docs) {
+    const kind = kindOf(file), now = showOr(root, "HEAD", file);
+    if (now === null) continue;
+    if (status === "A" && homes && !/(^|\/)README\.md$/.test(file) && file.includes("/") && !homes.some((home) => file.startsWith(`${home}/`))) {
+      lines.push(`${file}: new doc outside the known places (${homes.join(", ")}): move it to one of them`);
+    }
+    const limit = (kind === "claude" ? 8 : sizes[kind]) * KB, size = measured(now, kind);
+    const before = status === "A" || status === "C" ? null : showOr(root, fork, from);
+    const old = before === null ? 0 : measured(before, kind);
+    if (size > limit && size - old > TOLERANCE) lines.push(`${file}: ${kb(size)} KB, limit ${limit / KB} KB, ${kb(size - old)} KB longer than on ${name}: ${HOW}`);
+  }
+  return { ok: growth === "warn" || !lines.length, lines };
+}
+
+module.exports = { docGrowth };
