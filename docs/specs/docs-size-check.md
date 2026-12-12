@@ -113,4 +113,4 @@ Critic: spec-reviewer 12-12 at f5855249, 4 findings
 Owner: agreed 12-12, values 85608319
 
 ## Status
-agreed 12-12. Next: the test-writer, after #857 is on main.
+agreed 12-12. tests first: 5033d9a9. Next: the builder.
