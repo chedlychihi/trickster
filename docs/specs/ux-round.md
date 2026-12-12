@@ -177,7 +177,7 @@ Critic: spec-reviewer 12-12 at 9c703513 (values 3, 12 and 13), 5 findings; the f
 - problems listed twice, no limit → Spec values 3 and 13
 - "first look" is a name in use; a picture does not show states → Spec value 13
 - the agent's text and the skill disagree on options, its room is short → Touches, Spec value 12
-Owner: agreed 12-12, values 4886a516
+Owner: agreed 12-12, values 85a94288
 
 ## Status
-agreed 12-12, values 10 and 11 in a refinement round the same day. Values 3, 12 and 13 (critique first) in a second refinement round 12-12, the critic's findings folded in; they wait for the owner's yes. Next: the test-writer, after #857 is on main.
+agreed 12-12, the critique step (values 3, 12 and 13) and the pictures on the story (10 and 11) included. Next: the test-writer, after #857 is on main.
