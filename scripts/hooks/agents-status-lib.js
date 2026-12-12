@@ -1,8 +1,24 @@
 // Helpers of the agents-status hook (it stays under 260 lines): the builder's saved hand-off and the head of its branch
-// for the built fact, and the retro intake's signals (#395): collected in ctx.problems while the hook decides, written in
+// for the built fact, the story an agent works on, and the retro intake's signals (#395): collected in ctx.problems while the hook decides, written in
 // one `store.change` with a 2000 ms lock deadline when it is done, so a held lock never delays or changes its exit code.
 const path = require("node:path");
 const { readJson } = require("../lib/artifacts");
+
+const jobId = (job) => Number(/^#(\d+)(?!\d)/.exec(String(job ?? ""))?.[1]) || null;
+
+/** The story of an agent with no entry, from the facts: its own id's last fact, else its role's last start never stopped */
+function storyOfAgent(input, ctx) {
+  const { facts } = require("../story/facts").readFacts(ctx.store.factsFile);
+  const own = facts.findLast((one) => one.story && input.agent_id && one.data?.agentId === input.agent_id);
+  if (own) return own.story;
+  const at = facts.findLastIndex((one) => one.kind === "agent-started" && one.data?.role === input.agent_type);
+  if (at < 0) return null;
+  const stopped = facts.slice(at + 1).some((later) => later.story === facts[at].story && later.kind === "agent-stopped");
+  return stopped ? null : facts[at].story;
+}
+
+/** The story's number of an agent: its entry's job, else the facts */
+const storyId = (mine, input, ctx) => Number(String((mine ? jobId(mine.job) : storyOfAgent(input, ctx)) ?? "").replace(/^[a-z]-/, "")) || null;
 
 /** The builder's saved hand-off as the built fact carries it (status, branch, tests); none: nothing */
 function handoffOf(id, ctx) {
@@ -46,4 +62,4 @@ function testsProblem(ctx, data, id) {
 
 const NEEDS_TESTS = "tests-written needs the branch's first Tests first: commit and failing tests";
 
-module.exports = { handoffOf, problem, rounds, changesBefore, flush, testsProblem };
+module.exports = { jobId, storyOfAgent, storyId, handoffOf, problem, rounds, changesBefore, flush, testsProblem };

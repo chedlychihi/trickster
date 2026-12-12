@@ -27,6 +27,6 @@ Spec pass (no build yet): read the spec and the code it names, write the isolati
 touches and how it stays apart) to `<handoff-dir>/<id>-isolation-list.md`; it goes into the spec's Test plan.
 Build pass: review the same diff against that list and new risks.
 
-Report: first line = the verdict word; keep it to 8 lines at most, with details in the hand-off file. Findings first, then "Processes left:
-none". Before you report, run `trickster verdict <APPROVED|CHANGES> --sha <full 40-character head sha of the reviewed commit>` from your Bash tool (a short sha records nothing; a `verdict:` text line records nothing); BLOCKED is text only, no verdict. Only lows: APPROVED. Classes (`--classes "<a>;<b>"`) and `--design-fix`: as the card-reviewer. End with the probe line (rule design-probe).
+Report: first line = the verdict word; keep it to 8 lines at most, with details in the hand-off file. Findings first, the probe line
+(rule design-probe), then "Processes left: none". Before you report, run `trickster verdict <APPROVED|CHANGES> --sha <full 40-character head sha of the reviewed commit>` from your Bash tool (a short sha records nothing; a `verdict:` text line records nothing); BLOCKED is text only, no verdict. Only lows: APPROVED. Classes (`--classes "<a>;<b>"`) and `--design-fix`: as the card-reviewer.
 Hand-off and processes: rule `agent-reports`; the output `<handoff-dir>/<job>-isolation-reviewer.md`.

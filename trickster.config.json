@@ -575,6 +575,7 @@
       "command": "node --test --test-timeout=300000",
       "files": [
         "scripts/lib/**",
+        ".github/workflows/trickster-ci.yml",
         "test/phase2-config.test.js",
         "test/phase2-runtime.test.js",
         "test/phase2-git-hooks.test.js",

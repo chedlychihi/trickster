@@ -154,6 +154,8 @@ test("a CHANGES stop saves a cause; clean builder and APPROVED stops save none",
       timeout: 60000, env: { ...process.env, CLAUDE_PROJECT_DIR: p.main } });
     const start = send({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: role, prompt: "Job card on story #1, branch feature/a-1-cart." } });
     assert.equal(start.status, 0, start.stderr);
+    // #904: a clean builder stop has its green end check at the branch's head
+    if (role === "builder") fs.appendFileSync(path.join(p.state, "runs.jsonl"), `${JSON.stringify({ kind: "check", branch: "feature/a-1-cart", sha: head, status: "green", story: "1", at: new Date().toISOString() })}\n`);
     const run = send(viaCommand(p, { hook_event_name: "SubagentStop", agent_type: role, agent_id: role, last_assistant_message: report })); // #884: the verdict line is the reviewer's command first
     assert.equal(run.status, 0, run.stderr);
     assert.equal(p.facts().filter((one) => one.kind === "agent-stopped").length, 1);
