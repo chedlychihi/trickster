@@ -113,5 +113,5 @@ test("plan --path (#326): a base branch git does not know leaves the cards only 
   fs.writeFileSync(config, JSON.stringify({ ...JSON.parse(fs.readFileSync(config, "utf8")), branches: { base: "nowhere" } }));
   const output = p.ok("plan", "--path");
   assert.match(output, /Specs not read: base branch nowhere not found/);
-  assert.match(output, /^Path$/m, "the plan still prints");
+  assert.match(output, /^Path \(by track\)$/m, "the plan still prints");
 });

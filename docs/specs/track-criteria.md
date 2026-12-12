@@ -153,4 +153,4 @@ Critic: spec-reviewer 12-12 at f2643431, 8 findings
 Owner: agreed 12-12, values 23c3f218
 
 ## Status
-agreed 12-12. Next: the test-writer, after #857 and #894 are on main.
+agreed 12-12. tests first: the branch commit "Tests first: track criteria (#855)" (failing). Next: the builder, after #894 is on main.

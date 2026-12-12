@@ -209,6 +209,7 @@
         "test/story-migration-types.test.js",
         "test/story-migration-hidden.test.js",
         "test/journeys/story-merge-sweep.test.js",
+        "test/journeys/track-criteria.test.js",
         "test/story-caps.test.js",
         "test/work-router.test.js",
         "test/journeys/work-router.test.js",
