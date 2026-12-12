@@ -1,14 +1,15 @@
 <!-- template: spec v4 -->
 # UX round: after each UI build the owner picks fixes for what still looks off (story #892)
 
-Feature: after a screen is built, the ux-reviewer lists its design problems with two fixes each; the owner answers in question rounds; one drawing
+Feature: every draft picture is critiqued and improved once before the owner sees it. After a screen is built, the ux-reviewer critiques it, then lists its design problems with two fixes each; the owner answers in question rounds; one drawing
   shows the result; the builder makes the fixes in one round, before the code reviews. The story holds its own screens: today's, each agreed drawing, the built one.
 Goal: the owner, 11-12: screens get better while they are built, not weeks later. Model run: the dashboard top (#890), where ten problems were found after
   the build and cost a hotfix of their own.
 Who: the ux-reviewer (finds, draws); the main conversation (asks, because agents cannot); the owner (picks); the builder (fixes).
 Flow:
+  0. Before the build: a draft is drawn, a second ux-reviewer critiques it, it is improved once, and the owner sees the better version with the critique beside it.
   1. The builder reports a screen change as built, its own checks green.
-  2. The ux-reviewer shoots the built screen and lists the N worst design problems, each with two fixes, its pick and a crop.
+  2. The ux-reviewer shoots the built screen, critiques it (what works, what fails), and lists the N worst design problems, each with two fixes, its pick and a crop.
   3. The main conversation asks in rounds of up to 4 questions, worst problem first, each crop shown before its question.
   4. The ux-reviewer draws the screen once with the picked fixes; the owner confirms it; it becomes the target of that screen and width.
   5. The builder makes the picked fixes in one round. Then, once: the card review with its picture check, the other reviews, the PR, the look.
@@ -27,6 +28,8 @@ Open questions: none.
 ## Use cases
 
 - The owner wants to see what is still off when a screen is built → Spec value 3
+- The owner wants a draft that was already questioned when they first see it → Spec value 12
+- The owner wants to know why an improvement is suggested when they read it → Spec value 13
 - The owner wants to choose between two fixes, or leave it, when a problem is shown → Spec value 4
 - The owner wants to see the result before it is built when they have picked → Spec value 5
 - The owner wants fewer questions when the change is small → Spec value 2
@@ -44,6 +47,7 @@ Open questions: none.
 First and daily:
 - 1. a spec is written: today's screen goes on the story 2. the owner agrees on a drawing: it is added 3. the build's picture is added 4. the story shows all three in order → test: story-screens
 - 1. a small screen change is built 2. five problems 3. two question rounds 4. the drawing is confirmed 5. one fix round 6. reviews → test: ux-round-texts
+- 1. a draft is drawn 2. a second reviewer critiques it 3. it is improved once 4. the owner sees it with the critique → test: ux-round-texts
 Failure and recovery:
 - 1. the screen cannot be drawn 2. the crops and the numbered picks are the order 3. the old target stays 4. the look decides → test: ux-round-texts
 - 1. the owner dismisses the questions 2. the same list comes back once, at the look 3. unanswered there: dropped → test: ux-round-texts
@@ -60,7 +64,7 @@ Leaving and off:
 2. How many: `work.profiles.<name>.uxFindings` `{ big, small }`, each 0 to 20, per clone. Defaults: 10 and 5 for normal, turbo and night; 3 and 3 for light. Big is a
    new screen, or 3 or more rows in the spec's `## Compare list`. The main conversation writes `Findings: <n>` in the ux-reviewer's brief; without that line the
    ux-reviewer uses 5. N is a ceiling: fewer real problems give a shorter list, and none is a valid answer.
-3. One finding, worst for the user first: `<k>. <part>: <what is wrong, as the user meets it>`, `A: <fix> (look|behaviour)`, `B: <fix> (look|behaviour)`,
+3. The list starts with the critique of value 13. Then the findings, each from a point the critique fails, worst for the user first: `<k>. <part>: <what is wrong, as the user meets it>`, `A: <fix> (look|behaviour)`, `B: <fix> (look|behaviour)`,
    `Pick: A|B, <why in a few words>`, and the file of its crop. The list replaces today's taste ideas. A finding may differ from a confirmed target only as this
    question to the owner. The list leaves out what `docs/rules/taste.md` decided and what value 7 lists as left.
 4. The questions: one per finding, the pick first with "(Recommended)", the other fix, and "Leave as is"; at most 4 in a round, until all are asked.
@@ -86,11 +90,17 @@ Leaving and off:
    `After: <screen> <width>` newer than the story's last `tests-written` fact is missing: one for each `<screen> <width>: final` on the story, or one at all when it has none. The screens lane's `after …`
    pictures count for the second case. The refusal names each missing one with its command, and the line that passes instead: `no picture: <reason>`, kept in the story's log. Not asked: the
    tiny route, the direct path, a profile whose `builderCheck` is `related` (light). A story list, base or git answer that cannot be read never refuses.
+12. Drafts: each picture the owner is asked to choose or confirm before the build (a target option, a drawing of a spec) is critiqued by a second run of the ux-reviewer that did not draw it and gets the pictures and the
+   user's task only. The one that drew it improves each picture once from that critique; a point it does not follow is named with its reason. The owner sees the improved picture with the critique under it: what works, what
+   was improved, what is left. No extra question. One critique for all options of a screen. A redraw the owner asked for, and the drawing of value 5, are not critiqued again. Away: the same, and the pictures wait for the owner.
+13. The critique, the same form for a draft and a built screen. `Works:` at most 3 lines, the parts that must stay. `Fails:` one line per problem, worst first, each naming its point: first look, order, spacing, text, color,
+   states, narrow width, and how the user meets it. A point that cannot be judged from the picture is named, not guessed. Every suggested improvement names the problem it solves and spoils nothing listed under `Works:`.
+   No scores. A screen with no real problem says so.
 
 ## Touches
 
-**Files and callers**: `agents/ux-reviewer.md` (31 lines, limit 40: the taste-idea part and "never propose a difference from the targets" change); new
-  `skills/orchestrate/ux-round.md` (the steps of values 1 to 9); `skills/orchestrate/notice.md` (89 lines, limit 90: its screen line points there);
+**Files and callers**: `agents/ux-reviewer.md` (31 lines, limit 40: the critique form, and that a brief `Critique of <pictures>` asks for it alone; the taste-idea part and "never propose a difference from the targets" change); new
+  `skills/orchestrate/ux-round.md` (the steps of values 1 to 9, 12 and 13); `skills/feature-build/SKILL.md` (its spec step calls the critique before the owner sees a draft); `skills/orchestrate/notice.md` (89 lines, limit 90: its screen line points there);
   `skills/orchestrate/modes.md` (value 8); `rules/feature-spec.md` (194 lines: "taste ideas" becomes the round); `scripts/lib/config-work.js` (the knob);
   `docs/specs/work-profiles.md`; `scripts/hooks/built-gate.js` (value 11; the refusal carries the command, so `agents/builder.md`, at 39 of 40 lines, does not change);
   `agents/screens-checker.md`, `scripts/story/cli.js` and `scripts/dashboard/actions-panel.js` and `scripts/lanes/screenshots.js` (`at`); the names: `scripts/dashboard/board-card.js` (`beforeAfter`, `peekBody`),
@@ -111,7 +121,7 @@ drawing runs for one screen. Applying the picks unasked: the owner's taste wins 
 Uncovered: a project without `ui.files` never gets a round
 General form: the same list could serve a page that is already live; today it starts from a build only
 Wins: the ten problems of the dashboard top would have been one fix round and not a story of their own.
-Cost: two ux-reviewer runs per screen story (the list, the drawing) and 2 to 3 question rounds for a big one.
+Cost: two ux-reviewer runs per screen story (the list, the drawing), one or two more for its drafts (the critique, the improvement), and 2 to 3 question rounds for a big one.
 Changeability: the numbers are a knob; the steps live in one file.
 
 ## Rollout
@@ -128,7 +138,7 @@ round runs before the card review; the picture check runs once, after the fixes.
 The round itself is agent work, proven by its first real run. The tests hold the parts code or a text limit can break.
 Journey ux-round-texts
   `notice.md` names `ux-round.md` for a screen build, and the file exists and prints with `trickster rule skill:orchestrate/ux-round`; `ux-reviewer.md` holds `Findings:` and the finding's
-  form, and no longer the taste-idea part; the line limits of the agent, skill and rule files hold.
+  form, the critique's `Works:` and `Fails:`, and no longer the taste-idea part; `feature-build` names the critique of a draft; the line limits of the agent, skill and rule files hold.
 Journey ux-round-knob
   Defaults per profile; 0 and 20 pass, -1, 21 and an unknown key are refused naming the knob; a clone's own value wins.
 Journey story-screens
@@ -157,7 +167,10 @@ Critic: spec-reviewer 12-12 at 0c4b3731 (values 10 and 11), 8 findings
 - `builder.md` has no room; Codex is never given a screen job, so it needs no line → Spec value 11
 - no limit on how many pictures: declined, they are few and the owner wants all
 - a drawing is called After today → owner: `Agreed`
+Owner 12-12, later that day: the ux-reviewer critiques the picture first, then suggests improvements
+- drafts → owner: a second reviewer critiques, the drawing is improved once, then shown with the critique (Spec value 12)
+- form → owner: a short verdict, then the problems; no scores (Spec value 13)
 Owner: agreed 12-12, values 4886a516
 
 ## Status
-agreed 12-12, values 10 and 11 in a refinement round the same day. Next: the test-writer, after #857 is on main.
+agreed 12-12, values 10 and 11 in a refinement round the same day. Values 3, 12 and 13 (critique first) in a second refinement round 12-12: the critic, then the owner's yes. Next: the test-writer, after #857 is on main.
