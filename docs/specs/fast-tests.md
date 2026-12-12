@@ -1,131 +1,128 @@
 <!-- template: spec v4 -->
-# Fast tests by design: fewer program starts, split lanes in CI, and slow tests that name their cause (story #909)
+# Fast tests by design: split lanes in CI, fewer git starts, and slow tests that name their cause (story #909)
 
-Feature: trickster asks git far fewer times per command, CI runs a long lane in several parts at once, and a test file that is found slow comes with its likely cause and a proposed fix, in every project.
-Goal: the owner, 12-12: one more speed round on Windows, and what we learned becomes part of trickster's core. Measured 12-12 (run 49016123066): Windows takes 47 min, its longest lane; merge 46.6, unit 27.6,
-  install 14.7, story 13.8, ship 10.3 min. Ubuntu takes about 7. One merge test file (35 tests) starts git 5,819 times, 789 of its 1,329 s on a busy PC; 1,182 of the starts read one git setting, 859 resolve one name.
-  The owner's goal: Windows in 15 min, trickster itself first, then the split.
-Who: everyone who runs a trickster command or waits for CI; an agent that writes tests; the owner, who gets the proposal.
+Feature: CI runs a long lane in several jobs at once, trickster's most frequent git questions are asked once instead of several times, and a test file found slow comes with its likely cause and a proposed fix, in every project.
+Goal: the owner, 12-12: one more speed round on Windows (15 min), and what we learned becomes part of trickster's core. Measured 12-12, run 49016123066: the Windows run takes 47 min; merge 46.6, unit 27.6, install 14.7, story 13.8, ship 10.3.
+  Who starts git in `test/ci-route-merge.test.js` (35 tests): the tests 1,251 times, trickster 3,404 times in 97 processes. 946 of those read the work mode one setting at a time, 430 fingerprint the source, 309 look up the main folder.
+Who: everyone who waits for CI or runs a trickster command; an agent that writes tests; the owner, who gets the proposal.
 Flow:
-  1. A command starts (merge, ship, check, the story list) → it reads git's settings and branch names once and reuses them until something it did changes them.
-  2. CI plans its lanes → a lane with parts becomes several jobs at once; the result is green only when every part is.
-  3. A check finds a test file slow three times in a row, as today → at Batch done that file runs once more and is measured.
-  4. The note on the punch list names the cause and one fix → the owner takes it into a batch, or not.
-Who can do what: anyone reads the measure; a project's parts and limits are in its config.
-Created / changed: one cache in memory per command; `lanes[].parts` in the config; one line per slow file on the story `Punch list: tests`.
-Ends / cleanup: the cache ends with the command; the measure's trace folder is removed at its end.
-Settings: `lanes[].parts` (value 4), `tests.slowFileSeconds` and `tests.onFinding` (today's).
+  1. CI plans its lanes → a lane with parts becomes several jobs; the result is green only when every one is.
+  2. A command asks for the work mode, the main folder or the source → one git call answers what took several.
+  3. A check finds a test file slow three times in a row, as today → at Batch done that file runs once more, alone, and is measured.
+  4. The punch list's line names the cause and one fix → the owner takes it into a batch, or not.
+Who can do what: anyone reads the measure; a project's parts are in its config, for CI and everybody the same.
+Created / changed: `lanes[].parts` in the config; one line per slow file on the story `Punch list: tests`.
+Ends / cleanup: the measure's trace folder is removed at its end, also when it fails.
+Settings: `lanes[].parts` (value 1), `tests.slowFileSeconds` and `tests.onFinding` (today's).
 Notifications: the punch list's line, as today.
-Reuse: `holdSource` in `scripts/lib/source.js` (one git read held for a check), `scripts/lanes/history.js` (slow and flaky findings, #704), the skill `test-audit`, `test/helpers/fixture-budget.js` (#711), the CI workflow made by `scripts/install/ci-workflow.js`.
-Not included: dropping tests because they are slow; running the whole suite on Windows for each pull request; a check that turns red for a slow test.
-Open questions: none from the scope round.
+Reuse: `expandLane` in `scripts/lanes/globs.js` (the lane's file list), the CI matrix over lane names, `readRefs` in `scripts/story/view.js` (all branches in one call, with its fallback before git 2.41), `scripts/lanes/history.js` (slow findings, #704).
+Not included: a memory of git answers across questions (measured: little to gain outside the mode, and a risk for the merge checks); deleting one-time tests (#869 stays its own story); splitting a lane on a local run; a check that turns red for a slow test.
+Open questions: none.
 
 ## Use cases
 
-- The owner wants a Windows result within a quarter of an hour when a merge reaches main → Spec value 4
-- The owner wants the story list and a merge to answer quickly when the PC is busy → Spec value 1
+- The owner wants a Windows result within a quarter of an hour when a merge reaches main → Spec value 1
+- The owner wants a merge and the batch's start to answer sooner when the PC is busy → Spec value 3
 - A project's owner wants to know why a test file is slow when trickster reports it → Spec value 5
 - An agent wants to write a test that stays fast on Windows when it tests git work → Spec value 7
-- The owner wants old one-time tests gone when the change they proved is long done → Spec value 8
 
 ## User journeys
 
 First and daily:
-- 1. a merge runs 2. git's settings are read once 3. the result is the same as before → test: git-reads
-- 1. CI plans a lane with 4 parts 2. four jobs run 3. every test file ran in exactly one 4. the result is green → test: lane-parts
+- 1. CI plans a lane with 5 parts 2. five jobs run 3. every test file ran in exactly one 4. the result is green → test: lane-parts
+- 1. a command reads the work mode 2. git is started once 3. the answer is the same as before → test: git-starts
 - 1. a file is slow three times 2. Batch done measures it 3. the punch list names cause and fix → test: slow-cause
 Failure and recovery:
-- 1. a command changes a setting or a branch 2. the next read sees the new value → test: git-reads
-- 1. one part is red or never ran 2. the lane and the result are red, the part is named → test: lane-parts
-- 1. the measuring run fails or passes its time limit 2. the note says so and keeps today's line → test: slow-cause
+- 1. one part is red 2. the result check is red and the job's name says which part → test: lane-parts
+- 1. the measuring run fails or passes its limit 2. the line says so and keeps today's text → test: slow-cause
 Another person or machine:
-- 1. another program moves a branch while a command runs 2. each safety read asks git again, as today → test: git-reads
+- 1. another session starts Away while a command runs 2. the next question about the mode sees it → test: git-starts
+- 1. a teammate's older trickster meets the new key 2. it names the key and the update command, as for any new key → test: lane-parts
 Leaving and off:
-- 1. `parts` is removed 2. the lane runs as one job → test: lane-parts
+- 1. `parts` is removed 2. the lane is one job with today's name → test: lane-parts
 
 ## Spec values
 
-1. Git reads: one module, `scripts/lib/git-facts.js`, answers within one command, per repository folder: all settings from one `git config --list -z`, names to commits from one `for-each-ref`, and the top folder, git folder and current branch from one `rev-parse`.
-   The story list takes every branch's commit and its distance to the base from one `for-each-ref` instead of two calls per branch.
-2. What is never reused: a read that guards a change (the head before a merge or push, the state before a verdict counts, the source after a lane ran), and anything after a git command of the same process that writes (commit, merge, fetch,
-   switch, branch, update-ref, config, worktree): that write empties the module's memory for its repository. A child process starts with none. In doubt a read asks git.
-3. The target: `test/ci-route-merge.test.js` starts git at most 2,900 times (half of today), and no other test file starts it more often than today. A test counts the starts of one merge and refuses more than its budget; the budget is the measured number
-   plus 10%, with the number and its date beside it.
-4. Parts: `lanes[].parts: <n>` or `{ "windows": <n>, "ubuntu": <n> }`, 1 to 8, default 1. The CI plan makes one job per part (`lane merge 2/4 (windows-latest)`), each runs `trickster check --lane merge --part 2/4`. A lane run by Node's runner gets `--test-shard=2/4`; another runner
-   names its own form in `lanes[].partArgs` (`["--shard={part}/{parts}"]`); without it `parts` is refused by the config check. The lane's result is green only when every planned part ran and is green. Locally a lane runs whole.
-   This repository: merge 4 and unit 2 on Windows, set from the first measured run so that every job ends within 15 min.
-5. The cause: `trickster tests why <file>` runs the file once, alone, and prints its time, its tests, its 3 slowest tests, the git starts and their share of the time, and one cause with one fix:
-   - git over 40% of the time: the most frequent git commands, and "build the sample repository once per file and copy it" when `init` or `clone` runs more than twice, else "ask git less often";
-   - no test over a quarter of the time and more than 10 tests: "split the file";
-   - one test over half of the time: its name, "look at this test first";
-   - else "no clear cause", with the numbers.
-   It changes nothing and works for Node's runner; another runner gets the time and the git numbers from the lane's command with that file, when the lane names files.
-6. When: at Batch done, for each new slow finding, at most 3 files a time, the longest first, in the background with the lane's time limit. The cause goes on the finding's line of the punch list. `tests.onFinding: "off"` or `"report"`: no run by itself.
-7. The rules for every project, in `rules/test-quality.md`, one line each: a sample repository is built once per file and copied; a test starts no program it does not need, and asks git in one call for what one call can tell;
-   a file that comes near its time limit is split before it meets it; a limit comes from a measured run on the slowest system; a child runs outside the checkout. The test-writer and the card-reviewer read that rule today.
-8. One-time tests: a test that only proves a migration or one merge is marked in the spec's Test plan with `(one-time)` and in the test file with `// one-time: #<story>`. Batch done lists the marked tests whose story was merged at least 14 days ago; on the owner's yes one chore PR
-   deletes them. Nothing is deleted by itself.
-9. Order: part 1 values 1 to 3; part 2 value 4; part 3 values 5 to 8. Each is its own PR. After part 2 the Windows run on main is measured; over 15 min, the slowest job gets one more part or its slowest file is split.
+1. `lanes[].parts: <n>`, 1 to 8, default 1, only for a lane with `testGlob`. The CI plan prints one name per part (`merge.1of5` to `merge.5of5`) in today's list, so the workflow file stays as it is and the job is called `lane merge.2of5 (windows-latest)`. Both systems get the same parts.
+   `trickster check --lane merge.2of5` runs every fifth file of the sorted list, from the second on. More parts than files: as many parts as files. A lane that really has such a name wins over a part. Approval belongs to the whole lane, as today. A local `check` runs the lane whole.
+2. This repository: merge 5, unit 3, install 2. Estimated longest Windows job: story with 14 min; the whole run just under 15. The code merges first; the numbers follow in a second PR once that version is installed, because the installed copy refuses an unknown key.
+   After it the Windows run on main is measured: over 15 min, the longest lane gets one more part.
+3. Fewer git starts, the same answers:
+   - the work mode (`scripts/lib/workflow-mode.js`): each question reads all `trickster.*` settings with one call, and reads them anew for the next question; after a write of its own it reads again;
+   - the main folder (`gitCommonDir`): once per process and folder, it cannot move while a command runs; a failed read is not kept;
+   - the source's fingerprint (`gitRead`): commit, branch, untracked files and status from one `git status` call, the file list from a second, instead of five; the fingerprint keeps its value, so no saved green or approval is lost;
+   - the batch's start (`gather` in `scripts/story/orchestrate.js`): all branches in one call through `readRefs` (61 branches here: about 3 s → 0.1 s), one by one when git is too old.
+4. Target: in `test/ci-route-merge.test.js` trickster starts git at most 2,400 times instead of 3,404. A test counts the starts of one mode question (1) and one fingerprint (2) and refuses more.
+5. The cause: `trickster tests why <file>` runs one test file alone and prints its time, its number of tests, its 3 slowest tests, the git starts ("at least <n>": a child with an emptied environment is not seen) and their time, then one cause with one fix, the first that fits:
+   - one test over half of the time → its name, "look at this test first";
+   - git over 40% of the time → the three most frequent git commands; with more than two `init` or `clone`: "build the sample repository once per file and copy it", else "ask git less often";
+   - more than 10 tests, none over a quarter of the time → "split the file";
+   - else "no clear cause". It works for lanes on Node's runner and says so for others. It changes nothing.
+6. When: at Batch done, for each new slow finding, the 3 longest, one after the other, in the background, each taking a heavy slot and the lane's time limit. The cause goes on the finding's line. `tests.onFinding` `"report"` or `"off"`: nothing runs by itself.
+7. The rules for every project, in `rules/test-quality.md`, one line each: a sample repository is built once per file and copied; a test asks git in one call for what one call can tell, and starts no program it does not need; a file near its time limit is split before it meets it;
+   a limit comes from a measured run on the slowest system; a child runs outside the checkout. The test-writer and the card-reviewer read that rule today.
+8. Order, each its own PR: part 1 values 1 and 2 (code, then the numbers), part 2 values 3 and 4, part 3 values 5 to 7.
 
 ## Touches
 
-**Files and callers**: part 1: new `scripts/lib/git-facts.js`; `scripts/lib/workflow-mode.js`, `scripts/lib/source.js`, `scripts/ship/context.js`, `scripts/ship/story-branch.js`, `scripts/story/view.js` and the other readers by grep. Part 2: `scripts/install/ci-workflow.js`, `.github/workflows/trickster-ci.yml`,
-  `scripts/lanes/plan.js`, `scripts/lanes/check.js`, the command `ci-verdict`, `scripts/ship/pr-checks.js`, `scripts/lib/config.js`, `trickster.config.json`. Part 3: new `scripts/lanes/why.js`, `scripts/lanes/history.js`, `bin/trickster.js`, `skills/test-audit/SKILL.md`, `skills/orchestrate/batch.md`, `rules/test-quality.md`, `rules/feature-spec.md`.
-**Old tests**: the tests that hold the workflow's text, the lane names in pull request checks, and fake git scripts that count calls, by grep at build time.
+**Files and callers**: part 1: `scripts/lanes/globs.js`, `scripts/lanes/plan-line.js`, `scripts/lanes/plan.js` (`--lane`), `scripts/lib/config.js` (the key), then `trickster.config.json`. Part 2: `scripts/lib/workflow-mode.js` (its callers in scripts, hooks and bin keep their calls), `scripts/lib/main-checkout.js`, `scripts/lib/source.js`, `scripts/story/orchestrate.js`, `scripts/story/view.js` (export `readRefs`).
+  Part 3: new `scripts/lanes/why.js`, `scripts/lanes/history.js`, `bin/trickster.js`, `skills/orchestrate/batch.md`, `rules/test-quality.md`. `scripts/lib/config.js`, `scripts/lanes/check.js` and `bin/trickster.js` are near 260 lines: new code goes to its own file.
+**Old tests**: the tests of the plan line, the lane globs, the work mode, the source fingerprint and the orchestrate view, by grep at build time.
 **Lanes**: merge, ship, story, lib, unit, install, docs.
-**Build items**: 3 in part 1, 4 in part 2, 4 in part 3.
-**In flight**: after #900; #894, #855 and #892 change `scripts/story` files and skill texts, not the git readers.
+**Build items**: 3 in part 1, 4 in part 2, 3 in part 3.
+**In flight**: after #900; #894, #855 and #892 touch other parts of `scripts/story`.
 
 ## Alternatives and non-goals
 
-Only splitting: quicker to do, but daily commands stay slow and CI uses more machines (the owner chose trickster first, 12-12). A check that refuses slow new tests: declined by the owner 12-12. A git library instead of the program: a dependency, and it behaves differently from the git people have.
-A cache on disk between commands: it can be wrong after any git command somebody types.
+A memory of all git answers per command (the first draft): 803 of 3,404 starts repeat a question, but three quarters of them are the work mode, which value 3 solves without a memory; a merge check must ask again. A split by recorded times: a new file to keep current; by position the three slowest merge files already land in three different parts of five.
+Parts as a flag and a new workflow text: every project would have to renew its workflow. Splitting the big test files first: more work for the same minutes. A check that refuses slow new tests: declined by the owner 12-12.
 
 ## Design probe
 
-Uncovered: a project whose slow tests start a database or a browser → the cause says "no clear cause" with the numbers
-General form: the measure takes a list of programs to count; git is the first
-Wins: Windows from 47 to about 15 min; every merge, ship and story list starts about half as many programs.
-Cost: one extra run of at most 3 slow files per batch; up to 5 more CI jobs on Windows, on main and nightly only.
-Changeability: parts are one number per lane; a cause is one line in a table.
+Uncovered: a new slow file lands beside another slow one → the measured run shows it; one more part, or the file is split
+General form: a lane is a list of files; a part is every n-th of them
+Wins: Windows from 47 to about 15 min, pull requests from about 7 to about 4; about a third fewer git starts by trickster in a merge.
+Cost: 7 more CI jobs per system; at most 3 test files run again per batch.
+Changeability: the parts are one number per lane; a cause is one line in a table.
 
 ## Rollout
 
-`lanes[].parts` is optional, no format step. A project gets the new workflow text with its next update, as today. Stories #740, #709 and #869 are closed as parts of this one; the first candidate on #709, the story list, is in value 1.
+`parts` is optional, no format step, no new workflow text. #740 and #709 close with part 2; #869 stays open.
 
 ## Contract
 
-New: `lanes[].parts`, `lanes[].partArgs`, `check --part`, `trickster tests why`, the marks `(one-time)` and `// one-time: #<id>`. Kept: the names of the two result checks `check (ubuntu-latest)` and `check (windows-latest)`, today's findings and their limits.
+New: `lanes[].parts`, lane names with `.<i>of<n>` for `check --lane` and in the plan, `trickster tests why`. Kept: the two result checks' names, the plan line's form, the source fingerprint, today's findings.
 
 ## Test plan
 
-Journey git-reads (`test/journeys/git-reads.test.js`):
-  1. One merge in a sample repository → the same result and log as before, git started at most the budget
-  2. A setting is changed, a branch is made, a fetch moves the base inside one command → the next read is new
-  3. Another program moves the base between the review check and the merge → refused as today
 Journey lane-parts (`test/journeys/lane-parts.test.js`):
-  1. A lane with 3 parts → the plan names three jobs, every file runs in exactly one
-  2. One part red, one part missing → the result check is red and names it
-  3. `parts` without `partArgs` for another runner, 0 and 9 → refused naming the key; no `parts` → one job with today's name
+  1. A lane with 3 parts and 7 files → the plan names three, the three runs together run every file once
+  2. One part red → its exit code is red; an approval of the lane covers its parts, a changed lane command none
+  3. `parts` 0, 9, or without `testGlob` → refused naming the key; 5 parts for 2 files → two; no `parts` → today's name; a lane really named `x.1of2` → that lane
+Journey git-starts (`test/journeys/git-starts.test.js`):
+  1. One question about the mode → one git start; Normal, Night, Away with and without an end → today's answers
+  2. Away set by another process between two questions → the second sees it
+  3. A fingerprint → two git starts, the same value as the old way for a clean, changed, renamed and untracked file and a detached head
+  4. The batch's start with 30 branches → one call; a git without `ahead-behind` → the same numbers
 Journey slow-cause (`test/journeys/slow-cause.test.js`):
-  1. A file with many `git init`, one with a single long test, one with many even tests → the cause and fix of value 5
-  2. Batch done with 4 new findings → the 3 longest are measured, one line each; a run over its limit → the line says so
-  3. `onFinding` `report` and `off` → nothing runs by itself
-Rules (unit tests): a write empties the memory of its own repository only; a setting with several values or a line break is read right; `// one-time` is listed after 14 days, not before.
-First real run: part 1, three merges of this repository compared with the old version's log; part 2, the Windows run on main after the merge; part 3, `tests why` on the two slowest files.
+  1. A file with many `git init`, one with a single long test, one with many even tests → cause and fix of value 5
+  2. Four new findings at Batch done → the 3 longest measured, one line each; a run over its limit → the line says so; `report` and `off` → none
+Rules (unit tests): an empty setting counts as present; a value with a line break is read right; a folder outside git is not remembered.
+First real run: part 1, the Windows run on main after the numbers; part 2, one real merge and one batch start with the git starts counted; part 3, `tests why` on the two slowest files.
 
 ## Critique
 
 Scope round 12-12: 15 minutes; trickster itself first; measure and propose, never refuse; #740, #709 and #869 join.
-
-Owner 12-12, after the first numbers: split `install` too. Merge 5 parts, unit 3, install 2.
-Critic: spec-reviewer 12-12 at 2ef113af, 8 findings; not yet worked into the values above:
-- a config key older copies do not know → code first, the numbers in a second PR
-- the split clashes with lane approval and the plan's output → a part is a lane name the plan prints (`merge.2of5`), the paths are cut in `expandLane`; no `partArgs`, no new workflow text
-- value 2 cannot be enforced by a list of writers → only named display reads may reuse an answer
-- nothing shows who starts git → measured: `dev-pin-rewrite` has 294 starts by trickster in 33 processes, 4 of them repeated in one process; `ci-route-merge` follows, then values 1 to 3 are rewritten
-- `gather` in `scripts/story/orchestrate.js` asks git per branch → reuse `readRefs`
-- deleting one-time tests is risky → value 8 goes; the skill `test-audit` does not exist yet
+Owner 12-12, after the first numbers: split `install` too.
+Critic: spec-reviewer 12-12 at 2ef113af, 8 findings:
+- older copies refuse the new key → Spec value 2, two PRs
+- the split's numbers did not add up → Spec value 2, 5, 3 and 2 parts, then measured
+- the split clashes with approval and the workflow → Spec value 1, parts are names in the plan
+- a memory with a list of writers cannot be enforced → removed; Spec value 3 instead
+- nobody measured who starts git → Goal, Spec value 4
+- counting misses some children → Spec value 5, "at least"
+- deleting one-time tests is risky → Not included
+- a missing skill, file size limits, vague wording → Reuse, Touches, Spec values 5 and 6
 
 ## Status
-draft 12-12, critic done. Next: the second measurement, values 1 to 8 rewritten, the owner's round.
+draft 2 of 12-12. Next: the owner's round.
