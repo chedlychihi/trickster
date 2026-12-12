@@ -19,11 +19,11 @@ test("a Host other than 127.0.0.1 or localhost on this port → 403; both own na
   for (const host of ["evil.example", `evil.example:${port}`, `127.0.0.1:${port + 1}`, "localhost", `127.0.0.2:${port}`, `localhost.evil.example:${port}`]) {
     assert.equal((await ask(dashboard, "/", { host })).status, 403, `Host ${host}`);
   }
-  assert.equal((await ask(dashboard, "/", { host: `localhost:${port}` })).status, 200);
+  assert.equal((await ask(dashboard, "/", { host: `localhost:${port}` })).status, 307); // sent on to 127.0.0.1 (#900)
   assert.equal((await ask(dashboard, "/", { host: `127.0.0.1:${port}` })).status, 200);
   // pinned: a trailing-dot name and IPv6 loopback are other names; the host's case does not matter
   for (const host of [`localhost.:${port}`, `[::1]:${port}`]) assert.equal((await ask(dashboard, "/", { host })).status, 403, `Host ${host}`);
-  assert.equal((await ask(dashboard, "/", { host: `LOCALHOST:${port}` })).status, 200);
+  assert.equal((await ask(dashboard, "/", { host: `LOCALHOST:${port}` })).status, 307);
 });
 
 test("bad requests: an unknown stage → 400, a body over 16 KB → 413, a JSON body that is no object → 400, /assets/__proto__ → 404", async (t) => {

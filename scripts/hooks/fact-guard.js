@@ -43,8 +43,9 @@ const commandOf = (toolInput) => (typeof toolInput?.command === "string" ? toolI
 /** The refusal for a command a subagent typed, or null */
 function refusal(command) {
   if (/hook-calls/i.test(String(command || ""))) return "the call log is the hook's: a subagent never writes it; ask the owner";
-  // the dashboard's start token opens its owner-only routes (Undo last move, Look OK): a subagent never reads or sends it (#376)
-  if (/dashboard\.json|x-trickster-token/i.test(String(command || ""))) return "the dashboard's start token is the owner's: a subagent never reads or sends it; ask the owner";
+  // the dashboard's key opens its owner-only routes (Undo last move, Look OK): a subagent never reads or sends it, never asks for a link
+  // or a new key (#376, #900); the main conversation may run `--link --print` when the owner asks
+  if (/dashboard\.json|dashboard-key|x-trickster-token|\bdashboard\b[^\n;&|]*--(?:link|new-key)\b/i.test(String(command || ""))) return "the dashboard's start token is the owner's: a subagent never reads or sends it; ask the owner";
   // raw and with quotes, escapes and empty $() / ${…} dropped (`traps "flush"`, `fl''ush`, `"trickster.away""EndedAt"`); a
   // variable as the traps command (`traps $T`) is refused; the mode keys would dissolve the marker (switch part D, item 6)
   const text = String(command || "");
