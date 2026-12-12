@@ -69,8 +69,8 @@ test("route: with prGate.ci local the effective proof is local whatever the prof
   assert.match(p.run([]).stdout, /^proof: local \(route local\)$/m);
 });
 
-test("route: on the GitHub route the profile's own proof applies and is printed with its source", { timeout: 180000 }, (t) => {
-  const p = profileProject(t, github(["lint"], ALL("train")));
+test("route: on the GitHub route with no requiredChecks the profile's own proof applies and is printed with its source", { timeout: 180000 }, (t) => {
+  const p = profileProject(t, github([], ALL("train")));
   assert.match(p.run([]).stdout, /^proof: train \(profile\)$/m);
 });
 
@@ -83,7 +83,9 @@ test("requiredChecks naming the generated check keeps a local or train profile o
   assert.match(set.stdout, mismatch);
 });
 
-test("requiredChecks naming only a system a profile does not require leaves that profile's local proof alone", { timeout: 180000 }, (t) => {
-  const p = profileProject(t, github([WINDOWS], { standard: { proof: "local" } }));
-  assert.match(p.run([]).stdout, /^proof: local \(profile\)$/m);
+test("any named requiredChecks entry (Windows, a custom name) keeps a local profile on ci", { timeout: 180000 }, (t) => {
+  for (const name of [WINDOWS, "codeql"]) {
+    const p = profileProject(t, github([name], { standard: { proof: "local" } }));
+    assert.ok(p.run([]).stdout.includes(`proof: ci (requiredChecks names ${name})`), name);
+  }
 });

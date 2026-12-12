@@ -33,7 +33,8 @@ test("12: the generated file is one text: a plan job, lane matrices, result jobs
   assert.equal(Object.values(jobs).filter((block) => /^    name: check \(/m.test(block)).length, 2, "the two result names");
   assert.match(text, /^\s+types: \[[^\]]*\blabeled\b[^\]]*\]/m);
   assert.match(text, /\bunlabeled\b/);
-  assert.match(text, /github\.event\.label\.name/);
+  // a skipped required result counts as Success on GitHub, so no job skips on a label event (#870 fix round 1)
+  assert.doesNotMatch(text, /github\.event\.label\.name|github\.event\.action/);
   assert.match(jobs.plan, /^\s+TRICKSTER_SERIAL: \$\{\{ contains\(github\.event\.pull_request\.labels\.\*\.name, 'trickster-serial'\) \}\}$/m);
   for (const line of text.split("\n").filter((one) => /labels\.\*\.name/.test(one))) assert.ok(!/^\s*run:/.test(line), `the label is never spliced into a shell: ${line}`);
 });
