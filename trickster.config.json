@@ -1,5 +1,5 @@
 {
-  "version": 15,
+  "version": 16,
   "channel": "dev",
   "project": {
     "name": "trickster main",
@@ -883,7 +883,6 @@
     "syncScope": "none"
   },
   "prGate": {
-    "ciParallel": true,
     "requiredChecks": [
       "check (ubuntu-latest)"
     ],
@@ -897,9 +896,11 @@
           ],
           "required": [
             "linux"
-          ]
+          ],
+          "parallel": true
         },
-        "review": "none"
+        "review": "none",
+        "proof": "ci"
       },
       "standard": {
         "local": "affected",
@@ -910,9 +911,11 @@
           ],
           "required": [
             "linux"
-          ]
+          ],
+          "parallel": true
         },
-        "review": "one"
+        "review": "one",
+        "proof": "ci"
       },
       "strict": {
         "local": "full",
@@ -923,9 +926,11 @@
           ],
           "required": [
             "linux"
-          ]
+          ],
+          "parallel": true
         },
-        "review": "risky"
+        "review": "risky",
+        "proof": "ci"
       }
     },
     "ci": "github"
