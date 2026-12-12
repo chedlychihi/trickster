@@ -17,8 +17,8 @@ Who can do what: only the owner picks and confirms a target; the ux-reviewer cha
 Created / changed: one drawing and its picture on the story; the spec's `Targets:` line and Compare list; one knob; the agent and skill texts.
 Ends / cleanup: the marked picture and the drawing's HTML end with the ux-reviewer's folder; the replaced target's picture goes by `--replace`, as today.
 Settings: `work.profiles.<name>.uxFindings` (value 2); `ui.uxReviewer` off turns the whole round off, as today.
-Notifications: the question rounds only.
-Reuse: `trickster shot` for the built screen, the mockup kit for the numbered marks over it, `trickster mockup init` for the drawing, `trickster story picture … --label … --replace`
+Notifications: the questions only.
+Reuse: `trickster shot` for the built screen, a static copy of the built page for the marks and the improved drawing (value 4), `trickster mockup init` for a screen that does not exist yet, `trickster story picture … --label … --replace`
   and the Targets rules (`docs/specs/screen-targets.md`, `docs/specs/screen-targets-values.md`), the owner's look (`ui.lookStep`), the Inbox for follow-ups.
 Not included: a round for a screen nobody changed; a gate that stops a merge while a problem is open; target options before the build, which the spec
   step does already.
@@ -46,11 +46,11 @@ Open questions: none.
 
 First and daily:
 - 1. a spec is written: today's screen goes on the story 2. the owner agrees on a drawing: it is added 3. the build's picture is added 4. the story shows all three in order → test: story-screens
-- 1. a small screen change is built 2. five problems 3. two question rounds 4. the drawing is confirmed 5. one fix round 6. reviews → test: ux-round-texts
-- 1. a draft is drawn 2. a second reviewer critiques it 3. it is improved once 4. the owner sees it with the critique → test: ux-round-texts
+- 1. a small screen change is built 2. the marked and the improved picture 3. one question: keep all 4. one fix round 5. reviews → test: ux-round-texts
+- 1. a draft is drawn 2. the draft read critiques it 3. something looks wrong: it is improved once 4. the owner sees it with the critique → test: ux-round-texts
 Failure and recovery:
 - 1. the screen cannot be drawn 2. the marked picture and the numbered picks are the order 3. the old target stays 4. the look decides → test: ux-round-texts
-- 1. the owner dismisses the questions 2. the same list comes back once, at the look 3. unanswered there: dropped → test: ux-round-texts
+- 1. the owner dismisses the question 2. the same pictures come back once, at the look 3. unanswered there: dropped → test: ux-round-texts
 - 1. a builder reports a screen built, no After picture 2. its report comes back with the command 3. it attaches the picture 4. accepted → test: story-screens
 Another person or machine: none: the round runs where the screen was built, and the target travels with the spec and the story
 Leaving and off:
@@ -66,19 +66,21 @@ Leaving and off:
    ux-reviewer uses 5. N is a ceiling: fewer real problems give a shorter list, and none is a valid answer.
 3. The critique comes as a picture: the built screen with a numbered mark on each spot, the worst first, at most N, and under it `Works:` and one line per number: `<k>. <part>: <what looks wrong> → <the improvement> (look|behaviour)`.
    The list replaces today's taste ideas. A number may differ from a confirmed target only as this question to the owner. It leaves out what `docs/rules/taste.md` decided and what value 7 lists as left.
-4. With it, in the same run, the improved screen: one drawing on the mockup kit, at the width of the built picture, with the improvement of every number. It says in one line which parts it could not draw. The main conversation shows
-   today's with the numbers, the improved one and the screens that inspired it, then asks once: keep which numbers, as multi-selects of 4, the recommended ones named. "Other" holds what the owner wants instead.
+4. With it, in the same run, the improved screen at the width of the built picture, with the improvement of every number: a static copy of the built page, restyled in the ux-reviewer's own folder. The copy has no script, no key or
+   token, no form that sends and no live link. It is made from the screens lane's sample data, so no real title, name or path stands in a picture that is committed; without sample data the texts are replaced. It says in one line
+   which parts it could not draw. The main conversation shows today's with the numbers, the improved one and the sources as links, then asks one question: "Keep all (Recommended)", "Drop some", or what the owner wants
+   instead. Only "Drop some" lists the numbers, at most 4 a question.
 5. All numbers kept: the improved drawing is the result. Some left out or changed: one more run draws it with the kept ones only, and one question follows: "build this", or what is off (one redraw). On the yes the main conversation
    saves it with `trickster story picture <id> <png> --label "<screen> <width>: final"` (no `--replace`: value 10 keeps every agreed drawing) and commits its SHA in `Targets:`. Other widths keep their targets. None kept: no
    drawing is saved. A screen that cannot be drawn: the marked picture and the kept numbers are the order, the old target stays.
-6. The fix brief to the same builder: the picked fixes as numbered lines, and the new target. A `look` fix adds or changes its Compare-list row. A `behaviour` fix
+6. The fix brief to the same builder: the kept numbers with their lines, and the new target. A `look` fix adds or changes its Compare-list row. A `behaviour` fix
    first gets its Spec value line and its failing test. One round. The picture check then runs once, with the card review, against the target in force.
-7. Every finding and its answer stays in the spec under `## UX round`, one line each. "Leave as is" goes no further than that list; `taste.md` keeps its own rule (a rule the owner
+7. Every number and its answer (kept, dropped, changed) stays in the spec under `## UX round`, one line each. A dropped one goes no further than that list; `taste.md` keeps its own rule (a rule the owner
    states, or the same pick seen twice).
-8. Unattended, no round runs before the merge and nothing is applied: the list is still made, the reviews and the merge go on as today, and the findings go into one
+8. Unattended, no round runs before the merge and nothing is applied: the two pictures are still made, the reviews and the merge go on as today, and the numbers go into one
    follow-up story per screen, `UX round: <screen>`, with the marked picture and the improved one, named in the return report. The round does not hold the merge; the owner's look
    does where the project turned `ui.lookStep` on, as today.
-9. With a round ahead, the first-look question (`Look: first`) is not asked: its picture opens the first round.
+9. With a round ahead, the first-look question (`Look: first`) is not asked: its picture is the one with the numbers.
 10. A screen story holds its screens, in the order they came, none replaced: `Before: <screen> <width>` when its spec is written (a new screen has none), each drawing at the owner's yes as
    `<screen> <width>: final` (a redraw asked before that yes is not attached; of two with one label the later is in force), `After: <screen> <width>` when it is built, and again after a
    fix round. The screens-checker attaches what it shoots; without one the main conversation attaches the Before and the builder the After, with `trickster story picture`. Every stored
@@ -90,7 +92,7 @@ Leaving and off:
    pictures count for the second case. The refusal names each missing one with its command, and the line that passes instead: `no picture: <reason>`, kept in the story's log. Not asked: the
    tiny route, the direct path, a profile whose `builderCheck` is `related` (light). A story list, base or git answer that cannot be read never refuses.
 12. Drafts: the ux-reviewer's draft read (the spec review's run on every screen story, never the run that drew the picture) becomes the critique of value 13, on the drawing and the spec; it records its verdict as today. It runs
-   before the owner sees the drawing. With a problem under `Fails:`, one more ux-reviewer run improves the drawing once; a point it does not follow is named with its reason. Nothing fails: no such run. The owner then sees the
+   before the owner sees the drawing. With one numbered problem or more, one more ux-reviewer run (brief line `Improve: <critique file>`) improves the drawing once; a number it does not follow is named with its reason. No problem: no such run. The owner then sees the
    improved drawing in the last question round, with what works, what was improved and what is left under it, and no extra question. The main conversation starts the runs one after the other: draw, critique, improve. A redraw
    the owner asked for, and the drawing of value 5, are not critiqued again. Away: the same, and the drawing waits for the owner. One drawing per screen, as skill `feature-build` says; the agent's line on 2-3 options goes.
 13. What is judged, the same for a draft and a built screen: the look, as it stands in the picture. Four points, in this order. Finish: parts that touch, sit crooked or come from another design (a browser's own scrollbar).
@@ -102,8 +104,8 @@ Leaving and off:
 
 ## Touches
 
-**Files and callers**: `agents/ux-reviewer.md` (31 lines, limit 40: the critique form takes the place of the draft read's question and of the taste ideas, so it stays under its limit; the 2-3 options go; the taste-idea part and "never propose a difference from the targets" change); new
-  `skills/orchestrate/ux-round.md` (the steps of values 1 to 9, 12 and 13); `skills/feature-build/SKILL.md` (step 3: the critique before the owner sees the drawing, then the improvement); `skills/orchestrate/notice.md` (89 lines, limit 90: its screen line points there);
+**Files and callers**: `agents/ux-reviewer.md` (31 lines, limit 40: it keeps one line per kind of run: `Findings: <n>` the built screen, the draft read, `Improve: <critique file>`, `Keep: <numbers>` the second drawing; the 2-3 options, the taste ideas and "never propose a difference from the targets" go); new
+  `skills/orchestrate/ux-round.md` (the steps of values 1 to 9 and 12, the four points and the source rule of value 13, which the agent reads there); `skills/feature-build/SKILL.md` (step 3: the critique before the owner sees the drawing, then the improvement); `skills/orchestrate/notice.md` (89 lines, limit 90: its screen line points there);
   `skills/orchestrate/modes.md` (value 8); `rules/feature-spec.md` (194 lines: "taste ideas" becomes the round); `scripts/lib/config-work.js` (the knob);
   `docs/specs/work-profiles.md`; `scripts/hooks/built-gate.js` (value 11; the refusal carries the command, so `agents/builder.md`, at 39 of 40 lines, does not change);
   `agents/screens-checker.md`, `scripts/story/cli.js` and `scripts/dashboard/actions-panel.js` and `scripts/lanes/screenshots.js` (`at`); the names: `scripts/dashboard/board-card.js` (`beforeAfter`, `peekBody`),
@@ -116,15 +118,15 @@ Leaving and off:
 
 ## Alternatives and non-goals
 
-After the code reviews, as the picture check runs today: every picked fix moves the head, so both reviews and CI run twice. A drawing before the answers: up to two
-drawing runs for one screen. Applying the picks unasked: the owner's taste wins and is not known. One number for every size: the owner chose two on 11-12.
+After the code reviews, as the picture check runs today: every fix moves the head, so both reviews and CI run twice. Two written fixes a problem and rounds of four questions: agreed 11-12,
+replaced by the owner 12-12, the end result is judged on a picture. Applying the improvements unasked: the owner's taste wins and is not known. One number for every size: the owner chose two on 11-12.
 
 ## Design probe
 
 Uncovered: a project without `ui.files` never gets a round
-General form: the same list could serve a page that is already live; today it starts from a build only
+General form: the same critique could serve a page that is already live; today it starts from a build only
 Wins: the ten problems of the dashboard top would have been one fix round and not a story of their own.
-Cost: one ux-reviewer run per built screen, a second only when a number is left out; for its draft one run more than today, only when the critique finds a problem; one question round.
+Cost: one ux-reviewer run per built screen, a second only when a number is dropped; for its draft one run more than today, only when the critique finds a problem; one question round.
 Changeability: the numbers are a knob; the steps live in one file.
 
 ## Rollout
@@ -133,21 +135,21 @@ An optional knob, no migration. Stories already in review finish the old way.
 
 ## Contract
 
-New: knob `uxFindings`, brief line `Findings: <n>`, spec section `## UX round`, `skills/orchestrate/ux-round.md`. Changed: the ux-reviewer's taste ideas become findings; the
+New: knob `uxFindings`, brief line `Findings: <n>`, spec section `## UX round`, `skills/orchestrate/ux-round.md`. Also new: the brief lines `Improve:` and `Keep:`. Changed: the critique takes the place of the taste ideas; the
 round runs before the card review; the picture check runs once, after the fixes.
 
 ## Test plan
 
 The round itself is agent work, proven by its first real run. The tests hold the parts code or a text limit can break.
 Journey ux-round-texts
-  `notice.md` names `ux-round.md` for a screen build, and the file exists and prints with `trickster rule skill:orchestrate/ux-round`; `ux-reviewer.md` holds `Findings:` and the finding's
-  form, the critique's `Works:` and `Fails:`, and no longer the taste-idea part; `feature-build` names the critique of a draft; the line limits of the agent, skill and rule files hold.
+  `notice.md` names `ux-round.md` for a screen build, and the file exists and prints with `trickster rule skill:orchestrate/ux-round`; `ux-reviewer.md` holds
+  `Findings:`, `Improve:` and `Keep:`, and no longer 2-3 options or taste ideas; `ux-round.md` holds the four points, `Works:`, `Not shown:`, the sources, and the copy's rules (no script, no token, sample data); `feature-build` names the critique of a draft; the line limits of the agent, skill and rule files hold.
 Journey ux-round-knob
   Defaults per profile; 0 and 20 pass, -1, 21 and an unknown key are refused naming the knob; a clone's own value wins.
 Journey story-screens
   Three pictures in order on the story, the card names the last one Agreed, then After; `built` refused without an After picture, accepted with it or with `no picture:`; two drawings need two After pictures; an After older than the tests is not enough; a story with no screen file, light, and an unreadable base are not asked; an unlabelled pair keeps its names.
 Rules: a spec with a `## UX round` section passes the v4 template.
-First real run: the next screen story of this repository; its rounds and its two agent runs are timed.
+First real run: the next screen story of this repository; its question and its agent runs are timed.
 
 ## Critique
 
@@ -183,7 +185,12 @@ Owner 12-12, after that yes, on a picture of the live board: the critique is mos
 - finish, balance, what leads the eye and repetition are all wanted → Spec value 13
 - compared with strong products, several and not one (the owner, after the sample on the live board was compared with Linear only); numbers on the picture; today's and the improved screen drawn side by side → Spec values 3, 4 and 5; the two fixes per problem and the rounds of 4 go
 - the owner's rule of 30-11 (desktop only) → narrow width only where a project has one
-Owner: agreed 12-12, values fa8a9f18
+Critic: spec-reviewer 12-12 at 4d3cafdc, 4 findings
+- words of the old form were left → swept
+- 10 numbers do not fit one question → Spec value 4, "Keep all" first
+- the improved drawing needs a copy of the page, which could hold a key or private titles → Spec value 4
+- the agent's file is short of room → Touches, the points live in the skill
+Owner: agreed 12-12, values a22c2d03
 
 ## Status
 agreed 12-12, the look-first critique included. Next: the test-writer, after #857 is on main.
