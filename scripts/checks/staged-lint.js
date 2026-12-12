@@ -2,6 +2,7 @@
 const { execFileSync } = require("node:child_process");
 const { lintFile } = require("./cheap-gates");
 const { loadConfig } = require("../lib/config");
+const { specCasesOf } = require("../lib/config-work");
 
 function stagedLint(root, { budget = 3000, now = Date.now, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
   const deadline = now() + budget;
@@ -11,7 +12,8 @@ function stagedLint(root, { budget = 3000, now = Date.now, err = (line) => proce
     return execFileSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true, timeout: remaining,
       maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
   };
-  const lint = loadConfig(root)?.lint;
+  const config = loadConfig(root);
+  const lint = config && { ...config.lint, specCases: specCasesOf(config.work) };
   try {
     const files = git("diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACMT", "-z").split("\0").filter((file) => /\.(js|md)$/.test(file));
     const problems = [];
