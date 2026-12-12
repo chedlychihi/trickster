@@ -105,7 +105,7 @@ const SHA = "a".repeat(64); // the pinned copy's SHA the launcher starts from (d
 const CODE = { dir: "pinned copy", sha: SHA };
 function launcher({ alive = true, answer = null, started = { pid: 777, port: 7777, url: "http://127.0.0.1:7777" } } = {}) {
   const calls = [];
-  return { calls, alive: (pid) => { calls.push(["alive", pid]); return alive; }, ping: async (port) => { calls.push(["ping", port]); return answer; },
+  return { calls, owns: async () => null, alive: (pid) => { calls.push(["alive", pid]); return alive; }, ping: async (port) => { calls.push(["ping", port]); return answer; },
     stop: async (pid) => { calls.push(["stop", pid]); }, start: async (cwd, code) => { calls.push(["start", cwd, code]); return started; } };
 }
 const did = (fake, name) => fake.calls.filter(([call]) => call === name);

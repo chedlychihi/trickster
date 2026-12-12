@@ -39,7 +39,7 @@ rest. Owner-only workflow: the owner playbook.
 
 ## Agents and cost
 
-- Every agent brief starts "Job card on story #<id>, branch <b>." and asks for the fact or verdict line as the very last line.
+- Every agent brief starts "Job card on story #<id>, branch <b>." and asks for the fact line as the very last line; a reviewer records its verdict with `trickster verdict <APPROVED|CHANGES> --sha <head>` (#884).
 - Save the card before every builder brief. Create agent worktrees with `git worktree add --no-track`.
 - Every report is ticked against its brief; a skipped item goes back with "why" the same turn.
 - A CHANGES verdict goes back to the same builder, tests first.

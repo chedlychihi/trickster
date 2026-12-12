@@ -6,7 +6,7 @@ const { parseReport } = require("../scripts/story/fact-lines");
 
 test("a tests-written line of the test-writer parses to its data, failing as a number", () => {
   const done = parseReport("DONE: 3 tests\nfact: tests-written branch=feature/a-1-cart commit=abc1234 failing=3\n", "test-writer");
-  assert.deepEqual(done, { facts: [{ kind: "tests-written", data: { branch: "feature/a-1-cart", commit: "abc1234", failing: 3 } }], verdict: null, bad: [] });
+  assert.deepEqual(done, { facts: [{ kind: "tests-written", data: { branch: "feature/a-1-cart", commit: "abc1234", failing: 3 } }], text: null, bad: [] });
 });
 
 test("a line with a missing or wrong key is bad and gives no fact", () => {
@@ -27,17 +27,18 @@ test("an unknown fact kind is bad, naming the kinds", () => {
   assert.match(done.bad[0].why, /unknown fact kind "merged"/);
 });
 
-test("a verdict line gives the verdict and sha; a malformed one is bad", () => {
-  assert.deepEqual(parseReport("verdict: approved sha=abc1234", "card-reviewer").verdict, { verdict: "APPROVED", sha: "abc1234" });
-  const done = parseReport("verdict: APPROVED", "card-reviewer");
-  assert.equal(done.verdict, null);
-  assert.equal(done.bad.length, 1);
+test("a verdict text line records nothing (#884): the parser only reports that one was written, well formed or not", () => {
+  for (const line of ["verdict: approved sha=abc1234", "verdict: APPROVED"]) {
+    const done = parseReport(line, "card-reviewer");
+    assert.equal(done.text, line);
+    assert.deepEqual([done.facts, done.bad], [[], []]);
+  }
 });
 
 test("the last line of a kind wins; text without fact lines parses to nothing", () => {
   const two = parseReport("fact: built branch=a commit=abc1234\nfact: built branch=b commit=def5678", "builder");
   assert.deepEqual(two.facts.map((one) => one.data.branch), ["b"]);
-  assert.deepEqual(parseReport("DONE: all green, no lines", "builder"), { facts: [], verdict: null, bad: [] });
+  assert.deepEqual(parseReport("DONE: all green, no lines", "builder"), { facts: [], text: null, bad: [] });
 });
 
 // ---- fix round 1 (#334)
@@ -51,14 +52,13 @@ test("a fact line naming an object key (constructor, __proto__) is bad and never
 
 test("only the trailing block of fact and verdict lines counts: a quoted line in the body writes nothing", () => {
   const quoted = parseReport("The test-writer ends with:\nfact: built branch=feature/x commit=abc1234\nbut this report is still going.\n", "builder");
-  assert.deepEqual(quoted, { facts: [], verdict: null, bad: [] });
+  assert.deepEqual(quoted, { facts: [], text: null, bad: [] });
   const tail = parseReport("fact: built branch=a commit=abc1234\nDone.\nfact: built branch=b commit=def5678\n\n", "builder");
   assert.deepEqual(tail.facts.map((one) => one.data.branch), ["b"]);
 });
 
 test("a bad line names its kind, so the hook can keep the first-line fallback off for it", () => {
   assert.equal(parseReport("fact: built branch=x", "builder").bad[0].kind, "built");
-  assert.equal(parseReport("verdict: APPROVED", "card-reviewer").bad[0].kind, "verdict");
 });
 
 test("strayOf names the fact and verdict lines that sit before other text, and none for a trailing block", () => {

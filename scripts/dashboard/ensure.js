@@ -15,6 +15,7 @@ const { readJson, tryMachineLock, pauseAsync } = require("../lib/artifacts");
 const { pidAlive } = require("../lib/parent-watch");
 const { scaled } = require("../lib/load-factor");
 const { backgroundEnv } = require("../lib/background");
+const { ownsPort, provenOurs } = require("./port-owner");
 
 const real = (file) => { try { return fs.realpathSync.native(file).toLowerCase(); } catch { return null; } };
 const sameFolder = (a, b) => Boolean(a && b) && real(a) !== null && real(a) === real(b);
@@ -30,6 +31,7 @@ function realLauncher(state, { stop = waits.stop, start = waits.start } = {}) {
   const waitFor = async (test, ms, why) => { for (const end = Date.now() + ms; Date.now() < end; await pauseAsync(100)) if (test()) return; throw new Error(why); };
   return {
     alive: pidAlive,
+    owns: ownsPort,
     ping: (port) => require("./launch").ping(port),
     stop: async (pid) => {
       try { process.kill(pid); } catch (error) { if (error.code !== "ESRCH") throw error; }
@@ -58,25 +60,36 @@ function realLauncher(state, { stop = waits.stop, start = waits.start } = {}) {
   };
 }
 
-async function decide({ main, state, mode, code, launcher }) {
+async function decide({ main, state, mode, code, port, launcher }) {
   const record = readJson(path.join(state, "dashboard.json"), null, { warn: () => {} });
-  const answer = record?.pid && launcher.alive(record.pid) ? await launcher.ping(record.port) : null;
-  const ours = Boolean(answer) && answer.pid === record.pid && sameFolder(answer.main, main);
-  if (ours && (mode === "Away" || answer.sha === code.sha)) return { action: "kept", line: `Dashboard: ${record.url}` };
-  if (ours) await launcher.stop(record.pid);
+  const look = async (pid, at, found) => { const answer = await launcher.ping(at); return { ...provenOurs(answer, { pid, port: at, main, same: sameFolder, owns: launcher.owns }), found, answer }; };
+  let proof = { ours: false };
+  if (record?.pid && launcher.alive(record.pid)) proof = await look(record.pid, record.port, record);
+  if (!proof.ours && port) { // no pid file proves it: an orphan of this checkout may still hold the configured port (#841)
+    const answer = await launcher.ping(port);
+    if (answer?.pid && launcher.alive(answer.pid)) proof = await look(answer.pid, port, { pid: answer.pid, port, url: `http://127.0.0.1:${port}` });
+  }
+  const { ours, found } = proof;
+  if (ours && (mode === "Away" || proof.answer.sha === code.sha)) return { action: "kept", line: `Dashboard: ${found.url}` };
+  if (ours) {
+    // the ping answer is self-reported: only a valid pid that owns the listening socket is stopped (port-owner.js)
+    const why = await proof.stopWhy();
+    if (why) return failed(`the dashboard answering on port ${found.port} was not stopped: ${why}`);
+    await launcher.stop(found.pid);
+  }
   const started = await launcher.start(main, code);
   return { action: ours ? "replaced" : "started", line: `Dashboard: ${started.url}` };
 }
 
 /** { action: "started" | "replaced" | "kept" | "failed", line }; always one address or failure line */
-async function ensureDashboard({ main, state, mode, code, launcher = realLauncher(state) }) {
+async function ensureDashboard({ main, state, mode, code, port, launcher = realLauncher(state) }) {
   if (!code?.dir || !code.sha) return failed(code?.problem || code?.skip || "no verified pinned copy");
   try {
     const lock = path.join(state, "dashboard-ensure.lock");
     for (const end = Date.now() + scaled(waits.lock); ;) {
       const got = await tryMachineLock(lock, {});
       if (got.release) {
-        try { return await decide({ main, state, mode, code, launcher }); } finally { await got.release(); }
+        try { return await decide({ main, state, mode, code, port, launcher }); } finally { await got.release(); }
       }
       if (Date.now() > end) return failed("another session's start did not finish (dashboard-ensure.lock)");
       if (!got.again) await pauseAsync(100);
