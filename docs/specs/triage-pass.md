@@ -165,6 +165,7 @@ Critic: spec-reviewer 12-12 at c88a90df, 8 findings
 - 150 numbers cannot be answered with "all but 3 and 7" → owner: 20 lines a round
 - a wrong close can go unseen → Spec value 7, the proof's title is in the line and checked against the PR's files
 - too big for one story → owner: two parts
+Owner: agreed 12-12, values aca3846d
 
 ## Status
-Q&A 12-12 done. Next: the test-writer for part 1, after #857 and #855 are on main.
+agreed 12-12. Next: the test-writer for part 1, after #857 and #855 are on main.
