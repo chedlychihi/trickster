@@ -117,11 +117,12 @@ function approvedHeadLanes(dir, trust, pass) {
 /** The audit rule: [{ blocked: [finding], notes: [file] }] of the head's findings against the base's, per changed file */
 async function judge(ctx, gate, { dir, base, files, baselines }) {
   const timeoutLanes = approvedHeadLanes(dir, ctx.trust, gate.config.env.pass);
-  const head = audit(dir, gate.config, { baselines, timeoutLanes }).findings;
+  const specCases = gate.config.work ? require("../lib/workflow-mode").profileOf(ctx.root, gate.config).specCases : "block"; // the clone's active profile (#896)
+  const head = audit(dir, gate.config, { baselines, timeoutLanes, specCases }).findings;
   const changed = new Set(files);
   const touched = [...new Set(head.map((one) => one.file))].filter((file) => changed.has(file));
   const before = touched.length
-    ? countBy(await withBase(ctx, base, (baseDir) => audit(baseDir, gate.config, { baselines }).findings, { ...WORKTREES, commit: git(ctx.root, "rev-parse", remoteBase(base)), config: gate.config }))
+    ? countBy(await withBase(ctx, base, (baseDir) => audit(baseDir, gate.config, { baselines, specCases }).findings, { ...WORKTREES, commit: git(ctx.root, "rev-parse", remoteBase(base)), config: gate.config }))
     : new Map();
   const now = countBy(head);
   const blockedFiles = touched.filter((file) => now.get(file) > (before.get(file) || 0));

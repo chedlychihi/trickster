@@ -29,10 +29,9 @@ function sourcesOf(root, roots, pattern = /\.(c|m)?js$/) {
 
 /** { problems: [text], findings: [{ file, text }] (the problems with their files), updated: [area] }; `baselines`: a folder of baseline files that judges instead of root's;
  *  `timeoutLanes`: more lanes whose --test-timeout credits test files (nothing else of them is read) */
-function audit(root, config, { update = false, baselines, timeoutLanes = [] } = {}) {
+function audit(root, config, { update = false, baselines, timeoutLanes = [], specCases = "block" } = {}) {
   const read = (area) => Baseline.read(area, root, baselines);
   const sizes = Sizes.measureDocs(root);
-  const specCases = config.work ? require("../lib/workflow-mode").profileOf(root, config).specCases : "block"; // the clone's active profile (#896, value 11)
   const sources = sourcesOf(root, config.runtime.scanRoots || []);
   const copies = Near.findNearCopies(sources);
   let scripts = {};

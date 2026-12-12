@@ -163,7 +163,7 @@ function audit(args) {
   const { loadConfig, withDefaults } = require("../scripts/lib/config");
   const root = require("../hooks/pinned.js").gitPaths(process.cwd())?.top || process.cwd();
   const config = loadConfig(root) || withDefaults({});
-  const done = require("../scripts/audit/run").audit(root, config, { update: args.includes("--update-baseline") });
+  const done = require("../scripts/audit/run").audit(root, config, { update: args.includes("--update-baseline"), specCases: config.work ? require("../scripts/lib/workflow-mode").profileOf(root, config).specCases : "block" }); // the clone's active profile (#896)
   for (const area of done.updated) console.log(`baseline ${area} updated (.trickster-baselines/)`);
   for (const line of done.warnings) console.log(`warning: ${line}`);
   console.log(done.problems.length ? done.problems.map((line) => `- ${line}`).join("\n") : "Audit clean.");
