@@ -33,7 +33,7 @@ const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
 const path = require("node:path");
 const { stateDir, gitCommonDir } = require("../lib/main-checkout");
-const { logCall, storyText } = require("../story/call-log");
+const { logCall, storyText, verdictText } = require("../story/call-log");
 
 const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
 
@@ -136,7 +136,7 @@ function record(input) {
     if (!config) return;
     const dir = stateDir(root, { config });
     const agent = input.agent_id ? (String(input.agent_type || "").replace(/^[\w.-]+:/, "") || String(input.agent_id)) : null;
-    if (dir) logCall(dir, { agent, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input)) });
+    if (dir) logCall(dir, { agent, agentId: input.agent_id ? String(input.agent_id) : null, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input)), verdict: verdictText(commandOf(input.tool_input)) });
   } catch { /* a bad config or no git checkout: nothing to log */ }
 }
 

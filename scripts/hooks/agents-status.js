@@ -22,7 +22,7 @@ const { handoffOf } = lib;
 const { loadConfig } = require("../lib/config");
 const { openStore } = require("../story/store");
 const { gateRefusal, mainStoryRefusal } = require("../story/cards");
-const { parseReport, linesOf, strayOf, findingsOf, designFix } = require("../story/fact-lines");
+const { parseReport, linesOf, strayOf, findingsOf } = require("../story/fact-lines");
 
 const HOOK = "agents-status";
 const THROTTLE_MS = 20000;
@@ -109,7 +109,7 @@ function start(input, ctx) {
   const card = /card on story #(\d+), branch ([\w./-]*[\w-])/i.exec(prompt);
   fact(ctx, story.id, "agent-started", { role, ...(card && Number(card[1]) === story.id ? { branch: card[2] } : {}), ...(lens ? { lens } : {}), ...(gate?.head ? { head: gate.head } : {}) });
   const seen = gates.reviewersOf(ctx.store.config).includes(role) ? [...gates.earlierClasses(ctx, story.id).values()] : [];
-  if (seen.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `Classes of #${story.id}'s earlier review rounds: ${seen.join("; ")}. Name each finding's class on the verdict line (classes=<a>;<b>), reusing these spellings; a repeated class needs a "Design fix:" line naming a file or function.` } }));
+  if (seen.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `Classes of #${story.id}'s earlier review rounds: ${seen.join("; ")}. Name each finding's class with trickster verdict --classes '<a>;<b>', reusing these spellings; a repeated class needs --design-fix <file or function>.` } }));
   return 0;
 }
 
@@ -167,7 +167,7 @@ function tool(input, ctx) {
       const report = firstLine(input.tool_input?.message);
       const lines = linesOf(input.tool_input?.message).slice(-8).map((line) => clip(line, 300));
       const stray = strayOf(input.tool_input?.message)[0];
-      return report ? Object.assign(mine, { report, agentId: input.agent_id }, lines.length ? { lines, findings: findingsOf(input.tool_input?.message), designFix: designFix(input.tool_input?.message) } : {}, stray ? { stray: clip(stray, 300) } : {}) && entries : null;
+      return report ? Object.assign(mine, { report, agentId: input.agent_id, handed: true, findings: findingsOf(input.tool_input?.message) }, lines.length ? { lines } : {}, stray ? { stray: clip(stray, 300) } : {}) && entries : null;
     }
     if (mine.doingAt && ctx.now - Date.parse(mine.doingAt) < THROTTLE_MS) return null;
     const args = input.tool_input || {};
@@ -205,7 +205,7 @@ function stopped(input, ctx) {
   const parsed = parseReport(mine?.lines?.length ? mine.lines : input.last_assistant_message, role);
   const bad = [...parsed.bad];
   // a fact or verdict line before other text counts for nothing: one finding says where they belong
-  const stray = mine?.stray || (mine?.lines?.length ? null : strayOf(input.last_assistant_message)[0]);
+  const stray = mine?.stray || (mine?.handed || mine?.lines?.length ? null : strayOf(input.last_assistant_message)[0]);
   if (stray) bad.push({ line: stray, kind: "stray", why: "fact and verdict lines are the report's last lines, after \"Processes left\"" });
   const blocked = (kind) => bad.some((one) => one.kind === kind);
   for (const one of parsed.facts) {
@@ -217,12 +217,11 @@ function stopped(input, ctx) {
   if (!parsed.facts.some((one) => one.kind === "built") && !blocked("built") && BUILDS.includes(role) && /^DONE(?!_WITH_CONCERNS)/.test(report)) fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx) });
   // the reviewers' verdicts, the rounds, the round-cap question and the approval: agent-gates.js (#84 Part 0)
   const note = (text) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logReport(item, clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
-  const before = parsed.verdict?.verdict === "CHANGES" ? lib.changesBefore(ctx, id, role) : 0; // counted before the judge logs this report
   require("./agent-gates").judge(ctx, { fact: (...args) => fact(ctx, ...args), note, failed: (error) => failed(ctx, error) }, { id, role, agentId, report, mine, input, parsed, bad });
   // the retro intake's signals (#395): the findings and the CHANGES rounds
   for (const one of bad) lib.problem(ctx, id, "fact-line", one.kind, `${one.line}: ${one.why}`);
-  if (parsed.verdict?.verdict === "CHANGES" && /reviewer$/.test(role)) lib.rounds(ctx, id, role, parsed.verdict.sha, before);
-  const verdict = parsed.verdict?.verdict || (bad.some((one) => /^verdict/.test(one.kind)) ? "CHANGES" : null); // #876: no verdict line at all is no verdict
+  // the agent's own verdict command (#884) is what its stop reports as the verdict
+  const verdict = agentId ? require("../story/facts").readFacts(ctx.store.factsFile).facts.findLast((one) => one.kind === "verdict" && one.data?.agentId === agentId)?.data.verdict : null;
   if (bad.length || (verdict && verdict !== "APPROVED")) ctx.cause = { command: "agents-status stop", story: id,
     reason: bad.length ? bad.map((one) => `${one.kind}: ${one.why}`).join("; ") : `agent stopped: ${verdict}`,
     output: input.last_assistant_message || mine?.report || "agent stopped" };
@@ -253,4 +252,4 @@ function main() {
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { entryOf };
+module.exports = { entryOf, storyOfAgent, jobId };

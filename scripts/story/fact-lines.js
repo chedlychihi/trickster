@@ -2,7 +2,8 @@
 // final report, read by the agent-stop hook (scripts/hooks/agents-status.js), which writes one fact per good line:
 //   fact: tests-written branch=<branch> commit=<sha> failing=<n>     (test-writer, or the builder on a tiny-route card)
 //   fact: built branch=<branch> commit=<sha>                         (builder, Codex)
-//   verdict: APPROVED|CHANGES|BLOCKED sha=<sha> [lens=<name>] [classes=<a>;<b>]  (reviewers; the hook checks both, #84 Part 0)
+// A `verdict:` text line records nothing since #884 (a reviewer runs `trickster verdict`, scripts/story/verdict.js); the parser only
+// reports that one was written (`text`), for the stop hook's "run the command" finding.
 // Only the report's trailing block of such lines counts (a line quoted in the body writes nothing). A line that does
 // not parse is returned in `bad` with its kind and reason: the hook writes no fact and a finding for it.
 // Tests: test/journeys/story-facts-by-tool.test.js, test/story-fact-lines.test.js.
@@ -12,8 +13,6 @@ const FACTS = {
   "tests-written": { roles: ["test-writer", "builder"], keys: { branch: BRANCH, commit: SHA, failing: /^\d+$/ } },
   built: { roles: ["builder", "codex"], keys: { branch: BRANCH, commit: SHA } },
 };
-const VERDICT = /^verdict:\s*(APPROVED|CHANGES|BLOCKED)\s+sha=(\S+)(?:\s+lens=(\S+))?(?:\s+classes=(.*?))?\s*$/i;
-const LENS = /^[a-z][a-z0-9-]{0,39}$/;
 
 /** One `fact:` line → { fact: { kind, data } } or { kind, why } */
 function factOf(line, role) {
@@ -41,23 +40,18 @@ function strayOf(text) {
   return lines.slice(0, lines.length - kept).filter((line) => /^(fact|verdict):/i.test(line));
 }
 
-/** A report's fact lines → { facts: [{ kind, data }] (the last line of a kind wins), verdict: { verdict, sha } | null, bad: [{ line, kind, why }] } */
+/** A report's fact lines → { facts: [{ kind, data }] (the last line of a kind wins), text: the first `verdict:` line | null, bad: [{ line, kind, why }] } */
 function parseReport(text, role) {
   const facts = new Map();
   const bad = [];
-  let verdict = null;
+  let said = null;
   for (const line of linesOf(text)) {
-    if (/^verdict:/i.test(line)) {
-      const found = VERDICT.exec(line);
-      if (found && SHA.test(found[2]) && (found[3] === undefined || LENS.test(found[3]))) verdict = { verdict: found[1].toUpperCase(), sha: found[2], ...(found[3] ? { lens: found[3] } : {}), ...(found[4] ? { classes: found[4].split(";").map((one) => one.trim()).filter(Boolean) } : {}) };
-      else bad.push({ line, kind: "verdict", why: "a verdict line is verdict: APPROVED|CHANGES|BLOCKED sha=<sha> [lens=<name>] [classes=<a>;<b>] (a lens name is lowercase letters, digits and -)" });
-      continue;
-    }
+    if (/^verdict:/i.test(line)) { said ??= line; continue; }
     const one = factOf(line, role);
     if (one.why) bad.push({ line, kind: one.kind, why: one.why });
     else facts.set(one.fact.kind, one.fact);
   }
-  return { facts: [...facts.values()], verdict, bad };
+  return { facts: [...facts.values()], text: said, bad };
 }
 
 /** The findings a report lists: its lines that start `<file>:<line>` (a leading "- " allowed), each clipped to 200 characters, at most 20 */
@@ -76,4 +70,7 @@ function findingsOf(text) {
 /** A `Design fix:` line naming a file (name.ext) or a function (name() or name(args)) */
 const designFix = (text) => [...String(text ?? "").matchAll(/^\s*(?:[-*]\s+)?Design fix:\s*(.+)$/gim)].some((one) => /[\w-]+\.[A-Za-z]{1,5}\b|\b[A-Za-z_$][\w$]*\(/.test(one[1]));
 
-module.exports = { parseReport, linesOf, strayOf, findingsOf, designFix };
+/** The classes of a `--classes a;b` value, trimmed; "none" (any case) is no class (#899): the one reading of the command, the facts and the earlier-classes reader */
+const classesOf = (text) => (Array.isArray(text) ? text : String(text ?? "").split(";")).map((one) => String(one).trim()).filter((one) => one && one.toLowerCase() !== "none");
+
+module.exports = { parseReport, linesOf, strayOf, findingsOf, designFix, classesOf };
