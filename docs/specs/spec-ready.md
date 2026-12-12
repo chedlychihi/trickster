@@ -3,7 +3,7 @@
 
 Feature: a spec counts as ready only after a critic agent read it and every finding has an answer; tests and job cards
   wait for that. The refinement round (several critics) is offered for big work, no longer automatic.
-Targets: docs/specs/pictures/spec-ready-1.png@53b264a (owner confirmed 12-12)
+Targets: docs/specs/pictures/spec-ready-1.png@53b264a (owner confirmed); on 12-12
 Goal: the owner (12-12): thorough specs build better and prevent later problems. On 12-12 the main conversation drafted
   three fix specs alone; a critic run on two of them afterwards found two lock-outs, a hook that would never fire and a
   wrong count the owner had already decided on (the `## Critique` of `builder-end-check.md` and `guard-message.md`).
