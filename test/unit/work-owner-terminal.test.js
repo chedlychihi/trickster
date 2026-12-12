@@ -21,7 +21,7 @@ test("the owner's terminal sets away although the call log holds other agents' c
   const p = owned(t);
   loggedCmd(p, "card-reviewer", 2000, null);
   loggedCmd(p, "card-reviewer", 1000, "story fact 7 review");
-  const run = work(p, ["--away", "5"]);
+  const run = work(p, ["--away", "5"], { CLAUDECODE: "" });
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
   assert.doesNotMatch(run.stderr, REFUSED);
   assert.ok(awayOn(p));
@@ -43,4 +43,21 @@ test("TRICKSTER_AGENT set: refused whatever the call log holds", T, (t) => {
   assert.notEqual(run.status, 0);
   assert.match(run.stderr, REFUSED);
   assert.ok(!awayOn(p));
+});
+
+test("inside Claude Code (CLAUDECODE=1) an unmatched call falls back to the window rule: an agent line in the window refuses", T, (t) => {
+  const p = owned(t);
+  loggedCmd(p, "builder", 1000, null);
+  const run = work(p, ["--away", "5"], { CLAUDECODE: "1" });
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, REFUSED);
+  assert.ok(!awayOn(p));
+});
+
+test("a plain terminal (CLAUDECODE empty) is the owner although an agent line is in the window", T, (t) => {
+  const p = owned(t);
+  loggedCmd(p, "builder", 1000, null);
+  const run = work(p, ["--away", "5"], { CLAUDECODE: "" });
+  assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
+  assert.ok(awayOn(p));
 });
