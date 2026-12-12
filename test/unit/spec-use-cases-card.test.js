@@ -104,3 +104,18 @@ test("card save: designProbe.kinds false skips the probe check only; the use-cas
   const old = p.story("Old é", (one) => specText(one, { mark: "spec v3" }));
   refuses(p, old, p.save(old), NEEDS_V4);
 });
+
+test("card save: a spec v4 with neither Use cases nor User journeys is refused under block, naming both", { timeout: 120000 }, (t) => {
+  const p = setup(t, {}, "normal");
+  const id = p.story("Cart é", (one) => v4Text(one, { parts: { "Use cases": null, "User journeys": null } }));
+  refuses(p, id, p.save(id), 'section "## Use cases" is missing');
+  assert.match(p.save(id).stderr, /section "## User journeys" is missing/);
+});
+
+test("card save: a spec v4 with neither section is saved under warn with both warnings", { timeout: 120000 }, (t) => {
+  const p = setup(t, {}, "light");
+  const id = p.story("Cart é", (one) => v4Text(one, { parts: { "Use cases": null, "User journeys": null } }));
+  const out = saves(p, id, p.save(id));
+  assert.match(out.stdout + out.stderr, /^warning: .*section "## Use cases" is missing/m);
+  assert.match(out.stdout + out.stderr, /^warning: .*section "## User journeys" is missing/m);
+});

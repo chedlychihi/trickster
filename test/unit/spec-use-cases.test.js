@@ -76,6 +76,24 @@ test("lint under warn: the same gap is a finding of level warning with the same 
   assert.deepEqual(warned.map((one) => one.text), blocked.map((one) => one.text));
 });
 
+// a warning never stops or skips an error-level check (security review of #896)
+const NO_CASES = (parts) => v4Text(1, { parts: { "Use cases": null, ...parts } });
+const errorsOf = (list) => list.filter((one) => one.level !== "warning");
+const gate = (text) => lib("scripts", "checks", "cheap-gates.js").lintFile(FILE, text, { specMarker: true, specCases: "warn" }).join("\n");
+
+test("lint under warn: a missing Use cases heading is a warning and a missing Status is still an error", { timeout: 120000 }, (t) => {
+  const found = findings(t, NO_CASES({ Status: null }), "warn");
+  assert.ok(found.some((one) => one.level === "warning" && /"## Use cases" is missing/.test(one.text)), JSON.stringify(found));
+  assert.match(linesOf(errorsOf(found)), /section "## Status" is missing/);
+  assert.match(gate(NO_CASES({ Status: null })), /section "## Status" is missing/);
+});
+
+test("lint under warn: a missing Use cases heading does not hide a bad Design probe", { timeout: 120000 }, (t) => {
+  const text = NO_CASES({ "Design probe": "Uncovered: x" });
+  assert.ok(errorsOf(findings(t, text, "warn")).length, "scanDocs reports the probe error");
+  assert.ok(gate(text).length, "lintFile reports the probe error");
+});
+
 // ---------- Test plan 5: heading order
 
 test("lint: Use cases or User journeys missing is refused with the template-order line", { timeout: 120000 }, (t) => {
