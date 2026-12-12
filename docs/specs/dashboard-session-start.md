@@ -66,7 +66,7 @@ Leaving and off:
   the welcome hook in a fixture with a verified pin: the fixture turns the switch off, so no test leaves a dashboard behind.
 **Lanes**: dashboard, unit and the lane of the switch-part-c tests.
 **Build items**: 4.
-**In flight**: #904 touches `hooks.json`, not these files.
+**In flight**: #904 shares no file with this story.
 
 ## Alternatives and non-goals
 
