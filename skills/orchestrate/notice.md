@@ -60,7 +60,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 
 ## Agent rules
 
-- Normal route: one `trickster:builder` writes failing tests first, then code; one `trickster:card-reviewer` reviews.
+- Normal route: one `trickster:builder` writes failing tests first, then code; one `trickster:card-reviewer` reviews. Spec order: draft, critic, Q&A; no test-writer, job card, builder or Codex job starts before the spec's `Owner:` line (`trickster story spec-ready <id>` says what is missing). Unattended runs take the recommended answers (`--unattended`) and the return report lists those points.
   An open normal story already on the full chain finishes on it, as its agent facts record.
 - Risky chain: spec-reviewer (twice, skill `feature-build` step 3), security-reviewer (spec pass), isolation-reviewer, test-writer, builder, card-reviewer, security-reviewer.
   `trickster:security-reviewer` and `trickster:isolation-reviewer` review twice. The spec brief says "Spec pass: no build yet: read the spec and the code it names,
@@ -72,7 +72,6 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
   list (`<id>-isolation-list.md`) goes into the Test plan too, and its blocking findings go to the builder the same way.
   After the build, two more `trickster:card-reviewer` start in parallel, each with one brief line, `Lens: windows-process` or
   `Lens: performance` (rule `lens-<name>` and the diff only); its verdict line ends `lens=<name>`, counted only when it equals the brief's.
-- Spec order: draft, critic, Q&A; no test-writer, job card, builder or Codex job starts before the spec's `Owner:` line (`trickster story spec-ready <id>` says what is missing). Unattended runs take the recommended answers (`--unattended`) and the return report lists those points.
 - Round cap: after 2 fix rounds the hook asks the owner (`trickster story answer <id>.<step> "more|accept|split|drop[: <reason>]"`, or the dashboard); never answer it, no fix brief before.
 - A screen change, any route: `trickster:ux-reviewer` reviews twice. Spec pass: next to `trickster:spec-reviewer`
   (the compare-first round), it reads the spec and the targets and writes the picture list (each state and size to
