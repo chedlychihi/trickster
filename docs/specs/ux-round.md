@@ -8,8 +8,8 @@ Who: the ux-reviewer (finds, draws); the main conversation (asks, because agents
 Flow:
   0. Before the build: a draft is drawn, a second ux-reviewer critiques it, it is improved once, and the owner sees the better version with the critique beside it.
   1. The builder reports a screen change as built, its own checks green.
-  2. The ux-reviewer shoots the built screen, lays it beside a strong comparable product, marks the N worst visual problems with numbers on the picture, and draws the improved screen.
-  3. The main conversation shows three pictures, today's with the numbers, the improved one and the product it was compared with, and asks which numbers to keep.
+  2. The ux-reviewer shoots the built screen, lays it beside strong screens of several products, marks the N worst visual problems with numbers on the picture, and draws the improved screen.
+  3. The main conversation shows three pictures, today's with the numbers, the improved one and the screens that inspired it, and asks which numbers to keep.
   4. All numbers kept: the improved drawing is confirmed as it is. Some left out: it is drawn once more without those. It becomes the target of that screen and width.
   5. The builder makes the picked fixes in one round. Then, once: the card review with its picture check, the other reviews, the PR, the look.
 Who can do what: only the owner picks and confirms a target; the ux-reviewer changes no code and no `Targets:` line; the main conversation writes the
@@ -67,7 +67,7 @@ Leaving and off:
 3. The critique comes as a picture: the built screen with a numbered mark on each spot, the worst first, at most N, and under it `Works:` and one line per number: `<k>. <part>: <what looks wrong> → <the improvement> (look|behaviour)`.
    The list replaces today's taste ideas. A number may differ from a confirmed target only as this question to the owner. It leaves out what `docs/rules/taste.md` decided and what value 7 lists as left.
 4. With it, in the same run, the improved screen: one drawing on the mockup kit, at the width of the built picture, with the improvement of every number. It says in one line which parts it could not draw. The main conversation shows
-   today's with the numbers, the improved one and the comparable product's screen, then asks once: keep which numbers, as multi-selects of 4, the recommended ones named. "Other" holds what the owner wants instead.
+   today's with the numbers, the improved one and the screens that inspired it, then asks once: keep which numbers, as multi-selects of 4, the recommended ones named. "Other" holds what the owner wants instead.
 5. All numbers kept: the improved drawing is the result. Some left out or changed: one more run draws it with the kept ones only, and one question follows: "build this", or what is off (one redraw). On the yes the main conversation
    saves it with `trickster story picture <id> <png> --label "<screen> <width>: final"` (no `--replace`: value 10 keeps every agreed drawing) and commits its SHA in `Targets:`. Other widths keep their targets. None kept: no
    drawing is saved. A screen that cannot be drawn: the marked picture and the kept numbers are the order, the old target stays.
@@ -95,8 +95,9 @@ Leaving and off:
    the owner asked for, and the drawing of value 5, are not critiqued again. Away: the same, and the drawing waits for the owner. One drawing per screen, as skill `feature-build` says; the agent's line on 2-3 options goes.
 13. What is judged, the same for a draft and a built screen: the look, as it stands in the picture. Four points, in this order. Finish: parts that touch, sit crooked or come from another design (a browser's own scrollbar).
    Balance: space and density, full beside empty. Lead: one thing the eye meets first, how many colors and weights compete. Repetition: the same words or facts twice. Contrast and size of text count under the point they hurt.
-   Each is judged beside the screen of a comparable product of that kind, from `ux-references` (a live product's own public page or picture, linked, never copied into the repository): the critique names the product and what makes
-   that screen look better; the owner's `taste.md` and look rules win over it. `Works:` at most 3 lines, the parts that must stay. No scores. What the picture does not show (states; a narrow width, only where the project has one)
+   The screen is judged beside 3 to 5 strong screens from different products, at least one of another kind of product (a chart, a timeline, a mail list), from `ux-references` and fresh ones the reviewer finds (public pages or
+   pictures, linked, never copied into the repository). Each part takes after the source that does it best: a number that comes from one names it and what it does better. The improved screen still reads as one design, not a
+   collage, and copies no product's whole look. A good new source goes into `docs/rules/ux-references.md` with the fix round; the owner's `taste.md` and look rules win over it. `Works:` at most 3 lines, the parts that must stay. No scores. What the picture does not show (states; a narrow width, only where the project has one)
    is one line, `Not shown: <points>`. How the screen is used comes after the look, and only when it stops the user. A screen with no real problem says so.
 
 ## Touches
@@ -180,7 +181,7 @@ Critic: spec-reviewer 12-12 at 9c703513 (values 3, 12 and 13), 5 findings; the f
 - the agent's text and the skill disagree on options, its room is short → Touches, Spec value 12
 Owner 12-12, after that yes, on a picture of the live board: the critique is mostly about the look
 - finish, balance, what leads the eye and repetition are all wanted → Spec value 13
-- compared with the best comparable product; numbers on the picture; today's and the improved screen drawn side by side → Spec values 3, 4 and 5; the two fixes per problem and the rounds of 4 go
+- compared with strong products, several and not one (the owner, after the sample on the live board was compared with Linear only); numbers on the picture; today's and the improved screen drawn side by side → Spec values 3, 4 and 5; the two fixes per problem and the rounds of 4 go
 - the owner's rule of 30-11 (desktop only) → narrow width only where a project has one
 
 ## Status
