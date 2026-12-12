@@ -94,6 +94,7 @@ const SCHEMA = obj({
   audit: obj({ longDocsExempt: list(str) }),
   check: obj({ replayRedOnBase: bool }), // #837, docs/specs/replay-red-lane.md
   lint: obj({ maxLines: int(0), specMarker: bool }), // #760, docs/specs/lint-settings.md
+  docs: obj({ homes: list(rule(str, (value) => isInside(value), "must be a relative folder inside the repository")) }), // #910, docs/specs/docs-size-check.md
   tests: obj({ slowFileSeconds: int(1), onFinding: oneOf(["story", "report", "off"]) }), // #704, docs/specs/test-health.md
   prGate: obj({ localCheck: str, status: str, redLogBytes: int(1), testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
