@@ -10,7 +10,7 @@ skipping a step, read rule `no-shortcuts` (its excuses); each session ends with 
 
 0. **Continuing a feature?** Read its spec (`docs/specs/<feature>.md`): its `## Status` (done, next, open questions)
    and `## Test plan`, then `git log origin/<base>..` on its branch. Carry on from the Status.
-1. **Spec Q&A**: first run `trickster references list --story <id>`. Read the area's picks (including `*`), Worth
+1. **Spec Q&A**: a Feature starts with its scope round (rule `feature-spec`: at most 3 questions on the goal, who it is for and what stays out); then run `trickster references list --story <id>`. Read the area's picks (including `*`), Worth
    taking first, the rest on demand. No pick, or only dates older than `referenceMaxAgeDays` (default 180 days):
    offer suggestions with skill `references` before the first question tool round; offer research again for stale
    picks. The user picks in one round, recorded by the CLI; `trickster:researcher` runs in the background while the
@@ -30,11 +30,14 @@ skipping a step, read rule `no-shortcuts` (its excuses); each session ends with 
      the size of each.
 2. **Branch** `feature/<name>` from a fresh `origin/<base>`, local only; save the spec with `## Test plan` and
    `## Status` (`<!-- template: spec v4 -->` on its first line; `## Use cases` and `## User journeys` drafted before round 1; `## Design probe`, rule design-probe).
-3. **Spec review** of the draft, its readers started together: `trickster:spec-reviewer`; on a screen story
-   `trickster:ux-reviewer` (`ui.uxReviewer`); on a risky story (a Touches file on the router's risky list, or the owner's
-   pick) or one with more than 3 build items (the Touches count) a second `trickster:spec-reviewer` with the brief line
-   `Pass: builder`. Commit nothing on the branch until the ux-reviewer stops. All findings (5 at most per reader) join the
-   last Q&A round as one multi-select, then "build it / change something".
+3. **Spec review**, in the order draft, critic, Q&A: commit the draft on the branch, then the `trickster:spec-reviewer` (the critic) always runs
+   on that commit: at most 8 findings, its stop records the `critiqued` fact. The critic is never part of the offer below. Each finding gets a line in
+   `## Critique` (taken, declined with the reason, or an owner question); the owner's points join the Q&A round as one multi-select, then "build it / change something",
+   and `trickster story spec-ready <id> --agreed` writes the `Owner:` line (rule `feature-spec`; unattended: `--unattended`, and the return report lists those points).
+   **Refinement** (work-profile knob `refinement`: `always`, `ask` or `never`; default `ask`, `never` at night): work is big when the route is risky or the spec's
+   `**Build items**` line is over 3. `ask` offers it in one question that names each reader and what it looks at: a second `trickster:spec-reviewer` with the
+   brief line `Pass: builder` (what a builder would guess or split) and, on a screen story, `trickster:ux-reviewer` (`ui.uxReviewer`: the targets and the picture list).
+   On big work the offer comes first, marked "(Recommended)". Commit nothing on the branch until a started ux-reviewer stops.
    A card on the tiny route (`card save` prints it) skips this review and the test-writer:
    one builder writes the failing-test commit and ends its report with the `tests-written` fact line before the fix commit.
 4. **Tests first**, before any feature code: `trickster:test-writer` writes the failing journey and rule tests, commits

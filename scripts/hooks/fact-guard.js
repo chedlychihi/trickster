@@ -83,6 +83,7 @@ function refusal(command) {
     if (/\bstory\s+(undo|restore)\b/i.test(part)) return "a subagent never undoes a move or restores the story list: only the main conversation does (#376); say in your hand-off what to undo or restore";
     if (/\bstory\s+(?:track\s+(?:add|set|order|move|remove|retire)|status\s+(?:need|step))\b/i.test(part)) return "Tracks and plan notes are the owner's: report it in your hand-off";
     // the owner answers a question (the round-cap one decides a story's fate, #84 Part 0): a subagent never does
+    if (/\bstory\s+spec-ready\b[^\n]*--(?:agreed|unattended)\b/i.test(part)) return "the owner's yes to a spec is the main conversation's to write down (trickster story spec-ready --agreed): say in your hand-off that the Q&A round is done";
     if (/\bstory\s+answer\b/i.test(part)) return "a subagent never answers a question: the owner does (trickster story answer); put the question in your hand-off";
     if (!found) continue;
     if (/(^|\s)--force\b/.test(part)) return "a subagent never forces: only the main conversation repairs a record, with story fact|set … --force; report the wrong fact in your hand-off";

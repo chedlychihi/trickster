@@ -48,7 +48,7 @@ Changeability: what may sit on an approved sha is decided in one function
 
 ## Test plan
 
-The tests of `test/unit/review-approval-head.test.js` (`merge <pr>`, strict route, both trains).
+The tests of `test/unit/review-approval-head.test.js` (`merge <pr>`, strict route) and `test/unit/review-approval-head-trains.test.js` (both trains; #788).
 
 ## Status
 
