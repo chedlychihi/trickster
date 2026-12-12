@@ -150,9 +150,11 @@ test("setup check: at its timeout the check's own children are stopped too (secu
   await stopped(s.childBeatFile, scaled(60000), "the check's child to be stopped with it");
 });
 
-test("setup check: Away starts nothing", async (t) => {
+// #259 (docs/specs/dashboard-session-start.md, value 1): Away still starts the runner, but only for the dashboard; with no
+// dashboard to start (`ensure: null`) nothing runs, and the setup check never runs in Away (test/unit/dashboard-start-runner.test.js)
+test("setup check: Away runs no setup check, and with no dashboard to start nothing at all", { timeout: 60000 }, async (t) => {
   const s = setup(t);
-  const done = await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Away", budgetMs: 200, timeoutMs: scaled(3000), check: s.check });
+  const done = await setupCheck().startSetupCheck({ root: s.p.main, state: s.state, mode: "Away", budgetMs: 200, timeoutMs: scaled(3000), check: s.check, ensure: null });
   assert.deepEqual(done, { skipped: true });
   assert.deepEqual([s.startCount(), fs.existsSync(s.result)], [0, false]);
 });

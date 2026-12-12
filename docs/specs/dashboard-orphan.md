@@ -34,6 +34,7 @@ Causes found by reading the code:
 1. Proof: ping answer with `main` equal (realpath, case-insensitive) to this main checkout and `pid` alive.
 2. The port searched is the config's `dashboard.port`; `--port 0` searches nothing.
 3. Never stop: a pid that did not answer, or answered for another main checkout.
+   The starter of a self-update is the dashboard to replace, so its parent pid may be stopped once the ping and the socket owner prove it; this process and pid 1 stay refused (#259, docs/specs/dashboard-session-start.md, value 6).
 4. Watcher: 3 starts per SHA at most, one per tick (60 s); an Away refusal (non-zero) is retried after Away ends.
 
 ## Touches
