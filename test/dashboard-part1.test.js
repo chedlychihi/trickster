@@ -12,7 +12,6 @@ const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8");
 const squash = (text) => text.replace(/\s+/g, "");
 const css = () => read("scripts", "dashboard", "assets", "look.css");
-const TOKEN = "start-token-for-tests"; // trickster: allow-secret (a fixed test value)
 
 const VALUES = {
   bg: "#0f1011", panel: "#151617", card: "#1b1c1e", "card-h": "#222326", line: "#26272a", line2: "#2e3034",
@@ -123,7 +122,7 @@ test("icon writes nothing user-given: an unknown or inherited name draws an empt
 async function page(t, extra, route = "/", prepare, status = 200) {
   const where = project(t, { config: minimalConfig(extra) });
   prepare?.(where);
-  const dashboard = lib("dashboard", "server.js").createDashboard({ root: where.main, port: 0, token: TOKEN, user: "alice" });
+  const dashboard = lib("dashboard", "server.js").createDashboard({ root: where.main, port: 0, user: "alice" });
   await dashboard.listen();
   t.after(() => dashboard.close());
   const port = dashboard.address().port;

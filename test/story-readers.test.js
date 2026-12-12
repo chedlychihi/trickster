@@ -117,7 +117,7 @@ function dashboardFixture(t, record) {
   return p;
 }
 const run = (p, fake, mode = "Normal") => lib("dashboard", "ensure.js").ensureDashboard({ main: p.main, state: p.state, mode, version: VERSION, code: CODE, launcher: fake });
-const live = { pid: 4242, port: 7777, url: "http://127.0.0.1:7777", token: "t" };
+const live = { pid: 4242, port: 7777, url: "http://127.0.0.1:7777" };
 
 test("dashboard start: none running -> started detached from the main checkout, one line with the address", async (t) => {
   const p = dashboardFixture(t);

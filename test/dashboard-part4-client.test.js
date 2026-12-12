@@ -2,7 +2,7 @@
 // in a vm context (helpers/panel-env.js: a small DOM, bubbling events, a fetch the test answers, the clipboard, toasts).
 // The spec names the behaviour; the DOM contract these tests rely on is the smallest that holds it:
 //  - the panel is `aside[data-story-panel="<id>"]` with `data-updated` (the expect); the story's card is
-//    `a.story-card[data-story="<id>"]`; every POST carries `x-trickster-token` from `body[data-token]`;
+//    `a.story-card[data-story="<id>"]`; every POST carries `x-trickster-token` from the browser's localStorage `trickster-key` (#900);
 //  - a step row `label.step-row[data-step=<n>]` holds `input[type=checkbox][data-step-tick]` (a click, then change);
 //    the add box is the `form` in `section[data-steps]` with `input[name=text]` (Enter submits it);
 //  - the Answer box `[data-asking]` holds a `textarea`; the note's `form` in `section[data-note]` has `textarea[name=text]`;

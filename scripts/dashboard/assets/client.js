@@ -1,14 +1,8 @@
 // The dashboard page's own script: the Ctrl K palette (jump to a page or story), the + Idea box and the story panel's
-// Move, each POST with the start token the server put on <body>. live.js draws changed parts and owns the toasts.
+// Move, each POST with the key trickster.key keeps (key.js). live.js draws changed parts and owns the toasts.
 (function () {
-  const token = document.body.dataset.token || "";
   const kit = window.trickster;
-  async function post(url, body) {
-    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", "x-trickster-token": token }, body: JSON.stringify(body) });
-    const answer = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(answer.error || `Refused (${res.status})`), { status: res.status, code: answer.code });
-    return answer;
-  }
+  const post = kit.key.post;
 
   // ---------- The palette
   const palette = document.querySelector("[data-palette]");
