@@ -110,6 +110,7 @@ Critic: spec-reviewer 12-12 at f5855249, 4 findings
 - one letter more would be refused, and the critique counted on one side only → Spec values 1 and 2
 - a new skill's folder would be refused → Spec value 4
 - CI has no profile of its own: the project's profile values are in the committed config, now said → Spec value 5
+Owner: agreed 12-12, values 85608319
 
 ## Status
-draft 12-12, both critic reads folded in. Next: the owner's yes, then the test-writer after #857 is on main.
+agreed 12-12. Next: the test-writer, after #857 is on main.
