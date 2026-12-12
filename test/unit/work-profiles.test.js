@@ -37,10 +37,10 @@ test("config: the four built-in profiles, work.default normal and work.awayMerge
   assert.equal(got?.default, "normal");
   assert.equal(got.awayMerge, "any");
   assert.deepEqual(got.profiles, {
-    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "related", specCases: "warn", specReady: "warn", refinement: "ask" },
-    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "touched", specCases: "block", specReady: "block", refinement: "ask" },
-    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", specCases: "block", specReady: "block", refinement: "ask" },
-    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", specCases: "block", specReady: "block", refinement: "never" },
+    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "related", specCases: "warn", specReady: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 } },
+    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "touched", specCases: "block", specReady: "block", refinement: "ask", uxFindings: { big: 10, small: 5 } },
+    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", specCases: "block", specReady: "block", refinement: "ask", uxFindings: { big: 10, small: 5 } },
+    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", specCases: "block", specReady: "block", refinement: "never", uxFindings: { big: 10, small: 5 } },
   });
 });
 
@@ -48,7 +48,7 @@ test("config: overriding one knob of a profile keeps its other knobs and the oth
   const raw = valid({ work: { profiles: { light: { builders: 0 } } } });
   assert.deepEqual(lib("config").validateConfig(raw), []);
   const { profiles } = lib("config").withDefaults(raw).work;
-  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "related", specCases: "warn", specReady: "warn", refinement: "ask" }); // #857: the two new knobs, a spec miss
+  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "related", specCases: "warn", specReady: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 } }); // #857: the two new knobs, a spec miss
   assert.equal(profiles.turbo.builders, 3);
 });
 

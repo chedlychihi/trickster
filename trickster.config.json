@@ -259,7 +259,10 @@
         "test/overlap-inflight.test.js",
         "test/journeys/catch-up.test.js",
         "test/journeys/catch-up-wait.test.js",
-        "test/story/**"
+        "test/story/**",
+        "test/journeys/ux-round-texts.test.js",
+        "test/journeys/ux-round-knob.test.js",
+        "test/journeys/story-screens.test.js"
       ],
       "testGlob": [
         "test/phase3-stories.test.js",
@@ -337,7 +340,10 @@
         "test/overlap-inflight.test.js",
         "test/journeys/catch-up.test.js",
         "test/journeys/catch-up-wait.test.js",
-        "test/story/**/*.test.js"
+        "test/story/**/*.test.js",
+        "test/journeys/ux-round-texts.test.js",
+        "test/journeys/ux-round-knob.test.js",
+        "test/journeys/story-screens.test.js"
       ]
     },
     {
