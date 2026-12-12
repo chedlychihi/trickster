@@ -8,8 +8,10 @@ const os = require("node:os");
 
 // cwd is the temp folder: a private profile makes PowerShell write Microsoft\Windows\PowerShell\ModuleAnalysisCache into its
 // working folder, an untracked file in a checkout that ends a check with "source changed while running" (#776)
+// The query's limit. PowerShell's own start is the cost: 5 to 14 s on a PC with 2 of 20 CPUs usable, under 1 s on a free one (#788)
+const QUERY_MS = 20000;
 const query = (file, args) => new Promise((resolve) => {
-  execFile(file, args, { encoding: "utf8", windowsHide: true, timeout: 10000, cwd: os.tmpdir() },(error, stdout) => resolve(error ? null : stdout.trim() || null));
+  execFile(file, args, { encoding: "utf8", windowsHide: true, timeout: QUERY_MS, cwd: os.tmpdir() },(error, stdout) => resolve(error ? null : stdout.trim() || null));
 });
 
 const powershell = () => path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
@@ -49,7 +51,7 @@ function startedAtSync(pid) {
   let ms = null;
   try {
     if (process.platform === "win32") {
-      const ticks = execFileSync(powershell(), startArgs(pid), { encoding: "utf8", windowsHide: true, timeout: 5000, cwd: os.tmpdir(), stdio: ["ignore", "pipe", "ignore"] }).trim();
+      const ticks = execFileSync(powershell(), startArgs(pid), { encoding: "utf8", windowsHide: true, timeout: QUERY_MS, cwd: os.tmpdir(), stdio: ["ignore", "pipe", "ignore"] }).trim();
       ms = Number((BigInt(ticks) - EPOCH_TICKS) / 10000n);
     } else if (process.platform === "linux") {
       const boot = Number(/^btime (\d+)/m.exec(readFileSync("/proc/stat", "utf8"))[1]);
