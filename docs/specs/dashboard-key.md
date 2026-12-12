@@ -1,5 +1,6 @@
 <!-- template: spec v4 -->
 # The dashboard's key is not in the page (story #900)
+Targets: none (no new look: the existing message place shows one new text, the sentence agreed in Spec value 4).
 
 Feature: the page no longer carries the key its buttons need; a browser gets it once through a link that works one time, and keeps it; the status answer names no process or folder.
 Goal: any program on this PC that opens the page can read the key today and act as the owner (Look OK, moves, Undo). Part 2 of #841.
