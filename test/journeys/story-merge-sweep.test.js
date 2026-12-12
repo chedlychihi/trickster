@@ -164,6 +164,7 @@ test("start hook: a builder start over inFlightPerMain is refused naming the cap
 test("start hook: a test-writer start over inFlight is refused naming that cap; a start with room goes through", { timeout: 120000 }, (t) => {
   const p = listed(t, [main(1, "One"), main(2, "Two"), main(3, "Three"), flight(4, "tests"), flight(5, "building"), { ...flight(6, "checks"), parent: 2 }, { ...flight(7, "building"), parent: 2 },
     item(8, "Fifth", { parent: 3, doneWhen: ["x"] })], { config: { stories: { caps: { inFlight: 4 } } } });
+  require("../helpers/spec-ready").readySpec(p, 8); // #857: the test-writer starts on a ready spec
   const refused = runHook(p, startOf(p, "test-writer", 8));
   assert.equal(refused.status, 2, refused.stderr);
   assert.match(refused.stderr, /inFlight\b/);

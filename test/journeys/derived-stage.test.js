@@ -116,3 +116,71 @@ test("`story set --stage` is removed; `story hold <id> \"<why>\"` and `story res
   assert.equal(shown(p, 1), "To do");
   assert.equal(p.item(1).hold ?? null, null);
 });
+
+// #907: `observe` reads every branch with one git call; same { head, ahead } as the per-branch loop, whatever the count.
+const { execFileSync, spawnSync } = require("node:child_process");
+const os = require("node:os");
+const path = require("node:path");
+const g = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true }).trim();
+
+/** A repo (spaces, non-ASCII) with origin: main; local-only; origin-only; both places (local ahead of origin); n extra local branches */
+function observeRepo(t, extra = 0) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é ü observe "));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  const root = path.join(dir, "work é"), remote = path.join(dir, "remote é.git");
+  fs.mkdirSync(root);
+  g(dir, "init", "--bare", "-b", "main", remote);
+  g(root, "init", "-b", "main");
+  for (const [k, v] of [["user.name", "t"], ["user.email", "t@t"], ["commit.gpgsign", "false"]]) g(root, "config", k, v);
+  g(root, "remote", "add", "origin", remote);
+  const commit = (m) => g(root, "commit", "--allow-empty", "-m", m);
+  commit("base");
+  g(root, "push", "origin", "main");
+  g(root, "switch", "-c", "feature/local-é"); commit("l1"); commit("l2");
+  g(root, "switch", "-c", "feature/origin-only", "main"); commit("o1");
+  g(root, "push", "origin", "feature/origin-only"); g(root, "switch", "main"); g(root, "branch", "-D", "feature/origin-only");
+  g(root, "switch", "-c", "feature/both", "main"); commit("b1"); g(root, "push", "origin", "feature/both"); commit("b2");
+  g(root, "switch", "main");
+  for (let i = 0; i < extra; i++) g(root, "branch", `feature/x${i}`, "main");
+  return root;
+}
+
+/** observe() run in a child (its git starts counted by git's own trace2 log); returns { branches, starts } */
+function observed(t, root, names) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é ü run "));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+  const gh = path.join(dir, "gh.js"), trace = path.join(dir, "trace.json"), script = path.join(dir, "run.js");
+  fs.writeFileSync(gh, "console.log('[]');");
+  fs.writeFileSync(script, `const { observe } = require(${JSON.stringify(path.join(__dirname, "..", "..", "scripts", "story", "view.js"))});
+const items = JSON.parse(process.argv[3]).map((branch) => ({ link: { branch } }));
+console.log(JSON.stringify(observe({ root: process.argv[2], items }).branches));`);
+  const run = spawnSync(process.execPath, [script, root, JSON.stringify(names)], { encoding: "utf8", windowsHide: true, timeout: 100000, env: { ...process.env, TRICKSTER_GH: gh, GIT_TRACE2_EVENT: trace } });
+  assert.equal(run.status, 0, run.stderr);
+  const starts = fs.readFileSync(trace, "utf8").split("\n").filter((line) => line.includes('"event":"version"')).length;
+  return { branches: JSON.parse(run.stdout), starts };
+}
+
+const NAMES = ["feature/local-é", "feature/origin-only", "feature/both", "feature/missing"];
+const expectedView = (root) => ({
+  "feature/local-é": { head: g(root, "rev-parse", "feature/local-é"), ahead: 2 },
+  "feature/origin-only": { head: g(root, "rev-parse", "origin/feature/origin-only"), ahead: 1 },
+  "feature/both": { head: g(root, "rev-parse", "feature/both"), ahead: 2 },
+});
+
+test("observe: local, origin-only, both-places and missing branches read as the per-branch loop did", T, (t) => {
+  const root = observeRepo(t);
+  assert.deepEqual(observed(t, root, NAMES).branches, expectedView(root));
+});
+
+test("observe: the number of git starts does not grow with the number of branches", T, (t) => {
+  const few = observeRepo(t, 3), many = observeRepo(t, 12);
+  const names = (n) => [...NAMES, ...Array.from({ length: n }, (_, i) => `feature/x${i}`)];
+  assert.equal(observed(t, many, names(12)).starts, observed(t, few, names(3)).starts);
+});
+
+test("observe: a failed one-call read (a ref with a missing object) still gives the same view", T, (t) => {
+  const root = observeRepo(t);
+  fs.mkdirSync(path.join(root, ".git", "refs", "heads", "feature"), { recursive: true });
+  fs.writeFileSync(path.join(root, ".git", "refs", "heads", "feature", "broken"), "1".repeat(40) + "\n");
+  assert.deepEqual(observed(t, root, [...NAMES, "feature/broken"]).branches, expectedView(root));
+});

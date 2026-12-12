@@ -109,7 +109,11 @@ test("card save: a risky card of a feature story is refused alike without the se
 
 test("card save: a Fix and a Chore card save with no spec at all", T, (t) => {
   const p = setup(t);
-  for (const kind of ["fix", "chore"]) saved(p.save(p.story(`A ${kind} é`, { kind, specs: [] })));
+  for (const kind of ["chore", "fix"]) { // the Fix last: its spec commit puts its branch ahead, an in-flight story the Chore card would clash with
+    const id = p.story(`A ${kind} é`, { kind, specs: [] });
+    if (kind === "fix") require("./helpers/spec-ready").readySpec(p, id); // #857: a Fix needs a ready spec (no design probe asks for one)
+    saved(p.save(id));
+  }
 });
 
 test("card save: a tiny-route card of a feature story saves with a spec lacking the section", T, (t) => {

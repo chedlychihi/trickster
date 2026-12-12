@@ -11,7 +11,7 @@ const NAMES = { merge: ["merge", "merges"], spec: ["spec", "specs"], triage: ["t
 const ok = (check) => ["SUCCESS", "NEUTRAL", "SKIPPED"].includes(String(check.conclusion || check.state).toUpperCase());
 
 /** A story without a finished spec: To do or Spec stage, and its kind has a Spec stage (a fix, docs or chore has none) */
-const needsSpec = (item, extra) => ["todo", "spec"].includes(item.stage) && nextStage("todo", item.kind, extra) === "spec";
+const needsSpec = (item, extra) => !item.agreed && ["todo", "spec"].includes(item.stage) && nextStage("todo", item.kind, extra) === "spec";
 
 /** The open PRs a person can merge: approved review, every check green; opts { list, repo }: a non-required generated run
  * (kindOf, required-ci-run.md A7) is left out. A display, never the gate */
