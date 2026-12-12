@@ -142,6 +142,10 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   screenshots and a custom local-check. Every command is validated before any approval is saved: one refused
   command saves none. Each lane prints its usual approval line; already approved lanes are safe to repeat.
   The same guards as `approve <lane>` apply, including the owner's Allow prompt, the agent guard and the Away hold.
+- `lanes[].parts` (1 to 8, needs `testGlob`, #909) splits a lane into CI jobs `T.1of5` to `T.5of5`: part i runs every n-th
+  file of the sorted list, from the i-th on; more parts than files make as many parts as files. Approval is the whole
+  lane's: an approved lane covers its parts, a changed command covers none. A serial profile (`_all`) has no parts, and a
+  local check runs the lane whole. `check --lane T.2of5` runs one part; its green never counts as the lane's green.
 - Doctor hints GitHub's fork-PR setting to require approval for all outside collaborators.
 - The cheap gates also run the docs size check (#910, `scripts/checks/doc-growth.js`): a changed doc over its kind's limit and more than 400 bytes longer than on the merge base, or a new `.md` outside `docs.homes`, is refused; `work.profiles.<name>.docs.growth` is `block`, `warn` or `off`. Without a merge base it prints one line and passes.
 - `ship` runs the cheap gates (including secrets and tests-first), checks the PR body and protected branch, audits
