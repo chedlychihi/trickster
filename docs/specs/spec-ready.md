@@ -8,7 +8,8 @@ Goal: the owner (12-12): thorough specs build better and prevent later problems.
   wrong count the owner had already decided on (the `## Critique` of `builder-end-check.md` and `guard-message.md`).
 Who: the main conversation (drafts, folds findings in); the `spec-reviewer` (the critic, read-only); the owner (one round).
 Flow:
-  1. The main conversation drafts the spec from the code and the request, and commits it on the story's branch.
+  1. A feature starts with a short scope round (value 16). Then the main conversation drafts the spec from the code, the request and
+     those answers, and commits it on the story's branch.
   2. The critic reads that commit and reports at most 8 findings; its stop records the `critiqued` fact.
   3. Each finding gets a line in `## Critique`: taken, declined with the reason, or a question for the owner.
   4. One Q&A round for a fix, the full rounds for a feature or risky work; the owner's open points come from step 3.
@@ -30,6 +31,7 @@ Open questions: none.
 
 - The owner wants a fix spec attacked before answering questions when the main conversation drafted it alone → Spec value 1
 - The owner wants only the points that need them when a critic found many → Spec value 5
+- The owner wants the draft built on their goal, not on guesses, when a feature starts → Spec value 16
 - The owner wants several critics when the work is big → Spec value 9
 - A builder wants a spec without gaps when a job card names it → Spec value 6
 - The main conversation wants the missing step named when it starts tests too early → Spec value 7
@@ -43,7 +45,7 @@ Open questions: none.
 
 First and daily:
 - 1. the bug is described 2. the draft is committed 3. the critic reports 4. one round 5. tests start → test: ready-fix
-- 1. a feature's draft 2. the critic 3. the refinement offer 4. the rounds 5. tests start → test: ready-feature
+- 1. a feature's scope round 2. the draft 3. the critic 4. the refinement offer 5. the closing rounds 6. tests start → test: ready-feature
 Failure and recovery:
 - 1. tests start with no critique 2. refused, the missing step named 3. the critic runs 4. tests start → test: ready-refused
 - 1. the critic dies without its fact line 2. still refused 3. a fresh critic → test: ready-lost-critic
@@ -87,12 +89,15 @@ Leaving and off:
 11. A story that already has a `tests-written` or `built` fact passes while its spec has no `## Critique` section: work that was running
     when the update landed goes on. A new story cannot get there, its test-writer is refused first.
 12. Another clone: a fact is local. A valid `## Critique` section whose `at <sha9>` is an ancestor of the branch's head counts as the fact.
-13. Order in the rules: draft, critic, Q&A. `feature-spec`, `feature-build`, `notice.md` and `agents/spec-reviewer.md` say the same.
+13. Order in the rules: draft, critic, Q&A; for a feature the scope round comes first. `feature-spec`, `feature-build`, `notice.md` and `agents/spec-reviewer.md` say the same.
 14. `<hash8>` is the first 8 characters of the SHA-256 of the `## Spec values` section, spaces and line breaks folded to one space. When it no
     longer matches, every door refuses: `#<id>: the spec is not ready: "## Spec values" changed since the owner agreed (ask once, before and
     after, then write the new Owner line)`. No new critic is needed. Other sections may change freely.
 15. The critic is not a step of the full chain: its start no longer turns a normal story into one that needs a test-writer
     (`scripts/story/cards.js:fullChain` drops `spec-reviewer`).
+16. A Feature gets a scope round before its draft: one question-tool round of at most 3 questions, on the goal, who it is for and what
+    stays out. What the request already answers is not asked; nothing left to ask, no round. A Fix has none. Unattended, the
+    recommended answers are taken and listed as in value 10. This is rule text; no gate checks it, the closing round shows the answers.
 
 ## Touches
 
@@ -139,7 +144,8 @@ offered, not automatic; a critic's start no longer means the full chain. Kept: t
 Journey ready-fix
   a Fix with a critiqued, answered, agreed spec: test-writer start, card save, builder start and Codex start pass.
 Journey ready-feature
-  the same for a Feature on the risky route; the rule text holds the refinement offer.
+  the same for a Feature on the risky route; the rule text holds the refinement offer and the scope
+  round before the draft.
 Journey ready-refused
   each missing step of value 7 at each of the five doors: refused, the line names the step; then it passes.
 Journey ready-lost-critic
@@ -168,7 +174,21 @@ Critic: spec-reviewer 12-12 at 8a4b33f4, 8 findings
 - unsupported claims, build items and readers left to guess → Spec value 9
 Owner: agreed 12-12, values af556a35
 
+## Critique
+
+Critic: spec-reviewer 12-12 at 8a4b33f4, 8 findings
+- the critic's own start would force every normal story onto the full chain → Spec value 15
+- the section can be typed by hand, and later edits pass → Spec value 14
+- the doors differ and the early returns skip the check → Spec value 6
+- sub-stories that share a spec get no fact → Spec value 3
+- lock-outs: old marks, no spec found, hotfixes → Spec value 7
+- Light mode has no door → Spec value 8
+- put the check inside the Design probe's card refusal → declined: it runs at card save only, after the tests are written
+- unsupported claims, build items and readers left to guess → Spec value 9
+Owner: agreed 12-12, values a900ea34
+
 ## Status
 
-12-12: the owner chose the concept, no exception for hotfixes, and one question when agreed values change. The critic's findings are folded in.
+12-12: the owner chose the concept, no exception for hotfixes, one question when agreed values change,
+and a short scope round before a feature's draft. The critic's findings are folded in.
 Next: the test-writer, after #904 is on main.
