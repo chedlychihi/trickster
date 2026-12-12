@@ -20,13 +20,7 @@ function cardRefusal(store, item, { route, git, warn = () => {} } = {}) {
   const probeOff = kinds === false; // turns off the probe check only: the mark rule and the use-case checks stay
   if (route === "tiny" || !hasSpecStage(item.kind, extensionKinds(store.config))) return null;
   if (route !== "risky" && !probeOff && ![item.kind, likeOf(item.kind, extensionKinds(store.config))].some((kind) => kinds.includes(kind))) return null;
-  const all = store.read().items;
-  const chain = [];
-  for (let one = item; one && !chain.includes(one); one = all.find((other) => other.id === one.parent)) chain.push(one);
-  const ids = chain.map((one) => one.id);
-  const found = specSources(store, chain.map((one) => ({ ...one, level: "story", stage: "todo" })), git ? { git } : {});
-  const specs = new Map(); // the same file read on two branches is checked once
-  for (const one of chain) for (const source of found.get(one.id)?.sources || []) if (!source.key.startsWith("card:") && ids.includes(source.ids[0]) && !specs.has(source.key)) specs.set(source.key, source);
+  const { chain, found, specs } = require("./spec-ready").findSpecs(store, item, git); // the finder the spec-ready gate shares (#857)
   const refuse = (text) => `card refused: #${item.id}: ${text} (rule design-probe)`;
   if (!specs.size && probeOff) return null;
   if (!specs.size) {

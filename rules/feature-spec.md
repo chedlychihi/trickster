@@ -12,6 +12,9 @@ and correct. The template below is Claude's own checklist; the user sees only th
 - **First read what's there**: the code, notes and specs it touches, and where the same concept already exists.
 - **Something a person uses** (an install, an update, a command, a page): the first round asks how comparable tools do
   it, and the spec follows that unless the user decides otherwise.
+- **Scope round (a Feature only)**: before its draft, one question-tool round of at most 3 questions on the goal, who it is for and what stays out of scope; what the request already answers is not asked, and with nothing left to ask there is no round. A Fix has no scope round.
+- **Order: draft, critic, Q&A**: the main conversation drafts the spec from the code, the request and the scope answers and commits it on the story's branch; the `trickster:spec-reviewer` (the critic) reads that commit, reports at most 8 findings and its stop records the `critiqued` fact; each finding gets a line in `## Critique` (`→ Spec value <n>`, `declined: <reason>` or `owner: <answer>`); then the Q&A round (one for a fix, full rounds for a feature or risky work), whose open points come from those lines. The owner's yes is written down with `trickster story spec-ready <id> --agreed`: it adds `Owner: agreed <dd-mm>, values <hash8>` to the section, commits that file and records the fact. No job card, test-writer, builder or Codex job starts before it (the refusal names the missing step); a changed `## Spec values` after the line asks one question, before and after, then a new line.
+- **Unattended (Away, night)**: the critic still runs, open points take the recommended option and the line reads `Owner: recommended answers, unattended <dd-mm>, values <hash8>` (`trickster story spec-ready <id> --unattended`); the return report lists those points.
 - **Draft first**: before round 1, draft `## Use cases` and `## User journeys` from the code and the request; round 1
   shows the draft and asks what is wrong or missing. The owner never writes them from scratch. A bug fix states one
   `Use case:` line in its head: the use case it breaks.
@@ -41,7 +44,7 @@ and correct. The template below is Claude's own checklist; the user sees only th
    others are for a feature. Specs marked `spec` (Spec values, Test plan, Status), `spec v2` or `spec v3` stay valid.
    A screen change: compare first, today's screen measured side by side against every target; EVERY difference in
    one Q&A round (take target, keep today's, or a value); answers in `## Compare list`, one line per element/property.
-2. **Checklist** (below) on the spec; the draft's readers start together (skill `feature-build` step 3); risky routes keep
+2. **Critic and checklist** (below) on the spec: the critic always runs, the refinement readers are an offer (skill `feature-build` step 3); risky routes keep
    the security and isolation spec reviews.
 3. **Tests first**: before any feature code the Test plan becomes failing journeys and rule tests, the branch's
    **first commit** ("Tests first: <feature> (failing)"). They fail because the feature is missing, never a typo.
