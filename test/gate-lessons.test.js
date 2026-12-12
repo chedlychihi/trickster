@@ -11,7 +11,6 @@ const { ROOT } = require("./helpers/project");
 const { causeTrust } = require("../scripts/lib/causes");
 const { validateConfig, FORMAT } = require("../scripts/lib/config");
 
-const T = { timeout: 120000 };
 const HOUR = 3600e3;
 const profile = (knobs) => ({ work: { profiles: { normal: knobs } } });
 
@@ -44,7 +43,7 @@ const linesOf = (done) => done.stdout.split(/\r?\n/).filter(Boolean);
 const groups = (done) => linesOf(done).filter((line) => /^\d+x /.test(line));
 const shas = ["abc1234", "def5678a", "0123abcd9", "9f8e7d6c5b"];
 
-test("lessons groups refusals equal after the marks, most frequent first, and shows a trap's name", T, (t) => {
+test("lessons groups refusals equal after the marks, most frequent first, and shows a trap's name", { timeout: 120000 }, (t) => {
   const p = lessonsProject(t);
   p.record({ times: 4, reason: (i) => `PR #${i + 1}: #${i + 20}'s approval is at ${shas[i]}` });
   p.record({ times: 3, command: "hook", reason: (i) => `could not read "file ${i}.txt" in C:\\work\\dir${i}\\a.js at 2026-12-0${i + 1} 10:0${i}` });
@@ -71,7 +70,7 @@ test("lessons groups refusals equal after the marks, most frequent first, and sh
   assert.deepEqual(fs.readdirSync(p.causes).sort(), before, "the command writes nothing");
 });
 
-test("lessons keeps the same quoted text after `agent trap` as two groups", T, (t) => {
+test("lessons keeps the same quoted text after `agent trap` as two groups", { timeout: 120000 }, (t) => {
   const p = lessonsProject(t);
   p.record({ times: 2, command: "hook", reason: "refused (agent trap `sleep`)." });
   p.record({ times: 2, command: "hook", reason: "refused (agent trap `python`)." });
@@ -81,7 +80,7 @@ test("lessons keeps the same quoted text after `agent trap` as two groups", T, (
   assert.equal(shown.length, 2, shown.join("\n"));
 });
 
-test("lessons prints at most 10 groups and cuts a reason at 160 characters", T, (t) => {
+test("lessons prints at most 10 groups and cuts a reason at 160 characters", { timeout: 120000 }, (t) => {
   const p = lessonsProject(t);
   for (let g = 0; g < 12; g += 1) p.record({ times: 2, command: `gate${String.fromCharCode(97 + g)}`, reason: g === 0 ? `long reason ${"word ".repeat(80)}` : `reason number ${g}` });
 
@@ -92,7 +91,7 @@ test("lessons prints at most 10 groups and cuts a reason at 160 characters", T, 
   assert.ok(long.replace(/^\d+x gatea: /, "").length <= 160, `${long.length} characters`);
 });
 
-test("lessons says No refusal repeated when no group reaches the minimum", T, (t) => {
+test("lessons says No refusal repeated when no group reaches the minimum", { timeout: 120000 }, (t) => {
   const p = lessonsProject(t);
   p.record({ command: "a", reason: "one" });
   p.record({ command: "b", reason: "two" });
@@ -104,7 +103,7 @@ test("lessons says No refusal repeated when no group reaches the minimum", T, (t
   assert.equal(groups(done).length, 0);
 });
 
-test("lessons counts the refusals of the start window in the first line", T, (t) => {
+test("lessons counts the refusals of the start window in the first line", { timeout: 120000 }, (t) => {
   const p = lessonsProject(t);
   p.record({ times: 2, reason: "same" });
   p.record({ ago: 5, reason: "other" });
@@ -114,7 +113,7 @@ test("lessons counts the refusals of the start window in the first line", T, (t)
   assert.match(first, /: 3, at least$/, first);
 });
 
-test("lessons prints the start in local time, counts without lane records and shows the newest record's own text", T, (t) => {
+test("lessons prints the start in local time, counts without lane records and shows the newest record's own text", { timeout: 120000 }, (t) => {
   const p = lessonsProject(t);
   p.record({ ago: 3, reason: "waited for #111" });
   p.record({ ago: 2, reason: "waited for #222" });
@@ -128,7 +127,7 @@ test("lessons prints the start in local time, counts without lane records and sh
   assert.equal(groups(done)[0], "3x ship: waited for #333");
 });
 
-test("lessons starts at the batch start by default and --since moves it", T, (t) => {
+test("lessons starts at the batch start by default and --since moves it", { timeout: 120000 }, (t) => {
   const p = lessonsProject(t);
   p.record({ times: 2, command: "recent", ago: -1, reason: "after the batch started" }); // an hour ahead of now
   p.record({ times: 2, command: "older", ago: 30, reason: "before the batch" });
@@ -140,7 +139,7 @@ test("lessons starts at the batch start by default and --since moves it", T, (t)
   assert.deepEqual(groups(since).map((line) => line.split(" ")[1]).sort(), ["older:", "recent:"]);
 });
 
-test("lessons without a batch starts 12 hours back", T, (t) => {
+test("lessons without a batch starts 12 hours back", { timeout: 120000 }, (t) => {
   const p = lessonsProject(t);
   p.record({ times: 2, command: "recent", ago: 2, reason: "inside" });
   p.record({ times: 2, command: "older", ago: 20, reason: "outside" });
@@ -148,7 +147,7 @@ test("lessons without a batch starts 12 hours back", T, (t) => {
   assert.deepEqual(groups(p.lessons()).map((line) => line.split(" ")[1]), ["recent:"]);
 });
 
-test("lessons skips a cut-off file, a link and a folder named like a record, and still lists the rest", T, (t) => {
+test("lessons skips a cut-off file, a link and a folder named like a record, and still lists the rest", { timeout: 120000 }, (t) => {
   const p = lessonsProject(t);
   p.record({ times: 2, reason: "good ones" });
   const at = Date.now();
@@ -162,7 +161,7 @@ test("lessons skips a cut-off file, a link and a folder named like a record, and
   assert.match(groups(done)[0], /^2x ship: good ones/, done.stdout);
 });
 
-test("lessons exits 0 with no repeat when the causes folder is missing", T, (t) => {
+test("lessons exits 0 with no repeat when the causes folder is missing", { timeout: 120000 }, (t) => {
   const p = lessonsProject(t);
   fs.rmSync(p.causes, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 
@@ -172,7 +171,7 @@ test("lessons exits 0 with no repeat when the causes folder is missing", T, (t) 
   assert.match(done.stdout, /No refusal repeated/);
 });
 
-test("lessons with lessonMin 0 says it is off and lists nothing", T, (t) => {
+test("lessons with lessonMin 0 says it is off and lists nothing", { timeout: 120000 }, (t) => {
   const p = lessonsProject(t, profile({ lessonMin: 0 }));
   p.record({ times: 3, reason: "repeated" });
 
@@ -183,7 +182,7 @@ test("lessons with lessonMin 0 says it is off and lists nothing", T, (t) => {
   assert.equal(groups(done).length, 0);
 });
 
-test("lessons with lessonMin 3 hides a group of 2 and shows a group of 3", T, (t) => {
+test("lessons with lessonMin 3 hides a group of 2 and shows a group of 3", { timeout: 120000 }, (t) => {
   const p = lessonsProject(t, profile({ lessonMin: 3 }));
   p.record({ times: 2, command: "two", reason: "twice" });
   p.record({ times: 3, command: "three", reason: "thrice" });
@@ -191,13 +190,13 @@ test("lessons with lessonMin 3 hides a group of 2 and shows a group of 3", T, (t
   assert.deepEqual(groups(p.lessons()).map((line) => line.split(" ")[1]), ["three:"]);
 });
 
-test("the work profile knob lessonMin takes 0 and 2 to 20; 1 and 21 are refused naming it", T, () => {
+test("the work profile knob lessonMin takes 0 and 2 to 20; 1 and 21 are refused naming it", { timeout: 120000 }, () => {
   const config = (lessonMin) => ({ version: FORMAT, trickster: require("./helpers/project").PIN, work: { profiles: { normal: { lessonMin } } } });
   for (const good of [0, 2, 20]) assert.deepEqual(validateConfig(config(good)), [], String(good));
   for (const bad of [1, 21]) assert.ok(validateConfig(config(bad)).some((line) => /lessonMin/.test(line)), `${bad} refused`);
 });
 
-test("the Improvements step runs the command and counts its groups in the same 3; the rule and the knob are written", T, () => {
+test("the Improvements step runs the command and counts its groups in the same 3; the rule and the knob are written", { timeout: 120000 }, () => {
   const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").replace(/\r\n/g, "\n");
   const batch = read("skills", "orchestrate", "batch.md");
   const step = batch.slice(batch.indexOf("## Improvements"), batch.indexOf("## During the batch"));
