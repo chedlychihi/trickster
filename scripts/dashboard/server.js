@@ -164,10 +164,11 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
     }
     if (!tokenOk(req)) return send(res, 403, { error: "This browser can only look. To make changes, run: trickster dashboard --link", code: "key" });
     if (parts.join("/") === "api/key/code") return send(res, 200, { code: codes.mint() });
-    if (parts.join("/") === "api/key/new") { // `--new-key`: the file is written already; from now on the old key is refused
+    if (parts.join("/") === "api/key/new") { // `--new-key` writes the file first, then tells us: from now on the old key is refused, and so is every link made before
       const next = String((await readBody(req, 1024)).key ?? "");
       if (!SHAPE.test(next)) return send(res, 400, { error: "Not a key" });
       key = next;
+      codes.clear();
       return send(res, 200, { ok: true });
     }
     // Look OK feeds the merge gate. This route asks for the start token, a same-origin Origin and Sec-Fetch-Site:

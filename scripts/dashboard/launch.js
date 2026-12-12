@@ -48,7 +48,8 @@ const getJson = (port, route, timeoutMs, headers = {}) => new Promise((resolve) 
 });
 
 /**
- * The trickster dashboard answering on that port: { pid, main (its main checkout), version, code, sha }, or null. The key goes only to a
+ * The trickster dashboard answering on that port: { pid, main (its main checkout), version, code, sha, proven }, or null; `proven` is true
+ * only on the HMAC path (the key was sent), false for an older dashboard that answered in full. The key goes only to a
  * port that proved it holds it (the HMAC of a fresh nonce under `key`, Spec value 7); a dashboard older than the key answers in full
  * at once and is sent nothing; one that cannot prove (a foreign server, no key yet) is null: not ours, never stopped.
  */
@@ -56,12 +57,13 @@ async function ping(port, timeoutMs = 1500, key = null) {
   const nonce = crypto.randomBytes(8).toString("hex");
   let answer = await getJson(port, `/api/ping?n=${nonce}`, timeoutMs);
   if (answer?.app !== "trickster-dashboard") return null;
-  if (answer.pid === undefined) {
+  const proven = answer.pid === undefined;
+  if (proven) {
     if (!key || typeof answer.proof !== "string" || !same(answer.proof, proofOf(key, nonce))) return null;
     answer = await getJson(port, `/api/ping?n=${nonce}`, timeoutMs, { "x-trickster-token": key });
     if (answer?.app !== "trickster-dashboard" || answer.pid === undefined) return null;
   }
-  return { pid: answer.pid, main: answer.main ?? null, version: answer.version ?? null, code: answer.code ?? null, sha: answer.sha ?? null };
+  return { pid: answer.pid, main: answer.main ?? null, version: answer.version ?? null, code: answer.code ?? null, sha: answer.sha ?? null, proven };
 }
 
 const samePath = (a, b) => {
@@ -76,16 +78,17 @@ const samePath = (a, b) => {
  * file). Found is not yet stoppable: `stopWhy()` (port-owner.js, the one decision) is null only for a valid pid that
  * owns the listening socket, the answer being self-reported.
  */
-async function findOurs({ record, port, main, key = null }) {
+async function findOurs({ record, port, main, key = null, wait = 1500 }) {
   const look = async (pid, at, found) => {
-    const proof = provenOurs(await ping(at, 1500, key), { pid, port: at, main, same: samePath, owns: ownsPort });
-    return proof.ours ? { ...found, stopWhy: proof.stopWhy } : null;
+    const answer = await ping(at, wait, key);
+    const proof = provenOurs(answer, { pid, port: at, main, same: samePath, owns: ownsPort });
+    return proof.ours ? { ...found, stopWhy: proof.stopWhy, proven: answer.proven === true } : null;
   };
   if (record?.pid && record.pid !== process.pid && pidAlive(record.pid)) {
     const ours = await look(record.pid, record.port, record);
     if (ours) return ours;
   }
-  const answer = port ? await ping(port, 1500, key) : null;
+  const answer = port ? await ping(port, wait, key) : null;
   if (!answer?.pid || answer.pid === process.pid) return null;
   return look(answer.pid, port, { pid: answer.pid, port, url: `http://127.0.0.1:${port}` });
 }
@@ -108,8 +111,8 @@ async function main(args, cwd = process.cwd()) {
   }
   const pidFile = path.join(dir, "dashboard.json");
   const running = readJson(pidFile, null, { warn: () => {} });
-  let found = await findOurs({ record: running, port: opts.port ?? config.dashboard.port, main: mainCheckout(root), key: readKey(dir) });
-  if (opts.link || opts.newKey) return require("./key-cli")[opts.link ? "link" : "newKey"]({ dir, found, print: opts.print });
+  let found = await findOurs({ record: running, port: opts.port ?? config.dashboard.port, main: mainCheckout(root), key: readKey(dir), wait: opts.link || opts.newKey ? 20000 : 1500 }); // a late answer is waited for as orchestrate.js does
+  if (opts.link || opts.newKey) return require("./key-cli")[opts.link ? "link" : "newKey"]({ dir, found, print: opts.print, record: running, port: opts.port ?? config.dashboard.port });
   if (found && opts.restart) {
     const why = await found.stopWhy();
     if (why) { process.stderr.write(`dashboard: the one answering on port ${found.port} is not stopped: ${why}\n`); found = null; }

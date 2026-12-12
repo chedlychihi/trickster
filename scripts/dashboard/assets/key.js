@@ -23,8 +23,10 @@
   }
   kit.key = { get, post, LOOK };
 
-  const code = /[#&]code=([^&]+)/.exec(location.hash)?.[1];
-  if (code) {
+  /** A link's code in the address: swapped for the key; at load, and when only the hash changes (a link opened in a tab that shows the dashboard) */
+  function swap() {
+    const code = /[#&]code=([^&]+)/.exec(location.hash)?.[1];
+    if (!code) return;
     history.replaceState(null, "", location.pathname + location.search); // the code is in no history entry or copied address
     (async () => {
       try {
@@ -34,4 +36,6 @@
       } catch { kit.toast?.(STALE); }
     })();
   }
+  swap();
+  window.addEventListener("hashchange", swap);
 })();

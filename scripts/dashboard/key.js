@@ -50,7 +50,7 @@ function writeKey(dir, key = fresh()) {
 const proofOf = (key, nonce) => crypto.createHmac("sha256", key).update(String(nonce)).digest("hex");
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 
-/** The one-time codes of a running dashboard, in memory: { mint() → code, use(code) → true once, within 2 minutes } */
+/** The one-time codes of a running dashboard, in memory: { mint() → code, use(code) → true once, within 2 minutes, clear() } */
 function createCodes({ now = Date.now } = {}) {
   let live = []; // oldest first
   return {
@@ -59,6 +59,7 @@ function createCodes({ now = Date.now } = {}) {
       live = [...live.filter((one) => now() - one.at < CODE_MS), { code, at: now() }].slice(-CODES_KEPT);
       return code;
     },
+    clear() { live = []; }, // a new key: every link made before it is dead
     use(code) {
       const found = live.find((one) => same(one.code, code));
       live = live.filter((one) => one !== found);

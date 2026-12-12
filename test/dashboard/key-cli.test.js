@@ -101,6 +101,8 @@ test("key-cli: a missing key file while a dashboard runs: --new-key and --link c
   const done = await cli(p.main, ["--new-key"]);
   assert.equal(done.status, 1, done.out);
   assert.match(done.out, /nothing was changed/);
+  await K.until(async () => K.readKey(p.main) === key, "the dashboard's own key written again by that ping", 20000);
+  fs.rmSync(K.keyFile(p.main), { force: true });
   const again = await cli(p.main, ["--link", "--print"]);
   assert.equal(again.status, 1, again.out);
   await K.until(async () => K.readKey(p.main) === key, "the dashboard's own key written again", 20000);
