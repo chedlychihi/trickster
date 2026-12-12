@@ -32,14 +32,17 @@ function templateProblems(docs, templates = TEMPLATES, { specCases = "block" } =
     const wanted = templates[name];
     if (!wanted) { problems.push({ file, text: `${file}: unknown template "${name}" (${Object.keys(templates).join(", ")})` }); continue; }
     const headings = headingsOf(text);
-    let from = 0;
+    let from = 0, hard = false;
     for (const heading of wanted) {
       const at = headings.indexOf(heading, from);
       if (at >= 0) { from = at + 1; continue; }
-      problems.push({ file, text: `${file}: template ${name}: section "## ${heading}" ${headings.includes(heading) ? "is out of order" : "is missing"} (order: ${wanted.join(" · ")})`, ...levelOf(heading, specCases) });
+      const level = levelOf(heading, specCases);
+      problems.push({ file, text: `${file}: template ${name}: section "## ${heading}" ${headings.includes(heading) ? "is out of order" : "is missing"} (order: ${wanted.join(" · ")})`, ...level });
+      if (level.level) continue; // a warning never stops the loop or skips the checks below
+      hard = true;
       break;
     }
-    if (problems.some((one) => one.file === file)) continue;
+    if (hard) continue;
     // a spec v3 doc's Design probe section: the labels, the answers' length and "none" (rule design-probe)
     if (name.startsWith("spec") && wanted.includes("Design probe")) {
       for (const problem of require("../story/probe-section").probeSection(text).problems) problems.push({ file, text: `${file}: template ${name}: ${problem}` });

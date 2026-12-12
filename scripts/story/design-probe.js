@@ -46,7 +46,9 @@ function cardRefusal(store, item, { route, git, warn = () => {} } = {}) {
     if (EXEMPT.includes(source.mark) && !oldOnBase(file, source.mark)) return refuse(`spec ${file} is not an old-mark spec on base ${baseName}: a spec new on the branch or re-marked needs "<!-- template: ${SPEC_MARKS.at(-1)} -->" and the sections "## Use cases", "## User journeys", "${HEADING}"`);
     if (["spec", "spec v2"].includes(source.mark)) continue; // written before the probe: skipped on the base
     if (!probeOff && source.section.problems.length) return refuse(source.section.missing ? `spec ${file} has no "${HEADING}" section` : `spec ${file}: ${source.section.problems[0]}`);
-    for (const line of source.cases || []) { if (specCases !== "warn") return refuse(`spec ${file}: ${line}`); warn(`spec ${file}: ${line}`); }
+    const gaps = (source.cases || []).map((line) => `spec ${file}: ${line}`);
+    if (gaps.length && specCases !== "warn") return refuse(gaps.join("; ")); // every gap named
+    gaps.forEach((line) => warn(line));
   }
   return null;
 }
