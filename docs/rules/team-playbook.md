@@ -29,6 +29,7 @@ rest. Owner-only workflow: the owner playbook.
 - A missing feature of the first project the owner names is first looked up in `docs/parity.md` (its status and owning story told back); not there: a new row and a story in the same turn.
 - Blocking findings (rule `review-buckets`) are fixed tests-first before merging; lows, also ones the change introduced, go to the track's one punch-list story, never a GitHub issue.
 - A story with commits on its branch or an open PR is finished before anything new starts.
+- A workflow problem, bug or redundant step that holds work up states its root cause first, then the fix of today's case (rule `playbook-loop`, owner 11-12).
 - A bug found while building is fixed in that story; another open story when it owns the files; its own fix story only when none does.
 - Stories sharing files, area or spec: the start check refuses the second (`planner.overlap`) and offers `story set <id> --parent <other>`: related small stories go on one PR in ordered parts, one part in flight, the part the owner sees first.
 - With `merge.syncScope: "none"` and `merge.behindOk: "clean"` (#866; this repo sets both in a follow-up commit once the pinned package knows the keys) a merge needs no catch-up: a behind PR merges when its merge with main is clean and shares no file; `trickster switch behindOk off` (owner) turns it off. Otherwise: after each merge the orchestrator runs `trickster story catch-up --merged <sha>`, then re-ships and starts a delta review (the base merge's diff only); with 2 or more ready PRs use the train; merge the most-clashing PR first.
@@ -48,6 +49,9 @@ rest. Owner-only workflow: the owner playbook.
 
 ## Checks
 
+- Every new `test()` call has a literal `{ timeout: 120000 }` (`doctor --audit` no-timeout).
+- A new test file joins its lane's `files` list in `trickster.config.json` in the same commit.
+- A changed spec carries every section `doctor --audit` asks for (Touches, Rollout, Contract, Design probe); run `trickster doctor --audit` before reporting.
 - A problem is fixed at its root in the product; a red is read from its saved cause, never by re-running; never cut a background run's output.
 - Each red also fixes the plan-time step that would have caught it (card line, rule, trap, earlier check) and is logged with `trickster story retro log` the same turn.
 - An open PR's new head goes out with `trickster ship`, never `git push`. CI green first, then the reviews. A new head needs fresh

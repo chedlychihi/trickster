@@ -398,7 +398,7 @@ approves its summary. Every key has a default; the values below are an example w
     "localCheck": "trickster check",  // runs the touched lanes
     "status": "local checks",         // the GitHub commit status's context name (an importing project keeps its old one)
     "testsFirst": ["feature", "fix"], // branch kinds whose card or brief needs the tests-written fact
-    "prTemplate": ".github/pull_request_template.md",
+    "prTemplate": ".github/pull_request_template.md", "profiles": { "standard": { "ci": { "parallel": false } }, "strict": { "ci": { "parallel": false } } },   // #870: parallel needs no screenshotLane
     "requiredChecks": ["ci/test"]     // optional: remote PR checks (gh pr checks) the merge gate needs green; default none
   },
 

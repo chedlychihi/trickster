@@ -12,7 +12,11 @@ function planLine(ctx, opts = {}) {
   const all = opts.all === true;
   if (opts.light || opts.lane || opts.noPost || opts.story) throw new Error("--plan takes only --all");
   const { config, root } = ctx;
-  if (!DEFAULT_CHECK.test(config.prGate.localCheck) || config.ui?.screenshotLane)
+  const { loadBaseConfig } = require("../lib/config-base");
+  const table = loadBaseConfig(root).prGate.profiles;
+  const parallel = table[table.default].ci.parallel, pr = process.env.GITHUB_EVENT_NAME === "pull_request";
+  const requested = ["1", "true"].includes(process.env.TRICKSTER_SERIAL);
+  if ((!DEFAULT_CHECK.test(config.prGate.localCheck) || config.ui?.screenshotLane))
     throw new Error("this project needs the one-job workflow: run trickster update --workflow (a lane run never runs the local check or the screenshots)");
   const base = config.branches.base;
   const changed = changedFiles(root, base);
@@ -23,9 +27,10 @@ function planLine(ctx, opts = {}) {
   if (!clean) throw new Error("the cheap gates are red (secret scan, tests-first or rule churn): see above");
   const plan = checkPlan(config, all ? [] : changed, { all, noPost: true, configLanes: configChanges(root, base, config) });
   if (!plan.lanes.length) throw new Error("no lane selected: the plan is empty");
-  const bad = plan.lanes.find((lane) => !SAFE.test(lane.name));
+  const bad = require("./plan").allLanes(config).find((lane) => lane.name === "_all" || !SAFE.test(lane.name));
   if (bad) throw new Error(`lane name ${JSON.stringify(bad.name)} must match [A-Za-z0-9._-]+`);
-  return `lanes=${JSON.stringify(plan.lanes.map((lane) => lane.name))}`;
+  const serial = requested || (!pr && !parallel);
+  return `lanes=${JSON.stringify(serial ? ["_all"] : plan.lanes.map((lane) => lane.name))}`;
 }
 
 module.exports = { planLine };

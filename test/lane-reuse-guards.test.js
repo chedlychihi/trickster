@@ -161,11 +161,11 @@ test("source counts an untracked nested repository by folder name without readin
 
 // #737 (docs/specs/fallback-lane-reuse.md): the GitHub fallback's local gate reads and saves greens as the local route does
 const { hosted, refused, merged } = require("./helpers/ci-hosted");
-const { run: ciRun } = require("./helpers/ci-clock");
+const { run: ciRun, both } = require("./helpers/ci-clock");
 const { savedGreen } = require("./helpers/saved-green");
 const { secured } = require("./helpers/secured"); // #677: a risky path is strict, it needs a security APPROVED
 const FLOW = "name: other\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps: []\n";
-const fallback = (t, files = {}, config = {}) => { const p = hosted(t, { config, files: { ".github/workflows/x.yml": FLOW, ...files }, checks: [ciRun("lint", "pending", { workflow: "other" })] }); secured(p); return p; };
+const fallback = (t, files = {}, config = {}) => { const p = hosted(t, { config, files: { ".github/workflows/x.yml": FLOW, ...files }, checks: [...both(), ciRun("lint", "pending", { workflow: "other" })] }); secured(p); return p; };
 const greens = (p) => fs.existsSync(path.join(p.trust, "checks.json")) ? fs.readFileSync(path.join(p.trust, "checks.json"), "utf8") : "";
 
 test("fallback: a lane with a saved green of the same content is reused, not run", T, (t) => {
@@ -197,7 +197,7 @@ test("fallback: a PR behind the base re-runs the base's overlap and reuses the r
   const p = fallback(t, { "A/input.txt": "two" });
   savedGreen(p, p.sha, ["A"]);
   p.onBase("docs/other.md", "moved on the base");
-  merged(p, p.merge());
+  refused(p, p.merge(), /base moved during the wait/); // the gate ran its lanes, then CI must run again on the PR with the moved base (#870 B1)
   assert.deepEqual(p.ran().sort(), ["B", "docs"], "A reused by its diff; docs is the base overlap; B is forced");
 });
 
