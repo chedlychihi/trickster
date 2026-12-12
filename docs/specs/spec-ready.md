@@ -3,6 +3,7 @@
 
 Feature: a spec counts as ready only after a critic agent read it and every finding has an answer; tests and job cards
   wait for that. The refinement round (several critics) is offered for big work, no longer automatic.
+Targets: docs/specs/pictures/spec-ready-1.png@53b264a (owner confirmed 12-12)
 Goal: the owner (12-12): thorough specs build better and prevent later problems. On 12-12 the main conversation drafted
   three fix specs alone; a critic run on two of them afterwards found two lock-outs, a hook that would never fire and a
   wrong count the owner had already decided on (the `## Critique` of `builder-end-check.md` and `guard-message.md`).
@@ -110,6 +111,13 @@ Leaving and off:
     The fact takes the story out of the Inbox once, with or without an open batch: the owner's yes is its triage; put back there later, it stays.
     A hold stays, with its reason: an agreed story on hold is drawn in Spec with an `On hold` chip (the reason on hover), no longer in the On hold line, and
     is never offered as ready. An agreed story does not count as "needs a spec" (`needs-you.js:needsSpec`). Facts are per clone: another clone's board shows its own.
+
+## Compare list
+
+- agreed story, column: today Inbox, Todo or the On hold line, target Spec → a normal card in the Spec column (owner 12-12)
+- Spec column with cards: today the narrow empty strip, target a full column with its count → as Tests is drawn (owner 12-12)
+- held story, chip: today none, target `On hold`, amber, clock icon, first in the card's chip row → as drawn, the hold's reason in its title (owner 12-12)
+- every other part of the card: no difference. The picture uses #892 as the held example and shows its id pill with the Inbox glyph; the built pill shows the glyph of the story's own stage.
 
 ## Touches
 
