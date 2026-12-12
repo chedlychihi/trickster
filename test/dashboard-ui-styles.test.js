@@ -25,10 +25,10 @@ function scripts(dir) {
 const CODE = scripts(DASH).join("\n").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
 const PREFIXES = [...new Set([...CODE.matchAll(/([a-z][\w-]*-)\$\{/g)].map((hit) => hit[1]))]; // `kind-${…}` draws kind-*
 
-test("the sheets keep only the 1099 px and reduced-motion media blocks: no phone (640 px) or 900 px block", T, () => {
+test("the sheets keep only the 1099 px, 1199 px (header search) and reduced-motion media blocks: no phone (640 px) or 900 px block", T, () => {
   assert.ok(SHEETS.length >= 4, `the served sheets: ${NAMES.join(", ")}`);
   const queries = SHEETS.flatMap(({ name, css }) => [...css.matchAll(/@media\s*([^{]+)\{/g)].map((hit) => [name, hit[1].replace(/\s+/g, "")]));
-  const kept = new Set(["(max-width:1099px)", "(prefers-reduced-motion:reduce)"]);
+  const kept = new Set(["(max-width:1099px)", "(max-width:1199px)", "(prefers-reduced-motion:reduce)"]); // 1199: the header search icon (#890)
   assert.deepEqual(queries.filter(([, query]) => !kept.has(query)), [], "a media block other than 1099 px or reduced motion");
   for (const query of kept) assert.ok(queries.some(([, one]) => one === query), `the ${query} block stays`);
 });
