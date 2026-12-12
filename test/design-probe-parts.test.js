@@ -30,7 +30,9 @@ test("fail closed: a feature card with no spec on its branch or base is refused 
   const p = setup(t);
   const feature = p.add("Cart é", "--kind", "feature");
   refused(p.save(feature), NO_SPEC(feature));
-  saved(p.save(p.add("A fix é", "--kind", "fix")));
+  const fix = p.add("A fix é", "--kind", "fix");
+  require("./helpers/spec-ready").readySpec(p, fix); // #857: a Fix needs a ready spec
+  saved(p.save(fix));
 });
 
 test("fail closed: a repository with no commits refuses a feature card with the note, and saves a Fix card", T, (t) => {
@@ -44,7 +46,9 @@ test("fail closed: a repository with no commits refuses a feature card with the 
   const card = cardFile({ dir }, "card");
   for (const [title, kind] of [["Cart é", "feature"], ["A fix é", "fix"]]) assert.equal(run("add", title, "--kind", kind).status, 0, title);
   refused(run("card", "save", "1", card), /card refused: #1: no spec found .*base branch main not found.*\(rule design-probe\)/);
-  assert.equal(run("card", "save", "2", card).status, 0, "a Fix card has no spec stage");
+  const fix = run("card", "save", "2", card); // #857 (a spec miss): a Fix needs a ready spec, and a repository with no commits holds none
+  assert.equal(fix.status, 1, "a Fix card has no spec stage, but waits for its ready spec");
+  assert.match(fix.stderr, /#2: the spec is not ready: no spec found/);
 });
 
 test("fail closed: a git that times out refuses a feature card with the timeout in the note, a Fix card is never checked", T, (t) => {

@@ -38,9 +38,9 @@ function v4Text(id, { mark = "spec v4", head = "Not included: a dashboard view",
   return [...(mark ? [`<!-- template: ${mark} -->`] : []), `# Probe fixture é: a change (story #${id})`, "", head, "", ...sections.flatMap(([name, text]) => [`## ${name}`, "", text, ""])].join("\n");
 }
 
-/** `docs/specs/<file>` with `text` committed on `branch` of the project p (made from main when new), in a temporary
+/** `docs/specs/<file>` with `text` (a `## Critique` section added when it has none, unless `ready: false`) committed on `branch` of the project p (made from main when new), in a temporary
  * worktree that is removed again: the checkouts never hold it. → { branch, file } */
-function commitSpec(p, id, { branch = `feature/${id}-probe`, file = "probe-fixture.md", text = v4Text(id) } = {}) { // default: a valid v4 spec (old marks pass only from the base)
+function commitSpec(p, id, { branch = `feature/${id}-probe`, file = "probe-fixture.md", text = v4Text(id), ready = true } = {}) { // default: a valid v4 spec (old marks pass only from the base)
   // specSources reads the base branch of the config (default dev, which a temp project lacks): it must exist
   const base = JSON.parse(fs.readFileSync(path.join(p.main, "trickster.config.json"), "utf8")).branches?.base || "dev";
   if (tryGit(p.main, "rev-parse", "--verify", "-q", `refs/heads/${base}`).status !== 0) gitIn(p.main, "branch", base, "main");
@@ -52,7 +52,7 @@ function commitSpec(p, id, { branch = `feature/${id}-probe`, file = "probe-fixtu
   try {
     const target = path.join(dir, "docs", "specs", file);
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, text);
+    fs.writeFileSync(target, ready ? require("./spec-ready").withCritique(text, gitIn(p.main, "rev-parse", "main").trim().slice(0, 9)) : text); // #857: a ready spec (critique section at main's head, Owner line)
     gitIn(dir, "add", "--", `docs/specs/${file}`);
     if (tryGit(dir, "diff", "--cached", "--quiet").status !== 0) gitIn(dir, "commit", "-q", "-m", `Spec ${file}`); // the same spec twice: one commit
   } finally {
