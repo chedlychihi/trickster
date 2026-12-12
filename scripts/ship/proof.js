@@ -16,8 +16,7 @@ function settle({ gate, table, chosen, done, overrides = {}, forced = false, wor
   if ((forced || done !== chosen) && stricter(table[done].proof, proof) !== proof) { proof = table[done].proof; proofWhy = "forced"; }
   if (gate?.ci === "local") { proof = "local"; proofWhy = "route local"; }
   else if (gate && proof !== "ci") {
-    const names = [RUN_OF.linux, ...(done === "strict" ? table[done].ci.required.map((one) => RUN_OF[one]) : [])];
-    const named = names.find((name) => (gate.requiredChecks || []).includes(name));
+    const named = (gate.requiredChecks || []).includes(RUN_OF.linux) ? RUN_OF.linux : (gate.requiredChecks || [])[0]; // any named check keeps ci (O1)
     if (named) { proof = "ci"; proofWhy = `requiredChecks names ${named}`; }
   }
   if (workflow && gate?.ci !== "local") { proof = "ci"; proofWhy = "forced"; }
@@ -109,4 +108,4 @@ function label(ctx, repo, pr, { parallel }) {
   gh(["pr", "edit", String(pr.number), "--repo", repo, parallel ? "--remove-label" : "--add-label", name], { cwd: ctx.root });
 }
 
-module.exports = { MODES, RUN_OF, stricter, settle, refuseByHand, reader, checks, prepare, finalLocal, mark, recorded, label };
+module.exports = { MODES, RUN_OF, stricter, settle, refuseByHand, reader, readsLocalChecks, checks, prepare, finalLocal, mark, recorded, label };

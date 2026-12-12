@@ -30,7 +30,7 @@ Owner decisions 10-12 (recorded verbatim, all owner-decided):
   user's setting and can change during a session."
 
 Owner answers, refinement round 1 (10-12, owner-decided): (O1) a `local` or `train` proof is accepted only when the repo's
-`requiredChecks` does not name the generated CI check; otherwise the merge names the mismatch and the PR stays on `ci`.
+`requiredChecks` is empty (any named check, generated or not, keeps `ci`); otherwise the merge names the mismatch and the PR stays on `ci`.
 (O2) the shape reaches CI by a PR label set by `ship`. (O4, O5) accept for v1: CI runs unread under `local` and `train`;
 a train of one PR is accepted. (O6) forced strict raises `proof` only, never `parallel`.
 
@@ -56,8 +56,8 @@ Values (built from D1 to D3 and O1 to O6; a value not in them is marked "builder
    Never both: a profile has one `proof`; the other source is not read, so a red CI run under `local` or `train`, or a
    missing local run under `ci`, never blocks. An opt-in for both is not built (Alternatives).
 3. **Which key wins (O1).** `prGate.requiredChecks` is the repo-wide GitHub protection; the profile's `proof` applies only
-   when that protection does not require the generated check. If `requiredChecks` names `check (ubuntu-latest)` (or, for
-   strict, a name of its `ci.required`), a `local`/`train` proof is NOT accepted: the effective proof stays `ci`, printed
+   when that protection names no check. If `requiredChecks` names any check (`check (ubuntu-latest)`, Windows, a custom
+   name such as codeql), a `local`/`train` proof is NOT accepted: the effective proof stays `ci`, printed
    `proof: ci (requiredChecks names check (ubuntu-latest))`, and `trickster profile --proof local` prints the same mismatch.
    `config-ci.js errors` (it refuses `prGate.ci: "github"` without a generated name in `requiredChecks`) is relaxed only
    for a config whose every profile has proof `local` or `train`; any profile with proof `ci` keeps the refusal. The default
@@ -113,9 +113,8 @@ Values (built from D1 to D3 and O1 to O6; a value not in them is marked "builder
      so its plan is always serial and `_all` runs the full `check`: the guard only fires when parallel is set by mistake.
    - Push, nightly and by-hand runs read the base default profile's `ci.parallel` (a plan step reads it from the checkout's
      config). `ship` sets the label from the effective `ci.parallel` (forced or not).
-   - Label mechanics: the workflow's `pull_request` types add `labeled` and `unlabeled`, and the jobs run only when the
-     event is not a label event or the label is `trickster-serial` (a job `if` on `github.event.label.name`), so other labels
-     never re-run CI. `ship` pushes first (`ship.js:135`) and opens the PR after, so it creates the label if missing and adds
+   - Label mechanics: the workflow's `pull_request` types add `labeled` and `unlabeled`, and no job skips on a label
+     event (a skipped required result counts as Success on GitHub), so every label edit re-runs CI. `ship` pushes first (`ship.js:135`) and opens the PR after, so it creates the label if missing and adds
      or removes it AFTER the PR exists: the first run of a head may have the other shape, and a `labeled` re-run follows.
      The merge treats a cancelled run (the first, cancelled by the concurrency group) as pending, never red.
    - A forged or removed label is harmless: both shapes run every lane the plan selects; the result jobs keep their names and

@@ -20,7 +20,6 @@ concurrency:
 # Result jobs keep the check names and fail closed. A pull request runs Ubuntu only (#865).
 jobs:
   plan:
-    if: github.event.action != 'labeled' && github.event.action != 'unlabeled' || github.event.label.name == 'trickster-serial'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -107,7 +106,7 @@ __STEPS__
 
   result-ubuntu:
     needs: [plan, lanes-ubuntu]
-    if: always() && (github.event.action != 'labeled' && github.event.action != 'unlabeled' || github.event.label.name == 'trickster-serial')
+    if: always()
     name: check (ubuntu-latest)
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -120,7 +119,7 @@ __STEPS__
 
   result-windows:
     needs: [plan, lanes-windows]
-    if: always() && github.event_name != 'pull_request' && (github.event.action != 'labeled' && github.event.action != 'unlabeled' || github.event.label.name == 'trickster-serial')
+    if: always() && github.event_name != 'pull_request'
     name: check (windows-latest)
     runs-on: windows-latest
     timeout-minutes: 10

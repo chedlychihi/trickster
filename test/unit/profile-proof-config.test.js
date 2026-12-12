@@ -85,7 +85,7 @@ test("requiredChecks naming the generated check keeps a local or train profile o
 
 test("any named requiredChecks entry (Windows, a custom name) keeps a local profile on ci", { timeout: 180000 }, (t) => {
   for (const name of [WINDOWS, "codeql"]) {
-    const p = profileProject(t, github([name], { standard: { proof: "local" } }));
+    const p = profileProject(t, github([name], ALL("local")));
     assert.ok(p.run([]).stdout.includes(`proof: ci (requiredChecks names ${name})`), name);
   }
 });

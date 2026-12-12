@@ -134,9 +134,10 @@ async function runGroup(t, prs) {
     const required = gate.config.prGate.requiredChecks;
     const kinds = { repo, list: required };
     const parentGreen = versionParent(root, head) === pr.headRefOid && !refusal(pr.checks, required, kinds) ? required : [];
-    const checks = pr.profile.proof === "ci" ? readChecks(ctx, repo, pr.number) : { checks: [] };
+    const reads = pr.profile.proof === "ci" || require("./proof").readsLocalChecks(gate);
+    const checks = reads ? readChecks(ctx, repo, pr.number) : { checks: [] };
     report(checks, required, kinds);
-    const red = pr.profile.proof === "ci" && refusal(checks, required, { anyRed: true, parentGreen, ...kinds });
+    const red = reads && refusal(checks, required, { anyRed: true, parentGreen, ...kinds });
     if (red) { // the gated tip held this PR: the later members are rebuilt and gated without it
       console.log(`PR #${pr.number} left the train: ${red}`); t.red = true;
       redPr(t, pr, { reason: red });
