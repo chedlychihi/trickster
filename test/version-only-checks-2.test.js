@@ -6,9 +6,8 @@ const { gitIn } = require("./helpers/project");
 const { put, read } = require("./helpers/ship");
 const { REQUIRED, ci, green, pending, say, checksCalls, versionParent, route, fixture, waits, commit, publish } = require("./helpers/version-only");
 
-const TIMEOUT = { timeout: 180000 };
 
-test("version plus scripts changes neither carry checks nor reuse the parent's green lanes", TIMEOUT, async (t) => {
+test("version plus scripts changes neither carry checks nor reuse the parent's green lanes", { timeout: 180000 }, async (t) => {
   const p = fixture(t);
   require("./helpers/saved-green").savedGreen(p, p.heads[0], ["A"]);
   const head = commit(p, { "package.json": { name: "shop", version: "0.1.3-dev.1", scripts: { test: "node changed.js" } } });
@@ -21,7 +20,7 @@ test("version plus scripts changes neither carry checks nor reuse the parent's g
   assert.equal(versionParent(p.wt, head), null);
 });
 
-test("versionParent compares parsed JSON deeply, rejects unread JSON and requires one parent and only version files", TIMEOUT, (t) => {
+test("versionParent compares parsed JSON deeply, rejects unread JSON and requires one parent and only version files", { timeout: 180000 }, (t) => {
   const p = fixture(t);
   const parent = commit(p, Object.fromEntries(VERSION_FILES.map((file) => [file, { version: "old", nested: { a: 1, b: [2, 3] } }])));
   const head = commit(p, Object.fromEntries(VERSION_FILES.map((file) => [file, { nested: { b: [2, 3], a: 1 }, version: "new" }])), parent);
@@ -39,7 +38,7 @@ test("versionParent compares parsed JSON deeply, rejects unread JSON and require
   for (const sha of [empty, merge, root]) assert.equal(versionParent(p.wt, sha), null);
 });
 
-test("versionParent refuses a version file that is not a plain file on either side", TIMEOUT, (t) => {
+test("versionParent refuses a version file that is not a plain file on either side", { timeout: 180000 }, (t) => {
   const p = fixture(t);
   const plain = commit(p, { "package.json": { name: "shop", version: "old" } });
   put(p.wt, "link.txt", '{"name":"shop","version":"new"}');
@@ -51,7 +50,7 @@ test("versionParent refuses a version file that is not a plain file on either si
   assert.equal(versionParent(p.wt, back), null);
 });
 
-test("refusal carries only named pending requirements and still refuses red, cancelled, missing and unread checks", TIMEOUT, () => {
+test("refusal carries only named pending requirements and still refuses red, cancelled, missing and unread checks", { timeout: 180000 }, () => {
   const { refusal } = require("../scripts/ship/pr-checks");
   const options = { anyRed: true, parentGreen: REQUIRED };
   assert.equal(refusal({ checks: pending }, REQUIRED, options), null);
@@ -65,7 +64,7 @@ test("refusal carries only named pending requirements and still refuses red, can
   assert.match(refusal({ error: "offline" }, REQUIRED, options), /not read/);
 });
 
-test("the train carries its version commit's pending check through its final read", TIMEOUT, (t) => {
+test("the train carries its version commit's pending check through its final read", { timeout: 180000 }, (t) => {
   const p = fixture(t, [{}, {}]);
   route(p, { 1: [green, green], 2: [green, pending, pending] });
   const run = p.train();
@@ -76,7 +75,7 @@ test("the train carries its version commit's pending check through its final rea
   assert.equal(waits(p), 0);
 });
 
-test("the train leaves out a PR whose checks turned red after its gate, then re-gates and merges the later members", TIMEOUT, (t) => {
+test("the train leaves out a PR whose checks turned red after its gate, then re-gates and merges the later members", { timeout: 180000 }, (t) => {
   const p = fixture(t, [{}, {}, {}], { dev: false });
   route(p, { 1: [green, green], 2: [green, [ci("optional/lint", "fail"), ...green]], 3: [green, green] });
   const run = p.train();

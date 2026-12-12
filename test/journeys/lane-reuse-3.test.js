@@ -7,9 +7,8 @@ const { three, commit, green, counts, laneOf } = require("../helpers/lane-reuse"
 const { gating } = require("../helpers/merge-gate");
 const { secured } = require("../helpers/secured"); // #677: a risky path is strict, it needs a security APPROVED
 
-const T = { timeout: 240000 };
 
-test("a version-only commit reuses every lane and still runs local-check; a scripts edit or a lock file reruns them", T, (t) => {
+test("a version-only commit reuses every lane and still runs local-check; a scripts edit or a lock file reruns them", { timeout: 240000 }, (t) => {
   const localCheck = `${command("lane.js")} L`;
   const pkg = (version, scripts) => JSON.stringify({ version, ...(scripts && { scripts }) });
   const p = three(t, { extra: { prGate: { localCheck } }, base: { "package.json": pkg("1.0.0"), "L/input.txt": "one" } });
@@ -29,7 +28,7 @@ test("a version-only commit reuses every lane and still runs local-check; a scri
   assert.deepEqual(counts(p), [3, 3, 3], "a lock file");
 });
 
-test("laneKey changes with every part of the lane entry, env.pass, its files and a non-string version only", T, (t) => {
+test("laneKey changes with every part of the lane entry, env.pass, its files and a non-string version only", { timeout: 240000 }, (t) => {
   const p = three(t, { base: { "package.json": '{"version":"1.0.0"}', "A/.env.test": "KEY=1" } });
   const { laneKey } = require("../../scripts/ship/status");
   const lane = laneOf("A");
@@ -52,7 +51,7 @@ test("laneKey changes with every part of the lane entry, env.pass, its files and
   assert.notEqual(key(), before, "a changed tracked .env file");
 });
 
-test("merge gate: after a red lane the next gate runs only that lane", T, (t) => {
+test("merge gate: after a red lane the next gate runs only that lane", { timeout: 240000 }, (t) => {
   const p = gating(t);
   p.commit("A/input.txt", "two");
   p.commit("B/input.txt", "BROKEN");
@@ -66,7 +65,7 @@ test("merge gate: after a red lane the next gate runs only that lane", T, (t) =>
   assert.deepEqual(p.ran(), ["A", "B", "B"]);
 });
 
-test("merge gate: a changed lane entry in the head's config selects that lane, run with the base's command", T, (t) => {
+test("merge gate: a changed lane entry in the head's config selects that lane, run with the base's command", { timeout: 240000 }, (t) => {
   const p = gating(t);
   const config = read(path.join(p.wt, "trickster.config.json"));
   config.lanes.find((lane) => lane.name === "A").command += " head-only";

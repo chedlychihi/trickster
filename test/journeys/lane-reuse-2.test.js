@@ -7,9 +7,8 @@ const { put } = require("../helpers/lanes");
 const { gitIn } = require("../helpers/project");
 const { three, commit, redOnB, fixB, green, red, counts } = require("../helpers/lane-reuse");
 
-const T = { timeout: 240000 };
 
-test("never reuses on a dirty tree or with --lane or --all", T, (t) => {
+test("never reuses on a dirty tree or with --lane or --all", { timeout: 240000 }, (t) => {
   const p = redOnB(t);
   fixB(p);
   put(p.wt, "untracked.txt", "dirty");
@@ -24,7 +23,7 @@ test("never reuses on a dirty tree or with --lane or --all", T, (t) => {
   assert.deepEqual(counts(p), [4, 4, 3], "--all runs every lane");
 });
 
-test("a red run voids that lane's older green of the same key and no other", T, (t) => {
+test("a red run voids that lane's older green of the same key and no other", { timeout: 240000 }, (t) => {
   const p = three(t);
   green(p);
   put(p.wt, ".trickster-count-failA", "x");
@@ -37,7 +36,7 @@ test("a red run voids that lane's older green of the same key and no other", T, 
   assert.deepEqual(counts(p), [before[0] + 1, before[1] + 1, before[2]]);
 });
 
-test("never reuses a fallback-selected lane, though its own files did not change", T, (t) => {
+test("never reuses a fallback-selected lane, though its own files did not change", { timeout: 240000 }, (t) => {
   const p = three(t);
   commit(p, { "notes.txt": "one" });
   green(p);
@@ -46,7 +45,7 @@ test("never reuses a fallback-selected lane, though its own files did not change
   assert.deepEqual(counts(p), [1, 2, 1]);
 });
 
-test("never saves a lane whose files changed while it ran", T, (t) => {
+test("never saves a lane whose files changed while it ran", { timeout: 240000 }, (t) => {
   const p = three(t, { b: "BROKEN" });
   put(p.wt, ".trickster-count-editC", "x");
   red(p);

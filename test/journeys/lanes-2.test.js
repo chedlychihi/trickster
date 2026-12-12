@@ -23,9 +23,8 @@ function fileLane(t, b = counted("b")) {
   p.counts = () => [count(p, "a"), count(p, "b")];
   return p;
 }
-const FILES = { timeout: 120000 };
 
-test("per file: a changed test file re-runs alone; all unchanged since green, the lane is green from the cache", FILES, (t) => {
+test("per file: a changed test file re-runs alone; all unchanged since green, the lane is green from the cache", { timeout: 120000 }, (t) => {
   const p = fileLane(t); p.runT();
   put(p.wt, "test/b.test.js", `${counted("b")}// changed\n`); p.runT();
   assert.deepEqual(p.counts(), [1, 2], "a is skipped, b re-runs");
@@ -34,19 +33,19 @@ test("per file: a changed test file re-runs alone; all unchanged since green, th
   assert.match(cached.stdout, /cached: 2 files/);
 });
 
-test("per file (guard): a change to a lane file that is no test file re-runs every test file", FILES, (t) => {
+test("per file (guard): a change to a lane file that is no test file re-runs every test file", { timeout: 120000 }, (t) => {
   const p = fileLane(t); p.runT();
   put(p.wt, "conf/setting.txt", "two"); p.runT();
   assert.deepEqual(p.counts(), [2, 2]);
 });
 
-test("per file (guard): a red run saves no file green: with the red one fixed, the green one runs again too", FILES, (t) => {
+test("per file (guard): a red run saves no file green: with the red one fixed, the green one runs again too", { timeout: 120000 }, (t) => {
   const p = fileLane(t, RED); p.runT(1);
   put(p.wt, "test/b.test.js", counted("b")); p.runT(); // #700: an unchanged rerun would take b alone
   assert.deepEqual(p.counts(), [2, 1]);
 });
 
-test("per file: a red file re-runs each time; the files green before stay skipped; fixed, it is saved green", FILES, (t) => {
+test("per file: a red file re-runs each time; the files green before stay skipped; fixed, it is saved green", { timeout: 120000 }, (t) => {
   const p = fileLane(t); p.runT();
   put(p.wt, "test/b.test.js", RED); p.runT(1); p.runT(1);
   assert.equal(p.counts()[0], 1, "a stays skipped while b is red");
@@ -54,13 +53,13 @@ test("per file: a red file re-runs each time; the files green before stay skippe
   assert.deepEqual(p.counts(), [1, 2], "b ran once fixed, then was skipped");
 });
 
-test("per file: a change to a file a test requires (transitively) re-runs only that test file", FILES, (t) => {
+test("per file: a change to a file a test requires (transitively) re-runs only that test file", { timeout: 120000 }, (t) => {
   const p = fileLane(t); p.runT();
   put(p.wt, "lib/deep.js", "module.exports = 2;\n"); p.runT();
   assert.deepEqual(p.counts(), [2, 1]);
 });
 
-test("per file: package.json, test/helpers/** or the lane command changed empties the lane's file entries", FILES, (t) => {
+test("per file: package.json, test/helpers/** or the lane command changed empties the lane's file entries", { timeout: 120000 }, (t) => {
   const p = fileLane(t); p.runT();
   put(p.wt, "package.json", "{}\n"); p.runT();
   assert.deepEqual(p.counts(), [2, 2], "package.json");
@@ -71,7 +70,7 @@ test("per file: package.json, test/helpers/** or the lane command changed emptie
   assert.deepEqual(p.counts(), [4, 4], "the lane command");
 });
 
-test("per file: the green files are kept in the trust folder's lane cache, nowhere a branch can commit", FILES, (t) => {
+test("per file: the green files are kept in the trust folder's lane cache, nowhere a branch can commit", { timeout: 120000 }, (t) => {
   const p = fileLane(t); p.runT();
   const saved = fs.readFileSync(path.join(p.trust, "lane-cache.json"), "utf8");
   for (const file of ["test/a.test.js", "test/b.test.js"]) assert.ok(saved.includes(file), `${file} in ${saved}`);
@@ -81,7 +80,7 @@ test("per file: the green files are kept in the trust folder's lane cache, nowhe
 
 // #375 fix round 1 (security 9): a dependency bump that only moves a lock file empties the lane's file entries too
 for (const lock of ["package-lock.json", "pnpm-lock.yaml", "yarn.lock"]) {
-  test(`per file: a changed ${lock} empties the lane's file entries`, FILES, (t) => {
+  test(`per file: a changed ${lock} empties the lane's file entries`, { timeout: 120000 }, (t) => {
     const p = fileLane(t); p.runT();
     put(p.wt, lock, "lock 2\n"); p.runT();
     assert.deepEqual(p.counts(), [2, 2]);

@@ -5,9 +5,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { train, say, baseHas } = require("../helpers/merge-train");
 
-const TIMEOUT = { timeout: 300000 };
 
-test("green: 3 PRs, one gate run, 3 merge commits in order, the Version commit on the last PR only, one tag, 3 merged facts", TIMEOUT, (t) => {
+test("green: 3 PRs, one gate run, 3 merge commits in order, the Version commit on the last PR only, one tag, 3 merged facts", { timeout: 300000 }, (t) => {
   const p = train(t, [{}, {}, {}], { dev: true });
   const run = p.train();
   assert.equal(run.status, 0, say(run));
@@ -33,7 +32,7 @@ test("green: 3 PRs, one gate run, 3 merge commits in order, the Version commit o
   assert.deepEqual(p.left(), { worktrees: [], refs: [] }, "refs and worktrees gone after green");
 });
 
-test("red: PR 2 of 4 breaks a lane: halves rebuilt, 1, 3 and 4 merge, PR 2 gets red, a needs-you line and a comment", TIMEOUT, (t) => {
+test("red: PR 2 of 4 breaks a lane: halves rebuilt, 1, 3 and 4 merge, PR 2 gets red, a needs-you line and a comment", { timeout: 300000 }, (t) => {
   const p = train(t, [{}, { files: { "A/pr2.txt": "BROKEN\n" } }, {}, {}]);
   const run = p.train();
   assert.deepEqual(p.states(), { 1: "MERGED", 2: "OPEN", 3: "MERGED", 4: "MERGED" }, say(run));
@@ -55,7 +54,7 @@ test("red: PR 2 of 4 breaks a lane: halves rebuilt, 1, 3 and 4 merge, PR 2 gets 
 });
 
 // #671 (docs/specs/merge-base-holes.md): the train's base comes from origin's config, never the checkout it runs in
-test("base: a train run from a checkout naming another base merges the configured base's PR and leaves the other", TIMEOUT, (t) => {
+test("base: a train run from a checkout naming another base merges the configured base's PR and leaves the other", { timeout: 300000 }, (t) => {
   const p = train(t, [{}, {}]);
   const forged = (dir) => {
     const file = path.join(dir, "trickster.config.json");
