@@ -53,7 +53,7 @@ function card(rest, { store, out, err, local, cwd, env }) {
       if (route.path === "tiny" && who === "either") { who = "builder"; err(`note: #${id} is on the tiny route: saved --for builder (its builder writes the test)`); }
       // the design probe speaks first for a feature with no spec (its line says where it looked), then the spec-ready gate, then the tests-first gate (#857)
       const probe = require("./design-probe").cardRefusal(store, found.item, { route: route.path, warn: (line) => err(`warning: ${line}`) });
-      if (probe) return fail(probe);
+      if (probe) return fail([probe, require("./spec-ready").specReady(store, found.item, { route: route.path })].filter(Boolean).join("\n")); // both lines: the probe's and, when the spec is not ready, the gate's
       const gate = Cards.gateRefusal(store, found.item, { route: route.path, for: who });
       if (gate) return fail(`Card refused: ${gate}`);
       const never = who === "codex" && require("../codex/kinds").refusal(id, text, store.config, store.root);
