@@ -6,13 +6,13 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
-const { ROOT, project, minimalConfig } = require("./helpers/project");
+const { ROOT, project, minimalConfig } = require("../helpers/project");
 
 const T = { timeout: 120000 };
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const REFUSED = /a subagent may only print: the owner chooses the profile and away/;
 const owned = (t) => { const p = project(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" } }) }); p.state = path.join(p.main, ".trickster"); fs.mkdirSync(p.state, { recursive: true }); return p; };
-const { guard, loggedCmd } = require("./helpers/story-facts-setup");
+const { guard, loggedCmd } = require("../helpers/story-facts-setup");
 const work = (p, args, extra = {}) => spawnSync(process.execPath, [CLI, "work", ...args], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000,
   env: { ...process.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_AGENT: "", ...extra } });
 const awayOn = (p) => /away: on/.test(work(p, []).stdout); // a plain print, as the owner sees it

@@ -747,7 +747,6 @@
         "test/lane-guard.test.js",
         "test/refinement-round.test.js",
         "test/unit/**",
-        "test/work-owner-terminal.test.js",
         "test/project-template.test.js",
         "test/fixture-budget.test.js",
         "test/lane-times-leak.test.js"
@@ -866,7 +865,6 @@
         "test/lane-guard.test.js",
         "test/refinement-round.test.js",
         "test/unit/**/*.test.js",
-        "test/work-owner-terminal.test.js",
         "test/project-template.test.js",
         "test/fixture-budget.test.js",
         "test/lane-times-leak.test.js"
