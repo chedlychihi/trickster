@@ -23,13 +23,13 @@ function begin(p, role, agentId, options = {}) {
 }
 
 /** `trickster verdict …` typed by `who` (a { role, agentId } from begin) or by the main conversation (null): the fact-guard hook logs the call, then the CLI runs */
-function verdict(p, who, args) {
+function verdict(p, who, args, env = {}) {
   if (who) {
     const logged = spawnSync(process.execPath, [GUARD], { input: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", agent_id: who.agentId, agent_type: `trickster:${who.role}`,
       tool_input: { command: `trickster verdict ${args.join(" ")}` } }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, CLAUDE_PROJECT_DIR: p.main } });
     assert.equal(logged.status, 0, `the guard let the agent's own command through: ${logged.stderr}`);
   }
-  return p.run("verdict", args, { cwd: p.main, env: p.env });
+  return p.run("verdict", args, { cwd: p.main, env: { ...p.env, ...env } });
 }
 
 const stop = (p, who, report) => p.hook({ hook_event_name: "SubagentStop", agent_type: `trickster:${who.role}`, agent_id: who.agentId, last_assistant_message: report });
@@ -137,4 +137,61 @@ test("a stop after a verdict command adds nothing: no second fact, no 'no verdic
   assert.equal(p.verdicts().length, 1);
   assert.equal(yet(p).length, 0, JSON.stringify(p.item().log));
   assert.equal(p.findings().length, 0, JSON.stringify(p.item().log));
+});
+
+test("a builder that sets TRICKSTER_AGENT=card-reviewer is still the builder: refused, no fact, no approval, no ship (security finding 1)", { timeout: 120000 }, (t) => {
+  const p = gating(t);
+  assert.equal(p.build().status, 0);
+  p.green();
+  const who = begin(p, "builder", "build-1");
+  const done = verdict(p, who, ["APPROVED", "--sha", p.head()], { TRICKSTER_AGENT: "card-reviewer" });
+  assert.notEqual(done.status, 0, say(done));
+  assert.match(say(done), /builder/);
+  assert.equal(p.verdicts().length, 0);
+  assert.equal(p.approvals().length, 0);
+  assert.doesNotMatch(say(done), /auto-ship/);
+});
+
+const FIXFILE = "scripts/lib/heavy-slot.js";
+/** a card-reviewer's CHANGES on class "stale lock", then a fix commit, built and green */
+function repeating(t) {
+  const p = gating(t);
+  const who = begin(p, "card-reviewer", "card-1");
+  assert.equal(verdict(p, who, ["CHANGES", "--sha", p.head(), "--classes", "stale lock"]).status, 0);
+  p.fix();
+  assert.equal(p.build().status, 0);
+  p.green();
+  return { p, who };
+}
+
+test("a repeat class without --design-fix is refused by the command, no fact; a green check or a merge settle approves nothing", { timeout: 240000 }, (t) => {
+  const { p, who } = repeating(t);
+  for (const value of ["APPROVED", "CHANGES"]) {
+    const done = verdict(p, who, [value, "--sha", p.head(), "--classes", "Stale Lock"]);
+    assert.notEqual(done.status, 0, say(done));
+    assert.match(say(done), /design-fix|Design fix/i);
+  }
+  assert.equal(p.verdicts().filter((one) => one.data.sha === p.head()).length, 0);
+  const store = require("../../scripts/story/store").openStore(p.main);
+  for (const by of ["check", "merge"]) require("../../scripts/hooks/review-gate").settle({ root: p.main, store, now: Date.now() }, 1, p.head(), by);
+  assert.equal(p.approvals().length, 0);
+});
+
+test("a repeat class with --design-fix naming a file or a function is recorded; one naming neither is refused", { timeout: 240000 }, (t) => {
+  const { p, who } = repeating(t);
+  const vague = verdict(p, who, ["APPROVED", "--sha", p.head(), "--classes", "stale lock", "--design-fix", "be more careful"]);
+  assert.notEqual(vague.status, 0, say(vague));
+  const done = verdict(p, who, ["APPROVED", "--sha", p.head(), "--classes", "stale lock", "--design-fix", FIXFILE]);
+  assert.equal(done.status, 0, say(done));
+  assert.deepEqual(p.verdicts().filter((one) => one.data.sha === p.head()).map((one) => one.data.verdict), ["APPROVED"]);
+});
+
+test("classes none is no class: two APPROVED rounds with --classes none record both (#899)", { timeout: 240000 }, (t) => {
+  const p = gating(t);
+  const who = begin(p, "card-reviewer", "card-1");
+  assert.equal(verdict(p, who, ["APPROVED", "--sha", p.head(), "--classes", "none"]).status, 0);
+  p.fix();
+  const second = verdict(p, who, ["APPROVED", "--sha", p.head(), "--classes", "None"]);
+  assert.equal(second.status, 0, say(second));
+  assert.deepEqual(p.verdicts().map((one) => [one.data.verdict, one.data.classes]), [["APPROVED", undefined], ["APPROVED", undefined]]);
 });
