@@ -988,6 +988,9 @@
     "maxLines": 260,
     "specMarker": true
   },
+  "docs": {
+    "homes": ["docs/specs", "docs/features", "docs/rules", "docs/changes", "docs/references", "docs/templates", "rules", "skills", "agents"]
+  },
   "extensions": [
     {
       "kind": "override",
