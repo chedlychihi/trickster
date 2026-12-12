@@ -26,7 +26,7 @@ Who: the orchestrator and every agent, in every project that installs trickster.
 ## Touches
 
 **Files**: `skills/orchestrate/SKILL.md`, `rules/playbook-loop.md`, `rules/story-writing.md`,
-`docs/rules/team-playbook.md` (one line points at the rule), `test/root-cause-first.test.js`.
+`docs/rules/team-playbook.md` (one line points at the rule), `test/unit/root-cause-first.test.js`.
 **Lanes**: unit, docs. **Reuse**: the existing rule texts; no new code.
 
 ## Alternatives and non-goals

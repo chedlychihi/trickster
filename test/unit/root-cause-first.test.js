@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { ROOT } = require("./helpers/project");
+const { ROOT } = require("../helpers/project");
 
 const text = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").replace(/\s+/g, " ");
 
@@ -19,17 +19,22 @@ test("rule story-writing: a problem story starts Root cause, Improve, Fix", { ti
   assert.match(text("rules", "story-writing.md"), /Root cause:.{0,200}Improve:.{0,200}Fix:/);
 });
 
-test("the lesson goes where agents read it, in the same words in skill and both rules", { timeout: 120000 }, () => {
-  for (const f of [["skills", "orchestrate", "SKILL.md"], ["rules", "playbook-loop.md"], ["rules", "story-writing.md"]]) {
+test("the lesson goes where agents read it, in rule playbook-loop, the one home of the words", { timeout: 120000 }, () => {
+  for (const f of [["rules", "playbook-loop.md"]]) {
     assert.match(text(...f), /the lesson goes where agents read it: a line in the project's team playbook \(or the owner playbook\), or a trap that stops the mistake.{0,120}in the same PR as the fix/i, f.join("/"));
   }
+});
+
+test("skill and story-writing rule point at playbook-loop for the shared lines", { timeout: 120000 }, () => {
+  for (const f of [["skills", "orchestrate", "SKILL.md"], ["rules", "story-writing.md"]]) assert.match(text(...f), /rule `playbook-loop`/, f.join("/"));
 });
 
 test("team playbook points at rule playbook-loop", { timeout: 120000 }, () => {
   assert.match(text("docs", "rules", "team-playbook.md"), /root cause.{0,400}playbook-loop/i);
 });
 
-const PRODUCT = [["skills", "orchestrate", "SKILL.md"], ["rules", "playbook-loop.md"], ["rules", "story-writing.md"]];
+// The words live once, in rule playbook-loop (fewer-tokens: no 8+ word sentence in 2 product files); the others point at it.
+const PRODUCT = [["rules", "playbook-loop.md"]];
 const each = (pattern) => { for (const f of PRODUCT) assert.match(text(...f), pattern, f.join("/")); };
 
 test("scope: anything that held work up, and a plain feature request is not in scope", { timeout: 120000 }, () => {
@@ -53,7 +58,7 @@ test("story shape: Root cause, Improve (names the rule, gate, prompt or code and
 });
 
 test("close guard: story resolve done on a problem story with an empty Root cause is refused, naming the heading", { timeout: 120000 }, (t) => {
-  const { storyProject } = require("./helpers/story-mgmt");
+  const { storyProject } = require("../helpers/story-mgmt");
   const p = storyProject(t);
   const shape = (cause) => `Root cause: ${cause}\nImprove: the playbook-loop rule\nFix: unblock the gate`;
   p.ok("add", "Gate held work up", "--details", shape(""));
