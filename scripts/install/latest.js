@@ -21,6 +21,7 @@ const { dirtyFiles } = require("./pull-first");
 const ANOTHER = "another trickster update is running in this clone";
 const DIRTY = "the main checkout has uncommitted changes";
 const git = (cwd, ...args) => spawnSync("git", args, { cwd, encoding: "utf8", windowsHide: true, timeout: 120000 });
+const printable = (text) => String(text).replace(/[\p{C}\p{Zl}\p{Zp}]/gu, "?").slice(0, 400); // a child's text on one line: no control or direction characters
 const lastLine = (ran) => (ran.stderr || ran.error?.message || `exit ${ran.status}`).trim().split(/\r?\n/).pop();
 
 /** fn() under the clone's update lock (held for the new plugin's update too: update.js HELD); null when another holds it */
@@ -82,8 +83,9 @@ function afterMerge(root, { version, base, out = console.log }) {
     let newer;
     try { newer = !pin || compareVersions(version, pin) > 0; } catch { newer = true; /* a pin that is no version: the update decides */ }
     if (!newer) return skip(`trickster ${version} is not newer than this clone's pin ${pin}: the pin never moves back`);
-    const code = updateFromChat(main, { version, out });
-    out(code === 0 ? `Updated this clone to ${version}: type /reload-plugins` : `Update of this clone to ${version} failed: run /trickster:update`);
+    let why = ""; // the last line said, or the new plugin's own reason
+    const code = updateFromChat(main, { version, out: (line) => { why = line; out(line); }, failed: (line) => { why = line; } });
+    out(code === 0 ? `Updated this clone to ${version}: type /reload-plugins` : `Update of this clone to ${version} failed (${printable(why)}): run /trickster:update`);
     return 0;
   });
   return ran === null ? skip(ANOTHER) : ran;

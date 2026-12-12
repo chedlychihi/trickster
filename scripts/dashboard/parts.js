@@ -4,8 +4,7 @@ const { esc, part } = require("./html");
 const { boardPage, boardParts } = require("./board");
 const { storyPanel } = require("./panel");
 const { navCounts } = require("./shell");
-const { liveZone, needsZone } = require("./topbar");
-const { needsYou } = require("./board");
+const { liveZone, needsZone, needsOf } = require("./topbar");
 const { todoPage } = require("./lists");
 const { checksPage, runsPage, runPage } = require("./checks");
 const { codexPage, changesPage } = require("./codex");
@@ -72,7 +71,7 @@ function createParts({ root, config, registry }) {
     draws.done = () => kept(state, `done-whole|${asked(state)}`, () => boardOf(state).lazy.done()); // the part fetch gets the cards; the page holds the count only
     draws["nav-counts"] = () => navCounts(state, registry, active);
     draws["top-live"] = () => liveZone(state);
-    draws["top-needs"] = () => needsZone(state, needsYou(state.list.items, state.prs, state));
+    draws["top-needs"] = () => needsZone(state, needsOf(state));
     return draws;
   }
 
@@ -93,7 +92,7 @@ function createParts({ root, config, registry }) {
     const parts = { ...drawnParts }; // the kept parts stay as drawn
     parts["nav-counts"] = navCounts(state, registry);
     parts["top-live"] = liveZone(state); // the header's live parts (topbar.js), on every page
-    parts["top-needs"] = needsZone(state, needsYou(state.list.items, state.prs, state));
+    parts["top-needs"] = needsZone(state, needsOf(state));
     const next = new Map(Object.entries(parts).map(([id, html]) => [id, hash(Object.hasOwn(members, id) ? JSON.stringify(members[id]) : html)]));
     for (const id of watched) {
       try {

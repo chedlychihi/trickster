@@ -11,7 +11,7 @@ const Status = require("../ship/status");
 const Cards = require("../story/cards");
 const { branchCommits, testsFirst } = require("../checks/feature-tests");
 const { context, readJob, saveJob, record } = require("./jobs");
-const { git, snapshot, sameTree, clone, checkGitSetup } = require("./tree");
+const { git, snapshot, sameTree, clone, checkGitSetup, jobHead } = require("./tree");
 const { acquireHeavy } = require("../lib/heavy-slot");
 const { currentMode } = require("../lib/workflow-mode");
 
@@ -142,18 +142,18 @@ async function collect(root, text, { env = process.env } = {}) {
     const job = readJob(store, item.id);
     if (!job) throw new Error("No Codex job to collect");
     if (job.state === "collected") return job;
-    if (job.state !== "done") throw new Error(`Cannot collect a ${job.state} job; review its report, then run it again (trickster codex run replaces a red job or one whose runner died)`);
+    if (!["done", "red"].includes(job.state)) throw new Error(`Cannot collect a ${job.state} job; review its report, then run it again (trickster codex run replaces a red job or one whose runner died)`);
     release(); release = null;
     /** true when the job record is still the one read above (a second collect may have saved it meanwhile) */
-    const unchanged = () => { const now = readJob(store, item.id); return now?.state === "done" && now.startedAt === job.startedAt; };
+    const unchanged = () => { const now = readJob(store, item.id); return now?.state === job.state && now.startedAt === job.startedAt; };
     slot = await acquireHeavy({ mode: currentMode(root, store.config), job: "codex-collect", story: item.id, heavySlots: store.config.heavySlots, root });
     checkGitSetup(job);
-    if (git(job.worktree, ["rev-parse", "HEAD"]).trim() !== job.base) throw new Error("Job HEAD moved since start; review its commits before collection");
+    const real = jobHead(job, store.config.branches.base, require("../lib/main-checkout").mainCheckout(root));
     if (git(job.worktree, ["branch", "--show-current"]).trim() !== job.branch) throw new Error("Job branch changed since start");
     const target = snapshot(job.worktree);
     const stage = fs.mkdtempSync(path.join(path.dirname(job.worktree), `collect-${job.id}-`));
     try {
-      clone(job.worktree, stage, job.base, job.branch);
+      clone(job.worktree, stage, job.base, job.branch, real);
       const supplied = patches(job);
       if (supplied) apply(stage, supplied[0]);
       else materialize(stage, target, true);
@@ -192,7 +192,7 @@ async function collect(root, text, { env = process.env } = {}) {
       checkGitSetup(job);
       sameTree(target, snapshot(job.worktree));
       git(job.worktree, ["fetch", "--no-tags", "--", stage, job.branch]);
-      git(job.worktree, ["update-ref", `refs/heads/${job.branch}`, head, job.base]);
+      git(job.worktree, ["update-ref", `refs/heads/${job.branch}`, head, real]);
       git(job.worktree, ["reset", "--mixed", head]);
       const done = { ...job, state: "collected", testsCommit, head, failing, collectedAt: new Date().toISOString() };
       saveJob(store, done);
@@ -211,6 +211,8 @@ async function collect(root, text, { env = process.env } = {}) {
           record(store, red, "codex-red", { reason: red.reason, report: job.report });
         }
       }
+      // a red job with nothing collectable: say how a red job goes on
+      if (job.state === "red" && !error.red) error.message += `; the job is red: review its report, then run it again (trickster codex run replaces a red job)`;
       throw error;
     } finally {
       // Only the newly created, resolved sibling clone is removed. A published job and its patches are retained.

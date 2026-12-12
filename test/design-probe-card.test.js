@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { storyProject } = require("./helpers/story-mgmt");
-const { sectionOf, specText, commitSpec, cardFile } = require("./helpers/probe-spec");
+const { sectionOf, specText, v4Text, commitSpec, cardFile } = require("./helpers/probe-spec");
 
 const T = { timeout: 120000 };
 const noSection = (id, file) => `card refused: #${id}: spec ${file} has no "## Design probe" section (rule design-probe)`;
@@ -22,7 +22,7 @@ function setup(t, config = {}, cardOptions = {}) {
   p.story = (title, { kind = "feature", specs = [{}], tests = false } = {}) => {
     p.ok("add", title, "--kind", kind);
     const id = p.id(title);
-    for (const [at, spec] of specs.entries()) commitSpec(p, id, { file: `probe-${at}.md`, text: specText(id, spec.options), ...(spec.file ? { file: spec.file } : {}) });
+    for (const [at, spec] of specs.entries()) commitSpec(p, id, { file: `probe-${at}.md`, text: spec.v4 ? v4Text(id, spec.v4) : specText(id, spec.options), ...(spec.file ? { file: spec.file } : {}) });
     if (tests) p.ok("fact", String(id), "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch: `feature/${id}-probe`, commit: "abc1234", failing: 2 }));
     return id;
   };
@@ -37,18 +37,18 @@ const refusedAs = (p, id, done, line) => {
   assert.equal(p.cardJson(id), false, "a refused card writes no file");
   assert.ok(!p.item(id).route, "a refused card writes no route");
 };
-const V3 = (extra = {}) => ({ options: { mark: "spec v3", section: sectionOf(), ...extra } });
+const V4 = (v4 = {}) => ({ v4 }); // a valid spec v4 (docs/specs/spec-use-cases.md): a spec new on a branch needs it
 
 test("card save: a feature card whose branch spec lacks the section is refused with the message, nothing written", T, (t) => {
   const p = setup(t);
-  const id = p.story("Cart é", { specs: [{ options: { mark: "spec v3" } }] });
+  const id = p.story("Cart é", { specs: [{ options: { mark: "spec v4" } }] });
   assert.equal(fs.existsSync(path.join(p.main, "docs", "specs")), false, "the spec is on its branch only");
   refusedAs(p, id, p.save(id), noSection(id, "docs/specs/probe-0.md"));
 });
 
 test("card save: the same card saves once the branch spec holds the section", T, (t) => {
   const p = setup(t);
-  const id = p.story("Cart é", { specs: [V3()] });
+  const id = p.story("Cart é", { specs: [V4()] });
   saved(p.save(id));
   assert.equal(p.cardJson(id), true);
 });
@@ -77,7 +77,7 @@ test("card save: an unmarked spec with a valid section saves", T, (t) => {
 
 test("card save: two specs of the story, one lacking the section, is refused naming the one lacking it", T, (t) => {
   const p = setup(t);
-  const id = p.story("Cart é", { specs: [V3(), { options: { mark: "spec v3" } }] });
+  const id = p.story("Cart é", { specs: [V4(), { options: { mark: "spec v4" } }] });
   refusedAs(p, id, p.save(id), noSection(id, "docs/specs/probe-1.md"));
 });
 
@@ -95,7 +95,7 @@ test("card save: a spec of another story whose heading says builds on #<id> does
 test("card save: a spec of another story that builds on this one is not read when this story's own spec is valid", T, (t) => {
   const p = setup(t);
   p.ok("add", "Other é", "--kind", "feature");
-  const id = p.story("Cart é", { specs: [V3()] });
+  const id = p.story("Cart é", { specs: [V4()] });
   const other = p.id("Other é");
   commitSpec(p, id, { file: "other.md", text: specText(other, { mark: "spec v3", heading: `Other: a change (story #${other}, builds on #${id})` }) });
   saved(p.save(id));
@@ -103,7 +103,7 @@ test("card save: a spec of another story that builds on this one is not read whe
 
 test("card save: a risky card of a feature story is refused alike without the section", T, (t) => {
   const p = setup(t, {}, { extra: "## First real run\n- a stale-branch test: a branch behind its base\n" });
-  const id = p.story("Ship é", { specs: [{ options: { mark: "spec v3" } }], tests: true });
+  const id = p.story("Ship é", { specs: [{ options: { mark: "spec v4" } }], tests: true });
   refusedAs(p, id, p.save(id, "--route", "risky"), noSection(id, "docs/specs/probe-0.md"));
 });
 
@@ -114,19 +114,19 @@ test("card save: a Fix and a Chore card save with no spec at all", T, (t) => {
 
 test("card save: a tiny-route card of a feature story saves with a spec lacking the section", T, (t) => {
   const p = setup(t, {}, { files: ["docs/guide.md"] });
-  const id = p.story("Guide é", { specs: [{ options: { mark: "spec v3" } }] });
+  const id = p.story("Guide é", { specs: [{ options: { mark: "spec v4" } }] });
   assert.match(saved(p.save(id)).stdout, new RegExp(`#${id} route tiny`));
 });
 
 test("card save: designProbe.kinds false turns the refusal off, even for a risky card", T, (t) => {
   const p = setup(t, { designProbe: { kinds: false }, planner: { overlap: "warn" } }, { extra: "## First real run\n- a stale-branch test: a branch behind its base\n" });
-  saved(p.save(p.story("Cart é", { specs: [{ options: { mark: "spec v3" } }] })));
+  saved(p.save(p.story("Cart é", { specs: [V4({ parts: { "Design probe": null } })] })));
   saved(p.save(p.story("Ship é", { specs: [], tests: true }), "--route", "risky"));
 });
 
 test("card save: a valid section still meets the tests-written fact of a started full chain", T, (t) => {
   const p = setup(t);
-  const id = p.story("Cart é", { specs: [V3()] });
+  const id = p.story("Cart é", { specs: [V4()] });
   p.ok("fact", String(id), "agent-started", "--force", "test setup: the full chain has started", "--by", "test-writer", "--data", JSON.stringify({ role: "test-writer" }));
   const done = p.save(id);
   assert.equal(done.status, 1, done.stdout);
@@ -135,20 +135,20 @@ test("card save: a valid section still meets the tests-written fact of a started
 
 test("card save: a valid section still meets the Failure modes of a protected path", T, (t) => {
   const p = setup(t, { runtime: { protected: ["src/core/"] } }, { files: ["src/core/store.js"], extra: "## First real run\n- a stale-branch test: a branch behind its base\n" }); // a protected path routes risky
-  const done = p.save(p.story("Core é", { specs: [V3()], tests: true }));
+  const done = p.save(p.story("Core é", { specs: [V4()], tests: true }));
   assert.equal(done.status, 1, done.stdout);
   assert.match(done.stderr, /Card is missing: Failure modes/);
 });
 
 test("card save: a valid section still meets the risky card's ## First real run", T, (t) => {
   const p = setup(t);
-  const done = p.save(p.story("Ship é", { specs: [V3()] }), "--route", "risky");
+  const done = p.save(p.story("Ship é", { specs: [V4()] }), "--route", "risky");
   assert.equal(done.status, 1, done.stdout);
   assert.match(done.stderr, /## First real run/);
 });
 
 // Fix round 1 (security finding 1): the old-mark exemption holds only for a spec file already on the base branch with that mark
-const notOld = (file) => `spec ${file} is not an old-mark spec on base main: a spec new on the branch or re-marked needs "<!-- template: spec v3 -->" and a "## Design probe" section`;
+const notOld = (file) => `spec ${file} is not an old-mark spec on base main: a spec new on the branch or re-marked needs "<!-- template: spec v4 -->" and the sections "## Use cases", "## User journeys", "## Design probe"`;
 const onBase = (p, id, mark) => commitSpec(p, id, { branch: "main", file: "probe-0.md", text: specText(id, { mark }) }); // main is held by the temp project: it takes the commit there
 
 test("card save: a spec new on the branch marked spec v2 or spec without the section is refused, nothing written", T, (t) => {

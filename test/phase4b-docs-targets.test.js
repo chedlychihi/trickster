@@ -123,7 +123,7 @@ test("README stays short (#424): at most 120 lines, build history lives in CHANG
 
 test("feature-spec rule: the template is v3 with Touches (In flight row), Alternatives and non-goals, Design probe, Rollout, Contract and a required Reuse row filled before the Q&A", () => {
   const rule = read("rules", "feature-spec.md");
-  assert.match(rule, /<!-- template: spec v3 -->/); // v3 adds Design probe (#675)
+  assert.match(rule, /<!-- template: spec v4 -->/); // v4 adds Use cases and User journeys (#896), v3 Design probe (#675)
   for (const name of ["Touches", "Alternatives and non-goals", "Design probe", "Rollout", "Contract"]) assert.match(rule, new RegExp(`## ${name}`), name);
   assert.match(rule, /In flight/);
   assert.match(rule, /Reuse[^\n]*required|required[^\n]*Reuse/i);

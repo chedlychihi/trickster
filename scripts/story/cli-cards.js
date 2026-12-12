@@ -55,7 +55,7 @@ function card(rest, { store, out, err, local, cwd, env }) {
       if (gate) return fail(`Card refused: ${gate}`);
       const never = who === "codex" && require("../codex/kinds").refusal(id, text, store.config, store.root);
       if (never) return fail(`Card refused: ${never}`);
-      const probe = require("./design-probe").cardRefusal(store, found.item, { route: route.path });
+      const probe = require("./design-probe").cardRefusal(store, found.item, { route: route.path, warn: (line) => err(`warning: ${line}`) });
       if (probe) return fail(probe);
       if (missing) return fail(missing);
       if (!Cards.FORS.includes(who)) return fail(`--for is one of ${Cards.FORS.join(", ")}`);

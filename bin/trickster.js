@@ -29,6 +29,7 @@ const USAGE = `trickster ${VERSION}
                                       (agents never start a browser themselves; ui.browser names another)
   shot --diff <built.png> <target.png>  the differing boxes of two PNGs, or "no difference"
   codex run|collect <story>           sandboxed job in a full clone; collect tests-first patches or uncommitted work
+  verdict <APPROVED|CHANGES> --sha <40-char head> [--classes <a>;<b>]  a reviewer agent records its own verdict (never the main conversation)
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
   story status [--json] [--no-file] [--since <ISO>]  the plan as one view (local data only), also written to <state>/status.md
   story track add|set|order|move|remove|retire|list    tracks of the plan view; story status need add|done: notes; status step add|state|done|drop|clear: goal steps
@@ -162,8 +163,9 @@ function audit(args) {
   const { loadConfig, withDefaults } = require("../scripts/lib/config");
   const root = require("../hooks/pinned.js").gitPaths(process.cwd())?.top || process.cwd();
   const config = loadConfig(root) || withDefaults({});
-  const done = require("../scripts/audit/run").audit(root, config, { update: args.includes("--update-baseline") });
+  const done = require("../scripts/audit/run").audit(root, config, { update: args.includes("--update-baseline"), specCases: config.work ? require("../scripts/lib/workflow-mode").profileOf(root, config).specCases : "block" }); // the clone's active profile (#896)
   for (const area of done.updated) console.log(`baseline ${area} updated (.trickster-baselines/)`);
+  for (const line of done.warnings) console.log(`warning: ${line}`);
   console.log(done.problems.length ? done.problems.map((line) => `- ${line}`).join("\n") : "Audit clean.");
   return done.problems.length ? 1 : 0;
 }
@@ -198,6 +200,7 @@ function main(argv) {
   if (command === "hook") return hook(rest[0]);
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
   if (command === "story") return require("../scripts/story/cli").main(rest);
+  if (command === "verdict") return require("../scripts/story/verdict").main(rest);
   if (command === "changelog") return require("../scripts/story/changelog").main(rest);
   if (command === "references") return require("../scripts/references/cli").main(rest);
   if (command === "switch") return require("../scripts/switch/cli").main(rest);

@@ -115,13 +115,23 @@ function withLock(file, fn, { timeoutMs = 10000, everyMs = 50, pause = sleep, is
 
 /** A file or folder copied, folder by folder. Never fs.cpSync: on Node 22 under Windows it silently left files out when
  * the target path had an 8.3 short name and accents (trickster issue #11). A link (a symlink, a junction) is refused:
- * copying what it points at would bring outside files in, and a loop would never end */
-function copyTree(from, to) {
-  const stat = fs.lstatSync(from);
+ * copying what it points at would bring outside files in, and a loop would never end. `skipGone`: what vanishes from
+ * `from` while it copies (ENOENT) is left out, never an error */
+function copyTree(from, to, { skipGone = false } = {}) {
+  const read = (fn) => { try { return fn(from); } catch (error) { if (skipGone && error.code === "ENOENT") return null; throw error; } };
+  const stat = read(fs.lstatSync);
+  if (!stat) return;
   if (stat.isSymbolicLink()) throw new Error(`refused to copy a link: ${from}`);
-  if (!stat.isDirectory()) return fs.copyFileSync(from, to);
+  if (!stat.isDirectory()) {
+    try { fs.copyFileSync(from, to); } catch (error) {
+      if (!skipGone || error.code !== "ENOENT" || fs.existsSync(from)) throw error; // still there: the target is what is missing
+    }
+    return;
+  }
+  const names = read(fs.readdirSync);
+  if (!names) return;
   fs.mkdirSync(to, { recursive: true });
-  for (const name of fs.readdirSync(from)) copyTree(path.join(from, name), path.join(to, name));
+  for (const name of names) copyTree(path.join(from, name), path.join(to, name), { skipGone });
 }
 
 const pauseAsync = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -230,4 +240,4 @@ async function acquireLane(name, { onWait = console.log, root = process.cwd(), w
 }
 
 module.exports = { writeJson, writeText, readJson, setAside, withLock, lockHolder, takeOverStale, copyTree,
-  acquireLane, tryMachineLock, lockFolder, pauseAsync };
+  acquireLane, tryMachineLock, lockFolder, pauseAsync, sleep };

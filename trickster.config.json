@@ -1,5 +1,5 @@
 {
-  "version": 15,
+  "version": 16,
   "channel": "dev",
   "project": {
     "name": "trickster main",
@@ -153,6 +153,9 @@
         "test/codex-partial.test.js",
         "test/codex-heavy-timeout.test.js",
         "test/codex-collect-lanes.test.js",
+        "test/codex-collect-gaps.test.js",
+        "test/codex-collect-forged-base.test.js",
+        "test/codex-gitprint-merge.test.js",
         "test/codex-job-kinds.test.js",
         "test/codex/**",
         "test/gate-lessons.test.js"
@@ -166,6 +169,9 @@
         "test/codex-partial.test.js",
         "test/codex-heavy-timeout.test.js",
         "test/codex-collect-lanes.test.js",
+        "test/codex-collect-gaps.test.js",
+        "test/codex-collect-forged-base.test.js",
+        "test/codex-gitprint-merge.test.js",
         "test/codex-job-kinds.test.js",
         "test/codex/**/*.test.js",
         "test/gate-lessons.test.js"
@@ -194,6 +200,8 @@
         "test/watch-and-learn-rules.test.js",
         "test/journeys/story-types.test.js",
         "test/journeys/story-facts-by-tool.test.js",
+        "test/journeys/story-facts-by-tool-guard.test.js",
+        "test/journeys/story-facts-by-tool-calls.test.js",
         "test/story-fact-lines.test.js",
         "test/journeys/story-facts-by-check.test.js",
         "test/journeys/story-whole-text.test.js",
@@ -215,6 +223,7 @@
         "test/journeys/guardrails-rounds.test.js",
         "test/journeys/guardrails-answers.test.js",
         "test/journeys/guardrails-threats.test.js",
+        "test/journeys/verdict-command.test.js",
         "test/journeys/guardrails-counting.test.js",
         "test/journeys/review-gate.test.js",
         "test/journeys/story-set-parent.test.js",
@@ -270,6 +279,8 @@
         "test/watch-and-learn-rules.test.js",
         "test/journeys/story-types.test.js",
         "test/journeys/story-facts-by-tool.test.js",
+        "test/journeys/story-facts-by-tool-guard.test.js",
+        "test/journeys/story-facts-by-tool-calls.test.js",
         "test/story-fact-lines.test.js",
         "test/journeys/story-facts-by-check.test.js",
         "test/journeys/story-whole-text.test.js",
@@ -288,6 +299,7 @@
         "test/journeys/guardrails-rounds.test.js",
         "test/journeys/guardrails-answers.test.js",
         "test/journeys/guardrails-threats.test.js",
+        "test/journeys/verdict-command.test.js",
         "test/journeys/guardrails-counting.test.js",
         "test/journeys/retro-intake-writer.test.js",
         "test/journeys/retro-intake-close.test.js",
@@ -437,7 +449,9 @@
         "test/gates-read-profile.test.js",
         "test/gates-read-profile-line.test.js",
         "test/gates-read-profile-ci.test.js",
-        "test/merge/**"
+        "test/merge/**",
+        "test/journeys/profile-proof-merge.test.js",
+        "test/journeys/profile-proof-compare.test.js"
       ],
       "testGlob": [
         "test/ship-merge.test.js",
@@ -473,7 +487,9 @@
         "test/gates-read-profile.test.js",
         "test/gates-read-profile-line.test.js",
         "test/gates-read-profile-ci.test.js",
-        "test/merge/**/*.test.js"
+        "test/merge/**/*.test.js",
+        "test/journeys/profile-proof-merge.test.js",
+        "test/journeys/profile-proof-compare.test.js"
       ]
     },
     {
@@ -515,7 +531,8 @@
         "test/playbooks.test.js",
         "scripts/lib/playbooks.js",
         "test/playbooks-safety.test.js",
-        "test/install/**"
+        "test/install/**",
+        "test/journeys/profile-proof-workflow.test.js"
       ],
       "testGlob": [
         "test/ci-route-setup.test.js",
@@ -549,7 +566,8 @@
         "test/playbooks.test.js",
         "test/playbooks-safety.test.js",
         "test/playbooks-lows.test.js",
-        "test/install/**/*.test.js"
+        "test/install/**/*.test.js",
+        "test/journeys/profile-proof-workflow.test.js"
       ]
     },
     {
@@ -632,6 +650,7 @@
         "test/dashboard-linked-client.test.js",
         "test/dashboard-linked-rules.test.js",
         "test/dashboard-linked.test.js",
+        "test/dashboard-orphan.test.js",
         "test/dashboard-part1.test.js",
         "test/dashboard-part2-client.test.js",
         "test/dashboard-part2-undo.test.js",
@@ -757,6 +776,7 @@
         "test/dashboard-linked-client.test.js",
         "test/dashboard-linked-rules.test.js",
         "test/dashboard-linked.test.js",
+        "test/dashboard-orphan.test.js",
         "test/dashboard-part1.test.js",
         "test/dashboard-part2-client.test.js",
         "test/dashboard-part2-undo.test.js",
@@ -865,7 +885,6 @@
     "syncScope": "none"
   },
   "prGate": {
-    "ciParallel": true,
     "requiredChecks": [
       "check (ubuntu-latest)"
     ],
@@ -879,9 +898,11 @@
           ],
           "required": [
             "linux"
-          ]
+          ],
+          "parallel": true
         },
-        "review": "none"
+        "review": "none",
+        "proof": "ci"
       },
       "standard": {
         "local": "affected",
@@ -892,9 +913,11 @@
           ],
           "required": [
             "linux"
-          ]
+          ],
+          "parallel": true
         },
-        "review": "one"
+        "review": "one",
+        "proof": "ci"
       },
       "strict": {
         "local": "full",
@@ -905,9 +928,11 @@
           ],
           "required": [
             "linux"
-          ]
+          ],
+          "parallel": true
         },
-        "review": "risky"
+        "review": "risky",
+        "proof": "ci"
       }
     },
     "ci": "github"

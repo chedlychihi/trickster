@@ -29,7 +29,7 @@ skipping a step, read rule `no-shortcuts` (its excuses); each session ends with 
    - Would it copy a pattern once more? Ask whether to build it on a refactor (one shared piece) or the quick way, with
      the size of each.
 2. **Branch** `feature/<name>` from a fresh `origin/<base>`, local only; save the spec with `## Test plan` and
-   `## Status` (`<!-- template: spec v3 -->` on its first line; `## Design probe`, rule design-probe).
+   `## Status` (`<!-- template: spec v4 -->` on its first line; `## Use cases` and `## User journeys` drafted before round 1; `## Design probe`, rule design-probe).
 3. **Spec review** of the draft, its readers started together: `trickster:spec-reviewer`; on a screen story
    `trickster:ux-reviewer` (`ui.uxReviewer`); on a risky story (a Touches file on the router's risky list, or the owner's
    pick) or one with more than 3 build items (the Touches count) a second `trickster:spec-reviewer` with the brief line

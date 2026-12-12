@@ -94,8 +94,9 @@ function pinMerge(t, { dev = false, base = "old", head } = {}) {
 }
 function assertFlow() { if (!flowText()) throw new Error(`setup wrote no ${FLOW}`); }
 
-/** `text` with the job's time limit per system (#699), or with the one number of the files before it */
-const withLine = (text, value) => text.replace(/^    timeout-minutes: .*$/m, () => `    timeout-minutes: ${value}`);
-const withLimits = (text, linux, windows) => withLine(text, `\${{ matrix.os == 'windows-latest' && ${windows} || ${linux} }}`);
+/** `text` with the lane jobs' time limit per system (#699; the one fixed text of #870 has a lane job per system), or with the one number of the files before it */
+const withLimits = (text, linux, windows) => [["ubuntu", linux], ["windows", windows]].reduce((out, [system, minutes]) =>
+  out.replace(new RegExp(String.raw`(^  lanes-${system}:\n[\s\S]*?^    timeout-minutes: )\d+`, "m"), (_, head) => head + minutes), text);
+const withLine = (text, value) => withLimits(text, value, value);
 
 module.exports = { FLOW, trickster, publicEnv, savedPin, cli, setup, configured, flowText, flowFiles, pinMerge, withLine, withLimits };

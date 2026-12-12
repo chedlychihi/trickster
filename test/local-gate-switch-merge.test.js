@@ -124,7 +124,7 @@ test("localGate off: a red, a pending or a missing required check refuses with t
 // --- rows 6-10, 15 (guards): what the switch does not change ------------------------------------------------------------
 test("guard: no switch file: a PR editing the config or the workflows still runs the local gate", slow, async (t) => {
   for (const kind of ["config", "workflow"]) await t.test(kind, slow, (t) => {
-    const p = pr(t, kind, { checks: [run("lint", "pending", { workflow: "other" })] });
+    const p = pr(t, kind, { checks: [...both(), run("lint", "pending", { workflow: "other" })] });
     const done = p.merge();
     merged(p, done);
     assert.ok(p.ran().length > 0, "localGate ran");
@@ -187,7 +187,7 @@ test("guard: the config check refuses a localGate or switches key as unknown", (
 test("localGate state unreadable (bad JSON, a non-object, a wrong value, a directory): the config PR still runs the local gate", slow, async (t) => {
   const states = { "bad JSON": "{nope", "a non-object": "[]", "a wrong value": JSON.stringify({ localGate: { value: 7, at: "x", by: "owner" } }), "a directory": null };
   for (const [name, state] of Object.entries(states)) await t.test(name, slow, (t) => {
-    const p = pr(t, "config", { checks: [run("lint", "pending", { workflow: "other" })] });
+    const p = pr(t, "config", { checks: [...both(), run("lint", "pending", { workflow: "other" })] });
     const file = seedState(p.trust, state ?? "x");
     if (state === null) { fs.rmSync(file, { force: true }); fs.mkdirSync(file); }
     const done = p.merge();

@@ -41,6 +41,7 @@ function project(t, { config = minimalConfig() } = {}) {
   git("config", "user.name", "t");
   git("config", "commit.gpgsign", "false");
   git("config", "core.autocrlf", "false"); // gate worktrees must check out the same bytes the fixture writes
+  git("config", "maintenance.auto", "false"); // a commit may start it detached: its lock file came and went inside a fixture listing
   if (config !== null) fs.writeFileSync(path.join(main, "trickster.config.json"), config);
   fs.writeFileSync(path.join(main, ".gitignore"), ".trickster/\n");
   git("add", "-A");
@@ -81,6 +82,7 @@ function projectTemplate({ config = minimalConfig() } = {}) {
     git("config", "user.name", "t");
     git("config", "commit.gpgsign", "false");
     git("config", "core.autocrlf", "false");
+    git("config", "maintenance.auto", "false"); // a commit may start it detached: its lock file came and went inside a fixture listing
     if (config !== null) fs.writeFileSync(path.join(main, "trickster.config.json"), config);
     fs.writeFileSync(path.join(main, ".gitignore"), ".trickster/\n");
     git("add", "-A");

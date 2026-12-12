@@ -1,5 +1,6 @@
 // GitHub merge gates: the base chooses the route, a fresh fetched head supplies the diff and audit, and the final
-// check read is bound to the same head after fetching the base again. No clone-local green evidence is read here.
+// check read is bound to the same head after fetching the base again. proof.js chooses the single reader; these CI
+// readers are never called for local or train proof. No clone-local green evidence is read here.
 const fs = require("node:fs");
 const path = require("node:path");
 const { git, gitWith } = require("./context");
@@ -9,6 +10,7 @@ const { remoteBase } = require("../lib/branches");
 const { withBase } = require("../lanes/base-worktree");
 const { auditChanged } = require("./merge-gate");
 const { lintFile } = require("../checks/cheap-gates");
+const { specCasesOf } = require("../lib/config-work");
 const { ghJson } = require("../lib/gh");
 const { readChecks, report, refusal, clean } = require("./pr-checks");
 const { workflowCheck } = require("./ci-workflow");
@@ -38,8 +40,8 @@ function diffOf(ctx, gate, pr) {
 }
 
 /**
- * Config and workflow changes, including both sides of renames and deletions, need the base's local commands, unless the clone's
- * localGate switch is off (#749): then the required check decides. → { fallback, files, reason: files | risky | unread | none, line, skipped }
+ * Read the diff and certify the workflow. The legacy fallback reason still screens the GitHub train; for a single PR,
+ * proof.prepare selects the reader after ready computes its profile. → { fallback, files, reason, line, skipped }
  */
 function route(ctx, gate, pr) {
   if (pr.mergeable === "CONFLICTING") throw new Error(`PR #${pr.number} has merge conflicts with its base on GitHub: resolve them and run merge again`);
@@ -132,7 +134,7 @@ async function auditHead(ctx, gate, pr, files) {
     const { blocked, notes } = await auditChanged(ctx, gate, { dir, base, files });
     if (blocked.length) throw new Error(["Merge gate: doctor --audit finds new problems in files this PR changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"));
     const oversize = files.filter((file) => fs.existsSync(path.join(dir, file)))
-      .flatMap((file) => lintFile(file, fs.readFileSync(path.join(dir, file), "utf8"), gate.config.lint));
+      .flatMap((file) => lintFile(file, fs.readFileSync(path.join(dir, file), "utf8"), { ...gate.config.lint, specCases: specCasesOf(gate.config.work) }));
     if (oversize.length) throw new Error(["Merge gate: lint finds problems in files this PR changes:", ...oversize].join("\n"));
     if (notes.length) console.log(`Audit note (not blocking): ${notes.join(", ")}`);
   }, { commit: pr.headRefOid, config: gate.config, prefix: "trickster-ci-", label: "CI audit" });

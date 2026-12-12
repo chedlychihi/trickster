@@ -82,7 +82,7 @@ Open questions: none (owner answers 27-11).
   `TRICKSTER_RELOAD=<version>`; the copy's `guided-collab` hook adds `trickster <version> is installed: type
   /reload-plugins` as additional context once per `session_id` (marker `<state>/reload-seen.json`, as
   `known-errors.js:41-46`); `pinned.js` never writes its own output beside the copy's. Plugin newer than
-  `current.json` → refused as today (`versions differ: …`, type /trickster:update); release channel → strict as today.
+  `current.json` → the pinned copy runs too, with one notice (#429, `update-lock-race.md`); an exact version in the config → strict.
 - Going back (an older plugin's update over the backup it left, `goBack`): works as today; on the dev channel the
   restored config keeps `"dev"`, `current.json` names the older version and `.claude/settings.json` has no `ref`.
 - `update --latest`: the newest tag for the project's channel (`newestFor`) from `git ls-remote --tags` of the
@@ -116,7 +116,7 @@ temp folders with spaces and non-ASCII letters:
    `current.json` moved; the pinned copy of the new version verified.
 3. Hooks (`inspect`): dev, plugin = `current.json` → runs, `pin` is the version; plugin older → runs with
    `TRICKSTER_RELOAD`, and `guided-collab` adds the reload line once per session id (a second prompt: none); plugin
-   newer → refused; no `current.json` → refused naming `/trickster:update`; release channel, plugin older → refused
+   newer → runs (`update-lock-race.md`); no `current.json` → refused naming `/trickster:update`; release channel, plugin older → refused
    as today; `fixLine` and the git-hooks lines name the version, never `vdev`.
 4. Merge on dev (fake gh, as the dev-release tests): clean main checkout on main → pulled, fake claude called,
    `current.json` moved, last line names `/reload-plugins`; uncommitted change, other branch, a live lane lock naming

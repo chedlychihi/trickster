@@ -8,7 +8,6 @@ const assert = require("node:assert/strict");
 const { rounding } = require("../helpers/guardrails");
 
 const T = { timeout: 180000 };
-const WHY = "no valid verdict line";
 
 test("CHANGES rounds on three heads write one question step with the findings and a needs-you line, the third round only", T, (t) => {
   const p = rounding(t);
@@ -71,21 +70,19 @@ test("a question over 2000 code points is cut under the limit and ends with the 
   assert.match(text, /more: \S+$/);
 });
 
-// ---------- fail closed (decision 17): a reviewer stop with no valid verdict line is a CHANGES round on the head
+// ---------- fail closed (decision 17, #884): a verdict that is not valid records no fact, so it never approves and never counts as a round
 
-/** two valid CHANGES rounds, then `bad(p)` on the third head: a CHANGES verdict fact on that head, counted, the question written */
+/** two valid CHANGES rounds, then `bad(p)` on the third head: no verdict fact on that head, no approval, no question (the command refuses; the old text path wrote a CHANGES fact) */
 function failsClosed(name, bad) {
-  test(`fail closed: ${name} writes a CHANGES verdict fact on the head, counts as a round and never approves`, T, (t) => {
+  test(`fail closed: ${name} records no verdict fact on the head and never approves`, T, (t) => {
     const p = rounding(t);
     p.rounds(2);
     const old = p.head();
     p.fix();
     bad(p, old);
-    const fact = p.verdicts().findLast((one) => one.data.sha === p.head());
-    assert.ok(fact, JSON.stringify(p.verdicts()));
-    assert.deepEqual([fact.data.role, fact.data.verdict, fact.data.why], ["card-reviewer", "CHANGES", WHY]);
+    assert.equal(p.verdicts().findLast((one) => one.data.sha === p.head()), undefined, JSON.stringify(p.verdicts()));
     assert.equal(p.factsOf("approved").length, 0);
-    assert.equal(p.questions().length, 1, "the third round, counted");
+    assert.equal(p.questions().length, 0, "no third round counted");
   });
 }
 failsClosed("a malformed verdict line", (p) => p.verdict("card-reviewer", "APPROVED", { line: `verdict: LGTM sha=${p.head()}` }));
@@ -99,10 +96,10 @@ test("a bare APPROVED first line is no approval and, with no verdict line at all
   assert.equal(p.verdicts().length, 0, JSON.stringify(p.verdicts()));
 });
 
-test("fail closed: a stop of a reviewer started on a branch that does not resolve writes a CHANGES fact on sha unknown", T, (t) => {
+test("fail closed: a verdict of a reviewer started on a branch that does not resolve records no fact", T, (t) => {
   const p = rounding(t);
   p.say("card-reviewer", `APPROVED: reviewed\nverdict: APPROVED sha=${p.head()}`, { branch: "feature/gone" });
-  assert.deepEqual(p.verdicts().map((one) => [one.data.verdict, one.data.sha]), [["CHANGES", "unknown"]]);
+  assert.deepEqual(p.verdicts(), []);
   assert.equal(p.factsOf("approved").length, 0);
 });
 
@@ -122,12 +119,10 @@ test("a verdict line with lens=performance records the role card-reviewer/perfor
   assert.ok(p.item().log.some((one) => one.type === "report" && one.role === "card-reviewer/performance"), JSON.stringify(p.item().log));
 });
 
-test("a bad lens name logs a finding and writes the fail-closed CHANGES fact for the reviewer's own role", T, (t) => {
+test("a bad lens name is no lens (#884: the lens is the brief's, the command has no lens flag): the verdict is the plain role's, never a role named by the bad text", T, (t) => {
   const p = rounding(t);
   p.verdict("card-reviewer", "APPROVED", { lens: "../evil" });
-  assert.ok(p.item().log.some((one) => one.type === "finding" && /lens/i.test(one.text)), JSON.stringify(p.item().log));
-  assert.deepEqual(p.verdicts().map((one) => [one.data.role, one.data.verdict, one.data.sha, one.data.why]), [["card-reviewer", "CHANGES", p.head(), WHY]]);
-  assert.equal(p.factsOf("approved").length, 0);
+  assert.deepEqual(p.verdicts().map((one) => [one.data.role, one.data.verdict, one.data.sha]), [["card-reviewer", "APPROVED", p.head()]]);
 });
 
 // #452: Windows CI's TEMP is an 8.3 name (RUNNER~1) while git gives the long one; a link to the project stands in for it

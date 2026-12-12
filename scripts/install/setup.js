@@ -73,6 +73,9 @@ function configOf(answers, current = {}) {
   config.codex = { ...current.codex, enabled: Boolean(extras.codex) };
   if (extras.ci !== undefined) config.prGate = { ...config.prGate, ci: extras.ci };
   if (extras.profile !== undefined) config.prGate = { ...config.prGate, profiles: { ...config.prGate?.profiles, default: extras.profile } };
+  if (config.ui?.screenshotLane) for (const name of ["standard", "strict"]) { // #870: no parallel lane jobs with a screenshot lane unless stated
+    const profiles = config.prGate?.profiles; config.prGate = { ...config.prGate, profiles: { ...profiles, [name]: { ...profiles?.[name], ci: { parallel: false, ...profiles?.[name]?.ci } } } };
+  }
   // required-ci-run.md A2: the pick is the list; Ubuntu is added only when no generated name is listed, never the second
   const listed = config.prGate?.requiredChecks || [];
   if (config.prGate?.ci === "github" && !NAMES.some((name) => listed.includes(name))) config.prGate = { ...config.prGate, requiredChecks: [...listed, NAMES[0]] };

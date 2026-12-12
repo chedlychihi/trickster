@@ -62,7 +62,7 @@ test("labels: the rule, the feature-spec template and PROBE_LABELS keep the same
   assert.deepEqual(require(path.join(ROOT, "scripts", "story", "design-probe.js")).PROBE_LABELS, LABELS);
   labelsAt(read("rules", "design-probe.md"));
   const template = read("rules", "feature-spec.md");
-  assert.match(template, /<!-- template: spec v3 -->/);
+  assert.match(template, /<!-- template: spec v4 -->/);
   const heading = template.indexOf("## Design probe");
   assert.ok(heading > template.indexOf("## Alternatives and non-goals"), "after Alternatives and non-goals");
   labelsAt(template, heading);

@@ -48,7 +48,7 @@ const BUDGET = {
   "test/phase5b-merge.test.js": 8,
   "test/phase5b-ship.test.js": 16,
   "test/phase5b2-security.test.js": 2,
-  "test/phase5b2.test.js": 6,
+  "test/phase5b2.test.js": 5,
   "test/red-evidence-writers.test.js": 2,
   "test/required-ci-run-merge.test.js": 4,
   "test/required-ci-run-readers.test.js": 1,
