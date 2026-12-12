@@ -114,6 +114,20 @@ test("lessons counts the refusals of the start window in the first line", T, (t)
   assert.match(first, /: 3, at least$/, first);
 });
 
+test("lessons prints the start in local time, counts without lane records and shows the newest record's own text", T, (t) => {
+  const p = lessonsProject(t);
+  p.record({ ago: 3, reason: "waited for #111" });
+  p.record({ ago: 2, reason: "waited for #222" });
+  p.record({ ago: 1, reason: "waited for #333" }); // the newest
+  p.record({ times: 4, command: "check", reason: "lane unit failed", lanes: [{ lane: "unit" }] });
+  const since = new Date(2026, 0, 5, 7, 9); // local 05-01 07:09; the records are all newer
+
+  const done = p.lessons("--since", since.toISOString());
+
+  assert.equal(linesOf(done)[0], "Refusals since 05-01 07:09: 3, at least");
+  assert.equal(groups(done)[0], "3x ship: waited for #333");
+});
+
 test("lessons starts at the batch start by default and --since moves it", T, (t) => {
   const p = lessonsProject(t);
   p.record({ times: 2, command: "recent", ago: -1, reason: "after the batch started" }); // an hour ahead of now
