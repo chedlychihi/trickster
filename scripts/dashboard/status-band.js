@@ -13,8 +13,21 @@ function modelOf(store) {
   return model;
 }
 
+// The one needs list holds every kind the Board counted (#890), one row a story as the pill counts: the model's rows, plus a merge
+// or look row for each story the Board's needs list names (a merge row for an open PR) that the model has no row for; a story
+// a running merge train holds is not waiting. Proposals rows stay (the Status band's own).
+function withBoardNeeds(rows, state) {
+  const { needsYou } = require("./board"), { heldByTrain } = require("./run-rows");
+  const held = (id) => heldByTrain(state.list.items.find((item) => item.id === id) || {}, state), seen = new Set();
+  const kept = rows.filter((row) => !held(row.story) && (seen.add(row.story), true)); // the model's own rows stay, even two of one story
+  const extra = needsYou(state.list.items, state.prs, state).filter((row) => !seen.has(row.id) && ["look", "merge"].includes(row.kind))
+    .map((row) => ({ text: `#${row.id} (${row.text})`, story: row.id, source: row.kind }));
+  return [...kept, ...extra];
+}
+
 function statusData(state) {
-  const { goal, tracks, needs, states } = modelOf(state.store);
+  const { goal, tracks, needs: modelNeeds, states } = modelOf(state.store);
+  const needs = withBoardNeeds(modelNeeds, state);
   const facts = require("../story/tracks").localFacts(state.store);
   const next = require("../story/planner").rankPath(state.list, { facts }).path.slice(0, 3);
   return { plan: goal, tracks, next, needs, states };
@@ -85,21 +98,21 @@ function reportsHtml(groups, now) {
 }
 
 function statusHtml(state) {
-  let summary = `<b>Status</b> <span class="muted">Status unavailable</span>`, body;
+  let summary = `<b data-band-label>Status</b> <span class="muted">Status unavailable</span>`, body;
   try {
     const { plan, tracks, next, needs, states } = statusData(state);
     const reports = listReports(state.root, state.config);
     const newest = reports.flatMap((group) => group.files).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
     const done = plan.steps.filter((step) => step.done).length;
     const segments = Array.from({ length: 10 }, (_, at) => at < Math.round(10 * done / (plan.steps.length || 1)) ? "merged" : "filed");
-    summary = `${icon("route", 14)}<b>Status</b> <span class="muted">Plan <strong>${esc(plan.title || "No plan yet")}</strong></span> ${bar(segments)} <span class="muted">· ${esc(plan.left)} left ·</span> <b class="status-you">${esc(needs.length)} need you</b>`
+    summary = `<b data-band-label>Status</b> <span class="muted">Plan <strong>${esc(plan.title || "No plan yet")}</strong></span> ${bar(segments)} <span class="muted">· ${esc(plan.left)} left ·</span> <b class="status-you">${esc(needs.length)} need you</b>`
       + (newest ? `<span class="status-newest muted">newest report ${esc(day(newest.at).slice(-5))}</span>` : "");
     body = `<div class="status-columns">${planHtml(plan, state)}<div class="status-middle">${tracksHtml(tracks, reports)}${nextHtml(next, state, states)}</div>${needsHtml(needs)}${reportsHtml(reports, state.now)}</div>`;
   } catch (error) {
     body = `<p class="status-empty" data-status-error role="status">Could not read status: ${esc(error.message || "unavailable")}</p>`;
   }
-  return section({ look: "box", data: { "data-status-box": "" }, body: fold({ summary, body, data: { "data-status-band": "", "data-fold-key": "status" } }) });
+  return section({ look: "box", data: { "data-status-box": "", "data-band-box": "" }, body: fold({ summary, body, data: { "data-status-band": "", "data-fold-key": "status" } }) });
 }
 
 const statusPart = (state) => part("status", statusHtml(state));
-module.exports = { statusData, statusHtml, statusPart, tracksHtml, nextHtml, needsHtml };
+module.exports = { withBoardNeeds, statusData, statusHtml, statusPart, tracksHtml, nextHtml, needsHtml };

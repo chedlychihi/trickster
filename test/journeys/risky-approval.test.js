@@ -212,10 +212,10 @@ test("auto-ship: the hand-off worktree on another branch: the skip line, no ship
 // ---------- fix round 2 (security review at 4a9af4e): a verdict only on a resolved head, of this clone's story
 
 // #84 Part 0 (fail closed, decision 17): no approval from it, and the stop is a CHANGES verdict fact on sha "unknown"
-test("risky: a security APPROVED from a reviewer started on a branch that does not resolve records a CHANGES verdict on sha unknown; the card's APPROVED then approves nothing", T, (t) => {
+test("risky: a security APPROVED from a reviewer started on a branch that does not resolve records no verdict (#884: the command refuses); the card's APPROVED then approves nothing", T, (t) => {
   const p = story(t, "risky");
   p.review("security-reviewer", { branch: "feature/gone", verdict: "APPROVED", sha: p.head() });
-  assert.deepEqual(p.factsOf("verdict").map((one) => [one.data.role, one.data.verdict, one.data.sha]), [["security-reviewer", "CHANGES", "unknown"]]);
+  assert.deepEqual(p.factsOf("verdict"), []);
   p.card("APPROVED");
   assert.equal(p.approved(), 0);
   assert.deepEqual(p.notes(), []);
@@ -234,10 +234,10 @@ test("merge <pr>: a security APPROVED verdict of another clone's story with the 
 // ---------- fix round 3 (security review at 7463341): a verdict fact only on the full head sha
 
 // #84 Part 0 (fail closed): the short sha is a CHANGES verdict fact on the head, never an APPROVED
-test("risky: a security APPROVED on the head's first 7 characters records a CHANGES verdict on the head, logs a finding, and the card's APPROVED then approves nothing", T, (t) => {
+test("risky: a security APPROVED on the head's first 7 characters records no verdict (#884: the command refuses), logs a finding, and the card's APPROVED then approves nothing", T, (t) => {
   const p = story(t, "risky");
   p.security("APPROVED", p.head().slice(0, 7));
-  assert.deepEqual(p.factsOf("verdict").map((one) => [one.data.role, one.data.verdict, one.data.sha]), [["security-reviewer", "CHANGES", p.head()]]);
+  assert.deepEqual(p.factsOf("verdict"), []);
   assert.ok(p.item().log.some((one) => one.type === "finding" && one.text.includes(`sha=${p.head().slice(0, 7)}`)), JSON.stringify(p.item().log));
   p.card("APPROVED");
   assert.equal(p.approved(), 0);
@@ -246,9 +246,9 @@ test("risky: a security APPROVED on the head's first 7 characters records a CHAN
 
 // ---------- card review at 848d2a2: the reviewers' verdict line asks for the full head sha the hook records
 
-test("the card, security and isolation reviewers' verdict line asks for the full 40-character head sha", () => {
+test("the card, security and isolation reviewers' verdict command asks for the full 40-character head sha", () => {
   for (const name of ["card-reviewer", "security-reviewer", "isolation-reviewer"]) {
     const text = fs.readFileSync(path.join(__dirname, "..", "..", "agents", `${name}.md`), "utf8");
-    assert.ok(text.includes("`verdict: APPROVED|CHANGES|BLOCKED sha=<full 40-character head sha>`"), name);
+    assert.ok(text.includes("`trickster verdict <APPROVED|CHANGES> --sha <full 40-character head sha"), name);
   }
 });

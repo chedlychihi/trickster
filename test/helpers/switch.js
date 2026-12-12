@@ -23,7 +23,7 @@ function seedState(trust, state) {
   return file;
 }
 /** Runs the CLI in `cwd`; never throws on a refusal */
-const cli = (args, cwd, env = {}) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 90000, env: { ...process.env, ...env } });
+const cli = (args, cwd, env = {}) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 90000, env: { ...process.env, CLAUDECODE: "", ...env } }); // a plain terminal unless a test says Claude Code
 
 function switchProject(t, config = {}) {
   const p = storyProject(t, config);

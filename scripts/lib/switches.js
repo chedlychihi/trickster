@@ -114,8 +114,8 @@ function list(root, config) {
 function change(root, { name, value, clear = false, agent, now = Date.now }) {
   // the check lives here, not only in the command: a script that requires this module is refused too
   const dir = require("./main-checkout").stateDir(root, { config: require("./config-base").loadBaseConfig(root) }); // never a caller's folder
-  agent = agent || process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, Date.now(), [], Infinity);
-  if (agent) throw new Error("only the owner sets a switch: an agent may only print it (the check reads the project's hook call log, its last 200 calls, and refuses while an agent call is in it, in any terminal too)");
+  agent = agent || process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, Date.now(), ["switch"], Infinity);
+  if (agent) throw new Error("only the owner sets a switch: an agent may only print it (the check reads the project's hook call log, its last 200 calls, and inside Claude Code refuses while an agent call is in it; a plain terminal is the owner)");
   const row = SWITCHES.find((one) => one.name === name);
   const file = fileOf(root);
   if (!file) throw new Error("not in a git checkout");
