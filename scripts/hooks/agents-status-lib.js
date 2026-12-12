@@ -22,7 +22,7 @@ function rounds(ctx, id, role, sha, before) {
 }
 
 /** The CHANGES reports of `role` already on the story's log */
-const changesBefore = (ctx, id, role) => (ctx.store.read().items.find((one) => one.id === id)?.log || []).filter((entry) => entry.type === "report" && entry.role === role && entry.verdict === "CHANGES").length;
+const changesBefore = (ctx, id, role) => (ctx.store.read().items.find((one) => one.id === id)?.log || []).filter((entry) => entry.type === "report" && entry.role === role && entry.verdict === "CHANGES" && entry.sha).length; // a verdict entry carries its sha; the stop's plain report of the same words does not count twice
 
 /** The collected signals written in one change; never throws, never changes the hook's exit code */
 function flush(ctx) {
