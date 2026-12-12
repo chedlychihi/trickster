@@ -157,7 +157,8 @@
         "test/codex-collect-forged-base.test.js",
         "test/codex-gitprint-merge.test.js",
         "test/codex-job-kinds.test.js",
-        "test/codex/**"
+        "test/codex/**",
+        "test/gate-lessons.test.js"
       ],
       "testGlob": [
         "test/phase7-codex.test.js",
@@ -172,7 +173,8 @@
         "test/codex-collect-forged-base.test.js",
         "test/codex-gitprint-merge.test.js",
         "test/codex-job-kinds.test.js",
-        "test/codex/**/*.test.js"
+        "test/codex/**/*.test.js",
+        "test/gate-lessons.test.js"
       ]
     },
     {

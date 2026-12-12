@@ -19,7 +19,7 @@ const { CONFIG_FILE, FORMAT, validateConfig, withDefaults, isInside } = require(
 const { MIGRATIONS, REPAIRS } = require("../lib/migrations");
 const { strictNote } = require("../lib/config-profiles");
 const { isRelease } = require("../lib/dev-version");
-const { readJson, writeJson, withLock } = require("../lib/artifacts");
+const { readJson, writeJson, withLock, sleep } = require("../lib/artifacts");
 const { trustDir } = require("../lib/main-checkout");
 const { defaultSource, checkSource, tagCommit, fetchTag, differences } = require("./source");
 const { backUp, restore, backups, prune, markRunning, finished, recoverRunning } = require("./backup");
@@ -35,7 +35,9 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf
 const MARKER = "format.json"; // the state's format and the version that wrote it
 const HELD = "TRICKSTER_UPDATE_HELD"; // the pid of a parent that holds the update lock for this run (latest.js)
 
-const refuse = (message) => { throw new UpdateError(message); };
+const ATTEMPTS = 3, RETRY_MS = 1000; // docs/specs/update-lock-race.md, value 3
+
+const refuse = (message, cause) => { throw new UpdateError(message, { cause }); };
 
 /** Back to the backup the version running left, when the state was migrated past what it reads; true when done */
 function goBack(state, marker, out) {
@@ -181,9 +183,28 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     if (!backup) throw error;
     try { restore(state, backup, configFile); } catch (failed) { refuse(`update to ${VERSION} failed: ${error.message}. ${failed.message}`); }
     finished(state);
-    refuse(`update to ${VERSION} failed: ${error.message}. The backup is restored: still on ${from}.`);
+    refuse(`update to ${VERSION} failed: ${error.message}. The backup is restored: still on ${from}.`, error);
   }
   return 1;
+}
+
+/** The file error behind a failed attempt when it may pass on its own, else null. A refusal, or a failure whose restore
+ * failed too, carries no cause: never retried */
+function passing(error) {
+  const cause = error instanceof UpdateError ? error.cause : error;
+  return cause && !(cause instanceof UpdateError) && (["ENOENT", "EBUSY", "EPERM", "EACCES"].includes(cause.code) || /is locked by pid /.test(cause.message)) ? cause : null;
+}
+
+/** updateNow, again after a passing file error: each attempt starts from the restored state */
+function updateRetrying(root, options) {
+  for (let attempt = 1; ; attempt += 1) {
+    try { return updateNow(root, options); } catch (error) {
+      const cause = attempt < ATTEMPTS && passing(error);
+      if (!cause) throw error;
+      (options.out || console.log)(`update attempt ${attempt} of ${ATTEMPTS} failed: ${cause.message}; trying again`);
+      sleep(RETRY_MS);
+    }
+  }
 }
 
 /** One update at a time per clone: the lock sits in <git common dir>/trickster/, where no branch can commit it */
@@ -191,7 +212,7 @@ function update(root, options = {}) {
   const trust = trustDir(root);
   if (!trust) refuse(`not in a git checkout: ${root}`);
   const file = path.join(trust, "update");
-  const run = () => (options.rollback ? rollbackNow(root, options) : updateNow(root, options));
+  const run = () => (options.rollback ? rollbackNow(root, options) : updateRetrying(root, options));
   try { return withLock(file, run, { timeoutMs: 0 }); } catch (error) {
     const held = error.message.startsWith(file) && /is locked by pid (\S+)/.exec(error.message);
     // `update --latest` and the merge hold the lock around the new plugin's update, their child

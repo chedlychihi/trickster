@@ -8,7 +8,7 @@ const { trustDir } = require("./main-checkout");
 
 const ROOT = path.join(__dirname, "..", "..");
 const DAY_WARN_HOURS = 24;
-/** A row: name, type (onoff | number with min, max), default (the safe value), owner (always true), reader (files that print the line), line(value), looser, stricter (true: turning it off adds rules, the notice says so) */
+/** A row (silent: why its reader prints nothing; doctor prints it): name, type (onoff | number with min, max), default (the safe value), owner (always true), reader (files that print the line), line(value), looser, stricter (true: turning it off adds rules, the notice says so) */
 const SWITCHES = [{
   name: "localGate", type: "onoff", default: "on", owner: true,
   reader: ["scripts/ship/merge.js", "scripts/ship/ci-merge.js"],
@@ -24,6 +24,11 @@ const SWITCHES = [{
   reader: ["scripts/ship/ci-merge.js"],
   line: (value) => `behind ok: ${value}`,
   looser: "a PR behind its base is no longer merged when the merge is clean and shares no file: the base is merged into it first, CI runs again", stricter: true,
+}, {
+  name: "dashboardStart", type: "onoff", default: "on", owner: true,
+  reader: ["scripts/hooks/setup-check.js"], silent: "a session start says nothing when it is off; trickster doctor prints the switch",
+  line: (value) => `dashboard start: ${value}`,
+  looser: "a session start no longer starts the dashboard",
 }];
 /** Gates no row may take (the secret scan, protected branches, --no-verify and hook bypass, the pinned-copy SHA, tests first) */
 const NOT_SWITCHABLE = ["secretScan", "protectedBranches", "noVerify", "hookBypass", "pinSha", "testsFirst"];
@@ -51,7 +56,7 @@ function auditTable(rows) {
     else if (row.type === "number" && !(Number.isInteger(row.min) && Number.isInteger(row.max) && row.min <= row.max)) bad("a number needs min and max");
     else if (!valid(row, row.default)) bad(`default ${JSON.stringify(row.default)} is not a ${valueText(row)} value`);
     if (typeof row.line !== "function" || !row.looser) bad("needs a line and a looser text");
-    const readers = [].concat(row.reader || []);
+    const readers = row.silent ? ["scripts/checks/doctor.js"] : [].concat(row.reader || []); // a silent row is printed by doctor alone
     if (!readers.length) bad("needs a reader");
     for (const reader of readers) {
       let text = "";
