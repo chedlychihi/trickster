@@ -118,5 +118,14 @@ First real run: part 1, three merges of this repository compared with the old ve
 
 Scope round 12-12: 15 minutes; trickster itself first; measure and propose, never refuse; #740, #709 and #869 join.
 
+Owner 12-12, after the first numbers: split `install` too. Merge 5 parts, unit 3, install 2.
+Critic: spec-reviewer 12-12 at 2ef113af, 8 findings; not yet worked into the values above:
+- a config key older copies do not know → code first, the numbers in a second PR
+- the split clashes with lane approval and the plan's output → a part is a lane name the plan prints (`merge.2of5`), the paths are cut in `expandLane`; no `partArgs`, no new workflow text
+- value 2 cannot be enforced by a list of writers → only named display reads may reuse an answer
+- nothing shows who starts git → measured: `dev-pin-rewrite` has 294 starts by trickster in 33 processes, 4 of them repeated in one process; `ci-route-merge` follows, then values 1 to 3 are rewritten
+- `gather` in `scripts/story/orchestrate.js` asks git per branch → reuse `readRefs`
+- deleting one-time tests is risky → value 8 goes; the skill `test-audit` does not exist yet
+
 ## Status
-draft 12-12. Next: the critic.
+draft 12-12, critic done. Next: the second measurement, values 1 to 8 rewritten, the owner's round.
