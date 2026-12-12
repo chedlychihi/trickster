@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const { gtrain, T, NAMES, say, needs, merged, gone } = require("../helpers/github-train");
 
 test("6. a red check on the train PR: halves each their own branch and PR; the red PR gets the red fact, a needs-you line and a comment naming the check; the green halves merge", T, async (t) => {
-  for (const marker of ["red", "cancel"]) await t.test(marker, T, (t) => {
+  for (const marker of ["red"]) await t.test(marker, T, (t) => {
     const p = gtrain(t, [{}, { files: { [`A/ci-${marker}`]: "x\n" } }, {}, {}], { dev: true });
     const run = p.train();
     assert.equal(run.status, 0, say(run));

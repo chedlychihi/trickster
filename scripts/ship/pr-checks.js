@@ -10,10 +10,11 @@ const { DEFAULTS, kindOf } = require("../lib/config-ci");
 const clean = (text) => String(text).replace(new RegExp(HIDING.source, "g"), "");
 const shown = (link) => (clean(link || "").startsWith("https://github.com/") ? ` ${clean(link)}` : "");
 const isRed = (one) => one.bucket === "fail" || one.bucket === "cancel";
+const pending = (one) => ["pending", "cancel"].includes(one.bucket);
 // owner and repository names are case-insensitive on GitHub
 const isRun = (one, repo) => one.workflow === "trickster-ci" && one.event === "pull_request" && String(one.link).toLowerCase().startsWith(`https://github.com/${repo}/actions/runs/`.toLowerCase());
 const state = (one, github) => {
-  const bucket = clean(one.bucket || "") || "unknown";
+  const bucket = clean(one.cancelled ? "cancel" : one.bucket || "") || "unknown";
   return !github ? bucket : `${bucket === "cancel" ? "cancelled: run it again" : bucket}${shown(one.link)}`;
 };
 // required-ci-run.md A3, A4: a generated run outside the base's full list never blocks; with no repo or list it does
@@ -27,8 +28,8 @@ function readChecks(ctx, repo, number, { timeout } = {}) {
   // gh exits 1 when a check failed and 8 when one is pending, with the JSON still printed
   try {
     const checks = JSON.parse(run.stdout);
-    if (Array.isArray(checks)) return { checks: checks.map((one) => ({ name: String(one.name), bucket: String(one.bucket || "unknown").toLowerCase(),
-      link: String(one.link || ""), workflow: String(one.workflow || ""), event: String(one.event || "") })) };
+    if (Array.isArray(checks)) return { checks: checks.map((one) => ({ name: String(one.name), bucket: one.bucket === "cancel" ? "pending" : String(one.bucket || "unknown").toLowerCase(),
+      link: String(one.link || ""), workflow: String(one.workflow || ""), event: String(one.event || ""), ...(one.bucket === "cancel" && { cancelled: true }) })) };
   } catch { /* not JSON: see stderr */ }
   if (/no checks reported/i.test(run.stderr)) return { checks: [] };
   return { error: String(run.stderr || `gh exited ${run.status}`).trim().split("\n")[0] };
@@ -50,8 +51,8 @@ function refusal(result, required, { anyRed = false, parentGreen = [], github, r
   if ((anyRed || required.length) && result.error) return `PR checks not read (${clean(result.error)})${required.length ? `; required: ${clean(required.join(", "))}` : ""}`;
   const checks = (result.checks || []).filter((one) => !nonRequired(one, { repo, list }));
   const of = (name) => checks.filter((one) => one.name === name);
-  const carried = (one) => one.bucket === "pending" && parentGreen.includes(one.name);
-  const running = required.filter((name) => of(name).some((one) => one.bucket === "pending" && !carried(one))).map((name) => `${clean(name)} pending`);
+  const carried = (one) => pending(one) && parentGreen.includes(one.name);
+  const running = required.filter((name) => of(name).some((one) => pending(one) && !carried(one))).map((name) => `${clean(name)} pending`);
   if (running.length) return `PR checks not done: ${running.join(", ")}; merge again when they are done`;
   const problem = (one) => {
     if (one.bucket !== "pass" && !carried(one)) return state(one, github);
@@ -59,7 +60,7 @@ function refusal(result, required, { anyRed = false, parentGreen = [], github, r
   };
   const bad = required.map((name) => [name, of(name).length ? of(name).map(problem).find(Boolean) : "missing"]).filter(([, why]) => why);
   if (bad.length) return `required PR checks not green: ${bad.map(([name, why]) => `${clean(name)} ${why}`).join(", ")}`;
-  const red = anyRed ? checks.filter(isRed) : [];
+  const red = anyRed ? checks.filter((one) => isRed(one) || one.cancelled) : [];
   return red.length ? redLine(red, github) : null;
 }
 

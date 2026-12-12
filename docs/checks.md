@@ -11,11 +11,13 @@ choice; `--clear --story 123` removes only that story's override. The order is s
 `prGate.profiles.default` (`standard`). Choices live in `<trustDir>/profile.json`, next to `approvals.json`, shared
 by the clone's worktrees. Old profile and decision files in the state folder are ignored, never migrated.
 A story's override ends on its `merged` fact (never on the story list alone); an unknown hand-edited profile name is reported and uses the default.
-`check --light`, `ship` and `merge` print one line, `profile: strict (forced: scripts/hooks/x.js) · local affected · CI linux, windows · review risky`,
+`trickster profile --proof ci|local|train` and `--ci-parallel on|off` override one knob for this clone or `--story 123`.
+A later profile name keeps these overrides; `--clear --proof` or `--clear --ci-parallel` removes one. Each prints its source.
+`check --light`, `ship` and `merge` print one line, `profile: strict (forced: scripts/hooks/x.js) · local full · CI linux, windows · review risky · proof ci · parallel on`,
 worked out by `profileAt` from the base's definitions (never the branch's; an unreadable base is strict) and the diff: a
 changed file on the router's risky list, a risky route, or an unread diff gives `strict`, whatever was chosen. Today only
 `review`, `local` and `ci.required` act: under `strict` `merge` and the train ask the security-reviewer's APPROVED at the PR
-head, and on the GitHub route also wait for the runs of `strict.ci.required` (see "The GitHub route"). `ci.runs` is only
+head, and under proof `ci` also wait for the runs of `strict.ci.required` (see "The GitHub route"). `ci.runs` is only
 printed: the generated workflow runs both systems. `ship` follows from a later part of `docs/specs/gates-read-profile.md`.
 When `local` is `affected`, `check --light` also prints an `affected:` block after that line: the test files a scan of
 imports and paths says the change reaches, with a reason each. On the local route it is a plan only; every selected lane
@@ -25,11 +27,11 @@ The base's name comes from `origin/HEAD`, else the main checkout's config, never
 
 The definitions under `prGate.profiles` have these defaults; each key can be changed in the project's base config:
 
-| Profile | Local | CI runs | CI required | Review |
-|---------|-------|---------|-------------|--------|
-| quick | none | linux | linux | none |
-| standard | affected | linux, windows | linux | one |
-| strict | full | linux, windows | linux, windows | risky |
+| Profile | Proof | Parallel | Local | CI runs | CI required | Review |
+|---------|-------|----------|-------|---------|-------------|--------|
+| quick | ci | off | none | linux | linux | none |
+| standard | ci | on | affected | linux, windows | linux | one |
+| strict | ci | on | full | linux, windows | linux, windows | risky |
 
 The owner proof is Claude Code's Allow prompt, as for `trickster approve`. Setup and every update write `ask`
 rules for the `trickster profile` verb, so every call asks, printing too, in Bash and
@@ -43,8 +45,10 @@ matches no ask rule. A one-line `node -e` that requires the command's module, or
 asked. Shell forms such as globs, variables, .NET calls, `ln -s` or `tar -C` into the trust folder pass the text guard.
 A hard link to `profile.json`, made with a shell command, can be written under its other name.
 The loader that prints the base config reads the main checkout's working-tree config; gates must read the PR's base.
-With `prGate.ci: "local"`, a chosen profile with local `none` is refused, including the default at config validation.
-An unchosen `quick` definition remains valid. A profile with CI off and local `none` is invalid on either route.
+Each PR reads one proof: `ci` reads required runs without a local merge lane run; `local` runs every lane once at the
+head being merged and reads no CI; `train` uses only `trickster merge --train` and its one full tip run (one PR is allowed).
+The local route makes proof `local`, even with local `none`. Required generated CI names keep a local/train choice on
+`ci`, with a printed mismatch. Forced strict raises proof only; parallel keeps the user's setting. Workflow edits force CI.
 
 A builder's own check (#863) follows the work profile, not this table: `work.profiles.<name>.builderCheck` is `related`
 (affected files only, light's default), `touched` (the card's `trickster check --no-post --story <id>`: the lanes the
@@ -53,15 +57,15 @@ A builder never runs `check --light`; a lane the replay finds already red on mai
 
 Updates write the defaults and announce that `standard` selects affected local tests instead of a full run; setting
 `prGate.profiles.default` to `strict` restores the full definition. Part b1 stores choices and records effective
-changes as `profile-set` facts. Gates and the dashboard do not read these choices yet; current checks still apply.
+changes as `profile-set` facts, including knob overrides. Gates read the base's profile table and the clone/story choices.
 
 ## Per-clone switches
 
 `trickster switch` lists the owner's switches for this clone (`localGate: on (default on)`, a `*` when not default, and
 `heavySlots` as a read-only config key); `trickster switch <name> <value>` sets one, `--clear` returns it to the default.
 They live in `<trustDir>/switches.json`, never in the repo; the proof, the ask and deny rules and the guards are those of
-the check profile command (an agent may only print). `localGate off` (default `on`): with `prGate.ci: "github"` a PR that edits
-`trickster.config.json`, `.github/**` or a risky path no longer falls back to the local merge gate; the required checks decide.
+the check profile command (an agent may only print). `localGate off` (default `on`) is still printed; the profile's effective
+proof chooses the merge reader. A config, workflow or risky edit still forces strict.
 An unreadable diff, the workflow check, the secret scan, the review gate and the dev version commit stay. Every reader prints
 `local gate: on|off`; `trickster doctor` warns after 24 h off the default. Spec: `docs/specs/local-gate-switch.md`.
 
@@ -140,33 +144,32 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
 - `merge <pr>` reads the base's config, fetches the exact head, refuses conflicts or a behind branch (unless `merge.behindOk: "clean"` in the base's config finds a clean merge sharing no path, #866), and audits
   changed files with the base's baselines. It holds the merge lock while `waitChecks` polls every 15 seconds.
   Required names come from `prGate.requiredChecks`: every entry must pass and be a `trickster-ci` `pull_request`
-  run linked under this repository's GitHub Actions runs. A failed or cancelled check of another workflow blocks the merge; the generated run outside the list never does (printed with `(not required)`).
+  run linked under this repository's GitHub Actions runs. A failed check of another workflow blocks the merge;
+  cancelled first runs stay pending. The generated run outside the list never blocks (printed with `(not required)`).
 - Under `strict` the required names are `prGate.requiredChecks` plus the systems of `prGate.profiles.strict.ci.required`
   (default: both, within `strict.ci.runs`; `[]` adds none). A GitHub train adds them when one of its PRs is strict, each
-  split half by its own PRs. A refusal for an added run ends `(strict: prGate.profiles.strict.ci.required)`. A fallback PR
-  is judged without them, so a project whose second system is red stores one system in a PR of its own. `quick` and
+  split half by its own PRs. A refusal for an added run ends `(strict: prGate.profiles.strict.ci.required)`. `quick` and
   `standard` wait for the list only. `update` notes a stored value that leaves a system of `runs` out.
 - A missing required run refuses after two minutes; pending required runs wait up to `ciWaitMinutes`. Pending
   non-required checks do not delay the merge. A moved head refuses; rerun merge to wait for the new head.
 - After waiting, merge fetches the base and head again, checks ancestry, then reads checks again on that exact head.
   Unread, missing, unknown or non-green required checks refuse. The merge uses `--match-head-commit`.
-- Changes to `.github/**` (any letter case) or `trickster.config.json`, including deletions and either side of a
-  rename, use the base's local gate. An unread diff also falls back. Missing required runs are not demanded on this
-  fallback; any red check still refuses, and an existing pending required check is waited for the same way.
-  `merge <pr> --no-wait` refuses a pending check at once on either route.
+- Config, workflow and risky changes force strict. Under CI proof they read the required runs without a local lane
+  run. Local proof runs every lane, reads no CI and refuses if the base moves during that run, also with `--no-wait`.
 - After saving a pin with `trickster update`, set `prGate.ci` to `github` and run setup. Setup writes
   `.github/workflows/trickster-ci.yml` and adds `check (ubuntu-latest)` to `requiredChecks` only when no generated name is listed, keeping other names.
   The workflow checks out the saved trickster commit in `pin/` and the PR in `project/`, with Node 22 on both OSes,
   read-only permissions and actions pinned by commit. Approval and check steps run from `project/`, without
   rewriting workspace markers. The pin source must be publicly readable.
-- Merge requires the base workflow to equal the generated bytes for a pin saved in this clone. A PR changing it
-  must use the clone's current pin and passes through the local fallback; deleting it refuses. Other workflows may
+- Merge accepts the base's new text, frozen one-job or #705 parallel text, and saved legacy pins. A PR changing it
+  must write the new fixed text and uses strict CI proof; deleting it refuses. Other workflows may
   not claim `trickster-ci` or required check names. Unread workflow trees or files refuse.
-- Setup leaves an identical workflow alone, rewrites generated text for another pin and refuses other text. A release
-  update rewrites only the pin in an otherwise generated workflow; a dev update leaves a workflow canonical for
-  another saved pin alone and names `trickster update --workflow` (which moves it); absent or edited files are named
+- Setup leaves an identical workflow alone, rewrites accepted generated text and refuses other text. Format 16
+  migrates config without writing the workflow and names `trickster update --workflow`; absent or edited files are named
   and left alone. The closing line names the workflow only when it changed. Links and junctions in the workflow path
-  refuse before writes. Commit workflow pin changes in a PR. This repo uses `github` since #672.
+  refuse before writes. Commit the workflow transition in its own PR. `ship` adds/removes `trickster-serial` after the PR
+  exists; step env `TRICKSTER_SERIAL` makes the plan print `["_all"]` for serial, otherwise the lane list. Push, nightly
+  and by-hand runs read the base default profile's `ci.parallel`. Both shapes keep the result names and `ci-verdict`.
 - A run that is not required is not a gate: the merge does not wait for it and its result never blocks. Ship and
   `merge <pr>` print it for the head: `green`, `red`, `cut` (the time limit), `cut (reason unknown)`, `missing` or, for Windows on a PR, `not run on pull requests` (#865), and
   with a `missing` or `not run` the system's last finished result. The generated workflow runs Windows on pushes to main,
@@ -175,8 +178,8 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   path, process, shim and link code, some safety tests among them) can regress and merge unseen. Running `trickster
   check` on that system first is a convention nothing checks (#673).
 - On the dev channel, `publish` pushes the version commit, posts no local status and calls the same wait for that
-  exact new head. The parent's green checks do not certify it. GitHub ship/merge never read or write `checks.json`
-  as proof; the local fallback for a workflow/config change is the exception: its gate reads and saves greens as on the local route (#737).
+  exact new head under CI proof. The parent's green checks do not certify it. Local proof gates the Version commit
+  once, runs every lane, and reads no CI. GitHub CI proof never uses `checks.json` as proof.
 
 ## The local gate
 

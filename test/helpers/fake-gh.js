@@ -39,6 +39,7 @@ const shown = prs.filter((pr) => !option("--head") || pr.headRefName === option(
 process.stdout.write(JSON.stringify(shown.slice(0, Number(option("--limit") || 30))));
 
 function other() {
+  if (require("./fake-gh-labels")(args, file)) return;
   const load = (name, fallback) => fs.existsSync(name) ? JSON.parse(fs.readFileSync(name, "utf8")) : fallback;
   const save = (name, value) => fs.writeFileSync(name, JSON.stringify(value));
   const answer = (value) => process.stdout.write(JSON.stringify(value));

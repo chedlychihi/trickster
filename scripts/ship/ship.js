@@ -106,7 +106,7 @@ async function ship(ctx, opts) {
     // Audit first (#228): a new audit finding in a file the branch changes stops the ship before any lane, nothing pushed
     // Both routes (#748): on github the audit would otherwise first show at merge, after CI and review
     const github = ctx.config.prGate.ci === "github";
-    require("./profile-gate").printAt(ctx, { base, story: opts.story, files: () => changedFiles(ctx.root, base) }); // #677 P9: one line, before the gates
+    const profile = require("./profile-gate").printAt(ctx, { base, story: opts.story, files: () => changedFiles(ctx.root, base) }); // #677 P9
     // The merge gate's inputs: the base's config, a head lane credited only when approved. No base config (the install PR): its own
     let gate;
     try { gate = baseGate(ctx.root, base, { fetch: false }); } catch { gate = { config: ctx.config }; }
@@ -148,6 +148,7 @@ async function ship(ctx, opts) {
       pr = find();
     }
     if (!pr?.number || !pr.url) throw new Error("GitHub did not return the open PR number and URL");
+    if (github) require("./proof").label(ctx, repo, pr, profile);
     if (!github) post(ctx, sha);
     let kinds = {}; // the BASE's list sorts the checks (A7); unread (an install PR, base not fetched): today's text, no mark
     try { kinds = { repo, list: baseGate(ctx.root, base).config.prGate.requiredChecks }; } catch { kinds = {}; } // the merge decides
