@@ -189,7 +189,7 @@ const MESSAGES = {
 };
 function message(reason) {
   if (reason.failed) return `git-flags: the check failed (${reason.failed}); split the command`;
-  if (reason.word) return `git-flags: ${reason.word} reached through ${reason.runner} can't be checked; run it as a plain command: ${reason.plain || reason.word} …`;
+  if (reason.word) return `git-flags: ${reason.word} reached through ${reason.runner} can't be checked; run it as a plain command: ${reason.plain || reason.word} …. If it is only text, write it with the Write or Edit tool, not through the shell.`;
   return MESSAGES[reason] || `Blocked: ${reason} skips git hooks or writes a trust file. Use the normal git hooks and Claude Code's Allow prompt.`;
 }
 

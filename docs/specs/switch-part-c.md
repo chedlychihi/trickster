@@ -34,7 +34,7 @@ after the security spec pass (handoff `377-security-spec.md`, N1-N9 and A1-A33 t
    (atomic). One runner per clone at a time (`<state>/setup-check.lock`). Within the budget the hook shows the lines
    itself (`{ lines }`); past it, `{ background: true }`, and the UserPromptSubmit hook (guided-collab) shows them
    once: `takeSetupLines(state, top)` returns them only when `top` matches (realpath) and removes the file. Away:
-   `{ skipped: true }`, nothing started. The budget counts inside the welcome's limit: `worstCaseMs(env)` (the identity
+   `{ skipped: true }`, no setup check (since #259 the runner still runs the dashboard start). The budget counts inside the welcome's limit: `worstCaseMs(env)` (the identity
    probes, orchestrate and the setup check run side by side: the slowest of them plus the 1 s as margin) stays at or
    under 14 s at any load factor.
    `noticeLines({ checks, tools })`: one setup line when a check fails or warns ("Setup: <n> to fix: <first text>
@@ -68,7 +68,7 @@ after the security spec pass (handoff `377-security-spec.md`, N1-N9 and A1-A33 t
 6. Away: `--ensure` starts a dashboard and its watcher when none runs, from the verified pinned copy; a running
    dashboard is never stopped or replaced. It prints one line with the address, or a reason when it cannot start
    (including a missing or unverified pin). After Away's time runs out and before the owner types, `--ensure` stays
-   refused with the reason. Away still starts no setup runner or graph. In every mode, `--ensure` runs under
+   refused with the reason. Away starts no graph; since #259 it starts the setup runner for the dashboard start only (docs/specs/dashboard-session-start.md, value 1). In every mode, `--ensure` runs under
    `<state>/dashboard-ensure.lock` (tryMachineLock): a second caller waits and then finds the first one's dashboard
    (one dashboard, one watcher).
 

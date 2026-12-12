@@ -18,6 +18,12 @@ const read = (file) => {
   try { return fs.lstatSync(file).isFile() ? JSON.parse(fs.readFileSync(file, "utf8")) : null; } catch { return null; }
 };
 
+/** Every readable cause record of this clone's trust folder; a cut-off file, a link, a folder or a missing folder is skipped (#891) */
+function readCauses(root) {
+  const dir = path.join(causeTrust(root) || "", "causes");
+  try { return files(dir).map((name) => read(path.join(dir, name))).filter((record) => record && typeof record === "object"); } catch { return []; }
+}
+
 /** { file, line } or null; no failure, including a failed diagnostic, can change the caller's decision. */
 function saveCause(trust, entry, { now = Date.now(), err = console.error } = {}) {
   let log, file;
@@ -176,4 +182,4 @@ async function withCause(root, entry, run, { err = console.error } = {}) {
   return code;
 }
 
-module.exports = { saveCause, saveRedLanes, pruneCauses, causeTrust, withCause, hookCause };
+module.exports = { saveCause, saveRedLanes, pruneCauses, causeTrust, readCauses, withCause, hookCause };

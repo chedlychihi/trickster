@@ -16,6 +16,7 @@ const Status = require("../ship/status");
 const { appendRun } = require("../lib/runs");
 const { checkRecord } = require("./check-record");
 const { slowestLine } = require("./slowest");
+const { isEndCheck, staticGreen, leaveOut, rowOf, audited } = require("./end-check");
 const { cpuCap, capWarning, capReason } = require("../lib/cpu");
 const { sourceVersion, holdSource } = require("../lib/source");
 
@@ -95,15 +96,17 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
   const content = sourceVersion(ctx.root);
   const times = [];
   const health = opts.all || opts.noPost ? null : require("./history").health(ctx); // #704: --all and --no-post write none
-  let names = [], code = 1, certified = false, stopped = false, reason, results = [];
+  let names = [], code = 1, certified = false, stopped = false, reason, results = [], left = [];
   try {
     const base = opts.base || ctx.config.branches.base;
     let files = opts.lane || opts.all ? [] : changedFiles(ctx.root, base);
     const profile = opts.light && !opts.shown ? require("../ship/profile-gate").printAt(ctx, { base: opts.base, story: opts.story, files: () => files }) : null; // #677 P9 (ship prints its own)
+    if (isEndCheck(opts) && !(await staticGreen(ctx, opts))) { reason = "static checks"; return { code, sha: before.sha, lanes: names }; } // #904
     const configLanes = configChanges(ctx.root, base, ctx.config);
     const plan = checkPlan(ctx.config, files, { ...opts, configLanes });
     const unapproved = unapprovedLanes(ctx, { ...opts, plan });
-    if (unapproved.length) {
+    left = leaveOut(ctx, opts, plan, unapproved); // #904: GitHub CI runs these
+    if (unapproved.length && !left.length) {
       console.error(unapprovedText(unapproved, ctx.root, "Approve them from the main conversation, then check again. Agents never approve: report this list."));
       reason = "unapproved";
       const planned = plan.lanes;
@@ -130,10 +133,10 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     if (quick) console.log(`profile ${profile.name}: no lane runs here; CI runs them`);
     if (opts.all) files = changedFiles(ctx.root, base);
     if (!opts.lane && !cheapGates(ctx, files, opts)) return { code, sha: before.sha, lanes: names };
-    const custom = !quick && !opts.lane && !plan.docsOnly && !DEFAULT_CHECK.test(ctx.config.prGate.localCheck);
+    const custom = !quick && !opts.lane && !plan.docsOnly && !left.includes("local-check") && !DEFAULT_CHECK.test(ctx.config.prGate.localCheck);
     const checked = quick ? [] : [...plan.lanes];
     const localLane = { name: "local-check", command: localCheck };
-    const shotStory = !quick && !opts.lane && !plan.docsOnly && ctx.config.ui?.screenshotLane
+    const shotStory = !quick && !opts.lane && !plan.docsOnly && !left.includes("screenshot") && ctx.config.ui?.screenshotLane
       ? linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch }) : null;
     const shotLane = shotStory?.story
       ? { ...ctx.config.ui, name: "screenshot", command: screenshotCommand(ctx.config.ui) } : null;
@@ -177,7 +180,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       results = await lanes(ctx, { ...plan, lanes: checked }, { failFast: opts.failFast, times, reused, remember, handlers, noPost: opts.noPost, all: opts.all, only, health, base });
       if (stopped = results.some((item) => item.status === "stopped")) return { code, sha: before.sha, lanes: names };
       if (results.some((item) => item.status === "red")) return { code, sha: before.sha, lanes: names };
-      if (opts.noPost && !quick && !results.length) throw new Error("check failed: no lane ran");
+      if (opts.noPost && !quick && !results.length && !left.length) throw new Error("check failed: no lane ran");
     }
     const after = source(ctx.root);
     holdSource(ctx.root); // the end read: it judges the run and keys the saved green
@@ -212,20 +215,9 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     // the red lanes with their first failing test: the retro's red-check entries (#395); ship reads ctx.redLanes
     const red = results.filter((item) => item.status === "red").map((item) => ({ lane: item.name, test: require("../lib/failing-tests").failing(item.output)[0] || item.reason }));
     ctx.redLanes = red.map((one) => one.lane);
-    appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : stopped ? "stopped" : "red", reason, started, red, story: opts.story, redOnBase: ctx.redOnBase });
+    appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : stopped ? "stopped" : "red", reason, started, red, story: opts.story, redOnBase: ctx.redOnBase, extra: rowOf(opts, before.dirty, left) });
     if (ctx.cause) Object.assign(ctx.cause, { head: before.sha, output: results.map((item) => item.output || "").join("\n"), red: results.filter((item) => item.status === "red"), printLog: Boolean(opts.noPost), printBytes: ctx.config.prGate.redLogBytes });
   }
-}
-
-/** #438 Fix 9d: `check --light` audits the files the branch changed, as ship does; a new finding is red (1), else 0 */
-async function audited(ctx, opts) {
-  if (!opts.light) return 0;
-  const base = opts.base || ctx.config.branches.base;
-  const { blocked } = await require("../ship/merge-gate").auditChanged(ctx, { config: ctx.config }, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
-  if (!blocked.length) return 0;
-  console.error(["Audit red: doctor --audit finds new problems in files this branch changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"));
-  if (!opts.noPost) Status.invalidate(ctx, source(ctx.root).sha);
-  return 1;
 }
 
 // #375: a check run on its own takes a heavy slot like ship and Codex; ship's own check (runCheck) runs inside ship's slot

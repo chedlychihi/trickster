@@ -41,11 +41,10 @@ test("a touched profile's card prints `trickster check --no-post --story <id>`, 
   assert.match(text, /touched lanes:/);
 });
 
-test("an all profile's card prints `trickster check --all --no-post`", T, (t) => {
+test("an all profile's card prints `trickster check --all --no-post --story <id>` (#904: the row needs the story)", T, (t) => {
   const text = card(t, "all");
-  assert.match(text, /trickster check --all --no-post/);
+  assert.match(text, /trickster check --all --no-post --story <id>/);
   assert.doesNotMatch(text, /check --light/);
-  assert.doesNotMatch(text, /--no-post --story/);
 });
 
 test("the touched card says the builder fixes a red lane, never reports DONE red, names a lane red on main and lists failing test names", T, (t) => {

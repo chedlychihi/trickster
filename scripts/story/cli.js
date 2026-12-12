@@ -17,7 +17,7 @@
 //   card, batch, orchestrate: the job card and its tests-first gate, the batch, the orchestrator's check (cli-cards.js)
 //   check [--new] [--json]                the list's 8 invariants, each break with its fix (check-invariants.js)
 //   sweep [--json] | sweep apply <file.json>: the board sweep and its accepted proposals (sweep.js, sweep-apply.js)
-//   learn [--transcript <path>] | learn --apply <labels.json>: the session's prompts as a pack, the labels filed (learn.js)
+//   learn [--transcript <path>] | learn --apply <labels.json> (learn.js) | lessons [--since <date>] (lessons.js): prompts as a pack; repeated refusals
 //   status [--json] [--no-file] [--since <ISO>]  the plan as one view, local data only; written to <state>/status.md (cli-status.js)
 //   track add|set|order|move|remove|retire|list, status need add|done: the view's tracks and notes (tracks.js); status step …: goal-steps.js
 // The stage is derived (stageOf: flags, resolution, PR, branch), never typed: `story hold` and `story resume` set the flag.
@@ -104,6 +104,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (command === "check") return require("./check-invariants").main(rest, { store, env, out });
   if (command === "sweep") return require("./sweep-apply").run(rest, { store, env, out, err, cwd });
   if (command === "learn") return require("./learn").run(rest, { store, env, out, err, cwd });
+  if (command === "lessons") return require("./lessons").run(rest, { store, out, err });
   if (["status", "track"].includes(command)) return require("./cli-status").run(command, rest, { store, out, err, local });
   if (["step", "task"].includes(command) && (command !== "step" || rest[0] !== "add" || !["task", "question"].includes(rest[2]) || !rest[3])) return fail('Usage: story step add <id> task|question "<text>" [--serves <n>]');
   const target = local(command === "step" ? rest[1] : rest[0]);

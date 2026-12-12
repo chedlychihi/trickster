@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
-const { ROOT, saveCopy } = require("./helpers/project");
+const { ROOT, saveCopy, dashboardStartOff } = require("./helpers/project");
 const { viewOf, checkpointProject, compactOf, hookFile, ENV } = require("./helpers/checkpoint");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
@@ -121,6 +121,7 @@ test("resume: a checkpoint with no hand-off prints no What changed list, and the
 function welcome(t, source) {
   const p = checkpointProject(t, { project: { name: "x", owner: "somebody-else" } });
   saveCopy(p.main);
+  dashboardStartOff(p.main); // the welcome hook would start a real dashboard (#259)
   writeSession(p, { checkpoint: CHECKPOINT });
   const run = p.hook("welcome", { hook_event_name: "SessionStart", source }, { TRICKSTER_LOAD_FACTOR: "3" });
   assert.equal(run.status, 0, run.stderr);

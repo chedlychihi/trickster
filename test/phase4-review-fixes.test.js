@@ -82,6 +82,7 @@ test("review: a plugin agent's name (trickster:builder) is its role: the gate bl
   assert.match(blocked.stderr, /#1 has no tests-written fact/);
   testsWritten(main, 1);
   assert.equal(start("trickster:builder").status, 0);
+  fs.appendFileSync(path.join(main, ".trickster", "runs.jsonl"), `${JSON.stringify({ kind: "check", branch: "feature/x", sha: gitIn(main, "rev-parse", "feature/x").trim(), lanes: [], status: "green", story: "1", seconds: 1, at: new Date().toISOString() })}\n`); // #904: built needs the builder's green end check
   hook("agents-status", { hook_event_name: "SubagentStop", cwd: main, agent_type: "trickster:builder", agent_id: "b1", last_assistant_message: "DONE: built" });
   lib("ship", "status.js").save({ trust: lib("lib", "main-checkout.js").trustDir(main) }, gitIn(main, "rev-parse", "feature/x").trim(), []); // #420 Part 1: a reviewer starts on a green light check
   assert.equal(start("trickster:card-reviewer").status, 0);

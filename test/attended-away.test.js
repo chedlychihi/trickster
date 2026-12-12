@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT, project, minimalConfig, saveCopy, killIfOurs } = require("./helpers/project");
+const { ROOT, project, minimalConfig, saveCopy, dashboardStartOff, killIfOurs } = require("./helpers/project");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const hookFile = (name) => path.join(ROOT, "scripts", "hooks", `${name}.js`);
@@ -27,6 +27,7 @@ const pr = (number, extra = {}) => ({ number, state: "OPEN", headRefName: `featu
 function sessionStart(t, extra = {}) {
   const p = owned(t, extra);
   saveCopy(p.main);
+  dashboardStartOff(p.main); // the welcome hook would start a real dashboard (#259)
   fs.writeFileSync(path.join(p.dir, "gh.json"), JSON.stringify([pr(11), pr(12), pr(13, { statusCheckRollup: [{ conclusion: "FAILURE", state: "FAILURE" }] }), pr(14, { reviewDecision: "REVIEW_REQUIRED" })]));
   for (const args of [["Fix the cache", "--kind", "fix", "--size", "S"], ["Add the search feature", "--kind", "feature"], ["Idea: dark mode", "--stage", "inbox"]]) assert.equal(cli(p, ["story", "add", ...args]).status, 0);
   return p;
