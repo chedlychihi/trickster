@@ -118,7 +118,7 @@ Leaving and off:
   `scripts/story/cli-cards.js`, `scripts/codex/jobs.js` (doors through `gateRefusal`); `scripts/hooks/agents-status.js` line 91 (the
   `test-writer` joins the roles asked; 255 lines); `scripts/checks/tool-facts.js` (Light's line); the `story` command table; `scripts/story/fact-lines.js` and
   `scripts/story/facts.js` (the kinds `critiqued`, role `spec-reviewer`, and `spec-agreed`, written by the command only); `scripts/story/sync.js` (leaves the Inbox);
-  `scripts/story/store.js` (`agreed`); `scripts/story/needs-you.js`; `scripts/hooks/fact-guard.js`; `scripts/dashboard/board.js`, `scripts/dashboard/filters.js` or where `columnOf` lives,
+  `scripts/story/store.js` (`agreed`); `scripts/story/needs-you.js`; `scripts/hooks/fact-guard.js`; `scripts/dashboard/board.js` (`columnOf`, the On hold line),
   `scripts/dashboard/board-card.js` (the chip, with `ui.js:chip`); `scripts/audit/doc-templates.js` (the section is
   allowed); `scripts/lib/config-work.js` (two knobs); `rules/feature-spec.md`, `skills/feature-build/SKILL.md`,
   `skills/orchestrate/notice.md`, `agents/spec-reviewer.md`.
