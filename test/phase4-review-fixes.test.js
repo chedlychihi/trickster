@@ -74,8 +74,9 @@ const testsWritten = (cwd, id, branch = "feature/x") => story(cwd, ["fact", Stri
 // ---------- review fixes (phase 4 review, 24-11)
 
 test("review: a plugin agent's name (trickster:builder) is its role: the gate blocks, built recorded, a bare APPROVED approves nothing", (t) => {
-  const { main } = withStories(t, ["feature"]);
+  const { main, dir } = withStories(t, ["feature"]);
   startChain(main);
+  require("./helpers/spec-ready").readySpec({ main, dir }, 1); // #857: the spec is ready, so the tests-first gate speaks
   const start = (role) => hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: role, prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } });
   const blocked = start("trickster:builder");
   assert.equal(blocked.status, 2);

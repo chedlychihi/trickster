@@ -19,12 +19,15 @@ KINDS.push("workflow-migrated"); // format 8: the migration's changes, with befo
 KINDS.push("story-branch"); // origin's branch opened by the brief, through the refs API
 KINDS.push("profile-set"); // a clone or story's effective check profile changed (trickster profile)
 KINDS.push("switch-set"); // a per-clone switch changed (trickster switch, #749)
+KINDS.push("critiqued", "spec-agreed"); // #857: the critic read a spec (the stop hook); the owner agreed it (trickster story spec-ready, never typed by hand)
 const STORYLESS = ["hook-failed", "learned", "profile-set", "switch-set"];
 // The data a kind cannot do without (the tests-first commit with its failing count: spec round 6); missing: refused
 const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], pr: ["pr"], merged: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"], "cloud-done": ["branch", "sha"] };
 REQUIRED["story-branch"] = ["branch", "sha"];
 REQUIRED["profile-set"] = ["by", "from", "to"];
 REQUIRED["switch-set"] = ["by", "name", "from", "to"];
+REQUIRED.critiqued = ["branch", "commit", "spec"];
+REQUIRED["spec-agreed"] = ["branch", "commit", "spec", "values"];
 Object.assign(REQUIRED, { verdict: ["role", "verdict", "sha"], "first-use": ["value"], resolved: ["kind"], triaged: ["exit"], "main-added": ["title"], "main-renamed": ["title"], "main-merged": ["into"], "main-retired": [] });
 const { STAGE_IDS, lookup } = require("./stages");
 const MAX_LINE = 4000;
@@ -64,7 +67,8 @@ function problemOf(fact, extra = []) {
 const WRITERS = { merged: "trickster merge (or the merge watcher)", shipped: "trickster ship", approved: "the agent-stop hook, a green check or the merge (the reviewer's report ends with `verdict: APPROVED sha=<sha>`; #715)",
   "tests-written": "the agent-stop hook (the test-writer's report ends with `fact: tests-written branch=<b> commit=<sha> failing=<n>`)",
   verdict: "the agent-stop hook (a reviewer's report ends with `verdict: <verdict> sha=<sha>`)",
-  built: "the agent-stop hook or trickster codex collect (the builder's report ends with `fact: built branch=<b> commit=<sha>`)", hold: "the hook or tool that holds the story", "cloud-done": "the watcher (trickster story watch)" };
+  built: "the agent-stop hook or trickster codex collect (the builder's report ends with `fact: built branch=<b> commit=<sha>`)", hold: "the hook or tool that holds the story", "cloud-done": "the watcher (trickster story watch)",
+  critiqued: "the agent-stop hook (the spec-reviewer's report ends with `fact: critiqued branch=<b> commit=<sha> spec=<path> findings=<n>`)", "spec-agreed": "trickster story spec-ready <id> --agreed (the main conversation, after the Q&A round)" };
 const isCore = (kind) => [...KINDS, ...STORYLESS].includes(kind);
 
 // Allowed by hand besides an extension's kinds (owner 29-11): the owner's own Look OK, refused for a subagent (cli.js, hooks/fact-guard.js)
