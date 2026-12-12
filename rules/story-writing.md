@@ -12,6 +12,11 @@ Run the `story …` commands below with `trickster`.
 - A story or note for a problem that holds work up starts with `Root cause:` (why it happened), then `Improve:` (the
   rule, gate, prompt or code to change), then `Fix:` (today's case); unknown cause: `Root cause: unknown, find it`.
   Once the root cause is fixed, the lesson goes where agents read it: a line in the project's team playbook (or the owner playbook), or a trap that stops the mistake (`trickster rule rule:agent-traps`, `scripts/lib/traps.js`), in the same PR as the fix.
+- Scope: anything that held work up (a gate refusal, a review round, a failed or stuck agent, a redundant step, a bug met while working); a plain feature request is not in scope.
+- Order: a blocker gets the smallest unblock now; its story stays open until the root cause is found, improved and the lesson is recorded.
+- Lesson home: if a script can detect the mistake, a trap stops it; else one playbook line. The orchestrator proposes the home, the owner says yes, it lands in the fix's PR.
+- Every new story or behaviour change, an owner-dictated rule included, gets one Q&A round before its test-writer.
+- Story shape: `Root cause`, `Improve` (names the rule, gate, prompt or code changed and the lesson's home), `Fix`, in that order; a story never closes while `Root cause` is empty.
 - Decisions, agent reports and notes go to the log (`trickster story log <id> --kind <kind> "<text>"`).
 - In Away, proposals and questions are `later` log entries; a choice covered by the spec is a `decision` entry.
 - Resolve every story and step with a reason: `done`, `moved`, `duplicate`, `wont-do` or `parked`; nothing is deleted.

@@ -62,6 +62,10 @@ rule:playbook-loop`), and in the same turn log it for the retro: `trickster stor
 A problem that holds work up (a bug, a workflow problem, a redundant step) gets its root cause first: the story's first
 goal is why it happened and improving that cause, then the fix of today's case (`Root cause:`, `Improve:`, `Fix:`).
 Once the root cause is fixed, the lesson goes where agents read it: a line in the project's team playbook (or the owner playbook), or a trap that stops the mistake (`trickster rule rule:agent-traps`, `scripts/lib/traps.js`), in the same PR as the fix.
+- Scope: anything that held work up (a gate refusal, a review round, a failed or stuck agent, a redundant step, a bug met while working); a plain feature request is not in scope.
+- Order: a blocker gets the smallest unblock now; its story stays open until the root cause is found, improved and the lesson is recorded.
+- Lesson home: if a script can detect the mistake, a trap stops it; else one playbook line. The orchestrator proposes the home, the owner says yes, it lands in the fix's PR.
+- Every new story or behaviour change, an owner-dictated rule included, gets one Q&A round before its test-writer.
 
 ## Codex jobs
 

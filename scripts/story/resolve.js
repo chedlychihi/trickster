@@ -3,6 +3,12 @@ const { refused } = require("./text");
 const M = require("./management");
 const KINDS = ["done", "moved", "duplicate", "wont-do", "parked"];
 
+// #893: a `Root cause:` heading with no text before the next heading line (Improve:, Fix:) blocks closing
+function emptyRootCause(details) {
+  const m = /^[ \t]*Root cause:(.*(?:\r?\n(?![ \t]*[A-Z][A-Za-z ]*:).*)*)/m.exec(details || "");
+  return !!m && !m[1].trim();
+}
+
 function resolve(list, ref, kind, fields = {}, { by = "you", now, agent = false, away = false, facts = [], clone = null } = {}) {
   const S = require("./stories");
   const match = /^#?(\d+)(?:\.(\d+))?$/.exec(String(ref ?? ""));
@@ -31,6 +37,7 @@ function resolve(list, ref, kind, fields = {}, { by = "you", now, agent = false,
     }
     data.to = target.item.id;
   }
+  if (kind === "done" && !step && emptyRootCause(item.details)) return refused(409, "Root cause is empty: write why it happened before closing (rule story-writing)");
   if (kind === "done") {
     if (fields.noPr) {
       if (!String(fields.reason || "").trim()) return refused(400, "--no-pr needs a reason");
