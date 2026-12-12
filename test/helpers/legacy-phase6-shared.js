@@ -15,7 +15,7 @@ const { ROOT, project, minimalConfig } = require("./project");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: one missing module fails its tests only
 const CLI = path.join(ROOT, "bin", "trickster.js");
-const TOKEN = "start-token-for-tests"; // trickster: allow-secret (a fixed test value)
+const { KEY: TOKEN, writeKey } = require("./dashboard-key"); // the clone's key (#900), read from <state>/dashboard-key
 const EVIL = "<img src=x onerror=alert(1)>";
 
 /** A project with stories in several stages, an agent at work, two check results and a session hand-off */
@@ -57,7 +57,8 @@ function fixture(t, extra = {}) {
 /** A dashboard on 127.0.0.1, port 0, closed after the test */
 async function serve(t, root, options = {}) {
   const { createDashboard } = lib("dashboard", "server.js");
-  const dashboard = createDashboard({ root, port: 0, token: TOKEN, user: "alice", rebuildGapMs: 0, ...options }); // the tests write files, then read
+  writeKey(root);
+  const dashboard = createDashboard({ root, port: 0, user: "alice", rebuildGapMs: 0, ...options }); // the tests write files, then read
   await dashboard.listen();
   t.after(() => dashboard.close());
   return dashboard;

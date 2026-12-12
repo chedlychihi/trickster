@@ -11,7 +11,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { project, minimalConfig, saveCopy, dashboardStartOff, killIfOurs, ROOT } = require("../helpers/project");
-const { freePort, getJson } = require("../helpers/local-http");
+const { freePort } = require("../helpers/local-http");
+const { pingOf } = require("../helpers/dashboard-key");
 const { scaled } = require("../../scripts/lib/load-factor");
 
 const { pidAlive } = require(path.join(ROOT, "scripts", "lib", "parent-watch.js"));
@@ -41,7 +42,7 @@ async function session(t, { off = false } = {}) {
   fs.writeFileSync(path.join(p.dir, "gh.json"), "[]");
   const state = path.join(p.main, ".trickster");
   return { p, port, copy, state, quiet: () => until(() => !fs.existsSync(lock()), scaled(120000), "the runner to finish"),
-    ping: () => getJson(port, "/api/ping"), record: () => readJson(path.join(state, "dashboard.json")) };
+    ping: () => pingOf(port, p.main), record: () => readJson(path.join(state, "dashboard.json")) };
 }
 
 /** The welcome hook as Claude Code runs it, with the CI variable only when the test sets it */

@@ -95,15 +95,17 @@ test("every POST needs the start token: none or a wrong one → 403, nothing wri
   assert.equal((await ask(dashboard, "/api/stories", { method: "POST", origin, token: TOKEN, body: { text: "x" }, type: "text/plain" })).status, 415);
 });
 
-test("the page carries the start token for its own buttons; the CLI prints it", async (t) => {
+test("the page holds no key: its buttons use the key the browser keeps; every start reads the clone's one key (#900)", async (t) => {
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
-  assert.equal(dashboard.token, TOKEN);
-  assert.match(await html(dashboard, "/"), new RegExp(`data-token="${TOKEN}"`));
+  assert.doesNotMatch(await html(dashboard, "/"), /data-token/);
+  assert.ok(!(await html(dashboard, "/")).includes(TOKEN), "the key is not in the page");
   const { createDashboard } = lib("dashboard", "server.js");
-  const fresh = createDashboard({ root: where.main, port: 0 });
-  assert.match(fresh.token, /^[0-9a-f]{32,}$/, "a random token per start");
-  assert.notEqual(fresh.token, createDashboard({ root: where.main, port: 0 }).token);
+  const again = createDashboard({ root: where.main, port: 0 });
+  await again.listen();
+  t.after(() => again.close());
+  const origin = `http://127.0.0.1:${again.address().port}`;
+  assert.equal((await ask(again, "/api/stories", { method: "POST", origin, token: TOKEN, body: { text: "Same key" } })).status, 200, "a second start in the same clone takes the same key");
 });
 
 test("no route approves lane commands or changes approvals", async (t) => {
