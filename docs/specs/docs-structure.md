@@ -1,135 +1,139 @@
 <!-- template: spec v4 -->
-# One home for every fact: specs fold into living pages, docs stop growing (story #906)
+# One home for every fact: finished specs fold into living pages (story #906)
 
-Feature: a spec lives only while its feature is planned and built; afterwards what is still true moves into one living page per feature area and the spec file goes. The check
-  refuses new growth, copied passages and stray files. The same pattern holds for trickster itself and for the projects it works on.
-Goal: the owner, 12-12: no overgrowing docs, no scattered files, a clear pattern for the core, the features and the things trickster builds. Measured 12-12 on this repository: 169 specs,
-  1.9 MB, about 470,000 tokens, 104 of them new since 01-12; 39 specs and docs that no other page names; rules, skills and agents together about 50,000 tokens with few repeats.
-Who: the owner and teammates (read one page per feature); agents (get the page of the files they touch); the main conversation (starts the folding); one cheap docs agent (folds).
+Feature: a spec lives while its feature is planned and built. Afterwards what is still true moves to the living page of that feature, and the spec file goes. The same pattern holds for trickster itself and
+  for the projects it works on.
+Goal: the owner, 12-12: no overgrowing docs, no scattered files, a clear pattern for the core, the features and the things trickster builds. Measured 12-12 on this repository: 169 specs, 1.9 MB, about 470,000
+  tokens; 39 specs and docs that no other page names; the dashboard alone has 20 specs whose agreed values are 68 KB.
+Who: the owner and teammates (look a feature up on one page); agents (get the page of the files they touch); one docs agent on a cheap model (folds, keeps pages true); the main conversation (starts it).
 Flow:
-  1. A feature is agreed as a spec in `docs/specs/`, as today.
-  2. Its story merges. At Batch done the docs agent folds the specs of the merged stories into their areas' pages, in one docs PR, and removes the spec files.
-  3. A contradiction between a page, a spec and the code that the agent cannot settle comes to the owner in one short list.
-  4. Somebody changes code of an area. The check says when its page was not looked at; the builder's brief names that page from the start.
-  5. Somebody writes a doc too long, a copied passage or a file outside the pattern. The check refuses it and names the right home.
-Who can do what: fold: the docs agent, on its own branch, reviewed like any docs PR. Settle a contradiction: the owner. Raise a size limit: by hand in the PR with its reason, as today.
-Created / changed: `docs/features/<area>.md` pages; spec files removed after the fold; on the story the commit that holds its spec.
-Ends / cleanup: a spec ends with its fold; its pictures go too, except the ones a page shows; git and the story keep the original.
-Settings: `runtime.docsMap` (exists: code folder to page), `docs.sizes` (value 7), `work.profiles.<name>.docs` (value 11).
-Notifications: none of their own; one line at Batch done, the refusals in the check.
-Reuse: `scripts/audit/doc-sizes.js` (the ratchet; it looks at 7 places today and at none of `docs/specs`, `rules`, `skills`, `agents`), `scripts/audit/doc-templates.js` (`module-note`, the page's
-  template, used by no page today), `scripts/checks/docs-impact.js` with `runtime.docsMap` (empty in this repository), `scripts/audit/docs-hygiene.js` (dead paths), agent `docs-checker`, skill `docs-check`.
-  New: the copied-passage check for docs; `scripts/audit/near-copies.js` compares JavaScript functions only.
-Not included: the code map and shared code parts (#695, #314); which rules and skills the light core keeps (#661); the content of the team playbook (#893); rewriting rules and skills that are right;
-  the changelog, which keeps its change files and collects them at release.
-Open questions: value 3 (when a spec is folded), value 4 (what is kept of a spec), value 8 (the areas of this repository).
+  1. A feature is agreed as a spec in `docs/specs/`, as today, and built.
+  2. The batch ends. The docs agent reads what was merged, fixes included, brings the pages up to date, folds the finished specs and removes their files, all in one docs PR.
+  3. What it cannot settle between a spec, a page and the code comes to the owner as a short list.
+  4. A builder's brief names the page of the files on its card.
+  5. Somebody doubts a decision: the page says why it is so, and where the whole spec can be read in git.
+Who can do what: fold: the docs agent, on its own branch, reviewed like any docs PR. Settle a contradiction: the owner. A builder never edits a page.
+Created / changed: `docs/features/<page>.md`; spec files removed after their fold.
+Ends / cleanup: a spec ends with its fold, its pictures too, except those a page shows; git keeps the originals.
+Settings: `work.profiles.<name>.docs.fold` (value 10), next to the size limits of #910.
+Notifications: one line at Batch done; the owner's list when there is one.
+Reuse: template `module-note` (`scripts/audit/doc-templates.js`, used by no page today); `scripts/checks/docs-impact.js` (which page belongs to a changed file; its map is empty here); `scripts/audit/docs-hygiene.js`
+  (dead paths); agent `docs-checker` and skill `docs-check`, whose daily pass exists; the limits of #910. New: the copied-passage check; `scripts/audit/near-copies.js` compares JavaScript functions only.
+Not included: size limits and known places (#910); the code map and shared code parts (#695, #314); which rules and skills the light core keeps (#661); the team playbook's content (#893); rewriting rules and
+  skills that are right; the changelog.
+Open questions: none.
 
 ## Use cases
 
 - The owner wants to read how a feature works today when its specs are spread over ten files → Spec value 1
-- An agent wants the agreed values of the code it changes when its job starts → Spec value 6
+- An agent wants the agreed values of the code it changes when its job starts → Spec value 7
 - The owner wants to know why something was decided when they doubt it months later → Spec value 4
-- The owner wants no second description of the same fact when a doc is written → Spec value 9
-- The owner wants docs to stop growing when ten stories a day merge → Spec value 7
+- The owner wants a small fix on the page too when it had no spec → Spec value 3
 - The owner wants a contradiction shown, not settled by a guess, when two specs disagree → Spec value 5
-- A teammate wants to know where a new text belongs when they write one → Spec value 2
-- A reader of the code wants the reference in a comment to lead somewhere when the spec is gone → Spec value 10
-- The owner wants today's 169 specs folded without stopping the work when the pattern starts → Spec value 8
-- A project's owner wants the same pattern without a big move when trickster arrives → Spec value 11
+- A reader of the code wants a reference to lead somewhere when the spec is gone → Spec value 6
 - Another open story still builds on the spec when the fold comes → Spec value 3
+- A story is reopened when its spec is already folded → Spec value 6
+- The owner wants the same text in one place only when a doc is written → Spec value 8
+- The owner wants today's 169 specs folded without stopping the work when the pattern starts → Spec value 9
+- A project's owner wants the same pattern without a big move when trickster arrives → Spec value 10
 
 ## User journeys
 
 First and daily:
-- 1. a story merges 2. the batch ends 3. its values stand on the area's page and the spec file is gone → test: docs-fold
-- 1. a builder starts 2. its brief names one page 3. it reads no old spec → test: docs-brief
+- 1. two stories and a fix merge 2. the batch ends 3. the pages say what is true now and the two specs are gone → test: docs-fold
+- 1. a builder starts 2. its brief names the pages of its files → test: docs-brief
 Failure and recovery:
-- 1. a spec and the code disagree 2. the fold of that value stops 3. the owner's list names both → test: docs-fold
-- 1. a doc grows past its limit 2. the check refuses and names what to do 3. the shorter text passes → test: docs-limits
+- 1. a spec and the code disagree 2. that value is not folded and the spec stays 3. the owner answers 4. the next fold finishes it → test: docs-fold
+- 1. a story with a folded spec is reopened 2. the gates find its spec in git → test: docs-folded-gates
 Another person or machine:
 - 1. a teammate's open branch uses a spec 2. the fold leaves that spec → test: docs-fold
 Leaving and off:
-- 1. the knob is off 2. specs stay, nothing is refused → test: docs-off
+- 1. the knob is off 2. specs stay, no page is proposed → test: docs-fold-off
 
 ## Spec values
 
-1. A living page: `docs/features/<area>.md`, template `module-note` with two more sections: What it does, Agreed values, Settings, Data, Why it is so, Tests. Present tense, what is true on main
-   now. At most 15 KB; a page over it is split into `<area>-<part>.md`, each in `runtime.docsMap`.
-2. One home per kind: what is planned, `docs/specs/`; what is true, `docs/features/`; how people and agents work, `rules/`, with the project's own in `docs/rules/`; the steps of a task, `skills/`; a role,
-   `agents/`; what changed for users, `docs/changes/` and the changelog. The others link to the home. A new `.md` outside these and the project's own listed places is refused with the home named.
-3. A spec is folded at Batch done, all merged stories of the batch in one docs PR. Not folded yet: a spec with an open part, or one that an open story or an open branch names. The fold never
-   delays a merge, a batch or a release.
-4. Kept on the page: each agreed value that is still true, settings, contracts, and in "Why it is so" one line per decision with the declined options, the date and the story. Not kept: rounds, critique, test
-   plan, use cases, journeys. The story records the last commit that holds its spec, and `trickster story show` prints how to read it.
-5. Every kept value is checked against the code (file:line in the hand-off). Spec and code agree: kept. Two specs disagree and the code follows one: that one is kept, the other goes to "Why it is so". The code
-   follows neither, or it cannot be told: the value goes on the owner's list, at most 10 a PR, and its spec stays until it is answered.
-6. A job card's brief names the pages of its files through `runtime.docsMap`. A change in an area whose page was not touched prints the docs-impact line, as today.
-7. Sizes, as a ratchet: a file at or under its limit may grow to it; a file over it today may stay and only shrink. Limits: a spec 15 KB, a page 15 KB, a rule 6 KB, a skill or agent file 6 KB, CLAUDE.md 8 KB;
-   a project changes them in `docs.sizes`. The refusal names the limit, the size and the place the text could move to.
-8. This repository: the 169 specs are folded area by area, one PR each, between other work, never two at once: story list, ship and merge, checks and CI, dashboard, hooks and safety, install and update, codex,
-   modes and profiles, agents and skills, config and shared code. The first one is codex, the smallest, as the trial: the owner reads its page before the second starts.
-9. A copied passage: two sentences or 120 characters, word for word the same as in another doc, is refused in changed lines only, naming the other file. Not counted: frontmatter, templates, code blocks,
-   tables of commands and an override of a rule.
-10. References: the fold changes every mention of the removed spec in code, tests and docs to the page in the same PR. A value keeps its name on the page, `(#857.6)`, so `docs/specs/spec-ready.md, value 6`
-   becomes `docs/features/stories.md #857.6`. The check refuses a reference to a spec that is gone.
-11. `work.profiles.<name>.docs`: `block` (default), `warn` or `off`. In a project with no `docs/features/` nothing changes until its first spec is merged; then the Batch done question proposes the areas once.
-   A project's existing docs are never moved or cut without its owner's yes.
-12. `trickster docs` prints the index: a line per page, rule and open spec with its title and size, read from the files. There is no index file to keep current.
+1. A living page: `docs/features/<page>.md`, one per thing a person would look up (Board, Runs, Checks, Ship, Merge), so a big area has several. Template `module-note` with three more sections: What it does, Agreed
+   values, Settings, Data, Why it is so, Tests, Folded specs. Present tense, what is true on the base branch now. Over 12 KB the docs agent proposes a split; the limit is 15 KB (#910).
+2. The page itself says what code it covers, in its second line: `Covers: scripts/ship/, scripts/merge/*.js`. Two pages may cover the same folder. `runtime.docsMap` still works for a project that has it.
+3. The docs agent runs at Batch done, and in the daily docs pass when no batch ended that day. It reads every merge since its last run, with or without a spec, and updates the pages whose code changed. It folds a spec when
+   its story is merged, no part of it is open, and neither an open story nor the tree of an open branch names it. It never delays a merge, a batch or a release.
+4. Kept on the page: each agreed value that is still true, settings, contracts; in "Why it is so" one line per decision with the declined options, the date and the story. Not kept: rounds, critique, test plan,
+   use cases, journeys.
+5. Every kept value is checked against the code, file and line in the hand-off. Two specs disagree and the code follows one: that one is kept, the other is named in "Why it is so". The code follows neither, or it
+   cannot be told: the value goes on the owner's list, at most 10 a PR, and its spec stays until it is answered. Away: the list waits, the rest goes on.
+6. "Folded specs" lists `<spec file> (#<id>) <commit>`, the base branch's last commit that holds the file. That line is the only map from old to new: the gates that look a story's spec up (design probe, spec ready, the
+   planner, the merge gate) read the spec from that commit when its file is gone. Old mentions in code and tests are not rewritten. A new mention of a removed spec is refused in changed lines only, naming the page.
+7. A job card's brief has the line `Pages: <files>`, from value 2. The docs-impact line is no longer printed to a builder; it is the docs agent's reading list.
+8. A copied passage in changed lines, 3 sentences or 200 characters word for word the same as in another doc, is refused and the other file named. Not looked at: specs, change files, templates, code blocks, tables, a
+   project's override of a rule. Before it is switched on, the docs of this repository are measured: at least 8 of 10 hits looked at by hand must be real copies, else the numbers go up.
+9. This repository: one PR per page, never two at once, between other work. A spec belongs to the page that covers most of the files in its Touches; a spec without Touches is placed by the docs agent and named in
+   the PR. The first page is a trial, the area with the fewest specs and no open story: a dry run first, with its minutes, tokens and contradictions, then the owner reads the page before the second starts.
+   `docs/specs/trickster.md` is split over the pages last; a short overview that links the pages remains.
+10. `work.profiles.<name>.docs.fold`: `on` (default), `ask` (the docs PR waits for the owner's yes) or `off`. In a project with no page, nothing happens until 5 merged specs exist; then Batch done proposes the
+   pages once. A project's own docs are never moved or cut without its owner's yes.
 
 ## Touches
 
-**Files and callers**: `scripts/audit/doc-sizes.js` (limits by kind, places), `scripts/audit/doc-templates.js`, `scripts/audit/docs-hygiene.js` (gone specs, stray files), new `scripts/audit/doc-copies.js`,
-  `scripts/audit/run.js`, `scripts/audit/baseline.js`; `scripts/checks/docs-impact.js`; `scripts/checks/specs-done.js` and `scripts/story/specs.js`, `scripts/story/design-probe.js`, `scripts/story/cloud.js`,
-  `scripts/codex/kinds.js`, `scripts/checks/cheap-gates.js` (they read `docs/specs`); `scripts/story/cards.js` (the brief's page line); `scripts/story/cli-cards.js` (Batch done); new `scripts/docs-cli.js` (index,
-  `docs fold --list`); `scripts/lib/config.js`, `scripts/lib/config-work.js`; `rules/doc-templates.md`, `rules/feature-spec.md`, `agents/docs-checker.md`, `skills/docs-check/SKILL.md`, `skills/orchestrate/batch.md`.
-**Old tests**: `test/phase4-tests-first.test.js` (sizes), `test/audit-smells.test.js` (hygiene); 11 test files that read a spec file, found by grep at build time.
-**Lanes**: docs, unit, story, lib.
-**Build items**: 7, then one docs PR per area.
-**In flight**: after #857, #894, #855 and #713 (specs, cards, Batch done); before #695 and #661.
+**Files and callers**: part 1: new `scripts/docs/pages.js` (pages, Covers, folded specs) and `scripts/docs/fold.js` (what can be folded, with reasons); `scripts/audit/doc-templates.js`; `scripts/checks/docs-impact.js`;
+  `scripts/story/specs.js`, `scripts/story/design-probe.js`, `scripts/story/spec-ready.js` (a folded spec is found); `scripts/codex/kinds.js` (pages count as prompts, not code); `scripts/story/cards.js` (the Pages line);
+  `scripts/lib/config-work.js`; `rules/doc-templates.md`, `rules/feature-spec.md`, `agents/docs-checker.md`, `skills/docs-check/SKILL.md`, `skills/orchestrate/batch.md`.
+  Part 2: new `scripts/audit/doc-copies.js`, `scripts/audit/run.js`, the refused new mention in `scripts/checks/doc-growth.js` (#910).
+**Old tests**: tests that read a spec file or list the template's sections, found by grep at build time.
+**Lanes**: docs, unit, story, codex.
+**Build items**: 5 in part 1, 2 in part 2, then one docs PR per page.
+**In flight**: after #910, #857, #894, #855 and #713; before #695, which reads the pages' Covers lines, and #661.
 
 ## Alternatives and non-goals
 
-An archive folder: declined 12-12, nobody keeps one current description. Keeping every spec with an index: declined 12-12, old and new specs can still say different things. Warnings only: declined 12-12, that is how
-docs overgrow. Refusing everything over a limit: declined 12-12, 61 long specs would stop other work. All specs in one go: declined 12-12, too big to review. Folding in the feature's own PR: parallel PRs would
-meet on the same page, and the builder would write docs while its values can still change.
+An archive folder: declined 12-12, nobody keeps one current description. Keeping every spec with an index: declined 12-12, old and new specs can still say different things. One page per area: declined 12-12, the dashboard
+does not fit. The builder updates the page: declined 12-12, parallel builds meet on the same page. All specs in one go: declined 12-12, too big to review. Rewriting every old mention: declined, 176 code files and 419 test
+files name a spec, each fold would touch files other work has open. An index command: not needed, the overview links the pages.
 
 ## Design probe
 
-Uncovered: a fact that belongs to two areas → Spec value 2
-General form: `runtime.docsMap` is the one map from code to its page; the brief, the docs-impact line and the fold read it
-Wins: an agent reads one page of 15 KB where it reads several specs today; a doubt is answered by "Why it is so".
-Cost: the fold of today's specs reads about 470,000 tokens once, on a cheap model, spread over ten PRs; afterwards only each batch's specs.
-Changeability: limits, kinds and homes are one table in `scripts/audit/doc-sizes.js`.
+Uncovered: a fact that belongs to two pages → it stands on the page that covers its code, the other links it
+General form: the page carries its own map (Covers) and its own history (Folded specs), so no second file has to be kept in step
+Wins: an agent reads a page of 15 KB where it reads several specs today.
+Cost: today's specs once, about 470,000 tokens to read plus the check of each value against the code, perhaps 2 to 3 times that; the trial measures it. Afterwards only what each batch merged.
+Changeability: the template is one line in `scripts/audit/doc-templates.js`.
 
 ## Rollout
 
-Optional config keys, no format step. The limits start with today's sizes as the baseline, so no open branch turns red. An older pinned copy ignores the new keys.
+The knob is optional, no format step. The fold of this repository starts only when every clone runs a version that finds a folded spec; `minVersion` is raised before the first fold.
 
 ## Contract
 
-New: `trickster docs`, `trickster docs fold --list`, `docs.sizes`, `work.profiles.<name>.docs`, the brief's `Pages:` line, the refusals of values 2, 7, 9 and 10. Changed: `doctor --audit` covers more places.
-Kept: `docs/specs/` for open work, the templates, `runtime.docsMap`.
+New: `docs/features/`, the Covers line, the Folded specs section, the brief's Pages line, `work.profiles.<name>.docs.fold`, two refusals (values 6 and 8). Changed: the docs-impact line goes to the docs agent.
+Kept: `docs/specs/` for open work, `runtime.docsMap`.
 
 ## Test plan
 
 Journey docs-fold (`test/journeys/docs-structure.test.js`):
-  1. A batch with two merged stories → `docs fold --list` names their specs and their pages
-  2. A spec an open story or branch names → not in the list, with the reason
-  3. A folded spec is gone but still referenced → refused, the reference named
+  1. Two merged stories and a fix → the fold list names both specs, their pages, and the page the fix changed
+  2. A spec an open story or an open branch names → not in the list, with the reason
 Journey docs-brief (`test/journeys/docs-structure.test.js`):
-  1. A card whose files lie in a mapped folder → its brief names the page
-Journey docs-limits (`test/unit/docs-structure.test.js`):
-  1. A new doc over its limit, an old one that grew, a copied passage, a stray file → each refused with its home or limit
-  2. An old one over its limit and unchanged or shorter → passes
-Journey docs-off (`test/unit/docs-structure.test.js`):
-  1. `off` and `warn` → nothing refused
-Rules (unit tests): the size table by kind; copies across line breaks and CRLF; what is not counted; the index on an empty project; a page split in two parts in the map.
-First real run: the codex area of this repository, read by the owner.
+  1. A card whose files two pages cover → its brief names both
+Journey docs-folded-gates (`test/journeys/docs-structure.test.js`):
+  1. A story with a folded spec → design probe, spec ready, the planner and the merge gate read it from git
+  2. The commit is missing → one clear line, nothing passes by mistake
+Journey docs-fold-off (`test/unit/docs-structure.test.js`):
+  1. `off` → empty list, nothing proposed; a project with 4 merged specs → nothing proposed
+Rules (unit tests): Covers with a folder and a pattern; a new mention of a folded spec refused, an old one not; copies across line breaks and Windows line ends; what is not looked at.
+First real run: the trial page of value 9.
 Test files: `test/journeys/docs-structure.test.js`, `test/unit/docs-structure.test.js`
 
 ## Critique
 
-Scope round 12-12: one living page per feature; new growth is refused, what is too big may stay and only shrink; area by area, one PR each.
+Scope round 12-12: one living page per feature; new growth is refused, what is too big may stay; area by area, one PR each.
+Critic: spec-reviewer 12-12 at 333baa65, 8 findings
+- rewriting every old mention touches about 600 files → Spec value 6, only new mentions are refused
+- pages drift between folds, fixes have no spec → owner: the docs agent after each batch; Spec value 3
+- one page does not hold the dashboard, and codex is not the smallest area → owner: several pages per area; Spec value 9, a dry run first
+- gates that look a spec up would refuse a folded one → Spec value 6
+- the size check exists already → owner: first, as #910
+- known places lack real files; `trickster.md` has no page → #910; owner: split over the pages, last
+- the copy check would cry wolf → Spec value 8, measured first
+- too big for one story → owner: size check first; here two parts; the index command is cut
 
 ## Status
-draft 12-12. Next: the critic, then the Q&A round.
+draft 12-12 with the owner's answers. Next: a short look by the critic at the new parts, then the owner's yes.
