@@ -109,6 +109,20 @@ test("an unreadable runs file passes the hand-back (the hook never blocks on its
   assert.equal(run.status, 0, run.stderr);
 });
 
+test("a cut-off run log passes the hand-back; the stop records no built, leaves the finding", T, (t) => {
+  const p = gating(t);
+  const log = path.join(p.state, "runs.jsonl");
+  p.addRuns([p.checkRow()]);
+  fs.appendFileSync(log, '{"kind":"check","bra');
+  const before = fs.readFileSync(log, "utf8");
+  assert.equal(p.start("builder").status, 0);
+  assert.equal(handBack(p, REPORTS.fact(p)).status, 0);
+  assert.equal(fs.readFileSync(log, "utf8"), before, "the hand-back only reads the log");
+  assert.equal(p.stop("builder", REPORTS.fact(p)).status, 0);
+  assert.equal(p.factsOf("built").length, 0);
+  assert.equal(said(p), 1);
+});
+
 /** the project's work profile set to `name` in its config (the hook reads the main checkout's) */
 function profile(p, name) {
   const file = path.join(p.main, "trickster.config.json");

@@ -80,11 +80,11 @@ test("--all --no-post --story runs the static checks too: all three named, exit 
   assert.deepEqual(lanesRun(p), []);
 });
 
-/** B's command is not approved in this clone; A's is; the project's CI is GitHub unless `extra` says otherwise */
+/** B's command is not approved in this clone; A's is; the project's CI is GitHub unless `extra` says otherwise. A/more.txt: no story declares it (A/input.txt is #2's, an undeclared change) */
 function oneUnapproved(t, extra = { prGate: GITHUB }) {
   const p = project(t, extra);
   seed(p, [p.config.lanes[0].command]);
-  p.commit("A/input.txt", "changed by story 1\n");
+  p.commit("A/more.txt", "changed by story 1\n");
   p.commit("B/only.txt", "changed by story 1\n");
   return p;
 }
@@ -100,7 +100,7 @@ test("an unapproved lane is left out and never started; the approved one runs, e
 test("no approved lane left (GitHub CI): exit 0, the line names both lanes, neither command starts", T, (t) => {
   const p = project(t, { prGate: GITHUB });
   seed(p, []);
-  p.commit("A/input.txt", "changed by story 1\n");
+  p.commit("A/more.txt", "changed by story 1\n");
   p.commit("B/only.txt", "changed by story 1\n");
   const run = p.check();
   assert.equal(run.status, 0, run.out);
@@ -132,12 +132,20 @@ test("the end check's row: story and unapproved on a clean tree, dirty: true bes
   assert.equal(String(clean.story), "1");
   assert.deepEqual(clean.unapproved, ["B"]);
   assert.notEqual(clean.dirty, true, "a clean tree is not dirty");
-  put(p.wt, "A/input.txt", "edited and not committed\n"); // tracked file, uncommitted
+  put(p.wt, "A/more.txt", "edited and not committed\n"); // tracked file, uncommitted
   assert.equal(p.check().status, 0);
   assert.equal(rows(p).at(-1).dirty, true, "an uncommitted tracked file");
-  gitIn(p.wt, "checkout", "--", "A/input.txt");
+  gitIn(p.wt, "checkout", "--", "A/more.txt");
   put(p.wt, "A/new-é.txt", "untracked\n");
   assert.equal(p.check().status, 0);
   assert.equal(rows(p).at(-1).dirty, true, "an untracked file");
   assert.equal(rows(p).at(-1).status, "green");
+});
+
+test("a check of one lane is no end check: its row names no story", T, (t) => {
+  const p = project(t);
+  p.commit("B/only.txt", "changed by story 1\n");
+  const run = p.check([...ARGS, "--lane", "B"]);
+  assert.equal(run.status, 0, run.out);
+  assert.equal(rows(p).at(-1).story, undefined);
 });

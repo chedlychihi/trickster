@@ -52,7 +52,11 @@ The local route makes proof `local`, even with local `none`. Required generated 
 
 A builder's own check (#863) follows the work profile, not this table: `work.profiles.<name>.builderCheck` is `related`
 (affected files only, light's default), `touched` (the card's `trickster check --no-post --story <id>`: the lanes the
-changed files select, as CI plans them, no status posted; default of normal, turbo, night) or `all` (`check --all --no-post`).
+changed files select, as CI plans them, no status posted; default of normal, turbo, night) or `all`
+(`check --all --no-post --story <id>`). With its `--story` (#904) that check first lints and audits the changed files and looks for files
+another story declares (a warning under `planner.overlap: "warn"`); it names every problem and starts no lane when it finds one. With
+`prGate.ci` `github` it leaves this clone's unapproved lanes to CI and names them; elsewhere they stop it. The agent hook records a
+builder's `built` only when the story's last such check is green at that commit on a clean tree, and refuses its hand-back otherwise.
 A builder never runs `check --light`; a lane the replay finds already red on main is named, not fixed.
 
 Updates write the defaults and announce that `standard` selects affected local tests instead of a full run; setting
@@ -129,7 +133,7 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   `releaseRunsAll` is false. Neither form saves green certification or reusable status evidence, posts a status,
   or prints the local certification message, including on an approved local clone.
 - There is no runner trust: environment markers are never read and grant no approval, including when set by hand
-  on the owner's PC. `check --no-post` requires the same clone approvals as any check. Failed checks save their
+  on the owner's PC. `check --no-post` requires the same clone approvals as any check; with `--story` an unapproved lane is left to CI, never run. Failed checks save their
   cause; they leave existing certification alone. No green evidence is reused or saved by `--no-post`.
   A red `--no-post` also prints the log, every line behind `| ` (test output cannot forge a workflow command), the last
   `prGate.redLogBytes` bytes (default 65536); the print survives a failed save.
