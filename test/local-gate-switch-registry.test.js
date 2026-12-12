@@ -29,7 +29,9 @@ test("every row of the table passes its own audit: a reader that calls the print
   assert.deepEqual(auditTable(SWITCHES), []);
   const tests = ["test", "test/journeys"].flatMap((dir) => fs.readdirSync(path.join(ROOT, dir)).filter((name) => /^local-gate-switch.*\.test\.js$/.test(name)).map((name) => path.join(ROOT, dir, name)));
   for (const row of SWITCHES) {
-    for (const reader of [].concat(row.reader)) {
+    // a silent row (its reader prints nothing, and says why) is printed by doctor alone
+    if (row.silent) assert.equal(typeof row.silent, "string");
+    for (const reader of row.silent ? ["scripts/checks/doctor.js"] : [].concat(row.reader)) {
       const text = fs.readFileSync(path.join(ROOT, reader), "utf8");
       assert.match(text, /lib\/switches/, `${reader} reads the table`);
       assert.match(text, /switchLine\(/, `${reader} prints the line through the helper`);

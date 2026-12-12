@@ -45,7 +45,6 @@ const defaultCheck = () => [process.execPath, path.join(__dirname, "..", "..", "
 /**
  * The pinned copy's `dashboard --ensure` argv (docs/specs/dashboard-session-start.md, values 1, 4, 5), or null: CI set,
  * the dashboardStart switch off (never printed: nothing shows when it is off), or no verified pinned copy.
- * switchLine(root, name) is the reader's line for `trickster switch`.
  */
 function ensureCommand({ root, env = process.env }) {
   if (env.CI || require("../lib/switches").get(root, "dashboardStart").value === "off") return null;

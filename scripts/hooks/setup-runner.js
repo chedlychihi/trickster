@@ -16,7 +16,7 @@ const run = (argv, cwd, timeoutMs) => new Promise((resolve) => {
   const group = process.platform !== "win32";
   const child = spawn(argv[0], argv.slice(1), { cwd, stdio: ["ignore", "pipe", "pipe"], windowsHide: true, detached: group });
   let out = "", err = "";
-  const timer = setTimeout(() => { try { if (group) process.kill(-child.pid); else child.kill(); } catch { /* gone already */ } resolve(null); }, timeoutMs);
+  const timer = setTimeout(() => { try { if (group) process.kill(-child.pid); else child.kill(); } catch { err = "gone already"; } resolve(null); }, timeoutMs);
   child.stdout.on("data", (chunk) => { out += chunk; });
   child.stderr.on("data", (chunk) => { err += chunk; });
   child.on("error", () => { clearTimeout(timer); resolve(null); });
@@ -28,7 +28,7 @@ const lastLine = (text) => String(text).split(/\r?\n/).map((line) => line.trim()
 function addLine(state, top, line) {
   const file = path.join(state, "setup-check.json");
   let lines = [];
-  try { const saved = JSON.parse(fs.readFileSync(file, "utf8")); if (saved?.top === top && Array.isArray(saved.lines)) lines = saved.lines; } catch { /* none waiting */ }
+  try { const saved = JSON.parse(fs.readFileSync(file, "utf8")); if (saved?.top === top && Array.isArray(saved.lines)) lines = saved.lines; } catch { lines = []; } // none waiting
   writeJson(file, { top, lines: [...lines, oneLine(line)], at: new Date().toISOString() });
 }
 
@@ -40,7 +40,7 @@ async function main([job]) {
   try {
     const done = check ? await run(check, top, timeoutMs) : null;
     let found = null;
-    try { found = JSON.parse(done?.out); } catch { /* timed out or not JSON: no result */ }
+    try { found = JSON.parse(done?.out); } catch { found = null; } // timed out or not JSON: no result
     if (found) writeJson(path.join(state, "setup-check.json"), { top, lines: noticeLines(found), at: new Date().toISOString() });
     if (ensure) {
       const ended = await run(ensure, top, ensureTimeoutMs);
@@ -48,7 +48,7 @@ async function main([job]) {
       else if (ended.code !== 0) addLine(state, top, lastLine(ended.out) || lastLine(ended.err) || `Dashboard not started: exit code ${ended.code}`);
     }
   } finally {
-    try { if (fs.readFileSync(lock, "utf8") === mine) fs.rmSync(lock, { force: true }); } catch { /* gone already */ }
+    try { if (fs.readFileSync(lock, "utf8") === mine) fs.rmSync(lock, { force: true }); } catch { return; } // gone already
   }
 }
 
