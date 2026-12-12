@@ -1,6 +1,5 @@
 // The story panel's actions (docs/specs/dashboard-part4.md, routes in dashboard-part4-routes.md): tick and add a step,
-// the Answer box, the note, Copy link, a hand-off card's Copy and Start. Every POST carries the start
-// token and `expect` = the aside's data-updated; each 200 sets data-updated on the aside and the story's card, so the
+// the Answer box, the note, Copy link, a hand-off card's Copy and Start. Every POST carries the key (key.js) and `expect` = the aside's data-updated; each 200 sets data-updated on the aside and the story's card, so the
 // next action holds while a busy panel is not redrawn. An Undo is held in its toast only. Edit and pictures:
 // panel-edit.js. Tests: test/dashboard-part4-client.test.js.
 (function () {
@@ -8,12 +7,7 @@
   const panelOf = (el) => el?.closest?.("[data-story-panel]") || null;
   const typing = (el) => Boolean(el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || "") || el.isContentEditable));
 
-  async function post(url, body) {
-    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", "x-trickster-token": document.body.dataset.token }, body: JSON.stringify(body) });
-    const answer = await res.json();
-    if (!res.ok) throw Object.assign(new Error(answer.error || "Not sent"), { status: res.status, code: answer.code });
-    return answer;
-  }
+  const post = kit.key.post; // the key and the look-only text: key.js
   function mark(id, at) {
     if (!at) return;
     for (const el of [document.querySelector(`[data-story-panel="${id}"]`), document.querySelector(`.story-card[data-story="${id}"]`)]) if (el) el.dataset.updated = at;

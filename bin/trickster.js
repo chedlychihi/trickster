@@ -40,8 +40,9 @@ const USAGE = `trickster ${VERSION}
   work [<profile>] [--away <hours|HH:MM|open|off>]  print or choose the work profile (light, normal, turbo, night) and away
   traps add "<line>" | flush [--batch]  queue an agent-trap line; flush the queue to the docs/traps branch (one docs PR a day or at Batch done)
   hook <name>                         run one hook of this package (the plugin's hooks call it)
-  dashboard [--port N] [--restart]    the local dashboard on 127.0.0.1: prints its address and start token;
-                                      --restart replaces the one running; --ensure starts one detached (session start)
+  dashboard [--port N] [--restart]    the local dashboard on 127.0.0.1: prints its address;
+                                      --restart replaces the one running; --ensure starts one detached (session start);
+                                      --link [--print] opens it in your browser so it can make changes; --new-key locks every browser out
   rule [<kind>:<name>]                an agent, skill or rule as a session uses it (the project's override first)
   doctor [--git-hooks [--chain] | --restore | --audit]   this clone's trickster state, config and overrides; --git-hooks
                                       installs the git safety hooks (--chain: the project's own hooks run after them); --restore [--clone <letter>]

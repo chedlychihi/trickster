@@ -1,7 +1,7 @@
 // The page shell every page is drawn in: the sidebar (the core pages, then the project's extension pages, a problem
 // line for each extension that did not load; its foot: the project's owner and whether this clone is the owner's), the
-// head (topbar.js), the Ctrl K palette and the page itself. The start token rides on <body> for the page's
-// own buttons (client.js sends it on every POST). Tests: test/phase6-dashboard.test.js.
+// head (topbar.js), the Ctrl K palette and the page itself. The page holds no key (#900): assets/key.js keeps it in the
+// browser and sends it on every POST. Tests: test/phase6-dashboard.test.js.
 const { esc, icon, iconSprite, part } = require("./html");
 const { rootCss } = require("./tokens");
 const { isOwner } = require("../lib/workflow-mode");
@@ -73,7 +73,7 @@ const ideaDialog = () => dialog({ title: "New idea", data: { "data-idea": "" }, 
   buttons: `${button({ label: "Cancel", data: { "data-idea-cancel": "" } })}<kbd>Ctrl Enter</kbd>${button({ label: "Add idea", kind: "primary", type: "submit", keys: "Control+Enter" })}` });
 
 /** The whole HTML page */
-function shell({ title, active, body, registry, state, token, user, version = "", boot = token }) {
+function shell({ title, active, body, registry, state, user, version = "", boot = "" }) {
   const { main, more } = navigation(registry, state);
   const pages = [...main, ...more];
   const nav = navCounts(state, registry, active);
@@ -83,13 +83,13 @@ function shell({ title, active, body, registry, state, token, user, version = ""
   const tab = active === "/" ? `${n ? `(${n}) ` : ""}Board` : title;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(tab)} · trickster</title>${SHEETS.map((name) => `<link rel="stylesheet" href="/assets/${name}">`).join("")}<style data-theme>${rootCss(state?.config.dashboard?.theme)}</style></head>
-<body data-token="${esc(token)}" data-version="${esc(version)}" data-boot="${esc(boot)}"><div id="app"><aside class="side" data-side><div class="brand"><i></i>trickster</div>${nav}${state ? `<p class="side-foot" data-owner>${ownerLine(state.config, user)}</p>` : ""}</aside>
+<body data-version="${esc(version)}" data-boot="${esc(boot)}"><div id="app"><aside class="side" data-side><div class="brand"><i></i>trickster</div>${nav}${state ? `<p class="side-foot" data-owner>${ownerLine(state.config, user)}</p>` : ""}</aside>
 <main class="main">${topBar(state, title, state ? needsOf(state) : [])}
 ${problems}${body.includes('data-part="head"') || active === "/changes" ? "" : boardHead(state, registry)}<div id="view">${body}</div></main></div>
 <dialog class="palette" data-palette aria-label="Search or jump"><input data-palette-input placeholder="Story or page…" aria-label="Search"><nav data-palette-list>${jumps(pages, open)}</nav></dialog>
 ${ideaDialog()}
 ${dialog({ title: "Keyboard shortcuts", data: { "data-shortcuts": "" }, body: SHORTCUTS.map((line) => `<p>${esc(line)}</p>`).join("") })}
-${iconSprite()}<div id="toast-host" role="status" aria-live="polite"></div><script src="/assets/live.js"></script><script src="/assets/client.js"></script><script src="/assets/board-keys.js"></script><script src="/assets/board-actions.js"></script><script src="/assets/board-peek.js"></script><script src="/assets/board-status.js"></script><script src="/assets/board-chips.js"></script><script src="/assets/panel.js"></script><script src="/assets/panel-edit.js"></script></body></html>`;
+${iconSprite()}<div id="toast-host" role="status" aria-live="polite"></div><script src="/assets/key.js"></script><script src="/assets/live.js"></script><script src="/assets/client.js"></script><script src="/assets/board-keys.js"></script><script src="/assets/board-actions.js"></script><script src="/assets/board-peek.js"></script><script src="/assets/board-status.js"></script><script src="/assets/board-chips.js"></script><script src="/assets/panel.js"></script><script src="/assets/panel-edit.js"></script></body></html>`;
 }
 
 module.exports = { shell, navCounts, CORE, MORE, SHEETS };
