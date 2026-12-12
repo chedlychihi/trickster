@@ -123,6 +123,7 @@ Critic: spec-reviewer 12-12 at 2ef113af, 8 findings:
 - counting misses some children → Spec value 5, "at least"
 - deleting one-time tests is risky → Not included
 - a missing skill, file size limits, vague wording → Reuse, Touches, Spec values 5 and 6
+Owner: agreed 12-12, values 28ed7bd5
 
 ## Status
 draft 2 of 12-12. Next: the owner's round.
