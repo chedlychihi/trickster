@@ -21,7 +21,7 @@ skipping a step, read rule `no-shortcuts` (its excuses); each session ends with 
    use, flow and screens, who may do what, lifecycle, reuse, edge cases), one UX round for a UI. Decide the Test plan
    from the answers (never ask about tests); show it in the summary before "build it / change something".
    - Two reasonable designs and a choice costly to undo (shared structure, config format, safety gate), not on small or tiny work: suggest `assess` once per story; never start it, the owner says yes.
-   - A new screen is drawn once: the recommended version, never 2-3 options; the user says what's off.
+   - A new screen is drawn once: the recommended version, never 2-3 options. A draft is critiqued before the owner sees it (the ux-reviewer's draft read), then improved once if it finds a problem (`ux-round.md`); the user says what's off.
    - Design before drawing, on every screen story, even when the user only asked for "cheap": its kind needs a section
      in `ux-references` (none: skill `ux-research` first, before any drawing); the `trickster:ux-reviewer` makes the
      target from that section, citing at least 2 patterns and how it uses the space. Never offer a hand-made mock or
