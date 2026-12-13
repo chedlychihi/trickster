@@ -69,11 +69,11 @@ Leaving and off:
 ## Touches
 
 **Files and callers**: `scripts/story/spec-ready.js` (made by #857: the condition, `--changes`, `--still-right`), `scripts/story/tracks.js` (`readPlan`, read only), `scripts/hooks/fact-guard.js`, `scripts/story/planner.js` (`planText`), `scripts/lib/config-work.js` (the knob), `scripts/story/needs-you.js`
-  (`awayPlan`), `rules/feature-spec.md`, `skills/orchestrate/plan.md`, `skills/orchestrate/notice.md`, `agents/spec-reviewer.md`.
-**Old tests**: the tests #857 writes for the `Owner:` line and value 14; `test/planner.test.js`.
+  (`awayPlan`), `scripts/story/stale-specs.js` (new: which merges count), `scripts/story/spec-agree.js` (the pin), `scripts/story/cli-more.js` and `scripts/story/orchestrate.js` (they pass the store to the plan; the return report), `rules/feature-spec.md`, `skills/orchestrate/plan.md`, `skills/orchestrate/notice.md`, `agents/spec-reviewer.md`.
+**Old tests**: the tests #857 writes for the `Owner:` line and value 14; `test/planner.test.js`, `test/story/spec-ready-agreed.test.js`, `test/unit/work-profiles.test.js`, `test/unit/stale-specs-more.test.js` (new).
 **Lanes**: story, unit, docs.
 **Build items**: 5.
-**In flight**: after #857. #855 changes the plan's text and the away plan after this one.
+**In flight**: after #857. #914 (part 2 of #909) changes `gather` in `scripts/story/orchestrate.js` after this one merges. #855 changes the plan's text and the away plan after this one.
 
 ## Alternatives and non-goals
 
