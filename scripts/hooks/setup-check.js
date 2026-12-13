@@ -52,6 +52,11 @@ function ensureCommand({ root, env = process.env }) {
   return dir ? [process.execPath, path.join(dir, "bin", "trickster.js"), "dashboard", "--ensure"] : null;
 }
 
+/** The process number in a lock file; null when it is gone or unreadable */
+function lockPid(file) {
+  try { return JSON.parse(fs.readFileSync(file, "utf8")).pid; } catch { return null; }
+}
+
 /** { lines } within the budget, { background: true } past it, { skipped: true } in Away (the runner then runs only `ensure`) */
 async function startSetupCheck({ root, state, mode, budgetMs = 1000, timeoutMs = 30000, check = defaultCheck(), ensure = ensureCommand({ root }), ensureTimeoutMs = 120000 }) {
   const away = mode === "Away";
@@ -65,8 +70,10 @@ async function startSetupCheck({ root, state, mode, budgetMs = 1000, timeoutMs =
     belowNormal(child);
     child.on("error", () => {});
     child.unref();
-    // the runner holds the lock from now on (it adds its own start); a runner that never started leaves a dead pid: stale
-    if (child.pid) writeJson(lock, { pid: child.pid, startedAt: new Date().toISOString() }); else await got.release();
+    // the runner holds the lock from now on (it adds its own start); a runner that never started leaves a dead pid: stale.
+    // Only while the lock is still this hook's: on a busy PC the runner has written it, or is done and removed it, before this line (#926)
+    if (!child.pid) await got.release();
+    else if (lockPid(lock) === process.pid) writeJson(lock, { pid: child.pid, startedAt: new Date().toISOString() });
   }
   for (; Date.now() < until; await pauseAsync(50)) {
     if (fs.existsSync(path.join(state, "setup-check.json"))) {
@@ -77,4 +84,4 @@ async function startSetupCheck({ root, state, mode, budgetMs = 1000, timeoutMs =
   return away ? { skipped: true } : { background: true };
 }
 
-module.exports = { noticeLines, takeSetupLines, startSetupCheck, ensureCommand, oneLine };
+module.exports = { lockPid, noticeLines, takeSetupLines, startSetupCheck, ensureCommand, oneLine };
