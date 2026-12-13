@@ -6,6 +6,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
+const { spawn } = require("node:child_process");
 const path = require("node:path");
 const { ROOT } = require("./helpers/project");
 
@@ -93,4 +95,40 @@ for (const [name, ...patterns] of R) {
 
 test("rules/test-quality.md: the git rule also says to start no program a test does not need", { timeout: 120000 }, () => {
   assert.ok(lineOf(/one call/i).some((line) => /no program|not need/i.test(line)), lineOf(/one call/i).join(" | "));
+});
+
+// ---------- stop: a traced pid is killed only when the process that has it now started when the trace says it did
+
+const idle = (t) => {
+  const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore", windowsHide: true });
+  t.after(() => child.kill("SIGKILL"));
+  return child;
+};
+const gone = (child) => new Promise((resolve) => (child.exitCode !== null || child.signalCode ? resolve() : child.once("exit", resolve)));
+/** stop() a running parent whose trace says a second, unrelated process started and did not end; "event" is that spawn line */
+async function stopped(t, event) {
+  const parent = idle(t), other = idle(t);
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "why stop é-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
+  fs.writeFileSync(path.join(folder, `${other.pid}.jsonl`), `${JSON.stringify({ type: "spawn", pid: other.pid, ...event() })}\n`);
+  await require(path.join(ROOT, "scripts", "lanes", "why-run.js")).stop(parent, folder);
+  await gone(parent);
+  return other;
+}
+const running = (child) => { try { process.kill(child.pid, 0); return true; } catch { return false; } }; // a signal sent before the parent's own has landed
+
+test("stop: a traced pid whose process started when the trace says is killed", { timeout: 120000 }, async (t) => {
+  const other = await stopped(t, () => ({ at: Date.now() }));
+  await gone(other);
+  assert.equal(running(other), false);
+});
+
+test("stop: a traced pid whose process started at another time (a reused number) is left alone", { timeout: 120000 }, async (t) => {
+  const other = await stopped(t, () => ({ at: Date.now() - 600000 }));
+  assert.equal(running(other), true);
+});
+
+test("stop: a traced pid with no logged start time is left alone", { timeout: 120000 }, async (t) => {
+  const other = await stopped(t, () => ({}));
+  assert.equal(running(other), true);
 });

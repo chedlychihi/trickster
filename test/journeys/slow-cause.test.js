@@ -30,8 +30,10 @@ const LONGEST = `require("node:test")("the one long test", { timeout: 120000 }, 
 const EVEN = `for (let n = 0; n < 12; n += 1) require("node:test")("even " + n, { timeout: 120000 }, () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 60); });\n`;
 const QUICK = "require('node:test')('quick', { timeout: 120000 }, () => {});\n";
 
-function sample(t, files, extra = {}) {
+// The measuring run starts the lane's command, so it needs the owner's approval of that lane as a check does (testGlob form).
+function sample(t, files, extra = {}, approved = true) {
   const p = H.lanesProject(t, lane, files, { tests: { slowFileSeconds: 1, onFinding: "story" }, ...extra });
+  if (approved) require(path.join(ROOT, "scripts", "lanes", "approval")).record(p.trust, lane.command, [], lane.testGlob);
   return p;
 }
 
@@ -194,4 +196,25 @@ test("story batch done starts the diagnostic in the background and a diagnostic 
   assert.deepEqual(roots, [store.root]);
   why().startBatch.mock.mockImplementation(() => { throw new Error("diagnostic failed"); });
   assert.equal(run(), 0, "a failed launch never fails Batch done");
+});
+
+const RAN = "require('node:fs').writeFileSync('ran.txt', 'x');\nrequire('node:test')('quick', { timeout: 120000 }, () => {});\n";
+const NOT_APPROVED = /test\/a\.test\.js: lane T is not approved; no measurement/;
+
+test("tests why on a lane the owner has not approved: nothing is started, the text says so, exit code 1", { timeout: 120000 }, (t) => {
+  const p = sample(t, { [NAMES[0]]: RAN }, {}, false);
+  const done = cli(p, ["tests", "why", NAMES[0]]);
+  assert.equal(done.status, 1, said(done));
+  assert.match(said(done), NOT_APPROVED);
+  assert.equal(fs.existsSync(path.join(p.wt, "ran.txt")), false, "the test file never ran");
+});
+
+test("Batch done on a lane the owner has not approved: the finding's line says so and nothing is started", { timeout: 120000 }, async (t) => {
+  const p = sample(t, { [NAMES[0]]: RAN }, {}, false);
+  slowHistory(p, { [NAMES[0]]: 400000 });
+  await why().batchDone(ctxOf(p), { limitMs: 60000, slot: slots().slot });
+  const mine = lines(p).filter((text) => text.includes(NAMES[0]));
+  assert.equal(mine.length, 1, mine.join(" | "));
+  assert.match(mine[0], /lane T is not approved; no measurement/);
+  assert.equal(fs.existsSync(path.join(p.wt, "ran.txt")), false, "the test file never ran");
 });

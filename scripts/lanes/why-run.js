@@ -106,4 +106,4 @@ async function measure(ctx, input, { limitMs: bound, held } = {}) {
   }
 }
 
-module.exports = { measure };
+module.exports = { measure, stop };
