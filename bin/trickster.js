@@ -23,6 +23,7 @@ const USAGE = `trickster ${VERSION}
   ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR; prints its checks
   merge <pr> [--no-wait]              enforce the local status, required PR checks (waited for on GitHub CI), template, tests-first, Look OK and the local merge gate
   merge --train [--max <n>]           merge every ready, approved PR in order after one gate run; a red train splits in halves
+  tests why <file>                    run one test file alone: its time, slowest tests, git starts, and one cause with one fix
   runs [--last N]                     recent check and ship runs
   changes [--since <date|24h|7d|handoff>]  merged work by main story since a point (default: the last session hand-off)
   shot <url> <out.png> [--width N] [--height N] [--steps <file.json>]  a full-page picture with the installed Chrome or Edge, headless, temp profile removed

@@ -127,4 +127,4 @@ Owner: agreed 12-12, values 28ed7bd5
 Checked: 13-12 at main ecede1505, Values 5 to 7 rest on scripts/lanes/history.js, which none of the three merges changes; #909 is this spec's own part 1, where a file's lane stays the whole lane; bin/trickster.js has 248 of 260 lines, enough for one command line; #894 touches only the batch start.
 
 ## Status
-agreed 12-12. Parts 1 and 2 are stories #909, #915 and #914; part 3 (values 5 to 7) is #916. Part 3 tests first: the commit "Tests first: slow-cause (failing)" on feature/a-916-slow-cause. Next: its code.
+agreed 12-12. Parts 1 and 2 are stories #909, #915 and #914; part 3 (values 5 to 7) is #916: built on feature/a-916-slow-cause (`trickster tests why`, the Batch done background run, the rules). Git's share is taken from the tests' own time, without Node's start.
