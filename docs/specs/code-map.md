@@ -126,6 +126,7 @@ Critic: spec-reviewer 13-12 at 81837771, 9 findings
 - `overlap.js` already knows the open stories; two time limits → Reuse, Spec value 6
 - the 120-line cap hid `copyTree`; the numbers were not marked as JavaScript → Spec value 2, Goal
 - graphify's callers and tests were incomplete → Touches, Spec value 8
+Owner: agreed 13-12, values 4350feb8, main 11695b483
 
 ## Status
 
