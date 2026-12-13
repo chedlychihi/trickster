@@ -66,7 +66,7 @@ Leaving and off:
 ## Touches
 
 **Files and callers**: part 1: `scripts/lanes/globs.js`, `scripts/lanes/plan-line.js`, `scripts/lanes/plan.js` (`--lane`), `scripts/lib/config.js` (the key), then `trickster.config.json`. Part 2: `scripts/lib/workflow-mode.js` (its callers in scripts, hooks and bin keep their calls), `scripts/lib/main-checkout.js`, `scripts/lib/source.js`, `scripts/story/orchestrate.js`, `scripts/story/view.js` (export `readRefs`).
-  Part 3: new `scripts/lanes/why.js`, `scripts/lanes/history.js`, `bin/trickster.js`, `skills/orchestrate/batch.md`, `rules/test-quality.md`. `scripts/lib/config.js`, `scripts/lanes/check.js` and `bin/trickster.js` are near 260 lines: new code goes to its own file.
+  Part 3: new `scripts/lanes/why.js`, `why-run.js`, `why-trace.js`, `why-reporter.js` and `why-cause.js` in `scripts/lanes/`, `scripts/lanes/history.js`, `scripts/lanes/globs.js`, `scripts/story/cli-cards.js` (Batch done), `bin/trickster.js`, `skills/orchestrate/batch.md`, `rules/test-quality.md`, `docs/checks.md`. `scripts/lib/config.js`, `scripts/lanes/check.js` and `bin/trickster.js` are near 260 lines: new code goes to its own file.
 **Old tests**: the tests of the plan line, the lane globs, the work mode, the source fingerprint and the orchestrate view, by grep at build time.
 **Lanes**: merge, ship, story, lib, unit, install, docs.
 **Build items**: 3 in part 1, 4 in part 2, 3 in part 3.
