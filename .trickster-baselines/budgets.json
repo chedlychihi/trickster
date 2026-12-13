@@ -1,5 +1,19 @@
 {
   "runs": {
+    "linux": {
+      "bash hooks.files": 0,
+      "bash hooks.modules": 0,
+      "bash hooks.programs": 0,
+      "check.files": 0,
+      "check.modules": 0,
+      "check.programs": 0,
+      "story list.files": 0,
+      "story list.modules": 0,
+      "story list.programs": 0,
+      "story show.files": 0,
+      "story show.modules": 0,
+      "story show.programs": 0
+    },
     "win32": {
       "bash hooks.files": 2,
       "bash hooks.modules": 102,
