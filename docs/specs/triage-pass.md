@@ -93,7 +93,7 @@ Both:
 
 ## Touches
 
-**Files and callers**: part 2: new `scripts/story/list-notes.js`; `scripts/story/log-types.js` (`files`, `closed` on `note` and `moved-in`); `scripts/lanes/history.js` `fileNotes`; `skills/orchestrate/notice.md`,
+**Files and callers**: part 2: new `scripts/story/list-notes.js`; `scripts/story/log-types.js` (`files`, `closed` on `note` and `moved-in`); `scripts/lanes/history.js` `fileNotes`;
   `skills/feature-build/SKILL.md`.
 **Old tests**: `test/story-sweep.test.js`, `test/journeys/sweep.test.js` (the Triage section), `test/story-management-skills.test.js`, `test/attended-away-rules.test.js` (Inbox ideas leave `Needs you`); the tests of the 14 days (by grep on `inboxDays`).
 **Lanes**: story, dashboard, unit, docs.
