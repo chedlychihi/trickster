@@ -198,7 +198,7 @@ Critic: spec-reviewer 12-12 at 4d3cafdc, 4 findings
 - the agent's file is short of room → Touches, the points live in the skill
 Target 13-12, drawn by the ux-reviewer on the real page:
 - an extra picture at the end pushes the After out of the card → owner: Before and the newest After; Spec value 10
-Owner: agreed 12-12, values a22c2d03
+Owner: agreed 13-12, values 48951e7b, main ecede1505
 
 ## Status
 agreed 12-12, the look-first critique included. Next: the test-writer, after #857 is on main.
