@@ -143,10 +143,19 @@
     setTimeout(() => flush(), 0);
   });
 
-  let connected = false, opened = false, refreshedOnOpen = false, lostTimer, fallbackTimer;
+  let connected = false, opened = false, refreshedOnOpen = false, lostTimer, fallbackTimer, ageTimer;
+  let lastAt = Date.now(), goneSince = null; // the state's age (rows.js stateAge): the last message, and since when the connection is gone
+  const heard = () => { lastAt = Date.now(); };
+  // "as of HH:MM" beside the lost words once the connection is gone for over 15 s; it goes by itself when the stream is back
+  const showAge = () => {
+    const age = window.tricksterRows?.stateAge({ lastAt, goneSince, now: Date.now() });
+    if (age && !connected) words.textContent = `Connection lost: reconnecting · ${age}`;
+  };
   // The connection speaks only when the stream stays lost: a reload or a restarting server is back within 5 s
   function offline() {
     connected = false;
+    goneSince ??= Date.now();
+    ageTimer ??= setInterval(showAge, 5000);
     words.dataset.state = "off";
     if (!lostTimer) lostTimer = setTimeout(() => { words.textContent = "Connection lost: reconnecting"; if (connection) connection.dataset.status = "red"; }, 5000);
     if (!fallbackTimer) fallbackTimer = setTimeout(fallback, 30000);
@@ -172,6 +181,7 @@
     refreshedOnOpen = reconnect;
     opened = connected = true;
     clearTimeout(lostTimer); lostTimer = null;
+    clearInterval(ageTimer); ageTimer = null; goneSince = null; heard();
     clearTimeout(fallbackTimer); fallbackTimer = null;
     words.dataset.state = "on";
     if (connection) connection.dataset.status = "faint";
@@ -179,6 +189,7 @@
     if (reconnect) queue(all());
   });
   stream.addEventListener("error", offline);
+  for (const name of ["hello", "changed", "rows"]) stream.addEventListener(name, heard);
   stream.addEventListener("hello", (event) => {
     const answer = JSON.parse(event.data);
     if (answer.boot !== document.body.dataset.boot && !reloading) { reloading = true; location.reload(); return; }

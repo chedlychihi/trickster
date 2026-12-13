@@ -2,12 +2,13 @@
 const { esc } = require("../html");
 
 // The lane glyphs and colours also feed run-rows.
-const STATUSES = Object.freeze(Object.fromEntries(Object.entries({
+const DEFS = {
   green: ["✓", "green", true, "done"], red: ["✕", "red", true, "failed"],
   amber: ["●", "amber", true, "waiting"], faint: ["○", "faint", false, "waiting"],
   running: ["●", "amber", true, "running"], waiting: ["○", "faint", false, "waiting"],
   stopped: ["■", "faint", false, "failed"], skipped: ["✓", "green", true, "done"],
-}).map(([status, [glyph, colour, filled, state]]) => [status, Object.freeze({ glyph, colour, filled, state })])));
+};
+const STATUSES = Object.freeze(Object.fromEntries(require("./kinds.json").dot.statuses.map((status) => { const [glyph, colour, filled, state] = DEFS[status]; return [status, Object.freeze({ glyph, colour, filled, state })]; }))); // the names: the one list of kinds
 
 function dot({ status, title = "" } = {}) {
   const known = typeof status === "string" && Object.hasOwn(STATUSES, status) ? status : "faint";
