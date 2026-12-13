@@ -134,7 +134,7 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
       }
       return fail("Usage: trickster story handoff write <id> … | show <id> | session [\"<text>\"]");
     }
-    case "notes": return require("./list-notes").run(rest, { store, out, err, local });
+    case "notes": return require("./list-notes").run(rest, { store, env, out, err, local, caller });
     case "catch-up": return require("../ship/base-sync").catchUp(store, { merged: option("--merged"), env, out, err });
     case "retro": return require("./retro").run(rest, store, { env, out, err, caller });
     default: return null;

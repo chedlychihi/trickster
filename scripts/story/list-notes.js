@@ -64,7 +64,7 @@ function close(list, id, numbers, by, { now, who = "you" }) {
 }
 
 /** `story notes --for <id> [--take <list>.<n>,…]` */
-function run(rest, { store, out, err, local }) {
+function run(rest, { store, env = process.env, out, err, local, caller }) {
   const fail = (text) => { err(text); return 1; };
   const at = rest.indexOf("--for"), ref = at < 0 ? { error: "Usage: trickster story notes --for <id> [--take <list>.<n>,…]" } : local(rest[at + 1]);
   if (ref.error) return fail(ref.error);
@@ -77,6 +77,8 @@ function run(rest, { store, out, err, local }) {
     if (!all.length) out(`No open notes on the files of #${id}`);
     return 0;
   }
+  const barred = require("./triage-pass").ownerRefusal(store, { env, cwd: process.cwd(), caller }, { agent: "Agents propose notes to take: the owner picks and the main conversation records it", away: "no note is taken" });
+  if (barred) return fail(barred);
   const picks = String(rest[taking + 1] || "").split(",").map((pick) => pick.trim());
   const bad = picks.find((pick) => !/^\d+\.\d+$/.test(pick) || !all.some((one) => `${one.list}.${one.note.n}` === pick));
   if (bad !== undefined) return fail(`${bad} is not offered for #${id}: take only what story notes --for ${id} prints`);
@@ -108,7 +110,7 @@ function dueNotes(list) {
 /** The pack's lines, `#<list> note <n> (<file>[, missing]): <text>` */
 const packLines = (due, tracked) => due.map(({ item, note }) => {
   const file = note.files[0];
-  return `#${item.id} note ${note.n} (${file ? `${file}${tracked.includes(file) ? "" : ", missing"}` : "no file"}): ${note.text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ")}`;
+  return `#${item.id} note ${note.n} (${file ? `${file}${Array.isArray(tracked) && !tracked.includes(file) ? ", missing" : ""}` : "no file"}): ${note.text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ")}`;
 });
 /** The packed state of the lists with due notes: [{ id, notes: { n: hash } }] */
 const packed = (due) => [...new Set(due.map(({ item }) => item.id))].map((id) => ({ id, notes: Object.fromEntries(due.filter(({ item }) => item.id === id).map(({ note }) => [note.n, note.hash])) }));
@@ -147,7 +149,7 @@ function validate(lines, entry, list) {
 function prove(answer, item, tracked) {
   const notes = notesOf(item).filter((note) => answer.notes.includes(note.n));
   if (notes.length !== answer.notes.length || notes.some((note) => note.closed || note.hash !== answer.stamps[note.n])) return null;
-  if (answer.exit === "outdated" && !notes.every((note) => note.files[0] && !tracked.includes(note.files[0]))) return { ...answer, exit: "keep", unconfirmed: true, strength: 0 };
+  if (answer.exit === "outdated" && !(Array.isArray(tracked) && notes.every((note) => note.files[0] && !tracked.includes(note.files[0])))) return { ...answer, exit: "keep", unconfirmed: true, strength: 0 };
   return { ...answer, strength: 1 };
 }
 const labelOf = (answer, item) => {

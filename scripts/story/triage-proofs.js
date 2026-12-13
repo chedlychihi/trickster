@@ -103,8 +103,12 @@ function proofsOf(answers, { env, cwd, known = {} }) {
 }
 const unreadLine = (proofs) => proofs.unread ? `GitHub cannot be read: ${proofs.unread} proofs not confirmed` : "";
 const mergedOf = (proofs) => Object.fromEntries(proofs.prs.filter((pr) => pr.state === "MERGED").map((pr) => [pr.number, { ...pr, files: (pr.files || []).map((file) => ({ path: file.path })) }]));
+/** The repository's tracked files, root-relative whatever the folder `cwd` is; null when git cannot list them (a proof that needs them is then not confirmed) */
 function trackedOf(cwd) {
-  try { return execFileSync("git", ["-c", "core.quotepath=off", "ls-files", "-z"], { cwd, encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26 }).split("\0").filter(Boolean); } catch { return []; }
+  try {
+    const files = execFileSync("git", ["-c", "core.quotepath=off", "ls-files", "-z", "--full-name", "--", ":/"], { cwd, encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26 }).split("\0").filter(Boolean);
+    return files.length ? files : null;
+  } catch { return null; }
 }
 /** A name in the story is a file when a tracked file is that path or ends with it at a `/` (so `Node.js` is none) */
 const filesOf = (item, tracked) => [...new Set([...`${item.title} ${item.details}`.matchAll(/(?:[\w@.-]+[/\\])*[\w@-]+\.[a-zA-Z][\w-]*/g)].map((one) => one[0].replace(/\\/g, "/")))]
@@ -122,7 +126,8 @@ function prove(answer, item, list, proofs) {
   if (!["built", "outdated"].includes(answer.proof)) return kept();
   const pr = proofs.prs.find((one) => one.number === answer.pr && one.state === "MERGED" && typeof one.title === "string" && one.title.trim());
   if (!pr) return kept();
-  const files = filesOf(item, proofs.tracked);
+  if (answer.proof === "built" && !proofs.tracked) return kept(); // the tracked files could not be read
+  const files = filesOf(item, proofs.tracked || []);
   if (answer.proof === "built" && files.length && (!Array.isArray(pr.files) || !pr.files.some((file) => file?.path && files.some((name) => file.path === name || file.path.endsWith(`/${name}`))))) return kept();
   return { ...answer, strength: answer.proof === "built" && files.length ? 3 : 1,
     evidence: `${answer.proof === "built" && !files.length ? "built? (your look): " : ""}PR #${pr.number} (${line(pr.title)})` };
