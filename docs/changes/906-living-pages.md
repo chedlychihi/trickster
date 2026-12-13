@@ -1,0 +1,1 @@
+Living pages can declare their code coverage and folded spec history. The read-only fold list names eligible specs, their pages, reasons to keep the rest, and pages changed by merges. Work profiles accept docs.fold as on, ask or off (on by default); living pages count as prompts for Codex jobs.
