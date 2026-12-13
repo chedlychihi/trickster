@@ -166,6 +166,7 @@ Critic: spec-reviewer 12-12 at c88a90df, 8 findings
 - a wrong close can go unseen → Spec value 7, the proof's title is in the line and checked against the PR's files
 - too big for one story → owner: two parts
 Owner: agreed 12-12, values aca3846d
+Checked: 13-12 at main 9373a1013, Read at main 9373a101: #855 gives the accept its aim, gain and track (this spec's lines go through that accept) and keeps track writes with the owner; its Batch done line stands before this pass. #892, #914 and #916 change other functions of the shared files. Values 1 to 8 and 12 to 15 hold.
 
 ## Status
 agreed 12-12. Next: the test-writer for part 1, after #857 and #855 are on main.
