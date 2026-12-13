@@ -131,8 +131,9 @@ Critic: spec-reviewer 13-12 at eeb728f3, 10 findings
 - extension pages need their address for good, `/story/<n>` → Spec value 8
 - no tests for markup, host name and a wrong state → Test plan
 - two parts too many: the waste goes to #843, the moves to #405 → Flow, Rollout
+Build note #843: a live process keeps its read start for 10 minutes, so a process number used again by another program can show wrong for that long, not one minute as the Test plan says.
 Owner: agreed 13-12, values ac5591bf, main a5d5a79cc
 
 ## Status
 
-agreed 13-12. Value 1 (the waste) is #843 and is being built (tests first: 2729f4f0); parts 1 and 2 are #911, after it.
+agreed 13-12. Value 1 (the waste, #843) is built: `store.read()` 740 to 40 ms, a rebuild 1100 to 200 ms (the first, check files cold, about 550 ms against the 500 ms target), `story show` 1.65 to 0.25 s; parts 1 and 2 are #911, next.
