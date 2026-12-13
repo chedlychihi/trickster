@@ -7,7 +7,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { WIN, HOST, PROG, SKIP, sh, world, program, fakeRegistry, hookCommands, forward, sha256 } = require("../helpers/rtk-setup");
+const H = require("../helpers/rtk-setup");
+const { WIN, HOST, PROG, SKIP, sh, world, program, fakeRegistry, hookCommands, forward, sha256 } = H;
 
 const T = { timeout: 120000, skip: SKIP };
 const NAME = `rtk-fake-1.2.1${WIN ? ".zip" : ".tar.gz"}`;
@@ -37,7 +38,8 @@ test("a yes installs the program, the PATH entry, the hook, rtk's config and the
   assert.equal(entry.hooks.length, 1);
   assert.equal(entry.hooks[0].type, "command");
   assert.ok(Number(entry.hooks[0].timeout) > 0, "the entry has a time limit");
-  assert.ok(entry.hooks[0].command.includes(forward(w.program)) && entry.hooks[0].command.endsWith(" hook claude"), entry.hooks[0].command);
+  assert.ok(entry.hooks[0].command.includes(forward(w.step)) && entry.hooks[0].command.includes(forward(w.program)), `the entry runs the safety step with the program: ${entry.hooks[0].command}`);
+  assert.deepEqual(fs.readFileSync(w.step), fs.readFileSync(path.join(__dirname, "..", "..", "scripts", "install", "rtk-step.js")), "the step is a copy, byte for byte");
   const config = w.configFile();
   assert.ok(!path.relative(w.root, config).startsWith(".."), `rtk's config ${config} lies in the test's temp folders`);
   for (const name of SIX) assert.ok(fs.readFileSync(config, "utf8").includes(`"${name}"`), `${name} is left out of rtk's rewriting`);
@@ -46,6 +48,7 @@ test("a yes installs the program, the PATH entry, the hook, rtk's config and the
   assert.equal(real(record.program), real(w.program));
   assert.deepEqual(record.hooks.map((hook) => real(hook.file)), [real(w.settings)]);
   assert.equal(path.resolve(record.config.file), path.resolve(config));
+  assert.equal(real(record.step), real(w.step), "the record names the copy of the step");
   if (WIN) assert.equal(record.pathAdded, true);
   assert.match(run.lines.at(-1), /restart Claude Code/i);
   const row = require("../../scripts/install/suggested").toolStates(w.project, { env: w.env, home: w.home }).find((one) => one.name === "rtk");
@@ -64,11 +67,14 @@ test("the hook command is quoted for sh: a $ and an apostrophe in the home path"
   const run = await installed(w);
   assert.equal(run.code, 0, run.text);
   const [command] = hookCommands(w.settings);
-  const ran = spawnSync(sh, ["-c", command], { cwd: w.root, env: w.env, encoding: "utf8", windowsHide: true, timeout: 30000 });
+  const env = { ...w.env, FAKE_STEP_PRELOAD: "1", NODE_OPTIONS: `--require "${forward(require.resolve("../helpers/rtk-setup"))}"` }; // the step's start of rtk is the fake (see the helper)
+  const input = JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "ls" }, permission_mode: "bypassPermissions", cwd: w.project });
+  const ran = spawnSync(sh, ["-c", command], { cwd: w.project, env, input, encoding: "utf8", windowsHide: true, timeout: 30000 });
   assert.equal(ran.status, 0, `${command}: ${ran.stderr}`);
   const call = w.calls("rtk").at(-1);
   assert.deepEqual(call.args, ["hook", "claude"]);
   assert.equal(real(call.exe), real(w.program), "the program of the home folder, not a cut-off path");
+  assert.equal(JSON.parse(ran.stdout).hookSpecificOutput.updatedInput.command, "rtk ls", "the step ran from the quoted path and passed the answer");
 });
 
 const FAILURES = [
@@ -131,7 +137,8 @@ test("an rtk already on the PATH is not replaced: its version named as untested,
   assert.match(run.text, /1\.1\.0/);
   assert.match(run.text, /not the tested/i);
   const [command] = hookCommands(w.settings);
-  assert.ok(command && command.includes(forward(mine)), `the hook runs the user's rtk: ${command}`);
+  assert.ok(command && command.includes(forward(mine)) && command.includes(forward(w.step)), `the step runs the user's rtk: ${command}`);
+  assert.equal(fs.existsSync(w.step), true, "the step is copied even when the program is the user's");
   assert.equal(JSON.parse(fs.readFileSync(w.record, "utf8")).program ?? null, null, "the record names no program of ours");
 });
 
@@ -172,8 +179,10 @@ test("a tar.exe and an rtk.exe in the project folder are never run", T, async (t
   process.chdir(w.project);
   const run = await w.install({ tar: undefined }); // the default unpacker, by its full path
   assert.equal(run.code, 0, run.text);
-  const ran = w.calls().filter((call) => planted.some((file) => real(file) === real(call.exe)));
-  assert.deepEqual(ran, [], "a planted program ran");
+  const starts = w.calls().filter((call) => call.exe);
+  assert.ok(starts.length >= 2, "tar and rtk were started");
+  assert.deepEqual(starts.filter((call) => !path.isAbsolute(call.exe)), [], "every program is started by its full path");
+  assert.deepEqual(starts.filter((call) => planted.some((file) => real(file) === real(call.exe))), [], "a planted program was started");
   assert.equal(fs.existsSync(w.program), true);
 });
 
@@ -200,4 +209,34 @@ test("an address that is not http://127.0.0.1:<port> or the real one is refused 
   }
   assert.equal(w.server.hits.length, 0, "no request reached the server");
   assert.deepEqual(w.snapshot(), before);
+});
+
+test("a start that fails (Windows refuses the program): one line, nothing installed", T, async (t) => {
+  const w = await world(t).offer();
+  const before = w.snapshot();
+  let refused = 0;
+  const refuse = (file, args, options) => {
+    if (!/^rtk(\.exe)?$/i.test(path.basename(file))) return H.start(file, args, options);
+    refused += 1;
+    return { status: null, stdout: "", stderr: "", error: Object.assign(new Error("spawn UNKNOWN"), { code: "UNKNOWN" }) };
+  };
+  const run = await w.install({ start: refuse });
+  assert.ok(refused >= 1, "the program was started through the caller's start, which refused it");
+  assert.equal(run.code, 1, run.text);
+  assert.equal(run.lines.length, 1);
+  assert.match(run.lines[0], /rtk/i);
+  assert.deepEqual(w.snapshot(), before, "the PC stays as it was");
+});
+
+test("every program is started through the caller's `start`; no variable, setting or word of the command changes what is started", T, async (t) => {
+  const w = await world(t).offer();
+  const started = [];
+  const spy = (file, args, options) => { started.push(path.basename(file).toLowerCase()); return H.start(file, args, options); };
+  Object.assign(w.env, { TRICKSTER_START: "x", TRICKSTER_RTK_START: "x", RTK_START: "x", START: "x" });
+  assert.equal((await w.install({ start: spy })).code, 0);
+  assert.ok(started.includes(PROG) && started.some((name) => /^tar/.test(name)), `tar and rtk went through start: ${started}`);
+  for (const file of ["rtk.js", "rtk-fetch.js", "rtk-hook.js"]) {
+    const source = fs.readFileSync(path.join(__dirname, "..", "..", "scripts", "install", file), "utf8");
+    assert.doesNotMatch(source, /env(\.|\[["'`])[A-Za-z_]*START/i, `${file} reads no variable for what is started`);
+  }
 });

@@ -26,6 +26,7 @@ test("--remove-rtk takes the program, the hook entry, the unchanged config and t
   const run = await w.remove();
   assert.equal(run.code, 0, run.text);
   assert.equal(fs.existsSync(w.program), false);
+  assert.equal(fs.existsSync(w.step), false, "the copy of the safety step goes with the rest");
   assert.deepEqual(hookCommands(w.settings), ["node mine.js"]);
   assert.equal(JSON.parse(fs.readFileSync(w.settings, "utf8")).theme, "dark");
   assert.equal(fs.existsSync(w.configFile()), false, "the config rtk got from us is unchanged, so it goes");
@@ -50,11 +51,13 @@ test("a changed hook entry that still names our program: the program stays too a
   assert.match(run.text, /changed/i);
   assert.match(run.text, /stays/i, "the line says the program stays");
   assert.equal(fs.existsSync(w.program), true, "every command of the user would fail without it");
+  assert.equal(fs.existsSync(w.step), true, "the entry still runs the step: it stays too");
   assert.equal(fs.existsSync(w.record), true, "what stands is still named");
   assert.ok(hookCommands(w.settings).some((command) => command.endsWith("--my-flag")));
   edit(w.settings, (json) => { json.hooks.PreToolUse = []; });
   assert.equal((await w.remove()).code, 0);
   assert.equal(fs.existsSync(w.program), false, "the user's change is gone: the program goes");
+  assert.equal(fs.existsSync(w.step), false);
   assert.equal(fs.existsSync(w.record), false);
 });
 
@@ -111,6 +114,7 @@ test("an rtk of the user stays: its hook entry is taken away, the program is not
   const run = await w.remove();
   assert.equal(run.code, 0, run.text);
   assert.deepEqual(hookCommands(w.settings), []);
+  assert.equal(fs.existsSync(w.step), false, "the copy of the safety step is ours: it goes");
   assert.equal(fs.existsSync(mine), true, "the user's own rtk is never touched");
 });
 
