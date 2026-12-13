@@ -20,6 +20,7 @@ skipping a step, read rule `no-shortcuts` (its excuses); each session ends with 
    (a "changed 2 times since" warning goes into the question). Then short rounds in the rule's order (goal and daily
    use, flow and screens, who may do what, lifecycle, reuse, edge cases), one UX round for a UI. Decide the Test plan
    from the answers (never ask about tests); show it in the summary before "build it / change something".
+   The first round offers what `trickster story notes --for <id>` prints (open punch-list notes on the spec's files); a picked one is taken with `--take <list>.<n>` and its line joins the spec.
    - Two reasonable designs and a choice costly to undo (shared structure, config format, safety gate), not on small or tiny work: suggest `assess` once per story; never start it, the owner says yes.
    - A new screen is drawn once: the recommended version, never 2-3 options. A draft is critiqued before the owner sees it (the ux-reviewer's draft read), then improved once if it finds a problem (`ux-round.md`); the user says what's off.
    - Design before drawing, on every screen story, even when the user only asked for "cheap": its kind needs a section

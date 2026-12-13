@@ -77,12 +77,15 @@ test("4. Stepper: every configured stage with the extension in place, done / now
   assert.doesNotMatch(first(held, "<ol\\b[^>]*data-stepper", "ol"), /data-state="now"/);
 });
 
-test("5. Next line per case: needs you, an agent, the stage's hint, Done with its trail; the Answer box only with needs text", async (t) => {
-  const { dashboard, panel } = await opened(t);
+// #874 (docs/specs/workflow-map.md value 2): the Next line says what `trickster next` says (the workflow map), no longer the needs text, the agent or the stage hint
+test("5. Next line per case: the workflow map's line (needs you, an agent, a stage), Done with its trail; the Answer box only with needs text", async (t) => {
+  const { where, dashboard, panel } = await opened(t);
+  const W = require("./helpers/workflow-map");
   const next = async (id) => text(first(await panelFor(dashboard, id), "<p\\b[^>]*data-panel-next", "p"));
-  assert.equal(text(first(panel, "<p\\b[^>]*data-panel-next", "p")), "Next: you · Which colour for the pill?");
-  assert.equal(await next(6), "Next: builder · Edit scripts/search.js");
-  assert.equal(await next(4), "Next: Waiting for its spec, in your order.");
+  const said = (id) => { const line = W.lineOf(where, id); return line.charAt(0).toUpperCase() + line.slice(1); };
+  assert.equal(text(first(panel, "<p\\b[^>]*data-panel-next", "p")), said(PANEL));
+  assert.equal(await next(6), said(6));
+  assert.equal(await next(4), said(4));
   assert.match(await next(16), /^Done \d[\s\S]*PR #33/);
   const asking = first(panel, "<div\\b[^>]*data-asking", "div");
   assert.match(text(asking), /Which colour for the pill\? The second line/);

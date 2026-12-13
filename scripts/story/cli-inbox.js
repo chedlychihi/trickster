@@ -88,7 +88,11 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     const flags = ["--kind", "--by", ...OPTIONS.map((name) => `--${name}`)];
     const words = rest.slice(1).filter((arg, index, args) => !flags.includes(arg) && (index === 0 || !flags.includes(args[index - 1])));
     const typed = Object.fromEntries(OPTIONS.map((name) => [name, option(`--${name}`)]).filter(([, value]) => value !== undefined));
-    return mutate((list) => S.withItem(list, target.id, (item) => M.logEntry(item, option("--kind"), words.join(" "), { ...options, fields: typed, cli: true }), options));
+    const from = typed.from === undefined ? undefined : Number(String(typed.from).replace(/^#/, ""));
+    return mutate((list) => S.withItem(list, target.id, (item) => {
+      const text = words.join(" "), extra = option("--kind") === "note" ? require("./list-notes").filed(item, text, from) : {}; // a punch list's note: one line, its file (#917)
+      return extra.error ? extra : M.logEntry(item, option("--kind"), text, { ...options, fields: { ...typed, ...extra.fields }, cli: true });
+    }, options));
   }
   options.away = require("../lib/workflow-mode").currentMode(cwd, store.config) === "Away";
   if (command === "triage" && rest.includes("--track") && (options.agent || caller?.())) return fail("Tracks and plan notes are the owner's: report it in your hand-off");
