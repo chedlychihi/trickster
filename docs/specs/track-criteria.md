@@ -85,11 +85,7 @@ Leaving and off:
 
 ## Touches
 
-**Files and callers**: `scripts/story/stories.js` (259 lines, limit 260: the two fields move with `size` into a new `scripts/story/criteria.js`, which also holds the score);
-  `scripts/story/planner.js` (`rankPath`, `pathLine`, `planText`; callers `scripts/story/sweep.js`, `scripts/story/sweep-apply.js`, `scripts/story/cli-more.js`,
-  `scripts/story/orchestrate.js`, `scripts/ship/story.js`, `scripts/dashboard/band.js`, `scripts/dashboard/status-band.js`); `scripts/story/tracks.js` (verbs `decline`, `keep`, `loose`);
-  `scripts/lib/config-work.js` (two knobs); `scripts/story/cli-status.js`; `scripts/story/inbox.js`, `scripts/story/cli-inbox.js`; `scripts/story/cli-cards.js` (`batchDone`); `scripts/story/needs-you.js` (`awayPlan`: it stops at the first story that does not fit and reads the list's order today);
-  `scripts/hooks/fact-guard.js`; `skills/orchestrate/plan.md`, `skills/orchestrate/list.md`, `skills/orchestrate/batch.md`, `skills/triage/SKILL.md`.
+**Files and callers**: built in `scripts/story/criteria.js` (new: fields and score), `planner.js` (`rankPath` also gives `all`, the whole ranking), `tracks.js`, `needs-you.js` (`awayPlan`), `stories.js`, `inbox.js`, `sweep-apply.js`, `cli.js`, `cli-cards.js` (`batchDone`), `cli-inbox.js`, `cli-status.js`, `ship/story.js`, `dashboard/band.js`, `dashboard/status-band.js`, `lib/config-work.js`, `hooks/fact-guard.js`; `skills/orchestrate/plan.md`, `list.md`, `batch.md`, `SKILL.md`, `skills/triage/SKILL.md`; `docs/checks.md`, `docs/changes/855-track-criteria.md`.
 **Old tests**: `test/planner.test.js`, `test/journeys/planner.test.js`, `test/planner-dashboard.test.js` (the order and the path line); `test/story-sweep.test.js`, `test/journeys/sweep.test.js`.
 **Lanes**: story, dashboard, unit, docs.
 **Build items**: 6.
@@ -154,4 +150,4 @@ Owner: agreed 12-12, values 23c3f218
 Checked: 13-12 at main 6c0c94c89, Read at main 6c0c94c8: #916 adds one background start after story batch done has printed its line; value 8 prints the finished tracks before it. No value of this spec rests on the test findings or on fast-tests.md.
 
 ## Status
-agreed 12-12. tests first: the branch commit "Tests first: track criteria (#855)" (failing). Next: the builder, after #894 is on main.
+built 13-12 on feature/a-855-track-criteria (code, then fixes and texts); the check and the review are next.

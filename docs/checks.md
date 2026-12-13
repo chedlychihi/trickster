@@ -59,6 +59,9 @@ another story declares (a warning under `planner.overlap: "warn"`); it names eve
 builder's `built` only when the story's last such check is green at that commit on a clean tree, and refuses its hand-back otherwise.
 A builder never runs `check --light`; a lane the replay finds already red on main is named, not fixed.
 
+Two more work-profile knobs (#855) steer the plan, not the checks: `planOrder` (`track`, default, or `gain`) is the path's order after ship-blockers, stories in progress and the ones others wait on;
+`prepareMinutes` (0 to 1440, default 180) is how much of the path's work `story plan --path` counts as prepared before a run.
+
 Updates write the defaults and announce that `standard` selects affected local tests instead of a full run; setting
 `prGate.profiles.default` to `strict` restores the full definition. Part b1 stores choices and records effective
 changes as `profile-set` facts, including knob overrides. Gates read the base's profile table and the clone/story choices.
