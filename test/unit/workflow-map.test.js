@@ -15,7 +15,6 @@ const { ROOT } = require("../helpers/project");
 const W = require("../helpers/workflow-map");
 
 const read = (...file) => fs.readFileSync(path.join(ROOT, ...file), "utf8").replace(/\r\n?/g, "\n");
-const T = { timeout: 60000 };
 const stateWords = () => [...new Set([...read("scripts/story/status-state.js").matchAll(/\bid: "([a-z-]+)"/g)].map((hit) => hit[1]))];
 const skillNames = () => fs.readdirSync(path.join(ROOT, "skills")).filter((name) => fs.existsSync(path.join(ROOT, "skills", name, "SKILL.md")));
 const agentNames = () => fs.readdirSync(path.join(ROOT, "agents")).filter((name) => name.endsWith(".md")).map((name) => name.slice(0, -3));
@@ -23,7 +22,7 @@ const typedSkills = () => skillNames().filter((name) => new RegExp(`types /${nam
 const has = (kind, id) => W.entries().some((one) => one.kind === kind && one.id === id);
 const covered = (kind, name) => W.entries().some((one) => one[kind] === name) || W.entries().some((one) => one.id === name && one.kind === (kind === "skill" ? "skill" : "agent") && one.part === false && one.reason);
 
-test("the map is plain data: five kinds and the parts that are no part, each with an id, a name and one clean line", T, () => {
+test("the map is plain data: five kinds and the parts that are no part, each with an id, a name and one clean line", { timeout: 60000 }, () => {
   const entries = W.entries();
   assert.ok(Array.isArray(entries) && entries.length > 30, "the map holds the states, modes, profiles, routes and proofs");
   const seen = new Set();
@@ -49,7 +48,7 @@ test("the map is plain data: five kinds and the parts that are no part, each wit
   }
 });
 
-test("code to map: every state word, mode, work profile, proof, merge route, skill and agent has an entry (or part: false with its reason)", T, () => {
+test("code to map: every state word, mode, work profile, proof, merge route, skill and agent has an entry (or part: false with its reason)", { timeout: 60000 }, () => {
   const words = stateWords();
   const { IN_FLIGHT_IDS, DONE_IDS } = require("../../scripts/story/status-state");
   assert.ok(IN_FLIGHT_IDS.concat(DONE_IDS).every((id) => words.includes(id)) && words.length >= 19, "the state words were read");
@@ -61,7 +60,7 @@ test("code to map: every state word, mode, work profile, proof, merge route, ski
   assert.deepEqual(agentNames().filter((name) => !covered("agent", name)), [], "an agent nobody names and no part: false entry");
 });
 
-test("map to code: every command, skill, agent, state and setting the map names exists", T, () => {
+test("map to code: every command, skill, agent, state and setting the map names exists", { timeout: 60000 }, () => {
   const bin = read("bin", "trickster.js");
   const { withDefaults } = require("../../scripts/lib/config");
   const defaults = withDefaults({ project: { name: "x", owner: "t" } });
@@ -82,7 +81,7 @@ test("map to code: every command, skill, agent, state and setting the map names 
   assert.deepEqual(missing, []);
 });
 
-test("rule workflow is the printed map, ends with the hand-out sentence, and the print script prints the same", T, () => {
+test("rule workflow is the printed map, ends with the hand-out sentence, and the print script prints the same", { timeout: 60000 }, () => {
   assert.ok(fs.existsSync(path.join(ROOT, "scripts", "story", "workflow-map-print.js")), "scripts/story/workflow-map-print.js is missing");
   const printed = require("../../scripts/story/workflow-map-print").text();
   assert.equal(read("rules", "workflow.md"), printed.endsWith("\n") ? printed : `${printed}\n`, "run: node scripts/story/workflow-map-print.js --write");
@@ -95,7 +94,7 @@ test("rule workflow is the printed map, ends with the hand-out sentence, and the
   } finally { fs.rmSync(cwd, { recursive: true, force: true, maxRetries: 5 }); }
 });
 
-test("skills where and skills name every stage, mode and typed skill the map names; the phase 6 line is gone", T, () => {
+test("skills where and skills name every stage, mode and typed skill the map names; the phase 6 line is gone", { timeout: 60000 }, () => {
   const where = read("skills", "where", "SKILL.md").toLowerCase(), skills = read("skills", "skills", "SKILL.md").toLowerCase();
   assert.doesNotMatch(where, /comes in phase 6|dashboard: phase 6/, "the stale dashboard line");
   const { STAGES } = require("../../scripts/story/stages");
@@ -109,7 +108,7 @@ test("skills where and skills name every stage, mode and typed skill the map nam
   assert.deepEqual(absent(skills, typed.map((name) => `/${name}`)), [], "skills: typed skills");
 });
 
-test("skill orchestrate points to trickster next after an agent ends and when the owner asks what now", T, () => {
+test("skill orchestrate points to trickster next after an agent ends and when the owner asks what now", { timeout: 60000 }, () => {
   const text = read("skills", "orchestrate", "SKILL.md");
   const lines = text.split("\n").filter((line) => line.includes("trickster next"));
   assert.ok(lines.some((line) => /agent/i.test(line)), "after every agent's end");
@@ -117,7 +116,7 @@ test("skill orchestrate points to trickster next after an agent ends and when th
   assert.ok(lines.length >= 2);
 });
 
-test("doctor: a project's own stage without a line gets one note; with a line none", T, () => {
+test("doctor: a project's own stage without a line gets one note; with a line none", { timeout: 60000 }, () => {
   const doctor = require("../../scripts/checks/doctor");
   assert.equal(typeof doctor.mapNotes, "function", "scripts/checks/doctor.js: mapNotes(root, config) -> string[]");
   const stage = { kind: "stage", name: "Sign-off", after: "merge", endsWith: "signed-off" };

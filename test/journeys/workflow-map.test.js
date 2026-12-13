@@ -39,7 +39,6 @@ const { refOf } = require("../../scripts/story/clone");
 const W = require("../helpers/workflow-map");
 const h = require("../helpers/panel4");
 
-const T = { timeout: 180000 };
 const HOSTILE = ["A", String.fromCharCode(27), "[1m", String.fromCharCode(0x202e), "B<img src=x onerror=1>C", String.fromCharCode(0x2028), "D"].join("");
 const BAD = new RegExp(`[${String.fromCharCode(27, 0x202e, 0x2028)}<>]`);
 
@@ -77,7 +76,7 @@ const fact = (p, id, kind) => p.record(id, kind, DATA[kind] || {}, kind === "tes
 /** the story at an extension stage: the view names it (an extension stage comes from no fact) */
 const atStage = (p, id, stage) => fs.writeFileSync(p.viewFile, JSON.stringify({ at: new Date().toISOString(), prs: {}, branches: {}, stages: { [id]: stage } }));
 
-test("1. a story's facts, state by state: the next step, who and the command are the map's, Yours only where the owner acts, at most 6 lines", T, (t) => {
+test("1. a story's facts, state by state: the next step, who and the command are the map's, Yours only where the owner acts, at most 6 lines", { timeout: 180000 }, (t) => {
   const states = ["not-started", ...Object.keys(FACTS)];
   const p = project(t, states.map((_, at) => story(at + 1, { kind: "chore" })));
   states.forEach((state, at) => { for (const kind of FACTS[state] || []) fact(p, at + 1, kind); });
@@ -97,7 +96,7 @@ test("1. a story's facts, state by state: the next step, who and the command are
   assert.match(W.stories(p, "#1")[0].lines.find((line) => line.startsWith("Yours:")), /^Yours: nothing$/, "an agent's step asks nothing of the owner");
 });
 
-test("1b. the tiny route skips the test-writer; a risky card asks the owner at approval; the screen look asks the owner for a picture look", T, (t) => {
+test("1b. the tiny route skips the test-writer; a risky card asks the owner at approval; the screen look asks the owner for a picture look", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1, { kind: "chore", route: { path: "tiny" } }), story(2, { kind: "chore", route: { path: "normal" } }),
     story(3, { kind: "chore", route: { path: "risky" } }), story(4, { kind: "chore", route: { path: "normal" } }), story(5, { link: { pr: 105, branch: "feature/s5" } })]);
   p.view({ prs: { 105: { state: "OPEN", branch: "feature/s5" } } });
@@ -109,7 +108,7 @@ test("1b. the tiny route skips the test-writer; a risky card asks the owner at a
   assert.match(read(p, 5, "look").one.lines.find((line) => line.startsWith("Yours:")), /look|picture|screen/i, "the screen route: the owner looks");
 });
 
-test("2. a held story, an open question, a second fix round and a ref with the clone's letter each get their line", T, (t) => {
+test("2. a held story, an open question, a second fix round and a ref with the clone's letter each get their line", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1, { hold: { reason: "owner away" } }), story(2, { needs: "Which colour?" }), story(3), story(4)]);
   p.record(3, "fixes"); p.record(4, "fixes"); p.record(4, "fixes");
   const held = read(p, 1, "parked").one;
@@ -125,7 +124,7 @@ test("2. a held story, an open question, a second fix round and a ref with the c
   assert.equal(W.nextOk(p, ref), W.nextOk(p, "#2"));
 });
 
-test("3. two PRs ready with the train off: the settings are named with the value read, never more than two", T, (t) => {
+test("3. two PRs ready with the train off: the settings are named with the value read, never more than two", { timeout: 180000 }, (t) => {
   const items = [1, 2].map((id) => story(id, { link: { pr: 100 + id, branch: `feature/s${id}` } }));
   const p = project(t, items, { work: { awayMerge: "none" }, merge: { behindOk: "clean", trainMax: 3 } });
   p.view({ prs: { 101: { state: "OPEN", branch: "feature/s1" }, 102: { state: "OPEN", branch: "feature/s2" } }, branches: {} });
@@ -142,7 +141,7 @@ test("3. two PRs ready with the train off: the settings are named with the value
   assert.deepEqual(named, shown, "the first two that are not at their default");
 });
 
-test("3b. another clone's profile shows that clone's value and the key it comes from", T, (t) => {
+test("3b. another clone's profile shows that clone's value and the key it comes from", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1)], { work: { profiles: { light: { builders: 3 } } } });
   p.record(1, "fixes");
   const step = W.stepOf("building");
@@ -153,7 +152,7 @@ test("3b. another clone's profile shows that clone's value and the key it comes 
   assert.match(settings(1), /work\.profiles\.light\.builders\D*3/, "a clone on light: its key and value");
 });
 
-test("4. a part this clone never used says so; after its first fact the line is gone", T, (t) => {
+test("4. a part this clone never used says so; after its first fact the line is gone", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1, { kind: "chore" }), story(2, { kind: "chore" })]);
   const part = W.stepOf("tests-written");
   assert.equal(part.usedBy, "tests-written", "the part's own fact proves its use");
@@ -164,7 +163,7 @@ test("4. a part this clone never used says so; after its first fact the line is 
   assert.ok(W.stories(p, "#1")[0].lines.length <= 6);
 });
 
-test("5. an extension stage with its own line, one without, an overridden rule and a state without an entry", T, (t) => {
+test("5. an extension stage with its own line, one without, an overridden rule and a state without an entry", { timeout: 180000 }, (t) => {
   const stage = (line) => ({ kind: "stage", name: "Sign-off", after: "merge", endsWith: "signed-off", ...(line && { line }) });
   const own = project(t, [story(1)], { extensions: [{ kind: "fact", name: "signed-off" }, stage("the client signs it off")] });
   atStage(own, 1, "ext-sign-off");
@@ -181,7 +180,7 @@ test("5. an extension stage with its own line, one without, an overridden rule a
   assert.deepEqual(lines, ["#7 (T): odd", 'no workflow entry for state "no-such-state": trickster story show 7']);
 });
 
-test("6. status, the command and the story panel say the same next step; no line but the first holds a title; hostile titles are clean", T, async (t) => {
+test("6. status, the command and the story panel say the same next step; no line but the first holds a title; hostile titles are clean", { timeout: 180000 }, async (t) => {
   const where = h.panel4(t);
   const dashboard = await h.serve(t, where.main);
   const one = W.stories(where, `#${h.PANEL}`)[0];
@@ -198,7 +197,7 @@ test("6. status, the command and the story panel say the same next step; no line
   assert.doesNotMatch(W.nextOk(p, "#1"), /[<>]/, "no markup of a title");
 });
 
-test("7. `next` writes nothing and starts nothing", T, (t) => {
+test("7. `next` writes nothing and starts nothing", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1), story(2, { hold: { reason: "r" } })]);
   p.record(1, "built");
   const files = [p.listFile, path.join(p.state, "facts.jsonl")];
