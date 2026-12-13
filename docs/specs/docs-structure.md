@@ -78,10 +78,7 @@ Leaving and off:
 
 **Files and callers**: part 1 (normal route): new `scripts/docs/pages.js` (pages, Covers, folded specs) and `scripts/docs/fold.js` (what can be folded, with reasons); `scripts/audit/doc-templates.js`,
   `rules/doc-templates.md`; `scripts/lib/config-work.js` (`fold` beside growth and sizes); `scripts/codex/kinds.js` (pages count as prompts, not code).
-  Part 2 (risky route): `scripts/story/specs.js` (the one lookup by story, all its callers go through it); `scripts/story/design-probe.js` (its second read on the base accepts a folded spec); `scripts/story/cards.js`
-  (`targetComparison` reads a spec by its path; the file is full, so the read moves to `scripts/docs/pages.js`); `scripts/story/first-use.js`; `scripts/story/cli-cards.js` (the Pages line); `scripts/checks/cheap-gates.js` and
-  `scripts/checks/docs-impact.js` (the docs note goes to the docs agent); `rules/feature-spec.md` (over its size limit: at most 400 bytes more), `agents/docs-checker.md`, `skills/docs-check/SKILL.md`, `skills/orchestrate/batch.md`.
-  Part 3: new `scripts/audit/doc-copies.js`, `scripts/audit/run.js`, new `scripts/checks/gone-specs.js` (the refused new mention).
+  Parts 2 and 3 are later stories: their files are under Rollout.
 **Old tests**: tests that read a spec file or list the template's sections, found by grep at build time.
 **Lanes**: docs, unit, story, codex.
 **Build items**: 4 in part 1, 4 in part 2, 2 in part 3, then one docs PR per page. No fold before part 2 is merged.
@@ -102,6 +99,12 @@ Cost: today's specs once, about 470,000 tokens to read plus the check of each va
 Changeability: the template is one line in `scripts/audit/doc-templates.js`.
 
 ## Rollout
+
+Later parts, each its own story with these files:
+  Part 2 (risky route): `scripts/story/specs.js` (the one lookup by story, all its callers go through it); `scripts/story/design-probe.js` (its second read on the base accepts a folded spec); `scripts/story/cards.js`
+  (`targetComparison` reads a spec by its path; the file is full, so the read moves to `scripts/docs/pages.js`); `scripts/story/first-use.js`; `scripts/story/cli-cards.js` (the Pages line); `scripts/checks/cheap-gates.js` and
+  `scripts/checks/docs-impact.js` (the docs note goes to the docs agent); `rules/feature-spec.md` (over its size limit: at most 400 bytes more), `agents/docs-checker.md`, `skills/docs-check/SKILL.md`, `skills/orchestrate/batch.md`.
+  Part 3: new `scripts/audit/doc-copies.js`, `scripts/audit/run.js`, new `scripts/checks/gone-specs.js` (the refused new mention).
 
 The knob is optional, no format step. The fold of this repository starts only when every clone runs a version that finds a folded spec; `minVersion` is raised before the first fold.
 
