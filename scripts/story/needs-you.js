@@ -40,7 +40,7 @@ function needsYou({ prs = [], unlinked = [], stories = [], config, now = Date.no
   return { counts, minutes, line: parts.length ? `Needs you: ${parts.map(([kind, count]) => `${count} ${NAMES[kind][count === 1 ? 0 : 1]}`).join(", ")} (about ${minutes} min)` : "" };
 }
 
-/** { ids, minutes, hours, line }: the ready stories in list order while the sum of their estimates fits the longest
+/** { ids, minutes, hours, line, left }: the ready stories in path order while the sum of their estimates fits the longest
  * Away length (modes.awayLengths); line "" when none fits. ctx: { facts, clone, kindOf } for the estimates */
 function awayPlan({ stories = [], config, ctx = {} }) {
   const hours = Math.max(...config.modes.awayLengths);
@@ -48,16 +48,27 @@ function awayPlan({ stories = [], config, ctx = {} }) {
   const stale = require("./stale-specs").pending(ctx.store, stories);
   const mode = ctx.store ? require("./spec-ready").modeOf(ctx.store, "staleSpecs") : config.work?.profiles?.[config.work?.default]?.staleSpecs;
   const skipped = mode === "warn" ? [] : stale;
+  const { path } = require("./planner").rankPath({ items: stories }, { ...ctx, config });
+  const ready = new Set(planned(stories, extensionKinds(config)).ready.map((item) => item.id));
+  const { cap } = require("./mains").storyCap(config, ctx.store?.root);
+  const leftOut = [];
+  const open = new Set(path.map((entry) => entry.id));
   let minutes = 0;
-  for (const item of planned(stories.filter((one) => one.stage !== "done"), extensionKinds(config)).ready) {
+  for (const entry of path) {
+    const item = stories.find((one) => one.id === entry.id);
     if (skipped.some((one) => one.item.id === item.id)) continue;
+    const waits = [...(item.after || []).filter((one) => !one.doneAt).map((one) => one.id), ...(ctx.specs?.get(item.id)?.depends || [])];
+    const why = item.route?.path === "risky" ? "risky route" : item.needs ? "needs you" : needsSpec(item, extensionKinds(config)) ? "no agreed spec"
+      : !ready.has(item.id) ? "needs your decision" : waits.some((id) => open.has(id) && !ids.includes(id)) ? "waits on a story left out" : ids.length >= cap ? "in-flight cap" : null;
+    if (why) { leftOut.push(`#${item.id}: ${why}`); continue; }
     const total = storyEstimate(item, ctx).total;
-    if (minutes + total > hours * 60) break;
+    if (minutes + total > hours * 60) { leftOut.push(`#${item.id}: ${total} min does not fit`); continue; }
     ids.push(item.id);
     minutes += total;
   }
   const line = [ids.length ? `Then Away for up to ${hours} h: ${ids.map((id) => `#${id}`).join(", ")} (about ${minutes} min)` : "", ...stale.map((one) => `${skipped.length ? "Skipped" : "warning"}: #${one.item.id} (${one.item.title}): ${one.line}`)].filter(Boolean).join("\n");
-  return { ids, minutes, hours, line };
+  const left = leftOut.length ? `Left out: ${leftOut.join("; ")}` : "";
+  return { ids, minutes, hours, line: [line, left].filter(Boolean).join("\n"), left };
 }
 
 const LATEST = ["tests-written", "built", "fixes", "approved", "red", "codex-red", "verdict"];

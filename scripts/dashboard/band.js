@@ -77,7 +77,7 @@ function agentsHtml(state) {
 function idleLines(state) {
   const mode = require("../lib/workflow-mode").currentMode(state.root, state.config);
   const running = state.agents.filter((agent) => agent.role === "builder").length;
-  return require("../story/planner").idleLines(state.list, { facts: state.facts, clone: state.store.clone(), mode, running, hasCard: state.store.hasCard });
+  return require("../story/planner").idleLines(state.list, { facts: state.facts, clone: state.store.clone(), mode, running, hasCard: state.store.hasCard, store: state.store, config: state.config });
 }
 
 /** The folded last 3 finished runs, with the way to all of them */

@@ -16,6 +16,8 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     if (result.error) return fail(result.error);
     const verb = command === "done" ? "Done" : command;
     out(`${verb} #${result.item.id}: ${result.item.title}${result.warning ? `; ${result.warning}` : ""}`);
+    if (command === "triage" && rest[1] === "accept" && !options.away && option("--track") !== undefined)
+      out(require("./tracks").fillAccepted(store, result.item.id, option("--track")));
     return 0;
   };
   const id = (value) => local(value);
@@ -59,6 +61,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     });
   }
   const fields = { reason: option("--reason"), until: option("--until"), pr: option("--pr"), noPr: rest.includes("--no-pr"), route: option("--route"), serves: option("--serves") };
+  for (const key of Object.keys(require("./criteria").FIELDS)) if (rest.includes(`--${key}`)) fields[key] = option(`--${key}`) ?? "";
   for (const key of ["main", "story", "to", "on"]) {
     const value = command === "triage" && rest[1] === "duplicate" && key === "to" ? rest[2] : option(`--${key}`);
     if (value === undefined) continue;

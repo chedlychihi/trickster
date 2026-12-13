@@ -3,7 +3,6 @@
 //   list                                  the groups (Needs you, Agents working, Next, Waiting merge, On hold), Done, the other clone's
 //   add "<title>" [fields] [--step "<text>"]… [--by you]      fields: --details --kind --stage --needs --agent --pr --branch
 //   set <id> [fields] [--force "<reason>"]                     --parent [--force-split] --after <id|PR #n>…
-//                                                              --tag --size S|M|L --about --next-up --release --title --seen
 //   show <id> [--full] | log <id> | done <id> | hold <id> "<why>" | resume <id> | restore [<copy>] (cli-moves.js)
 //   list --all (old Done too) | delete <id> | move <id> [--before <id>]
 //   step add <id> task|question "<text>" [--serves <n>] | answer <id>.<n> "<text>" | step-done <id> <n> | step-undo <id> <n>
@@ -34,7 +33,7 @@ const { mergeStories } = extras;
 const Facts = require("./facts");
 
 const FIELDS = [["--title", "title"], ["--details", "details"], ["--kind", "kind"], ["--stage", "stage"], ["--needs", "needs"], ["--agent", "agent"], ["--pr", "pr"],
-  ["--branch", "branch"], ["--story-branch", "storyBranch"], ["--parent", "parent"], ["--tag", "tag"], ["--size", "size"], ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
+  ["--branch", "branch"], ["--story-branch", "storyBranch"], ["--parent", "parent"], ["--tag", "tag"], ...Object.keys(require("./criteria").FIELDS).map((key) => [`--${key}`, key]), ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
 const SWITCHES = [["--force-split", "forceSplit"], ["--seen", "seen"]];
 const { typedSet, agentProposal } = require("./typed-set");
 function parse(args) {

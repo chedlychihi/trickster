@@ -167,6 +167,9 @@ function batchDone(store, { out, err, verb }) {
   });
   if (done.error) { err(done.error); return 1; }
   out(`Batch ${list.batch.name} done: ${shown} idea${shown === 1 ? "" : "s"} filed during it start${shown === 1 ? "s" : ""} the ${days} days now`);
+  const tracks = require("./tracks"), plan = tracks.readPlan(store.dir);
+  if (plan.unreadable) out("plan.json does not parse: loose stories and done tracks not read");
+  else { const current = store.read(), facts = tracks.localFacts(store); out(tracks.looseText(plan, current, facts)); tracks.doneLines(plan, current, facts).forEach(out); }
   try { Promise.resolve(require("../lanes/why").startBatch(store.root)).catch(() => undefined); } catch { return 0; /* diagnostics never fail Batch done */ }
   return 0;
 }

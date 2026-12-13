@@ -29,7 +29,7 @@ function statusData(state) {
   const { goal, tracks, needs: modelNeeds, states } = modelOf(state.store);
   const needs = withBoardNeeds(modelNeeds, state);
   const facts = require("../story/tracks").localFacts(state.store);
-  const next = require("../story/planner").rankPath(state.list, { facts }).path.slice(0, 3);
+  const next = require("../story/planner").rankPath(state.list, { facts, store: state.store, config: state.config }).path.slice(0, 3);
   return { plan: goal, tracks, next, needs, states };
 }
 
