@@ -21,7 +21,7 @@ Notifications: none.
 Reuse: `scripts/audit/baseline.js` with its areas and `scripts/audit/doc-sizes.js` (a ceiling that only goes down), `test/helpers/git-count.js` (counts instead of seconds, #914), the work profiles in `scripts/lib/config-work.js`, the draft of #631
   (`docs/specs/session-settings.md` on its branch), the workflow map (#874). A project's own extensions stay what they are; parts are trickster's own.
 Not included: removing a feature; a paid or hosted version; a marketplace for other people's packs; moving the repository to another language.
-Open questions: none for the draft; the owner's second round decides values 1, 4 and 5.
+Open questions: none.
 
 ## Use cases
 
@@ -127,4 +127,4 @@ Critic: spec-reviewer 13-12 at ae9d2109, 10 findings
 
 ## Status
 
-draft 2 of 13-12, the critic's findings settled. Next: the owner's second round (values 1, 4 and 5).
+agreed 13-12 by the owner, all values as written. Not built yet.
