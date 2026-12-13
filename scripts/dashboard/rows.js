@@ -1,7 +1,9 @@
 // The dashboard's state as data (docs/specs/dashboard-base.md, Spec values 2 and 3; #911 part 1). Pure: no require and nothing of Node,
 // so the page can load this same file (/assets/rows.js sets window.tricksterRows). Tests: test/unit/dashboard-rows.test.js.
 (function () {
-  const LONG = ["details", "doneWhen", "steps", "log", "history", "resolution", "note", "mergedFrom"]; // a story's long texts: GET /api/state/story/<id>, never in a row
+  // The fields a row may hold: a new field of a story stays out until it is listed here (security review of #911). The long texts: GET /api/state/story/<id>
+  const FIELDS = ["id", "title", "kind", "level", "stage", "needs", "agent", "link", "merge", "route", "hold", "after", "parent", "from", "inbox", "exit", "tag", "size", "milestone", "order", "by",
+    "snoozeOn", "snoozeUntil", "expiresAt", "addedAt", "updatedAt", "touchedAt", "doneAt", "pictures"];
   const MAX_TEXT = 300;
   const CHECKS = 10; // the newest runs only: the Board shows no more
   const clip = (value) => (typeof value === "string" && value.length > MAX_TEXT ? `${value.slice(0, MAX_TEXT - 1)}…` : value);
@@ -12,8 +14,16 @@
     return value;
   }
 
-  /** One short row per story: every field but the long texts and the empty ones (a missing field reads as null), any text over 300 characters cut, times as they are stored (ISO) */
-  const rowOf = (item) => Object.fromEntries(Object.entries(item).filter(([key, value]) => !LONG.includes(key) && value !== null).map(([key, value]) => [key, typeof value === "string" ? clip(value) : value]));
+  /** A picture without its folder: the page asks for it by story and name */
+  const pictureOf = ({ path, ...rest }) => ({ name: String(path).split(/[\\/]/).pop(), ...rest });
+
+  /** One short row per story: the listed fields that are not empty (a missing field reads as null), any text over 300 characters cut, times as they are stored (ISO) */
+  function rowOf(item) {
+    const row = {};
+    for (const key of FIELDS) if (item[key] !== null && item[key] !== undefined) row[key] = clip(item[key]);
+    if (Array.isArray(row.pictures)) row.pictures = row.pictures.map(pictureOf);
+    return row;
+  }
   const rowsOf = (state) => state.list.items.map(rowOf).sort((a, b) => a.id - b.id);
 
   /** The data of GET /api/state (the server adds boot and seq) */
