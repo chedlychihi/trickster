@@ -116,6 +116,7 @@ Critic: spec-reviewer 13-12 at 1e34eb54, 10 findings
 - which two settings was open → Spec value 3
 - missing callers, size limit, lanes → Touches
 Owner: agreed 13-12, values 794ae59c, main 11695b483
+Checked: 13-12 at main f30d08263, main's changes since 13-12 add the skill triage and words in status and orchestrate; the state words the map stands on are the same
 
 ## Status
 
