@@ -119,7 +119,7 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   git ignores, removed before each run of the lane. A file red then green on the same content is flaky; one over
   `tests.slowFileSeconds` (default 100) in 3 runs in a row is slow. `tests.onFinding` is `story` (default: a note on the
   story `Punch list: tests`), `report` (one line) or `off`; a finding is not repeated for 30 days and never changes the
-  check's result. `--all` and `--no-post` write no history. Spec: `docs/specs/test-health.md`.
+  check's result. At Batch done up to three new slow files are measured in the background and the cause goes on the finding's note; `trickster tests why <file>` asks by hand and refuses a lane the owner has not approved. `--all` and `--no-post` write no history. Spec: `docs/specs/test-health.md`.
 - On the local route, `trickster ship` runs the light check, pushes and opens the PR; its first red lane stops the rest.
 
 - `prGate.ci` says where the merge gate's checks run: `local` (default) or `github`, which needs
