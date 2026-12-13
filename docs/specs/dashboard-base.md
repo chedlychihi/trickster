@@ -1,6 +1,8 @@
 <!-- template: spec v4 -->
 # A dashboard that is easy to change: one clean base of parts (story #843, the part before #911)
 
+Targets: `docs/specs/pictures/dashboard-base-sample.png@ecd2520` (owner confirmed); picked 12-12 with two notes, kept in value 7; for the trial Boards of #911. #843 changes nothing on screen.
+
 Feature: the dashboard gets its state as small data and draws it in the browser from shared parts. A new label, colour or dot is changed in one place and shows everywhere. Two small trials on the Board decide which of two
   tools draws it.
 Goal: the owner, 12-12: a UX change should be one edit, and the Board should be there within a moment. Today HTML is put together as text on the server in 84 files; the Board is 458 KB, and a change anywhere rebuilds it.
@@ -133,4 +135,4 @@ Owner: agreed 13-12, values ac5591bf, main a5d5a79cc
 
 ## Status
 
-agreed 13-12. Value 1 (the waste) is #843 and is being built; parts 1 and 2 are #911, after it.
+agreed 13-12. Value 1 (the waste) is #843 and is being built (tests first: 2729f4f0); parts 1 and 2 are #911, after it.
