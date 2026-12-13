@@ -85,7 +85,7 @@ function sweep(list, { now = Date.now(), facts = [], session = null, config, clo
   const items = list?.items || [];
   const { perSection, quickWins: most } = config.sweep;
   const ctx = { facts, now, clone, config, ...(kindOf ? { kindOf } : {}), ...(specs ? { specs } : {}) };
-  const triage = triageOf(items, { now, facts, clone });
+  const triage = []; // #713: Inbox proposals belong to the triage pass, never Quick wins.
   const { rehome, auto } = buriedOf(items, now);
   const quickWins = quickWinsOf(items, triage, rehome, ctx, most);
   return { triage: triage.slice(0, perSection).map(strip), rehome: rehome.slice(0, perSection).map(strip), quickWins: quickWins.slice(0, perSection),
@@ -100,7 +100,6 @@ const titleOf = (list, id) => planner.shortName(list.items.find((item) => item.i
 function sweepText(list, swept, planText) {
   const section = (name, count, lines) => [`${name} (${count})`, ...(lines.length ? lines.map((line) => `  ${line}`) : ["  none"])];
   return [
-    ...section("Triage", swept.counts.triage, swept.triage.map((entry) => `#${entry.id} (${titleOf(list, entry.id)}) · ${entry.ageDays} d · ${exitLine(entry)}`)),
     ...section("Re-home", swept.counts.rehome, swept.rehome.map((entry) => `#${entry.id}.${entry.step} (${titleOf(list, entry.id)}) · ${entry.ageDays} d · ${exitLine(entry)}`)),
     ...section("Quick wins", swept.counts.quickWins, swept.quickWins.map((entry) => `#${entry.id} (${planner.shortName(entry.title)}) · ${entry.size} · ${entry.minutes} min${entry.unblocks.length ? ` · unblocks ${entry.unblocks.map((id) => `#${id}`).join(", ")}` : ""}${entry.apply ? ` · ${exitLine(entry.apply)}` : ""}`)),
     ...(planText.startsWith("Path") ? [planText] : ["Path", `  ${planText}`]),

@@ -131,8 +131,9 @@ Critic: spec-reviewer 13-12 at eeb728f3, 10 findings
 - extension pages need their address for good, `/story/<n>` → Spec value 8
 - no tests for markup, host name and a wrong state → Test plan
 - two parts too many: the waste goes to #843, the moves to #405 → Flow, Rollout
+Build note #843: a live process keeps its read start for 10 minutes, so a process number used again by another program can show wrong for that long, not one minute as the Test plan says.
 Owner: agreed 13-12, values ac5591bf, main 11695b483
 
 ## Status
 
-agreed 13-12 by the owner, all values as written. Not built yet.
+agreed 13-12 by the owner, all values as written. Value 1 is merged as #843 (PR 442). Next: the test-writer for part 1.

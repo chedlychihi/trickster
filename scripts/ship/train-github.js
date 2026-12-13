@@ -190,11 +190,13 @@ function land(t, st, made) {
     abandon(t, "merged without its own gate");
     return;
   }
+  const landed = [];
   for (const pr of members) {
     const one = view(t, pr.number, "state,headRefOid"), head = String(one.headRefOid).toLowerCase();
     let inside = true;
     try { git(ctx.root, "merge-base", "--is-ancestor", head, merge); } catch { inside = false; }
     if (inside) {
+      landed.push({ number: pr.number, head, from: head });
       T.fact(pr, "merged", { pr: pr.number, base: t.base, sha: merge, train: members.length, via: "github-train", proof: "train" });
       if (one.state === "OPEN") gh(["pr", "close", String(pr.number), "--repo", repo, "--comment", `Merged by the merge train, PR #${n}.`], { cwd: ctx.root });
     } else if (one.state === "OPEN") {
@@ -210,8 +212,9 @@ function land(t, st, made) {
   }
   abandon(t, "merged");
   rebuildGraph(ctx, gate.config, t.base);
-  if (tagged) { t.stopped = true; console.log(clean(tagged.message)); return; } // the merge and the facts stay, exit 1
-  console.log(`Train: PR ${T.listOf(members)}: green, merged${st.version ? ` as v${st.version}` : ""} (${merge.slice(0, 7)})`);
+  if (tagged) { t.stopped = true; console.log(clean(tagged.message)); } // the merge and the facts stay, exit 1
+  else console.log(`Train: PR ${T.listOf(members)}: green, merged${st.version ? ` as v${st.version}` : ""} (${merge.slice(0, 7)})`);
+  require("../story/worktree-do").afterMerge(ctx, landed, gate.config); // #877: last; the members are closed here, not merged on GitHub: kept, said so
 }
 
 /** One group: built on the current base, one train PR, one CI wait; merged when green, split when red, rebuilt (at most `merge.trainRebuilds` times a run) when the base or a member moved */

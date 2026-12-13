@@ -27,7 +27,6 @@ const parallel = (state, lanes) => [`you: ${named(state, lanes.you)}`, `agents: 
 function sweepPage(state) {
   const swept = sweepOf(state);
   return [
-    section("Triage", swept.counts.triage, swept.triage.map((entry) => `${story(entry.id)} ${esc(titleOf(state, entry.id))} · ${entry.ageDays} d · ${esc(exitLine(entry))}`)),
     section("Re-home", swept.counts.rehome, swept.rehome.map((entry) => `${story(entry.id)}.${Number(entry.step)} ${esc(clip(entry.text))} · ${entry.ageDays} d · ${esc(exitLine(entry))}`)),
     section("Quick wins", swept.counts.quickWins, swept.quickWins.map((entry) => `${story(entry.id)} ${esc(shortName(entry.title))} · ${esc(entry.size)}${entry.unblocks.length ? ` · unblocks ${entry.unblocks.map(story).join(", ")}` : ""}${entry.apply ? ` · ${esc(exitLine(entry.apply))}` : ""}`)),
     section("Path", swept.path.path.length, swept.path.path.map((entry, at) => `${at + 1}. ${esc(pathLine(entry))}`)),

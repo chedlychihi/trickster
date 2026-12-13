@@ -19,7 +19,7 @@ const { ensureKey, writeKey, proofOf, same, createCodes, fresh, SHAPE } = requir
 const { esc } = require("./html");
 const { loadRegistry } = require("./registry");
 const { readState } = require("./data");
-const { createStateCache, versionIn } = require("./state-cache");
+const { GAP_MS, createStateCache, versionIn } = require("./state-cache");
 const { shell, SHEETS } = require("./shell");
 const { createParts } = require("./parts");
 const { createEvents } = require("./events");
@@ -65,7 +65,7 @@ function readBody(req, max = BODY_MAX) {
   });
 }
 
-function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Date.now, tickMs = 1000, pingMs = 15000, prsEveryMs = 60000, rebuildGapMs = 5000, sha = null } = {}) {
+function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Date.now, tickMs = 1000, pingMs = 15000, prsEveryMs = 60000, rebuildGapMs = GAP_MS, sha = null } = {}) {
   const config = loadConfig(root) || withDefaults({});
   const registry = loadRegistry(root, config);
   const listenPort = port ?? config.dashboard.port;

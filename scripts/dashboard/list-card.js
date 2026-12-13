@@ -14,8 +14,8 @@ const { shortTitle } = require("../story/text");
 function cardShots(item, where) {
   const pairs = beforeAfter(item.pictures || []);
   if (!pairs.length) return "";
-  if (where === "look") return `<span class="card-cover">${pairs.map(([one, label]) => `<span class="shot">${shot(one, label)}<small>${label}</small></span>`).join("")}</span>`;
-  return `<span class="card-thumbs">${pairs.map(([one, label]) => `<span class="shot"><small>${label}</small>${shot(one, label)}</span>`).join("")}</span>`;
+  if (where === "look") return `<span class="card-cover">${pairs.map(([one, label]) => `<span class="shot">${shot(one, label)}<small>${esc(label)}</small></span>`).join("")}</span>`;
+  return `<span class="card-thumbs">${pairs.map(([one, label]) => `<span class="shot"><small>${esc(label)}</small>${shot(one, label)}</span>`).join("")}</span>`;
 }
 function kindChip(kind) {
   const name = kind === "other" ? "docs" : kind;
