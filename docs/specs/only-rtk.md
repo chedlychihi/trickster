@@ -21,7 +21,7 @@ Reuse: `scripts/install/shim.js` (the folder `~/.trickster/bin`, the fake-regist
   `RUNNERS` (how the guard reads through `sudo` and `env`), `scripts/lib/artifacts.js` (safe writes). New: the download with its checksum; none exists (searched `sha256`, `fetch(` under `scripts`).
 Not included: updating rtk by itself; rtk's telemetry (off unless the user turns it on, and setup never does); rtk for other assistants; uninstalling tools a user already has; the rules that use
   `ui-ux-pro-max` or `humanizer` when a user has them (value 2); finding an npm-installed `claude.cmd` (issue 78): another concern, it goes to #881.
-Open questions: none for the draft; the owner's second round decides values 1, 3 and 6.
+Open questions: none.
 
 ## Use cases
 
@@ -139,4 +139,4 @@ Critic: spec-reviewer 13-12 at 47dd5cd1, 8 findings
 
 ## Status
 
-draft 2 of 13-12, the critic's findings settled. Next: the owner's second round (values 1, 3 and 6).
+agreed 13-12 by the owner, all values as written. Not built yet.
