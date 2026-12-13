@@ -16,7 +16,7 @@ Created / changed: nothing is saved in a project.
 Ends / cleanup: none to clean.
 Settings: none of its own.
 Notifications: none.
-Reuse: the stages in `scripts/story/stages.js`, the settings lists in `scripts/lib/config-*.js`, `scripts/story/status-model.js` (what waits on whom), the override reader `scripts/lib/overrides.js`. New: the links between them; none exists (searched
+Reuse: the stages in `scripts/story/stages.js`, the settings lists in `scripts/lib/config-*.js`, `scripts/story/status.js` and `status-state.js` (what waits on whom), the override reader `scripts/lib/overrides.js`. New: the links between them; none exists (searched
   `workflow`, `nextStep`, `walkthrough` under `scripts`).
 Not included: the dashboard page that draws the workflow (the owner, 12-12: later, on the base of #911, with drawn options per part); changing the workflow itself; rewriting skill `orchestrate` (#906 and #661); a tour for new users.
 Open questions: none for the draft; the owner's second round decides values 2, 4 and 5.
@@ -60,7 +60,7 @@ Leaving and off:
 
 ## Touches
 
-**Files and callers**: new `scripts/story/workflow-map.js`, new `scripts/story/next.js` (the answer), `scripts/story/cli.js` or `bin/trickster.js` (one line), `scripts/story/cli-status.js` (the line after each story in flight), `scripts/install/doctor*.js` (value 5).
+**Files and callers**: new `scripts/story/workflow-map.js`, new `scripts/story/next.js` (the answer), `scripts/story/cli.js` or `bin/trickster.js` (one line), `scripts/story/status-print.js` (the line after each story in flight), `scripts/checks/doctor.js` (value 5).
   Texts: `rules/workflow.md`, `skills/where/SKILL.md`, `skills/skills/SKILL.md`, `skills/orchestrate/SKILL.md`, `skills/orchestrate/notice.md`.
 **Old tests**: those that read the three texts, and the status view's lines.
 **Lanes**: story, unit, docs.
