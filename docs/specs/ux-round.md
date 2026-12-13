@@ -23,6 +23,7 @@ Reuse: `trickster shot` for the built screen, a static copy of the built page fo
 Not included: a round for a screen nobody changed; a gate that stops a merge while a problem is open; target options before the build, which the spec
   step does already.
 Open questions: none.
+Targets: docs/specs/pictures/ux-round-1.png@790f99a (owner confirmed); on 13-12
 
 ## Use cases
 
@@ -86,7 +87,7 @@ Leaving and off:
    fix round. The screens-checker attaches what it shoots; without one the main conversation attaches the Before and the builder the After, with `trickster story picture`. Every stored
    picture gets its time (`at`); an older one without it counts as older than any other. The screens lane goes on refreshing its own pictures (`by: "screenshot-lane"`), and only those.
    Names on the dashboard, from one function every place uses: a label that starts with `Before` or `After` (any case) gives that name, one that ends in `: final` gives `Agreed`, any other labelled
-   picture keeps its label in the panel; a picture without a label keeps today's rule (first Before, last After). A card that shows two shows the first and the last.
+   picture keeps its label in the panel; a picture without a label keeps today's rule (first Before, last After). A card that shows two shows the first Before and the newest After; where one of these is missing, the first or the last picture stands in for it, as today.
 11. A builder's `built` is refused, as without a green end check (`built-gate.js`), when the story's commits since its base change a screen (`isScreenChange`, as the job card's target check) and an
    `After: <screen> <width>` newer than the story's last `tests-written` fact is missing: one for each `<screen> <width>: final` on the story, or one at all when it has none. The screens lane's `after …`
    pictures count for the second case. The refusal names each missing one with its command, and the line that passes instead: `no picture: <reason>`, kept in the story's log. Not asked: the
@@ -101,6 +102,11 @@ Leaving and off:
    pictures, linked, never copied into the repository). Each part takes after the source that does it best: a number that comes from one names it and what it does better. The improved screen still reads as one design, not a
    collage, and copies no product's whole look. A good new source goes into `docs/rules/ux-references.md` with the fix round; the owner's `taste.md` and look rules win over it. `Works:` at most 3 lines, the parts that must stay. No scores. What the picture does not show (states; a narrow width, only where the project has one)
    is one line, `Not shown: <points>`. How the screen is used comes after the look, and only when it stops the user. A screen with no real problem says so.
+
+## Compare list
+
+- story panel, name above a picture: today the whole label (`Before: board 1440`), target the short name → Before, Agreed, After; any other label stays (owner 13-12)
+- to-do card, second picture: today the last picture, target the newest After → Before and the newest After (owner 13-12)
 
 ## Touches
 
@@ -190,6 +196,8 @@ Critic: spec-reviewer 12-12 at 4d3cafdc, 4 findings
 - 10 numbers do not fit one question → Spec value 4, "Keep all" first
 - the improved drawing needs a copy of the page, which could hold a key or private titles → Spec value 4
 - the agent's file is short of room → Touches, the points live in the skill
+Target 13-12, drawn by the ux-reviewer on the real page:
+- an extra picture at the end pushes the After out of the card → owner: Before and the newest After; Spec value 10
 Owner: agreed 12-12, values a22c2d03
 
 ## Status
