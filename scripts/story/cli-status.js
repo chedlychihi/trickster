@@ -109,7 +109,7 @@ function change(label, verbs, [verb, ...rest], { store, out, err, local }) {
 
 function run(command, args, context) {
   const { store, out, err } = context;
-  if (command === "track" && args[0] !== "list") return change("track", T.VERBS, args, context);
+  if (command === "track" && !["list", "loose"].includes(args[0])) return change("track", T.VERBS, args, context);
   if (command === "status" && args[0] === "need") return change("status need", T.NEEDS, args.slice(1), context);
   if (command === "status" && args[0] === "step") return change("status step", STEPS, args.slice(1), context);
   const at = args.indexOf("--since");
@@ -118,7 +118,8 @@ function run(command, args, context) {
   if (command === "track") {
     const plan = T.readPlan(store.dir);
     if (plan.unreadable) return require("./state-refusal").reportStateError(plan.stateError,
-      { root: store.root, command: "story track list", err, message: "trickster story track list: plan.json does not parse: fix or delete it" });
+      { root: store.root, command: `story track ${args[0]}`, err, message: `trickster story track ${args[0]}: plan.json does not parse: fix or delete it` });
+    if (args[0] === "loose") { out(T.looseText(plan, store.read(), T.localFacts(store))); return 0; }
     const { tracks } = build(store, { since }).model;
     out(args.includes("--json") ? JSON.stringify(tracks, null, 2) : trackLines(tracks).join("\n"));
     return 0;

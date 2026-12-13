@@ -31,8 +31,13 @@ while a built story waits to ship). Then the improvements noted, every in-flight
 story, no agent or process running, `trickster traps flush --batch` (the queued agent-trap lines, one docs PR), then the intake of open GitHub issues, done unprompted
 (`gh issue list --state open --json number,title`; a story links issue N by "(#N)" or "issue #N" in its title, details or steps; each unlinked
 issue starts in the Inbox with `story idea`; record "(#N)" in its title or details, then `gh issue comment <n> --body "Tracked as story #<id> (<title>)"`;
-if gh cannot be read, say so as skill `triage` does), `trickster story batch done` (the ideas filed during the batch get their 14 days now, their count
+if gh cannot be read, say so as skill `triage` does), `trickster story batch done` (it prints each finished track as `Track <name>: all <n> stories merged: close it?`; the ideas filed during the batch get their 14 days now, their count
 printed; `batch clear` is its alias; up to three new slow test files are then measured in the background and the cause goes on the finding's line, `trickster tests why <file>` asks by hand), and one line to the user: "Batch done: /clear, then orchestrate".
+
+The Batch done question reads `trickster story track loose` once (open accepted stories in no track with aim, gain, size, then the declined names), never
+each story; none at session start. It offers at most one new track, only for 3 or more loose stories sharing an angle (name, direction in one line, stories;
+none with 9 active tracks; a declined name is not offered again, `track decline "<name>"`), and each finished track to close. Only the owner's yes writes
+(`track add`, `track retire`; `track keep <track>` keeps one open until more of it merge). In Away none is made: the suggestions wait for the return report.
 
 ## Usage limit
 

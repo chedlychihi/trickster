@@ -1,6 +1,7 @@
 // Work profiles (#813, docs/specs/work-profiles.md): the knobs of light, normal, turbo and night, `work.default` and
 // `work.awayMerge`. Optional keys, merged down to each profile's four knobs. Tests: test/unit/work-profiles*.test.js.
 const NAMES = ["light", "normal", "turbo", "night"];
+const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180 };
 const DEFAULTS = {
   default: "normal", awayMerge: "any",
   profiles: {
@@ -10,12 +11,14 @@ const DEFAULTS = {
     night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never", uxFindings: { big: 10, small: 5 } },
   },
 };
+for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS);
 // #910: the docs size check's knob `docs: { growth, sizes }` (KB); read through docsOf, so no profile table changes
 const DOC_SIZES = { spec: 15, rule: 6, skill: 6, agent: 6, doc: 15 };
 const DOC_KINDS = Object.keys(DOC_SIZES);
 const heavy = { type: "custom", check: (value, at) => (value === "heavySlots" || (Number.isInteger(value) && value >= 1 && value <= 8) ? [] : [`${at}: must be "heavySlots" or an integer from 1 to 8 (${JSON.stringify(value)})`]) };
 const lessonMin = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 2 && value <= 20) ? [] : [`${at}: lessonMin must be 0 (off) or an integer from 2 to 20 (${JSON.stringify(value)})`]) }; // #891
 const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8 }, heavy, priority: { type: "enum", values: ["low", "normal"] }, stories: { type: "integer", min: 1, max: 20 }, builderCheck: { type: "enum", values: ["related", "touched", "all"] }, specCases: { type: "enum", values: ["block", "warn"] }, // #896
+  planOrder: { type: "enum", values: ["track", "gain"] }, prepareMinutes: { type: "integer", min: 0, max: 1440 }, // #855
   specReady: { type: "enum", values: ["block", "warn"] }, refinement: { type: "enum", values: ["always", "ask", "never"] }, // #857
   staleSpecs: { type: "enum", values: ["block", "warn"] }, // #894
   lessonMin, uxFindings: { type: "object", required: [], keys: { big: { type: "integer", min: 0, max: 20 }, small: { type: "integer", min: 0, max: 20 } } }, // #892
