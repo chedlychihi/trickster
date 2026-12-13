@@ -35,6 +35,7 @@ const USAGE = `trickster ${VERSION}
   verdict <APPROVED|CHANGES> --sha <40-char head> [--classes <a>;<b>]  a reviewer agent records its own verdict (never the main conversation)
   worktree add <story> [--at <folder>] | remove <story>  a story's own folder with the shared folders linked (devEnv.linkDirs);
                                       remove: its links first, then the folder; refused for changed files, a running agent, an unmerged PR
+  next [<story>] [--json]             where a story is and what comes next, who does it, the command, what is yours (the workflow map)
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
   story status [--json] [--no-file] [--since <ISO>]  the plan as one view (local data only), also written to <state>/status.md
   story track add|set|order|move|remove|retire|list    tracks of the plan view; story status need add|done: notes; status step add|state|done|drop|clear: goal steps
@@ -128,7 +129,7 @@ function doctor() {
       lines.push(...require("../scripts/checks/doctor").laneNotes(state.top, config));
       lines.push(...require("../scripts/checks/doctor").tagNotes(state.top, config));
       lines.push(...require("../scripts/checks/doctor").ciNotes(config));
-      lines.push(...require("../scripts/checks/doctor").switchNotes(state.top));
+      lines.push(...require("../scripts/checks/doctor").switchNotes(state.top), ...require("../scripts/checks/doctor").mapNotes(state.top, config));
       lines.push(...require("../scripts/install/plugin-settings").allowHint(state.top)); // #383: read only
       if (loaded.refused.length) configProblem = "override refused";
       try {
@@ -207,6 +208,7 @@ function main(argv) {
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
   if (command === "worktree") return require("../scripts/story/worktrees").main(rest);
   if (command === "story") return require("../scripts/story/cli").main(rest);
+  if (command === "next") return require("../scripts/story/next").main(rest);
   if (command === "verdict") return require("../scripts/story/verdict").main(rest);
   if (command === "changelog") return require("../scripts/story/changelog").main(rest);
   if (command === "references") return require("../scripts/references/cli").main(rest);

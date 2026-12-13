@@ -17,11 +17,11 @@ reviewer checks it, the local check runs only the lanes the change touches, and 
 is green (and, for a screen, after your Look OK). The watcher records the merge.
 Where to look: `trickster story list` (the stories and what needs you), `trickster doctor` (this clone's state),
 `trickster doctor --setup` (what a new clone still needs), the playbooks (the config's `playbook` keys), the retro
-(skill `retro`). The dashboard comes in phase 6.
+(skill `retro`).
 Modes, one per session: Light, Normal (the default), Turbo or Away (skill `orchestrate`). Light: one topic, built by
 the main conversation; Normal: 2 `trickster:builder` agents; Turbo: 3; Away: a plan with a length agreed after the block of what needs you, before you leave. A mode changes
 parallelism, never the checks. Codex jobs run in their own worktree and sandbox; their changes wait in the Codex inbox.
-Commands you type: /skills. Places and words: /where.
+Commands you type: /skills, /checkup (where things stand), /triage (sort the Inbox). Next step of one story: `trickster next`. Places and words: /where.
 
 ## Where things live
 
@@ -36,7 +36,7 @@ Commands you type: /skills. Places and words: /where.
 - The audit ratchets: `.trickster-baselines/` (committed).
 - Worktrees: the scratchpad of the agent that made them, or `devEnv.worktreeRoot`.
 - A new version: update the plugin, then /trickster:update; the pin moves by a PR.
-- The dashboard: phase 6.
+- The dashboard: `trickster dashboard` prints its address.
 
 ## Glossary
 
