@@ -136,6 +136,7 @@ Critic: spec-reviewer 13-12 at 47dd5cd1, 8 findings
 - a user who had rtk or its hook before → Spec values 5 and 8
 - the `claude.cmd` lookup is another concern → Not included
 - the new test files need their lanes → Touches
+Owner: agreed 13-12, values f482f17b, main ecede1505
 
 ## Status
 
