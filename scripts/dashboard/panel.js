@@ -6,7 +6,7 @@
 const { esc, day, part, sinceAttrs } = require("./html");
 const { waitingIn } = require("./registry");
 const { fold, section, dialog, button, inlineForm } = require("./ui");
-const { cardContext, pictureName } = require("./board-card");
+const { cardContext, pictureName, screenName } = require("./board-card");
 const { storyEstimate } = require("../story/estimates");
 const { noTick, openSteps, stepCount, MAX_OPEN, tooMany } = require("../story/steps");
 const { panelTop } = require("./panel-head");
@@ -48,7 +48,7 @@ function steps(item) {
 function pictures(item) {
   const list = item.pictures || [];
   const cells = list.map((one, index) => {
-    const name = pictureName(one?.path), label = one?.label || (index ? "After" : "Before");
+    const name = pictureName(one?.path), label = screenName(one, index);
     const src = `/api/pictures/${encodeURIComponent(name)}`;
     return `<figure><figcaption>${esc(label)}</figcaption><button type="button" class="shot" data-picture-open="${esc(src)}" data-label="${esc(label)}"><img src="${esc(src)}" alt="${esc(label)}" loading="lazy"></button></figure>`;
   }).join("");
