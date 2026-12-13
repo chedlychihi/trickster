@@ -23,7 +23,8 @@ const { ROOT } = require("../helpers/project");
 const { fresh, open, note, punch, notesProject, specOf, notesOf, openOf, offered } = require("../helpers/list-notes");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
-const MARKUP = 'src/cart.js: <b>bold</b> & "q" <script>x</script>';
+const CHILD_LIMIT_MS = 100000; // a child that hangs is stopped before the test's own limit
+const MARKUP ='src/cart.js: <b>bold</b> & "q" <script>x</script>';
 const list50 = () => punch(50, [
   note("src/cart.js: rounds wrong", { days: 10, from: 21 }), note("src/badge.js: wrong colour", { days: 4, from: 22 }), note(MARKUP, { days: 2, from: 21 }),
   note("src/cart.js: old leftover", { days: 20, closed: "taken by #30" }), note("flaky somewhere in the suite", { days: 3 })]);
@@ -119,7 +120,7 @@ test("take: two stories that take the same note at once leave it taken by exactl
     const child = spawn(process.execPath, [CLI, "story", "notes", "--for", String(id), "--take", "50.1"], { cwd: p.wt, env: p.env, windowsHide: true });
     let err = "";
     child.stderr.on("data", (chunk) => { err += chunk; });
-    const timer = setTimeout(() => child.kill(), 100000);
+    const timer = setTimeout(() => child.kill(), CHILD_LIMIT_MS);
     child.on("close", (status) => { clearTimeout(timer); resolve({ status, err }); });
   });
   const [a, b] = await Promise.all([run(20), run(21)]);

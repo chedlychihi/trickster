@@ -15,13 +15,14 @@
 //   `story status` shows `To triage: <n> notes` (the notes the pass would pack); Away prints `Triage waits: <n> stories, <n> notes`.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { open, note, punch, notesProject, notesOf, openOf, group, listed } = require("../helpers/list-notes");
+const { open, note, punch, track, notesProject, notesOf, openOf, group, listed } =require("../helpers/list-notes");
 
 const range = (from, to) => Array.from({ length: to - from + 1 }, (_, at) => from + at);
 /** 1 to 9 on src/cart.js, 10 to 14 on src/badge.js (all 10 days old), 15 and 16 newer than the batch (1 day) */
 const notes = () => [...range(1, 9).map((n) => note(`src/cart.js: old ${n}`, { days: 10, from: 21 })), ...range(10, 14).map((n) => note(`src/badge.js: old ${n}`, { days: 10, from: 22 })),
   note("src/cart.js: new 15", { days: 1 }), note("src/badge.js: new 16", { days: 1 })];
-const world = (t, options) => notesProject(t, [punch(50, notes()), open(20)], options);
+// story 20 has a home, so it is not untreated (value 4) and only the notes wait
+const world = (t, options) => notesProject(t, [punch(50, notes()), open(20)], { tracks: [track("alpha", { stories: [20] })], ...options });
 const CART = group(50, range(1, 8), { title: "Fix cart leftovers", doneWhen: ["the cart rounds to cents"] });
 const BADGE = group(50, range(10, 14), { title: "Fix badge leftovers", doneWhen: ["the badge is blue"] });
 
