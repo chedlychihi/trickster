@@ -88,7 +88,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
   const log = dir ? logTo({ file: path.join(dir, "logs", "dashboard.log") }) : () => {};
   // Read once; the tag names the version, so a browser keeps its copy until another version (or another asset) answers
   const assets = new Map(Object.keys(ASSETS).map((name) => {
-    const body = fs.readFileSync(path.join(__dirname, ...(name === "rows.js" ? [] : ["assets"]), name), "utf8") // rows.js is the page's too;
+    const body = fs.readFileSync(path.join(__dirname, ...(name === "rows.js" ? [] : ["assets"]), name), "utf8"); // rows.js is read by the server and the page
     return [name, { body, etag: `"${require("../../package.json").version}-${crypto.createHash("sha256").update(body).digest("hex").slice(0, 16)}"` }];
   }));
   const events = createEvents({ read, snapshot: parts.snapshot, version: versionIn, boot, tickMs, pingMs, onOpen: prs.open, onIdle: prs.idle });
