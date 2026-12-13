@@ -170,3 +170,20 @@ test("the kept list shows at most 5 with their reason, then `+<n> more` for the 
   assert.equal(found.more, found.total - 5, "the rest counted");
   assert.match(run.stdout, /^  kept [^\n]+: \S/m, "each with its reason");
 });
+
+test("`--dry-run` with a list of agents or a current.json that does not parse: both files untouched, the lines say they cannot be read", { timeout: 120000 }, (t) => {
+  const p = sweeping(t, { worktree: false });
+  p.saveVersions(ids(1, 8), { current: dev(2) });
+  const agents = path.join(p.state, "agents-active.json"), current = path.join(p.state, "pkg", "current.json");
+  fs.writeFileSync(agents, "{ not json");
+  fs.writeFileSync(current, "{ not json");
+  const run = p.sweep("--dry-run");
+  assert.equal(run.status, 0, p.say(run));
+  assert.equal(fs.readFileSync(agents, "utf8"), "{ not json", "the list stays where it is");
+  assert.equal(fs.readFileSync(current, "utf8"), "{ not json");
+  assert.deepEqual(fs.readdirSync(p.state).filter((name) => /agents-active/.test(name)), ["agents-active.json"], "nothing set aside");
+  assert.deepEqual(fs.readdirSync(path.dirname(current)).filter((name) => /^current/.test(name)), ["current.json"], "nothing set aside");
+  assert.match(run.stdout, /^agents: 0 removed, 1 kept$/m);
+  assert.match(run.stdout, /^  kept agents: [^\n]*cannot be read/m);
+  assert.match(run.stdout, /^  kept saved versions: [^\n]*cannot be read/m);
+});
