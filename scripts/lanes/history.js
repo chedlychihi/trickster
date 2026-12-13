@@ -27,7 +27,7 @@ function load(file) {
   const map = (value) => Object.assign(Object.create(null), value && typeof value === "object" ? value : {});
   const files = map(data?.files);
   for (const [key, entry] of Object.entries(files)) if (!Array.isArray(entry?.runs)) delete files[key];
-  return { version: 1, files, reported: map(data?.reported) };
+  return { version: 1, files, reported: map(data?.reported), diagnosed: map(data?.diagnosed) };
 }
 
 /** What one attempt adds: its runs, then a gone file and a classname unseen for 20 runs of its lane dropped */
@@ -131,4 +131,31 @@ function health(ctx) {
   return { watch, report };
 }
 
-module.exports = { health };
+/** Extend the latest slow finding's own note; older histories without a note get the same finding text first. */
+function explain(ctx, { file, id, at }, diagnosis) {
+  const data = load(path.join(ctx.trust, "test-history.json"));
+  if (data.reported[id] !== at) return; // a newer finding arrived during the measurement
+  const summary = diagnosis.startsWith(`${file}: `) ? diagnosis.slice(file.length + 2) : diagnosis;
+  const text = scrub(summary).replace(/\s+/g, " ").trim();
+  const store = require("../story/store").openStore(ctx.root, { config: ctx.config });
+  const S = require("../story/stories");
+  let missing = true;
+  const done = store.change((list) => {
+    // A punch list may have closed since the finding: extend that note without opening another story (#704).
+    const item = list.items.filter((one) => one.title === TITLE).sort((a, b) => b.id - a.id)
+      .find((one) => one.log?.some((entry) => entry.type === "note" && entry.text.startsWith(`slow: ${file}:`)));
+    const note = item?.log?.findLast((one) => one.type === "note" && one.text.startsWith(`slow: ${file}:`));
+    if (!note) return {};
+    missing = false;
+    return S.withItem(list, item.id, (one) => ({ item: { ...one, log: one.log.map((entry) => entry === note
+      ? { ...entry, text: `${entry.text.split("; why: ")[0]}; why: ${text}`.slice(0, 2000) } : entry) } }), { now: store.now() });
+  });
+  if (done.error) throw new Error(done.error);
+  if (missing) {
+    const finding = findingsOf(file, data.files[file].runs, ctx.config.tests.slowFileSeconds).find((one) => one.kind === "slow");
+    const noted = fileNotes(ctx, [`${finding?.text || `slow: ${file}`}; why: ${text}`]);
+    if (noted.error) throw new Error(noted.error);
+  }
+}
+
+module.exports = { health, load, explain };

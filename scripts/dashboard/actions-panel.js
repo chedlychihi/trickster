@@ -87,7 +87,7 @@ function picture(store, id, body, now) {
   if (!data || data.length % 4 || !/^[A-Za-z0-9+/]*={0,2}$/.test(data)) return refused(400, "A picture is base64 data");
   const saved = savePicture(store.dir, { type: body.type, data: Buffer.from(data, "base64") });
   if (saved.error) return saved;
-  const result = changeOne(store, id, body.expect, now, (item) => ({ item: { ...item, pictures: [...(item.pictures || []), { path: saved.path, by: "you" }] } }));
+  const result = changeOne(store, id, body.expect, now, (item) => ({ item: { ...item, pictures: [...(item.pictures || []), { path: saved.path, by: "you", at: new Date(now).toISOString() }] } }));
   if (result.error) fs.rmSync(saved.path, { force: true });
   return result.error ? result : { ...result, picture: path.basename(saved.path) };
 }

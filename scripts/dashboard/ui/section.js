@@ -3,7 +3,8 @@
 const { esc } = require("../html");
 const { dataAttrs } = require("./data-attrs");
 
-const LOOKS = Object.freeze({ rule: 1, box: 1 });
+const set = (names) => Object.freeze(Object.fromEntries(names.map((name) => [name, 1])));
+const LOOKS = set(require("./kinds.json").section.looks); // the one list of kinds
 const text = (value) => (value == null ? "" : String(value));
 
 function section({ title, count, look, empty, actions, body, data } = {}) {

@@ -5,7 +5,8 @@ const { esc } = require("../html");
 const { stageGlyph, stageColour, drawable } = require("../stages");
 const { dataAttrs } = require("./data-attrs");
 
-const LOOKS = Object.freeze({ stepper: 1, bar: 1 });
+const set = (names) => Object.freeze(Object.fromEntries(names.map((name) => [name, 1])));
+const LOOKS = set(require("./kinds.json").stageGraph.looks); // the one list of kinds
 const TONES = Object.freeze({ muted: 1, accent: 1, you: 1, dashed: 1 });
 const OWN = /^data-(ui|look)$/;
 

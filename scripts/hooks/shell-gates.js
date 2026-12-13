@@ -14,6 +14,9 @@ const GATES = [
   { name: "pr-format", check: (input) => require("./pr-format").gate(input) },
 ];
 
+const READ_MS = 10000;
+const NOTE = "Read behind rtk; if this is only text, run it without rtk.";
+
 // the pinned stub's own rule; a stub that cannot load counts every command as a commit (the safe side)
 const isGitWrite = (command) => { try { return require("../../hooks/pinned.js").isGitWrite(command); } catch { return true; } };
 
@@ -21,11 +24,27 @@ const isGitWrite = (command) => { try { return require("../../hooks/pinned.js").
 function runGates(input, gates, io) {
   const contexts = [];
   let crashed = false;
+  const crash = (what, error) => { crashed = true; io.err(`trickster shell-gates: ${what} crashed (${String(error.message).replace(/[^\x20-\x7e]/g, "?").slice(0, 200)}); the other gates still ran\n`); };
+  // #921: rtk runs the rest of its line, so every gate also judges the line read behind it (behind-rtk.js); one deadline over all readings
+  const command = input?.tool_input?.command;
+  const deadline = Date.now() + READ_MS;
+  let behind = { lines: [], unclear: false };
+  if (typeof command === "string" && /rtk/i.test(command)) {
+    try { behind = require("./behind-rtk").readings(command, { powershell: /^powershell$/i.test(String(input.tool_name)) }); } catch (error) { crash("the rtk reading", error); }
+  }
+  const refuse = (name, message, rule) => { io.err(message); io.cause?.(name, rule || message); return 2; };
+  if (behind.unclear) return refuse("rtk", `Blocked: an rtk call in this line could not be read to its end (too many rtk in a row). ${NOTE}\n`);
   for (const gate of gates) {
     let result;
-    try { result = gate.check(input); } catch (error) { crashed = true; io.err(`trickster shell-gates: ${gate.name} crashed (${String(error.message).replace(/[^\x20-\x7e]/g, "?").slice(0, 200)}); the other gates still ran\n`); continue; }
-    if (result?.code === 2) { io.err(result.message || `Blocked by ${gate.name}\n`); io.cause?.(gate.name, result.rule || result.message || `Blocked by ${gate.name}`); return 2; }
+    try { result = gate.check(input); } catch (error) { crash(gate.name, error); continue; }
+    if (result?.code === 2) return refuse(gate.name, result.message || `Blocked by ${gate.name}\n`, result.rule || result.message || `Blocked by ${gate.name}`);
     if (result?.context) contexts.push(result.context);
+    for (const line of behind.lines) {
+      if (Date.now() > deadline) return refuse("rtk", `Blocked: the line behind rtk took too long to read. ${NOTE}\n`);
+      let again;
+      try { again = gate.check({ ...input, tool_input: { ...input.tool_input, command: line } }); } catch (error) { crash(gate.name, error); continue; }
+      if (again?.code === 2) { const message = again.message || `Blocked by ${gate.name}\n`; return refuse(gate.name, `${message.endsWith("\n") ? message : `${message}\n`}${NOTE}\n`, again.rule || message); }
+    }
   }
   // a gate that did not finish checked nothing: a commit or a push is refused (like pinned.js's timeout)
   if (crashed && isGitWrite(input?.tool_input?.command)) { io.err("Blocked: no commit, push or merge while a safety gate crashes; try again.\n"); io.cause?.("safety gate", "no commit, push or merge while a safety gate crashes"); return 2; }

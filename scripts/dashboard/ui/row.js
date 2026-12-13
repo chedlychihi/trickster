@@ -3,8 +3,10 @@
 const { esc } = require("../html");
 const { dataAttrs } = require("./data-attrs");
 
-const LOOKS = Object.freeze({ one: 1, two: 1 });
-const TONES = Object.freeze({ neutral: 1, muted: 1, you: 1, accent: 1, dashed: 1 });
+const K = require("./kinds.json").row; // the one list of kinds
+const set = (names) => Object.freeze(Object.fromEntries(names.map((name) => [name, 1])));
+const LOOKS = set(K.looks);
+const TONES = set(K.tones);
 const RAW = Symbol("raw"); // a symbol: no value read from a JSON file can pose as markup
 const raw = (html) => ({ [RAW]: html });
 const known = (list, value, fallback) => (typeof value === "string" && Object.hasOwn(list, value) ? value : fallback);
