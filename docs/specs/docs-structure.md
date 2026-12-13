@@ -76,13 +76,15 @@ Leaving and off:
 
 ## Touches
 
-**Files and callers**: part 1: new `scripts/docs/pages.js` (pages, Covers, folded specs) and `scripts/docs/fold.js` (what can be folded, with reasons); `scripts/audit/doc-templates.js`; `scripts/checks/docs-impact.js`;
-  `scripts/story/specs.js`, `scripts/story/design-probe.js`, `scripts/story/spec-ready.js` (a folded spec is found); `scripts/codex/kinds.js` (pages count as prompts, not code); `scripts/story/cards.js` (the Pages line);
-  `scripts/lib/config-work.js`; `rules/doc-templates.md`, `rules/feature-spec.md`, `agents/docs-checker.md`, `skills/docs-check/SKILL.md`, `skills/orchestrate/batch.md`.
-  Part 2: new `scripts/audit/doc-copies.js`, `scripts/audit/run.js`, new `scripts/checks/gone-specs.js` (the refused new mention).
+**Files and callers**: part 1 (normal route): new `scripts/docs/pages.js` (pages, Covers, folded specs) and `scripts/docs/fold.js` (what can be folded, with reasons); `scripts/audit/doc-templates.js`,
+  `rules/doc-templates.md`; `scripts/lib/config-work.js` (`fold` beside growth and sizes); `scripts/codex/kinds.js` (pages count as prompts, not code).
+  Part 2 (risky route): `scripts/story/specs.js` (the one lookup by story, all its callers go through it); `scripts/story/design-probe.js` (its second read on the base accepts a folded spec); `scripts/story/cards.js`
+  (`targetComparison` reads a spec by its path; the file is full, so the read moves to `scripts/docs/pages.js`); `scripts/story/first-use.js`; `scripts/story/cli-cards.js` (the Pages line); `scripts/checks/cheap-gates.js` and
+  `scripts/checks/docs-impact.js` (the docs note goes to the docs agent); `rules/feature-spec.md` (over its size limit: at most 400 bytes more), `agents/docs-checker.md`, `skills/docs-check/SKILL.md`, `skills/orchestrate/batch.md`.
+  Part 3: new `scripts/audit/doc-copies.js`, `scripts/audit/run.js`, new `scripts/checks/gone-specs.js` (the refused new mention).
 **Old tests**: tests that read a spec file or list the template's sections, found by grep at build time.
 **Lanes**: docs, unit, story, codex.
-**Build items**: 5 in part 1, 2 in part 2, then one docs PR per page.
+**Build items**: 4 in part 1, 4 in part 2, 2 in part 3, then one docs PR per page. No fold before part 2 is merged.
 **In flight**: after #910, #857, #894, #855 and #713; before #695, which reads the pages' Covers lines, and #661.
 
 ## Alternatives and non-goals
@@ -117,7 +119,7 @@ Journey docs-brief (`test/journeys/docs-structure.test.js`):
   1. A card whose files two pages cover → its brief names both
 Journey docs-folded-gates (`test/journeys/docs-structure.test.js`):
   1. A story with a folded spec → design probe, spec ready, the planner and the merge gate read it from git
-  2. A sub-story of the folded spec, and a branch made before the fold → found too
+  2. A sub-story of the folded spec, and a branch made before the fold → found too; a folded spec with an old template mark, and a reopened screen story whose card names the spec by its path, pass too
   3. The commit is missing, also in a checkout without history → one clear line, nothing passes by mistake
 Journey docs-fold-off (`test/unit/docs-structure.test.js`):
   1. `off` → empty list, nothing proposed; a project with 4 merged specs → nothing proposed
@@ -142,7 +144,17 @@ Critic: spec-reviewer 12-12 at 7b31cdeb, 4 findings
 - the fold's own PR would be refused → Spec value 6
 - a clone or checkout may lack the recorded commit → Spec value 6
 - "since its last run" and "names it" were open, a comment would keep every spec → Spec value 3
+Critic: spec-reviewer 13-12 at fa426ae7, 8 findings
+- one function finds specs by story, its callers were listed as separate work → Touches, part 2
+- three more places read a spec by its path → Touches, part 2; Test plan, docs-folded-gates 2
+- the design probe reads an old-mark spec a second time on the base → Touches, part 2; Test plan, docs-folded-gates 2
+- the docs note is printed by cheap-gates.js → Touches, part 2
+- homes and the 15 KB limit exist since #910, only `fold` is new → Touches, part 1
+- rules/feature-spec.md is over its size limit → Touches, part 2
+- docs/features is missing from the prompt folders → Touches, part 1
+- part 1 was too big for one card and mixed routes → three parts
+A reopened story keeps its built fact, so its folded spec is not called stale: no change needed.
 Owner: agreed 12-12, values 38b83023
 
 ## Status
-agreed 12-12. Next: the test-writer for part 1, at its turn in the plan (after #910, #857, #894, #855 and #713).
+agreed 12-12; checked against main 13-12, values unchanged. Next: the test-writer for part 1.
