@@ -1,0 +1,1 @@
+This repository runs its merge lane in 5 CI jobs, unit in 3 and install in 2 (#909, value 2); the longest Windows job is estimated at 14 minutes and measured after the merge. Nothing changes for other projects: `lanes[].parts` is off by default.

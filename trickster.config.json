@@ -408,6 +408,7 @@
     },
     {
       "name": "merge",
+      "parts": 5,
       "timeoutMinutes": 60,
       "command": "node --test --test-timeout=1200000",
       "files": [
@@ -501,6 +502,7 @@
     },
     {
       "name": "install",
+      "parts": 2,
       "timeoutMinutes": 30,
       "command": "node --test --test-timeout=900000",
       "files": [
@@ -647,6 +649,7 @@
     },
     {
       "name": "unit",
+      "parts": 3,
       "timeoutMinutes": 40,
       "command": "node --test --test-timeout=900000",
       "files": [
