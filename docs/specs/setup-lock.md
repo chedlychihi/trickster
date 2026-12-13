@@ -88,4 +88,4 @@ Owner: agreed 13-12, values c73bf08f, main 6d5e36b0f
 
 ## Status
 
-draft 13-12. The test (3a151245) and the fix (3765f550) were written before this spec, by the main conversation: the order was wrong, so a test-writer checks the test on its own.
+agreed 13-12. Tests first: 3a151245 (values 1 and 2), c924db94 (value 4). The test (3a151245) and the fix (3765f550) were written before this spec, by the main conversation: the order was wrong, so a test-writer checked that test on its own and wrote the ones for value 4.
