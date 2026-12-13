@@ -13,7 +13,6 @@ const path = require("node:path");
 const { runGates, GATES } = require("../../scripts/hooks/shell-gates");
 const { refusal: trustRefusal } = require("../../scripts/hooks/fact-guard");
 
-const T = { timeout: 120000 };
 const TOOLS = ["Bash", "PowerShell"];
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é rtk guard "));
 test.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* never throws */ } });
@@ -57,7 +56,7 @@ const REFUSED = {
 };
 
 for (const [name, command] of Object.entries(REFUSED)) {
-  test(`refuses ${name} behind rtk in every form, in Bash and PowerShell`, T, () => {
+  test(`refuses ${name} behind rtk in every form, in Bash and PowerShell`, { timeout: 120000 }, () => {
     const wrong = [];
     for (const tool of TOOLS) {
       assert.equal(judge(tool, command), 2, `${tool}: the table's own command is refused without rtk: ${command}`);
@@ -71,7 +70,7 @@ for (const [name, command] of Object.entries(REFUSED)) {
   });
 }
 
-test("refuses `trickster setup` from an agent behind rtk in every form, and still allows the main conversation's own", T, () => {
+test("refuses `trickster setup` from an agent behind rtk in every form, and still allows the main conversation's own", { timeout: 120000 }, () => {
   const agent = { agent_id: "builder" };
   const wrong = [];
   for (const tool of TOOLS) {
@@ -82,7 +81,7 @@ test("refuses `trickster setup` from an agent behind rtk in every form, and stil
   assert.deepEqual(wrong, []);
 });
 
-test("trust-guard: a write to switches.json behind rtk is refused in every form, as without it", T, () => {
+test("trust-guard: a write to switches.json behind rtk is refused in every form, as without it", { timeout: 120000 }, () => {
   const command = "echo x > switches.json";
   assert.ok(trustRefusal(command), "refused without rtk");
   const wrong = Object.entries(FRONTS).filter(([, put]) => !trustRefusal(put(command))).map(([front]) => front);
@@ -90,7 +89,7 @@ test("trust-guard: a write to switches.json behind rtk is refused in every form,
 });
 
 // --- line 2: what stays allowed ----------------------------------------------------------------------------------------
-test("allows rtk alone, its own words and the plain commands it shortens, in Bash and PowerShell", T, () => {
+test("allows rtk alone, its own words and the plain commands it shortens, in Bash and PowerShell", { timeout: 120000 }, () => {
   const commands = ["rtk", "rtk --version", "rtk gain", "rtk ls", "rtk git status", "rtk git log", "rtk git diff", "rtk gh pr view 1",
     "rtk bypass git status", "rtk npm test", "rtk node --test x.test.js", "rtk python -m pytest", "rtk.exe git status", "C:/tools/rtk.exe git status",
     "env X=1 rtk git status", "true && rtk git status"];
@@ -107,7 +106,7 @@ const ALLOWED_B = [
   ["rtk git push origin feature/x", "git push origin feature/x"],
   ['rtk git commit -m "docs: the --no-verify rule"', 'git commit -m "docs: the --no-verify rule"'],
 ];
-test("allows a plain commit and a push of a feature branch behind rtk, and a commit message that only names --no-verify", T, () => {
+test("allows a plain commit and a push of a feature branch behind rtk, and a commit message that only names --no-verify", { timeout: 120000 }, () => {
   const wrong = [];
   for (const tool of TOOLS) for (const [withRtk, plain] of ALLOWED_B) {
     assert.equal(judge(tool, plain), 0, `${tool}: allowed without rtk: ${plain}`);
@@ -127,7 +126,7 @@ const REFUSED_B = [
   ["echo 1 | rtk xargs gh pr merge", "echo 1 | xargs gh pr merge"],
   ["echo $(rtk gh pr merge 1)", "echo $(gh pr merge 1)"],
 ];
-test("refuses a guarded command behind rtk through rtk's own options, nesting, a wrapper, a pipe and a substitution", T, () => {
+test("refuses a guarded command behind rtk through rtk's own options, nesting, a wrapper, a pipe and a substitution", { timeout: 120000 }, () => {
   const wrong = [];
   for (const tool of TOOLS) for (const [withRtk, plain] of REFUSED_B) {
     assert.equal(judge(tool, plain), 2, `${tool}: refused without rtk: ${plain}`);
@@ -136,13 +135,13 @@ test("refuses a guarded command behind rtk through rtk's own options, nesting, a
   assert.deepEqual(wrong, []);
 });
 
-test("trust-guard: `rtk test cp a.json .trickster/switches.json` is refused: rtk test runs its command, test is no reader here", T, () => {
+test("trust-guard: `rtk test cp a.json .trickster/switches.json` is refused: rtk test runs its command, test is no reader here", { timeout: 120000 }, () => {
   // the plain `test cp …` is a reader call and passes today, so the baseline is the cp itself
   assert.ok(trustRefusal("cp a.json .trickster/switches.json"), "refused without rtk");
   assert.ok(trustRefusal("rtk test cp a.json .trickster/switches.json"));
 });
 
-test("`echo rtk gh pr merge` is judged as `echo gh pr merge` is: the text of an echo", T, () => {
+test("`echo rtk gh pr merge` is judged as `echo gh pr merge` is: the text of an echo", { timeout: 120000 }, () => {
   for (const tool of TOOLS) assert.equal(judge(tool, "echo rtk gh pr merge"), judge(tool, "echo gh pr merge"), tool);
 });
 
@@ -169,7 +168,7 @@ const ROWS = [
   ['rtk git commit -m "Fix\n\nSleep 30 first"', 'git commit -m "Fix\n\nSleep 30 first"', 0, "Bash"],
   ["rtk git commit -m \"$(cat <<'EOF'\nFix: x\n\nsleep 30 removed\nEOF\n)\"", "git commit -m \"$(cat <<'EOF'\nFix: x\n\nsleep 30 removed\nEOF\n)\"", 0, "Bash"],
 ];
-test("the two readings: each refused line stays refused and each allowed line stays allowed behind rtk, as without it", T, () => {
+test("the two readings: each refused line stays refused and each allowed line stays allowed behind rtk, as without it", { timeout: 120000 }, () => {
   const wrong = [];
   for (const [withRtk, plain, want, only] of ROWS) for (const tool of only ? [only] : TOOLS) {
     assert.equal(judge(tool, plain), want, `${tool}: the plain form is judged ${want} today: ${plain}`);
@@ -178,7 +177,7 @@ test("the two readings: each refused line stays refused and each allowed line st
   assert.deepEqual(wrong, []);
 });
 
-test("a refusal behind rtk keeps its message and adds one line: Read behind rtk; if this is only text, run it without rtk.", T, () => {
+test("a refusal behind rtk keeps its message and adds one line: Read behind rtk; if this is only text, run it without rtk.", { timeout: 120000 }, () => {
   const run = (command) => { let err = ""; judge("Bash", command, {}, { err: (text) => { err += text; }, out() {} }); return err; };
   const plain = run("gh pr merge 1"), behind = run("rtk proxy gh pr merge 1");
   assert.ok(plain.length && behind.includes(plain.trim()), "the plain message is kept");
@@ -186,7 +185,7 @@ test("a refusal behind rtk keeps its message and adds one line: Read behind rtk;
   assert.doesNotMatch(plain, /behind rtk/);
 });
 
-test("trust-guard from an agent: a commit message or a read naming switches.json passes behind rtk as without it; rtk test is no reader", T, () => {
+test("trust-guard from an agent: a commit message or a read naming switches.json passes behind rtk as without it; rtk test is no reader", { timeout: 120000 }, () => {
   for (const command of ['git commit -m "Fix: switches.json is read once"', "git diff -- approvals.json", "cat switches.json"]) {
     assert.equal(trustRefusal(command), null, `plain: ${command}`);
     assert.equal(trustRefusal(`rtk ${command}`), null, `behind rtk: ${command}`);
@@ -195,7 +194,7 @@ test("trust-guard from an agent: a commit message or a read naming switches.json
   assert.ok(trustRefusal("rtk test cp a.json .trickster/switches.json"));
 });
 
-test("time and crash: a long rtk line then a sleep is refused within the hook's limit; a reading that throws on a commit is refused", T, () => {
+test("time and crash: a long rtk line then a sleep is refused within the hook's limit; a reading that throws on a commit is refused", { timeout: 120000 }, () => {
   const { spawnSync } = require("node:child_process");
   const line = `rtk echo ${"word ".repeat(4000)}; rtk sleep 30`;
   const start = Date.now();
