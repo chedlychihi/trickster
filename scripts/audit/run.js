@@ -11,6 +11,7 @@ const Quality = require("./test-quality");
 const { longDocs } = require("./doc-lines");
 const Smells = require("./smells");
 const { hygiene } = require("./docs-hygiene");
+const Budgets = require("./budget-rules");
 
 /** The .js files under the scan roots: [{ file, text }] (node_modules and dot folders skipped) */
 function sourcesOf(root, roots, pattern = /\.(c|m)?js$/) {
@@ -54,6 +55,11 @@ function audit(root, config, { update = false, baselines, timeoutLanes = [], spe
     const smellsNext = Object.fromEntries(Object.entries(smells).map(([key, count]) => [key, Math.min(count, smellsBefore[key] ?? count)]));
     if (Baseline.write("codeSmells", smellsNext, root)) updated.push("codeSmells");
   }
+  // budgets by text only (the ones by running are judged by test/unit/budgets.test.js), and only where the project keeps budgets.json
+  const budgetFile = read("budgets");
+  const budgetsOn = Object.keys(budgetFile).length > 0;
+  const text = budgetsOn ? Budgets.measureText(root) : {};
+  if (update && budgetsOn && Baseline.write("budgets", { ...budgetFile, text: Budgets.next(text, budgetFile.text) }, root)) updated.push("budgets");
   const docFindings = scanDocs(root, { specCases });
   const nearBase = read("nearCopies");
   const qualityBase = read("testQuality");
@@ -65,6 +71,7 @@ function audit(root, config, { update = false, baselines, timeoutLanes = [], spe
     ...copies.filter((copy) => counts[copy.file] > (nearBase[copy.file] || 0)).map((copy) => ({ file: copy.file, text: `${copy.file}: ${Near.describe(copy)}: pass the variant as data to the existing function (skill reuse-first)` })),
     ...Object.entries(smells).filter(([key, count]) => count > (smellBase[key] || 0))
       .map(([key, count]) => ({ file: key.slice(0, key.lastIndexOf(":")), text: `${key.slice(0, key.lastIndexOf(":"))}: ${count} ${key.slice(key.lastIndexOf(":") + 1)}, baseline ${smellBase[key] || 0}` })),
+    ...Budgets.judge(text, budgetFile.text || {}).map((text) => ({ file: `${Baseline.DIR}/budgets.json`, text })),
     ...hygiene(root, sourcesOf(root, config.runtime.scanRoots || [])),
     ...Object.entries(quality).filter(([key, count]) => count > (qualityBase[key] || 0))
       .map(([key, count]) => ({ file: key.slice(0, key.lastIndexOf(":")), text: `${key}: ${count} call sites, baseline ${qualityBase[key] || 0} (rule test-quality)` })),
