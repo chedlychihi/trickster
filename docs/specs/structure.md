@@ -126,8 +126,7 @@ Critic: spec-reviewer 13-12 at ae9d2109, 10 findings
 - packs too early → Spec value 7
 - words and rules that differ from #631 and #906 → Spec values 3 and 8, Touches
 - "unused for 60 days" had no source → dropped; no threat model → Test plan
-Owner: agreed 13-12, values 90bb30cc, main 11695b483
-Checked: 13-12 at main db01b77aa, main since 13-12 noon changed no file of step 1 (scripts/audit/baseline.js, run.js); steps 2 to 5 wait on purpose
+Owner: agreed 13-12, values fa8ac4ea, main f30d08263
 
 ## Status
 
