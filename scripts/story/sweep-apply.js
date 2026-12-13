@@ -95,7 +95,7 @@ function applyAll(list, plan, { known, now, clone, config, by, away }) {
   return { status: 200, list: running, facts: events, applied, dropped, fills };
 }
 
-function run(rest, { store, env, out, err, cwd }) {
+function run(rest, { store, env, out, err, cwd, caller }) {
   const expired = require("./findings").expireIdeas(store);
   if (expired.error) { err(expired.error); return 1; }
   const facts = () => readFacts(store.factsFile).facts;
@@ -107,7 +107,7 @@ function run(rest, { store, env, out, err, cwd }) {
     out(rest.includes("--json") ? JSON.stringify(swept, null, 2) : sweepText(list, swept, planText(list, session, ctx)));
     return 0;
   }
-  if (env.TRICKSTER_AGENT) { err(`trickster story sweep apply: refused for an agent (${env.TRICKSTER_AGENT}): the owner applies the sweep`); return 1; }
+  if (env.TRICKSTER_AGENT || caller?.()) { err(`trickster story sweep apply: refused for an agent (${env.TRICKSTER_AGENT || caller()}): the owner applies the sweep`); return 1; }
   let plan = { items: [] };
   if (rest[1] !== "--auto") try { plan = JSON.parse(fs.readFileSync(rest[1], "utf8")); } catch (error) { err(`Usage: trickster story sweep apply <file.json> | --auto: ${error.message}`); return 1; }
   if (!Array.isArray(plan?.items)) { err("sweep apply: the file needs an items list"); return 1; }

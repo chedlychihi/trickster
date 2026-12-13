@@ -6,6 +6,7 @@ const { localIdOf } = require("./sync");
 const { covers } = require("./cards");
 const { merged } = require("./check-invariants");
 const { score } = require("./criteria");
+const { oneLine } = require("./text");
 
 const PATH_SIZE = 6;
 const POSTPONED_AFTER = 2;
@@ -32,13 +33,20 @@ const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
 /** Planning settings and tracks for every reader; pure callers can supply tracks and knobs directly. */
 function planningContext(ctx) {
   const config = ctx.config || ctx.store?.config || {};
-  const work = require("../lib/config-work").withDefaults(config.work);
-  const profile = ctx.store?.root ? require("../lib/workflow-mode").profileOf(ctx.store.root, { ...config, work }) : work.profiles[work.default];
+  // the git-backed profile is read only for a knob the context lacks
+  let read = null;
+  const profile = () => read ??= (() => {
+    const work = require("../lib/config-work").withDefaults(config.work);
+    return ctx.store?.root ? require("../lib/workflow-mode").profileOf(ctx.store.root, { ...config, work }) : work.profiles[work.default];
+  })();
   const plan = ctx.tracks === undefined && ctx.store?.dir ? require("./tracks").readPlan(ctx.store.dir) : { tracks: ctx.tracks || [] };
   return { ...ctx, config, tracks: (plan.tracks || []).filter((one) => !one.retiredAt),
-    planOrder: plan.unreadable ? "gain" : ctx.planOrder ?? profile.planOrder, prepareMinutes: ctx.prepareMinutes ?? profile.prepareMinutes,
+    planOrder: plan.unreadable ? "gain" : ctx.planOrder ?? profile().planOrder, prepareMinutes: ctx.prepareMinutes ?? profile().prepareMinutes,
     trackNote: plan.unreadable ? "plan.json does not parse: track order unavailable; using gain" : ctx.trackNote };
 }
+
+/** The knobs of the clone's profile, read once for one dashboard state (it keeps them on itself) */
+const knobsOf = (state) => state.planKnobs ??= (({ planOrder, prepareMinutes }) => ({ planOrder, prepareMinutes }))(planningContext({ store: state.store, config: state.config, tracks: [] }));
 
 /** Pure: the open stories whose linked PR merged (a merged fact) with no start after it (#317) → [{ id, pr }] */
 function mergedOf(list, facts, clone = null) {
@@ -97,7 +105,7 @@ function rankPath(list, ctx = {}) {
   const all = kept.map((id) => entries.get(id));
   for (const [at, entry] of path.entries()) {
     const higher = path.slice(at + 1).filter((one) => trackAt(one.id) < trackAt(entry.id)).sort((a, b) => trackAt(a.id) - trackAt(b.id))[0];
-    if (higher) entry.because += ` · jumps track ${ctx.tracks[trackAt(higher.id)].name}`;
+    if (higher) entry.because += ` · jumps track ${oneLine(ctx.tracks[trackAt(higher.id)].name)}`;
   }
   return { path, all, cycles };
 }
@@ -189,7 +197,7 @@ const pathClashes = (path, ctx) => (ctx.specs ? clashesOf(path, ctx.specs, { ver
 function planText(list, session, ctx = {}) {
   if (!openOf(list).length) return EMPTY;
   ctx = planningContext(ctx);
-  const { path, cycles } = rankPath(list, ctx);
+  const { path, cycles } = rankPath(list, ctx); // ctx is complete now: no second profile read
   const gone = mergedOf(list, ctx.facts, ctx.clone);
   const clashes = pathClashes(path, ctx);
   const lanes = parallelNow(path, list, ctx.facts, SLOTS, ctx.clone);
@@ -221,13 +229,13 @@ const MODE_SLOTS = { Light: 0, Normal: 2, Turbo: 3, Away: 1 };
  * Pure: "Idle slot: #<id> is ready", one per free builder slot (the mode's slots less the running builders) with a
  * ready story: in parallelNow's agents on the path, then a tiny-route story with a saved card (hasCard) and no agent
  */
-function idleLines(list, { facts = [], clone = null, mode = "Normal", running = 0, hasCard = () => false, store, config } = {}) {
+function idleLines(list, { facts = [], clone = null, mode = "Normal", running = 0, hasCard = () => false, store, config, ...knobs } = {}) {
   const free = Math.max(0, (MODE_SLOTS[mode] ?? SLOTS) - running);
   if (!free || !openOf(list).length) return [];
-  const { path } = rankPath(list, { facts, clone, store, config });
+  const { path } = rankPath(list, { facts, clone, store, config, ...knobs });
   const ready = parallelNow(path, list, facts, Infinity, clone).agents;
   for (const item of openOf(list)) if (item.route?.path === "tiny" && !item.agent && !ready.includes(item.id) && hasCard(item.id)) ready.push(item.id);
   return ready.slice(0, free).map((id) => `Idle slot: #${id} is ready`);
 }
 
-module.exports = { PATH_SIZE, SLOTS, MODE_SLOTS, idleLines, isOpen, shortName, rankPath, mergedOf, clashesOf, pathClashes, parallelNow, offPath, postponed, pathLine, planText };
+module.exports = { knobsOf, PATH_SIZE, SLOTS, MODE_SLOTS, idleLines, isOpen, shortName, rankPath, mergedOf, clashesOf, pathClashes, parallelNow, offPath, postponed, pathLine, planText };

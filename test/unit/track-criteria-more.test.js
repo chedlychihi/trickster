@@ -208,7 +208,7 @@ test("one planText reads the profile once, and a complete context reads it never
 test("a track name in jumps track is one line", { timeout: 120000 }, () => {
   const items = [story(1, { gain: "small" }), story(2, { gain: "large" })];
   const tracks = [track("b", [1], { name: "Top\nname" }), track("a", [2], { name: "Low\nline" })];
-  const entries = rank(items, { tracks, planOrder: "track" });
+  const entries = rank(items, { tracks, planOrder: "gain" });
   const jumped = entries.map((entry) => entry.because).filter((text) => /jumps track/.test(text));
   assert.ok(jumped.length, "one story jumps");
   for (const text of jumped) assert.doesNotMatch(text, /\n/);

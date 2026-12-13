@@ -276,6 +276,7 @@
         "test/extensions-kinds.test.js",
         "test/extensions-review.test.js",
         "test/journeys/story.test.js",
+        "test/journeys/track-criteria.test.js",
         "test/tools/story-id.test.js",
         "test/journeys/story-check.test.js",
         "test/story-invariants.test.js",

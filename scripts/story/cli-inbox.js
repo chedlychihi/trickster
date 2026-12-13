@@ -89,6 +89,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     return mutate((list) => S.withItem(list, target.id, (item) => M.logEntry(item, option("--kind"), words.join(" "), { ...options, fields: typed, cli: true }), options));
   }
   options.away = require("../lib/workflow-mode").currentMode(cwd, store.config) === "Away";
+  if (command === "triage" && rest.includes("--track") && (options.agent || caller?.())) return fail("Tracks and plan notes are the owner's: report it in your hand-off");
   if (command === "triage") return mutate((list) => Inbox.triage(list, target.id, rest[1], fields, options));
   const ref = `${target.id}${step === undefined ? "" : `.${step}`}`;
   return mutate((list) => require("./resolve").resolve(list, ref, command === "drop" ? "wont-do" : rest[1], fields, { ...options, facts: readFacts(store.factsFile).facts, clone: store.clone() }));

@@ -51,6 +51,7 @@ function awayPlan({ stories = [], config, ctx = {} }) {
   const { all: path } = require("./planner").rankPath({ items: stories }, { ...ctx, config });
   const ready = new Set(planned(stories, extensionKinds(config)).ready.map((item) => item.id));
   const { cap } = require("./mains").storyCap(config, ctx.store?.root);
+  const flying = new Set(require("./mains").inFlight({ items: stories }).map((one) => one.id)); // a story in flight is no new start
   const leftOut = [];
   const open = new Set(path.map((entry) => entry.id));
   let minutes = 0;
@@ -59,7 +60,7 @@ function awayPlan({ stories = [], config, ctx = {} }) {
     if (skipped.some((one) => one.item.id === item.id)) continue;
     const waits = [...(item.after || []).filter((one) => !one.doneAt).map((one) => one.id), ...(ctx.specs?.get(item.id)?.depends || [])];
     const why = item.route?.path === "risky" ? "risky route" : item.needs ? "needs you" : needsSpec(item, extensionKinds(config)) ? "no agreed spec"
-      : !ready.has(item.id) ? "needs your decision" : waits.some((id) => open.has(id) && !ids.includes(id)) ? "waits on a story left out" : ids.length >= cap ? "in-flight cap" : null;
+      : !ready.has(item.id) ? "needs your decision" : waits.some((id) => open.has(id) && !ids.includes(id)) ? "waits on a story left out" : ids.length + (flying.has(item.id) ? 0 : [...flying].filter((id) => !ids.includes(id)).length) >= cap ? "in-flight cap" : null;
     if (why) { leftOut.push(`#${item.id}: ${why}`); continue; }
     const total = storyEstimate(item, ctx).total;
     if (minutes + total > hours * 60) { leftOut.push(`#${item.id}: ${total} min does not fit`); continue; }

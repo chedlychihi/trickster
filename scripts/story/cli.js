@@ -102,7 +102,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const cards = require("./cli-cards");
   if (cards.COMMANDS.includes(command)) return cards.run(command, rest, { store, env, out, err, local, cwd });
   if (command === "check") return require("./check-invariants").main(rest, { store, env, out });
-  if (command === "sweep") return require("./sweep-apply").run(rest, { store, env, out, err, cwd });
+  if (command === "sweep") return require("./sweep-apply").run(rest, { store, env, out, err, cwd, caller });
   if (command === "learn") return require("./learn").run(rest, { store, env, out, err, cwd });
   if (command === "lessons") return require("./lessons").run(rest, { store, out, err });
   if (["status", "track"].includes(command)) return require("./cli-status").run(command, rest, { store, out, err, local });
