@@ -132,3 +132,16 @@ test("stop: a traced pid with no logged start time is left alone", { timeout: 12
   const other = await stopped(t, () => ({}));
   assert.equal(running(other), true);
 });
+
+test("the trace preload: a non-string argument gets Node's own error, not a TypeError of ours; a caller's timeout and killSignal stay", { timeout: 120000 }, (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "why trace é-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
+  const script = `const cp = require("node:child_process");
+try { cp.execFileSync(process.execPath, [5]); } catch (error) { console.log("code=" + error.code); }
+const done = cp.spawnSync(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { timeout: 300, killSignal: "SIGTERM" });
+console.log("signal=" + done.signal);`;
+  const run = require("node:child_process").spawnSync(process.execPath, ["-e", script], { encoding: "utf8", windowsHide: true, timeout: 60000,
+    env: { ...process.env, TRICKSTER_WHY_TRACE: folder, TRICKSTER_WHY_DEADLINE: String(Date.now() + 600000), NODE_OPTIONS: `--require=${JSON.stringify(path.join(ROOT, "scripts", "lanes", "why-trace.js"))}` } });
+  assert.match(run.stdout, /code=ERR_INVALID_ARG_TYPE/, run.stdout + run.stderr);
+  assert.match(run.stdout, /signal=SIGTERM/);
+});

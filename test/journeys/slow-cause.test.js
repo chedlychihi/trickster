@@ -13,8 +13,8 @@ const H = require("../helpers/test-health");
 const { put } = require("../helpers/lanes");
 const { ROOT } = require("../helpers/project");
 
-const NODE = `"${process.execPath}" --test`;
-const lane = { name: "T", command: NODE, files: ["test/**"], testGlob: "test/*.test.js", cache: false };
+const NODE = `"${process.execPath}" --test --test-timeout=60000`;
+const lane = { name: "T", command: NODE, files: ["test/**", "src/**"], testGlob: "test/*.test.js", cache: false };
 const why = () => require(path.join(ROOT, "scripts", "lanes", "why.js"));
 const said = (done) => `${done.stdout}${done.stderr}`;
 const cli = (p, args) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 90000 });
@@ -217,4 +217,40 @@ test("Batch done on a lane the owner has not approved: the finding's line says s
   assert.equal(mine.length, 1, mine.join(" | "));
   assert.match(mine[0], /lane T is not approved; no measurement/);
   assert.equal(fs.existsSync(path.join(p.wt, "ran.txt")), false, "the test file never ran");
+});
+
+const NOT_LISTED = /no approved lane runs this file; no measurement/;
+const refused = (p, file) => {
+  const done = cli(p, ["tests", "why", file]);
+  assert.equal(done.status, 1, said(done));
+  assert.match(said(done), NOT_LISTED);
+  assert.equal(fs.existsSync(path.join(p.wt, "ran.txt")), false, "nothing ran");
+};
+
+test("tests why on a source file the approved lane's files cover, not its testGlob: nothing is started", { timeout: 120000 }, (t) => {
+  refused(sample(t, { "src/danger.js": RAN }), "src/danger.js");
+});
+
+test("tests why on a test file git does not track: nothing is started", { timeout: 120000 }, (t) => {
+  const p = sample(t, { [NAMES[0]]: QUICK });
+  fs.writeFileSync(path.join(p.wt, "test", "untracked.test.js"), RAN);
+  refused(p, "test/untracked.test.js");
+});
+
+test("tests why on a legacy lane (no testGlob): a file its command lists is measured, one it does not list is refused", { timeout: 120000 }, (t) => {
+  const legacy = { name: "L", command: `${NODE} ${NAMES[0]}`, files: ["test/**"], cache: false };
+  const p = H.lanesProject(t, legacy, { [NAMES[0]]: QUICK, [NAMES[1]]: RAN }, { tests: { slowFileSeconds: 1, onFinding: "story" } });
+  const done = cli(p, ["tests", "why", NAMES[0]]);
+  assert.equal(done.status, 0, said(done));
+  assert.match(said(done), /1 tests/);
+  refused(p, NAMES[1]);
+});
+
+test("Batch done: a throw while one finding is noted does not skip the others", { timeout: 120000 }, async (t) => {
+  const p = sample(t, quickFiles());
+  slowHistory(p, FOUR);
+  const calls = [];
+  t.mock.method(require(path.join(ROOT, "scripts", "lanes", "history.js")), "explain", (ctx, one) => { calls.push(one.file); if (calls.length === 1) throw new Error("note failed"); });
+  await why().batchDone(ctxOf(p), { limitMs: 60000, slot: slots().slot });
+  assert.equal(calls.length, 3, calls.join(" | "));
 });
