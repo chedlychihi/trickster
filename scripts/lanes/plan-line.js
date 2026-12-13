@@ -6,6 +6,8 @@ const { DEFAULT_CHECK, configChanges } = require("./unapproved");
 const { changedFiles, checkPlan } = require("./plan");
 const { cheapGates } = require("../checks/cheap-gates");
 
+const { partNames } = require("./lane-parts");
+
 const SAFE = /^[A-Za-z0-9._-]+$/; // a lane name reaches a shell and a job name
 
 function planLine(ctx, opts = {}) {
@@ -30,7 +32,7 @@ function planLine(ctx, opts = {}) {
   const bad = require("./plan").allLanes(config).find((lane) => lane.name === "_all" || !SAFE.test(lane.name));
   if (bad) throw new Error(`lane name ${JSON.stringify(bad.name)} must match [A-Za-z0-9._-]+`);
   const serial = requested || (!pr && !parallel);
-  return `lanes=${JSON.stringify(serial ? ["_all"] : plan.lanes.map((lane) => lane.name))}`;
+  return `lanes=${JSON.stringify(serial ? ["_all"] : plan.lanes.flatMap((lane) => lane.parts > 1 ? partNames(lane.name, lane.parts, require("./globs").expandLane(root, lane).count) : [lane.name]))}`;
 }
 
 module.exports = { planLine };
