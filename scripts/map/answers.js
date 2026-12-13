@@ -90,7 +90,7 @@ function testsReaching(map, notes) {
     return [...found].sort();
   };
   const direct = (file, name = "") => {
-    const found = new Set([...(map.importers.get(file) || [])].filter((test) => isTest(test) && (!name || names(map, test, file, name))));
+    const found = new Set([...(map.importers.get(file) || [])].filter((test) => isTest(test) && (!name || (map.files.get(test).words.has(name) && names(map, test, file, name)))));
     for (const [test, one] of map.files) if (isTest(test) && one.pieces.some((piece) => file === piece || file.endsWith(`/${piece}`))) found.add(test);
     if (name && map.files.get(file)?.row.byName) for (const [test, one] of map.files) if (isTest(test) && one.words.has(name)) found.add(test);
     return [...found].sort();
