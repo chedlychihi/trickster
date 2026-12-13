@@ -2,24 +2,23 @@
 # One map of the workflow that the orchestrator follows and doctor checks (story #874)
 
 Feature: the workflow's parts and how they connect stand in one data file. From it, `trickster next #id` says for any story what comes next, who does it, with which command, what the owner has to do and which setting changes that.
-  Three texts that repeat the workflow today are printed from it.
+  A test keeps the map and trickster's real parts in step.
 Goal: the owner, 10-12: the orchestrator has no skeleton of its own workflow and looks a skill up only when it is named, so new users never learn what exists; parts exist but are not wired together. Seen 13-12: skill `where` still
   says "the dashboard comes in phase 6"; the contract at session start names 8 steps with no settings; the rest is spread over seven files of skill `orchestrate` (40 KB). `behindOk` and the merge train exist, and no text says
   which setting turns them on.
 Who: the main conversation (asks for the next step), a new user (reads what exists), the owner (sees what waits on them and why).
 Flow:
-  1. A story moves, an agent ends or a session starts. The main conversation reads the `Next:` line that status prints, or runs `trickster next #id`.
-  2. It does that step with the skill or command named, and tells the owner in one line when a part they do not know yet applies.
-  3. A setting, skill, stage or command is added in a PR. A test fails until the map has it.
+  1. A story moves, an agent ends or a session starts. The main conversation reads the new line after that story in status, or runs `trickster next #id`.
 Who can do what: the map ships with trickster and is read only; a project's own stages, skills and overrides join it from its config.
 Created / changed: nothing is saved in a project.
 Ends / cleanup: none to clean.
 Settings: none of its own.
 Notifications: none.
-Reuse: the stages in `scripts/story/stages.js`, the settings lists in `scripts/lib/config-*.js`, `scripts/story/status.js` and `status-state.js` (what waits on whom), the override reader `scripts/lib/overrides.js`. New: the links between them; none exists (searched
-  `workflow`, `nextStep`, `walkthrough` under `scripts`).
-Not included: the dashboard page that draws the workflow (the owner, 12-12: later, on the base of #911, with drawn options per part); changing the workflow itself; rewriting skill `orchestrate` (#906 and #661); a tour for new users.
-Open questions: none for the draft; the owner's second round decides values 2, 4 and 5.
+Reuse: `scripts/story/status-state.js` (the 19 state words: parked, fix round, waiting merge, …), which become the map's keys; `scripts/story/needs-you.js` (what waits on the owner), `scripts/story/route.js` (risky, tiny, normal), the settings lists and
+  defaults in `scripts/lib/config-*.js`; the "Next:" line of `scripts/dashboard/panel-head.js`, which then reads the map too. New: the table itself; none fits (searched `workflow`, `nextStep`, `walkthrough`, `Next:` under `scripts`).
+Not included: the dashboard page that draws the workflow (the owner, 12-12: later, on the base of #911, with drawn options per part); changing the workflow itself; rewriting skill `orchestrate` (#906 and #661); printing the skills
+  `where` and `skills` from the map (they hold more than it); a tour for new users.
+Open questions: none for the draft; the owner's second round decides values 2, 4 and 7.
 
 ## Use cases
 
@@ -34,38 +33,40 @@ Open questions: none for the draft; the owner's second round decides values 2, 4
 ## User journeys
 
 First and daily:
-- 1. the test-writer ends 2. status says `Next: build, by the builder or Codex` with the command 3. the builder starts → test: workflow-map
+- 1. the test-writer ends 2. status says `next: build, by the builder or Codex` with the command 3. the builder starts → test: workflow-map
 - 1. a PR is approved and green, a second one too 2. the line names the merge train and that it is off, with its setting → test: workflow-map
 Failure and recovery:
-- 1. a story is in a place the map does not know (an old fact) 2. the line says so and names `trickster story show` → test: workflow-map
+- 1. a story has a state the map does not know 2. the line says so and names `trickster story show` → test: workflow-map
 Another person or machine:
-- 1. a teammate's clone has another profile 2. the same story shows that clone's values → test: workflow-map
+- 1. a clone with another profile asks 2. the answer shows that clone's value and the key it comes from → test: workflow-map
 Leaving and off:
 - 1. a project overrides rule `workflow` 2. its text is used, `trickster next` still answers → test: workflow-map
 
 ## Spec values
 
-1. The map is one file, `scripts/story/workflow-map.js`: plain data, no logic. Five kinds of entry, each with an id, a name and one line of plain words: step (stage, who does it, skill or command, what the owner does, what ends it),
-   mode, profile, merge route, proof. A step names the settings that change it by their config key and the next step for each end (passed, findings, red, waits).
+1. The map is one file, `scripts/story/workflow-map.js`: plain data, no logic. Five kinds of entry, each with an id, a name and one line of plain words: step, mode, profile, merge route, proof. A step's id is the state word of
+   `status-state.js`; it names who acts, the skill or command, what the owner does, what comes after, and its settings by config key, most important first.
 2. `trickster next [#id]` (no id: every story in flight, one line each) prints at most 6 lines: where it is, what comes next, who, the exact command, what is yours (`Yours: look at the picture and say OK`, or `Yours: nothing`), and
-   value 3's line. `--json` too. It reads the story's facts and starts nothing. The same one-line form stands after each story in flight in `trickster story status` and in what a session start prints.
-3. Settings in place: a setting is named only when it changes this step now or would (`merge train: off here, work.awayMerge`), with this clone's value and where it is changed. At most 2 per answer.
-4. One line for a part that is new to this clone: when a step applies that no fact of this clone ever had (the first picture round, the first merge train), the line adds `new here: <its one line>`. Once per part, then never again.
-5. It cannot drift: one test compares the map with the code both ways: every stage, work profile, mode, merge route, shipped skill, agent and `trickster` command is in the map or in its short list "not a workflow part, because …"; every
-   name in the map exists. `trickster doctor` does the same for a project's own additions and says what is missing in one line.
+   value 3's line. `--json` too. It reads what is recorded: the state word, the route, open questions, holds, the PR. What no record holds is not guessed: `the builder or Codex (trickster codex kind <id> says which)`. It
+   starts nothing. The one-line form is a new line after each story in flight in `trickster story status`, which a session start prints too, and the story panel's "Next:" says the same.
+3. Settings in place: the first two settings of that step that are not at their default, or that keep a named part off (`merge train: off here, work.awayMerge is none`), with the value the code reads and where it is changed.
+4. A part this clone has never used says so: `not yet used here: <its one line>`. It is worked out from the facts, nothing is remembered: the line stays until the part was used once, then it is gone for good.
+5. It cannot drift: one test compares both ways. From the code to the map: every state word, work profile, mode, merge route, shipped skill and agent has an entry, or one that says `part: false` with its reason (`windows-shell`: a helper).
+   From the map to the code: every command, skill, agent and setting it names exists. `trickster doctor` does the same for a project's own stages, skills and agents, one line each.
 6. A project's extension stage, its own skills and agents appear with the line the config gives them; without one, their name and file.
-7. Printed from the map, no longer written by hand: the numbered list of rule `workflow`, the walkthrough and the stage, profile and mode words of skill `where`, the table of skill `skills`. The texts keep their form; the finished text is
-   in the repository and a test compares it, so agents read plain files as today. A project's override of any of them wins as before.
+7. Rule `workflow`, the list every session starts with, equals what the map prints; `node scripts/story/workflow-map-print.js --write` writes it and a test compares. A project's override wins as before. Skills `where` and `skills` stay
+   written by hand; the test checks that they name every stage, mode and typed skill of the map. The stale line "the dashboard comes in phase 6" goes.
 8. Skill `orchestrate` points to `trickster next` in two places: after every agent's end, and when the owner asks "what now". No step list is copied there.
 
 ## Touches
 
-**Files and callers**: new `scripts/story/workflow-map.js`, new `scripts/story/next.js` (the answer), `scripts/story/cli.js` or `bin/trickster.js` (one line), `scripts/story/status-print.js` (the line after each story in flight), `scripts/checks/doctor.js` (value 5).
-  Texts: `rules/workflow.md`, `skills/where/SKILL.md`, `skills/skills/SKILL.md`, `skills/orchestrate/SKILL.md`, `skills/orchestrate/notice.md`.
-**Old tests**: those that read the three texts, and the status view's lines.
-**Lanes**: story, unit, docs.
+**Files and callers**: new `scripts/story/workflow-map.js`, `scripts/story/workflow-map-print.js`, `scripts/story/next.js`; `bin/trickster.js` (the command and its help line; `scripts/story/cli.js` is at its size limit), `scripts/story/status-print.js` (the line; the
+  session start prints the same text), `scripts/dashboard/panel-head.js` (its "Next:"), `scripts/checks/doctor.js`.
+  Texts: `rules/workflow.md`, `skills/where/SKILL.md`, `skills/orchestrate/SKILL.md`, `skills/orchestrate/notice.md`.
+**Old tests**: those of the status text, the story panel's head, the session-start text and the rule `workflow`.
+**Lanes**: story, dashboard, unit, docs; both new test files go into their lane's command and files.
 **Build items**: 5, one part.
-**In flight**: after #713 and #877 (both change status and skill `orchestrate`); before or with #906 (docs and rules), which then moves no text that is printed from here.
+**In flight**: after #713 and #877 (both change status and skill `orchestrate`); before or with #906 (docs and rules).
 
 ## Alternatives and non-goals
 
@@ -82,26 +83,39 @@ Changeability: a new part is one entry, and a test asks for it
 
 ## Rollout
 
-One PR. No config step. The texts keep their form, so overrides go on working.
+One PR. No config step.
 
 ## Contract
 
-New: `trickster next`. Changed: three texts are printed from the map. Kept: stages, facts, gates, rule names, overrides.
+New: `trickster next`, one line per story in flight in status. Changed: rule `workflow` is printed from the map, the panel's "Next:" reads it. Kept: stages, facts, gates, rule names, overrides.
 
 ## Test plan
 
 Journey workflow-map (`test/journeys/workflow-map.test.js`):
-  1. One story taken through its facts, from To do to Done → the right next step, doer and command at each; "Yours" only where the owner acts
-  2. Two PRs ready with the train off → the train's setting is named with its value; at most 2 settings
-  3. A part used for the first time → `new here` once, not the second time
-  4. An extension stage, an overridden rule, an unknown fact → each its line
-Rules (unit tests): map and code agree both ways; the three texts equal what the map prints; every command named in the map is one the CLI knows.
+  1. One story taken through its facts, from To do to Done, on the tiny, normal, risky and screen route → the right next step, doer and command at each; "Yours" only where the owner acts; status, command and panel say the same
+  2. A held story, one with an open question, one in its second fix round, a ref with the clone's letter (`a-7`) → each its line
+  3. Two PRs ready with the train off → the setting named with its value; never more than 2 settings
+  4. A part never used → `not yet used here`; after its first fact → gone
+  5. An extension stage, an overridden rule, a state without an entry → each its line
+Rules (unit tests): map and code agree both ways; rule `workflow` equals the printed text; the two skills name every stage, mode and typed skill.
 First real run: `trickster next` on every story in flight here, compared with what the session would have done; each difference is settled in the map.
 Test files: `test/journeys/workflow-map.test.js`, `test/unit/workflow-map.test.js`
 
 ## Critique
 
 Scope round 12-12: first the one data file the orchestrator follows, checked against the real settings; the dashboard page comes later, on the new base of #911.
+Critic: spec-reviewer 13-12 at 1e34eb54, 10 findings
+- some answers rest on facts nobody records → Spec value 2, named and not guessed
+- `status-state.js`, `needs-you.js` and the panel's "Next:" already know half → Reuse, Spec value 1
+- status has no such line today → Flow, Spec value 2
+- "new here, once" needs a memory, and nothing is saved → Spec value 4
+- both ways for every command makes a long list of exceptions → Spec value 5
+- two of the three texts hold more than the map → Spec value 7
+- who writes the printed text was open → Spec value 7
+- another clone's values cannot be read from here → User journeys
+- which two settings was open → Spec value 3
+- missing callers, size limit, lanes → Touches
 
 ## Status
-draft 1 of 13-12. Next: the critic, then the owner's second round.
+
+draft 2 of 13-12, the critic's findings settled. Next: the owner's second round (values 2, 4 and 7).
