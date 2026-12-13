@@ -205,3 +205,31 @@ test("7. `next` writes nothing and starts nothing", { timeout: 180000 }, (t) => 
   W.nextOk(p, "#1"); W.nextOk(p); W.nextOk(p, "#2", "--json");
   assert.deepEqual(files.map((file) => fs.readFileSync(file, "utf8")), before);
 });
+
+// #874 fix round (the owner's list 1-5)
+test("8. the merge step names `trickster merge <pr>` with the story's PR, none without one; waiting-merge asks the owner's yes unless autoMerge is true", { timeout: 180000 }, (t) => {
+  const p = project(t, [story(1, { link: { pr: 101, branch: "feature/s1" } }), story(2)]);
+  p.view({ prs: { 101: { state: "OPEN", branch: "feature/s1" } } });
+  p.record(1, "approved");
+  const lines = (id) => W.stories(p, `#${id}`)[0].lines;
+  assert.ok(lines(1).includes("run: trickster merge 101"), lines(1).join("\n"));
+  assert.ok(lines(1).includes("Yours: say yes to the merge"), "autoMerge is not true here");
+  p.git("config", "--local", "trickster.autoMerge", "true");
+  assert.ok(lines(1).includes("Yours: nothing"), "autoMerge true: nothing");
+  assert.equal(lines(2).some((line) => /^run: trickster merge/.test(line)), false);
+});
+
+test("9. a setting that keeps a named part off says so: `merge train: off here, work.awayMerge is none`, at most 2 settings", { timeout: 180000 }, (t) => {
+  const p = project(t, [story(1, { link: { pr: 101, branch: "feature/s1" } }), story(2)], { work: { awayMerge: "none" }, merge: { behindOk: "clean" }, codex: { enabled: false } });
+  p.view({ prs: { 101: { state: "OPEN", branch: "feature/s1" } } });
+  p.record(1, "approved"); p.record(2, "tests-written", { branch: "feature/a", commit: "abc1234", failing: 2 }, "test-writer");
+  assert.match(W.stories(p, "#1")[0].lines.find((line) => line.startsWith("Settings:")), /merge train: off here, work\.awayMerge is none; merge\.behindOk is clean/);
+  assert.match(W.stories(p, "#2")[0].lines.find((line) => line.startsWith("Settings:")), /Codex: off here, codex\.enabled is false/);
+});
+
+test("10. the review step names no command the CLI refuses; a state text keeps one `next:`", { timeout: 180000 }, (t) => {
+  assert.equal(W.stepOf("review").command, undefined, "story card review takes a card file and a diff stat, not a story number");
+  const p = project(t, [story(1, { steps: [{ id: 1, type: "task", text: "Next: do the thing", done: false, at: "2026-11-20T10:00:00.000Z", addedAt: "2026-11-20T10:00:00.000Z", serves: 1 }] })]);
+  p.record(1, "fixes");
+  assert.doesNotMatch(W.stories(p, "#1")[0].lines[0], /next: Next:/i);
+});

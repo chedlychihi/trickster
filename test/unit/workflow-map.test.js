@@ -129,3 +129,25 @@ test("doctor: a project's own stage without a line gets one note; with a line no
     assert.deepEqual(doctor.mapNotes(root, { extensions: [] }), []);
   } finally { fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }); }
 });
+
+// #874 fix round: a command of the map must take the arguments the map gives it (an <id> is a story number, a <pr> a PR number)
+test("every command of the map is accepted by the CLI with a story number; the heavy ones name only flags their usage line has", { timeout: 180000 }, (t) => {
+  const { simplify, story } = require("../helpers/simplify");
+  const p = simplify(t, {});
+  p.seed([story(1)], {});
+  p.view({});
+  const usage = read("bin", "trickster.js");
+  const commands = new Set(W.entries().flatMap((one) => [one.command, ...Object.values(one.byRoute || {}).map((change) => change.command)]).filter(Boolean));
+  const refused = [];
+  for (const command of commands) {
+    const words = command.replace(/<id>|<pr>/g, "1").split(" ").slice(1);
+    if (["story", "codex", "runs"].includes(words[0])) {
+      const done = spawnSync(process.execPath, [W.CLI, ...words], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, ...p.env } });
+      if (/usage:|unknown (command|flag)/i.test(`${done.stderr}${done.stdout}`)) refused.push(`${command}: ${`${done.stderr}${done.stdout}`.split("\n")[0]}`);
+    } else {
+      const line = usage.split("\n").find((entry) => entry.startsWith(`  ${words[0]} `)) || "";
+      for (const flag of words.filter((word) => word.startsWith("--"))) if (!line.includes(flag)) refused.push(`${command}: ${flag} is not in the usage line`);
+    }
+  }
+  assert.deepEqual(refused, []);
+});
