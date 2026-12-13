@@ -5,7 +5,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { makeSample } = require("../helpers/code-map-sample");
 
-const T = { timeout: 120000 };
 const sample = makeSample();
 test.after(() => sample.dispose());
 
@@ -14,7 +13,7 @@ const RENAMES = {
   "src/r_esm.js": "import { esc as safe } from \"./lib/shared.js\";\nexport default safe;\n",
 };
 
-test("a part imported under another name: the file is named in `renamed on import` and still a user", T, (t) => {
+test("a part imported under another name: the file is named in `renamed on import` and still a user", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   for (const [file, text] of Object.entries(RENAMES)) p.put(file, text);
   const run = p.run(["uses", "esc"]);
@@ -24,7 +23,7 @@ test("a part imported under another name: the file is named in `renamed on impor
   assert.match(run.stdout, /^\s+imports src\/r_cjs\.js/m);
 });
 
-test("a Python import `as` another name is named too", T, (t) => {
+test("a Python import `as` another name is named too", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   p.put("pkg/ren.py", "from .util import slugify as slug\nprint(slug('x'))\n");
   const run = p.run(["uses", "slugify"]);
@@ -32,7 +31,7 @@ test("a Python import `as` another name is named too", T, (t) => {
   assert.match(run.stdout, /^\s+imports pkg\/ren\.py/m);
 });
 
-test("touches names a renamed import as well", T, (t) => {
+test("touches names a renamed import as well", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   for (const [file, text] of Object.entries(RENAMES)) p.put(file, text);
   const run = p.run(["touches", "src/lib/shared.js"]);
@@ -40,7 +39,7 @@ test("touches names a renamed import as well", T, (t) => {
   assert.match(run.stdout, /^renamed on import: .*src\/r_cjs\.js/m);
 });
 
-test("a path in pieces is named, not counted as a user", T, (t) => {
+test("a path in pieces is named, not counted as a user", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   p.put("src/pieces.js", "const path = require(\"node:path\");\nconst load = (...parts) => require(path.join(__dirname, \"..\", ...parts));\nload(\"src\", \"lib\", \"shared.js\");\n");
   for (const args of [["uses", "src/lib/shared.js"], ["touches", "src/lib/shared.js"]]) {
@@ -51,7 +50,7 @@ test("a path in pieces is named, not counted as a user", T, (t) => {
   }
 });
 
-test("neither note shows when no such file exists", T, (t) => {
+test("neither note shows when no such file exists", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   for (const args of [["uses", "esc"], ["uses", "src/lib/shared.js"], ["touches", "src/lib/shared.js"]]) {
     const run = p.run(args);
