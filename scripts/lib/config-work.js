@@ -4,10 +4,10 @@ const NAMES = ["light", "normal", "turbo", "night"];
 const DEFAULTS = {
   default: "normal", awayMerge: "any",
   profiles: {
-    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "related", specCases: "warn", specReady: "warn", refinement: "ask" },
-    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "touched", specCases: "block", specReady: "block", refinement: "ask" },
-    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", specCases: "block", specReady: "block", refinement: "ask" },
-    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", specCases: "block", specReady: "block", refinement: "never" },
+    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "related", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask" },
+    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "touched", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask" },
+    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask" },
+    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never" },
   },
 };
 // #910: the docs size check's knob `docs: { growth, sizes }` (KB); read through docsOf, so no profile table changes
@@ -17,6 +17,7 @@ const heavy = { type: "custom", check: (value, at) => (value === "heavySlots" ||
 const lessonMin = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 2 && value <= 20) ? [] : [`${at}: lessonMin must be 0 (off) or an integer from 2 to 20 (${JSON.stringify(value)})`]) }; // #891
 const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8 }, heavy, priority: { type: "enum", values: ["low", "normal"] }, stories: { type: "integer", min: 1, max: 20 }, builderCheck: { type: "enum", values: ["related", "touched", "all"] }, specCases: { type: "enum", values: ["block", "warn"] }, // #896
   specReady: { type: "enum", values: ["block", "warn"] }, refinement: { type: "enum", values: ["always", "ask", "never"] }, // #857
+  staleSpecs: { type: "enum", values: ["block", "warn"] }, // #894
   lessonMin,
   docs: { type: "object", required: [], keys: { growth: { type: "enum", values: ["block", "warn", "off"] }, // #910
     sizes: { type: "object", required: [], keys: Object.fromEntries(DOC_KINDS.map((kind) => [kind, { type: "integer", min: 1, max: 1000 }])) } } },

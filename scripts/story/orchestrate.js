@@ -88,8 +88,10 @@ function gather(store, { env = process.env, cwd = process.cwd() } = {}) {
   const git = (...args) => { try { return execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true, timeout: 60000, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
   const base = store.config.branches.base;
   git("fetch", "--quiet", "origin");
-  const branches = git("for-each-ref", "--format=%(refname:short)", "refs/heads").split("\n").filter(Boolean)
-    .map((name) => ({ name, ahead: Number(git("rev-list", "--count", `${remoteBase(base)}..${name}`)) || 0 }));
+  const refs = require("./view").readRefs(cwd, remoteBase(base)); // one git call for every branch (#914); null: the per-branch reads
+  const branches = refs ? [...refs].filter(([ref]) => ref.startsWith("refs/heads/")).map(([ref, one]) => ({ name: ref.slice(11), ahead: one.ahead }))
+    : git("for-each-ref", "--format=%(refname:short)", "refs/heads").split("\n").filter(Boolean)
+      .map((name) => ({ name, ahead: Number(git("rev-list", "--count", `${remoteBase(base)}..${name}`)) || 0 }));
   let prs = [];
   let prsRead = true;
   try { prs = ghJson(["pr", "list", "--state", "all", "--limit", "200", "--json", "number,state,headRefName,baseRefName,reviewDecision,statusCheckRollup"], { env, cwd }) || []; } catch { prsRead = false; }
@@ -120,6 +122,7 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   const lines = [];
   const section = (head, entries) => { if (entries.length) lines.push(head, ...[...new Set(entries)].map((one) => `  - ${one}`)); };
   section("Merged:", require("./changes").storeLines(store, from).filter((line) => line.startsWith("  - ")).map((line) => line.slice(4)));
+  if (require("./spec-ready").modeOf(store, "staleSpecs") !== "warn") section("Skipped, stale spec:", require("./stale-specs").pending(store, items).map((one) => `${name(one.item.id)}: ${one.line}`));
   const shipped = of(["shipped", "pr", "approved"]).map((one) => ({ id: one.id, number: Number(one.data?.pr || byId.get(one.id)?.link?.pr) })).filter((one) => one.number > 0);
   if (shipped.length) {
     try {
@@ -163,7 +166,7 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
       ? "Nothing left out: every story's state matches git, gh and the facts."
       : "Nothing left out in the readable local state; the GitHub check is incomplete.");
     const kindOf = (id) => list.items.find((item) => item.id === id)?.kind || null;
-    const away = awayPlan({ stories: list.items, config: store.config, ctx: { facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
+    const away = awayPlan({ stories: list.items, config: store.config, ctx: { store, facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
     if (away.line) out(away.line);
     for (const item of list.items.filter((one) => one.stage !== "done" && one.route?.tooBig)) out(`#${item.id} left out: too big for a night`);
     // a free builder slot with a ready story (#376); the running builders from the agents-status hook's list

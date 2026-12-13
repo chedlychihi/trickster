@@ -47,7 +47,7 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
     case "plan": {
       if (rest[0] === "--path") {
         const list = store.read();
-        out(require("./planner").planText(list, handoffs.readSession(store.dir), { ...ctx(), config: store.config, specs: require("./specs").specSources(store, list.items) }));
+        out(require("./planner").planText(list, handoffs.readSession(store.dir), { ...ctx(), store, config: store.config, specs: require("./specs").specSources(store, list.items) }));
         return 0;
       }
       const minutes = Number(rest[0]);
