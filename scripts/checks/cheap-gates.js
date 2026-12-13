@@ -47,6 +47,9 @@ function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } =
   if (hits.length) { hits.forEach((hit) => console.error(hitLine(hit))); return false; }
   const churn = require("./rule-churn").ruleChurn(ctx, { base, story });
   if (churn) { console.error(churn); return false; }
+  const growth = require("./doc-growth").docGrowth(root, { base: wide }); // #910
+  growth.lines.forEach((line) => (growth.ok ? console.log : console.error)(line));
+  if (!growth.ok) return false;
   for (const note of docsImpact(files, config.runtime.docsMap)) console.log(`Docs note: ${note}`);
   return true;
 }

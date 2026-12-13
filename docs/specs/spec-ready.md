@@ -95,7 +95,7 @@ Leaving and off:
 13. Order in the rules: draft, critic, Q&A; for a feature the scope round comes first. `feature-spec`, `feature-build`, `notice.md` and `agents/spec-reviewer.md` say the same.
 14. `<hash8>` is the first 8 characters of the SHA-256 of the `## Spec values` section, spaces and line breaks folded to one space. When it no
     longer matches, every door refuses: `#<id>: the spec is not ready: "## Spec values" changed since the owner agreed (ask once, before and
-    after, then write the new Owner line)`. No new critic is needed. Other sections may change freely.
+    after, then write the new Owner line)`. Other sections may change freely.
 15. The critic is not a step of the full chain: its start no longer turns a normal story into one that needs a test-writer
     (`scripts/story/cards.js:fullChain` drops `spec-reviewer`).
 16. A Feature gets a scope round before its draft: one question-tool round of at most 3 questions, on the goal, who it is for and what

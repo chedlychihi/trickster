@@ -5,6 +5,8 @@ const { storyEstimate } = require("./estimates");
 const { localIdOf } = require("./sync");
 const { covers } = require("./cards");
 const { merged } = require("./check-invariants");
+const { score } = require("./criteria");
+const { oneLine } = require("./text");
 
 const PATH_SIZE = 6;
 const POSTPONED_AFTER = 2;
@@ -28,6 +30,24 @@ const hasTag = (item, tag) => item.tag === tag;
 // The Next order: the stories' own order numbers (no number counts as 0)
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
 
+/** Planning settings and tracks for every reader; pure callers can supply tracks and knobs directly. */
+function planningContext(ctx) {
+  const config = ctx.config || ctx.store?.config || {};
+  // the git-backed profile is read only for a knob the context lacks
+  let read = null;
+  const profile = () => read ??= (() => {
+    const work = require("../lib/config-work").withDefaults(config.work);
+    return ctx.store?.root ? require("../lib/workflow-mode").profileOf(ctx.store.root, { ...config, work }) : work.profiles[work.default];
+  })();
+  const plan = ctx.tracks === undefined && ctx.store?.dir ? require("./tracks").readPlan(ctx.store.dir) : { tracks: ctx.tracks || [] };
+  return { ...ctx, config, tracks: (plan.tracks || []).filter((one) => !one.retiredAt),
+    planOrder: plan.unreadable ? "gain" : ctx.planOrder ?? profile().planOrder, prepareMinutes: ctx.prepareMinutes ?? profile().prepareMinutes,
+    trackNote: plan.unreadable ? "plan.json does not parse: track order unavailable; using gain" : ctx.trackNote };
+}
+
+/** The knobs of the clone's profile, read once for one dashboard state (it keeps them on itself) */
+const knobsOf = (state) => state.planKnobs ??= (({ planOrder, prepareMinutes }) => ({ planOrder, prepareMinutes }))(planningContext({ store: state.store, config: state.config, tracks: [] }));
+
 /** Pure: the open stories whose linked PR merged (a merged fact) with no start after it (#317) → [{ id, pr }] */
 function mergedOf(list, facts, clone = null) {
   return openOf(list).flatMap((item) => {
@@ -37,17 +57,26 @@ function mergedOf(list, facts, clone = null) {
   });
 }
 
-/** Pure: the path in rank order → { path: [{ id, title, unblocks, minutes, few, shipBlocker }], cycles: [[ids]] }. ctx: storyEstimate's + specs */
+/** Pure: the path in rank order → { path: [{ id, title, unblocks, minutes, few, shipBlocker }], all (the whole ranking, same entries), cycles: [[ids]] }. ctx: storyEstimate's + specs */
 function rankPath(list, ctx = {}) {
+  ctx = planningContext(ctx);
   const gone = new Set(mergedOf(list, ctx.facts, ctx.clone).map((one) => one.id));
   const open = openOf(list).filter((item) => !gone.has(item.id));
   const waitIds = waitsOf(ctx.specs);
   const byId = new Map(open.map((item) => [item.id, item]));
   const entries = new Map(open.map((item) => {
     const estimated = storyEstimate(item, ctx);
-    return [item.id, { id: item.id, title: item.title, unblocks: waitersOf(open, item.id, waitIds), minutes: estimated.total, few: estimated.few, shipBlocker: hasTag(item, "ship-blocker") }];
+    const unblocks = waitersOf(open, item.id, waitIds), shipBlocker = hasTag(item, "ship-blocker");
+    const because = shipBlocker ? "it blocks every ship" : IN_PROGRESS.includes(item.stage) ? "it is in progress"
+      : unblocks.length ? `it blocks ${unblocks.map((id) => `#${id}`).join(", ")}` : item.gain ? `${item.aim || "no aim given"}, ${item.gain} gain for ${estimated.total} min` : "no gain given";
+    return [item.id, { id: item.id, title: item.title, unblocks, minutes: estimated.total, few: estimated.few, shipBlocker, because, score: score(item, estimated.total) }];
   }));
-  const key = (item) => [hasTag(item, "ship-blocker") ? 0 : 1, hasTag(item, "leverage") ? 0 : 1, -entries.get(item.id).unblocks.length, IN_PROGRESS.includes(item.stage) ? 0 : 1];
+  const trackAt = (id) => { const at = ctx.tracks.findIndex((one) => one.stories.includes(id)); return at < 0 ? ctx.tracks.length : at; };
+  const key = (item) => {
+    const gain = entries.get(item.id).score, track = trackAt(item.id), value = gain === null ? 0 : -gain;
+    return [hasTag(item, "ship-blocker") ? 0 : 1, IN_PROGRESS.includes(item.stage) ? 0 : 1, -entries.get(item.id).unblocks.length,
+      ...(ctx.planOrder === "gain" ? [value, track] : [track, value]), gain === null && hasTag(item, "leverage") ? 0 : 1];
+  };
   const rank = (a, b) => key(a).reduce((diff, value, at) => diff || value - key(b)[at], 0) || byOrder(a, b) || entries.get(a.id).minutes - entries.get(b.id).minutes || a.id - b.id;
   const ranked = [...open].sort(rank);
   // Depth first in rank order: a story's open waits are placed before it; a wait back into the stack is a cycle
@@ -72,7 +101,13 @@ function rankPath(list, ctx = {}) {
   const keep = (id) => { if (must.has(id) || !byId.has(id)) return; must.add(id); waitIds(byId.get(id)).forEach(keep); };
   kept.filter((id) => IN_PROGRESS.includes(byId.get(id).stage)).forEach(keep);
   let others = 0;
-  return { path: kept.filter((id) => must.has(id) || (others < PATH_SIZE && ++others)).map((id) => entries.get(id)), cycles };
+  const path = kept.filter((id) => must.has(id) || (others < PATH_SIZE && ++others)).map((id) => entries.get(id));
+  const all = kept.map((id) => entries.get(id));
+  for (const [at, entry] of path.entries()) {
+    const higher = path.slice(at + 1).filter((one) => trackAt(one.id) < trackAt(entry.id)).sort((a, b) => trackAt(a.id) - trackAt(b.id))[0];
+    if (higher) entry.because += ` · jumps track ${oneLine(ctx.tracks[trackAt(higher.id)].name)}`;
+  }
+  return { path, all, cycles };
 }
 
 /** Pure: one story per lane, in path order → { you, agents: [ids], testWriter } (null: nothing for that lane); clone: this clone's id */
@@ -134,7 +169,22 @@ function clashesOf(path, specs, { version = 0, shared = [] } = {}) {
 
 const named = (list, id) => `#${id} (${shortName(list.items.find((item) => item.id === id)?.title)})`;
 /** Pure: a path story's line, "#id (short name) · <minutes> min · unblocks #a, #b" */
-const pathLine = (entry) => `#${entry.id} (${shortName(entry.title)}) · ${entry.minutes} min${entry.shipBlocker ? " · unblocks every ship" : entry.unblocks.length ? ` · unblocks ${entry.unblocks.map((id) => `#${id}`).join(", ")}` : ""}${entry.few ? " · few runs" : ""}`;
+const pathLine = (entry) => `#${entry.id} (${shortName(entry.title)}) · ${entry.minutes} min${entry.shipBlocker ? " · unblocks every ship" : entry.unblocks.length ? ` · unblocks ${entry.unblocks.map((id) => `#${id}`).join(", ")}` : ""}${entry.few ? " · few runs" : ""} · because ${entry.because}`;
+
+/** Prepared minutes on the path, plus the first three missing specs. Tiny routes write tests during their build. */
+function preparedLines(path, list, ctx) {
+  const { needsSpec } = require("./needs-you"), { needsTests } = require("./cards"), { extensionKinds } = require("./stages");
+  const written = new Set((ctx.facts || []).filter((one) => one.kind === "tests-written").map((one) => localIdOf(one, ctx.clone)));
+  let minutes = 0;
+  const missing = [];
+  for (const entry of path) {
+    const item = list.items.find((one) => one.id === entry.id);
+    if (needsSpec(item, extensionKinds(ctx.config))) { missing.push(entry.id); continue; }
+    if (item.route?.path !== "tiny" && needsTests(item, ctx.config) && !written.has(item.id)) continue;
+    minutes += entry.minutes;
+  }
+  return [`Prepared: ${Math.min(minutes, ctx.prepareMinutes)} of ${ctx.prepareMinutes} min`, ...missing.slice(0, 3).map((id) => `  ${named(list, id)}: missing a spec`)];
+}
 
 const listed = (files) => (files.length > 3 ? `${files.slice(0, 3).join(", ")} and ${files.length - 3} more` : files.join(", "));
 /** Pure: a clash's line, "#a (short name) and #b (short name) both change <files> [and] claim config FORMAT <n>" */
@@ -146,18 +196,21 @@ const pathClashes = (path, ctx) => (ctx.specs ? clashesOf(path, ctx.specs, { ver
  * Specs not read when any. ctx: storyEstimate's + clone, specs (specs.js's specSources) and config */
 function planText(list, session, ctx = {}) {
   if (!openOf(list).length) return EMPTY;
-  const { path, cycles } = rankPath(list, ctx);
+  ctx = planningContext(ctx);
+  const { path, cycles } = rankPath(list, ctx); // ctx is complete now: no second profile read
   const gone = mergedOf(list, ctx.facts, ctx.clone);
   const clashes = pathClashes(path, ctx);
   const lanes = parallelNow(path, list, ctx.facts, SLOTS, ctx.clone);
   const late = postponed(list, session, ctx.facts, ctx.clone);
   const parked = offPath(list, path, ctx.facts, ctx.clone);
   const bare = ctx.specs ? openOf(list).filter((item) => ctx.specs.get(item.id) && !ctx.specs.get(item.id).files.length) : []; // old cards (story #742)
+  const stale = require("./stale-specs").pending(ctx.store, openOf(list));
   return [
-    "Path", ...path.map((entry, at) => `  ${at + 1}. ${pathLine(entry)}`),
+    `Path (by ${ctx.planOrder})`, ...path.map((entry, at) => `  ${at + 1}. ${pathLine(entry)}`),
     "Parallel now", `  you: ${lanes.you === null ? "none" : named(list, lanes.you)}`,
     `  agents (${SLOTS} slots): ${lanes.agents.map((id) => named(list, id)).join(", ") || "none"}`,
     `  test-writer: ${lanes.testWriter === null ? "none" : named(list, lanes.testWriter)}`,
+    ...preparedLines(path, list, ctx), ...(ctx.trackNote ? [ctx.trackNote] : []),
     "Parked", ...(parked.length ? parked.map((item) => `  ${named(list, item.id)}`) : ["  none"]),
     ...(gone.length ? ["Merged, not moved", ...gone.map((one) => `  ${named(list, one.id)}: PR #${one.pr} merged: move it (story set ${one.id} --stage done)`)] : []),
     ...(late.length ? ["Postponed", ...late.map((one) => `  ${one.line}`)] : []),
@@ -165,6 +218,7 @@ function planText(list, session, ctx = {}) {
     ...cycles.map((cycle) => `Cycle in after: ${cycle.map((id) => `#${id}`).join(" → ")}: never planned until one wait goes (story set <id> --after none)`),
     ...(bare.length ? [`${bare.length} open ${bare.length === 1 ? "story declares" : "stories declare"} no Touches: ${bare.map((item) => `#${item.id}`).join(", ")}`] : []),
     ...(ctx.specs?.note ? [`Specs not read: ${ctx.specs.note}`] : []),
+    ...(stale.length ? [`Stale: ${stale.map(({ item }) => named(list, item.id)).join(", ")}`] : []),
   ].join("\n");
 }
 
@@ -175,13 +229,13 @@ const MODE_SLOTS = { Light: 0, Normal: 2, Turbo: 3, Away: 1 };
  * Pure: "Idle slot: #<id> is ready", one per free builder slot (the mode's slots less the running builders) with a
  * ready story: in parallelNow's agents on the path, then a tiny-route story with a saved card (hasCard) and no agent
  */
-function idleLines(list, { facts = [], clone = null, mode = "Normal", running = 0, hasCard = () => false } = {}) {
+function idleLines(list, { facts = [], clone = null, mode = "Normal", running = 0, hasCard = () => false, store, config, ...knobs } = {}) {
   const free = Math.max(0, (MODE_SLOTS[mode] ?? SLOTS) - running);
   if (!free || !openOf(list).length) return [];
-  const { path } = rankPath(list, { facts, clone });
+  const { path } = rankPath(list, { facts, clone, store, config, ...knobs });
   const ready = parallelNow(path, list, facts, Infinity, clone).agents;
   for (const item of openOf(list)) if (item.route?.path === "tiny" && !item.agent && !ready.includes(item.id) && hasCard(item.id)) ready.push(item.id);
   return ready.slice(0, free).map((id) => `Idle slot: #${id} is ready`);
 }
 
-module.exports = { PATH_SIZE, SLOTS, MODE_SLOTS, idleLines, isOpen, shortName, rankPath, mergedOf, clashesOf, pathClashes, parallelNow, offPath, postponed, pathLine, planText };
+module.exports = { knobsOf, PATH_SIZE, SLOTS, MODE_SLOTS, idleLines, isOpen, shortName, rankPath, mergedOf, clashesOf, pathClashes, parallelNow, offPath, postponed, pathLine, planText };

@@ -29,7 +29,7 @@ function needsYou({ prs = [], unlinked = [], stories = [], config, now = Date.no
   const extra = extensionKinds(config);
   const open = stories.filter((item) => item.stage !== "done");
   const counts = {
-    merge: mergeable(prs, { list: config?.prGate?.requiredChecks, repo }).length, spec: planned(open, extra).specs.length, triage: unlinked.length + require("./sweep").triageOf(open, { now, facts, clone }).length,
+    merge: mergeable(prs, { list: config?.prGate?.requiredChecks, repo }).length, spec: planned(open, extra).specs.length, triage: unlinked.length,
     look: open.filter((item) => item.stage === "look").length,
     step: open.reduce((total, item) => total + (item.log || []).filter((entry) => entry.type === "proposal" || entry.kind === "later").length, 0),
   };
@@ -40,19 +40,36 @@ function needsYou({ prs = [], unlinked = [], stories = [], config, now = Date.no
   return { counts, minutes, line: parts.length ? `Needs you: ${parts.map(([kind, count]) => `${count} ${NAMES[kind][count === 1 ? 0 : 1]}`).join(", ")} (about ${minutes} min)` : "" };
 }
 
-/** { ids, minutes, hours, line }: the ready stories in list order while the sum of their estimates fits the longest
+/** { ids, minutes, hours, line, left }: the ready stories in path order while the sum of their estimates fits the longest
  * Away length (modes.awayLengths); line "" when none fits. ctx: { facts, clone, kindOf } for the estimates */
 function awayPlan({ stories = [], config, ctx = {} }) {
   const hours = Math.max(...config.modes.awayLengths);
   const ids = [];
+  const stale = require("./stale-specs").pending(ctx.store, stories);
+  const mode = ctx.store ? require("./spec-ready").modeOf(ctx.store, "staleSpecs") : config.work?.profiles?.[config.work?.default]?.staleSpecs;
+  const skipped = mode === "warn" ? [] : stale;
+  const { all: path } = require("./planner").rankPath({ items: stories }, { ...ctx, config });
+  const ready = new Set(planned(stories, extensionKinds(config)).ready.map((item) => item.id));
+  const { cap } = require("./mains").storyCap(config, ctx.store?.root);
+  const flying = new Set(require("./mains").inFlight({ items: stories }).map((one) => one.id)); // a story in flight is no new start
+  const leftOut = [];
+  const open = new Set(path.map((entry) => entry.id));
   let minutes = 0;
-  for (const item of planned(stories.filter((one) => one.stage !== "done"), extensionKinds(config)).ready) {
+  for (const entry of path) {
+    const item = stories.find((one) => one.id === entry.id);
+    if (skipped.some((one) => one.item.id === item.id)) continue;
+    const waits = [...(item.after || []).filter((one) => !one.doneAt).map((one) => one.id), ...(ctx.specs?.get(item.id)?.depends || [])];
+    const why = item.route?.path === "risky" ? "risky route" : item.needs ? "needs you" : needsSpec(item, extensionKinds(config)) ? "no agreed spec"
+      : !ready.has(item.id) ? "needs your decision" : waits.some((id) => open.has(id) && !ids.includes(id)) ? "waits on a story left out" : ids.length + (flying.has(item.id) ? 0 : [...flying].filter((id) => !ids.includes(id)).length) >= cap ? "in-flight cap" : null;
+    if (why) { leftOut.push(`#${item.id}: ${why}`); continue; }
     const total = storyEstimate(item, ctx).total;
-    if (minutes + total > hours * 60) break;
+    if (minutes + total > hours * 60) { leftOut.push(`#${item.id}: ${total} min does not fit`); continue; }
     ids.push(item.id);
     minutes += total;
   }
-  return { ids, minutes, hours, line: ids.length ? `Then Away for up to ${hours} h: ${ids.map((id) => `#${id}`).join(", ")} (about ${minutes} min)` : "" };
+  const line = [ids.length ? `Then Away for up to ${hours} h: ${ids.map((id) => `#${id}`).join(", ")} (about ${minutes} min)` : "", ...stale.map((one) => `${skipped.length ? "Skipped" : "warning"}: #${one.item.id} (${one.item.title}): ${one.line}`)].filter(Boolean).join("\n");
+  const left = leftOut.length ? `Left out: ${[...leftOut.slice(0, 5), ...(leftOut.length > 5 ? [`+${leftOut.length - 5} more`] : [])].join("; ")}` : "";
+  return { ids, minutes, hours, line: [line, left].filter(Boolean).join("\n"), left };
 }
 
 const LATEST = ["tests-written", "built", "fixes", "approved", "red", "codex-red", "verdict"];

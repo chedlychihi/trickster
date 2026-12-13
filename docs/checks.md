@@ -59,6 +59,9 @@ another story declares (a warning under `planner.overlap: "warn"`); it names eve
 builder's `built` only when the story's last such check is green at that commit on a clean tree, and refuses its hand-back otherwise.
 A builder never runs `check --light`; a lane the replay finds already red on main is named, not fixed.
 
+Two more work-profile knobs (#855) steer the plan, not the checks: `planOrder` (`track`, default, or `gain`) is the path's order after ship-blockers, stories in progress and the ones others wait on;
+`prepareMinutes` (0 to 1440, default 180) is how much of the path's work `story plan --path` counts as prepared before a run. `triage` (#713) is `on` (default), `ask` (the homes come in the numbered list too) or `off` (no pass, the 14-day expiry as before).
+
 Updates write the defaults and announce that `standard` selects affected local tests instead of a full run; setting
 `prGate.profiles.default` to `strict` restores the full definition. Part b1 stores choices and records effective
 changes as `profile-set` facts, including knob overrides. Gates read the base's profile table and the clone/story choices.
@@ -119,7 +122,7 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   git ignores, removed before each run of the lane. A file red then green on the same content is flaky; one over
   `tests.slowFileSeconds` (default 100) in 3 runs in a row is slow. `tests.onFinding` is `story` (default: a note on the
   story `Punch list: tests`), `report` (one line) or `off`; a finding is not repeated for 30 days and never changes the
-  check's result. `--all` and `--no-post` write no history. Spec: `docs/specs/test-health.md`.
+  check's result. At Batch done up to three new slow files are measured in the background and the cause goes on the finding's note; `trickster tests why <file>` asks by hand and refuses a lane the owner has not approved. `--all` and `--no-post` write no history. Spec: `docs/specs/test-health.md`.
 - On the local route, `trickster ship` runs the light check, pushes and opens the PR; its first red lane stops the rest.
 
 - `prGate.ci` says where the merge gate's checks run: `local` (default) or `github`, which needs
@@ -142,7 +145,11 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   screenshots and a custom local-check. Every command is validated before any approval is saved: one refused
   command saves none. Each lane prints its usual approval line; already approved lanes are safe to repeat.
   The same guards as `approve <lane>` apply, including the owner's Allow prompt, the agent guard and the Away hold.
+- `lanes[].parts` (1 to 8, needs `testGlob`, #909): CI runs the lane as jobs `T.1of5` to `T.5of5`, part i every 5th file
+  from the i-th on. The lane's approval covers its parts; a part's green is never the lane's. No parts in a serial
+  profile or a local check; `check --lane T.2of5` runs one.
 - Doctor hints GitHub's fork-PR setting to require approval for all outside collaborators.
+- The cheap gates also run the docs size check (#910, `scripts/checks/doc-growth.js`): a changed doc over its kind's limit and more than 400 bytes longer than on the merge base, or a new `.md` outside `docs.homes`, is refused; `work.profiles.<name>.docs.growth` is `block`, `warn` or `off`. Without a merge base it prints one line and passes.
 - `ship` runs the cheap gates (including secrets and tests-first), checks the PR body and protected branch, audits
   the changed files for new doc problems, then pushes and opens the PR. It runs no lane and posts no local status.
 - `merge <pr>` reads the base's config, fetches the exact head, refuses conflicts or a behind branch (unless `merge.behindOk: "clean"` in the base's config finds a clean merge sharing no path, #866), and audits

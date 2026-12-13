@@ -31,19 +31,21 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
   const hasCard = (id) => fs.existsSync(path.join(dir, "cards", `${Number(id)}.json`)); // a saved job card (cards.js)
   // The next id is past every id this clone's facts name too: a list deleted or set aside never hands out #1 again;
   // and past an import's maxId (stories the adapter left in the source)
-  const floored = (list) => {
-    const ids = Facts.readFacts(factsFile).facts.map((fact) => localIdOf(fact, clone())).filter((id) => id !== null);
+  // The facts and the clone letter, read once for one answer; share it only until the next append, then look again
+  const look = () => ({ facts: Facts.readFacts(factsFile).facts, letter: clone() });
+  const floored = (list, seen = look()) => {
+    const ids = seen.facts.map((fact) => localIdOf(fact, seen.letter)).filter((id) => id !== null);
     // The import's id floor is authoritative too: never reuse an id after an unreadable import record.
     const maxId = readState(path.join(dir, "import.json"), null)?.maxId;
     if (Number.isSafeInteger(maxId)) ids.push(maxId);
     return { ...list, next: Math.max(list.next, ...ids.map((id) => id + 1)) };
   };
   // A story's stage is derived on every read (stageOf: the view, a local merged fact) and never written (stripped on save)
-  const observed = (list) => {
+  const observed = (list, seen = look()) => {
     const view = require("./view").readView(dir);
     const mine = new Map();
-    for (const fact of Facts.readFacts(factsFile).facts) {
-      const id = localIdOf(fact, clone());
+    for (const fact of seen.facts) {
+      const id = localIdOf(fact, seen.letter);
       if (id !== null) mine.set(id, [...(mine.get(id) || []), fact]);
     }
     const items = list.items.map((item) => {
@@ -53,10 +55,10 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
       const agreed = !item.resolution && !item.link?.pr && facts.some((fact) => fact.kind === "spec-agreed") && !facts.some(isWork); // value 18: agreed until work begins
       return { ...item, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
     });
-    return Object.defineProperty({ ...list, items }, "view", { value: view, enumerable: false });
+    return Object.defineProperties({ ...list, items }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
   };
   const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, agreed, ...item }) => item) });
-  const read = () => observed(floored(normalize(readState(file, null), { kinds })));
+  const read = () => { const seen = look(); return observed(floored(normalize(readState(file, null), { kinds }), seen), seen); };
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
   function change(apply, { lockMs } = {}) {
@@ -64,9 +66,10 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
       return withLock(file, () => {
         const raw = readState(file, null);
         if (raw?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${raw.version}): update trickster first` };
-        const loaded = floored(normalize(raw, { kinds }));
+        const seen = look();
+        const loaded = floored(normalize(raw, { kinds }), seen);
         // the one-time Inbox repair (sync.js), saved only with a write that saves the list
-        const before = observed(loaded.inboxRepaired ? loaded : repairInbox(loaded, Facts.readFacts(factsFile).facts, { now: now(), clone: clone(), view: require("./view").readView(dir) }));
+        const before = observed(loaded.inboxRepaired ? loaded : repairInbox(loaded, seen.facts, { now: now(), clone: seen.letter, view: require("./view").readView(dir) }), seen);
         const result = apply(before);
         if (!result?.list) return result;
         const known = new Set(before.items.map((item) => item.id));
@@ -80,8 +83,9 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
           if (problem) return { status: 400, error: problem };
         }
         if (events.length) {
-          const applied = applyFacts(result.list, [...Facts.readFacts(factsFile).facts, ...added, ...events], { now: now(), clone: clone() });
-          applied.list = observed(applied.list);
+          const now2 = look(); // read again: apply() may have appended
+          const applied = applyFacts(result.list, [...now2.facts, ...added, ...events], { now: now(), clone: now2.letter });
+          applied.list = observed(applied.list, now2);
           const named = new Set([...added, ...events].map((fact) => parseRef(fact.story)?.id));
           const items = [];
           for (const item of applied.list.items) {

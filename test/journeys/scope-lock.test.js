@@ -20,14 +20,13 @@ function batched(t) {
   return p;
 }
 
-test("with a batch open, `story idea` writes a plain Inbox idea that `story list` and the sweep show", T, (t) => {
+test("with a batch open, `story idea` writes a plain Inbox idea that `story list` shows (the sweep has no Triage section: #713)", T, (t) => {
   const p = batched(t);
   p.ok("idea", "Rename the badge ü");
   const idea = p.byTitle("Rename the badge ü");
   assert.equal(idea.stage, "inbox");
   assert.equal(Object.hasOwn(p.list().items.find((one) => one.id === idea.id), "hidden"), false, "no hidden flag is written");
   assert.match(p.ok("list"), /Inbox \(1\)[^]*Rename the badge/);
-  assert.match(p.ok("sweep"), /Rename the badge/);
 });
 
 test("with a batch open, an idea can be triaged at once", T, (t) => {
