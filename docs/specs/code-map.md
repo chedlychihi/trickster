@@ -20,7 +20,7 @@ Reuse: `scan` and `resolve` in `scripts/lanes/import-map.js`, called as they are
   stories on the same files. New: the reading of names with their comment; none exists (searched `parts`, `exports`, `definitions` under `scripts`).
 Not included: the proposal to make one shared part of three copies (#695, after #713's triage list); C#, Java and Go imports (value 5, a follow-up row each); which tests a check may skip (`affected` keeps that gate); drawings of
   the code; a map across repositories.
-Open questions: none for the draft; the owner's second round decides values 2 and 5.
+Open questions: none.
 
 ## Use cases
 
@@ -129,4 +129,4 @@ Critic: spec-reviewer 13-12 at 81837771, 9 findings
 
 ## Status
 
-draft 2 of 13-12, the critic's findings settled. Next: the owner's second round (values 2 and 5).
+agreed 13-12 by the owner, all values as written. Not built yet.
