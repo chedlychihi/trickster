@@ -129,6 +129,7 @@ Critic: spec-reviewer 13-12 at 20393b87 (draft), 9 findings
 - stored names, writer and calendar day were open → Contract, Spec value 2
 Critic again at eb0e5c53, 4 findings: a branch with code still claims → value 5; a dropped story never counts as done → value 2; old holds have no day → value 6; a date still to come is no stuck wait → value 3
 Round 13-12: a dropped story is asked about, the questions come later each time, named waits are asked after 28 days, waits inside spec text stay the critic's.
+Owner: agreed 13-12, values 5cb3673a, main 20393b879
 
 ## Status
 
