@@ -66,4 +66,4 @@ function observe({ root, items, base = "main", env = process.env, now = Date.now
   return { at: new Date(now).toISOString(), prs, branches };
 }
 
-module.exports = { readView, ageMin, writeView, observe, STALE_MIN };
+module.exports = { readView, ageMin, writeView, observe, readRefs, STALE_MIN };
