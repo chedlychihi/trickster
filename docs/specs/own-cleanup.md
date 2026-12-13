@@ -140,7 +140,7 @@ Critic: spec-reviewer 13-12 at fc4b76d1, 8 findings
 - the cut was wrong, "asks once" cannot work → Spec value 10; Rollout
 Round 13-12: GitHub branches too, by default; the first sweep only shows the list; ignored files go with the folder (the owner's choice over keeping it); four PRs in this order.
 Owner: agreed 13-12, values 3203ba01
-Checked: 13-12 at main 11695b483, main-checkout.js returns the same main folder with fewer git starts (#914); #894 adds the knob staleSpecs beside the new cleanup knob; #909 only changes how lanes split. No value of own-cleanup.md changes.
+Checked: 13-12 at main 651152b13, main 651152b1: the settings uxFindings, planOrder, prepareMinutes and triage stand beside the new cleanup setting; fact-guard and call-log changes do not touch worktrees or branches; no value of own-cleanup.md changes
 
 ## Status
 agreed 13-12. Next: the test-writer for part 1, after #894 is on main.
