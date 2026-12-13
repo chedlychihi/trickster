@@ -12,8 +12,9 @@ const RUNNER = "trickster-shim.js";
 const KEY = "HKCU\\Environment";
 const MACHINE_KEY = "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment";
 // reg by its full path, in a temp folder: a reg.exe in the project folder is never run (#908, rule a)
-const REG = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "reg.exe");
-const reg = (args) => spawnSync(REG, args, { encoding: "utf8", windowsHide: true, cwd: require("node:os").tmpdir() });
+let fake = null; // a test's own reg (useRegProgram); nothing in the product sets it
+const useRegProgram = (file) => { fake = file; };
+const reg = (args) => spawnSync(fake || path.join(process.env.SystemRoot || "C:\\Windows", "System32", "reg.exe"), args, { encoding: "utf8", windowsHide: true, cwd: require("node:os").tmpdir() });
 
 /** The real user Path: { value, type }, null when the value is absent; any other read failure throws (a guess would wipe it) */
 const userPath = {
@@ -123,4 +124,4 @@ function main(args, { out = console.log, platform = process.platform } = {}) {
   } catch (error) { out(`trickster setup: ${error.message}`); return 1; }
 }
 
-module.exports = { installShim, removeShim, addToPath, removeFromPath, entryOf, userPath, refreshShim, shimNote, main };
+module.exports = { installShim, removeShim, addToPath, removeFromPath, entryOf, userPath, useRegProgram, refreshShim, shimNote, main };
