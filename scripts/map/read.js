@@ -169,9 +169,10 @@ function readProject(root, { now = Date.now, budgetMs = 10000 } = {}) {
     if (now() - start > budgetMs) { map.partial = true; break; }
     let text;
     try {
-      const bytes = fs.readFileSync(path.join(root, file));
-      if (bytes.length > MAX_BYTES) { map.total -= 1; continue; } // over 1 MB: left out
-      text = bytes.toString("utf8").replace(/\r\n?/g, "\n");
+      const stat = fs.lstatSync(path.join(root, file));
+      if (!stat.isFile()) { map.notRead.push(file); continue; } // a link may lead out of the project
+      if (stat.size > MAX_BYTES) { map.total -= 1; continue; } // over 1 MB: left out
+      text = fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n?/g, "\n");
     } catch { map.notRead.push(file); continue; }
     const { imports, binds, ...found } = row.parse(text);
     map.files.set(file, { row, imports, ...found, pass: found.pass || (path.basename(file) === "__init__.py" && imports.length > 0),

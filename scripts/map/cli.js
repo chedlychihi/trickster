@@ -11,7 +11,8 @@ function main(argv, { cwd = process.cwd(), out = (text) => process.stdout.write(
   const args = argv.filter((arg) => arg !== "--json");
   try {
     const { lines, data } = require("./answers").ask(toplevel(cwd), args, { ...(now ? { now } : {}), ...(budgetMs ? { budgetMs } : {}) });
-    out(`${argv.includes("--json") ? JSON.stringify(data) : lines.join("\n")}\n`);
+    // a file name or comment may hold control or bidi characters: a terminal would obey them
+    out(`${argv.includes("--json") ? JSON.stringify(data) : lines.map((line) => line.replace(/[\p{Cc}\p{Cf}]/gu, " ")).join("\n")}\n`);
     return 0;
   } catch (error) {
     err(`trickster map: ${error.message}\n`);

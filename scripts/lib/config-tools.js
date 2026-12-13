@@ -14,7 +14,7 @@ const install = rule(str, (value) => value.length <= 200 && !UNSAFE.test(value),
 const SCHEMA = {
   tools: { type: "object", required: [], keys: { suggested: { type: "array", items: { type: "object", keys: { name, install }, required: ["name"] } } } },
 };
-const NAMES = ["rtk", "caveman", "ponytail", "graphify", "ui-ux-pro-max", "humanizer"];
+const NAMES = ["rtk", "caveman", "ponytail", "ui-ux-pro-max", "humanizer"];
 const DEFAULTS = { tools: { suggested: NAMES.map((one) => ({ name: one })) } };
 
 module.exports = { SCHEMA, DEFAULTS };

@@ -187,7 +187,7 @@ function storiesOn(root, files, extra) {
     const store = require("../story/store").openStore(root);
     const declared = Overlap.scan(store, 0, files, { exact: true, declaredOnly: true }).hits;
     const all = Overlap.scan(store, 0, files, { exact: true }).hits;
-    const found = {}, seen = new Set();
+    const found = Object.create(null), seen = new Set(); // a file may be called "constructor"
     for (const [how, hits] of [["declares", declared], ["changes", all]]) {
       for (const hit of hits) {
         const key = `${hit.other}|${hit.file}`;
@@ -199,7 +199,7 @@ function storiesOn(root, files, extra) {
     return found;
   } catch (error) {
     extra.push(`stories not read: ${String(error.message).split("\n")[0]}`);
-    return {};
+    return Object.create(null);
   }
 }
 
@@ -215,7 +215,7 @@ function touches(map, args, extra) {
 function ask(root, argv, options = {}) {
   const [question, ...args] = argv;
   if (!question) throw new Error(`usage: trickster map ${QUESTIONS.join("|")} [<folder, file or name>] [--json]`);
-  if (!QUESTIONS.includes(question)) throw new Error(`unknown question "${question}": ask ${QUESTIONS.join(", ")} or touches`);
+  if (!QUESTIONS.includes(question)) throw new Error(`unknown question "${question}": ask parts, uses or touches`);
   const map = readProject(root, options), extra = [];
   const answer = { parts, uses, touches }[question](map, args, extra);
   const docs = answer.files ? docsNaming(map, answer.files) : 0;
