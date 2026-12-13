@@ -20,7 +20,7 @@ const { storyFor } = require("./check-story");
 const memory = require("./memory");
 const handoffs = require("./handoffs");
 
-const COMMANDS = ["estimate", "plan", "of", "decision", "decisions", "round", "handoff", "retro", "catch-up", "spec-ready", "notes"];
+const COMMANDS = ["hold", "resume", "estimate", "plan", "of", "decision", "decisions", "round", "handoff", "retro", "catch-up", "spec-ready", "notes"];
 
 const roundLine = (round) => `Round ${round.id} (${round.area}, ${round.kind}): ${round.counts.open} open, ${round.counts.fixed} fixed, ${round.counts.dropped} dropped`;
 const readInput = (value) => JSON.parse(fs.existsSync(value) ? fs.readFileSync(value, "utf8") : value);
@@ -35,6 +35,7 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
   const ctx = () => ({ facts: facts(), now, clone: store.clone(), kindOf: kinds() });
   const mem = memory.memoryOf(store.dir);
   switch (command) {
+    case "hold": case "resume": return require("./waits").run(command, rest, { store, env, out, err, local, caller }); // #931: a hold names what ends it
     case "spec-ready": return require("./spec-agree").run(rest, { store, env, out, err, local }); // #857: the spec's yes, written down
     case "estimate": {
       const ref = local(rest[0]);

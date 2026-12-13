@@ -9,6 +9,7 @@ const { setTask } = require("./extras");
 const { samePr } = require("./links");
 const { iso, clip } = require("./text");
 const Management = require("./management-facts");
+const Waits = require("./waits");
 
 const AGENT_STAGE = { builder: "doing", "test-writer": "doing", codex: "doing" }; // the roles whose start the in-flight caps hold
 const INBOX_FIELDS = ["inbox", "expiresAt", "snoozeUntil", "snoozeOn", "snoozeSeen", "exit", "filedInBatch"];
@@ -52,7 +53,7 @@ function factTarget(item, fact) {
     case "look-ok": return /^your look:/.test(item.needs || "") ? { needs: null } : {};
     case "merged": return { agent: null, pr, merge: { pr: data.pr, base: data.base || null, sha: data.sha || null, at: data.at || fact.ts } };
     case "closed": return { step: `PR #${data.pr} closed without a merge` };
-    case "hold": return item.resolution ? {} : { hold: { reason: String(data.reason || "on hold").slice(0, 200) } };
+    case "hold": return item.resolution ? {} : { hold: Waits.holdFrom(data) };
     case "unhold": return { hold: null };
     case "forced": { const { stage, movedFrom, ...fields } = data.fields || {}; return { ...fields, ...(fields.pr !== undefined ? { pr: Number(fields.pr) || null } : {}) }; }
     default: return {};
@@ -106,9 +107,10 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     changes.push({ story: item.id, field: "resolution", old: null, new: "done", why });
     notes.push("merged → Done");
   }
-  if (target.hold !== undefined && (target.hold?.reason ?? null) !== (item.hold?.reason ?? null)) {
+  if (isWork(fact)) delete next.freed; // work on the story ends the mark of a hold that ended by itself (#931)
+  if (target.hold !== undefined && JSON.stringify(target.hold ?? null) !== JSON.stringify(item.hold ?? null)) {
     const { hold, ...rest } = next;
-    next = target.hold ? { ...rest, hold: target.hold } : rest;
+    next = target.hold ? { ...rest, hold: target.hold, ...(Array.isArray(fact.data?.after) ? { after: fact.data.after.map((entry) => ({ ...entry })) } : {}) } : rest; // the hold fact carries its ends
     notes.push(target.hold ? `${fact.kind} → On hold` : `${fact.kind} → off hold`);
   }
   if (target.needs !== undefined && (target.needs ?? null) !== (next.needs ?? null)) next = { ...next, needs: target.needs };

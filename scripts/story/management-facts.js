@@ -1,5 +1,6 @@
 // Replay the management facts, including effects on other stories. No writes or validation here.
 const M = require("./management");
+const Waits = require("./waits");
 const { iso } = require("./text");
 const ownKinds = ["resolved", "triaged", "main-added", "main-renamed", "main-merged", "main-retired"];
 
@@ -87,8 +88,9 @@ function related(list, source, fact, counts, now) {
   }) };
 }
 
-function wake(list, counts, now, touched) {
+function wake(list, counts, now, touched, view = list.view || {}) {
   let changed = false;
+  list = Waits.release(list, now, view, touched); // a hold whose ends are reached is free again (#931)
   const items = list.items.map((item) => {
     const due = item.snoozeUntil && item.snoozeUntil <= iso(now).slice(0, 10);
     const on = item.snoozeOn && (counts.get(item.snoozeOn) || 0) > (item.snoozeSeen || 0);

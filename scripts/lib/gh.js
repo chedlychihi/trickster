@@ -22,7 +22,7 @@ function gh(args, options) {
 const ghJson = (args, options) => JSON.parse(gh(args, options) || "null");
 
 /** Each head branch's PR → Map(branch → { base, state }): its open PR, else the last listed; empty when gh is unreachable (one gh call) */
-function prsByBranch(root, env = process.env) {
+function prsByBranch(root, env = process.env, { unread = false } = {}) { // unread: null instead of an empty map when gh cannot be read (#931)
   const found = new Map();
   try {
     const repo = require("../ship/context").originRepo(root); // null without origin: gh decides
@@ -30,6 +30,7 @@ function prsByBranch(root, env = process.env) {
     for (const pr of prs) if (!found.has(pr.headRefName) || (pr.state === "OPEN" && found.get(pr.headRefName).state !== "OPEN")) found.set(pr.headRefName, { base: pr.baseRefName, state: pr.state });
   } catch (error) {
     console.error(`note: PRs not read from GitHub (${error.message}): every story counts as open`);
+    if (unread) return null;
   }
   return found;
 }
