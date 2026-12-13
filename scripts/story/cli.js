@@ -192,7 +192,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
         if (link) { drop(); return fail(`${file} is a link: name the file itself`); }
         const saved = pictures.savePicture(store.dir, { type: pictures.typeOfFile(file), data: fs.readFileSync(file) });
         if (saved.error) { drop(); return fail(`${file}: ${saved.error}`); }
-        stored.push({ path: saved.path, by, ...(label === undefined ? {} : { label }) });
+        stored.push({ path: saved.path, by, at: new Date(now()).toISOString(), ...(label === undefined ? {} : { label }) });
       }
       // the new copy is accepted first; the older ones with that label (this story's only) go in the same change, their files after it
       const gone = [];
