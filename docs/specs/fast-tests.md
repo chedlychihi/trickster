@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# Fast tests by design: split lanes in CI, fewer git starts, and slow tests that name their cause (story #909)
+# Fast tests by design: split lanes in CI, fewer git starts, and slow tests that name their cause (story #916, part 3 of #909)
 
 Feature: CI runs a long lane in several jobs at once, trickster's most frequent git questions are asked once instead of several times, and a test file found slow comes with its likely cause and a proposed fix, in every project.
 Goal: the owner, 12-12: one more speed round on Windows (15 min), and what we learned becomes part of trickster's core. Measured 12-12, run 49016123066: the Windows run takes 47 min; merge 46.6, unit 27.6, install 14.7, story 13.8, ship 10.3.
@@ -126,4 +126,4 @@ Critic: spec-reviewer 12-12 at 2ef113af, 8 findings:
 Owner: agreed 12-12, values 28ed7bd5
 
 ## Status
-draft 2 of 12-12. Next: the owner's round.
+agreed 12-12. Parts 1 and 2 are stories #909, #915 and #914; part 3 (values 5 to 7) is #916. Next: its failing tests.
