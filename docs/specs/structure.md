@@ -70,8 +70,7 @@ Leaving and off:
 
 ## Touches
 
-**Files and callers**: none in this story: it holds the plan. Step 1: `scripts/audit/baseline.js`, `scripts/audit/run.js`, new `scripts/audit/budgets.js`. Step 2: see #631. Step 3: `.claude-plugin/`, `hooks/hooks.json`, `bin/trickster.js`, `scripts/install/setup.js`,
-  `scripts/lib/config.js` and the files of value 6, `scripts/lib/migrations.js`. Step 5: the base of #911.
+**Files and callers**: step 1: `scripts/audit/baseline.js`, `scripts/audit/run.js`, new `scripts/audit/budgets.js`. The later steps' files are under Rollout.
 **Old tests**: named in each step's spec.
 **Lanes**: docs for this story.
 **Build items**: none here; step 1 has 3.
@@ -93,6 +92,8 @@ Changeability: a new feature is a part from its first day, or says why it is cor
 ## Rollout
 
 Step 1 at once, the rest after two weeks of real use. Each step ships alone and is useful alone.
+Files of the later steps, named in their own specs: step 2, see #631; step 3, `.claude-plugin/`, `hooks/hooks.json`, `bin/trickster.js`, `scripts/install/setup.js`, `scripts/lib/config.js` and the files of value 6, `scripts/lib/migrations.js`;
+  step 5, the base of #911.
 
 ## Contract
 
