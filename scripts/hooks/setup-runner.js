@@ -7,7 +7,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
-const { writeJson } = require("../lib/artifacts");
+const { writeJson, removeLock } = require("../lib/artifacts");
 const { ownStart } = require("../lib/process-start");
 const { noticeLines, oneLine } = require("./setup-check");
 
@@ -35,8 +35,7 @@ function addLine(state, top, line) {
 async function main([job]) {
   const { state, top, timeoutMs, check, ensure, ensureTimeoutMs } = JSON.parse(job);
   const lock = path.join(state, "setup-check.lock");
-  const mine = JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), start: await ownStart() });
-  fs.writeFileSync(lock, mine);
+  writeJson(lock, { pid: process.pid, startedAt: new Date().toISOString(), start: await ownStart() });
   try {
     const done = check ? await run(check, top, timeoutMs) : null;
     let found = null;
@@ -48,7 +47,10 @@ async function main([job]) {
       else if (ended.code !== 0) addLine(state, top, lastLine(ended.out) || lastLine(ended.err) || `Dashboard not started: exit code ${ended.code}`);
     }
   } finally {
-    try { if (fs.readFileSync(lock, "utf8") === mine) fs.rmSync(lock, { force: true }); } catch { return; } // gone already
+    // by pid, not by text: on a busy PC the hook's own write of this pid (setup-check.js) can land after ours (#926)
+    let held = null;
+    try { held = fs.readFileSync(lock, "utf8"); if (JSON.parse(held).pid !== process.pid) held = null; } catch { held = null; } // gone already
+    if (held !== null) await removeLock(lock, held);
   }
 }
 
