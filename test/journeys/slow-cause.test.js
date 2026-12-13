@@ -12,6 +12,7 @@ const { spawnSync } = require("node:child_process");
 const H = require("../helpers/test-health");
 const { put } = require("../helpers/lanes");
 const { ROOT } = require("../helpers/project");
+const { until } = require("../helpers/dashboard-live");
 
 const NODE = `"${process.execPath}" --test --test-timeout=60000`;
 const lane = { name: "T", command: NODE, files: ["test/**", "src/**"], testGlob: "test/*.test.js", cache: false };
@@ -182,6 +183,8 @@ require('node:fs').writeFileSync(${JSON.stringify(marker)}, JSON.stringify([proc
   const result = await require(path.join(ROOT, "scripts/lanes/why-run")).measure(ctxOf(p), NAMES[0], { limitMs: 2000 });
   assert.match(result.text, /over its limit/);
   assert.ok(fs.existsSync(marker), "the descendants started before the limit");
+  // a killed process may still be listed for a moment: poll with a deadline, never check at once (#64)
+  for (const pid of JSON.parse(fs.readFileSync(marker))) await until(() => !alive(pid), 30000).catch(() => {});
   for (const pid of JSON.parse(fs.readFileSync(marker))) assert.equal(alive(pid), false, `process ${pid} stopped`);
   assert.deepEqual(traces(), before, "no trace folder survives the limit");
 });
