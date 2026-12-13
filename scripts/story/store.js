@@ -13,11 +13,12 @@ const { FORMAT, normalize } = require("./stories");
 const { extensionKinds, stageOf } = require("./stages");
 const { cloneIdOf, setCloneId, refOf, parseRef } = require("./clone");
 const Facts = require("./facts");
+const Waits = require("./waits");
 const { applyFacts, repairInbox, localIdOf, isWork } = require("./sync");
 const { ruleFor } = require("./rules");
 const { displayOf, historyOf, agentAtOf, readyAtOf } = require("./history");
 
-function openStore(root, { now = Date.now, config, importing = false } = {}) {
+function openStore(root, { now = Waits.clock(), config, importing = false } = {}) {
   const settings = config || loadConfig(root) || withDefaults({});
   const dir = stateDir(root, { config: settings });
   if (!dir) throw new Error(`not in a git checkout: ${root}`);
@@ -43,6 +44,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
   // A story's stage is derived on every read (stageOf: the view, a local merged fact) and never written (stripped on save)
   const observed = (list, seen = look()) => {
     const view = require("./view").readView(dir);
+    list = Waits.release(list, now(), view); // a hold whose ends are reached reads as free; the next write keeps it (#931)
     const mine = new Map();
     for (const fact of seen.facts) {
       const id = localIdOf(fact, seen.letter);

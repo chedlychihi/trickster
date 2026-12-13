@@ -1,7 +1,7 @@
 // Work profiles (#813, docs/specs/work-profiles.md): the knobs of light, normal, turbo and night, `work.default` and
 // `work.awayMerge`. Optional keys, merged down to each profile's four knobs. Tests: test/unit/work-profiles*.test.js.
 const NAMES = ["light", "normal", "turbo", "night"];
-const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on" };
+const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7 };
 const DEFAULTS = {
   default: "normal", awayMerge: "any",
   profiles: {
@@ -20,6 +20,7 @@ const lessonMin = { type: "custom", check: (value, at) => (value === 0 || (Numbe
 const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8 }, heavy, priority: { type: "enum", values: ["low", "normal"] }, stories: { type: "integer", min: 1, max: 20 }, builderCheck: { type: "enum", values: ["related", "touched", "all"] }, specCases: { type: "enum", values: ["block", "warn"] }, // #896
   planOrder: { type: "enum", values: ["track", "gain"] }, prepareMinutes: { type: "integer", min: 0, max: 1440 }, // #855
   triage: { type: "enum", values: ["on", "ask", "off"] }, // #713
+  waitDays: { type: "integer", min: 0, max: 90 }, // #931: a hold in words is asked again after this many days (7, 14, 28); 0 asks never
   cleanup: { type: "enum", values: ["on", "local", "off"] }, // #877: a merge removes the story's folder, local branch and GitHub branch (on), not the GitHub branch (local), nothing (off)
   specReady: { type: "enum", values: ["block", "warn"] }, refinement: { type: "enum", values: ["always", "ask", "never"] }, // #857
   staleSpecs: { type: "enum", values: ["block", "warn"] }, // #894

@@ -137,12 +137,6 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       for (const text of all("--step")) if (!result.error) result = change((list) => S.stepStory(list, id, { add: text, type: "task", serves: option("--serves") }, { now: now(), agent: Boolean(caller()) }));
       return told(result, "Updated");
     }
-    case "hold": {
-      const why = rest.slice(1).find((arg) => !arg.startsWith("--"));
-      if (!why) return fail('Usage: trickster story hold <id> "<why>" (the one-line reason it waits)');
-      return told(change((list) => S.setStory(list, id, { stage: "hold" }, { by, now: now(), why, kinds: store.kinds, config: store.config })), "Held");
-    }
-    case "resume": return told(change((list) => S.setStory(list, id, { stage: "todo" }, { by, now: now(), kinds: store.kinds, config: store.config })), "Resumed");
     case "show": case "log": {
       const found = S.find(store.read(), id);
       if (found.error) return fail(found.error);

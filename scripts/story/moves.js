@@ -7,7 +7,7 @@ const { iso } = require("./text");
 function moveTo(item, stage, { now, by = "claude", why = "" } = {}) {
   if (stage === item.stage) return item;
   const { resolution } = require("./management");
-  const { inbox, hold, resolution: old, doneAt, filedInBatch, ...rest } = item; // the one clearing point for an Inbox exit (the other: Batch done)
+  const { inbox, hold, resolution: old, doneAt, filedInBatch, freed, ...rest } = item; // freed: the mark of a hold that ended by itself (waits.js) goes with any move // the one clearing point for an Inbox exit (the other: Batch done)
   const next = { ...rest, stage, doneAt: null };
   if (stage === "inbox" && filedInBatch) next.filedInBatch = true;
   if (stage === "inbox") next.inbox = true;

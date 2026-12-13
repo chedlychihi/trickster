@@ -10,6 +10,7 @@ const { ageMin } = require("./view");
 const { activeOf, cleanTracks } = require("./tracks");
 const { openSteps, stepRow } = require("./goal-steps");
 const { nextLine } = require("./workflow-lines");
+const { freeLines } = require("./waits");
 
 const DAY = 86400000;
 const GOAL_MAX = 120;
@@ -101,7 +102,7 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
     version: 1, at: new Date(now).toISOString(), since: since === null ? null : new Date(since).toISOString(),
     phase: { name: batch ? oneLine(batch.name, 60) : null, goal: batch ? oneLine(batch.goal || "", GOAL_MAX) : null },
     goal: { title: batch ? oneLine(batch.name, 60) : null, left: steps.filter((step) => !step.done).length, steps },
-    tracks,
+    tracks, free: freeLines(open, 5, titleOf),
     noTrack: { rows: flight.map((item) => ({ id: item.id, title: titleOf(item), state: states.get(item.id) })), open: loose.length - flight.length, merged },
     needs: [...needsLines(list, facts, { title: nameOf, clean: oneLine }), ...red, ...notes],
     unverified, file: null,
