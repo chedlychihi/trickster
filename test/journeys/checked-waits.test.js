@@ -14,11 +14,10 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { waitsProject, DAY0, plus } = require("../helpers/checked-waits");
 
-const T = { timeout: 120000 };
 const asked = (text) => /Needs you:[^\n]*\b1 wait\b/.test(text);
 const clear = (text) => !/\bwaits?\b/.test((/Needs you:[^\n]*/.exec(text) || [""])[0]);
 
-test("a hold after a story ends by itself when that story is done: free, the log, the mark and the status line", T, (t) => {
+test("a hold after a story ends by itself when that story is done: free, the log, the mark and the status line", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
   assert.match(p.okAt(DAY0, "hold", "2", "needs the first", "--after", "1"), /Ends when #1 is done/);
   assert.ok(p.heldAt(DAY0, 2));
@@ -31,7 +30,7 @@ test("a hold after a story ends by itself when that story is done: free, the log
   assert.match(p.okAt(plus(DAY0, 1), "status"), /Free again: #2 \(Story 2 é\): #1 is done/);
 });
 
-test("a hold after two stories stays until both are done", T, (t) => {
+test("a hold after two stories stays until both are done", { timeout: 120000 }, (t) => {
   const p = waitsProject(t, 3);
   p.okAt(DAY0, "hold", "3", "needs both", "--after", "1", "--after", "2");
   p.finish(plus(DAY0, 1), 1);
@@ -40,7 +39,7 @@ test("a hold after two stories stays until both are done", T, (t) => {
   assert.equal(p.heldAt(plus(DAY0, 2), 3), false);
 });
 
-test("a hold after a pull request without a story ends when a teammate's merge shows in the observed pull requests", T, (t) => {
+test("a hold after a pull request without a story ends when a teammate's merge shows in the observed pull requests", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
   assert.match(p.okAt(DAY0, "hold", "2", "needs the teammate", "--after", "PR 77"), /Ends when PR 77 is merged/);
   p.view({ 77: { state: "OPEN", branch: "feature/x" } });
@@ -49,14 +48,14 @@ test("a hold after a pull request without a story ends when a teammate's merge s
   assert.equal(p.heldAt(plus(DAY0, 1), 2), false);
 });
 
-test("a hold until a date ends on that day and not the day before", T, (t) => {
+test("a hold until a date ends on that day and not the day before", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
   assert.match(p.okAt(DAY0, "hold", "1", "after the release", "--until", "2026-12-20"), /Ends on 2026-12-20/);
   assert.ok(p.heldAt("2026-12-19", 1), "the day before");
   assert.equal(p.heldAt("2026-12-20", 1), false, "on the day");
 });
 
-test("a wait in words is not asked for 6 days and is asked on day 7 under Needs you", T, (t) => {
+test("a wait in words is not asked for 6 days and is asked on day 7 under Needs you", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
   assert.match(p.okAt(DAY0, "hold", "1", "two weeks of real use"), /Nothing ends this by itself: asked again on 20-12/);
   assert.ok(clear(p.asks(plus(DAY0, 6))), "day 6");
@@ -66,7 +65,7 @@ test("a wait in words is not asked for 6 days and is asked on day 7 under Needs 
   assert.match(text, /7 days/);
 });
 
-test("still true asks again after 14 days, then 28, and not before", T, (t) => {
+test("still true asks again after 14 days, then 28, and not before", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
   p.okAt(DAY0, "hold", "1", "two weeks of real use");
   const first = plus(DAY0, 7), second = plus(first, 14), third = plus(second, 28);
@@ -78,7 +77,7 @@ test("still true asks again after 14 days, then 28, and not before", T, (t) => {
   assert.ok(asked(p.asks(third)));
 });
 
-test("a subagent's --still-true is refused and the hold is unchanged", T, (t) => {
+test("a subagent's --still-true is refused and the hold is unchanged", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
   p.okAt(DAY0, "hold", "1", "two weeks of real use");
   const before = p.bytes();
@@ -88,7 +87,7 @@ test("a subagent's --still-true is refused and the hold is unchanged", T, (t) =>
   assert.deepEqual(p.bytes(), before);
 });
 
-test("a reason that names an open story with no end given is refused and nothing is written; --words holds it", T, (t) => {
+test("a reason that names an open story with no end given is refused and nothing is written; --words holds it", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
   const before = p.bytes();
   const done = p.go(DAY0, "hold", "2", "waits for #1 to land");
@@ -118,7 +117,7 @@ for (const [name, args, pattern] of REFUSED) {
   });
 }
 
-test("a held story held again takes the new end only", T, (t) => {
+test("a held story held again takes the new end only", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
   p.okAt(DAY0, "hold", "3", "needs the first", "--after", "1");
   assert.match(p.okAt(DAY0, "hold", "3", "needs the second now", "--after", "2"), /Ends when #2 is done/);

@@ -10,7 +10,6 @@ const path = require("node:path");
 const { waitsProject, DAY0, plus } = require("../helpers/checked-waits");
 const { parallel } = require("../helpers/parallel-builds");
 
-const T = { timeout: 120000 };
 const asked = (text) => /Needs you:[^\n]*\b1 wait\b/.test(text);
 
 for (const [name, cause, make] of [
@@ -29,7 +28,7 @@ for (const [name, cause, make] of [
   });
 }
 
-test("an awaited story closed as a duplicate is followed: the hold ends when the story that took over is done", T, (t) => {
+test("an awaited story closed as a duplicate is followed: the hold ends when the story that took over is done", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
   p.okAt(DAY0, "hold", "3", "needs the first", "--after", "1");
   p.finish(plus(DAY0, 1), 1, "duplicate", "--to", "2");
@@ -39,7 +38,7 @@ test("an awaited story closed as a duplicate is followed: the hold ends when the
   assert.equal(p.heldAt(plus(DAY0, 2), 3), false);
 });
 
-test("a checked hold that stood 28 days with no end is asked; a date 60 days ahead is not asked before its date", T, (t) => {
+test("a checked hold that stood 28 days with no end is asked; a date 60 days ahead is not asked before its date", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
   p.okAt(DAY0, "hold", "2", "needs the first", "--after", "1");
   p.okAt(DAY0, "hold", "3", "after the quarter", "--until", plus(DAY0, 60));
@@ -50,7 +49,7 @@ test("a checked hold that stood 28 days with no end is asked; a date 60 days ahe
   assert.doesNotMatch(text, /after the quarter/);
 });
 
-test("waitDays 0 asks nothing and a checked hold still ends", T, (t) => {
+test("waitDays 0 asks nothing and a checked hold still ends", { timeout: 120000 }, (t) => {
   const p = waitsProject(t, 3, { work: { default: "normal", profiles: { normal: { waitDays: 0 } } } });
   p.okAt(DAY0, "hold", "2", "two weeks of real use");
   p.okAt(DAY0, "hold", "3", "needs the first", "--after", "1");
@@ -59,7 +58,7 @@ test("waitDays 0 asks nothing and a checked hold still ends", T, (t) => {
   assert.ok(!asked(p.asks(plus(DAY0, 100))));
 });
 
-test("in Away a checked hold ends by itself and the question waits for the return", T, (t) => {
+test("in Away a checked hold ends by itself and the question waits for the return", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
   p.okAt(DAY0, "hold", "2", "two weeks of real use");
   p.okAt(DAY0, "hold", "3", "needs the first", "--after", "1");
@@ -72,7 +71,7 @@ test("in Away a checked hold ends by itself and the question waits for the retur
   assert.ok(asked(p.asks(plus(DAY0, 8))), "asked on the return");
 });
 
-test("holds from before, with no stored day, are asked in one round at the first session start, a done story's first", T, (t) => {
+test("holds from before, with no stored day, are asked in one round at the first session start, a done story's first", { timeout: 120000 }, (t) => {
   const p = waitsProject(t, 3);
   p.okAt("2026-12-12", "hold", "2", "words one");
   p.okAt("2026-12-12", "hold", "3", "waits for #1", "--words");
@@ -88,7 +87,7 @@ test("holds from before, with no stored day, are asked in one round at the first
   assert.ok(text.indexOf("waits for #1") < text.indexOf("words one"), "the done story's wait first");
 });
 
-test("the hold fact carries the ends, so a list rebuilt from its facts frees the story again", T, (t) => {
+test("the hold fact carries the ends, so a list rebuilt from its facts frees the story again", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
   p.okAt(DAY0, "hold", "2", "needs the first", "--after", "1", "--until", plus(DAY0, 5));
   const fact = p.facts().findLast((one) => /hold/.test(one.kind));
@@ -113,7 +112,7 @@ function freed(t, { changed, pr }) {
   return p;
 }
 
-test("a story freed with an old branch of spec and tests only does not block another card on its files; its own saved card claims again", T, (t) => {
+test("a story freed with an old branch of spec and tests only does not block another card on its files; its own saved card claims again", { timeout: 120000 }, (t) => {
   const p = freed(t, { changed: SPEC_AND_TESTS });
   const other = p.save(3, "src/b.js");
   assert.equal(other.status, 0, p.say(other));
@@ -124,21 +123,21 @@ test("a story freed with an old branch of spec and tests only does not block ano
   assert.match(blocked.stderr, /refused: #1 declares src\/c\.js/);
 });
 
-test("a story freed with code on its branch claims at once", T, (t) => {
+test("a story freed with code on its branch claims at once", { timeout: 120000 }, (t) => {
   const p = freed(t, { changed: { ...SPEC_AND_TESTS, "src/b.js": "code\n" } });
   const run = p.save(3, "src/b.js");
   assert.equal(run.status, 1, p.say(run));
   assert.match(run.stderr, /refused: #1 declares src\/b\.js/);
 });
 
-test("a story freed with an open pull request claims at once", T, (t) => {
+test("a story freed with an open pull request claims at once", { timeout: 120000 }, (t) => {
   const p = freed(t, { changed: SPEC_AND_TESTS, pr: true });
   const run = p.save(3, "src/b.js");
   assert.equal(run.status, 1, p.say(run));
   assert.match(run.stderr, /refused: #1 declares src\/b\.js/);
 });
 
-test("a story freed with an old branch of spec and tests claims at once when GitHub cannot be read", T, (t) => {
+test("a story freed with an old branch of spec and tests claims at once when GitHub cannot be read", { timeout: 120000 }, (t) => {
   const p = freed(t, { changed: SPEC_AND_TESTS });
   p.env.FAKE_GH_DOWN = "1"; // the fake gh fails: pull requests unread, not none
   const run = p.save(3, "src/b.js");
@@ -146,7 +145,7 @@ test("a story freed with an old branch of spec and tests claims at once when Git
   assert.match(run.stderr, /refused: #1 declares src\/b\.js/);
 });
 
-test("hook: fact-guard refuses a subagent's story hold --still-true in any flag order; a plain hold and the main conversation pass", T, (t) => {
+test("hook: fact-guard refuses a subagent's story hold --still-true in any flag order; a plain hold and the main conversation pass", { timeout: 120000 }, (t) => {
   const { spawnSync } = require("node:child_process");
   const p = waitsProject(t);
   const guard = path.join(__dirname, "..", "..", "scripts", "hooks", "fact-guard.js");
@@ -157,7 +156,7 @@ test("hook: fact-guard refuses a subagent's story hold --still-true in any flag 
   assert.equal(run("trickster story hold 1 --still-true", false).status, 0, "the main conversation passes");
 });
 
-test("a hold that ended by its date reads the same twice, and the next write stores one log line", T, (t) => {
+test("a hold that ended by its date reads the same twice, and the next write stores one log line", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
   p.okAt(DAY0, "hold", "1", "after the release", "--until", plus(DAY0, 2));
   const day = plus(DAY0, 3);
