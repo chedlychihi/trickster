@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { context } = require("../ship/context");
 const { withLock, writeJson } = require("../lib/artifacts");
-const { judge, judgeTree, local, first } = require("./worktree-rule");
+const { judge, judgeTree, listTrees, local, first } = require("./worktree-rule");
 const { carryOut, removeFolder } = require("./worktree-do");
 const { openStore } = require("./store");
 const kinds = require("./cleanup-kinds");
@@ -19,17 +19,13 @@ const USAGE = "usage: trickster cleanup [--dry-run]";
 const FIRST = "First sweep in this clone: nothing removed. Run: trickster cleanup";
 const EMPTY = () => ({ removed: 0, kept: [] });
 
-/** The folders git lists: [{ path, branch (short name or null), detached }], the main folder first */
-const trees = (root) => local(root, "worktree", "list", "--porcelain").split(/\r?\n\r?\n/).map((block) => ({
-  path: /^worktree (.*)$/m.exec(block)?.[1], branch: /^branch refs\/heads\/(.*)$/m.exec(block)?.[1] || null })).filter((one) => one.path);
-
 /** The stories of this clone with a branch that still stands (here, on GitHub or in a folder), and the stories of listed agents; the loose folders; the report of both */
 function stories(ctx, report, { dry, remote, listed }) {
   let items, found;
   try {
     items = openStore(ctx.root, { config: ctx.config }).read().items;
     const refs = local(ctx.root, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin").split(/\r?\n/).filter(Boolean);
-    found = { trees: trees(ctx.root), heads: new Set(refs.filter((one) => one.startsWith("refs/heads/")).map((one) => one.slice(11))),
+    found = { trees: listTrees(ctx.root), heads: new Set(refs.filter((one) => one.startsWith("refs/heads/")).map((one) => one.slice(11))),
       remotes: new Set(refs.filter((one) => one.startsWith("refs/remotes/origin/")).map((one) => one.slice(20))) };
   } catch (error) {
     report.worktrees.kept.push(["worktrees, branches", `${items ? "git" : "the story list"} cannot be read (${first(error)})`]);
@@ -45,15 +41,16 @@ function stories(ctx, report, { dry, remote, listed }) {
     own.add(branch);
     try {
       const verdict = judge(ctx, String(story.id));
-      if (verdict.merged) merged.add(story.id);
       const present = { worktree: !!held, branch: found.heads.has(branch), "GitHub branch": found.remotes.has(branch) };
       const names = { worktree: path.basename(held?.path || ""), branch: `branch ${branch}`, "GitHub branch": `GitHub branch ${branch}` };
       if (verdict.unread) {
         for (const [what, there] of Object.entries(present)) if (there) report[OF[what]].kept.push([names[what], verdict.tree.why]);
+        if (verdict.merged && !present.worktree) merged.add(story.id);
         continue;
       }
       const done = carryOut(ctx, verdict, { remote, dry });
       for (const what of done.went) report[OF[what]].removed += 1;
+      if (verdict.merged && !(present.worktree && !done.went.includes("worktree"))) merged.add(story.id); // a listed agent's entry goes at once only when no folder of its story stands
       for (const [what, why] of done.kept) report[OF[what]].kept.push([names[what], why]);
     } catch (error) { report.worktrees.kept.push([`#${story.id}`, `stopped: ${first(error)}`]); }
   }

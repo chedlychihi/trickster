@@ -3,7 +3,7 @@
 // Tests: test/journeys/own-cleanup-sweep-keeps.test.js, test/unit/own-cleanup.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { withLock } = require("../lib/artifacts");
+const { withLock, writeJson } = require("../lib/artifacts");
 const { trimVersions } = require("../install/update-parts");
 const { first, local } = require("./worktree-rule");
 
@@ -22,7 +22,8 @@ function versions(ctx, trees, { dry }) {
   const add = (where, read) => { try { const raw = read(); if (raw !== null) configs[where] = JSON.parse(raw); } catch (error) { unread.push(where); } };
   const at = (dir) => () => (fs.existsSync(path.join(dir, "trickster.config.json")) ? fs.readFileSync(path.join(dir, "trickster.config.json"), "utf8") : null);
   trees.forEach((tree, index) => add(index === 0 ? "base" : `worktree ${path.basename(tree.path)}`, at(tree.path)));
-  add(`origin/${ctx.config.branches.base}`, () => { try { return local(ctx.root, "show", `refs/remotes/origin/${ctx.config.branches.base}:trickster.config.json`); } catch (error) { return null; } });
+  const ref = `refs/remotes/origin/${ctx.config.branches.base}`; // only a config file that is not there means no config; any other failed read keeps every version
+  add(`origin/${ctx.config.branches.base}`, () => (local(ctx.root, "ls-tree", "--name-only", ref, "--", "trickster.config.json") ? local(ctx.root, "show", `${ref}:trickster.config.json`) : null));
   if (unread.length) { out.kept.push(["saved versions", `the config of ${unread.join(", ")} cannot be read: no version goes`]); return out; }
   const now = readPlain(path.join(pkg, "current.json"), {});
   const { keep, remove } = trimVersions({ saved, current: now.version, previous: now.previous, configs });
@@ -51,8 +52,8 @@ function agents(ctx, merged, { dry, list: read, now = Date.now() }) {
       if (!Array.isArray(list)) throw new Error("the list is no list");
       const rows = decide(list);
       out.removed = rows.filter((one) => one.why).length;
-      for (const { entry } of rows.filter((one) => !one.why)) out.kept.push([`agent ${entry.role} ${entry.job || ""}`.trim(), "listed less than 12 hours, its story is not merged"]);
-      if (!dry && out.removed) fs.writeFileSync(file, `${JSON.stringify(rows.filter((one) => !one.why).map((one) => one.entry), null, 2)}\n`);
+      for (const { entry } of rows.filter((one) => !one.why)) out.kept.push([`agent ${entry.role} ${entry.job || ""}`.trim(), "listed less than 12 hours, or its story's folder stands"]);
+      if (!dry && out.removed) writeJson(file, rows.filter((one) => !one.why).map((one) => one.entry));
     });
   } catch (error) { out.removed = 0; out.kept = [["agents", `the list cannot be read (${first(error)})`]]; }
   return out;
