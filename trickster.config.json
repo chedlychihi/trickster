@@ -269,7 +269,9 @@
         "test/story/**",
         "test/journeys/ux-round-texts.test.js",
         "test/journeys/ux-round-knob.test.js",
-        "test/journeys/story-screens.test.js"
+        "test/journeys/story-screens.test.js",
+        "test/journeys/list-notes.test.js",
+        "test/journeys/list-notes-batch.test.js"
       ],
       "testGlob": [
         "test/phase3-stories.test.js",
