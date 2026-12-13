@@ -39,6 +39,7 @@ test("sweep: never writes; --json has the 4 sections, Auto and counts; its Path 
   assert.ok(shown.includes(p.ok("plan", "--path").trim()), `the Path section is plan --path's:\n${shown}`);
   for (const key of ["triage", "rehome", "quickWins", "path", "auto", "counts"]) assert.ok(key in json, key);
   assert.deepEqual(json.triage, []);
+  assert.equal(json.counts.triage, 0);
   assert.equal(json.counts.rehome, 1);
   assert.equal(typeof json.counts.quickWins, "number");
   assert.deepEqual(json.auto.map((entry) => [entry.id, entry.step]), [[3, 2]]);
@@ -116,23 +117,23 @@ test("apply in Away writes `later` proposals only: nothing triaged", { timeout: 
   assert.ok(!p.facts().some((fact) => fact.kind === "triaged"), "no triaged fact");
 });
 
-test("dashboard: Needs you's Sweep row counts triage (snoozed skipped) and re-home, links /sweep, no id pill, hidden at 0; /sweep is escaped", { timeout: 120000 }, async (t) => {
+test("dashboard: Needs you's Sweep row has zero triage and counts re-home, links /sweep, no id pill, hidden at 0; /sweep is escaped", { timeout: 120000 }, async (t) => {
   const p = storyProject(t);
   p.ok("idea", `${EVIL} idea`);
   p.ok("idea", "Snoozed idea");
   p.ok("triage", "2", "snooze", "--until", "2099-01-01");
-  p.ok("add", "Holder", "--size", "L");
+  p.ok("add", `${EVIL} Holder`, "--size", "L");
   reportStep(p, 3, "later: try a cache");
   const dashboard = await serve(t, p.main);
   const board = await ask(dashboard, "/");
   const row = elements(partOf(board.body, "top-needs"), '<div\\b[^>]*class="need\\b').find((one) => /Sweep:/.test(text(one)));
   assert.ok(row, "a Sweep row in Needs you");
-  assert.match(text(row), /Sweep: 1 triage, 1 re-home, \d+ quick wins?/);
+  assert.match(text(row), /Sweep: 0 triage, 1 re-home, \d+ quick wins?/);
   assert.match(row, /href="\/sweep"/);
   assert.doesNotMatch(row, /id-pill/);
   const page = await ask(dashboard, "/sweep");
   assert.equal(page.status, 200);
-  assert.ok(page.body.includes("&lt;img src=x onerror=alert(1)&gt;") && !page.body.includes(EVIL), "the idea's title, escaped");
+  assert.ok(page.body.includes("&lt;img src=x onerror=alert(1)&gt;") && !page.body.includes(EVIL), "the re-home story's title, escaped");
   p.ok("triage", "1", "decline", "--reason", "not needed");
   p.ok("resolve", "3.1", "wont-do", "--reason", "not needed");
   let board2 = "";

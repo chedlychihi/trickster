@@ -9,13 +9,12 @@ const { spawnSync } = require("node:child_process");
 const { ROOT } = require("../helpers/project");
 const { pile, track, fresh, due, open, main, listed, ids } = require("../helpers/triage-pass");
 
-const T = { timeout: 120000 };
 const dups = (from, to, target = 99) => Array.from({ length: to - from + 1 }, (_, at) => ({ id: from + at, exit: "duplicate", to: target }));
 const range = (from, to) => Array.from({ length: to - from + 1 }, (_, at) => from + at);
 
 // --- triage-filing ------------------------------------------------------------------------------------------------
 
-test("filing: an idea is placed in a track and stays in the Inbox, in no plan and no quick win", T, (t) => {
+test("filing: an idea is placed in a track and stays in the Inbox, in no plan and no quick win", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1, { size: "S", title: "Placed Ω idea" })]);
   const moved = p.cli(["track", "move", "1", "alpha"]);
   assert.equal(moved.status, 0, moved.stderr);
@@ -25,14 +24,14 @@ test("filing: an idea is placed in a track and stays in the Inbox, in no plan an
   assert.ok(!JSON.parse(p.cli(["sweep", "--json"]).stdout).quickWins.some((win) => win.id === 1), "no quick win because of a home");
 });
 
-test("filing: `story idea` prints the active tracks' names on one line", T, (t) => {
+test("filing: `story idea` prints the active tracks' names on one line", { timeout: 120000 }, (t) => {
   const p = pile(t, [], { tracks: [{ ...track("alpha"), name: "Alpha Ω" }, track("beta")] });
   const done = p.cli(["idea", "A new idea ü"]);
   assert.equal(done.status, 0, done.stderr);
   assert.ok(done.stdout.split(/\r?\n/).some((line) => line.includes("Alpha Ω") && /beta/i.test(line)), done.stdout);
 });
 
-test("filing: an agent that places a story is told to propose it, and nothing changes", T, (t) => {
+test("filing: an agent that places a story is told to propose it, and nothing changes", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1), main(10)]);
   const before = p.bytes();
   for (const args of [["track", "move", "1", "alpha"], ["set", "1", "--parent", "10"]]) {
@@ -43,7 +42,7 @@ test("filing: an agent that places a story is told to propose it, and nothing ch
   assert.deepEqual(p.bytes(), before);
 });
 
-test("filing: an idea untouched for 14 days stays open, and the next list says accept or close", T, (t) => {
+test("filing: an idea untouched for 14 days stays open, and the next list says accept or close", { timeout: 120000 }, (t) => {
   const p = pile(t, [due(1, 20)]);
   assert.equal(p.cli(["sweep"]).status, 0);
   assert.equal(p.cli(["orchestrate", "--no-status"]).status, 0);
@@ -57,7 +56,7 @@ test("filing: an idea untouched for 14 days stays open, and the next list says a
 
 // --- triage-pass --------------------------------------------------------------------------------------------------
 
-test("pass: pack, answer and check set the homes, list the rest in at most 20 lines, and close nothing", T, (t) => {
+test("pass: pack, answer and check set the homes, list the rest in at most 20 lines, and close nothing", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1), fresh(2), fresh(3), fresh(4), fresh(5), main(10), open(99)]);
   p.pack();
   const shown = p.check([{ id: 1, exit: "home", track: "alpha" }, { id: 2, exit: "home", parent: 10 }, { id: 3, exit: "accept", main: 10 },
@@ -70,7 +69,7 @@ test("pass: pack, answer and check set the homes, list the rest in at most 20 li
   for (const id of [1, 2, 3, 4, 5]) assert.equal(p.stage(id), "inbox", `#${id} is not closed or accepted by a check`);
 });
 
-test("pass: --except leaves the named numbers untouched and the next 20 follow", T, (t) => {
+test("pass: --except leaves the named numbers untouched and the next 20 follow", { timeout: 120000 }, (t) => {
   const p = pile(t, [...range(1, 25).map((id) => fresh(id)), open(99)]);
   p.pack();
   const answers = dups(1, 25);
@@ -83,7 +82,7 @@ test("pass: --except leaves the named numbers untouched and the next 20 follow",
   for (const id of range(21, 25)) assert.ok(ids(applied.stdout).includes(id), `#${id} is in the next list`);
 });
 
-test("pass: --none writes nothing", T, (t) => {
+test("pass: --none writes nothing", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1), open(99)]);
   p.pack();
   p.check([{ id: 1, exit: "duplicate", to: 99 }]);
@@ -94,7 +93,7 @@ test("pass: --none writes nothing", T, (t) => {
   assert.equal(p.stage(1), "inbox");
 });
 
-test("pass: a story changed after the pack is dropped and named at check, the others get their homes", T, (t) => {
+test("pass: a story changed after the pack is dropped and named at check, the others get their homes", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1), fresh(2), main(10)]);
   p.pack();
   assert.equal(p.cli(["set", "1", "--details", "edited while the agent read é"]).status, 0);
@@ -104,7 +103,7 @@ test("pass: a story changed after the pack is dropped and named at check, the ot
   assert.equal(p.item(2).parent, 10);
 });
 
-test("pass: a story changed between check and apply is dropped and named, the others apply", T, (t) => {
+test("pass: a story changed between check and apply is dropped and named, the others apply", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1), fresh(2), fresh(3), open(99)]);
   p.pack();
   const answers = dups(1, 3);
@@ -115,7 +114,7 @@ test("pass: a story changed between check and apply is dropped and named, the ot
   assert.deepEqual([1, 2, 3].map((id) => p.stage(id)), ["done", "inbox", "done"]);
 });
 
-test("pass: undo takes back the homes and closings, and names a story that changed since", T, (t) => {
+test("pass: undo takes back the homes and closings, and names a story that changed since", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1), fresh(2), fresh(3), fresh(4), main(10), open(99)]);
   p.pack();
   const answers = [{ id: 1, exit: "home", track: "alpha" }, { id: 2, exit: "home", parent: 10 }, ...dups(3, 4)];
@@ -133,7 +132,7 @@ test("pass: undo takes back the homes and closings, and names a story that chang
 
 // --- triage-pass-bad ----------------------------------------------------------------------------------------------
 
-test("bad answer: text that does not parse writes nothing and says what to run again", T, (t) => {
+test("bad answer: text that does not parse writes nothing and says what to run again", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1), fresh(2), open(99)]);
   p.pack();
   const before = p.bytes();
@@ -145,7 +144,7 @@ test("bad answer: text that does not parse writes nothing and says what to run a
   assert.deepEqual(p.bytes(), before);
 });
 
-test("bad answer: an unknown id writes nothing, not even the valid lines", T, (t) => {
+test("bad answer: an unknown id writes nothing, not even the valid lines", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1), open(99)]);
   p.pack();
   const before = p.bytes();
@@ -155,7 +154,7 @@ test("bad answer: an unknown id writes nothing, not even the valid lines", T, (t
   assert.deepEqual(p.bytes(), before);
 });
 
-test("bad answer: a close whose proof does not hold is a keep, never offered; the other lines stand", T, (t) => {
+test("bad answer: a close whose proof does not hold is a keep, never offered; the other lines stand", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1, { details: "src/cart.js rounds wrong" }), fresh(2), open(99)]);
   p.prs([{ number: 12, title: "Rename the badge", files: [{ path: "src/badge.js" }] }]);
   p.pack();
@@ -175,7 +174,7 @@ function goAway(p) {
   p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 8 * 3600000).toISOString());
 }
 
-test("away: no pass runs and no home is set; the pack says what waits", T, (t) => {
+test("away: no pass runs and no home is set; the pack says what waits", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1), fresh(2)]);
   goAway(p);
   const done = p.tri("pack");
@@ -183,7 +182,7 @@ test("away: no pass runs and no home is set; the pack says what waits", T, (t) =
   assert.deepEqual(p.passFiles(), []);
 });
 
-test("away: the return report names what waits", T, (t) => {
+test("away: the return report names what waits", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1), fresh(2)]);
   goAway(p);
   const env = { ...process.env, ...p.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_AGENT: "" };
