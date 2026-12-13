@@ -99,7 +99,11 @@
         "test/dashboard-pr-dot.test.js",
         "test/dashboard-other-pages.test.js",
         "test/fixtures/dashboard-other-pages/**",
-        "test/dashboard/**"
+        "test/dashboard/**",
+        "test/journeys/new-board.test.js",
+        "test/unit/dashboard-routes.test.js",
+        "test/unit/dashboard-kinds.test.js",
+        "test/unit/dashboard-rows.test.js"
       ],
       "testGlob": [
         "test/board-redesign-band.test.js",
@@ -136,7 +140,11 @@
         "test/dashboard-ui-section.test.js",
         "test/dashboard-ui-board-6.test.js",
         "test/dashboard-dialogs.test.js",
-        "test/dashboard/**/*.test.js"
+        "test/dashboard/**/*.test.js",
+        "test/journeys/new-board.test.js",
+        "test/unit/dashboard-routes.test.js",
+        "test/unit/dashboard-kinds.test.js",
+        "test/unit/dashboard-rows.test.js"
       ]
     },
     {

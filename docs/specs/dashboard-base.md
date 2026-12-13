@@ -137,4 +137,4 @@ Checked: 13-12 at main bba534da2, value 1 merged as #843; the other merges touch
 
 ## Status
 
-agreed 13-12 by the owner, all values as written. Value 1 is merged as #843 (PR 442). Next: the test-writer for part 1.
+agreed 13-12 by the owner, all values as written. Value 1 is merged as #843 (PR 442). Part 1 tests first: commit "Tests first: the dashboard gives its state as data (#911) (failing)" (17 failing). Next: the builder for part 1.
