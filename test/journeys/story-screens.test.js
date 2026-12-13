@@ -187,3 +187,47 @@ test("a base that cannot be read never refuses", { timeout: 120000 }, (t) => {
   built(p);
   accepted(p);
 });
+
+// --- fix round on PR 437 --------------------------------------------------------------------------------------------------
+
+test("a label with markup is escaped on a Your look card and on a Done card", { timeout: 120000 }, () => {
+  const { drawListCard } = require(path.join(ROOT, "scripts", "dashboard", "list-card.js"));
+  const label = "<img src=x onerror=alert(1)>";
+  for (const stage of ["look", "done"]) {
+    const item = { id: "1", title: "T", stage, updatedAt: "2026-01-01T00:00:00Z", touchedAt: new Date().toISOString(), pictures: [{ path: "pictures/a.png", label }] };
+    const html = drawListCard(item, { state: { list: { items: [item] }, agents: [], checks: [], now: Date.now() }, estimates: new Map([["1", { total: 60 }]]) });
+    assert.ok(html.includes("&lt;img src=x"), `${stage}: escaped in ${html}`);
+    assert.ok(!html.includes("<img src=x"), `${stage}: no raw markup`);
+  }
+});
+
+test("a word that only starts with Before or After is not named Before or After", { timeout: 120000 }, () => {
+  assert.deepEqual(names(["Aftermath notes", "Beforehand"]), ["Aftermath notes", "Beforehand"]);
+  assert.deepEqual(names(["Beforehand", "Aftermath notes"]), ["Beforehand", "Aftermath notes"]);
+});
+
+test("the tiny route is not asked for pictures", { timeout: 120000 }, (t) => {
+  const p = screened(t);
+  p.pic(`${BOARD}: final`);
+  built(p);
+  const file = path.join(p.state, "stories.json");
+  const stories = JSON.parse(fs.readFileSync(file, "utf8"));
+  stories.items.find((one) => one.id === 1).route = { path: "tiny" };
+  fs.writeFileSync(file, JSON.stringify(stories, null, 2));
+  accepted(p);
+});
+
+test("a picture named Aftermath is not an After picture for the gate", { timeout: 120000 }, (t) => {
+  const p = screened(t);
+  p.pic("Aftermath notes");
+  built(p);
+  const hand = handBack(p, report(p));
+  assert.equal(hand.status, 2, `refused: ${hand.stdout}${hand.stderr}`);
+});
+
+test("`no picture:` is logged only when the gate asked for a picture", { timeout: 120000 }, (t) => {
+  const p = screened(t);
+  built(p, { screen: false });
+  accepted(p, `${report(p)}\nno picture: not needed é`);
+  assert.equal(p.lines(/no picture: not needed é/).length, 0, "not logged: nothing was asked");
+});
