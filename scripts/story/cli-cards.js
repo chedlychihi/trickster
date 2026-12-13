@@ -167,7 +167,7 @@ function batchDone(store, { out, err, verb }) {
   });
   if (done.error) { err(done.error); return 1; }
   out(`Batch ${list.batch.name} done: ${shown} idea${shown === 1 ? "" : "s"} filed during it start${shown === 1 ? "s" : ""} the ${days} days now`);
-  try { Promise.resolve(require("../lanes/why").startBatch(store.root)).catch(() => {}); } catch { /* diagnostics never fail Batch done */ }
+  try { Promise.resolve(require("../lanes/why").startBatch(store.root)).catch(() => undefined); } catch { return 0; /* diagnostics never fail Batch done */ }
   return 0;
 }
 

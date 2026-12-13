@@ -6,7 +6,7 @@ const { performance } = require("node:perf_hooks");
 const folder = process.env.TRICKSTER_WHY_TRACE;
 
 if (folder) {
-  const log = (event) => { try { fs.appendFileSync(path.join(folder, `${process.pid}.jsonl`), `${JSON.stringify(event)}\n`); } catch { /* the measuring parent already cleaned up */ } };
+  const log = (event) => { try { fs.appendFileSync(path.join(folder, `${process.pid}.jsonl`), `${JSON.stringify(event)}\n`); } catch { return; /* the measuring parent already cleaned up */ } };
   const command = (file, args = []) => {
     if (!/^git(?:\.exe)?$/i.test(path.basename(file))) return null;
     for (let at = 0; at < args.length; at += 1) {

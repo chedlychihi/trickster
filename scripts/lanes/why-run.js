@@ -5,7 +5,7 @@ const path = require("node:path");
 const { performance } = require("node:perf_hooks");
 const { pathToFileURL } = require("node:url");
 const { spawn, execFile } = require("node:child_process");
-const { chooseCause, limitMs } = require("./why");
+const { chooseCause, limitMs } = require("./why-cause");
 const { allLanes, matches } = require("./plan");
 const { runnerWords } = require("./globs");
 const { startedAtSync } = require("../lib/process-start");
@@ -73,7 +73,7 @@ async function measure(ctx, input, { limitMs: bound, held } = {}) {
   const lanes = allLanes(ctx.config);
   const lane = lanes.find((one) => one.testGlob && matches(file, [].concat(one.testGlob))) || lanes.find((one) => matches(file, one.files));
   let head;
-  try { head = lane && runner(lane); } catch { /* shell-based and other runners are unsupported */ }
+  try { head = lane && runner(lane); } catch { head = null; /* shell-based and other runners are unsupported */ }
   if (!head) return { code: 0, text: `${file}: this lane does not use Node's runner; no measurement` };
   if (!isApproved(ctx.trust, lane.command, ctx.config.env.pass, root, lane.testGlob)) return { code: 1, text: `${file}: lane ${lane.name} is not approved; no measurement` };
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-why-"));
