@@ -158,4 +158,4 @@ Owner: agreed 12-12, values 38b83023
 Checked: 13-12 at main bba534da2, values unchanged; Touches, Test plan and parts corrected against main bba534da
 
 ## Status
-agreed 12-12; checked against main 13-12, values unchanged. Next: the test-writer for part 1.
+agreed 12-12; checked against main 13-12, values unchanged. Part 1 tests first: aaa9e3e9. Next: the builder for part 1.
