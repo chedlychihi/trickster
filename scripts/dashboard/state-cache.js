@@ -8,7 +8,7 @@ const { versionOf } = require("./data");
 const FILES = ["stories.json", "facts.jsonl", "agents-active.json", "view.json", "runs.jsonl", "plan.json"]; // in the state folder
 const ROOT_FILES = ["trickster.config.json", path.join(".git", "config"), path.join(".git", "HEAD")]; // the mode (git config), the profile (config), the branch
 const FOLDERS = ["checks", "codex", "cards", "handoffs"]; // name, size and time of each record
-const GAP_MS = 5000; // at most one rebuild per gap: a request inside it gets the kept state, the live timer rebuilds after it
+const GAP_MS = 1000; // at most one rebuild per gap: a request inside it gets the kept state, the live timer rebuilds after it
 const MAX_AGE_MS = 60000; // a clock-driven display (an agent gone quiet, a snooze that ended) shows within a minute; a request rebuilds past it (no timer ran)
 
 const stamp = (file) => { try { const one = fs.statSync(file); return `${one.size}:${one.mtimeMs}`; } catch { return "-"; } };
@@ -55,4 +55,4 @@ function versionIn(state) {
   return state.drawn.get("version");
 }
 
-module.exports = { createStateCache, versionIn, signature };
+module.exports = { GAP_MS, createStateCache, versionIn, signature };
