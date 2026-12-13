@@ -84,7 +84,7 @@ Leaving and off:
 **Old tests**: the merge tests that look at branches after a merge; the Batch done tests; found by grep at build time.
 **Lanes**: story, merge, lib, unit, docs.
 **Build items**: 3, 3, 3 and 2.
-**In flight**: after #894 (`config-work.js`) and #909 (`main-checkout.js` is read here); #906 changes `skills/orchestrate/batch.md` later.
+**In flight**: #894 and #909 are merged; #906 changes `skills/orchestrate/batch.md` later.
 
 ## Alternatives and non-goals
 
