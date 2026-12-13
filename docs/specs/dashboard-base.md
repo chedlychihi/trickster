@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# A dashboard that is easy to change: one clean base of parts (story #843, the part before #911)
+# A dashboard that is easy to change: one clean base of parts (story #911)
 
 Targets: `docs/specs/pictures/dashboard-base-sample.png@ecd2520` (owner confirmed); picked 12-12 with two notes, kept in value 7; for the trial Boards of #911. #843 changes nothing on screen.
 
@@ -73,8 +73,7 @@ Leaving and off:
 
 **Files and callers**: #843: `scripts/story/store.js`, `scripts/lib/check-runs.js`, `scripts/lib/process-start.js`, `scripts/dashboard/data.js`, `state-cache.js`.
   Part 1: `scripts/dashboard/server.js`, `events.js`, new `routes.js` and `rows.js`, `scripts/dashboard/ui/` (the kinds list), `assets/live.js`.
-  Part 2: new `dashboard-src/`, `scripts/dashboard/assets/`, `.gitattributes`, `scripts/checks/packages.js` (a second `package.json`), the line limit's exceptions and the lane in `trickster.config.json`, `devEnv.linkDirs` for worktrees, `.github/workflows`
-  (the build comparison: the owner's yes), `CLAUDE.md` and `docs/specs/trickster.md` ("no dependencies, no build").
+  Part 2 is a later story: its files are under Rollout.
 **Old tests**: none change in parts 1 and 2 but those of the speed and the event stream. About 64 test files read `scripts/dashboard`; the PR that moves a page rewrites its own.
 **Lanes**: dashboard, unit, docs; a new lane for the build comparison, Ubuntu only.
 **Build items**: 5 in part 1, 6 in part 2.
@@ -94,6 +93,10 @@ Cost: a build while developing, finished files in the repository, two trial boar
 Changeability: the next address is a row in one table, the next look a kind in one part
 
 ## Rollout
+
+The files of part 2, its own story (the trial):
+  Part 2: new `dashboard-src/`, `scripts/dashboard/assets/`, `.gitattributes`, `scripts/checks/packages.js` (a second `package.json`), the line limit's exceptions and the lane in `trickster.config.json`, `devEnv.linkDirs` for worktrees, `.github/workflows`
+  (the build comparison: the owner's yes), `CLAUDE.md` and `docs/specs/trickster.md` ("no dependencies, no build").
 
 #843 can merge at once. Parts 1 and 2 change nothing for users: the trial addresses are not in the menu. The pick is the owner's. If the trial disappoints, #843 and part 1 stay and the pages of today go on.
 
@@ -132,8 +135,9 @@ Critic: spec-reviewer 13-12 at eeb728f3, 10 findings
 - no tests for markup, host name and a wrong state → Test plan
 - two parts too many: the waste goes to #843, the moves to #405 → Flow, Rollout
 Build note #843: a live process keeps its read start for 10 minutes, so a process number used again by another program can show wrong for that long, not one minute as the Test plan says.
-Owner: agreed 13-12, values ac5591bf, main a5d5a79cc
+Owner: agreed 13-12, values ac5591bf, main 11695b483
+Checked: 13-12 at main bba534da2, value 1 merged as #843; the other merges touch cards, Inbox and band texts, not what values 2 to 9 build
 
 ## Status
 
-agreed 13-12. Value 1 (the waste, #843) is built: `store.read()` 740 to 40 ms, a rebuild 1100 to 200 ms (the first, check files cold, about 550 ms against the 500 ms target), `story show` 1.65 to 0.25 s; parts 1 and 2 are #911, next.
+agreed 13-12 by the owner, all values as written. Value 1 is merged as #843 (PR 442). Part 1 tests first: commit "Tests first: the dashboard gives its state as data (#911) (failing)" (17 failing). Part 1 built on feature/a-911-dashboard-base (data, table of addresses, kinds list, state age); part 2 (the trial Boards) is next.
