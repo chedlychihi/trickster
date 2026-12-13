@@ -219,12 +219,20 @@ test("8. the merge step names `trickster merge <pr>` with the story's PR, none w
   assert.equal(lines(2).some((line) => /^run: trickster merge/.test(line)), false);
 });
 
-test("9. a setting that keeps a named part off says so: `merge train: off here, work.awayMerge is none`, at most 2 settings", { timeout: 180000 }, (t) => {
+test("9. a setting that keeps a named part off says so: `merging while Away: off here, work.awayMerge is none`, at most 2 settings", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1, { link: { pr: 101, branch: "feature/s1" } }), story(2)], { work: { awayMerge: "none" }, merge: { behindOk: "clean" }, codex: { enabled: false } });
   p.view({ prs: { 101: { state: "OPEN", branch: "feature/s1" } } });
   p.record(1, "approved"); p.record(2, "fixes"); // story 2 is being built: the Codex part is that step's
-  assert.match(W.stories(p, "#1")[0].lines.find((line) => line.startsWith("Settings:")), /merge train: off here, work\.awayMerge is none; merge\.behindOk is clean/);
+  assert.match(W.stories(p, "#1")[0].lines.find((line) => line.startsWith("Settings:")), /merging while Away: off here, work\.awayMerge is none; merge\.behindOk is clean/);
   assert.match(W.stories(p, "#2")[0].lines.find((line) => line.startsWith("Settings:")), /Codex: off here, codex\.enabled is false/);
+});
+
+test("11. a red check sends a session to the same builder fixing the red lines, then the check; never to Codex", { timeout: 180000 }, (t) => {
+  const p = project(t, [story(1)]);
+  p.record(1, "red");
+  const { one } = read(p, 1, "check-red");
+  assert.match(one.line, /fix the red lines, by the same builder/);
+  assert.ok(one.lines.includes("run: trickster check --no-post --story 1"), one.lines.join("\n"));
 });
 
 test("10. the review step names no command the CLI refuses; a state text keeps one `next:`", { timeout: 180000 }, (t) => {

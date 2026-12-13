@@ -73,7 +73,7 @@ test("map to code: every command, skill, agent, state and setting the map names 
     }
     if (one.skill && !skillNames().includes(one.skill)) missing.push(`${one.id}: skill ${one.skill}`);
     if (one.agent && !agentNames().includes(one.agent)) missing.push(`${one.id}: agent ${one.agent}`);
-    for (const key of one.settings || []) {
+    for (const key of [...(one.settings || []), ...(one.offs || []).map((off) => off.key)]) { // the keys of `offs` too (#874 fix round)
       const found = key.replace("<profile>", "normal").split(".").reduce((node, part) => (node && typeof node === "object" ? node[part] : undefined), defaults);
       if (found === undefined) missing.push(`${one.id}: setting ${key}`);
     }
