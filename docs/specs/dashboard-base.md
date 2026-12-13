@@ -73,8 +73,7 @@ Leaving and off:
 
 **Files and callers**: #843: `scripts/story/store.js`, `scripts/lib/check-runs.js`, `scripts/lib/process-start.js`, `scripts/dashboard/data.js`, `state-cache.js`.
   Part 1: `scripts/dashboard/server.js`, `events.js`, new `routes.js` and `rows.js`, `scripts/dashboard/ui/` (the kinds list), `assets/live.js`.
-  Part 2: new `dashboard-src/`, `scripts/dashboard/assets/`, `.gitattributes`, `scripts/checks/packages.js` (a second `package.json`), the line limit's exceptions and the lane in `trickster.config.json`, `devEnv.linkDirs` for worktrees, `.github/workflows`
-  (the build comparison: the owner's yes), `CLAUDE.md` and `docs/specs/trickster.md` ("no dependencies, no build").
+  Part 2 is a later story: its files are under Rollout.
 **Old tests**: none change in parts 1 and 2 but those of the speed and the event stream. About 64 test files read `scripts/dashboard`; the PR that moves a page rewrites its own.
 **Lanes**: dashboard, unit, docs; a new lane for the build comparison, Ubuntu only.
 **Build items**: 5 in part 1, 6 in part 2.
@@ -94,6 +93,10 @@ Cost: a build while developing, finished files in the repository, two trial boar
 Changeability: the next address is a row in one table, the next look a kind in one part
 
 ## Rollout
+
+The files of part 2, its own story (the trial):
+  Part 2: new `dashboard-src/`, `scripts/dashboard/assets/`, `.gitattributes`, `scripts/checks/packages.js` (a second `package.json`), the line limit's exceptions and the lane in `trickster.config.json`, `devEnv.linkDirs` for worktrees, `.github/workflows`
+  (the build comparison: the owner's yes), `CLAUDE.md` and `docs/specs/trickster.md` ("no dependencies, no build").
 
 #843 can merge at once. Parts 1 and 2 change nothing for users: the trial addresses are not in the menu. The pick is the owner's. If the trial disappoints, #843 and part 1 stay and the pages of today go on.
 
