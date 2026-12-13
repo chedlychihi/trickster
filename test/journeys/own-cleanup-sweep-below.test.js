@@ -147,3 +147,76 @@ test("an origin/<base> that cannot be read removes no saved version", { timeout:
   assert.deepEqual(p.versions(), [...names].sort());
   kept(run, "cannot be read");
 });
+
+/** a clean clone, all pushed, at <tree>/tmpx/clone é; the folder is ignored by the story's worktree and `inside` by the clone */
+function pushed(p, inside) {
+  ignore(p, "tmpx/");
+  const where = path.join(p.tree, "tmpx", "clone é");
+  clone(where, { remote: path.join(p.dir, "bare é.git") });
+  fs.appendFileSync(path.join(where, ".git", "info", "exclude"), `${inside}/\n`);
+  return where;
+}
+
+test("a clean pushed clone that holds, in a folder it ignores, a repository with a commit no remote has: everything stays", { timeout: 120000 }, (t) => {
+  const p = sweeping(t);
+  const where = pushed(p, "deep");
+  clone(path.join(where, "deep", "inner é"));
+  ready(p);
+  const run = p.sweep();
+  assert.equal(run.status, 0, p.say(run));
+  p.stays();
+  kept(run, "commit no remote has");
+});
+
+test("a clean pushed clone that holds, in a folder it ignores, a worktree of itself with an unsaved file: everything stays", { timeout: 120000 }, (t) => {
+  const p = sweeping(t);
+  const where = pushed(p, "wt");
+  const wt = path.join(where, "wt", "w1");
+  gitIn(where, "worktree", "add", "-q", "-b", "side", wt);
+  fs.appendFileSync(path.join(wt, "f.txt"), "unsaved\n");
+  ready(p);
+  const run = p.sweep();
+  assert.equal(run.status, 0, p.say(run));
+  p.stays();
+  assert.match(fs.readFileSync(path.join(wt, "f.txt"), "utf8"), /unsaved/);
+});
+
+test("a `.git` folder without HEAD answers for the folder around it: the folder stays", { timeout: 120000 }, (t) => {
+  const p = sweeping(t);
+  ignore(p, "tmpx/");
+  const fake = path.join(p.tree, "tmpx", "fake é");
+  fs.mkdirSync(path.join(fake, ".git"), { recursive: true });
+  fs.writeFileSync(path.join(fake, "precious.txt"), "mine\n");
+  ready(p);
+  const run = p.sweep();
+  assert.equal(run.status, 0, p.say(run));
+  p.stays();
+  assert.ok(fs.existsSync(path.join(fake, "precious.txt")));
+  kept(run, "cannot be read");
+});
+
+test("a bare repository below an ignored folder with a commit no remote has: everything stays", { timeout: 120000 }, (t) => {
+  const p = sweeping(t);
+  ignore(p, "tmpx/");
+  const source = path.join(p.dir, "source é");
+  clone(source);
+  const bare = path.join(p.tree, "tmpx", "store é.git");
+  fs.mkdirSync(path.dirname(bare), { recursive: true });
+  gitIn(path.dirname(bare), "init", "-q", "--bare", bare);
+  gitIn(source, "push", "-q", bare, "HEAD:refs/heads/main");
+  ready(p);
+  const run = p.sweep();
+  assert.equal(run.status, 0, p.say(run));
+  p.stays();
+  kept(run, "commit no remote has");
+});
+
+test("a listed agent whose time cannot be read counts as young and keeps the folder", { timeout: 120000 }, (t) => {
+  const p = sweeping(t);
+  p.listAgents([{ role: "builder", job: "#1 PR 1 change", since: "not a time" }]);
+  ready(p);
+  const run = p.sweep();
+  assert.equal(run.status, 0, p.say(run));
+  assert.ok(fs.existsSync(p.tree) && p.branches().includes("feature/pr1"));
+  kept(run, "agent");
+});
