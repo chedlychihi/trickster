@@ -223,3 +223,27 @@ for (const [name, pid, stays] of [["the hook's late write of this runner's pid: 
     assert.equal(fs.existsSync(lock), stays);
   });
 }
+
+// #926 value 4: the hook names the runner's pid in the lock only while the lock still holds the hook's own. A fake `spawn` changes
+// the lock before it returns, so each order is exact (no timing); no real child starts.
+const NEVER = 2147483000; // a pid no process has
+const RUNNER_TEXT = JSON.stringify({ pid: NEVER, startedAt: "2020-01-01T00:00:00.000Z", start: "the runner" });
+for (const [name, change, expected] of [
+  ["the lock still holds the hook's own: it names the runner", () => {}, (text) => assert.equal(JSON.parse(text).pid, NEVER)],
+  ["the check is done and has removed the lock: nothing comes back", (lock) => fs.rmSync(lock), (text) => assert.equal(text, null)],
+  ["the check has written its own text: the hook leaves it as it is", (lock) => fs.writeFileSync(lock, RUNNER_TEXT), (text) => assert.equal(text, RUNNER_TEXT)],
+]) {
+  test(`setup hook: ${name}`, { timeout: 120000 }, async (t) => {
+    const p = project(t);
+    const state = path.join(p.main, ".trickster"), lock = path.join(state, "setup-check.lock");
+    const cp = require("node:child_process"), spawn = cp.spawn, file = path.join(ROOT, "scripts", "hooks", "setup-check.js");
+    t.after(() => { cp.spawn = spawn; delete require.cache[file]; });
+    cp.spawn = () => {
+      change(lock);
+      return Object.assign(new (require("node:events"))(), { pid: NEVER, unref() {} });
+    };
+    delete require.cache[file];
+    await require(file).startSetupCheck({ root: p.main, state, mode: "Normal", budgetMs: 0, check: [process.execPath, "-e", ""], ensure: null });
+    expected(fs.existsSync(lock) ? fs.readFileSync(lock, "utf8") : null);
+  });
+}
