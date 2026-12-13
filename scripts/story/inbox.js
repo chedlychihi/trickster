@@ -39,6 +39,11 @@ function triage(list, id, exit, fields = {}, { by = "you", now, agent = false, a
   if (away || (agent && exit === "decline")) return proposal(list, item, `${exit}: ${fields.reason || item.title}`, { by, now, exit });
   const data = { exit };
   if (exit === "accept") {
+    const next = { ...list.items.find((one) => one.id === item.id) };
+    const criteria = Object.fromEntries(Object.keys(require("./criteria").FIELDS).filter((key) => fields[key] !== undefined).map((key) => [key, fields[key]]));
+    const bad = require("./criteria").applyFields(next, criteria);
+    if (bad) return bad;
+    list = { ...list, items: list.items.map((one) => one.id === item.id ? next : one) };
     if ((fields.main === undefined) === (fields.story === undefined)) return refused(400, "Accept needs --main <id> or --story <id>");
     if (fields.main !== undefined) {
       const target = findMain(list, fields.main);
@@ -82,7 +87,7 @@ function triage(list, id, exit, fields = {}, { by = "you", now, agent = false, a
       data.on = target.item.id;
     }
   }
-  return M.event(list, item, "triaged", data, { by, now });
+  return M.event(list, list.items.find((one) => one.id === item.id), "triaged", data, { by, now });
 }
 
 module.exports = { idea, proposal, triage };

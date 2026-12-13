@@ -139,8 +139,7 @@ Open questions: the (to confirm) items above.
 
 Rules (unit, `test/planner.test.js`, pure, fake list and facts):
   - a story that 2 others wait on ranks before one that 1 waits on; a `ship-blocker` tag ranks first;
-  - a `leverage` story ranks above a feature story that unblocks more, below a `ship-blocker`; two leverage stories
-    keep rules 1, 3-5 between them; a leverage story still never precedes a story its `after` names;
+  - (changed by #855, [track-criteria](track-criteria.md)) a story in progress ranks before one others wait on, and that before a `leverage` story, which counts only for a story without a gain; a leverage story still never precedes a story its `after` names;
   - carried over: a story named in 2 hand-offs of the history with no start fact after them has the line "postponed
     2 times: speeds up #a, #b"; named once, or started after the second, no line; the line names the stories that
     wait on it, "every next story" for a `leverage` one; a hand-off history missing or unreadable → no line, no throw;
@@ -151,7 +150,7 @@ Rules (unit, `test/planner.test.js`, pure, fake list and facts):
 Journey (`test/journeys/planner.test.js`): a temp repo (spaces and non-ASCII letters in its path) with 6 stories
   and 2 waits-for links → `trickster story plan --path` prints path, estimates, unblocks, parallel and parked in
   that order; `batch set` with the path → `batch show` and `batch line` give the goal and the ids in order. With a
-  `leverage` tag on a Todo story, it prints above a feature story that unblocks more; after two `story handoff`
+  `leverage` tag on a Todo story, it prints below a feature story that unblocks more (since #855); after two `story handoff`
   saves naming an unstarted story, the output has its "postponed 2 times" line.
 Dashboard (tests that change: `test/dashboard-part3.test.js`'s head check of `data-plan` / "Next 2 hours", and the
   check of the "The next 2 hours" card of `scripts/dashboard/lists.js:37`): with a batch, the head and the card show

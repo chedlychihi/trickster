@@ -44,10 +44,17 @@ function sameStart(a, b) {
 
 const read = new Map(); // pid -> { at, ms }: a reader asks on every draw, a Windows read starts PowerShell
 
-/** When the pid's process started, in epoch ms, for a synchronous reader; null when it cannot be read. Kept 60 s. */
+const lives = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
+
+/** When the pid's process started, in epoch ms, for a synchronous reader; null when it cannot be read. A read start is kept
+ * 10 min while the process lives (gone: dropped, null; a number Windows gave to another program is noticed after the 10 min);
+ * an unreadable one 60 s. */
 function startedAtSync(pid) {
   const kept = read.get(pid);
-  if (kept && Date.now() - kept.at < 60000) return kept.ms;
+  if (kept) {
+    if (!lives(pid)) { read.delete(pid); return null; }
+    if (Date.now() - kept.at < (kept.ms === null ? 60000 : 600000)) return kept.ms;
+  }
   let ms = null;
   try {
     if (process.platform === "win32") {
