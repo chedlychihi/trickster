@@ -25,7 +25,7 @@ function mainOf(folder) {
   for (let at = real(folder); ; at = path.dirname(at)) {
     const dot = path.join(at, ".git");
     let stat = null;
-    try { stat = fs.lstatSync(dot); } catch { /* none here */ }
+    try { stat = fs.lstatSync(dot); } catch { stat = null; } // none here
     if (stat?.isDirectory()) return at;
     if (stat?.isFile()) return /^gitdir:\s*(.*?)[\\/]\.git[\\/]worktrees[\\/][^\\/\r\n]+\s*$/m.exec(fs.readFileSync(dot, "utf8"))?.[1] ?? null;
     if (path.dirname(at) === at) return null;
@@ -41,7 +41,7 @@ function lostFolders(main) {
     try {
       const folder = path.dirname(fs.readFileSync(path.join(base, name, "gitdir"), "utf8").trim());
       if (fs.statSync(folder).isDirectory() && !exists(path.join(folder, ".git"))) out.push(real(folder));
-    } catch { /* an unreadable record is not a lost folder */ }
+    } catch { continue; } // an unreadable record is not a lost folder
   }
   return out;
 }
@@ -88,11 +88,11 @@ function gate(input) {
     for (const line of lines) {
       for (const folder of foldersOf(line, cwd, powershell)) {
         let lost = null;
-        try { lost = lostAt(folder); } catch { /* an unreadable folder refuses nothing */ }
+        try { lost = lostAt(folder); } catch { lost = null; } // an unreadable folder refuses nothing
         if (lost) return { code: 2, message: `${text(lost)}\n`, rule: "this folder lost its .git file: run trickster worktree repair <folder>" };
       }
     }
-  } catch { /* the folder rule is a help: the other gates stay as they are */ }
+  } catch { return { code: 0 }; } // the folder rule is a help: the other gates stay as they are
   return { code: 0 };
 }
 
