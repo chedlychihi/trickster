@@ -88,8 +88,10 @@ function gather(store, { env = process.env, cwd = process.cwd() } = {}) {
   const git = (...args) => { try { return execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true, timeout: 60000, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
   const base = store.config.branches.base;
   git("fetch", "--quiet", "origin");
-  const branches = git("for-each-ref", "--format=%(refname:short)", "refs/heads").split("\n").filter(Boolean)
-    .map((name) => ({ name, ahead: Number(git("rev-list", "--count", `${remoteBase(base)}..${name}`)) || 0 }));
+  const refs = require("./view").readRefs(cwd, remoteBase(base)); // one git call for every branch (#914); null: the per-branch reads
+  const branches = refs ? [...refs].filter(([ref]) => ref.startsWith("refs/heads/")).map(([ref, one]) => ({ name: ref.slice(11), ahead: one.ahead }))
+    : git("for-each-ref", "--format=%(refname:short)", "refs/heads").split("\n").filter(Boolean)
+      .map((name) => ({ name, ahead: Number(git("rev-list", "--count", `${remoteBase(base)}..${name}`)) || 0 }));
   let prs = [];
   let prsRead = true;
   try { prs = ghJson(["pr", "list", "--state", "all", "--limit", "200", "--json", "number,state,headRefName,baseRefName,reviewDecision,statusCheckRollup"], { env, cwd }) || []; } catch { prsRead = false; }
