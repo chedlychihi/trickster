@@ -11,7 +11,8 @@ const { read } = require("../helpers/ship");
 const { cleaning } = require("../helpers/own-cleanup");
 
 const norm = (text) => String(text).replace(/[\\/]+/g, "/");
-const root = (p) => norm(path.join(p.dir, "trees é"));
+/** The folder a run printed, by its real name: the temp folder can have two (8.3 short names, a junction) */
+const printed = (run) => fs.realpathSync.native(/^Worktree of #\d+: (.+) \(/m.exec(run.stdout)?.[1] ?? "nothing printed");
 
 test("worktree add: a story's folder with its branch checked out and the project's linked folder in it, the path printed", { timeout: 120000 }, (t) => {
   const p = cleaning(t, { worktree: false });
@@ -29,13 +30,14 @@ test("worktree add: without --at the folder is devEnv.worktreeRoot/<ref>-<name>;
   const p = cleaning(t, { worktree: false });
   const first = p.run("worktree", ["add", "1"]);
   assert.equal(first.status, 0, p.say(first));
-  const name = norm(first.stdout).match(new RegExp(`${root(p).replace(/[.*+?^${}()|[\]]/g, "\\$&")}/([^\\s/]+)`))?.[1];
-  assert.match(String(name), /1-/, `under ${root(p)}, named by its ref: ${first.stdout}`);
-  assert.ok(fs.existsSync(path.join(p.dir, "trees é", name, ".git")));
+  const folder = printed(first);
+  assert.equal(path.dirname(folder), fs.realpathSync.native(path.join(p.dir, "trees é")), first.stdout);
+  assert.match(path.basename(folder), /^1-/, "named by its ref");
+  assert.ok(fs.existsSync(path.join(folder, ".git")));
   const before = p.trees();
   const second = p.run("worktree", ["add", "1", "--at", path.join(p.dir, "another é")]);
   assert.equal(second.status, 0, p.say(second));
-  assert.ok(norm(second.stdout).includes(`${root(p)}/${name}`), "the first folder is printed");
+  assert.equal(printed(second), folder, "the first folder is printed");
   assert.equal(p.trees(), before, "no second worktree");
   assert.equal(fs.existsSync(path.join(p.dir, "another é")), false);
 });

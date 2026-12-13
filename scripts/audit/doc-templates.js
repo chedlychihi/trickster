@@ -9,7 +9,7 @@ const TEMPLATES = {
   "spec v2": ["Spec values", "Touches", "Alternatives and non-goals", "Rollout", "Contract", "Test plan", "Status"],
   "spec v3": ["Spec values", "Touches", "Alternatives and non-goals", "Design probe", "Rollout", "Contract", "Test plan", "Status"],
   "spec v4": ["Use cases", "User journeys", "Spec values", "Touches", "Alternatives and non-goals", "Design probe", "Rollout", "Contract", "Test plan", "Status"], // #896
-  "module-note": ["What it does", "Settings", "Data", "Tests"],
+  "module-note": ["What it does", "Agreed values", "Settings", "Data", "Why it is so", "Tests", "Folded specs"],
   reference: ["How it was read", "What it does", "How it is built", "Worth taking"],
 };
 // The marks of a spec, built from the keys: one list for the doc lint, the Touches read and `card save` (docs/specs/design-probe.md, value 6)
