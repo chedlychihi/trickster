@@ -104,7 +104,7 @@ test("triage skill: the pass commands pack, check, apply and undo, and an agent 
 // --- #713 part 1: the triage pass in the texts (docs/specs/triage-pass.md values 1, 2, 3, 4, 5, 6, 8, 15) ----------
 
 const KB6 = 6144;
-const size = (...parts) => Buffer.byteLength(fs.readFileSync(path.join(ROOT, ...parts), "utf8"));
+const size = (...parts) => Buffer.byteLength(read(...parts)); // LF text: a Windows checkout adds a CR per line
 
 test("triage skill: the pass in order, pack, one cheap agent on that file only, check, one numbered question, apply, undo; under 6 KB", () => {
   const text = read("skills", "triage", "SKILL.md");

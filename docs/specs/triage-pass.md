@@ -93,12 +93,12 @@ Both:
 
 ## Touches
 
-**Files and callers**: part 1: new `scripts/story/triage-pass.js` (pack, check, apply, undo); `scripts/story/findings.js` (`expireIdeas`, `dueReason`; callers by grep at build time);
-  `scripts/story/cli-inbox.js`; `scripts/story/sweep.js`, `scripts/story/sweep-apply.js` (the Triage section; callers `scripts/story/needs-you.js` and the dashboard's sweep page);
-  `scripts/story/cli-status.js`; `scripts/lib/config-work.js`; `scripts/hooks/fact-guard.js`; `agents/tracker.md`; `skills/triage/SKILL.md`, `skills/orchestrate/list.md`, `skills/orchestrate/batch.md`.
+**Files and callers**: part 1 (built): new `scripts/story/triage-pass.js` (the commands), `triage-proofs.js` (the pile, the answer, the proofs), `triage-state.js` (the locked write, undo); `scripts/story/findings.js` (`expireIdeas`, `dueReason`);
+  `scripts/story/cli-inbox.js`, `cli-cards.js`, `cli.js`, `cli-status.js`, `call-log.js`, `orchestrate.js`, `needs-you.js`; `scripts/story/sweep.js`, `sweep-apply.js` and `scripts/dashboard/sweep.js` (the Triage section);
+  `scripts/lib/config-work.js`; `scripts/hooks/fact-guard.js`; `agents/tracker.md`, `agents/card-reviewer.md`; `skills/triage/SKILL.md`, `skills/orchestrate/list.md`, `batch.md`, `notice.md`; `docs/checks.md`, `docs/changes/713-triage-pass.md`.
   Part 2: new `scripts/story/list-notes.js`; `scripts/story/log-types.js` (`files`, `closed` on `note` and `moved-in`); `scripts/lanes/history.js` `fileNotes`; `skills/orchestrate/notice.md`,
   `skills/feature-build/SKILL.md`.
-**Old tests**: `test/story-sweep.test.js`, `test/journeys/sweep.test.js` (the Triage section), `test/story-management-skills.test.js`; the tests of the 14 days (by grep on `inboxDays`).
+**Old tests**: `test/story-sweep.test.js`, `test/journeys/sweep.test.js` (the Triage section), `test/story-management-skills.test.js`, `test/attended-away-rules.test.js` (Inbox ideas leave `Needs you`); the tests of the 14 days (by grep on `inboxDays`).
 **Lanes**: story, dashboard, unit, docs.
 **Build items**: 4 in part 1, 3 in part 2.
 **In flight**: after #857 and #855, in that order: #855 writes its triage fields and its Batch done look in the same skill files. Part 2 after part 1.
@@ -169,4 +169,4 @@ Owner: agreed 12-12, values aca3846d
 Checked: 13-12 at main 9373a1013, Read at main 9373a101: #855 gives the accept its aim, gain and track (this spec's lines go through that accept) and keeps track writes with the owner; its Batch done line stands before this pass. #892, #914 and #916 change other functions of the shared files. Values 1 to 8 and 12 to 15 hold.
 
 ## Status
-agreed 12-12. Next: the test-writer for part 1, after #857 and #855 are on main.
+agreed 12-12. Part 1 built (values 1 to 8 and 12 to 15). Next: part 2 (values 9 to 11, punch lists).

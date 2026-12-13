@@ -81,7 +81,7 @@ function write(store, entries, expected, proofs) {
         if (placed.error) dropped.push(`#${id} in no track (${entry.track}): ${placed.error}`);
         else { running = placed.list; plan = placed.plan; }
       }
-      applied.push(`#${id}: ${entry.label || entry.exit}`);
+      applied.push(`#${id}: ${entry.label || (entry.exit === "home" ? `home ${entry.track !== undefined ? `in ${entry.track}` : `under #${entry.parent}`}` : entry.exit)}`);
     }
     finalPlan = plan;
     for (const item of list.items) {

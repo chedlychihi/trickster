@@ -60,7 +60,7 @@ builder's `built` only when the story's last such check is green at that commit 
 A builder never runs `check --light`; a lane the replay finds already red on main is named, not fixed.
 
 Two more work-profile knobs (#855) steer the plan, not the checks: `planOrder` (`track`, default, or `gain`) is the path's order after ship-blockers, stories in progress and the ones others wait on;
-`prepareMinutes` (0 to 1440, default 180) is how much of the path's work `story plan --path` counts as prepared before a run.
+`prepareMinutes` (0 to 1440, default 180) is how much of the path's work `story plan --path` counts as prepared before a run. `triage` (#713) is `on` (default), `ask` (the homes come in the numbered list too) or `off` (no pass, the 14-day expiry as before).
 
 Updates write the defaults and announce that `standard` selects affected local tests instead of a full run; setting
 `prGate.profiles.default` to `strict` restores the full definition. Part b1 stores choices and records effective
