@@ -63,6 +63,7 @@ function exit(list, entry, options) {
 
 /** expected is the pack/check's per-story fingerprint, compared against the locked list before any writes. */
 function write(store, entries, expected, proofs) {
+  const LN = require("./list-notes");
   const now = store.now(), options = { by: "you", now, config: store.config, kinds: store.kinds, clone: store.clone() };
   const known = readFacts(store.factsFile).facts;
   const applied = [], dropped = [], journal = {};
@@ -74,6 +75,16 @@ function write(store, entries, expected, proofs) {
     const original = new Map(list.items.map((item) => [item.id, P.stamp(item, initial)]));
     for (const proposed of entries) {
       const { id } = proposed;
+      if (proposed.notes) { // a punch list's group: the story is made and the notes close, or the outdated ones close (list-notes.js)
+        const proved = LN.prove(proposed, running.items.find((one) => one.id === id), proofs.tracked);
+        if (!proved || proved.unconfirmed) { dropped.push(`#${id} notes ${proposed.notes.join(", ")}: ${proved ? "keep (proof not confirmed)" : "changed since the pass"}`); continue; }
+        const done = LN.apply(running, proposed, { now, kinds: store.kinds, config: store.config });
+        if (done.error) { dropped.push(`#${id} notes: ${done.error}`); continue; }
+        running = done.list;
+        journal[`notes:${id}:${proposed.notes[0]}`] = { list: id, notes: proposed.notes, by: done.made ? `taken by #${done.made}` : "outdated", made: done.made };
+        applied.push(`#${id}: ${proposed.label || proposed.exit}${done.made ? ` (#${done.made})` : ""}`);
+        continue;
+      }
       if (!original.has(id) || original.get(id) !== expected[id]) { dropped.push(`#${id}: changed since the pass`); continue; }
       const item = running.items.find((one) => one.id === id);
       const entry = P.prove(proposed, item, running, proofs);
@@ -94,7 +105,7 @@ function write(store, entries, expected, proofs) {
       applied.push(`#${id}: ${entry.label || (entry.exit === "home" ? `home ${entry.track !== undefined ? `in ${entry.track}` : `under #${entry.parent}`}` : entry.exit)}`);
     }
     finalPlan = plan;
-    for (const item of list.items) {
+    for (const item of list.items.filter((one) => !LN.isPunch(one))) {
       const after = running.items.find((one) => one.id === item.id);
       if (P.stamp(item, initial) !== P.stamp(after, plan)) journal[item.id] = snapshot(item, initial);
     }
@@ -104,7 +115,7 @@ function write(store, entries, expected, proofs) {
   }));
   if (done.error) return done;
   // store.change returns the final, bare list after replay: snapshot that exact result, without another unlocked read.
-  for (const [id, entry] of Object.entries(journal)) entry.after = P.stamp(done.list.items.find((one) => one.id === Number(id)), finalPlan);
+  for (const [id, entry] of Object.entries(journal)) entry.after = P.stamp(done.list.items.find((one) => one.id === (entry.made ?? Number(id))), finalPlan); // a made story: undo takes it back only unchanged
   return { applied, dropped, journal };
 }
 
@@ -114,8 +125,9 @@ function undo(store, journal) {
     let plan = planOf(store);
     const before = plan, now = new Date(store.now()).toISOString();
     const current = new Map(list.items.map((item) => [item.id, item]));
-    const replacements = new Map();
+    const replacements = new Map(), groups = [];
     for (const [id, entry] of Object.entries(journal)) {
+      if (entry.notes) { groups.push(entry); continue; } // a punch list's group: its made story leaves, its notes reopen (after the stories)
       const item = current.get(Number(id));
       if (P.stamp(item, before) !== entry.after || entry.homes.some((one) => !plan.tracks.some((track) => track.id === one.track && !track.retiredAt))) {
         skipped.push(`#${id}: changed since apply`); continue;
@@ -128,9 +140,14 @@ function undo(store, journal) {
       }) };
       restored.push(`#${id}`);
     }
-    if (!restored.length) return { status: 200 };
+    if (!restored.length && !groups.length) return { status: 200 };
     if (P.hash(plan) !== P.hash(before)) writeJson(path.join(store.dir, "plan.json"), plan);
-    return { status: 200, restoring: true, list: { ...list, items: list.items.map((item) => replacements.get(item.id) || item) } };
+    let result = { ...list, items: list.items.map((item) => replacements.get(item.id) || item) };
+    for (const entry of groups) {
+      const back = require("./list-notes").undo(result, entry, (one) => P.stamp(one, before), store.now());
+      if (back.skipped) skipped.push(back.skipped); else { result = back.list; restored.push(back.restored); }
+    }
+    return { status: 200, restoring: true, list: result };
   }));
   return done.error ? done : { skipped, restored };
 }
@@ -144,13 +161,14 @@ function settle(state) {
 /** two journals of one story: the first before, the last after */
 const joined = (older, newer) => Object.fromEntries(Object.entries(newer).map(([id, entry]) => [id, older[id] ? { ...older[id], after: entry.after } : entry]));
 
-function pack(store, previous, list, plan, items, remaining) {
+function pack(store, previous, list, plan, items, remaining, cwd = store.root) {
+  const LN = require("./list-notes"), due = LN.dueNotes(list);
   const dir = path.join(store.dir, "triage");
   fs.mkdirSync(dir, { recursive: true });
   let at = store.now(), file;
   do { file = path.join(dir, `${new Date(at++).toISOString().replace(/[:.]/g, "-")}.txt`); } while (fs.existsSync(file));
-  fs.writeFileSync(file, P.packText(items, list, plan, remaining), { flag: "wx" });
-  const state = { version: 1, file, packed: items.map((item) => ({ id: item.id, stamp: P.stamp(item, plan) })), lastApply: settle(previous).lastApply };
+  fs.writeFileSync(file, P.packText(items, list, plan, remaining, LN.packLines(due, due.length ? P.trackedOf(cwd) : [])), { flag: "wx" });
+  const state = { version: 1, file, packed: [...items.map((item) => ({ id: item.id, stamp: P.stamp(item, plan) })), ...LN.packed(due)], lastApply: settle(previous).lastApply };
   save(store, state);
   const files = fs.readdirSync(dir).filter((name) => /^\d{4}-.*\.txt$/.test(name)).sort();
   for (const name of files.slice(0, -5)) fs.rmSync(path.join(dir, name));

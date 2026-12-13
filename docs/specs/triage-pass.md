@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# Triage that keeps up: a home for every story, and list stories that empty themselves (story #713)
+# Triage that keeps up: a home for every story, and list stories that empty themselves (story #917, part 2 of #713)
 
 Feature: every untreated story gets a home cheaply (a track or a main story) or is proposed as a step, a duplicate or closed, and the notes collected in punch
   lists become part of related work or of small fix stories. Built in two parts.
@@ -93,10 +93,7 @@ Both:
 
 ## Touches
 
-**Files and callers**: part 1 (built): new `scripts/story/triage-pass.js` (the commands), `triage-proofs.js` (the pile, the answer, the proofs), `triage-state.js` (the locked write, undo); `scripts/story/findings.js` (`expireIdeas`, `dueReason`);
-  `scripts/story/cli-inbox.js`, `cli-cards.js`, `cli.js`, `cli-status.js`, `call-log.js`, `orchestrate.js`, `needs-you.js`; `scripts/story/sweep.js`, `sweep-apply.js` and `scripts/dashboard/sweep.js` (the Triage section);
-  `scripts/lib/config-work.js`; `scripts/hooks/fact-guard.js`; `agents/tracker.md`, `agents/card-reviewer.md`; `skills/triage/SKILL.md`, `skills/orchestrate/list.md`, `batch.md`, `notice.md`; `docs/checks.md`, `docs/changes/713-triage-pass.md`.
-  Part 2: new `scripts/story/list-notes.js`; `scripts/story/log-types.js` (`files`, `closed` on `note` and `moved-in`); `scripts/lanes/history.js` `fileNotes`; `skills/orchestrate/notice.md`,
+**Files and callers**: part 2: new `scripts/story/list-notes.js`; `scripts/story/log-types.js` (`files`, `closed` on `note` and `moved-in`); `scripts/lanes/history.js` `fileNotes`;
   `skills/feature-build/SKILL.md`.
 **Old tests**: `test/story-sweep.test.js`, `test/journeys/sweep.test.js` (the Triage section), `test/story-management-skills.test.js`, `test/attended-away-rules.test.js` (Inbox ideas leave `Needs you`); the tests of the 14 days (by grep on `inboxDays`).
 **Lanes**: story, dashboard, unit, docs.
@@ -118,6 +115,10 @@ Cost: one small-model call per batch, about 10,000 tokens for 150 lines (an esti
 Changeability: the exits and their proofs are one table in `scripts/story/triage-pass.js`.
 
 ## Rollout
+
+Part 1 (built): new `scripts/story/triage-pass.js` (the commands), `triage-proofs.js` (the pile, the answer, the proofs), `triage-state.js` (the locked write, undo); `scripts/story/findings.js` (`expireIdeas`, `dueReason`);
+  `scripts/story/cli-inbox.js`, `cli-cards.js`, `cli.js`, `cli-status.js`, `call-log.js`, `orchestrate.js`, `needs-you.js`; `scripts/story/sweep.js`, `sweep-apply.js` and `scripts/dashboard/sweep.js` (the Triage section);
+  `scripts/lib/config-work.js`; `scripts/hooks/fact-guard.js`; `agents/tracker.md`, `agents/card-reviewer.md`; `skills/triage/SKILL.md`, `skills/orchestrate/list.md`, `batch.md`, `notice.md`; `docs/checks.md`, `docs/changes/713-triage-pass.md`.
 
 No format step: the knob and the note fields are optional, and an older pinned copy ignores them. Until every clone runs the new version, an older copy still closes untouched ideas after 14 days.
 
@@ -166,7 +167,8 @@ Critic: spec-reviewer 12-12 at c88a90df, 8 findings
 - a wrong close can go unseen → Spec value 7, the proof's title is in the line and checked against the PR's files
 - too big for one story → owner: two parts
 Owner: agreed 12-12, values aca3846d
-Checked: 13-12 at main 9373a1013, Read at main 9373a101: #855 gives the accept its aim, gain and track (this spec's lines go through that accept) and keeps track writes with the owner; its Batch done line stands before this pass. #892, #914 and #916 change other functions of the shared files. Values 1 to 8 and 12 to 15 hold.
+Checked: 13-12 at main 20393b879, part 1 (#713) is what values 9 to 11 build on; #843 only made reading the store cheaper, #877, #911 and #314 touch no notes or punch lists
 
 ## Status
 agreed 12-12. Part 1 built (values 1 to 8 and 12 to 15). Next: part 2 (values 9 to 11, punch lists).
+tests first (part 2): "Tests first: punch lists that empty themselves (#917) (failing)". Part 2 built (#917).
