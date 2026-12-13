@@ -12,7 +12,7 @@ const { guard } = require("../helpers/story-facts-setup");
 const { readySpec, critic, hash8, VALUES } = require("../helpers/spec-ready");
 
 const PAST = "2026-11-01T09:00:00.000Z";
-const OWNER = (word) => new RegExp(`^Owner: ${word}, values ${hash8(VALUES)}$`, "m");
+const OWNER = (word) => new RegExp(`^Owner: ${word}, values ${hash8(VALUES)}, main [0-9a-f]{9}$`, "m");
 
 function board(t) {
   const p = inbox(t, [
