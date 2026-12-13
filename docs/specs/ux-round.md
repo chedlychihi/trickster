@@ -201,4 +201,4 @@ Target 13-12, drawn by the ux-reviewer on the real page:
 Owner: agreed 13-12, values 48951e7b, main ecede1505
 
 ## Status
-agreed 12-12, the look-first critique included. Next: the test-writer, after #857 is on main.
+agreed 12-12, the look-first critique included. Built 13-12 (#892): the knob, the picture names and times, the built gate, the texts; the first real run is the next screen story.

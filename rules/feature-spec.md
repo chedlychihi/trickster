@@ -25,9 +25,8 @@ and correct. The template below is Claude's own checklist; the user sees only th
   sentence each on what it changes.
 - **Anything users see**: a drawing shown with that round's questions, saved as `docs/specs/pictures/<spec>-N.png`;
   the spec's `Targets:` line carries its SHA when the owner confirms. A screen story without a target or reference:
-  `trickster:ux-reviewer` before the spec is final, 2-3 drawn target options from 3-5 comparable-product references
-  each, at `docs/specs/pictures/<spec>-option-N.png`, plus `ui.reference`'s screen when set. The owner picks in Q&A;
-  rename the pick `<spec>-N.png` and remove unpicked options. Never generate mock-up code as an option.
+  `trickster:ux-reviewer` before the spec is final, one drawn target from 3-5 comparable-product references, at
+  `docs/specs/pictures/<spec>-N.png`, plus `ui.reference`'s screen when set. The owner says what is off in Q&A. Never generate mock-up code.
 - **Never ask** what the project's rules already decide, technical choices or exact wording: pick the default and
   name it in the summary.
 - After the rounds: a summary of one line per template section, one line on what the tests will check (the Test
@@ -175,8 +174,8 @@ Target: docs/specs/pictures/<spec>-2.png | reference <url><page> (measured) | ow
 Checked: <n> elements, <n> same, <n> fixed, <n> decisions.
 ```
 
-The short report carries the Checked line; the main conversation asks the owner once about decisions, then taste
-ideas (`ui.uxReviewer`) and the user's look (`ui.lookStep`). The builder serves its first visible change as a live
+The short report carries the Checked line; the main conversation asks the owner once about decisions, then the UX round
+(`ui.uxReviewer`, skill `orchestrate`: `ux-round.md`) and the user's look (`ui.lookStep`). The builder serves its first visible change as a live
 preview on a free port (never the owner's dashboard port, never `--restart`), posts the address as a story step for
 the dashboard agent line; self-stop after 30 minutes or job end. Stop preview/measure children before reporting.
 With the brief line `Look: first` it also stops there for the owner's first look (skill `orchestrate`, `notice.md`).

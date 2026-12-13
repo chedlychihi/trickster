@@ -35,7 +35,7 @@ function withDefaults(raw = {}) {
   const work = structuredClone(DEFAULTS);
   work.default = raw.default ?? work.default;
   work.awayMerge = raw.awayMerge ?? work.awayMerge;
-  for (const name of NAMES) work.profiles[name] = { ...work.profiles[name], ...structuredClone(raw.profiles?.[name]) };
+  for (const name of NAMES) work.profiles[name] = { ...work.profiles[name], ...structuredClone(raw.profiles?.[name]), uxFindings: { ...work.profiles[name].uxFindings, ...raw.profiles?.[name]?.uxFindings } };
   work.storiesSet = NAMES.filter((name) => raw.profiles?.[name]?.stories !== undefined);
   return work;
 }

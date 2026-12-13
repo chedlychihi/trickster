@@ -77,7 +77,7 @@ keeps the layout) keeps today's path: one drawing, compare first, the owner says
    final"`); the spec's `Targets:` line names the labels with the SHA the owner confirmed (Spec values, "Targets by
    label"). Then the spec review, the tests and the build as today.
 9. After the build: the reviewer (card-reviewer, then the ux-reviewer's picture check) shoots the built screen with
-   `trickster shot --compare`, saves each compare on the story (it replaces the previous compare of that target) and
+   `trickster shot --compare`, saves each compare on the story (it replaces the previous compare of that target, and only that: the story's Before, Agreed and After pictures stay, #892) and
    fills the target checklist from the compare pictures; the builder's own "same" never counts. After the owner's
    Look OK (`ui.lookStep`) comes one remarks round (question: merge as is / remarks) before the merge.
 

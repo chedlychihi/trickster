@@ -1,3 +1,4 @@
+<!-- template: spec -->
 # Screen targets in one sitting: values and tests (story #343)
 
 The values and the Test plan of [screen-targets](screen-targets.md); the flow and parts are there. The page and image
@@ -28,7 +29,7 @@ gates and their attack tests: [screen-targets-security](screen-targets-security.
   captioned `built`, right the target captioned `target: <file name>` (escaped), 16 px apart, top-aligned, width the
   sum, height the taller one plus the caption row, white background. Made as a temp HTML page (folder under
   `os.tmpdir()`, removed after) of the two files by `pathToFileURL`, shot by the same capture. With `--story <id>
-  --label "<text>"` it goes on the story through the picture code in-process (`--replace`). Label convention:
+  --label "<text>"` it goes on the story through the picture code in-process (`--replace`, for this label only: the UX round keeps every Before, Agreed and After picture, #892). Label convention:
   `<screen> <width>: built vs target`.
 - `trickster story picture <id> <file> [--label "<text>"] [--replace]`: copies the file (the source stays; a source
   that is a link is refused). A label is 1-120 characters with no Unicode Cc (newline, NUL, DEL, C1 included), Zl, Zp or bidi control (U+202A-202E, U+2066-2069), and no `"`; with `--label`
