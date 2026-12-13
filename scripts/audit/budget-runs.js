@@ -7,6 +7,9 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync, execFileSync } = require("node:child_process");
+const { copyTree } = require("../lib/artifacts");
+const { hashDir } = require("../../hooks/pinned");
+const { PARTS } = require("./budgets");
 
 const ROOT = path.join(__dirname, "..", "..");
 const CLI = path.join(ROOT, "bin", "trickster.js");
@@ -21,7 +24,7 @@ function envOf(dir, main, extra = {}) {
   Object.assign(env, {
     HOME: home, USERPROFILE: home, APPDATA: path.join(home, "AppData"), LOCALAPPDATA: path.join(home, "Local"),
     TEMP: path.join(dir, "tmp"), TMP: path.join(dir, "tmp"), TMPDIR: path.join(dir, "tmp"),
-    CLAUDE_PROJECT_DIR: main, TRICKSTER_LOCKS_DIR: path.join(dir, "locks"),
+    CLAUDE_PROJECT_DIR: main, TRICKSTER_LOCKS_DIR: path.join(dir, "locks"), TRICKSTER_GH: path.join(dir, "gh.js"),
     GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: path.join(home, ".gitconfig"), GIT_TERMINAL_PROMPT: "0",
   }, extra);
   return env;
@@ -47,22 +50,34 @@ function sample() {
   for (const [key, value] of [["user.email", "t@example.com"], ["user.name", "t"], ["commit.gpgsign", "false"], ["maintenance.auto", "false"]]) git("config", key, value);
   git("add", "-A");
   git("commit", "-q", "-m", "start");
+  fs.writeFileSync(path.join(dir, "gh.js"), 'process.stdout.write("[]");\n'); // a gh that knows no pull request: never the user's GitHub
+  // what `update` saves, as the other tests' saveCopy does (test/helpers/project.js), and no dashboard started by the session-start hook
+  const pin = require(path.join(ROOT, "package.json")).version;
+  const copy = path.join(main, ".trickster", "pkg", `v${pin}`);
+  for (const part of PARTS) copyTree(path.join(ROOT, part), path.join(copy, part));
+  fs.writeFileSync(path.join(main, ".trickster", "pkg", `v${pin}.json`), JSON.stringify({ version: pin, commit: "0".repeat(40), sha256: hashDir(copy) }));
+  const trust = path.join(main, ".git", "trickster"); // the git common dir of a main checkout (scripts/lib/main-checkout.js trustDir)
+  fs.mkdirSync(trust, { recursive: true });
+  fs.writeFileSync(path.join(trust, "switches.json"), JSON.stringify({ dashboardStart: { value: "off", at: "2026-01-01T00:00:00.000Z", by: "owner" } }));
   run(process.execPath, [CLI, "story", "add", "A sample story", "--kind", "fix", "--size", "S"], { cwd: main, env });
   return { dir, main, env };
 }
 
 /** The hook names hooks/hooks.json starts before and after a Bash command: [{ event, name }] */
-function bashHooks() {
+function hooksOf(events, tool) {
   const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
   const found = [];
-  for (const event of ["PreToolUse", "PostToolUse"]) {
+  for (const event of events) {
     for (const entry of hooks[event] || []) {
-      if (entry.matcher && !new RegExp(`^(?:${entry.matcher})$`).test("Bash")) continue;
+      if (entry.matcher && !new RegExp(`^(?:${entry.matcher})$`).test(tool)) continue;
       for (const one of entry.hooks) found.push({ event, name: /pinned\.js"?\s+([\w-]+)/.exec(one.command)[1] });
     }
   }
   return found;
 }
+
+/** The text with the folder, in both slash forms, replaced by <sample>: the same length on every computer */
+const scrubFolder = (text, dir) => text.split(dir).join("<sample>").split(dir.replace(/\\/g, "/")).join("<sample>");
 
 /** What one log says: programs started, different files read, modules loaded (summed over the node programs) */
 function tally(log) {
@@ -78,7 +93,7 @@ function tally(log) {
 function measureRuns() {
   const one = sample();
   try {
-    const hookRuns = bashHooks().map(({ event, name }) => [path.join(ROOT, "scripts", "hooks", `${name}.js`), [], JSON.stringify({ hook_event_name: event, session_id: "budgets", cwd: one.main, tool_name: "Bash", tool_input: { command: "git status" }, ...(event === "PostToolUse" ? { tool_response: { stdout: "", stderr: "", interrupted: false } } : {}) })]);
+    const hookRuns = hooksOf(["PreToolUse", "PostToolUse"], "Bash").map(({ event, name }) => [path.join(ROOT, "scripts", "hooks", `${name}.js`), [], JSON.stringify({ hook_event_name: event, session_id: "budgets", cwd: one.main, tool_name: "Bash", tool_input: { command: "git status" }, ...(event === "PostToolUse" ? { tool_response: { stdout: "", stderr: "", interrupted: false } } : {}) })]);
     const commands = {
       "story show": [[CLI, ["story", "show", "1"]]],
       "story list": [[CLI, ["story", "list"]]],
@@ -95,10 +110,18 @@ function measureRuns() {
       seconds[command] = Math.round((Date.now() - began) / 10) / 100;
       for (const [kind, n] of Object.entries(tally(log))) counts[`${command}.${kind}`] = n;
     }
-    return { counts, seconds };
+    // the session-start text: what the SessionStart hooks hand to the session, the sample's folder replaced by a word
+    let start = 0;
+    for (const { event, name } of hooksOf(["SessionStart"], "")) {
+      const ran = run(process.execPath, [path.join(ROOT, "scripts", "hooks", `${name}.js`)], { cwd: one.main, env: envOf(one.dir, one.main), input: JSON.stringify({ hook_event_name: event, session_id: "budgets", cwd: one.main, source: "startup" }) });
+      let said = ran.stdout;
+      try { const out = JSON.parse(ran.stdout); said = [out.hookSpecificOutput?.additionalContext, out.systemMessage].filter(Boolean).join(""); } catch (error) { said = ran.stdout; } // not JSON: the plain text counts
+      start += scrubFolder(said, one.dir).length;
+    }
+    return { counts, seconds, text: { "sessionChars.start": start } };
   } finally {
     try { fs.rmSync(one.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (error) { process.stderr.write(`budgets: ${one.dir} left in temp (${error.code})\n`); }
   }
 }
 
-module.exports = { measureRuns, bashHooks };
+module.exports = { measureRuns, hooksOf, scrubFolder };
