@@ -56,6 +56,6 @@ After each merge and each agent's report (`trickster:tracker` for a big pass):
   merged PR, destination, user's reason or hold date as required; nothing closes automatically or is deleted.
 - Old Inbox items and woken snoozes come up in the triage pass (`batch.md`), buried steps in the sweep, never in a question of their own.
   The user confirms drops and `wont-do`; an agent records either as a `later` proposal.
-- A hold names its end: `story hold <id> "<why>" --after <n>|"PR <n>"` or `--until <date>`; words only (`--words`) when neither fits. `Waits to ask:` is one round, at most 4: `hold <id> --still-true`, `resume`, `resolve`.
+- A hold names its end: `story hold <id> "<why>" --after <n>|"PR <n>"` or `--until <date>`; `--words` when neither fits. `Waits to ask:`: one round, 4 at most: `hold <id> --still-true`, `resume`, `resolve`.
 - Needs-you lines current: only what is still needed, with the exact command or clicks.
 - Stories linked under their main (`--parent <main id>`, one level); show the in-flight caps as counts ("2/2 in flight"); a start over a cap stays in To do with a `capped` fact, never in the Inbox.

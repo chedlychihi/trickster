@@ -3,7 +3,7 @@
 
 Feature: a story on hold says what it waits for in a form trickster can check: another story, a pull request or a date. When that is reached the story is free again by itself. A wait that only words can say is shown to the owner again after
   some days, with one question: is it still true?
-Goal: the owner, 13-12: "old specs or notes get deprecated and its time to implement them we dont notice". Seen that day: #819, #836, #878 and #893 were on hold for stories already done; 29 stories carried a tag `after-gng`, 8 of them were
+Goal: the owner, 13-12: "old specs or notes get deprecated and its time to implement them we dont notice". Seen that day: #819, #836, #878 and #893 were on hold for stories already done; 29 stories carried a tag that meant "after the first project", 8 of them were
   built or covered meanwhile; the wait "two weeks of real use" of 05-12 was copied into a new spec and a new story.
 Who: the owner (answers "still true?"), the main conversation (puts stories on hold, reads what is free), every project that uses trickster.
 Targets: none (terminal text only; no screen).
