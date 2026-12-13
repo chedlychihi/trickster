@@ -13,7 +13,7 @@ const { fact, redPr, firstLine } = require("./train-red");
 const { writeJson } = require("../lib/artifacts");
 const { appendRun } = require("../lib/runs");
 const { remoteBase } = require("../lib/branches");
-const { ready, mergeLock, mergePr, released, rebuildGraph, PR_FIELDS } = require("./merge");
+const { ready, mergeLock, mergePr, released, PR_FIELDS } = require("./merge");
 const { localGate, clearStaleRefs, versionParent } = require("./merge-gate");
 const { readChecks, report, refusal, clean } = require("./pr-checks");
 const { publishes, versionCommit, publish } = require("./dev-release");
@@ -163,7 +163,6 @@ async function runGroup(t, prs) {
     if (git(root, "rev-parse", `${remoteBase(t.base)}^{tree}`) === git(root, "rev-parse", `${tip}^{tree}`)) { released(ctx, repo, last, version); as = ` as v${version}`; step("tag", "green"); }
     else console.log(`Train: ${t.base} is not the gated tree after the merges; v${version} not tagged`);
   }
-  rebuildGraph(ctx, gate.config, t.base);
   console.log(`Train: PR ${listOf(merged)}: green, merged${as}${lastMerge ? ` (${lastMerge.slice(0, 7)})` : ""}`);
   tidy();
 }
