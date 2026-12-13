@@ -133,16 +133,27 @@ function parts(map, args) {
   return { lines, data: { question: "parts", parts: shown, more: rows.length - shown.length }, short };
 }
 
+/** Spec value 7's two notes for the files asked about: users that import a part under another name, files that hold the path in pieces */
+function seeing(map, files, names, extra) {
+  const users = new Set(files.flatMap((file) => [...importersOf(map, file).keys()]));
+  const renamed = [...users].filter((user) => names.some((name) => map.files.get(user).renamed.has(name)));
+  const pieces = [...map.files].filter(([user, one]) => !users.has(user) && !isTest(user) && one.pieces.some((piece) => files.some((file) => file === piece || file.endsWith(`/${piece}`)))).map(([user]) => user);
+  if (renamed.length) extra.push(`renamed on import: ${cap(renamed)}`);
+  if (pieces.length) extra.push(`path in pieces: ${cap(pieces)}`);
+}
+
 function uses(map, args, extra) {
   if (!args[0]) throw new Error("usage: trickster map uses <file or name>");
   const target = slashes(args[0]);
   const testsOf = testsReaching(map, extra);
   if (map.tracked.has(target)) {
     const users = usersOfFile(map, target).sort(byFile), tests = testsOf(target);
+    seeing(map, [target], map.files.get(target)?.parts.map((part) => part.name) || [], extra);
     return { lines: block(target, users, tests), data: { question: "uses", homes: [{ file: target, users, tests }] }, files: [target] };
   }
   if (target.length < MIN_NAME) return { lines: [], data: { question: "uses", homes: [] }, short: true };
   const every = homesByName(map).get(target) || [], list = every.some((home) => home.exported) ? every.filter((home) => home.exported) : every; // a private copy of a shared name is no home of it
+  seeing(map, list.map((home) => home.file), [target], extra);
   if (!list.length) return { lines: [`nothing found for ${target}: searched ${number(map.read)} files`], data: { question: "uses", homes: [] } };
   if (PLAIN.test(target) || list.length > 1) extra.push(`${target}: ${list.length > 1 ? "several homes" : "a plain lowercase word"}, found through imports only (a file that only holds the word is not listed)`);
   const rows = usersOfName(map, target, list, holding(map, [target]).get(target)).map(({ home, users }) => ({ ...home, users: users.sort(byFile), tests: testsOf(home.file, target) }));
@@ -185,6 +196,7 @@ function storiesOn(root, files, extra) {
 function touches(map, args, extra) {
   const files = (args.length ? args : branchChanges(map.root)).map(slashes);
   const testsOf = testsReaching(map, extra), stories = storiesOn(map.root, files, extra);
+  seeing(map, files, files.flatMap((file) => map.files.get(file)?.parts.map((part) => part.name) || []), extra);
   const found = files.map((file) => ({ file, users: usersOfFile(map, file).sort(byFile), tests: testsOf(file), stories: stories[file] || [] }));
   const lines = found.flatMap((one) => block(one.file, one.users, one.tests, one.stories.length ? [`  stories: ${one.stories.map((story) => `#${story.id} ${story.how} ${story.file}`).join(", ")}`] : []));
   return { lines, data: { question: "touches", files: found }, files };

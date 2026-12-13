@@ -32,7 +32,15 @@ const jsDef = (extra = "") => word(new RegExp(`^(?:export\\s+(?:default\\s+)?)?(
 const jsComputed = (text) => [...text.matchAll(/(?<![.\w$])(?:require|import)\s*\(/g)].some((found) =>
   !/^\s*(?:'[^'\n]*'|"[^"\n]*"|`[^`$\n]*`)\s*[,)]/.test(text.slice(found.index + found[0].length)));
 const jsPass = /module\.exports\s*=\s*require\s*\(|\bexport\s*(?:\*|\{[^}]*\})\s*(?:as\s+\w+\s*)?from\b|\.\.\.\s*require\s*\(|\bexports\.\w+\s*=\s*require\s*\(/;
-const jsImports = (text) => ImportMap.scan(text).requires;
+let last = null; // one scan per file: the imports and the paths in pieces read the same text
+const scanned = (text) => (last?.text === text ? last.found : (last = { text, found: ImportMap.scan(text) }).found);
+const jsImports = (text) => scanned(text).requires;
+// a call whose string arguments are the path's pieces: require(path.join(__dirname, "..", "lib", "x.js")) or load("lib", "x.js")
+const jsPieces = (text) => scanned(text).runs.filter((run) => run.parts.length > 1).map((run) => run.parts.join("/"));
+/** The names a file imports under another name: { esc: safe } / { esc as safe } / from x import esc as safe */
+const renamesOf = (text) => new Set([...text.matchAll(/\{([^}]*)\}\s*(?:=\s*(?:await\s+)?require\b|from\b)/g)].flatMap((found) => found[1].split(","))
+  .concat([...text.matchAll(/^[ \t]*from[ \t]+\S+[ \t]+import[ \t]+([^\n]*)/gm)].flatMap((found) => found[1].replace(/[()#].*/, "").split(",")))
+  .map((one) => /^\s*([\w$]+)\s*(?::|\bas\b)\s*([\w$]+)\s*$/.exec(one)).filter((one) => one && one[1] !== one[2]).map((one) => one[1]));
 const NAMES = (list) => list.replace(/[()]/g, "").split(",").map((one) => one.trim().split(/\s*(?::|\bas\b|=)\s*/)[0]).filter(Boolean);
 const members = (text, alias) => [alias, ...[...text.matchAll(new RegExp(`(?<![\\w$.])${alias.replace(/\$/g, "\\$")}\\s*\\.\\s*([\\w$]+)`, "g"))].map((found) => found[1])];
 /** { spec -> the names one import binds, or null when any word may name it }: destructured names, or what is used through the alias */
@@ -63,9 +71,9 @@ const mods = (...kinds) => `(?:(?:${kinds.join("|")})\\s+)*`;
 
 /** One row per language: byName true when an import is a namespace or a folder, not a file; `def(line)` -> a part's name */
 const LANGUAGES = [
-  { name: "JavaScript", exts: [".js", ".mjs", ".cjs", ".jsx"], byName: false, hash: false, imports: jsImports, computed: jsComputed, pass: jsPass,
+  { name: "JavaScript", exts: [".js", ".mjs", ".cjs", ".jsx"], byName: false, hash: false, imports: jsImports, pieces: jsPieces, computed: jsComputed, pass: jsPass,
     taken: jsTaken, binds: jsBinds, skip: /=\s*(?:await\s+)?require\s*\(/, def: jsDef() },
-  { name: "TypeScript", exts: [".ts", ".tsx", ".mts", ".cts"], byName: false, hash: false, imports: jsImports, computed: jsComputed, pass: jsPass,
+  { name: "TypeScript", exts: [".ts", ".tsx", ".mts", ".cts"], byName: false, hash: false, imports: jsImports, pieces: jsPieces, computed: jsComputed, pass: jsPass,
     taken: jsTaken, binds: jsBinds, skip: /=\s*(?:await\s+)?require\s*\(/, def: jsDef("|abstract\\s+class\\s+|interface\\s+|type\\s+|(?:const\\s+)?enum\\s+") },
   { name: "Python", exts: [".py"], byName: false, hash: true, binds: pyBinds, open: (name) => !name.startsWith("_"), computed: (text) => /\b(?:importlib\.import_module|__import__)\s*\(/.test(text), pass: /^[ \t]*from\s+\S+\s+import\s+\*/m,
     imports: (text) => text.split("\n").flatMap((line) => {
@@ -102,7 +110,7 @@ for (const row of LANGUAGES) {
       if (name) parts.push({ name, line: at + 1, comment: commentAbove(lines, at, row.hash), exported: taken ? /^export\b/.test(line) || taken.has(name) : !row.open || row.open(name) });
     });
     const imports = row.imports(text);
-    return { imports, binds: row.binds ? row.binds(text, imports) : new Map(), parts, computed: row.computed(text), pass: Boolean(row.pass && row.pass.test(text)) };
+    return { imports, binds: row.binds ? row.binds(text, imports) : new Map(), parts, renamed: renamesOf(text), pieces: row.pieces ? row.pieces(text) : [], computed: row.computed(text), pass: Boolean(row.pass && row.pass.test(text)) };
   };
 }
 
