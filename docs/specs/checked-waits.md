@@ -127,7 +127,8 @@ Critic: spec-reviewer 13-12 at 20393b87 (draft), 9 findings
 - the claim came from the old branch, not from the card → Spec value 5, one mark instead of a card flag
 - guessing waits in spec sentences and tags → dropped, Alternatives
 - stored names, writer and calendar day were open → Contract, Spec value 2
+Round 13-12: a dropped story is asked about, the questions come later each time, named waits are asked after 28 days, waits inside spec text stay the critic's.
 
 ## Status
 
-Draft 13-12, waits for the round with the owner.
+agreed 13-12 by the owner, all values as written. Next: tests first.
