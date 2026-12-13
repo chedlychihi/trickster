@@ -155,3 +155,70 @@ test("batch done prints the finished tracks and never the loose list", { timeout
   assert.doesNotMatch(text, /#2\b/);
   assert.doesNotMatch(text, /loose|in no track/i);
 });
+
+// --- fix round 1 (PR 439): value 11 through accept, one profile read, small ones ---------------------------------------
+const OWNERS = /Tracks and plan notes are the owner's/;
+const bytesOf = (p) => [fs.readFileSync(path.join(p.state, "plan.json"), "utf8"), fs.readFileSync(p.listFile, "utf8")];
+
+test("an agent's triage accept with --track is refused by environment, plan.json and the story unchanged", { timeout: 120000 }, (t) => {
+  const p = accepting(t, [track("t1", [])]), before = bytesOf(p);
+  const done = p.as("builder", "triage", "3", "accept", "--main", "2", "--track", "t1");
+  assert.equal(done.status, 1);
+  assert.match(done.stderr, OWNERS);
+  assert.deepEqual(bytesOf(p), before);
+  assert.equal(p.as("builder", "triage", "3", "accept", "--main", "2").status, 0, "without --track an agent's accept stays as today");
+});
+
+test("a caller found in the call log is refused the same way, in triage and in sweep apply", { timeout: 120000 }, (t) => {
+  const p = accepting(t, [track("t1", [])]), before = bytesOf(p);
+  const { openStore } = require("../../scripts/story/store");
+  const store = openStore(p.main), said = [];
+  const ctx = { store, env: {}, out: () => {}, err: (text) => said.push(text), local: (id) => ({ id }), cwd: p.wt, caller: () => "builder" };
+  assert.equal(require("../../scripts/story/cli-inbox").run("triage", ["3", "accept", "--main", "2", "--track", "t1"], ctx), 1);
+  const file = path.join(p.dir, "apply.json");
+  fs.writeFileSync(file, JSON.stringify({ items: [{ kind: "triage", id: 3, exit: "accept", main: 2, track: "t1", updatedAt: p.item(3).updatedAt }] }));
+  assert.equal(require("../../scripts/story/sweep-apply").run(["apply", file], ctx), 1);
+  assert.equal(said.length, 2);
+  assert.deepEqual(bytesOf(p), before);
+});
+
+test("the guard refuses story triage with --track in every form, and leaves an accept without it", { timeout: 120000 }, () => {
+  const { refusal } = require("../../scripts/hooks/fact-guard");
+  for (const form of ["triage 3 accept --main 2 --track t", "triage 3 accept --track=t --main 2", "triage 3 accept --main 2 --aim ship --track t --gain small"]) {
+    assert.match(String(refusal(`trickster story ${form}`)), OWNERS, form);
+  }
+  assert.equal(refusal("trickster story triage 3 accept --main 2"), null);
+});
+
+test("one planText reads the profile once, and a complete context reads it never", { timeout: 120000 }, (t) => {
+  const mode = require("../../scripts/lib/workflow-mode");
+  const real = mode.profileOf;
+  let reads = 0;
+  t.mock.method(mode, "profileOf", (...args) => { reads += 1; return real(...args); });
+  const p = accepting(t, []);
+  const { openStore } = require("../../scripts/story/store");
+  const store = openStore(p.main), list = store.read();
+  planner.planText(list, null, { store, facts: [] });
+  assert.equal(reads, 1);
+  reads = 0;
+  planner.planText(list, null, { store, facts: [], planOrder: "track", prepareMinutes: 180 });
+  assert.equal(reads, 0);
+});
+
+test("a track name in jumps track is one line", { timeout: 120000 }, () => {
+  const items = [story(1, { gain: "small" }), story(2, { gain: "large" })];
+  const tracks = [track("b", [1], { name: "Top\nname" }), track("a", [2], { name: "Low\nline" })];
+  const entries = rank(items, { tracks, planOrder: "track" });
+  const jumped = entries.map((entry) => entry.because).filter((text) => /jumps track/.test(text));
+  assert.ok(jumped.length, "one story jumps");
+  for (const text of jumped) assert.doesNotMatch(text, /\n/);
+});
+
+test("Away counts the stories already in flight against the cap; one in flight is no new start", { timeout: 120000 }, () => {
+  const { awayPlan } = require("../../scripts/story/needs-you");
+  const cfg = config({ profiles: { normal: { stories: 2 } } });
+  cfg.modes.awayLengths = [8];
+  const plan = awayPlan({ stories: [story(1, { stage: "building", agent: "a" }), story(2), story(3)], config: cfg });
+  assert.deepEqual(plan.ids, [2]);
+  assert.match(plan.left, /#3.*cap/);
+});
