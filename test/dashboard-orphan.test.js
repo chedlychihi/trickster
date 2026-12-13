@@ -189,7 +189,7 @@ test("dashboard --restart: a pid file naming another live process that a fake li
   await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
   t.after(() => server.close());
   fs.mkdirSync(path.join(p.main, ".trickster"), { recursive: true });
-  fs.writeFileSync(path.join(p.main, ".trickster", "dashboard.json"), JSON.stringify({ pid: victim.pid, port, url: `http://127.0.0.1:${port}`, token: "x" }));
+  fs.writeFileSync(path.join(p.main, ".trickster", "dashboard.json"), JSON.stringify({ pid: victim.pid, port, url: `http://127.0.0.1:${port}` }));
   const run = startCli(t, p.main, ["--restart", "--port", String(port)]);
   assert.equal(await run.exited, 1);
   assert.equal(victim.exitCode, null, "the other process is still alive");

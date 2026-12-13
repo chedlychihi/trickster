@@ -27,6 +27,7 @@ Check in order:
 Brief line `Pass: builder`: instead of checks 0-3, read the spec as its builder: what you would guess, build
 differently or split. Same output; hand-off `<handoff-dir>/<job>-spec-reviewer-builder.md`; it writes no `fact:` line.
 Spec wording is a low, never CHANGES.
+Stale spec (the brief names merges since its pin): read those changes against its flow, values and Touches; in doubt it is affected.
 Skip what open stories already cover (`trickster story list`) and choices the rules already settle.
 Output (at most 8 findings, best first): kind (uncovered, general form, win, cost, changeability, gap), the problem in one line, the evidence, the spec
 change in one line, effort S/M, recommended yes/no. Hand-off: `<handoff-dir>/<job>-spec-reviewer.md`; return

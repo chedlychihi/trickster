@@ -42,6 +42,7 @@ In this order:
 - Postponed: each "#id (short name): postponed N times: speeds up <stories>" line, wherever the story sits. The user
   decides it out loud: on the path, or parked with a reason.
 - Merged, not moved: each line as printed; the story moves to Done (`story set <id> --stage done`).
+- Stale: the line `Stale: #a (title), …` as printed; compare all in one go (`spec-ready <id> --changes`), one round for those affected. Away: an affected story is skipped and named.
 - Clashes: each line as printed; the Path question settles each one out loud: order the pair (`story set <id> --after
   <other>`) or accept that the later one rebases on the earlier.
 
