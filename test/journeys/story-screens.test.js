@@ -38,6 +38,14 @@ test("a card names a drawing Agreed: the last picture while the story is not bui
   assert.deepEqual(names([`${BOARD}: final`]), ["Agreed"]);
 });
 
+test("an extra picture at the end does not push the After out of the card: the first Before and the newest After show (owner 13-12)", T, () => {
+  const all = [`Before: ${BOARD}`, `${BOARD}: final`, `After: ${BOARD}`];
+  assert.deepEqual(names([...all, "notes é"]), ["Before", "After"]);
+  assert.deepEqual(names([...all, null]), ["Before", "After"]);
+  assert.deepEqual(names([...all, `After: ${NARROW}`]), ["Before", "After"]);
+  assert.deepEqual(names(["notes é", `Before: ${BOARD}`]), ["Before"]);
+});
+
 test("an unlabelled pair keeps today's names: first Before, last After; one alone is Before", T, () => {
   assert.deepEqual(names([null, null]), ["Before", "After"]);
   assert.deepEqual(names([null]), ["Before"]);
