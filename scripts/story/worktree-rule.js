@@ -9,6 +9,7 @@ const { isProtected } = require("../lib/branches");
 const { clean } = require("../ship/pr-checks");
 const { openStore } = require("./store");
 const { parseRef } = require("./clone");
+const { reposBelow, repoHolds, agentsOf } = require("./worktree-below");
 
 const local = gitWith(20000), net = gitWith(60000); // the fetch and the pushes are network calls
 const HOURS = 3600000;
@@ -20,6 +21,10 @@ const s7 = (sha) => String(sha).slice(0, 7);
 const keep = (why) => ({ go: false, why });
 /** every part kept for one reason (what could not be read, or why the story does not count): the parts are not known to exist */
 const none = (id, why) => ({ id, unread: true, tree: keep(why), local: keep(why), remote: keep(why) });
+
+/** The folders git lists: [{ path, branch (short name or null), locked (its reason, "" without one, or null) }], the main folder first */
+const listTrees = (root) => local(root, "worktree", "list", "--porcelain").split(/\r?\n\r?\n/).map((block) => ({ path: /^worktree (.*)$/m.exec(block)?.[1],
+  branch: /^branch refs\/heads\/(.*)$/m.exec(block)?.[1] || null, locked: /^locked(?: (.*))?$/m.exec(block)?.[1] ?? (/^locked/m.test(block) ? "" : null) })).filter((one) => one.path);
 
 /** What is in a folder, links never followed: { links, files, newest } (`.git` skipped) */
 function scan(dir, found = { links: [], files: 0, newest: 0 }) {
@@ -33,10 +38,10 @@ function scan(dir, found = { links: [], files: 0, newest: 0 }) {
   return found;
 }
 
-/** `git status` of a folder: { changed, untracked, ignored (files, links left out) }; a link is never work */
+/** `git status` of a folder: { changed, untracked, ignored (files, links left out), dirs (the ignored folders, links left out) }; a link is never work */
 function statusOf(dir) {
   const out = local(dir, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored=matching").split("\0").filter(Boolean);
-  const found = { changed: 0, untracked: 0, ignored: 0 };
+  const found = { changed: 0, untracked: 0, ignored: 0, dirs: [] };
   for (let at = 0; at < out.length; at += 1) {
     const mark = out[at].slice(0, 2), name = out[at].slice(3).replace(/\/$/, "");
     if (/^[RC]/.test(mark)) at += 1; // a rename lists its old name after it
@@ -44,8 +49,10 @@ function statusOf(dir) {
     let stat = null;
     try { stat = fs.lstatSync(file); } catch (error) { stat = null; } // deleted: a change
     if (stat?.isSymbolicLink()) continue;
-    if (mark === "!!") found.ignored += stat?.isDirectory() ? scan(file).files : 1;
-    else if (mark === "??") found.untracked += 1;
+    if (mark === "!!") {
+      found.ignored += stat?.isDirectory() ? scan(file).files : 1;
+      if (stat?.isDirectory()) found.dirs.push(file);
+    } else if (mark === "??") found.untracked += 1;
     else found.changed += 1;
   }
   return found;
@@ -62,18 +69,34 @@ function sessionIn(ctx, dir) {
 }
 
 /** May the folder `held` of the story go? → { go, why, dir, ignored } */
-function judgeTree(ctx, held, main, { story, facts, wait }) {
+function judgeTree(ctx, held, main, { story, facts, wait, trees }) {
   const dir = held.path, out = (why) => ({ go: false, why, dir });
   if (!fs.existsSync(dir)) return out("its folder is missing: run git worktree prune");
   if (same(dir, main)) return out("it is the main folder");
+  if (held.locked !== null && held.locked !== undefined) return out(`it is locked${held.locked ? `: ${clean(held.locked).slice(0, 80)}` : ""}`);
+  const all = (why) => ({ ...out(why), all: true }); // all: the GitHub branch stays too
   if (inside(dir, process.cwd()) || same(dir, ctx.root)) return out("the command runs from it");
   const at = story.agent ? require("./history").agentAtOf(story, facts) : null;
   if (at && Date.now() - Date.parse(at) < 12 * HOURS) return out("an agent works on it");
+  const running = agentsOf(ctx); // a worktree of the story a listed agent younger than 12 hours works on stays (sync.js clears story.agent once the story is resolved)
+  if (!running) return out("the list of running agents cannot be read");
+  if (story.id && running.some((one) => Number(/^#(\d+)/.exec(one.job || "")?.[1]) === story.id && !(Date.now() - Date.parse(one.since) >= 12 * HOURS))) return out("an agent works on it"); // a time that cannot be read counts as young
   const open = sessionIn(ctx, dir);
   if (open) return out(open);
   const status = statusOf(dir);
   if (status.changed) return out("a changed file in it");
   if (status.untracked) return out("an untracked file in it");
+  const inner = (trees || listTrees(ctx.root)).find((one) => !same(one.path, dir) && inside(dir, one.path));
+  if (inner) return all(`the worktree ${path.basename(inner.path)} lies inside it`);
+  for (const below of status.dirs) { // work below an ignored folder: a repository of its own at any depth
+    let repos;
+    try { repos = reposBelow(below); } catch (error) { return all(`the ignored folder ${path.basename(below)} cannot be read`); }
+    for (const repo of repos) {
+      const holds = repoHolds(repo);
+      if (holds === "cannot be read") return all(`the git repository in ${path.basename(repo)} cannot be read`);
+      if (holds) return all(`an ignored folder holds a git repository (${path.basename(repo)}) with ${holds}`);
+    }
+  }
   if (wait && scan(dir).newest > Date.now() - 2 * HOURS) return out("a file in it changed in the last 2 hours");
   return { go: true, dir, ignored: status.ignored };
 }
@@ -110,10 +133,10 @@ function judge(ctx, arg, { merged = null, config = ctx.config } = {}) {
     net(ctx.root, "fetch", "--quiet", "origin", `+refs/heads/${base}:refs/remotes/origin/${base}`);
     const remote = net(ctx.root, "ls-remote", "--heads", "origin", `refs/heads/${branch}`).split(/\r?\n/).map((line) => line.split("\t")).find(([, name]) => name === `refs/heads/${branch}`);
     have = { local: local(ctx.root, "for-each-ref", "--format=%(objectname)", `refs/heads/${branch}`).toLowerCase() || null, remote: remote?.[0].toLowerCase() || null };
-    trees = local(ctx.root, "worktree", "list", "--porcelain").split(/\r?\n\r?\n/).map((block) => ({ path: /^worktree (.*)$/m.exec(block)?.[1], branch: /^branch (.*)$/m.exec(block)?.[1] })).filter((one) => one.path);
+    trees = listTrees(ctx.root);
   } catch (error) { return none(id, `git cannot be read (${first(error)})`); }
-  const held = trees.find((one) => one.branch === `refs/heads/${branch}`);
-  const parts = (why) => ({ id, branch, number, tree: held ? keep(why) : { exists: false }, local: have.local ? keep(why) : { exists: false }, remote: have.remote ? keep(why) : { exists: false } });
+  const held = trees.find((one) => one.branch === branch);
+  const parts = (why) => ({ id, branch, number, merged: true, tree: held ? keep(why) : { exists: false }, local: have.local ? keep(why) : { exists: false }, remote: have.remote ? keep(why) : { exists: false } });
   const mine = new Set([head]);
   if (merged?.from && String(merged.head).toLowerCase() === head) mine.add(String(merged.from).toLowerCase()); // the Version commit this merge made
   if (have.remote && have.remote !== head) return parts(`GitHub branch moved since the merge (at ${s7(have.remote)}, the PR's last commit is ${s7(head)})`);
@@ -136,12 +159,12 @@ function judge(ctx, arg, { merged = null, config = ctx.config } = {}) {
   if (held) {
     try {
       const facts = require("./facts").readFacts(store.factsFile).facts.filter((one) => [String(id), require("./clone").refOf(id, store.clone())].includes(String(one.story)));
-      tree = { exists: true, ...judgeTree(ctx, held, trees[0].path, { story, facts, wait: !merged }) };
+      tree = { exists: true, ...judgeTree(ctx, held, trees[0].path, { story, facts, wait: !merged, trees }) };
     } catch (error) { tree = { exists: true, ...keep(`git cannot be read (${first(error)})`) }; }
   }
   const stays = held && !tree.go ? keep(tree.why) : null;
-  return { id, branch, number, base, tree,
-    local: have.local ? (stays || { go: true, sha: have.local }) : { exists: false }, remote: have.remote ? { go: true, sha: have.remote } : { exists: false } };
+  return { id, branch, number, base, merged: true, tree,
+    local: have.local ? (stays || { go: true, sha: have.local }) : { exists: false }, remote: have.remote ? (tree.all ? stays : { go: true, sha: have.remote }) : { exists: false } };
 }
 
-module.exports = { judge, scan, first, keep, local, net, same };
+module.exports = { judge, judgeTree, listTrees, scan, first, keep, local, net, same };

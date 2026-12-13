@@ -1,0 +1,149 @@
+// #877 part 2 (docs/specs/own-cleanup.md, values 4 and 9; journeys own-cleanup 4): the sweep `trickster cleanup [--dry-run]`,
+// by hand and at Batch done (`trickster story batch done`). Interface chosen by these tests (the spec leaves the wording;
+// the builder follows it): new scripts/story/cleanup.js with main(args) behind `trickster cleanup`; Batch done calls the same
+// sweep with `auto`. Printed, one line per kind, in this form: `<kind>: <n> removed, <n> kept` for the kinds `worktrees`,
+// `branches`, `GitHub branches`, `saved versions`, `agents` and `runs`; then at most 5 lines `  kept <what>: <reason>` and,
+// for the rest, `  +<n> more`. `--dry-run` prints the same lines (after `Dry run: nothing removed`) and removes nothing.
+// The first sweep in a clone (Batch done, also unattended) removes nothing and prints `First sweep in this clone: nothing
+// removed. Run: trickster cleanup` above the same list; once `trickster cleanup` (not --dry-run) ran there, Batch done
+// sweeps by itself. A second sweep while one runs: `Another sweep is running (pid <n>)`, nothing removed (the lock file is
+// <state>/cleanup.lock, as withLock writes it). Fixture: test/helpers/own-sweep.js (temp repositories, bare remote, fake gh).
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawn } = require("node:child_process");
+const { sweeping } = require("../helpers/own-sweep");
+
+const NORMAL = (cleanup) => ({ work: { profiles: { normal: { cleanup } } } });
+const ready = (p, opts) => { p.mergedOn(1, opts); p.age(); }; // PR #1 merged on GitHub; its folder quiet for 5 hours
+const FIRST = /^First sweep in this clone: nothing removed\. Run: trickster cleanup$/m;
+
+test("Batch done, first sweep in the clone: prints the list and the command, removes nothing", { timeout: 120000 }, (t) => {
+  const p = sweeping(t);
+  ready(p);
+  const run = p.batchDone();
+  assert.equal(run.status, 0, p.say(run));
+  assert.match(run.stdout, /^Batch sweep done:/m, "Batch done itself still ran");
+  assert.match(run.stdout, FIRST);
+  assert.match(run.stdout, /^worktrees: 1 removed, \d+ kept$/m, "the list says what would go");
+  p.stays();
+});
+
+test("Batch done, first sweep, unattended (Away): the same, nothing removed", { timeout: 120000 }, (t) => {
+  const p = sweeping(t);
+  ready(p);
+  p.away();
+  const run = p.batchDone();
+  assert.equal(run.status, 0, p.say(run));
+  assert.match(run.stdout, FIRST);
+  p.stays();
+});
+
+test("`trickster cleanup` by hand removes a PR merged on GitHub: the folder and both branches, one line per kind", { timeout: 120000 }, (t) => {
+  const p = sweeping(t);
+  ready(p);
+  const run = p.sweep();
+  assert.equal(run.status, 0, p.say(run));
+  p.gone();
+  assert.match(run.stdout, /^worktrees: 1 removed, \d+ kept$/m);
+  assert.match(run.stdout, /^branches: 1 removed, \d+ kept$/m);
+  assert.match(run.stdout, /^GitHub branches: 1 removed, \d+ kept$/m);
+  assert.doesNotMatch(run.stdout, FIRST, "by hand it is not a first sweep");
+  assert.equal(fs.readFileSync(path.join(p.main, "node_modules", "marker.txt"), "utf8"), "main's own\n", "never through a link");
+});
+
+test("after `trickster cleanup` ran in the clone, Batch done sweeps by itself", { timeout: 120000 }, (t) => {
+  const p = sweeping(t, { prs: 2 });
+  ready(p);
+  assert.equal(p.sweep().status, 0);
+  p.gone(1);
+  p.mergedOn(2);
+  p.age(p.treeOf(2));
+  const run = p.batchDone(2);
+  assert.equal(run.status, 0, p.say(run));
+  assert.doesNotMatch(run.stdout, FIRST);
+  assert.match(run.stdout, /^worktrees: 1 removed, \d+ kept$/m);
+  p.gone(2);
+});
+
+test("`--dry-run` prints the same lines and removes nothing; it does not count as the first real sweep", { timeout: 120000 }, (t) => {
+  const p = sweeping(t);
+  ready(p);
+  const run = p.sweep("--dry-run");
+  assert.equal(run.status, 0, p.say(run));
+  assert.match(run.stdout, /^Dry run: nothing removed$/m);
+  assert.match(run.stdout, /^worktrees: 1 removed, \d+ kept$/m);
+  assert.match(run.stdout, /^GitHub branches: 1 removed, \d+ kept$/m);
+  p.stays();
+  assert.match(p.batchDone().stdout, FIRST, "Batch done afterwards is still the first sweep");
+  p.stays();
+});
+
+test("a squash merge is named, not removed: `merged as a new commit, remove by hand`", { timeout: 120000 }, (t) => {
+  const p = sweeping(t);
+  ready(p, { move: false });
+  const run = p.sweep();
+  assert.equal(run.status, 0, p.say(run));
+  p.stays();
+  assert.match(run.stdout, /^worktrees: 0 removed, [1-9]\d* kept$/m);
+  assert.match(run.stdout, /^  kept [^\n]*: merged as a new commit, remove by hand$/m);
+});
+
+test("knob local: the folder and the local branch go, GitHub branches stay and the list says why", { timeout: 120000 }, (t) => {
+  const p = sweeping(t, { config: NORMAL("local") });
+  ready(p);
+  const run = p.sweep();
+  assert.equal(run.status, 0, p.say(run));
+  assert.equal(fs.existsSync(p.tree), false);
+  assert.ok(!p.branches().includes("feature/pr1"));
+  assert.ok(p.remoteBranches().includes("feature/pr1"), "GitHub branches stay");
+  assert.match(run.stdout, /^GitHub branches: 0 removed, [1-9]\d* kept$/m);
+  assert.match(run.stdout, /^  kept [^\n]*: [^\n]*cleanup/m);
+});
+
+test("knob off: Batch done removes nothing and says nothing of a sweep, not even a first one; the command by hand works", { timeout: 120000 }, (t) => {
+  const p = sweeping(t, { config: NORMAL("off") });
+  ready(p);
+  const done = p.batchDone();
+  assert.equal(done.status, 0, p.say(done));
+  assert.doesNotMatch(done.stdout, /First sweep|^worktrees:/m);
+  p.stays();
+  const by = p.sweep();
+  assert.equal(by.status, 0, p.say(by));
+  p.gone();
+});
+
+test("a teammate's merged branch, no story in this clone: not named, not touched", { timeout: 120000 }, (t) => {
+  const p = sweeping(t);
+  ready(p);
+  p.git("branch", "feature/teammate-work", p.base);
+  p.git("push", "-q", "origin", "feature/teammate-work");
+  p.addPrs({ number: 9, state: "MERGED", title: "Theirs", body: "", headRefName: "feature/teammate-work", headRefOid: p.base, baseRefName: "main",
+    url: "https://example.test/pr/9", isCrossRepository: false, createdAt: "2026-11-01T09:00:00.000Z", mergedAt: "2026-11-02T09:00:00.000Z" });
+  const run = p.sweep();
+  assert.equal(run.status, 0, p.say(run));
+  assert.ok(p.branches().includes("feature/teammate-work") && p.remoteBranches().includes("feature/teammate-work"));
+  assert.doesNotMatch(p.say(run), /teammate|#9\b/);
+});
+
+test("two sweeps never run at the same time: a sweep that finds one running removes nothing and says so; its lock is gone after a sweep", { timeout: 120000 }, async (t) => {
+  const p = sweeping(t);
+  ready(p);
+  const holder = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { windowsHide: true, stdio: "ignore" });
+  t.after(() => { if (holder.exitCode === null) holder.kill(); });
+  await new Promise((resolve, reject) => { holder.once("spawn", resolve); holder.once("error", reject); });
+  const lock = path.join(p.state, "cleanup.lock");
+  fs.writeFileSync(lock, JSON.stringify({ pid: holder.pid, at: new Date().toISOString() }));
+  const refused = p.sweep();
+  assert.match(p.say(refused), /Another sweep is running \(pid \d+\)/);
+  p.stays();
+  assert.ok(fs.existsSync(lock), "the other sweep's lock is not taken over");
+  holder.kill();
+  await new Promise((resolve) => (holder.exitCode === null && holder.signalCode === null ? holder.once("exit", resolve) : resolve()));
+  fs.rmSync(lock, { force: true });
+  const run = p.sweep();
+  assert.equal(run.status, 0, p.say(run));
+  p.gone();
+  assert.equal(fs.existsSync(lock), false, "released at the end");
+});

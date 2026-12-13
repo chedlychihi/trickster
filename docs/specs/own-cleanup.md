@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# trickster cleans up after itself: worktrees, branches, temp folders (story #877)
+# trickster cleans up after itself: worktrees, branches, temp folders (story #918, part 2 of #877)
 
 Feature: everything the workflow makes for a job goes when the job is over: the worktree, its branches, old saved versions, dead entries, temp folders.
 Goal: the owner, 12-12: trickster cleans up by itself, and unfinished work is never touched. Counted by hand 12-12: 52 worktrees (34 not needed), 161 local branches (105), 218 GitHub branches (190), 202 saved versions
@@ -63,7 +63,7 @@ Leaving and off:
    (after a merge by this command: no such wait); and it is not the main folder or the one the command runs from. Ignored files (an `.env`, local output) go with the folder; the line at the merge says how many.
    When git, GitHub or the story list cannot be read, nothing of that kind goes.
 4. The sweep, `trickster cleanup [--dry-run]`, at Batch done and by hand: value 2 for every merged story of this clone, also those merged on GitHub; worktrees without a branch (value 3); saved versions (value 5); old runs as today
-   (`state.retentionDays`). Finished agents that stayed listed go after 12 hours, as today; here one whose story is merged goes at once. One line per kind, `<n> removed, <n> kept`, then at most 5 kept ones with their reason and
+   (`state.retentionDays`). Finished agents that stayed listed go after 12 hours, as today; here one whose story is merged goes at once only when no folder of that story stands after the sweep; while its folder stands it goes after 12 hours, and a listed agent younger than that keeps its story's worktree and local branch (value 3). One line per kind, `<n> removed, <n> kept`, then at most 5 kept ones with their reason and
    `+<n> more`. `--dry-run` prints the same and removes nothing. Two sweeps never run at the same time. The first sweep in a clone only prints the list and the command, also unattended; once `trickster cleanup` ran there, the sweep works by itself.
 5. Saved versions: the newest 5 stay, the current one, the one before it (`current.json`), and each version that the config of the base or of a standing worktree names, because the hooks there need that copy.
 6. A lost `.git` file: a folder git lists as a worktree that exists but has no `.git`. Git commands in it act on the repository around it, for a worktree inside the project the main folder (tried 13-12). `trickster doctor` names such
@@ -80,14 +80,11 @@ Leaving and off:
 
 ## Touches
 
-**Files and callers**: part 1 (built): new `scripts/story/worktrees.js` (add, remove), `scripts/story/worktree-rule.js` (what may go, value 3), `scripts/story/worktree-do.js` (the removals and the merge's lines), `scripts/ship/merge.js`,
-  `scripts/ship/train.js`, `scripts/ship/train-github.js` (the cleanup is called last; `ci-merge.js` needed no change), `scripts/lib/config-work.js` (the knob), `scripts/lanes/base-worktree.js` and `scripts/story/clone.js` (one export each), `bin/trickster.js`, `skills/worktree/SKILL.md`,
-  `skills/project-cleanup/SKILL.md`. Part 2: new `scripts/story/cleanup.js`, `scripts/story/cli-cards.js` (Batch done), `scripts/install/update-parts.js`, `scripts/hooks/agents-status.js`, `skills/orchestrate/batch.md`.
-  Part 3: `scripts/hooks/shell-gates.js`, `scripts/checks/setup.js` (doctor), `scripts/story/worktrees.js` (repair). Part 4: new `scripts/lib/own-temp.js`, `bin/trickster.js`, `scripts/lanes/check.js`, `scripts/lanes/short-temp.js`, `test/helpers/project.js`.
+**Files and callers**: part 2: new `scripts/story/cleanup.js`, `scripts/story/cli-cards.js` (Batch done), `scripts/install/update-parts.js`, `scripts/hooks/agents-status.js`, `skills/orchestrate/batch.md`, `bin/trickster.js` (the command and its help line).
 **Old tests**: the merge tests that look at branches after a merge; the Batch done tests; found by grep at build time.
 **Lanes**: story, merge, lib, unit, docs.
 **Build items**: 3, 3, 3 and 2.
-**In flight**: after #894 (`config-work.js`) and #909 (`main-checkout.js` is read here); #906 changes `skills/orchestrate/batch.md` later.
+**In flight**: #894 and #909 are merged; #906 changes `skills/orchestrate/batch.md` later.
 
 ## Alternatives and non-goals
 
@@ -103,6 +100,9 @@ Cost: two GitHub calls per merge; the sweep reads git and the process list once
 Changeability: a new kind of leftover is one more entry in the sweep's list
 
 ## Rollout
+
+Part 1 (built): new `scripts/story/worktrees.js` (add, remove), `scripts/story/worktree-rule.js` (what may go, value 3), `scripts/story/worktree-do.js` (the removals and the merge's lines), `scripts/ship/merge.js`, `scripts/ship/train.js`, `scripts/ship/train-github.js` (the cleanup is called last; `ci-merge.js` needed no change), `scripts/lib/config-work.js` (the knob), `scripts/lanes/base-worktree.js` and `scripts/story/clone.js` (one export each), `bin/trickster.js`, `skills/worktree/SKILL.md`, `skills/project-cleanup/SKILL.md`.
+Part 3: `scripts/hooks/shell-gates.js`, `scripts/checks/setup.js` (doctor), `scripts/story/worktrees.js` (repair). Part 4: new `scripts/lib/own-temp.js`, `bin/trickster.js`, `scripts/lanes/check.js`, `scripts/lanes/short-temp.js`, `test/helpers/project.js`.
 
 The knob is optional, no format step. The first sweep in a clone is a dry run: it prints what would go and the line `trickster cleanup` that does it, also in an unattended run; once that command has run there, the sweep works by itself.
 
@@ -141,8 +141,10 @@ Critic: spec-reviewer 13-12 at fc4b76d1, 8 findings
 - the cut was wrong, "asks once" cannot work → Spec value 10; Rollout
 Round 13-12: GitHub branches too, by default; the first sweep only shows the list; ignored files go with the folder (the owner's choice over keeping it); four PRs in this order.
 Owner: agreed 13-12, values 3203ba01
+Checked: 13-12 at main bbd3bcf91, Batch done (cli-cards.js, #713, #855, #916), the 12 hour limit of listed agents (agents-status.js, #892) and the cleanup of old runs (retention.js) are as values 4 and 5 name them; part 1 built values 1 to 3 and 9 that the sweep reuses; the other merges touch no cleanup
 Build 13-12: the build keeps one more case than value 3 lists: a folder a Claude session was active in during the last 12 hours (the desktop app puts sessions in the worktree folder, and a merge is often started from the main folder); for the owner to confirm.
+Build part 2: the sweep and the merge keep and name one more case: an ignored folder that holds its own git repository with commits no remote has (found in part 1's review, filed in #918 with the owner's yes).
 Checked: 13-12 at main 651152b13, main 651152b1: the settings uxFindings, planOrder, prepareMinutes and triage stand beside the new cleanup setting; fact-guard and call-log changes do not touch worktrees or branches; no value of own-cleanup.md changes
 
 ## Status
-agreed 13-12. Part 1 built (values 1, 2, 3 and 9). Next: part 2 (values 4 and 5, the sweep).
+agreed 13-12. Part 1 built (values 1, 2, 3 and 9). Part 2 (values 4 and 5, the sweep): built.

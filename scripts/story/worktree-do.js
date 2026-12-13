@@ -21,15 +21,15 @@ const removeBranch = (root, name, sha) => local(root, "update-ref", "-d", `refs/
 /** The GitHub branch deleted if it is still at `sha` */
 const removeRemote = (root, name, sha) => net(root, "push", "--quiet", `--force-with-lease=refs/heads/${name}:${sha}`, "origin", `:${name}`);
 
-/** Carries out a verdict of `judge` in order → { went: [what], kept: [[what, why]], ignored } */
-function carryOut(ctx, verdict, { remote = true } = {}) {
+/** Carries out a verdict of `judge` in order (`dry`: only says what would go) → { went: [what], kept: [[what, why]], ignored } */
+function carryOut(ctx, verdict, { remote = true, dry = false } = {}) {
   const went = [], kept = [];
   let ignored = 0, stays = null;
   const step = (what, part, run, why) => {
     if (!here(part)) return;
     if (!part.go) { kept.push([what, part.why]); return; }
     if (why) { kept.push([what, why]); return; }
-    try { run(); went.push(what); return true; } catch (error) { kept.push([what, `${what === "worktree" ? "not removed" : "not deleted"}: ${first(error)}`]); }
+    try { if (!dry) run(); went.push(what); return true; } catch (error) { kept.push([what, `${what === "worktree" ? "not removed" : "not deleted"}: ${first(error)}`]); }
   };
   if (step("worktree", verdict.tree, () => removeFolder(ctx.root, verdict.tree.dir))) ignored = verdict.tree.ignored || 0;
   else if (here(verdict.tree)) stays = `its worktree ${verdict.tree.dir} stays`;

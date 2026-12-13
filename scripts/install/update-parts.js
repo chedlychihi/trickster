@@ -3,7 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { gitPaths, verifyCopy } = require("../../hooks/pinned");
+const { gitPaths, verifyCopy, namedVersion } = require("../../hooks/pinned");
 const { CONFIG_FILE, withDefaults, isInside } = require("../lib/config");
 const { compareVersions } = require("../lib/dev-version");
 const { readJson, writeJson } = require("../lib/artifacts");
@@ -73,4 +73,22 @@ function rollbackNow(root, { out = console.log } = {}) {
   return 0;
 }
 
-module.exports = { CURRENT, UpdateError, shaOf, older, refreshGitHooks, overrideWarnings, clearStaging, writeCurrent, rollbackNow };
+/**
+ * Which saved versions (<state>/pkg/v<version>) stay (value 5 of docs/specs/own-cleanup.md): the newest 5, the current one, the one
+ * before it and each one a config names (`configs`: { "<where>": parsed trickster.config.json } of the base and the standing worktrees).
+ * → { keep: { version: reason }, remove: [version, newest first] }; a name no saved copy has is never added; a name no release or dev version stays
+ */
+function trimVersions({ saved, current, previous, configs = {} }) {
+  const have = new Set(saved), keep = {};
+  const add = (version, why) => { if (have.has(version) && !keep[version]) keep[version] = why; };
+  const named = saved.filter((one) => { try { compareVersions(one, one); return true; } catch { return false; } });
+  const newest = named.sort(compareVersions).reverse();
+  newest.slice(0, 5).forEach((one) => add(one, "newest 5"));
+  add(current, "current");
+  add(previous, "before the current");
+  for (const [where, raw] of Object.entries(configs)) add(namedVersion(raw), `named by ${where}`);
+  saved.filter((one) => !newest.includes(one)).forEach((one) => add(one, "not a version name"));
+  return { keep, remove: newest.filter((one) => !keep[one]) };
+}
+
+module.exports = { trimVersions, CURRENT, UpdateError, shaOf, older, refreshGitHooks, overrideWarnings, clearStaging, writeCurrent, rollbackNow };
