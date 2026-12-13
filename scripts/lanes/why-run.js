@@ -8,6 +8,8 @@ const { spawn, execFile } = require("node:child_process");
 const { chooseCause, limitMs } = require("./why");
 const { allLanes, matches } = require("./plan");
 const { runnerWords } = require("./globs");
+const { startedAtSync } = require("../lib/process-start");
+const { isApproved } = require("./approval");
 
 const flat = (text) => require("../checks/secrets").scrub(text).replace(/\s+/g, " ").trim();
 const seconds = (ms) => `${Math.round(ms / 10) / 100} s`;
@@ -35,11 +37,16 @@ async function stop(child, folder) {
   if (process.platform !== "win32") {
     try { process.kill(-child.pid, "SIGKILL"); } catch (error) { if (error.code !== "ESRCH") throw error; }
   }
-  const active = new Set();
+  const traced = new Map();
   for (const event of events(folder)) {
-    if (event.type === "spawn") active.add(event.pid);
-    if (event.type === "exit") active.delete(event.pid);
+    if (event.type === "spawn") traced.set(event.pid, event.at);
+    if (event.type === "exit") traced.delete(event.pid);
   }
+  // A number can belong to another program by now: kill a traced pid only when its process started when the trace says (2 s, as ownerAlive).
+  const active = new Set([...traced].filter(([pid, at]) => {
+    const start = Number.isFinite(at) ? startedAtSync(pid) : null;
+    return start !== null && Math.abs(start - at) <= 2000;
+  }).map(([pid]) => pid));
   if (process.platform === "win32" && (active.size || child.exitCode === null && child.signalCode === null)) {
     // Include native descendants and children that emptied their environment, while the parent still exists.
     const shell = path.join(process.env.SystemRoot || "C:\\Windows", "System32/WindowsPowerShell/v1.0/powershell.exe");
@@ -68,6 +75,7 @@ async function measure(ctx, input, { limitMs: bound, held } = {}) {
   let head;
   try { head = lane && runner(lane); } catch { /* shell-based and other runners are unsupported */ }
   if (!head) return { code: 0, text: `${file}: this lane does not use Node's runner; no measurement` };
+  if (!isApproved(ctx.trust, lane.command, ctx.config.env.pass, root, lane.testGlob)) return { code: 1, text: `${file}: lane ${lane.name} is not approved; no measurement` };
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-why-"));
   let child, timer, over = false, stopping;
   const start = performance.now(), budget = bound ?? limitMs(lane);

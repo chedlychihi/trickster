@@ -20,7 +20,7 @@ if (folder) {
     const git = command(options.file, options.args?.slice(1)), at = performance.now();
     const result = spawn.call(this, options);
     if (this.pid) {
-      log({ type: "spawn", pid: this.pid });
+      log({ type: "spawn", pid: this.pid, at: Date.now() });
       this.once("exit", () => log({ type: "exit", pid: this.pid }));
     }
     if (git) this.once("close", () => log({ type: "git", command: git, ms: performance.now() - at }));
