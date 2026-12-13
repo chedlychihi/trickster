@@ -9,7 +9,7 @@ const path = require("node:path");
 const { spawnSync, execFileSync } = require("node:child_process");
 const { copyTree } = require("../lib/artifacts");
 const { hashDir } = require("../../hooks/pinned");
-const { PARTS } = require("./budgets");
+const { PARTS } = require("./budget-rules");
 
 const ROOT = path.join(__dirname, "..", "..");
 const CLI = path.join(ROOT, "bin", "trickster.js");

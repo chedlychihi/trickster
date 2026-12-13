@@ -11,7 +11,7 @@ const Quality = require("./test-quality");
 const { longDocs } = require("./doc-lines");
 const Smells = require("./smells");
 const { hygiene } = require("./docs-hygiene");
-const Budgets = require("./budgets");
+const Budgets = require("./budget-rules");
 
 /** The .js files under the scan roots: [{ file, text }] (node_modules and dot folders skipped) */
 function sourcesOf(root, roots, pattern = /\.(c|m)?js$/) {
