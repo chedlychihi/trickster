@@ -131,4 +131,4 @@ Critic: spec-reviewer 12-12 at 4ad3ebad, 8 findings
 Owner: agreed 12-12, values 7073c9e8
 
 ## Status
-agreed 12-12. Next: the test-writer, after #857 is on main.
+agreed 12-12. Tests first: 99c897a6; code 34333174; texts and the fact-guard on feature/a-894-stale-specs.
