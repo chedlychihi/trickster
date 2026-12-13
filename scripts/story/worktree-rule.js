@@ -69,7 +69,7 @@ function sessionIn(ctx, dir) {
 }
 
 /** May the folder `held` of the story go? → { go, why, dir, ignored } */
-function judgeTree(ctx, held, main, { story, facts, wait }) {
+function judgeTree(ctx, held, main, { story, facts, wait, trees }) {
   const dir = held.path, out = (why) => ({ go: false, why, dir });
   if (!fs.existsSync(dir)) return out("its folder is missing: run git worktree prune");
   if (same(dir, main)) return out("it is the main folder");
@@ -86,7 +86,7 @@ function judgeTree(ctx, held, main, { story, facts, wait }) {
   const status = statusOf(dir);
   if (status.changed) return out("a changed file in it");
   if (status.untracked) return out("an untracked file in it");
-  const inner = listTrees(ctx.root).find((one) => !same(one.path, dir) && inside(dir, one.path));
+  const inner = (trees || listTrees(ctx.root)).find((one) => !same(one.path, dir) && inside(dir, one.path));
   if (inner) return all(`the worktree ${path.basename(inner.path)} lies inside it`);
   for (const below of status.dirs) { // work below an ignored folder: a repository of its own at any depth
     let repos;
@@ -159,7 +159,7 @@ function judge(ctx, arg, { merged = null, config = ctx.config } = {}) {
   if (held) {
     try {
       const facts = require("./facts").readFacts(store.factsFile).facts.filter((one) => [String(id), require("./clone").refOf(id, store.clone())].includes(String(one.story)));
-      tree = { exists: true, ...judgeTree(ctx, held, trees[0].path, { story, facts, wait: !merged }) };
+      tree = { exists: true, ...judgeTree(ctx, held, trees[0].path, { story, facts, wait: !merged, trees }) };
     } catch (error) { tree = { exists: true, ...keep(`git cannot be read (${first(error)})`) }; }
   }
   const stays = held && !tree.go ? keep(tree.why) : null;

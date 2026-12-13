@@ -54,16 +54,16 @@ function stories(ctx, report, { dry, remote, listed }) {
       for (const [what, why] of done.kept) report[OF[what]].kept.push([names[what], why]);
     } catch (error) { report.worktrees.kept.push([`#${story.id}`, `stopped: ${first(error)}`]); }
   }
-  for (const tree of found.trees.slice(1).filter((one) => !own.has(one.branch))) loose(ctx, tree, found.trees[0].path, report.worktrees, { dry });
+  for (const tree of found.trees.slice(1).filter((one) => !own.has(one.branch))) loose(ctx, tree, found.trees, report.worktrees, { dry });
   return { trees: found.trees, merged };
 }
 
 /** A folder no story of this clone owns: named only when it has a branch; with none it goes when every commit in it is on a branch (value 3) */
-function loose(ctx, tree, main, out, { dry }) {
+function loose(ctx, tree, all, out, { dry }) {
   const name = path.basename(tree.path);
   if (tree.branch) { out.kept.push([name, `no story of this clone has the branch ${tree.branch}`]); return; }
   try {
-    const verdict = judgeTree(ctx, tree, main, { story: {}, facts: [], wait: true });
+    const verdict = judgeTree(ctx, tree, all[0].path, { story: {}, facts: [], wait: true, trees: all });
     if (!verdict.go) { out.kept.push([name, verdict.why]); return; }
     if (local(tree.path, "rev-list", "HEAD", "--not", "--branches", "--remotes", "--max-count=1")) { out.kept.push([name, "it holds a commit no branch has"]); return; }
     if (!dry) removeFolder(ctx.root, tree.path);
