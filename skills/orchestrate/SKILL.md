@@ -39,8 +39,8 @@ never the backlog. Triage and spec rounds: `list.md`.
 
 ## Priorities
 
-- The order is the planner's ranking (`plan.md`): ship blockers, then `leverage` work, then what unblocks most, then
-  what is in progress (Spec to Waiting merge) before a new job; work a foundation in flight would redo waits for it.
+- The order is the planner's ranking (`plan.md`): ship blockers, then what is in progress (Spec to Waiting merge), then what unblocks most,
+  then the track or gain order with its because; work a foundation in flight would redo waits for it.
 - Urgent work may stop a lower job at once: committed, its story says where it stopped, no process left.
 - A step over 30 min: ask the agent what it waits on, then fix the cause or stop it.
 

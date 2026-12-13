@@ -53,4 +53,4 @@ const prTitle = (item, clone) => `${refOf(item.id, clone)}: ${item.title}`;
 /** A PR title without its ref ("a-7: Cart" → "Cart") */
 const titleWithoutRef = (title) => String(title ?? "").replace(/^\[?[a-z]-\d+(?:\]|:)\s*/, "").trim();
 
-module.exports = { CLONE_FILE, isClone, cloneIdOf, setCloneId, refOf, parseRef, refIn, branchName, prTitle, titleWithoutRef };
+module.exports = { CLONE_FILE, isClone, cloneIdOf, setCloneId, refOf, parseRef, refIn, branchName, slug, prTitle, titleWithoutRef };

@@ -4,7 +4,7 @@
 // age), then the "Closed without PR" sub-header and rows in the same columns with a neutral reason pill in place of the PR.
 // The rail (Agents and last runs) is gone: running agents and the last runs are in the In flight band (band.js). Panel heads are fold buttons (board-keys.js keeps them). Every text escaped. Tests: test/board-redesign*.test.js.
 const { esc, ago, part } = require("./html");
-const { shot } = require("./board-card");
+const { shot, beforeAfter } = require("./board-card");
 const { mainOf } = require("./filters");
 const { idPill, prLink, pill, row, raw } = require("./ui");
 const { checkOf } = require("./html");
@@ -47,7 +47,7 @@ function doneFold(state, keep = () => true, lazy = false) {
   const why = (item) => ({ moved: `moved to #${item.resolution.to}`, duplicate: `duplicate of #${item.resolution.to}`, "wont-do": `declined${item.resolution.reason ? `: ${item.resolution.reason}` : ""}` })[item.resolution.kind];
   // one row, seven cells: mark, id, title, main story, PR or reason, picture, age
   const doneRow = (hook, item, mark, result) => {
-    const main = mainOf(item, state.list.items), picture = (item.pictures || []).at(-1), age = esc(ago(new Date(at(item)).toISOString(), state.now));
+    const main = mainOf(item, state.list.items), picture = beforeAfter(item.pictures || []).at(-1)?.[0], age = esc(ago(new Date(at(item)).toISOString(), state.now));
     return row({ data: { [hook]: item.id }, lead: raw(`<span data-cell>${mark}</span><span data-cell>${idPill({ id: item.id, stage: item.stage, shape: "tag" })}</span>`),
       text: raw(`<a data-cell class="ellipsis" href="/story/${item.id}" title="${esc(item.title)}">${esc(item.title)}</a>`),
       meta: raw(`<span data-cell class="muted ellipsis">${main ? esc(main.title) : ""}</span><span data-cell>${result}</span><span data-cell class="done-thumb">${picture ? shot(picture, "After") : ""}</span><span data-cell data-time class="muted nowrap" title="${age}">${age}</span>`) });

@@ -11,11 +11,11 @@ const { ask, json, fixture, lib, TOKEN } = require("../helpers/dashboard-live");
 const { makeEnv } = require("../helpers/live-env");
 
 const START = Date.now();
-/** A dashboard on a clock the test moves, with the real 5 s gap */
+/** A dashboard on a clock the test moves, with the real gap (1 s, the default) */
 async function clocked(t) {
   const where = fixture(t);
   const clock = { at: START };
-  const dashboard = await serveCounting(t, where.main, { now: () => clock.at, rebuildGapMs: 5000 });
+  const dashboard = await serveCounting(t, where.main, { now: () => clock.at, rebuildGapMs: undefined });
   return { where, clock, dashboard };
 }
 const changedParts = (events) => events.events.filter((one) => one.event === "changed").flatMap((one) => one.data.parts);

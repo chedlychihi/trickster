@@ -17,7 +17,7 @@ const story = (extra) => ({ id: 1, title: "A story", stage: "building", level: "
 
 // ---------- readers
 
-test("needs-you: a `later` log entry is a morning step; a morning: or later: step text is not; Inbox items stay triage items", () => {
+test("needs-you: a `later` log entry is a morning step; a morning: or later: step text is not; Inbox items are no longer triage items here (#713: the `To triage:` line counts them)", () => {
   const { needsYou } = lib("story", "needs-you.js");
   const config = lib("lib", "config.js").withDefaults({});
   const entry = (kind) => ({ at: ago(1), by: "claude", kind, text: "pick a name" });
@@ -27,7 +27,7 @@ test("needs-you: a `later` log entry is a morning step; a morning: or later: ste
   ];
   const { counts } = needsYou({ stories, config });
   assert.equal(counts.step, 3, "three later entries; the decision and the morning:/later: step texts do not count");
-  assert.equal(counts.triage, 1);
+  assert.equal(counts.triage, 0);
 });
 
 test("orchestrate: news in the log is news (lastNews); a story with no news anywhere is silent", () => {

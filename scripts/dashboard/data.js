@@ -31,7 +31,7 @@ function versionOf(dir) {
 function readState(root, { now = Date.now() } = {}) {
   const store = openStore(root);
   const list = store.read();
-  const facts = readFacts(store.factsFile).facts;
+  const facts = list.facts || readFacts(store.factsFile).facts; // the facts this read already parsed
   const clone = store.clone();
   // Each story's fact kinds (an extension stage ends with one); a fact names a story "<clone>-<n>" or "<n>"
   const kinds = new Map();

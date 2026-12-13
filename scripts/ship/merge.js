@@ -203,6 +203,7 @@ async function main(args, cwd = process.cwd(), cause) {
     console.log(pr.url || `PR #${args[0]} merged`);
     if (version) released(ctx, repo, pr, version);
     rebuildGraph(ctx, gate.config, base);
+    require("../story/worktree-do").afterMerge(ctx, [{ number: pr.number, head, from: pr.headRefOid }], gate.config); // #877: last, after the tag and the install
     return 0;
   } catch (error) {
     error.message = keyed(error.message, added); // #677 C3
