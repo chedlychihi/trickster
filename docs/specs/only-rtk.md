@@ -141,3 +141,5 @@ Owner: agreed 13-12, values f482f17b, main a5d5a79cc
 ## Status
 
 agreed 13-12. Part 1 (value 7, the guard) is #921 and is being built; part 2 (the other values) is #908, after it.
+
+tests first: 0c3c66c5, 35f44440 (part 1, #921)
