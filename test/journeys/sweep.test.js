@@ -33,10 +33,13 @@ test("sweep: never writes; --json has the 4 sections, Auto and counts; its Path 
   const shown = p.ok("sweep");
   const json = JSON.parse(p.ok("sweep", "--json"));
   assert.deepEqual(bytes(p), before, "the store's bytes unchanged");
-  for (const name of ["Triage", "Re-home", "Quick wins", "Path", "Auto"]) assert.match(shown, new RegExp(name), name);
+  // #713 (triage-pass.md value 15, Contract): the Triage section is the triage pass now; --json keeps `triage` as an empty list for one release
+  for (const name of ["Re-home", "Quick wins", "Path", "Auto"]) assert.match(shown, new RegExp(name), name);
+  assert.doesNotMatch(shown, /^Triage \(/m, "no Triage section");
   assert.ok(shown.includes(p.ok("plan", "--path").trim()), `the Path section is plan --path's:\n${shown}`);
   for (const key of ["triage", "rehome", "quickWins", "path", "auto", "counts"]) assert.ok(key in json, key);
-  assert.deepEqual([json.counts.triage, json.counts.rehome], [1, 1]);
+  assert.deepEqual(json.triage, []);
+  assert.equal(json.counts.rehome, 1);
   assert.equal(typeof json.counts.quickWins, "number");
   assert.deepEqual(json.auto.map((entry) => [entry.id, entry.step]), [[3, 2]]);
 });

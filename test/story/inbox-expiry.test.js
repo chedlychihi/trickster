@@ -7,7 +7,7 @@ const { expireIdeas } = require("../../scripts/story/findings");
 
 const T = { timeout: 180000 };
 const due = (id, fields = {}) => idea(id, { expiresAt: PAST, addedAt: PAST, updatedAt: PAST, touchedAt: PAST, ...fields });
-// #1 built, #2 merged, #3 a finding, #4 snoozed, #5 a probe follow-up (all worked); #6 never worked, the only one to decline
+// #1 built, #2 merged, #3 a finding, #4 snoozed, #5 a probe follow-up (all worked); #6 never worked: untouched, no longer declined (#713, triage-pass.md value 3)
 const items = () => [due(1), due(2), due(3, { from: 6 }), due(4, { snoozeUntil: "2999-01-01" }), due(5, { probe: true }), due(6)];
 const facts = [line(1, "built"), line(2, "merged", { pr: 61 }), line(3, "built"), line(4, "built"), line(5, "built")];
 const declined = (p) => p.facts().split("\n").filter(Boolean).map((one) => { try { return JSON.parse(one); } catch { return {}; } })
@@ -24,9 +24,9 @@ for (const [caller, run] of CALLERS) {
     test(`${caller} declines no idea whose work is ${state}`, T, (t) => {
       const p = inbox(t, items(), { facts, unseen });
       run(p);
-      assert.deepEqual(declined(p), [6]);
+      assert.deepEqual(declined(p), []);
       p.store().reconcile();
-      assert.deepEqual(p.saved().items.filter((one) => one.inbox).map((one) => one.id), []);
+      assert.deepEqual(p.saved().items.filter((one) => one.inbox).map((one) => one.id), [6], "only the idea nobody worked on is left, still open");
     });
   }
 }

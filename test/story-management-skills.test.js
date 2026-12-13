@@ -72,3 +72,31 @@ test("modes.md (Away): a new question is a `later` log entry, a covered choice a
   assert.match(text, /story log/);
   assert.match(text, /Inbox/);
 });
+
+// #713 part 1 (docs/specs/triage-pass.md values 1, 4-6, 8; each checks that the file says the thing, never the exact wording)
+test("orchestrate list.md: an idea is placed at filing with today's commands and one line, and stays in the Inbox", () => {
+  const text = read("skills", "orchestrate", "list.md");
+  assert.match(text, /story track move/);
+  assert.match(text, /story set \S+ --parent/);
+  assert.match(text, /placed in/);
+  assert.match(text, /stays? in the Inbox/i);
+});
+
+test("orchestrate batch.md: the pass runs at Batch done after `story batch done`: pack, the cheapest model, under 5 items no agent, 20 lines a round, apply", () => {
+  const text = read("skills", "orchestrate", "batch.md");
+  assert.match(text, /story triage pack/);
+  assert.match(text, /story triage check/);
+  assert.match(text, /story triage apply/);
+  assert.match(text, /cheapest model/i);
+  assert.match(text, /fewer than 5|under 5|less than 5/i);
+  assert.match(text, /\b20\b[^.\n]*(lines|a round)/i);
+  assert.match(text, /all but|--except/);
+  assert.match(text, /never at session start|not at session start/i);
+});
+
+test("triage skill: the pass commands pack, check, apply and undo, and an agent only proposes", () => {
+  const text = read("skills", "triage", "SKILL.md");
+  for (const command of ["pack", "check", "apply", "undo"]) assert.match(text, new RegExp(`story triage ${command}`), command);
+  assert.match(text, /propos/i);
+  assert.match(text, /accept or close/);
+});

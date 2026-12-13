@@ -22,22 +22,12 @@ const step = (id, text, days) => ({ id, text, done: false, addedAt: ago(days), a
 const listOf = (...items) => ({ version: 2, items });
 const ids = (entries) => entries.map((entry) => entry.id);
 
-test("triage: each Inbox item once, oldest first with its age; a snoozed item only once its date woke it", { timeout: 10000 }, () => {
-  const list = listOf(story(11), idea(30, 10), idea(31, 2), idea(32, 7, { snoozeUntil: "2099-01-01", exit: "snooze" }),
+// #713 (docs/specs/triage-pass.md value 15): the sweep's Triage section is the triage pass now; `triage` stays an empty list for one release
+test("triage: the sweep proposes no Inbox exit any more: the section is an empty list, whatever the Inbox holds", { timeout: 10000 }, () => {
+  const list = listOf(story(11), idea(30, 10), idea(31, 2), idea(34, 1, { title: "Same as #11 says", size: "S" }),
     idea(33, 5, { snoozeUntil: "2026-11-01", exit: "snooze" }), story(40, { stage: "done" }));
-  const { triage, counts } = sweep(list);
-  assert.deepEqual(ids(triage), [30, 33, 31], "oldest touchedAt first; #32 still snoozed, #33 woke");
-  assert.deepEqual(triage.map((entry) => entry.ageDays), [10, 5, 2]);
-  assert.equal(counts.triage, 3);
-});
-
-test("triage: an Inbox item naming #id is proposed as accept --story or duplicate of it, and is in Triage only", { timeout: 10000 }, () => {
-  const list = listOf(story(11), idea(34, 1, { title: "Same as #11 says", size: "S" }));
   const result = sweep(list);
-  const entry = result.triage.find((one) => one.id === 34);
-  assert.ok(entry, "#34 in Triage");
-  assert.ok(["accept", "duplicate"].includes(entry.exit) && entry.target === 11 && entry.main === undefined, `accept --story 11 or duplicate 11: ${JSON.stringify(entry)}`);
-  assert.ok(!ids(result.quickWins).includes(34), "not a quick win");
+  assert.deepEqual(result.triage, []);
   assert.ok(!ids(result.rehome).includes(34), "not a re-home");
 });
 
@@ -82,11 +72,11 @@ test("path: the planner's path for the same list", { timeout: 10000 }, () => {
 });
 
 test("a section over sweep.perSection offers only its top n; the count keeps them all", { timeout: 10000 }, () => {
-  const list = listOf(...[1, 2, 3, 4, 5, 6].map((n) => idea(n, 10 - n)));
-  const { triage, counts } = sweep(list);
-  assert.deepEqual(ids(triage), [1, 2, 3, 4], "the default 4, oldest first");
-  assert.equal(counts.triage, 6);
-  assert.deepEqual(ids(sweep(list, { sweep: { perSection: 2 } }).triage), [1, 2]);
+  const steps = [1, 2, 3, 4, 5, 6].map((n) => story(n, { stage: "done", steps: [step(1, `later: idea ${n}`, 10 - n)] }));
+  const { rehome, counts } = sweep(listOf(...steps));
+  assert.deepEqual(ids(rehome), [1, 2, 3, 4], "the default 4, oldest first");
+  assert.equal(counts.rehome, 6);
+  assert.deepEqual(ids(sweep(listOf(...steps), { sweep: { perSection: 2 } }).rehome), [1, 2]);
 });
 
 test("config: sweep.quickWins and sweep.perSection default to 3 and 4; 0 and non-integers are refused", { timeout: 10000 }, () => {
@@ -129,11 +119,6 @@ test("auto: only an agent-name prefix (with or without trickster:) or auto:; oth
 test("quick wins: an unsized Next story counts as M", { timeout: 10000 }, () => {
   const list = listOf(story(1, { size: undefined }), story(2, { size: "L" }));
   assert.deepEqual(ids(sweep(list).quickWins), [1]);
-});
-
-test("triage: the accept proposal carries a size, M when the item has none", { timeout: 10000 }, () => {
-  const { triage } = sweep(listOf(idea(1, 3), idea(2, 2, { size: "S" })));
-  assert.deepEqual(triage.map((entry) => [entry.id, entry.exit, entry.size]), [[1, "accept", "M"], [2, "accept", "S"]]);
 });
 
 test("Needs you's triage count wakes an item snoozed on a story that got a new fact", { timeout: 10000 }, () => {
