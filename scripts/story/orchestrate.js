@@ -103,7 +103,7 @@ function gather(store, { env = process.env, cwd = process.cwd() } = {}) {
 async function staleLines(store, cwd, env) {
   const stale = require("../lib/stale");
   const record = require("../lib/artifacts").readJson(path.join(store.dir, "dashboard.json"), null, { warn: () => {} });
-  const answer = record?.port && require("../lib/parent-watch").pidAlive(record.pid) ? await require("../dashboard/launch").ping(record.port, 20000) : null; // its pid is alive: wait for the answer, a loaded machine answers late
+  const answer = record?.port && require("../lib/parent-watch").pidAlive(record.pid) ? await require("../dashboard/launch").ping(record.port, 20000, require("../dashboard/key").readKey(store.dir)) : null; // its pid is alive: wait for the answer, a loaded machine answers late
   const pin = stale.mainPin(cwd);
   return [answer ? stale.dashboardLine(answer.version, pin) : "", stale.pluginLine(env?.TRICKSTER_RELOAD)].filter(Boolean);
 }
@@ -120,6 +120,7 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   const lines = [];
   const section = (head, entries) => { if (entries.length) lines.push(head, ...[...new Set(entries)].map((one) => `  - ${one}`)); };
   section("Merged:", require("./changes").storeLines(store, from).filter((line) => line.startsWith("  - ")).map((line) => line.slice(4)));
+  if (require("./spec-ready").modeOf(store, "staleSpecs") !== "warn") section("Skipped, stale spec:", require("./stale-specs").pending(store, items).map((one) => `${name(one.item.id)}: ${one.line}`));
   const shipped = of(["shipped", "pr", "approved"]).map((one) => ({ id: one.id, number: Number(one.data?.pr || byId.get(one.id)?.link?.pr) })).filter((one) => one.number > 0);
   if (shipped.length) {
     try {
@@ -163,7 +164,7 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
       ? "Nothing left out: every story's state matches git, gh and the facts."
       : "Nothing left out in the readable local state; the GitHub check is incomplete.");
     const kindOf = (id) => list.items.find((item) => item.id === id)?.kind || null;
-    const away = awayPlan({ stories: list.items, config: store.config, ctx: { facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
+    const away = awayPlan({ stories: list.items, config: store.config, ctx: { store, facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
     if (away.line) out(away.line);
     for (const item of list.items.filter((one) => one.stage !== "done" && one.route?.tooBig)) out(`#${item.id} left out: too big for a night`);
     // a free builder slot with a ready story (#376); the running builders from the agents-status hook's list

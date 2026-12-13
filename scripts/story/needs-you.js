@@ -45,14 +45,19 @@ function needsYou({ prs = [], unlinked = [], stories = [], config, now = Date.no
 function awayPlan({ stories = [], config, ctx = {} }) {
   const hours = Math.max(...config.modes.awayLengths);
   const ids = [];
+  const stale = require("./stale-specs").pending(ctx.store, stories);
+  const mode = ctx.store ? require("./spec-ready").modeOf(ctx.store, "staleSpecs") : config.work?.profiles?.[config.work?.default]?.staleSpecs;
+  const skipped = mode === "warn" ? [] : stale;
   let minutes = 0;
   for (const item of planned(stories.filter((one) => one.stage !== "done"), extensionKinds(config)).ready) {
+    if (skipped.some((one) => one.item.id === item.id)) continue;
     const total = storyEstimate(item, ctx).total;
     if (minutes + total > hours * 60) break;
     ids.push(item.id);
     minutes += total;
   }
-  return { ids, minutes, hours, line: ids.length ? `Then Away for up to ${hours} h: ${ids.map((id) => `#${id}`).join(", ")} (about ${minutes} min)` : "" };
+  const line = [ids.length ? `Then Away for up to ${hours} h: ${ids.map((id) => `#${id}`).join(", ")} (about ${minutes} min)` : "", ...stale.map((one) => `${skipped.length ? "Skipped" : "warning"}: #${one.item.id} (${one.item.title}): ${one.line}`)].filter(Boolean).join("\n");
+  return { ids, minutes, hours, line };
 }
 
 const LATEST = ["tests-written", "built", "fixes", "approved", "red", "codex-red", "verdict"];

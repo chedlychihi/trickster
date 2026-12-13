@@ -1,12 +1,7 @@
 // Delegated handlers survive live swaps. Typed values remain in place after a refusal.
 (function () {
   const kit = window.trickster ||= {};
-  async function post(url, body) {
-    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", "x-trickster-token": document.body.dataset.token }, body: JSON.stringify(body) });
-    const answer = await res.json();
-    if (!res.ok) throw Object.assign(new Error(answer.error || "Not sent"), { code: answer.code });
-    return answer;
-  }
+  const post = kit.key.post; // the key and the look-only text: key.js
   document.addEventListener("click", async (event) => {
     const target = event.target;
     const copy = target.closest("[data-copy-id]");

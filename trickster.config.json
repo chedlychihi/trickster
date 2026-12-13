@@ -259,6 +259,7 @@
         "test/overlap-inflight.test.js",
         "test/journeys/catch-up.test.js",
         "test/journeys/catch-up-wait.test.js",
+        "test/journeys/stale-specs.test.js",
         "test/story/**",
         "test/journeys/ux-round-texts.test.js",
         "test/journeys/ux-round-knob.test.js",
@@ -340,6 +341,7 @@
         "test/overlap-inflight.test.js",
         "test/journeys/catch-up.test.js",
         "test/journeys/catch-up-wait.test.js",
+        "test/journeys/stale-specs.test.js",
         "test/story/**/*.test.js",
         "test/journeys/ux-round-texts.test.js",
         "test/journeys/ux-round-knob.test.js",
@@ -757,6 +759,7 @@
         "test/journeys/lane-reuse.test.js",
         "test/journeys/lane-reuse-2.test.js",
         "test/journeys/lane-reuse-3.test.js",
+        "test/journeys/lane-parts.test.js",
         "test/picture-steps.test.js",
         "test/picture-steps-shot.test.js",
         "test/picture-steps-lane.test.js",
@@ -823,6 +826,7 @@
         "test/journeys/lane-reuse.test.js",
         "test/journeys/lane-reuse-2.test.js",
         "test/journeys/lane-reuse-3.test.js",
+        "test/journeys/lane-parts.test.js",
         "test/journeys/lanes.test.js",
         "test/journeys/lanes-2.test.js",
         "test/journeys/parallel-lanes.test.js",
@@ -993,6 +997,9 @@
   "lint": {
     "maxLines": 260,
     "specMarker": true
+  },
+  "docs": {
+    "homes": ["docs/specs", "docs/features", "docs/rules", "docs/changes", "docs/references", "docs/templates", "rules", "skills", "agents"]
   },
   "extensions": [
     {
