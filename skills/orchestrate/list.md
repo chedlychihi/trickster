@@ -15,10 +15,10 @@ The sweep asks every board decision in one place: at session start, and when the
 After `trickster story orchestrate --fix` and issue intake, `story sweep` prints Triage, Re-home (open steps
 on a Done story; `later:`, `Queued`, `Parked` steps), Quick wins (an unsized story counts as M), Path (`plan.md`; its Clashes go into the Path question)
 and Auto (steps with an agent-name prefix or `auto:`: every apply moves them to their log as reports, not in Away);
-it never writes. Add a one-line reason per proposal; per accept 1-2 "Done when" lines, a size (S, M, L) and the
+it never writes. Add a one-line reason per proposal; per accept 1-2 "Done when" lines, a size (S, M, L), an aim, a gain and the
 `leverage` tag where it fits; a home where it has none. Then **one** round, one question per section, its top 4 as
 options (ticked = accepted); an unticked one gets its other exits in a second round only if needed. The accepted
-ones (`story sweep --json` gives each as an apply item; add `doneWhen`, `size`, `tag`, `reason`, `until`; the batch
+ones (`story sweep --json` gives each as an apply item; add `doneWhen`, `size`, `aim`, `gain`, `track`, `tag`, `reason`, `until`; the batch
 is `{ "kind": "batch", "ids": [...] }`, accepted quick wins first in the batch's ids, then the path) go in a file
 `{ "sweepAt", "goal", "items" }` for `story sweep apply <file>`, which names each item it dropped; `story sweep
 apply --auto` does the Auto moves alone. Away: apply writes `later` proposals only. A new item between sweeps (skill `triage`):
@@ -32,7 +32,8 @@ apply --auto` does the Auto moves alone. Away: apply writes `later` proposals on
    change gets spec Q&A (skill `feature-build`, `--needs "your spec Q&A"`); a question gets an answer in the log and
    a resolution. Give the story "Done when" (1-5 lines), its first to-do and rank in Next; related work can share a branch.
    Work that makes later stories faster, cheaper or live (dev and release flow, workflow speed, checks, review
-   quality): propose the `leverage` tag in the triage question (`story set <id> --tag leverage`); the user confirms.
+   quality): propose the `leverage` tag in the triage question (`story set <id> --tag leverage`); the user confirms. The same question proposes an aim and a gain
+   and the track (`triage <id> accept … --aim --gain --track`, one write; a track gone or full: the accept holds, the line says so). Aims: `ship` faster ship, `build` better build, `early` caught early, `cheap` cheap to run. Gains: `small` helps now and then, `medium` saves about a fix round a month, `large` helps almost every day. No gain yet: the story still enters, last in its track.
    An accepted idea the user wants now → replan (`plan.md`); else it waits in the Inbox, no replan.
    A screen change's spec Q&A includes compare first (rule `feature-spec`), all differences in one round; no target:
    early `trickster:ux-reviewer` target options before the spec is final, the owner's pick confirmed in Targets.

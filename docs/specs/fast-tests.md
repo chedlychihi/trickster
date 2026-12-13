@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# Fast tests by design: split lanes in CI, fewer git starts, and slow tests that name their cause (story #909)
+# Fast tests by design: split lanes in CI, fewer git starts, and slow tests that name their cause (story #916, part 3 of #909)
 
 Feature: CI runs a long lane in several jobs at once, trickster's most frequent git questions are asked once instead of several times, and a test file found slow comes with its likely cause and a proposed fix, in every project.
 Goal: the owner, 12-12: one more speed round on Windows (15 min), and what we learned becomes part of trickster's core. Measured 12-12, run 49016123066: the Windows run takes 47 min; merge 46.6, unit 27.6, install 14.7, story 13.8, ship 10.3.
@@ -66,7 +66,7 @@ Leaving and off:
 ## Touches
 
 **Files and callers**: part 1: `scripts/lanes/globs.js`, `scripts/lanes/plan-line.js`, `scripts/lanes/plan.js` (`--lane`), `scripts/lib/config.js` (the key), then `trickster.config.json`. Part 2: `scripts/lib/workflow-mode.js` (its callers in scripts, hooks and bin keep their calls), `scripts/lib/main-checkout.js`, `scripts/lib/source.js`, `scripts/story/orchestrate.js`, `scripts/story/view.js` (export `readRefs`).
-  Part 3: new `scripts/lanes/why.js`, `scripts/lanes/history.js`, `bin/trickster.js`, `skills/orchestrate/batch.md`, `rules/test-quality.md`. `scripts/lib/config.js`, `scripts/lanes/check.js` and `bin/trickster.js` are near 260 lines: new code goes to its own file.
+  Part 3: new `scripts/lanes/why.js`, `why-run.js`, `why-trace.js`, `why-reporter.js` and `why-cause.js` in `scripts/lanes/`, `scripts/lanes/history.js`, `scripts/lanes/globs.js`, `scripts/story/cli-cards.js` (Batch done), `bin/trickster.js`, `skills/orchestrate/batch.md`, `rules/test-quality.md`, `docs/checks.md`. `scripts/lib/config.js`, `scripts/lanes/check.js` and `bin/trickster.js` are near 260 lines: new code goes to its own file.
 **Old tests**: the tests of the plan line, the lane globs, the work mode, the source fingerprint and the orchestrate view, by grep at build time.
 **Lanes**: merge, ship, story, lib, unit, install, docs.
 **Build items**: 3 in part 1, 4 in part 2, 3 in part 3.
@@ -124,6 +124,7 @@ Critic: spec-reviewer 12-12 at 2ef113af, 8 findings:
 - deleting one-time tests is risky → Not included
 - a missing skill, file size limits, vague wording → Reuse, Touches, Spec values 5 and 6
 Owner: agreed 12-12, values 28ed7bd5
+Checked: 13-12 at main ecede1505, Values 5 to 7 rest on scripts/lanes/history.js, which none of the three merges changes; #909 is this spec's own part 1, where a file's lane stays the whole lane; bin/trickster.js has 248 of 260 lines, enough for one command line; #894 touches only the batch start.
 
 ## Status
-draft 2 of 12-12. Next: the owner's round.
+agreed 12-12. Parts 1 and 2 are stories #909, #915 and #914; part 3 (values 5 to 7) is #916: built on feature/a-916-slow-cause (`trickster tests why`, the Batch done background run, the rules). Git's share is taken from the tests' own time, without Node's start.

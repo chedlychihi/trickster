@@ -88,8 +88,10 @@ function gather(store, { env = process.env, cwd = process.cwd() } = {}) {
   const git = (...args) => { try { return execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true, timeout: 60000, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
   const base = store.config.branches.base;
   git("fetch", "--quiet", "origin");
-  const branches = git("for-each-ref", "--format=%(refname:short)", "refs/heads").split("\n").filter(Boolean)
-    .map((name) => ({ name, ahead: Number(git("rev-list", "--count", `${remoteBase(base)}..${name}`)) || 0 }));
+  const refs = require("./view").readRefs(cwd, remoteBase(base)); // one git call for every branch (#914); null: the per-branch reads
+  const branches = refs ? [...refs].filter(([ref]) => ref.startsWith("refs/heads/")).map(([ref, one]) => ({ name: ref.slice(11), ahead: one.ahead }))
+    : git("for-each-ref", "--format=%(refname:short)", "refs/heads").split("\n").filter(Boolean)
+      .map((name) => ({ name, ahead: Number(git("rev-list", "--count", `${remoteBase(base)}..${name}`)) || 0 }));
   let prs = [];
   let prsRead = true;
   try { prs = ghJson(["pr", "list", "--state", "all", "--limit", "200", "--json", "number,state,headRefName,baseRefName,reviewDecision,statusCheckRollup"], { env, cwd }) || []; } catch { prsRead = false; }
@@ -171,7 +173,7 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     let running = 0;
     try { running = JSON.parse(require("node:fs").readFileSync(path.join(store.dir, "agents-active.json"), "utf8")).filter((one) => String(one?.role).replace(/^[\w.-]+:/, "") === "builder").length; } catch { running = 0; /* no agents file: none running */ }
     const mode = require("../lib/workflow-mode").currentMode(cwd, store.config);
-    for (const text of require("./planner").idleLines(list, { facts: data.facts, clone: store.clone(), mode, running, hasCard: store.hasCard })) out(text);
+    for (const text of require("./planner").idleLines(list, { facts: data.facts, clone: store.clone(), mode, running, hasCard: store.hasCard, store, config: store.config })) out(text);
     // queued agent-trap lines wait for the day's docs PR (switch part D, value 2)
     try { const waiting = require("../lib/traps").queued(store.dir); if (waiting) out(`Traps: ${waiting} waiting (trickster traps flush; --batch at Batch done)`); } catch { /* no queue: no line */ }
     // the story check at session start: saved as the merge gate's snapshot, its breaks shown, never a block (#313)

@@ -15,7 +15,7 @@ const SKILLS = ["checkup", "references", "session-end", "triage", "where", "wind
 const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "taste", "design-probe", "review-buckets"];
 // Skills a core file may name that trickster does not ship: personal tools, suggested only (spec round 2)
 const OPTIONAL_SKILLS = ["ui-ux-pro-max", "humanizer"];
-const COMMANDS = ["--version", "references", "setup", "approve", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "shot", "traps", "profile"];
+const COMMANDS = ["--version", "references", "setup", "approve", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "shot", "traps", "profile", "tests"];
 const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import", "check", "learn", "lessons", "spec-ready"];
 
 // The first project's words and its owner's folders, spelled in pieces (test/phase1-hooks.test.js does the same)
@@ -71,11 +71,12 @@ test("agent rules: the refusal, 'Matches the targets' with the four properties, 
   assert.match(builder, /30 minutes/); assert.match(builder, /story step/i);
 });
 
-test("agent rules: ux-reviewer's early target options and taste only after; spec-reviewer's flag; 40 lines each", () => {
+test("agent rules: ux-reviewer's runs (draft read, Findings, Improve, Keep; no 2-3 options, no taste ideas, #892); spec-reviewer's flag; 40 lines each", () => {
   const ux = read("agents", "ux-reviewer.md");
   assert.match(ux, /before the spec is final/i); assert.match(ux, /without a target/i);
-  assert.match(ux, /2-3/); assert.match(ux, /-option-N\.png/); assert.match(ux, /3-5 references/);
-  assert.match(ux, /taste ideas only/i);
+  for (const phrase of ["Findings:", "Improve:", "Keep:"]) assert.ok(ux.includes(phrase), phrase);
+  assert.doesNotMatch(ux, /2-3 (target )?options/i); assert.doesNotMatch(ux, /-option-N\.png/);
+  assert.doesNotMatch(ux, /taste ideas/i);
   assert.match(read("agents", "spec-reviewer.md"), /not buildable: no target/);
   for (const name of ["builder", "card-reviewer", "test-writer", "ux-reviewer", "spec-reviewer"]) {
     assert.ok(read("agents", `${name}.md`).split("\n").length <= 40, name);
