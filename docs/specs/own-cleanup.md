@@ -139,6 +139,7 @@ Critic: spec-reviewer 13-12 at fc4b76d1, 8 findings
 - the temp part was too big → Spec value 7, set once at the entry points
 - the cut was wrong, "asks once" cannot work → Spec value 10; Rollout
 Round 13-12: GitHub branches too, by default; the first sweep only shows the list; ignored files go with the folder (the owner's choice over keeping it); four PRs in this order.
+Owner: agreed 13-12, values 3203ba01
 
 ## Status
 agreed 13-12. Next: the test-writer for part 1, after #894 is on main.
