@@ -1,0 +1,109 @@
+// #916: run one Node test file, collect its test times and inherited git trace, then remove the private trace.
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { performance } = require("node:perf_hooks");
+const { pathToFileURL } = require("node:url");
+const { spawn, execFile } = require("node:child_process");
+const { chooseCause, limitMs } = require("./why");
+const { allLanes, matches } = require("./plan");
+const { runnerWords } = require("./globs");
+
+const flat = (text) => require("../checks/secrets").scrub(text).replace(/\s+/g, " ").trim();
+const seconds = (ms) => `${Math.round(ms / 10) / 100} s`;
+
+function runner(lane) {
+  const words = runnerWords(lane.command), at = words.indexOf("--test");
+  if (!/^node(?:\.exe)?$/i.test(path.basename(words[0] || "")) || at < 0 || lane.junit) return null;
+  // Legacy lanes list their files in command; testGlob lanes keep just the runner and flags.
+  const end = words.findIndex((word, index) => index > at && /^(?:test[\\/]|.*[*?])/.test(word));
+  const args = words.slice(1, end < 0 ? undefined : end);
+  for (let i = 0; i < args.length; i += 1) {
+    if (/^--test-reporter(?:-destination)?(?:=|$)/.test(args[i])) args.splice(i--, args[i].includes("=") ? 1 : 2);
+  }
+  return { executable: words[0], args };
+}
+
+function events(folder) {
+  return fs.readdirSync(folder).filter((name) => name.endsWith(".jsonl")).flatMap((name) => {
+    return fs.readFileSync(path.join(folder, name), "utf8").split("\n").flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; } });
+  });
+}
+
+/** Stop the POSIX group, or the Windows descendants individually, without a shell or taskkill. */
+async function stop(child, folder) {
+  if (process.platform !== "win32") {
+    try { process.kill(-child.pid, "SIGKILL"); } catch (error) { if (error.code !== "ESRCH") throw error; }
+  }
+  const active = new Set();
+  for (const event of events(folder)) {
+    if (event.type === "spawn") active.add(event.pid);
+    if (event.type === "exit") active.delete(event.pid);
+  }
+  if (process.platform === "win32" && (active.size || child.exitCode === null && child.signalCode === null)) {
+    // Include native descendants and children that emptied their environment, while the parent still exists.
+    const shell = path.join(process.env.SystemRoot || "C:\\Windows", "System32/WindowsPowerShell/v1.0/powershell.exe");
+    const rows = await new Promise((resolve) => execFile(shell, ["-NoProfile", "-NonInteractive", "-Command",
+      "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId | ConvertTo-Json -Compress"],
+    { windowsHide: true, timeout: 5000, cwd: folder, maxBuffer: 8 * 1024 * 1024 }, (error, stdout) => {
+      try { resolve(error ? [] : [].concat(JSON.parse(stdout))); } catch { resolve([]); }
+    }));
+    const parents = new Set([child.pid, ...active]);
+    let previous;
+    do {
+      previous = parents.size;
+      for (const row of rows) if (parents.has(row.ParentProcessId)) { parents.add(row.ProcessId); active.add(row.ProcessId); }
+    } while (parents.size > previous);
+  }
+  for (const pid of [...active].reverse()) try { process.kill(pid, "SIGKILL"); } catch (error) { if (error.code !== "ESRCH") throw error; }
+  if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+}
+
+async function measure(ctx, input, { limitMs: bound, held } = {}) {
+  const root = fs.realpathSync.native(ctx.root), target = fs.realpathSync.native(path.resolve(root, input));
+  const file = path.relative(root, target).replace(/\\/g, "/");
+  if (!file || file.startsWith("../") || path.isAbsolute(file) || !fs.statSync(target).isFile()) throw new Error("tests why needs one file inside the project");
+  const lanes = allLanes(ctx.config);
+  const lane = lanes.find((one) => one.testGlob && matches(file, [].concat(one.testGlob))) || lanes.find((one) => matches(file, one.files));
+  let head;
+  try { head = lane && runner(lane); } catch { /* shell-based and other runners are unsupported */ }
+  if (!head) return { code: 0, text: `${file}: this lane does not use Node's runner; no measurement` };
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-why-"));
+  let child, timer, over = false, stopping;
+  const start = performance.now(), budget = bound ?? limitMs(lane);
+  try {
+    const env = require("./environment").scrubEnvironment(process.env, ctx.config.env.pass);
+    delete env.NODE_TEST_CONTEXT;
+    env.NODE_OPTIONS = `--require=${JSON.stringify(path.join(__dirname, "why-trace.js"))}`;
+    env.TRICKSTER_WHY_TRACE = folder;
+    env.TRICKSTER_WHY_DEADLINE = String(Date.now() + budget);
+    if (held) env.TRICKSTER_HEAVY_HELD = String(held);
+    let output = "", error;
+    child = spawn(head.executable, [...head.args, `--test-reporter=${pathToFileURL(path.join(__dirname, "why-reporter.js")).href}`, file], {
+      cwd: root, env, detached: process.platform !== "win32", windowsHide: true, stdio: ["ignore", "pipe", "ignore"],
+    });
+    child.stdout.on("data", (chunk) => { output = (output + chunk).slice(-8 * 1024 * 1024); });
+    const code = await new Promise((resolve) => {
+      child.on("error", (err) => { error = err.message; });
+      child.on("close", resolve);
+      timer = setTimeout(() => { over = true; stopping = stop(child, folder); stopping.catch(() => child.kill("SIGKILL")); }, budget);
+    });
+    clearTimeout(timer);
+    await stopping;
+    const ms = performance.now() - start;
+    if (over || ms >= budget) return { code: 124, text: `${file}: measuring run over its limit (${seconds(budget)}); child and descendants stopped` };
+    if (code !== 0 || error) return { code: 1, text: flat(`${file}: measuring run failed (${error || `exit ${code}`})`) };
+    const { tests, testMs } = JSON.parse(output);
+    const git = events(folder).filter((event) => event.type === "git"), gitMs = git.reduce((sum, event) => sum + event.ms, 0);
+    const cause = chooseCause({ ms, tests, gitMs, commands: git.map((event) => event.command), testMs });
+    const top = [...tests].sort((a, b) => b.ms - a.ms).slice(0, 3).map((one) => `${one.name} (${seconds(one.ms)})`).join(", ");
+    const name = cause.name || (cause.cause === "git" ? `git: ${cause.top.join(", ")}` : cause.cause);
+    return { code: 0, text: flat(`${file}: ${seconds(ms)}, ${tests.length} tests; slowest: ${top || "none"}; at least ${git.length} git starts (${seconds(gitMs)}); ${name}: ${cause.fix}`) };
+  } finally {
+    clearTimeout(timer);
+    try { if (child?.pid) await stop(child, folder); }
+    finally { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
+  }
+}
+
+module.exports = { measure };

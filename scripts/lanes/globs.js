@@ -47,4 +47,4 @@ function migrateLane(lane) {
 }
 const migrateConfig = (raw) => ({ ...raw, ...(raw.lanes ? { lanes: raw.lanes.map(migrateLane) } : {}),
   ...(raw.extensions ? { extensions: raw.extensions.map((one) => one.kind === "lane" ? migrateLane(one) : one) } : {}) });
-module.exports = { expandLane, approvalCommand, migrateConfig, migrateLane };
+module.exports = { expandLane, approvalCommand, migrateConfig, migrateLane, runnerWords };
