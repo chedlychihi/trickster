@@ -9,12 +9,11 @@ const { makeSample, FILES, put } = require("../helpers/code-map-sample");
 const { parallel } = require("../helpers/parallel-builds");
 const { gitIn, ROOT, PIN } = require("../helpers/project");
 
-const T = { timeout: 120000 };
 const sample = makeSample();
 test.after(() => sample.dispose());
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
 
-test("touches: users, the tests that reach the file and the open story on the same file, for the branch's own changes", T, (t) => {
+test("touches: users, the tests that reach the file and the open story on the same file, for the branch's own changes", { timeout: 120000 }, (t) => {
   const p = parallel(t);
   for (const [file, text] of Object.entries(FILES)) put(p.main, file, text);
   p.git("add", "-A"); p.git("commit", "-qm", "sample"); p.git("push", "-q", "origin", "main");
@@ -35,7 +34,7 @@ test("touches: users, the tests that reach the file and the open story on the sa
   }
 });
 
-test("a file that cannot be read is named as not read, the answer still comes", T, (t) => {
+test("a file that cannot be read is named as not read, the answer still comes", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   fs.rmSync(path.join(p.main, "src", "gone.js")); // git still lists it
   const run = p.run(["parts"]);
@@ -44,17 +43,17 @@ test("a file that cannot be read is named as not read, the answer still comes", 
   assert.match(run.stdout, /^5 src\/lib\/shared\.js:2 esc: escape html text$/m);
 });
 
-test("a language without a row is named with its count, never read", T, (t) => {
+test("a language without a row is named with its count, never read", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   assert.match(p.run(["uses", "esc"]).stdout, /^not read: .*3 \.rb files/m);
 });
 
-test("a computed require is named, so the reader knows the answer may miss a user", T, (t) => {
+test("a computed require is named, so the reader knows the answer may miss a user", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   assert.match(p.run(["uses", "esc"]).stdout, /^computed names: .*src\/dyn\.js/m);
 });
 
-test("a question that finds nothing says what it searched; a name under 3 letters says it is not followed", T, (t) => {
+test("a question that finds nothing says what it searched; a name under 3 letters says it is not followed", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   const none = p.run(["uses", "nosuchpart"]);
   assert.equal(none.status, 0, none.stderr);
@@ -62,7 +61,7 @@ test("a question that finds nothing says what it searched; a name under 3 letter
   assert.match(p.run(["uses", "ab"]).stdout, /names under 3 letters/);
 });
 
-test("lock files, minified files and files over 1 MB are left out", T, (t) => {
+test("lock files, minified files and files over 1 MB are left out", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   p.put("src/app.min.js", "function minPart() {}\nmodule.exports = { minPart };\n");
   p.put("src/huge.js", `function hugePart() {}\nmodule.exports = { hugePart };\n${"// x\n".repeat(220000)}`);
@@ -75,7 +74,7 @@ test("lock files, minified files and files over 1 MB are left out", T, (t) => {
   assert.ok(!lines.some((line) => /minPart|hugePart/.test(line)), lines.join("\n"));
 });
 
-test("time: past 10 seconds the answer is partial, says how much it read, and still answers", T, (t) => {
+test("time: past 10 seconds the answer is partial, says how much it read, and still answers", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   let spent = 0;
   const done = lib("map", "answers.js").ask(p.main, ["parts"], { now: () => (spent += 1000) });
@@ -86,12 +85,12 @@ test("time: past 10 seconds the answer is partial, says how much it read, and st
   assert.ok(done.lines.length > 1, "an answer with what was read follows");
 });
 
-test("time: a quick read has no partial line", T, (t) => {
+test("time: a quick read has no partial line", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   assert.ok(!lib("map", "answers.js").ask(p.main, ["parts"], { now: () => 0 }).lines.some((line) => line.startsWith("partial")));
 });
 
-test("graph: the config step removes graph.afterMerge, keeps the graphify folder and a project's own graphify tool", T, (t) => {
+test("graph: the config step removes graph.afterMerge, keeps the graphify folder and a project's own graphify tool", { timeout: 120000 }, (t) => {
   const { MIGRATIONS } = lib("lib", "migrations.js");
   const { FORMAT, parseConfig, withDefaults } = lib("lib", "config.js");
   const step = MIGRATIONS.find((one) => one.to === 17);
@@ -113,7 +112,7 @@ test("graph: the config step removes graph.afterMerge, keeps the graphify folder
   assert.ok(!Object.hasOwn(withDefaults({}), "graph"), "no default graph key either");
 });
 
-test("graph: the install step, the merge hook and the program entries are gone", T, () => {
+test("graph: the install step, the merge hook and the program entries are gone", { timeout: 120000 }, () => {
   assert.ok(!fs.existsSync(path.join(ROOT, "scripts", "install", "graph.js")));
   assert.ok(!/graphAfterMerge|install\/graph/.test(fs.readFileSync(path.join(ROOT, "scripts", "ship", "merge.js"), "utf8")));
   assert.ok(!Object.hasOwn(JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8")), "graph"));

@@ -24,7 +24,6 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const { makeSample } = require("../helpers/code-map-sample");
 
-const T = { timeout: 120000 };
 const sample = makeSample();
 test.after(() => sample.dispose());
 const lib = (name) => require(path.join(__dirname, "..", "..", "scripts", "map", name));
@@ -38,7 +37,7 @@ function blocks(lines) {
 }
 const blockOf = (lines, header) => { const found = blocks(lines); const key = Object.keys(found).find((one) => header.test(one)); assert.ok(key, `no block ${header} in:\n${lines.join("\n")}`); return found[key]; };
 
-test("parts: the shared parts come first with users, file, line and comment; a part without a comment loses the last piece", T, (t) => {
+test("parts: the shared parts come first with users, file, line and comment; a part without a comment loses the last piece", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   const run = p.run(["parts"]);
   assert.equal(run.status, 0, run.stderr);
@@ -52,7 +51,7 @@ test("parts: the shared parts come first with users, file, line and comment; a p
   assert.ok(!run.stdout.includes("\r") && !lines.some((line) => line.startsWith("partial")), "CRLF files leave no \\r; a full read says nothing partial");
 });
 
-test("parts <folder>: that folder only, its less used parts too", T, (t) => {
+test("parts <folder>: that folder only, its less used parts too", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   const lines = p.lines(p.run(["parts", "src/lib"]));
   assert.ok(lines.includes("1 src/lib/private.js:2 tidy: trim the ends"), lines.join("\n"));
@@ -60,7 +59,7 @@ test("parts <folder>: that folder only, its less used parts too", T, (t) => {
   assert.ok(!lines.some((line) => line.includes("slugify") || line.includes("Greeter")), "other folders stay out");
 });
 
-test("parts: a list of more than 400 stops at 400 lines and says how many more", T, (t) => {
+test("parts: a list of more than 400 stops at 400 lines and says how many more", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   const names = Array.from({ length: 401 }, (_, n) => `gen${n}`);
   p.put("gen/many.js", `${names.map((one) => `function ${one}() {}`).join("\n")}\nmodule.exports = { ${names.join(", ")} };\n`);
@@ -70,7 +69,7 @@ test("parts: a list of more than 400 stops at 400 lines and says how many more",
   assert.ok(lines.includes("1 more: name a folder"), lines.slice(-3).join("\n"));
 });
 
-test("uses <name>: each caller with how it is known, one through a re-export, the test apart", T, (t) => {
+test("uses <name>: each caller with how it is known, one through a re-export, the test apart", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   const run = p.run(["uses", "esc"]);
   assert.equal(run.status, 0, run.stderr);
@@ -81,13 +80,13 @@ test("uses <name>: each caller with how it is known, one through a re-export, th
   assert.ok(!users.some((line) => /^(imports|by name)/.test(line) && line.includes("test/shared.test.js")), "a test is no user");
 });
 
-test("uses <name>: a file that only holds the name is `by name`, never `imports`", T, (t) => {
+test("uses <name>: a file that only holds the name is `by name`, never `imports`", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   const users = blockOf(p.lines(p.run(["uses", "LIMIT"])), /^LIMIT src\/lib\/shared\.js:6/);
   assert.ok(users.includes("imports src/a.js") && users.includes("by name src/mention.js"), users.join(" | "));
 });
 
-test("uses <file>: a path with backslashes names the same file; docs that name it are one count, never users", T, (t) => {
+test("uses <file>: a path with backslashes names the same file; docs that name it are one count, never users", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   const forward = p.lines(p.run(["uses", "src/lib/shared.js"]));
   const back = p.lines(p.run(["uses", "src\\lib\\shared.js"]));
@@ -97,28 +96,28 @@ test("uses <file>: a path with backslashes names the same file; docs that name i
   assert.ok(blockOf(forward, /^src\/lib\/shared\.js/).includes("imports src/b.js"));
 });
 
-test("uses: Python dotted, relative and parent-relative imports, and a package that passes the name on", T, (t) => {
+test("uses: Python dotted, relative and parent-relative imports, and a package that passes the name on", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   const users = blockOf(p.lines(p.run(["uses", "slugify"])), /^slugify pkg\/util\.py:2/);
   for (const file of ["pkg/main.py", "pkg/sub/deep.py", "app.py"]) assert.ok(users.includes(`imports ${file}`), `${file} in ${users.join(" | ")}`);
   assert.ok(users.some((line) => /^imports cli\.py\b.*via pkg\/__init__\.py/.test(line)), users.join(" | "));
 });
 
-test("uses: C# callers are found by name only", T, (t) => {
+test("uses: C# callers are found by name only", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   const users = blockOf(p.lines(p.run(["uses", "Greeter"])), /^Greeter cs\/Greeter\.cs:3/);
   assert.deepEqual(users.filter((line) => line.startsWith("by name")).sort(), ["by name cs/Menu.cs", "by name cs/Program.cs", "by name cs/Report.cs"]);
   assert.ok(!users.some((line) => line.startsWith("imports")), users.join(" | "));
 });
 
-test("uses: a new file not yet added to git is in the next answer", T, (t) => {
+test("uses: a new file not yet added to git is in the next answer", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   assert.ok(!p.run(["uses", "esc"]).stdout.includes("src/new.js"));
   p.put("src/new.js", "const { esc } = require(\"./lib/shared\");\nmodule.exports = esc;\n");
   assert.ok(blockOf(p.lines(p.run(["uses", "esc"])), /^esc /).includes("imports src/new.js"));
 });
 
-test("uses: another branch gets its own answer, nothing is kept between questions", T, (t) => {
+test("uses: another branch gets its own answer, nothing is kept between questions", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   p.git("switch", "-q", "-c", "other");
   p.put("src/branch.js", "const { esc } = require(\"./lib/shared\");\nmodule.exports = esc;\n");
@@ -128,7 +127,7 @@ test("uses: another branch gets its own answer, nothing is kept between question
   assert.ok(!p.run(["uses", "esc"]).stdout.includes("src/branch.js"));
 });
 
-test("uses --json: the same answer as data; a question changes nothing in the project", T, (t) => {
+test("uses --json: the same answer as data; a question changes nothing in the project", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   const before = [p.git("status", "--porcelain"), require("node:fs").readdirSync(p.main).sort().join()];
   const data = JSON.parse(p.run(["uses", "esc", "--json"]).stdout);
@@ -138,7 +137,7 @@ test("uses --json: the same answer as data; a question changes nothing in the pr
   assert.deepEqual([p.git("status", "--porcelain"), require("node:fs").readdirSync(p.main).sort().join()], before);
 });
 
-test("map: an unknown question is refused with its name; no question is refused; --help lists the command", T, (t) => {
+test("map: an unknown question is refused with its name; no question is refused; --help lists the command", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   const bad = p.run(["frobnicate"]);
   assert.equal(bad.status, 1);
@@ -147,7 +146,7 @@ test("map: an unknown question is refused with its name; no question is refused;
   assert.match(require("node:child_process").spawnSync(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "--help"], { encoding: "utf8", windowsHide: true }).stdout, /map parts/);
 });
 
-test("answers.ask: the exported function gives the same lines as the command", T, (t) => {
+test("answers.ask: the exported function gives the same lines as the command", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   const asked = lib("answers.js").ask(p.main, ["uses", "esc"]);
   assert.deepEqual(asked.lines, p.lines(p.run(["uses", "esc"])));
