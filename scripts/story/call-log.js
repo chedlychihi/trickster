@@ -1,7 +1,8 @@
 // The call log (#313 part 3, fix rounds 6-8, owner 29-11): the fact-guard hook (scripts/hooks/fact-guard.js) appends every
 // Bash, PowerShell and Monitor call of a project, with the agent that made it (null: the main conversation), to
 // <state>/hook-calls.jsonl, one JSON line { at, agent, agentId, cwd, cmd, verdict }, about the last 200 kept. `cmd` holds only the
-// `story fact` / `set` / `undo` / `restore` (and `traps flush`, switch part D; the work command, #901, as `work ...`) text of the call (quotes dropped, a few hundred characters), null for any other command.
+// `story fact` / `set` / `undo` / `restore` / `answer` / `triage` / `sweep apply` (and `traps flush`, switch part D;
+// the work command, #901, as `work ...`) text of the call (quotes dropped, a few hundred characters), null for any other command.
 // `agentId` is the agent's own id; `verdict` holds the call's `trickster verdict ...` text (a `;` in --classes kept) for the verdict command (#884, scripts/story/verdict.js).
 // The story CLI asks who called it. First, its own call: the latest line in the WINDOW_MS before its start whose cmd holds
 // its command, id, kind and flags; that line's agent decides (an agent: refused; null, the main conversation: allowed), so
@@ -21,9 +22,9 @@ const KEEP = 200;
 const WINDOW_MS = 30000;
 const CMD_MAX = 300;
 
-/** The `story fact` / `set` / `undo` / `restore` parts of a shell text, quotes and escapes dropped, or null when it names none */
+/** Story writes (including triage and sweep apply), quotes and escapes dropped, or null when it names none */
 function storyText(text) {
-  const parts = [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\b(?:story\s+(?:fact|set|undo|restore|answer)|traps\s+flush)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)work\b[^\n;&|]*/gi)].map((one) => one[0].trim().slice(0, CMD_MAX));
+  const parts = [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\b(?:story\s+(?:fact|set|undo|restore|answer|triage|sweep\s+apply)|traps\s+flush)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)work\b[^\n;&|]*/gi)].map((one) => one[0].trim().slice(0, CMD_MAX));
   return parts.length ? parts.slice(0, 4).join(" ; ") : null;
 }
 
@@ -58,9 +59,15 @@ function matches(cmd, args) {
   if (args[0] === "traps") return cmd.split(" ; ").some((part) => /^traps\s+flush\b/.test(part.trim())); // the traps CLI: ["traps", "flush"]
   const flags = args.slice(2).map(String).filter((one) => /^--[\w-]+$/.test(one) && !/^--(data|by)$/.test(one));
   return cmd.split(" ; ").some((part) => {
-    const head = /^story\s+(fact|set|undo|restore|answer)\s+#?(\S+)(?:\s+(\S+))?/.exec(part.trim());
+    if (args[0] === "triage" && ["pack", "check", "apply", "undo"].includes(args[1]) || args[0] === "sweep" && args[1] === "apply") {
+      // Compound verbs have a file instead of an id; paths may have spaces. Match that whole path, then the flags.
+      const clean = (word) => String(word).replace(/["'`\\]/g, "").replace(/\s+/g, " ");
+      const head = `story ${args[0]} ${args[1]}${args[2] && !args[2].startsWith("--") ? ` ${clean(args[2])}` : ""}`;
+      return new RegExp(`^${escape(head)}(?:\\s|$)`).test(clean(part.trim())) && flags.every((flag) => new RegExp(`(^|\\s)${escape(flag)}(?![\\w-])`).test(part));
+    }
+    const head = /^story\s+(fact|set|undo|restore|answer|triage)\s+#?(\S+)(?:\s+(\S+))?/.exec(part.trim());
     if (!head || head[1] !== args[0] || head[2] !== String(args[1] ?? "").replace(/^#/, "")) return false;
-    if (args[0] === "fact" && head[3] !== args[2]) return false;
+    if (["fact", "triage"].includes(args[0]) && head[3] !== args[2]) return false;
     return flags.every((flag) => new RegExp(`(^|\\s)${escape(flag)}(?![\\w-])`).test(part));
   });
 }

@@ -29,7 +29,7 @@ function needsYou({ prs = [], unlinked = [], stories = [], config, now = Date.no
   const extra = extensionKinds(config);
   const open = stories.filter((item) => item.stage !== "done");
   const counts = {
-    merge: mergeable(prs, { list: config?.prGate?.requiredChecks, repo }).length, spec: planned(open, extra).specs.length, triage: unlinked.length + require("./sweep").triageOf(open, { now, facts, clone }).length,
+    merge: mergeable(prs, { list: config?.prGate?.requiredChecks, repo }).length, spec: planned(open, extra).specs.length, triage: unlinked.length,
     look: open.filter((item) => item.stage === "look").length,
     step: open.reduce((total, item) => total + (item.log || []).filter((entry) => entry.type === "proposal" || entry.kind === "later").length, 0),
   };
