@@ -63,7 +63,7 @@ function buriedOf(items, now) {
 function quickWinsOf(items, triage, rehome, ctx, limit) {
   const open = items.filter(planner.isOpen);
   const waiters = (id) => open.filter((item) => (item.after || []).some((entry) => entry.id === id)).map((item) => item.id).sort((a, b) => a - b);
-  const next = items.filter((item) => item.level !== "main" && groupOf(item) === "next");
+  const next = items.filter((item) => item.level !== "main" && groupOf(item) === "next" && planner.isOpen(item)); // never a punch list (#917)
   const inbox = triage.filter((entry) => !entry.named).map((entry) => ({ item: { ...items.find((one) => one.id === entry.id), size: entry.size }, apply: entry }));
   const steps = rehome.filter((entry) => entry.stepSize).map((entry) => ({ item: { id: entry.id, title: entry.text, size: entry.stepSize }, apply: entry }));
   const all = [...next.map((item) => ({ item: { ...item, size: sizeOf(item) } })), ...inbox, ...steps].filter(({ item }) => QUICK.includes(item.size)).map(({ item, apply }) => ({

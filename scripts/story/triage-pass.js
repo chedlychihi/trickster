@@ -41,6 +41,11 @@ function check(store, state, answers, env, cwd, out) {
   const proofs = P.proofsOf(answers, { env, cwd });
   for (const answer of answers) {
     const item = list.items.find((one) => one.id === answer.id), packed = state.packed.find((one) => one.id === answer.id);
+    if (answer.notes) { // a punch list's group: each note is compared with its packed text
+      const proved = item && require("./list-notes").prove(answer, item, proofs.tracked);
+      if (proved) valid.push(proved); else dropped.push(`#${answer.id} notes ${answer.notes.join(", ")}: changed since the pack`);
+      continue;
+    }
     if (P.stamp(item, plan) !== packed.stamp) { dropped.push(`#${answer.id}: changed since the pack`); continue; }
     expected[answer.id] = packed.stamp;
     valid.push(P.prove(answer, item, list, proofs));
@@ -105,7 +110,7 @@ function run(rest, { store, env = process.env, out, err, cwd = store.root, calle
       if (verb === "pack") {
         const list = store.read(), plan = State.planOf(store), found = counts(store, list, plan);
         const items = found.items.slice(0, 150);
-        out(State.pack(store, state, list, plan, items, found.items.length - items.length));
+        out(State.pack(store, state, list, plan, items, found.items.length - items.length, cwd));
         out(`${items.length} items; ${found.items.length - items.length} more wait. ${items.length < 5 ? "Main conversation answers; no agent." : "One agent on the cheapest model."}`);
         return 0;
       }

@@ -20,7 +20,7 @@ const punch = (id, notes, fields = {}) => open(id, { title: "Punch list: tests",
 /** A project with the stories and `batch` (days ago the batch began; none: no batch) */
 function notesProject(t, items, { batch = 3, ...options } = {}) {
   const list = batch ? { batch: { name: "b1", goal: null, ids: [], at: ago(batch) } } : {};
-  return pile(t, items, { ...options, list: { ...list, ...(options.list || {}) }, files: options.files || ["src/cart.js", "src/badge.js", "src/total.js"] });
+  return pile(t, items, { ...options, config: { branches: { base: "main" }, ...options.config }, list: { ...list, ...(options.list || {}) }, files: options.files || ["src/cart.js", "src/badge.js", "src/total.js"] });
 }
 
 /** The spec of story `id`, committed on the base branch, whose `## Touches` names `files` */
