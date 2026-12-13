@@ -20,7 +20,7 @@ Reuse: skills `worktree` and `project-cleanup` (they keep the judgement, lose th
   `scripts/install/update-parts.js` (`current.json`: version and previous); `scripts/codex/sweep.js` (leftover processes by folder); `scripts/lib/process-start.js` (is this still the same process);
   `scripts/lanes/short-temp.js` (short Windows path); `scripts/story/check-invariants.js` (merged stories whose worktree stands).
 Not included: the plugin cache under `~/.claude` (Claude Code's own folder); the older workflow's 63,000 temp folders (another program's); Codex job clones beyond their own command; the story list, facts and hand-offs.
-Open questions: 3, see the Q&A list under Critique.
+Open questions: none.
 
 ## Use cases
 
@@ -60,11 +60,11 @@ Leaving and off:
 3. A branch may go only when all of this is true: it is the branch linked to the story in this clone's list, and the story's linked PR is the one that merged it (exact PR number and branch, never the name's number); GitHub says that PR
    is merged and its last commit is the branch's tip; that tip is in the freshly fetched base; it is no protected branch and no other open PR builds on it. A squash or rebase merge is named: `kept: merged as a new commit, remove by hand`.
    A worktree may go only when its branch may go, or when it has no branch and every commit in it is also on a branch; and it has no changed or untracked file; no listed agent younger than 12 hours works on its story; no file in it changed in the last 2 hours
-   (after a merge by this command: no such wait); and it is not the main folder or the one the command runs from. Ignored files other than the linked folders and `.trickster/` (an `.env`, local output): the folder stays and is named.
+   (after a merge by this command: no such wait); and it is not the main folder or the one the command runs from. Ignored files (an `.env`, local output) go with the folder; the line at the merge says how many.
    When git, GitHub or the story list cannot be read, nothing of that kind goes.
 4. The sweep, `trickster cleanup [--dry-run]`, at Batch done and by hand: value 2 for every merged story of this clone, also those merged on GitHub; worktrees without a branch (value 3); saved versions (value 5); old runs as today
    (`state.retentionDays`). Finished agents that stayed listed go after 12 hours, as today; here one whose story is merged goes at once. One line per kind, `<n> removed, <n> kept`, then at most 5 kept ones with their reason and
-   `+<n> more`. `--dry-run` prints the same and removes nothing. Two sweeps never run at the same time.
+   `+<n> more`. `--dry-run` prints the same and removes nothing. Two sweeps never run at the same time. The first sweep in a clone only prints the list and the command, also unattended; once `trickster cleanup` ran there, the sweep works by itself.
 5. Saved versions: the newest 5 stay, the current one, the one before it (`current.json`), and each version that the config of the base or of a standing worktree names, because the hooks there need that copy.
 6. A lost `.git` file: a folder git lists as a worktree that exists but has no `.git`. Git commands in it act on the repository around it, for a worktree inside the project the main folder (tried 13-12). `trickster doctor` names such
    folders and `trickster worktree repair <folder>` runs `git worktree repair <folder>`, then prints the branch and the changed files it finds. The shell guard refuses `add`, `commit`, `checkout`, `switch`, `reset`, `restore`, `merge`,
@@ -116,7 +116,7 @@ Journey own-cleanup (`test/journeys/own-cleanup.test.js`):
   2. Merge → folder, branch and remote branch gone, the linked folder's contents still in the main folder
   3. A changed file; a commit made after the merge; a push after the merge; a held story; a teammate's merged branch → each stays, with its reason
   4. Batch done: the first time a dry run, after `trickster cleanup` by itself; a PR merged on GitHub is swept, a squash merge is named; `local` and `off`
-  5. A teammate's merged `a-12` branch beside this clone's story 12; a fresh branch without a commit; another open PR built on the branch; an ignored `.env`; a commit only a loose worktree holds → each stays
+  5. A teammate's merged `a-12` branch beside this clone's story 12; a fresh branch without a commit; another open PR built on the branch; a commit only a loose worktree holds → each stays; an ignored `.env` → goes with its folder, counted in the line
 Journey lost-worktree (`test/journeys/own-cleanup.test.js`):
   1. `.git` removed from a worktree inside the project → commit refused in the folder, with `cd` and with `-C`; doctor names it; repair brings the branch back with its changed file
 Journey own-temp (`test/journeys/own-temp.test.js`):
@@ -138,6 +138,7 @@ Critic: spec-reviewer 13-12 at fc4b76d1, 8 findings
 - a name's number can be a teammate's → Spec value 3, the exact linked PR
 - the temp part was too big → Spec value 7, set once at the entry points
 - the cut was wrong, "asks once" cannot work → Spec value 10; Rollout
+Round 13-12: GitHub branches too, by default; the first sweep only shows the list; ignored files go with the folder (the owner's choice over keeping it); four PRs in this order.
 
 ## Status
-draft 13-12, critic's findings in. Next: the owner's round.
+agreed 13-12. Next: the test-writer for part 1, after #894 is on main.
