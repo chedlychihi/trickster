@@ -20,20 +20,40 @@ function ownerAlive(run) {
 }
 const isRunning = (run, now = Date.now()) => (run.lanes.some(pendingLane) || (run.steps || []).some(pendingLane)) && (Number.isInteger(run.pid) && run.pid > 0 ? ownerAlive(run) : now - Date.parse(run.at) < 12 * 3600000);
 
+const kept = new Map(); // file -> { key, run }: a parsed record while path, size, time and file number are the same; memory only
+
+/** One file's record, parsed again only when the file changed; a copy, so a caller's change never reaches the kept one */
+function recordOf(file) {
+  const one = fs.statSync(file, { throwIfNoEntry: false });
+  if (!one) { kept.delete(file); return null; }
+  const key = `${one.size}:${one.mtimeMs}:${one.ino}`;
+  let entry = kept.get(file);
+  if (entry?.key !== key) {
+    const run = readJson(file, null, { warn: () => {} });
+    if (!run) { kept.delete(file); return null; }
+    entry = { key, run };
+    kept.set(file, entry);
+  }
+  return { run: structuredClone(entry.run), written: one.mtimeMs };
+}
+
 /** The check results newest first: [{ id, at, lanes, seconds, red }]; a file that does not parse is left out */
 function readChecks(dir) {
   const folder = path.join(dir, "checks");
   let names = [];
   try { names = fs.readdirSync(folder).filter((name) => name.endsWith(".json")); } catch { return []; }
   const runs = [];
+  const present = new Set(names.map((name) => path.join(folder, name)));
+  for (const file of kept.keys()) if (path.dirname(file) === folder && !present.has(file)) kept.delete(file);
   for (const name of names) {
     const id = name.slice(0, -5);
     if (!RUN_ID.test(id)) continue;
     const file = path.join(folder, name);
-    const run = readJson(file, null, { warn: () => {} });
+    const got = recordOf(file);
+    const run = got?.run;
     if (!run || !Array.isArray(run.lanes)) continue;
     const lanes = run.lanes.filter((lane) => lane && typeof lane.name === "string");
-    runs.push({ id, written: writtenAt(file), at: run.at || null, pid: run.pid, branch: run.branch, sha: run.sha, pr: run.pr, story: run.story, stopped: run.stopped,
+    runs.push({ id, written: got.written, at: run.at || null, pid: run.pid, branch: run.branch, sha: run.sha, pr: run.pr, story: run.story, stopped: run.stopped,
       kind: run.kind, prs: Array.isArray(run.prs) ? run.prs : undefined, steps: Array.isArray(run.steps) ? run.steps : undefined, lanes, seconds: lanes.reduce((sum, lane) => sum + (Number(lane.seconds) || 0), 0), red: lanes.some((lane) => lane.status === "red") });
   }
   return runs.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0) || b.id.localeCompare(a.id));
