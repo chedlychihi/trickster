@@ -37,10 +37,10 @@ test("config: the four built-in profiles, work.default normal and work.awayMerge
   assert.equal(got?.default, "normal");
   assert.equal(got.awayMerge, "any");
   assert.deepEqual(got.profiles, {
-    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "related", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask" },
-    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "touched", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask" },
-    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask" },
-    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never" },
+    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "related", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask", cleanup: "on" },
+    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "touched", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", cleanup: "on" },
+    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", cleanup: "on" },
+    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never", cleanup: "on" },
   });
 });
 
@@ -48,7 +48,7 @@ test("config: overriding one knob of a profile keeps its other knobs and the oth
   const raw = valid({ work: { profiles: { light: { builders: 0 } } } });
   assert.deepEqual(lib("config").validateConfig(raw), []);
   const { profiles } = lib("config").withDefaults(raw).work;
-  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "related", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask" }); // #857: the two new knobs, a spec miss
+  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "related", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask", cleanup: "on" }); // #857: the two new knobs, a spec miss
   assert.equal(profiles.turbo.builders, 3);
 });
 
@@ -77,6 +77,19 @@ test("config: builderCheck reads related, touched or all per profile; any other 
   }
   const found = validateConfig(valid({ work: { profiles: { normal: { builderCheck: "x" } } } }));
   assert.ok(found.some((line) => line.startsWith("work.profiles.normal.builderCheck: must be one of")), found.join(" | "));
+});
+
+// #877 part 1 (docs/specs/own-cleanup.md, value 9): the cleanup knob is on | local | off per profile, on by default
+test("config: cleanup reads on, local or off per profile; any other value is refused naming its key", { timeout: 120000 }, () => {
+  const { validateConfig, withDefaults } = lib("config");
+  assert.equal(withDefaults(valid()).work.profiles.night.cleanup, "on");
+  for (const value of ["on", "local", "off"]) {
+    const raw = valid({ work: { profiles: { turbo: { cleanup: value } } } });
+    assert.deepEqual(validateConfig(raw), [], value);
+    assert.equal(withDefaults(raw).work.profiles.turbo.cleanup, value);
+  }
+  const found = validateConfig(valid({ work: { profiles: { normal: { cleanup: "sometimes" } } } }));
+  assert.ok(found.some((line) => line.startsWith("work.profiles.normal.cleanup: ")), found.join(" | "));
 });
 
 test("migration: modes.default becomes work.default, the other modes keys stay, a second run changes nothing", () => {
