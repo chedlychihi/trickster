@@ -51,17 +51,17 @@ Leaving and off:
    ends: all must be reached. Links the story had before count too. A story already on hold takes the new reason and ends in place of the old ones. The command prints what ends it: `Ends when #874 is done`, `Ends on 2027-01-10`, or
    `Nothing ends this by itself: asked again on 20-12`. When the reason names an open story and no end is given, it is refused and nothing is written: `the reason names #874: add --after 874, or --words when that is not the wait`.
    Also refused: a story that waits for itself or for one that waits for it, an Inbox idea, a date that is not in the future.
-2. Ending: in `wake`, so at each sync, after the links are settled. Every link finished and the date reached (the computer's own calendar day): the hold goes as with `story resume`, and the log says by trickster: `free again: #874 is done`.
-   The hold fact carries the ends, so a list rebuilt from its facts frees the story again by itself.
+2. Ending: in `wake`, so at each sync, after the links are settled. Every awaited story really done (its resolution is `done`) or its pull request merged, and the date reached (the computer's own calendar day): the hold goes as with `story resume`, and the log says by trickster: `free again: #874 is done`.
+   This is a check of its own in `waits.js`: the `finished` of `links.js`, which also counts a dropped or deleted story, keeps its meaning for stories that are not on hold. The hold fact carries the ends, so a list rebuilt from its facts frees the story again by itself.
 3. Not ended, but asked as in value 4: an awaited story that was closed as won't do (`#874 was dropped`); an awaited pull request that was closed without a merge; an awaited story that is gone; and every checked hold that has stood for
-   28 days. An awaited duplicate or moved story is followed to the story that took it over, at most 5 steps.
+   28 days, counted from its date when it has one: a date still to come is no stuck wait. "Still true" on these asks again after 28 days. An awaited duplicate or moved story is followed to the story that took it over, at most 5 steps.
 4. The question. A hold without an end is asked after `waitDays`; "still true" asks again after twice the days, at most 28. From that day it counts under "Needs you" as `1 wait`, about 1 minute each. The main conversation asks them in one round, at
    session start or in the block before leaving, at most 4 in one question, oldest first, each with its reason and age. Answers: still true (`trickster story hold <id> --still-true`, refused to a subagent), free it (`story resume`), drop the
    story (`story resolve <id> wont-do`). Only this clone's stories. The knob: `work.profiles.<name>.waitDays`, 7 in every profile, 0 = never ask.
 5. A story that came free by itself carries the mark `freed` with the day and the reason. While it has it, the status shows `Free again: #836 (One git helper): #874 is done`, at most 5, then `+<n> more`; and its old branch does not count as work
-   in flight, so it blocks no other story's files (seen 13-12: #836 blocked #874 one minute after it was freed by hand, through its branch). The mark goes when an agent starts on it, its card is saved or its brief printed, it is held again or
+   in flight when it has no open pull request and holds only its spec and tests, no code, so it blocks no other story's files (seen 13-12: #836 blocked #874 one minute after it was freed by hand, through its branch). The mark goes when an agent starts on it, its card is saved or its brief printed, it is held again or
    done, and at the latest after 14 days. `story resume` by hand sets the same mark.
-6. Holds from before the update: no format step. A hold without an end is a wait in words from the day it was set, so the first session start asks the old ones in one round. One whose reason names a story that is done comes first, with
+6. Holds from before the update: no format step. A hold without an end and without a stored day (all of today's) is asked at the first session start, in one round; nobody wrote down when it was set. One whose reason names a story that is done comes first, with
    `#870 is done since 12-12`.
 7. Texts: skill `orchestrate` (`list.md`) says to hold with `--after` or `--until`, with words only when nothing else fits. The critic's checklist (`agents/spec-reviewer.md`) gets one line: every wait in the spec is checked against today, never copied
    from an older text.
@@ -106,10 +106,10 @@ Journey checked-waits (`test/journeys/checked-waits.test.js`):
   1. Held after a story → that one done → free, the log, the status line; held after two → free only after both; a pull request without a story, merged by a teammate → free at the next sync
   2. Held until a date → free on that day, not the day before
   3. Words only → nothing for 6 days, a question on day 7; still true → after 14, then 28 days; a subagent's `--still-true` → refused
-  4. The awaited story is dropped, its pull request closed, the story deleted → no end, a question that says so; a duplicate → the wait follows; a circle of duplicates → a question; 28 days without an end → a question
+  4. The awaited story is dropped, its pull request closed, the story deleted → no end, a question that says so; a duplicate → the wait follows; a circle of duplicates → a question; 28 days without an end → a question; a date 60 days ahead → none before that date
   5. The reason names an open story and no end is given → refused, nothing written; `--words` → held; a circle of two waits, an Inbox idea, today's date → refused
   6. A held story held again with another end → the new end only
-  7. Freed with an old branch → another story's card on the same files is saved; its own card saved → it claims again
+  7. Freed with an old branch of spec and tests → another story's card on the same files is saved; its own card saved → it claims again; freed with code on its branch or an open pull request → it claims at once
   8. `waitDays` 0 → no question, checked holds still end; Away → a checked hold ends, the question waits
   9. A list from before: holds without an end, one naming a done story → one round, that one first; a list rebuilt from its facts → the same holds and ends
 Rules (unit tests): the days 7, 14, 28; two syncs at once free a story once; each refusal's text; the calendar day at midnight in a zone east and west of UTC.
@@ -127,6 +127,7 @@ Critic: spec-reviewer 13-12 at 20393b87 (draft), 9 findings
 - the claim came from the old branch, not from the card → Spec value 5, one mark instead of a card flag
 - guessing waits in spec sentences and tags → dropped, Alternatives
 - stored names, writer and calendar day were open → Contract, Spec value 2
+Critic again at eb0e5c53, 4 findings: a branch with code still claims → value 5; a dropped story never counts as done → value 2; old holds have no day → value 6; a date still to come is no stuck wait → value 3
 Round 13-12: a dropped story is asked about, the questions come later each time, named waits are asked after 28 days, waits inside spec text stay the critic's.
 
 ## Status
