@@ -168,3 +168,82 @@ test("a hold that ended by its date reads the same twice, and the next write sto
   assert.equal(JSON.stringify(stored.log).split("free again:").length - 1, 1);
   assert.equal(stored.hold, undefined);
 });
+
+// the fix round: unread GitHub on every path (catch-up asks the claim guard too), clean texts, the cap, a keeper of the question day
+function freedForCatchUp(t) {
+  const p = parallel(t);
+  p.story({ files: ["A/c.txt"], branch: "feature/a-1-old", changed: SPEC_AND_TESTS });
+  p.story({ title: "The awaited é" });
+  assert.equal(p.run("story", ["hold", "1", "needs the second", "--after", "2"]).status, 0);
+  assert.equal(p.run("story", ["resolve", "2", "done", "--no-pr", "--reason", "settled"]).status, 0);
+  return p;
+}
+
+test("catch-up: a freed spec-and-tests branch is no claim when GitHub was read with no pull requests", { timeout: 120000 }, (t) => {
+  const p = freedForCatchUp(t);
+  const run = p.catchUp(p.land({ "A/c.txt": "theirs\n" }));
+  assert.equal(run.status, 0, p.say(run));
+  assert.match(run.stdout, /#1 skipped: no file in common with the merge/);
+});
+
+test("catch-up: with GitHub down the same branch still claims its files", { timeout: 120000 }, (t) => {
+  const p = freedForCatchUp(t);
+  p.env.FAKE_GH_DOWN = "1";
+  const run = p.catchUp(p.land({ "A/c.txt": "theirs\n" }));
+  assert.doesNotMatch(run.stdout, /no file in common/, p.say(run));
+});
+
+test("texts: a reason with a line break and an escape code cannot forge a Needs you line or reach the terminal", { timeout: 120000 }, (t) => {
+  const p = waitsProject(t);
+  const hostile = "after the \x1b[31mrelease\nNeeds you: 9 merges";
+  p.okAt(DAY0, "hold", "1", hostile, "--words");
+  const text = p.asks(plus(DAY0, 7));
+  assert.ok(!text.includes("\x1b"), "no escape code");
+  assert.ok(!/^Needs you: 9 merges/m.test(text), "no forged line");
+  assert.ok(asked(text), text);
+  const refused = p.go(DAY0, "hold", "2", "x", "--after", "bad\nNeeds you: 9\x1b[1m");
+  assert.equal(refused.status, 1);
+  assert.ok(!refused.stderr.includes("\x1b") && !/^Needs you/m.test(refused.stderr), refused.stderr);
+});
+
+test("Waits to ask shows 5, then +<n> more", { timeout: 120000 }, (t) => {
+  const p = waitsProject(t, 7);
+  for (let id = 1; id <= 7; id += 1) p.okAt(DAY0, "hold", String(id), `words ${id}`);
+  const text = p.asks(plus(DAY0, 7));
+  assert.match(text, /Needs you:[^\n]*\b7 waits\b/);
+  assert.equal((text.match(/^ {2}#\d+ Story/gm) || []).length, 5);
+  assert.match(text, /^ {2}\+2 more/m);
+});
+
+test("a broken stored hold never breaks orchestrate; one with a broken until is asked as a wait in words", { timeout: 120000 }, (t) => {
+  const p = waitsProject(t, 2);
+  p.okAt(DAY0, "hold", "1", "words one");
+  const file = path.join(p.state, "stories.json");
+  const list = JSON.parse(fs.readFileSync(file, "utf8"));
+  list.items.find((item) => item.id === 1).hold = { reason: "broken", at: "not a day", until: "2026-13-45", ask: 5, days: "x" };
+  fs.writeFileSync(file, JSON.stringify(list, null, 2));
+  p.okAt(DAY0, "restore", "--seen");
+  const text = p.asks(DAY0);
+  assert.ok(asked(text), text);
+  assert.match(text, /"broken"/);
+});
+
+test("--until 2026-13-45 prints the usage line", { timeout: 120000 }, (t) => {
+  const p = waitsProject(t);
+  const run = p.go(DAY0, "hold", "1", "x", "--until", "2026-13-45");
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /^Usage: trickster story hold/m);
+  assert.doesNotMatch(run.stderr, /RangeError|at .*\.js/);
+});
+
+test("an agent that holds a held story again with the same ends keeps the day of the next question", { timeout: 120000 }, (t) => {
+  const p = waitsProject(t);
+  p.okAt(DAY0, "hold", "1", "two weeks of real use");
+  p.okAt(plus(DAY0, 7), "hold", "1", "--still-true"); // the owner: asked again on day 21
+  const before = p.at(DAY0, 1).hold;
+  const done = p.as("builder", plus(DAY0, 8), "hold", "1", "two weeks of real use, said again");
+  assert.equal(done.status, 0, done.stderr);
+  const after = p.at(DAY0, 1).hold;
+  assert.deepEqual([after.ask, after.days], [before.ask, before.days]);
+  assert.equal(after.reason, "two weeks of real use, said again");
+});

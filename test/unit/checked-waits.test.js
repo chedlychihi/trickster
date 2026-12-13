@@ -166,3 +166,9 @@ test("the same read twice gives the same mark and log line, whatever the time of
   assert.equal(kept, morning, "a freed story is not freed again");
   assert.equal(JSON.stringify(kept.items[1].log).split("free again:").length - 1, 1);
 });
+
+test("holdFrom keeps only what is well formed and one clean line of reason", { timeout: 120000 }, () => {
+  assert.deepEqual(Waits.holdFrom({ reason: "a\nb\x1b[0m", at: "2026-12-01", until: "2026-13-45", ask: 7, days: 3.5 }), { reason: "a b[0m".replace("[", "/"), at: "2026-12-01" });
+  assert.deepEqual(Waits.holdFrom({ reason: "x", until: "2027-01-10", ask: "2026-12-20", days: 14 }), { reason: "x", until: "2027-01-10", ask: "2026-12-20", days: 14 });
+  assert.equal(Waits.check({ items: [story(2)] }, 2, { why: "x", until: "2026-13-45" }, { now: NOW, offsetMinutes: 0 }).error.startsWith("Usage: trickster story hold"), true);
+});

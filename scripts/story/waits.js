@@ -11,6 +11,9 @@ const dayOf = (ms, offsetMinutes = 0) => new Date(ms + offsetMinutes * 60000).to
 const offsetOf = (ms) => -new Date(ms).getTimezoneOffset();
 const plusDays = (day, n) => dayOf(noon(day) + n * DAY);
 const daysBetween = (from, to) => Math.round((noon(to) - noon(from)) / DAY);
+const goodDay = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(noon(value)) && dayOf(noon(value)) === value;
+const oneLine = (text, max = 200) => require("./text").oneLine(text, max); // nothing typed reaches the terminal raw: no line break, no escape code
+const USAGE = 'Usage: trickster story hold <id> "<why>" [--after <n>|"PR <n>"]… [--until <yyyy-mm-dd>] [--words] | hold <id> --still-true';
 const ddmm = (day) => `${day.slice(8, 10)}-${day.slice(5, 7)}`;
 /** The distance of the next question: waitDays first, then twice the last, at most 28; null when waitDays is 0 */
 const nextDays = (days, waitDays) => (!waitDays ? null : days == null ? waitDays : Math.min(28, days * 2));
@@ -47,7 +50,7 @@ function entryState(list, entry, view = {}) {
 
 /** { ended, why, question } of a held story: every end reached → ended; a cause that asks, or 28 days with no end, → question */
 function ends(list, item, { view = list.view || {}, now, offsetMinutes = offsetOf(now) } = {}) {
-  const hold = item.hold || {};
+  const hold = holdFrom(item.hold || {});
   const day = dayOf(now, offsetMinutes);
   const states = (item.after || []).map((entry) => entryState(list, entry, view));
   const checked = states.length > 0 || Boolean(hold.until);
@@ -90,13 +93,13 @@ function check(list, id, input = {}, { now, offsetMinutes = offsetOf(now), waitD
   const day = dayOf(now, offsetMinutes);
   const { why = "", until } = input;
   if (until !== undefined) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(until)) || dayOf(noon(until)) !== until) return { error: `--until is a date as yyyy-mm-dd, not "${until}"` };
+    if (!goodDay(until)) return { error: USAGE };
     if (until <= day) return { error: `--until must be a date in the future (today is ${day})` };
   }
   let after = [];
   if (input.after?.length) {
     const parsed = require("./links").parseAfter(list, item.id, input.after, item.after);
-    if (parsed.error) return { error: parsed.error };
+    if (parsed.error) return { error: oneLine(parsed.error, 300) };
     for (const entry of parsed.after) {
       const other = entry.id !== undefined && list.items.find((one) => one.id === entry.id);
       if (other && (other.inbox || other.stage === "inbox")) return { error: `#${other.id} is an idea in the Inbox: take it in first, then wait for it` };
@@ -108,7 +111,7 @@ function check(list, id, input = {}, { now, offsetMinutes = offsetOf(now), waitD
     const named = [...String(why).matchAll(/#(\d+)/g)].map((one) => Number(one[1])).find((number) => isOpen(list.items.find((one) => one.id === number)) && number !== item.id);
     if (named) return { error: `the reason names #${named}: add --after ${named}, or --words when that is not the wait` };
   }
-  const hold = { reason: String(why || "on hold").slice(0, 200), at: day, ...(until ? { until } : {}) };
+  const hold = { reason: oneLine(why || "on hold"), at: day, ...(until ? { until } : {}) };
   if (after.length || until) {
     const story = refs(after).join(" and ");
     return { after, hold, line: story ? `Ends when ${story}${until ? ` and on ${until}` : ""}` : `Ends on ${until}` };
@@ -119,22 +122,25 @@ function check(list, id, input = {}, { now, offsetMinutes = offsetOf(now), waitD
 }
 
 /** The hold a fact stores (`story hold`'s fact, the replay of a list rebuilt from its facts) */
-const holdFrom = (data) => ({ reason: String(data.reason || "on hold").slice(0, 200), ...Object.fromEntries(["at", "until", "ask", "days"].filter((key) => data[key] != null).map((key) => [key, data[key]])) });
+// only what is well formed stays: a broken day or number is left out (a hold with a broken `until` is a wait in words), and the reason is one clean line
+const holdFrom = (data) => ({ reason: oneLine(data.reason || "on hold"), ...Object.fromEntries(["at", "until", "ask"].filter((key) => goodDay(data[key])).map((key) => [key, data[key]])), ...(Number.isInteger(data.days) && data.days > 0 ? { days: data.days } : {}) });
 
 /** The waits to ask today, oldest first, the one whose reason names a done story first: [{ id, line }]; none when waitDays is 0 */
 function due(list, { view = list.view || {}, now, offsetMinutes = offsetOf(now), waitDays = 7 } = {}) {
   if (!waitDays) return [];
   const day = dayOf(now, offsetMinutes);
   const rows = [];
-  for (const item of list.items) {
-    if (!item.hold || item.resolution || (item.hold.ask && item.hold.ask > day)) continue;
+  for (const one of list.items) {
+    if (!one.hold || one.resolution) continue;
+    const item = { ...one, hold: holdFrom(one.hold) };
+    if (item.hold.ask && item.hold.ask > day) continue;
     const result = ends(list, item, { view, now, offsetMinutes });
     const checked = (item.after || []).length > 0 || Boolean(item.hold.until);
     if (result.ended || (checked && !result.question)) continue;
     const named = checked ? null : [...String(item.hold.reason).matchAll(/#(\d+)/g)].map((one) => list.items.find((story) => story.id === Number(one[1]))).find((story) => story?.resolution?.kind === "done");
     const note = result.question || (named ? `#${named.id} is done since ${ddmm(String(named.resolution.at || named.doneAt).slice(0, 10))}` : null);
     const age = item.hold.at ? daysBetween(item.hold.at, day) : null;
-    rows.push({ id: item.id, named: Boolean(named), at: item.hold.at || "", line: `#${item.id} ${item.title}: "${item.hold.reason}"${age === null ? "" : ` (${age} days)`}${note ? `; ${note}` : ""}` });
+    rows.push({ id: item.id, named: Boolean(named), at: item.hold.at || "", line: `#${item.id} ${oneLine(item.title, 80)}: "${item.hold.reason}"${age === null ? "" : ` (${age} days)`}${note ? `; ${note}` : ""}` });
   }
   return rows.sort((a, b) => Number(b.named) - Number(a.named) || a.at.localeCompare(b.at));
 }
@@ -165,14 +171,14 @@ function run(command, rest, { store, env = process.env, out, err, local, caller 
   const waitDays = waitDaysOf(store);
   const stillTrue = command === "hold" && rest.includes("--still-true");
   const why = rest.slice(1).find((arg, at, all) => !arg.startsWith("--") && !VALUE_FLAGS.includes(all[at - 1]));
-  if (command === "hold" && !stillTrue && !why) return fail('Usage: trickster story hold <id> "<why>" [--after <n>|"PR <n>"]… [--until <yyyy-mm-dd>] [--words] | hold <id> --still-true');
+  if (command === "hold" && !stillTrue && !why) return fail(USAGE);
   if (stillTrue) {
     const refused = require("./triage-pass").ownerRefusal(store, { env, caller }, { agent: "Still true is the owner's answer: ask the main conversation to record it", away: "still true waits for your return" });
     if (refused) return fail(refused);
   }
   let line = null;
   const told = (verb) => (result) => {
-    if (result.error) return fail(result.error);
+    if (result.error) return fail(oneLine(result.error, 300));
     out(`${verb} #${result.item.id}: ${result.item.title}`);
     if (line) out(line);
     return 0;
@@ -196,7 +202,7 @@ function run(command, rest, { store, env = process.env, out, err, local, caller 
       if (!old.hold || old.resolution) return { status: 400, error: `#${old.id} is not on hold` };
       const checked = (old.after || []).length > 0 || Boolean(old.hold.until);
       const days = checked ? STUCK_DAYS : nextDays(old.hold.days, waitDays);
-      hold = { ...old.hold, ...(days ? { ask: plusDays(day, days), ...(checked ? {} : { days }) } : {}) };
+      hold = { ...holdFrom(old.hold), ...(days ? { ask: plusDays(day, days), ...(checked ? {} : { days }) } : {}) };
       entries = old.after || [];
       line = !days ? "Nothing is asked again: waitDays is 0" : `${checked ? "Ends as before; asked" : "Nothing ends this by itself: asked"} again on ${ddmm(hold.ask)}`;
     } else {
@@ -204,6 +210,13 @@ function run(command, rest, { store, env = process.env, out, err, local, caller 
       if (checked.error) return { status: 400, error: checked.error };
       ({ hold, line } = checked);
       entries = checked.after;
+      // an agent that holds again with the same ends keeps the stored day of the next question: still true is the owner's
+      const same = (a, b) => JSON.stringify(a.map((one) => one.id ?? `PR ${one.pr}`).sort()) === JSON.stringify(b.map((one) => one.id ?? `PR ${one.pr}`).sort());
+      if ((env.TRICKSTER_AGENT || caller()) && old.hold && !old.resolution && same(entries, old.after || []) && (hold.until || null) === (old.hold.until || null)) {
+        const kept = holdFrom(old.hold);
+        delete hold.ask; delete hold.days;
+        Object.assign(hold, kept.ask ? { ask: kept.ask } : {}, kept.days ? { days: kept.days } : {});
+      }
     }
     const held = Boolean(old.hold && !old.resolution);
     const fields = { ...(held ? {} : { stage: "hold" }), ...(!stillTrue && (held || entries.length) ? { after: entries.length ? entries.map((entry) => (entry.id !== undefined ? String(entry.id) : `PR ${entry.pr}`)) : ["none"] } : {}) };

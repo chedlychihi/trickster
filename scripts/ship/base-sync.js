@@ -44,13 +44,13 @@ function catchUp(store, { merged, env = process.env, out = console.log, err = co
   const { syncMax = 6, syncScope = "touching", syncTimeoutSeconds = 60 } = store.config.merge || {};
   if (syncScope === "none") { out("skipped: syncScope none"); return 0; } // #866: no open branch is brought up to the base
   const root = store.root, baseOf = store.config.branches.base;
-  const prs = prsByBranch(root, env), trees = worktrees(root);
+  const read = prsByBranch(root, env, { unread: true }), prs = read || new Map(), trees = worktrees(root); // gh unread: no PR is known, and the claim guard says so
   const stories = store.read().items.filter((item) => isOpen(item) && item.link?.branch).sort((a, b) => a.id - b.id)
     .map((item) => ({ item, branch: item.link.branch, pr: prs.get(item.link.branch) || { base: baseOf, state: "OPEN" } }));
   const held = waitFor(root, new Set(stories.map((one) => one.pr.base).concat(baseOf)), merged, syncTimeoutSeconds);
   if (!held.length) { err(`catch-up: origin/${baseOf} does not hold ${short(merged)} after ${syncTimeoutSeconds} s; nothing synced`); return 1; }
   const files = syncScope === "all" ? null : String(tryGit(root, "diff", "--name-only", `${merged}^`, merged) || "").split(/\r?\n/).filter(Boolean);
-  const touching = files ? new Set(require("../story/overlap").scan(store, 0, files, { env, prs, exact: true }).hits.map((hit) => hit.other)) : null;
+  const touching = files ? new Set(require("../story/overlap").scan(store, 0, files, { env, prs, prsUnread: !read, exact: true }).hits.map((hit) => hit.other)) : null;
   let updated = 0, conflicts = 0, tried = 0, dirty = false;
   for (const { item, branch, pr } of stories) {
     const line = (text) => out(`#${item.id} ${text}`);
