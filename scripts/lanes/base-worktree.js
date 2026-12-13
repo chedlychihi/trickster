@@ -38,7 +38,8 @@ function removeBase(root, dir, names, label = "screenshots") {
 
 /** Prunes missing worktrees and removes the worktrees of `prefix` whose process is gone */
 function clearStale(root, names, prefix, label) {
-  try { git(root, "worktree", "prune"); } catch { /* nothing to prune */ }
+  // #919: a prune would forget a folder that lost its .git file (lost-worktree): with one listed, no prune
+  try { if (!require("../hooks/lost-worktree").notes(root).length) git(root, "worktree", "prune"); } catch { /* nothing to prune */ }
   const dirs = git(root, "worktree", "list", "--porcelain").split(/\r?\n/).filter((line) => line.startsWith("worktree ")).map((line) => path.resolve(line.slice(9)));
   for (const dir of dirs) {
     const owner = new RegExp(`^${prefix}(\\d+)-`).exec(path.basename(path.dirname(dir)));
