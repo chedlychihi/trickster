@@ -153,6 +153,7 @@ function planText(list, session, ctx = {}) {
   const late = postponed(list, session, ctx.facts, ctx.clone);
   const parked = offPath(list, path, ctx.facts, ctx.clone);
   const bare = ctx.specs ? openOf(list).filter((item) => ctx.specs.get(item.id) && !ctx.specs.get(item.id).files.length) : []; // old cards (story #742)
+  const stale = require("./stale-specs").pending(ctx.store, openOf(list));
   return [
     "Path", ...path.map((entry, at) => `  ${at + 1}. ${pathLine(entry)}`),
     "Parallel now", `  you: ${lanes.you === null ? "none" : named(list, lanes.you)}`,
@@ -165,6 +166,7 @@ function planText(list, session, ctx = {}) {
     ...cycles.map((cycle) => `Cycle in after: ${cycle.map((id) => `#${id}`).join(" → ")}: never planned until one wait goes (story set <id> --after none)`),
     ...(bare.length ? [`${bare.length} open ${bare.length === 1 ? "story declares" : "stories declare"} no Touches: ${bare.map((item) => `#${item.id}`).join(", ")}`] : []),
     ...(ctx.specs?.note ? [`Specs not read: ${ctx.specs.note}`] : []),
+    ...(stale.length ? [`Stale: ${stale.map(({ item }) => named(list, item.id)).join(", ")}`] : []),
   ].join("\n");
 }
 
