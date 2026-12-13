@@ -110,13 +110,9 @@ Leaving and off:
 
 ## Touches
 
-**Files and callers**: `agents/ux-reviewer.md` (31 lines, limit 40: it keeps one line per kind of run: `Findings: <n>` the built screen, the draft read, `Improve: <critique file>`, `Keep: <numbers>` the second drawing; the 2-3 options, the taste ideas and "never propose a difference from the targets" go); new
-  `skills/orchestrate/ux-round.md` (the steps of values 1 to 9 and 12, the four points and the source rule of value 13, which the agent reads there); `skills/feature-build/SKILL.md` (step 3: the critique before the owner sees the drawing, then the improvement); `skills/orchestrate/notice.md` (89 lines, limit 90: its screen line points there);
-  `skills/orchestrate/modes.md` (value 8); `rules/feature-spec.md` (194 lines: "taste ideas" becomes the round); `scripts/lib/config-work.js` (the knob);
-  `docs/specs/work-profiles.md`; `scripts/hooks/built-gate.js`, `scripts/hooks/agents-status.js` (value 11; the refusal carries the command, so `agents/builder.md`, at 39 of 40 lines, does not change);
-  `agents/screens-checker.md`, `scripts/story/cli.js` and `scripts/dashboard/actions-panel.js` and `scripts/lanes/screenshots.js` (`at`); the names: `scripts/dashboard/board-card.js` (`beforeAfter`, `peekBody`),
-  `scripts/dashboard/list-card.js`, `scripts/dashboard/rail.js`, `scripts/dashboard/panel.js`; `docs/specs/dashboard-story-panel.md` ("Card pictures"), `docs/specs/screen-targets.md` and
-  `docs/specs/screen-targets-values.md` (`--replace` stays for `built vs target` only).
+**Files and callers**: `agents/ux-reviewer.md`, `agents/screens-checker.md`; `skills/orchestrate/ux-round.md` (new: steps, four points, source rule), `skills/orchestrate/notice.md`, `skills/orchestrate/modes.md`, `skills/feature-build/SKILL.md`, `rules/feature-spec.md`;
+  `scripts/lib/config-work.js` (the knob); `scripts/hooks/built-gate.js`, `scripts/hooks/agents-status.js` (value 11); `scripts/story/cli.js`, `scripts/dashboard/actions-panel.js`, `scripts/lanes/screenshots.js` (`at`); `scripts/dashboard/board-card.js` (the names),
+  `scripts/dashboard/list-card.js`, `scripts/dashboard/rail.js`, `scripts/dashboard/panel.js`; `docs/specs/work-profiles.md`, `docs/specs/dashboard-story-panel.md`, `docs/specs/screen-targets.md`, `docs/specs/screen-targets-values.md`.
 **Old tests**: the text tests that name "taste ideas", "3 ideas" or the order of the picture check.
 **Lanes**: unit, docs, dashboard, story.
 **Build items**: 5.
@@ -159,34 +155,7 @@ First real run: the next screen story of this repository; its question and its a
 
 ## Critique
 
-Critic: spec-reviewer 12-12 at a58b1e78, 8 findings
-- the picture check was held three times → Spec value 6
-- it contradicts "never propose a difference from a target" → Spec value 3
-- who swaps the target and its SHA was not said → Spec value 5
-- saving a built page as one file is not possible, and the drawing is a run of its own → owner: drawn once, after the answers
-- the first look, away and dismissed were open → owner: away merges as built, the problems become a story
-- a behaviour change could slip in as a design fix → Spec value 6
-- one number instead of two is declined: the owner chose two on 11-12; a taste line per answer is dropped → Spec value 7
-- tests of wording prove little → Spec value 2
-Critic: spec-reviewer 12-12 at 0c4b3731 (values 10 and 11), 8 findings
-- a stored picture has no time, so "added since" could not be read → Spec value 10
-- the screens lane rewrites its own pictures at each check → Spec value 10
-- which screen files, light and a failing git were open → Spec value 11
-- five places name pictures by position, one says so in a spec → Spec value 10
-- a redraw left two finals with one label → Spec value 10
-- one After passed for two screens → owner: one for each agreed drawing
-- `builder.md` has no room; Codex is never given a screen job, so it needs no line → Spec value 11
-- no limit on how many pictures: declined, they are few and the owner wants all
-- a drawing is called After today → owner: `Agreed`
-Owner 12-12, later that day: the ux-reviewer critiques the picture first, then suggests improvements
-- drafts → owner: a second reviewer critiques, the drawing is improved once, then shown with the critique (Spec value 12)
-- form → owner: a short verdict, then the problems; no scores (Spec value 13)
-Critic: spec-reviewer 12-12 at 9c703513 (values 3, 12 and 13), 5 findings; the form tried on `dashboard-part3-1.png` gave three real problems
-- a second critic beside the draft read, with a verdict of its own → Spec value 12, one run does both
-- about 6 runs a story, the order open → Spec value 12, one run more than today, and only when something fails
-- problems listed twice, no limit → Spec values 3 and 13
-- "first look" is a name in use; a picture does not show states → Spec value 13
-- the agent's text and the skill disagree on options, its room is short → Touches, Spec value 12
+Three critics of 12-12 (at a58b1e78, 0c4b3731 and 9c703513) and the owner's answers between them are settled in the values; their lines: this file at 6ddf3299.
 Owner 12-12, after that yes, on a picture of the live board: the critique is mostly about the look
 - finish, balance, what leads the eye and repetition are all wanted → Spec value 13
 - compared with strong products, several and not one (the owner, after the sample on the live board was compared with Linear only); numbers on the picture; today's and the improved screen drawn side by side → Spec values 3, 4 and 5; the two fixes per problem and the rounds of 4 go
