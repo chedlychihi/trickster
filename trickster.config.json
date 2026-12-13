@@ -1,5 +1,5 @@
 {
-  "version": 16,
+  "version": 17,
   "channel": "dev",
   "project": {
     "name": "trickster main",
@@ -1040,7 +1040,17 @@
     "specMarker": true
   },
   "docs": {
-    "homes": ["docs/specs", "docs/features", "docs/rules", "docs/changes", "docs/references", "docs/templates", "rules", "skills", "agents"]
+    "homes": [
+      "docs/specs",
+      "docs/features",
+      "docs/rules",
+      "docs/changes",
+      "docs/references",
+      "docs/templates",
+      "rules",
+      "skills",
+      "agents"
+    ]
   },
   "extensions": [
     {
