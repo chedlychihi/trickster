@@ -141,6 +141,7 @@ Critic: spec-reviewer 13-12 at fc4b76d1, 8 findings
 - the cut was wrong, "asks once" cannot work → Spec value 10; Rollout
 Round 13-12: GitHub branches too, by default; the first sweep only shows the list; ignored files go with the folder (the owner's choice over keeping it); four PRs in this order.
 Owner: agreed 13-12, values 3203ba01
+Checked: 13-12 at main bbd3bcf91, Batch done (cli-cards.js, #713, #855, #916), the 12 hour limit of listed agents (agents-status.js, #892) and the cleanup of old runs (retention.js) are as values 4 and 5 name them; part 1 built values 1 to 3 and 9 that the sweep reuses; the other merges touch no cleanup
 Build 13-12: the build keeps one more case than value 3 lists: a folder a Claude session was active in during the last 12 hours (the desktop app puts sessions in the worktree folder, and a merge is often started from the main folder); for the owner to confirm.
 Build part 2: the sweep and the merge keep and name one more case: an ignored folder that holds its own git repository with commits no remote has (found in part 1's review, filed in #918 with the owner's yes).
 Checked: 13-12 at main 651152b13, main 651152b1: the settings uxFindings, planOrder, prepareMinutes and triage stand beside the new cleanup setting; fact-guard and call-log changes do not touch worktrees or branches; no value of own-cleanup.md changes
