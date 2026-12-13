@@ -18,6 +18,7 @@ Open questions: none.
 
 - A user's session starts on a busy PC and the check's lock is gone when the check is done → Spec value 1
 - A second session holds the lock and the first check leaves it alone → Spec value 2
+- A user's check is done before the hook gets to write, and no lock comes back → Spec value 4
 - A developer wants main green on Windows unless something is broken → Spec value 1
 
 ## User journeys
@@ -35,11 +36,12 @@ Leaving and off:
 
 1. The check removes `setup-check.lock` at its end when the lock names its own process number, whoever wrote the text last: the hook writes that number too, right after it started the check.
 2. A lock with another process number is never touched.
-3. The check writes its lock in one step (a temporary file, then a rename), as the hook does, so neither reads or meets half a file.
+3. The check writes its lock in one step (a temporary file, then a rename), as the hook does, so neither reads or meets half a file. If Windows denies that write to the end, the check runs all the same: the lock then holds the hook's text with the same number.
+4. The hook writes the check's number only while the lock still holds the hook's own number. A check that has written already, or is done and has removed the lock, is left alone.
 
 ## Touches
 
-**Files and callers**: `scripts/hooks/setup-runner.js` (its start and its `finally`; started only by `scripts/hooks/setup-check.js`, which stays as it is), `scripts/lib/artifacts.js` (one more export).
+**Files and callers**: `scripts/hooks/setup-runner.js` (its start and its `finally`; started only by `scripts/hooks/setup-check.js`: one condition before its write), `scripts/lib/artifacts.js` (one more export).
 **Old tests**: none change; `test/unit/dashboard-start-runner.test.js` gets two tests.
 **Lanes**: unit.
 **Build items**: 1.
@@ -47,7 +49,7 @@ Leaving and off:
 
 ## Alternatives and non-goals
 
-The hook writes nothing after the start: then a check that never started leaves the hook's own lock, with a live process number. Only a longer wait in the test: the lock would still stay.
+The hook writes nothing after the start: then, until the check has started (seconds on a busy PC), the lock holds the number of a hook that has ended, and a second session starts a second check. Only a longer wait in the test: the lock would still stay.
 
 ## Design probe
 
@@ -63,19 +65,25 @@ No format step. Sessions already running keep the old check until the plugin is 
 
 ## Contract
 
-Kept: the file's place and fields; `tryMachineLock` takes over a lock whose process is gone, as today. If the hook's write lands after the check has ended, the lock stays with a dead number and the next session takes it over.
+Kept: the file's place and fields; `tryMachineLock` takes over a lock whose process is gone, as today. Left over: the moment between the hook's look and its write, far under a millisecond; a lock left there is taken over by the next session, as today.
 
 ## Test plan
 
 Journey setup-lock (`test/unit/dashboard-start-runner.test.js`, the real runner with a fake check):
   1. A check that overwrites the lock with its runner's number, as the hook's late write does → the lock goes; with another live number → it stays
-  2. A check that hangs or fails, and the switch off → the tests of today, unchanged
+  2. The check has removed the lock, or written its own text, before the hook writes → the hook writes nothing
+  3. A check that hangs or fails, and the switch off → the tests of today, unchanged
 First real run: main's next Windows run, and one session start here.
 Test files: `test/unit/dashboard-start-runner.test.js`
 
 ## Critique
 
-Scope: one fault, one file.
+Scope: one fault, two files.
+Critic: spec-reviewer 13-12 at 5dc86bcb, 4 findings
+- the hook's write after the check is done leaves a lock whose number Windows may reuse → Spec value 4
+- no test for that order → Test plan, step 2
+- a denied start write would stop the check → Spec value 3
+- the reason for the hook's write was wrong → Alternatives and non-goals
 
 ## Status
 
