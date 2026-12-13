@@ -35,7 +35,8 @@ function settingsFiles(cwd) {
   const managedDir = process.platform === "win32" ? path.join(process.env.ProgramFiles || "C:\\Program Files", "ClaudeCode")
     : process.platform === "darwin" ? "/Library/Application Support/ClaudeCode" : "/etc/claude-code";
   const files = [user, path.join(home, ".claude", "settings.json"), path.join(managedDir, "managed-settings.json")];
-  try { for (const name of fs.readdirSync(path.join(managedDir, "managed-settings.d")).sort()) if (name.endsWith(".json")) files.push(path.join(managedDir, "managed-settings.d", name)); } catch { /* none */ }
+  const drop = path.join(managedDir, "managed-settings.d");
+  if (fs.existsSync(drop)) for (const name of fs.readdirSync(drop).sort()) if (name.endsWith(".json")) files.push(path.join(drop, name)); // a throw ends as typed
   for (let dir = path.resolve(cwd); ; dir = path.dirname(dir)) {
     files.push(path.join(dir, ".claude", "settings.json"), path.join(dir, ".claude", "settings.local.json"));
     if (fs.existsSync(path.join(dir, ".git")) || path.dirname(dir) === dir) break;
@@ -111,5 +112,4 @@ function main() {
   if (asks && decision !== "allow") return asTyped();
   process.stdout.write(`${JSON.stringify({ hookSpecificOutput: answer })}\n`);
 }
-try { main(); } catch { process.stdout.write(""); }
-process.exitCode = 0;
+try { main(); } catch (error) { process.exitCode = 0; } // any failure: the command runs as typed
