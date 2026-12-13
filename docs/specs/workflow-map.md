@@ -115,6 +115,7 @@ Critic: spec-reviewer 13-12 at 1e34eb54, 10 findings
 - another clone's values cannot be read from here → User journeys
 - which two settings was open → Spec value 3
 - missing callers, size limit, lanes → Touches
+Owner: agreed 13-12, values 794ae59c, main 11695b483
 
 ## Status
 
