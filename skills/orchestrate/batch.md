@@ -36,7 +36,7 @@ printed; `batch clear` is its alias; up to three new slow test files are then me
 
 The triage pass (skill `triage`) runs right after `story batch done`, when anything is untreated or due; never at session start or after a merge.
 `trickster story triage pack` writes the pile to one file. Fewer than 5 items: answer it yourself, no agent; else one agent on the cheapest model reads that file only.
-`trickster story triage check <answer>` sets the homes and prints a numbered list of at most 20 lines: put it in one question, all, all but the numbers typed
+`trickster story triage check <answer>` sets the homes and prints a numbered list, 20 at a time, a round each: put it in one question, all, all but the numbers typed
 (`story triage apply <answer> --except 3,7`) or none; apply prints the next 20 and the owner may stop after any round. Away: the return report says what waits.
 
 The Batch done question reads `trickster story track loose` once (open accepted stories in no track with aim, gain, size, then the declined names), never

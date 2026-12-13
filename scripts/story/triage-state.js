@@ -24,6 +24,17 @@ function planOf(store) {
   if (plan.unreadable || plan.version > 1) throw new Error("plan.json is unreadable or newer: fix it before story triage pack");
   return plan;
 }
+/** plan.json is written inside the list change, before the list is saved: a refused or throwing list write puts it back as it was */
+function keepPlan(store, run) {
+  const file = path.join(store.dir, "plan.json");
+  let before = null;
+  try { before = fs.readFileSync(file); } catch { /* no plan yet */ }
+  const back = () => (before ? fs.writeFileSync(file, before) : fs.rmSync(file, { force: true }));
+  let done;
+  try { done = run((fn) => store.change(fn)); } catch (error) { back(); throw error; }
+  if (done?.error) back();
+  return done;
+}
 const snapshot = (item, plan) => ({ before: P.plain(item), homes: P.homes(plan, item.id) });
 
 function home(list, plan, entry, options) {
@@ -57,7 +68,7 @@ function write(store, entries, expected, proofs) {
   const known = readFacts(store.factsFile).facts;
   const applied = [], dropped = [], journal = {};
   let finalPlan;
-  const done = store.change((list) => {
+  const done = keepPlan(store, (change) => change((list) => {
     const initial = planOf(store);
     let running = list, plan = initial;
     const events = [];
@@ -91,7 +102,7 @@ function write(store, entries, expected, proofs) {
     if (!Object.keys(journal).length) return { status: 200 };
     if (P.hash(initial) !== P.hash(plan)) writeJson(path.join(store.dir, "plan.json"), plan);
     return { status: 200, list: running, facts: events };
-  });
+  }));
   if (done.error) return done;
   // store.change returns the final, bare list after replay: snapshot that exact result, without another unlocked read.
   for (const [id, entry] of Object.entries(journal)) entry.after = P.stamp(done.list.items.find((one) => one.id === Number(id)), finalPlan);
@@ -100,7 +111,7 @@ function write(store, entries, expected, proofs) {
 
 function undo(store, journal) {
   const skipped = [], restored = [];
-  const done = store.change((list) => {
+  const done = keepPlan(store, (change) => change((list) => {
     let plan = planOf(store);
     const before = plan, now = new Date(store.now()).toISOString();
     const current = new Map(list.items.map((item) => [item.id, item]));
@@ -121,7 +132,7 @@ function undo(store, journal) {
     if (!restored.length) return { status: 200 };
     if (P.hash(plan) !== P.hash(before)) writeJson(path.join(store.dir, "plan.json"), plan);
     return { status: 200, restoring: true, list: { ...list, items: list.items.map((item) => replacements.get(item.id) || item) } };
-  });
+  }));
   return done.error ? done : { skipped, restored };
 }
 

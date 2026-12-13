@@ -24,7 +24,7 @@ const CMD_MAX = 300;
 
 /** Story writes (including triage and sweep apply), quotes and escapes dropped, or null when it names none */
 function storyText(text) {
-  const parts = [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\b(?:story\s+(?:fact|set|undo|restore|answer|triage|sweep\s+apply)|traps\s+flush)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)work\b[^\n;&|]*/gi)].map((one) => one[0].trim().slice(0, CMD_MAX));
+  const parts = [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\b(?:story\s+(?:fact|set|undo|restore|answer|triage|track|sweep\s+apply)|traps\s+flush)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)work\b[^\n;&|]*/gi)].map((one) => one[0].trim().slice(0, CMD_MAX));
   return parts.length ? parts.slice(0, 4).join(" ; ") : null;
 }
 
@@ -64,6 +64,10 @@ function matches(cmd, args) {
       const clean = (word) => String(word).replace(/["'`\\]/g, "").replace(/\s+/g, " ");
       const head = `story ${args[0]} ${args[1]}${args[2] && !args[2].startsWith("--") ? ` ${clean(args[2])}` : ""}`;
       return new RegExp(`^${escape(head)}(?:\\s|$)`).test(clean(part.trim())) && flags.every((flag) => new RegExp(`(^|\\s)${escape(flag)}(?![\\w-])`).test(part));
+    }
+    if (args[0] === "track") { // like set: the verb, then its words and flags
+      const clean = (word) => String(word).replace(/["'`\\]/g, "").replace(/\s+/g, " ");
+      return /^story\s+track\s+(\S+)/.exec(part.trim())?.[1] === args[1] && args.slice(2).every((word) => clean(part).includes(clean(word)));
     }
     const head = /^story\s+(fact|set|undo|restore|answer|triage)\s+#?(\S+)(?:\s+(\S+))?/.exec(part.trim());
     if (!head || head[1] !== args[0] || head[2] !== String(args[1] ?? "").replace(/^#/, "")) return false;

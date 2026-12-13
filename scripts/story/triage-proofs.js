@@ -7,7 +7,7 @@ const { execFileSync } = require("node:child_process");
 
 const DAY = 86400000;
 const EXITS = ["home", "accept", "step", "duplicate", "close", "keep"];
-const line = (text) => String(text ?? "").replace(/[\r\n\u2028\u2029]/g, " ");
+const line = (text) => String(text ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ");
 const plain = ({ stage, history, agentAt, readyAt, closedBy, agreed, ...item }) => item;
 const canonical = (value) => Array.isArray(value) ? value.map(canonical) : value && typeof value === "object"
   ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical(value[key])])) : value;
@@ -46,21 +46,36 @@ function packText(items, list, plan, rest) {
     ...items.map((item) => `#${item.id} (${line(item.title)}): ${line(item.details).slice(0, 200)}${named(item) ? ` | Names: ${named(item)}` : ""}`), ""].join("\n");
 }
 
+// The fields each exit may carry; any other field of an answer line is dropped, so nothing else reaches Inbox.triage (no `route`).
+const FIELDS = { home: ["track", "parent"], accept: ["main", "aim", "gain", "size", "track"], step: ["story", "serves"], duplicate: ["to"], close: ["proof", "pr", "story"], keep: [] };
+const NUMBERS = ["parent", "main", "story", "serves", "to", "pr"];
+
 /** Validate the entire answer before a home can be written. A missing proof is a keep, not a syntax error. */
 function validate(text, packed, list, plan) {
   const seen = new Set(), answers = [];
   for (const [at, textLine] of text.replace(/^\uFEFF/, "").split(/\r?\n/).entries()) {
     if (!textLine.trim()) continue;
-    let one;
-    try { one = JSON.parse(textLine); } catch { throw new Error(`line ${at + 1} is not JSON`); }
-    if (!one || !Number.isSafeInteger(one.id) || !packed.some((item) => item.id === one.id)) throw new Error(`unknown packed id #${one?.id}`);
-    if (seen.has(one.id)) throw new Error(`repeated id #${one.id}`);
-    seen.add(one.id);
-    if (!EXITS.includes(one.exit)) throw new Error(`#${one.id}: unknown exit ${one.exit}`);
-    if (one.reason !== undefined && (typeof one.reason !== "string" || one.reason.trim().split(/\s+/).length > 15)) throw new Error(`#${one.id}: reason needs at most 15 words`);
+    let raw;
+    try { raw = JSON.parse(textLine); } catch { throw new Error(`line ${at + 1} is not JSON`); }
+    if (!raw || !Number.isSafeInteger(raw.id) || !packed.some((item) => item.id === raw.id)) throw new Error(`unknown packed id #${raw?.id}`);
+    if (seen.has(raw.id)) throw new Error(`repeated id #${raw.id}`);
+    seen.add(raw.id);
+    if (!EXITS.includes(raw.exit)) throw new Error(`#${raw.id}: unknown exit ${line(String(raw.exit)).slice(0, 30)}`);
+    const one = { id: raw.id, exit: raw.exit };
+    if (raw.reason !== undefined) {
+      if (typeof raw.reason !== "string" || raw.reason.length > 200 || raw.reason.trim().split(/\s+/).length > 15) throw new Error(`#${one.id}: reason needs at most 15 words and 200 characters`);
+      one.reason = raw.reason;
+    }
+    for (const key of FIELDS[one.exit]) {
+      if (raw[key] === undefined) continue;
+      if (NUMBERS.includes(key) && !(Number.isSafeInteger(raw[key]) && raw[key] > 0)) throw new Error(`#${one.id}: ${key} needs a positive whole number`);
+      if (["aim", "gain", "size"].includes(key) && !require("./criteria").FIELDS[key].includes(raw[key])) throw new Error(`#${one.id}: unknown ${key}`);
+      if (["track", "proof"].includes(key) && (typeof raw[key] !== "string" || raw[key].length > 80)) throw new Error(`#${one.id}: ${key} needs a short text`);
+      one[key] = raw[key];
+    }
     if (one.exit === "home") {
       if ((one.track === undefined) === (one.parent === undefined)) throw new Error(`#${one.id}: home needs track or parent`);
-      if (one.track !== undefined && !T.activeOf(plan).some((track) => track.id === one.track)) throw new Error(`#${one.id}: unknown active track ${one.track}`);
+      if (one.track !== undefined && !T.activeOf(plan).some((track) => track.id === one.track)) throw new Error(`#${one.id}: unknown active track ${line(one.track)}`);
       if (one.parent !== undefined && !list.items.some((item) => item.id === one.parent && item.level === "main" && item.stage !== "done")) throw new Error(`#${one.id}: unknown main #${one.parent}`);
     }
     if (one.exit === "accept" && !list.items.some((item) => item.id === one.main && item.level === "main" && item.stage !== "done")) throw new Error(`#${one.id}: accept needs an open main`);
@@ -75,10 +90,12 @@ function validate(text, packed, list, plan) {
 function proofsOf(answers, { env, cwd, known = {} }) {
   const named = answers.filter((one) => one.exit === "close" && one.pr !== undefined);
   const prs = [], unread = new Set();
+  let down = false;
   for (const number of new Set(named.map((one) => one.pr))) {
     if (known[number]) { prs.push(known[number]); continue; }
+    if (down) { unread.add(number); continue; }
     try { prs.push(ghJson(["pr", "view", String(number), "--json", "number,title,state,mergedAt,files"], { env, cwd, timeout: 8000 })); }
-    catch (error) { if (!/could not resolve|not found/i.test(error.message)) unread.add(number); } // a PR GitHub does not know is a keep, not an outage
+    catch (error) { if (!/could not resolve|not found/i.test(error.message)) { unread.add(number); down = true; } } // a PR GitHub does not know is a keep, not an outage
   }
   return { prs: prs.filter(Boolean), unread: named.filter((one) => unread.has(one.pr)).length, tracked: named.some((one) => one.proof === "built") ? trackedOf(cwd) : [] };
 }
@@ -89,7 +106,7 @@ function trackedOf(cwd) {
 }
 /** A name in the story is a file when a tracked file is that path or ends with it at a `/` (so `Node.js` is none) */
 const filesOf = (item, tracked) => [...new Set([...`${item.title} ${item.details}`.matchAll(/(?:[\w@.-]+[/\\])*[\w@-]+\.[a-zA-Z][\w-]*/g)].map((one) => one[0].replace(/\\/g, "/")))]
-  .filter((name) => tracked.some((file) => file === name || file.endsWith(`/${name}`)));
+  .filter((name) => tracked.filter((file) => file === name || file.endsWith(`/${name}`)).length === 1 || name.includes("/") && tracked.some((file) => file === name || file.endsWith(`/${name}`)));
 
 function prove(answer, item, list, proofs) {
   const kept = () => ({ ...answer, exit: "keep", unconfirmed: true, strength: 0 });
@@ -113,7 +130,7 @@ function rows(answers, list, days, now) {
   const byId = new Map(list.items.map((item) => [item.id, item]));
   return answers.filter((one) => !one.unconfirmed && (one.exit !== "keep" || due(byId.get(one.id), days, now))).map((one) => {
     const item = byId.get(one.id), isDue = due(item, days, now);
-    return { ...one, isDue, addedAt: item.addedAt, label: `${one.exit === "keep" ? `accept or close: untouched for ${age(item, now)} days` : one.exit}${one.evidence ? `: ${one.evidence}` : ""}${one.track ? ` in ${one.track}` : ""}${one.parent || one.main || one.story ? ` #${one.parent || one.main || one.story}` : ""}${one.reason ? ` — ${line(one.reason)}` : ""}` };
+    return { ...one, isDue, addedAt: item.addedAt, label: `${one.exit === "keep" ? `accept or close: untouched for ${age(item, now)} days` : one.exit}${one.evidence ? `: ${one.evidence}` : ""}${one.exit === "accept" ? ["aim", "gain", "size"].filter((key) => one[key]).map((key) => ` ${key} ${one[key]}`).join(",") : ""}${one.track ? ` in ${line(one.track)}` : ""}${one.parent || one.main || one.story ? ` #${one.parent || one.main || one.story}` : ""}${one.reason ? ` — ${line(one.reason)}` : ""}` };
   }).sort((a, b) => b.strength - a.strength || Number(b.isDue) - Number(a.isDue) || Date.parse(a.addedAt) - Date.parse(b.addedAt) || a.id - b.id);
 }
 

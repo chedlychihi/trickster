@@ -95,8 +95,8 @@ function apply(store, state, answers, flags, env, cwd, out) {
 function run(rest, { store, env = process.env, out, err, cwd = store.root, caller }) {
   const [verb, file, ...flags] = rest;
   const fail = (text) => { err(`story triage ${verb}: ${text}`); return 1; };
-  // pack is a read of stories; every other pass operation can write homes, decisions or their undo.
-  if (verb !== "pack" && (env.TRICKSTER_AGENT || caller?.())) return fail("refused for an agent: propose it; the owner applies decisions and the main conversation places homes");
+  // pack replaces the owner's checked round, and the others write homes, decisions or their undo: the main conversation's, never an agent's
+  if (env.TRICKSTER_AGENT || caller?.()) return fail("refused for an agent: propose it; the main conversation hands over the pack and the owner applies decisions");
   try {
     if (P.modeOf(store) === "off") { out("Triage is off for this work profile."); return 0; }
     if (require("../lib/workflow-mode").currentMode(cwd, store.config) === "Away") { out(waitingLine(store) || "Triage waits: 0 stories, 0 notes"); return 0; }
@@ -124,7 +124,9 @@ function run(rest, { store, env = process.env, out, err, cwd = store.root, calle
       if (!["check", "apply"].includes(verb)) throw new Error("use story triage pack | check <answer> | apply <answer> [--except 3,7 | --none] | undo");
       if (!state.packed) throw new Error("run story triage pack first");
       let answers;
-      try { answers = P.validate(fs.readFileSync(file, "utf8"), state.packed, store.read(), State.planOf(store)); }
+      try {
+        if (fs.statSync(file).size > 1 << 20) throw new Error("the answer file is over 1 MB");
+        answers = P.validate(fs.readFileSync(file, "utf8"), state.packed, store.read(), State.planOf(store)); }
       catch (error) { throw new Error(`${error.message}; run story triage check <answer> again (story triage pack for a new pass)`); }
       return verb === "check" ? check(store, state, answers, env, cwd, out) : apply(store, state, answers, flags, env, cwd, out);
     });
