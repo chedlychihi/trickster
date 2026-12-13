@@ -3,7 +3,7 @@
 // no-python, shell-traps, pr-format); trust-guard through fact-guard's refusal(). The real rtk, gh and codex never run.
 // Choices of these tests (the spec leaves them): "the same reason" is the same refusal, never the same words (a whole rtk call is
 // refused "as for xargs", which has its own text); `rtk grep "gh pr merge" docs` is refused as `xargs grep "gh pr merge" docs` is today;
-// `rtk git commit -m x` is left out (see the hand-off); a push to main is a settings deny rule, not a gate (git push origin main passes
+// reading B holds (a plain `rtk git commit -m x` passes; see the section below); a push to main is a settings deny rule, not a gate (git push origin main passes
 // the gates today with or without rtk), so it has no row here.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -99,6 +99,51 @@ test("refuses a whole rtk call that holds a guarded command in its text, as xarg
     assert.equal(judge(tool, 'xargs grep "gh pr merge" docs'), 2, `${tool}: xargs refuses this text today`);
     assert.equal(judge(tool, 'rtk grep "gh pr merge" docs'), 2, `${tool}: rtk should refuse it the same way`);
   }
+});
+
+// --- reading B (decided by the coordinator): rtk is read through like env; a whole call is refused only for a guarded command in it,
+// so a plain commit behind rtk passes (rtk's own hook rewrites every `git …` to `rtk git …`) -------------------------------
+// [with rtk, the same command without it]: the plain form is asserted to give the same verdict today
+const ALLOWED_B = [
+  ['rtk git commit -m "x"', 'git commit -m "x"'],
+  ['rtk proxy git commit -m "x"', 'git commit -m "x"'],
+  ["rtk git push origin feature/x", "git push origin feature/x"],
+  ['rtk git commit -m "docs: the --no-verify rule"', 'git commit -m "docs: the --no-verify rule"'],
+];
+test("allows a plain commit and a push of a feature branch behind rtk, and a commit message that only names --no-verify", T, () => {
+  const wrong = [];
+  for (const tool of TOOLS) for (const [withRtk, plain] of ALLOWED_B) {
+    assert.equal(judge(tool, plain), 0, `${tool}: allowed without rtk: ${plain}`);
+    if (judge(tool, withRtk) !== 0) wrong.push(`${tool}: ${withRtk}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+const REFUSED_B = [
+  ['rtk git commit -m "x" --no-verify', 'git commit -m "x" --no-verify'],
+  ['rtk -v proxy git commit -n -m "x"', 'git commit -n -m "x"'],
+  ["rtk rtk gh pr merge 1", "gh pr merge 1"],
+  ["rtk env X=1 gh pr merge 1", "env X=1 gh pr merge 1"],
+  ['rtk bash -c "gh pr merge 1"', 'bash -c "gh pr merge 1"'],
+  ['rtk proxy bash -c "git commit --no-verify"', 'bash -c "git commit --no-verify"'],
+  ["sudo rtk gh pr merge 1", "sudo gh pr merge 1"],
+  ["echo 1 | rtk xargs gh pr merge", "echo 1 | xargs gh pr merge"],
+  ["echo $(rtk gh pr merge 1)", "echo $(gh pr merge 1)"],
+];
+test("refuses a guarded command behind rtk through rtk's own options, nesting, a wrapper, a pipe and a substitution", T, () => {
+  const wrong = [];
+  for (const tool of TOOLS) for (const [withRtk, plain] of REFUSED_B) {
+    assert.equal(judge(tool, plain), 2, `${tool}: refused without rtk: ${plain}`);
+    if (judge(tool, withRtk) !== 2) wrong.push(`${tool}: ${withRtk}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test("trust-guard: `rtk test cp a.json .trickster/switches.json` is refused: rtk test runs its command, test is no reader here", T, () => {
+  // the plain `test cp …` is a reader call and passes today, so the baseline is the cp itself
+  assert.ok(trustRefusal("cp a.json .trickster/switches.json"), "refused without rtk");
+  assert.ok(trustRefusal("rtk test cp a.json .trickster/switches.json"));
+  assert.ok(trustRefusal("rtk cat switches.json"), "as strict as today: a read behind rtk is refused too");
 });
 
 test("`echo rtk gh pr merge` is judged as `echo gh pr merge` is: the text of an echo", T, () => {
