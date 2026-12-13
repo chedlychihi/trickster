@@ -129,6 +129,7 @@ Critic: spec-reviewer 13-12 at eeb728f3, 10 findings
 - extension pages need their address for good, `/story/<n>` → Spec value 8
 - no tests for markup, host name and a wrong state → Test plan
 - two parts too many: the waste goes to #843, the moves to #405 → Flow, Rollout
+Owner: agreed 13-12, values ac5591bf, main a5d5a79cc
 
 ## Status
 
