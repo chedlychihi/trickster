@@ -10,7 +10,7 @@ const SENTENCE = "The main conversation hands out work and reviews; it doesn't b
 function text(entries = ENTRIES) {
   const chain = [];
   for (let step = entries.find((one) => one.kind === "step" && one.id === "filed"); step && !chain.includes(step); step = entries.find((one) => one.kind === "step" && one.id === step.after)) chain.push(step);
-  return `# Workflow\n\n${chain.map((step, at) => `${at + 1}. ${step.line}`).join("\n")}\n\n${SENTENCE}\n`;
+  return `# Workflow\n\n${chain.filter((step) => step.inRule !== false).map((step, at) => `${at + 1}. ${step.line}`).join("\n")}\n\n${SENTENCE}\n`;
 }
 
 if (require.main === module) {
