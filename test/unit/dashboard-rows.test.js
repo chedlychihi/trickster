@@ -41,3 +41,10 @@ test("the state's age: nothing while live and for 15 s, then the time of the las
   assert.equal(stateAge({ lastAt, goneSince: lastAt + 1000, now: lastAt + 16001 }), "as of 10:42");
   assert.equal(stateAge({ lastAt: lastAt + 60000, goneSince: null, now: lastAt + 99000 }), "", "back: it goes by itself");
 });
+
+test("a row holds only the listed fields, and a picture's file name, never its folder", { timeout: 120000 }, () => {
+  const { rowOf } = rows();
+  const pictures = [{ path: "C:\\Users\\someone\\shop\\.trickster\\pictures\\a.png", by: "you", at: "2026-12-13T10:00:00.000Z", label: "after" }, { path: "/home/someone/shop/.trickster/pictures/b.png" }];
+  const out = rowOf(row(1, { pictures, link: { pr: 4, branch: "fix/x" }, log: [{ text: "x" }], session: "s", aNewField: "/home/someone/secret", needs: null }));
+  assert.deepEqual(out, row(1, { pictures: [{ name: "a.png", by: "you", at: "2026-12-13T10:00:00.000Z", label: "after" }, { name: "b.png" }], link: { pr: 4, branch: "fix/x" } }));
+});
