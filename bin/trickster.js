@@ -23,7 +23,9 @@ const USAGE = `trickster ${VERSION}
   ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR; prints its checks
   merge <pr> [--no-wait]              enforce the local status, required PR checks (waited for on GitHub CI), template, tests-first, Look OK and the local merge gate
   merge --train [--max <n>]           merge every ready, approved PR in order after one gate run; a red train splits in halves
-  tests why <file>                    run one test file alone: its time, slowest tests, git starts, and one cause with one fix
+  map parts [<folder>] | uses <file or name> | touches [<files>] [--json]  who uses a part, what a change touches, what exists
+                                      already; reads the files at the question, writes nothing
+  tests why <file>                   run one test file alone: its time, slowest tests, git starts, and one cause with one fix
   runs [--last N]                     recent check and ship runs
   changes [--since <date|24h|7d|handoff>]  merged work by main story since a point (default: the last session hand-off)
   shot <url> <out.png> [--width N] [--height N] [--steps <file.json>]  a full-page picture with the installed Chrome or Edge, headless, temp profile removed
@@ -214,7 +216,8 @@ function main(argv) {
   if (command === "codex") return require("../scripts/codex/cli").main(rest);
   if (command === "import") return require("../scripts/import/cli").main(rest);
   if (command === "check") return require("../scripts/lanes/check").main(rest);
-  if (command === "tests") return require("../scripts/lanes/why").main(rest);
+  if (command === "map") return require("../scripts/map/cli").main(rest);
+  if (command === "tests")return require("../scripts/lanes/why").main(rest);
   if (command === "ci-verdict") return require("../scripts/lib/ci-verdict").verdict(rest);
   if (command === "ship") return require("../scripts/ship/ship").main(rest);
   if (command === "merge") return require("../scripts/ship/merge").main(rest);

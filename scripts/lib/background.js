@@ -1,4 +1,4 @@
-// What session start leaves running in the background (the setup runner, graphify, the dashboard's watcher;
+// What session start leaves running in the background (the setup runner, the dashboard's watcher;
 // docs/specs/switch-part-c.md, security review F5): the lanes' and Codex's environment scrub plus trickster's own
 // variables and gh's login ones, and below-normal priority. Tests: test/switch-part-c-background.test.js.
 const os = require("node:os");
@@ -11,7 +11,7 @@ const NETWORK = ["HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY"].flatMap((
 
 /**
  * The scrubbed environment: the lanes' list, plus gh's login variables (`gh: false` for a child that never calls gh:
- * the setup runner, graphify) and every TRICKSTER_* one (`trickster: false` for a third-party tool: graphify)
+ * the setup runner) and every TRICKSTER_* one (`trickster: false` for a third-party tool)
  */
 const backgroundEnv = (env = process.env, { gh = true, trickster = true } = {}) => scrubEnvironment(env,
   [...NETWORK, ...(gh ? GH : []), ...(trickster ? Object.keys(env).filter((name) => /^TRICKSTER_/i.test(name)) : [])]);

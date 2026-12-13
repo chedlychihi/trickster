@@ -130,4 +130,4 @@ Owner: agreed 13-12, values 4350feb8, main 11695b483
 
 ## Status
 
-agreed 13-12 by the owner, all values as written. Not built yet.
+agreed 13-12 by the owner, all values as written. Built (values 1 to 8; the texts of value 9 come after this change).
