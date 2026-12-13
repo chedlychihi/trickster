@@ -33,11 +33,13 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
   const facts = require("./tracks").localFacts(store);
   const used = new Set(facts.map((fact) => fact.kind));
   const rounds = (id) => facts.filter((fact) => fact.kind === "fixes" && parseRef(String(fact.story))?.id === id).length;
-  const profile = require("../lib/workflow-mode").profileName(store.root, store.config);
+  const clone = require("../lib/workflow-mode").settingsOf(store.root); // one git read for the whole call
+  const profile = require("../lib/workflow-mode").profileName(store.root, store.config, clone);
+  const autoMerge = clone.read("trickster.autoMerge").trim().toLowerCase() === "true"; // else the owner's yes is needed to merge
   const stories = items.map((item) => {
     const state = model.states[item.id] || { id: "unknown", text: "state unknown" };
     const own = (store.config.extensions || []).find((one) => one.kind === "stage" && `ext-${slug(one.name)}` === item.stage);
-    const story = { id: item.id, title: oneLine(item.title, 60), state, route: item.route?.path, asks: Boolean(item.needs), round: state.id === "building" ? rounds(item.id) : 0 };
+    const story = { id: item.id, title: oneLine(item.title, 60), state, route: item.route?.path, asks: Boolean(item.needs), pr: item.link?.pr, autoMerge, round: state.id === "building" ? rounds(item.id) : 0 };
     const lines = linesFor(story, { config: store.config, profile, used, stage: state.id === "stage" ? { name: oneLine(own?.name ?? item.stage, 40), line: own?.line && oneLine(own.line, 120) } : undefined });
     return { id: item.id, state: state.id, line: nextLine(story), lines, head: `#${item.id} (${story.title}) ${nextLine(story) || state.text}` };
   });

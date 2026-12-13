@@ -39,7 +39,7 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
     const state = stateOf(item, { latest: latest.get(String(item.id)), view, checks: checks || [], specs, extra, labelOf, now });
     const step = TAIL_STATES.includes(state.id) && (item.steps || []).find((one) => !one.done);
     const room = Math.min(TAIL_MAX, LINE_MAX - `${head} | ${state.text}; next: `.length);
-    return step && room > 1 ? { ...state, text: `${state.text}; next: ${oneLine(step.text, room)}` } : state;
+    return step && room > 1 ? { ...state, text: `${state.text}; next: ${oneLine(step.text.replace(/^next:\s*/i, ""), room)}` } : state;
   };
   const mergedAt = new Map(facts.filter((fact) => fact.kind === "merged").map((fact) => [String(fact.story), fact.ts]));
   const open = list.items.filter((item) => item.stage !== "done");

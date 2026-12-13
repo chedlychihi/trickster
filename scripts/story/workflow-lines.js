@@ -6,12 +6,16 @@ const MAX_SETTINGS = 2;
 let defaults;
 const pathOf = (tree, key) => key.split(".").reduce((node, part) => (node && typeof node === "object" ? node[part] : undefined), tree);
 
-/** "key is value" for the first two settings of the step that are not at their default (`profile` fills "<profile>") */
+/** "key is value" for the first two settings of the step that are not at their default or that keep a named part off (`offs`: "merge train: off here, key is value") */
 function settingsOf(step, { config, profile = "normal" }) {
-  if (!config || !step.settings?.length) return "";
+  const offs = step.offs || [];
+  if (!config || !(step.settings?.length || offs.length)) return "";
   defaults ??= require("../lib/config").withDefaults({ project: { name: "x", owner: "t" } });
-  const shown = step.settings.map((key) => key.replace("<profile>", profile)).filter((key) => JSON.stringify(pathOf(config, key)) !== JSON.stringify(pathOf(defaults, key)) && pathOf(config, key) !== undefined);
-  return shown.slice(0, MAX_SETTINGS).map((key) => `${key} is ${JSON.stringify(pathOf(config, key)).replace(/^"|"$/g, "")}`).join("; ");
+  const fill = (key) => key.replace("<profile>", profile);
+  const keys = [...new Set([...(step.settings || []), ...offs.map((one) => one.key)].map(fill))];
+  const off = (key) => offs.find((one) => fill(one.key) === key && JSON.stringify(one.value) === JSON.stringify(pathOf(config, key)));
+  const shown = keys.filter((key) => pathOf(config, key) !== undefined && (JSON.stringify(pathOf(config, key)) !== JSON.stringify(pathOf(defaults, key)) || off(key)));
+  return shown.slice(0, MAX_SETTINGS).map((key) => `${off(key) ? `${off(key).part}: off here, ` : ""}${key} is ${JSON.stringify(pathOf(config, key)).replace(/^"|"$/g, "")}`).join("; ");
 }
 
 /** The step the story's state says comes next, by its route */
@@ -33,10 +37,10 @@ function linesFor(story, { entries = ENTRIES, config, profile, used, stage } = {
   const first = `#${story.id} (${story.title}): ${story.state.text}`;
   const { step, change, after } = afterOf(story, entries);
   if (!step) return [first, `no workflow entry for state "${story.state.id}": trickster story show ${story.id}`];
-  const own = change?.yours !== undefined ? change.yours : step.yours;
+  const own = change?.yours !== undefined ? change.yours : step.yoursUnless && story[step.yoursUnless] ? null : step.yours;
   const yours = own || (story.asks ? "answer its open question (the question stays in the story)" : null); // an open question is the owner's at a step that asks nothing else
   const settings = settingsOf(step, { config, profile });
-  const lines = [first, story.round >= 2 ? `fix round ${story.round}: after it the owner is asked: more, accept, split or drop` : "", nextLine(story, { entries }), after?.command ? `run: ${after.command.replace("<id>", story.id)}` : "", `Yours: ${yours || "nothing"}`,
+  const lines = [first, story.round >= 2 ? `fix round ${story.round}: after it the owner is asked: more, accept, split or drop` : "", nextLine(story, { entries }), after?.command && (story.pr || !after.command.includes("<pr>")) ? `run: ${after.command.replace("<id>", story.id).replace("<pr>", story.pr)}` : "", `Yours: ${yours || "nothing"}`,
     settings ? `Settings: ${settings} (trickster.config.json)` : "", stage ? `Stage: ${stage.line || `${stage.name} (trickster.config.json)`}` : "",
     after?.usedBy && used && !used.has(after.usedBy) ? `not yet used here: ${after.line}` : ""];
   return lines.filter(Boolean).slice(0, 6);
