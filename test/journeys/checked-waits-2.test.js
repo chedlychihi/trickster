@@ -61,10 +61,10 @@ test("waitDays 0 asks nothing and a checked hold still ends", T, (t) => {
 
 test("in Away a checked hold ends by itself and the question waits for the return", T, (t) => {
   const p = waitsProject(t);
-  p.git("config", "trickster.mode", "away");
   p.okAt(DAY0, "hold", "2", "two weeks of real use");
   p.okAt(DAY0, "hold", "3", "needs the first", "--after", "1");
-  p.finish(plus(DAY0, 8), 1);
+  p.finish(plus(DAY0, 8), 1); // story resolve only proposes in Away: done first, then Away
+  p.git("config", "trickster.mode", "away");
   assert.equal(p.heldAt(plus(DAY0, 8), 3), false, "the checked hold ended");
   assert.ok(p.heldAt(plus(DAY0, 8), 2), "the words-only hold stays");
   assert.ok(!asked(p.asks(plus(DAY0, 8))), "no question in Away");
@@ -75,7 +75,7 @@ test("in Away a checked hold ends by itself and the question waits for the retur
 test("holds from before, with no stored day, are asked in one round at the first session start, a done story's first", T, (t) => {
   const p = waitsProject(t, 3);
   p.okAt("2026-12-12", "hold", "2", "words one");
-  p.okAt("2026-12-12", "hold", "3", "waits for #1");
+  p.okAt("2026-12-12", "hold", "3", "waits for #1", "--words");
   p.finish("2026-12-12", 1); // a done story: its wait is now word-only and its reason names it
   const file = path.join(p.state, "stories.json");
   const list = JSON.parse(fs.readFileSync(file, "utf8"));
