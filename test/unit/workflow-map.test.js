@@ -1,0 +1,132 @@
+// #874 (docs/specs/workflow-map.md values 1, 5-8, Test plan "Rules"): the map and trickster's real parts agree both ways, rule
+// `workflow` is the printed map, the two skills name what the map names. The entry shape is in the header of
+// test/journeys/workflow-map.test.js. Every list is read from the code or the folders, never copied here:
+//  state words: the `id: "..."` literals of scripts/story/status-state.js (it exports only the in-flight and done lists);
+//  modes: MODES of scripts/lib/config.js; work profiles: config-work NAMES; proofs: ship/proof MODES;
+//  merge routes (no list in the code): the values of prGate.ci (config-ci SCHEMA) plus "train" (scripts/ship/train.js exists);
+//  skills and agents: the folders skills/ and agents/.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT } = require("../helpers/project");
+const W = require("../helpers/workflow-map");
+
+const read = (...file) => fs.readFileSync(path.join(ROOT, ...file), "utf8").replace(/\r\n?/g, "\n");
+const T = { timeout: 60000 };
+const stateWords = () => [...new Set([...read("scripts/story/status-state.js").matchAll(/\bid: "([a-z-]+)"/g)].map((hit) => hit[1]))];
+const skillNames = () => fs.readdirSync(path.join(ROOT, "skills")).filter((name) => fs.existsSync(path.join(ROOT, "skills", name, "SKILL.md")));
+const agentNames = () => fs.readdirSync(path.join(ROOT, "agents")).filter((name) => name.endsWith(".md")).map((name) => name.slice(0, -3));
+const typedSkills = () => skillNames().filter((name) => new RegExp(`types /${name}\\b`).test(read("skills", name, "SKILL.md").split("\n").slice(0, 4).join(" ")));
+const has = (kind, id) => W.entries().some((one) => one.kind === kind && one.id === id);
+const covered = (kind, name) => W.entries().some((one) => one[kind] === name) || W.entries().some((one) => one.id === name && one.kind === (kind === "skill" ? "skill" : "agent") && one.part === false && one.reason);
+
+test("the map is plain data: five kinds and the parts that are no part, each with an id, a name and one clean line", T, () => {
+  const entries = W.entries();
+  assert.ok(Array.isArray(entries) && entries.length > 30, "the map holds the states, modes, profiles, routes and proofs");
+  const seen = new Set();
+  for (const one of entries) {
+    const key = `${one.kind}:${one.id}`;
+    assert.ok(!seen.has(key), `${key} twice`);
+    seen.add(key);
+    if (one.part === false) { assert.ok(["skill", "agent"].includes(one.kind) && one.reason, `${key}: part false needs a skill or agent kind and a reason`); continue; }
+    assert.ok(["step", "mode", "profile", "route", "proof"].includes(one.kind), `${key}: kind`);
+    for (const field of ["id", "name", "line"]) assert.ok(typeof one[field] === "string" && one[field].trim(), `${key}: ${field}`);
+    assert.doesNotMatch(`${one.name}${one.line}`, /[\u0000-\u001f\u007f<>]/, `${key}: one clean line, no markup (the panel and the text print it)`);
+  }
+  for (const one of entries.filter((entry) => entry.kind === "step")) {
+    assert.equal(typeof one.actor, "string", `${one.id}: actor`);
+    assert.ok(one.yours === null || typeof one.yours === "string", `${one.id}: yours is text or null`);
+    assert.ok(Array.isArray(one.settings), `${one.id}: settings`);
+    if (one.after !== undefined) assert.ok(has("step", one.after), `${one.id}: after ${one.after} is a step`);
+    if (one.usedBy !== undefined) assert.ok(require("../../scripts/story/facts").KINDS.includes(one.usedBy), `${one.id}: usedBy ${one.usedBy} is a fact kind`);
+    for (const [route, change] of Object.entries(one.byRoute || {})) {
+      assert.ok(require("../../scripts/story/route").ROUTES.includes(route), `${one.id}: route ${route}`);
+      if (change.after !== undefined) assert.ok(has("step", change.after), `${one.id}: ${route} after ${change.after}`);
+    }
+  }
+});
+
+test("code to map: every state word, mode, work profile, proof, merge route, skill and agent has an entry (or part: false with its reason)", T, () => {
+  const words = stateWords();
+  const { IN_FLIGHT_IDS, DONE_IDS } = require("../../scripts/story/status-state");
+  assert.ok(IN_FLIGHT_IDS.concat(DONE_IDS).every((id) => words.includes(id)) && words.length >= 19, "the state words were read");
+  const routes = [...require("../../scripts/lib/config-ci").SCHEMA.ci.values, ...(fs.existsSync(path.join(ROOT, "scripts", "ship", "train.js")) ? ["train"] : [])];
+  const wanted = [["step", words], ["mode", require("../../scripts/lib/config").MODES.map((mode) => mode.toLowerCase())], ["profile", require("../../scripts/lib/config-work").NAMES],
+    ["proof", require("../../scripts/ship/proof").MODES], ["route", routes]];
+  assert.deepEqual(wanted.flatMap(([kind, ids]) => ids.filter((id) => !has(kind, id)).map((id) => `${kind}:${id}`)), []);
+  assert.deepEqual(skillNames().filter((name) => !covered("skill", name)), [], "a skill nobody names and no part: false entry");
+  assert.deepEqual(agentNames().filter((name) => !covered("agent", name)), [], "an agent nobody names and no part: false entry");
+});
+
+test("map to code: every command, skill, agent, state and setting the map names exists", T, () => {
+  const bin = read("bin", "trickster.js");
+  const { withDefaults } = require("../../scripts/lib/config");
+  const defaults = withDefaults({ project: { name: "x", owner: "t" } });
+  const missing = [];
+  for (const one of W.entries().filter((entry) => entry.part !== false)) {
+    if (one.kind === "step" && !stateWords().includes(one.id)) missing.push(`step ${one.id} is no state word`);
+    for (const command of [one.command, ...Object.values(one.byRoute || {}).map((change) => change.command)].filter(Boolean)) {
+      const word = /^trickster (?:--\S+ )*([a-z-]+)/.exec(command)?.[1];
+      if (!word || !new RegExp(`command === "${word}"`).test(bin)) missing.push(`${one.id}: command ${command}`);
+    }
+    if (one.skill && !skillNames().includes(one.skill)) missing.push(`${one.id}: skill ${one.skill}`);
+    if (one.agent && !agentNames().includes(one.agent)) missing.push(`${one.id}: agent ${one.agent}`);
+    for (const key of one.settings || []) {
+      const found = key.replace("<profile>", "normal").split(".").reduce((node, part) => (node && typeof node === "object" ? node[part] : undefined), defaults);
+      if (found === undefined) missing.push(`${one.id}: setting ${key}`);
+    }
+  }
+  assert.deepEqual(missing, []);
+});
+
+test("rule workflow is the printed map, ends with the hand-out sentence, and the print script prints the same", T, () => {
+  assert.ok(fs.existsSync(path.join(ROOT, "scripts", "story", "workflow-map-print.js")), "scripts/story/workflow-map-print.js is missing");
+  const printed = require("../../scripts/story/workflow-map-print").text();
+  assert.equal(read("rules", "workflow.md"), printed.endsWith("\n") ? printed : `${printed}\n`, "run: node scripts/story/workflow-map-print.js --write");
+  assert.match(printed, /the main conversation hands out work and reviews; it doesn't build, except a direct-path change \(skill orchestrate\)/i, "the sentence fewer-tokens.test.js allows in the block");
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "wm é "));
+  try {
+    const done = spawnSync(process.execPath, [path.join(ROOT, "scripts", "story", "workflow-map-print.js")], { cwd, encoding: "utf8", windowsHide: true, timeout: 30000 });
+    assert.equal(done.status, 0, done.stderr);
+    assert.equal(done.stdout.trimEnd(), printed.trimEnd(), "without --write it prints and changes nothing");
+  } finally { fs.rmSync(cwd, { recursive: true, force: true, maxRetries: 5 }); }
+});
+
+test("skills where and skills name every stage, mode and typed skill the map names; the phase 6 line is gone", T, () => {
+  const where = read("skills", "where", "SKILL.md").toLowerCase(), skills = read("skills", "skills", "SKILL.md").toLowerCase();
+  assert.doesNotMatch(where, /comes in phase 6|dashboard: phase 6/, "the stale dashboard line");
+  const { STAGES } = require("../../scripts/story/stages");
+  const mapped = new Set(W.entries().map((one) => one.skill).filter(Boolean));
+  const typed = typedSkills().filter((name) => mapped.has(name));
+  assert.ok(typed.length >= 2, "the map names typed skills (orchestrate, triage, ...)");
+  const absent = (text, names) => names.filter((name) => !text.includes(name.toLowerCase()));
+  assert.deepEqual(absent(where, require("../../scripts/lib/config").MODES), [], "where: modes");
+  assert.deepEqual(absent(where, STAGES.map((stage) => stage.label)), [], "where: stages");
+  assert.deepEqual(absent(where, typed.map((name) => `/${name}`)), [], "where: typed skills");
+  assert.deepEqual(absent(skills, typed.map((name) => `/${name}`)), [], "skills: typed skills");
+});
+
+test("skill orchestrate points to trickster next after an agent ends and when the owner asks what now", T, () => {
+  const text = read("skills", "orchestrate", "SKILL.md");
+  const lines = text.split("\n").filter((line) => line.includes("trickster next"));
+  assert.ok(lines.some((line) => /agent/i.test(line)), "after every agent's end");
+  assert.ok(lines.some((line) => /what now/i.test(line)), "when the owner asks what now");
+  assert.ok(lines.length >= 2);
+});
+
+test("doctor: a project's own stage without a line gets one note; with a line none", T, () => {
+  const doctor = require("../../scripts/checks/doctor");
+  assert.equal(typeof doctor.mapNotes, "function", "scripts/checks/doctor.js: mapNotes(root, config) -> string[]");
+  const stage = { kind: "stage", name: "Sign-off", after: "merge", endsWith: "signed-off" };
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "wm é "));
+  try {
+    const bare = doctor.mapNotes(root, { extensions: [stage] });
+    assert.equal(bare.length, 1, bare.join("\n"));
+    assert.match(bare[0], /Sign-off/);
+    assert.deepEqual(doctor.mapNotes(root, { extensions: [{ ...stage, line: "the client signs it off" }] }), []);
+    assert.deepEqual(doctor.mapNotes(root, { extensions: [] }), []);
+  } finally { fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }); }
+});
