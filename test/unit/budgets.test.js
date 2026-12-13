@@ -146,3 +146,11 @@ test("the ceilings in git: no count of this system is above its ceiling; a syste
   assert.deepEqual(judge(counts, ceilings), []);
   if (!data.runs?.[SYSTEM]) process.stdout.write(`budgets ${SYSTEM}: ${JSON.stringify({ [SYSTEM]: runsTwice()[0].counts })}\n`);
 });
+
+test("the session-start count takes what the session reads, never the setup lines only the user sees", { timeout: 60000 }, () => {
+  const { contextOf } = audit("budget-runs.js");
+  assert.equal(contextOf(JSON.stringify({ systemMessage: "Missing tool x", hookSpecificOutput: { additionalContext: "# Workflow" } })), "# Workflow");
+  assert.equal(contextOf(JSON.stringify({ systemMessage: "Setup: 3 to fix" })), "");
+  assert.equal(contextOf("plain text"), "plain text", "a hook that prints no JSON: its text is what the session reads");
+  assert.equal(contextOf(""), "");
+});
