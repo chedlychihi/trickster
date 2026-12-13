@@ -208,3 +208,18 @@ test("session start with no dashboard to start (CI, the switch off, no pinned co
   await s.finished();
   assert.equal(s.ensureStarts(), 0);
 });
+
+// #926: the hook names the runner's pid in the lock after it started it, so on a busy PC that write can land after the runner's own
+const late = (lock, pid) => `require("node:fs").writeFileSync(${JSON.stringify(lock)}, JSON.stringify({ pid: ${pid}, startedAt: new Date().toISOString() })); console.log("{}");`;
+for (const [name, pid, stays] of [["the hook's late write of this runner's pid: the lock still goes", "process.ppid", false], ["another session's lock: it stays", process.pid, true]]) {
+  test(`setup runner: ${name}`, { timeout: 120000 }, (t) => {
+    const p = project(t);
+    const state = path.join(p.main, ".trickster"), lock = path.join(state, "setup-check.lock");
+    fs.mkdirSync(state, { recursive: true });
+    const job = { state, top: p.main, timeoutMs: scaled(60000), check: [process.execPath, "-e", late(lock, pid)], ensure: null, ensureTimeoutMs: 1000 };
+    const ran = require("node:child_process").spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "setup-runner.js"), JSON.stringify(job)], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: scaled(100000) });
+    assert.equal(ran.status, 0, ran.stderr);
+    assert.ok(fs.existsSync(path.join(state, "setup-check.json")), "the check ran");
+    assert.equal(fs.existsSync(lock), stays);
+  });
+}
