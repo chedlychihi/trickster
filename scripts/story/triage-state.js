@@ -27,8 +27,7 @@ function planOf(store) {
 /** plan.json is written inside the list change, before the list is saved: a refused or throwing list write puts it back as it was */
 function keepPlan(store, run) {
   const file = path.join(store.dir, "plan.json");
-  let before = null;
-  try { before = fs.readFileSync(file); } catch { /* no plan yet */ }
+  const before = fs.existsSync(file) ? fs.readFileSync(file) : null;
   const back = () => (before ? fs.writeFileSync(file, before) : fs.rmSync(file, { force: true }));
   let done;
   try { done = run((fn) => store.change(fn)); } catch (error) { back(); throw error; }
