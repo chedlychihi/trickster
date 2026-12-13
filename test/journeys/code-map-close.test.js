@@ -3,6 +3,9 @@
 // files up to the cap and the tests as one count; a part nobody else uses says so. Sample: test/helpers/code-map-sample.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const { makeSample } = require("../helpers/code-map-sample");
 
 const sample = makeSample();
@@ -43,4 +46,29 @@ test("a part nobody else uses says so", { timeout: 120000 }, (t) => {
   assert.match(p.run(["uses", "lonelyPart"]).stdout, /^lonelyPart src\/lonely\.js:1\n\s+no users outside its file$/m);
   assert.match(p.run(["uses", "src/lonely.js"]).stdout, /^src\/lonely\.js\n\s+no users outside its file$/m);
   assert.doesNotMatch(p.run(["uses", "esc"]).stdout, /no users outside/);
+});
+
+test("a comment's control characters never reach the terminal", { timeout: 120000 }, (t) => {
+  const p = sample.copy(t);
+  p.put("src/paint.js", "// paints \u001b[31mred\u001b[0m \u202eback\nfunction paintRed() {}\nmodule.exports = { paintRed };\n");
+  const out = p.run(["parts", "src"]).stdout;
+  assert.match(out, /paintRed: paints/, out);
+  assert.doesNotMatch(out, /[\u001b\u202e]/);
+});
+
+test("a file named like a built-in word is answered, and an unknown question names the three", { timeout: 120000 }, (t) => {
+  const p = sample.copy(t);
+  const asked = p.run(["touches", "constructor"]);
+  assert.equal(asked.status, 0, asked.stderr);
+  assert.match(p.run(["users"]).stderr, /ask parts, uses or touches$/m);
+});
+
+test("a link that git lists is named as not read, never followed", { timeout: 120000 }, (t) => {
+  const p = sample.copy(t);
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "map ä "));
+  t.after(() => fs.rmSync(outside, { recursive: true, force: true, maxRetries: 5 }));
+  fs.writeFileSync(path.join(outside, "secret.js"), "function outsidePart() {}\nmodule.exports = { outsidePart };\n");
+  try { fs.symlinkSync(path.join(outside, "secret.js"), path.join(p.main, "src", "link.js"), "file"); } catch (error) { if (error.code === "EPERM") return t.skip("this Windows user may not make links"); throw error; }
+  assert.match(p.run(["uses", "outsidePart"]).stdout, /nothing found for outsidePart/);
+  assert.match(p.run(["uses", "esc"]).stdout, /^not read: src\/link\.js$/m);
 });
