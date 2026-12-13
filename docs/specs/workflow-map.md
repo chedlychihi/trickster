@@ -18,7 +18,7 @@ Reuse: `scripts/story/status-state.js` (the 19 state words: parked, fix round, w
   defaults in `scripts/lib/config-*.js`; the "Next:" line of `scripts/dashboard/panel-head.js`, which then reads the map too. New: the table itself; none fits (searched `workflow`, `nextStep`, `walkthrough`, `Next:` under `scripts`).
 Not included: the dashboard page that draws the workflow (the owner, 12-12: later, on the base of #911, with drawn options per part); changing the workflow itself; rewriting skill `orchestrate` (#906 and #661); printing the skills
   `where` and `skills` from the map (they hold more than it); a tour for new users.
-Open questions: none for the draft; the owner's second round decides values 2, 4 and 7.
+Open questions: none.
 
 ## Use cases
 
@@ -118,4 +118,4 @@ Critic: spec-reviewer 13-12 at 1e34eb54, 10 findings
 
 ## Status
 
-draft 2 of 13-12, the critic's findings settled. Next: the owner's second round (values 2, 4 and 7).
+agreed 13-12 by the owner, all values as written. Not built yet.
