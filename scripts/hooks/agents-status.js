@@ -19,7 +19,7 @@ const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const lib = require("./agents-status-lib");
 const { handoffOf, jobId, storyOfAgent, storyId } = lib;
-const { proofOf, refusal, saysDone, noPictureOf } = require("./built-gate");
+const { proofOf, refusal, saysDone, noPictureOf, asked } = require("./built-gate");
 const { loadConfig } = require("../lib/config");
 const { openStore } = require("../story/store");
 const { gateRefusal, mainStoryRefusal } = require("../story/cards");
@@ -221,7 +221,7 @@ function stopped(input, ctx) {
   }
   // the reviewers' verdicts, the rounds, the round-cap question and the approval: agent-gates.js (#84 Part 0)
   const note = (text) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logReport(item, clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
-  if (BUILDS.includes(role) && noPictureOf(message)) note(noPictureOf(message)); // #892 value 11: the reason stays in the story's log
+  if (BUILDS.includes(role) && noPictureOf(message) && asked(ctx, id)) note(noPictureOf(message)); // #892 value 11: the reason stays in the story's log
   require("./agent-gates").judge(ctx, { fact: (...args) => fact(ctx, ...args), note, failed: (error) => failed(ctx, error) }, { id, role, agentId, report, mine, input, parsed, bad });
   // the retro intake's signals (#395): the findings and the CHANGES rounds
   for (const one of bad) lib.problem(ctx, id, "fact-line", one.kind, `${one.line}: ${one.why}`);

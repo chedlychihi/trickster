@@ -19,14 +19,14 @@ const noPictureOf = (message) => /^[ \t]*no picture:[ \t]*\S.*$/m.exec(String(me
 function picturesAsk(ctx, { id, branch, message }) {
   try {
     const config = ctx.store.config;
-    if (!config.ui || noPictureOf(message)) return null;
+    if (!config.ui || noPictureOf(message) || require("./agents-status-lib").isTiny(ctx, id)) return null;
     const files = require("../checks/files").changedFiles(ctx.root, config.branches.base, branch);
     if (!require("../lib/ui-targets").isScreenChange(files, config)) return null;
     const pictures = ctx.store.read().items.find((one) => one.id === id)?.pictures || [];
     const tests = require("../story/facts").readFacts(ctx.store.factsFile).facts.findLast((one) => one.kind === "tests-written" && parseRef(one.story)?.id === id);
     const since = tests ? Date.parse(tests.ts) : -1;
     const label = (one) => String(one?.label ?? "").trim();
-    const fresh = pictures.filter((one) => /^after/i.test(label(one)) && (Date.parse(one.at) || 0) > since);
+    const fresh = pictures.filter((one) => /^after\b/i.test(label(one)) && (Date.parse(one.at) || 0) > since);
     const afterOf = (screen) => fresh.some((one) => label(one).replace(/^after:?\s*/i, "").toLowerCase() === screen.toLowerCase());
     const finals = [...new Set(pictures.map(label).filter((one) => /: final$/i.test(one)).map((one) => one.replace(/: final$/i, "").trim()))];
     const missing = finals.length ? finals.filter((screen) => !afterOf(screen)) : fresh.length ? [] : ["<screen> <width>"];
@@ -80,4 +80,7 @@ function refusal(ctx, { id, role, message }) {
   return proofOf(ctx, { id, role, commit: fact?.data.commit, message }).ask || null;
 }
 
-module.exports = { proofOf, refusal, saysDone, noPictureOf };
+/** Would the gate ask this story for a picture (a `no picture:` line aside)? Only then the line is worth a log entry */
+const asked = (ctx, id) => { const branch = ctx.store.read().items.find((one) => one.id === id)?.link?.branch; return !!branch && !!picturesAsk(ctx, { id, branch }); };
+
+module.exports = { asked, proofOf, refusal, saysDone, noPictureOf };

@@ -36,7 +36,7 @@ const shot = (one, label, alt = label) => `<img src="${esc(shotSrc(one))}" alt="
 function screenName(one, index) {
   const label = one?.label;
   if (!label) return index ? "After" : "Before";
-  return /^before/i.test(label) ? "Before" : /^after/i.test(label) ? "After" : /: final$/i.test(label) ? "Agreed" : label;
+  return /^before\b/i.test(label) ? "Before" : /^after\b/i.test(label) ? "After" : /: final$/i.test(label) ? "Agreed" : label;
 }
 /** [[picture, name]] for a card: the first Before and the newest After; a missing one: the first or the last picture stands in; one picture alone shows once */
 function beforeAfter(pictures) {
