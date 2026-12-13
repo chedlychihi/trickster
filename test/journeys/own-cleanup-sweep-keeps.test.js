@@ -34,6 +34,7 @@ for (const [name, reason, how] of UNREAD) {
   test(`sweep: ${name} removes no worktree and no branch, and says why`, { timeout: 120000 }, (t) => {
     const p = sweeping(t);
     ready(p);
+    Object.assign(p.env, how.env);
     how.setup?.(p);
     const run = p.sweep();
     assert.match(p.say(run), reason);
