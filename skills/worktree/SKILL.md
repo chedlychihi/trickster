@@ -15,7 +15,7 @@ printed, no second one is made. Then:
 
 Remove: `trickster worktree remove <story>`. It unlinks the links first (never a recursive delete: it would empty the
 real folder), then removes the folder, and refuses with its reason for a changed or untracked file, a file changed in
-the last 2 hours, an agent working on the story, a PR not merged, the main folder or the folder it runs from. The branch
+the last 2 hours, an agent working on the story, a Claude session active in the folder in the last 12 hours, a PR not merged, the main folder or the folder it runs from. The branch
 stays. A merge removes its own story's worktree and both branches by itself (`work.profiles.<name>.cleanup`, skill
 `project-cleanup`).
 

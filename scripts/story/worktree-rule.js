@@ -51,6 +51,16 @@ function statusOf(dir) {
   return found;
 }
 
+/** A Claude session active in the folder (or below it) in the last 12 hours, from <state>/transcript-path.json ({ "<cwd>": { at } }, written at every prompt) → the reason, or null; a record that cannot be read keeps */
+function sessionIn(ctx, dir) {
+  const file = path.join(ctx.state, "transcript-path.json");
+  if (!fs.existsSync(file)) return null;
+  try {
+    const seen = Object.entries(JSON.parse(fs.readFileSync(file, "utf8")) || {}).some(([cwd, one]) => inside(dir, path.resolve(cwd)) && Date.now() - Date.parse(one?.at) < 12 * HOURS);
+    return seen ? "a Claude session is open in it" : null;
+  } catch (error) { return "the record of Claude sessions cannot be read"; }
+}
+
 /** May the folder `held` of the story go? → { go, why, dir, ignored } */
 function judgeTree(ctx, held, main, { story, facts, wait }) {
   const dir = held.path, out = (why) => ({ go: false, why, dir });
@@ -59,6 +69,8 @@ function judgeTree(ctx, held, main, { story, facts, wait }) {
   if (inside(dir, process.cwd()) || same(dir, ctx.root)) return out("the command runs from it");
   const at = story.agent ? require("./history").agentAtOf(story, facts) : null;
   if (at && Date.now() - Date.parse(at) < 12 * HOURS) return out("an agent works on it");
+  const open = sessionIn(ctx, dir);
+  if (open) return out(open);
   const status = statusOf(dir);
   if (status.changed) return out("a changed file in it");
   if (status.untracked) return out("an untracked file in it");
@@ -127,7 +139,7 @@ function judge(ctx, arg, { merged = null, config = ctx.config } = {}) {
       tree = { exists: true, ...judgeTree(ctx, held, trees[0].path, { story, facts, wait: !merged }) };
     } catch (error) { tree = { exists: true, ...keep(`git cannot be read (${first(error)})`) }; }
   }
-  const stays = held && !tree.go ? keep(`checked out in ${held.path}, which stays`) : null;
+  const stays = held && !tree.go ? keep(tree.why) : null;
   return { id, branch, number, base, tree,
     local: have.local ? (stays || { go: true, sha: have.local }) : { exists: false }, remote: have.remote ? { go: true, sha: have.remote } : { exists: false } };
 }
