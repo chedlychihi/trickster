@@ -1,0 +1,131 @@
+// `trickster cleanup [--dry-run]` and the sweep at Batch done (values 4 and 5 of docs/specs/own-cleanup.md): value 2's cleanup for
+// every story of this clone whose branch or folder still stands (the rule is worktree-rule.js, the removals worktree-do.js), loose
+// worktrees, saved versions, listed agents, old runs. One line per kind `<kind>: <n> removed, <n> kept`, then at most 5 `  kept <what>: <reason>`
+// and `  +<n> more`. What cannot be read removes nothing of its kind. The first sweep in a clone (Batch done) only prints the list.
+// Tests: test/journeys/own-cleanup-sweep*.test.js.
+const fs = require("node:fs");
+const path = require("node:path");
+const { context } = require("../ship/context");
+const { withLock, readJson, writeJson } = require("../lib/artifacts");
+const { judge, judgeTree, local, first } = require("./worktree-rule");
+const { carryOut, removeFolder } = require("./worktree-do");
+const { openStore } = require("./store");
+const kinds = require("./cleanup-kinds");
+
+const KINDS = ["worktrees", "branches", "GitHub branches", "saved versions", "agents", "runs"];
+const OF = { worktree: "worktrees", branch: "branches", "GitHub branch": "GitHub branches" };
+const ROUTINE = /^(newest 5|current|before the current|named by)/;
+const USAGE = "usage: trickster cleanup [--dry-run]";
+const FIRST = "First sweep in this clone: nothing removed. Run: trickster cleanup";
+const EMPTY = () => ({ removed: 0, kept: [] });
+
+/** The folders git lists: [{ path, branch (short name or null), detached }], the main folder first */
+const trees = (root) => local(root, "worktree", "list", "--porcelain").split(/\r?\n\r?\n/).map((block) => ({
+  path: /^worktree (.*)$/m.exec(block)?.[1], branch: /^branch refs\/heads\/(.*)$/m.exec(block)?.[1] || null })).filter((one) => one.path);
+
+/** The stories of this clone with a branch that still stands (here, on GitHub or in a folder), and the stories of listed agents; the loose folders; the report of both */
+function stories(ctx, report, { dry, remote, listed }) {
+  let items, found;
+  try {
+    items = openStore(ctx.root, { config: ctx.config }).read().items;
+    const refs = local(ctx.root, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin").split(/\r?\n/).filter(Boolean);
+    found = { trees: trees(ctx.root), heads: new Set(refs.filter((one) => one.startsWith("refs/heads/")).map((one) => one.slice(11))),
+      remotes: new Set(refs.filter((one) => one.startsWith("refs/remotes/origin/")).map((one) => one.slice(20))) };
+  } catch (error) {
+    report.worktrees.kept.push(["worktrees, branches", `${items ? "git" : "the story list"} cannot be read (${first(error)})`]);
+    return { trees: null, merged: new Set() };
+  }
+  const merged = new Set(), own = new Set();
+  for (const story of items) {
+    const branch = story.link?.branch;
+    if (!branch) continue;
+    const held = found.trees.find((one) => one.branch === branch);
+    if (held === found.trees[0]) continue; // the main folder's own branch is no story's to clean
+    if (!(held || found.heads.has(branch) || found.remotes.has(branch) || listed.has(story.id))) continue;
+    own.add(branch);
+    try {
+      const verdict = judge(ctx, String(story.id));
+      if (verdict.merged) merged.add(story.id);
+      const present = { worktree: !!held, branch: found.heads.has(branch), "GitHub branch": found.remotes.has(branch) };
+      const names = { worktree: path.basename(held?.path || ""), branch: `branch ${branch}`, "GitHub branch": `GitHub branch ${branch}` };
+      if (verdict.unread) {
+        for (const [what, there] of Object.entries(present)) if (there) report[OF[what]].kept.push([names[what], verdict.tree.why]);
+        continue;
+      }
+      const done = carryOut(ctx, verdict, { remote, dry });
+      for (const what of done.went) report[OF[what]].removed += 1;
+      for (const [what, why] of done.kept) report[OF[what]].kept.push([names[what], why]);
+    } catch (error) { report.worktrees.kept.push([`#${story.id}`, `stopped: ${first(error)}`]); }
+  }
+  for (const tree of found.trees.slice(1).filter((one) => !own.has(one.branch))) loose(ctx, tree, found.trees[0].path, report.worktrees, { dry });
+  return { trees: found.trees, merged };
+}
+
+/** A folder no story of this clone owns: named only when it has a branch; with none it goes when every commit in it is on a branch (value 3) */
+function loose(ctx, tree, main, out, { dry }) {
+  const name = path.basename(tree.path);
+  if (tree.branch) { out.kept.push([name, `no story of this clone has the branch ${tree.branch}`]); return; }
+  try {
+    const verdict = judgeTree(ctx, tree, main, { story: {}, facts: [], wait: true });
+    if (!verdict.go) { out.kept.push([name, verdict.why]); return; }
+    if (local(tree.path, "rev-list", "HEAD", "--not", "--branches", "--remotes", "--max-count=1")) { out.kept.push([name, "it holds a commit no branch has"]); return; }
+    if (!dry) removeFolder(ctx.root, tree.path);
+    out.removed += 1;
+  } catch (error) { out.kept.push([name, `not removed: ${first(error)}`]); }
+}
+
+/** The lines of a report: a line per kind, at most 5 kept ones (the routine reasons last), the rest counted */
+function lines(report) {
+  const out = KINDS.map((kind) => `${kind}: ${report[kind].removed} removed, ${report[kind].kept.length} kept`);
+  const kept = KINDS.flatMap((kind) => report[kind].kept).map((one, at) => ({ one, at })).sort((a, b) => ROUTINE.test(a.one[1]) - ROUTINE.test(b.one[1]) || a.at - b.at);
+  out.push(...kept.slice(0, 5).map(({ one }) => `  kept ${one[0]}: ${one[1]}`));
+  if (kept.length > 5) out.push(`  +${kept.length - 5} more`);
+  return out;
+}
+
+/** One sweep; `dry`: nothing removed. → the lines to print; a sweep running already says so and removes nothing */
+function sweep(ctx, { dry, first: firstTime = false, knob = "on" }) {
+  const report = Object.fromEntries(KINDS.map((kind) => [kind, EMPTY()]));
+  const stop = dry || firstTime;
+  const listed = new Set();
+  try { for (const one of readJson(path.join(ctx.state, "agents-active.json"), [], { warn: () => {} })) listed.add(Number(/^#(\d+)/.exec(one.job || "")?.[1])); } catch (error) { /* the list is read again by its own kind */ }
+  const locked = (run) => (stop ? run() : withLock(path.join(ctx.state, "cleanup"), run, { timeoutMs: 0 })); // a sweep that removes nothing needs no lock and writes nothing
+  try {
+    return locked(() => {
+      const found = stories(ctx, report, { dry: stop, remote: knob !== "local", listed });
+      const guard = (kind, run) => { try { report[kind] = run(); } catch (error) { report[kind].kept.push([kind, `cannot be read (${first(error)})`]); } };
+      guard("saved versions", () => (found.trees ? kinds.versions(ctx, found.trees, { dry: stop }) : EMPTY()));
+      guard("agents", () => kinds.agents(ctx, found.merged, { dry: stop }));
+      guard("runs", () => kinds.runs(ctx, { dry: stop }));
+      if (!dry && !firstTime) writeJson(path.join(ctx.state, "cleanup-ran.json"), { at: new Date().toISOString() });
+      return [...(firstTime ? [FIRST] : dry ? ["Dry run: nothing removed"] : []), ...lines(report)];
+    });
+  } catch (error) {
+    const holder = /locked by pid (\d+)/.exec(error.message);
+    if (holder) return [`Another sweep is running (pid ${holder[1]}): nothing removed`];
+    throw error;
+  }
+}
+
+const knobOf = (ctx) => { try { return require("../lib/workflow-mode").profileOf(ctx.root, ctx.config).cleanup || "on"; } catch (error) { return "on"; } };
+const ranBefore = (ctx) => fs.existsSync(path.join(ctx.state, "cleanup-ran.json"));
+
+/** `trickster cleanup [--dry-run]`: by hand, the knob `cleanup` only limits GitHub branches (local) */
+function main(args, cwd = process.cwd()) {
+  if (args.some((one) => one !== "--dry-run")) throw new Error(USAGE);
+  const ctx = context(cwd);
+  const out = sweep(ctx, { dry: args.includes("--dry-run"), knob: knobOf(ctx) });
+  out.forEach((line) => console.log(line));
+  return out[0].startsWith("Another sweep") ? 1 : 0;
+}
+
+/** At Batch done (`out` prints a line): off says nothing; the first sweep in the clone only prints; a failed sweep is one line, never a failed Batch done */
+function atBatchDone(root, out) {
+  try {
+    const ctx = context(root), knob = knobOf(ctx);
+    if (knob === "off") return;
+    sweep(ctx, { dry: false, first: !ranBefore(ctx), knob }).forEach((line) => out(line));
+  } catch (error) { out(`Sweep stopped: ${first(error)}`); }
+}
+
+module.exports = { main, sweep, atBatchDone };

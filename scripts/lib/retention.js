@@ -7,8 +7,8 @@ const path = require("node:path");
 const EXPIRING = ["checks", "runs", "screenshots", "logs"];
 const DAY = 24 * 3600e3;
 
-/** Deletes the expired entries of <state>/<kind>/; returns { removed: ["<kind>/<name>"], failed: [{ path, error }] } */
-function cleanState(stateDir, { retentionDays = 30, now = Date.now() } = {}) {
+/** Deletes the expired entries of <state>/<kind>/ (`dryRun`: only lists them); returns { removed: ["<kind>/<name>"], failed: [{ path, error }] } */
+function cleanState(stateDir, { retentionDays = 30, now = Date.now(), dryRun = false } = {}) {
   const done = { removed: [], failed: [] };
   for (const kind of EXPIRING) {
     const dir = path.join(stateDir, kind);
@@ -18,7 +18,7 @@ function cleanState(stateDir, { retentionDays = 30, now = Date.now() } = {}) {
       try {
         const maxAge = kind === "checks" && name.endsWith(".stop") ? DAY / 2 : retentionDays * DAY;
         if (now - fs.lstatSync(path.join(dir, name)).mtimeMs <= maxAge) continue;
-        fs.rmSync(path.join(dir, name), { recursive: true, force: true });
+        if (!dryRun) fs.rmSync(path.join(dir, name), { recursive: true, force: true });
         done.removed.push(rel);
       } catch (error) {
         done.failed.push({ path: rel, error: error.message });

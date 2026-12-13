@@ -147,4 +147,4 @@ Build part 2: the sweep and the merge keep and name one more case: an ignored fo
 Checked: 13-12 at main 651152b13, main 651152b1: the settings uxFindings, planOrder, prepareMinutes and triage stand beside the new cleanup setting; fact-guard and call-log changes do not touch worktrees or branches; no value of own-cleanup.md changes
 
 ## Status
-agreed 13-12. Part 1 built (values 1, 2, 3 and 9). Part 2 (values 4 and 5, the sweep): tests first: b282d747.
+agreed 13-12. Part 1 built (values 1, 2, 3 and 9). Part 2 (values 4 and 5, the sweep): built.

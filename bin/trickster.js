@@ -2,15 +2,13 @@
 // The trickster CLI (spec "Claude's defaults": CLI commands). Phase 1 builds `hook <name>` (what the plugin's thin hooks
 // run from the pinned copy) and `doctor`, phase 2 `doctor --git-hooks` and the config check, phase 3 `story` and
 // `doctor --restore`, phase 4 `rule`, `doctor --audit` and the overrides doctor lists, phase 5 `check`, `ship`, `merge`,
-// `runs`, phase 6 `dashboard`, phase 8 `init`, `update` and `doctor --setup`; every other command names the phase that
-// builds it and exits 2.
+// `runs`, phase 6 `dashboard`, phase 8 `init`, `update` and `doctor --setup`.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
-const LATER = {}; // every listed command is built (phases 1-9)
 const USAGE = `trickster ${VERSION}
   setup --detect | --answers <file>   what /trickster:setup runs: --detect prints what it proposes (writes nothing);
                                       --answers writes trickster.config.json, .gitignore, the plugin pin and the clone letter;
@@ -35,6 +33,8 @@ const USAGE = `trickster ${VERSION}
   verdict <APPROVED|CHANGES> --sha <40-char head> [--classes <a>;<b>]  a reviewer agent records its own verdict (never the main conversation)
   worktree add <story> [--at <folder>] | remove <story>  a story's own folder with the shared folders linked (devEnv.linkDirs);
                                       remove: its links first, then the folder; refused for changed files, a running agent, an unmerged PR
+  cleanup [--dry-run]                 the sweep: merged stories' folders and branches, saved versions, old agents and runs;
+                                      --dry-run prints what would go and what stays, removes nothing; by itself at Batch done after its first run
   next [<story>] [--json]             where a story is and what comes next, who does it, the command, what is yours (the workflow map)
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
   story status [--json] [--no-file] [--since <ISO>]  the plan as one view (local data only), also written to <state>/status.md
@@ -68,8 +68,6 @@ const USAGE = `trickster ${VERSION}
                                       main checkout), then runs that plugin's update
   doctor --setup                      the setup check: node, git, gh, the config, the pinned copy, the git hooks, .gitignore
   import --from <adapter> [--dry-run] bring another workflow's stories into .trickster/; adapters are importer extensions`;
-
-const later = (name, phase) => { process.stderr.write(`trickster ${name}: not built yet (phase ${phase})\n`); return 2; };
 
 /** Runs scripts/hooks/<name>.js with this process's stdin and output; its exit code is the hook's */
 function hook(name) {
@@ -207,6 +205,7 @@ function main(argv) {
   if (command === "hook") return hook(rest[0]);
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
   if (command === "worktree") return require("../scripts/story/worktrees").main(rest);
+  if (command === "cleanup") return require("../scripts/story/cleanup").main(rest);
   if (command === "story") return require("../scripts/story/cli").main(rest);
   if (command === "next") return require("../scripts/story/next").main(rest);
   if (command === "verdict") return require("../scripts/story/verdict").main(rest);
@@ -242,7 +241,6 @@ function main(argv) {
   if (command === "doctor" && rest.includes("--restore")) return restore(rest);
   if (command === "doctor" && rest.includes("--git-hooks")) return gitHooks(rest);
   if (command === "doctor") return doctor();
-  if (Object.hasOwn(LATER, command)) return later(command, LATER[command]);
   process.stderr.write(`trickster: unknown command ${command}\n${USAGE}\n`);
   return 1;
 }
