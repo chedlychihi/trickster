@@ -1,0 +1,82 @@
+<!-- template: spec v4 -->
+# The background setup check always removes its lock (story #926)
+
+Feature: a fix. At session start the welcome hook starts a setup check in the background and marks it with a lock file. On a busy PC that file can stay behind when the check is done; after the fix it goes.
+Goal: main's Windows run 49130036920 (13-12) was red on `test/unit/dashboard-session-start.test.js`, "timed out waiting for the runner to finish". It is a fault of the product, not only of the test.
+Who: everyone who starts a Claude Code session; whoever waits for main to be green.
+Flow: unchanged: the hook starts the check, the check runs, its lines show once, the lock is gone.
+Who can do what: unchanged; no command and no setting.
+Created / changed: `<state>/setup-check.lock`, a temporary file that exists today.
+Ends / cleanup: the check removes its own lock at its end, also when it fails.
+Settings: none.
+Notifications: none.
+Reuse: `removeLock` and `writeJson` of `scripts/lib/artifacts.js` (both retry when Windows briefly denies the file).
+Not included: the two other tests main was red on that day (#924, #925, merged); why this PC ran on four of its twenty cores for an hour.
+Open questions: none.
+
+## Use cases
+
+- A user's session starts on a busy PC and the check's lock is gone when the check is done → Spec value 1
+- A second session holds the lock and the first check leaves it alone → Spec value 2
+- A developer wants main green on Windows unless something is broken → Spec value 1
+
+## User journeys
+
+First and daily:
+- 1. a session starts 2. the hook's write of the lock lands after the check's own 3. the check ends 4. the lock is gone → test: setup-lock
+Failure and recovery:
+- 1. the check fails or is stopped at its time limit 2. its lock goes all the same → test: setup-lock
+Another person or machine:
+- 1. another session has taken the lock 2. the first check ends 3. that lock stays → test: setup-lock
+Leaving and off:
+- 1. the dashboard start is switched off 2. the check runs alone and its lock goes → test: setup-lock
+
+## Spec values
+
+1. The check removes `setup-check.lock` at its end when the lock names its own process number, whoever wrote the text last: the hook writes that number too, right after it started the check.
+2. A lock with another process number is never touched.
+3. The check writes its lock in one step (a temporary file, then a rename), as the hook does, so neither reads or meets half a file.
+
+## Touches
+
+**Files and callers**: `scripts/hooks/setup-runner.js` (its start and its `finally`; started only by `scripts/hooks/setup-check.js`, which stays as it is), `scripts/lib/artifacts.js` (one more export).
+**Old tests**: none change; `test/unit/dashboard-start-runner.test.js` gets two tests.
+**Lanes**: unit.
+**Build items**: 1.
+**In flight**: none of the open stories touch these files.
+
+## Alternatives and non-goals
+
+The hook writes nothing after the start: then a check that never started leaves the hook's own lock, with a live process number. Only a longer wait in the test: the lock would still stay.
+
+## Design probe
+
+Uncovered: none: one file, two writers, one reader
+General form: a lock with two writers of one owner is known by the owner's number, not by its text.
+Wins: the fault that made the test wait two minutes is gone.
+Cost: none.
+Changeability: one place, the runner's `finally`.
+
+## Rollout
+
+No format step. Sessions already running keep the old check until the plugin is reloaded.
+
+## Contract
+
+Kept: the file's place and fields; `tryMachineLock` takes over a lock whose process is gone, as today. If the hook's write lands after the check has ended, the lock stays with a dead number and the next session takes it over.
+
+## Test plan
+
+Journey setup-lock (`test/unit/dashboard-start-runner.test.js`, the real runner with a fake check):
+  1. A check that overwrites the lock with its runner's number, as the hook's late write does → the lock goes; with another live number → it stays
+  2. A check that hangs or fails, and the switch off → the tests of today, unchanged
+First real run: main's next Windows run, and one session start here.
+Test files: `test/unit/dashboard-start-runner.test.js`
+
+## Critique
+
+Scope: one fault, one file.
+
+## Status
+
+draft 13-12. The test (3a151245) and the fix (3765f550) were written before this spec, by the main conversation: the order was wrong, so a test-writer checks the test on its own.
