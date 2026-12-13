@@ -8,19 +8,19 @@ Goal: the owner, 12-12: a UX change should be one edit, and the Board should be 
   everything again. With the first one gone, reading the story list takes 60 ms in place of 770.
 Who: the owner and every user of the dashboard; whoever changes a screen of it.
 Flow:
-  1. Part 1: the waste in the server goes. Every `trickster story` command gets faster with it.
-  2. Part 2: the server gives the state as data, and after that only what changed. The pages of today keep working.
-  3. Part 3: the Board is built twice on that data, in Preact and in Svelte, at two trial addresses. The owner compares and picks.
-  4. Part 4: the picked one becomes the Board; the other one is deleted. Then each page moves in its own PR (#405).
-Who can do what: reading and writing as today: this PC only, the key for every change (#900). The new data address needs the key too.
-Created / changed: a folder `ui/` with the sources (developing trickster only), the finished files in `scripts/dashboard/assets/`.
+  1. Before it: the waste in the server goes, as #843 on its own (value 1). Every `trickster story` command gets faster with it.
+  2. Part 1: the server gives the state as data, and after that only what changed. The pages of today keep working.
+  3. Part 2: the Board is built twice on that data, in Preact and in Svelte, at two trial addresses. The owner compares and picks.
+  4. After the pick: the picked Board becomes the Board, the other one is deleted, and each page moves in its own PR (#405, values 8 and 9).
+Who can do what: as today (#900): any program on this PC may read, every change needs the key. The data address is a read: same host check, no key.
+Created / changed: a folder `dashboard-src/` with the sources (developing trickster only), the finished files in `scripts/dashboard/assets/`.
 Ends / cleanup: the old drawing code of a page is deleted in the PR that moves it; the trial that lost is deleted with the pick.
 Settings: none. `dashboard.theme` works as today.
 Notifications: none of their own.
-Reuse: `scripts/dashboard/state-cache.js` (one state per change), `events.js` (the live connection), `tokens.js` (colours, sizes, the project theme), the look list of `docs/specs/dashboard-components.md`. New: the data address; none exists (searched `json`
-  in `scripts/dashboard/server.js`: only counts and versions).
+Reuse: `scripts/dashboard/ui/` (chip, dot, fold, row, button, each with its list of allowed kinds, #406): the lists move to one data file that the old and the new parts both read; `state-cache.js` (one state per change), `events.js` (the live
+  connection with `hello` and `boot`), `tokens.js` (colours, sizes, the project theme), the connection dot of `assets/live.js`. New: the data address; none exists (searched `json` in `scripts/dashboard/server.js`: only counts and versions).
 Not included: a new look (value 6); a light theme; a page that presents trickster (#874, on this base later); changing what a page shows; phones.
-Open questions: none for the draft; the owner's second round decides values 3, 7 and 8.
+Open questions: none for the draft; the owner's second round decides values 3, 5 and 8.
 
 ## Use cases
 
@@ -46,36 +46,37 @@ Leaving and off:
 
 ## Spec values
 
-1. Part 1, the server's waste (takes in #843): the clone's letter is read once per read, not per fact; a check file that did not change is not parsed again; the start time of a process is asked once per process; one signature per
-   change, not two. Target on this PC with this list: a rebuild under 0.5 s, `trickster story show` under 0.3 s for the store. Nothing looks different.
-2. Part 2, data first: `GET /api/state` gives what a page needs as JSON: the stories as card rows (without their long texts), agents, checks, the status. A story's details come when it is opened. The live connection then sends
-   only the rows that changed, with a number; a page that missed one asks for everything again. Target: the Board's data under 100 KB as sent (compressed), a changed card on screen within 1 s of the file change. One table lists
-   every address with who may use it, and a test reads it (takes in #842).
-3. The state's age (takes in #840): the top bar shows nothing while live; `as of 10:42` when the connection is gone for over 15 seconds; it goes away by itself.
-4. Part 3, the trial: the same Board screen twice, at `/trial/preact` and `/trial/svelte`, from the same data and the same styles, reading only. Measured by one script on this PC, three runs each: time to the first card, time from a
-   change to the card, size sent, files touched for three sample changes (a new dot colour, a label on cards and panel, a new chip), and lines of code. The owner sees the table, clicks both, and picks. Both miss a target of
-   value 2: the owner is told before any pick.
-5. The build rule: a build and outside packages are allowed for developing trickster only, in `ui/` with its own `package.json` and lock file. The finished files have fixed names and lie in the repository, so an installed trickster
-   needs nothing extra and the running dashboard never loads anything from the internet. CI builds them again and compares: a difference fails with "run npm run build in ui/". Packages: the build tool (Vite), the picked one,
-   nothing else without the owner's yes.
-6. One base of parts: colours, sizes and spaces come from `tokens.js` only, in CSS names as today, so `dashboard.theme` keeps working. A part (dot, chip, pill, card, row, fold, panel) lives in one file with its style and its list of
-   allowed kinds. A check fails on a style name nobody defines (today `--r-8`, 4 places) and on a colour written directly in a part. The look stays: each moved page is compared with a picture of the old one.
+1. The server's waste, shipped first as #843: the clone's letter is read once per read, not per fact; the facts are parsed once per read, not three times; a check file that did not change (size and time) is not parsed again, while
+   "does it still run" is always asked anew; on Windows the start time of a process is kept only while that process lives. Target on this PC with this list: a rebuild under 0.5 s, `trickster story show` under 1 s (3.2 s on 13-12).
+   Then the pause between two rebuilds goes from 5 s to 1 s. Nothing looks different.
+2. Part 1, data first: `GET /api/state` gives what the Board needs as JSON: one row per story (no long texts), agents, checks, the status; a story's details come when it is opened. Times are sent as times, never as "5 min ago". The server
+   compares the new rows with the last ones and sends, on the live connection, only those that differ, the ones that left, and one running number. A page that missed a number, or meets a restarted server, asks for everything again. The
+   files' size and time start a rebuild, their content decides whether something changed, and once a minute everything is read again, so a missed change lives a minute at most. Target: a changed card on screen within 2 s. The size
+   of the data is measured on the owner's list before the trial starts, its ceiling is that number. One table lists every address with its right, and a test reads it (takes in #842).
+3. The state's age (takes in #840): nothing while live; `as of 10:42`, the time of the last message from the server, once the connection is gone for over 15 seconds; it goes away by itself.
+4. Part 2, the trial: the same Board screen twice, at `/trial/preact` and `/trial/svelte`, from the same data and styles, reading only, not in the menu. One script measures on this PC, three runs each: time to the first card, time to draw a
+   changed row, scrolling a column of 300 cards, size sent, lines of code, and files touched for three sample changes (a new dot colour, a label on cards and panel, a new chip). The owner sees the table, clicks both, and picks.
+5. The build rule: a build and outside packages are allowed for developing trickster only, in `dashboard-src/` with its own `package.json` and lock file. The finished files have fixed names, no source maps, pinned line endings, and lie in the
+   repository, so an installed trickster needs nothing extra and the running dashboard loads nothing from the internet. CI builds them again on Ubuntu with a fixed Node version and compares: a difference fails and names the command.
+   Finished files are left out of the line limit by name; the secret scan still reads them. The sources are part of a release like the tests are; only the packages are not. Packages: the build tool (Vite), the picked one, nothing else
+   without the owner's yes.
+6. One base of parts: colours, sizes and spaces come from `tokens.js` only, in CSS names as today, so `dashboard.theme` keeps working. A part lives in one file with its style and reads its allowed kinds from the one list. A check fails on a
+   style name nobody defines (today `--r-8`, 4 places) and on a colour written directly in a part. The look stays: each moved page is compared with a picture of the old one.
 7. The trial's look: `docs/specs/pictures/dashboard-base-sample.png`, with each running check collapsible (log and Stop inside, one arrow per check) and the goal banner in today's blue. These two are the only differences to today.
-8. Moving over: the Board first, then story panel, To-do, Checks and Runs, Codex and Changes, each its own PR; old and new work side by side in the same menu. An extension's page stays HTML from its own module, shown inside the new
-   frame. `trickster.config.json` needs no change. An old page is never repaired twice: from the pick on, a screen wish waits for that page's move, unless it is broken.
-9. Long columns: a column draws the cards in sight and more when scrolled (takes in #804), the count stays right, search and the keyboard reach every card.
+8. Moving over, for #405: the Board first, then story panel, To-do, Checks and Runs, Codex and Changes, each its own PR; old and new side by side in the same menu. Kept for good: an extension's page as HTML from its own `render` with the
+   full state, the address that serves it, `/story/<n>` opened directly, filters in the address. From the pick on, a screen wish waits for its page's move, unless the page is broken.
+9. Long columns, for #405 (takes in #804): a column draws the cards in sight and more when scrolled; the count, search and the keyboard reach every card.
 
 ## Touches
 
-**Files and callers**: part 1: `scripts/story/store.js`, `scripts/lib/check-runs.js`, `scripts/lib/process-start.js`, `scripts/dashboard/data.js`, `scripts/dashboard/state-cache.js`.
-  Part 2: `scripts/dashboard/server.js`, `events.js`, new `scripts/dashboard/routes.js` and `scripts/dashboard/rows.js`, `assets/live.js`.
-  Part 3: new `ui/` (sources, `package.json`, lock file), `scripts/dashboard/assets/`, `.github/workflows` (the build comparison: the owner's yes), `CLAUDE.md` and `docs/specs/trickster.md` ("no dependencies, no build"), the list of files a
-  release holds (`ui/` stays out).
-  Part 4: `scripts/dashboard/board*.js`, `band.js`, `status-band.js`, `shell.js`, and the old sheets, piece by piece.
-**Old tests**: about 64 test files read `scripts/dashboard`. Those that compare HTML text of a moved page are rewritten against the data and the part's allowed kinds in the PR that moves the page; server, key and live tests stay.
-**Lanes**: dashboard, unit, docs; a new lane `ui` (the build comparison), on Ubuntu only.
-**Build items**: 4 in part 1, 5 in part 2, 6 in part 3, part 4 gets its own list after the pick.
-**In flight**: after #892 (same card files) and #713 (triage in the Inbox). #874's page waits for part 4.
+**Files and callers**: #843: `scripts/story/store.js`, `scripts/lib/check-runs.js`, `scripts/lib/process-start.js`, `scripts/dashboard/data.js`, `state-cache.js`.
+  Part 1: `scripts/dashboard/server.js`, `events.js`, new `routes.js` and `rows.js`, `scripts/dashboard/ui/` (the kinds list), `assets/live.js`.
+  Part 2: new `dashboard-src/`, `scripts/dashboard/assets/`, `.gitattributes`, `scripts/checks/packages.js` (a second `package.json`), the line limit's exceptions and the lane in `trickster.config.json`, `devEnv.linkDirs` for worktrees, `.github/workflows`
+  (the build comparison: the owner's yes), `CLAUDE.md` and `docs/specs/trickster.md` ("no dependencies, no build").
+**Old tests**: none change in parts 1 and 2 but those of the speed and the event stream. About 64 test files read `scripts/dashboard`; the PR that moves a page rewrites its own.
+**Lanes**: dashboard, unit, docs; a new lane for the build comparison, Ubuntu only.
+**Build items**: 5 in part 1, 6 in part 2.
+**In flight**: after #892 and #713 (the same card and Inbox files). #874's page waits for the pick.
 
 ## Alternatives and non-goals
 
@@ -92,29 +93,43 @@ Changeability: the next address is a row in one table, the next look a kind in o
 
 ## Rollout
 
-Part 1 can merge at once. Parts 2 and 3 change nothing for users: the trial addresses are not in the menu. The pick is the owner's. If the trial disappoints, parts 1 and 2 stay and the pages of today go on.
+#843 can merge at once. Parts 1 and 2 change nothing for users: the trial addresses are not in the menu. The pick is the owner's. If the trial disappoints, #843 and part 1 stay and the pages of today go on.
 
 ## Contract
 
-New: `/api/state`, the row messages on `/api/events`, `ui/` with its build. Kept: every address, the key, `dashboard.theme`, extension pages and their `render`, the keyboard. The old `/api/part/<id>` goes with the last moved page.
+New: `/api/state`, the row messages on `/api/events`, `dashboard-src/` with its build. Kept: every address, read without a key, `dashboard.theme`, extension pages and their `render`, the keyboard.
 
 ## Test plan
 
+Threat model: a web page the owner visits, or a program on this PC, that reads or changes through the dashboard. Classes: another host name pointing here, markup in a title, a change without the key, old state shown as live.
 Journey new-board (`test/journeys/new-board.test.js`, a real server, the finished files run in a small page without a browser):
-  1. Open → the cards of the sample list; a story moves → one row sent, one card changed, an open fold stays open
-  2. The server stops → `as of <time>`; it returns → the message goes, a change made meanwhile is there
+  1. Open → the cards of the sample list; a story moves → one row sent, one card changed, an open fold stays open; a story leaves → its card goes
+  2. The server stops → `as of <time>`; it returns → the message goes, a change made meanwhile is there; a skipped number → everything is asked again
   3. A copy of the installed files alone → the page works, nothing is loaded from elsewhere
-  4. A page that has not moved and an extension page open from the same menu
-  5. No key → `/api/state` refuses; a title with markup stays text
-Journey fast-state (`test/journeys/fast-state.test.js`, 700 stories, 12,000 facts, 600 checks):
-  1. Reading the list opens `clone.json` once; a second rebuild parses no unchanged check and starts no process
-Rules (unit tests): every address is in the table with its right; every style name is defined; no direct colour in a part; a fixed size limit for the finished files.
+  4. No key → reading works, a change is refused; another host name → refused; a title with markup stays text in data and page
+  5. An old page, an extension page and `/story/<n>` opened directly → as today
+Journey fast-state (`test/journeys/fast-state.test.js`, with #843; 700 stories, 12,000 facts, 600 checks):
+  1. Reading the list opens `clone.json` once; a second rebuild parses no unchanged check
+  2. A check file rewritten with the same size, a half-written one, a process number used again → the right state within a minute, never a dead check shown as running
+Rules (unit tests): every address is in the table with its right; every style name is defined; no direct colour in a part; both part systems read one list of kinds; a size limit for the finished files.
 First real run: both trial Boards on the owner's own list, the table of value 4 in the story, then the owner's pick.
-Test files: `test/journeys/new-board.test.js`, `test/journeys/fast-state.test.js`, `test/unit/dashboard-routes.test.js`, `test/unit/ui-parts.test.js`
+Test files: `test/journeys/new-board.test.js`, `test/journeys/fast-state.test.js`, `test/unit/dashboard-routes.test.js`, `test/unit/dashboard-kinds.test.js`
 
 ## Critique
 
 Scope round 12-12: a trial in Preact and Svelte; a build for developing only; the server's data first; page by page; the look of the sample picture.
+Critic: spec-reviewer 13-12 at eeb728f3, 10 findings
+- a key on reads breaks the live connection and #900 → Who can do what
+- 1 s is impossible with the 5 s pause → Spec values 1 and 2
+- one signature by size and time can lose a change → Spec value 2
+- kept process starts and check files can show a dead check as running → Spec value 1
+- `scripts/dashboard/ui/` already has the parts and their kinds → Reuse, Spec value 6
+- line endings, line limit, packages, the secret scan for finished files → Spec value 5, Touches
+- who decides what changed, deletions, times, filters, extensions → Spec values 2 and 8
+- extension pages need their address for good, `/story/<n>` → Spec value 8
+- no tests for markup, host name and a wrong state → Test plan
+- two parts too many: the waste goes to #843, the moves to #405 → Flow, Rollout
 
 ## Status
-draft 1 of 13-12. Next: the critic, then the owner's second round.
+
+draft 2 of 13-12, the critic's findings settled. Next: the owner's second round (values 3, 5 and 8).
