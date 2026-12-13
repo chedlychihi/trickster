@@ -53,6 +53,10 @@ test("text budgets: the names and descriptions of agents and skills, and the byt
   assert.deepEqual(audit("budgets.js").measureText(root), counts, "the same twice");
 });
 
+test("the installed folders are the ones `update` saves", () => {
+  assert.deepEqual(audit("budgets.js").PARTS, audit("..", "install", "source.js").PARTS);
+});
+
 test("judge: a higher count is a problem naming both numbers; equal, lower, or no ceiling yet is not", () => {
   const { judge } = audit("budgets.js");
   const problems = judge({ "story list.programs": 7 }, { "story list.programs": 5 });
@@ -77,7 +81,7 @@ test("ceilings of a system: the text ones for every system, the counts by runnin
 
 test("doctor --audit: a project with budgets.json is judged on its text budgets, with both numbers; one without sees nothing", (t) => {
   const { audit: runAudit } = audit("run.js");
-  const config = { runtime: { scanRoots: [] } };
+  const config = { runtime: { scanRoots: [] }, lanes: [], extensions: [] };
   const root = fixture(t);
   assert.deepEqual(runAudit(root, config).problems.filter((one) => /budget|sessionChars/.test(one)), []);
   put(root, ".trickster-baselines/budgets.json", JSON.stringify({ text: { sessionChars: 3, installedBytes: 1000000 } }));
@@ -92,7 +96,7 @@ test("doctor --audit --update-baseline: lowers a text ceiling to today's number,
   const { audit: runAudit } = audit("run.js");
   const root = fixture(t);
   put(root, ".trickster-baselines/budgets.json", JSON.stringify({ text: { sessionChars: 3, installedBytes: 1000000 } }));
-  assert.ok(runAudit(root, { runtime: { scanRoots: [] } }, { update: true }).updated.includes("budgets"));
+  assert.ok(runAudit(root, { runtime: { scanRoots: [] }, lanes: [], extensions: [] }, { update: true }).updated.includes("budgets"));
   const after = JSON.parse(fs.readFileSync(path.join(root, ".trickster-baselines", "budgets.json"), "utf8"));
   assert.equal(after.text.sessionChars, 3, "a higher count never raises it");
   assert.ok(after.text.installedBytes < 1000000, "a lower count lowers it");

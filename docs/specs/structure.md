@@ -130,4 +130,4 @@ Checked: 13-12 at main db01b77aa, main since 13-12 noon changed no file of step 
 
 ## Status
 
-agreed 13-12 by the owner, all values as written. Not built yet.
+agreed 13-12 by the owner, all values as written. Step 1 (value 2, budgets) built; steps 2 to 5 not yet.

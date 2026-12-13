@@ -1,0 +1,104 @@
+// The budgets by running (#661, docs/specs/structure.md value 2): `story show`, `story list`, `trickster check` with
+// nothing to do and the hooks hooks/hooks.json starts around one Bash command, each a child process in a fixed sample
+// project in a temp folder (never this repository, the user's home or a dashboard), with scripts/audit/budget-counter.js
+// loaded first. Counted: programs started, different files read inside the project, modules loaded. Seconds are
+// measured beside and never judged. Tests: test/unit/budgets.test.js.
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync, execFileSync } = require("node:child_process");
+
+const ROOT = path.join(__dirname, "..", "..");
+const CLI = path.join(ROOT, "bin", "trickster.js");
+const COUNTER = path.join(__dirname, "budget-counter.js");
+const KEEP = ["PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC", "SYSTEMDRIVE", "LANG", "LC_ALL"]; // what a program needs to start; nothing else of this PC's environment
+
+/** The sample's environment, built from nothing: its own home, temp, locks and git config */
+function envOf(dir, main, extra = {}) {
+  const env = {};
+  for (const [key, value] of Object.entries(process.env)) if (KEEP.includes(key.toUpperCase())) env[key] = value;
+  const home = path.join(dir, "home");
+  Object.assign(env, {
+    HOME: home, USERPROFILE: home, APPDATA: path.join(home, "AppData"), LOCALAPPDATA: path.join(home, "Local"),
+    TEMP: path.join(dir, "tmp"), TMP: path.join(dir, "tmp"), TMPDIR: path.join(dir, "tmp"),
+    CLAUDE_PROJECT_DIR: main, TRICKSTER_LOCKS_DIR: path.join(dir, "locks"),
+    GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: path.join(home, ".gitconfig"), GIT_TERMINAL_PROMPT: "0",
+  }, extra);
+  return env;
+}
+
+const run = (file, args, options) => {
+  const ran = spawnSync(file, args, { encoding: "utf8", windowsHide: true, timeout: 60000, ...options });
+  if (ran.error || ran.status === null) throw new Error(`budgets: ${[path.basename(file), ...args].join(" ")} did not finish: ${ran.error?.message || ran.signal}`);
+  return ran;
+};
+
+/** { dir, main, env }: a git project with one fixed story, in a folder with spaces and non-ASCII letters */
+function sample() {
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "trickster budgets é ü ")));
+  const main = path.join(dir, "my project");
+  for (const folder of [main, path.join(dir, "home"), path.join(dir, "tmp"), path.join(dir, "locks"), path.join(dir, "logs")]) fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(dir, "home", ".gitconfig"), "");
+  fs.writeFileSync(path.join(main, "trickster.config.json"), JSON.stringify({ version: 1, trickster: require(path.join(ROOT, "package.json")).version, project: { name: "sample", owner: "sample" }, branches: { base: "main" } }, null, 2));
+  fs.writeFileSync(path.join(main, ".gitignore"), ".trickster/\n");
+  const env = envOf(dir, main);
+  const git = (...args) => execFileSync("git", ["-c", "core.autocrlf=false", ...args], { cwd: main, env, windowsHide: true, stdio: "ignore" });
+  git("init", "-q", "-b", "main");
+  for (const [key, value] of [["user.email", "t@example.com"], ["user.name", "t"], ["commit.gpgsign", "false"], ["maintenance.auto", "false"]]) git("config", key, value);
+  git("add", "-A");
+  git("commit", "-q", "-m", "start");
+  run(process.execPath, [CLI, "story", "add", "A sample story", "--kind", "fix", "--size", "S"], { cwd: main, env });
+  return { dir, main, env };
+}
+
+/** The hook names hooks/hooks.json starts before and after a Bash command: [{ event, name }] */
+function bashHooks() {
+  const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
+  const found = [];
+  for (const event of ["PreToolUse", "PostToolUse"]) {
+    for (const entry of hooks[event] || []) {
+      if (entry.matcher && !new RegExp(`^(?:${entry.matcher})$`).test("Bash")) continue;
+      for (const one of entry.hooks) found.push({ event, name: /pinned\.js"?\s+([\w-]+)/.exec(one.command)[1] });
+    }
+  }
+  return found;
+}
+
+/** What one log says: programs started, different files read, modules loaded (summed over the node programs) */
+function tally(log) {
+  const lines = fs.existsSync(log) ? fs.readFileSync(log, "utf8").split(/\r?\n/).filter(Boolean) : [];
+  return {
+    programs: lines.filter((line) => line === "start").length,
+    files: new Set(lines.filter((line) => line.startsWith("read ")).map((line) => line.slice(5))).size,
+    modules: lines.filter((line) => line.startsWith("modules ")).reduce((sum, line) => sum + Number(line.slice(8)), 0),
+  };
+}
+
+/** { counts: { "<command>.programs|files|modules": n }, seconds: { "<command>": s } } for the sample project of one fresh temp folder */
+function measureRuns() {
+  const one = sample();
+  try {
+    const hookRuns = bashHooks().map(({ event, name }) => [path.join(ROOT, "scripts", "hooks", `${name}.js`), [], JSON.stringify({ hook_event_name: event, session_id: "budgets", cwd: one.main, tool_name: "Bash", tool_input: { command: "git status" }, ...(event === "PostToolUse" ? { tool_response: { stdout: "", stderr: "", interrupted: false } } : {}) })]);
+    const commands = {
+      "story show": [[CLI, ["story", "show", "1"]]],
+      "story list": [[CLI, ["story", "list"]]],
+      check: [[CLI, ["check"]]],
+      "bash hooks": hookRuns.map(([file, args, input]) => [file, args, input]),
+    };
+    const counts = {};
+    const seconds = {};
+    for (const [command, starts] of Object.entries(commands)) {
+      const log = path.join(one.dir, "logs", `${command.replace(/\W+/g, "-")}.log`);
+      const env = envOf(one.dir, one.main, { NODE_OPTIONS: `--require "${COUNTER.replace(/\\/g, "/")}"`, TRICKSTER_BUDGET_LOG: log, TRICKSTER_BUDGET_ROOT: one.main });
+      const began = Date.now();
+      for (const [file, args, input] of starts) run(process.execPath, [file, ...(args || [])], { cwd: one.main, env, input });
+      seconds[command] = Math.round((Date.now() - began) / 10) / 100;
+      for (const [kind, n] of Object.entries(tally(log))) counts[`${command}.${kind}`] = n;
+    }
+    return { counts, seconds };
+  } finally {
+    try { fs.rmSync(one.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (error) { process.stderr.write(`budgets: ${one.dir} left in temp (${error.code})\n`); }
+  }
+}
+
+module.exports = { measureRuns, bashHooks };
