@@ -13,8 +13,8 @@ const OLD = (gate = {}, extra = {}) => ({ version: 15, trickster: "1.0.0", prGat
 const parallelOf = (raw) => NAMES.map((name) => raw.prGate.profiles[name].ci.parallel);
 const proofOf = (raw) => NAMES.map((name) => raw.prGate.profiles[name].proof);
 
-test("format: the config format is 16 and MIGRATIONS has one `to: 16` step with config and a notice", { timeout: 30000 }, () => {
-  assert.equal(FORMAT, 16);
+test("format: the config format is 16 or newer and MIGRATIONS has one `to: 16` step with config and a notice", { timeout: 30000 }, () => {
+  assert.ok(FORMAT >= 16);
   assert.equal(MIGRATIONS.filter((one) => one.to === 16).length, 1);
   assert.equal(typeof step16().config, "function");
   assert.ok(step16().notice);

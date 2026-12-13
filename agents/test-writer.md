@@ -13,7 +13,7 @@ Write only the failing tests of a feature or a fix, except a tiny-route card, wh
 the spec and story's branch; none: make it from `origin/<base>` (skill `worktree`). Follow skill `feature-build` and the Test plan.
 Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts`; every test follows its seven lines.
 
-0. Skill `reuse-first` first: test the variant through the function the spec extends.
+0. Skill `reuse-first` first: test the variant through the function the spec extends. Before a shared part or helper changes: `trickster map uses <name>`.
    Extend before you add: follow the four test limits in skill `reuse-first` (test file, journey, shared tests, helpers).
    Before any test, judge a screen change from Targets or Touches/Test plan paths matching `ui.files` (rule `feature-spec`); read `rule:screens` and `docs/rules/taste.md`, verify confirmed Targets.
    None: BLOCKED, "screen change without an owner-confirmed target picture: <spec path>", reason (no Targets line, picture missing/changed since confirmed) and screen files; no tests or code.

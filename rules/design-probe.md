@@ -23,7 +23,7 @@ No project adds or drops one.
 ```
 ## Design probe
 Uncovered: <missed use cases, each with its fate>
-General form: <shared code used, what else reuses it>
+General form: <shared code used, what else reuses it (`trickster map uses <name>`)>
 Wins: <the step that pays now, later>
 Cost: <time, tokens, CI minutes, attention>
 Changeability: <the one place the next change goes>

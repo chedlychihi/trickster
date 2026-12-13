@@ -80,7 +80,7 @@ Created / changed: <data, files, messages, and at which step (nothing before a c
 Ends / cleanup: <when each thing created goes; jobs; the feature off>
 Settings: <name, default, where>   (none = say none)
 Notifications: <who is told, how often, never in which case>
-Reuse: required, filled before the Q&A from a search of the code: per piece, the function it extends (file:function, the variant as data) or "new: none exists" + the search
+Reuse: required, before the Q&A, from `trickster map parts <folder>`: per piece, the function it extends (file:function, the variant as data) or "new: none exists" + the folder
 Not included: <what this deliberately does not do>
 Open questions: <the 2-3 decisions for the user>
 ```
@@ -99,7 +99,7 @@ Leaving and off: <journeys, or none: <reason>>
 
 ## Spec values   (the user's exact values, numbered `1. `)
 
-## Touches   (filled by grep at spec time; the spec-reviewer re-runs the greps)
+## Touches   (from `trickster map touches <files>`, shortened; the spec-reviewer re-runs it)
 **Files and callers**: the files and functions the change edits, each with its callers
 **Old tests**: the tests reading each form it changes or removes, by file and test name
 **Lanes**: the lanes those files select

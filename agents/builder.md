@@ -11,7 +11,7 @@ Read first the agent traps, the no-shortcuts rule and `test-quality` (`trickster
 Build one job on your own branch. Input: "Job card on story #<id>, branch <b>" (`trickster story card show <id>`),
 or a story and its description. Read only the card and traps first; other docs and Extras only when the card names them.
 The card's format and rules: `trickster story card rules builder`. Screen comparisons: rule `feature-spec`.
-0. Skill `reuse-first` before any test or code; the hand-off says "extends X".
+0. Skill `reuse-first` before any test or code; the hand-off says "extends X". Before a shared part changes: `trickster map uses <name>`.
 1. A visible behaviour or a fix needs an agreed spec with a `## Test plan` (short for a fix); none: stop, BLOCKED.
    Before tests or code, a screen change (card Files): read `rule:screens` and `docs/rules/taste.md`, verify owner-confirmed Targets; else BLOCKED: "screen change without an owner-confirmed target picture: <spec path>", reason and screen files.
 2. Skill `worktree`: work from the branch the brief names, never the main checkout.
