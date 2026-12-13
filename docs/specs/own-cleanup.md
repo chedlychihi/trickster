@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# trickster cleans up after itself: worktrees, branches, temp folders (story #877)
+# trickster cleans up after itself: worktrees, branches, temp folders (story #918, part 2 of #877)
 
 Feature: everything the workflow makes for a job goes when the job is over: the worktree, its branches, old saved versions, dead entries, temp folders.
 Goal: the owner, 12-12: trickster cleans up by itself, and unfinished work is never touched. Counted by hand 12-12: 52 worktrees (34 not needed), 161 local branches (105), 218 GitHub branches (190), 202 saved versions
@@ -80,10 +80,7 @@ Leaving and off:
 
 ## Touches
 
-**Files and callers**: part 1 (built): new `scripts/story/worktrees.js` (add, remove), `scripts/story/worktree-rule.js` (what may go, value 3), `scripts/story/worktree-do.js` (the removals and the merge's lines), `scripts/ship/merge.js`,
-  `scripts/ship/train.js`, `scripts/ship/train-github.js` (the cleanup is called last; `ci-merge.js` needed no change), `scripts/lib/config-work.js` (the knob), `scripts/lanes/base-worktree.js` and `scripts/story/clone.js` (one export each), `bin/trickster.js`, `skills/worktree/SKILL.md`,
-  `skills/project-cleanup/SKILL.md`. Part 2: new `scripts/story/cleanup.js`, `scripts/story/cli-cards.js` (Batch done), `scripts/install/update-parts.js`, `scripts/hooks/agents-status.js`, `skills/orchestrate/batch.md`.
-  Part 3: `scripts/hooks/shell-gates.js`, `scripts/checks/setup.js` (doctor), `scripts/story/worktrees.js` (repair). Part 4: new `scripts/lib/own-temp.js`, `bin/trickster.js`, `scripts/lanes/check.js`, `scripts/lanes/short-temp.js`, `test/helpers/project.js`.
+**Files and callers**: part 2: new `scripts/story/cleanup.js`, `scripts/story/cli-cards.js` (Batch done), `scripts/install/update-parts.js`, `scripts/hooks/agents-status.js`, `skills/orchestrate/batch.md`, `bin/trickster.js` (the command and its help line).
 **Old tests**: the merge tests that look at branches after a merge; the Batch done tests; found by grep at build time.
 **Lanes**: story, merge, lib, unit, docs.
 **Build items**: 3, 3, 3 and 2.
@@ -103,6 +100,9 @@ Cost: two GitHub calls per merge; the sweep reads git and the process list once
 Changeability: a new kind of leftover is one more entry in the sweep's list
 
 ## Rollout
+
+Part 1 (built): new `scripts/story/worktrees.js` (add, remove), `scripts/story/worktree-rule.js` (what may go, value 3), `scripts/story/worktree-do.js` (the removals and the merge's lines), `scripts/ship/merge.js`, `scripts/ship/train.js`, `scripts/ship/train-github.js` (the cleanup is called last; `ci-merge.js` needed no change), `scripts/lib/config-work.js` (the knob), `scripts/lanes/base-worktree.js` and `scripts/story/clone.js` (one export each), `bin/trickster.js`, `skills/worktree/SKILL.md`, `skills/project-cleanup/SKILL.md`.
+Part 3: `scripts/hooks/shell-gates.js`, `scripts/checks/setup.js` (doctor), `scripts/story/worktrees.js` (repair). Part 4: new `scripts/lib/own-temp.js`, `bin/trickster.js`, `scripts/lanes/check.js`, `scripts/lanes/short-temp.js`, `test/helpers/project.js`.
 
 The knob is optional, no format step. The first sweep in a clone is a dry run: it prints what would go and the line `trickster cleanup` that does it, also in an unattended run; once that command has run there, the sweep works by itself.
 
@@ -142,6 +142,7 @@ Critic: spec-reviewer 13-12 at fc4b76d1, 8 findings
 Round 13-12: GitHub branches too, by default; the first sweep only shows the list; ignored files go with the folder (the owner's choice over keeping it); four PRs in this order.
 Owner: agreed 13-12, values 3203ba01
 Build 13-12: the build keeps one more case than value 3 lists: a folder a Claude session was active in during the last 12 hours (the desktop app puts sessions in the worktree folder, and a merge is often started from the main folder); for the owner to confirm.
+Build part 2: the sweep and the merge keep and name one more case: an ignored folder that holds its own git repository with commits no remote has (found in part 1's review, filed in #918 with the owner's yes).
 Checked: 13-12 at main 651152b13, main 651152b1: the settings uxFindings, planOrder, prepareMinutes and triage stand beside the new cleanup setting; fact-guard and call-log changes do not touch worktrees or branches; no value of own-cleanup.md changes
 
 ## Status
