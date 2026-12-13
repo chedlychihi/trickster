@@ -24,7 +24,7 @@ function envOf(dir, main, extra = {}) {
   Object.assign(env, {
     HOME: home, USERPROFILE: home, APPDATA: path.join(home, "AppData"), LOCALAPPDATA: path.join(home, "Local"),
     TEMP: path.join(dir, "tmp"), TMP: path.join(dir, "tmp"), TMPDIR: path.join(dir, "tmp"),
-    CLAUDE_PROJECT_DIR: main, TRICKSTER_LOCKS_DIR: path.join(dir, "locks"), TRICKSTER_GH: path.join(dir, "gh.js"),
+    CLAUDE_PROJECT_DIR: main, TRICKSTER_LOCKS_DIR: path.join(dir, "locks"), TRICKSTER_GH: path.join(dir, "gh.js"), GH_CONFIG_DIR: path.join(dir, "home", "gh"),
     GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: path.join(home, ".gitconfig"), GIT_TERMINAL_PROMPT: "0",
   }, extra);
   return env;
@@ -79,6 +79,13 @@ function hooksOf(events, tool) {
 /** The text with the folder, in both slash forms, replaced by <sample>: the same length on every computer */
 const scrubFolder = (text, dir) => text.split(dir).join("<sample>").split(dir.replace(/\\/g, "/")).join("<sample>");
 
+/** What a session-start hook hands to the session; its systemMessage (the setup lines) is for the user only, and differs by the PC's tools and speed */
+function contextOf(stdout) {
+  let out;
+  try { out = JSON.parse(stdout); } catch (error) { if (error instanceof SyntaxError) return stdout; throw error; }
+  return out.hookSpecificOutput?.additionalContext || "";
+}
+
 /** What one log says: programs started, different files read, modules loaded (summed over the node programs) */
 function tally(log) {
   const lines = fs.existsSync(log) ? fs.readFileSync(log, "utf8").split(/\r?\n/).filter(Boolean) : [];
@@ -114,9 +121,7 @@ function measureRuns() {
     let start = 0;
     for (const { event, name } of hooksOf(["SessionStart"], "")) {
       const ran = run(process.execPath, [path.join(ROOT, "scripts", "hooks", `${name}.js`)], { cwd: one.main, env: envOf(one.dir, one.main), input: JSON.stringify({ hook_event_name: event, session_id: "budgets", cwd: one.main, source: "startup" }) });
-      let said = ran.stdout;
-      try { const out = JSON.parse(ran.stdout); said = [out.hookSpecificOutput?.additionalContext, out.systemMessage].filter(Boolean).join(""); } catch (error) { said = ran.stdout; } // not JSON: the plain text counts
-      start += scrubFolder(said, one.dir).length;
+      start += scrubFolder(contextOf(ran.stdout), one.dir).length;
     }
     return { counts, seconds, text: { "sessionChars.start": start } };
   } finally {
@@ -124,4 +129,4 @@ function measureRuns() {
   }
 }
 
-module.exports = { measureRuns, hooksOf, scrubFolder };
+module.exports = { measureRuns, hooksOf, scrubFolder, contextOf };
