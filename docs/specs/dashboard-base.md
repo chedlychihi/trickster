@@ -133,6 +133,7 @@ Critic: spec-reviewer 13-12 at eeb728f3, 10 findings
 - two parts too many: the waste goes to #843, the moves to #405 → Flow, Rollout
 Build note #843: a live process keeps its read start for 10 minutes, so a process number used again by another program can show wrong for that long, not one minute as the Test plan says.
 Owner: agreed 13-12, values ac5591bf, main 11695b483
+Checked: 13-12 at main bba534da2, value 1 merged as #843; the other merges touch cards, Inbox and band texts, not what values 2 to 9 build
 
 ## Status
 
