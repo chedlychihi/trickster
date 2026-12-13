@@ -19,18 +19,35 @@ function versionBytes(bytes) {
 }
 
 const git = (root, ...args) => execFileSync("git", args, { windowsHide: true, cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-const statusOf = (root) => git(root, "status", "--porcelain", "--untracked-files=all", "-z").split("\0").filter((entry) => entry.length > 3);
+/** Porcelain v2 supplies HEAD and paths without quoting. Keep the v1 status rows used by the fingerprint's filters. */
+function statusRead(root) {
+  const rows = git(root, "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all").split("\0");
+  let commit, branch;
+  const status = [], others = [];
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    if (row.startsWith("# branch.oid ")) commit = row.slice(13);
+    else if (row.startsWith("# branch.head ")) branch = row.slice(14) === "(detached)" ? "" : row.slice(14);
+    else if (row.startsWith("? ")) { others.push(row.slice(2)); status.push(`?? ${row.slice(2)}`); }
+    else if (/^[12u] /.test(row)) {
+      const fields = row[0] === "1" ? 8 : row[0] === "2" ? 9 : 10;
+      let end = 0;
+      for (let n = 0; n < fields; n++) end = row.indexOf(" ", end) + 1;
+      status.push(`${row.slice(2, 4).replace(/\./g, " ")} ${row.slice(end)}`);
+      if (row[0] === "2") status.push(rows[++i]); // v1 -z also emits the original rename/copy path
+    }
+  }
+  if (!commit || commit === "(initial)") throw new Error("Cannot fingerprint an unborn HEAD");
+  return { commit, branch, others, status: status.filter((entry) => entry.length > 3) };
+}
 
-/** What git says about the source: five git calls. File bytes are not part of it; sourceVersion reads them each call. */
-function gitRead(root) {
-  const commit = git(root, "rev-parse", "HEAD").trim();
-  const branch = git(root, "branch", "--show-current").trim();
+/** What git says about the source: two git calls. File bytes are not part of it; sourceVersion reads them each call. */
+function gitRead(root, read = statusRead(root)) {
   const tracked = new Map(git(root, "ls-files", "-s", "-z").split("\0").filter(Boolean).map((row) => {
     const [mode, id] = row.split(" ");
     return [row.slice(row.indexOf("\t") + 1), { mode, id }];
   }));
-  const others = git(root, "ls-files", "--others", "--exclude-standard", "-z").split("\0");
-  return { commit, branch, tracked, others, status: statusOf(root) };
+  return { ...read, tracked };
 }
 
 // #744: a check holds one git read, so its many sourceVersion calls spawn no git
@@ -44,8 +61,9 @@ function holdSource(root, on = true) { held = on ? { root, read: gitRead(root) }
 function sourceVersion(root, { relevant: wanted = () => true, blankVersion = false, again = false } = {}) {
   const kept = held?.root === root ? held : null;
   if (kept && again) {
-    if (git(root, "rev-parse", "HEAD").trim() !== kept.read.commit) kept.read = gitRead(root);
-    else kept.read.status = statusOf(root);
+    const read = statusRead(root);
+    if (read.commit !== kept.read.commit) kept.read = gitRead(root, read);
+    else kept.read.status = read.status;
   }
   const { commit, branch, tracked, others, status } = kept ? kept.read : gitRead(root);
   const relevant = (file) => wanted(file) && (!isEnvFile(file) || tracked.has(file));

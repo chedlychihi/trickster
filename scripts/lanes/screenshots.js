@@ -125,7 +125,7 @@ async function screenshotLane(ctx, store, story, { base = ctx.config.branches.ba
   for (const shot of shots) {
     const saved = savePicture(store.dir, { type: "image/png", data: Buffer.from(shot.data) });
     if (saved.error) return say("red", `(${shot.label}: ${saved.error})`);
-    stored.push({ path: saved.path, by: BY, label: shot.label });
+    stored.push({ path: saved.path, by: BY, label: shot.label, at: new Date().toISOString() });
   }
   // The latest pictures replace the lane's earlier ones on the story (their files go with the state's retention).
   const changed = store.change((list) => withItem(list, story.id, (item) => ({

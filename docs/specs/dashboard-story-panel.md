@@ -36,7 +36,7 @@ Since #483 a Board card draws no cover, thumbnail or count (its in-place peek ho
 
 A story's `pictures` (`{ path, by, label? }`, the panel's, `dashboard-part4.md` "Pictures") shown on its cards. Every
 picture is an `img` from the existing `GET /api/pictures/<basename of path>` (never a file path), `loading="lazy"`,
-`object-fit:cover`, border `--line2`; its name escaped like every text. Before = the first picture, After = the last.
+`object-fit:cover`, border `--line2`; its name escaped like every text. The name comes from the label (#892 value 10, `screenName` in `board-card.js`): a label starting `Before` or `After` (any case) gives that name, one ending `: final` gives `Agreed`, another label stays as it is; no label: the first is Before, the others After. A card shows the first Before and the newest After; a missing one: the first or the last picture stands in.
 
 - Count: `▣ n` (n = the story's pictures) right after the `☑ d/t` steps count, same 11px `--muted` line (alone when
   the story has no steps); 0 pictures: no count. On every board card (lanes, Flat, On hold).
@@ -51,8 +51,7 @@ picture is an `img` from the existing `GET /api/pictures/<basename of path>` (ne
   picture (to confirm; Recommended: the last, it shows the result).
 - Sizes (to confirm; Recommended, measured on the shots at 100%): cover thumbnails 16:10 at half the card's width;
   After merge thumbnails 40×44px; Done thumbnail 84×48px; radius 6px.
-- A picture's own `label` is the panel's; the cards keep Before/After (to confirm; Recommended: yes, the shots show
-  only Before/After).
+- The panel names every picture (Before, Agreed, After, or its own label); the cards keep Before/After as above.
 
 ## Test plan
 

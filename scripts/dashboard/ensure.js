@@ -16,6 +16,7 @@ const { pidAlive } = require("../lib/parent-watch");
 const { scaled } = require("../lib/load-factor");
 const { backgroundEnv } = require("../lib/background");
 const { ownsPort, provenOurs } = require("./port-owner");
+const { readKey } = require("./key");
 
 const real = (file) => { try { return fs.realpathSync.native(file).toLowerCase(); } catch { return null; } };
 const sameFolder = (a, b) => Boolean(a && b) && real(a) !== null && real(a) === real(b);
@@ -32,7 +33,7 @@ function realLauncher(state, { stop = waits.stop, start = waits.start } = {}) {
   return {
     alive: pidAlive,
     owns: ownsPort,
-    ping: (port) => require("./launch").ping(port),
+    ping: (port) => require("./launch").ping(port, 1500, readKey(state)), // the key goes only to a port that proves it holds it (#900)
     stop: async (pid) => {
       try { process.kill(pid); } catch (error) { if (error.code !== "ESRCH") throw error; }
       await waitFor(() => !pidAlive(pid), scaled(stop), `the running dashboard (pid ${pid}) did not stop`);

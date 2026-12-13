@@ -12,7 +12,7 @@ const { guard } = require("../helpers/story-facts-setup");
 const { readySpec, critic, hash8, VALUES } = require("../helpers/spec-ready");
 
 const PAST = "2026-11-01T09:00:00.000Z";
-const OWNER = (word) => new RegExp(`^Owner: ${word}, values ${hash8(VALUES)}$`, "m");
+const OWNER = (word) => new RegExp(`^Owner: ${word}, values ${hash8(VALUES)}, main [0-9a-f]{9}$`, "m");
 
 function board(t) {
   const p = inbox(t, [
@@ -120,6 +120,7 @@ test("ready-on-board: --agreed refuses with nothing written for no branch, no wo
   assert.match(`${agent.stdout}${agent.stderr}`, /main conversation/i);
   const typed = guard(p, "trickster story spec-ready 1 --agreed", { agent_id: "ag-1", agent_type: "builder" });
   assert.equal(typed.status, 2, "fact-guard refuses a subagent's command");
+  assert.equal(guard(p, 'trickster story spec-ready 1 --still-right "fine"', { agent_id: "ag-1", agent_type: "builder" }).status, 2, "#894: --still-right is the owner's too");
   assert.equal(kinds(p, "spec-agreed").length, 0, "nothing was recorded by any refusal");
   assert.doesNotMatch(fs.readFileSync(p.spec(1, p.wt), "utf8"), /^Owner:/m);
 });
