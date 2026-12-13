@@ -84,6 +84,25 @@ Leaving and off:
 **Build items**: 2 in part 1, 5 in part 2.
 **In flight**: none of the batch's stories touch these files; #874 may read `skills/setup`.
 
+## Build rules
+
+From the two safety reads of 13-12; they say how the values are built and change none of them.
+
+a. Every program is started by its full path, with the new temp folder as working folder: `%SystemRoot%\System32\tar.exe` (`/usr/bin/tar` elsewhere; Git Bash's own `tar` reads no zip), the unpacked
+   rtk, and `reg` in the PATH step shared with the shim. A `tar.exe` or `rtk.exe` in the project folder is never run.
+b. "Runs by its bare name in a new shell" (value 4): on Windows the PATH is read again from the registry (user and machine), `rtk.exe` is looked up in it, and that file is run; so one `--rtk` is enough there.
+c. No hook entry is written for any rtk, the user's own included, before that exact file answered `rtk hook check` on a fixed sample as expected; else one line with its version. The entry has a time limit.
+d. `~/.trickster/rtk.json` says what is trickster's: a program at `~/.trickster/bin/rtk` that it names is ours whatever its version, so a second project or a clone with another table replaces nothing,
+   re-records nothing and says "installed by trickster, version <x>". The record is written before the first change and completed step by step.
+e. The record lists each Claude settings file that got the entry. A second `--rtk` under another `CLAUDE_CONFIG_DIR` adds the missing entry; `--remove-rtk` takes it out of every one and names one it cannot read.
+   It deletes a program only at the path it computes itself, never at one read from the record, and takes the hook off before the program.
+f. `--remove-shim` keeps the PATH entry while rtk is installed; `--remove-rtk` takes it away only when the record says rtk added it and no shim is left.
+g. One lock in the home folder, not the clone's, is held for all writes of `--rtk` and `--remove-rtk`. The program is written under a temp name and renamed. A failure before that rename leaves nothing; after it, the
+   record names what stands and a second `--rtk` finishes it.
+h. Version and checksums are a constant in the code: no variable, setting or project file changes them. A test may move only the address, and only to `http://127.0.0.1:<port>`. The download stops above 20 MB.
+i. `--rtk` and `--remove-rtk` refuse an agent in the command itself too, as `trickster profile` does, not only through Claude Code's question.
+j. The merge waits for the recorded real run. When it shows that rtk's hook lets a rewritten command pass one of the owner's ask rules, the entry runs a small trickster step that drops rtk's permission answer.
+
 ## Alternatives and non-goals
 
 winget on Windows and brew elsewhere: only winget takes a fixed version, so the tested version would hold on one system. rtk's own install script: it runs the newest version, unchecked. Printing the command as
@@ -119,6 +138,10 @@ Journey rtk-setup (`test/journeys/rtk-setup.test.js`, a local server and a fake 
   4. An rtk on the PATH → not replaced, named as untested; a hook that names rtk → nothing written
   5. Remove → its own things gone; a changed entry named and left; a hook the user had before untouched
   6. An agent runs it, also as `rtk trickster setup --rtk` → refused
+  7. A planted `tar.exe` and `rtk.exe` in the project folder → never run; a served file with another checksum → refused whatever the address
+  8. A second project, and a clone with another table version → nothing replaced, "installed by trickster"; two runs at once → one entry
+  9. Two Claude folders → the entry in both, remove clears both; `--remove-shim` with rtk installed → the PATH entry stays
+  10. An rtk of the user that does not answer `hook check` → no entry, its version named
 Rules (unit tests): the table has every system with a 64-character checksum; the default list is rtk alone; a project's own list stays.
 First real run: `rtk-oss` 1.2.1 on Windows in a throwaway home folder, with each left-out command through `rtk hook check`; then, on the owner's yes, one day with the hook on here: the guard still refuses with both hooks
   present, an ask rule still asks for a rewritten command, and `rtk gain` before and after.
@@ -137,6 +160,9 @@ Critic: spec-reviewer 13-12 at 47dd5cd1, 8 findings
 - the `claude.cmd` lookup is another concern → Not included
 - the new test files need their lanes → Touches
 - `rtk grep "gh pr merge" docs` passes: a search runs nothing, and rtk's own hook puts rtk before every grep → Spec value 7 (a search behind rtk is not read as a command)
+Safety reads: security-reviewer and isolation-reviewer 13-12 at 39e684ba, 10 findings, all in how it is built
+- `tar` and `rtk` by bare name, the PATH entry shared with the shim, an untested rtk behind the hook, the PATH after the install, the test's address, ask rules → Build rules a, f, c, b, h, j
+- the shim's removal, a second project or version, two Claude folders, two setups at once → Build rules f, d, e, g
 Owner: agreed 13-12, values f482f17b, main a5d5a79cc
 
 ## Status
