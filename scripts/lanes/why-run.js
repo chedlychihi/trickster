@@ -7,9 +7,9 @@ const { pathToFileURL } = require("node:url");
 const { spawn, execFile } = require("node:child_process");
 const { chooseCause, limitMs } = require("./why-cause");
 const { allLanes, matches } = require("./plan");
-const { runnerWords } = require("./globs");
+const { runnerWords, expandLane } = require("./globs");
 const { startedAtSync } = require("../lib/process-start");
-const { isApproved } = require("./approval");
+const { isApproved, testParts } = require("./approval");
 
 const flat = (text) => require("../checks/secrets").scrub(text).replace(/\s+/g, " ").trim();
 const seconds = (ms) => `${Math.round(ms / 10) / 100} s`;
@@ -32,50 +32,78 @@ function events(folder) {
   });
 }
 
+/** CreationDate of a Win32_Process row (PowerShell 5.1 writes "/Date(ms)/") in ms, or null */
+const createdAt = (row) => { const ms = /Date\((-?\d+)\)/.exec(String(row.CreationDate))?.[1]; return ms === undefined ? null : Number(ms); };
+
 /** Stop the POSIX group, or the Windows descendants individually, without a shell or taskkill. */
 async function stop(child, folder) {
+  const running = () => child.exitCode === null && child.signalCode === null;
   if (process.platform !== "win32") {
-    try { process.kill(-child.pid, "SIGKILL"); } catch (error) { if (error.code !== "ESRCH") throw error; }
+    try { process.kill(-child.pid, "SIGKILL"); } catch (error) { if (error.code !== "ESRCH" && error.code !== "EPERM") throw error; }
   }
   const traced = new Map();
   for (const event of events(folder)) {
     if (event.type === "spawn") traced.set(event.pid, event.at);
     if (event.type === "exit") traced.delete(event.pid);
   }
-  // A number can belong to another program by now: kill a traced pid only when its process started when the trace says (2 s, as ownerAlive).
-  const active = new Set([...traced].filter(([pid, at]) => {
-    const start = Number.isFinite(at) ? startedAtSync(pid) : null;
-    return start !== null && Math.abs(start - at) <= 2000;
-  }).map(([pid]) => pid));
-  if (process.platform === "win32" && (active.size || child.exitCode === null && child.signalCode === null)) {
-    // Include native descendants and children that emptied their environment, while the parent still exists.
+  const win = process.platform === "win32";
+  let rows = [];
+  if (win && (traced.size || running())) {
+    // One query: native descendants and children that emptied their environment, with their start times.
     const shell = path.join(process.env.SystemRoot || "C:\\Windows", "System32/WindowsPowerShell/v1.0/powershell.exe");
-    const rows = await new Promise((resolve) => execFile(shell, ["-NoProfile", "-NonInteractive", "-Command",
-      "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId | ConvertTo-Json -Compress"],
+    rows = await new Promise((resolve) => execFile(shell, ["-NoProfile", "-NonInteractive", "-Command",
+      "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CreationDate | ConvertTo-Json -Compress"],
     { windowsHide: true, timeout: 5000, cwd: folder, maxBuffer: 8 * 1024 * 1024 }, (error, stdout) => {
       try { resolve(error ? [] : [].concat(JSON.parse(stdout))); } catch { resolve([]); }
     }));
-    const parents = new Set([child.pid, ...active]);
+  }
+  const made = new Map(rows.map((row) => [row.ProcessId, createdAt(row)]));
+  // A number can belong to another program by now: kill a traced pid only when its process started when the trace says (2 s).
+  const startOf = (pid) => win ? made.get(pid) ?? null : startedAtSync(pid);
+  const active = new Set([...traced].filter(([pid, at]) => {
+    const start = Number.isFinite(at) ? startOf(pid) : null;
+    return start !== null && Math.abs(start - at) <= 2000;
+  }).map(([pid]) => pid));
+  if (win) {
+    const parents = new Set(active);
+    if (running()) parents.add(child.pid);
     let previous;
     do {
       previous = parents.size;
-      for (const row of rows) if (parents.has(row.ParentProcessId)) { parents.add(row.ProcessId); active.add(row.ProcessId); }
+      for (const row of rows) {
+        const parent = made.get(row.ParentProcessId), mine = made.get(row.ProcessId);
+        // a row is a child only when created at or after its parent (a reused parent number is not its parent)
+        if (parents.has(row.ParentProcessId) && parent != null && mine != null && mine >= parent) { parents.add(row.ProcessId); active.add(row.ProcessId); }
+      }
     } while (parents.size > previous);
   }
   for (const pid of [...active].reverse()) try { process.kill(pid, "SIGKILL"); } catch (error) { if (error.code !== "ESRCH") throw error; }
-  if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+  if (running()) child.kill("SIGKILL");
 }
 
 async function measure(ctx, input, { limitMs: bound, held } = {}) {
   const root = fs.realpathSync.native(ctx.root), target = fs.realpathSync.native(path.resolve(root, input));
   const file = path.relative(root, target).replace(/\\/g, "/");
   if (!file || file.startsWith("../") || path.isAbsolute(file) || !fs.statSync(target).isFile()) throw new Error("tests why needs one file inside the project");
-  const lanes = allLanes(ctx.config);
-  const lane = lanes.find((one) => one.testGlob && matches(file, [].concat(one.testGlob))) || lanes.find((one) => matches(file, one.files));
-  let head;
-  try { head = lane && runner(lane); } catch { head = null; /* shell-based and other runners are unsupported */ }
+  const headOf = (one) => { try { return runner(one); } catch { return null; } }; // shell-based and other runners are unsupported
+  // Only a file a lane lists runs, as check.js expands it: a testGlob lane's tracked matches, a legacy lane's own paths.
+  const listed = allLanes(ctx.config).flatMap((one) => {
+    try {
+      if (!one.testGlob) return testParts(one.command)?.paths.includes(file) ? [{ lane: one, command: one.command }] : [];
+      const full = expandLane(root, { ...one, part: undefined });
+      return testParts(full.command).paths.includes(file) ? [{ lane: one, command: full.command }] : [];
+    } catch { return []; } // a lane that does not expand lists nothing
+  }).map((one) => ({ ...one, head: headOf(one.lane) }));
+  const approvedOf = (one) => isApproved(ctx.trust, one.command, ctx.config.env.pass, root, one.lane.testGlob);
+  const chosen = listed.find((one) => one.head && approvedOf(one)) || listed.find((one) => one.head) || listed[0];
+  if (!chosen) {
+    const other = allLanes(ctx.config).find((one) => matches(file, one.files));
+    if (other && !headOf(other)) return { code: 0, text: `${file}: this lane does not use Node's runner; no measurement` };
+    return { code: 1, text: `${file}: no approved lane runs this file; no measurement` };
+  }
+  const { lane, head } = chosen;
   if (!head) return { code: 0, text: `${file}: this lane does not use Node's runner; no measurement` };
-  if (!isApproved(ctx.trust, lane.command, ctx.config.env.pass, root, lane.testGlob)) return { code: 1, text: `${file}: lane ${lane.name} is not approved; no measurement` };
+  if (!approvedOf(chosen)) return { code: 1, text: `${file}: lane ${lane.name} is not approved; no measurement` };
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-why-"));
   let child, timer, over = false, stopping;
   const start = performance.now(), budget = bound ?? limitMs(lane);

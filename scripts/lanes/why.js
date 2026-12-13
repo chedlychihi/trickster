@@ -12,7 +12,7 @@ const pending = (data) => Object.entries(data?.reported || {})
 
 async function batchDone(ctx, { limitMs: bound, slot } = {}) {
   if (ctx.config.tests.onFinding !== "story" || !fs.existsSync(historyFile(ctx))) return;
-  const { load, explain } = require("./history");
+  const { load } = require("./history");
   const { withLock, writeJson } = require("../lib/artifacts");
   const found = withLock(historyFile(ctx), () => {
     const data = load(historyFile(ctx)), chosen = pending(data);
@@ -30,7 +30,7 @@ async function batchDone(ctx, { limitMs: bound, slot } = {}) {
       result = await require("./why-run").measure(ctx, one.file, { limitMs: bound, held: process.pid });
     } catch (error) { result = { text: `measuring run failed: ${error.message}` }; }
     finally { await held?.release(); }
-    explain(ctx, one, result.text);
+    try { require("./history").explain(ctx, one, result.text); } catch (error) { process.stderr.write(`tests why: ${one.file}: ${error.message}\n`); }
   }
 }
 
