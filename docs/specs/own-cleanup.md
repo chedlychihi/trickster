@@ -50,40 +50,42 @@ Leaving and off:
 
 ## Spec values
 
-1. `trickster worktree add <story> [--at <folder>]`: fetches the base, makes the story's branch from it when it does not exist, else checks it out, in `devEnv.worktreeRoot`/<story>-<short name> or the given folder; links
-   `devEnv.linkDirs`; refuses a path over 180 characters; prints the path and, when the project has `devEnv.perWorktree`, that command. A branch that is already checked out somewhere: its folder is printed, no second one is made.
-   `trickster worktree remove <story>`: the links go first, then the folder; refused under value 3. The skill `worktree` names the two commands instead of its nine steps.
-2. After a merge through `trickster merge`, when the merge is on the base branch: the merged story's worktree, its local branch and its GitHub branch go, in this order. Local: `git branch -d` only. GitHub: only the sha that was
-   merged (`--force-with-lease=<branch>:<sha>` on the delete), so a later push keeps the branch. A failed step is one line and never makes the merge red. Printed: `Cleaned up #<id>: worktree, branch, GitHub branch`, or what
-   stayed with its reason.
-3. Never removed, and named with the reason: a worktree with a changed or untracked file that git does not ignore; a branch with a commit the base branch does not hold; the branch or folder of an open or held story; a folder
-   a running agent of this session was started in or a live process of trickster works in; the folder the command runs from; the main folder; a protected branch; a worktree on a detached commit made in the last 24 hours; a branch
-   that is not a story's branch of this clone (its link, or a shipped fact by this clone). When git, GitHub or the story list cannot be read, nothing of that kind goes.
-4. The sweep, `trickster cleanup [--dry-run]`, at Batch done and by hand: value 2 for every merged story of this clone, also those merged on GitHub; worktrees on a detached commit older than 24 hours without changes;
-   entries of `agents-active.json` without a sign of life for 2 hours; temp folders (value 8); saved versions (value 5); old runs as today (`state.retentionDays`). One line per kind, `<n> removed, <n> kept`, then at most
-   5 kept ones with their reason and `+<n> more`. `--dry-run` prints the same and removes nothing. It never runs while another sweep runs.
-5. Saved versions: the newest 5, the current one, the one before it (`current.json`), and each one a live process runs from.
-6. A lost `.git` file: a folder git lists as a worktree that exists but has no `.git`. Git commands in it act on the repository around it, for a worktree inside the project the main folder. The shell guard refuses a git command that
-   writes, run in such a folder: `this folder lost its .git file: git would change <main folder>: run trickster worktree repair <folder>`. `repair` runs `git worktree repair <folder>` and prints the branch and the changed files
-   it finds. `trickster doctor` names such folders. `git worktree prune` is never run before this check: it would forget them.
-7. One temp root: `~/.trickster/tmp/<clone id>/<process id>-<start time>/`. Every product file that makes a temp folder asks `scripts/lib/own-temp.js` for one; it goes when the process ends. The lanes pass it to their children
-   as `TEMP`, `TMP` and `TMPDIR`, with `runtime.shortTemp` on in its short form; the test helpers do the same for a test file run by hand. When the root cannot be made or is inside a git repository: the system's folder, as today.
-   A test fails when a product file uses `os.tmpdir()` to make a folder outside that helper.
-8. The sweep removes a temp folder when no process with that id and start time lives. It never follows a link and removes nothing outside the root. Trickster's old folders in the system's temp folder (`trickster-*`) go once, when
-   older than 24 hours; others are not touched.
+1. `trickster worktree add <story> [--at <folder>]`: fetches the base, makes the story's branch from it when it does not exist, else checks it out, in `devEnv.worktreeRoot`/<ref>-<short name> (the ref with its clone letter,
+   `a-877`) or the given folder; links `devEnv.linkDirs`; refuses a path over 180 characters, as `trickster doctor` warns today, so that 60 stay for the project's own files; prints the path and, when the project has
+   `devEnv.perWorktree`, that command. A branch that is already checked out somewhere: its folder is printed, no second one is made. `trickster worktree remove <story>`: the links go first, then the folder; refused under value 3.
+   The skill `worktree` names the two commands instead of its steps.
+2. After `trickster merge`, when the merge is on the base branch: the merged story's worktree, its local branch and its GitHub branch go, in this order, each only when value 3 allows it. Both branches are deleted by the sha that
+   was merged (`git update-ref -d <ref> <sha>`, `git push --force-with-lease=<branch>:<sha> origin :<branch>`), so a later commit or push keeps the branch. `git branch -d` is not used: it lets an unfinished branch go when it was
+   pushed. A failed step is one line and never makes the merge red. Printed: `Cleaned up #<id>: worktree, branch, GitHub branch`, or what stayed with its reason.
+3. A branch may go only when all of this is true: it is the branch linked to the story in this clone's list, and the story's linked PR is the one that merged it (exact PR number and branch, never the name's number); GitHub says that PR
+   is merged and its last commit is the branch's tip; that tip is in the freshly fetched base; it is no protected branch and no other open PR builds on it. A squash or rebase merge is named: `kept: merged as a new commit, remove by hand`.
+   A worktree may go only when its branch may go, or when it has no branch and every commit in it is also on a branch; and it has no changed or untracked file; no listed agent younger than 12 hours works on its story; no file in it changed in the last 2 hours
+   (after a merge by this command: no such wait); and it is not the main folder or the one the command runs from. Ignored files other than the linked folders and `.trickster/` (an `.env`, local output): the folder stays and is named.
+   When git, GitHub or the story list cannot be read, nothing of that kind goes.
+4. The sweep, `trickster cleanup [--dry-run]`, at Batch done and by hand: value 2 for every merged story of this clone, also those merged on GitHub; worktrees without a branch (value 3); saved versions (value 5); old runs as today
+   (`state.retentionDays`). Finished agents that stayed listed go after 12 hours, as today; here one whose story is merged goes at once. One line per kind, `<n> removed, <n> kept`, then at most 5 kept ones with their reason and
+   `+<n> more`. `--dry-run` prints the same and removes nothing. Two sweeps never run at the same time.
+5. Saved versions: the newest 5 stay, the current one, the one before it (`current.json`), and each version that the config of the base or of a standing worktree names, because the hooks there need that copy.
+6. A lost `.git` file: a folder git lists as a worktree that exists but has no `.git`. Git commands in it act on the repository around it, for a worktree inside the project the main folder (tried 13-12). `trickster doctor` names such
+   folders and `trickster worktree repair <folder>` runs `git worktree repair <folder>`, then prints the branch and the changed files it finds. The shell guard refuses `add`, `commit`, `checkout`, `switch`, `reset`, `restore`, `merge`,
+   `rebase`, `stash`, `clean` and `push` when the folder it can read (the session's folder, a leading `cd <folder> &&`, `git -C <folder>`) is such a one: `this folder lost its .git file: git would change <main folder>: run trickster
+   worktree repair <folder>`. A folder reached in another way is not seen. `git worktree prune` never runs before this check: it would forget the folder.
+7. One temp root: `~/.trickster/tmp/<project key>/<process id>-<start time>/`, the key from the main folder's path. The entry points (`bin/trickster.js`, the lanes, the test helpers) make the run's folder once and set `TEMP`, `TMP` and `TMPDIR` for
+   themselves and their children; every `os.tmpdir()` follows, so no other file changes. With `runtime.shortTemp` on: its short form. The root comes from the real home folder, also in tests that fake one. It goes when the run ends.
+   When the root cannot be made or lies inside a git repository (read once): the system's folder, as today, and `trickster doctor` says so.
+8. The sweep then also removes the run folders whose process is gone: one process list per sweep, the start time compared. It never follows a link and removes nothing outside the root. Old folders in the system's temp folder stay:
+   their names cannot be told from other programs' for certain.
 9. `work.profiles.<name>.cleanup`: `on` (default) | `local` (GitHub branches stay) | `off` (only by hand).
-10. Two parts, each its own PR: part 1 values 1 to 6 and 9, part 2 values 7 and 8.
+10. Four parts, each its own PR, in this order: values 1 to 3 and 9 (the commands and the merge); 4 and 5 (the sweep); 6 (the lost `.git`); 7 and 8 (temp folders).
 
 ## Touches
 
-**Files and callers**: part 1: new `scripts/story/worktrees.js` (add, remove, repair, what stays), new `scripts/story/cleanup.js` (the sweep), `scripts/ship/merge.js`, `scripts/ship/ci-merge.js` (after the merge), `scripts/story/cli-cards.js` (Batch
-  done), `scripts/install/update-parts.js` (versions), `scripts/hooks/agents-status.js` (old entries), `scripts/git-guard.js` (the lost folder), `scripts/checks/setup.js` (doctor), `scripts/lib/config-work.js` (the knob), `bin/trickster.js`,
-  `skills/worktree/SKILL.md`, `skills/project-cleanup/SKILL.md`, `skills/orchestrate/batch.md`.
-  Part 2: new `scripts/lib/own-temp.js`; `scripts/codex/tree.js`, `scripts/install/plugin-update.js`, `scripts/install/source.js`, `scripts/lanes/base-worktree.js`, `scripts/lanes/shoot.js`, `scripts/lanes/slowest.js`, `scripts/lanes/short-temp.js`,
-  `scripts/lib/browser.js`, `scripts/lib/traps.js`, `scripts/ship/dev-release.js`, `scripts/ship/merge-gate.js`, `scripts/ship/merge.js`, `scripts/ship/train-red.js`, `test/helpers/project.js`.
+**Files and callers**: part 1: new `scripts/story/worktrees.js` (add, remove, what may go), `scripts/ship/merge.js`, `scripts/ship/ci-merge.js`, `scripts/lib/config-work.js` (the knob), `bin/trickster.js`, `skills/worktree/SKILL.md`,
+  `skills/project-cleanup/SKILL.md`. Part 2: new `scripts/story/cleanup.js`, `scripts/story/cli-cards.js` (Batch done), `scripts/install/update-parts.js`, `scripts/hooks/agents-status.js`, `skills/orchestrate/batch.md`.
+  Part 3: `scripts/hooks/shell-gates.js`, `scripts/checks/setup.js` (doctor), `scripts/story/worktrees.js` (repair). Part 4: new `scripts/lib/own-temp.js`, `bin/trickster.js`, `scripts/lanes/check.js`, `scripts/lanes/short-temp.js`, `test/helpers/project.js`.
 **Old tests**: the merge tests that look at branches after a merge; the Batch done tests; found by grep at build time.
 **Lanes**: story, merge, lib, unit, docs.
-**Build items**: 5 in part 1, 3 in part 2.
+**Build items**: 3, 3, 3 and 2.
 **In flight**: after #894 (`config-work.js`) and #909 (`main-checkout.js` is read here); #906 changes `skills/orchestrate/batch.md` later.
 
 ## Alternatives and non-goals
@@ -101,7 +103,7 @@ Changeability: a new kind of leftover is one more entry in the sweep's list
 
 ## Rollout
 
-The knob is optional, no format step. The first Batch done after the update prints the dry run and asks once before it removes; afterwards it runs by itself.
+The knob is optional, no format step. The first sweep in a clone is a dry run: it prints what would go and the line `trickster cleanup` that does it, also in an unattended run; once that command has run there, the sweep works by itself.
 
 ## Contract
 
@@ -113,20 +115,29 @@ Journey own-cleanup (`test/journeys/own-cleanup.test.js`):
   1. Add for a story → folder, branch, linked folder; a second add → the same path, nothing new
   2. Merge → folder, branch and remote branch gone, the linked folder's contents still in the main folder
   3. A changed file; a commit made after the merge; a push after the merge; a held story; a teammate's merged branch → each stays, with its reason
-  4. Batch done after a merge on GitHub → swept; `--dry-run` first names the same and removes nothing; `local` and `off`
+  4. Batch done: the first time a dry run, after `trickster cleanup` by itself; a PR merged on GitHub is swept, a squash merge is named; `local` and `off`
+  5. A teammate's merged `a-12` branch beside this clone's story 12; a fresh branch without a commit; another open PR built on the branch; an ignored `.env`; a commit only a loose worktree holds → each stays
 Journey lost-worktree (`test/journeys/own-cleanup.test.js`):
-  1. `.git` removed from a worktree inside the project → commit refused, doctor names it, repair brings the branch back with its changed file
+  1. `.git` removed from a worktree inside the project → commit refused in the folder, with `cd` and with `-C`; doctor names it; repair brings the branch back with its changed file
 Journey own-temp (`test/journeys/own-temp.test.js`):
   1. A killed child's folder → gone after the sweep; a live child's folder stays; a link inside is not followed
   2. The root cannot be made → the system's folder, the command works
-Rules (unit tests): which versions stay; which sign of life keeps an entry; a process id used again by another program; the source check for `os.tmpdir()`.
+Rules (unit tests): which versions stay, also one only an old branch's config names; a process id used again by another program; the temp root inside a repository; a fake home.
 First real run: `trickster cleanup --dry-run` in this repository, its list compared by hand with `git worktree list` and the open stories.
 Test files: `test/journeys/own-cleanup.test.js`, `test/journeys/own-temp.test.js`, `test/unit/own-cleanup.test.js`
 
 ## Critique
 
 Scope round 12-12: trickster cleans up by itself after each merge and at Batch done; its own temp folder; a merged story's worktree with uncommitted changes is kept and named.
-Open for the round: 1. ask once before the first sweep, or run at once; 2. GitHub branches too in every project, or only where the owner says so; 3. two parts, commands first.
+Critic: spec-reviewer 13-12 at fc4b76d1, 8 findings
+- "merged" was not defined, `git branch -d` lets unfinished work go → Spec values 2 and 3
+- a loose worktree can hold the only copy of a commit → Spec value 3
+- trimming versions could lock out an older branch's hooks → Spec value 5
+- three signs of life cannot be read today → Spec values 3 and 4, what can be read
+- the guard does not see the folder a command runs in → Spec value 6, what it sees is said
+- a name's number can be a teammate's → Spec value 3, the exact linked PR
+- the temp part was too big → Spec value 7, set once at the entry points
+- the cut was wrong, "asks once" cannot work → Spec value 10; Rollout
 
 ## Status
-draft 13-12. Next: the critic.
+draft 13-12, critic's findings in. Next: the owner's round.
