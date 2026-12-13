@@ -37,6 +37,7 @@ function context(opts) {
     lock: path.join(home, ".trickster", "rtk"), settingsFiles: [...new Set([claude, path.join(home, ".claude", "settings.json"), path.join(cwd, ".claude", "settings.json"), path.join(cwd, ".claude", "settings.local.json")])] };
 }
 const real = (file) => { try { return fs.realpathSync.native(file).toLowerCase(); } catch { return path.resolve(file).toLowerCase(); } };
+const tidy = (dir) => { if (fs.existsSync(dir) && !fs.readdirSync(dir).length) fs.rmdirSync(dir); }; // a folder we emptied, never one with other files
 const lineOf = (error) => String(error.message).replace(/\s*\n\s*/g, " ");
 
 /** `rtk` as a new shell finds it (rule b): Windows reads the registry's user, then machine Path again, never this process's PATH; elsewhere env.PATH */
@@ -144,11 +145,11 @@ function remove(o) {
   if (rec.config) {
     const file = H.rtkConfigFile(o);
     if (!fs.existsSync(file)) o.out(`${file} is already gone`);
-    else if (H.fileSha(file) === rec.config.sha256) { fs.rmSync(file, { force: true }); try { fs.rmdirSync(path.dirname(file)); } catch { /* not empty */ } o.out(`Removed ${file}`); } else o.out(`${file} was changed since: left as it is`);
+    else if (H.fileSha(file) === rec.config.sha256) { fs.rmSync(file, { force: true }); tidy(path.dirname(file)); o.out(`Removed ${file}`); } else o.out(`${file} was changed since: left as it is`);
   }
   const shimLeft = fs.existsSync(path.join(o.dir, o.win ? "trickster.cmd" : "trickster"));
   if (o.win && rec.pathAdded && !keep) o.out(shimLeft ? `${o.dir} stays on your PATH: the trickster shim uses it` : shim.removeFromPath(o.dir, { home: o.home, registry: o.registry, broadcast: o.broadcast }) ? `Took ${o.dir} off your user PATH` : "");
-  try { fs.rmdirSync(o.dir); } catch { /* the shim or another file is there */ }
+  tidy(o.dir);
   if (keep || left.length) H.saveRecord(o.home, { ...rec, hooks: left, config: null, pathAdded: keep ? rec.pathAdded : false }); else fs.rmSync(H.recordFile(o.home), { force: true });
   return code;
 }

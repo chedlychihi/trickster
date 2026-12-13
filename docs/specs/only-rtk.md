@@ -169,4 +169,6 @@ Owner: agreed 13-12, values f482f17b, main a5d5a79cc
 
 agreed 13-12. Part 1 (value 7, the guard) is built in #921 (`behind-rtk.js`, `shell-gates.js`, `trust-guard.js`); part 2 (the other values) is #908, after it.
 
+part 2 (#908) built: scripts/install/rtk.js (the table, install, remove), rtk-fetch.js, rtk-hook.js; the entry's command is `hookCommand` in rtk-hook.js (value 6; rule j waits for the owner and the first real run).
+
 tests first: 0c3c66c5, 35f44440, 07c01b1d (part 1, #921)
