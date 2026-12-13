@@ -205,6 +205,8 @@
         "test/watch-and-learn.test.js",
         "test/watch-and-learn-rules.test.js",
         "test/journeys/story-types.test.js",
+        "test/journeys/checked-waits.test.js",
+        "test/journeys/checked-waits-2.test.js",
         "test/journeys/story-facts-by-tool.test.js",
         "test/journeys/story-facts-by-tool-guard.test.js",
         "test/journeys/story-facts-by-tool-calls.test.js",

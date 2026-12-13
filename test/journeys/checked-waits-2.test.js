@@ -1,0 +1,139 @@
+// Story #931 (docs/specs/checked-waits.md, Test plan journey checked-waits, points 4, 7, 8, 9). The interface these tests assume is
+// written at the top of checked-waits.test.js. More assumed here: the question text names the cause (`#1 was dropped`,
+// `PR 77 was closed`, `#1 is gone`); `story orchestrate` ends its session-start text with the waits it asks, `#870 is done since 12-12`
+// for a wait whose reason names a done story; `work.profiles.<name>.waitDays` is the knob; Away is git config trickster.mode=away.
+// A circle of duplicates is a unit test (test/unit/checked-waits.test.js): the CLI refuses to make one.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { waitsProject, DAY0, plus } = require("../helpers/checked-waits");
+const { parallel } = require("../helpers/parallel-builds");
+
+const T = { timeout: 120000 };
+const asked = (text) => /Needs you:[^\n]*\b1 wait\b/.test(text);
+
+for (const [name, cause, make] of [
+  ["dropped as won't do", /#1 was dropped/, (p) => p.finish(plus(DAY0, 1), 1, "wont-do")],
+  ["closed without a merge", /PR 77 was closed/, (p) => p.view({ 77: { state: "CLOSED", branch: "feature/x" } })],
+  ["deleted", /#1 is gone/, (p) => p.okAt(plus(DAY0, 1), "delete", "1")],
+]) {
+  test(`an awaited story or pull request ${name}: the hold stays and the owner is asked at once with the cause`, T, (t) => {
+    const p = waitsProject(t);
+    p.okAt(DAY0, "hold", "2", "needs it", "--after", cause.source.includes("PR") ? "PR 77" : "1");
+    make(p);
+    assert.ok(p.heldAt(plus(DAY0, 1), 2), "no end");
+    const text = p.asks(plus(DAY0, 1));
+    assert.ok(asked(text), text);
+    assert.match(text, cause);
+  });
+}
+
+test("an awaited story closed as a duplicate is followed: the hold ends when the story that took over is done", T, (t) => {
+  const p = waitsProject(t);
+  p.okAt(DAY0, "hold", "3", "needs the first", "--after", "1");
+  p.finish(plus(DAY0, 1), 1, "duplicate", "--to", "2");
+  assert.ok(p.heldAt(plus(DAY0, 1), 3));
+  assert.ok(!asked(p.asks(plus(DAY0, 1))), "no question: the wait follows");
+  p.finish(plus(DAY0, 2), 2);
+  assert.equal(p.heldAt(plus(DAY0, 2), 3), false);
+});
+
+test("a checked hold that stood 28 days with no end is asked; a date 60 days ahead is not asked before its date", T, (t) => {
+  const p = waitsProject(t);
+  p.okAt(DAY0, "hold", "2", "needs the first", "--after", "1");
+  p.okAt(DAY0, "hold", "3", "after the quarter", "--until", plus(DAY0, 60));
+  assert.ok(!asked(p.asks(plus(DAY0, 27))), "day 27");
+  const text = p.asks(plus(DAY0, 28));
+  assert.ok(asked(text), text);
+  assert.match(text, /needs the first/);
+  assert.doesNotMatch(text, /after the quarter/);
+});
+
+test("waitDays 0 asks nothing and a checked hold still ends", T, (t) => {
+  const p = waitsProject(t, 3, { work: { default: "normal", profiles: { normal: { waitDays: 0 } } } });
+  p.okAt(DAY0, "hold", "2", "two weeks of real use");
+  p.okAt(DAY0, "hold", "3", "needs the first", "--after", "1");
+  p.finish(plus(DAY0, 1), 1);
+  assert.equal(p.heldAt(plus(DAY0, 100), 3), false);
+  assert.ok(!asked(p.asks(plus(DAY0, 100))));
+});
+
+test("in Away a checked hold ends by itself and the question waits for the return", T, (t) => {
+  const p = waitsProject(t);
+  p.git("config", "trickster.mode", "away");
+  p.okAt(DAY0, "hold", "2", "two weeks of real use");
+  p.okAt(DAY0, "hold", "3", "needs the first", "--after", "1");
+  p.finish(plus(DAY0, 8), 1);
+  assert.equal(p.heldAt(plus(DAY0, 8), 3), false, "the checked hold ended");
+  assert.ok(p.heldAt(plus(DAY0, 8), 2), "the words-only hold stays");
+  assert.ok(!asked(p.asks(plus(DAY0, 8))), "no question in Away");
+  p.git("config", "--unset", "trickster.mode");
+  assert.ok(asked(p.asks(plus(DAY0, 8))), "asked on the return");
+});
+
+test("holds from before, with no stored day, are asked in one round at the first session start, a done story's first", T, (t) => {
+  const p = waitsProject(t, 3);
+  p.okAt("2026-12-12", "hold", "2", "words one");
+  p.okAt("2026-12-12", "hold", "3", "waits for #1");
+  p.finish("2026-12-12", 1); // a done story: its wait is now word-only and its reason names it
+  const file = path.join(p.state, "stories.json");
+  const list = JSON.parse(fs.readFileSync(file, "utf8"));
+  for (const item of list.items) if (item.hold) item.hold = { reason: item.hold.reason }; // the hold of an older trickster
+  fs.writeFileSync(file, JSON.stringify(list, null, 2));
+  p.okAt(DAY0, "restore", "--seen"); // the edit is an outside change: accepted, so the session start reads the list
+  const text = p.asks(DAY0);
+  assert.match(text, /Needs you:[^\n]*\b2 waits\b/);
+  assert.match(text, /#1 is done since 12-12/);
+  assert.ok(text.indexOf("waits for #1") < text.indexOf("words one"), "the done story's wait first");
+});
+
+test("the hold fact carries the ends, so a list rebuilt from its facts frees the story again", T, (t) => {
+  const p = waitsProject(t);
+  p.okAt(DAY0, "hold", "2", "needs the first", "--after", "1", "--until", plus(DAY0, 5));
+  const fact = p.facts().findLast((one) => /hold/.test(one.kind));
+  assert.ok(fact, "a hold fact");
+  assert.match(JSON.stringify(fact.data), /"until":"2026-12-18"/);
+  assert.match(JSON.stringify(fact.data), /"id":1|"after":\[1\]/);
+});
+
+// Point 7: the claim of a freed story's old branch (value 5), through the parallel-builds fixture (fake gh, bare remote)
+const SPEC_AND_TESTS = { "docs/specs/b.md": "spec\n", "test/b.test.js": "test\n" };
+function freed(t, { changed, pr }) {
+  const p = parallel(t);
+  p.story({ files: ["src/b.js"], branch: "feature/a-1-old", changed, ...(pr ? { pr: { state: "OPEN" } } : {}) });
+  p.story({ title: "The awaited é" });
+  p.story();
+  p.story();
+  const hold = p.run("story", ["hold", "1", "needs the second", "--after", "2"]);
+  assert.equal(hold.status, 0, p.say(hold));
+  const done = p.run("story", ["resolve", "2", "done", "--no-pr", "--reason", "settled"]);
+  assert.equal(done.status, 0, p.say(done));
+  assert.notEqual(p.store.read().items.find((item) => item.id === 1).stage, "hold", "#1 came free by itself"); // else every claim below proves nothing
+  return p;
+}
+
+test("a story freed with an old branch of spec and tests only does not block another card on its files; its own saved card claims again", T, (t) => {
+  const p = freed(t, { changed: SPEC_AND_TESTS });
+  const other = p.save(3, "src/b.js");
+  assert.equal(other.status, 0, p.say(other));
+  const own = p.save(1, "src/c.js"); // its own card saved: the mark goes, the branch claims again
+  assert.equal(own.status, 0, p.say(own));
+  const blocked = p.save(4, "src/c.js");
+  assert.equal(blocked.status, 1, p.say(blocked));
+  assert.match(blocked.stderr, /refused: #1 declares src\/c\.js/);
+});
+
+test("a story freed with code on its branch claims at once", T, (t) => {
+  const p = freed(t, { changed: { ...SPEC_AND_TESTS, "src/b.js": "code\n" } });
+  const run = p.save(3, "src/b.js");
+  assert.equal(run.status, 1, p.say(run));
+  assert.match(run.stderr, /refused: #1 declares src\/b\.js/);
+});
+
+test("a story freed with an open pull request claims at once", T, (t) => {
+  const p = freed(t, { changed: SPEC_AND_TESTS, pr: true });
+  const run = p.save(3, "src/b.js");
+  assert.equal(run.status, 1, p.say(run));
+  assert.match(run.stderr, /refused: #1 declares src\/b\.js/);
+});
