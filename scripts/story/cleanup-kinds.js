@@ -3,12 +3,15 @@
 // Tests: test/journeys/own-cleanup-sweep-keeps.test.js, test/unit/own-cleanup.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { readJson, withLock } = require("../lib/artifacts");
+const { withLock } = require("../lib/artifacts");
 const { trimVersions } = require("../install/update-parts");
 const { first, local } = require("./worktree-rule");
 
 const SAVED = /^v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/;
 const STALE_MS = 12 * 3600000;
+
+/** A JSON file read without moving it aside (a dry run writes nothing): `fallback` when it is missing, throws when it does not parse */
+const readPlain = (file, fallback) => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")) : fallback);
 
 /** Saved versions: `trees` the folders git lists (the first is the main one), `base` the base branch's name */
 function versions(ctx, trees, { dry }) {
@@ -21,7 +24,7 @@ function versions(ctx, trees, { dry }) {
   trees.forEach((tree, index) => add(index === 0 ? "base" : `worktree ${path.basename(tree.path)}`, at(tree.path)));
   add(`origin/${ctx.config.branches.base}`, () => { try { return local(ctx.root, "show", `refs/remotes/origin/${ctx.config.branches.base}:trickster.config.json`); } catch (error) { return null; } });
   if (unread.length) { out.kept.push(["saved versions", `the config of ${unread.join(", ")} cannot be read: no version goes`]); return out; }
-  const now = readJson(path.join(pkg, "current.json"), {}, { warn: () => {} });
+  const now = readPlain(path.join(pkg, "current.json"), {});
   const { keep, remove } = trimVersions({ saved, current: now.version, previous: now.previous, configs });
   for (const [version, why] of Object.entries(keep)) out.kept.push([`saved version ${version}`, why]);
   for (const version of remove) {
@@ -34,7 +37,7 @@ function versions(ctx, trees, { dry }) {
 }
 
 /** The agents' list <state>/agents-active.json: an entry goes after 12 hours, at once when its story (`#<id>` of its job) is in `merged` */
-function agents(ctx, merged, { dry, now = Date.now() }) {
+function agents(ctx, merged, { dry, list: read, now = Date.now() }) {
   const file = path.join(ctx.state, "agents-active.json"), out = { removed: 0, kept: [] };
   if (!fs.existsSync(file)) return out;
   const decide = (entries) => entries.map((entry) => {
@@ -44,14 +47,14 @@ function agents(ctx, merged, { dry, now = Date.now() }) {
   });
   try {
     (dry ? (run) => run() : (run) => withLock(file, run, { timeoutMs: 3000 }))(() => {
-      const list = readJson(file, [], { warn: () => {} });
-      if (!Array.isArray(list)) throw new Error("the list cannot be read");
+      const list = dry ? read : readPlain(file, []); // a real sweep reads it again under the lock
+      if (!Array.isArray(list)) throw new Error("the list is no list");
       const rows = decide(list);
       out.removed = rows.filter((one) => one.why).length;
       for (const { entry } of rows.filter((one) => !one.why)) out.kept.push([`agent ${entry.role} ${entry.job || ""}`.trim(), "listed less than 12 hours, its story is not merged"]);
       if (!dry && out.removed) fs.writeFileSync(file, `${JSON.stringify(rows.filter((one) => !one.why).map((one) => one.entry), null, 2)}\n`);
     });
-  } catch (error) { out.removed = 0; out.kept = [["agents", `not read: ${first(error)}`]]; }
+  } catch (error) { out.removed = 0; out.kept = [["agents", `the list cannot be read (${first(error)})`]]; }
   return out;
 }
 
@@ -61,4 +64,4 @@ function runs(ctx, { dry }) {
   return { removed: done.removed.length, kept: done.failed.map((one) => [`run ${one.path}`, `not removed: ${one.error}`]) };
 }
 
-module.exports = { versions, agents, runs };
+module.exports = { readPlain, versions, agents, runs };

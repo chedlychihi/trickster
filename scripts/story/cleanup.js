@@ -6,7 +6,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { context } = require("../ship/context");
-const { withLock, readJson, writeJson } = require("../lib/artifacts");
+const { withLock, writeJson } = require("../lib/artifacts");
 const { judge, judgeTree, local, first } = require("./worktree-rule");
 const { carryOut, removeFolder } = require("./worktree-do");
 const { openStore } = require("./store");
@@ -88,14 +88,15 @@ function sweep(ctx, { dry, first: firstTime = false, knob = "on" }) {
   const report = Object.fromEntries(KINDS.map((kind) => [kind, EMPTY()]));
   const stop = dry || firstTime;
   const listed = new Set();
-  try { for (const one of readJson(path.join(ctx.state, "agents-active.json"), [], { warn: () => {} })) listed.add(Number(/^#(\d+)/.exec(one.job || "")?.[1])); } catch (error) { /* the list is read again by its own kind */ }
+  let list = null; // the agents' list, read once and never moved aside; null: it cannot be read, its kind says so
+  try { list = kinds.readPlain(path.join(ctx.state, "agents-active.json"), []); for (const one of list) listed.add(Number(/^#(\d+)/.exec(one.job || "")?.[1])); } catch (error) { list = null; }
   const locked = (run) => (stop ? run() : withLock(path.join(ctx.state, "cleanup"), run, { timeoutMs: 0 })); // a sweep that removes nothing needs no lock and writes nothing
   try {
     return locked(() => {
       const found = stories(ctx, report, { dry: stop, remote: knob !== "local", listed });
       const guard = (kind, run) => { try { report[kind] = run(); } catch (error) { report[kind].kept.push([kind, `cannot be read (${first(error)})`]); } };
       guard("saved versions", () => (found.trees ? kinds.versions(ctx, found.trees, { dry: stop }) : EMPTY()));
-      guard("agents", () => kinds.agents(ctx, found.merged, { dry: stop }));
+      guard("agents", () => kinds.agents(ctx, found.merged, { dry: stop, list }));
       guard("runs", () => kinds.runs(ctx, { dry: stop }));
       if (!dry && !firstTime) writeJson(path.join(ctx.state, "cleanup-ran.json"), { at: new Date().toISOString() });
       return [...(firstTime ? [FIRST] : dry ? ["Dry run: nothing removed"] : []), ...lines(report)];
