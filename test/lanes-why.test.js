@@ -1,0 +1,97 @@
+// Story #916 (docs/specs/fast-tests.md, part 3, Spec values 5 and 7): the choice of cause of `trickster tests why` as one
+// pure function over measured numbers (scripts/lanes/why.js: chooseCause), every row of value 5 and their order; the
+// lane's time limit; the rules of value 7 in rules/test-quality.md. No process, no temp folder; no real time is read.
+// chooseCause({ ms, tests: [{ name, ms }], gitMs, commands: ["<git subcommand>", ...] }) → { cause, fix, name?, top? }
+// where cause is "test" | "git" | "split" | "none" and fix the one line shown.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { ROOT } = require("./helpers/project");
+
+const why = () => require(path.join(ROOT, "scripts", "lanes", "why.js"));
+const even = (count, each) => Array.from({ length: count }, (_, n) => ({ name: `t${n}`, ms: each }));
+const pick = (over) => why().chooseCause({ ms: 1000, tests: even(5, 100), gitMs: 0, commands: [], ...over });
+const T = { timeout: 10000 };
+
+test("one test over half of the time: its name, look at this test first", T, () => {
+  const got = pick({ tests: [{ name: "builds the thing", ms: 600 }, { name: "small", ms: 100 }] });
+  assert.equal(got.cause, "test");
+  assert.equal(got.name, "builds the thing");
+  assert.match(got.fix, /look at this test first/);
+});
+
+test("a test at exactly half of the time is not over half", T, () => {
+  assert.equal(pick({ tests: [{ name: "half", ms: 500 }, { name: "rest", ms: 500 }] }).cause, "none");
+});
+
+test("git over 40% of the time with more than two init or clone: build the sample repository once per file and copy it", T, () => {
+  const commands = ["init", "init", "clone", "status", "status"];
+  const got = pick({ gitMs: 450, commands });
+  assert.equal(got.cause, "git");
+  assert.match(got.fix, /build the sample repository once per file and copy it/);
+});
+
+test("git over 40% with two init and clone or fewer: ask git less often, the three most frequent commands named", T, () => {
+  const commands = ["status", "status", "status", "status", "rev-parse", "rev-parse", "rev-parse", "log", "log", "add", "init", "clone"];
+  const got = pick({ gitMs: 450, commands });
+  assert.equal(got.cause, "git");
+  assert.match(got.fix, /ask git less often/);
+  assert.doesNotMatch(got.fix, /sample repository/);
+  assert.deepEqual(got.top, ["status", "rev-parse", "log"]);
+});
+
+test("git at exactly 40% of the time is not over 40%", T, () => {
+  assert.equal(pick({ gitMs: 400, commands: ["init", "init", "init"] }).cause, "none");
+});
+
+test("more than 10 tests, none over a quarter of the time: split the file", T, () => {
+  const got = pick({ tests: even(11, 80) });
+  assert.equal(got.cause, "split");
+  assert.match(got.fix, /split the file/);
+});
+
+test("10 tests are not more than 10; a test over a quarter (but not half) stops the split", T, () => {
+  assert.equal(pick({ tests: even(10, 80) }).cause, "none");
+  assert.equal(pick({ tests: [{ name: "big", ms: 300 }, ...even(10, 50)] }).cause, "none");
+});
+
+test("else: no clear cause", T, () => {
+  const got = pick({});
+  assert.equal(got.cause, "none");
+  assert.match(got.fix, /no clear cause/);
+});
+
+test("order: a test over half wins over git; git wins over a split", T, () => {
+  const commands = ["init", "init", "init"];
+  assert.equal(pick({ tests: [{ name: "big", ms: 700 }, ...even(10, 20)], gitMs: 500, commands }).cause, "test");
+  assert.equal(pick({ tests: even(12, 70), gitMs: 500, commands }).cause, "git");
+});
+
+test("the lane's limit: its timeoutMinutes in milliseconds, 15 minutes when it has none", T, () => {
+  assert.equal(why().limitMs({ name: "u", timeoutMinutes: 40 }), 40 * 60000);
+  assert.equal(why().limitMs({ name: "u" }), 15 * 60000);
+});
+
+// ---------- value 7: the rules, one line each, in the form of the other rule tests
+
+const rule = fs.readFileSync(path.join(ROOT, "rules", "test-quality.md"), "utf8");
+const lineOf = (pattern) => rule.split(/\r?\n/).filter((line) => pattern.test(line));
+const R = [
+  ["a sample repository is built once per file and copied", /sample repositor/i, /once per file/i, /cop(y|ied)/i],
+  ["a test asks git in one call for what one call can tell", /one call/i, /git/i, /start/i],
+  ["a file near its time limit is split before it meets it", /near its time limit/i, /split/i, /before/i],
+  ["a limit comes from a measured run on the slowest system", /measured run/i, /slowest system/i, /limit/i],
+  ["a child runs outside the checkout", /outside the checkout/i, /child/i, /./],
+];
+for (const [name, ...patterns] of R) {
+  test(`rules/test-quality.md: ${name}`, T, () => {
+    const found = lineOf(patterns[0]);
+    assert.ok(found.length >= 1, `a line for: ${name}`);
+    assert.ok(found.some((line) => /^- /.test(line) && patterns.every((one) => one.test(line))), `one bullet line says all of it: ${found.join(" | ")}`);
+  });
+}
+
+test("rules/test-quality.md: the git rule also says to start no program a test does not need", T, () => {
+  assert.ok(lineOf(/one call/i).some((line) => /no program|not need/i.test(line)), lineOf(/one call/i).join(" | "));
+});
