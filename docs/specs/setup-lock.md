@@ -84,6 +84,7 @@ Critic: spec-reviewer 13-12 at 5dc86bcb, 4 findings
 - no test for that order → Test plan, step 2
 - a denied start write would stop the check → Spec value 3
 - the reason for the hook's write was wrong → Alternatives and non-goals
+Owner: agreed 13-12, values c73bf08f, main 6d5e36b0f
 
 ## Status
 
