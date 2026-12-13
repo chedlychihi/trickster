@@ -75,8 +75,8 @@ Leaving and off:
 
 ## Touches
 
-**Files and callers**: part 1: `scripts/hooks/git-flags-parse.js` (`RUNNERS`), `scripts/hooks/git-flags-nest.js` (its set of programs judged by their whole call), `scripts/hooks/no-python.js`, `scripts/hooks/shell-traps.js`,
-  `scripts/hooks/pr-format.js`, `scripts/hooks/trust-guard.js` (`SKIP`). `hooks/pinned.js` `isGitWrite` already sees through it and stays.
+**Files and callers**: part 1: one place for the four shell gates: new `scripts/hooks/behind-rtk.js` (the readings of a line), called by `scripts/hooks/shell-gates.js`; the gates themselves (git-flags, no-python,
+  shell-traps, pr-format) stay as they are. Plus `scripts/hooks/trust-guard.js` (`commandOf`: rtk is stepped over as `sudo` is). `hooks/pinned.js` `isGitWrite` already sees through it and stays.
   Part 2: new `scripts/install/rtk.js`; `scripts/install/shim.js` (its PATH step, shared), `scripts/install/setup.js`, `scripts/install/suggested.js`, `scripts/install/analyse.js`, `scripts/lib/config-tools.js`,
   `scripts/claude-tools.js`, `skills/setup/SKILL.md`, `docs/specs/switch-part-c.md` (value 3), `docs/specs/setup-flow.md`, `trickster.config.json` (the test files' lanes).
 **Old tests**: `test/switch-part-c-tools.test.js` (the six names), `test/switch-part-c-setup.test.js`, `test/journeys/setup.test.js`, `test/tools/claude-tools.test.js`; the guard's tests by grep on `WRAPPERS`.
@@ -136,10 +136,11 @@ Critic: spec-reviewer 13-12 at 47dd5cd1, 8 findings
 - a user who had rtk or its hook before → Spec values 5 and 8
 - the `claude.cmd` lookup is another concern → Not included
 - the new test files need their lanes → Touches
+- `rtk grep "gh pr merge" docs` passes: a search runs nothing, and rtk's own hook puts rtk before every grep → Spec value 7 (a search behind rtk is not read as a command)
 Owner: agreed 13-12, values f482f17b, main a5d5a79cc
 
 ## Status
 
-agreed 13-12. Part 1 (value 7, the guard) is #921 and is being built; part 2 (the other values) is #908, after it.
+agreed 13-12. Part 1 (value 7, the guard) is built in #921 (`behind-rtk.js`, `shell-gates.js`, `trust-guard.js`); part 2 (the other values) is #908, after it.
 
-tests first: 0c3c66c5, 35f44440 (part 1, #921)
+tests first: 0c3c66c5, 35f44440, 07c01b1d (part 1, #921)
