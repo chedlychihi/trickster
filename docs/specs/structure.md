@@ -50,7 +50,7 @@ Leaving and off:
    trickster for two weeks, so that real use decides what is core.
 2. Step 1, budgets, counted and not timed, because a shared machine's clock is no gate. A ceiling each, today's number: characters a session loads before the first word, size of the installed copy, and for `story show`, `story list`, `trickster check`
    with nothing to do and the hooks of one shell command: programs started, files read, modules loaded. One more area, `budgets`, in `scripts/audit/baseline.js`, with its rule: a ceiling only goes down; raising it needs the owner and a reason in the PR.
-   Seconds are printed beside it and never fail.
+   Sizes and loaded modules may go over their ceiling by 5%, as the docs limit allows, so that ordinary work fits; programs started and files read are exact (the owner, 13-12). Seconds are printed beside it and never fail.
 3. Step 2 is #631: `trickster set` for this clone or this session, `trickster settings` with every value and its source, safety gates refused with their reason. Its draft of 03-12 is first brought up to the code of today. What the review
    looks for: code that reads a tunable value past the config reader.
 4. Step 3, the line between core and parts. Core: stories, facts, specs, tests first, checks, ship, the merge gate, every guard, and the agents test-writer, builder, card-reviewer, security-reviewer, spec-reviewer. Parts: dashboard; Codex; screens
@@ -120,6 +120,7 @@ Critic: spec-reviewer 13-12 at ae9d2109, 10 findings
 - agents, skills and hooks without a place; guards inside parts → Spec values 4 and 6
 - seconds are noisy, counts are not → Spec value 2
 - the ceiling system exists → Reuse, Spec value 2
+- found while building: an exact size makes nearly every PR red → 5% for sizes and modules, Spec value 2
 - what an update does with parts → Spec value 9
 - two switches for Codex → Spec value 9
 - packs too early → Spec value 7
