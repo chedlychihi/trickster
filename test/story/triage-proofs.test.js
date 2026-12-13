@@ -54,3 +54,57 @@ test("duplicate: an open story or one closed as done is offered with its title; 
   assert.match(lineOf(p, { id: 2, exit: "duplicate", to: 60 })?.text ?? "", /Built twin Ω/);
   assert.equal(lineOf(p, { id: 1, exit: "duplicate", to: 777 }), undefined);
 });
+
+// --- #713 fix round: how the proofs read GitHub, and what counts as a file ---------------------------------------
+
+const PLANNER = [{ number: 20, title: "Planner rule Ω", files: [{ path: "scripts/story/planner.js" }] }];
+const close = (id, pr) => ({ id, exit: "close", proof: "built", pr });
+
+test("proofs ask `gh pr view` once for each named PR, never for the whole list", { timeout: 120000 }, (t) => {
+  const p = pile(t, [cart(1), cart(2)]);
+  p.prs(PRS);
+  p.pack();
+  assert.equal(p.check([close(1, 12), close(2, 12)]).status, 0);
+  assert.deepEqual(p.ghCalls().filter((args) => args.includes("files")), [["pr", "view", "12", "--json", "number,title,state,mergedAt,files"]]);
+});
+
+test("apply of the same round uses the merged PR that check read, even when GitHub is down", { timeout: 120000 }, (t) => {
+  const p = pile(t, [cart(1)]);
+  p.prs(PRS);
+  p.pack();
+  assert.equal(p.check([close(1, 12)]).status, 0);
+  const done = p.cli(["triage", "apply", p.answer([close(1, 12)])], { FAKE_GH_DOWN: "1" });
+  assert.equal(done.status, 0, done.stderr);
+  assert.equal(p.stage(1), "done");
+});
+
+test("check says in one line when GitHub cannot be read, with the count of proofs not confirmed", { timeout: 120000 }, (t) => {
+  const p = pile(t, [cart(1), cart(2)]);
+  p.pack();
+  const shown = p.cli(["triage", "check", p.answer([close(1, 12), close(2, 13)])], { FAKE_GH_DOWN: "1" });
+  assert.equal(shown.status, 0, shown.stderr);
+  assert.deepEqual(shown.stdout.split(/\r?\n/).filter((one) => /GitHub cannot be read/.test(one)), ["GitHub cannot be read: 2 proofs not confirmed"]);
+});
+
+test("a PR that does not exist is a keep and not a GitHub that cannot be read", { timeout: 120000 }, (t) => {
+  const p = pile(t, [cart(1)]);
+  p.prs(PRS);
+  p.pack();
+  const shown = p.check([close(1, 999)]);
+  assert.equal(shown.status, 0, shown.stderr);
+  assert.doesNotMatch(shown.stdout, /cannot be read/);
+});
+
+test("a story's short file name matches the PR's file at a `/`; a name no tracked file ends with is no file", { timeout: 120000 }, (t) => {
+  const p = pile(t, [fresh(1, { details: "planner.js skips the rule" }), fresh(2, { details: "planner.js skips the rule" }), fresh(3, { details: "fails on Node.js 22 and github.com links" })],
+    { files: ["scripts/story/planner.js"] });
+  p.prs([...PLANNER, { number: 21, title: "Other Ω", files: [{ path: "scripts/story/other.js" }] }]);
+  p.pack();
+  const shown = p.check([close(1, 20), close(2, 21), close(3, 20)]);
+  assert.equal(shown.status, 0, shown.stdout + shown.stderr);
+  const lines = listed(shown.stdout);
+  assert.match(lines.find((one) => one.id === 1)?.text ?? "", /Planner rule Ω/);
+  assert.doesNotMatch(lines.find((one) => one.id === 1)?.text ?? "", /built\?/);
+  assert.equal(lines.find((one) => one.id === 2), undefined, "a PR that changed another file is a keep");
+  assert.match(lines.find((one) => one.id === 3)?.text ?? "", /built\? \(your look\)/);
+});

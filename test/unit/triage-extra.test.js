@@ -18,7 +18,7 @@ test("answers validate all lines, including repeated ids, exits, homes and the 1
   }
 });
 
-test("apply requires the checked answer and rechecks closing proofs, including when gh fails", { timeout: 120000 }, (t) => {
+test("apply requires the checked answer; the merged PR that check read stands for apply of the same round, even when gh fails", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1, { details: "src/cart.js" }), fresh(2), open(99)]);
   const answers = [{ id: 1, exit: "close", proof: "built", pr: 12 }, { id: 2, exit: "duplicate", to: 99 }];
   p.prs([{ number: 12, title: "Cart fixed", files: [{ path: "src/cart.js" }] }]);
@@ -31,7 +31,7 @@ test("apply requires the checked answer and rechecks closing proofs, including w
   assert.deepEqual(p.bytes(), before);
   const done = p.cli(["triage", "apply", p.answer(answers)], { FAKE_GH_DOWN: "1" });
   assert.equal(done.status, 0, done.stderr);
-  assert.deepEqual([p.stage(1), p.stage(2)], ["inbox", "done"]);
+  assert.deepEqual([p.stage(1), p.stage(2)], ["done", "done"]);
 });
 
 test("unreadable gh, a self proof and a declined duplicate are keeps even when the item is due", { timeout: 120000 }, (t) => {
@@ -93,4 +93,64 @@ test("Away blocks check, apply and undo with no writes, and excludes punch lists
     assert.match(done.stdout + done.stderr, /Triage waits: 1 stories, 0 notes/);
     assert.deepEqual(p.bytes(), before);
   }
+});
+
+// --- #713 fix round: --none, undo of check's homes, a throwing Batch done line, a home refused in Away ---------------
+
+const homes = [{ id: 1, exit: "home", track: "alpha" }, { id: 2, exit: "duplicate", to: 99 }];
+
+test("apply --none writes nothing, moves on and prints the next 20", { timeout: 120000 }, (t) => {
+  const p = pile(t, [...Array.from({ length: 22 }, (_, at) => fresh(at + 1)), open(99)]);
+  const answers = Array.from({ length: 22 }, (_, at) => ({ id: at + 1, exit: "duplicate", to: 99 }));
+  p.pack(); p.check(answers);
+  const before = p.bytes();
+  const done = p.apply(answers, "--none");
+  assert.equal(done.status, 0, done.stderr);
+  assert.deepEqual(ids(done.stdout), [21, 22]);
+  assert.deepEqual(p.bytes(), before);
+});
+
+for (const [name, between] of [["the round ended with --none", (p, answers) => p.apply(answers, "--none")], ["no list followed", () => {}], ["a new pack came in between", (p) => p.pack()]]) {
+  test(`undo takes back the homes check set when ${name}`, { timeout: 120000 }, (t) => {
+    const p = pile(t, [fresh(1), fresh(2), open(99)]);
+    const answers = name === "no list followed" ? [homes[0]] : homes;
+    p.pack(); p.check(answers); between(p, answers);
+    assert.equal(p.homeOf(1), "alpha");
+    const done = p.tri("undo");
+    assert.equal(done.status, 0, done.stdout + done.stderr);
+    assert.equal(p.homeOf(1), undefined);
+    assert.equal(p.stage(2), "inbox");
+  });
+}
+
+test("undo names a story changed since its home was set and keeps it", { timeout: 120000 }, (t) => {
+  const p = pile(t, [fresh(1), fresh(2)]);
+  p.pack(); p.check([{ id: 1, exit: "home", track: "alpha" }, { id: 2, exit: "home", track: "alpha" }]);
+  assert.equal(p.cli(["set", "2", "--details", "changed by hand"]).status, 0);
+  const done = p.tri("undo");
+  assert.match(done.stdout, /#2: changed since apply/);
+  assert.deepEqual([p.homeOf(1), p.homeOf(2)], [undefined, "alpha"]);
+});
+
+test("Batch done still succeeds when its triage line cannot be made", { timeout: 120000 }, (t) => {
+  const p = pile(t, [fresh(1), open(99, { doneAt: new Date().toISOString(), resolution: { kind: "done", by: "you" } })], { list: { batch: { name: "round", ids: [99] } } });
+  fs.writeFileSync(p.planFile, "{ not json");
+  const done = p.cli(["batch", "done"]);
+  assert.equal(done.status, 0, done.stdout + done.stderr);
+  assert.match(done.stdout, /triage not read/i);
+});
+
+test("Away refuses `set --parent` and `track move` with code 1, names that nothing changed, and keeps the other fields and verbs", { timeout: 120000 }, (t) => {
+  const p = pile(t, [fresh(1), main(10)]);
+  p.away();
+  const before = p.bytes();
+  for (const args of [["set", "1", "--parent", "10", "--details", "other field"], ["track", "move", "1", "alpha"]]) {
+    const done = p.cli(args);
+    assert.equal(done.status, 1, `${args.join(" ")}: ${done.stdout}${done.stderr}`);
+    assert.match(done.stderr, /nothing was changed/i);
+    assert.deepEqual(p.bytes(), before);
+  }
+  assert.equal(p.cli(["set", "1", "--details", "plain field"]).status, 0, "other set fields are not a home");
+  assert.equal(p.cli(["track", "add", "Beta Ω", "--direction", "beta direction"]).status, 0, "track add is not a home");
+  assert.equal(p.plan().tracks.some((one) => one.id === "beta-ω" || one.name === "Beta Ω"), true);
 });

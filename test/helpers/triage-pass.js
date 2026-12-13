@@ -23,8 +23,11 @@ const due = (id, days, fields = {}) => fresh(id, { addedAt: ago(days), updatedAt
 const open = (id, fields = {}) => story(id, { title: `Pile Ω ${id}`, addedAt: ago(5), updatedAt: ago(1), touchedAt: ago(1), ...fields });
 
 /** A project with `items` and the plan's `tracks`; the pass commands as p.tri / p.pack / p.check / p.apply */
-function pile(t, items, { tracks = [track("alpha")], ...options } = {}) {
+function pile(t, items, { tracks = [track("alpha")], files = ["src/cart.js", "src/badge.js"], ...options } = {}) {
   const p = inbox(t, items, options);
+  // a name in a story is a file only when the repository tracks it (spec value 7)
+  for (const name of files) { fs.mkdirSync(path.dirname(path.join(p.main, name)), { recursive: true }); fs.writeFileSync(path.join(p.main, name), ""); }
+  if (files.length) p.git("add", ...files);
   const planFile = path.join(p.state, "plan.json");
   fs.writeFileSync(planFile, JSON.stringify({ version: 1, tracks, needs: [] }));
   p.planFile = planFile;
@@ -48,6 +51,13 @@ function pile(t, items, { tracks = [track("alpha")], ...options } = {}) {
   p.check = (lines) => p.tri("check", p.answer(lines));
   p.apply = (lines, ...flags) => p.tri("apply", p.answer(lines), ...flags);
   p.prs = (list) => fs.writeFileSync(p.ghFile, JSON.stringify(list.map((one) => ({ state: "MERGED", mergedAt: ago(2), closedAt: ago(2), headRefName: `fix/pr-${one.number}`, baseRefName: "main", headRefOid: "abc", ...one }))));
+  p.ghCalls = () => (fs.existsSync(`${p.ghFile}.calls`) ? fs.readFileSync(`${p.ghFile}.calls`, "utf8").split("\n").filter(Boolean).map((one) => JSON.parse(one)) : []);
+  /** Away as `trickster work night` leaves it, in the project's own git config */
+  p.away = () => {
+    p.git("config", "--local", "trickster.mode", "away");
+    p.git("config", "--local", "trickster.awayStarted", new Date(Date.now() - 3600000).toISOString());
+    p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 8 * 3600000).toISOString());
+  };
   p.bytes = () => [p.raw(), p.facts(), fs.readFileSync(planFile, "utf8")];
   return p;
 }

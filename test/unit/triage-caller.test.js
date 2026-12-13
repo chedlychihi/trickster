@@ -63,3 +63,10 @@ test("pack is a read available to an agent, even within the fallback window", { 
   assert.equal(p.cli(["triage", "pack"], { TRICKSTER_AGENT: "tracker" }).status, 0);
   assert.deepEqual(p.bytes(), before);
 });
+
+test("the guard refuses a subagent's triage check, apply, undo and set --parent; pack and a plain set are not refused", { timeout: 120000 }, () => {
+  const { refusal } = require("../../scripts/hooks/fact-guard");
+  for (const write of ["triage check a.jsonl", "triage apply a.jsonl --except 3,7", "triage apply a.jsonl --none", "triage undo", "set 12 --parent 5", "set 12 --details x --parent 5", "set 12 --parent=5"])
+    assert.match(String(refusal(`trickster story ${write}`)), /Tracks and plan notes are the owner's: report it in your hand-off/, write);
+  for (const read of ["triage pack", "triage 12 accept", "set 12 --details x", "track list"]) assert.equal(refusal(`trickster story ${read}`), null, read);
+});
