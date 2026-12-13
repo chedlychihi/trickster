@@ -3,6 +3,7 @@ const { ghJson } = require("../lib/gh");
 const T = require("./tracks");
 const { dueReason } = require("./findings");
 const { createHash } = require("node:crypto");
+const { execFileSync } = require("node:child_process");
 
 const DAY = 86400000;
 const EXITS = ["home", "accept", "step", "duplicate", "close", "keep"];
@@ -70,17 +71,27 @@ function validate(text, packed, list, plan) {
   return answers;
 }
 
-/** One read for all proofs, including missing permissions, bad JSON and missing gh. No guessed success. */
-function prsOf(answers, { env, cwd }) {
-  if (!answers.some((one) => one.exit === "close" && one.pr !== undefined)) return [];
-  try {
-    const prs = ghJson(["pr", "list", "--state", "all", "--limit", "500", "--json", "number,title,state,mergedAt,files"], { env, cwd, timeout: 8000 });
-    return Array.isArray(prs) ? prs : [];
-  } catch { return []; }
+/** The named PRs, each once by `gh pr view` (0.5 s; the list of 500 took 19.7 s, so no proof could be confirmed). `known`: merged PRs check read. No guessed success. */
+function proofsOf(answers, { env, cwd, known = {} }) {
+  const named = answers.filter((one) => one.exit === "close" && one.pr !== undefined);
+  const prs = [], unread = new Set();
+  for (const number of new Set(named.map((one) => one.pr))) {
+    if (known[number]) { prs.push(known[number]); continue; }
+    try { prs.push(ghJson(["pr", "view", String(number), "--json", "number,title,state,mergedAt,files"], { env, cwd, timeout: 8000 })); }
+    catch (error) { if (!/could not resolve|not found/i.test(error.message)) unread.add(number); } // a PR GitHub does not know is a keep, not an outage
+  }
+  return { prs: prs.filter(Boolean), unread: named.filter((one) => unread.has(one.pr)).length, tracked: named.some((one) => one.proof === "built") ? trackedOf(cwd) : [] };
 }
-const filesOf = (item) => [...new Set([...`${item.title} ${item.details}`.matchAll(/(?:[\w@.-]+[/\\])*[\w@-]+\.[a-zA-Z][\w-]*/g)].map((one) => one[0].replace(/\\/g, "/")))];
+const unreadLine = (proofs) => proofs.unread ? `GitHub cannot be read: ${proofs.unread} proofs not confirmed` : "";
+const mergedOf = (proofs) => Object.fromEntries(proofs.prs.filter((pr) => pr.state === "MERGED").map((pr) => [pr.number, { ...pr, files: (pr.files || []).map((file) => ({ path: file.path })) }]));
+function trackedOf(cwd) {
+  try { return execFileSync("git", ["-c", "core.quotepath=off", "ls-files", "-z"], { cwd, encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26 }).split("\0").filter(Boolean); } catch { return []; }
+}
+/** A name in the story is a file when a tracked file is that path or ends with it at a `/` (so `Node.js` is none) */
+const filesOf = (item, tracked) => [...new Set([...`${item.title} ${item.details}`.matchAll(/(?:[\w@.-]+[/\\])*[\w@-]+\.[a-zA-Z][\w-]*/g)].map((one) => one[0].replace(/\\/g, "/")))]
+  .filter((name) => tracked.some((file) => file === name || file.endsWith(`/${name}`)));
 
-function prove(answer, item, list, prs) {
+function prove(answer, item, list, proofs) {
   const kept = () => ({ ...answer, exit: "keep", unconfirmed: true, strength: 0 });
   if (answer.exit === "duplicate" || answer.exit === "close" && answer.proof === "outdated" && answer.story !== undefined) {
     const id = answer.exit === "duplicate" ? answer.to : answer.story;
@@ -90,10 +101,10 @@ function prove(answer, item, list, prs) {
   }
   if (answer.exit !== "close") return { ...answer, strength: 0 };
   if (!["built", "outdated"].includes(answer.proof)) return kept();
-  const pr = prs.find((one) => one.number === answer.pr && one.state === "MERGED" && typeof one.title === "string" && one.title.trim());
+  const pr = proofs.prs.find((one) => one.number === answer.pr && one.state === "MERGED" && typeof one.title === "string" && one.title.trim());
   if (!pr) return kept();
-  const files = filesOf(item);
-  if (answer.proof === "built" && files.length && (!Array.isArray(pr.files) || !pr.files.some((file) => file && files.includes(file.path)))) return kept();
+  const files = filesOf(item, proofs.tracked);
+  if (answer.proof === "built" && files.length && (!Array.isArray(pr.files) || !pr.files.some((file) => file?.path && files.some((name) => file.path === name || file.path.endsWith(`/${name}`))))) return kept();
   return { ...answer, strength: answer.proof === "built" && files.length ? 3 : 1,
     evidence: `${answer.proof === "built" && !files.length ? "built? (your look): " : ""}PR #${pr.number} (${line(pr.title)})` };
 }
@@ -106,4 +117,4 @@ function rows(answers, list, days, now) {
   }).sort((a, b) => b.strength - a.strength || Number(b.isDue) - Number(a.isDue) || Date.parse(a.addedAt) - Date.parse(b.addedAt) || a.id - b.id);
 }
 
-module.exports = { line, plain, hash, homes, stamp, modeOf, pile, packText, validate, prsOf, prove, rows };
+module.exports = { line, plain, hash, homes, stamp, modeOf, pile, packText, validate, proofsOf, unreadLine, mergedOf, prove, rows };

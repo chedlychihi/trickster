@@ -52,7 +52,7 @@ function exit(list, entry, options) {
 }
 
 /** expected is the pack/check's per-story fingerprint, compared against the locked list before any writes. */
-function write(store, entries, expected, prs) {
+function write(store, entries, expected, proofs) {
   const now = store.now(), options = { by: "you", now, config: store.config, kinds: store.kinds, clone: store.clone() };
   const known = readFacts(store.factsFile).facts;
   const applied = [], dropped = [], journal = {};
@@ -66,7 +66,7 @@ function write(store, entries, expected, prs) {
       const { id } = proposed;
       if (!original.has(id) || original.get(id) !== expected[id]) { dropped.push(`#${id}: changed since the pass`); continue; }
       const item = running.items.find((one) => one.id === id);
-      const entry = P.prove(proposed, item, running, prs);
+      const entry = P.prove(proposed, item, running, proofs);
       if (entry.unconfirmed) { dropped.push(`#${id}: keep (proof not confirmed)`); continue; }
       let next = entry.exit === "home" ? home(running, plan, entry, options) : exit(running, entry, { ...options, facts: known });
       if (next.error) { dropped.push(`#${id}: ${next.error}`); continue; }
@@ -125,17 +125,26 @@ function undo(store, journal) {
   return done.error ? done : { skipped, restored };
 }
 
+/** Homes check set that no apply took over: the round ended (--none, a new pack, undo), so the one undo takes them back */
+function settle(state) {
+  if (Object.keys(state.pendingHomes || {}).length) state.lastApply = state.pendingHomes;
+  state.pendingHomes = {};
+  return state;
+}
+/** two journals of one story: the first before, the last after */
+const joined = (older, newer) => Object.fromEntries(Object.entries(newer).map(([id, entry]) => [id, older[id] ? { ...older[id], after: entry.after } : entry]));
+
 function pack(store, previous, list, plan, items, remaining) {
   const dir = path.join(store.dir, "triage");
   fs.mkdirSync(dir, { recursive: true });
   let at = store.now(), file;
   do { file = path.join(dir, `${new Date(at++).toISOString().replace(/[:.]/g, "-")}.txt`); } while (fs.existsSync(file));
   fs.writeFileSync(file, P.packText(items, list, plan, remaining), { flag: "wx" });
-  const state = { version: 1, file, packed: items.map((item) => ({ id: item.id, stamp: P.stamp(item, plan) })), lastApply: previous.lastApply };
+  const state = { version: 1, file, packed: items.map((item) => ({ id: item.id, stamp: P.stamp(item, plan) })), lastApply: settle(previous).lastApply };
   save(store, state);
   const files = fs.readdirSync(dir).filter((name) => /^\d{4}-.*\.txt$/.test(name)).sort();
   for (const name of files.slice(0, -5)) fs.rmSync(path.join(dir, name));
   return file;
 }
 
-module.exports = { fileOf, load, save, planOf, write, undo, pack };
+module.exports = { fileOf, load, save, planOf, write, undo, pack, settle, joined };

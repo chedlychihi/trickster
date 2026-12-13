@@ -65,7 +65,7 @@ test("proofs ask `gh pr view` once for each named PR, never for the whole list",
   p.prs(PRS);
   p.pack();
   assert.equal(p.check([close(1, 12), close(2, 12)]).status, 0);
-  assert.deepEqual(p.ghCalls().filter((args) => args.includes("files")), [["pr", "view", "12", "--json", "number,title,state,mergedAt,files"]]);
+  assert.deepEqual(p.ghCalls().filter((args) => args.some((one) => one.includes("files"))), [["pr", "view", "12", "--json", "number,title,state,mergedAt,files"]]);
 });
 
 test("apply of the same round uses the merged PR that check read, even when GitHub is down", { timeout: 120000 }, (t) => {

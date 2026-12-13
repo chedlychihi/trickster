@@ -35,8 +35,7 @@ const Facts = require("./facts");
 
 const FIELDS = [["--title", "title"], ["--details", "details"], ["--kind", "kind"], ["--stage", "stage"], ["--needs", "needs"], ["--agent", "agent"], ["--pr", "pr"],
   ["--branch", "branch"], ["--story-branch", "storyBranch"], ["--parent", "parent"], ["--tag", "tag"], ...Object.keys(require("./criteria").FIELDS).map((key) => [`--${key}`, key]), ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
-const SWITCHES = [["--force-split", "forceSplit"], ["--seen", "seen"]];
-const { typedSet, agentProposal } = require("./typed-set");
+const SWITCHES = [["--force-split", "forceSplit"], ["--seen", "seen"]]; const { typedSet, agentProposal } = require("./typed-set");
 function parse(args) {
   const option = (name) => { const at = args.indexOf(name); return at < 0 || args[at + 1] === undefined ? undefined : args[at + 1]; };
   const all = (name) => args.flatMap((arg, at) => (arg === name && args[at + 1] !== undefined ? [args[at + 1]] : []));
@@ -130,9 +129,10 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       return told(change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step"), serves: option("--serves") }, { by, now: now(), kinds: store.kinds, config: store.config })), "Added");
     }
     case "set": {
-      if ("parent" in fields) { if (caller()) return fail("Agents propose a home: ask the main conversation to place it"); if (require("../lib/workflow-mode").currentMode(cwd, store.config) === "Away") { out(require("./triage-pass").waitingLine(store) || "Triage waits until you return"); return 0; } }
+      if ("parent" in fields) { const refused = require("./triage-pass").homeRefusal(store, { env, cwd, caller }); if (refused) return fail(refused); } // a home: value 13, nothing else of the call is written
       if (rest.includes("--stage")) return fail("trickster story set: --stage is removed: a stage follows the branch and the PR; `story hold <id> \"<why>\"` and `story resume <id>` set the flag, `story done <id>` resolves");
       if (rest.includes("--force") && caller()) return fail(`trickster story set: a subagent's --force is refused: ask the main conversation to force the field (a subagent's call in the last 30 s may be the cause: the owner can run it from a terminal)`);
+      // The one typed-change gate, shared with the dashboard's moves (typed-set.js)
       let result = typedSet(store, id, fields, { by, force: option("--force"), actor: env.TRICKSTER_AGENT || by, agent: Boolean(env.TRICKSTER_AGENT), now: now() });
       for (const text of all("--step")) if (!result.error) result = change((list) => S.stepStory(list, id, { add: text, type: "task", serves: option("--serves") }, { now: now(), agent: Boolean(caller()) }));
       return told(result, "Updated");

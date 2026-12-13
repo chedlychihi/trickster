@@ -9,6 +9,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
 const { inbox, idea, PAST } = require("./inbox-work");
 const { story, main } = require("./simplify");
 
@@ -26,8 +27,8 @@ const open = (id, fields = {}) => story(id, { title: `Pile Ω ${id}`, addedAt: a
 function pile(t, items, { tracks = [track("alpha")], files = ["src/cart.js", "src/badge.js"], ...options } = {}) {
   const p = inbox(t, items, options);
   // a name in a story is a file only when the repository tracks it (spec value 7)
-  for (const name of files) { fs.mkdirSync(path.dirname(path.join(p.main, name)), { recursive: true }); fs.writeFileSync(path.join(p.main, name), ""); }
-  if (files.length) p.git("add", ...files);
+  for (const name of files) { fs.mkdirSync(path.dirname(path.join(p.wt, name)), { recursive: true }); fs.writeFileSync(path.join(p.wt, name), ""); }
+  if (files.length) execFileSync("git", ["-C", p.wt, "add", ...files], { windowsHide: true });
   const planFile = path.join(p.state, "plan.json");
   fs.writeFileSync(planFile, JSON.stringify({ version: 1, tracks, needs: [] }));
   p.planFile = planFile;

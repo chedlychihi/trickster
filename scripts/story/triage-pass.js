@@ -38,21 +38,22 @@ function check(store, state, answers, env, cwd, out) {
   if (state.checked === digest) { print(state, out); return 0; }
   const list = store.read(), plan = State.planOf(store), expected = {};
   const dropped = [], valid = [];
-  const prs = P.prsOf(answers, { env, cwd });
+  const proofs = P.proofsOf(answers, { env, cwd });
   for (const answer of answers) {
     const item = list.items.find((one) => one.id === answer.id), packed = state.packed.find((one) => one.id === answer.id);
     if (P.stamp(item, plan) !== packed.stamp) { dropped.push(`#${answer.id}: changed since the pack`); continue; }
     expected[answer.id] = packed.stamp;
-    valid.push(P.prove(answer, item, list, prs));
+    valid.push(P.prove(answer, item, list, proofs));
   }
   const homes = P.modeOf(store) === "ask" ? [] : valid.filter((one) => one.exit === "home");
-  const changed = State.write(store, homes, expected, prs);
+  const changed = State.write(store, homes, expected, proofs);
   if (changed.error) throw new Error(changed.error);
-  const pending = { ...(state.pendingHomes || {}), ...changed.journal };
+  const before = state.pendingHomes || {}, pending = { ...before, ...State.joined(before, changed.journal) };
   const others = valid.filter((one) => !homes.includes(one));
   const entries = P.rows(others, list, store.config.findings.inboxDays, store.now());
-  Object.assign(state, { checked: digest, entries, cursor: 0, expected, pendingHomes: pending });
+  Object.assign(state, { checked: digest, entries, cursor: 0, expected, pendingHomes: pending, prs: P.mergedOf(proofs) });
   State.save(store, state);
+  if (P.unreadLine(proofs)) out(P.unreadLine(proofs));
   for (const text of [...dropped, ...changed.dropped]) out(`Dropped ${text}`);
   for (const text of changed.applied) out(`Placed ${text}`);
   print(state, out);
@@ -61,7 +62,14 @@ function check(store, state, answers, env, cwd, out) {
 
 function apply(store, state, answers, flags, env, cwd, out) {
   if (!state.checked || state.checked !== P.hash(answers)) throw new Error("the answer has not been checked, or changed: run story triage check <answer> again");
-  if (flags.includes("--none")) { out("None applied; the stories are kept."); return 0; }
+  if (flags.includes("--none")) { // an answer to this round (value 6): nothing is written, the next 20 follow
+    State.settle(state);
+    state.cursor += state.entries.slice(state.cursor, state.cursor + 20).length;
+    State.save(store, state);
+    out("None applied; the stories are kept.");
+    print(state, out);
+    return 0;
+  }
   const at = flags.indexOf("--except"), text = at < 0 ? "" : flags[at + 1];
   if (at >= 0 && !/^\d+(,\d+)*$/.test(text || "")) throw new Error("--except needs comma-separated numbers from the shown round");
   const except = text ? text.split(",").map(Number) : [];
@@ -69,15 +77,15 @@ function apply(store, state, answers, flags, env, cwd, out) {
   if (except.some((n) => n < 1 || n > round.length)) throw new Error("--except names a number outside the shown round");
   if (!round.length && !Object.keys(state.pendingHomes || {}).length) { print(state, out); return 0; }
   const picked = round.filter((_, n) => !except.includes(n + 1));
-  const prs = P.prsOf(picked, { env, cwd });
-  const changed = State.write(store, picked, state.expected, prs);
+  const proofs = P.proofsOf(picked, { env, cwd, known: state.prs });
+  const changed = State.write(store, picked, state.expected, proofs);
   if (changed.error) throw new Error(changed.error);
-  const journal = { ...(state.pendingHomes || {}) };
-  for (const [id, entry] of Object.entries(changed.journal)) journal[id] = journal[id] ? { ...journal[id], after: entry.after } : entry;
+  const pending = state.pendingHomes || {}, journal = { ...pending, ...State.joined(pending, changed.journal) };
   if (Object.keys(journal).length) state.lastApply = journal;
   state.pendingHomes = {};
   state.cursor += round.length;
   State.save(store, state);
+  if (P.unreadLine(proofs)) out(P.unreadLine(proofs));
   for (const text of changed.applied) out(`Applied ${text}`);
   for (const text of changed.dropped) out(`Dropped ${text}`);
   print(state, out);
@@ -102,6 +110,7 @@ function run(rest, { store, env = process.env, out, err, cwd = store.root, calle
         return 0;
       }
       if (verb === "undo") {
+        State.settle(state);
         if (!state.lastApply) { out("No last apply to undo."); return 0; }
         const done = State.undo(store, state.lastApply);
         if (done.error) throw new Error(done.error);
@@ -122,4 +131,11 @@ function run(rest, { store, env = process.env, out, err, cwd = store.root, calle
   } catch (error) { return fail(error.message); }
 }
 
-module.exports = { run, counts, statusLine, waitingLine, batchLine };
+/** Setting a home (value 13) is the main conversation's, never an agent's and never Away: a refusal, nothing changed. "" when allowed. */
+function homeRefusal(store, { env = process.env, cwd, caller }) {
+  if (env.TRICKSTER_AGENT || caller?.()) return "Agents propose a home: ask the main conversation to place it; nothing was changed";
+  if (require("../lib/workflow-mode").currentMode(cwd || store.root, store.config) !== "Away") return "";
+  return `Away: no home is set; nothing was changed. ${waitingLine(store) || "Triage waits until you return"}`;
+}
+
+module.exports = { run, counts, statusLine, waitingLine, batchLine, homeRefusal };

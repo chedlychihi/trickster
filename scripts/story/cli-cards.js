@@ -172,8 +172,7 @@ function batchDone(store, { out, err, verb }) {
     if (plan.unreadable) out("plan.json does not parse: done tracks not read");
     else { const current = store.read(), facts = tracks.localFacts(store); tracks.doneLines(plan, current, facts).forEach((line) => out(line)); }
   } catch { out("done tracks not read"); }
-  const triage = require("./triage-pass").batchLine(store);
-  if (triage) out(triage);
+  try { const triage = require("./triage-pass").batchLine(store); if (triage) out(triage); } catch (error) { out(`triage not read: ${error.message}`); } // the batch is saved: a line never fails it
   try { Promise.resolve(require("../lanes/why").startBatch(store.root)).catch(() => undefined); } catch { return 0; /* diagnostics never fail Batch done */ }
   return 0;
 }
