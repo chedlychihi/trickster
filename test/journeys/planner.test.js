@@ -36,7 +36,7 @@ test("plan --path: path with estimates and unblocks, parallel, parked in that or
   assert.match(output, /#1 \([^)]*\) · \d+ min · unblocks #2, #3/);
   const ids = pathIds(output);
   assert.equal(ids.length, 7, `6 stories and the in-progress #4:\n${output}`);
-  assert.deepEqual(ids.slice(0, 2), [1, 4], "unblocks most first, then in progress");
+  assert.deepEqual(ids.slice(0, 2), [4, 1], "in progress first, then unblocks most");
   assert.match(partOf(output, "Parallel now", "Parked"), /#4\b/, "the spec Q&A is the user's lane");
   const parked = partOf(output, "Parked");
   assert.match(parked, /#8 \(/);
@@ -44,15 +44,15 @@ test("plan --path: path with estimates and unblocks, parallel, parked in that or
   assert.equal(p.list().batch, undefined, "the command never writes");
   p.ok("batch", "set", "Plan", ...ids.map(String), "--goal", "Base é first");
   assert.match(p.ok("batch", "show"), new RegExp(`Batch Plan: Base é first \\(${ids.map((id) => `#${id}`).join(", ")}\\)`));
-  assert.match(p.ok("batch", "line"), /Base é first · next: #1/);
+  assert.match(p.ok("batch", "line"), /Base é first · next: #4/);
 });
 
-test("plan --path: a leverage Todo story prints above a feature that unblocks more", T, (t) => {
+test("plan --path: a leverage Todo story prints below a feature that others wait on", T, (t) => {
   const p = storyProject(t);
   eight(p);
   p.ok("set", "6", "--tag", "leverage");
   const ids = pathIds(p.ok("plan", "--path"));
-  assert.ok(ids.includes(6) && ids.indexOf(6) < ids.indexOf(1), `#6 before #1: ${ids}`);
+  assert.ok(ids.includes(6) && ids.indexOf(1) < ids.indexOf(6), `#1 before #6: ${ids}`);
 });
 
 test("plan --path: two hand-offs naming an unstarted story give its postponed line", T, (t) => {

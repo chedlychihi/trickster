@@ -48,7 +48,7 @@ function awayPlan({ stories = [], config, ctx = {} }) {
   const stale = require("./stale-specs").pending(ctx.store, stories);
   const mode = ctx.store ? require("./spec-ready").modeOf(ctx.store, "staleSpecs") : config.work?.profiles?.[config.work?.default]?.staleSpecs;
   const skipped = mode === "warn" ? [] : stale;
-  const { path } = require("./planner").rankPath({ items: stories }, { ...ctx, config });
+  const { all: path } = require("./planner").rankPath({ items: stories }, { ...ctx, config });
   const ready = new Set(planned(stories, extensionKinds(config)).ready.map((item) => item.id));
   const { cap } = require("./mains").storyCap(config, ctx.store?.root);
   const leftOut = [];
@@ -67,7 +67,7 @@ function awayPlan({ stories = [], config, ctx = {} }) {
     minutes += total;
   }
   const line = [ids.length ? `Then Away for up to ${hours} h: ${ids.map((id) => `#${id}`).join(", ")} (about ${minutes} min)` : "", ...stale.map((one) => `${skipped.length ? "Skipped" : "warning"}: #${one.item.id} (${one.item.title}): ${one.line}`)].filter(Boolean).join("\n");
-  const left = leftOut.length ? `Left out: ${leftOut.join("; ")}` : "";
+  const left = leftOut.length ? `Left out: ${[...leftOut.slice(0, 5), ...(leftOut.length > 5 ? [`+${leftOut.length - 5} more`] : [])].join("; ")}` : "";
   return { ids, minutes, hours, line: [line, left].filter(Boolean).join("\n"), left };
 }
 

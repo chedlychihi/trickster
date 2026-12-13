@@ -49,7 +49,7 @@ function mergedOf(list, facts, clone = null) {
   });
 }
 
-/** Pure: the path in rank order → { path: [{ id, title, unblocks, minutes, few, shipBlocker }], cycles: [[ids]] }. ctx: storyEstimate's + specs */
+/** Pure: the path in rank order → { path: [{ id, title, unblocks, minutes, few, shipBlocker }], all (the whole ranking, same entries), cycles: [[ids]] }. ctx: storyEstimate's + specs */
 function rankPath(list, ctx = {}) {
   ctx = planningContext(ctx);
   const gone = new Set(mergedOf(list, ctx.facts, ctx.clone).map((one) => one.id));
@@ -94,11 +94,12 @@ function rankPath(list, ctx = {}) {
   kept.filter((id) => IN_PROGRESS.includes(byId.get(id).stage)).forEach(keep);
   let others = 0;
   const path = kept.filter((id) => must.has(id) || (others < PATH_SIZE && ++others)).map((id) => entries.get(id));
+  const all = kept.map((id) => entries.get(id));
   for (const [at, entry] of path.entries()) {
     const higher = path.slice(at + 1).filter((one) => trackAt(one.id) < trackAt(entry.id)).sort((a, b) => trackAt(a.id) - trackAt(b.id))[0];
     if (higher) entry.because += ` · jumps track ${ctx.tracks[trackAt(higher.id)].name}`;
   }
-  return { path, cycles };
+  return { path, all, cycles };
 }
 
 /** Pure: one story per lane, in path order → { you, agents: [ids], testWriter } (null: nothing for that lane); clone: this clone's id */
