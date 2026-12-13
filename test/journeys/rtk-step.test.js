@@ -9,7 +9,6 @@ const path = require("node:path");
 const { SKIP } = require("../helpers/rtk-setup");
 const { stepWorld, typed, shortened } = require("../helpers/rtk-step");
 
-const T = { timeout: 120000, skip: SKIP };
 const MERGE = "gh pr merge 1";
 const RULES = [
   ["`:*`", "Bash(gh pr merge:*)"], ["a space and *", "Bash(gh pr merge *)"], ["* at the end", "Bash(gh pr merge*)"], ["* around a word", "Bash(*merge*)"],
@@ -19,7 +18,7 @@ const EVERYTHING = [["`*`", "Bash(*)"], ["the bare rule Bash", "Bash"]];
 
 for (const list of ["ask", "deny"]) {
   for (const [form, rule] of RULES) {
-    test(`a ${list} rule written ${form} (${rule}): the command it names runs as typed, another is shortened`, T, async (t) => {
+    test(`a ${list} rule written ${form} (${rule}): the command it names runs as typed, another is shortened`, { timeout: 120000, skip: SKIP }, async (t) => {
       const w = stepWorld(t);
       w.rule(w.user, list, rule);
       typed(assert, w.run(MERGE), rule);
@@ -27,14 +26,14 @@ for (const list of ["ask", "deny"]) {
     });
   }
   for (const [form, rule] of EVERYTHING) {
-    test(`a ${list} rule that names every command, ${form}: everything runs as typed`, T, async (t) => {
+    test(`a ${list} rule that names every command, ${form}: everything runs as typed`, { timeout: 120000, skip: SKIP }, async (t) => {
       const w = stepWorld(t);
       w.rule(w.user, list, rule);
       for (const command of [MERGE, "git status", "ls"]) typed(assert, w.run(command), `${rule}: ${command}`);
     });
   }
   for (const file of ["user", "proj", "local"]) {
-    test(`a ${list} rule in the ${file === "proj" ? "project's" : file === "local" ? "project's local" : "user's"} settings: as typed`, T, async (t) => {
+    test(`a ${list} rule in the ${file === "proj" ? "project's" : file === "local" ? "project's local" : "user's"} settings: as typed`, { timeout: 120000, skip: SKIP }, async (t) => {
       const w = stepWorld(t);
       w.rule(w[file], list, "Bash(gh pr merge:*)");
       typed(assert, w.run(MERGE), file);
@@ -43,7 +42,13 @@ for (const list of ["ask", "deny"]) {
   }
 }
 
-test("an ask rule in ~/.claude/settings.json when CLAUDE_CONFIG_DIR is not set: as typed", T, async (t) => {
+test("a rule written with a space and * also names the command without arguments: as typed", { timeout: 120000, skip: SKIP }, async (t) => {
+  const w = stepWorld(t);
+  w.rule(w.user, "ask", "Bash(gh pr merge *)");
+  typed(assert, w.run("gh pr merge"), "gh pr merge");
+});
+
+test("an ask rule in ~/.claude/settings.json when CLAUDE_CONFIG_DIR is not set: as typed", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = stepWorld(t);
   w.rule(path.join(w.home, ".claude", "settings.json"), "ask", "Bash(gh pr merge:*)");
   const env = { ...w.stepEnv }; delete env.CLAUDE_CONFIG_DIR;
@@ -60,14 +65,14 @@ const SHAPES = [
   ["in a subshell", "(gh pr merge 1)"], ["inside bash -c", "bash -c 'gh pr merge 1'"], ["after ||", "false || gh pr merge 1"], ["in the background", "gh pr merge 1 &"],
 ];
 for (const [where, command] of SHAPES) {
-  test(`an ask rule names a command ${where}: as typed`, T, async (t) => {
+  test(`an ask rule names a command ${where}: as typed`, { timeout: 120000, skip: SKIP }, async (t) => {
     const w = stepWorld(t);
     w.rule(w.proj, "ask", "Bash(gh pr merge:*)");
     typed(assert, w.run(command), command);
   });
 }
 
-test("a project whose settings stand above the session's folder: its ask rule still holds", T, async (t) => {
+test("a project whose settings stand above the session's folder: its ask rule still holds", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = stepWorld(t);
   w.rule(w.proj, "ask", "Bash(gh pr merge:*)");
   const deeper = path.join(w.project, "packages", "web");

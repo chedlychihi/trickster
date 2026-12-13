@@ -63,7 +63,7 @@ const isBash = (tool) => tool === "Bash" || tool === "PowerShell";
 function couldName(rules, command) {
   const plain = command.replace(/\s+/g, " "), bare = plain.replace(/["'\\]/g, "");
   return rules.map(parse).filter((rule) => isBash(rule.tool)).some((rule) => {
-    const body = bodyOf(rule.spec);
+    const body = bodyOf(rule.spec?.replace(/(?::\*|[\s*])+$/, "")); // read as a prefix: a rule that ends in ` *` names the command without arguments too
     if (body === null) return true;
     const regex = new RegExp(BOUNDARY + body);
     return regex.test(command) || regex.test(plain) || regex.test(bare);

@@ -7,8 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { WIN, PROG, SKIP, world, program, hookCommands, forward } = require("../helpers/rtk-setup");
 
-const T = { timeout: 120000, skip: SKIP };
-const WINDOWS_ONLY = { timeout: 120000, skip: SKIP || (!WIN && "the PATH entry is a registry value on Windows only; elsewhere the PATH line is printed and no profile is edited") };
+const WINDOWS_ONLY = SKIP || (!WIN && "the PATH entry is a registry value on Windows only; elsewhere the PATH line is printed and no profile is edited");
 const USERS = { hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "node mine.js" }] }] }, theme: "dark" };
 /** `--rtk`; elsewhere than Windows a second run (PATH set) writes the hook */
 async function installed(w) {
@@ -18,7 +17,7 @@ async function installed(w) {
 }
 const edit = (file, change) => { const json = JSON.parse(fs.readFileSync(file, "utf8")); change(json); fs.writeFileSync(file, JSON.stringify(json)); };
 
-test("--remove-rtk takes the program, the hook entry, the unchanged config and the record away; the user's own hook and settings stay", T, async (t) => {
+test("--remove-rtk takes the program, the hook entry, the unchanged config and the record away; the user's own hook and settings stay", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   fs.writeFileSync(w.settings, JSON.stringify(USERS));
   assert.equal((await installed(w)).code, 0);
@@ -34,7 +33,7 @@ test("--remove-rtk takes the program, the hook entry, the unchanged config and t
   if (WIN) assert.ok(!w.registry.get().value.includes(w.bin), "the record says rtk added the PATH entry and no shim is left");
 });
 
-test("a hook entry the user changed since is named and left; the rest is taken back", T, async (t) => {
+test("a hook entry the user changed since is named and left; the rest is taken back", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   await installed(w);
   edit(w.settings, (json) => { json.hooks.PreToolUse[0].hooks[0].command += " --my-flag"; });
@@ -43,7 +42,7 @@ test("a hook entry the user changed since is named and left; the rest is taken b
   assert.ok(hookCommands(w.settings).some((command) => command.endsWith("--my-flag")), "the changed entry stays");
 });
 
-test("a changed hook entry that still names our program: the program stays too and the line says so; a later remove, the entry gone, takes everything", T, async (t) => {
+test("a changed hook entry that still names our program: the program stays too and the line says so; a later remove, the entry gone, takes everything", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   await installed(w);
   edit(w.settings, (json) => { json.hooks.PreToolUse[0].hooks[0].command += " --my-flag"; });
@@ -61,7 +60,7 @@ test("a changed hook entry that still names our program: the program stays too a
   assert.equal(fs.existsSync(w.record), false);
 });
 
-test("the user's own rtk config is never changed by an install or a remove; the missing names are printed", T, async (t) => {
+test("the user's own rtk config is never changed by an install or a remove; the missing names are printed", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   const own = '[tracking]\nenabled = false\n[hooks]\nexclude_commands = ["git diff"]\n';
   fs.mkdirSync(path.dirname(w.configFile()), { recursive: true });
@@ -73,7 +72,7 @@ test("the user's own rtk config is never changed by an install or a remove; the 
   assert.equal(fs.readFileSync(w.configFile(), "utf8"), own);
 });
 
-test("a config the user changed since the install is named and left by --remove-rtk", T, async (t) => {
+test("a config the user changed since the install is named and left by --remove-rtk", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   await installed(w);
   fs.appendFileSync(w.configFile(), "\n# mine\n");
@@ -82,7 +81,7 @@ test("a config the user changed since the install is named and left by --remove-
   assert.ok(forward(run.text).includes(forward(w.configFile())), "named");
 });
 
-test("a record that names things already gone: remove says so and goes on", T, async (t) => {
+test("a record that names things already gone: remove says so and goes on", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   await installed(w);
   fs.rmSync(w.program);
@@ -93,7 +92,7 @@ test("a record that names things already gone: remove says so and goes on", T, a
   assert.equal(fs.existsSync(w.record), false);
 });
 
-test("--remove-rtk deletes a program only at the path it computes, never at one read from the record", T, async (t) => {
+test("--remove-rtk deletes a program only at the path it computes, never at one read from the record", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   await installed(w);
   const victim = path.join(w.root, "victim.txt");
@@ -105,7 +104,7 @@ test("--remove-rtk deletes a program only at the path it computes, never at one 
   assert.equal(fs.existsSync(w.program), false, "its own program, at the computed path, is taken");
 });
 
-test("an rtk of the user stays: its hook entry is taken away, the program is not", T, async (t) => {
+test("an rtk of the user stays: its hook entry is taken away, the program is not", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   const mine = program(path.join(w.root, "winget é", PROG), { version: "1.1.0", hook: "ok" });
   w.onPath(path.dirname(mine));
@@ -118,7 +117,7 @@ test("an rtk of the user stays: its hook entry is taken away, the program is not
   assert.equal(fs.existsSync(mine), true, "the user's own rtk is never touched");
 });
 
-test("--remove-shim keeps the program, the record and (Windows) the PATH entry while rtk is installed", T, async (t) => {
+test("--remove-shim keeps the program, the record and (Windows) the PATH entry while rtk is installed", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   await installed(w);
   const shim = require("../../scripts/install/shim");
@@ -130,7 +129,7 @@ test("--remove-shim keeps the program, the record and (Windows) the PATH entry w
   if (WIN) assert.ok(w.registry.get().value.includes(w.bin), "the folder stays on the PATH: rtk's hook needs it");
 });
 
-test("--remove-rtk keeps the PATH entry while the shim is installed", WINDOWS_ONLY, async (t) => {
+test("--remove-rtk keeps the PATH entry while the shim is installed", { timeout: 120000, skip: WINDOWS_ONLY }, async (t) => {
   const w = await world(t).offer();
   const shim = require("../../scripts/install/shim");
   const options = { home: w.home, platform: process.platform, registry: w.registry, broadcast: w.registry.broadcast };
@@ -140,7 +139,7 @@ test("--remove-rtk keeps the PATH entry while the shim is installed", WINDOWS_ON
   assert.ok(w.registry.get().value.includes(w.bin), "the shim still uses the folder");
 });
 
-test("the record says rtk did not add the PATH entry the shim had; the shim's own removal then takes it away", WINDOWS_ONLY, async (t) => {
+test("the record says rtk did not add the PATH entry the shim had; the shim's own removal then takes it away", { timeout: 120000, skip: WINDOWS_ONLY }, async (t) => {
   const w = await world(t).offer();
   const shim = require("../../scripts/install/shim");
   const options = { home: w.home, platform: process.platform, registry: w.registry, broadcast: w.registry.broadcast };

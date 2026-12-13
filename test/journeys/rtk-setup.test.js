@@ -10,7 +10,6 @@ const { spawnSync } = require("node:child_process");
 const H = require("../helpers/rtk-setup");
 const { WIN, HOST, PROG, SKIP, sh, world, program, fakeRegistry, hookCommands, forward, sha256 } = H;
 
-const T = { timeout: 120000, skip: SKIP };
 const NAME = `rtk-fake-1.2.1${WIN ? ".zip" : ".tar.gz"}`;
 const SIX = ["git diff", "git show", "git log -p", "git format-patch", "gh pr diff", "gh api"];
 const real = (file) => fs.realpathSync.native(file).toLowerCase();
@@ -21,7 +20,7 @@ async function installed(w) {
   return run;
 }
 
-test("a yes installs the program, the PATH entry, the hook, rtk's config and the record; a second run changes nothing", T, async (t) => {
+test("a yes installs the program, the PATH entry, the hook, rtk's config and the record; a second run changes nothing", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   let run = await w.install();
   assert.equal(run.code, 0, run.text);
@@ -62,7 +61,7 @@ test("a yes installs the program, the PATH entry, the hook, rtk's config and the
   if (WIN) assert.equal(w.registry.writes.length, writes);
 });
 
-test("the hook command is quoted for sh: a $ and an apostrophe in the home path", { ...T, skip: SKIP || (!sh && "no sh on this machine to run a hook command") }, async (t) => {
+test("the hook command is quoted for sh: a $ and an apostrophe in the home path", { timeout: 120000, skip: SKIP || (!sh && "no sh on this machine to run a hook command") }, async (t) => {
   const w = await world(t, { name: "it's $HOME é ü" }).offer();
   const run = await installed(w);
   assert.equal(run.code, 0, run.text);
@@ -90,7 +89,7 @@ const FAILURES = [
   }],
 ];
 for (const [name, arrange, says, extra, more] of FAILURES) {
-  test(`${name}: nothing written, one line, exit code 1`, T, async (t) => {
+  test(`${name}: nothing written, one line, exit code 1`, { timeout: 120000, skip: SKIP }, async (t) => {
     const w = await world(t).offer();
     await arrange(w, t);
     const before = w.snapshot();
@@ -105,7 +104,7 @@ for (const [name, arrange, says, extra, more] of FAILURES) {
   });
 }
 
-test("rtk not running by its bare name: program kept, no hook, the line says PATH; a second run writes the hook without downloading again", T, async (t) => {
+test("rtk not running by its bare name: program kept, no hook, the line says PATH; a second run writes the hook without downloading again", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   if (WIN) w.registry = fakeRegistry({ ignoreSet: true });
   const first = await w.install();
@@ -125,7 +124,7 @@ function usersRtk(w, side) {
   return file;
 }
 
-test("an rtk already on the PATH is not replaced: its version named as untested, only the hook is written, pointing at it", T, async (t) => {
+test("an rtk already on the PATH is not replaced: its version named as untested, only the hook is written, pointing at it", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   const mine = usersRtk(w, { version: "1.1.0", hook: "ok" });
   const bytes = fs.readFileSync(mine);
@@ -149,7 +148,7 @@ const HOOKS = [
   ["the project's settings.local.json", (w) => [path.join(w.project, ".claude", "settings.local.json"), { hooks: { PreToolUse: [{ hooks: [{ type: "command", command: "rtk hook claude" }] }] } }]],
 ];
 for (const [where, put] of HOOKS) {
-  test(`a hook that names rtk already in ${where}: nothing is written`, T, async (t) => {
+  test(`a hook that names rtk already in ${where}: nothing is written`, { timeout: 120000, skip: SKIP }, async (t) => {
     const w = await world(t).offer();
     const [file, settings] = put(w);
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -162,7 +161,7 @@ for (const [where, put] of HOOKS) {
   });
 }
 
-test("an rtk of the user that does not answer `hook check` as expected: no entry, its version named", T, async (t) => {
+test("an rtk of the user that does not answer `hook check` as expected: no entry, its version named", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   usersRtk(w, { version: "1.1.0", hook: "broken" });
   const before = w.snapshot();
@@ -172,7 +171,7 @@ test("an rtk of the user that does not answer `hook check` as expected: no entry
   assert.deepEqual(w.snapshot(), before, "the settings are not touched");
 });
 
-test("a tar.exe and an rtk.exe in the project folder are never run", T, async (t) => {
+test("a tar.exe and an rtk.exe in the project folder are never run", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   const planted = (WIN ? ["tar.exe", "rtk.exe"] : ["tar"]).map((name) => program(path.join(w.project, name)));
   if (!WIN) w.env.PATH = `.${path.delimiter}${w.env.PATH}`; // a bare `tar` would find ./tar
@@ -186,7 +185,7 @@ test("a tar.exe and an rtk.exe in the project folder are never run", T, async (t
   assert.equal(fs.existsSync(w.program), true);
 });
 
-test("a served file with another checksum is refused with the real table, whatever is served", T, async (t) => {
+test("a served file with another checksum is refused with the real table, whatever is served", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   const { TABLE } = require("../../scripts/install/rtk");
   await w.offer({ [TABLE.systems[HOST].file]: Buffer.from("not rtk at all") });
@@ -198,7 +197,7 @@ test("a served file with another checksum is refused with the real table, whatev
   assert.deepEqual(w.calls("tar"), []);
 });
 
-test("an address that is not http://127.0.0.1:<port> or the real one is refused before any connection", T, async (t) => {
+test("an address that is not http://127.0.0.1:<port> or the real one is refused before any connection", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   const { port } = new URL(w.server.address);
   const before = w.snapshot();
@@ -211,7 +210,7 @@ test("an address that is not http://127.0.0.1:<port> or the real one is refused 
   assert.deepEqual(w.snapshot(), before);
 });
 
-test("a start that fails (Windows refuses the program): one line, nothing installed", T, async (t) => {
+test("a start that fails (Windows refuses the program): one line, nothing installed", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   const before = w.snapshot();
   let refused = 0;
@@ -228,7 +227,7 @@ test("a start that fails (Windows refuses the program): one line, nothing instal
   assert.deepEqual(w.snapshot(), before, "the PC stays as it was");
 });
 
-test("every program is started through the caller's `start`; no variable, setting or word of the command changes what is started", T, async (t) => {
+test("every program is started through the caller's `start`; no variable, setting or word of the command changes what is started", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   const started = [];
   const spy = (file, args, options) => { started.push(path.basename(file).toLowerCase()); return H.start(file, args, options); };
