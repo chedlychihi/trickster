@@ -6,7 +6,6 @@ const { idPill, prLink, chip, inlineForm } = require("./ui");
 const { stepper } = require("./lifecycle");
 const { roleTone, tagColour } = require("./roles");
 const { stalled, kindLabel, shortLabel } = require("./board-card");
-const { HINTS } = require("./board-cols");
 const { dayLabel, checkOf } = require("./html");
 const { linked, stamp } = require("./panel-log");
 const { triageBar } = require("./inbox");
@@ -59,15 +58,14 @@ function doneTrail(item) {
   return pr ? ` · in PR #${esc(pr)}` : "";
 }
 
-/** Never empty: you, an agent, the stage's hint, or Done with its trail */
+/** Never empty: the workflow map's line (what `trickster next` says), or Done with its trail (#874) */
 function nextLine(item, state) {
   let text;
   if (item.stage === "done") text = `Done ${esc(dayLabel(item.doneAt || item.updatedAt))}${doneTrail(item)}`;
-  else if (item.needs) text = `Next: you · ${esc(String(item.needs).split("\n")[0])}`;
   else {
-    const agent = agentOf(item, state);
-    const hint = state.config.dashboard?.stageHints?.[item.stage] || HINTS[item.stage] || "";
-    text = agent ? `Next: ${esc(agent.role)}${agent.doing ? ` · ${esc(agent.doing)}` : ""}` : `Next: ${esc(hint || item.stage)}`;
+    const known = require("./status-band").modelOf(state.store).states?.[item.id];
+    const line = known ? require("../story/workflow-lines").nextLine({ state: known, route: item.route?.path }) : "";
+    text = esc(line ? line.charAt(0).toUpperCase() + line.slice(1) : `Next: ${known?.text || item.stage}`);
   }
   return `<p class="next" data-panel-next>${text}</p>`;
 }

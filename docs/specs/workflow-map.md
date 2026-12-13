@@ -121,4 +121,4 @@ Checked: 13-12 at main f30d08263, main's changes since 13-12 add the skill triag
 
 ## Status
 
-agreed 13-12 by the owner, all values as written. Not built yet.
+agreed 13-12 by the owner, all values as written. Built 13-12 (story #874), not yet merged.
