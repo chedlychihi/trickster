@@ -3,6 +3,7 @@
 
 Feature: the workflow's parts and how they connect stand in one data file. From it, `trickster next #id` says for any story what comes next, who does it, with which command, what the owner has to do and which setting changes that.
   A test keeps the map and trickster's real parts in step.
+Targets: docs/specs/pictures/workflow-map-1.png@2f32732 (owner confirmed); on 13-12, only the text of the panel's Next line changes
 Goal: the owner, 10-12: the orchestrator has no skeleton of its own workflow and looks a skill up only when it is named, so new users never learn what exists; parts exist but are not wired together. Seen 13-12: skill `where` still
   says "the dashboard comes in phase 6"; the contract at session start names 8 steps with no settings; the rest is spread over seven files of skill `orchestrate` (40 KB). `behindOk` and the merge train exist, and no text says
   which setting turns them on.
