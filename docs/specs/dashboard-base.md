@@ -20,7 +20,7 @@ Notifications: none of their own.
 Reuse: `scripts/dashboard/ui/` (chip, dot, fold, row, button, each with its list of allowed kinds, #406): the lists move to one data file that the old and the new parts both read; `state-cache.js` (one state per change), `events.js` (the live
   connection with `hello` and `boot`), `tokens.js` (colours, sizes, the project theme), the connection dot of `assets/live.js`. New: the data address; none exists (searched `json` in `scripts/dashboard/server.js`: only counts and versions).
 Not included: a new look (value 6); a light theme; a page that presents trickster (#874, on this base later); changing what a page shows; phones.
-Open questions: none for the draft; the owner's second round decides values 3, 5 and 8.
+Open questions: none.
 
 ## Use cases
 
@@ -132,4 +132,4 @@ Critic: spec-reviewer 13-12 at eeb728f3, 10 findings
 
 ## Status
 
-draft 2 of 13-12, the critic's findings settled. Next: the owner's second round (values 3, 5 and 8).
+agreed 13-12 by the owner, all values as written. Not built yet.
