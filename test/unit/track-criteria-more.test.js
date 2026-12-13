@@ -126,3 +126,32 @@ test("Prepared counts agreed specs and required written tests, and honors zero m
   assert.match(planner.planText({ items }, null, ctx), new RegExp(`Prepared: ${minutes} of 180 min`));
   assert.match(planner.planText({ items }, null, { ...ctx, prepareMinutes: 0 }), /Prepared: 0 of 0 min/);
 });
+
+test("Away takes ready stories past six unready ones at the front, and its left line names at most 5 and ends +n more", { timeout: 120000 }, () => {
+  const { awayPlan } = require("../../scripts/story/needs-you");
+  const cfg = config({ profiles: { normal: { stories: 3 } } });
+  cfg.modes.awayLengths = [8];
+  const unready = Array.from({ length: 8 }, (_, i) => story(i + 1, { kind: "feature", order: -10 + i }));
+  const plan = awayPlan({ stories: [...unready, story(9), story(10)], config: cfg });
+  assert.deepEqual(plan.ids, [9, 10]);
+  assert.equal((plan.left.match(/#\d+:/g) || []).length, 5);
+  assert.match(plan.left, /no agreed spec/);
+  assert.match(plan.left, /\+3 more$/);
+});
+
+test("rankPath gives the whole ranking next to the capped path, which stays 6 besides those in progress", { timeout: 120000 }, () => {
+  const items = Array.from({ length: 9 }, (_, i) => story(i + 1, { order: i }));
+  const ranked = planner.rankPath({ items }, { facts: [] });
+  assert.equal(ranked.path.length, 6);
+  assert.deepEqual(ranked.all.map((entry) => entry.id), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+});
+
+test("batch done prints the finished tracks and never the loose list", { timeout: 120000 }, (t) => {
+  const p = simplify(t);
+  p.seed([stored(1, { stage: "done" }), stored(2, { aim: "ship", gain: "small", size: "S" })], { batch: { name: "b1", goal: null, ids: [], at: new Date().toISOString() } });
+  writePlan(p, [track("t", [1], { name: "T" })]);
+  const text = p.ok("batch", "done");
+  assert.match(text, /Track T: all 1 stor/);
+  assert.doesNotMatch(text, /#2\b/);
+  assert.doesNotMatch(text, /loose|in no track/i);
+});
