@@ -122,7 +122,7 @@ test("file times start a rebuild, the content decides; once a minute everything 
   const file = path.join(where.dir, "stories.json");
   const ticks = async (count = 6) => { const from = clock.n; await until(() => clock.n >= from + count); };
   const stat = fs.statSync(file);
-  fs.utimesSync(file, new Date(stat.atimeMs), new Date(stat.mtimeMs + 5000)); // new time, same content
+  fs.utimesSync(file, new Date(stat.atimeMs), new Date((Math.floor(stat.mtimeMs / 1000) + 5) * 1000)); // new time, same content; whole seconds: a fraction can come back 1 ms lower on Linux
   await ticks();
   assert.equal(page.rowsMessages().length, 0, "a new file time alone sends nothing");
   const text = fs.readFileSync(file, "utf8");
