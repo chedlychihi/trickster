@@ -355,7 +355,9 @@
         "test/story/**/*.test.js",
         "test/journeys/ux-round-texts.test.js",
         "test/journeys/ux-round-knob.test.js",
-        "test/journeys/story-screens.test.js"
+        "test/journeys/story-screens.test.js",
+        "test/journeys/checked-waits.test.js",
+        "test/journeys/checked-waits-2.test.js"
       ]
     },
     {
