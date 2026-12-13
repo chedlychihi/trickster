@@ -48,6 +48,8 @@ never the backlog. Triage and spec rounds: `list.md`.
 
 `notice.md`: read the report and its hand-off, update the story, review the build, ship, fill the free slot with the
 user's pick, then tell the user in at most 5 lines only what changed for them, ending with their next action when one waits on them.
+After every agent's end, `trickster next #<id>` names the step that follows, who does it and the command.
+When the owner asks "what now": `trickster next`, one line for each story in flight.
 
 ## Slots, modes, merging
 

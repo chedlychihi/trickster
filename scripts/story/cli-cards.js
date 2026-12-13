@@ -163,7 +163,7 @@ function batchDone(store, { out, err, verb }) {
   const done = store.change((current) => {
     const { batch: _, ...rest } = current;
     const items = current.items.map(({ filedInBatch, ...item }) => (waiting({ ...item, filedInBatch }) ? { ...item, ...(item.probe ? {} : { expiresAt: new Date(store.now() + days * 86400000).toISOString() }), touchedAt: at } : item));
-    return { list: { ...rest, items } };
+    return { list: { ...rest, lastBatch: { at: list.batch.at }, items } }; // the start of the batch it closes: the notes older than it are due (#917)
   });
   if (done.error) { err(done.error); return 1; }
   out(`Batch ${list.batch.name} done: ${shown} idea${shown === 1 ? "" : "s"} filed during it start${shown === 1 ? "s" : ""} the ${days} days now`);

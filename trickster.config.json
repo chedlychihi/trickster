@@ -258,6 +258,7 @@
         "test/story-outside-change.test.js",
         "test/story-outside-clean.test.js",
         "test/journeys/status.test.js",
+        "test/journeys/workflow-map.test.js",
         "test/status-view.test.js",
         "test/status-readers.test.js",
         "test/status-tracks.test.js",
@@ -271,7 +272,10 @@
         "test/story/**",
         "test/journeys/ux-round-texts.test.js",
         "test/journeys/ux-round-knob.test.js",
-        "test/journeys/story-screens.test.js"
+        "test/journeys/story-screens.test.js",
+        "test/journeys/list-notes.test.js",
+        "test/journeys/list-notes-batch.test.js",
+        "test/journeys/list-notes-guards.test.js"
       ],
       "testGlob": [
         "test/phase3-stories.test.js",
@@ -341,6 +345,7 @@
         "test/story-outside-change.test.js",
         "test/story-outside-clean.test.js",
         "test/journeys/status.test.js",
+        "test/journeys/workflow-map.test.js",
         "test/status-view.test.js",
         "test/status-readers.test.js",
         "test/status-tracks.test.js",
@@ -357,7 +362,10 @@
         "test/journeys/ux-round-knob.test.js",
         "test/journeys/story-screens.test.js",
         "test/journeys/checked-waits.test.js",
-        "test/journeys/checked-waits-2.test.js"
+        "test/journeys/checked-waits-2.test.js",
+        "test/journeys/list-notes.test.js",
+        "test/journeys/list-notes-batch.test.js",
+        "test/journeys/list-notes-guards.test.js"
       ]
     },
     {

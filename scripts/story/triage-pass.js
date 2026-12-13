@@ -41,6 +41,11 @@ function check(store, state, answers, env, cwd, out) {
   const proofs = P.proofsOf(answers, { env, cwd });
   for (const answer of answers) {
     const item = list.items.find((one) => one.id === answer.id), packed = state.packed.find((one) => one.id === answer.id);
+    if (answer.notes) { // a punch list's group: each note is compared with its packed text
+      const proved = item && require("./list-notes").prove(answer, item, proofs.tracked);
+      if (proved) valid.push(proved); else dropped.push(`#${answer.id} notes ${answer.notes.join(", ")}: changed since the pack`);
+      continue;
+    }
     if (P.stamp(item, plan) !== packed.stamp) { dropped.push(`#${answer.id}: changed since the pack`); continue; }
     expected[answer.id] = packed.stamp;
     valid.push(P.prove(answer, item, list, proofs));
@@ -105,7 +110,7 @@ function run(rest, { store, env = process.env, out, err, cwd = store.root, calle
       if (verb === "pack") {
         const list = store.read(), plan = State.planOf(store), found = counts(store, list, plan);
         const items = found.items.slice(0, 150);
-        out(State.pack(store, state, list, plan, items, found.items.length - items.length));
+        out(State.pack(store, state, list, plan, items, found.items.length - items.length, cwd));
         out(`${items.length} items; ${found.items.length - items.length} more wait. ${items.length < 5 ? "Main conversation answers; no agent." : "One agent on the cheapest model."}`);
         return 0;
       }
@@ -133,11 +138,13 @@ function run(rest, { store, env = process.env, out, err, cwd = store.root, calle
   } catch (error) { return fail(error.message); }
 }
 
-/** Setting a home (value 13) is the main conversation's, never an agent's and never Away: a refusal, nothing changed. "" when allowed. */
-function homeRefusal(store, { env = process.env, cwd, caller }) {
-  if (env.TRICKSTER_AGENT || caller?.()) return "Agents propose a home: ask the main conversation to place it; nothing was changed";
+/** What the owner decides is the main conversation's, never an agent's and never Away: a refusal, nothing changed. "" when allowed. */
+function ownerRefusal(store, { env = process.env, cwd, caller }, { agent, away }) {
+  if (env.TRICKSTER_AGENT || caller?.()) return `${agent}; nothing was changed`;
   if (require("../lib/workflow-mode").currentMode(cwd || store.root, store.config) !== "Away") return "";
-  return `Away: no home is set; nothing was changed. ${waitingLine(store) || "Triage waits until you return"}`;
+  return `Away: ${away}; nothing was changed. ${waitingLine(store) || "Triage waits until you return"}`;
 }
+/** Setting a home (value 13) */
+const homeRefusal = (store, context) => ownerRefusal(store, context, { agent: "Agents propose a home: ask the main conversation to place it", away: "no home is set" });
 
-module.exports = { run, counts, statusLine, waitingLine, batchLine, homeRefusal };
+module.exports = { run, counts, statusLine, waitingLine, batchLine, homeRefusal, ownerRefusal };

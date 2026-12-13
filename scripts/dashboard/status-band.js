@@ -115,4 +115,4 @@ function statusHtml(state) {
 }
 
 const statusPart = (state) => part("status", statusHtml(state));
-module.exports = { withBoardNeeds, statusData, statusHtml, statusPart, tracksHtml, nextHtml, needsHtml };
+module.exports = { modelOf, withBoardNeeds, statusData, statusHtml, statusPart, tracksHtml, nextHtml, needsHtml };

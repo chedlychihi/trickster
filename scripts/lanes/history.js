@@ -62,7 +62,7 @@ function findingsOf(file, runs, slowSeconds) {
 }
 
 /** The findings as notes of the open punch list, made when there is none → { id } or { error } */
-function fileNotes(ctx, texts) {
+function fileNotes(ctx, found) {
   const S = require("../story/stories");
   const { logEntry } = require("../story/management");
   const store = require("../story/store").openStore(ctx.root, { config: ctx.config });
@@ -71,9 +71,9 @@ function fileNotes(ctx, texts) {
     const open = list.items.find((item) => item.title === TITLE && item.stage !== "done");
     let result = open ? { list, item: open } : S.addStory(list, { title: TITLE, details: "Slow and flaky test files found by trickster check, one note per file and kind." },
       { by: "claude", now, kinds: store.kinds, config: store.config });
-    for (const text of texts) {
+    for (const { text, file } of found) {
       if (result.error) return result;
-      result = S.withItem(result.list, result.item.id, (item) => logEntry(item, "note", text.slice(0, 2000), { now }), { now });
+      result = S.withItem(result.list, result.item.id, (item) => logEntry(item, "note", text.slice(0, 2000), { now, fields: { files: [file] } }), { now });
     }
     return result;
   });
@@ -117,7 +117,7 @@ function health(ctx) {
         .flatMap((name) => findingsOf(name, data.files[name].runs, slowFileSeconds).map((one) => ({ ...one, id: `${one.kind} ${name}` })))
         .filter((one) => !data.reported[one.id]);
       if (!found.length) return;
-      const noted = onFinding === "story" ? guarded("test health", () => fileNotes(ctx, found.map((one) => one.text))) : {};
+      const noted = onFinding === "story" ? guarded("test health", () => fileNotes(ctx, found.map((one) => ({ text: one.text, file: one.id.slice(one.kind.length + 1) })))) : {};
       if (!noted) return;
       if (noted.error) { say(`test health: ${noted.error}`); return; } // not reported: a later check tries again
       for (const one of found) {
@@ -153,7 +153,7 @@ function explain(ctx, { file, id, at }, diagnosis) {
   if (done.error) throw new Error(done.error);
   if (missing) {
     const finding = findingsOf(file, data.files[file].runs, ctx.config.tests.slowFileSeconds).find((one) => one.kind === "slow");
-    const noted = fileNotes(ctx, [`${finding?.text || `slow: ${file}`}; why: ${text}`]);
+    const noted = fileNotes(ctx, [{ text: `${finding?.text || `slow: ${file}`}; why: ${text}`, file }]);
     if (noted.error) throw new Error(noted.error);
   }
 }

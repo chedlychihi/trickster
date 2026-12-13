@@ -60,7 +60,7 @@ const EXTENSION = {
   lane: obj(LANE, ["name", "command", "files"]),
   agents: obj({ dir: str }, ["dir"]),
   skills: obj({ dir: str }, ["dir"]),
-  stage: obj({ name: rule(str, plain, "must not be an Object.prototype name"), after: str, endsWith: str }, ["name", "after", "endsWith"]),
+  stage: obj({ name: rule(str, plain, "must not be an Object.prototype name"), after: str, endsWith: str, line: str }, ["name", "after", "endsWith"]), // line: one plain-words line for the workflow map (#874)
   importer: obj({ name: str, module: str }, ["name", "module"]),
   kind: obj({ name: kindName, like: str }, ["name", "like"]), // a story kind behaving as `like` for the gates
   fact: obj({ name: kindName, requires: list(str) }, ["name"]), // a fact kind; requires: the data it can't do without
