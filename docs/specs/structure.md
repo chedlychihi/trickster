@@ -46,8 +46,8 @@ Leaving and off:
 
 ## Spec values
 
-1. Order: 1 measure, 2 settings, 3 core and parts, 4 packs, 5 page (the owner, 05-12). Each step is a story of its own. Step 1 may be built now, since it changes nothing for users. Steps 2 to 5 start after the first user project has worked with
-   trickster for two weeks, so that real use decides what is core.
+1. Order: 1 measure, 2 settings, 3 core and parts, 4 packs, 5 page (the owner, 05-12). Each step is a story of its own. They follow one another in the running plan; none waits for the first user project (the owner, 13-12; the wait of 05-12 is
+   dropped). What is core is decided by value 4 and the table the owner confirms in step 3.
 2. Step 1, budgets, counted and not timed, because a shared machine's clock is no gate. A ceiling each, today's number: characters a session loads before the first word, size of the installed copy, and for `story show`, `story list`, `trickster check`
    with nothing to do and the hooks of one shell command: programs started, files read, modules loaded. One more area, `budgets`, in `scripts/audit/baseline.js`, with its rule: a ceiling only goes down; raising it needs the owner and a reason in the PR.
    Sizes and loaded modules may go over their ceiling by 5%, as the docs limit allows, so that ordinary work fits; programs started and files read are exact (the owner, 13-12). Seconds are printed beside it and never fail.
@@ -62,7 +62,7 @@ Leaving and off:
    nothing for a part that is off.
 6. Guards are never part of a part: the shell guard, the fact guard, the secret scan, the pinned-copy check, the merge gate. The core never loads a part's code to start: today it does (`config.js` reads `dashboard/tokens`, `statusline.js`
    `dashboard/running`, `orchestrate.js` three dashboard files, `cli-cards.js` `codex/kinds`). A test starts the core with every part's folder missing.
-7. Step 4, packs: rules only, no code, chosen at setup. Which packs come first is decided with the first user project's experience; until then today's rules stay where they are.
+7. Step 4, packs: rules only, no code, chosen at setup. Which packs come first is asked in step 4's own spec; until then today's rules stay where they are.
 8. Step 5, the page: one list by part, each setting with its value, its source in #631's words (session, clone, team, default), one line of what it does from the workflow map, and a control where it may be changed. A safety gate is shown with its
    reason and no control. It stands on the base of #911.
 9. An update switches nothing off: the update installs every part for a project that had them all, and says in one line which parts are on. Only a new setup proposes fewer. A part that is renamed later gets a repair step. One word per switch: where a
@@ -83,15 +83,15 @@ hand. Deleting what is little used: the owner wants every feature kept. Parts fi
 
 ## Design probe
 
-Uncovered: which packs a project wants → decided after two weeks of real use
+Uncovered: which packs a project wants → asked in step 4's spec
 General form: a part is a plugin on the core; a project's extension stays the way to add one's own
 Wins: step 1 stops the growth now; later a small project loads a third of the text
-Cost: step 3 moves many files and adds plugins to release together; it waits for real use on purpose
+Cost: step 3 moves many files and adds plugins to release together
 Changeability: a new feature is a part from its first day, or says why it is core
 
 ## Rollout
 
-Step 1 at once, the rest after two weeks of real use. Each step ships alone and is useful alone.
+Step 1 first, the others after it in order. Each step ships alone and is useful alone.
 Files of the later steps, named in their own specs: step 2, see #631; step 3, `.claude-plugin/`, `hooks/hooks.json`, `bin/trickster.js`, `scripts/install/setup.js`, `scripts/lib/config.js` and the files of value 6, `scripts/lib/migrations.js`;
   step 5, the base of #911.
 
@@ -113,7 +113,7 @@ Test files: `test/unit/budgets.test.js` (step 1), `test/journeys/structure-parts
 
 ## Critique
 
-Vision of 05-12: light, optional packs, a Settings page; plan now, build after the switch to the first user project. The owner put #661 into the running plan on 12-12.
+Vision of 05-12: light, optional packs, a Settings page; then planned for after the switch to the first user project. The owner put #661 into the running plan on 12-12 and dropped that wait on 13-12.
 Critic: spec-reviewer 13-12 at ae9d2109, 10 findings
 - a plugin cannot hide single parts for one project → Spec value 5, checked in the docs
 - the core loads parts' code today → Spec value 6
