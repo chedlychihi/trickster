@@ -141,7 +141,9 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   const redRuns = [...new Map(runs.map((run) => [`${run.kind} ${run.branch}`, run])).values()].filter((run) => run.status === "red" && since(run.at))
     .map((run) => `${run.kind} red on ${run.branch}: ${cut(run.red?.[0]?.lane || "red", 60)}`);
   section("New failures:", [...of(["red", "codex-red"]).map((one) => name(one.id)), ...redRuns, ...processWarnings({ facts: recent, now: store.now() })]);
-  return lines.length ? ["While you were away:", ...lines] : ["Nothing happened while you were away."];
+  const triage = require("./triage-pass").waitingLine(store);
+  if (triage && lines.length) lines.push(triage);
+  return lines.length ? ["While you were away:", ...lines] : triage ? ["Nothing happened while you were away.", triage] : ["Nothing happened while you were away."];
 }
 
 /** `trickster story orchestrate [--fix] [--batch-done] [--no-status]` → exit code */

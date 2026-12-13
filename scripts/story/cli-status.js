@@ -57,7 +57,7 @@ function build(store, { since = null, specBudget = SPEC_BUDGET_MS, deadline = In
   const model = statusModel({ list, facts, view, plan, checks, specs, config: store.config, now: store.now(), since: since ?? awaySince(store), skipped, withStates: modelOnly });
   if (modelOnly) return { model }; // the dashboard draws its own text: no print, no switch-line read
   // the switch lines and the Notes end the text, so the file and the print stay one text (test/journeys/status.test.js)
-  const text = [statusText(model, { max }), switchLine(store.root, "localGate"), lastChange(store.dir), notes].filter(Boolean).join("\n");
+  const text = [statusText(model, { max }), timed("triage", () => require("./triage-pass").statusLine(store, list, plan), ""), switchLine(store.root, "localGate"), lastChange(store.dir), notes].filter(Boolean).join("\n");
   return { model, text };
 }
 
@@ -109,7 +109,10 @@ function change(label, verbs, [verb, ...rest], { store, out, err, local }) {
 
 function run(command, args, context) {
   const { store, out, err } = context;
-  if (command === "track" && !["list", "loose"].includes(args[0])) return change("track", T.VERBS, args, context);
+  if (command === "track" && Object.hasOwn(T.VERBS, args[0] || "") && (context.env?.TRICKSTER_AGENT || context.caller?.())) { err("Agents propose a home: ask the main conversation to place it"); return 1; }
+  const refused = command === "track" && args[0] === "move" && require("./triage-pass").homeRefusal(store, context); // only a home waits for the owner in Away (value 13)
+  if (refused) { err(`trickster story track move: ${refused}`); return 1; }
+  if (command === "track" && args[0] && !args[0].startsWith("--") && !["list", "loose"].includes(args[0])) return change("track", T.VERBS, args, context);
   if (command === "status" && args[0] === "need") return change("status need", T.NEEDS, args.slice(1), context);
   if (command === "status" && args[0] === "step") return change("status step", STEPS, args.slice(1), context);
   const at = args.indexOf("--since");

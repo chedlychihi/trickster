@@ -16,11 +16,13 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     if (result.error) return fail(result.error);
     const verb = command === "done" ? "Done" : command;
     out(`${verb} #${result.item.id}: ${result.item.title}${result.warning ? `; ${result.warning}` : ""}`);
+    if (command === "idea" && require("./triage-proofs").modeOf(store) !== "off") out(`Active tracks: ${require("./tracks").activeOf(require("./tracks").readPlan(store.dir)).map((one) => one.name).join(", ") || "none"}`);
     if (command === "triage" && rest[1] === "accept" && !options.away && option("--track") !== undefined)
       out(require("./tracks").fillAccepted(store, result.item.id, option("--track")));
     return 0;
   };
   const id = (value) => local(value);
+  if (command === "triage" && ["pack", "check", "apply", "undo"].includes(rest[0])) return require("./triage-pass").run(rest, { store, env, out, err, cwd, caller });
   if (command === "milestones") { out(M.milestones(store.read().items)); return 0; }
   if (command === "main") {
     const args = rest.slice(1);

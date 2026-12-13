@@ -1,7 +1,7 @@
 // Work profiles (#813, docs/specs/work-profiles.md): the knobs of light, normal, turbo and night, `work.default` and
 // `work.awayMerge`. Optional keys, merged down to each profile's four knobs. Tests: test/unit/work-profiles*.test.js.
 const NAMES = ["light", "normal", "turbo", "night"];
-const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180 };
+const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180, triage: "on" };
 const DEFAULTS = {
   default: "normal", awayMerge: "any",
   profiles: {
@@ -19,6 +19,7 @@ const heavy = { type: "custom", check: (value, at) => (value === "heavySlots" ||
 const lessonMin = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 2 && value <= 20) ? [] : [`${at}: lessonMin must be 0 (off) or an integer from 2 to 20 (${JSON.stringify(value)})`]) }; // #891
 const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8 }, heavy, priority: { type: "enum", values: ["low", "normal"] }, stories: { type: "integer", min: 1, max: 20 }, builderCheck: { type: "enum", values: ["related", "touched", "all"] }, specCases: { type: "enum", values: ["block", "warn"] }, // #896
   planOrder: { type: "enum", values: ["track", "gain"] }, prepareMinutes: { type: "integer", min: 0, max: 1440 }, // #855
+  triage: { type: "enum", values: ["on", "ask", "off"] }, // #713
   specReady: { type: "enum", values: ["block", "warn"] }, refinement: { type: "enum", values: ["always", "ask", "never"] }, // #857
   staleSpecs: { type: "enum", values: ["block", "warn"] }, // #894
   lessonMin, uxFindings: { type: "object", required: [], keys: { big: { type: "integer", min: 0, max: 20 }, small: { type: "integer", min: 0, max: 20 } } }, // #892
