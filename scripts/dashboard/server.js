@@ -28,13 +28,13 @@ const { createPrs } = require("./prs");
 const { panelAction, bodyCap, pictureFile } = require("./actions-panel");
 const { readReport } = require("./reports");
 const { renderMarkdown } = require("./markdown");
+const { ROUTES, rightOf } = require("./routes");
+const { stateData } = require("./rows");
 
-const ASSETS = { ...Object.fromEntries(SHEETS.map((name) => [name, "text/css; charset=utf-8"])), "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "board-peek.js": "text/javascript; charset=utf-8", "key.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8",
+const ASSETS = { ...Object.fromEntries(SHEETS.map((name) => [name, "text/css; charset=utf-8"])), "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "board-peek.js": "text/javascript; charset=utf-8", "key.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8", "rows.js": "text/javascript; charset=utf-8",
   "board-status.js": "text/javascript; charset=utf-8", "board-chips.js": "text/javascript; charset=utf-8", "panel.js": "text/javascript; charset=utf-8", "panel-edit.js": "text/javascript; charset=utf-8" };
 const BODY_MAX = 16 * 1024;
-const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage", "/api/stories/<id>/answer", "/api/inbox/<id>/triage", "/api/checks/<id>/stop",
-  "/api/stories/<id>/steps", "/api/stories/<id>/steps/<n>", "/api/stories/<id>/note", "/api/stories/<id>/edit", "/api/stories/<id>/pictures",
-  "/api/stories/<id>/subs", "/api/story/<id>/first-use", "/api/story/<id>/look", "/api/key", "/api/key/code", "/api/key/new"];
+const POST_ROUTES = ROUTES.filter((one) => one.method === "POST").map((one) => one.path); // the table of addresses (routes.js)
 
 /** This PC's GitHub login through gh's own login, or "" */
 const ghLogin = (root) => ghAsync(["api", "user", "--jq", ".login"], { cwd: root }).then((out) => (out ?? "").trim());
@@ -88,7 +88,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
   const log = dir ? logTo({ file: path.join(dir, "logs", "dashboard.log") }) : () => {};
   // Read once; the tag names the version, so a browser keeps its copy until another version (or another asset) answers
   const assets = new Map(Object.keys(ASSETS).map((name) => {
-    const body = fs.readFileSync(path.join(__dirname, "assets", name), "utf8");
+    const body = fs.readFileSync(path.join(__dirname, ...(name === "rows.js" ? [] : ["assets"]), name), "utf8"); // rows.js is read by the server and the page
     return [name, { body, etag: `"${require("../../package.json").version}-${crypto.createHash("sha256").update(body).digest("hex").slice(0, 16)}"` }];
   }));
   const events = createEvents({ read, snapshot: parts.snapshot, version: versionIn, boot, tickMs, pingMs, onOpen: prs.open, onIdle: prs.idle });
@@ -128,6 +128,11 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
     if (name === "api" && id === "events" && !more) return events.subscribe(req, res);
     const state = read();
     state.query = url.searchParams;
+    if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...stateData(state, new Date(now()).toISOString()) }); // the Board's state as data, no key (a read)
+    if (name === "api" && id === "state" && more === "story" && route.length === 4) { // the long texts of one opened story
+      const item = state.list.items.find((one) => String(one.id) === route[3]);
+      return item ? send(res, 200, { id: item.id, details: item.details, doneWhen: item.doneWhen, steps: item.steps, log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom }) : send(res, 404, { error: "Not found" });
+    }
     if (name === "api" && id === "reports" && route.length === 4) {
       const report = readReport(root, state.config, more, route[3]);
       if (report.status !== 200 || url.searchParams.has("file")) return send(res, 404, { error: "Not found" });
@@ -162,7 +167,6 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
       const given = await readBody(req, 1024);
       return codes.use(given.code) ? send(res, 200, { key }) : send(res, 403, { error: "This link was used or is too old. Run: trickster dashboard --link" });
     }
-    if (!tokenOk(req)) return send(res, 403, { error: "This browser can only look. To make changes, run: trickster dashboard --link", code: "key" });
     if (parts.join("/") === "api/key/code") return send(res, 200, { code: codes.mint() });
     if (parts.join("/") === "api/key/new") { // `--new-key` writes the file first, then tells us: from now on the old key is refused, and so is every link made before
       const next = String((await readBody(req, 1024)).key ?? "");
@@ -200,6 +204,10 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
     if (String(req.headers.host).toLowerCase().startsWith("localhost:")) return send(res, 307, "", "text/plain", { location: `http://127.0.0.1:${server.address().port}${req.url}` });
     if (dir && !fs.existsSync(path.join(dir, "dashboard-key"))) try { writeKey(dir, key); } catch (error) { log(`the key file was not written again (the next request tries): ${error.message}`); } // the file was removed: the same key, so the browsers go on
     if (foreignOrigin(req)) return send(res, 403, { error: "Requests from another page are refused" });
+    if (!["GET", "HEAD", "POST"].includes(req.method)) return send(res, 405, { error: "Method not allowed" });
+    const right = rightOf(req.method, url.pathname); // the one table of addresses: none, not served; the key check reads the right from it
+    if (right === null) return send(res, 404, { error: "Not found" });
+    if (right === "key" && !tokenOk(req)) return send(res, 403, { error: "This browser can only look. To make changes, run: trickster dashboard --link", code: "key" });
     if (req.method === "GET" || req.method === "HEAD") return get(req, res, parts, url);
     if (req.method === "POST") { cache.drop(); try { return await post(req, res, parts); } finally { cache.drop(); } } // never a kept state across a write
     return send(res, 405, { error: "Method not allowed" });
