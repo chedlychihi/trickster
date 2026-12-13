@@ -153,7 +153,7 @@ function uses(map, args, extra) {
 function branchChanges(root) {
   const git = (...args) => { try { return execFileSync("git", ["-c", "core.quotepath=off", ...args], { cwd: root, encoding: "utf8", timeout: 20000, windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).split("\n").filter(Boolean); } catch { return null; } };
   let base = null;
-  try { base = require("../lib/config").loadConfig(root)?.branches?.base; } catch { /* the default */ }
+  try { base = require("../lib/config").loadConfig(root)?.branches?.base; } catch { base = null; }
   const { remoteBase } = require("../lib/branches");
   const committed = git("diff", "--name-only", `${remoteBase(base || "main")}...HEAD`) || git("diff", "--name-only", `${base || "main"}...HEAD`) || [];
   return [...new Set([...committed, ...(git("ls-files", "-m", "-o", "--exclude-standard") || [])])];
