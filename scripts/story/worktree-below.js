@@ -7,18 +7,25 @@ const { gitWith } = require("../ship/context");
 
 const git = gitWith(20000);
 
-/** The folders at or below `dir` that hold a `.git` (a folder or a file), links never followed; a repository is not searched further. Throws when a folder cannot be read */
+const real = (dir) => { try { return fs.realpathSync.native(dir).toLowerCase(); } catch (error) { return path.resolve(dir).toLowerCase(); } };
+
+/** The folders at or below `dir` that hold a `.git` (a folder or a file) or are bare repositories (HEAD, objects and refs), links never followed; the search goes on below a repository, past its `.git`. Throws when a folder cannot be read */
 function reposBelow(dir, found = []) {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
-  if (entries.some((entry) => entry.name === ".git")) { found.push(dir); return found; }
-  for (const entry of entries) if (entry.isDirectory() && !entry.isSymbolicLink()) reposBelow(path.join(dir, entry.name), found);
+  const names = new Set(entries.map((entry) => entry.name));
+  if (names.has("HEAD") && names.has("objects") && names.has("refs") && !names.has(".git")) { found.push(dir); return found; } // a bare repository has nothing of ours below it
+  if (names.has(".git")) found.push(dir);
+  for (const entry of entries) if (entry.isDirectory() && !entry.isSymbolicLink() && entry.name !== ".git") reposBelow(path.join(dir, entry.name), found);
   return found;
 }
 
 /** Why a repository of its own holds work that only this folder has, or null: a commit no remote has, a changed, untracked or stashed file, or it cannot be read */
 function repoHolds(repo) {
   try {
+    const bare = !fs.existsSync(path.join(repo, ".git")); // a bare one: no work tree, so no status, stash or top folder to ask
+    if (!bare && real(git(repo, "rev-parse", "--show-toplevel")) !== real(repo)) return "cannot be read"; // a `.git` without HEAD: git answers for the folder around it
     if (git(repo, "rev-list", "--all", "--not", "--remotes", "--max-count=1")) return "a commit no remote has";
+    if (bare) return null;
     if (git(repo, "status", "--porcelain", "--untracked-files=all")) return "a changed or untracked file";
     if (git(repo, "stash", "list")) return "a stash";
   } catch (error) { return "cannot be read"; }

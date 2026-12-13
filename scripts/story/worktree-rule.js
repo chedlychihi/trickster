@@ -80,7 +80,7 @@ function judgeTree(ctx, held, main, { story, facts, wait, trees }) {
   if (at && Date.now() - Date.parse(at) < 12 * HOURS) return out("an agent works on it");
   const running = agentsOf(ctx); // a worktree of the story a listed agent younger than 12 hours works on stays (sync.js clears story.agent once the story is resolved)
   if (!running) return out("the list of running agents cannot be read");
-  if (story.id && running.some((one) => Number(/^#(\d+)/.exec(one.job || "")?.[1]) === story.id && Date.now() - Date.parse(one.since) < 12 * HOURS)) return out("an agent works on it");
+  if (story.id && running.some((one) => Number(/^#(\d+)/.exec(one.job || "")?.[1]) === story.id && !(Date.now() - Date.parse(one.since) >= 12 * HOURS))) return out("an agent works on it"); // a time that cannot be read counts as young
   const open = sessionIn(ctx, dir);
   if (open) return out(open);
   const status = statusOf(dir);
