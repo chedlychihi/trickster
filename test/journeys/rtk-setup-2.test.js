@@ -42,6 +42,22 @@ test("a hook entry the user changed since is named and left; the rest is taken b
   assert.ok(hookCommands(w.settings).some((command) => command.endsWith("--my-flag")), "the changed entry stays");
 });
 
+test("a changed hook entry that still names our program: the program stays too and the line says so; a later remove, the entry gone, takes everything", T, async (t) => {
+  const w = await world(t).offer();
+  await installed(w);
+  edit(w.settings, (json) => { json.hooks.PreToolUse[0].hooks[0].command += " --my-flag"; });
+  const run = await w.remove();
+  assert.match(run.text, /changed/i);
+  assert.match(run.text, /stays/i, "the line says the program stays");
+  assert.equal(fs.existsSync(w.program), true, "every command of the user would fail without it");
+  assert.equal(fs.existsSync(w.record), true, "what stands is still named");
+  assert.ok(hookCommands(w.settings).some((command) => command.endsWith("--my-flag")));
+  edit(w.settings, (json) => { json.hooks.PreToolUse = []; });
+  assert.equal((await w.remove()).code, 0);
+  assert.equal(fs.existsSync(w.program), false, "the user's change is gone: the program goes");
+  assert.equal(fs.existsSync(w.record), false);
+});
+
 test("the user's own rtk config is never changed by an install or a remove; the missing names are printed", T, async (t) => {
   const w = await world(t).offer();
   const own = '[tracking]\nenabled = false\n[hooks]\nexclude_commands = ["git diff"]\n';

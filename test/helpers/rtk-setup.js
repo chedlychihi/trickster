@@ -71,8 +71,20 @@ function stub() {
     + 'Action<string> add=x=>s.Append(\'"\').Append(x.Replace("\\"","\\\\\\"")).Append("\\" ");add(Environment.GetEnvironmentVariable("FAKE_JS"));'
     + 'add(Process.GetCurrentProcess().MainModule.FileName);foreach(var x in a)add(x);var i=new ProcessStartInfo(Environment.GetEnvironmentVariable("FAKE_NODE")){UseShellExecute=false,Arguments=s.ToString()};'
     + "var p=Process.Start(i);p.WaitForExit();return p.ExitCode;}}");
-  const built = spawnSync(CSC, ["/nologo", `/out:${path.join(own, "stub.exe")}`, source], { encoding: "utf8", windowsHide: true, timeout: 60000 });
-  if (built.status !== 0) throw new Error(`csc failed: ${built.stdout}${built.stderr}`);
+  // on some Windows machines the copies of a freshly built exe are refused at launch (spawn error UNKNOWN) for the whole process: built again until a copy starts
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const built = spawnSync(CSC, ["/nologo", `/out:${path.join(own, "stub.exe")}`, source], { encoding: "utf8", windowsHide: true, timeout: 60000 });
+    if (built.status !== 0) throw new Error(`csc failed: ${built.stdout}${built.stderr}`);
+    const probeEnv = { ...process.env, FAKE_NODE: process.execPath, FAKE_JS: __filename, FAKE_LOG: path.join(own, "probe.log"), FAKE_REAL_TAR: REAL_TAR };
+    let probe = { error: null };
+    for (const [n, wait] of [[1, 0], [2, 2500]]) { // a copy at once, then another after the scanner had its time
+      if (wait) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, wait);
+      fs.copyFileSync(path.join(own, "stub.exe"), path.join(own, `probe${n}.exe`));
+      probe = spawnSync(path.join(own, `probe${n}.exe`), [], { env: probeEnv, windowsHide: true, timeout: 20000 });
+      if (probe.error) break;
+    }
+    if (!probe.error) break;
+  }
   return (stubFile = path.join(own, "stub.exe"));
 }
 /** A fake program at `file`; `sidecar` ({ version, hook }) sets what it answers, else the environment's FAKE_RTK_VERSION / FAKE_RTK_HOOK */
@@ -180,7 +192,9 @@ if (require.main === module && process.argv[2] === "--run-install") { // a secon
     const side = fs.existsSync(`${exe}.fake.json`) ? JSON.parse(fs.readFileSync(`${exe}.fake.json`, "utf8")) : {};
     const version = side.version || process.env.FAKE_RTK_VERSION, hook = side.hook || process.env.FAKE_RTK_HOOK;
     if (args[0] === "--version") console.log(`rtk ${version}`);
-    else if (args[0] === "hook" && args[1] === "check") console.log(hook === "ok" ? `rtk ${args.slice(2).join(" ")}` : args.slice(2).join(" ")); // a working hook rewrites
+    else if (args[0] === "hook" && args[1] === "check") { // as the real 1.2.1: a rewrite prints `rtk <command>`; a command it leaves alone prints this and exits 1
+    if (hook === "ok") console.log(`rtk ${args.slice(2).join(" ")}`); else { console.log(`No rewrite for: ${args.slice(2).join(" ")}`); process.exitCode = 1; }
+  }
     else if (args[0] === "hook" && args[1] === "claude") console.log("{}");
     else process.exitCode = 2;
   }
