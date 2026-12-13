@@ -47,10 +47,10 @@ test("counts: a UI story waiting for Look OK is one look, 2 minutes; a `later` l
   assert.match(steps, /Needs you: .*2 morning/, "two later log entries; a plain step is not counted; a morning: step text is refused as an idea since #438 Fix 2");
 });
 
-test("counts: open issues without a story and inbox ideas are each a triage item, 3 minutes each; singular and plural", (t) => {
+test("counts: only an open issue without a story is a triage item, 3 minutes; Inbox ideas are in the `To triage:` line (#713), not here", (t) => {
   const line = needs(t, { issues: [{ number: 71, title: "Search is slow", state: "OPEN" }, { number: 72, title: "Closed", state: "CLOSED" }, { number: 73, title: "Odd", state: "OPEN" }],
     stories: [["Idea one", "--stage", "inbox"], ["Idea (#73)", "--stage", "inbox"]] });
-  assert.match(line, /Needs you: 3 triage items\b.*\(about 9 min\)/, "issue 71 and 2 inbox ideas; the closed issue and the linked #73 are not counted twice");
+  assert.match(line, /Needs you: 1 triage item\b.*\(about 3 min\)/, "issue 71 only: the 2 inbox ideas are not counted, the closed issue and the linked #73 neither");
 });
 
 test("counts: a merge needs green checks AND an approved review", (t) => {
