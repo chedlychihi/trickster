@@ -151,7 +151,7 @@ Critic: spec-reviewer 12-12 at f2643431, 8 findings
 - too big for one story, cut it in three → owner: all in one
 - `goal` collides with the batch's goal, tiny stories would always win, value 11 needs little code → Spec value 1
 Owner: agreed 12-12, values 23c3f218
-Checked: 13-12 at main 31b611cac, Read the changes of planner.js, needs-you.js and plan.md since the tests: #894 adds the Stale line and skips a stale story in the away plan, which is value 9's skip with a name; #857 and #892 add knobs beside planOrder and prepareMinutes. No value changes.
+Checked: 13-12 at main 6c0c94c89, Read at main 6c0c94c8: #916 adds one background start after story batch done has printed its line; value 8 prints the finished tracks before it. No value of this spec rests on the test findings or on fast-tests.md.
 
 ## Status
 agreed 12-12. tests first: the branch commit "Tests first: track criteria (#855)" (failing). Next: the builder, after #894 is on main.
