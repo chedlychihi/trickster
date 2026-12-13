@@ -35,7 +35,7 @@ Open questions: none.
 
 First and daily:
 - 1. the test-writer ends 2. status says `next: build, by the builder or Codex` with the command 3. the builder starts → test: workflow-map
-- 1. a PR is approved and green, a second one too 2. the line names the merge train and that it is off, with its setting → test: workflow-map
+- 1. a PR is approved and green, a second one too 2. the line names merging while Away and that it is off, with its setting → test: workflow-map
 Failure and recovery:
 - 1. a story has a state the map does not know 2. the line says so and names `trickster story show` → test: workflow-map
 Another person or machine:
@@ -50,7 +50,7 @@ Leaving and off:
 2. `trickster next [#id]` (no id: every story in flight, one line each) prints at most 6 lines: where it is, what comes next, who, the exact command, what is yours (`Yours: look at the picture and say OK`, or `Yours: nothing`), and
    value 3's line. `--json` too. It reads what is recorded: the state word, the route, open questions, holds, the PR. What no record holds is not guessed: `the builder or Codex (trickster codex kind <id> says which)`. It
    starts nothing. The one-line form is a new line after each story in flight in `trickster story status`, which a session start prints too, and the story panel's "Next:" says the same.
-3. Settings in place: the first two settings of that step that are not at their default, or that keep a named part off (`merge train: off here, work.awayMerge is none`), with the value the code reads and where it is changed.
+3. Settings in place: the first two settings of that step that are not at their default, or that keep a named part off (`merging while Away: off here, work.awayMerge is none`), with the value the code reads and where it is changed.
 4. A part this clone has never used says so: `not yet used here: <its one line>`. It is worked out from the facts, nothing is remembered: the line stays until the part was used once, then it is gone for good.
 5. It cannot drift: one test compares both ways. From the code to the map: every state word, work profile, mode, merge route, shipped skill and agent has an entry, or one that says `part: false` with its reason (`windows-shell`: a helper).
    From the map to the code: every command, skill, agent and setting it names exists. `trickster doctor` does the same for a project's own stages, skills and agents, one line each.
