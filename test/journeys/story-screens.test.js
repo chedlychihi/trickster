@@ -18,7 +18,6 @@ const { ROOT } = require("../helpers/project");
 const { gating } = require("../helpers/review-gate");
 const Facts = require(path.join(ROOT, "scripts", "story", "facts.js"));
 
-const T = { timeout: 120000 };
 const MINUTE = 60000;
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(12)]);
 const BOARD = "Board 1440", NARROW = "Board 390";
@@ -27,18 +26,18 @@ const BOARD = "Board 1440", NARROW = "Board 390";
 
 const names = (labels) => require(path.join(ROOT, "scripts", "dashboard", "board-card.js")).beforeAfter(labels.map((label, at) => ({ path: `pictures/p${at}.png`, ...(label ? { label } : {}) }))).map(([, name]) => name);
 
-test("a card shows the first and the last picture, named Before and After by their labels, in any letter case", T, () => {
+test("a card shows the first and the last picture, named Before and After by their labels, in any letter case", { timeout: 120000 }, () => {
   assert.deepEqual(names([`Before: ${BOARD}`, `${BOARD}: final`, `After: ${BOARD}`]), ["Before", "After"]);
   assert.deepEqual(names(["before home", "after home"]), ["Before", "After"]);
   assert.deepEqual(names(["BEFORE: x", "AFTER: x"]), ["Before", "After"]);
 });
 
-test("a card names a drawing Agreed: the last picture while the story is not built, the first when it is the only one", T, () => {
+test("a card names a drawing Agreed: the last picture while the story is not built, the first when it is the only one", { timeout: 120000 }, () => {
   assert.deepEqual(names([`Before: ${BOARD}`, `${BOARD}: final`]), ["Before", "Agreed"]);
   assert.deepEqual(names([`${BOARD}: final`]), ["Agreed"]);
 });
 
-test("an extra picture at the end does not push the After out of the card: the first Before and the newest After show (owner 13-12)", T, () => {
+test("an extra picture at the end does not push the After out of the card: the first Before and the newest After show (owner 13-12)", { timeout: 120000 }, () => {
   const all = [`Before: ${BOARD}`, `${BOARD}: final`, `After: ${BOARD}`];
   assert.deepEqual(names([...all, "notes é"]), ["Before", "After"]);
   assert.deepEqual(names([...all, null]), ["Before", "After"]);
@@ -46,12 +45,12 @@ test("an extra picture at the end does not push the After out of the card: the f
   assert.deepEqual(names(["notes é", `Before: ${BOARD}`]), ["Before"]);
 });
 
-test("an unlabelled pair keeps today's names: first Before, last After; one alone is Before", T, () => {
+test("an unlabelled pair keeps today's names: first Before, last After; one alone is Before", { timeout: 120000 }, () => {
   assert.deepEqual(names([null, null]), ["Before", "After"]);
   assert.deepEqual(names([null]), ["Before"]);
 });
 
-test("the story panel lists every picture in order with its name: Before, Agreed, After; another label stays as it is", T, () => {
+test("the story panel lists every picture in order with its name: Before, Agreed, After; another label stays as it is", { timeout: 120000 }, () => {
   const { pictures } = require(path.join(ROOT, "scripts", "dashboard", "panel.js"));
   const list = (labels) => [...pictures({ pictures: labels.map((label, at) => ({ path: `pictures/p${at}.png`, label })) }).matchAll(/<figcaption>([^<]*)<\/figcaption>/g)].map((one) => one[1]);
   assert.deepEqual(list([`Before: ${BOARD}`, `${BOARD}: final`, `After: ${BOARD}`]), ["Before", "Agreed", "After"]);
@@ -72,7 +71,7 @@ function screened(t, { work, base, ui = { files: ["**/*.html"] } } = {}) {
   return p;
 }
 
-test("the story CLI stores each picture with its time, in the order they came", T, (t) => {
+test("the story CLI stores each picture with its time, in the order they came", { timeout: 120000 }, (t) => {
   const p = screened(t);
   const before = Date.now() - 5000;
   for (const label of [`Before: ${BOARD}`, `${BOARD}: final`, `After: ${BOARD}`]) p.pic(label);
@@ -112,7 +111,7 @@ const accepted = (p, message = report(p)) => {
   assert.equal(p.factsOf("built").length, 1, "built is recorded");
 };
 
-test("a screen change with an agreed drawing and no After picture: built is refused naming the picture, its command and `no picture:`", T, (t) => {
+test("a screen change with an agreed drawing and no After picture: built is refused naming the picture, its command and `no picture:`", { timeout: 120000 }, (t) => {
   const p = screened(t);
   p.pic(`Before: ${BOARD}`); p.pic(`${BOARD}: final`);
   built(p);
@@ -121,7 +120,7 @@ test("a screen change with an agreed drawing and no After picture: built is refu
   assert.equal(p.factsOf("built").length, 0, "no built fact");
 });
 
-test("the After picture of the agreed drawing, newer than the tests, lets built through", T, (t) => {
+test("the After picture of the agreed drawing, newer than the tests, lets built through", { timeout: 120000 }, (t) => {
   const p = screened(t);
   p.pic(`${BOARD}: final`);
   built(p);
@@ -129,7 +128,7 @@ test("the After picture of the agreed drawing, newer than the tests, lets built 
   accepted(p);
 });
 
-test("a `no picture: <reason>` line passes built instead, and the story's log keeps it", T, (t) => {
+test("a `no picture: <reason>` line passes built instead, and the story's log keeps it", { timeout: 120000 }, (t) => {
   const p = screened(t);
   p.pic(`${BOARD}: final`);
   built(p);
@@ -137,7 +136,7 @@ test("a `no picture: <reason>` line passes built instead, and the story's log ke
   assert.ok(p.lines(/no picture: the page needs a login é/).length >= 1, "kept in the story's log");
 });
 
-test("two agreed drawings need two After pictures: one is refused naming the other, both pass", T, (t) => {
+test("two agreed drawings need two After pictures: one is refused naming the other, both pass", { timeout: 120000 }, (t) => {
   const p = screened(t);
   p.pic(`${BOARD}: final`); p.pic(`${NARROW}: final`);
   built(p);
@@ -147,14 +146,14 @@ test("two agreed drawings need two After pictures: one is refused naming the oth
   accepted(p);
 });
 
-test("an After picture older than the story's tests is not enough", T, (t) => {
+test("an After picture older than the story's tests is not enough", { timeout: 120000 }, (t) => {
   const p = screened(t);
   p.pic(`${BOARD}: final`); p.pic(`After: ${BOARD}`);
   built(p, { testsAt: Date.now() + MINUTE }); // the tests-written fact is newer than both pictures
   refused(p, [BOARD]);
 });
 
-test("a screen change with no agreed drawing needs one After picture at all; the lane's `after` picture counts", T, (t) => {
+test("a screen change with no agreed drawing needs one After picture at all; the lane's `after` picture counts", { timeout: 120000 }, (t) => {
   const p = screened(t);
   p.pic(`Before: ${BOARD}`);
   built(p);
@@ -168,21 +167,21 @@ test("a screen change with no agreed drawing needs one After picture at all; the
   accepted(p);
 });
 
-test("a story with no screen file is not asked, even with an agreed drawing", T, (t) => {
+test("a story with no screen file is not asked, even with an agreed drawing", { timeout: 120000 }, (t) => {
   const p = screened(t);
   p.pic(`${BOARD}: final`);
   built(p, { screen: false });
   accepted(p);
 });
 
-test("the light profile (builderCheck related) is not asked", T, (t) => {
+test("the light profile (builderCheck related) is not asked", { timeout: 120000 }, (t) => {
   const p = screened(t, { work: "light" });
   p.pic(`${BOARD}: final`);
   built(p);
   accepted(p);
 });
 
-test("a base that cannot be read never refuses", T, (t) => {
+test("a base that cannot be read never refuses", { timeout: 120000 }, (t) => {
   const p = screened(t, { base: "no-such-base" });
   p.pic(`${BOARD}: final`);
   built(p);

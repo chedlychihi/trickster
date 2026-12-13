@@ -192,3 +192,7 @@ The real run (each part): through Claude Code in this repository, one screen sto
   real reference pictures per part (shots and fetched images) shown before each question, a pick, two drafts on
   `scripts/dashboard/tokens.js` with every state, a per-part pick, the finals on the story with labels and the
   `Targets:` line; after a build, the compare on the story replaced by the next one, and the remarks round.
+
+## Status
+
+built; the story and its state: `docs/specs/screen-targets.md`. Changed by #892 (`docs/specs/ux-round.md`).

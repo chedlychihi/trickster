@@ -113,7 +113,7 @@ Leaving and off:
 **Files and callers**: `agents/ux-reviewer.md` (31 lines, limit 40: it keeps one line per kind of run: `Findings: <n>` the built screen, the draft read, `Improve: <critique file>`, `Keep: <numbers>` the second drawing; the 2-3 options, the taste ideas and "never propose a difference from the targets" go); new
   `skills/orchestrate/ux-round.md` (the steps of values 1 to 9 and 12, the four points and the source rule of value 13, which the agent reads there); `skills/feature-build/SKILL.md` (step 3: the critique before the owner sees the drawing, then the improvement); `skills/orchestrate/notice.md` (89 lines, limit 90: its screen line points there);
   `skills/orchestrate/modes.md` (value 8); `rules/feature-spec.md` (194 lines: "taste ideas" becomes the round); `scripts/lib/config-work.js` (the knob);
-  `docs/specs/work-profiles.md`; `scripts/hooks/built-gate.js` (value 11; the refusal carries the command, so `agents/builder.md`, at 39 of 40 lines, does not change);
+  `docs/specs/work-profiles.md`; `scripts/hooks/built-gate.js`, `scripts/hooks/agents-status.js` (value 11; the refusal carries the command, so `agents/builder.md`, at 39 of 40 lines, does not change);
   `agents/screens-checker.md`, `scripts/story/cli.js` and `scripts/dashboard/actions-panel.js` and `scripts/lanes/screenshots.js` (`at`); the names: `scripts/dashboard/board-card.js` (`beforeAfter`, `peekBody`),
   `scripts/dashboard/list-card.js`, `scripts/dashboard/rail.js`, `scripts/dashboard/panel.js`; `docs/specs/dashboard-story-panel.md` ("Card pictures"), `docs/specs/screen-targets.md` and
   `docs/specs/screen-targets-values.md` (`--replace` stays for `built vs target` only).

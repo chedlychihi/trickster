@@ -11,13 +11,12 @@ const { spawnSync } = require("node:child_process");
 const { ROOT } = require("../helpers/project");
 const { v4Text, v4Parts } = require("../helpers/probe-spec");
 
-const T = { timeout: 120000 };
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").replace(/\r\n/g, "\n");
 const lines = (...parts) => read(...parts).trimEnd().split("\n").length;
 const flat = (text) => text.replace(/\s+/g, " ");
 const ROUND = ["skills", "orchestrate", "ux-round.md"];
 
-test("notice.md names ux-round.md for a screen build, no longer taste ideas; the file exists and prints as a skill file", T, () => {
+test("notice.md names ux-round.md for a screen build, no longer taste ideas; the file exists and prints as a skill file", { timeout: 120000 }, () => {
   const notice = flat(read("skills", "orchestrate", "notice.md"));
   assert.match(notice, /ux-round\.md/);
   assert.doesNotMatch(notice, /taste ideas/i);
@@ -27,7 +26,7 @@ test("notice.md names ux-round.md for a screen build, no longer taste ideas; the
   assert.match(run.stdout, /Works:/);
 });
 
-test("ux-reviewer.md has one line per kind of run (Findings, Improve, Keep) and no longer options or taste ideas", T, () => {
+test("ux-reviewer.md has one line per kind of run (Findings, Improve, Keep) and no longer options or taste ideas", { timeout: 120000 }, () => {
   const text = read("agents", "ux-reviewer.md");
   for (const phrase of ["Findings:", "Improve:", "Keep:"]) assert.ok(text.includes(phrase), phrase);
   assert.match(text, /draft read/i);
@@ -37,7 +36,7 @@ test("ux-reviewer.md has one line per kind of run (Findings, Improve, Keep) and 
   assert.doesNotMatch(text, /never propose a difference/i);
 });
 
-test("ux-round.md holds the four points in order, Works, Not shown, the sources and the copy's rules", T, () => {
+test("ux-round.md holds the four points in order, Works, Not shown, the sources and the copy's rules", { timeout: 120000 }, () => {
   const text = read(...ROUND);
   const at = ["Finish", "Balance", "Lead", "Repetition"].map((point) => text.indexOf(point));
   assert.ok(at.every((one) => one >= 0), `the four points: ${at}`);
@@ -50,7 +49,7 @@ test("ux-round.md holds the four points in order, Works, Not shown, the sources 
   assert.match(text, /live link/i);
 });
 
-test("ux-round.md asks one question with Keep all first, Drop some second; away makes a UX round story; the first look is not asked", T, () => {
+test("ux-round.md asks one question with Keep all first, Drop some second; away makes a UX round story; the first look is not asked", { timeout: 120000 }, () => {
   const text = flat(read(...ROUND));
   assert.ok(text.indexOf("Keep all") >= 0 && text.indexOf("Keep all") < text.indexOf("Drop some"), "Keep all, then Drop some");
   assert.match(text, /\(Recommended\)/);
@@ -60,18 +59,18 @@ test("ux-round.md asks one question with Keep all first, Drop some second; away 
   assert.match(text, /## UX round/, "the answers go into the spec's ## UX round");
 });
 
-test("feature-build names the critique of a draft before the owner sees it, then the improvement", T, () => {
+test("feature-build names the critique of a draft before the owner sees it, then the improvement", { timeout: 120000 }, () => {
   const text = flat(read("skills", "feature-build", "SKILL.md"));
   assert.match(text, /critique[^.]{0,80}draft|draft[^.]{0,80}critique/i);
   assert.match(text, /improve/i);
   assert.match(text, /one drawing per screen|drawn once/i);
 });
 
-test("feature-spec.md says the round, not taste ideas", T, () => {
+test("feature-spec.md says the round, not taste ideas", { timeout: 120000 }, () => {
   assert.doesNotMatch(flat(read("rules", "feature-spec.md")), /taste ideas/i);
 });
 
-test("the line limits of the agent, skill and rule files hold", T, () => {
+test("the line limits of the agent, skill and rule files hold", { timeout: 120000 }, () => {
   for (const [file, limit] of [["agents/ux-reviewer.md", 40], ["agents/builder.md", 40], ["agents/screens-checker.md", 40], ["skills/orchestrate/notice.md", 90],
     ["skills/orchestrate/ux-round.md", 90], ["skills/orchestrate/modes.md", 90], ["skills/feature-build/SKILL.md", 90], ["rules/feature-spec.md", 200]]) {
     assert.ok(fs.existsSync(path.join(ROOT, file)), `${file} exists`);
@@ -80,7 +79,7 @@ test("the line limits of the agent, skill and rule files hold", T, () => {
 });
 
 // Rules: a spec with a `## UX round` section passes the v4 template (a guard: the section is extra, never a missing heading)
-test("a spec with a ## UX round section passes the v4 template", T, () => {
+test("a spec with a ## UX round section passes the v4 template", { timeout: 120000 }, () => {
   const sections = v4Parts();
   sections.splice(sections.findIndex(([name]) => name === "Status"), 0, ["UX round", "1. Board header: crooked rows → aligned (look): kept\n2. Board rail: a second scrollbar → one (look): dropped"]);
   const text = v4Text(892, { sections });
