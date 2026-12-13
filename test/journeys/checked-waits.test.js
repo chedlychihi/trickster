@@ -106,7 +106,7 @@ const REFUSED = [
   ["a date in the past", () => ["hold", "1", "y", "--until", "2026-12-01"], /future|past/i],
 ];
 for (const [name, args, pattern] of REFUSED) {
-  test(`refuses ${name} and writes nothing`, T, (t) => {
+  test(`refuses ${name} and writes nothing`, { timeout: 120000 }, (t) => {
     const p = waitsProject(t);
     const argv = args(p);
     const before = p.bytes();

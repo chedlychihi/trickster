@@ -124,7 +124,7 @@ const REFUSALS = [
   ["a date that is not in the future", { why: "x", until: "2026-12-13" }, /future/],
 ];
 for (const [name, input, expected] of REFUSALS) {
-  test(`check refuses a hold that ${name}`, T, () => {
+  test(`check refuses a hold that ${name}`, { timeout: 120000 }, () => {
     const list = { items: [story(1), story(2), held(3, [{ id: 2 }]), story(4, { stage: "inbox", inbox: true })] };
     const result = Waits.check(list, 2, input, { now: NOW, offsetMinutes: 0 });
     assert.ok(result.error, JSON.stringify(result));

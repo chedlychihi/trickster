@@ -17,7 +17,7 @@ for (const [name, cause, make] of [
   ["closed without a merge", /PR 77 was closed/, (p) => p.view({ 77: { state: "CLOSED", branch: "feature/x" } })],
   ["deleted", /#1 is gone/, (p) => p.okAt(plus(DAY0, 1), "delete", "1")],
 ]) {
-  test(`an awaited story or pull request ${name}: the hold stays and the owner is asked at once with the cause`, T, (t) => {
+  test(`an awaited story or pull request ${name}: the hold stays and the owner is asked at once with the cause`, { timeout: 120000 }, (t) => {
     const p = waitsProject(t);
     p.okAt(DAY0, "hold", "2", "needs it", "--after", cause.source.includes("PR") ? "PR 77" : "1");
     make(p);
