@@ -109,7 +109,9 @@ function makeEnv() {
   const env = { fetches: [], toasts: [], clipboard: [], active: null, reply: null, timers: [] };
   env.h = (tag, attrs = {}, ...children) => new El(env, tag, attrs, children);
   env.root = env.h("html");
-  env.body = env.h("body", { "data-token": "t" });
+  env.body = env.h("body"); // the page holds no key (#900): the browser keeps it in localStorage, `env.storage` here (set to "t" like a browser that was given the link)
+  env.storage = new Map([["trickster-key", "t"]]);
+  env.replaced = [];
   env.root.append(env.body);
   const docListeners = {}, winListeners = {};
   env.dispatch = (target, type, props = {}) => {
@@ -146,9 +148,10 @@ function makeEnv() {
   const later = (fn, ms = 0) => { const id = env.timers.push({ fn, ms }); if (ms <= 50) setImmediate(fn); return id; };
   env.window = {
     document: env.document, fetch: env.fetch, FileReader, console, URL, URLSearchParams, JSON, Promise,
-    location: { origin: "http://127.0.0.1:4545", host: "127.0.0.1:4545", pathname: "/story/27", search: "", href: "http://127.0.0.1:4545/story/27", reload() { env.reloaded = true; }, assign() {} },
+    location: { origin: "http://127.0.0.1:4545", host: "127.0.0.1:4545", pathname: "/story/27", search: "", hash: "", href: "http://127.0.0.1:4545/story/27", reload() { env.reloaded = true; }, assign() {} },
     navigator: { clipboard: { writeText: async (text) => { env.clipboard.push(String(text)); } } },
-    history: { pushState() {}, replaceState() {} }, trickster: { toast: (text, action) => env.toasts.push({ text: String(text), action }), refresh() {} },
+    history: { pushState() {}, replaceState: (state, title, url) => { env.replaced.push(String(url)); } },
+    localStorage: { getItem: (name) => (env.storage.has(name) ? env.storage.get(name) : null), setItem: (name, value) => { env.storage.set(name, String(value)); }, removeItem: (name) => { env.storage.delete(name); } }, trickster: { toast: (text, action) => env.toasts.push({ text: String(text), action }), refresh() {} },
     setTimeout: later, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, requestAnimationFrame: (fn) => setImmediate(fn), queueMicrotask,
     btoa: (s) => Buffer.from(s, "latin1").toString("base64"), atob: (s) => Buffer.from(s, "base64").toString("latin1"), CSS: { escape: (s) => String(s) },
     addEventListener: (type, fn) => { (winListeners[type] ||= []).push(fn); }, removeEventListener() {}, getComputedStyle: () => ({}),
@@ -157,7 +160,10 @@ function makeEnv() {
   env.window.window = env.window;
   env.window.self = env.window;
   env.context = vm.createContext(Object.assign(env.window, { globalThis: env.window }));
-  env.load = (...names) => { for (const name of names) vm.runInContext(fs.readFileSync(path.join(ROOT, "scripts", "dashboard", "assets", name), "utf8"), env.context, { filename: name }); return env; };
+  env.load = (...names) => { // key.js (the browser's one place for the key) loads first, once, as the page's script order does
+    if (names.includes("key.js")) env.keyLoaded = true;
+    if (!env.keyLoaded && fs.existsSync(path.join(ROOT, "scripts", "dashboard", "assets", "key.js"))) { env.keyLoaded = true; names = ["key.js", ...names]; }
+    for (const name of names) vm.runInContext(fs.readFileSync(path.join(ROOT, "scripts", "dashboard", "assets", name), "utf8"), env.context, { filename: name }); return env; };
   env.flush = async (n = 5) => { for (let i = 0; i < n; i += 1) await flush(); };
   return env;
 }

@@ -13,7 +13,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
 const { project, minimalConfig, saveCopy, bareRemote, killIfOurs, ROOT } = require("./helpers/project");
-const { freePort, getJson } = require("./helpers/local-http");
+const { freePort, getJson } = require("./helpers/local-http"), { pingOf } = require("./helpers/dashboard-key");
 const { scaled } = require("../scripts/lib/load-factor");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
@@ -55,7 +55,7 @@ function statefulLauncher(p, state) {
     start: async (main, code) => {
       calls.push(["start", main, code]);
       await new Promise((resolve) => setImmediate(resolve)); // a real start takes a while: the other session runs meanwhile
-      fs.writeFileSync(path.join(state, "dashboard.json"), JSON.stringify({ pid: 5151, port: 7777, url: "http://127.0.0.1:7777", token: "t" }));
+      fs.writeFileSync(path.join(state, "dashboard.json"), JSON.stringify({ pid: 5151, port: 7777, url: "http://127.0.0.1:7777" }));
       answer = { pid: 5151, main: p.main, sha: code?.sha };
       return { pid: 5151, port: 7777, url: "http://127.0.0.1:7777" };
     },
@@ -99,7 +99,7 @@ test("ensure from a worktree's CLI runs the pinned copy, its watcher follows the
   // getJson gives up after 3 s and answers null: on a busy PC the dashboard's first answers can be later than that (#397)
   const slow = scaled(lib("dashboard", "ensure.js").waits.start);
   let answer = null;
-  await until(async () => (answer = await getJson(record.port, "/api/ping")) !== null, slow, "the dashboard's ping");
+  await until(async () => (answer = await pingOf(record.port, p.main)) !== null, slow, "the dashboard's full ping (its proof, then the key)");
   assert.equal(typeof answer?.code, "string", JSON.stringify(answer));
   assert.equal(real(answer.code), real(pinned), "the dashboard runs the pinned copy, not the worktree's CLI");
   const watcherFile = path.join(state, "watcher.pid");

@@ -23,6 +23,7 @@ Who: the owner, at session start, before gaming, before sleeping.
 
    `builderCheck` (#863, `docs/specs/builder-check-profile.md`; `related` | `touched` | `all`) is the builder's own check before DONE.
    `specReady` (#857, `docs/specs/spec-ready.md`; `block` | `warn`; light `warn`, the others `block`) decides whether a spec without a critic's round and the owner's yes stops a job card or an agent start, and `refinement` (`always` | `ask` | `never`; `ask`, night `never`) whether the second readers of a spec are offered.
+   `staleSpecs` (#894, `docs/specs/stale-specs.md`; `block` | `warn`; light `warn`, the others `block`) holds a story whose agreed spec fell behind main in its area until it is compared.
    `codexNever` and `codexPromptPaths` (#889, `docs/specs/codex-job-kinds.md`) are optional per profile: the job kinds Codex never takes and the prompt paths.
    `lessonMin` (#891, `docs/specs/gate-lessons.md`) is optional per profile: 0 (off) or 2 to 20 (default 2), the repeats `story lessons` shows.
    `handoffDir` (#873) is an optional repository-relative folder per profile, default `.trickster/handoffs`.
