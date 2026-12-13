@@ -2,7 +2,7 @@
 // after its checksum matches, switches its hook on only when `rtk` runs by its bare name, and leaves the PC as it was on any failure.
 // `--remove-rtk` takes back only what ~/.trickster/rtk.json names. The interface (options, record) is the comment block of
 // test/helpers/rtk-setup.js. The download and unpacking: rtk-fetch.js; the hook entry, config and record: rtk-hook.js.
-// Not built (rule j, waits for the owner and the first real run): a step of ours between Claude Code and rtk; it is one change in hookCommand.
+// The hook entry runs the safety step (rtk-step.js, copied to ~/.trickster/bin, value 6), which starts rtk. Every program here starts through `opts.start`.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -57,7 +57,7 @@ const versionOf = (o, file) => F.versionOf(F.run(file, ["--version"], o)) || "un
 function commit(o, { staged, program, ours, version }) {
   let rec = H.readRecord(o.home);
   const save = (patch) => { rec = { ...rec, ...patch }; H.saveRecord(o.home, rec); };
-  const first = (own) => { if (!rec) { rec = { version, edition: own ? o.table.edition : null, program: own ? o.program : null, pathAdded: false, hooks: [], config: null }; H.saveRecord(o.home, rec); } };
+  const first = (own) => { if (!rec) { rec = { version, edition: own ? o.table.edition : null, program: own ? o.program : null, step: null, pathAdded: false, hooks: [], config: null }; H.saveRecord(o.home, rec); } };
   if (staged && fs.existsSync(o.program)) { // another run finished first
     ({ program, ours, version } = { program: o.program, ours: true, version: rec?.version || version });
     o.out(`rtk ${version} is installed by trickster`);
@@ -93,7 +93,9 @@ function commit(o, { staged, program, ours, version }) {
   const config = H.ensureConfig(H.rtkConfigFile(o));
   if (config.config) save({ config: config.config });
   if (config.missing?.length) o.out(`Your rtk config is kept as it is. Commands that print a whole change are shortened by rtk unless left out: add ${config.missing.map((one) => `"${one}"`).join(", ")} to exclude_commands, or run rtk bypass <command>`);
-  const command = H.hookCommand(program);
+  const step = path.join(o.dir, "rtk-step.js");
+  if (rec.step !== step) save({ step }); // named before the copy is written, so a crash leaves it recorded
+  const command = H.hookCommand(program, H.copyStep(o.dir));
   if (!rec.hooks.some((one) => one.file === o.claude && one.command === command)) save({ hooks: [...rec.hooks.filter((one) => one.file !== o.claude), { file: o.claude, command, program }] });
   if (H.addEntry(o.claude, command)) { o.out(`Added the rtk hook to ${o.claude}`); o.out("Restart Claude Code: the hook starts with the next session."); }
   return 0;
@@ -128,16 +130,19 @@ function remove(o) {
   const rec = H.readRecord(o.home);
   if (!rec) { o.out("trickster setup --remove-rtk: ~/.trickster/rtk.json is not there: nothing of trickster's to remove"); return 0; }
   const own = rec.program !== null && rec.program !== undefined, left = [];
-  let code = 0, keep = false;
+  let code = 0, keep = false, held = false; // held: a changed or unreadable entry may still run the safety step
   for (const hook of rec.hooks || []) {
     const program = hook.program || o.program, runsOurs = own && real(program) === real(o.program);
     try {
       const done = H.takeEntry(hook.file, hook.command, program);
       o.out(done === "removed" ? `Took the rtk hook out of ${hook.file}` : done === "gone" ? `${hook.file}: the hook entry is already gone`
         : `${hook.file}: the hook entry was changed since: left as it is${runsOurs ? `; it still runs ${o.program}, which stays` : ""}`);
-      if (done === "changed" && runsOurs) { keep = true; left.push(hook); }
-    } catch (error) { o.out(`${lineOf(error)}; its hook entry, if any, stays`); code = 1; if (own) keep = true; left.push(hook); }
+      if (done === "changed") { held = true; if (runsOurs) keep = true; left.push(hook); }
+    } catch (error) { o.out(`${lineOf(error)}; its hook entry, if any, stays`); code = 1; held = true; if (own) keep = true; left.push(hook); }
   }
+  const stepFile = path.join(o.dir, "rtk-step.js"); // only at the path computed here, never one read from the record
+  if (rec.step && held) o.out(`${stepFile} stays: a hook entry still runs it`);
+  else if (rec.step && fs.existsSync(stepFile)) { fs.rmSync(stepFile, { force: true }); o.out(`Removed ${stepFile}`); }
   if (own) {
     if (keep) o.out(`${o.program} stays: a hook entry still runs it`);
     else if (fs.existsSync(o.program)) { fs.rmSync(o.program, { force: true }); o.out(`Removed ${o.program}`); } else o.out(`${o.program} is already gone`);

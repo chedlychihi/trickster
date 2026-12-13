@@ -13,12 +13,22 @@ const TIMEOUT = 10;
 const SAMPLE = ["git status", "rtk git status"]; // rule c: the exact file must rewrite this before an entry is written
 const EXCLUDED = ["git diff", "git show", "git log -p", "git format-patch", "gh pr diff", "gh api"]; // value 6: a reviewer sees every line
 
-/** What the hook entry runs for this program */
-const hookCommand = (program) => `${quote(forward(program))} hook claude`;
+/** What the hook entry runs: the safety step (a copy in ~/.trickster/bin) with the rtk program as its one argument */
+const hookCommand = (program, step) => `node ${quote(forward(step))} ${quote(forward(program))}`;
+/** Copies the safety step into `dir` (temp name, then rename) unless the copy is already the same; returns the copy's path */
+function copyStep(dir) {
+  const from = path.join(__dirname, "rtk-step.js"), to = path.join(dir, "rtk-step.js");
+  if (!fs.existsSync(to) || !fs.readFileSync(from).equals(fs.readFileSync(to))) {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(from, `${to}.${process.pid}.tmp`);
+    fs.renameSync(`${to}.${process.pid}.tmp`, to);
+  }
+  return to;
+}
 /** true when `command` (an entry the user may have changed) still runs this program */
 const hookNames = (command, program) => command.includes(quote(forward(program)));
 /** an entry that names rtk's hook (value 5): `rtk hook`, `rtk-rewrite`, by any path */
-const namesRtk = (command) => /(^|[\s'"/\\])rtk(\.exe)?['"]?\s+hook\b|rtk-rewrite/i.test(String(command));
+const namesRtk = (command) => /(^|[\s'"/\\])rtk(\.exe)?['"]?\s+hook\b|rtk-rewrite|rtk-step\.js/i.test(String(command));
 
 /** The parsed settings file; {} when it is not there; an unreadable one throws a line naming it (it is never moved aside) */
 function readSettings(file) {
@@ -99,4 +109,4 @@ function readRecord(home) {
 }
 const saveRecord = (home, record) => writeJson(recordFile(home), record);
 
-module.exports = { hookCommand, hookNames, readSettings, addEntry, takeEntry, foreignHooks, rtkConfigFile, ensureConfig, fileSha, readRecord, saveRecord, recordFile, SAMPLE, forward };
+module.exports = { hookCommand, copyStep,hookNames, readSettings, addEntry, takeEntry, foreignHooks, rtkConfigFile, ensureConfig, fileSha, readRecord, saveRecord, recordFile, SAMPLE, forward };
