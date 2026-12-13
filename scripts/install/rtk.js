@@ -6,7 +6,7 @@
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { execFileSync } = require("node:child_process");
+const { execFileSync, spawnSync } = require("node:child_process");
 const { withLock } = require("../lib/artifacts");
 const shim = require("./shim");
 const H = require("./rtk-hook");
@@ -31,7 +31,7 @@ function context(opts) {
   const win = platform === "win32", dir = path.join(home, ".trickster", "bin"), cwd = opts.cwd || process.cwd();
   const root = env.SystemRoot || process.env.SystemRoot || "C:\\Windows";
   const claude = path.join(env.CLAUDE_CONFIG_DIR || path.join(home, ".claude"), "settings.json");
-  return { registry: opts.registry, broadcast: opts.broadcast, address: opts.address, ...{ env, platform, home, win, dir, cwd, claude },
+  return { start: opts.start || spawnSync, registry: opts.registry, broadcast: opts.broadcast, address: opts.address, ...{ env, platform, home, win, dir, cwd, claude },
     arch: opts.arch || process.arch, table: opts.table || TABLE, out: opts.out || console.log, program: path.join(dir, win ? "rtk.exe" : "rtk"),
     tar: opts.tar || (win ? path.join(root, "System32", "tar.exe") : "/usr/bin/tar"), deadline: Date.now() + (opts.timeoutMs || 120000),
     lock: path.join(home, ".trickster", "rtk"), settingsFiles: [...new Set([claude, path.join(home, ".claude", "settings.json"), path.join(cwd, ".claude", "settings.json"), path.join(cwd, ".claude", "settings.local.json")])] };
@@ -115,7 +115,7 @@ async function installRtk(opts = {}) {
       version = ours && rec?.version ? rec.version : versionOf(o, program);
       o.out(ours ? `rtk ${version} is installed by trickster` : `rtk ${version} is already on your PATH (${program}): kept${version === o.table.version ? "" : `, it is not the tested ${o.table.version}`}`);
     } else {
-      staged = await F.stage({ url, row, table: o.table, tar: o.tar, env: o.env, deadline: o.deadline });
+      staged = await F.stage({ url, row, table: o.table, tar: o.tar, env: o.env, deadline: o.deadline, start: o.start });
       version = staged.version;
     }
     return withLock(o.lock, () => commit(o, { staged, program, ours, version }), { timeoutMs: Math.max(1000, o.deadline - Date.now()) });

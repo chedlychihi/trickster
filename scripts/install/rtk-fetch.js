@@ -48,9 +48,9 @@ function download(url, deadline, hops = 0) {
 
 /** Runs a program by its full path, in a temp folder (never the project), with the given environment and what is left of the time.
  * A program just written can be held a moment by a Windows virus scanner (UNKNOWN, EBUSY, EACCES): tried again a few times. */
-function run(file, args, { env, deadline, cwd = os.tmpdir() }) {
+function run(file, args, { env, deadline, cwd = os.tmpdir(), start = spawnSync }) { // `start`: the one place a program starts
   for (let attempt = 0; ; attempt += 1) {
-    const ran = spawnSync(file, args, { cwd, env, encoding: "utf8", windowsHide: true, timeout: Math.max(1, Math.floor(deadline - Date.now())), maxBuffer: 1 << 20 });
+    const ran = start(file, args, { cwd, env, encoding: "utf8", windowsHide: true, timeout: Math.max(1, Math.floor(deadline - Date.now())), maxBuffer: 1 << 20 });
     if (!["UNKNOWN", "EBUSY", "EACCES", "EPERM"].includes(ran.error?.code) || attempt >= 20 || Date.now() > deadline) return ran;
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
   }
@@ -61,7 +61,7 @@ const versionOf = (ran) => /^rtk (\S+)/.exec(String(ran.stdout || "").trim())?.[
  * Downloads, verifies and unpacks: { dir, file, version } (the caller removes `dir`, also after a failure). Errors name the cause:
  * "checksum", "download", "tar", "time". The version is checked on the program in its place (rtk.js), and taken back when it differs.
  */
-async function stage({ url, row, table, tar, env, deadline }) {
+async function stage({ url, row, table, tar, env, deadline, start }) {
   if (!fs.existsSync(tar)) throw new Error(`tar was not found at ${tar}: nothing was installed`);
   const bytes = await download(url, deadline);
   if (crypto.createHash("sha256").update(bytes).digest("hex") !== row.sha256) throw new Error(`the checksum of ${row.file} differs from the tested one: nothing was unpacked or installed`);
@@ -70,7 +70,7 @@ async function stage({ url, row, table, tar, env, deadline }) {
     const archive = path.join(dir, row.file);
     fs.writeFileSync(archive, bytes);
     const tarRun = (args) => {
-      const ran = run(tar, args, { env, deadline, cwd: dir });
+      const ran = run(tar, args, { env, deadline, cwd: dir, start });
       if (ran.error?.code === "ETIMEDOUT") throw new Error("the time limit passed while unpacking: nothing was installed");
       if (ran.status !== 0) throw new Error(`tar failed (${ran.error?.code || String(ran.stderr || "").trim().split("\n")[0] || `exit ${ran.status}`}): nothing was installed`);
       return ran.stdout;
