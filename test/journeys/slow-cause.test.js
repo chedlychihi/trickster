@@ -13,7 +13,6 @@ const H = require("../helpers/test-health");
 const { put } = require("../helpers/lanes");
 const { ROOT } = require("../helpers/project");
 
-const LONG = { timeout: 120000 };
 const NODE = `"${process.execPath}" --test`;
 const lane = { name: "T", command: NODE, files: ["test/**"], testGlob: "test/*.test.js", cache: false };
 const why = () => require(path.join(ROOT, "scripts", "lanes", "why.js"));
@@ -22,22 +21,21 @@ const cli = (p, args) => spawnSync(process.execPath, [path.join(ROOT, "bin", "tr
 
 // 6 tests, 6 `git init` each: no single test is over half, git is most of the run
 const INITS = `const { spawnSync } = require("node:child_process"); const fs = require("node:fs"); const os = require("node:os"); const path = require("node:path");
-for (let n = 0; n < 6; n += 1) require("node:test")("init " + n, () => {
-  for (let k = 0; k < 6; k += 1) {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "why é-"));
-    try { spawnSync("git", ["init", "-q", dir]); } finally { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); }
-  }
+const dirs = Array.from({ length: 36 }, () => fs.mkdtempSync(path.join(os.tmpdir(), "why é-")));
+require("node:test").after(() => { for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); });
+for (let n = 0; n < 6; n += 1) require("node:test")("init " + n, { timeout: 120000 }, () => {
+  for (let k = 0; k < 6; k += 1) spawnSync("git", ["init", "-q", dirs[n * 6 + k]]);
 });\n`;
-const LONGEST = `require("node:test")("the one long test", () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000); });\n`;
-const EVEN = `for (let n = 0; n < 12; n += 1) require("node:test")("even " + n, () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 60); });\n`;
-const QUICK = "require('node:test')('quick', () => {});\n";
+const LONGEST = `require("node:test")("the one long test", { timeout: 120000 }, () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000); });\n`;
+const EVEN = `for (let n = 0; n < 12; n += 1) require("node:test")("even " + n, { timeout: 120000 }, () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 60); });\n`;
+const QUICK = "require('node:test')('quick', { timeout: 120000 }, () => {});\n";
 
 function sample(t, files, extra = {}) {
   const p = H.lanesProject(t, lane, files, { tests: { slowFileSeconds: 1, onFinding: "story" }, ...extra });
   return p;
 }
 
-test("a file with many git init: the cause is git, the fix is building the sample repository once and copying it", LONG, (t) => {
+test("a file with many git init: the cause is git, the fix is building the sample repository once and copying it", { timeout: 120000 }, (t) => {
   const p = sample(t, { "test/many-init.test.js": INITS });
   const done = cli(p, ["tests", "why", "test/many-init.test.js"]);
   assert.equal(done.status, 0, said(done));
@@ -46,7 +44,7 @@ test("a file with many git init: the cause is git, the fix is building the sampl
   assert.match(said(done), /build the sample repository once per file and copy it/);
 });
 
-test("a file with a single long test: the cause is that test, named, look at it first", LONG, (t) => {
+test("a file with a single long test: the cause is that test, named, look at it first", { timeout: 120000 }, (t) => {
   const p = sample(t, { "test/one-long.test.js": LONGEST });
   const done = cli(p, ["tests", "why", "test/one-long.test.js"]);
   assert.equal(done.status, 0, said(done));
@@ -54,7 +52,7 @@ test("a file with a single long test: the cause is that test, named, look at it 
   assert.match(said(done), /look at this test first/);
 });
 
-test("a file with many even tests: split the file; it changes nothing in the project", LONG, (t) => {
+test("a file with many even tests: split the file; it changes nothing in the project", { timeout: 120000 }, (t) => {
   const p = sample(t, { "test/even.test.js": EVEN });
   const before = p.git("status", "--porcelain");
   const done = cli(p, ["tests", "why", "test/even.test.js"]);
@@ -64,7 +62,7 @@ test("a file with many even tests: split the file; it changes nothing in the pro
   assert.equal(p.git("status", "--porcelain"), before, "nothing written to the tracked or untracked files");
 });
 
-test("a file of a lane that is not on Node's runner: it says so and names no cause", LONG, (t) => {
+test("a file of a lane that is not on Node's runner: it says so and names no cause", { timeout: 120000 }, (t) => {
   const other = { name: "P", command: "pytest", files: ["py/**"], cache: false };
   const p = H.lanesProject(t, other, { "py/test_x.py": "def test_x(): pass\n" }, {});
   const done = cli(p, ["tests", "why", "py/test_x.py"]);
@@ -94,7 +92,7 @@ function slots() {
 const ctxOf = (p) => require(path.join(ROOT, "scripts", "ship", "context.js")).context(p.wt);
 const lines = (p) => H.notes(H.punch(p)).map((entry) => entry.text);
 
-test("Batch done: four new slow findings, the 3 longest are measured one by one in a slot, one line each on the punch list", LONG, async (t) => {
+test("Batch done: four new slow findings, the 3 longest are measured one by one in a slot, one line each on the punch list", { timeout: 120000 }, async (t) => {
   const p = sample(t, quickFiles());
   slowHistory(p, FOUR);
   const log = slots();
@@ -108,8 +106,8 @@ test("Batch done: four new slow findings, the 3 longest are measured one by one 
   for (const text of texts) assert.match(text, /no clear cause/);
 });
 
-test("Batch done: a run over its limit says so on the line, and claims no cause", LONG, async (t) => {
-  const SLEEPY = `require("node:test")("sleeps", () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000); });\n`;
+test("Batch done: a run over its limit says so on the line, and claims no cause", { timeout: 120000 }, async (t) => {
+  const SLEEPY = `require("node:test")("sleeps", { timeout: 120000 }, () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000); });\n`;
   const p = sample(t, { ...quickFiles(), [NAMES[0]]: SLEEPY });
   slowHistory(p, { [NAMES[0]]: 400000 });
   const log = slots();
@@ -121,8 +119,8 @@ test("Batch done: a run over its limit says so on the line, and claims no cause"
   assert.equal(log.released, log.taken, "the slot is released");
 });
 
-test("Batch done: a measuring run that fails says so on the line, and claims no cause", LONG, async (t) => {
-  const RED = `require("node:test")("red", () => { throw new Error("red"); });\n`;
+test("Batch done: a measuring run that fails says so on the line, and claims no cause", { timeout: 120000 }, async (t) => {
+  const RED = `require("node:test")("red", { timeout: 120000 }, () => { throw new Error("red"); });\n`;
   const p = sample(t, { ...quickFiles(), [NAMES[0]]: RED });
   slowHistory(p, { [NAMES[0]]: 400000 });
   await why().batchDone(ctxOf(p), { limitMs: 60000, slot: slots().slot });
@@ -133,7 +131,7 @@ test("Batch done: a measuring run that fails says so on the line, and claims no 
 });
 
 for (const mode of ["report", "off"]) {
-  test(`Batch done with tests.onFinding "${mode}": nothing is measured, no slot is taken, no line is written`, LONG, async (t) => {
+  test(`Batch done with tests.onFinding "${mode}": nothing is measured, no slot is taken, no line is written`, { timeout: 120000 }, async (t) => {
     const p = sample(t, quickFiles(), { tests: { slowFileSeconds: 1, onFinding: mode } });
     slowHistory(p, FOUR);
     const log = slots();
@@ -142,3 +140,58 @@ for (const mode of ["report", "off"]) {
     assert.deepEqual(H.punchLists(p), []);
   });
 }
+
+test("the diagnosis extends the finding's own note and a later Batch done does not measure it again", { timeout: 120000 }, async (t) => {
+  const p = sample(t, quickFiles());
+  slowHistory(p, { [NAMES[0]]: FOUR[NAMES[0]] });
+  const ctx = ctxOf(p), store = require(path.join(ROOT, "scripts/story/store")).openStore(p.wt);
+  const S = require(path.join(ROOT, "scripts/story/stories"));
+  const original = `slow: ${NAMES[0]}: over 1 s in 3 runs in a row (400 s, 400 s, 400 s)`;
+  store.change((list) => {
+    const added = S.addStory(list, { title: "Punch list: tests" }, { by: "claude", now: store.now(), kinds: store.kinds, config: store.config });
+    return S.withItem(added.list, added.item.id, (item) => require(path.join(ROOT, "scripts/story/management")).logEntry(item, "note", original, { now: store.now() }));
+  });
+  const log = slots();
+  await why().batchDone(ctx, { limitMs: 60000, slot: log.slot });
+  assert.equal(lines(p).length, 1);
+  assert.ok(lines(p)[0].startsWith(original), lines(p)[0]);
+  assert.match(lines(p)[0], /no clear cause/);
+  await why().batchDone(ctx, { limitMs: 60000, slot: log.slot });
+  assert.equal(log.taken, 1, "an already diagnosed report is not new");
+});
+
+test("at the limit the measuring child and its descendants stop and its trace folder is removed", { timeout: 120000 }, async (t) => {
+  const marker = path.join(require("node:os").tmpdir(), `why-pids-${process.pid}.json`);
+  const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+  t.after(() => {
+    if (!fs.existsSync(marker)) return;
+    for (const pid of JSON.parse(fs.readFileSync(marker))) if (alive(pid)) try { process.kill(pid, "SIGKILL"); } catch { /* gone */ }
+    fs.rmSync(marker, { force: true });
+  });
+  const grandchild = 'setInterval(() => {}, 1000)';
+  const child = `const c = require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(grandchild)}], { env: {}, stdio: 'ignore' });
+require('node:fs').writeFileSync(${JSON.stringify(marker)}, JSON.stringify([process.pid, c.pid])); setInterval(() => {}, 1000);`;
+  const source = `require('node:test')('wait', { timeout: 120000 }, async () => {
+    require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(child)}], { stdio: 'ignore' }); await new Promise(() => {});
+  });`;
+  const p = sample(t, { [NAMES[0]]: source });
+  const temp = require("node:os").tmpdir(), traces = () => fs.readdirSync(temp).filter((name) => name.startsWith("trickster-why-"));
+  const before = traces();
+  const result = await require(path.join(ROOT, "scripts/lanes/why-run")).measure(ctxOf(p), NAMES[0], { limitMs: 2000 });
+  assert.match(result.text, /over its limit/);
+  assert.ok(fs.existsSync(marker), "the descendants started before the limit");
+  for (const pid of JSON.parse(fs.readFileSync(marker))) assert.equal(alive(pid), false, `process ${pid} stopped`);
+  assert.deepEqual(traces(), before, "no trace folder survives the limit");
+});
+
+test("story batch done starts the diagnostic in the background and a diagnostic failure cannot fail it", { timeout: 120000 }, (t) => {
+  const roots = [];
+  t.mock.method(why(), "startBatch", (root) => { roots.push(root); return new Promise(() => {}); });
+  const list = { batch: { name: "sample", ids: [] }, items: [] };
+  const store = { root: "sample root", config: {}, now: Date.now, read: () => list, change: (fn) => fn(list) };
+  const run = () => require(path.join(ROOT, "scripts/story/cli-cards")).run("batch", ["done"], { store, out() {}, err() {} });
+  assert.equal(run(), 0, "returns without waiting for the diagnostic");
+  assert.deepEqual(roots, [store.root]);
+  why().startBatch.mock.mockImplementation(() => { throw new Error("diagnostic failed"); });
+  assert.equal(run(), 0, "a failed launch never fails Batch done");
+});
