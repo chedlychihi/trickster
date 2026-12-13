@@ -48,3 +48,17 @@ test("a row holds only the listed fields, and a picture's file name, never its f
   const out = rowOf(row(1, { pictures, link: { pr: 4, branch: "fix/x" }, log: [{ text: "x" }], session: "s", aNewField: "/home/someone/secret", needs: null }));
   assert.deepEqual(out, row(1, { pictures: [{ name: "a.png", by: "you", at: "2026-12-13T10:00:00.000Z", label: "after" }, { name: "b.png" }], link: { pr: 4, branch: "fix/x" } }));
 });
+
+test("a row holds what a card reads: agreed, the resolution with its text cut, changed by you; each change sends the row", { timeout: 120000 }, () => {
+  const { rowOf, diffRows } = rows();
+  const resolution = { kind: "parked", until: "2026-12-20", reason: "x".repeat(400) };
+  const out = rowOf(row(1, { agreed: true, changedByYou: true, resolution }));
+  assert.deepEqual([out.agreed, out.changedByYou, out.resolution.kind, out.resolution.until, out.resolution.reason.length], [true, true, "parked", "2026-12-20", 300]);
+  for (const change of [{ agreed: true }, { changedByYou: true }, { resolution }]) assert.equal(diffRows([rowOf(row(1))], [rowOf(row(1, change))]).upsert.length, 1, JSON.stringify(Object.keys(change)));
+});
+
+test("a picture entry edited by hand: nothing but its four fields leaves, and a broken one is left out", { timeout: 120000 }, () => {
+  const { rowOf } = rows();
+  const out = rowOf(row(1, { pictures: [null, "C:\\secret\\a.png", { path: "/x/b.png", folder: "/x" }] }));
+  assert.deepEqual(out.pictures, [{ name: "b.png" }]);
+});
