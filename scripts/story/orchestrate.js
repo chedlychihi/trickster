@@ -175,6 +175,8 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     let running = 0;
     try { running = JSON.parse(require("node:fs").readFileSync(path.join(store.dir, "agents-active.json"), "utf8")).filter((one) => String(one?.role).replace(/^[\w.-]+:/, "") === "builder").length; } catch { running = 0; /* no agents file: none running */ }
     const mode = require("../lib/workflow-mode").currentMode(cwd, store.config);
+    const asked = mode === "Away" ? [] : require("./waits").due(list, { now: store.now(), waitDays: require("./waits").waitDaysOf(store) }); // #931: Away asks nothing
+    if (asked.length) out([require("./needs-you").needsYou({ config: store.config, waits: asked.length }).line, "Waits to ask:", ...asked.map((one) => `  ${one.line}`)].join("\n"));
     for (const text of require("./planner").idleLines(list, { facts: data.facts, clone: store.clone(), mode, running, hasCard: store.hasCard, store, config: store.config })) out(text);
     // queued agent-trap lines wait for the day's docs PR (switch part D, value 2)
     try { const waiting = require("../lib/traps").queued(store.dir); if (waiting) out(`Traps: ${waiting} waiting (trickster traps flush; --batch at Batch done)`); } catch { /* no queue: no line */ }

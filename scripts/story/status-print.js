@@ -35,6 +35,7 @@ function linesOf(model, { titles = true, full = TRACKS, count = false, withNext 
     const shown = noTrack.merged.slice(0, 4).map((one) => (titles ? idOf(one) : `#${one.id}`));
     out.push(`Merged: ${shown.join(", ")}${noTrack.merged.length > 4 ? ` +${noTrack.merged.length - 4}` : ""}`);
   }
+  if (model.free?.length) out.push(...model.free);
   if (!phase.name) out.push("", "No goal set (trickster story batch set)");
   else {
     const open = goal.steps.filter((step) => !step.done);

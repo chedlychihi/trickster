@@ -150,3 +150,10 @@ test("the free again lines show at most 5, then +<n> more", T, () => {
   assert.equal(lines[5], "+2 more");
   assert.equal(Waits.freeLines(items.slice(0, 2), 5).length, 2);
 });
+
+test("TRICKSTER_NOW moves the story clock only where the tests run (their gh seam is set); a real clone ignores it", T, () => {
+  const at = "2026-12-20T12:00:00.000Z";
+  assert.equal(Waits.clock({ TRICKSTER_GH: "fake-gh.js", TRICKSTER_NOW: at })(), Date.parse(at));
+  assert.equal(Waits.clock({ TRICKSTER_NOW: at }), Date.now, "no seam: the real clock");
+  assert.equal(Waits.clock({ TRICKSTER_GH: "fake-gh.js", TRICKSTER_NOW: "not a time" }), Date.now);
+});

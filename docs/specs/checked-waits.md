@@ -133,4 +133,4 @@ Owner: agreed 13-12, values 5cb3673a, main 20393b879
 
 ## Status
 
-agreed 13-12 by the owner, all values as written. Next: tests first.
+built 13-12: all values as written.
