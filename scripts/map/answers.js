@@ -74,10 +74,11 @@ function usersOfFile(map, file) {
   return users;
 }
 
-/** Lazy `tests: …`: the tests that reach a file through their imports (the import map's closure), plus tests that import or hold it directly */
+/** Lazy tests of a file: `chain` those that reach it through their imports (the import map's closure) or directly, `direct` those that use it themselves
+ * (import its home and name the part, or hold its path in pieces) */
 function testsReaching(map, notes) {
   let reached = null;
-  return (file, name = "") => {
+  const chain = (file, name = "") => {
     if (!reached) {
       reached = {};
       const tests = [...map.files.keys()].filter((one) => isTest(one) && /\.[cm]?js$/.test(one));
@@ -88,10 +89,19 @@ function testsReaching(map, notes) {
     if (name && map.files.get(file)?.row.byName) for (const [test, one] of map.files) if (isTest(test) && one.words.has(name)) found.add(test); // a namespace import names no file
     return [...found].sort();
   };
+  const direct = (file, name = "") => {
+    const found = new Set([...(map.importers.get(file) || [])].filter((test) => isTest(test) && (!name || names(map, test, file, name))));
+    for (const [test, one] of map.files) if (isTest(test) && one.pieces.some((piece) => file === piece || file.endsWith(`/${piece}`))) found.add(test);
+    if (name && map.files.get(file)?.row.byName) for (const [test, one] of map.files) if (isTest(test) && one.words.has(name)) found.add(test);
+    return [...found].sort();
+  };
+  return { chain, direct };
 }
 
-const block = (header, users, tests, extra = []) => [header,
-  ...users.map((one) => `  ${one.how} ${one.file}${one.via ? ` via ${one.via}` : ""}`), ...(tests.length ? [`  tests: ${cap(tests)}`] : []), ...extra];
+/** `more`: the tests that reach the file only through other files, a count after the close ones */
+const block = (header, users, tests, extra = [], more = 0) => [header,
+  ...(users.length ? users.map((one) => `  ${one.how} ${one.file}${one.via ? ` via ${one.via}` : ""}`) : ["  no users outside its file"]),
+  ...(tests.length || more ? [`  tests: ${tests.slice(0, NOTE_FILES).join(", ")}${more ? `${tests.length ? " and " : ""}${more} ${tests.length ? "more " : ""}that reach it through other files` : ""}`] : []), ...extra];
 const byFile = (a, b) => (a.how === b.how ? a.file.localeCompare(b.file) : a.how === "imports" ? -1 : 1);
 
 /** Documents that name one of `files`: their count (never users) */
@@ -110,8 +120,8 @@ function notes(map, extra, short) {
   const lines = [...extra];
   if (map.skipped.size) lines.push(`not read: ${[...map.skipped].sort((a, b) => b[1] - a[1]).map(([ext, n]) => `${number(n)} ${ext} files`).join(", ")}`);
   if (map.notRead.length) lines.push(`not read: ${cap(map.notRead)}`);
-  const computed = [...map.files].filter(([, one]) => one.computed).map(([file]) => file);
-  if (computed.length) lines.push(`computed names: ${cap(computed)}`);
+  const computed = [...map.files].filter(([, one]) => one.computed).map(([file]) => file), product = computed.filter((file) => !isTest(file));
+  if (computed.length) lines.push(`computed names: ${[cap(product), computed.length > product.length ? `${computed.length - product.length} test files` : ""].filter(Boolean).join("; ")}`);
   if (short) lines.push("names under 3 letters: not followed");
   return lines;
 }
@@ -147,7 +157,7 @@ function uses(map, args, extra) {
   const target = slashes(args[0]);
   const testsOf = testsReaching(map, extra);
   if (map.tracked.has(target)) {
-    const users = usersOfFile(map, target).sort(byFile), tests = testsOf(target);
+    const users = usersOfFile(map, target).sort(byFile), tests = testsOf.direct(target);
     seeing(map, [target], map.files.get(target)?.parts.map((part) => part.name) || [], extra);
     return { lines: block(target, users, tests), data: { question: "uses", homes: [{ file: target, users, tests }] }, files: [target] };
   }
@@ -156,7 +166,7 @@ function uses(map, args, extra) {
   seeing(map, list.map((home) => home.file), [target], extra);
   if (!list.length) return { lines: [`nothing found for ${target}: searched ${number(map.read)} files`], data: { question: "uses", homes: [] } };
   if (PLAIN.test(target) || list.length > 1) extra.push(`${target}: ${list.length > 1 ? "several homes" : "a plain lowercase word"}, found through imports only (a file that only holds the word is not listed)`);
-  const rows = usersOfName(map, target, list, holding(map, [target]).get(target)).map(({ home, users }) => ({ ...home, users: users.sort(byFile), tests: testsOf(home.file, target) }));
+  const rows = usersOfName(map, target, list, holding(map, [target]).get(target)).map(({ home, users }) => ({ ...home, users: users.sort(byFile), tests: testsOf.direct(home.file, target) }));
   return { lines: rows.flatMap((one) => block(`${one.name} ${one.file}:${one.line}`, one.users, one.tests)), data: { question: "uses", homes: rows }, files: list.map((home) => home.file) };
 }
 
@@ -197,8 +207,8 @@ function touches(map, args, extra) {
   const files = (args.length ? args : branchChanges(map.root)).map(slashes);
   const testsOf = testsReaching(map, extra), stories = storiesOn(map.root, files, extra);
   seeing(map, files, files.flatMap((file) => map.files.get(file)?.parts.map((part) => part.name) || []), extra);
-  const found = files.map((file) => ({ file, users: usersOfFile(map, file).sort(byFile), tests: testsOf(file), stories: stories[file] || [] }));
-  const lines = found.flatMap((one) => block(one.file, one.users, one.tests, one.stories.length ? [`  stories: ${one.stories.map((story) => `#${story.id} ${story.how} ${story.file}`).join(", ")}`] : []));
+  const found = files.map((file) => ({ file, users: usersOfFile(map, file).sort(byFile), tests: testsOf.direct(file), reach: testsOf.chain(file), stories: stories[file] || [] }));
+  const lines = found.flatMap((one) => block(one.file, one.users, one.tests, one.stories.length ? [`  stories: ${one.stories.map((story) => `#${story.id} ${story.how} ${story.file}`).join(", ")}`] : [], one.reach.filter((test) => !one.tests.slice(0, NOTE_FILES).includes(test)).length));
   return { lines, data: { question: "touches", files: found }, files };
 }
 

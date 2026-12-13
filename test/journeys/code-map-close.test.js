@@ -31,7 +31,7 @@ test("computed names: the product's files up to the cap, the tests as one count"
   for (let n = 0; n < 11; n += 1) p.put(`src/dyn${n}.js`, "module.exports = (name) => require(\"./lib/\" + name);\n");
   for (let n = 0; n < 3; n += 1) p.put(`test/dyn${n}.test.js`, "module.exports = (name) => require(\"../src/\" + name);\n");
   const line = p.run(["uses", "esc"]).stdout.split("\n").find((one) => one.startsWith("computed names:")) || "";
-  assert.match(line, /src\/dyn\.js/);
+  assert.match(line, /src\/dyn0\.js/);
   assert.match(line, /and 2 more/, line);
   assert.match(line, /3 test files/, line);
   assert.doesNotMatch(line, /test\/dyn/, "no test file is named");
