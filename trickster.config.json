@@ -651,7 +651,7 @@
     },
     {
       "name": "unit",
-      "parts": 3,
+      "parts": 4,
       "timeoutMinutes": 40,
       "command": "node --test --test-timeout=900000",
       "files": [
