@@ -38,7 +38,8 @@
         "test/screen-targets-docs.test.js",
         "test/config-format-8.test.js",
         "test/orchestrate-skill.test.js",
-        "test/docs/**"
+        "test/docs/**",
+        "test/journeys/docs-structure.test.js"
       ],
       "testGlob": [
         "test/dev-config-format.test.js",
@@ -55,7 +56,8 @@
         "test/screen-targets-docs.test.js",
         "test/config-format-8.test.js",
         "test/orchestrate-skill.test.js",
-        "test/docs/**/*.test.js"
+        "test/docs/**/*.test.js",
+        "test/journeys/docs-structure.test.js"
       ]
     },
     {
