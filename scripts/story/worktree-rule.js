@@ -1,0 +1,135 @@
+// Value 3 of docs/specs/own-cleanup.md: may a story's worktree, local branch and GitHub branch go, and if not, why. One
+// function, read only, used by `trickster worktree remove` and by the cleanup after a merge (worktree-do.js). Anything
+// that cannot be read keeps everything of that story. Tests: test/journeys/own-cleanup*.test.js.
+const fs = require("node:fs");
+const path = require("node:path");
+const { gitWith } = require("../ship/context");
+const { ghJson } = require("../lib/gh");
+const { isProtected } = require("../lib/branches");
+const { clean } = require("../ship/pr-checks");
+const { openStore } = require("./store");
+const { parseRef } = require("./clone");
+
+const local = gitWith(20000), net = gitWith(60000); // the fetch and the pushes are network calls
+const HOURS = 3600000;
+const real = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
+const same = (a, b) => process.platform === "win32" ? real(a).toLowerCase() === real(b).toLowerCase() : real(a) === real(b);
+const inside = (dir, folder) => { const rel = path.relative(real(dir), real(folder)); return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel)); };
+const first = (error) => clean(String(error.stderr || error.message).trim().split(/\r?\n/)[0]).slice(0, 120);
+const s7 = (sha) => String(sha).slice(0, 7);
+const keep = (why) => ({ go: false, why });
+/** every part kept for one reason (what could not be read, or why the story does not count): the parts are not known to exist */
+const none = (id, why) => ({ id, unread: true, tree: keep(why), local: keep(why), remote: keep(why) });
+
+/** What is in a folder, links never followed: { links, files, newest } (`.git` skipped) */
+function scan(dir, found = { links: [], files: 0, newest: 0 }) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === ".git") continue;
+    const file = path.join(dir, entry.name);
+    if (entry.isSymbolicLink()) { found.links.push(file); continue; }
+    found.newest = Math.max(found.newest, fs.lstatSync(file).mtimeMs);
+    if (entry.isDirectory()) scan(file, found); else found.files += 1;
+  }
+  return found;
+}
+
+/** `git status` of a folder: { changed, untracked, ignored (files, links left out) }; a link is never work */
+function statusOf(dir) {
+  const out = local(dir, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored=matching").split("\0").filter(Boolean);
+  const found = { changed: 0, untracked: 0, ignored: 0 };
+  for (let at = 0; at < out.length; at += 1) {
+    const mark = out[at].slice(0, 2), name = out[at].slice(3).replace(/\/$/, "");
+    if (/^[RC]/.test(mark)) at += 1; // a rename lists its old name after it
+    const file = path.join(dir, name);
+    let stat = null;
+    try { stat = fs.lstatSync(file); } catch (error) { stat = null; } // deleted: a change
+    if (stat?.isSymbolicLink()) continue;
+    if (mark === "!!") found.ignored += stat?.isDirectory() ? scan(file).files : 1;
+    else if (mark === "??") found.untracked += 1;
+    else found.changed += 1;
+  }
+  return found;
+}
+
+/** May the folder `held` of the story go? → { go, why, dir, ignored } */
+function judgeTree(ctx, held, main, { story, facts, wait }) {
+  const dir = held.path, out = (why) => ({ go: false, why, dir });
+  if (!fs.existsSync(dir)) return out("its folder is missing: run git worktree prune");
+  if (same(dir, main)) return out("it is the main folder");
+  if (inside(dir, process.cwd()) || same(dir, ctx.root)) return out("the command runs from it");
+  const at = story.agent ? require("./history").agentAtOf(story, facts) : null;
+  if (at && Date.now() - Date.parse(at) < 12 * HOURS) return out("an agent works on it");
+  const status = statusOf(dir);
+  if (status.changed) return out("a changed file in it");
+  if (status.untracked) return out("an untracked file in it");
+  if (wait && scan(dir).newest > Date.now() - 2 * HOURS) return out("a file in it changed in the last 2 hours");
+  return { go: true, dir, ignored: status.ignored };
+}
+
+/**
+ * The verdict for one story (`arg`: its id or ref). `merged` ({ number, head, from }): the merge this command just made;
+ * `head` is what it merged, `from` the PR's head before its Version commit, so a local branch one commit behind may go
+ * at `from`. Without it, a command's own check: the local branch must be the PR's last commit, and the wait of 2 hours holds.
+ * → { id, branch, number, local, remote, tree } each { go, why, sha | dir, exists }; `unread`: nothing was read far enough
+ */
+function judge(ctx, arg, { merged = null, config = ctx.config } = {}) {
+  let store, story;
+  try {
+    store = openStore(ctx.root, { config: ctx.config });
+    const ref = parseRef(arg), items = store.read().items;
+    if (!ref) return none(arg, `${arg} is not a story`);
+    if (ref.clone && ref.clone !== store.clone()) return none(arg, `story ${arg} belongs to another clone`);
+    story = items.find((one) => one.id === ref.id);
+    if (!story) return none(arg, `no story ${arg}`);
+  } catch (error) { return none(arg, `the story list cannot be read (${first(error)})`); }
+  const id = story.id, { branch, pr: number } = story.link || {};
+  if (!branch) return none(id, "the story has no branch");
+  if (!number) return none(id, "no PR is linked to the story");
+  if (merged && merged.number !== number) return none(id, `PR #${merged.number} is not the story's linked PR #${number}`);
+  if (!ctx.repo) return none(id, "git cannot be read (origin is not a GitHub owner/repo URL)");
+  const github = (args) => ghJson(["pr", args[0], ...(args[0] === "view" ? [String(number)] : []), "--repo", ctx.repo, ...args.slice(1)], { cwd: ctx.root, timeout: 30000 });
+  let pr;
+  try { pr = github(["view", "--json", "state,headRefName,headRefOid,baseRefName"]); } catch (error) { return none(id, `GitHub cannot be read (${first(error)})`); }
+  if (pr?.state !== "MERGED") return none(id, `PR #${number} is not merged on GitHub`);
+  if (pr.headRefName !== branch) return none(id, `PR #${number}'s branch ${clean(pr.headRefName)} does not match the story's branch ${branch}`);
+  const head = String(pr.headRefOid).toLowerCase(), base = pr.baseRefName;
+  let have, trees;
+  try {
+    net(ctx.root, "fetch", "--quiet", "origin", `+refs/heads/${base}:refs/remotes/origin/${base}`);
+    const remote = net(ctx.root, "ls-remote", "--heads", "origin", `refs/heads/${branch}`).split(/\r?\n/).map((line) => line.split("\t")).find(([, name]) => name === `refs/heads/${branch}`);
+    have = { local: local(ctx.root, "for-each-ref", "--format=%(objectname)", `refs/heads/${branch}`).toLowerCase() || null, remote: remote?.[0].toLowerCase() || null };
+    trees = local(ctx.root, "worktree", "list", "--porcelain").split(/\r?\n\r?\n/).map((block) => ({ path: /^worktree (.*)$/m.exec(block)?.[1], branch: /^branch (.*)$/m.exec(block)?.[1] })).filter((one) => one.path);
+  } catch (error) { return none(id, `git cannot be read (${first(error)})`); }
+  const held = trees.find((one) => one.branch === `refs/heads/${branch}`);
+  const parts = (why) => ({ id, branch, number, tree: held ? keep(why) : { exists: false }, local: have.local ? keep(why) : { exists: false }, remote: have.remote ? keep(why) : { exists: false } });
+  const mine = new Set([head]);
+  if (merged?.from && String(merged.head).toLowerCase() === head) mine.add(String(merged.from).toLowerCase()); // the Version commit this merge made
+  if (have.remote && have.remote !== head) return parts(`GitHub branch moved since the merge (at ${s7(have.remote)}, the PR's last commit is ${s7(head)})`);
+  if (have.local && !mine.has(have.local)) return parts(`local branch moved since the merge (at ${s7(have.local)}, the PR's last commit is ${s7(head)})`);
+  try {
+    for (const sha of new Set([have.local, have.remote].filter(Boolean))) {
+      try { local(ctx.root, "merge-base", "--is-ancestor", sha, `refs/remotes/origin/${base}`); } catch (error) {
+        if (error.status === 1) return parts("merged as a new commit, remove by hand");
+        throw error;
+      }
+    }
+  } catch (error) { return none(id, `git cannot be read (${first(error)})`); }
+  if (isProtected(config, branch)) return parts("a protected branch");
+  let open;
+  try { open = github(["list", "--state", "open", "--limit", "200", "--json", "number,headRefName,baseRefName"]); } catch (error) { return none(id, `GitHub cannot be read (${first(error)})`); }
+  if (!Array.isArray(open) || open.length >= 200) return none(id, "GitHub cannot be read (the list of open PRs is not complete)");
+  const built = open.find((one) => one.number !== number && (one.baseRefName === branch || one.headRefName === branch));
+  if (built) return parts(`open PR #${built.number} is built on it`);
+  let tree = { exists: false };
+  if (held) {
+    try {
+      const facts = require("./facts").readFacts(store.factsFile).facts.filter((one) => [String(id), require("./clone").refOf(id, store.clone())].includes(String(one.story)));
+      tree = { exists: true, ...judgeTree(ctx, held, trees[0].path, { story, facts, wait: !merged }) };
+    } catch (error) { tree = { exists: true, ...keep(`git cannot be read (${first(error)})`) }; }
+  }
+  const stays = held && !tree.go ? keep(`checked out in ${held.path}, which stays`) : null;
+  return { id, branch, number, base, tree,
+    local: have.local ? (stays || { go: true, sha: have.local }) : { exists: false }, remote: have.remote ? { go: true, sha: have.remote } : { exists: false } };
+}
+
+module.exports = { judge, scan, first, keep, local, net, same };

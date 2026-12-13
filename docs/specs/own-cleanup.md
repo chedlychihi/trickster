@@ -80,7 +80,8 @@ Leaving and off:
 
 ## Touches
 
-**Files and callers**: part 1: new `scripts/story/worktrees.js` (add, remove, what may go), `scripts/ship/merge.js`, `scripts/ship/ci-merge.js`, `scripts/lib/config-work.js` (the knob), `bin/trickster.js`, `skills/worktree/SKILL.md`,
+**Files and callers**: part 1 (built): new `scripts/story/worktrees.js` (add, remove), `scripts/story/worktree-rule.js` (what may go, value 3), `scripts/story/worktree-do.js` (the removals and the merge's lines), `scripts/ship/merge.js`,
+  `scripts/ship/train.js`, `scripts/ship/train-github.js` (the cleanup is called last; `ci-merge.js` needed no change), `scripts/lib/config-work.js` (the knob), `scripts/lanes/base-worktree.js` and `scripts/story/clone.js` (one export each), `bin/trickster.js`, `skills/worktree/SKILL.md`,
   `skills/project-cleanup/SKILL.md`. Part 2: new `scripts/story/cleanup.js`, `scripts/story/cli-cards.js` (Batch done), `scripts/install/update-parts.js`, `scripts/hooks/agents-status.js`, `skills/orchestrate/batch.md`.
   Part 3: `scripts/hooks/shell-gates.js`, `scripts/checks/setup.js` (doctor), `scripts/story/worktrees.js` (repair). Part 4: new `scripts/lib/own-temp.js`, `bin/trickster.js`, `scripts/lanes/check.js`, `scripts/lanes/short-temp.js`, `test/helpers/project.js`.
 **Old tests**: the merge tests that look at branches after a merge; the Batch done tests; found by grep at build time.
@@ -143,4 +144,4 @@ Owner: agreed 13-12, values 3203ba01
 Checked: 13-12 at main 651152b13, main 651152b1: the settings uxFindings, planOrder, prepareMinutes and triage stand beside the new cleanup setting; fact-guard and call-log changes do not touch worktrees or branches; no value of own-cleanup.md changes
 
 ## Status
-agreed 13-12. Next: the test-writer for part 1, after #894 is on main.
+agreed 13-12. Part 1 built (values 1, 2, 3 and 9). Next: part 2 (values 4 and 5, the sweep).

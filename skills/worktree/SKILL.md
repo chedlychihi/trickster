@@ -5,19 +5,18 @@ description: Use whenever an agent needs its own checkout of a branch in the scr
 
 # Worktree
 
-Create (in the scratchpad or `devEnv.worktreeRoot`, never the main checkout):
-1. `git fetch origin`, then `git worktree add -b <branch> <scratchpad>/<name> origin/<base>` (`<base>`: the config's
-   `branches.base`; a hotfix: `branches.live`). An existing branch: `git worktree add <scratchpad>/<name> <branch>`.
-2. The folders of `devEnv.linkDirs` (e.g. `node_modules`) as junctions to the main checkout's copy, from inside the
-   worktree: `node -e "require('fs').symlinkSync('<main>/node_modules','node_modules','junction')"` (`<main>`: `git
-   rev-parse --path-format=absolute --git-common-dir`, its parent folder).
-3. `devEnv.perWorktree` (the project's per-worktree setup) runs only after the user approved it in this clone
-   (phase 5); unapproved: stop and name the command.
-4. Never copy secrets (`.env`) into a worktree.
-5. Keep the path under 240 characters (Windows).
+Create: `trickster worktree add <story> [--at <folder>]` (no `--at`: `devEnv.worktreeRoot`, never the main checkout). It
+fetches the base, makes the story's branch from it (or checks the existing branch out), links `devEnv.linkDirs`,
+refuses a path over 180 characters and prints the folder. A branch already checked out elsewhere: that folder is
+printed, no second one is made. Then:
+1. `devEnv.perWorktree` (the project's per-worktree setup, printed by the command) runs only after the user approved it
+   in this clone (phase 5); unapproved: stop and name the command.
+2. Never copy secrets (`.env`) into a worktree.
 
-Remove:
-1. Unlink each junction first (`cmd /c rmdir <wt>\node_modules`); never a recursive delete: it empties the real folder.
-2. Then `git worktree remove <wt>`; the branch stays until its PR merged (skill `project-cleanup`).
+Remove: `trickster worktree remove <story>`. It unlinks the links first (never a recursive delete: it would empty the
+real folder), then removes the folder, and refuses with its reason for a changed or untracked file, a file changed in
+the last 2 hours, an agent working on the story, a PR not merged, the main folder or the folder it runs from. The branch
+stays. A merge removes its own story's worktree and both branches by itself (`work.profiles.<name>.cleanup`, skill
+`project-cleanup`).
 
 No `git stash` (shared by every worktree): a WIP commit instead. Shell traps: skill `windows-shell`.

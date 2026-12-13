@@ -64,6 +64,7 @@ test("races: a PR pushed while in the train leaves it, the rest restart and merg
   assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/pr2"), moved, "PR 2's branch is as its author pushed it");
   assert.ok(!baseHas(p, "A/pr2.txt") && !baseHas(p, "move-head"), "PR 2 never reaches the base");
   assert.deepEqual(p.merges().map((one) => one.head), [p.heads[0], p.heads[2]]);
-  assert.deepEqual(remoteRefs(p).filter((line) => !line.startsWith("refs/heads/feature/pr2 ")), before, "no other ref on the remote moved or appeared");
+  // #877: the merged PRs 1 and 3 lose their branches to the merge's cleanup; nothing else moves
+  assert.deepEqual(remoteRefs(p).filter((line) => !line.startsWith("refs/heads/feature/pr2 ")), before.filter((line) => !/^refs\/heads\/feature\/pr[13] /.test(line)), "no other ref on the remote moved or appeared");
   assert.ok(p.gates() >= 2, "the rest is gated again without PR 2");
 });

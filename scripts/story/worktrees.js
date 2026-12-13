@@ -1,0 +1,78 @@
+// `trickster worktree add|remove` (value 1 of docs/specs/own-cleanup.md): a story's own folder with the project's shared
+// folders linked in, and its removal (links first, never through them; refused under value 3, worktree-rule.js).
+// Tests: test/journeys/own-cleanup.test.js, own-cleanup-remove.test.js.
+const fs = require("node:fs");
+const path = require("node:path");
+const { context } = require("../ship/context");
+const { remoteBase } = require("../lib/branches");
+const { isInside } = require("../lib/config");
+const { openStore } = require("./store");
+const { parseRef, refOf, slug } = require("./clone");
+const { judge, local, net } = require("./worktree-rule");
+const { removeFolder } = require("./worktree-do");
+
+const MAX_PATH = 180; // as trickster doctor warns today: 60 stay for the project's own files
+
+const USAGE = "worktree add <story> [--at <folder>] | worktree remove <story>";
+const norm = (text) => String(text).replace(/\\/g, "/");
+
+/** The worktrees git lists: [{ path, branch }] (the main folder first) */
+function listed(root) {
+  return local(root, "worktree", "list", "--porcelain").split(/\r?\n\r?\n/)
+    .map((block) => ({ path: /^worktree (.*)$/m.exec(block)?.[1], branch: /^branch refs\/heads\/(.*)$/m.exec(block)?.[1] })).filter((one) => one.path);
+}
+
+/** The story of `arg` in this clone's list; throws a reason */
+function storyOf(ctx, arg) {
+  const store = openStore(ctx.root, { config: ctx.config }), ref = parseRef(arg);
+  if (!ref) throw new Error(`worktree: ${arg} is not a story (its number, or a-7 with the clone letter)`);
+  if (ref.clone && ref.clone !== store.clone()) throw new Error(`story ${arg} belongs to another clone`);
+  const story = store.read().items.find((one) => one.id === ref.id);
+  if (!story) throw new Error(`No story #${arg}`);
+  return { story, store };
+}
+
+function add(ctx, args) {
+  const at = args.indexOf("--at"), arg = args.find((one, i) => !one.startsWith("--") && args[i - 1] !== "--at");
+  if (!arg || (at >= 0 && !args[at + 1])) throw new Error(`usage: ${USAGE}`);
+  const { story, store } = storyOf(ctx, arg), branch = story.link?.branch;
+  if (!branch) throw new Error(`story #${story.id} has no branch: trickster story set ${story.id} --branch <name>`);
+  const trees = listed(ctx.root), main = trees[0].path, held = trees.find((one) => one.branch === branch);
+  if (held) { console.log(`Worktree of #${story.id}: ${norm(held.path)} (${branch} is checked out there)`); return 0; }
+  const folder = path.resolve(at >= 0 ? args[at + 1] : path.join(main, ctx.config.devEnv.worktreeRoot, `${refOf(story.id, store.clone())}-${slug(story.title).slice(0, 24)}`));
+  if (folder.length > MAX_PATH) throw new Error(`${folder} is ${folder.length} characters: over ${MAX_PATH}, so Windows paths in it break; choose a shorter --at or devEnv.worktreeRoot`);
+  const base = ctx.config.branches.base;
+  try { net(ctx.root, "fetch", "--quiet", "origin", `+refs/heads/${base}:${remoteBase(base)}`); } catch (error) { throw new Error(`could not fetch origin/${base}: ${String(error.stderr || error.message).split(/\r?\n/)[0]}`); }
+  const known = local(ctx.root, "for-each-ref", "--format=%(refname)", `refs/heads/${branch}`, `refs/remotes/origin/${branch}`).split(/\r?\n/).filter(Boolean);
+  const [from] = known.includes(`refs/heads/${branch}`) ? [null] : known.length ? [`origin/${branch}`] : [remoteBase(base)];
+  fs.mkdirSync(path.dirname(folder), { recursive: true });
+  local(ctx.root, "worktree", "add", ...(from ? ["-b", branch, folder, from] : [folder, branch]));
+  for (const name of (ctx.config.devEnv.linkDirs || []).filter(isInside)) {
+    const source = path.join(main, name), target = path.join(folder, name);
+    if (!fs.existsSync(source) || fs.existsSync(target)) continue;
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.symlinkSync(source, target, "junction");
+  }
+  console.log(`Worktree of #${story.id}: ${norm(folder)} (${branch})`);
+  if (ctx.config.devEnv.perWorktree) console.log(`Per-worktree setup, in that folder once you approve it: ${ctx.config.devEnv.perWorktree}`);
+  return 0;
+}
+
+function remove(ctx, args) {
+  if (args.length !== 1) throw new Error(`usage: ${USAGE}`);
+  const verdict = judge(ctx, args[0]);
+  if (!verdict.tree.exists && verdict.tree.exists !== undefined) throw new Error(`#${verdict.id} has no worktree`);
+  if (!verdict.tree.go) throw new Error(`#${verdict.id}: its worktree stays (${verdict.tree.why})`);
+  removeFolder(ctx.root, verdict.tree.dir);
+  console.log(`Removed ${norm(verdict.tree.dir)}${verdict.tree.ignored ? `: ${verdict.tree.ignored} ignored file${verdict.tree.ignored === 1 ? "" : "s"} went with it` : ""}; its branch stays`);
+  return 0;
+}
+
+function main(args, cwd = process.cwd()) {
+  const [command, ...rest] = args;
+  if (!["add", "remove"].includes(command)) throw new Error(`usage: ${USAGE}`);
+  const ctx = context(cwd);
+  return (command === "add" ? add : remove)(ctx, rest);
+}
+
+module.exports = { main, add, remove };
