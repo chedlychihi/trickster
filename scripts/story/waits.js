@@ -73,8 +73,9 @@ function release(list, now, view = list.view || {}, touched = []) {
     if (!result.ended) return item;
     changed = true;
     touched.push(item.id);
-    const woken = { ...moveTo({ ...item, stage: "hold" }, "todo", { now, by: "trickster", why: "free again" }), freed: { at: day, why: result.why } };
-    return logEntry(woken, "note", `free again: ${result.why}`, { by: "trickster", now }).item || woken;
+    const stamp = noon(day); // one day, one result: a read twice gives the same mark and log line
+    const woken = { ...moveTo({ ...item, stage: "hold" }, "todo", { now: stamp, by: "trickster", why: "free again" }), freed: { at: day, why: result.why } };
+    return logEntry(woken, "note", `free again: ${result.why}`, { by: "trickster", now: stamp }).item || woken;
   });
   return changed ? { ...list, items } : list;
 }

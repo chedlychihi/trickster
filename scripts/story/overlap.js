@@ -34,7 +34,8 @@ function quiet(store, item, entry, { git, prs, env }) {
   if (!item.freed) return false;
   const changed = changedOn(store, entry.branch, git || runGit);
   if (!changed.length || !changed.every(specOrTest)) return false;
-  return (prs || require("../lib/gh").prsByBranch(store.root, env)).get(entry.branch.replace(/^origin\//, ""))?.state !== "OPEN";
+  const seen = prs || require("../lib/gh").prsByBranch(store.root, env, { unread: true });
+  return Boolean(seen) && seen.get(entry.branch.replace(/^origin\//, ""))?.state !== "OPEN"; // gh unread: it still counts
 }
 
 /** The head branches whose PRs are all closed or merged; none when gh is unreachable: then every branch is in flight */

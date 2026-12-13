@@ -137,3 +137,35 @@ test("a story freed with an open pull request claims at once", T, (t) => {
   assert.equal(run.status, 1, p.say(run));
   assert.match(run.stderr, /refused: #1 declares src\/b\.js/);
 });
+
+test("a story freed with an old branch of spec and tests claims at once when GitHub cannot be read", T, (t) => {
+  const p = freed(t, { changed: SPEC_AND_TESTS });
+  p.env.FAKE_GH_DOWN = "1"; // the fake gh fails: pull requests unread, not none
+  const run = p.save(3, "src/b.js");
+  assert.equal(run.status, 1, p.say(run));
+  assert.match(run.stderr, /refused: #1 declares src\/b\.js/);
+});
+
+test("hook: fact-guard refuses a subagent's story hold --still-true in any flag order; a plain hold and the main conversation pass", T, (t) => {
+  const { spawnSync } = require("node:child_process");
+  const p = waitsProject(t);
+  const guard = path.join(__dirname, "..", "..", "scripts", "hooks", "fact-guard.js");
+  const run = (command, agent = true) => spawnSync(process.execPath, [guard], { input: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, ...(agent ? { agent_id: "a1", agent_type: "builder" } : {}) }),
+    cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 100000, env: { ...process.env, TRICKSTER_AGENT: "" } });
+  for (const command of ["trickster story hold 1 --still-true", "trickster story hold 1 --still-true --by you"]) assert.equal(run(command).status, 2, command);
+  assert.equal(run('trickster story hold 1 "waits for the release" --words').status, 0, "a subagent may hold");
+  assert.equal(run("trickster story hold 1 --still-true", false).status, 0, "the main conversation passes");
+});
+
+test("a hold that ended by its date reads the same twice, and the next write stores one log line", T, (t) => {
+  const p = waitsProject(t);
+  p.okAt(DAY0, "hold", "1", "after the release", "--until", plus(DAY0, 2));
+  const day = plus(DAY0, 3);
+  const [first, second] = [p.at(day, 1), p.at(day, 1)];
+  assert.deepEqual(first.freed, { at: day, why: `${plus(DAY0, 2)} is here` });
+  assert.deepEqual([first.freed, first.log], [second.freed, second.log], "the same mark and log line");
+  p.okAt(day, "note", "2", "any write");
+  const stored = p.list().items.find((item) => item.id === 1);
+  assert.equal(JSON.stringify(stored.log).split("free again:").length - 1, 1);
+  assert.equal(stored.hold, undefined);
+});
