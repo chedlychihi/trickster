@@ -8,10 +8,12 @@ const links = require("./links");
 const extras = require("./extras");
 const { ruleFor } = require("./rules");
 const management = require("./management");
+const criteria = require("./criteria");
 const { changeStep, tooLong, tooMany, MAX_OPEN } = require("./steps");
 
 const FORMAT = 3; // the newest list format this package writes (3: typed steps and log entries, #313)
-const SIZES = ["S", "M", "L"], MAX_AGENT = 40, BY = ["claude", "you"];
+const { SIZES } = criteria;
+const MAX_AGENT = 40, BY = ["claude", "you"];
 const SETTABLE = ["inbox", "todo", "hold", "done"]; // the stages a typed change can reach: flags and a resolution; the rest follow the branch and the PR
 
 const emptyList = () => ({ version: FORMAT, next: 1, items: [], foreign: [] });
@@ -58,7 +60,7 @@ function linkFrom(fields, current = null) {
 
 /** The fields add and set share, put on `item` (a copy); a refusal, else null (kinds: the project's own) */
 function applyFields(list, item, fields, kinds = [], config = {}, move = false) {
-  const managementError = management.applyFields(item, fields, config);
+  const managementError = management.applyFields(item, fields, config) || criteria.applyFields(item, fields);
   if (managementError) return managementError;
   if ("title" in fields) {
     const title = clean(fields.title);
@@ -86,11 +88,6 @@ function applyFields(list, item, fields, kinds = [], config = {}, move = false) 
     const agent = flag(fields.agent, MAX_AGENT);
     if (agent !== item.agent) item.agentAt = agent ? item.updatedAt : null;
     item.agent = agent;
-  }
-  if ("size" in fields) {
-    if (fields.size === "none") delete item.size;
-    else if (SIZES.includes(fields.size)) item.size = fields.size;
-    else return refused(400, `A size is one of: ${SIZES.join(", ")} (or none)`);
   }
   if ("tag" in fields) {
     const tag = String(fields.tag ?? "").trim();

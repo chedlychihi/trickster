@@ -38,6 +38,7 @@ function listText(list, { file, all = false, config } = {}) {
 
 /** One story printed whole but for its long texts (full: as stored) */
 function showText(item, { full = false, list } = {}) {
+  if (require("./list-notes").isPunch(item)) return require("./list-notes").showText(item); // a punch list shows its notes, no card (#917)
   const text = (value) => (full ? String(value) : clip(value));
   const view = list?.view;
   const lines = [`#${item.id} ${item.title}  · ${stageLabel(item.stage)}${view?.unreadable ? "?" : ""}  · ${kindLabel(item.kind)}${item.agent ? `  · ${item.agent} on it` : ""}${item.route ? `  · route ${item.route.path}` : ""}${item.tag ? `  · tag: ${item.tag}` : ""}`];

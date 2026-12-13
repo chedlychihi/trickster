@@ -16,8 +16,8 @@ test("green: 3 PRs, one gate run, 3 merge commits in order, the Version commit o
   assert.deepEqual(merges.slice(0, 2).map((one) => one.head), p.heads.slice(0, 2), "PR 1 and 2 merge at their own heads");
   assert.equal(p.remoteGit("log", "-1", "--format=%s", merges[2].head), "Version 0.1.3-dev.1", "the last PR merges with the Version commit");
   assert.equal(p.remoteGit("rev-parse", `${merges[2].head}^`), p.heads[2], "on the last PR's own head");
-  assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/pr1"), p.heads[0], "no Version commit on PR 1");
-  assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/pr2"), p.heads[1], "no Version commit on PR 2");
+  assert.ok([null, p.heads[0]].includes(p.tipOf("feature/pr1")), "no Version commit on PR 1 (its branch is gone or as it was)");
+  assert.ok([null, p.heads[1]].includes(p.tipOf("feature/pr2")), "no Version commit on PR 2 (its branch is gone or as it was)");
   const tags = p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean);
   assert.deepEqual(tags.sort(), ["refs/tags/v0.1.2", "refs/tags/v0.1.2-dev.1", "refs/tags/v0.1.3-dev.1"], "one tag for the group");
   assert.equal(p.remoteGit("rev-parse", "refs/tags/v0.1.3-dev.1^{commit}"), merges[2].sha, "the tag on the last merge");

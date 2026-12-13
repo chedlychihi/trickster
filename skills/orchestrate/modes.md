@@ -5,7 +5,8 @@ time). `trickster work` prints both; `trickster work <profile>` sets the profile
 `trickster work --away <hours|HH:MM|open|off>` sets away on top of any profile. Say both at session start. Offer `light`
 when the user is busy or a usage limit hit. A profile changes parallelism, never the checks. Every mode is paced by
 `modes.usageCap` (`notice.md` "Slots"): at or over it no new job starts, and the hand-off says "paused at <n>% weekly usage".
-Each profile's knobs (`work.profiles.<name>`: `builders`, `heavy`, `priority`, `stories`) are config rows, so a project edits them.
+Each profile's knobs (`work.profiles.<name>`: `builders`, `heavy`, `priority`, `stories`, `uxFindings`) are config rows, so a project edits them.
+Away: no UX round before the merge; its numbers become one story `UX round: <screen>` per screen (`ux-round.md`).
 
 - **Light** (`light`): one `trickster:builder`, one heavy job, 2 stories in flight, agents' own work at low priority (never a check, ship
   or merge lane). On a tiny-route card the failing-test and fix commits come one after the other, then one review at the end.

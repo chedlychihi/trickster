@@ -113,7 +113,12 @@ const MIGRATIONS = [{
     : `the config holds channel and minVersion now (floor ${raw.minVersion ?? raw.trickster}); updates take no PR any more`),
   config: ({ trickster, ...raw }) => (raw.channel === "dev" ? raw
     : { ...raw, channel: "stable", ...(raw.minVersion ?? trickster ? { minVersion: raw.minVersion ?? trickster } : {}) }),
-}, require("./migrations-16").STEP];
+}, require("./migrations-16").STEP, {
+  // The code graph is gone (#314, docs/specs/code-map.md, value 8): graph.afterMerge is removed; a user's graphify and its folder stay
+  to: 17,
+  notice: (raw) => (Object.hasOwn(raw, "graph") ? "graph.afterMerge removed: no code graph is rebuilt after a merge any more (your own graphify and its graphify-out folder are untouched; 'trickster map' answers who uses a part)" : null),
+  config: ({ graph, ...raw }) => raw,
+}];
 
 const formatNine = () => { const table = structuredClone(require("./config-profiles").DEFAULTS); for (const one of Object.values(table)) if (one?.ci) { delete one.proof; delete one.ci.parallel; } return table; };
 const lanesOf = (raw) => (Array.isArray(raw.lanes) ? raw.lanes.filter((lane) => typeof lane?.command === "string" && Array.isArray(lane.files) && !lane.testGlob) : []);

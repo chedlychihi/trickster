@@ -163,10 +163,17 @@ function batchDone(store, { out, err, verb }) {
   const done = store.change((current) => {
     const { batch: _, ...rest } = current;
     const items = current.items.map(({ filedInBatch, ...item }) => (waiting({ ...item, filedInBatch }) ? { ...item, ...(item.probe ? {} : { expiresAt: new Date(store.now() + days * 86400000).toISOString() }), touchedAt: at } : item));
-    return { list: { ...rest, items } };
+    return { list: { ...rest, lastBatch: { at: list.batch.at }, items } }; // the start of the batch it closes: the notes older than it are due (#917)
   });
   if (done.error) { err(done.error); return 1; }
   out(`Batch ${list.batch.name} done: ${shown} idea${shown === 1 ? "" : "s"} filed during it start${shown === 1 ? "s" : ""} the ${days} days now`);
+  try { // the batch is saved: reading the tracks never fails the command
+    const tracks = require("./tracks"), plan = tracks.readPlan(store.dir);
+    if (plan.unreadable) out("plan.json does not parse: done tracks not read");
+    else { const current = store.read(), facts = tracks.localFacts(store); tracks.doneLines(plan, current, facts).forEach((line) => out(line)); }
+  } catch { out("done tracks not read"); }
+  try { const triage = require("./triage-pass").batchLine(store); if (triage) out(triage); } catch (error) { out(`triage not read: ${error.message}`); } // the batch is saved: a line never fails it
+  try { Promise.resolve(require("../lanes/why").startBatch(store.root)).catch(() => undefined); } catch { return 0; /* diagnostics never fail Batch done */ }
   return 0;
 }
 

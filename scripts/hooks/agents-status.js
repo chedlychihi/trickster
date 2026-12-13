@@ -19,7 +19,7 @@ const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const lib = require("./agents-status-lib");
 const { handoffOf, jobId, storyOfAgent, storyId } = lib;
-const { proofOf, refusal, saysDone } = require("./built-gate");
+const { proofOf, refusal, saysDone, noPictureOf, asked } = require("./built-gate");
 const { loadConfig } = require("../lib/config");
 const { openStore } = require("../story/store");
 const { gateRefusal, mainStoryRefusal } = require("../story/cards");
@@ -199,7 +199,7 @@ function stopped(input, ctx) {
   const parsed = parseReport(mine?.lines?.length ? mine.lines : input.last_assistant_message, role);
   const claimed = parsed.facts.find((one) => one.kind === "built");
   // read before this stop's own row: that write drops a cut-off line
-  const proof = claimed || saysDone(report) ? proofOf(ctx, { id, role, commit: claimed?.data.commit }) : {};
+  const message = [...(mine?.lines || []), input.last_assistant_message].join("\n"), proof = claimed || saysDone(report) ? proofOf(ctx, { id, role, commit: claimed?.data.commit, message }) : {};
   // the run log (switch part D): one row per agent's end; a failure is a hook-failed fact, never a failed stop
   try { require("../lib/agent-runs").appendAgentRun({ state: ctx.store.dir, config: ctx.store.config }, { input, mine, story: id, report, now: ctx.now }); } catch (error) { failed(ctx, error); }
   if (!id) return 0;
@@ -221,6 +221,7 @@ function stopped(input, ctx) {
   }
   // the reviewers' verdicts, the rounds, the round-cap question and the approval: agent-gates.js (#84 Part 0)
   const note = (text) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logReport(item, clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
+  if (BUILDS.includes(role) && noPictureOf(message) && asked(ctx, id)) note(noPictureOf(message)); // #892 value 11: the reason stays in the story's log
   require("./agent-gates").judge(ctx, { fact: (...args) => fact(ctx, ...args), note, failed: (error) => failed(ctx, error) }, { id, role, agentId, report, mine, input, parsed, bad });
   // the retro intake's signals (#395): the findings and the CHANGES rounds
   for (const one of bad) lib.problem(ctx, id, "fact-line", one.kind, `${one.line}: ${one.why}`);

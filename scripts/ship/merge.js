@@ -202,7 +202,7 @@ async function main(args, cwd = process.cwd(), cause) {
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);
     if (version) released(ctx, repo, pr, version);
-    rebuildGraph(ctx, gate.config, base);
+    require("../story/worktree-do").afterMerge(ctx, [{ number: pr.number, head, from: pr.headRefOid }], gate.config); // #877: last, after the tag and the install
     return 0;
   } catch (error) {
     error.message = keyed(error.message, added); // #677 C3
@@ -228,12 +228,4 @@ function released(ctx, repo, pr, version) {
   }
 }
 
-/** The opt-in graph rebuild (graph.afterMerge of the base's config): silent, never fails the merge */
-function rebuildGraph(ctx, config, base) {
-  try {
-    const main = require("../../hooks/pinned").gitPaths(ctx.root)?.main;
-    if (main) require("../install/graph").graphAfterMerge(main, { config, base });
-  } catch { /* a graph that did not start never fails a merge */ }
-}
-
-module.exports = { main: (args, cwd = process.cwd()) => require("../lib/causes").withCause(cwd, { command: "merge" }, (cause) => main(args, cwd, cause)), ready, mergeLock, mergePr, released, rebuildGraph, hasFact, PR_FIELDS };
+module.exports = { main: (args, cwd = process.cwd()) => require("../lib/causes").withCause(cwd, { command: "merge" }, (cause) => main(args, cwd, cause)), ready, mergeLock, mergePr, released, hasFact, PR_FIELDS };

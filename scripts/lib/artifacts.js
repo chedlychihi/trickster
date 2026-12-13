@@ -240,4 +240,4 @@ async function acquireLane(name, { onWait = console.log, root = process.cwd(), w
 }
 
 module.exports = { writeJson, writeText, readJson, setAside, withLock, lockHolder, takeOverStale, copyTree,
-  acquireLane, tryMachineLock, lockFolder, pauseAsync, sleep };
+  acquireLane, tryMachineLock, removeLock, lockFolder, pauseAsync, sleep };

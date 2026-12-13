@@ -1,0 +1,52 @@
+// `trickster next [<ref>] [--json]` (docs/specs/workflow-map.md value 2): where a story is, what comes next, who does it, the exact command and what is
+// the owner's, from the workflow map and what is recorded. Reads only (the story list, the facts, view.json, check files): it starts nothing and asks GitHub
+// nothing. Without a ref: one line for each story in flight. Tests: test/journeys/workflow-map.test.js.
+const { openStore } = require("./store");
+const { parseRef } = require("./clone");
+const { oneLine } = require("./text");
+const { slug } = require("./stages");
+const { IN_FLIGHT_IDS } = require("./status-state");
+const { linesFor, nextLine } = require("./workflow-lines");
+
+const USAGE = "trickster next [<story> | #<story> | <clone>-<story>] [--json]";
+
+function main(args, cwd = process.cwd(), { out = console.log, err = console.error } = {}) {
+  const words = args.filter((word) => word !== "--json");
+  const bad = words.find((word) => word.startsWith("-"));
+  if (bad || words.length > 1) { err(bad ? `trickster next: unknown flag ${bad}` : `trickster next: one story at most (${USAGE})`); return 1; }
+  let store;
+  try { store = openStore(cwd); } catch (error) {
+    if (error.name === "ConfigError" || /not in a git checkout|has not imported/.test(error.message)) { err(`trickster next: ${error.message}`); return 1; }
+    throw error;
+  }
+  const { model } = require("./cli-status").build(store, { modelOnly: true });
+  const list = store.read();
+  let items;
+  if (words.length) {
+    const parsed = parseRef(words[0].replace(/^#/, ""));
+    if (!parsed) { err(`trickster next: a story is its number, not "${words[0]}" (${USAGE})`); return 1; }
+    if (parsed.clone && parsed.clone !== store.clone()) { err(`trickster next: ${words[0]} is clone ${parsed.clone}'s story: ask in that clone`); return 1; }
+    const found = list.items.find((item) => item.id === parsed.id);
+    if (!found) { err(`trickster next: no story ${words[0]}`); return 1; }
+    items = [found];
+  } else items = list.items.filter((item) => item.stage !== "done" && IN_FLIGHT_IDS.includes(model.states[item.id]?.id));
+  const facts = require("./tracks").localFacts(store);
+  const used = new Set(facts.map((fact) => fact.kind));
+  const rounds = (id) => facts.filter((fact) => fact.kind === "fixes" && parseRef(String(fact.story))?.id === id).length;
+  const clone = require("../lib/workflow-mode").settingsOf(store.root); // one git read for the whole call
+  const profile = require("../lib/workflow-mode").profileName(store.root, store.config, clone);
+  const autoMerge = clone.read("trickster.autoMerge").trim().toLowerCase() === "true"; // else the owner's yes is needed to merge
+  const stories = items.map((item) => {
+    const state = model.states[item.id] || { id: "unknown", text: "state unknown" };
+    const own = (store.config.extensions || []).find((one) => one.kind === "stage" && `ext-${slug(one.name)}` === item.stage);
+    const story = { id: item.id, title: oneLine(item.title, 60), state, route: item.route?.path, asks: Boolean(item.needs), pr: item.link?.pr, autoMerge, round: state.id === "building" ? rounds(item.id) : 0 };
+    const lines = linesFor(story, { config: store.config, profile, used, stage: state.id === "stage" ? { name: oneLine(own?.name ?? item.stage, 40), line: own?.line && oneLine(own.line, 120) } : undefined });
+    return { id: item.id, state: state.id, line: nextLine(story), lines, head: `#${item.id} (${story.title}) ${nextLine(story) || state.text}` };
+  });
+  if (args.includes("--json")) out(JSON.stringify({ version: 1, stories: stories.map(({ head, ...rest }) => rest) }, null, 2));
+  else if (words.length) out(stories[0].lines.join("\n"));
+  else out(stories.length ? stories.map((one) => one.head).join("\n") : "Nothing in flight.");
+  return 0;
+}
+
+module.exports = { main, linesFor };

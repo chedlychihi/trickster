@@ -1,0 +1,81 @@
+// The dashboard's state as data (docs/specs/dashboard-base.md, Spec values 2 and 3; #911 part 1). Pure: no require and nothing of Node,
+// so the page can load this same file (/assets/rows.js sets window.tricksterRows). Tests: test/unit/dashboard-rows.test.js.
+(function () {
+  // The fields a row may hold: a new field of a story stays out until it is listed here (security review of #911). The long texts: GET /api/state/story/<id>
+  const FIELDS = ["id", "title", "kind", "level", "stage", "needs", "agent", "link", "merge", "route", "hold", "after", "parent", "from", "inbox", "exit", "tag", "size", "milestone", "order", "by",
+    "snoozeOn", "snoozeUntil", "expiresAt", "addedAt", "updatedAt", "touchedAt", "doneAt", "agreed", "resolution", "changedByYou", "pictures"];
+  const MAX_TEXT = 300;
+  const CHECKS = 10; // the newest runs only: the Board shows no more
+  /** Any text over 300 characters cut, inside a small object (a resolution's reason) too */
+  function clip(value) {
+    if (typeof value === "string") return value.length > MAX_TEXT ? `${value.slice(0, MAX_TEXT - 1)}…` : value;
+    if (Array.isArray(value)) return value.map(clip);
+    return value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, one]) => [key, clip(one)])) : value;
+  }
+  const sameJson = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+  function sorted(value) {
+    if (Array.isArray(value)) return value.map(sorted);
+    if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((key) => [key, sorted(value[key])]));
+    return value;
+  }
+
+  /** A picture without its folder: the page asks for it by story and name */
+  function pictureOf({ path, by, at, label }) {
+    const out = { name: path.split(/[\\/]/).pop() };
+    for (const [key, value] of Object.entries({ by, at, label })) if (value !== null && value !== undefined) out[key] = value;
+    return out;
+  }
+
+  /** One short row per story: the listed fields that are not empty (a missing field reads as null), any text over 300 characters cut, times as they are stored (ISO) */
+  function rowOf(item) {
+    const row = {};
+    for (const key of FIELDS) if (item[key] !== null && item[key] !== undefined) row[key] = clip(item[key]);
+    if (row.pictures) row.pictures = [].concat(item.pictures).filter((one) => typeof one?.path === "string").map(pictureOf);
+    return row;
+  }
+  const rowsOf = (state) => state.list.items.map(rowOf).sort((a, b) => a.id - b.id);
+
+  /** The data of GET /api/state (the server adds boot and seq) */
+  function stateData(state, at) {
+    const stages = {};
+    for (const item of state.list.items) stages[item.stage] = (stages[item.stage] || 0) + 1;
+    return {
+      at, status: { stages, needs: state.list.items.filter((item) => item.needs).length }, stories: rowsOf(state),
+      agents: state.agents.map(({ role, story, since }) => ({ role, story, since })),
+      checks: state.checks.slice(0, CHECKS).map(({ at: ran, lanes }) => ({ at: ran, lanes: lanes.map(({ name, status, seconds }) => ({ name, status, seconds })) })),
+    };
+  }
+
+  /** The rows that are new or differ (content decides, not key order) and the ids that left */
+  function diffRows(prev, next) {
+    const was = new Map(prev.map((row) => [row.id, row]));
+    const upsert = next.filter((row) => !was.has(row.id) || !sameJson(was.get(row.id), row));
+    const ids = new Set(next.map((row) => row.id));
+    return { upsert, gone: prev.filter((row) => !ids.has(row.id)).map((row) => row.id) };
+  }
+
+  /** What a page holds after GET /api/state: { boot, seq, rows: { [id]: row } } */
+  const fromState = (body) => ({ boot: body.boot, seq: body.seq, rows: Object.fromEntries((body.stories || []).map((row) => [row.id, row])) });
+
+  /** Takes a `hello` or `rows` message → { held, resync }: resync when the start differs or a number was missed */
+  function apply(held, event, data) {
+    if (data.boot !== held.boot) return { held, resync: true };
+    if (event === "hello") return { held, resync: data.seq !== held.seq };
+    if (data.seq !== held.seq + 1) return { held, resync: true };
+    const rows = { ...held.rows };
+    for (const row of data.upsert || []) rows[row.id] = row;
+    for (const id of data.gone || []) delete rows[id];
+    return { held: { boot: held.boot, seq: data.seq, rows }, resync: false };
+  }
+
+  /** "" while live and for 15 s of silence, then "as of HH:MM" (local time of the last message) */
+  function stateAge({ lastAt, goneSince, now }) {
+    if (goneSince == null || now - goneSince <= 15000) return "";
+    const at = new Date(lastAt);
+    return `as of ${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+  }
+
+  const api = { rowOf, rowsOf, stateData, diffRows, fromState, apply, stateAge };
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else globalThis.tricksterRows = api;
+})();

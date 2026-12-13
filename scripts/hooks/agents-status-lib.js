@@ -47,9 +47,12 @@ function flush(ctx) {
   if (list.length) try { require("../story/retro-log").recordProblems(ctx.store, list, { lockMs: 2000 }); } catch (error) { process.stderr.write(`retro entry not recorded: ${error.message}\n`); }
 }
 
+/** The story is on the tiny route */
+const isTiny = (ctx, id) => ctx.store.read().items.find((one) => one.id === id)?.route?.path === "tiny";
+
 /** Check the builder's tests-written line against the branch's first own commit. */
 function testsProblem(ctx, data, id) {
-  if (ctx.store.read().items.find((one) => one.id === id)?.route?.path === "tiny") return null;
+  if (isTiny(ctx, id)) return null;
   let certified;
   try {
     const { branchCommits, testsFirst } = require("../checks/feature-tests");
@@ -62,4 +65,4 @@ function testsProblem(ctx, data, id) {
 
 const NEEDS_TESTS = "tests-written needs the branch's first Tests first: commit and failing tests";
 
-module.exports = { jobId, storyOfAgent, storyId, handoffOf, problem, rounds, changesBefore, flush, testsProblem };
+module.exports = { jobId, storyOfAgent, storyId, handoffOf, problem, rounds, changesBefore, flush, testsProblem, isTiny };

@@ -208,3 +208,42 @@ test("session start with no dashboard to start (CI, the switch off, no pinned co
   await s.finished();
   assert.equal(s.ensureStarts(), 0);
 });
+
+// #926: the hook names the runner's pid in the lock after it started it, so on a busy PC that write can land after the runner's own
+const late = (lock, pid) => `require("node:fs").writeFileSync(${JSON.stringify(lock)}, JSON.stringify({ pid: ${pid}, startedAt: new Date().toISOString() })); console.log("{}");`;
+for (const [name, pid, stays] of [["the hook's late write of this runner's pid: the lock still goes", "process.ppid", false], ["another session's lock: it stays", process.pid, true]]) {
+  test(`setup runner: ${name}`, { timeout: 120000 }, (t) => {
+    const p = project(t);
+    const state = path.join(p.main, ".trickster"), lock = path.join(state, "setup-check.lock");
+    fs.mkdirSync(state, { recursive: true });
+    const job = { state, top: p.main, timeoutMs: scaled(60000), check: [process.execPath, "-e", late(lock, pid)], ensure: null, ensureTimeoutMs: 1000 };
+    const ran = require("node:child_process").spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "setup-runner.js"), JSON.stringify(job)], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: scaled(100000) });
+    assert.equal(ran.status, 0, ran.stderr);
+    assert.ok(fs.existsSync(path.join(state, "setup-check.json")), "the check ran");
+    assert.equal(fs.existsSync(lock), stays);
+  });
+}
+
+// #926 value 4: the hook names the runner's pid in the lock only while the lock still holds the hook's own. A fake `spawn` changes
+// the lock before it returns, so each order is exact (no timing); no real child starts.
+const NEVER = 2147483000; // a pid no process has
+const RUNNER_TEXT = JSON.stringify({ pid: NEVER, startedAt: "2020-01-01T00:00:00.000Z", start: "the runner" });
+for (const [name, change, expected] of [
+  ["the lock still holds the hook's own: it names the runner", () => {}, (text) => assert.equal(JSON.parse(text).pid, NEVER)],
+  ["the check is done and has removed the lock: nothing comes back", (lock) => fs.rmSync(lock), (text) => assert.equal(text, null)],
+  ["the check has written its own text: the hook leaves it as it is", (lock) => fs.writeFileSync(lock, RUNNER_TEXT), (text) => assert.equal(text, RUNNER_TEXT)],
+]) {
+  test(`setup hook: ${name}`, { timeout: 120000 }, async (t) => {
+    const p = project(t);
+    const state = path.join(p.main, ".trickster"), lock = path.join(state, "setup-check.lock");
+    const cp = require("node:child_process"), spawn = cp.spawn, file = path.join(ROOT, "scripts", "hooks", "setup-check.js");
+    t.after(() => { cp.spawn = spawn; delete require.cache[file]; });
+    cp.spawn = () => {
+      change(lock);
+      return Object.assign(new (require("node:events"))(), { pid: NEVER, unref() {} });
+    };
+    delete require.cache[file];
+    await require(file).startSetupCheck({ root: p.main, state, mode: "Normal", budgetMs: 0, check: [process.execPath, "-e", ""], ensure: null });
+    expected(fs.existsSync(lock) ? fs.readFileSync(lock, "utf8") : null);
+  });
+}

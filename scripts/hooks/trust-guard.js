@@ -59,13 +59,18 @@ function parse(text) {
 function commandOf(words) {
   let at = 0;
   const base = (one) => String(one ?? "").replace(/\\/g, "/").replace(/^[({]+/, "").replace(/^.*\//, "").replace(/\.(?:exe|cmd|bat|com|ps1)$/i, "").toLowerCase();
-  while (at < words.length && SKIP.has(base(words[at]))) at++;
+  let viaRtk = false;
+  // rtk runs the rest of its line (#921): stepped over as sudo is, with its options; behind it `test` runs a command, so it is no reader there
+  while (at < words.length && (SKIP.has(base(words[at])) || base(words[at]) === "rtk")) {
+    if (base(words[at++]) === "rtk") { viaRtk = true; while (/^-/.test(words[at] || "")) at++; }
+  }
   if (SHELLS.has(base(words[at]))) return { inner: words.slice(at + 1).filter((one) => !/^[-/]\w/.test(one)).join(" ") };
-  return { word: base(words[at]), args: words.slice(at + 1) };
+  return { word: base(words[at]), args: words.slice(at + 1), viaRtk };
 }
 
-function stageOk({ word, args }) {
+function stageOk({ word, args, viaRtk }) {
   if (!READERS.has(word) && word !== "git") return false;
+  if (viaRtk && word === "test") return false;
   if (args.some((arg) => WRITING.test(arg))) return false;
   if (word === "git") {
     const rest = args[0] === "-C" ? args.slice(2) : args;

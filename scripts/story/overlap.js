@@ -28,6 +28,16 @@ function changedOn(store, branch, run) {
   return [];
 }
 
+const specOrTest = (file) => /^docs\/specs\//.test(file) || /(^|\/)(tests?|__tests__)\//.test(file) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(file);
+/** A story that came free by itself (the mark `freed`, waits.js) whose branch holds only spec and test files and has no open PR is no work in flight (#931); git or gh cannot tell: it still counts */
+function quiet(store, item, entry, { git, prMap }) {
+  if (!item.freed) return false;
+  const changed = changedOn(store, entry.branch, git || runGit);
+  if (!changed.length || !changed.every(specOrTest)) return false;
+  const seen = prMap(); // null: gh unread, never "no pull requests"
+  return Boolean(seen) && seen.get(entry.branch.replace(/^origin\//, ""))?.state !== "OPEN"; // gh unread: it still counts
+}
+
 /** The head branches whose PRs are all closed or merged; none when gh is unreachable: then every branch is in flight */
 const finishedBranches = (prs) => new Set([...prs].filter(([, pr]) => pr.state !== "OPEN").map(([branch]) => branch));
 
@@ -36,7 +46,9 @@ const finishedBranches = (prs) => new Set([...prs].filter(([, pr]) => pr.state !
  * a hit a file another in-flight story declares or changed (`declaredOnly`: declares) that clashes with one of mine.
  * Parent and part stories share a spec and never clash. Shared files never count.
  */
-function scan(store, id, files, { git, items = store.read().items, env = process.env, prs, declaredOnly = false, exact = false } = {}) {
+function scan(store, id, files, { git, items = store.read().items, env = process.env, prs, prsUnread = false, declaredOnly = false, exact = false } = {}) {
+  let cache = prsUnread ? null : prs; // one gh call a scan; undefined: not asked yet
+  const prMap = () => (cache === undefined ? (cache = require("../lib/gh").prsByBranch(store.root, env, { unread: true })) : cache);
   const planner = store.config?.planner || {}, shared = planner.sharedFiles || [], folder = planner.overlapGranularity === "folder";
   const self = items.find((item) => item.id === id);
   const others = items.filter((item) => isOpen(item) && item.id !== id && !(self && (self.parent === item.id || item.parent === id || (self.parent && self.parent === item.parent))));
@@ -46,13 +58,13 @@ function scan(store, id, files, { git, items = store.read().items, env = process
   const keys = new Set(own.map((one) => one.key));
   const hits = others.flatMap((item) => {
     const entry = sources.get(item.id);
-    if (!entry?.branch) return [];
+    if (!entry?.branch || quiet(store, item, entry, { git, prMap })) return [];
     const declared = entry.sources.filter((one) => !keys.has(one.key)).flatMap((one) => one.files);
     const theirs = unique([...declared, ...(declaredOnly ? [] : changedOn(store, entry.branch, git || runGit))]).filter((file) => !shared.includes(file));
     return theirs.flatMap((file) => { const one = mine.find((name) => clash(name, file, folder)); return one ? [{ other: item.id, file, branch: entry.branch, mine: one }] : []; });
   });
   if (!hits.length) return { mine, hits };
-  const done = finishedBranches(prs || require("../lib/gh").prsByBranch(store.root, env));
+  const done = finishedBranches(prMap() || new Map());
   return { mine, hits: hits.filter((hit) => !done.has(hit.branch.replace(/^origin\//, ""))) };
 }
 
@@ -63,6 +75,13 @@ function scan(store, id, files, { git, items = store.read().items, env = process
 function startCheck(store, id, files, options) {
   const planner = store.config?.planner || {};
   const { mine, hits } = scan(store, id, files, options);
+  const result = decide(store, id, files, mine, hits, planner);
+  const own = store.read().items.find((item) => item.id === id);
+  if (!result.refuse.length && own?.freed) store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => { const { freed, ...rest } = item; return item.id === id ? rest : item; }) } })); // its card saved or its brief printed: the mark goes, its branch claims again
+  return result;
+}
+
+function decide(store, id, files, mine, hits, planner) {
   const broad = mine.filter(wide);
   if (broad.length) return { refuse: broad.map((glob) => `refused: "${glob}" in #${id} is too wide; name folders or files`), warn: [] };
   if (!mine.length && planner.requireTouches !== false) return { refuse: [`refused: #${id} declares no Touches; add a "Touches: <files>" line to its spec or card Files, then run again`], warn: [] };

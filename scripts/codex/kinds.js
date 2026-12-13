@@ -2,7 +2,7 @@
 // lets Codex take it (work.profiles.<name>.codexNever, codexPromptPaths).
 const Cards = require("../story/cards");
 const DEFAULT_NEVER = ["screen", "prompts", "risky"];
-const DEFAULT_PROMPTS = ["docs/specs", "rules", "agents", "skills"];
+const DEFAULT_PROMPTS = ["docs/specs", "docs/features", "rules", "agents", "skills"];
 
 function profile(root, config) {
   try { return require("../lib/workflow-mode").profileOf(root, config); } catch { return { name: config?.work?.default || "normal" }; } // unreadable: the default profile, never "takes everything"
