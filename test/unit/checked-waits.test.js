@@ -157,3 +157,13 @@ test("TRICKSTER_NOW moves the story clock only where the tests run (their gh sea
   assert.equal(Waits.clock({ TRICKSTER_NOW: at }), Date.now, "no seam: the real clock");
   assert.equal(Waits.clock({ TRICKSTER_GH: "fake-gh.js", TRICKSTER_NOW: "not a time" }), Date.now);
 });
+
+test("the same read twice gives the same mark and log line, whatever the time of day; the write keeps one line", T, () => {
+  const list = { items: [done(1), held(2, [{ id: 1 }])], view: {} };
+  const morning = Waits.release(list, Date.parse("2026-12-13T08:00:00Z"));
+  const evening = Waits.release(list, Date.parse("2026-12-13T09:30:00Z"));
+  assert.deepEqual(morning.items[1], evening.items[1], "one day, one result");
+  const kept = Waits.release(morning, Date.parse("2026-12-13T10:00:00Z"));
+  assert.equal(kept, morning, "a freed story is not freed again");
+  assert.equal(JSON.stringify(kept.items[1].log).split("free again:").length - 1, 1);
+});

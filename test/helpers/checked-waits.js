@@ -18,9 +18,9 @@ function waitsProject(t, count = 3, config = {}) {
   const p = storyProject(t, config);
   fs.writeFileSync(path.join(p.dir, "gh.json"), "[]"); // the fake gh: no pull requests, no issues
   for (let n = 1; n <= count; n += 1) p.ok("add", `Story ${n} é`);
-  const spawn = (day, env, args) => spawnSync(process.execPath, [CLI, "story", ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, TRICKSTER_AGENT: "", TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: path.join(p.dir, "gh.json"), ...env, TRICKSTER_NOW: noon(day) } });
-  p.go = (day, ...args) => spawn(day, {}, args);
-  p.as = (agent, day, ...args) => spawn(day, { TRICKSTER_AGENT: agent }, args);
+  const runStory = (day, env, args) => spawnSync(process.execPath, [CLI, "story", ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, TRICKSTER_AGENT: "", TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: path.join(p.dir, "gh.json"), ...env, TRICKSTER_NOW: noon(day) } });
+  p.go = (day, ...args) => runStory(day, {}, args);
+  p.as = (agent, day, ...args) => runStory(day, { TRICKSTER_AGENT: agent }, args);
   p.okAt = (day, ...args) => {
     const done = p.go(day, ...args);
     if (done.status !== 0) throw new Error(`story ${args.join(" ")} at ${day}: exit ${done.status}: ${done.stderr}`);
