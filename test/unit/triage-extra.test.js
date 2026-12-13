@@ -154,3 +154,78 @@ test("Away refuses `set --parent` and `track move` with code 1, names that nothi
   assert.equal(p.cli(["track", "add", "Beta Ω", "--direction", "beta direction"]).status, 0, "track add is not a home");
   assert.equal(p.plan().tracks.some((one) => one.id === "beta-ω" || one.name === "Beta Ω"), true);
 });
+
+// --- #713 PR 440 fix round: the answer's fields and numbers, GitHub down, ambiguous names, plan.json back ------------
+
+const MARKUP = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
+
+test("check keeps the known fields of each exit; an unknown field never reaches the story, and the accept line shows aim, gain, size and track", { timeout: 120000 }, (t) => {
+  const p = pile(t, [fresh(1), main(10)]);
+  const answer = { id: 1, exit: "accept", main: 10, aim: "cheap", gain: "large", size: "S", track: "alpha", route: "risky", evil: "x" };
+  p.pack();
+  const shown = p.check([answer]);
+  assert.equal(shown.status, 0, shown.stdout + shown.stderr);
+  assert.match(shown.stdout, /aim cheap.*gain large.*size S.*alpha|alpha.*aim cheap/);
+  assert.equal(p.apply([answer]).status, 0);
+  assert.equal(p.item(1).route, undefined, "the owner's route is never an agent's field");
+  assert.doesNotMatch(p.raw(), /"evil"/);
+});
+
+for (const [name, bad] of [
+  ["a string as a PR number", { exit: "close", proof: "built", pr: "--web" }], ["zero", { exit: "duplicate", to: 0 }], ["a fraction", { exit: "step", story: 1.5 }],
+  ["a negative serves", { exit: "step", story: 99, serves: -1 }], ["a string as main", { exit: "accept", main: "10" }], ["a string as parent", { exit: "home", parent: "10" }],
+  ["a reason of 201 characters", { exit: "keep", reason: "x".repeat(201) }],
+]) {
+  test(`check refuses ${name} and writes nothing`, { timeout: 120000 }, (t) => {
+    const p = pile(t, [fresh(1), main(10), open(99)]);
+    p.pack();
+    const before = p.bytes();
+    const done = p.check([{ id: 1, ...bad }]);
+    assert.equal(done.status, 1, done.stdout + done.stderr);
+    assert.deepEqual(p.bytes(), before);
+  });
+}
+
+test("check refuses an answer file over 1 MB", { timeout: 120000 }, (t) => {
+  const p = pile(t, [fresh(1)]);
+  p.pack();
+  const file = path.join(p.dir, "big.jsonl");
+  fs.writeFileSync(file, `${JSON.stringify({ id: 1, exit: "keep" })}\n${" ".repeat(1024 * 1024)}\n`);
+  assert.equal(p.tri("check", file).status, 1);
+});
+
+test("control characters of an answer never reach the printed line", { timeout: 120000 }, (t) => {
+  const p = pile(t, [fresh(1), main(10)]);
+  p.pack();
+  const shown = p.check([{ id: 1, exit: "accept", main: 10, track: "al\u001b[31mpha" }]);
+  assert.doesNotMatch(shown.stdout, MARKUP);
+});
+
+test("when GitHub cannot be read, the first failure ends the asking: one call, the rest counted as unread", { timeout: 120000 }, (t) => {
+  const p = pile(t, [fresh(1), fresh(2), fresh(3)]);
+  p.pack();
+  const shown = p.cli(["triage", "check", p.answer([12, 13, 14].map((pr, at) => ({ id: at + 1, exit: "close", proof: "built", pr })))], { FAKE_GH_DOWN: "1" });
+  assert.match(shown.stdout, /GitHub cannot be read: 3 proofs not confirmed/);
+  assert.equal(p.ghCalls().filter((args) => args[1] === "view").length, 1);
+});
+
+test("a bare file name that several tracked files end with proves nothing: `built? (your look)`", { timeout: 120000 }, (t) => {
+  const p = pile(t, [fresh(1, { details: "index.js drops the last row" })], { files: ["a/index.js", "b/index.js"] });
+  p.prs([{ number: 30, title: "Other index Ω", files: [{ path: "b/index.js" }] }]);
+  p.pack();
+  const shown = p.check([{ id: 1, exit: "close", proof: "built", pr: 30 }]);
+  assert.match(shown.stdout, /built\? \(your look\)/);
+});
+
+for (const [name, failure] of [["refused", (fn) => { fn(); return { error: "refused" }; }], ["throws", (fn) => { fn(); throw new Error("disk full"); }]]) {
+  test(`plan.json goes back to what it was when the list write is ${name}`, { timeout: 120000 }, (t) => {
+    const p = pile(t, [fresh(1)]);
+    const store = p.store(), State = require("../../scripts/story/triage-state"), P = require("../../scripts/story/triage-proofs");
+    const before = fs.readFileSync(p.planFile, "utf8"), item = store.read().items[0];
+    const expected = { 1: P.stamp(item, State.planOf(store)) };
+    const real = store.change.bind(store);
+    store.change = (fn) => failure(() => real((list) => { fn(list); return { status: 400, error: "not saved" }; }));
+    try { State.write(store, [{ id: 1, exit: "home", track: "alpha" }], expected, { prs: [], unread: 0, tracked: [] }); } catch { /* the throwing variant */ }
+    assert.equal(fs.readFileSync(p.planFile, "utf8"), before);
+  });
+}
