@@ -11,7 +11,7 @@ const CI = require("./ci-merge");
 const { waitChecks, runHead, clean } = require("./pr-checks");
 const { nextVersion, versionOn } = require("./dev-release");
 const { VERSION_FILES } = require("./merge-gate");
-const { released, rebuildGraph, PR_FIELDS } = require("./merge");
+const { released, PR_FIELDS } = require("./merge");
 const T = require("./train");
 const Own = require("./train-github-own");
 const { trainText } = require("./train-github-text");
@@ -211,7 +211,6 @@ function land(t, st, made) {
     try { released(ctx, repo, { number: st.pr, baseRefName: t.base }, st.version); step("tag", "green"); } catch (error) { tagged = error; step("tag", "red"); }
   }
   abandon(t, "merged");
-  rebuildGraph(ctx, gate.config, t.base);
   if (tagged) { t.stopped = true; console.log(clean(tagged.message)); } // the merge and the facts stay, exit 1
   else console.log(`Train: PR ${T.listOf(members)}: green, merged${st.version ? ` as v${st.version}` : ""} (${merge.slice(0, 7)})`);
   require("../story/worktree-do").afterMerge(ctx, landed, gate.config); // #877: last; the members are closed here, not merged on GitHub: kept, said so
