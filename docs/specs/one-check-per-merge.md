@@ -1,4 +1,4 @@
-<!-- template: spec v3 -->
+<!-- template: spec v4 -->
 # Fix spec: one full check per merge, the version number starts no second one (#953)
 
 Goal: on the dev channel `trickster merge` adds a "Version …" commit to the PR. On the GitHub route that commit starts the whole check
@@ -7,7 +7,26 @@ carried the parent's result since #642. The owner, 14-12: "Didn't we fix this ch
 check is green and only the version number changed since, the merge goes through without a second check. Any other change is still
 checked in full." Later that day, "ok" to: a merge also skips the second check when main only moved in files the PR does not touch.
 
+Who: everyone whose project merges on the GitHub route with a dev channel.
+
 This replaces one rule of `ci-route.md`, value 5: "a green on the old head never counts".
+
+## Use cases
+
+- The owner wants a green PR in at once when only the version number was added → Spec value 2
+- The owner wants the next PR in fast when main moved in other files → Spec value 1
+- A maintainer wants any other change checked in full before it merges → Spec value 3
+
+## User journeys
+
+First and daily:
+- 1. a PR is green and approved 2. `trickster merge` adds the version commit 3. it merges without a second wait and says whose checks it carried → test: one-check-merge
+Failure and recovery:
+- 1. the PR's check is red 2. the merge refuses, nothing was pushed → test: one-check-merge
+- 1. a merge stops after its push 2. it is run again and waits for the new head's checks → test: one-check-merge-2
+Another person or machine:
+- 1. another clone pushes first 2. the merge refuses, nothing is merged → test: one-check-merge-2
+Leaving and off: none, no setting; with `merge.behindOk` off a PR behind main is refused as today
 
 ## Spec values
 
@@ -79,6 +98,8 @@ Exit codes and the record of a merge keep their form. New: the option of `decide
 ## Test plan
 
 Threat model: a version commit that carries more than the version, or a green that belongs to another head.
+Journey one-check-merge (`test/journeys/one-check-merge.test.js`): tests 1, 2 and 4.
+Journey one-check-merge-2 (`test/journeys/one-check-merge-2.test.js`): tests 5 to 10.
 1. PR green at its head: the version commit is pushed, its checks stay pending, the merge goes through pinned to it; the line of value 10.
 2. PR pending when the merge starts: nothing is pushed until it is green; then as 1. Red: refused, nothing pushed. With `--no-wait`: refused
    at once, nothing pushed.
