@@ -25,7 +25,7 @@ const SRC = { "dashboard-src/package.json": "{}\n" };
 const findingsOf = (p, name) => lib("audit", "run.js").audit(p.main, lib("lib", "config.js").loadConfig(p.main)).findings.filter((one) => one.file === name);
 const lintOf = (name, text) => lib("checks", "cheap-gates.js").lintFile(name, text, { maxLines: 260 });
 
-test("built file: with its sources the audit and the line limit pass it", (t) => {
+test("built file: with its sources the audit and the line limit pass it", { timeout: 60000 }, (t) => {
   const p = made(t, { ...SRC, [NAME]: BUILT });
   assert.deepEqual(findingsOf(p, NAME), []);
   assert.deepEqual(lintOf(NAME, BUILT), []);
@@ -33,13 +33,13 @@ test("built file: with its sources the audit and the line limit pass it", (t) =>
   assert.equal(lib("checks", "staged-lint.js").stagedLint(p.main), null);
 });
 
-test("built file: without dashboard-src/package.json the audit refuses it", (t) => {
+test("built file: without dashboard-src/package.json the audit refuses it", { timeout: 60000 }, (t) => {
   const p = made(t, { [NAME]: BUILT });
   assert.ok(findingsOf(p, NAME).some((one) => /silent-catch/.test(one.text)), JSON.stringify(findingsOf(p, NAME)));
 });
 
 for (const other of ["scripts/dashboard/assets/app2.js", "other/scripts/dashboard/assets/app.js"]) {
-  test(`built file: the same text as ${other} is refused by the audit and the line limit`, (t) => {
+  test(`built file: the same text as ${other} is refused by the audit and the line limit`, { timeout: 60000 }, (t) => {
     const p = made(t, { ...SRC, [other]: BUILT });
     assert.ok(findingsOf(p, other).some((one) => /silent-catch/.test(one.text)), JSON.stringify(findingsOf(p, other)));
     assert.match(lintOf(other, BUILT).join("\n"), /lines \(limit 260\)/);
@@ -48,20 +48,20 @@ for (const other of ["scripts/dashboard/assets/app2.js", "other/scripts/dashboar
   });
 }
 
-test("built file: a secret in it is still found", (t) => {
+test("built file: a secret in it is still found", { timeout: 60000 }, (t) => {
   const secret = `var ${"api"}_${"key"} = "${"Zq8w"}${"Lm3x"}${"Pv7n"}${"Rt2k9"}";\n`; // parts: this repo's own scan reads this file
   const p = made(t, { ...SRC, [NAME]: BUILT + secret });
   const hits = lib("checks", "secrets.js").scanSecrets(p.main, { paths: [NAME], staged: false });
   assert.ok(hits.length > 0, "the secret scan reads the built file");
 });
 
-test("built file rules: the list holds exactly one entry, the path itself", () => {
+test("built file rules: the list holds exactly one entry, the path itself", { timeout: 60000 }, () => {
   const mod = lib("lib", "finished.js");
   const list = Array.isArray(mod) ? mod : Object.values(mod).find((value) => Array.isArray(value) || value instanceof Set);
   assert.deepEqual([...list], [NAME], "a second name needs the owner (docs/specs/built-file-exception.md)");
 });
 
-test("built file rules: App.js, a longer folder and a backslash path are not the name (names as text)", (t) => {
+test("built file rules: App.js, a longer folder and a backslash path are not the name (names as text)", { timeout: 60000 }, (t) => {
   const names = ["scripts/dashboard/assets/App.js", "x/scripts/dashboard/assets/app.js", "scripts/dashboard/assets/app.js.js"];
   const p = made(t, { ...SRC, ...Object.fromEntries(names.map((name) => [name, BUILT])) });
   const found = lib("audit", "run.js").audit(p.main, lib("lib", "config.js").loadConfig(p.main)).findings.map((one) => one.file);
