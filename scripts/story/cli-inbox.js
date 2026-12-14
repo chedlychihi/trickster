@@ -89,10 +89,20 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     const words = rest.slice(1).filter((arg, index, args) => !flags.includes(arg) && (index === 0 || !flags.includes(args[index - 1])));
     const typed = Object.fromEntries(OPTIONS.map((name) => [name, option(`--${name}`)]).filter(([, value]) => value !== undefined));
     const from = typed.from === undefined ? undefined : Number(String(typed.from).replace(/^#/, ""));
-    return mutate((list) => S.withItem(list, target.id, (item) => {
+    if (typed.idea !== undefined && option("--kind") !== "decision") return fail("--idea marks a decision: use --kind decision");
+    const Ideas = require("./owner-ideas");
+    const marked = typed.idea !== undefined;
+    const done = mutate((list) => S.withItem(list, target.id, (item) => {
+      if (marked) { typed.ideaText = Ideas.clean(typed.idea); typed.idea = Ideas.ideasOf(item).reduce((top, one) => Math.max(top, one.n), 0) + 1; } // the store's lock gives the number
       const text = words.join(" "), extra = option("--kind") === "note" ? require("./list-notes").filed(item, text, from) : {}; // a punch list's note: one line, its file (#917)
       return extra.error ? extra : M.logEntry(item, option("--kind"), text, { ...options, fields: { ...typed, ...extra.fields }, cli: true });
     }, options));
+    if (done === 0 && marked) {
+      let hasSpec = true;
+      try { hasSpec = require("./spec-ready").findSpecs(store, S.find(store.read(), target.id).item).specs.size > 0; } catch { /* the check never locks */ }
+      out(Ideas.next(target.id, typed.idea, hasSpec));
+    }
+    return done;
   }
   options.away = require("../lib/workflow-mode").currentMode(cwd, store.config) === "Away";
   if (command === "triage" && rest.includes("--track") && (options.agent || caller?.())) return fail("Tracks and plan notes are the owner's: report it in your hand-off");

@@ -53,8 +53,8 @@ test("idea-joins-story: an agreed spec and an idea: the answer names the line, t
   assert.match(saved.stderr, /idea 1/);
   answer(p, "Idea 1: show the cart total → Spec value 1");
   assert.equal(ready(p).status, 0, ready(p).text);
+  assert.equal(p.cli(["card", "save", "1", cardFile(p)]).status, 0, "the card is saved"); // before the test-writer starts: its start makes the chain full, and a full chain needs tests-written
   assert.equal(writer(p).blocked, false);
-  assert.equal(p.cli(["card", "save", "1", cardFile(p)]).status, 0, "the card is saved");
 });
 
 test("idea-joins-story: a declined idea is saved and asks no new yes; a changed value still does", { timeout: 120000 }, (t) => {

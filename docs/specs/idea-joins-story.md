@@ -106,4 +106,4 @@ Owner: agreed 14-12, values f36929e5, main 62e26ac26
 
 ## Status
 
-14-12: agreed by the owner as the third trigger of #894; the critic's findings worked in. Next: failing tests after PR 460 is merged.
+14-12: agreed by the owner as the third trigger of #894; the critic's findings worked in. Built (#946): the mark, the hold at the five doors, the texts. Next: the owner's next idea that joins a story is the first real run.

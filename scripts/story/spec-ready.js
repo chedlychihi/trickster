@@ -11,6 +11,7 @@ const Facts = require("./facts");
 const { specSources } = require("./specs");
 const { refOf, branchName } = require("./clone");
 const { extensionKinds } = require("./stages");
+const Ideas = require("./owner-ideas");
 
 const SPEC_FILE = /^docs\/specs\/[^/]+\.md$/;
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
@@ -43,7 +44,7 @@ function critiqueOf(text) {
   const own = lines.findIndex((line) => /^Owner:/.test(line));
   const owner = /^Owner:\s*(?:agreed\s+|recommended answers, unattended\s+)(\S+),\s*values\s+([0-9a-f]{8})(?:,\s*main\s+([0-9a-f]{9,40}))?\s*$/i.exec(lines[own] || "");
   const checked = /^Checked: (\d\d-\d\d) at main ([0-9a-f]{9,40}), \S/i.exec(lines[own + 1] || "");
-  return { at: heads.at(-1)?.[1] ?? null, count: heads.reduce((total, one) => total + Number(one[2]), 0), lines: lines.filter((line) => /^-\s+\S/.test(line)).length, owner: owner ? { hash: owner[2].toLowerCase(), day: owner[1], main: owner[3], checked: checked?.[2], checkedDay: checked?.[1] } : null };
+  return { at: heads.at(-1)?.[1] ?? null, count: heads.reduce((total, one) => total + Number(one[2]), 0), lines: lines.filter((line) => /^-\s+\S/.test(line) && !Ideas.IDEA_START.test(line)).length, ideas: Ideas.answers(lines), ideaLines: lines.filter((line) => Ideas.IDEA_START.test(line)).length, owner: owner ? { hash: owner[2].toLowerCase(), day: owner[1], main: owner[3], checked: checked?.[2], checkedDay: checked?.[1] } : null };
 }
 
 const isAncestor = (root, commit, ref) => /^[0-9a-f]{7,40}$/i.test(String(commit)) && runGit(root, ["merge-base", "--is-ancestor", commit, ref]).status === 0;
@@ -85,17 +86,21 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
     let problem = null;
     const count = fact ? Number(fact.data.findings) : critique?.count;
     if (!critic) problem = `no critique (start trickster:spec-reviewer on ${key})`;
-    else if (count > (critique?.lines ?? 0)) problem = `${count - (critique?.lines ?? 0)} of ${count} findings have no line in "## Critique"`;
+    else if (count - (critique?.lines ?? 0) > (critique?.ideaLines ?? 0)) problem = `${count - (critique?.lines ?? 0)} of ${count} findings have no line in "## Critique"`; // shortcut: an Idea line absorbs one count of a header that counted it (the fixture's way)
     else if (owner && !critique?.owner) problem = 'no "Owner: agreed" line (run the Q&A round)';
     else if (owner && critique.owner.hash !== valuesHash(one.text)) problem = '"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ask the critic to read the change first';
     if (!problem) {
-      const compared = stale && owner && !worked ? require("./stale-specs").scan(store, item, one, { git }) : null;
-      return { spec: one, ...(compared?.line ? { line: compared.line, stale: true } : {}) };
+      const idea = stale && owner && !worked ? ideaHold(item, critique) : null; // #946: an error here never holds a story
+      const compared = stale && owner && !worked && !idea ? require("./stale-specs").scan(store, item, one, { git }) : null;
+      const line = idea || compared?.line;
+      return { spec: one, ...(line ? { line, stale: true } : {}) };
     }
     first ||= problem;
   }
   return { ...not(first), ...(!worked && first?.startsWith('"## Spec values"') ? { valuesChanged: true } : {}) };
 }
+
+const ideaHold = (item, critique) => { try { return Ideas.hold(item, critique); } catch { return null; } };
 
 /** The line of the first missing step (null: ready, or nothing needed); the story, its route and the clone's facts decide */
 const notReady = (store, item, options) => assess(store, item, options).line ?? null;
