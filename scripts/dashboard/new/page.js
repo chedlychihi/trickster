@@ -7,8 +7,9 @@ const { rootCss } = require("../tokens");
 const VERSION = require("../../../package.json").version;
 const FLAT = [["board", "/", "Board", "board"], ["inbox", "/#inbox", "Inbox", "inbox"], ["checks", "/checks", "Checks", "check"]];
 const OLD = [["runs", "/runs", "Runs", "play"], ["changes", "/changes", "What changed", "spark"], ["todo", "/todo", "To-do", "list"]];
+const COUNTS = { board: "needs", inbox: "inbox", checks: "running" }; // an empty number the script fills in (the Board's script, dashboard-src/main.jsx)
 
-const link = ([id, href, label, glyph], now) => `<a data-menu-item="${esc(id)}" href="${esc(href)}"${id === now ? ' aria-current="page"' : ""}>${icon(glyph, 16)}<span>${esc(label)}</span></a>`;
+const link = ([id, href, label, glyph], now) => `<a data-menu-item="${esc(id)}" href="${esc(href)}"${id === now ? ' aria-current="page"' : ""}>${icon(glyph, 16)}<span>${esc(label)}</span>${COUNTS[id] ? `<em class="count" data-count="${COUNTS[id]}"></em>` : ""}</a>`;
 
 /** The menu: three pages flat, every page not replaced yet folded at its old address; a project's own page there too */
 function menu(registry, now) {

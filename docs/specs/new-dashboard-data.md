@@ -47,7 +47,7 @@ Leaving and off: none: nothing is switched on or off
    | per check part: `tail`, `reason`, `startedAt`, `failCount`, `batch` | the record; `check.js` writes the last two into it | parts of one batch run side by side |
    | per check part: `line` | the record | the first failed test's name with its file, else the last line of the output |
    | per agent: `usual` | agent runs | middle of the last 10 finished runs of that role; none under 3 |
-   | `plan` | `status-band.js` | its model as data: tracks, done, all |
+   | `plan` | `status-band.js` | its model as data: tracks, done, all, and `todo`, the ordered `{ id, group }` of the To do stories (group `next`, a track's id or `other`), worked out once per change from the planner's ranking |
    | `numbers`: finished, runs, caught | list, agent runs (all rows, not the newest 50) | today, 7 days, 30 days; caught: CHANGES or BLOCKED of the card, security, isolation, spec and ux reviewer, one per story and round |
    | `life`, only in `/api/state/story/<id>` | facts, log, agent runs | written, agreed, tests, built, sent back, PR, merged, each with its time; what is unknown is left out |
 2. `status.needsList` is one list from one function (`needs.js`); its length is the number on every new page and the old Checks badge and band use it as well:

@@ -22,7 +22,7 @@ export function Window({ label, onClose, children }) {
   };
   return (
     <div class="scrim" onClick={(event) => event.target === event.currentTarget && onClose()}>
-      <div class="window" role="dialog" aria-modal="true" aria-label={label} tabindex="-1" ref={box} onKeyDown={keys}>{children}</div>
+      <div class="window" data-dialog role="dialog" aria-modal="true" aria-label={label} tabindex="-1" ref={box} onKeyDown={keys}>{children}</div>
     </div>
   );
 }
