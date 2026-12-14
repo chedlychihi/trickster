@@ -142,7 +142,7 @@ test("an rtk already on the PATH is not replaced: its version named as untested,
 });
 
 const HOOKS = [
-  ["the user's Claude settings, `rtk hook claude`", (w) => [w.settings, { hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "rtk hook claude" }] }] } }]],
+  ["the user's Claude settings, `rtk hook claude` under another matcher (a Bash one is replaced, rtk-swap.test.js)", (w) => [w.settings, { hooks: { PreToolUse: [{ matcher: "Read", hooks: [{ type: "command", command: "rtk hook claude" }] }] } }]],
   ["the user's Claude settings, an rtk-rewrite script", (w) => [w.settings, { hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "~/.claude/hooks/rtk-rewrite.sh" }] }] } }]],
   ["the project's settings.json", (w) => [path.join(w.project, ".claude", "settings.json"), { hooks: { PreToolUse: [{ hooks: [{ type: "command", command: "/usr/bin/rtk hook claude" }] }] } }]],
   ["the project's settings.local.json", (w) => [path.join(w.project, ".claude", "settings.local.json"), { hooks: { PreToolUse: [{ hooks: [{ type: "command", command: "rtk hook claude" }] }] } }]],
