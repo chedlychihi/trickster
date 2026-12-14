@@ -15,8 +15,8 @@ const fit = (text, px, size) => { let n = [...text].length; let out = text; whil
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const r1 = (n) => Math.round(n * 10) / 10;
 
-const DARK = ".rg{fill:#252525}.s{fill:#f2f2f2}.tm{fill:#c2c2c2}.hd{fill:#9ea3ac}.wt{color:#d9ab2b}.dn{color:#5abd8c}.cf{fill:#ff8f86}.cft{fill:#2b0906}.cs{stroke:#a8a8a8}.cst{fill:#e6e6e6}.bt{fill:#3a3a3a}.bf{fill:#a6a6a6}";
-const LIGHT = ".rg{fill:#f1f1ef}.s{fill:#161616}.tm{fill:#4a4a4a}.hd{fill:#62666e}.wt{color:#825d00}.dn{color:#137243}.cf{fill:#b3261e}.cft{fill:#fff}.cs{stroke:#6b6b6b}.cst{fill:#2b2b2b}.bt{fill:#d4d4d0}.bf{fill:#6e6e6e}";
+const DARK = ".rg{fill:#252525}.s{fill:#f2f2f2}.tm{fill:#c2c2c2}.hd{fill:#9ea3ac}.wt{color:#d9ab2b}.dn{color:#5abd8c}.cf{fill:#ff8f86}.cft{fill:#2b0906}.ci{color:#2b0906}.cj{color:#e6e6e6}.cs{stroke:#a8a8a8}.cst{fill:#e6e6e6}.bt{fill:#3a3a3a}.bf{fill:#a6a6a6}";
+const LIGHT = ".rg{fill:#f1f1ef}.s{fill:#161616}.tm{fill:#4a4a4a}.hd{fill:#62666e}.wt{color:#825d00}.dn{color:#137243}.cf{fill:#b3261e}.cft{fill:#fff}.ci{color:#fff}.cj{color:#2b2b2b}.cs{stroke:#6b6b6b}.cst{fill:#2b2b2b}.bt{fill:#d4d4d0}.bf{fill:#6e6e6e}";
 const toneCss = (tones, dark) => [...tones].map((t) => `.g-${t}{fill:${TONES[t][dark ? 1 : 3]}}.x-${t}{color:${TONES[t][dark ? 0 : 2]}}`).join("");
 const svgOf = (w, h, tones, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><style>text{font:12px "Segoe UI",system-ui,sans-serif;fill:currentColor}.b{font-weight:600}${DARK}${toneCss(tones, true)}@media(prefers-color-scheme:light){${LIGHT}${toneCss(tones, false)}}</style>${body}</svg>`;
 
@@ -40,7 +40,7 @@ function stateBit(row, x, y, long) {
   const ic = { wait: "hourglass", done: "check", failed: "x", stopped: "square" }[state];
   if (state === "wait" || state === "done") return [`${stateIcon(ic, x, y - 10, state === "wait" ? "wt" : "dn")}${text("state", x + 16, y, word, `b ${state === "wait" ? "wt" : "dn"}`)}`, 16 + tw(word)];
   const w = 4 + 11 + 3 + tw(word) + 6, filled = state === "failed";
-  return [`<rect data-chip="${filled ? "filled" : "outlined"}" class="${filled ? "cf" : "cs"}" ${filled ? "" : 'fill="none" stroke-width="1"'} x="${r1(x)}" y="${y - 13}" width="${r1(w)}" height="18" rx="5"/>${stateIcon(ic, x + 4, y - 10, filled ? "cft" : "cst")}${text("state", x + 18, y, word, `b ${filled ? "cft" : "cst"}`)}`, w];
+  return [`<rect data-chip="${filled ? "filled" : "outlined"}" class="${filled ? "cf" : "cs"}" ${filled ? "" : 'fill="none" stroke-width="1"'} x="${r1(x)}" y="${y - 13}" width="${r1(w)}" height="18" rx="5"/>${stateIcon(ic, x + 4, y - 10, filled ? "ci" : "cj")}${text("state", x + 18, y, word, `b ${filled ? "cft" : "cst"}`)}`, w];
 };
 
 /** One label: [svg, width]; `cap` cuts the job of a label without a story (0: leaves it out) */
