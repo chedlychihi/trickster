@@ -66,7 +66,7 @@ Leaving and off:
    b. the owner's words go whole into a `decision` on the new part; a note is moved the same way;
    c. open steps: `resolve <id>.<n> moved --to <part>`; a part with ten open steps gets the rest as one note;
    d. the old stories close: moved, done (the PR or the reason) or dropped (the owner's words, 200 characters at most).
-   A last look compares the area's open stories with the table and reports in two lines. A story in progress is never closed; it becomes the part it fits. Nothing is moved before the yes; unattended the table waits as a proposal, and a "not now" is a note on the area's main story, so it is not offered again until a new story joins.
+   A last look compares the area's open stories with the table and reports in two lines. A story in progress is never closed; it becomes the part it fits. Nothing is moved before the yes; unattended the table waits as a proposal; a "not now" is a note on the main story: no new offer until a story joins.
 
 ## Touches
 
