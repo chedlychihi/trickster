@@ -1,0 +1,1 @@
+Agents band: Details fits the app's available room, with one line per agent when needed and a keyboard accessible "+N more" button beside "Less" to turn pages. Scroll reports reduce the band's size cumulatively until the window changes size. Agents waiting without a request for 60 minutes disappear from the band and its count; a new request brings them back (#955).

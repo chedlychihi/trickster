@@ -7,7 +7,6 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { M, NOW, load, entry, ended, groups, wholePart, bare, room, pagesOf } = require("../helpers/band-view");
-
 const T = { timeout: 120000 };
 const AGENTS = path.join(__dirname, "..", "..", "agents");
 // tone: [dark text, dark ground, light text, light ground, terminal rgb]
@@ -33,12 +32,10 @@ const lum = (hex) => {
 const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 const rgbHex = (rgb) => `#${rgb.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 const colourOfFile = (role) => /^color:\s*(\w+)/m.exec(fs.readFileSync(path.join(AGENTS, `${role}.md`), "utf8"))[1];
-
 test("every agent file has a row in the table, and every row an agent file", T, () => {
   const files = fs.readdirSync(AGENTS).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)).sort();
   assert.deepEqual(files, Object.keys(ROLES).sort());
 });
-
 test("each role has the colour of its agent file, the icon and the name of the table, with or without the trickster: prefix", T, async () => {
   const { look, roleOf } = await load("rows.mjs");
   for (const [role, [icon, name]] of Object.entries(ROLES)) {
@@ -48,7 +45,6 @@ test("each role has the colour of its agent file, the icon and the name of the t
     }
   }
 });
-
 test("a role of another plugin is grey with the plain icon and its own name, never the colour of a trickster role of the same name", T, async () => {
   const { look, roleOf } = await load("rows.mjs");
   for (const type of ["lab:runner", "lab:builder"]) {
@@ -58,7 +54,6 @@ test("a role of another plugin is grey with the plain icon and its own name, nev
   assert.equal(look(roleOf("lab:runner")).name, "Runner");
   assert.notEqual(look(roleOf("lab:builder")).tone, look(roleOf("trickster:builder")).tone);
 });
-
 test("a role named like an Object.prototype key is another plugin's grey robot, never a crash", T, async () => {
   const { look, roleOf } = await load("rows.mjs");
   for (const type of ["constructor", "trickster:__proto__", "toString", "trickster:hasOwnProperty"]) {
@@ -66,7 +61,6 @@ test("a role named like an Object.prototype key is another plugin's grey robot, 
     assert.deepEqual([one.tone, one.icon], ["gray", "robot"], type);
   }
 });
-
 test("every label holds the colours of the table and a contrast of 4.5 on a light and a dark app", T, async () => {
   const { look, roleOf } = await load("rows.mjs");
   const roles = [...Object.keys(ROLES).map((r) => `trickster:${r}`), "lab:runner", "task"];
@@ -78,14 +72,12 @@ test("every label holds the colours of the table and a contrast of 4.5 on a ligh
     assert.ok(contrast(rgbHex(term), "#0c0c0c") >= 4.5, `${type} in a dark terminal`);
   }
 });
-
 test("a time is written <1 min, N min rounded down, 1 h 05; no start, no time", T, async () => {
   const { fmtTime } = await load("rows.mjs");
   const cases = [[0, "<1 min"], [59999, "<1 min"], [M, "1 min"], [59 * M + 59999, "59 min"], [60 * M, "1 h 00"], [65 * M, "1 h 05"], [125 * M, "2 h 05"]];
   for (const [ms, text] of cases) assert.equal(fmtTime(ms), text, String(ms));
   assert.equal(fmtTime(null), "");
 });
-
 test("usually N min is the middle of the ended runs of the role, from two of them; before that no usual time", T, async () => {
   const { rowsOf } = await load("rows.mjs");
   const run = entry({ id: "now", role: "trickster:builder" });
@@ -96,7 +88,6 @@ test("usually N min is the middle of the ended runs of the role, from two of the
   assert.equal(usual([4, 10, 20].map((m, i) => ended(`e${i}`, "trickster:builder", m, "completed", (20 + i) * M))), 10);
   assert.equal(usual([4, 10, 20].map((m, i) => ended(`e${i}`, "trickster:researcher", m, "completed", (20 + i) * M))), null);
 });
-
 test("states come from the report: running, waits, done, failed, stopped (killed too)", T, async () => {
   const { rowsOf } = await load("rows.mjs");
   const list = [entry({ id: "r" }), entry({ id: "w", status: "waiting" }), ended("d", "trickster:docs-checker", 5, "completed", M),
@@ -104,7 +95,6 @@ test("states come from the report: running, waits, done, failed, stopped (killed
   const state = Object.fromEntries(rowsOf(list, NOW).map((r) => [r.id, r.state]));
   assert.deepEqual(state, { r: "run", w: "wait", d: "done", f: "failed", s: "stopped", k: "stopped" });
 });
-
 test("order: failed, stopped, waits, running longest first, done; it moves with a state, never with the clock", T, async () => {
   const { rowsOf } = await load("rows.mjs");
   const list = [ended("d", "trickster:docs-checker", 5, "completed", M), entry({ id: "r5", started: NOW - 5 * M }), entry({ id: "r20", started: NOW - 20 * M }),
@@ -116,7 +106,6 @@ test("order: failed, stopped, waits, running longest first, done; it moves with 
   assert.deepEqual(new Set(failedNow.slice(0, 2)), new Set(["f", "r5"]));
   assert.equal(failedNow[2], "s");
 });
-
 test("done stays 3 minutes and only when it ran over 1 minute; failed and stopped stay 3 minutes whatever they ran", T, async () => {
   const { rowsOf } = await load("rows.mjs");
   const count = (...args) => rowsOf([ended("x", ...args)], NOW).length;
@@ -129,7 +118,6 @@ test("done stays 3 minutes and only when it ran over 1 minute; failed and stoppe
     assert.equal(count("trickster:ci-fixer", 0.2, status, 181000), 0, `${status} after 3 minutes is gone`);
   }
 });
-
 test("a background command is told by Claude Code's task number and has no role; agents and commands count apart in the head", T, async () => {
   const { rowsOf, headOf } = await load("rows.mjs");
   const task = (id, job) => entry({ id, role: undefined, job, story: null, backgroundTaskId: `b${id}` });
@@ -139,24 +127,22 @@ test("a background command is told by Claude Code's task number and has no role;
   assert.match(headOf(rows), /\b2 background tasks\b/);
   assert.match(headOf(rows.filter((r) => r.id !== "t2")), /\b1 background task\b/);
 });
-
 test("agentsBand is on unless the project's config says false; a config that cannot be read leaves it on", T, async () => {
   const { bandOn } = await load("rows.mjs");
   assert.equal(bandOn(JSON.stringify({ agentsBand: false })), false);
   assert.equal(bandOn(JSON.stringify({ agentsBand: true })), true);
   for (const text of [JSON.stringify({}), "{ not json", "", undefined]) assert.equal(bandOn(text), true, String(text));
 });
-
 test("#955: a waiting agent with its last request 59 minutes old stays, 61 minutes old is gone; the start counts without a request", T, async () => {
   const { rowsOf } = await load("rows.mjs");
   const ids = (e) => rowsOf([e], NOW).map((r) => r.id);
   const wait = (more) => entry({ id: "w", status: "waiting", started: NOW - 39 * 60 * M, ...more });
   assert.deepEqual(ids(wait({ lastRequest: NOW - 59 * M })), ["w"]);
   assert.deepEqual(ids(wait({ lastRequest: NOW - 61 * M })), []);
+  assert.deepEqual(ids(wait({ lastRequest: NOW - 60 * M })), []);
   assert.deepEqual(ids(wait({ started: NOW - 59 * M })), ["w"]);
   assert.deepEqual(ids(wait({ started: NOW - 61 * M })), []);
 });
-
 test("#955: a running agent of any age stays, and a waiting one that sent a new request is back with its own time", T, async () => {
   const { rowsOf } = await load("rows.mjs");
   const old = entry({ id: "r", started: NOW - 39 * 60 * M, lastRequest: NOW - 5 * 60 * M });
@@ -165,7 +151,6 @@ test("#955: a running agent of any age stays, and a waiting one that sent a new 
   assert.equal(rowsOf([stale], NOW).length, 0);
   assert.equal(rowsOf([{ ...stale, status: "running", lastRequest: NOW - M }], NOW)[0].time, "3 h 00");
 });
-
 test("#955: a stale waiting agent is not counted in the head, is never shown done and does not shape usually", T, async () => {
   const { rowsOf, headOf } = await load("rows.mjs");
   const stale = entry({ id: "s", status: "waiting", started: NOW - 39 * 60 * M, lastRequest: NOW - 61 * M });
@@ -208,6 +193,8 @@ test("the pages of seven agents hold each agent once, in order, and a page past 
   for (const p of pages) assert.deepEqual([p.more, p.pages, p.height <= room(12)], [7 - p.ids.length, pages.length, true]);
   const past = await drawn(SEVEN(), { open: true, maxRows: 12, page: 99 });
   assert.deepEqual(groups(past.source, "data-row").map((g) => g.id), pages.at(-1).ids);
+  const fewer = SEVEN().slice(0, 3);
+  assert.deepEqual(groups((await drawn(fewer, { open: true, maxRows: 12, page: pages.length - 1 })).source, "data-row").map((g) => g.id), fewer.map(e => e.id));
 });
 
 test("a place of 3 rows: one row without the head, the seven agents on seven pages", { timeout: 120000 }, async () => {
@@ -249,4 +236,20 @@ test("a waiting agent silent for 60 minutes is left out of labels, Details, the 
   assert.equal(term.length, 2);
   assert.equal(await drawn([old], {}), null, "only a stale wait: no band");
   assert.notEqual(await drawn([{ ...old, lastRequest: NOW - M }], {}), null, "a new request brings it back");
+});
+
+test("12 and 14 rows with 1, 3, 7 and 12 agents: every page and its buttons fit, and no row exceeds the picture", { timeout: 120000 }, async () => {
+  for (const maxRows of [12, 14]) for (const count of [1, 3, 7, 12]) {
+    const list = Array.from({ length: count }, (_, i) => entry({ id: `a${i}` }));
+    const pages = await pagesOf(list, { maxRows });
+    assert.deepEqual(pages.flatMap(p => p.ids), list.map(e => e.id));
+    for (const p of pages) {
+      assert.ok(p.height + 28 + 40 <= maxRows * 20, `${maxRows} rows, ${count} agents: ${p.height}`);
+      for (const g of groups(p.source, "data-row")) {
+        const y = Number(/transform="translate\(0 ([\d.]+)\)"/.exec(g.chunk)[1]);
+        const h = Number(/<rect class="rg"[^>]*height="([\d.]+)"/.exec(g.chunk)[1]);
+        assert.ok(y + h <= p.height, `${g.id} exceeds its picture`);
+      }
+    }
+  }
 });

@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import { render, cutAgentRows } from './draw.mjs'
+import { render, cutAgentRows, scrollCorrection } from './draw.mjs'
 import { bandOn } from './rows.mjs'
 
 // The agents band (#937, docs/specs/agents-band.md): who works on what, above the message box. Thin on purpose: the facts are in rows.mjs and
@@ -10,10 +10,13 @@ import { bandOn } from './rows.mjs'
 const POLL_MS = 15000
 // The choice of Details holds for the session; the tick makes the screen draw again after a look or a change
 const details = atom({ plugin: 'trickster', key: 'bandDetails' } as const, false)
+const page = atom({ plugin: 'trickster', key: 'bandPage' } as const, 0)
 const tick = atom({ plugin: 'trickster', key: 'bandTick' } as const, 0)
 const DONE = new Set(['completed', 'failed', 'killed', 'stopped', 'idle'])
 // This session's reports (the module is loaded once per session); `drawing`: the last draw showed something, so the status line leaves its agents out
-const seen = { list: [] as any[], enabled: true, drawing: false, stop: null as null | (() => void) }
+const seen = { list: [] as any[], enabled: true, drawing: false, stop: null as null | { cancel: () => void } }
+let correction = scrollCorrection(undefined, undefined)
+let place: null | { maxRows?: number; requestId: string } = null
 
 const todoOf = (text: unknown) => {
   const found = /(?:to-?do|story) #(\d+)/i.exec(String(text || '')) || /#(\d+)\b/.exec(String(text || ''))
@@ -41,6 +44,7 @@ async function poll($: any) {
       await upsert($, {
         id: a.id, role: a.type, job: a.description, story: known?.story ?? todoOf(a.description), model: a.model ?? known?.model,
         status: a.status, started: again ? now : known?.started ?? (Number.isFinite(a.startTime) ? a.startTime : null), ended: DONE.has(a.status) ? known?.ended ?? now : null,
+        lastRequest: Number.isFinite(a.lastRequest?.at) ? a.lastRequest.at : null,
       })
     }
     await update($, tick, (n: number) => n + 1)
@@ -49,8 +53,9 @@ async function poll($: any) {
 
 async function started($: any, e: any, next: any) {
   try {
-    seen.stop?.() // a reload fires session.start again: one timer only
+    seen.stop?.cancel() // a reload fires session.start again: one timer only
     seen.stop = $.clock.every(POLL_MS, () => void poll($))
+    await poll($)
   } catch { /* no look, no band; the session goes on */ }
   return next(e)
 }
@@ -93,14 +98,20 @@ async function appended($: any, e: any, next: any) {
 async function abovePrompt($: any, e: any, next: any) {
   const below = await next(e).catch(() => undefined)
   seen.drawing = false
+  place = null
   try {
     if (e.props.hasSurvey || !seen.enabled) return below ?? null
     await read($, tick)
     const open = await read($, details)
+    const at = await read($, page)
     const terminal = e.surface === 'terminal'
-    const out = render(seen.list, await $.clock.now(), { surface: e.surface, width: terminal ? e.props.bodyColumns : Math.min(640, e.props.bodyColumns * 8), open, maxRows: e.props.maxRows })
+    if (!terminal) correction = scrollCorrection(correction, e.props.maxRows)
+    const out = render(seen.list, await $.clock.now(), { surface: e.surface, width: terminal ? e.props.bodyColumns : Math.min(640, e.props.bodyColumns * 8), open, maxRows: e.props.maxRows, over: correction.over, page: at })
     if (!out) return below ?? null
     seen.drawing = true
+    if (!terminal && open) {
+      place = { maxRows: e.props.maxRows, requestId: e.requestId }
+    }
     const ui = $.ui.resolve(e)
     const { Box, Text } = ui
     const mine = out.kind === 'text' ? (
@@ -117,13 +128,31 @@ async function abovePrompt($: any, e: any, next: any) {
     ) : (
       <Box key="band" flexDirection={open ? 'column' : 'row'} alignItems={open ? undefined : 'flex-end'} gap={1}>
         <ui.Svg source={out.source} alt={out.alt} width={out.width} height={out.height} />
-        <ui.Button key="details" plain label={open ? 'Less' : 'Details'} onPress={() => update($, details, (v: boolean) => !v)} />
+        {open ? <Box flexDirection="row" gap={1}>
+          <ui.Button key="less" plain label="Less" onPress={async () => { await update($, page, () => 0); await update($, details, () => false) }} />
+          {out.more > 0 && <ui.Button key="more" plain label={`+${out.more} more`} onPress={() => update($, page, () => (out.page + 1) % out.pages)} />}
+        </Box> : <ui.Button key="details" plain label="Details" onPress={() => update($, details, () => true)} />}
       </Box>
     )
     return <Box flexDirection="column">{mine}{below}</Box>
   } catch {
     return below ?? null
   }
+}
+
+// Let the engine move its window as usual. Only our open app band adapts to a report; a failed correction changes nothing.
+async function scrolled($: any, e: any, next: any) {
+  const before = correction
+  try {
+    if (place && e.component === 'AbovePrompt' && e.requestId === place.requestId) {
+      const after = scrollCorrection(before, place.maxRows, e)
+      if (after.over !== before.over) {
+        correction = after
+        await update($, tick, (n: number) => n + 1)
+      }
+    }
+  } catch { correction = before }
+  return next(e)
 }
 
 // The status line shows trickster's agents too: while the band draws them, its agent rows go (the others stay)
@@ -142,4 +171,5 @@ export const register: Register = on => {
   on('session.append', appended)
   on('ui.render', { component: 'AbovePrompt' }, abovePrompt)
   on('ui.render', { component: 'StatusLine' }, statusLine)
+  on('ui.scroll', scrolled)
 }

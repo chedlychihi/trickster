@@ -61,9 +61,9 @@ test('an error inside draws nothing and stops no agent', async ($, on) => {
 })
 
 // #955 (docs/specs/agents-band-details-always-fits-its-plac.md): pages and the room of the open band
-async function many($: any, on: any) {
+async function many($: any, on: any, scroll: any = () => ({})) {
   let n = 0
-  on('ui.scroll', () => ({}) as never) // the kit's end of the chain; the module's own hook reads contentRows and bodyRows from the event
+  on('ui.scroll', scroll) // the kit cannot supply contentRows/bodyRows; the sum is tested in node
   on('agent.spawn', () => ({ agentId: `a${n++}`, model: 'claude-opus-5-5' }) as never)
   on('clock.now', () => ({ value: 720000 }) as never)
   on('ui.status', () => ({ value: undefined }) as never)
@@ -86,36 +86,79 @@ test('+N more turns the page and comes round to the first, Less goes back to the
   while (turns < 8 && (await rowsOf(ui)) !== first) { await ui.press({ key: 'more' } as never); turns++ }
   expect(await rowsOf(ui)).toBe(first)
   await ui.press({ key: 'more' } as never)
-  await ui.press({ key: 'details' } as never)
-  expect(Boolean(await ui.find({ type: 'Button', label: 'Less' } as never))).toBe(true)
-  expect(await rowsOf(ui)).toBe(first)
+  const second = await rowsOf(ui)
   await ui.unmount()
+  const again = await place($, 12)
+  expect(await rowsOf(again)).toBe(second)
+  await again.press({ key: 'less' } as never)
+  expect(Boolean(await again.find({ type: 'Button', label: 'Details' } as never))).toBe(true)
+  await again.press({ key: 'details' } as never)
+  expect(await rowsOf(again)).toBe(first)
+  await again.unmount()
 })
 
-test('a report of a tree taller than its window makes the next drawing lower, a second one lower still, another maxRows starts again', async ($, on) => {
-  await many($, on)
+test('scroll events pass through unchanged; absent overflow measurements do not shrink the drawing', async ($, on) => {
+  const reports: any[] = []
+  await many($, on, (_$: any, e: any) => { reports.push(e); return {} as never })
   const ui = await place($, 12)
   await ui.press({ key: 'details' } as never)
   const before = await sizeOf(ui)
+  expect(Boolean(await ui.find({ type: 'Button', label: 'Less' } as never))).toBe(true)
   expect(before <= 12 * 20 - 68).toBe(true)
-  await $.ui.scroll({ in: 'band', to: 'end' } as never)
-  const once = await sizeOf(ui)
-  expect(once).toBeLessThan(before)
-  await $.ui.scroll({ in: 'band', to: 'end' } as never)
-  expect(await sizeOf(ui)).toBeLessThan(once)
+  expect(await $.ui.scroll({ in: 'band', to: 'end' } as never)).toEqual({})
+  expect(await $.ui.scroll({ in: 'band', to: 'end' } as never)).toEqual({})
+  expect(reports.length).toBe(2)
+  expect(reports.every(e => e.contentRows == null && e.bodyRows == null)).toBe(true)
+  expect(await sizeOf(ui)).toBe(before)
   await ui.unmount()
   const other = await place($, 14)
   expect(await sizeOf(other)).toBeGreaterThan(before)
   await other.unmount()
 })
 
-test('an agent that ends between two pages breaks nothing: the page still shows rows', async ($, on) => {
-  await many($, on)
+const start = ($: any) => $.session.start({ cwd: '.', surface: 'desktop', isInteractive: true } as never)
+function reports(on: any, live: () => any[], now: () => number) {
+  on('clock.now', () => ({ value: now() }) as never)
+  on('clock.every', () => new Promise<never>(() => {}))
+  on('agent.list', () => ({ value: live() }) as never)
+  on('session.start', (_$: any, e: any) => ({ cwd: e.cwd }) as never)
+}
+const agent = (id: string, now: number, more: any = {}) => ({ id, type: 'trickster:builder', description: `Job ${id}`, status: 'running', startTime: now - 12 * 60000, ...more })
+
+test('agents ending between pages clamp a vanished page to the last one', async ($, on) => {
+  let now = 720000
+  let live = Array.from({ length: 7 }, (_, i) => agent(`a${i}`, now))
+  reports(on, () => live, () => now)
+  await start($)
   const ui = await place($, 12)
   await ui.press({ key: 'details' } as never)
   await ui.press({ key: 'more' } as never)
-  on('clock.now', () => ({ value: 720000 + 90 * 60000 }) as never)
+  live = live.slice(0, 1)
+  await start($)
+  now += 4 * 60000
   await ui.redraw()
-  expect((await rowsOf(ui)).length).toBeGreaterThan(0)
+  expect(await rowsOf(ui)).toBe('data-row="a0"')
+  expect(await ui.find({ type: 'Button', key: 'more' } as never)).toBeFalsy()
+  await ui.unmount()
+})
+
+test('the poll reads lastRequest.at; old waits vanish and a new request brings one back with its own time', async ($, on) => {
+  let now = 39 * 60 * 60000
+  let live = [agent('old', now, { status: 'waiting', startTime: 0, lastRequest: { at: now - 61 * 60000 } }),
+    agent('fresh', now, { status: 'waiting', startTime: 0, lastRequest: { at: now - 59 * 60000 } }), agent('busy', now, { startTime: 0 })]
+  reports(on, () => live, () => now)
+  await start($)
+  const ui = await place($, 12)
+  await ui.press({ key: 'details' } as never)
+  expect(await rowsOf(ui)).toBe('data-row="fresh",data-row="busy"')
+  expect((await picture(ui)).props.alt).toMatch(/2 agents/)
+  now += 2 * 60000
+  await ui.redraw()
+  expect(await rowsOf(ui)).toBe('data-row="busy"')
+  live = live.map(a => a.id === 'old' ? { ...a, lastRequest: { at: now } } : a)
+  await start($)
+  await ui.redraw()
+  expect(await rowsOf(ui)).toBe('data-row="old",data-row="busy"')
+  expect((await picture(ui)).props.source).toMatch(/39 h 02/)
   await ui.unmount()
 })

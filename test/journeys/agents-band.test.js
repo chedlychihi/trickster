@@ -237,3 +237,16 @@ test("the module has its own test, and claude plugin test runs it where the clau
   const ran = spawnSync(found, ["plugin", "test", ROOT], { cwd: ROOT, encoding: "utf8", windowsHide: true, timeout: 120000 });
   assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
 });
+
+// The plugin test kit cannot supply contentRows/bodyRows; exercise the very same sum the hook uses with real reports here.
+test("scroll correction adds overflow until maxRows changes, then grows back; invalid reports change nothing", { timeout: 120000 }, async () => {
+  const { scrollCorrection } = await load("draw.mjs");
+  const first = scrollCorrection(undefined, 12, { contentRows: 14, bodyRows: 12 });
+  const second = scrollCorrection(first, 12, { contentRows: 13, bodyRows: 11 });
+  assert.deepEqual([first.over, second.over], [2, 4]);
+  assert.equal(scrollCorrection(second, 14).over, 0);
+  for (const report of [{}, { contentRows: 9, bodyRows: 12 }, { contentRows: NaN, bodyRows: 12 }]) assert.deepEqual(scrollCorrection(second, 12, report), second);
+  const heights = await Promise.all([0, first.over, second.over].map((over) => drawn(SEVEN(), { open: true, maxRows: 12, over })));
+  assert.ok(heights[0].height > heights[1].height && heights[1].height > heights[2].height);
+  assert.ok((await drawn(SEVEN(), { open: true, maxRows: 14, over: scrollCorrection(second, 14).over })).height > heights[0].height);
+});
