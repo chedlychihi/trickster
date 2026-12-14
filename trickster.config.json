@@ -39,7 +39,8 @@
         "test/config-format-8.test.js",
         "test/orchestrate-skill.test.js",
         "test/docs/**",
-        "test/journeys/docs-structure.test.js"
+        "test/journeys/docs-structure.test.js",
+        "test/journeys/short-messages-texts.test.js"
       ],
       "testGlob": [
         "test/dev-config-format.test.js",
@@ -57,7 +58,8 @@
         "test/config-format-8.test.js",
         "test/orchestrate-skill.test.js",
         "test/docs/**/*.test.js",
-        "test/journeys/docs-structure.test.js"
+        "test/journeys/docs-structure.test.js",
+        "test/journeys/short-messages-texts.test.js"
       ]
     },
     {
@@ -271,13 +273,16 @@
         "test/journeys/catch-up.test.js",
         "test/journeys/catch-up-wait.test.js",
         "test/journeys/stale-specs.test.js",
+        "test/journeys/idea-joins-story.test.js",
+        "test/journeys/idea-joins-texts.test.js",
         "test/story/**",
         "test/journeys/ux-round-texts.test.js",
         "test/journeys/ux-round-knob.test.js",
         "test/journeys/story-screens.test.js",
         "test/journeys/list-notes.test.js",
         "test/journeys/list-notes-batch.test.js",
-        "test/journeys/list-notes-guards.test.js"
+        "test/journeys/list-notes-guards.test.js",
+        "test/journeys/short-messages-count.test.js"
       ],
       "testGlob": [
         "test/phase3-stories.test.js",
@@ -359,6 +364,8 @@
         "test/journeys/catch-up.test.js",
         "test/journeys/catch-up-wait.test.js",
         "test/journeys/stale-specs.test.js",
+        "test/journeys/idea-joins-story.test.js",
+        "test/journeys/idea-joins-texts.test.js",
         "test/story/**/*.test.js",
         "test/journeys/ux-round-texts.test.js",
         "test/journeys/ux-round-knob.test.js",
@@ -367,7 +374,8 @@
         "test/journeys/checked-waits-2.test.js",
         "test/journeys/list-notes.test.js",
         "test/journeys/list-notes-batch.test.js",
-        "test/journeys/list-notes-guards.test.js"
+        "test/journeys/list-notes-guards.test.js",
+        "test/journeys/short-messages-count.test.js"
       ]
     },
     {
@@ -852,7 +860,8 @@
         "test/unit/**",
         "test/project-template.test.js",
         "test/fixture-budget.test.js",
-        "test/lane-times-leak.test.js"
+        "test/lane-times-leak.test.js",
+        "test/journeys/short-messages-hooks.test.js"
       ],
       "testGlob": [
         "test/agent-effort.test.js",
@@ -984,7 +993,8 @@
         "test/unit/**/*.test.js",
         "test/project-template.test.js",
         "test/fixture-budget.test.js",
-        "test/lane-times-leak.test.js"
+        "test/lane-times-leak.test.js",
+        "test/journeys/short-messages-hooks.test.js"
       ]
     }
   ],

@@ -147,7 +147,7 @@ const HANDBACKS = {
   "a task notification": "<task-notification>\n<task-id>abc</task-id>\nPlease fix the follow-up and add a feature note.\n</task-notification>",
 };
 for (const [kind, prompt] of Object.entries(HANDBACKS)) {
-  test(`away: ${kind} keeps Away and adds no context`, (t) => {
+  test(`away: ${kind} keeps Away and adds only the news line`, (t) => {
     const p = owned(t, { work: { default: "light" } });
     goAway(p);
     const until = gitGet(p, "trickster.awayUntil");
@@ -156,7 +156,7 @@ for (const [kind, prompt] of Object.entries(HANDBACKS)) {
     assert.equal(gitGet(p, "trickster.mode"), "away", "the mode is unchanged");
     assert.equal(gitGet(p, "trickster.awayUntil"), until, "awayUntil is unchanged");
     assert.doesNotMatch(contextOf(run), /Away ended|GUIDED COLLABORATION/);
-    assert.equal(contextOf(run), "", "no additional context at all");
+    assert.match(contextOf(run), /^News for the user\?[^\n]*$/, "no other context than the one news line an agent's report gets (#339)");
   });
 }
 

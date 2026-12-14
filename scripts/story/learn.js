@@ -90,6 +90,7 @@ function pack(rest, { store, env, out, err, cwd }) {
 }
 
 function run(rest, context) {
+  if (rest.includes("--messages")) return require("./learn-messages").run(rest, context); // counts only, also with learn off (#339)
   if (!context.store.config.learn.enabled) return 0;
   return rest.includes("--apply") ? require("./learn-apply").apply(rest, context) : pack(rest, context);
 }
