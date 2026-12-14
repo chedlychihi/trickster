@@ -98,7 +98,7 @@ async function abovePrompt($: any, e: any, next: any) {
     await read($, tick)
     const open = await read($, details)
     const terminal = e.surface === 'terminal'
-    const out = render(seen.list, await $.clock.now(), { surface: e.surface, width: terminal ? e.props.bodyColumns : Math.min(640, e.props.bodyColumns * 8), open })
+    const out = render(seen.list, await $.clock.now(), { surface: e.surface, width: terminal ? e.props.bodyColumns : Math.min(640, e.props.bodyColumns * 8), open, maxRows: e.props.maxRows })
     if (!out) return below ?? null
     seen.drawing = true
     const ui = $.ui.resolve(e)

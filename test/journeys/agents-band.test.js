@@ -64,6 +64,11 @@ test("seven at once: at most two lines, +N more hides running and done first, De
   const open = await drawn(SEVEN(), { open: true });
   assert.deepEqual(groups(open.source, "data-row").map((g) => g.id), order.slice(0, 5));
   assert.deepEqual([open.more, wholePart(open.source, "more")], [2, ["+2 more"]]);
+  // #954: a band taller than its place takes the wheel from the chat: Details shows what fits, one row at least
+  for (const [maxRows, shown] of [[40, 5], [14, 2], [3, 1]]) {
+    const low = await drawn(SEVEN(), { open: true, maxRows });
+    assert.deepEqual([groups(low.source, "data-row").length, low.more], [shown, 7 - shown], `${maxRows} rows of place`);
+  }
 });
 
 test("failed and stopped have an own icon and word, the same for every role, a filled and an outlined chip; a waiting one shows its time alone, Details says waits", { timeout: 120000 }, async () => {

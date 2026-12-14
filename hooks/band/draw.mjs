@@ -99,8 +99,10 @@ function stateRight(row, right, y) {
 }
 
 const ROW = 48, ROW_NARROW = 64;
-function detail(rows, width) {
-  const narrow = width < 480, h = narrow ? ROW_NARROW : ROW, shown = rows.slice(0, 5);
+// A place of `maxRows` text rows, 16 px each at the least; the head, `+N more` and the button take 72 px. A taller band would take the wheel from the chat (#954)
+const fits = (maxRows, h) => (Number.isFinite(maxRows) ? Math.max(1, Math.min(5, Math.floor((maxRows * 16 - 72) / (h + 6)))) : 5);
+function detail(rows, width, maxRows) {
+  const narrow = width < 480, h = narrow ? ROW_NARROW : ROW, shown = rows.slice(0, fits(maxRows, h));
   let body = text("head", 2, 15, headOf(rows), "b hd");
   shown.forEach((row, i) => {
     const t = row.role.tone, y = 26 + i * (h + 6);
@@ -132,7 +134,7 @@ export function render(entries, now, view) {
     if (view.surface === "terminal") return { kind: "text", lines: termLines(rows, Math.max(20, view.width || 80)) };
     const width = Math.max(240, Math.min(720, view.width || 640));
     const tones = new Set(rows.map((r) => r.role.tone));
-    const part = view.open ? detail(rows, width) : thin(rows, width);
+    const part = view.open ? detail(rows, width, view.maxRows) : thin(rows, width);
     return { kind: "svg", width, height: part.height, source: svgOf(width, part.height, tones, part.body), alt: `${plain(headOf(rows))}. ${wordsOf(rows)}`, more: part.hidden };
   } catch {
     return null;
