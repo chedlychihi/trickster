@@ -1078,6 +1078,15 @@
     },
     "ci": "github"
   },
+  "work": {
+    "profiles": {
+      "normal": {
+        "codexNever": [
+          "prompts"
+        ]
+      }
+    }
+  },
   "codex": {
     "enabled": true
   },

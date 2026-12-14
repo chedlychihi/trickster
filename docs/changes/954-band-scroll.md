@@ -1,0 +1,1 @@
+Agents band: a label of an agent that waits for its own command shows only its time; Details still says it waits. "Less" stands under the open rows and the picture has a fixed size, and Details shows only the rows its place holds, so the chat should scroll again with Details open (#954)

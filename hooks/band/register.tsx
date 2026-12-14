@@ -98,7 +98,7 @@ async function abovePrompt($: any, e: any, next: any) {
     await read($, tick)
     const open = await read($, details)
     const terminal = e.surface === 'terminal'
-    const out = render(seen.list, await $.clock.now(), { surface: e.surface, width: terminal ? e.props.bodyColumns : Math.min(640, e.props.bodyColumns * 8), open })
+    const out = render(seen.list, await $.clock.now(), { surface: e.surface, width: terminal ? e.props.bodyColumns : Math.min(640, e.props.bodyColumns * 8), open, maxRows: e.props.maxRows })
     if (!out) return below ?? null
     seen.drawing = true
     const ui = $.ui.resolve(e)
@@ -115,8 +115,8 @@ async function abovePrompt($: any, e: any, next: any) {
         ))}
       </Box>
     ) : (
-      <Box flexDirection="row" alignItems="flex-end" gap={1}>
-        <ui.Svg source={out.source} alt={out.alt} />
+      <Box key="band" flexDirection={open ? 'column' : 'row'} alignItems={open ? undefined : 'flex-end'} gap={1}>
+        <ui.Svg source={out.source} alt={out.alt} width={out.width} height={out.height} />
         <ui.Button key="details" plain label={open ? 'Less' : 'Details'} onPress={() => update($, details, (v: boolean) => !v)} />
       </Box>
     )
