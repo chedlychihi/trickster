@@ -109,6 +109,7 @@ Threat model: another page on this PC that makes the dashboard change something;
 The journeys run the real server with a sample project and the built file in the fake page of #929.
 Journey new-base (`test/journeys/new-base.test.js`): menu, frame, theme, the state's age.
 Journey new-board (`test/journeys/new-board.test.js`): answers, undo, a refusal; strips, cards, Done; connection gone and back.
+The Board's three journeys (#939): answers (`test/journeys/new-board-answers.test.js`: answers, Undo, a refusal, connection gone and back, no key), view (`test/journeys/new-board-view.test.js`: columns and rails, cards, strips, search, filters, the To do order, a change that moves one card), done (`test/journeys/new-board-done.test.js`: Done, "since you left"); unit `test/unit/dashboard-new-board.test.js` (controls, loading look, escaping) and `test/unit/dashboard-new-todo.test.js` (`plan.todo`).
 Journey new-story-window (`test/journeys/new-story-window.test.js`): each stage's form, every change, the address.
 Journey new-inbox (`test/journeys/new-inbox.test.js`): keys, undo, counts, same as, old ideas.
 Journey new-checks (`test/journeys/new-checks.test.js`): running, failed, live log, the copied command, stop.
@@ -141,5 +142,5 @@ Owner: agreed 14-12, values c01fe64c, main d48cc2957
 
 ## Status
 
-Base (#405) built: `/new` with the frame (menu, head, state's age, loading, connection lost and back), the shared parts, the build in `dashboard-src/`. Next: the Board (#939).
+Base (#405) built: `/new` with the frame (menu, head, state's age, loading, connection lost and back), the shared parts, the build in `dashboard-src/`. The Board (#939) is built and green in its tests; its installed size is over the ceiling (owner's call), the first real run with pictures and the times of value 10 are in the PR.
 Frame wording that differs between this drawing and the corrected copy of drawing 5 (the lost line's text, the loading strips) stands in `dashboard-src/shared/Lost.jsx` and `Skeleton.jsx`, one place each.
