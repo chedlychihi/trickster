@@ -20,13 +20,14 @@ If gh cannot be read, say so; never call it fine.
    - `accept --main <m>`: a story under that main; `accept --story <s>`: a step on an open story only if its "Done when"
      covers it. Outside that scope, keep it in the Inbox for its own story. `--moves <n>` names the main's "Done when" line it advances.
      Propose `--aim ship|build|early|cheap` (faster ship, better build, caught early, cheap to run), `--gain small|medium|large` (helps now and
-     then, saves about a fix round a month, helps almost every day) and `--track <name>` (an existing one) in the question; no gain yet: still accept.
+     then, saves about a fix round a month, helps almost every day) and `--track <name>` (an existing one) in the question; no gain yet: still accept, last in its track.
      The owner may add a route, `--route tiny|normal|risky` (main conversation only); no pick: "route: at card save".
    - `duplicate <n>`: the text joins #n's log as `moved-in`, the Inbox item resolves `duplicate`.
    - `decline --reason "<reason>"`: resolves `wont-do` with the user's reason.
    - `snooze --until <YYYY-MM-DD>` or `snooze --on <n>`: returns to the Inbox on that date or a new fact on #n.
    The user confirms declines, drops and `wont-do`; agents record them as `proposal` log entries (kind `later`). In Away every
    proposal is a `proposal` log entry, on the Inbox item when no story is in play (`story log <id> --kind proposal --exit <exit> "<text>"`).
+   An owner's idea that joins a story is marked `story log <id> --kind decision --source "<words>" --idea "<text>"`; worth a spec: `list.md`.
 3. Accepted work: a bug gets a short spec, one Q&A round, its failing regression test; a feature or behaviour change
    gets spec Q&A now (question tool, skill `feature-build`); a question gets an answer in the log and a resolution.
    Give each story "Done when" (1-5 lines), its first to-do and rank in Next. Add steps only within "Done when".
