@@ -17,7 +17,7 @@ const mark = (p, text, { extra = [], env = {}, kind = "decision" } = {}) => {
   return { status: done.status, text: `${done.stdout}${done.stderr}` };
 };
 /** the spec again with these `## Critique` lines (findings), the values and the Owner line as they were */
-const answer = (p, ...findings) => p.again({ findings: ["a finding → Spec value 1", ...findings] });
+const answer = (p, ...findings) => p.again({ findings: ["a finding → Spec value 1", ...findings], count: 1 }); // the header counts findings only
 const logOf = (p) => p.item(1).log || [];
 
 test("idea-joins-story: no spec: the answer gives the idea's number and says draft; --idea with another kind is refused", { timeout: 120000 }, (t) => {
@@ -66,7 +66,7 @@ test("idea-joins-story: a declined idea is saved and asks no new yes; a changed 
   const done = ready(p);
   assert.equal(done.status, 0, done.text);
   assert.equal(specFile(p).match(/^Owner: .*$/m)[0], before, "the Owner line is as it was");
-  p.again({ findings: ["a finding → Spec value 1", "Idea 1: make it purple → Spec value 2"], values: `${VALUES}\n3. Purple.`, hash: hash8(VALUES) });
+  p.again({ findings: ["a finding → Spec value 1", "Idea 1: make it purple → Spec value 2"], count: 1, values: `${VALUES}\n3. Purple.`, hash: hash8(VALUES) });
   assert.match(ready(p).text, /Spec values/, "an idea that changes a value needs the owner's new yes");
 });
 
@@ -93,6 +93,15 @@ test("idea-joins-story: the critic's findings still need their own lines; an Ide
   const held = ready(p);
   assert.equal(held.status, 1, held.text);
   assert.match(held.text, /2 of 2 findings have no line/, "the Idea line is not counted as a finding's answer");
+});
+
+test("idea-joins-story: the header counts findings only: 2 findings, one finding line and an Idea line: refused for the missing finding", { timeout: 120000 }, (t) => {
+  const p = scene(t);
+  assert.equal(mark(p, "an idea").status, 0);
+  p.again({ findings: ["a finding → Spec value 1", "Idea 1: an idea → Spec value 1"], count: 2 });
+  const held = ready(p);
+  assert.equal(held.status, 1, held.text);
+  assert.match(held.text, /1 of 2 findings have no line/);
 });
 
 test("idea-joins-story: a log without the idea (another computer) holds nothing", { timeout: 120000 }, (t) => {
