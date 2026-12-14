@@ -13,7 +13,7 @@ test("approvedShas returns the latest APPROVED verdict that is an ancestor of th
   r.onMain("main moves", { "src/app.js": "// app, moved\n" });
   const second = r.mergeIn();
   const facts = [verdict("card-reviewer", "APPROVED", r.H), verdict("card-reviewer", "APPROVED", second), verdict("security-reviewer", "APPROVED", r.H)];
-  assert.deepEqual(shas(r, facts, second), { card: second, security: r.H });
+  assert.deepEqual(shas(r, facts, second), { card: second, security: r.H, isolation: null });
 });
 
 test("approvedShas gives null for a role with no APPROVED ancestor: a CHANGES, a verdict of another story or of a head not behind it", T, (t) => {
@@ -21,7 +21,7 @@ test("approvedShas gives null for a role with no APPROVED ancestor: a CHANGES, a
   r.git("switch", "-q", "-c", "side", "main"); r.put("src/side.txt", "side\n"); const side = r.commit("side work");
   r.git("switch", "-q", "feature/x");
   const facts = [verdict("card-reviewer", "CHANGES", r.H), verdict("security-reviewer", "APPROVED", side), verdict("card-reviewer", "APPROVED", r.H, "2")];
-  assert.deepEqual(shas(r, facts, r.H), { card: null, security: null });
+  assert.deepEqual(shas(r, facts, r.H), { card: null, security: null, isolation: null });
 });
 
 test("an APPROVED overturned by a CHANGES at the same H is not H: no carry over a clean merge-in (2e)", T, (t) => {
@@ -30,14 +30,14 @@ test("an APPROVED overturned by a CHANGES at the same H is not H: no carry over 
   const second = r.mergeIn(); r.publish(second);
   const facts = [verdict("card-reviewer", "APPROVED", r.H), verdict("card-reviewer", "CHANGES", r.H)];
   const got = shas(r, facts, second);
-  assert.deepEqual(got, { card: null, security: null });
+  assert.deepEqual(got, { card: null, security: null, isolation: null });
   r.refused(r.carry(second, { verdictShas: got }), "2e");
 });
 
 test("an APPROVED then a CHANGES at H, with H the PR head: nothing to carry, the carry refuses (2e)", T, (t) => {
   const r = repo(t);
   const facts = [verdict("card-reviewer", "APPROVED", r.H), verdict("card-reviewer", "CHANGES", r.H)];
-  assert.deepEqual(shas(r, facts, r.H), { card: null, security: null });
+  assert.deepEqual(shas(r, facts, r.H), { card: null, security: null, isolation: null });
   r.refused(r.carry(r.H, { verdictShas: { card: r.H } }), "2e");
 });
 

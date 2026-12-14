@@ -29,11 +29,11 @@ const CARRIED = /approval carried from [0-9a-f]{9} to [0-9a-f]{9}: clean merge o
  * `n` open PRs (feature/pr<i>, story #i) with NO approved fact; `risky` ids are on the risky route; every PR has the
  * reviewers' APPROVED verdicts at its head (card, and security for a risky one) → p.heads[i - 1] is that head H
  */
-function carrying(t, { prs = 1, risky = [], files = {}, base = {} } = {}) {
+function carrying(t, { prs = 1, risky = [], files = {}, base = {}, isolation = true } = {}) {
   const p = train(t, Array.from({ length: prs }, (_, at) => ({ files: files[at + 1], story: { approved: false } })), { base });
   p.verdict = (story, role, value, sha = p.heads[story - 1]) => appendFact(path.join(p.state, "facts.jsonl"), { story: String(story), kind: "verdict", by: "hook", via: "hook", data: { role, verdict: value, sha } });
   for (let id = 1; id <= prs; id += 1) {
-    if (risky.includes(id)) { riskyRoute(p, id); p.verdict(id, "security-reviewer", "APPROVED"); }
+    if (risky.includes(id)) { riskyRoute(p, id); p.verdict(id, "security-reviewer", "APPROVED"); if (isolation) p.verdict(id, "isolation-reviewer", "APPROVED"); }
     p.verdict(id, "card-reviewer", "APPROVED");
   }
   /** a commit on origin's main (pushed from the main checkout) */
@@ -187,5 +187,26 @@ test("R11: a merge commit made with swapped parents (as another Update branch co
   const run = p.run("merge", ["1"]);
   assert.equal(run.status, 1, say(run));
   assert.match(say(run), /not carried: 2b: /);
+  assert.equal(p.states()[1], "OPEN");
+});
+
+test("#878: a clean merge of main into a risky PR carries the card, security and isolation approvals by one rule", { timeout: 300000 }, (t) => {
+  const p = carrying(t, { risky: [1] });
+  p.advance("B/base.txt", "base moved\n");
+  p.mergeIn();
+  const run = p.run("merge", ["1"]);
+  assert.equal(run.status, 0, say(run));
+  assert.equal(run.stdout.match(new RegExp(CARRIED.source, "g")).length, 3, say(run));
+  assert.deepEqual(Object.keys(p.carried()[0].data.carried.roles).sort(), ["card", "isolation", "security"]);
+  assert.equal(p.states()[1], "MERGED");
+});
+
+test("#878: over a merge of main a risky PR with no isolation approval anywhere is refused naming the isolation-reviewer", { timeout: 300000 }, (t) => {
+  const p = carrying(t, { risky: [1], isolation: false });
+  p.advance("B/base.txt", "base moved\n");
+  p.mergeIn();
+  const run = p.run("merge", ["1"]);
+  assert.equal(run.status, 1, say(run));
+  assert.ok(say(run).includes("risky route needs the isolation-reviewer's APPROVED at"), say(run));
   assert.equal(p.states()[1], "OPEN");
 });
