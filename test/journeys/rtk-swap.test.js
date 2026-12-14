@@ -215,7 +215,7 @@ const update = (t, w, more = {}) => {
   const { project, minimalConfig, DEV_CHANNEL } = require("../helpers/project");
   const { sourceRepo } = require("../helpers/source");
   const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
-  return spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "update", "--source", sourceRepo(t).dir], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...w.env, ...more } });
+  return spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "update", "--source", sourceRepo(t).dir], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, USERPROFILE: w.home, HOME: w.home, ...more } });
 };
 test("trickster update refreshes a stale step copy", T, async (t) => {
   const w = await world(t).offer();

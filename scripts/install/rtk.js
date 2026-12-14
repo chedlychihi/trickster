@@ -96,8 +96,18 @@ function commit(o, { staged, program, ours, version }) {
   const step = path.join(o.dir, "rtk-step.js");
   if (rec.step !== step) save({ step }); // named before the copy is written, so a crash leaves it recorded
   const command = H.hookCommand(program, H.copyStep(o.dir));
-  if (!rec.hooks.some((one) => one.file === o.claude && one.command === command)) save({ hooks: [...rec.hooks.filter((one) => one.file !== o.claude), { file: o.claude, command, program }] });
-  if (H.addEntry(o.claude, command)) { o.out(`Added the rtk hook to ${o.claude}`); o.out("Restart Claude Code: the hook starts with the next session."); }
+  // rtk's own hook (value 5, rule k) is replaced by ours: the old command and timeout are recorded before the one settings write, so a crash leaves a working hook
+  const own = H.findOwn(o.claude), there = H.hasCommand(o.claude, command), prev = rec.hooks.find((one) => one.file === o.claude)?.replaced;
+  const replaced = prev ?? (own && !there ? own : undefined);
+  if (!rec.hooks.some((one) => one.file === o.claude && one.command === command)) save({ hooks: [...rec.hooks.filter((one) => one.file !== o.claude), { file: o.claude, command, program, ...(replaced ? { replaced } : {}) }] });
+  if (own && !there) {
+    H.swapOwn(o.claude, command);
+    o.out(`Replaced rtk's own hook in ${o.claude}: ask and deny rules now count before rtk shortens a command`);
+  } else if (own) {
+    H.dropOwn(o.claude); // `rtk init` added its entry again beside ours
+    o.out(`Took rtk's own hook, added again by rtk init, out of ${o.claude}: ours does its work`);
+  } else if (H.addEntry(o.claude, command)) o.out(`Added the rtk hook to ${o.claude}`);
+  if (own || !there) o.out("Restart Claude Code: the hook starts with the next session.");
   return 0;
 }
 
@@ -110,7 +120,9 @@ async function installRtk(opts = {}) {
     const url = F.urlOf(o.address, o.table, row);
     H.readSettings(o.claude); // an unreadable settings file is named before anything
     const rec = H.readRecord(o.home);
-    const foreign = H.foreignHooks(o.settingsFiles, rec);
+    const home = path.join(o.home, ".claude", "settings.json"), elsewhere = real(home) === real(o.claude) ? [] : [home]; // another Claude folder: named, never stops the run
+    for (const one of H.foreignHooks(elsewhere, rec)) o.out(`${one.file} also has an rtk hook (${one.command}): left as it is`);
+    const foreign = H.foreignHooks(o.settingsFiles.filter((one) => !elsewhere.includes(one)), rec, o.claude);
     if (foreign.length) { o.out(`${foreign[0].file} already has a hook for rtk: nothing was written (two rewriting hooks would fight)`); return 0; }
     let program = fs.existsSync(o.program) ? o.program : lookup(o), version, ours = program === o.program;
     if (program) {
@@ -130,12 +142,14 @@ function remove(o) {
   const rec = H.readRecord(o.home);
   if (!rec) { o.out("trickster setup --remove-rtk: ~/.trickster/rtk.json is not there: nothing of trickster's to remove"); return 0; }
   const own = rec.program !== null && rec.program !== undefined, left = [];
+  const found = lookup(o), bare = Boolean(found) && !(own && real(found) === real(o.program)); // our own program goes with this run: it does not count
   let code = 0, keep = false, held = false; // held: a changed or unreadable entry may still run the safety step
   for (const hook of rec.hooks || []) {
     const program = hook.program || o.program, runsOurs = own && real(program) === real(o.program);
     try {
-      const done = H.takeEntry(hook.file, hook.command, program);
-      o.out(done === "removed" ? `Took the rtk hook out of ${hook.file}` : done === "gone" ? `${hook.file}: the hook entry is already gone`
+      const back = Boolean(hook.replaced) && bare; // rtk's own hook we replaced goes back only when `rtk` still runs by its bare name
+      const done = H.takeEntry(hook.file, hook.command, program, back ? hook.replaced : undefined);
+      o.out(done === "restored" ? `Put rtk's own hook back in ${hook.file}` : done === "removed" ? `Took the rtk hook out of ${hook.file}${hook.replaced ? "; rtk's own hook was not put back: rtk does not run by its bare name any more" : ""}` : done === "gone" ? `${hook.file}: the hook entry is already gone`
         : `${hook.file}: the hook entry was changed since: left as it is${runsOurs ? `; it still runs ${o.program}, which stays` : ""}`);
       if (done === "changed") { held = true; if (runsOurs) keep = true; left.push(hook); }
     } catch (error) { o.out(`${lineOf(error)}; its hook entry, if any, stays`); code = 1; held = true; if (own) keep = true; left.push(hook); }

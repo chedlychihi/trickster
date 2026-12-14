@@ -44,6 +44,9 @@ function readSettings(file) {
   } catch (error) { throw new Error(`${file} does not parse (${String(error.message).split("\n")[0]}): left as it is`); }
 }
 
+/** rtk's own hook (value 5): exactly `rtk hook claude`, bare, `rtk.exe` or a path to it, quoted or not; nothing after it */
+const OWN = /^\s*(?:(["'])(?:[^"']*[\\/])?rtk(?:\.exe)?\1|(?:\S*[\\/])?rtk(?:\.exe)?)\s+hook\s+claude\s*$/i;
+const ownHook = (command) => OWN.test(String(command));
 const entriesOf = (settings) => (Array.isArray(settings.hooks?.PreToolUse) ? settings.hooks.PreToolUse : []);
 const commandsOf = (settings) => entriesOf(settings).flatMap((entry) => (Array.isArray(entry?.hooks) ? entry.hooks : []).map((hook) => hook?.command)).filter((one) => typeof one === "string");
 
@@ -56,29 +59,67 @@ function addEntry(file, command) {
   return true;
 }
 
-/** Takes our entry out: "removed" | "gone" | "changed" (an entry still names the program: left) */
-function takeEntry(file, command, program) {
-  const settings = readSettings(file);
-  if (!commandsOf(settings).includes(command)) return commandsOf(settings).some((one) => hookNames(one, program)) ? "changed" : "gone";
+/** The settings without the hooks `drop(hook, entry)` names: an entry left empty goes, other hooks of an entry stay */
+function withoutHooks(settings, drop) {
   const kept = entriesOf(settings).flatMap((entry) => {
-    const all = Array.isArray(entry?.hooks) ? entry.hooks : [], rest = all.filter((hook) => hook?.command !== command);
+    const all = Array.isArray(entry?.hooks) ? entry.hooks : [], rest = all.filter((hook) => !drop(hook, entry));
     return rest.length === all.length ? [entry] : rest.length ? [{ ...entry, hooks: rest }] : [];
   });
   const hooks = { ...settings.hooks, PreToolUse: kept };
   if (!kept.length) delete hooks.PreToolUse;
   if (Object.keys(hooks).length) settings.hooks = hooks; else delete settings.hooks;
-  writeJson(file, settings);
+  return settings;
+}
+/** Takes our entry out: "removed" | "gone" | "changed" (an entry still names the program: left). With `old` ({ command, timeout }, the rtk own hook
+ * we replaced) the old command and timeout go back into the same hook instead: "restored" */
+function takeEntry(file, command, program, old) {
+  const settings = readSettings(file);
+  if (!commandsOf(settings).includes(command)) return commandsOf(settings).some((one) => hookNames(one, program)) ? "changed" : "gone";
+  if (old) {
+    for (const hook of entriesOf(settings).flatMap((entry) => (Array.isArray(entry?.hooks) ? entry.hooks : []))) {
+      if (hook?.command !== command) continue;
+      hook.command = old.command;
+      if (old.timeout === null || old.timeout === undefined) delete hook.timeout; else hook.timeout = old.timeout;
+    }
+    writeJson(file, settings);
+    return "restored";
+  }
+  writeJson(file, withoutHooks(settings, (hook) => hook?.command === command));
   return "removed";
 }
 
-/** The Claude settings files (the folder in use, the home's, the project's two) that hold an rtk hook of someone else's: [{ file, command }] */
-function foreignHooks(files, record) {
+const hasCommand = (file, command) => commandsOf(readSettings(file)).includes(command);
+const ownHooks = (settings) => entriesOf(settings).filter((entry) => entry?.matcher === "Bash").flatMap((entry) => (Array.isArray(entry.hooks) ? entry.hooks : [])).filter((hook) => ownHook(hook?.command));
+/** { command, timeout } of the first rtk own hook in a Bash entry of `file` (value 5, rule k); null when there is none */
+function findOwn(file) {
+  const hook = ownHooks(readSettings(file))[0];
+  return hook ? { command: hook.command, timeout: hook.timeout ?? null } : null;
+}
+/** Replaces the first rtk own hook in place (only its command, and our timeout; other hooks of the entry stay); true when written */
+function swapOwn(file, command) {
+  const settings = readSettings(file), hook = ownHooks(settings)[0];
+  if (!hook) return false;
+  Object.assign(hook, { command, timeout: TIMEOUT });
+  writeJson(file, settings);
+  return true;
+}
+/** Takes every rtk own hook out (`rtk init` added it again beside ours); true when written */
+function dropOwn(file) {
+  const settings = readSettings(file);
+  if (!ownHooks(settings).length) return false;
+  writeJson(file, withoutHooks(settings, (hook, entry) => entry?.matcher === "Bash" && ownHook(hook?.command)));
+  return true;
+}
+
+/** The Claude settings files that hold an rtk hook of someone else's: [{ file, command }]; in `swapFile` rtk's own hook of a Bash entry is ours to replace */
+function foreignHooks(files, record, swapFile) {
   const found = [];
   for (const file of files) {
     let settings;
     try { settings = readSettings(file); } catch { continue; } // only the file we write must parse; the others are only read
+    const swappable = file === swapFile ? new Set(ownHooks(settings).map((hook) => hook.command)) : new Set();
     for (const command of commandsOf(settings)) {
-      if (namesRtk(command) && !(record?.hooks || []).some((one) => one.file === file && one.command === command)) found.push({ file, command });
+      if (namesRtk(command) && !swappable.has(command) && !(record?.hooks || []).some((one) => one.file === file && one.command === command)) found.push({ file, command });
     }
   }
   return found;
@@ -100,6 +141,16 @@ function ensureConfig(file) {
 }
 const fileSha = (file) => sha256(fs.readFileSync(file, "utf8"));
 
+/** On an update: the step's copy is replaced by this version's when the record names it at the path computed here and the bytes differ;
+ * never creates one. Throws on a failure (the caller prints one notice line). True when it copied */
+function refreshStep({ home = require("node:os").homedir() } = {}) {
+  const record = readRecord(home), dir = path.join(home, ".trickster", "bin"), copy = path.join(dir, "rtk-step.js");
+  if (!record?.step || path.resolve(record.step).toLowerCase() !== path.resolve(copy).toLowerCase() || !fs.existsSync(copy)) return false;
+  const before = fs.readFileSync(copy);
+  copyStep(dir);
+  return !before.equals(fs.readFileSync(copy));
+}
+
 const recordFile = (home) => path.join(home, ".trickster", "rtk.json");
 /** The record of what trickster wrote; null when none; an unreadable one throws a line naming it */
 function readRecord(home) {
@@ -109,4 +160,4 @@ function readRecord(home) {
 }
 const saveRecord = (home, record) => writeJson(recordFile(home), record);
 
-module.exports = { hookCommand, copyStep,hookNames, readSettings, addEntry, takeEntry, foreignHooks, rtkConfigFile, ensureConfig, fileSha, readRecord, saveRecord, recordFile, SAMPLE, forward };
+module.exports = { hookCommand, copyStep, refreshStep, ownHook, hasCommand, findOwn, swapOwn, dropOwn, hookNames, readSettings, addEntry, takeEntry, foreignHooks, rtkConfigFile, ensureConfig, fileSha, readRecord, saveRecord, recordFile, SAMPLE, forward };
