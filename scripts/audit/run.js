@@ -12,6 +12,7 @@ const { longDocs } = require("./doc-lines");
 const Smells = require("./smells");
 const { hygiene } = require("./docs-hygiene");
 const Budgets = require("./budget-rules");
+const { FINISHED } = require("../lib/finished");
 
 /** The .js files under the scan roots: [{ file, text }] (node_modules and dot folders skipped) */
 function sourcesOf(root, roots, pattern = /\.(c|m)?js$/) {
@@ -25,7 +26,8 @@ function sourcesOf(root, roots, pattern = /\.(c|m)?js$/) {
     }
   };
   for (const one of roots) if (fs.existsSync(path.join(root, one))) walk(path.join(root, one));
-  return files;
+  // the built file (#948) is left out only while its sources are in the same tree
+  return fs.existsSync(path.join(root, "dashboard-src", "package.json")) ? files.filter((one) => !FINISHED.includes(one.file)) : files;
 }
 
 /** { problems: [text], findings: [{ file, text }] (the problems with their files), updated: [area] }; `baselines`: a folder of baseline files that judges instead of root's;
