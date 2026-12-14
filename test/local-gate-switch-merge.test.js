@@ -102,7 +102,7 @@ test("guard: localGate off: a risky-route story's PR is refused without the secu
   assert.equal(p.run("story", ["add", "A change", "--kind", "chore", "--branch", "feature/x"], { cwd: p.main }).status, 0);
   storyRoute(p, 1, "risky");
   refused(p, p.merge(), /risky route needs the security-reviewer's APPROVED/);
-  facts(p, [1, "verdict", { role: "card-reviewer", verdict: "APPROVED", sha: p.sha }], [1, "verdict", { role: "security-reviewer", verdict: "APPROVED", sha: p.sha }]);
+  facts(p, [1, "verdict", { role: "card-reviewer", verdict: "APPROVED", sha: p.sha }], [1, "verdict", { role: "security-reviewer", verdict: "APPROVED", sha: p.sha }], [1, "verdict", { role: "isolation-reviewer", verdict: "APPROVED", sha: p.sha }]);
   merged(p, p.merge());
 });
 
