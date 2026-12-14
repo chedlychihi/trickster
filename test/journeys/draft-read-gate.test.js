@@ -12,7 +12,6 @@ const path = require("node:path");
 const { inbox, idea } = require("../helpers/inbox-work");
 const { readySpec, critic, specText } = require("../helpers/spec-ready");
 
-const T = { timeout: 300000 };
 const PIC = "docs/specs/pictures/a-1.png";
 const UI = { ui: { screenshotLane: { command: "node screens.js", url: "http://localhost:1" }, uxReviewer: true, files: ["src/**/*.html"] } };
 const HEAD_LINE = "Not included: a dashboard view";
@@ -74,13 +73,13 @@ const board = (t, options) => {
   return p;
 };
 
-test("draft-read-gate 1: a screen story with pictures and no draft read is refused for both flags, naming the picture and the run, writing nothing", T, (t) => {
+test("draft-read-gate 1: a screen story with pictures and no draft read is refused for both flags, naming the picture and the run, writing nothing", { timeout: 300000 }, (t) => {
   const p = board(t);
   p.refused("--agreed");
   p.refused("--unattended");
 });
 
-test("draft-read-gate 2: a draft read at a commit with other pictures is refused; with the same pictures (also after a later commit) it is agreed", T, (t) => {
+test("draft-read-gate 2: a draft read at a commit with other pictures is refused; with the same pictures (also after a later commit) it is agreed", { timeout: 300000 }, (t) => {
   const p = board(t);
   p.verdict(p.ready);
   p.pictures("two");
@@ -89,30 +88,30 @@ test("draft-read-gate 2: a draft read at a commit with other pictures is refused
   p.agreedOk();
 });
 
-test("draft-read-gate 2b: a read at the head with the same pictures is agreed at once; --unattended too", T, (t) => {
+test("draft-read-gate 2b: a read at the head with the same pictures is agreed at once; --unattended too", { timeout: 300000 }, (t) => {
   const p = board(t);
   p.verdict(p.ready);
   p.agreedOk("--unattended");
 });
 
-test("draft-read-gate 2c: a CHANGES verdict is no draft read", T, (t) => {
+test("draft-read-gate 2c: a CHANGES verdict is no draft read", { timeout: 300000 }, (t) => {
   const p = board(t);
   p.verdict(p.ready, "CHANGES");
   p.refused();
 });
 
 for (const [name, options] of [["uxReviewer off", { config: { ui: { ...UI.ui, uxReviewer: false } } }], ["no screen", { targets: false, config: {} }], ["agreed before", { owner: "agreed" }]]) {
-  test(`draft-read-gate 3: ${name} is as today`, T, (t) => board(t, options).agreedOk());
+  test(`draft-read-gate 3: ${name} is as today`, { timeout: 300000 }, (t) => board(t, options).agreedOk());
 }
 
-test("draft-read-gate 4: no verdict on this computer, a Draft read line at a commit with the same pictures is agreed", T, (t) => {
+test("draft-read-gate 4: no verdict on this computer, a Draft read line at a commit with the same pictures is agreed", { timeout: 300000 }, (t) => {
   const p = board(t);
   p.line(p.ready);
   assert.equal(p.facts().includes('"verdict"'), false, "no verdict fact here");
   p.agreedOk();
 });
 
-test("draft-read-gate 4b: a Draft read line at a commit with other pictures is refused", T, (t) => {
+test("draft-read-gate 4b: a Draft read line at a commit with other pictures is refused", { timeout: 300000 }, (t) => {
   const p = board(t);
   const other = p.pictures("two");
   p.pictures("one"); // the head holds the first pictures again; the line names the commit that held "two"
@@ -120,13 +119,13 @@ test("draft-read-gate 4b: a Draft read line at a commit with other pictures is r
   p.refused();
 });
 
-test("draft-read-gate 4c: a Draft read line at a commit that does not exist is refused", T, (t) => {
+test("draft-read-gate 4c: a Draft read line at a commit that does not exist is refused", { timeout: 300000 }, (t) => {
   const p = board(t);
   p.line("0123456789abcdef0123456789abcdef01234567", true);
   p.refused();
 });
 
-test("draft-read-gate 5: a newer draft read of other pictures after a good one is refused", T, (t) => {
+test("draft-read-gate 5: a newer draft read of other pictures after a good one is refused", { timeout: 300000 }, (t) => {
   const p = board(t);
   p.verdict(p.ready);
   const other = p.pictures("two");
