@@ -3,12 +3,12 @@ const { refused } = require("./text");
 const M = require("./management");
 const { findMain } = require("./mains");
 
-function idea(list, text, { main, from, probe, by = "you", now, config } = {}) {
+function idea(list, text, { main, from, probe, short, by = "you", now, config } = {}) {
   if (main !== undefined) {
     const target = findMain(list, main);
     if (target.error) return target;
   }
-  const result = require("./stories").addStory(list, { text, stage: "inbox", ...(main !== undefined ? { parent: main, forceSplit: true } : {}) }, { by, now, config });
+  const result = require("./stories").addStory(list, { text, stage: "inbox", ...(short !== undefined ? { short } : {}), ...(main !== undefined ? { parent: main, forceSplit: true } : {}) }, { by, now, config });
   if (!result.error && from !== undefined) result.item.from = Number(from);
   if (!result.error && probe) result.item.probe = true;
   // filed while a batch is open: no expiry until the batch ends, Batch done starts its days (cli-cards.js)

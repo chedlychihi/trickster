@@ -158,4 +158,4 @@ function scrub(text, env = process.env) {
   return clean.split(/\r?\n/).map((line) => RULES.some(([, pattern]) => pattern.test(line)) ? "[redacted]" : line).join("\n");
 }
 
-module.exports = { SIZE_CAP, scanText, scanSecrets, hitLine, skippedLine, isEnvFile, scrub };
+module.exports = { RULES, SIZE_CAP, scanText, scanSecrets, hitLine, skippedLine, isEnvFile, scrub };

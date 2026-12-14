@@ -40,11 +40,11 @@ function batches(lanes, { setting, usable, handlers, reused, state }) {
  * lanes) and goes on only once they ended. */
 async function inBatches(queue, one, { stopped, crash }) {
   let failed;
-  for (const { items, width } of queue) {
+  for (const [place, { items, width }] of queue.entries()) {
     const waiting = [...items], running = new Set();
     for (;;) {
       while (!failed && waiting.length && running.size < width && !stopped()) {
-        const task = one(waiting.shift(), width)
+        const task = one(waiting.shift(), width, place)
           .catch((error) => { if (!failed) { failed = { error }; crash(); } })
           .finally(() => running.delete(task));
         running.add(task);
