@@ -521,7 +521,8 @@
         "test/gates-read-profile-ci.test.js",
         "test/merge/**",
         "test/journeys/profile-proof-merge.test.js",
-        "test/journeys/profile-proof-compare.test.js"
+        "test/journeys/profile-proof-compare.test.js",
+        "test/journeys/builder-check-github.test.js"
       ],
       "testGlob": [
         "test/ship-merge.test.js",
@@ -562,7 +563,8 @@
         "test/gates-read-profile-ci.test.js",
         "test/merge/**/*.test.js",
         "test/journeys/profile-proof-merge.test.js",
-        "test/journeys/profile-proof-compare.test.js"
+        "test/journeys/profile-proof-compare.test.js",
+        "test/journeys/builder-check-github.test.js"
       ]
     },
     {
