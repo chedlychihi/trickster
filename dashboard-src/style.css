@@ -42,7 +42,7 @@ kbd{font:var(--fs-6) var(--mono);border:1px solid var(--line2);border-radius:var
 .count[data-count=needs]{color:var(--you);font-weight:600}
 
 /* the red line of a lost connection */
-.lost{flex:0 1 auto;display:flex;align-items:center;gap:10px;min-width:0;max-width:640px;height:34px;padding:0 6px 0 12px;border-radius:var(--r-7);background:var(--red-soft);border:1px solid var(--red-line);color:var(--red-ink)}
+.lost{flex:0 1 auto;display:flex;align-items:center;gap:10px;min-width:0;max-width:760px;height:34px;padding:0 6px 0 12px;border-radius:var(--r-7);background:var(--red-soft);border:1px solid var(--red-line);color:var(--red-ink)}
 .lost b{color:var(--text);white-space:nowrap}
 .lost .why{color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .lost .btn{margin-left:auto;flex:none;height:28px;background:var(--bg);border-color:var(--red-line);color:var(--red-ink)}
@@ -107,3 +107,4 @@ kbd{font:var(--fs-6) var(--mono);border:1px solid var(--line2);border-radius:var
 .sk-col>:first-child{margin-bottom:-8px}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.lost .why:not(.note){flex:none}
