@@ -6,5 +6,6 @@
     "name": "chedlychihi",
     "url": "https://github.com/chedlychihi"
   },
-  "repository": "https://github.com/chedlychihi/trickster"
+  "repository": "https://github.com/chedlychihi/trickster",
+  "types": "./hooks/band/types.d.ts"
 }

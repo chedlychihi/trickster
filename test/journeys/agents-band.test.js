@@ -182,7 +182,7 @@ test("the band takes trickster's agent rows out of the status line and leaves ev
   const { cutAgentRows } = await load("draw.mjs");
   const out = statusOut(t, 30); // one column: five rows and a +2 more line
   const lines = out.split("\n");
-  assert.ok(lines.length >= 7 && /builder/.test(bare(out)), "today's status line shows its agents");
+  assert.ok(lines.length >= 7 && /pr-shipper/.test(bare(out)), "today's status line shows its agents");
   const foreign = ["\x1b[38;2;1;2;3m●\x1b[39m plugin-x builder 3m", "another plugin's line"];
   const cut = cutAgentRows([out, ...foreign].join("\n")).split("\n");
   assert.deepEqual(cut, [lines[0], ...foreign]);
