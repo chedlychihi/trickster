@@ -75,6 +75,7 @@ Critic: spec-reviewer 14-12 at 19774699d, 5 findings
 - the correction had no way back → Spec value 1: per `maxRows`
 - sizes and a too low place → Spec values 1 and 2
 - agents that come and go between pages → Spec value 2: accepted, a test
+Owner: agreed 14-12, values 0d89b029, main d46a66fe2
 
 ## Status
 
