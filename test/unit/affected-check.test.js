@@ -216,3 +216,12 @@ test("a source changed while the narrowed lanes run stops the check and saves no
   assert.match(run.out, /check source changed while running \(src\/lib\/data\.json\); run check again/);
   assert.equal(p.entry(sha), undefined);
 });
+
+// #663: what moved is named: HEAD when the commit changed, at most 5 files, the rest counted
+test("changedText names HEAD when it moved and at most 5 files, counting the rest", () => {
+  const { changedText } = require("../../scripts/lanes/changed-text");
+  assert.equal(changedText({ sha: "a", dirty: "" }, { sha: "b", dirty: "" }), "HEAD");
+  assert.equal(changedText({ sha: "a", dirty: " M x.js" }, { sha: "b", dirty: " M x.js\n?? y.js" }), "HEAD, y.js");
+  const many = Array.from({ length: 7 }, (_, i) => `?? f${i}.js`).join("\n");
+  assert.equal(changedText({ sha: "a", dirty: "" }, { sha: "a", dirty: many }), "f0.js, f1.js, f2.js, f3.js, f4.js, +2 more");
+});
