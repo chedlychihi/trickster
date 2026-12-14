@@ -7,7 +7,8 @@
 // plugin is newer: an update stopped halfway, docs/specs/update-lock-race.md) that line instead. It records the payload's
 // transcript_path for `story learn` (docs/specs/watch-and-learn.md), and adds the context warning once the context
 // reaches handoff.warnPercent of the window (context-size.js, docs/specs/session-checkpoint.md).
-// Tests: test/phase4-tests-first.test.js, test/watch-and-learn-lib.test.js, test/session-checkpoint-warn.test.js.
+// An agent's report that arrives as a message of its own (a frame of not-the-user.js) gets one news line (#339, docs/specs/short-messages.md).
+// Tests: test/journeys/short-messages-hooks.test.js, test/phase4-tests-first.test.js, test/watch-and-learn-lib.test.js, test/session-checkpoint-warn.test.js.
 const fs = require("node:fs");
 
 const BRIEF_WORDS = /\bMission\b|Your mission|you are working on|implement the module/i;
@@ -109,6 +110,16 @@ function delta(root, from) {
   } catch { return "What changed while away could not be read (trickster changes --since 24h)."; }
 }
 
+/** An agent's report that arrives as a message of its own gets one line, with the profile's number (#339, rule chat-messages); null: messageLines 0 or an unreadable config */
+function newsLine() {
+  try {
+    const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+    const config = require("../lib/config").loadConfig(root);
+    const lines = config && require("../lib/workflow-mode").profileOf(root, config).messageLines;
+    return Number.isInteger(lines) && lines > 0 ? `News for the user? One table or sentence, at most ${lines} lines; a failure, a warning or a question in full. No news: one short line.` : null;
+  } catch { return null; } // never blocks the prompt, never prints the message it read
+}
+
 /** The reload line, or the unfinished update's, once per session id and version (one session kept, as known-errors.js); null otherwise */
 function pluginLine(sessionId) {
   const { TRICKSTER_RELOAD: version, TRICKSTER_BEHIND: behind } = process.env;
@@ -147,7 +158,8 @@ function main() {
   recordTranscript(payload);
   // a missing or non-string prompt is no owner's prompt: it keeps Away and awayEndedAt (docs/specs/one-away-mode.md, value 5)
   const user = typeof payload?.prompt === "string" && !notTheUser(payload.prompt);
-  const additionalContext = [pluginLine(payload?.session_id), user ? endedLine() : null, user ? endAway(payload?.prompt) : null, user ? promptContext(payload?.prompt) : null, user && CORRECTION.test(String(payload?.prompt || "")) ? CORRECTION_CONTEXT : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
+  const report = typeof payload?.prompt === "string" && !user; // the frame of an agent's report (the text itself is never read further)
+  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine() : null, user ? endAway(payload?.prompt) : null, user ? promptContext(payload?.prompt) : null, user && CORRECTION.test(String(payload?.prompt || "")) ? CORRECTION_CONTEXT : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
   const systemMessage = setupLines(payload);
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return 0;
