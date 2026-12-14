@@ -82,6 +82,7 @@ Critic: spec-reviewer 14-12 at c8297b286, 5 findings
 - behind main, a conflict, no run → Spec values 2 and 3
 - drafts in the other readers → Spec value 5, Touches
 - the order of ship's steps → Spec value 4
+Owner: agreed 14-12, values 1dd1dcc9, main d46a66fe2
 
 ## Status
 
