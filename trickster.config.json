@@ -370,6 +370,7 @@
     },
     {
       "name": "ship",
+      "timeoutMinutes": 30,
       "command": "node --test --test-timeout=900000",
       "files": [
         "scripts/ship/**",

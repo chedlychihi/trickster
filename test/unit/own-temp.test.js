@@ -236,3 +236,21 @@ test("backgroundEnv gives the system's temp values back and drops the starter's 
   const none = backgroundEnv({ ...keep, TEMP: run });
   assert.equal(none.TEMP, run, "not under an entry point: nothing to put back");
 });
+
+test("the starts of many processes come in one reading: each live one with its start, a gone one not at all", { timeout: 120000 }, () => {
+  const { startsOf } = require("../../scripts/lib/process-start");
+  const gone = freePid(), found = startsOf([process.pid, process.ppid, gone]);
+  assert.deepEqual([...found.keys()].sort(), [process.pid, process.ppid].sort());
+  if (process.platform !== "darwin") assert.ok(Math.abs(found.get(process.pid) - (Date.now() - process.uptime() * 1000)) < 2000, String(found.get(process.pid)));
+  assert.equal(startsOf([]).size, 0);
+});
+
+test("an empty key folder that gets a run's folder while the sweep looks keeps it", { timeout: 120000 }, (t) => {
+  const s = rooted(t), dir = path.join(s.root, "0a1b2c3d");
+  fs.mkdirSync(dir, { recursive: true });
+  const late = path.join(dir, `${process.pid}-1700000000000`);
+  const list = fs.readdirSync;
+  t.mock.method(fs, "readdirSync", (at, ...more) => { const names = list(at, ...more); if (at === dir && !names.length) fs.mkdirSync(late); return names; });
+  own().sweep({ processes: () => new Map() });
+  assert.ok(fs.existsSync(late));
+});

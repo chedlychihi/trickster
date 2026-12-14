@@ -55,13 +55,16 @@ function copy(t) {
   return template.copy(t);
 }
 
+const shorts = new Map(); // one PowerShell start per folder: on GitHub's Windows each takes many seconds
 /** The 8.3 short form of a folder (Windows), or null when the machine makes none */
 function shortOf(folder) {
   if (process.platform !== "win32") return null;
+  if (shorts.has(folder)) return shorts.get(folder);
   const run = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `(New-Object -ComObject Scripting.FileSystemObject).GetFolder('${folder.replace(/'/g, "''")}').ShortPath`],
     { encoding: "utf8", windowsHide: true, timeout: 30000 });
   const short = String(run.stdout || "").trim();
-  return /~/.test(short) && !/[^\x20-\x7e]/.test(short) ? short : null;
+  shorts.set(folder, /~/.test(short) && !/[^\x20-\x7e]/.test(short) ? short : null);
+  return shorts.get(folder);
 }
 
 /** Every way a command can name the folder `F` (a real folder on disk): [{ label, cwd, command }] for `git <tail>`; `sub` a subfolder of F or null */

@@ -12,6 +12,8 @@ const RUN = path.join(__dirname, "own-temp-run.js");
 const PRELOAD = path.join(__dirname, "own-temp-root.js");
 const own = () => require(path.join(ROOT, "scripts", "lib", "own-temp"));
 
+const STOP_MS = 10000, END_MS = 60000; // the longest waits for a child to stop and for a run to end
+
 /** a pid no process holds (never an exited child's: Windows reuses those) */
 function freePid() {
   for (let pid = 2147483000; ; pid -= 1) {
@@ -28,7 +30,7 @@ function scene(t) {
   t.after(async () => { // stop every child first, then remove (a throwing cleanup skips the later ones)
     for (const pid of s.pids) { try { process.kill(pid); } catch { /* already gone */ } }
     for (const kid of kids) {
-      if (kid.exitCode === null) await new Promise((resolve) => { kid.once("exit", resolve); kid.kill(); setTimeout(resolve, 10000).unref(); });
+      if (kid.exitCode === null) await new Promise((resolve) => { kid.once("exit", resolve); kid.kill(); setTimeout(resolve, STOP_MS).unref(); });
     }
     try { fs.rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ }
   });
@@ -47,7 +49,7 @@ function scene(t) {
     child.stderr.on("data", (data) => { err += data; });
     const exited = new Promise((resolve) => child.once("exit", (code) => resolve(code)));
     for (let n = 0; n < 1200 && !out.includes("\n") && child.exitCode === null; n += 1) await new Promise((resolve) => setTimeout(resolve, 50));
-    const code = mode === "wait" ? null : await Promise.race([exited, new Promise((resolve) => setTimeout(() => resolve(null), 60000))]);
+    const code = mode === "wait" ? null : await Promise.race([exited, new Promise((resolve) => setTimeout(() => resolve(null), END_MS))]);
     const lines = out.split("\n").filter(Boolean).map((line) => JSON.parse(line));
     if (!lines.length) throw new Error(`the run printed no line: ${err.slice(0, 400)}`);
     return { child, info: lines[0], lines, code, err, kill: async () => { child.kill(); await exited; } };

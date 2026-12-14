@@ -26,18 +26,19 @@ function keyOf(main) {
   return crypto.createHash("sha1").update(text).digest("hex").slice(0, 8);
 }
 
+const textOf = (file) => { try { return fs.readFileSync(file, "utf8"); } catch { return ""; } };
+
 /** The main checkout of the folder `cwd` is in, read from the files (no git started): a `.git` folder, or a worktree's `.git` file */
 function mainOf(cwd = process.cwd()) {
   for (let dir = path.resolve(cwd); ; dir = path.dirname(dir)) {
     const git = path.join(dir, ".git");
-    try {
-      const stat = fs.statSync(git);
-      if (stat.isDirectory()) return dir;
-      const at = /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(git, "utf8"))?.[1].trim().replace(/\\/g, "/");
+    const stat = fs.statSync(git, { throwIfNoEntry: false });
+    if (stat?.isDirectory()) return dir;
+    if (stat) {
+      const at = /^gitdir:\s*(.+)$/m.exec(textOf(git))?.[1].trim().replace(/\\/g, "/");
       const cut = at?.lastIndexOf("/.git/worktrees/");
-      if (cut > 0) return path.resolve(at.slice(0, cut));
-      return dir;
-    } catch { /* no .git here */ }
+      return cut > 0 ? path.resolve(at.slice(0, cut)) : dir;
+    }
     if (path.dirname(dir) === dir) return path.resolve(cwd);
   }
 }
@@ -56,6 +57,11 @@ function insideGit(dir) {
 
 function remove(dir) {
   try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); return true; } catch { return false; }
+}
+
+/** Only an empty folder goes: a run that starts this moment may have just made its own inside */
+function removeEmpty(dir) {
+  try { fs.rmdirSync(dir); return true; } catch { return false; }
 }
 
 /** The run's folder: → { dir, owned, why, end() }; sets TEMP, TMP, TMPDIR of `env` (and the system's values in TRICKSTER_SYSTEM_TEMP) */
@@ -89,7 +95,7 @@ function begin({ main = mainOf(), env = process.env, shortTemp = false } = {}) {
 function enter(cwd = process.cwd()) {
   const main = mainOf(cwd);
   let shortTemp = false;
-  if (process.platform === "win32") { try { shortTemp = !!require("./config").loadConfig(main)?.runtime?.shortTemp; } catch { /* the config's own check reports it */ } }
+  if (process.platform === "win32") { try { shortTemp = !!require("./config").loadConfig(main)?.runtime?.shortTemp; } catch { shortTemp = false; } } // a config that cannot be read is reported by its own check
   return begin({ main, shortTemp });
 }
 
@@ -98,7 +104,7 @@ const problem = () => (lastWhy ? `own temp root unusable (${lastWhy}): the syste
 /** The system's temp values back in `out` (from `from`'s TRICKSTER_SYSTEM_TEMP), the run folder's variables dropped: for a program that outlives its starter */
 function putBack(out, from = out) {
   let system = null;
-  try { system = JSON.parse(from.TRICKSTER_SYSTEM_TEMP); } catch { /* not under an entry point */ }
+  try { system = JSON.parse(from.TRICKSTER_SYSTEM_TEMP); } catch { system = null; } // not under an entry point
   if (system) for (const name of NAMES) { if (typeof system[name] === "string") out[name] = system[name]; else delete out[name]; }
   delete out.TRICKSTER_RUN_TEMP; delete out.TRICKSTER_SYSTEM_TEMP;
   return out;
@@ -106,13 +112,7 @@ function putBack(out, from = out) {
 
 /** pid -> start in epoch ms (null: unreadable) of the live ones among `pids`; a pid not in it is gone */
 function listProcesses(pids) {
-  const { startedAtSync } = require("./process-start");
-  const out = new Map();
-  for (const pid of pids) {
-    try { process.kill(pid, 0); } catch (error) { if (error.code !== "EPERM") continue; }
-    out.set(pid, startedAtSync(pid));
-  }
-  return out;
+  return require("./process-start").startsOf(pids);
 }
 
 const lstat = (file) => { try { return fs.lstatSync(file); } catch { return null; } };
@@ -143,8 +143,8 @@ function sweep({ dry = false, processes = listProcesses } = {}) {
   }
   for (const key of keys) {
     const dir = path.join(base, key);
-    if (empties.includes(key)) { if (!dry && !remove(dir)) continue; out.removed += 1; continue; }
-    if (!dry && left.get(key) === 0) { try { if (!fs.readdirSync(dir).length) fs.rmdirSync(dir); } catch { /* stays */ } }
+    if (empties.includes(key)) { if (dry || removeEmpty(dir)) out.removed += 1; continue; }
+    if (!dry && left.get(key) === 0) removeEmpty(dir);
   }
   return out;
 }
