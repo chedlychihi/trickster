@@ -44,7 +44,7 @@ function checkRecord(ctx, plan) {
         write();
       }
       fs.rmSync(request, { force: true });
-      for (const [index, lane] of record.lanes.entries()) if (["green", "skipped"].includes(lane.status)) try { fs.rmSync(logFile(index), { force: true }); } catch { /* left with its record */ } // a green part leaves no log
+      for (const [index, lane] of record.lanes.entries()) if (["green", "skipped"].includes(lane.status)) try { fs.rmSync(logFile(index), { force: true }); } catch (error) { process.stderr.write(`check log not removed: ${error.message}\n`); } // a green part leaves no log
     } };
 }
 module.exports = { checkRecord };

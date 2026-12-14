@@ -49,3 +49,16 @@ test("the address never cuts a character in half and goes on from the new place"
   for (let piece; (piece = logPiece(dir, "1-a", "0", String(next)).body).text; next = piece.next) rest += piece.text;
   assert.equal(first.text + rest, all, "nothing lost, nothing twice");
 });
+
+test("a token of 900 characters in an open line is dropped to its end, however it is cut into pieces", { timeout: 20000 }, (t) => {
+  const file = path.join(folder(t), "c.log");
+  const writer = createLogWriter(file);
+  const token = `sk-${"Q7x".repeat(300)}`; // 903 characters
+  writer.write("a ".repeat(8100)); // the open line is at 16 KB when the token begins
+  for (let at = 0; at < token.length; at += 300) writer.write(token.slice(at, at + 300));
+  writer.write(" after\nnext\n");
+  writer.end();
+  const text = fs.readFileSync(file, "utf8");
+  assert.ok(!text.includes("Q7xQ7x"), "no part of the token");
+  assert.match(text, / after\nnext\n$/);
+});

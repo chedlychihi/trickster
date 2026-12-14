@@ -14,12 +14,12 @@ const KEY_LINES = 100;
 const BEGIN = /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/;
 const END = /-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/;
 // the token shapes of the scrub (checks/secrets.js RULES) without their word edges: a token glued to other letters is a secret too
-const SHAPES = RULES.filter(([name]) => name.endsWith("-token") || name.endsWith("-key") && name !== "private-key").map(([, pattern]) => new RegExp(pattern.source.replace(/\\b/g, "").replace(/\{(\d+),\}/g, "{$1,200}"), "g")); // a token longer than 200 is cut to its first 200 (the rest of a long line stays readable)
+const SHAPES = RULES.filter(([name]) => name.endsWith("-token") || name.endsWith("-key") && name !== "private-key").map(([, pattern]) => new RegExp(pattern.source.replace(/\\b/g, ""), "g"));
 
 const blank = (char) => char === " " || char === "\t";
 
 function createLogWriter(file, { env = process.env } = {}) {
-  let fd = null, failed = false, stopped = false, written = 0, pending = "", key = 0, context = "";
+  let fd = null, failed = false, stopped = false, written = 0, pending = "", key = 0, context = "", dropping = false;
   const clean = (text) => SHAPES.reduce((one, pattern) => one.replace(pattern, "[redacted]"), scrub(text, env));
   const put = (text) => {
     if (failed || stopped || !text) return;
@@ -44,8 +44,16 @@ function createLogWriter(file, { env = process.env } = {}) {
     put(`${piece(text)}\n`);
     context = "";
   };
+  // the start of a secret in the open line, when its word runs on past the end of what is held: that word is dropped as it arrives
+  const secretStart = () => Math.min(...SHAPES.map((pattern) => { pattern.lastIndex = 0; return pattern.exec(pending)?.index ?? Infinity; }));
   const open = () => {
     for (let cut; pending.length >= OPEN_MAX; ) {
+      const start = secretStart();
+      if (start !== Infinity && !/\s/.test(pending.slice(start))) { // a long token goes on: written up to it, then its rest dropped until the word ends
+        if (!key) put(`${piece(pending.slice(0, start))}[redacted, rest of word dropped]`);
+        pending = ""; context = ""; dropping = true;
+        return;
+      }
       cut = pending.length - HOLD;
       if (!blank(pending[cut - 1]) && !blank(pending[cut])) { // not inside a word of up to 200 characters
         const start = Math.max(pending.lastIndexOf(" ", cut - 1), pending.lastIndexOf("\t", cut - 1)) + 1;
@@ -60,6 +68,7 @@ function createLogWriter(file, { env = process.env } = {}) {
   return {
     /** Takes what the part printed; whole lines are written, the rest waits */
     write(chunk) {
+      if (dropping) { const at = chunk.search(/\s/); if (at < 0) return; dropping = false; chunk = chunk.slice(at); }
       pending += chunk;
       for (let at; (at = pending.indexOf("\n")) >= 0; ) { const text = pending.slice(0, at).replace(/\r$/, ""); pending = pending.slice(at + 1); line(text); }
       open();
@@ -68,7 +77,7 @@ function createLogWriter(file, { env = process.env } = {}) {
     end() {
       if (pending) line(pending);
       pending = "";
-      if (fd !== null) try { fs.closeSync(fd); } catch { /* closed */ }
+      if (fd !== null) try { fs.closeSync(fd); } catch { failed = true; }
       fd = null;
     },
   };
