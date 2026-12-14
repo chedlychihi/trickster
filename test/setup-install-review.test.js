@@ -1,6 +1,6 @@
 // Story #19 part 2, review fix round (spec setup-install): the shim never wipes the user Path when `reg query` fails for
 // a reason other than "not found", and the installed version is read from trickster's own `plugin list` entry.
-// The real reg.exe is never run: a copy of node.exe named reg.exe, first on PATH, preloads test/helpers/fake-reg-preload.js.
+// The real reg.exe is never run: a copy of node.exe named reg.exe, handed to the shim by its full path, preloads test/helpers/fake-reg-preload.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -27,6 +27,8 @@ function withEnv(t, env) {
 function fakeReg(t, mode) {
   const dir = temp(t, "fake reg é ");
   fs.copyFileSync(process.execPath, path.join(dir, "reg.exe"));
+  shim().useRegProgram(path.join(dir, "reg.exe")); // #908 rule a: the shim runs reg by its full path, never by a PATH lookup
+  t.after(() => shim().useRegProgram(null));
   const log = path.join(dir, "calls.jsonl");
   fs.writeFileSync(log, "");
   const preload = path.join(__dirname, "helpers", "fake-reg-preload.js");

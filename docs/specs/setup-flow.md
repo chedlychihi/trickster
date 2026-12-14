@@ -33,8 +33,8 @@ lines, it has 87: shorten as you add), `skills/setup/reference.md`, this spec.
 
 ## Alternatives and non-goals
 
-Deeper search than one level: not built. Several frontends: only the first gives `ui`. caveman is already a suggested
-tool; `found.suggestedTools` lists only tools this PC lacks.
+Deeper search than one level: not built. Several frontends: only the first gives `ui`. rtk is the one suggested
+tool (#908; its install is `trickster setup --rtk`); `found.suggestedTools` lists only tools this PC lacks.
 
 ## Design probe
 
