@@ -18,7 +18,7 @@
 //   sweep({ dry = false, processes })  → { removed, kept: [[what, reason]] } (the shape of scripts/story/cleanup.js; `temp folders` is its seventh
 //                       kind). SYNC. `processes()` → Map(pid → start ms | null): the one process list of the sweep (default: read from the OS);
 //                       a pid not in it is gone, a null start is unreadable. In the root, a folder `<key>/<pid>-<start>` goes when its pid is gone or
-//                       its start differs from the listed one by more than 2 s; stays when the same or unreadable. Links are removed, never followed;
+//                       the listed start is more than 2 s later than its own (the pid is used again); stays when not, or unreadable. Links are removed, never followed;
 //                       other names stay; an empty key folder (8 hex) goes, also one the sweep emptied; `removed`
 //                       counts the run folders and the key folders empty before the sweep (not one the sweep emptied itself), so a dry run counts
 //                       the same; dry: removes nothing.
@@ -163,19 +163,19 @@ test("a root inside a git repository: the system's folder, one doctor line; outs
   assert.equal(own().problem(), null);
 });
 
-test("sweep: a gone pid goes, a live one with its start stays (also 1 s off), a pid used again by another program goes, an unreadable start stays", { timeout: 120000 }, (t) => {
+test("sweep: a gone pid goes, a live one with its start stays (also 1 s off, or 9 s earlier), a pid used again by another program goes, an unreadable start stays", { timeout: 120000 }, (t) => {
   const s = rooted(t);
   const start = 1760000000000, key = "1a2b3c4d";
-  const gone = s.make(key, `4000001-${start}`), live = s.make(key, `4000002-${start}`), near = s.make(key, `4000003-${start}`);
+  const gone = s.make(key, `4000001-${start}`), live = s.make(key, `4000002-${start}`), near = s.make(key, `4000003-${start}`), slow = s.make(key, `4000006-${start}`); // slow: node itself began 9 s after its process, on a busy PC
   const reused = s.make(key, `4000004-${start}`), doubt = s.make(key, `4000005-${start}`);
   const asked = [];
-  const processes = () => { asked.push(1); return new Map([[4000002, start], [4000003, start + 1000], [4000004, start + 86400000], [4000005, null]]); };
+  const processes = () => { asked.push(1); return new Map([[4000002, start], [4000003, start + 1000], [4000004, start + 86400000], [4000005, null], [4000006, start - 9000]]); };
   const out = own().sweep({ processes });
   assert.equal(asked.length, 1, "one process list for all folders");
   assert.deepEqual([gone, reused].map(fs.existsSync), [false, false]);
-  assert.deepEqual([live, near, doubt].map(fs.existsSync), [true, true, true]);
+  assert.deepEqual([live, near, doubt, slow].map(fs.existsSync), [true, true, true, true]);
   assert.equal(out.removed, 2);
-  assert.equal(out.kept.length, 3);
+  assert.equal(out.kept.length, 4);
   assert.ok(out.kept.every((one) => Array.isArray(one) && one.length === 2 && one[1]));
 });
 

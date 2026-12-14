@@ -136,7 +136,7 @@ function sweep({ dry = false, processes = listProcesses } = {}) {
   for (const one of found) {
     const dir = path.join(base, one.key, one.name), label = `temp folder ${one.key}/${one.name}`;
     const now = alive.get(one.pid);
-    const doubt = alive.has(one.pid) && (now === null || now === undefined || Math.abs(now - one.start) <= SAME_START_MS);
+    const doubt = alive.has(one.pid) && (now === null || now === undefined || now - one.start <= SAME_START_MS); // a pid used again started later; a slow start reads earlier
     if (doubt) { out.kept.push([label, now == null ? "its process's start cannot be read" : "current run: its process runs"]); left.set(one.key, left.get(one.key) + 1); continue; }
     if (!dry && !remove(dir)) { out.kept.push([label, "not removed (in use)"]); left.set(one.key, left.get(one.key) + 1); continue; }
     out.removed += 1;
