@@ -100,7 +100,7 @@ class DocumentFragment extends Node {
 /** One compound selector (tag#id.class[attr][attr="v"]) against an element; a list with "," and a descendant with a space */
 function matches(el, selector) {
   return selector.split(",").some((one) => {
-    const parts = one.trim().split(/\s+(?![^\[]*\])/);
+    const parts = one.trim().replace(/\s*>\s*/g, " > ").split(/\s+(?![^\[]*\])/); // a ">" stands between two compounds: the parent, not any ancestor
     const compound = (node, text) => {
       const re = /([a-zA-Z][\w-]*|\*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\]]*)))?\]/g;
       for (const m of text.matchAll(re)) {
@@ -115,6 +115,7 @@ function matches(el, selector) {
     if (!compound(node, parts.at(-1))) return false;
     for (let i = parts.length - 2; i >= 0; i -= 1) {
       node = node.parentElement;
+      if (parts[i] === ">") { i -= 1; if (!node || !compound(node, parts[i])) return false; continue; } // the parent itself
       while (node && !compound(node, parts[i])) node = node.parentElement;
       if (!node) return false;
     }
