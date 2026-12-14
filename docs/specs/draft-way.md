@@ -128,4 +128,4 @@ Owner: recommended answers, unattended 14-12, values a69da255, main 62e26ac26
 
 ## Status
 
-14-12: drafted from what was done by hand for #404; the critic's 8 findings worked in. Next: the owner's yes, then the failing tests.
+14-12: built (texts, the draft read gate, skill regroup); in review.

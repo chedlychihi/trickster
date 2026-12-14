@@ -20,11 +20,19 @@ Findings N: the main conversation writes `Findings: <n>` in the ux-reviewer's br
 ## Away and the first look
 
 Unattended: no round runs before the merge and nothing is applied. Both pictures are still made; the numbers go into one story per screen, `UX round: <screen>`, with the marked and the improved picture, named in the return report. The round does not hold the merge; the owner's look does where `ui.lookStep` is on.
+A draft away: the problems, the research and the drawing are made; nothing is confirmed (no target) and the owner's round waits in the return report.
 With a round ahead the first-look question (`Look: first`) is not asked: the picture with the numbers is its picture.
 
 ## A draft
 
-The draft read (the spec pass of every screen story, never the run that drew the picture) is the critique of the drawing and the spec, in the same four points; it records its verdict as before and runs before the owner sees the drawing. One numbered problem or more: one more run with `Improve: <critique file>` improves the drawing once; a number it does not follow is named with its reason. No problem: no such run. Start the runs one after the other: draw, critique, improve. The owner sees the improved drawing in the last question round, with what works, what was improved and what is left, and no extra question. A redraw the owner asked for, and the drawing of step 4, are not critiqued again.
+A page, a section or a flow, new or redone, takes the long way; a change inside one existing part the short way (draw, critique, improve). The spec's head says which ran. The main conversation never draws. Start the runs one after the other:
+
+1. `Problems: <what is asked>`: the real problems with their proof, and `Keeps:`. A screen that exists: start the screens lane's serve command first, put its address in the brief, stop it after. Nothing is drawn.
+2. Show the problems once. The owner adds points and says what belongs, what is merged, what goes. Each answer is a `decision` on the story word for word; the next brief carries them.
+3. `Research: <file>`: the ux-reviewer draws one clickable version from rule `ux-references` and `docs/references/`. Nothing fresh for this screen: `trickster:researcher` runs first and the brief names its file.
+4. Commit the pictures before the draft read. It is the critique of the drawing and the spec in the same four points, never by the run that drew; it records its verdict at that commit. Write `Draft read: ux-reviewer <dd-mm> at <sha>` into the spec's `## Critique`: `spec-ready --agreed` refuses a screen story without it.
+5. One problem or more: `Improve: <critique file>` improves the drawing once; a number it does not follow is named with its reason. Commit again, then `Read again: <critique file>` by a run that did not improve it, against the critique and the problems. At most two such rounds; what is left is told with the drawing. No problem: no such run.
+6. The owner sees the improved drawing in the last question round, with what works, what was improved and what is left. A redraw the owner asks for gets one more `Read again`, outside the two rounds; the drawing of step 4 of Steps is not critiqued again.
 
 ## What is judged
 
