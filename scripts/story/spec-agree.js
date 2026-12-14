@@ -2,7 +2,7 @@
 // whether the story's spec is ready; with one it writes the `Owner:` line into the spec, commits that one file on the story's branch,
 // in the worktree that has the branch checked out, and records the fact `spec-agreed`. It refuses, and writes nothing, when another
 // step is missing, the story has no branch or no worktree holds it, the spec file has other uncommitted changes, or a subagent asks.
-// Tests: test/story/spec-ready-agreed.test.js.
+// A screen story also needs a draft read of its pictures (draft-read.js). Tests: test/story/spec-ready-agreed.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
@@ -74,6 +74,8 @@ function run(rest, { store, env, out, err, local }) {
   const done = assess(store, item, { owner: mode === "still-right", exempt: false, stale: false });
   if (done.line) return fail(done.line);
   const { key, text } = done.spec;
+  const unread = mode === "still-right" ? null : require("./draft-read").refusal(store, item, done.spec);
+  if (unread) return fail(unread);
   const file = path.join(worktree, ...key.split("/"));
   if (git(worktree, ["status", "--porcelain", "--", key]).stdout.trim()) return fail(`#${item.id}: ${key} has other uncommitted changes in ${worktree}: commit or undo them first, then run this command again`);
   const hash = valuesHash(text);
