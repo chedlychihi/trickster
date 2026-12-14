@@ -52,10 +52,18 @@ test("a role of another plugin is grey with the plain icon and its own name, nev
   const { look, roleOf } = await load("rows.mjs");
   for (const type of ["lab:runner", "lab:builder"]) {
     const one = look(roleOf(type));
-    assert.deepEqual([one.tone, one.icon], ["gray", "bot"], type);
+    assert.deepEqual([one.tone, one.icon], ["gray", "robot"], type);
   }
   assert.equal(look(roleOf("lab:runner")).name, "Runner");
   assert.notEqual(look(roleOf("lab:builder")).tone, look(roleOf("trickster:builder")).tone);
+});
+
+test("a role named like an Object.prototype key is another plugin's grey robot, never a crash", T, async () => {
+  const { look, roleOf } = await load("rows.mjs");
+  for (const type of ["constructor", "trickster:__proto__", "toString", "trickster:hasOwnProperty"]) {
+    const one = look(roleOf(type));
+    assert.deepEqual([one.tone, one.icon], ["gray", "robot"], type);
+  }
 });
 
 test("every label holds the colours of the table and a contrast of 4.5 on a light and a dark app", T, async () => {

@@ -13,7 +13,7 @@ const details = atom({ plugin: 'trickster', key: 'bandDetails' } as const, false
 const tick = atom({ plugin: 'trickster', key: 'bandTick' } as const, 0)
 const DONE = new Set(['completed', 'failed', 'killed', 'stopped', 'idle'])
 // This session's reports (the module is loaded once per session); `drawing`: the last draw showed something, so the status line leaves its agents out
-const seen = { list: [] as any[], enabled: true, drawing: false }
+const seen = { list: [] as any[], enabled: true, drawing: false, stop: null as null | (() => void) }
 
 const todoOf = (text: unknown) => {
   const found = /(?:to-?do|story) #(\d+)/i.exec(String(text || '')) || /#(\d+)\b/.exec(String(text || ''))
@@ -48,13 +48,17 @@ async function poll($: any) {
 }
 
 async function started($: any, e: any, next: any) {
-  $.clock.every(POLL_MS, () => void poll($))
+  try {
+    seen.stop?.() // a reload fires session.start again: one timer only
+    seen.stop = $.clock.every(POLL_MS, () => void poll($))
+  } catch { /* no look, no band; the session goes on */ }
   return next(e)
 }
 
 // An agent started: its brief names the story; its start time is exact
 async function spawned($: any, e: any, next: any) {
-  const at = await $.clock.now()
+  let at: number | null = null
+  try { at = await $.clock.now() } catch { at = null }
   const ran = await next(e)
   try {
     if (ran?.agentId) await upsert($, { id: ran.agentId, role: e.subagentType, job: e.description, story: todoOf(e.prompt) ?? todoOf(e.description), model: ran.model, status: 'running', started: at, ended: null })

@@ -34,8 +34,8 @@ export function roleOf(type) {
 }
 
 export function look(role) {
-  const own = role.own ? ROLES[role.name] : undefined;
-  const [tone, icon, name] = own || ["gray", "bot", role.name.charAt(0).toUpperCase() + role.name.slice(1).replace(/-/g, " ")];
+  const own = role.own && Object.hasOwn(ROLES, role.name) ? ROLES[role.name] : undefined;
+  const [tone, icon, name] = own || ["gray", "robot", role.name.charAt(0).toUpperCase() + role.name.slice(1).replace(/-/g, " ")];
   const [dt, dg, lt, lg, term] = TONES[tone];
   return { tone, icon, name, dark: { text: dt, ground: dg }, light: { text: lt, ground: lg }, term };
 }
