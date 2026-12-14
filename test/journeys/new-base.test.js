@@ -79,7 +79,8 @@ test("the menu is in the served page: three pages flat, the old ones folded, eac
   const fold = doc.querySelector('[data-fold="old-pages"]');
   assert.ok(fold && !fold.hasAttribute("open"), "the old pages are folded, closed at first");
   for (const id of Object.keys(FOLDED)) assert.equal(doc.querySelector(`[data-menu-item="${id}"]`).closest("[data-fold]"), fold, `${id} is in the fold`);
-  for (const href of Object.values({ ...FLAT, ...FOLDED })) assert.equal((await ask(dashboard, href.split("#")[0])).status, 200, `${href} opens`);
+  // the fixture's page of its own throws on render by design: the address is served and answers 500, as the old tests expect; every other one is strict
+  for (const href of Object.values({ ...FLAT, ...FOLDED })) assert.equal((await ask(dashboard, href.split("#")[0])).status, href === "/x/throws" ? 500 : 200, `${href} opens`);
   assert.doesNotMatch((await ask(dashboard, "/new")).body, /\/trial\//, "nothing of the trial");
 });
 
