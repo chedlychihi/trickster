@@ -103,6 +103,7 @@ Critic: spec-reviewer 14-12 at ecc6e5c1, 8 findings
 - Background work told by its name → Spec value 1
 Draft read of the first pictures (37579f875): five points, all taken: the order, "Details", narrow, the bar's colour, the sheet's captions.
 Draft read: ux-reviewer 14-12 at b48e24a52
+Owner: recommended answers, unattended 14-12, values 2788fe93, main 40089ee2c
 
 ## Status
 
