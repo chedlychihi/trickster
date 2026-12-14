@@ -5,20 +5,25 @@ Goal: on the dev channel `trickster merge` adds a "Version …" commit to the PR
 again and the merge waits for it, about 5 minutes, or cancels the PR's own check when the merge starts early. The local route has
 carried the parent's result since #642. The owner, 14-12: "Didn't we fix this check restart?", then "yes, build it" to: "if the PR's
 check is green and only the version number changed since, the merge goes through without a second check. Any other change is still
-checked in full."
+checked in full." Later that day, "ok" to: a merge also skips the second check when main only moved in files the PR does not touch.
 
 This replaces one rule of `ci-route.md`, value 5: "a green on the old head never counts".
 
 ## Spec values
 
 1. Where: the GitHub route with proof `ci` on the dev channel, and not the fallback route. The merge builds the version commit on this PC
-   first and asks whether it can carry: `versionParent` of it is exactly the PR's head. `versionParent` is the rule that stands: one
-   parent, only the version files, and in them only `version` differs.
+   first and asks whether it can carry the result of the PR's own head. It can in two cases:
+   a. `versionParent` of it is exactly the PR's head. `versionParent` is the rule that stands: one parent, only the version files, and
+      in them only `version` differs.
+   b. Main bumped its version files, so main is merged in first: `versionParent` is the merge this run made itself, of exactly the PR's
+      head and the main it judged, and `acceptBehind` (`merge.behindOk`, #866) accepts that head as it stands: a clean merge and no
+      shared file. With `merge.behindOk` off there is no case b.
 2. It can carry: the merge waits for the required checks on the PR's own head, with the one wait there is (`waitChecks`), and pushes the
    version commit only when they are green. Then it does not wait again. A red, missing or timed-out check refuses as today, and nothing
-   was pushed.
-3. It cannot carry (main had to be merged in first, a version file changed in another way): no wait on the old head; push, then wait for
-   the new head's own checks, as today.
+   was pushed. When main moved during that wait, the version commit is built and judged again before the push.
+3. It cannot carry (a clean merge that shares a file with main's changes, a version file changed in another way): no wait on the old
+   head; push, then wait for the new head's own checks, as today. Case b leaves the same mark as a PR merged behind main
+   (`behind-marks`), so the watcher follows main's check for it.
 4. The last read before the merge stays, on the exact new head. Under value 2 a required check that is listed there and pending counts as
    green; one that is not listed yet is waited for, as the local route does (`settled`). Any check of any name that is red or cancelled
    refuses.
@@ -26,11 +31,12 @@ This replaces one rule of `ci-route.md`, value 5: "a green on the old head never
    and never carry.
 6. `--no-wait` with the PR's head not green yet: refused at once, nothing pushed.
 7. The other guards stay and run after the push: the head did not move, the base is judged again (`merge.behindOk`), the merge is pinned
-   to the new head.
+   to the new head. Main moved after the push: as today, `acceptBehind` or a refusal.
 8. A merge that stopped after its push is run again: the head is now the version commit, and its own checks decide. When its number was
    taken meanwhile, a second version commit goes on top; it carries only what was read as green on the first.
 9. Unchanged: the local route, the fallback route, the merge train, projects without a dev channel, the approvals. No new setting.
-10. One line tells what happened: `Version commit <sha>: checks carried from <sha>, only the version number changed`.
+10. One line tells what happened: `Version commit <sha>: checks carried from <sha>, only the version number changed`; in case b it ends
+   `, main merged in (no shared file)`.
 
 ## Touches
 
@@ -51,10 +57,9 @@ This replaces one rule of `ci-route.md`, value 5: "a green on the old head never
 ## Design probe
 
 Relies on it: the check on main after the merge runs as before and shows a break the version number itself would cause.
-Uncovered: several PRs merged one after another. Each merge changes the version files on main, so the next PR gets main merged in and
-checks in full.
+Uncovered: two changes that share no file and still break each other show on main's check after the merge; `merge.behindOk` accepts that today.
 General form: a result belongs to a tree; a tree that differs only in a number no check judges has the same result.
-Wins: about 5 minutes for a merge whose PR holds the newest main, and no cancelled check that looks like a failure.
+Wins: about 5 minutes for almost every merge, and no cancelled check that looks like a failure.
 Cost: the green is one commit older than the head that merges.
 Changeability: one function decides what carries.
 
@@ -73,7 +78,9 @@ Threat model: a version commit that carries more than the version, or a green th
 2. PR pending when the merge starts: nothing is pushed until it is green; then as 1. Red: refused, nothing pushed. With `--no-wait`: refused
    at once, nothing pushed.
 3. The version commit changes a version file in a second place, or another file: it waits for its own checks.
-4. Main changed its version files meanwhile: main is merged in, no wait on the old head, the new head waits for its own checks.
+4. Main changed its version files and other files the PR does not touch: main is merged in, the green carries, the mark of a PR behind main
+   is left. The same with a file both changed, and with `merge.behindOk` off: no wait on the old head, the new head waits for its own checks.
+   Main moves again during the wait: judged again before the push.
 5. A check on the version commit is red or cancelled at the last read: refused. A required check not listed yet: waited for.
 6. The PR's head moves between the wait and the push, or another clone pushes first: refused, nothing merged.
 7. A merge run again after its push: waits for the checks of the version commit; the same with its number taken meanwhile.
@@ -88,7 +95,7 @@ Critic: spec-reviewer 14-12 at 94a9f6570, 9 findings
 - a check not listed yet must not count as green → Spec value 4
 - the review gate and the train read the same function → Spec value 5
 - cancelling the leftover check is more than needed → dropped
-- the win holds only for a PR that holds the newest main → Design probe
+- the win holds only for a PR that holds the newest main → the owner's second answer, Spec value 1 case b
 - `--no-wait` was not named → Spec value 6
 - a merge started twice, a number taken meanwhile → Spec value 8, tests 6 and 7
 - old tests missing from the list → Touches
