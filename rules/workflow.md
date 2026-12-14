@@ -10,3 +10,5 @@
 8. Run trickster merge when the review and merge gates pass.
 
 The main conversation hands out work and reviews; it doesn't build, except a direct-path change (skill orchestrate).
+Messages to the user (rule chat-messages): only news; one sentence or a table.
+The question stands last; a failure, a warning or a question in full.

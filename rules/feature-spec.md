@@ -26,7 +26,7 @@ and correct. The template below is Claude's own checklist; the user sees only th
 - **Anything users see**: a drawing shown with that round's questions, saved as `docs/specs/pictures/<spec>-N.png`;
   the spec's `Targets:` line carries its SHA when the owner confirms. A screen story without a target or reference:
   `trickster:ux-reviewer` before the spec is final, one drawn target from 3-5 comparable-product references, at
-  `docs/specs/pictures/<spec>-N.png`, plus `ui.reference`'s screen when set. The owner says what is off in Q&A. Never generate mock-up code.
+  `docs/specs/pictures/<spec>-N.png`, plus `ui.reference`'s screen when set. The owner says what is off in Q&A. Never ship a mock-up as product code (the clickable drawing is the reviewer's own working file).
 - **Never ask** what the project's rules already decide, technical choices or exact wording: pick the default and
   name it in the summary.
 - After the rounds: a summary of one line per template section, one line on what the tests will check (the Test

@@ -26,7 +26,7 @@ Leave the story list as the whole state: the next session runs `orchestrate` and
    prints this text under Notes): why the plan stands so, branches and traps, the path left in order ("#id" each: the planner counts a story named twice without a start
    as postponed), anything the user must do; then two more lines: "Milestones this session: …" (what reached a new
    state: specs agreed, branches built, PRs merged) and "Next: …" (the first thing to do on resuming).
-   Then one line to the user: "Session saved: /clear, then orchestrate".
+   Then one line to the user (rule `chat-messages`): "Session saved: /clear, then orchestrate".
 6. **Learn** (after the save, so a failure loses nothing; in Away too, asking nothing). Run `trickster story
    learn`; a single "Learn: …" line means nothing to read. Else give its JSON, inline, to agent
    `trickster:prompt-reader` in the background, and pass on its first-run line. Wait `learn.timeoutSeconds` (60 s); past it, stop the agent, remove the

@@ -28,16 +28,17 @@ apply --auto` does the Auto moves alone. Away: apply writes `later` proposals on
 2. Use `story triage`: accept under a main story, or as a step on an open story whose "Done when" it fits; duplicate
    joins the target's log as `moved-in`; decline resolves `wont-do` with the user's reason; snooze until a date or a
    new fact on another story. The user confirms declines and drops; Away proposals are `later` log entries.
-   An accept may carry the owner's route pick (`--route tiny|normal|risky`, kept by card save); no pick: the line says "route: at card save".
+   An accept may carry the owner's route pick (`--route tiny|normal|risky`, kept by card save).
 3. Accepted work: a bug gets a short spec, one Q&A round and its failing regression test; a feature or behaviour
    change gets spec Q&A (skill `feature-build`, `--needs "your spec Q&A"`); a question gets an answer in the log and
    a resolution. Give the story "Done when" (1-5 lines), its first to-do and rank in Next; related work can share a branch.
    Work that makes later stories faster, cheaper or live (dev and release flow, workflow speed, checks, review
    quality): propose the `leverage` tag in the triage question (`story set <id> --tag leverage`); the user confirms. The same question proposes an aim and a gain
-   and the track (`triage <id> accept … --aim --gain --track`, one write; a track gone or full: the accept holds, the line says so). Aims and gains: skill `triage`. No gain yet: the story still enters, last in its track.
+   and the track (`triage <id> accept … --aim --gain --track`, one write; a track gone or full: the accept holds, the line says so). Aims, gains, none yet: skill `triage`.
    An accepted idea the user wants now → replan (`plan.md`); else it waits in the Inbox, no replan.
    A screen change's spec Q&A includes compare first (rule `feature-spec`), all differences in one round; no target:
-   early `trickster:ux-reviewer` target options before the spec is final, the owner's pick confirmed in Targets.
+   the ux-reviewer draws it (`ux-round.md`, "A draft"), the owner's pick confirmed in Targets.
+   Three or more open stories on one screen or module, or its redesign: offer skill `regroup`, once.
 4. Its card only after the spec is agreed and `trickster:test-writer`'s `tests-written` fact (`job-card.md`).
 
 Main stories: `story main add|rename|merge|retire`; the user confirms. After an add or rename offer re-triage:
