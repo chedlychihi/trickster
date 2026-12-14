@@ -112,6 +112,7 @@ Second read: spec-reviewer 14-12 at 88a67367a, 4 findings
 - which merge and which main were judged → Spec value 1 case b
 - main moving during the wait → Spec value 2, test 4
 - the approval over a merge-in holds, only a test was missing → test 10
+Owner: agreed 14-12, values 4e7e8063, main d0c70181c
 
 ## Status
 
