@@ -58,7 +58,9 @@ function lostAt(folder, seen) {
   return lost ? { folder: lost, main: real(main) } : null;
 }
 
-const text = (lost) => `this folder lost its .git file: git would change ${norm(lost.main)}: run trickster worktree repair ${norm(lost.folder)}`;
+// the folder as a pasted command takes it: bare when plain, else in single quotes ('' for a quote), so nothing in a name runs in PowerShell or Git Bash
+const shown = (folder) => (/^[\w./:@%+=,-]+$/.test(norm(folder)) ? norm(folder) : `'${norm(folder).replace(/'/g, "''")}'`);
+const text = (lost) => `this folder lost its .git file: git would change ${norm(lost.main)}: run trickster worktree repair ${shown(lost.folder)}`;
 
 /** The folders the guarded git calls of a line work in: cd and git -C read in order, from `cwd` */
 function foldersOf(line, cwd, powershell) {
