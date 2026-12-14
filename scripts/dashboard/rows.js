@@ -41,6 +41,7 @@
     if (typeof row.short === "string") row.short = row.short.slice(0, 60); // a longer one in the file is cut when shown (#947)
     const about = aboutOf(item.details);
     if (about) row.about = about;
+    if (Array.isArray(item.steps) && item.steps.length) row.progress = { done: item.steps.filter((step) => step.done).length, all: item.steps.length }; // the card's small bar (#939)
     if (row.pictures) row.pictures = [].concat(item.pictures).filter((one) => typeof one?.path === "string").map(pictureOf);
     return row;
   }

@@ -124,22 +124,27 @@ require(${JSON.stringify(path.join(ROOT, "test", "helpers", "fake-gh.js"))});
   return p;
 }
 
-test("dev channel: main bumped the version files, so a behind head still needs its merge-in (the Version commit would clash): today's behaviour", { timeout: 240000 }, (t) => {
-  const p = dev(t, (n, tools) => { if (n === 2) tools.mark(".version-green"); });
+// #953 (docs/specs/one-check-per-merge.md): the Version commit carries the PR head's green, so neither merge waits again.
+// With merge.behindOk off the old rule stays (test/journeys/one-check-merge.test.js).
+test("dev channel: main bumped the version files: main is merged in first (case b), then the Version commit carries the green, the mark is left", { timeout: 240000 }, (t) => {
+  const p = dev(t);
   const run = p.run("merge", ["1"]);
   assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
   const tip = p.remoteGit("rev-parse", "refs/heads/feature/pr1");
   assert.match(p.remoteGit("log", "-1", "--format=%s", tip), /^Version /);
   assert.equal(p.remoteGit("rev-list", "--parents", "-n", "1", `${tip}^`).split(" ").length, 3, "the base was merged into the head first");
-  assert.doesNotMatch(`${run.stdout}`, /accepted/);
+  assert.equal(p.waits(), 0, "no second wait");
+  assert.match(run.stdout, /^Version commit [0-9a-f]{7,40}: checks carried from [0-9a-f]{7,40}, only the version number changed, main merged in \(no shared file\)\r?$/m);
+  assert.ok(require("../../scripts/story/behind-marks").marked(p.state, 1), "the mark of a PR merged behind main");
 });
 
-test("dev channel: main did not change the version files: the Version commit goes directly on the PR's own head, no merge-in", { timeout: 240000 }, (t) => {
-  const p = dev(t, (n, tools) => { if (n === 2) tools.mark(".version-green"); }, false);
+test("dev channel: main did not change the version files: the Version commit goes directly on the PR's own head and carries its green", { timeout: 240000 }, (t) => {
+  const p = dev(t, undefined, false);
   const run = p.run("merge", ["1"]);
   assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
   const tip = p.remoteGit("rev-parse", "refs/heads/feature/pr1");
   assert.match(p.remoteGit("log", "-1", "--format=%s", tip), /^Version /);
   assert.equal(p.remoteGit("rev-parse", `${tip}^`), p.heads[0], "the Version commit's only parent is the PR's own head");
-  assert.match(run.stdout, ACCEPTED);
+  assert.equal(p.waits(), 0, "no second wait");
+  assert.match(run.stdout, /^Version commit [0-9a-f]{7,40}: checks carried from [0-9a-f]{7,40}, only the version number changed\r?$/m);
 });

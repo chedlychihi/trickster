@@ -111,7 +111,10 @@
         "test/journeys/new-board.test.js",
         "test/journeys/new-base.test.js",
         "test/journeys/dashboard-needs.test.js",
-        "test/journeys/dashboard-check-log.test.js"
+        "test/journeys/dashboard-check-log.test.js",
+        "test/journeys/new-board-view.test.js",
+        "test/journeys/new-board-done.test.js",
+        "test/journeys/new-board-answers.test.js"
       ],
       "testGlob": [
         "test/board-redesign-band.test.js",
@@ -152,7 +155,10 @@
         "test/journeys/new-board.test.js",
         "test/journeys/new-base.test.js",
         "test/journeys/dashboard-needs.test.js",
-        "test/journeys/dashboard-check-log.test.js"
+        "test/journeys/dashboard-check-log.test.js",
+        "test/journeys/new-board-view.test.js",
+        "test/journeys/new-board-done.test.js",
+        "test/journeys/new-board-answers.test.js"
       ]
     },
     {
@@ -409,6 +415,8 @@
         "test/journeys/risky-approval.test.js",
         "test/journeys/approval-carry-merge.test.js",
         "test/journeys/behind-ok-merge.test.js",
+        "test/journeys/one-check-merge.test.js",
+        "test/journeys/one-check-merge-2.test.js",
         "test/journeys/own-cleanup.test.js",
         "test/journeys/own-cleanup-keeps.test.js",
         "test/journeys/own-cleanup-remove.test.js",
@@ -446,6 +454,8 @@
         "test/journeys/risky-approval.test.js",
         "test/journeys/approval-carry-merge.test.js",
         "test/journeys/behind-ok-merge.test.js",
+        "test/journeys/one-check-merge.test.js",
+        "test/journeys/one-check-merge-2.test.js",
         "test/journeys/own-cleanup.test.js",
         "test/journeys/own-cleanup-keeps.test.js",
         "test/journeys/own-cleanup-remove.test.js",
@@ -1073,6 +1083,15 @@
       }
     },
     "ci": "github"
+  },
+  "work": {
+    "profiles": {
+      "normal": {
+        "codexNever": [
+          "prompts"
+        ]
+      }
+    }
   },
   "codex": {
     "enabled": true

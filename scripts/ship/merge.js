@@ -177,14 +177,14 @@ async function main(args, cwd = process.cwd(), cause) {
     const dev = publishes(ctx.root, gate.config, base);
     let built; // dev channel, local gate: the one gate runs inside devHead, on the Version commit (#733)
     try {
-      if (dev && !(github && !route.fallback)) built = await devHead(ctx, gate, repo, pr, checks);
+      if (dev && !(github && !route.fallback)) built = await devHead(ctx, gate, repo, pr, checks, { wait });
       else if (github && !route.fallback) {
         CI.upToDate(ctx, gate, pr);
         await CI.auditHead(ctx, gate, pr, route.files);
       } else await localGate(ctx, gate, pr);
     } catch (error) { redGate(ctx, story, pr, error); throw error; }
     // a publishing dev project: the version commit on the PR's branch, certified, is the head that merges
-    const { head, version } = built || (dev ? await devHead(ctx, gate, repo, pr, checks) : { head: pr.headRefOid });
+    const { head, version, carried } = built || (dev ? await devHead(ctx, gate, repo, pr, checks, { wait }) : { head: pr.headRefOid });
     const required = gate.config.prGate.requiredChecks;
     if (github && gate.proof === "ci") {
       const current = { ...pr, headRefOid: head };
@@ -199,7 +199,7 @@ async function main(args, cwd = process.cwd(), cause) {
         }
       }
       CI.upToDate(ctx, gate, current, { after: true });
-      results(ctx, repo, CI.finalChecks(ctx, gate, repo, current, { ...route, fallback: false }) /* strict's whole CI list, also beside the base's lanes */, required, head);
+      results(ctx, repo, CI.finalChecks(ctx, gate, repo, current, { ...route, fallback: false, carry: carried ? required : [] }) /* strict's whole CI list, also beside the base's lanes */, required, head);
     } else require("./proof").finalLocal(ctx, gate, repo, pr, head, judged, checks);
     if (story) settleAtHead(ctx, store, story, pr, got.carry); // for the record: nothing reads it here
     require("./proof").mark(ctx, pr.number, gate.proof, gate.proofSha || head);
