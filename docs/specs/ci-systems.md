@@ -91,7 +91,7 @@ Critic: spec-reviewer 14-12 at 5e5042c95, 6 findings
 - which source says "off" → Spec value 7
 - only real runs prove GitHub's part → Test plan
 Second read 14-12 at 7d4c5e222, 3 findings: an unread variable loosens the merge, a subagent writes it with `gh`, a run that never starts → Spec value 4
-Owner: agreed 14-12, values 7963fbfe, main b0c441d00
+Owner: agreed 14-12, values 4c51149a, main b0c441d00
 
 ## Status
 
