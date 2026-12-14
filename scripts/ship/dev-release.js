@@ -15,7 +15,7 @@ const { git } = require("./context");
 const Status = require("./status");
 const { gh, ghJson } = require("../lib/gh");
 const { readChecks, report, refusal, waitChecks } = require("./pr-checks");
-const { localGate, versionParent, VERSION_FILES: FILES } = require("./merge-gate");
+const { localGate, versionParent, versionOnly, VERSION_FILES: FILES } = require("./merge-gate");
 const { nextDevVersion } = require("../lib/dev-version");
 const { isProtected, remoteBase } = require("../lib/branches");
 
@@ -137,7 +137,8 @@ function carrying(root, head, pr, since) {
   if (!parent || head.toLowerCase() === from) return null;
   if (parent === from) return "";
   const parents = git(root, "rev-list", "--parents", "-n", "1", parent).split(" ").slice(1);
-  return since && parents.length === 2 && parents[0] === from && parents[1] === since ? ", main merged in (no shared file)" : null;
+  // main's bump may change the version field only: a version file changed in another way by main is no case b (value 3)
+  return since && parents.length === 2 && parents[0] === from && parents[1] === since && versionOnly(root, from, parent, FILES) ? ", main merged in (no shared file)" : null;
 }
 
 /** The head to merge and its version: the bump commit, certified (merge gate, status posted, checks read). On the github route a commit that can
