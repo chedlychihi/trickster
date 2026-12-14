@@ -101,3 +101,10 @@ test("text from a story, an agent or an answer never becomes an element anywhere
   assert.match(words(page.$('[data-card="1"] [data-card-title]')), /<img src=x onerror=alert\(1\)>/, "it stands there as the words it is");
   assert.deepEqual(page.errors, []);
 });
+
+test("the table of controls lists the story window's controls with the addresses they use (#940)", T, () => {
+  const rows = controls();
+  const wanted = { "add-note": "/api/stories/<id>/note", "add-step": "/api/stories/<id>/steps", "add-picture": "/api/stories/<id>/pictures", "step-tick": "/api/stories/<id>/steps/<n>",
+    edit: "/api/stories/<id>/edit", move: "/api/stories/<id>/stage", "codex-retry": "/api/state/story/<id>" };
+  for (const [id, address] of Object.entries(wanted)) assert.equal(rows.find((one) => one.id === id)?.address, address, `controls.json: "${id}"`);
+});

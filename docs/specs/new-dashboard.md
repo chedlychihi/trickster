@@ -128,6 +128,7 @@ Journey new-base (`test/journeys/new-base.test.js`): menu, frame, theme, the sta
 Journey new-board (`test/journeys/new-board.test.js`): answers, undo, a refusal; strips, cards, Done; connection gone and back.
 Its files: `new-board-answers`, `new-board-view` and `new-board-done` in `test/journeys/`, `dashboard-new-board` and `dashboard-new-todo` in `test/unit/`.
 Journey new-story-window (`test/journeys/new-story-window.test.js`): each stage's form, every change, the address.
+Its files: `new-story-window-codex` in `test/journeys/` (prompt, Codex, runs), `new-story-data` in `test/dashboard/`.
 Journey new-inbox (`test/journeys/new-inbox.test.js`): keys, undo, counts, same as, old ideas.
 Journey new-checks (`test/journeys/new-checks.test.js`): running, failed, live log, the copied command, stop.
 Journey new-finish (`test/journeys/new-finish.test.js`): old addresses; no old page left.
