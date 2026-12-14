@@ -90,11 +90,11 @@ function thin(rows, width) {
 /** The state of a Details row with its text ending exactly at `right` (text-anchor end); the icon, chip and bar sit by the estimated width */
 function stateRight(row, right, y) {
   const w = stateBit(row, 0, y, true)[1], end = (part, s, cls) => text(part, right, y, s, cls, 'text-anchor="end"');
-  const [svg] = stateBit(row, right - w, y, true), word = /data-part="state"[^>]*>([^<]*)</.exec(svg)?.[1] ?? "";
+  const chip0 = row.state === "failed" || row.state === "stopped", [svg] = stateBit(row, right - w - (chip0 ? 6 : 5), y, true), word = /data-part="state"[^>]*>([^<]*)</.exec(svg)?.[1] ?? "";
   const plain = svg.replace(/<text data-part="state"[^>]*>[^<]*<\/text>/, "");
   const cls = /data-part="state" x="[^"]*" y="[^"]*" class="([^"]*)"/.exec(svg)?.[1] ?? "";
   const chip = row.state === "failed" || row.state === "stopped";
-  const at = row.usual && row.state === "run" ? right - 68 : chip ? right - 6 : right;
+  const at = row.usual && row.state === "run" ? right - 68 : chip ? right - 8 : right;
   return plain + end("state", word.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'"), cls).replace(`x="${r1(right)}"`, `x="${r1(at)}"`);
 }
 
