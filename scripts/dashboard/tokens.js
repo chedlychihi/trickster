@@ -19,8 +19,6 @@ const TOKENS = Object.freeze({
   ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8].map((px, i) => [`r-${i + 1}`, `${px}px`])), "r-pill": "999px",
   ...Object.fromEntries(Object.entries(STAGE_MARKS).flatMap(([id, { colour, soft, ink }]) =>
     [[`stage-${id}`, colour], [`stage-${id}-soft`, soft], [`stage-${id}-ink`, ink]])),
-  // text of 4.5 contrast or more (#405, test/unit/dashboard-new-look.test.js): the marks' #7d828b gives 4.22 on their surface
-  "stage-hold-ink": "#8a8f98", "stage-done-ink": "#8a8f98",
 });
 
 const isThemeToken = (name) => typeof name === "string" && Object.hasOwn(TOKENS, name);

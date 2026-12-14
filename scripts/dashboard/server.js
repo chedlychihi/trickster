@@ -129,7 +129,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
     if (name === "api" && id === "events" && !more) return events.subscribe(req, res);
     const state = read();
     state.query = url.searchParams;
-    if (name === "new" && !id) return send(res, 200, newPage({ state, registry, version: versionIn(state) }), "text/html; charset=utf-8"); // the new frame (#405)
+    if (name === "new" && !id) return send(res, 200, newPage({ state, registry }), "text/html; charset=utf-8"); // the new frame (#405)
     if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...stateData(state, new Date(now()).toISOString()) }); // the Board's state as data, no key (a read)
     if (name === "api" && id === "state" && more === "story" && route.length === 4) { // the long texts of one opened story
       const item = state.list.items.find((one) => String(one.id) === route[3]);

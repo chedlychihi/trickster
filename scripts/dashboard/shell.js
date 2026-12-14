@@ -24,7 +24,6 @@ const MORE = [
   { path: "/runs", label: "Runs", icon: "play", wide: true },
   { path: "/changes", label: "What changed", icon: "spark", wide: true },
   { path: "/#inbox", label: "Inbox", icon: "inbox", inbox: true },
-  { path: "/new", label: "New dashboard", icon: "spark", wide: true }, // side by side until it replaces the old pages (new-dashboard.md, value 13)
 ];
 
 /** The sidebar's foot: whose clone this is */
@@ -84,7 +83,7 @@ function shell({ title, active, body, registry, state, user, version = "", boot 
   const tab = active === "/" ? `${n ? `(${n}) ` : ""}Board` : title;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(tab)} · trickster</title>${SHEETS.map((name) => `<link rel="stylesheet" href="/assets/${name}">`).join("")}<style data-theme>${rootCss(state?.config.dashboard?.theme)}</style></head>
-<body data-version="${esc(version)}" data-boot="${esc(boot)}"><div id="app"><aside class="side" data-side><div class="brand"><i></i>trickster</div>${nav}${state ? `<p class="side-foot" data-owner>${ownerLine(state.config, user)}</p>` : ""}</aside>
+<body data-version="${esc(version)}" data-boot="${esc(boot)}"><div id="app"><aside class="side" data-side><div class="brand"><i></i>trickster</div>${nav}<a class="side-new" href="/new">New dashboard</a>${state ? `<p class="side-foot" data-owner>${ownerLine(state.config, user)}</p>` : ""}</aside>
 <main class="main">${topBar(state, title, state ? needsOf(state) : [])}
 ${problems}${body.includes('data-part="head"') || active === "/changes" ? "" : boardHead(state, registry)}<div id="view">${body}</div></main></div>
 <dialog class="palette" data-palette aria-label="Search or jump"><input data-palette-input placeholder="Story or page…" aria-label="Search"><nav data-palette-list>${jumps(pages, open)}</nav></dialog>

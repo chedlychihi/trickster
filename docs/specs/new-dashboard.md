@@ -140,4 +140,5 @@ Owner: agreed 14-12, values c01fe64c, main 78fbbee76
 
 ## Status
 
-Next: the base (#405); tests first: b200395e.
+Base (#405) built: `/new` with the frame (menu, head, state's age, loading, connection lost and back), the shared parts, the build in `dashboard-src/`. Next: the Board (#939).
+Frame wording that differs between this drawing and the corrected copy of drawing 5 (the lost line's text, the loading strips) stands in `dashboard-src/shared/Lost.jsx` and `Skeleton.jsx`, one place each.

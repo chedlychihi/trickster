@@ -4,6 +4,7 @@
 const { esc, icon, iconSprite } = require("../html");
 const { rootCss } = require("../tokens");
 
+const VERSION = require("../../../package.json").version;
 const FLAT = [["board", "/", "Board", "board"], ["inbox", "/#inbox", "Inbox", "inbox"], ["checks", "/checks", "Checks", "check"]];
 const OLD = [["runs", "/runs", "Runs", "play"], ["changes", "/changes", "What changed", "spark"], ["todo", "/todo", "To-do", "list"]];
 
@@ -16,9 +17,9 @@ function menu(registry, now) {
 }
 
 /** The whole HTML of /new */
-function newPage({ state, registry, version = "" }) {
+function newPage({ state, registry }) {
   const { project = {}, dashboard } = state.config;
-  const foot = `<p class="side-foot">${project.owner ? `Owner ${esc(project.owner)}` : "No owner set"}<br>trickster ${esc(version)}</p>`;
+  const foot = `<p class="side-foot">${project.owner ? `Owner ${esc(project.owner)}` : "No owner set"}<br>trickster ${esc(VERSION)}</p>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Board · trickster</title><link rel="stylesheet" href="/assets/app.css"><style data-theme>${rootCss(dashboard?.theme)}</style></head>
 <body><div id="app" data-project="${esc(project.name)}" data-title="Board"><aside class="side"><div class="brand"><i></i>trickster</div>${menu(registry, "board")}${foot}</aside><div data-root></div></div>
