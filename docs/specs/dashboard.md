@@ -105,8 +105,8 @@ blue, Done the reference grey). Values (colour, glyph, soft, ink):
 | checks | `#e5b84a` | ◕ | `#3a3220` | `#f2d98c` |
 | look | `#f2994a` | ◉ | `#3d2a1a` | `#f8b67a` |
 | merge | `#2dd4bf` | ● | `#173532` | `#7ee8d9` |
-| hold | `#5c616b` | Ⅱ | `#1f2022` | `#7d828b` |
-| done | `#8a8f98` | ✔ | `#1f2022` | `#7d828b` |
+| hold | `#5c616b` | Ⅱ | `#1f2022` | `#8a8f98` |
+| done | `#8a8f98` | ✔ | `#1f2022` | `#8a8f98` |
 
 ### Icons
 

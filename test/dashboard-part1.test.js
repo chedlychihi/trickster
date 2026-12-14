@@ -26,8 +26,8 @@ const VALUES = {
 const MARKS = { // colour, glyph, soft, ink
   inbox: ["#8a8f98", "◌", "#232427", "#a3a8b0"], todo: ["#b4bac4", "○", "#2a2c31", "#c9ced6"], spec: ["#a78bfa", "◔", "#2b2545", "#c4b5fd"],
   tests: ["#5e9bf5", "◑", "#1d2b40", "#9cc2ff"], building: ["#5e9bf5", "◑", "#1d2b40", "#9cc2ff"], checks: ["#e5b84a", "◕", "#3a3220", "#f2d98c"],
-  look: ["#f2994a", "◉", "#3d2a1a", "#f8b67a"], merge: ["#2dd4bf", "●", "#173532", "#7ee8d9"], hold: ["#5c616b", "Ⅱ", "#1f2022", "#7d828b"],
-  done: ["#8a8f98", "✔", "#1f2022", "#7d828b"],
+  look: ["#f2994a", "◉", "#3d2a1a", "#f8b67a"], merge: ["#2dd4bf", "●", "#173532", "#7ee8d9"], hold: ["#5c616b", "Ⅱ", "#1f2022", "#8a8f98"],
+  done: ["#8a8f98", "✔", "#1f2022", "#8a8f98"],
 };
 const ICONS = ("board list sun shield clock play file alert user pr branch search plus check x layers "
   + "flag book route refresh stop down right arrow out merge spark question repeat undo copy cal up dn eye eyeoff pencil terminal pointer menu square checked moon stopc bulb agent wrench dots risk bell inbox").split(" ");

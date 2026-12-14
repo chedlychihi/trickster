@@ -210,6 +210,17 @@ body.settle .col,body.settle .rail{animation:settle .3s ease-out}@keyframes sett
 body.off .job .act,body.off .ans .lk{opacity:.6}.job button:disabled,.job button:disabled *{cursor:not-allowed}.job button:disabled{opacity:.45}
 #jump{margin-left:12px;color:var(--you);font-weight:600;font-size:14px;padding:4px 6px;border-radius:6px}#jump:hover{text-decoration:underline}
 .done .sum{font-size:14px;color:var(--muted);max-width:none}
+
+body.off #sub{display:inline}
+.keys{grid-template-columns:1.9fr 1fr 1fr 1fr}.keys small{color:var(--muted);font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sim{margin:0;font-size:13px;color:var(--muted)}.sim .lk{color:var(--accent)}
+.qw{margin-left:8px}
+#needs>.grp{min-height:inherit}
+body.ld #jump{visibility:hidden}
+.ri .qw{grid-column:1/3;justify-self:start;margin:4px 0 0}
+header h1,#sub,#jump,#ideab{white-space:nowrap;flex:none}
+.swrap{flex:0 1 260px;min-width:190px}
+@media (max-width:1340px){header .lost .why{display:none}}
 </style></head>
 <body><div class="app">
 <nav aria-label="Pages"><div class="logo"><i></i>trickster</div>
@@ -218,7 +229,7 @@ body.off .job .act,body.off .ans .lk{opacity:.6}.job button:disabled,.job button
 <button data-go="checks"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Checks<span id="nc"></span></button>
 <div class="who">Owner chedlychihi<br>trickster 0.1.4-dev.285</div></nav>
 <main>
-<header><h1 id="title">Board</h1><span class="sub" id="sub"></span><button class="lk" id="jump" hidden></button><div class="lost" id="lostb" role="alert" hidden><span class="live" style="background:var(--red);margin:0"></span><b>Connection lost</b><span>You see the page as it was 2 min ago. Trying again in 5 s.</span><button class="btn sm" id="retry">Try now</button></div><span class="grow"></span><div class="swrap" style="position:relative"><label class="search"><input type="search" placeholder="Search stories" aria-label="Search stories" autocomplete="off"><kbd>/</kbd></label><div class="sres" id="sres" hidden></div></div><button class="btn main" id="ideab">+ Idea</button></header>
+<header><h1 id="title">Board</h1><span class="sub" id="sub"></span><button class="lk" id="jump" hidden></button><div class="lost" id="lostb" role="alert" hidden><span class="live" style="background:var(--red);margin:0"></span><b>Connection lost</b><span class="why">Page is 2 min old. Retry in 5 s.</span><button class="btn sm" id="retry">Try now</button></div><span class="grow"></span><div class="swrap" style="position:relative"><label class="search"><input type="search" placeholder="Search stories" aria-label="Search stories" autocomplete="off"><kbd>/</kbd></label><div class="sres" id="sres" hidden></div></div><button class="btn main" id="ideab">+ Idea</button></header>
 <section class="page on" id="board"><div id="needs"></div><div class="strips" id="strips"></div><div class="tools" id="tools"></div><div class="cols" id="cols"></div><section class="done" id="done"></section><div class="skel" id="sk-board"></div></section>
 <section class="page flush" id="checks"><div class="split" id="chk"></div><div class="skel" id="sk-checks"></div></section>
 <section class="page flush" id="inbox"><div class="split" id="inb"></div><div class="skel" id="sk-inbox"></div></section>
@@ -227,7 +238,7 @@ body.off .job .act,body.off .ans .lk{opacity:.6}.job button:disabled,.job button
 <div class="win" id="idea" role="dialog" aria-modal="true" aria-labelledby="ideah"><form><h2 id="ideah">New idea</h2><textarea id="ideat" aria-label="Your idea" placeholder="What should be better?"></textarea><div class="r"><span class="sub">It goes to the Inbox</span><span class="grow"></span><button type="button" class="btn" id="ideax">Cancel</button><button class="btn main">Add <kbd style="color:#0e1020;border-color:#5563c9">Ctrl Enter</kbd></button></div></form></div>
 <div class="win ed" id="edit" role="dialog" aria-modal="true" aria-labelledby="e-h"><form><h2 id="e-h">Edit story</h2>
 <label>Title<input id="e-t" required></label>
-<label>Short description, shown on the card<textarea id="e-d" maxlength="56"></textarea><span class="cnt" id="e-c"></span></label>
+<label>Short description, shown on the card<textarea id="e-d" maxlength="80"></textarea><span class="cnt" id="e-c"></span></label>
 <label>Done when, one per line<textarea id="e-w" style="height:104px"></textarea></label>
 <div class="f3"><label>Kind<select id="e-k"><option>Feature</option><option>Fix</option><option>Chore</option></select></label><label>Bigger story<select id="e-m"><option>None</option><option>Dashboard</option><option>Clean-up</option><option>Scripts</option><option>Skills</option><option>Safety</option><option>Ship</option><option>Tests</option><option>Checks</option></select></label><label>Risk<select id="e-r"><option>Normal</option><option>Risky</option></select></label></div>
 <div class="r"><span class="sub">Nothing changes until you save</span><span class="grow"></span><button type="button" class="btn" id="editx">Cancel</button><button class="btn main">Save <kbd style="color:#0e1020;border-color:#5563c9">Ctrl Enter</kbd></button></div></form></div>
@@ -248,13 +259,13 @@ const esc=(s)=>String(s).replace(/[&<>"]/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&g
 const CH='<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg>';
 const K={Feature:'<path d="M8 2l1.6 4.4L14 8l-4.4 1.6L8 14l-1.6-4.4L2 8l4.4-1.6z"/>',Fix:'<path d="M10.5 2.5a3.5 3.5 0 0 0-3.3 4.7L2.5 12l1.5 1.5 4.8-4.7a3.5 3.5 0 0 0 4.6-4.4L11.3 6.5 9.5 4.7z"/>',Chore:'<circle cx="8" cy="8" r="2.2"/><path d="M8 2v2M8 12v2M2 8h2M12 8h2M4 4l1.3 1.3M10.7 10.7L12 12M12 4l-1.3 1.3M5.3 10.7L4 12"/>',risk:'<path d="M8 2l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V4z"/>'};
 const ico=(k,t)=>`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" role="img" aria-label="${t}"><title>${t}</title>${K[k]}</svg>`;
-const A={bot:'<rect x="3" y="5.5" width="10" height="7.5" rx="2"/><path d="M8 5.5V3M6 9v1M10 9v1"/>',clock:'<circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.3"/>',hand:'<path d="M8 2.5v6M8 11.5v1.5"/>',check:'<path d="M3 8.5l3.2 3L13 4.5"/>',pen:'<path d="M3 13l1-3.5 6.5-6.5 2.5 2.5L6.5 12z"/>'};
+const A={robot:'<rect x="3" y="5.5" width="10" height="7.5" rx="2"/><path d="M8 5.5V3M6 9v1M10 9v1"/>',clock:'<circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.3"/>',hand:'<path d="M8 2.5v6M8 11.5v1.5"/>',check:'<path d="M3 8.5l3.2 3L13 4.5"/>',pen:'<path d="M3 13l1-3.5 6.5-6.5 2.5 2.5L6.5 12z"/>'};
 const lab=([i,t,c])=>`<span class="chip ic1 ${c||""}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${A[i]}</svg>${t}</span>`;
 // stages: id, name, colour, progress
 const SG=[["todo","To do","#b4bac4",0],["spec","Spec","var(--violet)",25],["tests","Tests","var(--blue)",40],["building","Building","var(--blue)",55],["checks","Checks","var(--amber)",70],["look","Look","var(--you)",80],["merge","Merge","var(--teal)",90]];
 const SN=Object.fromEntries(SG.map((g)=>[g[0],g]));SN.done=["done","Done","var(--green)",100];
 const STEPS=["Inbox","To do","Spec","Tests","Building","Checks","Look","Merge"],SI={todo:1,spec:2,tests:3,building:4,checks:5,look:6,merge:7,done:8};
-const AG=["bot","builder","agent"],CHK=["clock","check running","run"],WB=["clock","waits for a builder"];
+const AG=["robot","builder","agent"],CHK=["clock","check running","run"],WB=["clock","waits for a builder"];
 const mk=(n,s,k,m,t,d,o)=>({n,s,k,m,t,d,l:[],w:"",dw:["The change works as described","Tests cover it","The docs mention it"],dn:0,notes:[],...o});
 const sg=(d,r,t)=>{const f=t>12?12/t:1,a=Math.round(d*f);return Array.from({length:Math.min(12,Math.round(t*f))},(_,i)=>`<i class="${i<a?"d":r&&i===a?"r":""}"></i>`).join("")};
 const mmss=(s)=>s<60?`0:${String(s).padStart(2,"0")}`:`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
@@ -264,7 +275,7 @@ const LOGOK=["a version commit is made once","a merge waits for the check","a mo
 const init=()=>({
  S:{
   405:mk(405,"look","Feature","Dashboard","New look for every page","Board, Inbox and Checks in one new design.",{long:"Board, Inbox and Checks get one new design. Everything else moves into them, and five old pages go away.",w:"just now",e:"you",pics:["board","inbox","checks"],dw:["The Board has Plan and Checks strips above it","Inbox sorts one idea at a time","Checks shows every part of a run"]}),
-  836:mk(836,"building","Chore","Scripts","One helper for every git call","Every script that starts git uses the same helper.",{long:"About a dozen scripts start git in their own way. They all use the same one, so a stuck git call times out the same way everywhere.",w:"26 min ago",l:[["bot","codex","agent"]],dn:2}),
+  836:mk(836,"building","Chore","Scripts","One helper for every git call","Every script that starts git uses the same helper.",{long:"About a dozen scripts start git in their own way. They all use the same one, so a stuck git call times out the same way everywhere.",w:"26 min ago",l:[["robot","codex","agent"]],dn:2}),
   20:mk(20,"todo","Fix","","Ship and merge, the leftovers","Small gaps between a finished branch and its merge.",{b:[3,5],w:"12 Dec",r:1}),
   64:mk(64,"todo","Chore","Tests","Faster, steadier tests","Tests that fail on a busy PC are written again.",{b:[1,3],w:"11 Dec"}),
   669:mk(669,"todo","Feature","Ship","One change on top of another","A change can wait on another and still be checked.",{hold:"waits for its time",w:"2 h ago",r:1}),
@@ -423,26 +434,27 @@ function renderChecks(){
 // ---- inbox
 const SRC={m:"Your idea",f:"Found while working",a:"From the audit"};
 const ideasVis=()=>{let l=D.ideas.filter((a)=>a[5]===U.it);if(U.iof.length)l=l.filter((a)=>U.iof.includes(a[2]));if(U.q)l=l.filter((a)=>a[1].toLowerCase().includes(U.q));if(U.io==="old")l=[...l].reverse();return U.it==="new"?l.slice(0,U.ns):l};
+const HOME={934:"Dashboard",930:"Test suite"},homeOf=(a)=>HOME[a[0]]||BIG[a[0]%BIG.length][0],quick=(a)=>a[0]%3===0,SIM={934:[405,"New look for every page","same words in the title"]};
 const BIG=[["Dashboard",2],["Guardrails for agents",17],["Ship and merge",6],["Test suite",5]];
 function renderInbox(){
  const lst=ideasVis(),poolAll=D.ideas.filter((a)=>a[5]==="new"&&(!U.iof.length||U.iof.includes(a[2]))&&(!U.q||a[1].toLowerCase().includes(U.q))).length;
  const sel=lst.find((a)=>a[0]===U.sel)||lst[0];if(sel)U.sel=sel[0];
  const cnt=(t)=>D.ideas.filter((a)=>a[5]===t).length,plain=!U.q&&!U.iof.length,remain=U.it==="new"&&plain?D.nw-lst.length:0;
- const row=(a)=>`<button class="ri n2" data-idea="${a[0]}" ${sel&&sel[0]===a[0]?'aria-current="true"':""}><b>${esc(a[1])}</b><time>${a[4]}</time><p>${a[3]}</p></button>`;
+ const row=(a)=>`<button class="ri n2" data-idea="${a[0]}" ${sel&&sel[0]===a[0]?'aria-current="true"':""}><b>${esc(a[1])}</b><time>${a[4]}</time><p>${a[3]}${U.it==="old"?`. Home: ${homeOf(a)}`:""}</p>${U.it==="old"&&quick(a)?'<span class="chip ok qw">small, can go at once</span>':""}</button>`;
  const f=U.iof,fm=(k,t,n)=>`<button role="menuitemcheckbox" aria-checked="${f.includes(k)}" data-iof="${k}"><span class="ckm">${f.includes(k)?"✓":""}</span>${t}<span>${n}</span></button>`,om=(k,t)=>`<button role="menuitemradio" aria-checked="${U.io===k}" data-io="${k}"><span class="ckm">${U.io===k?"✓":""}</span>${t}</button>`;
  const tabs=[["new","New",D.nw],["later","Later",cnt("later")],["old","Old",cnt("old")]];
  const x=sel;let det;
  if(!x)det=`<div class="empty" style="margin:40px"><b>${D.nw&&U.it==="new"&&!plain?"No idea matches":U.it==="new"?"The Inbox is empty":"Nothing here"}</b><p>${U.it==="new"&&plain?"Every idea is sorted. New ideas from you and from agents show here.":"Try another search or another filter."}</p>${U.it==="new"&&plain?'<button class="btn main" data-idea-add>+ Idea</button>':""}</div>`;
- else det=`<div><h2>${esc(x[1])}</h2><div class="meta"><span>#${x[0]}, ${x[3].toLowerCase()}, ${x[4]}</span></div></div><p class="big">${esc(BODY[x[0]]||"No more detail was written down yet. "+x[3]+".")}</p>
-  <div><h3>What happens with it? <span>press 1 to 4, or J and K for the next and the last one</span></h3><div class="keys"><button data-d="todo">To do<kbd>1</kbd></button><button data-d="no">Not doing<kbd>2</kbd></button><button data-same>Same as…<kbd>3</kbd></button><button data-d="later" ${U.it==="later"?"disabled":""}>Later<kbd>4</kbd></button></div></div>
-  <div class="pick" id="same" ${U.same?"":"hidden"}><input id="sameq" placeholder="Which story is it the same as?" aria-label="Which story">${[[405,"New look for every page"],[683,"Screens page and its steps"],[804,"Faster first page of the Board"]].map((s)=>`<button data-sameas="${s[0]}"><b>${s[1]}</b><span>#${s[0]}</span></button>`).join("")}</div>
+ else det=`<div><h2>${esc(x[1])}</h2><div class="meta"><span>#${x[0]}, ${x[3].toLowerCase()}, ${x[4]}</span>${U.it==="old"?`<span>Home: ${homeOf(x)}</span>${quick(x)?'<span class="chip ok">small, can go at once</span>':""}`:""}</div></div><p class="big">${esc(BODY[x[0]]||"No more detail was written down yet. "+x[3]+".")}</p>
+  <div><h3>What happens with it? <span>press 1 to 4, or J and K for the next and the last one</span></h3><div class="keys"><button data-d="todo" title="To do, under ${esc(U.big||homeOf(x))}">To do<small>under ${esc(U.big||homeOf(x))}</small><kbd>1</kbd></button><button data-d="no">Not doing<kbd>2</kbd></button><button data-same>Same as…<kbd>3</kbd></button><button data-d="later" ${U.it==="later"?"disabled":""}>Later<kbd>4</kbd></button></div></div>
+  ${SIM[x[0]]&&!U.same?`<p class="sim">Looks like <button class="lk" data-story="${SIM[x[0]][0]}">#${SIM[x[0]][0]} ${SIM[x[0]][1]}</button>, ${SIM[x[0]][2]}</p>`:""}<div class="pick" id="same" ${U.same?"":"hidden"}><input id="sameq" placeholder="Which story is it the same as?" aria-label="Which story">${[[405,"New look for every page","same words in the title"],[683,"Screens page and its steps","same words in the text"],[804,"Faster first page of the Board","same part of the Board"]].map((s)=>`<button data-sameas="${s[0]}"><b>${s[1]}</b><span>#${s[0]}, ${s[2]}</span></button>`).join("")}</div>
   <details class="fold" id="d-bigger"><summary>Add to a bigger story<span>${U.big||"None"}</span>${CH}</summary><div class="pick" style="margin:0;padding:0 8px 8px"><button data-big=""><b>None</b><span>${U.big?"":"✓"}</span></button>${BIG.map((b)=>`<button data-big="${b[0]}"><b>${b[0]}</b><span>${U.big===b[0]?"✓":b[1]+" open"}</span></button>`).join("")}</div></details>`;
  $("#inb").innerHTML=`<div class="side"><div class="tools"><div class="seg">${tabs.map(([k,t,n])=>`<button data-it="${k}" aria-pressed="${U.it===k}">${t} <span class="sub">${n}</span></button>`).join("")}</div><span class="grow"></span><details class="pop" id="d-ifilter"><summary class="btn">Filter${f.length?` <span class="sub">${f.length}</span>`:""}</summary><div class="menu rt"><h4>Show only</h4>${fm("m","Your ideas",21)}${fm("f","Found while working",49)}${fm("a","From the audit",43)}<h4>Order</h4>${om("new","Newest first")}${om("old","Oldest first")}</div></details></div><div class="rows"><div>${lst.map(row).join("")||'<p class="note">No idea here.</p>'}</div>${U.it==="new"&&lst.length<poolAll&&plain?`<button class="more" data-ns>Show more <span class="sub">${D.nw-lst.length}</span></button>`:remain>0?`<p class="note">${remain} more in the real Inbox, not drawn here</p>`:""}</div></div><div class="det">${det}</div>`}
 const curIdea=()=>{const l=ideasVis();return l.find((a)=>a[0]===U.sel)||l[0]};
 function decide(k,arg){
  const l=ideasVis(),x=curIdea();if(!x)return;const i=l.indexOf(x),nx=(l[i+1]||l[i-1]||[])[0];U.sel=nx;U.same=0;
- const msg={todo:U.big?`is in To do, in ${U.big}`:"is in To do",no:"is not doing",later:"is in Later",same:`is the same as #${arg}`}[k];
- act(()=>{const y=D.ideas.find((a)=>a[0]===x[0]);if(y[5]==="new")D.nw--;y[5]=k==="later"?"later":"gone";if(k==="todo")D.S[y[0]]=mk(y[0],"todo","Feature",U.big,y[1],(BODY[y[0]]||y[1]).split(". ")[0].replace(/\.$/,"").slice(0,56),{w:"just now"})},`<b>${esc(x[1])}</b> ${msg}`,()=>{U.sel=x[0]})}
+ const msg={todo:`is in To do, under ${U.big||homeOf(x)}`,no:"is not doing",later:"is in Later",same:`is the same as #${arg}`}[k];
+ act(()=>{const y=D.ideas.find((a)=>a[0]===x[0]);if(y[5]==="new")D.nw--;y[5]=k==="later"?"later":"gone";if(k==="todo")D.S[y[0]]=mk(y[0],"todo","Feature",U.big||homeOf(y),y[1],(BODY[y[0]]||y[1]).split(". ")[0].replace(/\.$/,"").slice(0,80),{w:"just now"})},`<b>${esc(x[1])}</b> ${msg}`,()=>{U.sel=x[0]})}
 // ---- drawer
 const Rc=(x,y,w,h,f,r=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f||"#26272a"}"/>`;
 const PN={board:"Board",inbox:"Inbox",checks:"Checks",gen:"Added picture"};
@@ -516,7 +528,7 @@ const rowHere=(i)=>()=>{const r=$(`[data-undo="${i}"]`);return !!(r&&r.checkVisi
 function release(){U.hold=null;document.body.classList.add("settle");render();setTimeout(()=>document.body.classList.remove("settle"),400)}
 function answer(i,v,note){
  const t=st(D.N[i].n).t;UN[i]=JSON.stringify(D);
- U.hold={ne:SG.filter((g)=>g[0]==="todo"||Object.values(D.S).some((x)=>x.s===g[0]&&!x.hold)).map((g)=>g[0]),h:(U.hold&&U.hold.h)||($("#needs .grp")||$("#needs")).offsetHeight};
+ U.hold={ne:SG.filter((g)=>g[0]==="todo"||(U.hold&&U.hold.ne.includes(g[0]))||Object.values(D.S).some((x)=>x.s===g[0]&&!x.hold)).map((g)=>g[0]),h:(U.hold&&U.hold.h)||($("#needs .grp")||$("#needs")).offsetHeight};
  act(()=>{const y=D.N[i],s=D.S[y.n];y.st="done";y.t0=Date.now();y.err=0;
   if(y.k==="look"){if(v==="Yes, build it"){s.s="building";s.l=[WB];s.w="just now";y.res="Answered: Yes, build it. It is in Building."}else{s.s="spec";s.w="just now";s.notes.push("Change asked: "+note);y.res="Sent back to Spec with your note."}}
   else if(y.k==="choice")y.res=`Answered: ${v}.`;
@@ -539,7 +551,8 @@ function openStory(n,el){if(!st(n))return;if(!$("#peek").classList.contains("on"
 function dlg({title,text,btn,ok}){$("#sureh").textContent=title;$("#suret").textContent=text;$("#sureok").textContent=btn;U.ok=ok;showWin("sure")}
 function gform({title,kind,ph,sub,btn,ok}){$("#gwt").textContent=title;$("#gws").textContent=sub;$("#gws").style.color="";U.fname="";$("#gwb").innerHTML=kind==="file"?'<div class="drop"><b id="fname" style="color:var(--text)">No file chosen</b><button type="button" class="btn" id="fchoose">Choose a file</button><span>or drop it here</span></div>':`<textarea aria-label="${title}" placeholder="${ph}" style="height:112px"></textarea>`;$("#gwok").firstChild.textContent=btn+" ";U.gk=kind;U.gok=ok;showWin("gw")}
 function openEdit(){const s=D.S[U.story];if(!s)return;$("#e-h").textContent=`Edit story #${s.n}`;$("#e-t").value=s.t;$("#e-d").value=s.d;$("#e-w").value=s.dw.join("\n");$("#e-k").value=s.k;$("#e-m").value=s.m||"None";$("#e-r").value=s.r?"Risky":"Normal";cnt();showWin("edit")}
-const cnt=()=>{$("#e-c").textContent=`${$("#e-d").value.length} / 56`};
+const cnt=()=>{$("#e-c").textContent=`${$("#e-d").value.length} / 80`};
+function catchUp(){D.runs.filter((r)=>r.k==="run").forEach((r)=>{r.ago="4 min"});if(D.S[929])D.S[929].w="just now";render()}
 function setLost(on){U.lost=on;document.body.classList.toggle("off",!!on);$("#lostb").hidden=!on;render()}
 function setLoad(on){document.body.classList.toggle("ld",!!on)}
 
@@ -609,7 +622,7 @@ const H=[
  ["#editb",()=>openEdit()],["#noteb",()=>{$("#d-add").open=false;noteForm()}],["#stepb",()=>{$("#d-add").open=false;stepForm()}],["#picb",()=>{$("#d-add").open=false;picForm()}],
  ["#fchoose",()=>{U.fname="new-board.png";$("#fname").textContent="new-board.png";$("#gws").textContent="It shows in the story's pictures";$("#gws").style.color=""}],
  ["#logprev",()=>logGo(-1)],["#lognext",()=>logGo(1)],["#logcopy",()=>{try{navigator.clipboard.writeText($("#logbody").textContent)}catch{}hideWin("logw");toast("Log copied")}],
- ["#retry",()=>{setLost(0);toast("Connected again. The page is up to date.")}],
+ ["#retry",()=>{setLost(0);catchUp();toast("Connected again. The page is up to date.")}],
  ["#jump",()=>$("#done").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})],
  ["#close",()=>peek(false)]
 ];
@@ -655,7 +668,7 @@ document.addEventListener("keydown",(e)=>{
 
 // ---- skeletons: the real layout, with a shimmer
 (()=>{const k=(w,h,x="")=>`<i class="sk" style="display:block;border-radius:10px;width:${w};height:${h}px;${x}"></i>`,card=k("100%",118,"margin-bottom:8px"),slim=k("46px",96,"flex:none");
- $("#sk-board").innerHTML=`<div class="grp you"><h2>Needs you</h2><div class="two">${k("100%",50)}${k("100%",50)}</div></div><div class="strips">${["Plan","Checks","Agents","Done"].map((n)=>`<div class="skrow"><span></span><b>${n}</b>${k("60%",10,"border-radius:5px")}</div>`).join("")}</div><div class="cols"><div class="col">${k("90px",16,"border-radius:5px")}${card.repeat(3)}</div>${slim}${slim}<div class="col">${k("90px",16,"border-radius:5px")}${card.repeat(3)}</div>${slim}<div class="col">${k("90px",16,"border-radius:5px")}${card}</div><div class="col">${k("90px",16,"border-radius:5px")}${card}</div></div>`;
+ $("#sk-board").innerHTML=`<div class="grp you"><h2>Needs you</h2><div class="two">${k("100%",50)}${k("100%",50)}</div></div><div class="strips">${["Plan","Checks","Agents"].map((n)=>`<div class="skrow"><span></span><b>${n}</b>${k("60%",10,"border-radius:5px")}</div>`).join("")}</div><div class="cols"><div class="col">${k("90px",16,"border-radius:5px")}${card.repeat(3)}</div>${k("46px",140,"flex:none")}<div class="col">${k("90px",16,"border-radius:5px")}${card.repeat(3)}</div>${slim}<div class="col">${k("90px",16,"border-radius:5px")}${card}</div><div class="col">${k("90px",16,"border-radius:5px")}${card}</div></div>`;
  const rows=Array.from({length:7},()=>k("100%",52,"margin-bottom:6px")).join("");
  $("#sk-checks").innerHTML=`<div style="display:grid;grid-template-columns:392px 1fr;gap:24px;width:100%"><div>${k("160px",30,"margin-bottom:14px")}${rows}</div><div>${k("320px",28,"margin-bottom:16px")}${k("100%",52,"margin-bottom:20px")}${k("100%",150)}</div></div>`;
  $("#sk-inbox").innerHTML=`<div style="display:grid;grid-template-columns:392px 1fr;gap:24px;width:100%"><div>${k("200px",30,"margin-bottom:14px")}${rows}</div><div>${k("420px",28,"margin-bottom:16px")}${k("100%",70,"margin-bottom:20px")}${k("100%",40)}</div></div>`})();
@@ -675,6 +688,7 @@ const V={
  "story-drop":()=>{openStory(920);moveTo("no")},"story-edit":()=>{openStory(920);openEdit()},"story-open":()=>{openStory(920);open("last","move");$(".pb").scrollTop=600},
  "story-answered":()=>{answer(0,"Yes, build it");openStory(405)},
  "story-life-done":()=>openStory(878),"story-life-work":()=>openStory(920),"story-life-long":()=>openStory(405),"story-life-fold":()=>{openStory(405);U.lf=1;renderPeek()},"story-life-reason":()=>{openStory(878);U.lp=4;renderPeek()},
+ "board-back":()=>{setLost(0);catchUp();toast("Connected again. The page is up to date.")},"board-done-head":()=>{$("#done").scrollIntoView({block:"start"})},
  "board-sentback":()=>answer(0,"x","Make the text bigger"),"board-after-hold":()=>{answer(0,"Yes, build it");D.N[0].st="gone";U.hold=null;render()},
  "board-answered":()=>{answer(0,"Yes, build it");answer(1,"Preact")},"board-change":()=>{U.chg=0;render();open("look")},
  "board-many":()=>{many();render()},"board-many-open":()=>{many();U.nm=1;render()},"board-error":()=>{D.N[2].err=1;render();open("collect")},
@@ -684,7 +698,7 @@ const V={
  "board-group":()=>{U.g="big";render();open("filter")},"board-todolist":()=>{U.td=1;render();$("#board").scrollTop=330},"board-sweep":()=>{U.sweep=1;render()},
  "board-search":()=>{$(".search input").value="temp";U.q="temp";renderSearch()},"board-search-empty":()=>{$(".search input").value="zzz";U.q="zzz";renderSearch()},
  "board-idea":()=>{$("#ideat").value="The Board shows how long until the next merge";showWin("idea")},
- "board-done":()=>{open("ev878");$("#board").scrollTop=1e4},"board-done-empty":()=>{D.done=D.done.filter((x)=>x[4]>1)},"board-done-week":()=>{U.dp="7d";render();$("#board").scrollTop=1e4},"board-done-all":()=>{U.dp="all";render();$("#board").scrollTop=1e4},
+ "board-done":()=>{open("ev878");$("#board").scrollTop=1e4},"board-done-empty":()=>{D.done=D.done.filter((x)=>x[4]>1)},"board-done-week":()=>{U.dp="7d";render();$("#done").scrollIntoView({block:"start"})},"board-done-all":()=>{U.dp="all";render();$("#board").scrollTop=1e4},
  "board-stop-check":()=>stopDlg("check"),"board-stop-builder":()=>stopDlg("builder"),
  "checks-ok":()=>{go("checks");U.run="r8";render()},"checks-stop":()=>{go("checks");U.run="r1";render()},"checks-bad2":()=>{go("checks");U.run="r5";render()},"checks-failed":()=>{go("checks");U.ct="failed";render()},
  "checks-search":()=>{go("checks");$(".search input").value="dash";U.q="dash";render()},"checks-many":()=>{D.runs.push(...EXTRA.map(extraRun));D.rest-=5;go("checks")},"checks-empty":()=>{D.runs=[];D.ag.c=false;go("checks")},
