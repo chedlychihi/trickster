@@ -21,6 +21,7 @@ const { loadRegistry } = require("./registry");
 const { readState } = require("./data");
 const { GAP_MS, createStateCache, versionIn } = require("./state-cache");
 const { shell, SHEETS } = require("./shell");
+const { newPage } = require("./new/page");
 const { createParts } = require("./parts");
 const { createEvents } = require("./events");
 const { action } = require("./actions");
@@ -34,7 +35,7 @@ const { newState } = require("./numbers");
 const { lifeOf } = require("./story-life");
 
 const ASSETS = { ...Object.fromEntries(SHEETS.map((name) => [name, "text/css; charset=utf-8"])), "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "board-peek.js": "text/javascript; charset=utf-8", "key.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8", "rows.js": "text/javascript; charset=utf-8",
-  "board-status.js": "text/javascript; charset=utf-8", "board-chips.js": "text/javascript; charset=utf-8", "panel.js": "text/javascript; charset=utf-8", "panel-edit.js": "text/javascript; charset=utf-8" };
+  "app.js": "text/javascript; charset=utf-8", "app.css": "text/css; charset=utf-8", "board-status.js": "text/javascript; charset=utf-8", "board-chips.js": "text/javascript; charset=utf-8", "panel.js": "text/javascript; charset=utf-8", "panel-edit.js": "text/javascript; charset=utf-8" };
 const BODY_MAX = 16 * 1024;
 const POST_ROUTES = ROUTES.filter((one) => one.method === "POST").map((one) => one.path); // the table of addresses (routes.js)
 
@@ -131,6 +132,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
     if (name === "api" && id === "checks" && route.length === 5 && route[3] === "log") { const piece = require("./check-log").logPiece(dir, more, route[4], url.searchParams.get("from")); return send(res, piece.status, piece.body); } // #947: no state read
     const state = read();
     state.query = url.searchParams;
+    if (name === "new" && !id) return send(res, 200, newPage({ state, registry }), "text/html; charset=utf-8"); // the new frame (#405)
     if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...newState(state, stateData(state, new Date(now()).toISOString())) }); // the Board's state as data, no key (a read)
     if (name === "api" && id === "state" && more === "story" && route.length === 4) { // the long texts of one opened story
       const item = state.list.items.find((one) => String(one.id) === route[3]);

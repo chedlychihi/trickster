@@ -109,6 +109,7 @@
         "test/fixtures/dashboard-other-pages/**",
         "test/dashboard/**",
         "test/journeys/new-board.test.js",
+        "test/journeys/new-base.test.js",
         "test/journeys/dashboard-needs.test.js",
         "test/journeys/dashboard-check-log.test.js"
       ],
@@ -149,6 +150,7 @@
         "test/dashboard-dialogs.test.js",
         "test/dashboard/**/*.test.js",
         "test/journeys/new-board.test.js",
+        "test/journeys/new-base.test.js",
         "test/journeys/dashboard-needs.test.js",
         "test/journeys/dashboard-check-log.test.js"
       ]

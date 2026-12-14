@@ -1,2 +1,4 @@
 bin/trickster text eol=lf
 bin/trickster.cmd text eol=crlf
+scripts/dashboard/assets/app.js text eol=lf
+scripts/dashboard/assets/app.css text eol=lf

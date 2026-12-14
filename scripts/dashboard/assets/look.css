@@ -45,4 +45,5 @@ dialog{background:var(--card);color:var(--text);border:1px solid var(--line2);bo
 .palette nav{display:flex;flex-direction:column;max-height:50vh;overflow:auto;margin-top:8px}.palette a{padding:6px 8px;border-radius:var(--r-5)}.palette a:hover{background:var(--card-h)}
 .idea-form{display:flex;gap:8px;align-items:flex-start}
 .story-panel{position:fixed;top:0;right:0;bottom:0;width:540px;max-width:100vw;overflow-y:auto;background:var(--panel);border-left:1px solid var(--line2);box-shadow:-8px 0 24px #0008,0 0 0 100vmax rgb(0 0 0/.55)}
+.side-new{display:block;margin:var(--s2) 0 0;padding:var(--s2) var(--s3);border-radius:var(--r-6);color:var(--muted);font-size:var(--fs-6)}.side-new:hover{background:var(--card);color:var(--text)}
 .panel-close{float:right;border:1px solid var(--line2);border-radius:var(--r-5);padding:4px 10px}.panel-close:hover{background:var(--card-h);color:inherit}

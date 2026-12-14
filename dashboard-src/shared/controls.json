@@ -1,0 +1,3 @@
+[
+  { "id": "retry", "label": "Try now", "method": "GET", "address": "/api/state", "key": false }
+]
