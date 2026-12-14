@@ -20,13 +20,12 @@ const { spawnSync } = require("node:child_process");
 const { ROOT, project, minimalConfig } = require("../helpers/project");
 const { M, NOW, load, entry, ended, groups, wholePart, bare, width, painted } = require("../helpers/band-view");
 
-const T = { timeout: 120000 };
 const two = () => [entry({ id: "a1" }), entry({ id: "a2", role: "trickster:security-reviewer", job: "Review the diff", story: "#921", started: NOW - 3 * M })];
 const drawn = async (list, view, now = NOW) => (await load("draw.mjs")).render(list, now, { surface: "desktop", width: 640, ...view });
 const SEVEN = () => [ended("f", "trickster:ci-fixer", 5, "failed", M), ended("s", "trickster:ux-reviewer", 5, "stopped", M), entry({ id: "w", role: "trickster:tracker", status: "waiting" }),
   entry({ id: "r1", started: NOW - 30 * M }), entry({ id: "r2", role: "trickster:researcher", started: NOW - 20 * M }), entry({ id: "r3", role: "trickster:qa-runner", started: NOW - 10 * M }), ended("d", "trickster:docs-checker", 5, "completed", M)];
 
-test("two agents start: two labels; Details opens two rows with working; one ends and turns to done, then goes", T, async () => {
+test("two agents start: two labels; Details opens two rows with working; one ends and turns to done, then goes", { timeout: 120000 }, async () => {
   const thin = await drawn(two(), {});
   assert.equal(thin.kind, "svg");
   assert.deepEqual(groups(thin.source, "data-agent").map((g) => g.id), ["a1", "a2"]);
@@ -44,7 +43,7 @@ test("two agents start: two labels; Details opens two rows with working; one end
   assert.equal(await drawn(done.slice(0, 1), {}, NOW + 3 * M + 1000), null, "nothing runs: no band, no space");
 });
 
-test("a Details row says usually N min once two agents of the role ended, working before; at every width", T, async () => {
+test("a Details row says usually N min once two agents of the role ended, working before; at every width", { timeout: 120000 }, async () => {
   const history = [ended("h1", "trickster:builder", 10, "completed", 30 * M), ended("h2", "trickster:builder", 10, "completed", 40 * M)];
   for (const w of [320, 640]) {
     const rows = groups((await drawn([...history, entry({ id: "a1" }), entry({ id: "a2", role: "trickster:researcher" })], { open: true, width: w })).source, "data-row");
@@ -53,7 +52,7 @@ test("a Details row says usually N min once two agents of the role ended, workin
   }
 });
 
-test("seven at once: at most two lines, +N more hides running and done first, Details shows five rows then +N more", T, async () => {
+test("seven at once: at most two lines, +N more hides running and done first, Details shows five rows then +N more", { timeout: 120000 }, async () => {
   const order = ["f", "s", "w", "r1", "r2", "r3", "d"];
   const thin = await drawn(SEVEN(), { width: 320 });
   const labels = groups(thin.source, "data-agent");
@@ -67,7 +66,7 @@ test("seven at once: at most two lines, +N more hides running and done first, De
   assert.deepEqual([open.more, wholePart(open.source, "more")], [2, ["+2 more"]]);
 });
 
-test("failed and stopped have an own icon and word, the same for every role, a filled and an outlined chip; waits has its own", T, async () => {
+test("failed and stopped have an own icon and word, the same for every role, a filled and an outlined chip; waits has its own", { timeout: 120000 }, async () => {
   for (const role of ["trickster:builder", "trickster:security-reviewer"]) {
     const list = [ended("f", role, 5, "failed", M), ended("s", role, 5, "stopped", M), entry({ id: "w", role, status: "waiting" })];
     const [f, s, w] = groups((await drawn(list, {})).source, "data-agent");
@@ -81,7 +80,7 @@ test("failed and stopped have an own icon and word, the same for every role, a f
   assert.equal(rows[0].text("state"), "waits for its own work");
 });
 
-test("a label shows the story, or the job cut at 20 characters; background commands are one label without a role", T, async () => {
+test("a label shows the story, or the job cut at 20 characters; background commands are one label without a role", { timeout: 120000 }, async () => {
   const job = "Refactor the whole billing module today";
   const label = groups((await drawn([entry({ story: null, job })], {})).source, "data-agent")[0];
   assert.deepEqual([label.part("story").length, label.text("job").length <= 20, label.text("job").endsWith("…"), job.startsWith(label.text("job").slice(0, 10))], [0, true, true, true]);
@@ -93,7 +92,7 @@ test("a label shows the story, or the job cut at 20 characters; background comma
   assert.ok(one.text("job").startsWith("npm run the") && one.text("job").length <= 20 && one.part("role").length === 0);
 });
 
-test("under 480 wide the time and state go under the title and the title is cut; wide they share the line", T, async () => {
+test("under 480 wide the time and state go under the title and the title is cut; wide they share the line", { timeout: 120000 }, async () => {
   const long = [entry({ story: null, job: "Write the failing tests of the agents band for every user" })];
   const at = async (w) => groups((await drawn(long, { open: true, width: w })).source, "data-row")[0];
   const [narrow, wide] = [await at(400), await at(700)];
@@ -103,7 +102,7 @@ test("under 480 wide the time and state go under the title and the title is cut;
   assert.equal(wide.part("time")[0].y, wide.part("job")[0].y, "wide: one line");
 });
 
-test("hostile text in a job or role is shown as text: no markup, no control signs, in the picture and in the words for readers", T, async () => {
+test("hostile text in a job or role is shown as text: no markup, no control signs, in the picture and in the words for readers", { timeout: 120000 }, async () => {
   const evil = [entry({ id: "e1", story: null, job: '<img src=x onerror=alert(1)>\x1b[31m\x07"&', role: "lab:<b>x</b>" }), entry({ id: "e2", job: "</text><script>alert(1)</script>", model: '"><svg onload=1>' })];
   for (const view of [{}, { open: true }]) {
     const out = await drawn(evil, view);
@@ -116,7 +115,7 @@ test("hostile text in a job or role is shown as text: no markup, no control sign
   assert.doesNotMatch(term, /[\x00-\x08\x0b-\x1f\x7f-\x9f]/);
 });
 
-test("the terminal draws text: five rows at most then +N more, the mark of the state, only the marks coloured, the role colour on the dot", T, async () => {
+test("the terminal draws text: five rows at most then +N more, the mark of the state, only the marks coloured, the role colour on the dot", { timeout: 120000 }, async () => {
   const out = await drawn(SEVEN(), { surface: "terminal", width: 100 });
   assert.equal(out.kind, "text");
   const rows = out.lines.filter((l) => /^[●✓✗■…]/.test(bare(l).trim()));
@@ -133,7 +132,7 @@ test("the terminal draws text: five rows at most then +N more, the mark of the s
   assert.match(bare(doneRow), /^\s*✓.*done/);
 });
 
-test("a narrow terminal keeps state and time on one line: the job is cut first, then usually goes", T, async () => {
+test("a narrow terminal keeps state and time on one line: the job is cut first, then usually goes", { timeout: 120000 }, async () => {
   const history = [ended("h1", "trickster:builder", 10, "completed", 30 * M), ended("h2", "trickster:builder", 10, "completed", 40 * M)];
   const list = [...history, entry({ story: null, job: "Write the failing tests of the agents band for every user" })];
   const wide = (await drawn(list, { surface: "terminal", width: 140 })).lines;
@@ -146,7 +145,7 @@ test("a narrow terminal keeps state and time on one line: the job is cut first, 
   assert.match(bare(narrow[0]), /12 min/);
 });
 
-test("the surfaces of the app draw a picture with a text for readers; the terminal does not", T, async () => {
+test("the surfaces of the app draw a picture with a text for readers; the terminal does not", { timeout: 120000 }, async () => {
   for (const surface of ["desktop", "vscode", "mobile"]) {
     const out = await drawn(two(), { surface });
     assert.equal(out.kind, "svg", surface);
@@ -155,7 +154,7 @@ test("the surfaces of the app draw a picture with a text for readers; the termin
   assert.equal((await drawn(two(), { surface: "terminal", width: 100 })).kind, "text");
 });
 
-test("an error in the band draws nothing and throws nothing", T, async () => {
+test("an error in the band draws nothing and throws nothing", { timeout: 120000 }, async () => {
   const { render } = await load("draw.mjs");
   const boom = { get role() { throw new Error("boom"); }, id: "x", status: "running" };
   for (const list of [[boom], null, undefined, [null], [{ id: 1, status: {}, started: "x" }]]) {
@@ -178,7 +177,7 @@ function statusOut(t, columns) {
   return ran.stdout.replace(/\n$/, "");
 }
 
-test("the band takes trickster's agent rows out of the status line and leaves every other line, marked look-alikes included", T, async (t) => {
+test("the band takes trickster's agent rows out of the status line and leaves every other line, marked look-alikes included", { timeout: 120000 }, async (t) => {
   const { cutAgentRows } = await load("draw.mjs");
   const out = statusOut(t, 30); // one column: five rows and a +2 more line
   const lines = out.split("\n");
@@ -190,7 +189,7 @@ test("the band takes trickster's agent rows out of the status line and leaves ev
   assert.equal(cutAgentRows(foreign.join("\n")), foreign.join("\n"), "no mark, no cut");
 });
 
-test("agentsBand is a top-level boolean of the config: on by default, false turns it off, anything else is refused", T, () => {
+test("agentsBand is a top-level boolean of the config: on by default, false turns it off, anything else is refused", { timeout: 120000 }, () => {
   const { parseConfig } = require("../../scripts/lib/config");
   const read = (extra) => parseConfig(minimalConfig(extra));
   assert.equal(read({}).agentsBand, true);
@@ -199,7 +198,7 @@ test("agentsBand is a top-level boolean of the config: on by default, false turn
   assert.equal(read({ ui: { files: [] } }).agentsBand, true, "not under ui");
 });
 
-test("trickster's plugin names the module, keeps its hooks and asks for no Claude Code version", T, () => {
+test("trickster's plugin names the module, keeps its hooks and asks for no Claude Code version", { timeout: 120000 }, () => {
   const file = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
   assert.ok(Array.isArray(file.modules) && file.modules.length === 1, "hooks.json names one module");
   assert.ok(fs.existsSync(path.join(ROOT, "hooks", file.modules[0])), file.modules[0]);
@@ -210,7 +209,7 @@ test("trickster's plugin names the module, keeps its hooks and asks for no Claud
   assert.deepEqual(Object.keys(manifest).filter((k) => /engine|require|minimum|min_?version|compat|claude/i.test(k)), []);
 });
 
-test("the band's sources start no program, read no file, write nothing and call no tool", T, () => {
+test("the band's sources start no program, read no file, write nothing and call no tool", { timeout: 120000 }, () => {
   const dir = path.join(ROOT, "hooks", "band");
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.(mjs|tsx?|jsx?)$/.test(f) && !/\.test\./.test(f)) : [];
   assert.ok(files.includes("rows.mjs") && files.includes("draw.mjs") && files.some((f) => /^register\./.test(f)), `band files: ${files}`);
@@ -218,7 +217,7 @@ test("the band's sources start no program, read no file, write nothing and call 
   for (const f of files) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), "utf8"), banned, f);
 });
 
-test("the module has its own test, and claude plugin test runs it where the claude command exists", T, (t) => {
+test("the module has its own test, and claude plugin test runs it where the claude command exists", { timeout: 120000 }, (t) => {
   assert.ok(fs.existsSync(path.join(ROOT, "hooks", "band", "band.test.tsx")), "hooks/band/band.test.tsx is missing");
   const names = process.platform === "win32" ? ["claude.exe"] : ["claude"];
   const found = (process.env.PATH || "").split(path.delimiter).flatMap((d) => names.map((n) => path.join(d, n))).find((f) => fs.existsSync(f));
