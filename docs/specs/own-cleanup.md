@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# trickster cleans up after itself: worktrees, branches, temp folders (story #918, part 2 of #877)
+# trickster cleans up after itself: worktrees, branches, temp folders (story #920, part 4 of #877)
 
 Feature: everything the workflow makes for a job goes when the job is over: the worktree, its branches, old saved versions, dead entries, temp folders.
 Goal: the owner, 12-12: trickster cleans up by itself, and unfinished work is never touched. Counted by hand 12-12: 52 worktrees (34 not needed), 161 local branches (105), 218 GitHub branches (190), 202 saved versions
