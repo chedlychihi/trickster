@@ -64,6 +64,7 @@ The run row keeps its form: `status` red, no `redOnBase` entry for such a lane.
 Critic: spec-reviewer 14-12 at 08176d7f, 2 findings (5 in the first read, all worked in)
 - value 3 reaches every `check --all` without `--no-post`, not only a release → Spec value 3: meant so
 - a red lane must keep the run from being complete → Spec value 6
+Owner: recommended answers, unattended 14-12, values 4f2f7583, main 0efdb5407
 
 ## Status
 
