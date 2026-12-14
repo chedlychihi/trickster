@@ -190,8 +190,8 @@ test("finding 5: the organisation's remote-settings.json in the Claude folder co
   typed(assert, w.run("git status"), "one that cannot be read");
 });
 
-const POLICY = { skip: SKIP || (!H.WIN && "the registry policies are read on Windows only"), timeout: 120000 };
-test("finding 5 (Windows): the system policy in HKLM (reg.exe, here a fake the preload puts in its place) counts; a policy that cannot be read is as typed", POLICY, async (t) => {
+
+test("finding 5 (Windows): the system policy in HKLM (reg.exe, here a fake the preload puts in its place) counts; a policy that cannot be read is as typed", { timeout: 120000, skip: SKIP || (!H.WIN && "the registry policies are read on Windows only") }, async (t) => {
   const w = stepWorld(t);
   const policy = (rules) => ({ env: { FAKE_POLICY: JSON.stringify({ permissions: { deny: rules } }) } });
   typed(assert, w.run(MERGE, policy(["Bash(gh pr merge:*)"])), "a deny rule in the policy");

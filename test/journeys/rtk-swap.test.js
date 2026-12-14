@@ -8,7 +8,6 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { WIN, PROG, SKIP, world, program, hookCommands, forward } = require("../helpers/rtk-setup");
 
-const T = { timeout: 120000, skip: SKIP };
 const ROOT = path.join(__dirname, "..", "..");
 const OWN = "rtk hook claude";
 const entry = (command = OWN, more = {}, ...others) => ({ matcher: "Bash", hooks: [{ type: "command", command, ...more }, ...others.map((one) => ({ type: "command", command: one }))] });
@@ -27,7 +26,7 @@ async function installed(w) {
   return run;
 }
 
-test("the swap: only the command inside the entry changes, our timeout, a second hook in the entry stays, the record names the old command and timeout", T, async (t) => {
+test("the swap: only the command inside the entry changes, our timeout, a second hook in the entry stays, the record names the old command and timeout", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   usersRtk(w);
   put(w.settings, { theme: "dark", hooks: { PreToolUse: [entry(OWN, { timeout: 7 }, "node mine.js")] } });
@@ -46,7 +45,7 @@ test("the swap: only the command inside the entry changes, our timeout, a second
 });
 
 for (const command of ["rtk.exe hook claude", "/usr/local/bin/rtk hook claude", "'C:/Program Files/rtk/rtk.exe' hook claude", '"/opt/my tools/rtk" hook claude']) {
-  test(`rtk's own hook written \`${command}\` is replaced`, T, async (t) => {
+  test(`rtk's own hook written \`${command}\` is replaced`, { timeout: 120000, skip: SKIP }, async (t) => {
     const w = await world(t).offer();
     usersRtk(w);
     put(w.settings, { hooks: { PreToolUse: [entry(command)] } });
@@ -63,7 +62,7 @@ for (const [what, settings] of [
   ["another rtk hook (`rtk hook gemini`)", { hooks: { PreToolUse: [entry("rtk hook gemini")] } }],
   ["a command that only names rtk", { hooks: { PreToolUse: [entry("echo rtk hook claude")] } }],
 ]) {
-  test(`${what}: named, nothing written`, T, async (t) => {
+  test(`${what}: named, nothing written`, { timeout: 120000, skip: SKIP }, async (t) => {
     const w = await world(t).offer();
     usersRtk(w);
     put(w.settings, settings);
@@ -74,7 +73,7 @@ for (const [what, settings] of [
   });
 }
 
-test("the swap with rtk installed by trickster: the same line, the program is ours", T, async (t) => {
+test("the swap with rtk installed by trickster: the same line, the program is ours", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   put(w.settings, { hooks: { PreToolUse: [entry(OWN, { timeout: 5 })] } });
   const run = await installed(w);
@@ -84,7 +83,7 @@ test("the swap with rtk installed by trickster: the same line, the program is ou
   assert.deepEqual(read(w.record).hooks[0].replaced, { command: OWN, timeout: 5 });
 });
 
-test("a crash between the record and the settings (the settings write fails): the old hook still works, a second run finishes the swap", T, async (t) => {
+test("a crash between the record and the settings (the settings write fails): the old hook still works, a second run finishes the swap", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   usersRtk(w);
   put(w.settings, { hooks: { PreToolUse: [entry(OWN, { timeout: 7 })] } });
@@ -101,7 +100,7 @@ test("a crash between the record and the settings (the settings write fails): th
   assert.deepEqual(read(w.record).hooks[0].replaced, { command: OWN, timeout: 7 }, "the first old command is kept");
 });
 
-test("`rtk init` adds its entry again: the next --rtk removes it, the record keeps the first old command", T, async (t) => {
+test("`rtk init` adds its entry again: the next --rtk removes it, the record keeps the first old command", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   usersRtk(w);
   put(w.settings, { hooks: { PreToolUse: [entry(OWN, { timeout: 7 })] } });
@@ -122,7 +121,7 @@ test("`rtk init` adds its entry again: the next --rtk removes it, the record kee
 });
 
 for (const [what, original] of [["with its timeout", { timeout: 7 }], ["without a timeout", {}]]) {
-  test(`--remove-rtk puts the old command back exactly, ${what}`, T, async (t) => {
+  test(`--remove-rtk puts the old command back exactly, ${what}`, { timeout: 120000, skip: SKIP }, async (t) => {
     const w = await world(t).offer();
     usersRtk(w);
     const settings = { theme: "dark", hooks: { PreToolUse: [entry(OWN, original, "node mine.js")] } };
@@ -137,7 +136,7 @@ for (const [what, original] of [["with its timeout", { timeout: 7 }], ["without 
   });
 }
 
-test("--remove-rtk with rtk gone from the PATH: the entry is taken out, the old hook is not put back, one line says so", T, async (t) => {
+test("--remove-rtk with rtk gone from the PATH: the entry is taken out, the old hook is not put back, one line says so", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   const mine = usersRtk(w);
   put(w.settings, { hooks: { PreToolUse: [entry(OWN, { timeout: 7 }, "node mine.js")] } });
@@ -149,7 +148,7 @@ test("--remove-rtk with rtk gone from the PATH: the entry is taken out, the old 
   assert.match(run.text, /not put back|did not put/i);
 });
 
-test("an old record without the old command: --rtk and --remove-rtk still work", T, async (t) => {
+test("an old record without the old command: --rtk and --remove-rtk still work", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   usersRtk(w);
   await w.install();
@@ -165,7 +164,7 @@ test("an old record without the old command: --rtk and --remove-rtk still work",
   assert.equal(fs.existsSync(w.record), false);
 });
 
-test("an rtk hook in the settings of another Claude folder (~/.claude) is named and does not stop the run", T, async (t) => {
+test("an rtk hook in the settings of another Claude folder (~/.claude) is named and does not stop the run", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   usersRtk(w);
   const other = path.join(w.home, ".claude", "settings.json");
@@ -185,7 +184,7 @@ const hook = () => require(path.join(ROOT, "scripts", "install", "rtk-hook.js"))
 const recorded = (w, step = w.step) => put(w.record, { version: "1.2.1", edition: "rtk-oss", program: null, step, pathAdded: false, hooks: [], config: null });
 const stale = (w) => { fs.mkdirSync(w.bin, { recursive: true }); fs.writeFileSync(w.step, "// an older step\n"); };
 
-test("refreshStep: the record names the copy and it differs: the package's step is copied; the same bytes: nothing", T, async (t) => {
+test("refreshStep: the record names the copy and it differs: the package's step is copied; the same bytes: nothing", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   stale(w); recorded(w);
   hook().refreshStep({ home: w.home });
@@ -195,7 +194,7 @@ test("refreshStep: the record names the copy and it differs: the package's step 
   assert.deepEqual(w.snapshot(), before);
 });
 
-test("refreshStep creates nothing: no record, a record without a step, a record naming another path, a copy that is gone", T, async (t) => {
+test("refreshStep creates nothing: no record, a record without a step, a record naming another path, a copy that is gone", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   stale(w);
   hook().refreshStep({ home: w.home });
@@ -217,7 +216,7 @@ const update = (t, w, more = {}) => {
   const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
   return spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "update", "--source", sourceRepo(t).dir], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, USERPROFILE: w.home, HOME: w.home, ...more } });
 };
-test("trickster update refreshes a stale step copy", T, async (t) => {
+test("trickster update refreshes a stale step copy", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   stale(w); recorded(w);
   const done = update(t, w);
@@ -225,7 +224,7 @@ test("trickster update refreshes a stale step copy", T, async (t) => {
   assert.deepEqual(fs.readFileSync(w.step), fs.readFileSync(SOURCE), "update re-copied the step");
 });
 
-test("trickster update survives a failed refresh: one notice line, the update goes on", T, async (t) => {
+test("trickster update survives a failed refresh: one notice line, the update goes on", { timeout: 120000, skip: SKIP }, async (t) => {
   const w = await world(t).offer();
   stale(w);
   fs.writeFileSync(w.record, "{ not json");
