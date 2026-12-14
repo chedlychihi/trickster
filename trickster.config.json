@@ -102,7 +102,9 @@
         "test/dashboard-other-pages.test.js",
         "test/fixtures/dashboard-other-pages/**",
         "test/dashboard/**",
-        "test/journeys/new-board.test.js"
+        "test/journeys/new-board.test.js",
+        "test/journeys/dashboard-needs.test.js",
+        "test/journeys/dashboard-check-log.test.js"
       ],
       "testGlob": [
         "test/board-redesign-band.test.js",
