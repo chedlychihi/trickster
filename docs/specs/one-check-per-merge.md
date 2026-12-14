@@ -15,15 +15,20 @@ This replaces one rule of `ci-route.md`, value 5: "a green on the old head never
    first and asks whether it can carry the result of the PR's own head. It can in two cases:
    a. `versionParent` of it is exactly the PR's head. `versionParent` is the rule that stands: one parent, only the version files, and
       in them only `version` differs.
-   b. Main bumped its version files, so main is merged in first: `versionParent` is the merge this run made itself, of exactly the PR's
-      head and the main it judged, and `acceptBehind` (`merge.behindOk`, #866) accepts that head as it stands: a clean merge and no
-      shared file. With `merge.behindOk` off there is no case b.
+   b. Main bumped its version files, so main is merged in first: `acceptBehind` (`merge.behindOk`, #866) accepts the PR's head as it
+      stands (a clean merge, no shared file, no risky file changed on main, the limit of merges without a green main run not reached),
+      and `versionParent` is a merge commit whose two parents are exactly the PR's head and the main commit `acceptBehind` judged. The
+      merge-in uses that judged commit, never a main read at another moment. With `merge.behindOk` off there is no case b.
 2. It can carry: the merge waits for the required checks on the PR's own head, with the one wait there is (`waitChecks`), and pushes the
    version commit only when they are green. Then it does not wait again. A red, missing or timed-out check refuses as today, and nothing
-   was pushed. When main moved during that wait, the version commit is built and judged again before the push.
+   was pushed. When main moved during that wait, the version
+   commit is built and judged again, once, before the push. Still case a or b: the green already read on the PR's head counts. No longer
+   one of them, or main moved a second time: value 3, not a refusal.
 3. It cannot carry (a clean merge that shares a file with main's changes, a version file changed in another way): no wait on the old
-   head; push, then wait for the new head's own checks, as today. Case b leaves the same mark as a PR merged behind main
-   (`behind-marks`), so the watcher follows main's check for it.
+   head; push, then wait for the new head's own checks, as today. 
+   In case b the merge itself writes the mark of a PR merged behind main (`behind-marks`) before the push: the pushed head contains main, so
+   the later check for "behind" never would. Then the limit of merges without a green main run counts it. A mark that cannot be
+   written refuses the merge, and nothing was pushed.
 4. The last read before the merge stays, on the exact new head. Under value 2 a required check that is listed there and pending counts as
    green; one that is not listed yet is waited for, as the local route does (`settled`). Any check of any name that is red or cancelled
    refuses.
@@ -80,12 +85,14 @@ Threat model: a version commit that carries more than the version, or a green th
 3. The version commit changes a version file in a second place, or another file: it waits for its own checks.
 4. Main changed its version files and other files the PR does not touch: main is merged in, the green carries, the mark of a PR behind main
    is left. The same with a file both changed, and with `merge.behindOk` off: no wait on the old head, the new head waits for its own checks.
-   Main moves again during the wait: judged again before the push.
+   Main moves during the wait: judged again before the push; a second time: pushed, and the new head waits for its own checks.
+   The mark that cannot be written: refused, nothing pushed. The limit of merges without a green main run counts a case b merge.
 5. A check on the version commit is red or cancelled at the last read: refused. A required check not listed yet: waited for.
 6. The PR's head moves between the wait and the push, or another clone pushes first: refused, nothing merged.
 7. A merge run again after its push: waits for the checks of the version commit; the same with its number taken meanwhile.
 8. The review gate and the train at a version commit with pending checks: not green, as today.
 9. A PR that edits the workflow: no wait on the old head before its local gate.
+10. A security approval at the PR's head, case b: the merge passes, and so does a run again after its push.
 
 ## Critique
 
@@ -100,7 +107,12 @@ Critic: spec-reviewer 14-12 at 94a9f6570, 9 findings
 - a merge started twice, a number taken meanwhile → Spec value 8, tests 6 and 7
 - old tests missing from the list → Touches
 - where the fallback route splits off → Spec value 1, test 9
+Second read: spec-reviewer 14-12 at 88a67367a, 4 findings
+- case b never wrote the mark → Spec value 3, test 4
+- which merge and which main were judged → Spec value 1 case b
+- main moving during the wait → Spec value 2, test 4
+- the approval over a merge-in holds, only a test was missing → test 10
 
 ## Status
 
-Draft 14-12, the critic's nine findings worked in.
+Agreed 14-12, both critic reads worked in. Not built yet.
