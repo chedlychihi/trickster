@@ -79,3 +79,15 @@ test("scripts/ship/auto-ship.js starts the detached ship with the system's temp 
   assert.ok(ship[2].env, "an environment is passed, never the starter's own");
   gotBack(ship[2].env, s, run);
 });
+
+test("scripts/dashboard/key-cli.js opens the browser with the system's temp values: it lives on after the command", { timeout: 120000 }, (t) => {
+  const s = scene(t), file = path.join(ROOT, "scripts", "dashboard", "key-cli.js"), calls = recording(t);
+  delete require.cache[file]; // loaded again, so that it takes the recorder as its spawn
+  t.after(() => { delete require.cache[file]; });
+  const run = starting(t, s);
+  const { TRICKSTER_OPEN, ...env } = process.env;
+  require(file).openUrl("http://127.0.0.1:1/", env);
+  assert.equal(calls.length, 1, "the opener was started");
+  assert.ok(calls[0][2].env, "an environment is passed, never the starter's own");
+  gotBack(calls[0][2].env, s, run);
+});

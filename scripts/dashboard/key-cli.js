@@ -4,6 +4,7 @@
 // The browser is opened by the system's opener, or by the node script named in TRICKSTER_OPEN with the link as its argument (tests only).
 const http = require("node:http");
 const { spawn } = require("node:child_process");
+const { putBack } = require("../lib/own-temp"); // #920: the browser outlives this command
 const { pidAlive } = require("../lib/parent-watch");
 const { readKey, writeKey, fresh } = require("./key");
 
@@ -49,7 +50,7 @@ function openUrl(url, env = process.env) {
   const [file, args] = env.TRICKSTER_OPEN ? [process.execPath, [env.TRICKSTER_OPEN, url]]
     : process.platform === "win32" ? ["rundll32", ["url.dll,FileProtocolHandler", url]] : [process.platform === "darwin" ? "open" : "xdg-open", [url]];
   return new Promise((resolve) => {
-    const child = spawn(file, args, { stdio: "ignore", windowsHide: true, detached: !env.TRICKSTER_OPEN });
+    const child = spawn(file, args, { stdio: "ignore", windowsHide: true, detached: !env.TRICKSTER_OPEN, env: putBack({ ...env }) });
     child.on("error", () => resolve(false));
     child.on("close", (status) => resolve(status === 0));
     if (!env.TRICKSTER_OPEN) { child.unref(); setTimeout(() => resolve(true), 500); }
