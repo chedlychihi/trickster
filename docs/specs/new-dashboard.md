@@ -155,7 +155,7 @@ Critic: spec-reviewer 14-12 at 66cc44164, 12 findings
 - No target; no state without the key → Spec value 11
 Idea 1: → Spec value 10
 Idea 1: → Spec value 5
-Owner: agreed 14-12, values c01fe64c, main d48cc2957
+Owner: agreed 14-12, values 20d6f752, main e98fd9839
 
 ## Status
 
