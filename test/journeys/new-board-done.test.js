@@ -7,11 +7,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { sample, board, words, patch, serve, ago, fixture, legacyMove, EVIL, keyed } = require("../helpers/new-board-sample");
 
-const T = { timeout: 120000 };
 const items = (page) => page.$$("[data-done-item]").map((one) => Number(one.getAttribute("data-done-item")));
 const finish = (where, id, doneAt) => { legacyMove(where.store, id, "done"); patch(where, id, { doneAt }); };
 
-test("Done lists what was finished since the last visit, by day, in plain words; the head's link leads to it", T, async (t) => {
+test("Done lists what was finished since the last visit, by day, in plain words; the head's link leads to it", { timeout: 120000 }, async (t) => {
   const { where } = sample(t); // 4 is finished before anyone looked
   patch(where, 4, { doneAt: ago(3 * 3600000) });
   const storage = keyed(); // one browser, two visits
@@ -33,7 +32,7 @@ test("Done lists what was finished since the last visit, by day, in plain words;
   assert.equal(page.$('[data-done-range="since"]').getAttribute("aria-pressed"), "false");
 });
 
-test("when nothing was finished since the last visit Done says so and offers the last 7 days; the head has no link", T, async (t) => {
+test("when nothing was finished since the last visit Done says so and offers the last 7 days; the head has no link", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   patch(where, 4, { doneAt: ago(3 * 3600000) });
   const storage = keyed();
@@ -46,7 +45,7 @@ test("when nothing was finished since the last visit Done says so and offers the
   assert.deepEqual(items(page), [4]);
 });
 
-test("the line of numbers: finished, agent runs and the problems the reviewers caught, from the server's numbers", T, async (t) => {
+test("the line of numbers: finished, agent runs and the problems the reviewers caught, from the server's numbers", { timeout: 120000 }, async (t) => {
   const where = fixture(t);
   finish(where, 1, ago(10 * 60000));
   finish(where, 2, ago(3 * 86400000));

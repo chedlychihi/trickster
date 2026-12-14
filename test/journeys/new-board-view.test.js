@@ -9,13 +9,12 @@ const { sample, board, words, stateOf, patch, serve, ago, type, openRow, keyed }
 const { statusProject } = require("../helpers/status-band");
 const { EVIL } = require("../helpers/dashboard-live");
 
-const T = { timeout: 120000 };
 const ids = (page, sel) => page.$$(sel).map((one) => Number(one.getAttribute("data-card") ?? one.getAttribute("data-result")));
 const columns = (page) => page.$$("[data-columns] > *").map((one) => (one.hasAttribute("data-rail") ? `rail:${one.getAttribute("data-stages")}` : `column:${one.getAttribute("data-column")}`));
 const cardOf = (page, id) => { const el = page.$(`[data-card="${id}"]`); assert.ok(el, `the card of #${id} is there`); return el; };
 const running = (where) => { fs.mkdirSync(path.join(where.dir, "checks"), { recursive: true }); fs.writeFileSync(path.join(where.dir, "checks", "5000-live.json"), JSON.stringify({ at: ago(2 * 60000), branch: "feature/a-3-search", story: 3, lanes: [{ name: "unit", status: "green", seconds: 40 }, { name: "dashboard", status: "running", seconds: 0 }] })); };
 
-test("one column per stage that has cards, and the empty stages next to each other are one slim rail at their place", T, async (t) => {
+test("one column per stage that has cards, and the empty stages next to each other are one slim rail at their place", { timeout: 120000 }, async (t) => {
   const dashboard = await serve(t, sample(t).where.main);
   const page = await board(t, dashboard);
   assert.deepEqual(columns(page), ["column:todo", "rail:spec tests", "column:building", "rail:checks", "column:look", "rail:merge"]);
@@ -28,7 +27,7 @@ test("one column per stage that has cards, and the empty stages next to each oth
   assert.equal(page.$("[data-card=\"4\"]"), null, "a finished story is no card: it is under Done");
 });
 
-test("a card shows the short title, the first sentence, its labels and leads to the story; text is never markup", T, async (t) => {
+test("a card shows the short title, the first sentence, its labels and leads to the story; text is never markup", { timeout: 120000 }, async (t) => {
   const dashboard = await serve(t, sample(t).where.main);
   const page = await board(t, dashboard);
   assert.equal(words(page.$("[data-card=\"1\"] [data-card-title]")), "Cart", "the short title, not the whole one");
@@ -43,7 +42,7 @@ test("a card shows the short title, the first sentence, its labels and leads to 
   assert.equal((card.localName === "a" ? card : card.querySelector("a[href]")).getAttribute("href"), "/story/3", "a click leads to the story's address");
 });
 
-test("under the needs: one strip each for the plan, the check and the agents, with a state and a time; they open in place and stay open after a reload", T, async (t) => {
+test("under the needs: one strip each for the plan, the check and the agents, with a state and a time; they open in place and stay open after a reload", { timeout: 120000 }, async (t) => {
   const where = sample(t).where;
   running(where);
   const storage = keyed();
@@ -65,7 +64,7 @@ test("under the needs: one strip each for the plan, the check and the agents, wi
   assert.equal(two.$('[data-need="2"]').hasAttribute("open"), false, "a needs row starts closed");
 });
 
-test("the plan strip shows its tracks as progress with their numbers", T, async (t) => {
+test("the plan strip shows its tracks as progress with their numbers", { timeout: 120000 }, async (t) => {
   const where = statusProject(t);
   const dashboard = await serve(t, where.main);
   const plan = (await stateOf(dashboard)).plan;
@@ -77,7 +76,7 @@ test("the plan strip shows its tracks as progress with their numbers", T, async 
   assert.match(words(page.$('[data-strip="plan"] summary')), new RegExp(`${plan.done} of ${plan.all} done`));
 });
 
-test("Stop on the running check asks first; the question can be turned down; yes sends the stop", T, async (t) => {
+test("Stop on the running check asks first; the question can be turned down; yes sends the stop", { timeout: 120000 }, async (t) => {
   const where = sample(t).where;
   running(where);
   const page = await board(t, await serve(t, where.main));
@@ -95,7 +94,7 @@ test("Stop on the running check asks first; the question can be turned down; yes
   assert.equal(page.$("[data-dialog]"), null, "the question closes");
 });
 
-test("search lists stories by title, number and label, and stands in the address; a filter does too", T, async (t) => {
+test("search lists stories by title, number and label, and stands in the address; a filter does too", { timeout: 120000 }, async (t) => {
   const dashboard = await serve(t, sample(t).where.main);
   const page = await board(t, dashboard);
   const search = page.$("input[data-search]");
@@ -115,7 +114,7 @@ test("search lists stories by title, number and label, and stands in the address
   assert.deepEqual(ids(reopened, "[data-search-results] [data-result]"), [3]);
 });
 
-test("the filter 'Needs you' shows only the stories that wait for the owner, stands in the address, and says so when nothing matches", T, async (t) => {
+test("the filter 'Needs you' shows only the stories that wait for the owner, stands in the address, and says so when nothing matches", { timeout: 120000 }, async (t) => {
   const dashboard = await serve(t, sample(t).where.main);
   const page = await board(t, dashboard);
   page.$('[data-filter="needs"]').click();
@@ -133,7 +132,7 @@ test("the filter 'Needs you' shows only the stories that wait for the owner, sta
   assert.deepEqual(ids(needs, "[data-card]"), [2, 5], "an address with a filter opens with it");
 });
 
-test("a change to one story moves only its own card: the others, the open strips and the open row are not touched", T, async (t) => {
+test("a change to one story moves only its own card: the others, the open strips and the open row are not touched", { timeout: 120000 }, async (t) => {
   const where = sample(t).where;
   const dashboard = await serve(t, where.main);
   const page = await board(t, dashboard);

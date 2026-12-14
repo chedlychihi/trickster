@@ -7,11 +7,10 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { sample, board, row, count, words, stateOf, openRow, answerQuestion, patch, serve, keyed, type } = require("../helpers/new-board-sample");
 
-const T = { timeout: 120000 };
 const settled = (page) => page.until(() => page.pending() === 0, 6000, "the page's requests to end");
 const states = (page) => Object.fromEntries(page.$$("[data-need]").map((one) => [one.getAttribute("data-need"), one.getAttribute("data-state")]));
 
-test("two things wait: the head, the menu and the tab's title say two, each row starts closed", T, async (t) => {
+test("two things wait: the head, the menu and the tab's title say two, each row starts closed", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   const dashboard = await serve(t, where.main);
   assert.equal((await stateOf(dashboard)).status.needsList.length, 2, "the sample: a question and a look");
@@ -24,7 +23,7 @@ test("two things wait: the head, the menu and the tab's title say two, each row 
   assert.equal(page.$$("[data-needs] [data-count=\"needs\"]").every((one) => words(one) === "2"), true, "the same number in the section's head");
 });
 
-test("an answer folds the row, the count goes down on every page, nothing is sent for 8 seconds, then one write goes out", T, async (t) => {
+test("an answer folds the row, the count goes down on every page, nothing is sent for 8 seconds, then one write goes out", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   const dashboard = await serve(t, where.main);
   const page = await board(t, dashboard);
@@ -52,7 +51,7 @@ test("an answer folds the row, the count goes down on every page, nothing is sen
   assert.deepEqual((await stateOf(dashboard)).status.needsList.map((one) => one.id), [5]);
 });
 
-test("Undo within 8 seconds brings the row back as it was and nothing is ever sent", T, async (t) => {
+test("Undo within 8 seconds brings the row back as it was and nothing is ever sent", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   const dashboard = await serve(t, where.main);
   const page = await board(t, dashboard);
@@ -66,7 +65,7 @@ test("Undo within 8 seconds brings the row back as it was and nothing is ever se
   assert.match(where.store.read().items.find((one) => one.id === 2).needs, /Answer me/, "the story still asks");
 });
 
-test("a page that closes sends what waits at once, and only once", T, async (t) => {
+test("a page that closes sends what waits at once, and only once", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   const dashboard = await serve(t, where.main);
   const page = await board(t, dashboard);
@@ -81,7 +80,7 @@ test("a page that closes sends what waits at once, and only once", T, async (t) 
   assert.equal(page.writes().length, 1, "the timer of 8 s does not send it again");
 });
 
-test("a look answered with Yes sends the look after 8 seconds; the story's card is then where the server says", T, async (t) => {
+test("a look answered with Yes sends the look after 8 seconds; the story's card is then where the server says", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   const dashboard = await serve(t, where.main);
   const page = await board(t, dashboard);
@@ -95,7 +94,7 @@ test("a look answered with Yes sends the look after 8 seconds; the story's card 
   await page.until(() => page.$("[data-card=\"5\"]")?.closest("[data-column]")?.getAttribute("data-column") === stage, 6000, `card 5 in the ${stage} column`);
 });
 
-test("a refused answer says why and the row stays as it was", T, async (t) => {
+test("a refused answer says why and the row stays as it was", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   const dashboard = await serve(t, where.main);
   const page = await board(t, dashboard);
@@ -111,7 +110,7 @@ test("a refused answer says why and the row stays as it was", T, async (t) => {
   assert.equal(page.writes().length, 1, "and the page does not send it again by itself");
 });
 
-test("the connection gone: the red line, the rows stay readable, answers are off and say so; back again: they work", T, async (t) => {
+test("the connection gone: the red line, the rows stay readable, answers are off and say so; back again: they work", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   const first = await serve(t, where.main);
   const port = first.address().port;
@@ -138,7 +137,7 @@ test("the connection gone: the red line, the rows stay readable, answers are off
   assert.ok(page.$("[data-needs]") === needs, "the section kept its node");
 });
 
-test("a page without the key reads everything; its controls are off with one line that says why, and a click sends nothing", T, async (t) => {
+test("a page without the key reads everything; its controls are off with one line that says why, and a click sends nothing", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   const dashboard = await serve(t, where.main);
   const page = await board(t, dashboard, { key: false });
