@@ -56,7 +56,7 @@ Leaving and off:
 2. One place for each thing: colours and sizes in one file with the project's theme on top; a label, dot or button is one part with a list of its kinds, and a kind no list has fails a test. A new label is one line in the list. A test adds one and finds it on the card, in the window and in the filter.
 3. Needs you comes first and counts everything that waits for the owner; the kinds, their source and their answers are one table in the data spec (its value 2). The same number stands in the menu on every page and in the tab's title. Each row opens in place with its answers; an answer folds the row to one line with Undo for 8 seconds; only then it is sent, at once when the page closes, so nothing written has to be taken back. For those 8 seconds columns and heights stay, then the page settles once. Undo stands in one place: the row, or the window. The same holds for moving and sorting. With nothing waiting: one quiet line.
 4. Under it one line each for the plan, the running check and the agents, that opens in place. Each says its state and one time with its verb ("running 3 min, usually 18"). The plan shows its tracks as progress bars, the check its parts with a live log line, the agents what each does and Stop with a question first.
-5. The Board: one column per stage (a project's after-merge columns too, with the limits it set), empty ones next to each other one slim rail (46 wide) at their place; cards keep labels, graphics and the short description (first sentence, cut at a word with "…" over 80 characters). Search and filter work on titles, numbers and labels and stand in the address. Under the Board: Done by day, in plain words, "since you left" as first choice, and one line of numbers: finished, agent runs, problems the reviewers caught. The head's link "n finished since you left" leads there.
+5. The Board: one column per stage (a project's after-merge columns too, with the limits it set), empty ones next to each other one slim rail (46 wide) at their place; cards keep labels, graphics and the short description (first sentence, cut at a word with "…" over 80 characters). Search and filter work on titles, numbers and labels and stand in the address. Under the Board: Done by day, in plain words, "since you left" as first choice, and one line of numbers: finished, agent runs, problems the reviewers caught. The head's link "n finished since you left" leads there. The To do column stands in the order of work (the owner, 14-12): first the open plan's stories in the plan's order, under `Next in the plan`, each with its place (no plan open: the planner's path); then each track under its name, a part with its main story, the rest under `Other`; inside a group the stories' own order. The order is the planner's (`rankPath`: the running batch, then its ranking), worked out by the server once; the page sorts nothing a second way.
 6. One story window, opened over the page from any place and by its address. It has one form per stage: what happens now, what waits for the owner (pictures at full size; yes, or what to change), the start prompt to copy, a Codex job with its changes, the steps, the checks, the notes, the agent runs with their tokens; then the story's life in one line of points: written, agreed, tests, built, sent back and why, merged, each with its time. Add (note, step, picture), Move to, Edit and Not doing (asks first) write through the server's addresses.
 7. Inbox: the list left, the idea right. One key each for to do, not doing, later and same as another; what a key will write stands beside it: to do under the proposed home, else the last one used here (none: the page asks); not doing with the reason "not doing (owner, at the dashboard)"; later in 14 days. The next idea opens, the counts follow. Similar stories are offered with their reason. "Old" holds what waits over 14 days, with the proposed home and the quick wins; this takes the Sweep page's job.
 8. The list, the cards and Done show a story's short title (data spec, value 3), the window the full one under it.
@@ -65,7 +65,7 @@ Leaving and off:
 11. Every control does what it says, or is not there. One table in the code lists the controls with their address; a test clicks each one in a page with sample data and fails on one without a result. Keys shown on screen work; a window takes the focus, holds it and gives it back; everything is reachable by keyboard; text has a contrast of 4.5 or more. A browser without the key reads everything; its controls are off, with one line why.
 12. States, each with a picture: loading, nothing to do, many, one action failed (the reason, the row as before), connection lost (a red line over the page, nothing shifts, answers are off and say so), back again.
 13. Side by side: until it replaces the old one, a new page opens at `/new…` and the old menu links to it. The new Board takes `/` when the story window and the Inbox are complete too, so no key or answer of today is missing for a day; Checks gets its address when its part ships. A part that is not complete replaces nothing.
-14. Parts, each one PR, in this order: 0 the exception (#948), released and installed here before 2; 1 data (#947), the old pages stay as they are; 2 base (#405); 3 Board (#939), after 1 and 2; 4 story window (#940); 5 Inbox (#941), then the swap of `/`; 6 Checks (#942), after 1 and 2; 7 finish (#943).
+14. Parts, each one PR, in this order: 0 the exception (#948), released and installed here before 2; 1 data (#947), the old pages stay as they are; 2 base (#405); 3 Board (#939), after 1 and 2; 4 story window (#940); 5 Inbox (#941), then the swap of `/`; 6 Checks (#942), after 1 and 2; 7 finish (#943). "+ Idea" comes with the Inbox, "Group by" with the finish.
 15. A part is complete when the ux-reviewer's picture check says it matches its pictures, the owner looked at it, and its old to-dos are done or closed.
 
 ## Compare list
@@ -97,7 +97,7 @@ Not applied: data per page
 
 ## Rollout
 
-Part by part, each in a dev version. Undo: `trickster update --rollback`; the old pages stay until the finish.
+Part by part, each in a dev version. Undo: `trickster update --rollback`; the old pages stay until the finish. The owner, 14-12: the installed size may be 2,840,000 bytes until #943 deletes the old pages, then at most 2,704,694 again.
 
 ## Contract
 
@@ -109,6 +109,7 @@ Threat model: another page on this PC that makes the dashboard change something;
 The journeys run the real server with a sample project and the built file in the fake page of #929.
 Journey new-base (`test/journeys/new-base.test.js`): menu, frame, theme, the state's age.
 Journey new-board (`test/journeys/new-board.test.js`): answers, undo, a refusal; strips, cards, Done; connection gone and back.
+Its files: `new-board-answers`, `new-board-view` and `new-board-done` in `test/journeys/`, `dashboard-new-board` and `dashboard-new-todo` in `test/unit/`.
 Journey new-story-window (`test/journeys/new-story-window.test.js`): each stage's form, every change, the address.
 Journey new-inbox (`test/journeys/new-inbox.test.js`): keys, undo, counts, same as, old ideas.
 Journey new-checks (`test/journeys/new-checks.test.js`): running, failed, live log, the copied command, stop.
@@ -136,9 +137,10 @@ Critic: spec-reviewer 14-12 at 66cc44164, 12 findings
 - Parts too big → Spec value 14
 - No target; no state without the key → Spec value 11
 Idea 1: → Spec value 10
-Owner: agreed 14-12, values c01fe64c, main 78fbbee76
+Idea 1: → Spec value 5
+Owner: agreed 14-12, values c01fe64c, main d48cc2957
 
 ## Status
 
-Base (#405) built: `/new` with the frame (menu, head, state's age, loading, connection lost and back), the shared parts, the build in `dashboard-src/`. Next: the Board (#939).
+Base (#405) built: `/new` with the frame (menu, head, state's age, loading, connection lost and back), the shared parts, the build in `dashboard-src/`. The Board (#939) built. Next: the story window (#940).
 Frame wording that differs between this drawing and the corrected copy of drawing 5 (the lost line's text, the loading strips) stands in `dashboard-src/shared/Lost.jsx` and `Skeleton.jsx`, one place each.
