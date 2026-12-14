@@ -174,7 +174,6 @@ test('wheel ticks arriving before the redraw take their overflow off once', asyn
   await Promise.all([wheel(), wheel(), wheel()])
   await ui.redraw()
   const off = before - (await sizeOf(ui))
-  console.log('OFF', before, off)
   expect(off > 0 && off <= 2 * 20).toBe(true) // 2 rows of 20 px, once
   await ui.unmount()
 })
