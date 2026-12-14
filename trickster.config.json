@@ -104,7 +104,8 @@
         "test/dashboard-other-pages.test.js",
         "test/fixtures/dashboard-other-pages/**",
         "test/dashboard/**",
-        "test/journeys/new-board.test.js"
+        "test/journeys/new-board.test.js",
+        "test/journeys/new-base.test.js"
       ],
       "testGlob": [
         "test/board-redesign-band.test.js",
@@ -142,7 +143,8 @@
         "test/dashboard-ui-board-6.test.js",
         "test/dashboard-dialogs.test.js",
         "test/dashboard/**/*.test.js",
-        "test/journeys/new-board.test.js"
+        "test/journeys/new-board.test.js",
+        "test/journeys/new-base.test.js"
       ]
     },
     {
