@@ -83,6 +83,7 @@ Critic: spec-reviewer 14-12 at 290d06107, 5 findings
 - The order has more steps → Spec value 3, Rollout
 - A quiet second name → Spec value 2
 - `App.js` and `app.js` are one file on Windows → Spec value 1: tested as text
+Owner: recommended answers, unattended 14-12, values 6a3d14bf, main 40089ee2c
 
 ## Status
 
