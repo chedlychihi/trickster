@@ -2,9 +2,9 @@
 # The new dashboard (story #404, parts #405 and #939 to #943)
 
 Feature: the dashboard is built new, in Preact, after the agreed drawing: the Board with what needs the owner on top, one story window, the Inbox, the Checks with a live log.
-Targets: docs/specs/pictures/dash-1.png@262be7b, -2.png@d7c8dd0, -3.png@dda7a21, -4.png@72655d4, -5.png@72655d4, -6.png@c069826, -7.png@b57e4a2, -8.png@b5e1b7e, -9.png@694b14f, -10.png@1b038d0, -11.png@594d0f3, -12.png@72655d4, -13.png@4d992a2, -14.png@bf5bd2e, -15.png@7f4d583, -16.png@1a00e7c, -17.png@a4998bc, -18.png@0049fa9, -19.png@24cced2, -20.png@7b7bb3d, -21.png@0fe499d, -22.png@a6b0791, -23.png@aa287c1, -24.png@ccb4c35, -25.png@ebec084, -26.png@1470b91, -27.png@37bb180 (owner confirmed)
+Targets: docs/specs/pictures/dash-1.png@262be7b, -2.png@d7c8dd0, -3.png@8bf66ca, -4.png@7363be4, -5.png@4824253, -6.png@52f045f, -7.png@b57e4a2, -8.png@7c5107f, -9.png@694b14f, -10.png@0d5b9cd, -11.png@efa571a, -12.png@9fa14d7, -13.png@85a9c78, -14.png@a4c0a03, -15.png@b8615be, -16.png@3583a2b, -17.png@11172a6, -18.png@e691a06, -19.png@33c434d, -20.png@7b7bb3d, -21.png@9d33e76, -22.png@a6b0791, -23.png@aa287c1, -24.png@ccb4c35, -25.png@a5327d4, -26.png@1470b91, -27.png@37bb180 (owner confirmed)
 Goal: the owner, 14-12: "make the whole dashboard smooth, professional and complete"; "yes build these, with Preact"; the card keeps "the labels, the graphics and the short description".
-Who: the owner and every user of trickster's dashboard, on a computer. Who changes a screen of it: one part, one place.
+Who: the owner and every user of trickster's dashboard, on a computer.
 Flow:
   1. The data and the base → nothing changes for a user yet
   2. The new Board opens beside the old one, with a link in the old menu
@@ -13,8 +13,8 @@ Flow:
 Who can do what: as today: every program on this PC may read, every change needs the key (#900). No new right.
 Created / changed: `dashboard-src/` with the sources, the built files in `scripts/dashboard/assets/`, one new field per story (`short`, value 8).
 Ends / cleanup: old drawing code goes only in the finish, each file when a test shows that no page imports it; the trial's Svelte half never comes in.
-Settings: `dashboard.theme` as today. None new.
-Notifications: none of their own; the orange count in the menu.
+Settings: none new.
+Notifications: none; the count in the menu.
 Reuse: the data of `docs/specs/new-dashboard-data.md`; from the trial of #929 (a local branch) the base copies `store.js`, `view.js`, `board-data.js`, `vite.config.js` and the fake page for tests; `/api/events`, `routes.js`, `status-band.js`, the safe text renderer `markdown.js`, `docs/rules/taste.md`.
 Not included: phones and narrow windows (the owner); a light look (the owner); a page about trickster itself (#874). Pages of the project's own (`/x/<name>`) stay pages of their own, linked in the new menu: the server allows no page inside another.
 Open questions: none.
@@ -30,7 +30,7 @@ Open questions: none.
 - The owner wants to find out why a check failed when one is red → Spec value 9
 - The owner wants a page that moves smoothly and never jumps when something changes → Spec value 10
 - The owner wants to be sure that a button does something when it is there → Spec value 11
-- A user wants to see that the data is old when the connection is gone → Spec value 12
+- A user wants to see when the data is old and the connection gone → Spec value 12
 - A user wants a working dashboard with nothing to build when they install trickster → Spec value 1
 - Someone who changes a label or a project's colours wants it changed everywhere when they edit one place → Spec value 2
 
@@ -91,9 +91,9 @@ Plain JavaScript: about 4 more files per change; Svelte: twice the size; all pag
 Uncovered: a project's own page keeps the old look
 General form: one state, one list of parts; a page is an arrangement of them
 Wins: a change is one edit
-Cost: two build tools for developers, about 60 KB in the install
+Cost: two build tools, about 60 KB in the install
 Changeability: a new page is one file and one route
-Not applied: own data for each page
+Not applied: data per page
 
 ## Rollout
 
@@ -137,4 +137,4 @@ Critic: spec-reviewer 14-12 at 66cc44164, 12 findings
 
 ## Status
 
-14-12: the owner's yes to drawing 5. Next: the base's tests.
+14-12: drawing 5 agreed. Next: the base (#405).
