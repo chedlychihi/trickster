@@ -1,0 +1,1 @@
+- This repository: in Normal mode Codex also takes screen and risky jobs (the owner, 14-12); skill, agent and rule texts stay with Claude. Reviews are unchanged.
