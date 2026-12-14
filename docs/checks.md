@@ -189,8 +189,9 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   `ci.minutes.linux` / `.windows`, else `prGate.ciJobMinutes`, else 30 and 60. Ship and merge run no lane on this route, so what only the unrequired system runs (on this repo: Windows
   path, process, shim and link code, some safety tests among them) can regress and merge unseen. Running `trickster
   check` on that system first is a convention nothing checks (#673).
-- On the dev channel, `publish` pushes the version commit, posts no local status and calls the same wait for that
-  exact new head under CI proof. The parent's green checks do not certify it. Local proof gates the Version commit
+- On the dev channel, the version commit that only adds the version number (or that follows main merged in first, #953) carries the
+  PR head's green: one wait on the PR's own head, then push and merge. Any other version commit posts no local status and calls the
+  same wait for that exact new head under CI proof. Local proof gates the Version commit
   once, runs every lane, and reads no CI. GitHub CI proof never uses `checks.json` as proof.
 
 ## The local gate

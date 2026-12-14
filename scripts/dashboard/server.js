@@ -22,6 +22,7 @@ const { readState } = require("./data");
 const { GAP_MS, createStateCache, versionIn } = require("./state-cache");
 const { shell, SHEETS } = require("./shell");
 const { newPage } = require("./new/page");
+const { boardExtras } = require("./new/state");
 const { createParts } = require("./parts");
 const { createEvents } = require("./events");
 const { action } = require("./actions");
@@ -133,7 +134,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
     const state = read();
     state.query = url.searchParams;
     if (name === "new" && !id) return send(res, 200, newPage({ state, registry }), "text/html; charset=utf-8"); // the new frame (#405)
-    if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...newState(state, stateData(state, new Date(now()).toISOString())) }); // the Board's state as data, no key (a read)
+    if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...boardExtras(state, registry, newState(state, stateData(state, new Date(now()).toISOString()))) }); // the Board's state as data, no key (a read)
     if (name === "api" && id === "state" && more === "story" && route.length === 4) { // the long texts of one opened story
       const item = state.list.items.find((one) => String(one.id) === route[3]);
       return item ? send(res, 200, { id: item.id, life: lifeOf(state, item), details: item.details, doneWhen: item.doneWhen, steps: item.steps, log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom }) : send(res, 404, { error: "Not found" });
