@@ -55,4 +55,7 @@ function versionIn(state) {
   return state.drawn.get("version");
 }
 
-module.exports = { GAP_MS, createStateCache, versionIn, signature };
+/** The story, fact, agent, view, run and plan files only: what `plan` and `numbers` follow, never the checks folder (#947 value 6) */
+const filesSignature = (dir) => FILES.map((name) => stamp(path.join(dir, name))).join("|");
+
+module.exports = { GAP_MS, createStateCache, versionIn, signature, filesSignature };

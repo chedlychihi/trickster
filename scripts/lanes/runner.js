@@ -26,7 +26,7 @@ function spawnWorker() {
   });
 }
 
-function attempt(root, lane, env, signal, onTail, side = 1) {
+function attempt(root, lane, env, signal, onTail, side = 1, log = null) {
   return new Promise((resolve) => {
     const start = performance.now();
     const times = timesSetup(env);
@@ -37,7 +37,7 @@ function attempt(root, lane, env, signal, onTail, side = 1) {
     let result;
     let diagnostic = "", stopOutput = "";
     worker.stderr.on("data", (chunk) => { diagnostic += chunk; });
-    worker.on("message", (message) => { if (Array.isArray(message?.tail)) onTail?.(message.tail); else if (typeof message?.stopOutput === "string") stopOutput = scrub(message.stopOutput); else result = message; });
+    worker.on("message", (message) => { if (typeof message?.chunk === "string") log?.write(message.chunk); else if (Array.isArray(message?.tail)) onTail?.(message.tail); else if (typeof message?.stopOutput === "string") stopOutput = scrub(message.stopOutput); else result = message; });
     worker.on("error", (error) => { result = { error: error.message }; });
     worker.on("close", () => {
       signal?.removeEventListener("abort", abort);
@@ -72,7 +72,7 @@ function withLoadFactor(env, side) {
 const withoutTimes = ({ fileTimes, failed, ...rest }) => rest; // reporter evidence stays out of the cache and attempts
 
 async function runLane(root, lane, { trust = trustDir(root), pass = [], env = process.env, keep = [],
-  reuse, save, onWait = console.log, signal, onTail, watch, side = 1 } = {}) {
+  reuse, save, onWait = console.log, signal, onTail, watch, side = 1, log } = {}) {
   if (!trust) throw new Error(`not in a git checkout: ${root}`);
   if (lane.testGlob && !lane.args) throw new Error(`${lane.name}: a testGlob lane runs only after expandLane (its test files are checked there)`);
   const startedAt = new Date().toISOString();
@@ -81,6 +81,7 @@ async function runLane(root, lane, { trust = trustDir(root), pass = [], env = pr
   if (!await approve(trust, lane.command, { pass, lane: lane.name, root, testGlob: lane.testGlob })) return { name: lane.name, status: "red", reason: "unapproved", startedAt, seconds: 0, attempts: [] };
   const start = performance.now();
   let lock, waited;
+  const writer = log ? require("./log-writer").createLogWriter(log, { env }) : null; // the live log of this part (#947)
   const waiting = (line) => { waited ??= line; onWait(line); };
   try {
     if (lane.lock !== false) lock = await acquireLane(lane.name, { root, waitSeconds: lane.lockWaitSeconds ?? 1800, onWait: waiting, signal });
@@ -98,14 +99,14 @@ async function runLane(root, lane, { trust = trustDir(root), pass = [], env = pr
     let one = cached, ran = 0;
     for (; !cached && ran < parts.length && (!one || one.status === "green"); ran += 1) {
       const seen = watch?.(); // #704: the test history, around each attempt
-      const next = await attempt(root, { ...lane, ...parts[ran] }, withLoadFactor(kept(scrubEnvironment(env, pass), env, keep), side), signal, onTail, side);
+      const next = await attempt(root, { ...lane, ...parts[ran] }, withLoadFactor(kept(scrubEnvironment(env, pass), env, keep), side), signal, onTail, side, writer);
       seen?.(next);
       one = one ? { ...next, output: `${one.output || ""}${next.output || ""}`, fileTimes: { ...one.fileTimes, ...next.fileTimes } } : next;
     }
     if (!cached) await save?.(withoutTimes(one), one, ran < parts.length); // publish before releasing the lock
     return { ...one, name: lane.name, command: lane.command, startedAt, seconds: (performance.now() - start) / 1000,
       attempts: cached ? [] : [withoutTimes(one)], ...(waited ? { waited, output: `${waited}\n${one.output || ""}` } : {}) };
-  } finally { await lock?.release(); }
+  } finally { writer?.end(); await lock?.release(); }
 }
 
 module.exports = { runLane, attempt, spawnWorker };

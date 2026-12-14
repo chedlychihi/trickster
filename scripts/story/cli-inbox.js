@@ -47,7 +47,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     const from = option("--from") === undefined ? {} : id(option("--from"));
     if (from.error) return fail(from.error);
     if (from.id && S.find(store.read(), from.id).error) return fail(`No story #${from.id}`);
-    return mutate((list) => Inbox.idea(list, rest[0], { ...options, main: ref.id, from: from.id, probe: rest.includes("--probe") }));
+    return mutate((list) => Inbox.idea(list, rest[0], { ...options, short: option("--short"), main: ref.id, from: from.id, probe: rest.includes("--probe") }));
   }
   const [storyRef, step] = String(rest[0] || "").split(".");
   if (String(rest[0] || "").split(".").length > 2 || (step !== undefined && (!["resolve", "answer"].includes(command) || !/^\d+$/.test(step)))) return fail("Resolve needs <id>[.<step>]; other commands need a story id");
@@ -94,7 +94,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     const marked = typed.idea !== undefined;
     const done = mutate((list) => S.withItem(list, target.id, (item) => {
       if (marked) { typed.ideaText = Ideas.clean(typed.idea); typed.idea = Ideas.ideasOf(item).reduce((top, one) => Math.max(top, one.n), 0) + 1; } // the store's lock gives the number
-      const text = words.join(" "), extra = option("--kind") === "note" ? require("./list-notes").filed(item, text, from) : {}; // a punch list's note: one line, its file (#917)
+      const text = words.join(" ") || typed.ideaText || "", extra = option("--kind") === "note" ? require("./list-notes").filed(item, text, from) : {}; // a punch list's note: one line, its file (#917)
       return extra.error ? extra : M.logEntry(item, option("--kind"), text, { ...options, fields: { ...typed, ...extra.fields }, cli: true });
     }, options));
     if (done === 0 && marked) {

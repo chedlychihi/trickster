@@ -31,8 +31,9 @@ function checkRecord(ctx, plan) {
   };
   write();
   const timer = setInterval(poll, 500);
-  return { record, signal: controller.signal, poll,
-    start(index) { record.lanes[index] = { ...record.lanes[index], status: "running", startedAt: new Date().toISOString() }; write(); },
+  const logFile = (index) => path.join(ctx.state, "checks", `${id}.${index}.log`); // the part's live log (log-writer.js)
+  return { record, signal: controller.signal, poll, logFile,
+    start(index, batch) { record.lanes[index] = { ...record.lanes[index], status: "running", startedAt: new Date().toISOString(), ...(batch === undefined ? {} : { batch }) }; write(); },
     // the lane's live tail (its last lines) while it runs; the worker throttles it to once a second
     tail(index, lines) { if (record.lanes[index]?.status !== "running") return; record.lanes[index] = { ...record.lanes[index], tail: lines.map(String) }; write(); },
     end(index, result) { record.lanes[index] = { ...record.lanes[index], ...result }; write(); },
@@ -43,6 +44,7 @@ function checkRecord(ctx, plan) {
         write();
       }
       fs.rmSync(request, { force: true });
+      for (const [index, lane] of record.lanes.entries()) if (["green", "skipped"].includes(lane.status)) try { fs.rmSync(logFile(index), { force: true }); } catch (error) { process.stderr.write(`check log not removed: ${error.message}\n`); } // a green part leaves no log
     } };
 }
 module.exports = { checkRecord };
