@@ -70,6 +70,13 @@ test("two failed jobs in one workflow each show their failing names and at most 
   assert.equal(log.mock.callCount(), 2);
 });
 
+test("a skipped job that is not required is not listed as failed", { timeout: 120000 }, async (t) => {
+  const p = fixture(t, [run(NAMES[0], "fail"), run("check (windows-latest)", "skipping")]);
+  t.mock.method(GH, "gh", () => "");
+  assert.equal((await p.wait()).code, 1);
+  assert.doesNotMatch(p.lines.join("\n"), /windows-latest/);
+});
+
 test("the builder card uses the base's CI route when the working branch changes prGate.ci", { timeout: 120000 }, (t) => {
   const { withDefaults } = require("../../scripts/lib/config");
   const { builderCheckText } = require("../../scripts/story/builder-check");

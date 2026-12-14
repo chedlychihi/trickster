@@ -10,9 +10,9 @@ function times() {
 }
 
 /** Show the log as data; test names are extracted from all lines before clipping the displayed output. */
-function failed(ctx, repo, entries, timeout) {
+function failed(ctx, repo, entries, required, timeout) {
   const logs = new Set();
-  for (const one of entries.filter((entry) => ["fail", "skipping"].includes(entry.bucket))) {
+  for (const one of entries.filter((entry) => entry.bucket === "fail" || (entry.bucket === "skipping" && required.includes(entry.name)))) {
     console.error(`Failed job: ${clip(one.name, 1)} ${clip(one.link, 1)}`);
     const [, id, job] = /\/runs\/(\d+)(?:\/job\/(\d+))?/.exec(one.link) || [];
     const key = `${id}/${job || ""}`;
@@ -53,7 +53,7 @@ async function wait(ctx, { repo, pr, sha, required }) {
       const headAfter = head();
       const readVerdict = judge({ sha, repo, required, checks, headBefore, headAfter });
       if (["unread", "moved", "cancelled"].includes(readVerdict.state)) return done(3, readVerdict.state, result.error || `GitHub check ${readVerdict.state}`);
-      if (readVerdict.state === "red") { failed(ctx, repo, checks, timeout); return readVerdict; }
+      if (readVerdict.state === "red") { failed(ctx, repo, checks, required, timeout); return readVerdict; }
       if (checks) {
         const heads = new Map(), current = [];
         // Once the required jobs pass, unrelated jobs cannot hold up their proof.
