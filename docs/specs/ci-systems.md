@@ -4,7 +4,7 @@
 Goal: the owner, 14-12: "for each check it should be easy to on off linux or windows for ci", and "Yes, add both". Today the workflow file fixes it: a PR runs on Linux only, main and the nightly run on both, and changing that is a PR on the workflow.
 Who: every project on the GitHub route (`prGate.ci` `github`).
 
-Targets: none (no screen change: `scripts/dashboard/prs.js` only reads PR data).
+Targets: none (no screen change in this job; the dashboard part of value 7 comes with the Checks page, #942).
 
 ## Use cases
 
@@ -42,7 +42,7 @@ Leaving and off:
 
 ## Touches
 
-**Files and callers**: `scripts/ship/ci-merge.js`, `scripts/ship/proof.js` and `scripts/ship/merge.js` (the list a merge waits for), `scripts/install/trickster-ci-parallel.template.yml`, `scripts/install/ci-workflow.js` (the old text kept as a template), `.github/workflows/trickster-ci.yml`, new `scripts/lib/ci-systems.js` (the one reader: config, variable, what a merge waits for), `scripts/lib/config.js`, `scripts/lib/config-ci.js` (strict adds only what `pr` runs), `scripts/lib/config-profiles.js` (the line), `scripts/profile/cli.js`, `scripts/lanes/plan-line.js`, `scripts/ship/profile-gate.js`, `scripts/ship/ci-result.js`, `scripts/ship/ship.js`, `scripts/dashboard/prs.js`, the shell guard's list of switches.
+**Files and callers**: `scripts/ship/ci-merge.js`, `scripts/ship/proof.js` and `scripts/ship/merge.js` (the list a merge waits for), `scripts/install/trickster-ci-parallel.template.yml`, `scripts/install/ci-workflow.js` (the old text kept as a template), `.github/workflows/trickster-ci.yml`, new `scripts/lib/ci-systems.js` (the one reader: config, variable, what a merge waits for), `scripts/lib/config.js`, `scripts/lib/config-ci.js` (strict adds only what `pr` runs), `scripts/lib/config-profiles.js` (the line), `scripts/profile/cli.js`, `scripts/lanes/plan-line.js`, `scripts/ship/profile-gate.js`, `scripts/ship/ci-result.js`, `scripts/ship/ship.js`, the shell guard's list of switches.
 **Old tests**: those of the workflow text, the profiles' table, the CI result lines.
 **Lanes**: unit, lib, install, ship, merge, docs.
 **Docs**: `docs/checks.md`, `docs/configuration.md`.
