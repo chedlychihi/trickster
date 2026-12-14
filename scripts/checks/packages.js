@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 function read(root, file) {
-  try { return JSON.parse(fs.readFileSync(path.join(root, file), "utf8").replace(/^﻿/, "")); }
+  try { return JSON.parse(fs.readFileSync(path.join(root, file), "utf8").replace(/^\uFEFF/, "")); }
   catch { throw new Error(`packages: could not read ${file} as JSON`); }
 }
 
@@ -40,10 +40,15 @@ function checkDir(root, dir) {
   return problems;
 }
 
+// The package file of trickster's own sources. A folder whose package.json names another package is another project's and is never judged;
+// shortcut: one with no name at all is judged as ours (the build tests write theirs without a name), a project's own file has one
+const OWN_NAME = "trickster-dashboard-src";
+const isOwn = (root) => { try { return (read(root, "dashboard-src/package.json").name ?? OWN_NAME) === OWN_NAME; } catch { return false; } };
+
 function checkPackages(root) {
   if (!fs.existsSync(path.join(root, "package.json"))) return { skipped: true, problems: [] };
   const problems = checkDir(root, "");
-  if (fs.existsSync(path.join(root, "dashboard-src", "package.json"))) problems.push(...checkDir(root, "dashboard-src"));
+  if (isOwn(root)) problems.push(...checkDir(root, "dashboard-src"));
   return { skipped: false, problems };
 }
 

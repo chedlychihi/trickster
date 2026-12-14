@@ -1,7 +1,7 @@
 {
   "name": "trickster-dashboard-src",
   "private": true,
-  "description": "Sources of the new dashboard (developing trickster only). Build: npm run build",
+  "description": "Sources of the new dashboard (developing trickster only). Install: npm ci --ignore-scripts, build: npm run build",
   "scripts": {
     "build": "vite build"
   },

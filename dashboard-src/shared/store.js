@@ -9,6 +9,7 @@ export function createStore() {
   let state = { ready: false, boot: null, seq: 0, rows: {}, age: "", lastAt: null, retryIn: 0, now: Date.now() };
   const subs = new Set();
   const set = (patch) => { state = { ...state, ...patch }; for (const fn of subs) fn(state); };
+  const startedAt = Date.now();
   let lastAt = null, goneSince = null, loading = false, loadedAt = 0, nextTry = 0, queue = [];
 
   // the whole state again: the first read, a skipped number, another start of the server, a minute, a try while lost
@@ -50,12 +51,14 @@ export function createStore() {
 
   function tick() {
     const now = Date.now();
-    const age = lastAt === null ? "" : rules().stateAge({ lastAt, goneSince, now });
+    // before any answer the page counts from its start: a first read that fails ends in the same lost line, and is tried again
+    const seen = lastAt ?? startedAt;
+    const age = rules().stateAge({ lastAt: seen, goneSince: goneSince ?? (state.ready ? null : startedAt), now });
     if (age && now >= nextTry) { nextTry = now + TRY_EVERY; load(); }
     if (!age) nextTry = 0;
     const retryIn = age ? Math.max(1, Math.ceil((nextTry - now) / 1000)) : 0;
     const minute = Math.floor(now / MINUTE) * MINUTE;
-    if (age !== state.age || retryIn !== state.retryIn || minute !== state.now) set({ age, lastAt, retryIn, now: minute });
+    if (age !== state.age || retryIn !== state.retryIn || minute !== state.now) set({ age, lastAt: seen, retryIn, now: minute });
     if (goneSince === null && state.ready && now - loadedAt >= MINUTE) load();
   }
 

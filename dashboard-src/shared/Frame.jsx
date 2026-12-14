@@ -6,7 +6,7 @@ import { Lost } from "./Lost.jsx";
 import { Skeleton } from "./Skeleton.jsx";
 
 export function Frame({ state, store, title, children }) {
-  const mode = !state.ready ? "loading" : state.age ? "lost" : "ready";
+  const mode = state.age ? "lost" : !state.ready ? "loading" : "ready";
   return (
     <div class="frame" data-frame data-state={mode}>
       <header class="head">
