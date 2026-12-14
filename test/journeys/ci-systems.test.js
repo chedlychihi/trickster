@@ -107,11 +107,16 @@ test("a subagent and Away can print but not switch; nor can a subagent write the
   assert.match(away.stderr, /away/i);
   assert.equal(p.stored(), JSON.stringify({ main: ["linux"] }));
   const { refusal } = require("../../scripts/hooks/fact-guard");
-  for (const text of ["gh variable set TRICKSTER_CI_SYSTEMS --body '{}'", "gh variable delete TRICKSTER_CI_SYSTEMS", "gh api repos/a/b/actions/variables/TRICKSTER_CI_SYSTEMS -X PATCH -f value={}", "trickster profile --ci pr=windows"]) {
+  for (const text of ["gh variable set TRICKSTER_CI_SYSTEMS --body '{}'", "gh variable delete TRICKSTER_CI_SYSTEMS", "gh api repos/a/b/actions/variables/TRICKSTER_CI_SYSTEMS -X PATCH -f value={}", "trickster profile --ci pr=windows",
+    "trickster profile --ci=pr=windows", "gh -R a/b variable set X --body y", "gh variable remove TRICKSTER_CI_SYSTEMS",
+    "gh api repos/a/b/actions/variables -f name=X -f value=y", "gh api orgs/a/actions/variables --input body.json",
+    "gh api --method=POST repos/a/b/actions/variables", "gh api -XDELETE repos/a/b/actions/variables/X",
+    "echo x | gh api repos/a/b/actions/variables/X --input -"]) {
     assert.ok(refusal(text), text);
   }
   assert.ok(!refusal("trickster profile"), "printing passes");
   assert.ok(!refusal("gh variable get TRICKSTER_CI_SYSTEMS"), "reading passes");
+  assert.ok(!refusal("gh api repos/a/b/actions/variables/TRICKSTER_CI_SYSTEMS"), "reading through the api passes");
 });
 
 test("an older workflow file on main: --ci says it runs what it did before and changes nothing", T, (t) => {

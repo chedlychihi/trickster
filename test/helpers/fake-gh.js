@@ -49,6 +49,8 @@ function other() {
   if (require("./fake-gh-runs")(c)) return;
   if (args[0] === "run" && args[1] === "view") { T.runView(c); return; }
   if (args[0] === "api" && /^repos\/[^/]+\/[^/]+\/git\/(?:matching-)?refs\b/.test(args[1])) { refs(); return; }
+  // #957: a repository with no variables, as GitHub answers for one; fake-gh-vars.js holds them
+  if (args[0] === "api" && /actions\/variables\//.test(args[1])) { process.stderr.write("gh: Not Found (HTTP 404)\n"); process.exitCode = 1; return; }
   if (args[0] === "api") {
     const sha = args[1].match(/(?:statuses|commits)\/([a-f0-9]+)/)?.[1];
     const name = `${file}.statuses`;

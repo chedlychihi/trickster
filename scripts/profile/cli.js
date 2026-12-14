@@ -2,9 +2,11 @@
 const { execFileSync } = require("node:child_process");
 const Profile = require("../lib/profile");
 const { NAMES } = require("../lib/config-profiles");
+const Ci = require("./ci");
 
 function parse(args) {
   const options = {};
+  if (args[0] === "--ci") return { ci: args.slice(1), story: null };
   for (let at = 0; at < args.length; at++) {
     const arg = args[at];
     if (arg === "--story" || arg === "--proof" || arg === "--ci-parallel") {
@@ -57,9 +59,16 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
   try {
     const options = parse(args);
     const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim();
-    const config = require("../lib/config-base").loadBaseConfig(root);
+    const config = Ci.configOf(root, !!options.ci || !(options.name || options.clear || options.proof !== undefined || options.parallel !== undefined));
     const { stateDir, trustDir } = require("../lib/main-checkout");
     const dir = stateDir(root, { config }), trust = trustDir(root);
+    if (options.ci) { // #957: the owner's alone, refused before GitHub is asked anything
+      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, started, [], Infinity);
+      if (agent) throw new Error("only the owner chooses which systems CI runs; an agent may only print");
+      if (require("../lib/workflow-mode").currentMode(root, config) === "Away") throw new Error("Away holds this change: run it when you are back");
+      Ci.change(root, config, options.ci, out);
+      return 0;
+    }
     if (options.story != null) {
       if (!/^\d+$/.test(options.story) || !Profile.storyOf(dir, options.story)) throw new Error(`unknown story id ${JSON.stringify(options.story)}`);
       options.story = Number(options.story);
@@ -84,6 +93,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     out(`proof: ${shape.proof} (${shape.proofWhy})`);
     out(`parallel: ${shape.parallel ? "on" : "off"} (${shape.parallelWhy})`);
     if (result?.kept) out(`overrides kept: the later name keeps them (clear one with --clear --proof or --clear --ci-parallel)`);
+    if (!result) Ci.show(root, config).forEach((line) => out(line));
     const changes = result ? looser(table, result.from.name, result.to.name) : [];
     if (changes.length) out(`looser: ${changes.join("; ")}. Restore with trickster profile ${result.from.name}${options.story == null ? "" : ` --story ${options.story}`}`);
     return 0;

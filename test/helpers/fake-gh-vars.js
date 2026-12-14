@@ -21,7 +21,8 @@ else if (args[0] === "pr" && args[1] === "ready") { // a draft becomes a normal 
   const pr = prs.find((one) => String(one.number) === args[2]);
   if (pr) pr.isDraft = false;
   fs.writeFileSync(file, JSON.stringify(prs));
-} else if (process.env.FAKE_GH_DOWN && (variable || api)) fail("fake gh: could not connect");
+} else if (args[0] === "pr" && args[1] === "edit" && args.includes("--title")) process.exitCode = 0; // ship's edit of a draft's title and body
+else if (process.env.FAKE_GH_DOWN && (variable || api)) fail("fake gh: could not connect");
 else if (variable || api) {
   const method = variable ? { get: "GET", list: "GET", set: "POST", delete: "DELETE" }[args[1]] : (args[args.indexOf("--method") + 1] || args[args.indexOf("-X") + 1] || (field() === undefined ? "GET" : "POST"));
   const name = variable ? args.find((one, at) => at > 1 && !one.startsWith("-") && /^[A-Z_]+$/.test(one)) : api[1];

@@ -21,6 +21,7 @@ function cut(ctx, repo, link) {
 
 /** The word for one check entry: "missing" unless its run is a finished one of `head` */
 function word(ctx, repo, entry, head) {
+  if (entry?.bucket === "skipping") return "off for this check"; // #957: the one sign of a system switched off
   if (!["pass", "fail", "cancel"].includes(entry?.bucket) && !entry?.cancelled) return "missing";
   let sha = null, unread = "no head sha";
   try { sha = runHead(ctx, repo, entry.link); } catch (error) { unread = why(error); }
@@ -51,10 +52,9 @@ function results(ctx, repo, checks, list, head) {
   for (const name of NAMES.filter((one) => !list.includes(one))) {
     const entries = (checks.checks || []).filter((one) => one.name === name && kindOf(one, list, repo) === "non-required");
     for (const entry of entries.length ? entries : [null]) {
-      // #865: the generated workflow runs Windows on main and nightly only, so no entry on a PR is normal, not "missing"
-      const said = entry || name !== NAMES[1] ? word(ctx, repo, entry, head) : "not run on pull requests (runs on main and nightly)";
-      const missing = said.startsWith("missing") || said.startsWith("not run");
-      console.log(`CI result ${name}, not required: ${said}${missing ? "" : shown(entry.link)}`);
+      const said = word(ctx, repo, entry, head), off = said.startsWith("off ");
+      const missing = off || said.startsWith("missing");
+      console.log(`CI result ${name}${off ? "" : ", not required"}: ${said}${missing ? "" : shown(entry.link)}`);
       if (missing) console.log(`CI result ${name}, last finished: ${lastFinished(ctx, repo, name)}`);
     }
   }

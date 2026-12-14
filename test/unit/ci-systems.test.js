@@ -43,9 +43,9 @@ test("a missing, empty or broken variable: the config counts and the note says s
 });
 
 test("a config with an unknown system, an empty list or an unknown check is a config error", () => {
-  const { loadConfig } = require("../../scripts/lib/config");
+  const { parseConfig } = require("../../scripts/lib/config");
   for (const bad of [{ pr: ["macos"] }, { pr: [] }, { weekly: ["linux"] }, { pr: "linux" }, { merge: [] }, { merge: ["macos"] }]) {
-    assert.throws(() => loadConfig(JSON.stringify({ version: require("../../scripts/lib/config").FORMAT, trickster: "0.0.0", prGate: { ciSystems: bad } })), /ciSystems/, JSON.stringify(bad));
+    assert.throws(() => parseConfig(JSON.stringify({ version: require("../../scripts/lib/config").FORMAT, trickster: "0.0.0", prGate: { ciSystems: bad } })), /ciSystems/, JSON.stringify(bad));
   }
 });
 
@@ -159,7 +159,7 @@ test("workflow: each system's lanes run only when it is in the list, for every e
 test("workflow: the result jobs run always and fail closed, also when the plan did not succeed", () => {
   const all = jobs();
   for (const id of ["result-ubuntu", "result-windows"]) {
-    assert.match(all[id], /^    if: always\(\)$/m, id);
+    assert.match(all[id], /^    if: always\(\) && \(needs\.plan\.result != 'success' \|\| contains\(needs\.plan\.outputs\.systems, '(linux|windows)'\)\)$/m, id);
     assert.match(all[id], /needs: \[plan, lanes-/, id);
     assert.match(all[id], /--plan \$\{\{ needs\.plan\.result \}\}/, id);
   }

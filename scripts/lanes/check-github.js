@@ -26,6 +26,11 @@ async function run(ctx, opts, { staticGreen }) {
     let sync;
     try { sync = keep?.ok ? {} : require("../ship/base").syncBase(ctx.root, base); }
     catch (error) { return stop(3, `Base not reachable: ${error.message}; run the same command again`); }
+    const CS = require("../lib/ci-systems"); // #957: a draft runs the systems of `build`
+    if (!CS.older(ctx.root, base)) {
+      try { required = CS.apply(gate, CS.readVariable(ctx.root, repo), "build").config.prGate.requiredChecks; }
+      catch (error) { return stop(3, `${error.message}; run the same command again`); }
+    }
     const beforeSync = sha;
     sha = source(ctx.root).sha;
     if (sync.conflicts) return stop(1, `Conflict with origin/${base}: ${sync.conflicts.join(", ")}; resolve, commit, run again`);
@@ -35,7 +40,7 @@ async function run(ctx, opts, { staticGreen }) {
     }
     const gate = baseGate(ctx.root, base, { fetch: false });
     if (gate.config.prGate.ci !== "github") return stop(3, "The base's prGate.ci changed; run the same command again");
-    const required = gate.config.prGate.requiredChecks;
+    let required = gate.config.prGate.requiredChecks;
     testedBase = git(ctx.root, "rev-parse", `refs/remotes/origin/${base}`);
     const repo = requireRepo(ctx);
     try { gh(["auth", "status"], { cwd: ctx.root }); }

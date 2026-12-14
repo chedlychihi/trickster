@@ -20,7 +20,7 @@ const { localGate } = require("./merge-gate");
 const { publishes, devHead, tagMerge } = require("./dev-release");
 const { profileAt } = require("../lib/profile");
 const { lineOf } = require("./profile-gate");
-const { requiring, keyed } = require("../lib/config-ci"); const AC = require("./approval-carry"); // #611
+const { requiring, keyed, strictAdds } = require("../lib/config-ci"); const CS = require("../lib/ci-systems"), Full = require("./full-check"); const AC = require("./approval-carry"); // #611
 const { needsLook } = require("../lib/ui-targets"); const AM = require("./away-merge"); // #813
 
 const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft";
@@ -107,7 +107,7 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
   let files = null, unread = null;
   try { files = CI.diffOf(ctx, gate, pr); } catch (error) { unread = clean((String(error.stderr || "").trim() || error.message).split(/\r?\n/)[0]); /* unread diff: strict, forced */ }
   const profile = profileAt(ctx, { config: gate.config, story, files });
-  if (show) console.log(lineOf(profile));
+  if (show) console.log(lineOf(profile, gate.config.prGate.prRuns));
   const { checks, added } = require("./proof").checks(ctx, gate, repo, pr, profile, { wait, fallback });
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) throw new Error(format.errors.join("\n"));
@@ -169,12 +169,15 @@ async function main(args, cwd = process.cwd(), cause) {
     console.log(route.line || switchLine(ctx.root, "localGate"));
     const changed = lastChange(ctx.state); if (changed) console.log(changed);
     if (route.skipped) console.log("local gate: off, skipped for this PR (config, workflow or risky path); the required check decides");
+    const plain = gate; // #957: what a merge waits for follows the systems `pr` runs
+    gate = CS.atMerge(ctx.root, repo, plain, base);
     const got = ready(ctx, gate, repo, pr, { ...route, wait, show: true, approved: away }), { checks, story, store } = got;
     require("./proof").prepare(gate, route, got);
     gate = requiring(gate, added = got.added);
     cause.story = story?.id;
     const broken = require("../story/check-invariants").gate(ctx.root, { repo, pr, story }); // a break new on this PR's stories since the last story check
     if (broken) throw new Error(broken);
+    if (github && wait && gate.proof === "ci" && !CS.older(ctx.root, base)) await Full.ensure(ctx, repo, pr, gate.config.prGate.requiredChecks, { minutes: gate.config.prGate.ciWaitMinutes });
     const dev = publishes(ctx.root, gate.config, base);
     let built; // dev channel, local gate: the one gate runs inside devHead, on the Version commit (#733)
     try {
@@ -200,7 +203,9 @@ async function main(args, cwd = process.cwd(), cause) {
         }
       }
       CI.upToDate(ctx, gate, current, { after: true });
-      results(ctx, repo, CI.finalChecks(ctx, gate, repo, current, { ...route, fallback: false, carry: carried ? required : [] }) /* strict's whole CI list, also beside the base's lanes */, required, head);
+      const last = CS.atMerge(ctx.root, repo, plain, base); // read once more: the owner may have changed it during the wait
+      gate = requiring(last, strictAdds(last.config.prGate, got.profile));
+      results(ctx, repo, CI.finalChecks(ctx, gate, repo, current, { ...route, fallback: false, carry: carried ? required : [] }) /* strict's whole CI list, also beside the base's lanes */, gate.config.prGate.requiredChecks, head);
     } else require("./proof").finalLocal(ctx, gate, repo, pr, head, judged, checks);
     if (story) settleAtHead(ctx, store, story, pr, got.carry); // for the record: nothing reads it here
     require("./proof").mark(ctx, pr.number, gate.proof, gate.proofSha || head);
