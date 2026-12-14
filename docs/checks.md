@@ -90,6 +90,7 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   saved as a reusable green. Any other outcome (a file red only on the PR, a green base, a crash, a timeout, a lane that
   is not `node --test`) keeps it red, with `<lane>: replay on main inconclusive (<why>)` when the replay did not decide.
   `check.replayRedOnBase: false` turns it off (default `true`). Spec: `docs/specs/replay-red-lane.md`.
+  Two exceptions never replay (#952): a clean tree on its own merge base (main itself) prints `<lane>: red on main itself`, and `check --all` without `--no-post` prints `<lane>: red, the full check compares with nothing`; both stay red and print the failing output. Spec: `docs/specs/main-red-shows.md`.
 - A red `node --test <files>` lane records its failed files in the trust folder (`rerun-failed.json`). The next check
   or ship runs them first, and alone when nothing in the repository changed and the recorded run was complete. A
   forced lane records too, but runs every file. The merge gate, `--all` and `--no-post` never read or write the record;
