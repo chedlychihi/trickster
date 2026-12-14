@@ -52,7 +52,7 @@ test("awayEndedAt that is garbage or in the future blocks nothing; one 48 h old 
 test("the user's next prompt (even a quick answer) clears awayEndedAt and says the summary waited; a not-the-user frame does not", (t) => {
   const p = owned(t);
   set(p, "trickster.awayEndedAt", hoursAgo(0.5));
-  assert.equal(ctx(prompt(p, "Another Claude session sent a message: hi")), "");
+  assert.match(ctx(prompt(p, "Another Claude session sent a message: hi")), /^News for the user\?[^\n]*$/, "a frame adds only the news line (#339)");
   assert.ok(get(p, "trickster.awayEndedAt"), "a frame leaves it");
   assert.match(ctx(prompt(p, "ok")), /Away ended at .*the summary waited for you/);
   assert.equal(get(p, "trickster.awayEndedAt"), null);
@@ -186,6 +186,6 @@ test("the hook: questions, requests and 'I'm back from dinner' keep Away and awa
     assert.equal(get(p, "trickster.awayUntil"), null, text);
   }
   goAway(p, until);
-  assert.equal(ctx(prompt(p, "Another Claude session sent a message: hi")), "");
+  assert.match(ctx(prompt(p, "Another Claude session sent a message: hi")), /^News for the user\?[^\n]*$/, "a frame adds only the news line (#339)");
   assert.equal(get(p, "trickster.mode"), "away");
 });
