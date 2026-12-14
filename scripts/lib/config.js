@@ -84,6 +84,7 @@ const SCHEMA = obj({
   lanes: list(obj(LANE, ["name", "command", "files"])),
   fallbackLane: str,
   releaseRunsAll: bool,
+  agentsBand: bool, // #937: the band above the message box (hooks/band), top level; not under ui, which turns the picture gates on
   heavySlots: int(1, 8), // the most heavy jobs at once (1 in Light mode or under load), #438 Fix 9a
   load: obj({ minUsablePercent: int(0, 100), maxBusyPercent: int(1, 100), timeoutFactor: int(1, 10) }), // #714: when the machine counts as loaded
   env: obj({ pass: list(rule(str, (value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), "must be an environment variable name")) }),
@@ -182,6 +183,7 @@ const DEFAULTS = {
   lanes: [],
   fallbackLane: null,
   releaseRunsAll: true,
+  agentsBand: true,
   heavySlots: 2,
   load: { minUsablePercent: 50, maxBusyPercent: 50, timeoutFactor: 3 },
   env: { pass: [] },

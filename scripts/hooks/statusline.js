@@ -16,6 +16,8 @@ const GREY = [150, 150, 150], ORANGE = [230, 145, 56], RED = [224, 80, 80];
 const COLOURS = { blue: [86, 156, 214], cyan: [86, 182, 194], green: [152, 195, 121], yellow: [229, 192, 123], orange: ORANGE, purple: [198, 120, 221], pink: [224, 108, 180], red: RED, gray: GREY };
 
 const clean = (value) => (typeof value === "string" ? value.replace(/[\x00-\x1f\x7f-\x9f]/g, "") : "");
+// #937: every agent row starts with this invisible mark (SGR 22;55: normal weight, not overlined) so the agents band, which draws the same agents, cuts them (hooks/band/draw.mjs AGENT_MARK)
+const AGENT_MARK = "\x1b[22;55m";
 const paint = (rgb, text) => `\x1b[38;2;${rgb.join(";")}m${text}\x1b[39m`;
 
 function firstLine(input, cwd, where) {
@@ -58,8 +60,8 @@ function layout(agents, width, now) {
   const columns = Math.max(1, Math.floor((Number(width) || 0) / CELL));
   const shown = agents.slice(0, ROWS * columns);
   const rows = [];
-  for (let at = 0; at < shown.length; at += columns) rows.push(shown.slice(at, at + columns).map((agent) => cell(agent, now)).join("").trimEnd());
-  if (agents.length > shown.length) rows.push(`+${agents.length - shown.length} more`);
+  for (let at = 0; at < shown.length; at += columns) rows.push(AGENT_MARK + shown.slice(at, at + columns).map((agent) => cell(agent, now)).join("").trimEnd());
+  if (agents.length > shown.length) rows.push(`${AGENT_MARK}+${agents.length - shown.length} more`);
   return rows;
 }
 
