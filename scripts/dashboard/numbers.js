@@ -68,4 +68,11 @@ function numbersOf(state) {
   return { finished: windows(state.list.items.map((item) => time(item.doneAt)).filter(Number.isFinite)), runs: windows(rows.map((row) => time(row.at))), caught: windows([...caught.values()]) };
 }
 
-module.exports = { checkParts, agentUsual, numbersOf, allAgentRuns, middle };
+/** `data` of rows.js stateData with the new fields of value 1 and `status.needsList` */
+function newState(state, data) {
+  const { needsList } = require("./needs"), { planData } = require("./status-band");
+  const withRuns = { ...state, allAgentRuns: allAgentRuns(state.store.dir, state.now) };
+  return { ...data, status: { ...data.status, needsList: needsList(state) }, checks: checkParts(state, data.checks), agents: agentUsual(withRuns, data.agents), plan: planData(state), numbers: numbersOf(state) };
+}
+
+module.exports = { newState, checkParts, agentUsual, numbersOf, allAgentRuns, middle };

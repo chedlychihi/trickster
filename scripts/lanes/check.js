@@ -46,10 +46,10 @@ async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map
   if (cap.capped) console.log(capWarning(cap));
   const crash = new AbortController(); // #706: a lane that threw stops the ones beside it
   const signal = AbortSignal.any([run.signal, crash.signal]);
-  const runOne = async ({ lane, index }, side) => {
+  const runOne = async ({ lane, index }, side, batch) => {
     // #228: the ship's check stops at its first red lane; the lanes after it are named, never run
     if ((failFast || handlers[lane.name]) && run.record.lanes.some((one) => one.status === "red")) { run.end(index, { name: lane.name, status: "unrun", seconds: 0, reason: "an earlier lane is red" }); return; }
-    run.start(index);
+    run.start(index, batch);
     // Approval precedes even a cache hit, so an unapproved changed command cannot borrow a green result.
     const approved = await approve(trust, lane.command, { pass, lane: lane.name, root, testGlob: lane.testGlob });
     let result;
