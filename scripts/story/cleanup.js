@@ -12,7 +12,7 @@ const { carryOut, removeFolder } = require("./worktree-do");
 const { openStore } = require("./store");
 const kinds = require("./cleanup-kinds");
 
-const KINDS = ["worktrees", "branches", "GitHub branches", "saved versions", "agents", "runs"];
+const KINDS = ["worktrees", "branches", "GitHub branches", "saved versions", "agents", "runs", "temp folders"];
 const OF = { worktree: "worktrees", branch: "branches", "GitHub branch": "GitHub branches" };
 const ROUTINE = /^(newest 5|current|before the current|named by)/;
 const USAGE = "usage: trickster cleanup [--dry-run]";
@@ -95,6 +95,7 @@ function sweep(ctx, { dry, first: firstTime = false, knob = "on" }) {
       guard("saved versions", () => (found.trees ? kinds.versions(ctx, found.trees, { dry: stop }) : EMPTY()));
       guard("agents", () => kinds.agents(ctx, found.merged, { dry: stop, list }));
       guard("runs", () => kinds.runs(ctx, { dry: stop }));
+      guard("temp folders", () => require("../lib/own-temp").sweep({ dry: stop })); // #920: the run folders whose process is gone
       if (!dry && !firstTime) writeJson(path.join(ctx.state, "cleanup-ran.json"), { at: new Date().toISOString() });
       return [...(firstTime ? [FIRST] : dry ? ["Dry run: nothing removed"] : []), ...lines(report)];
     });

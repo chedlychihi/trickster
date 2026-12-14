@@ -112,6 +112,8 @@ function doctor() {
   if (state.dir) lines.push(`pinned copy: ${state.dir}, verified (sha256 ${state.sha.slice(0, 12)})`);
   const shimNote = require("../scripts/install/shim").shimNote(); // a note: the exit code stays
   if (shimNote) lines.push(shimNote);
+  const tempNote = require("../scripts/lib/own-temp").problem(); // #920
+  if (tempNote) lines.push(tempNote);
   let configProblem = null;
   if (state.top && state.skip === undefined) {
     try {
@@ -204,6 +206,7 @@ function main(argv) {
   if (command === "--version") { console.log(VERSION); return 0; }
   if (!command || [command, ...rest].some((arg) => arg === "--help" || arg === "-h")) { console.log(USAGE); return 0; }
   if (command === "hook") return hook(rest[0]);
+  ownTemp();
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
   if (command === "worktree") return require("../scripts/story/worktrees").main(rest);
   if (command === "cleanup") return require("../scripts/story/cleanup").main(rest);

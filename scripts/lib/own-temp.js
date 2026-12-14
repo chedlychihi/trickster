@@ -85,6 +85,14 @@ function begin({ main = mainOf(), env = process.env, shortTemp = false } = {}) {
   return { dir, owned: true, why: null, end };
 }
 
+/** The entry point's call (bin/trickster.js): the run's folder for the project the working folder is in; with runtime.shortTemp (Windows) in its short form */
+function enter(cwd = process.cwd()) {
+  const main = mainOf(cwd);
+  let shortTemp = false;
+  if (process.platform === "win32") { try { shortTemp = !!require("./config").loadConfig(main)?.runtime?.shortTemp; } catch { /* the config's own check reports it */ } }
+  return begin({ main, shortTemp });
+}
+
 const problem = () => (lastWhy ? `own temp root unusable (${lastWhy}): the system's temp folder is used` : null);
 
 /** The system's temp values back in `out` (from `from`'s TRICKSTER_SYSTEM_TEMP), the run folder's variables dropped: for a program that outlives its starter */
@@ -129,7 +137,7 @@ function sweep({ dry = false, processes = listProcesses } = {}) {
     const dir = path.join(base, one.key, one.name), label = `temp folder ${one.key}/${one.name}`;
     const now = alive.get(one.pid);
     const doubt = alive.has(one.pid) && (now === null || now === undefined || Math.abs(now - one.start) <= SAME_START_MS);
-    if (doubt) { out.kept.push([label, now == null ? "its process's start cannot be read" : "its process runs"]); left.set(one.key, left.get(one.key) + 1); continue; }
+    if (doubt) { out.kept.push([label, now == null ? "its process's start cannot be read" : "current run: its process runs"]); left.set(one.key, left.get(one.key) + 1); continue; }
     if (!dry && !remove(dir)) { out.kept.push([label, "not removed (in use)"]); left.set(one.key, left.get(one.key) + 1); continue; }
     out.removed += 1;
   }
@@ -141,4 +149,4 @@ function sweep({ dry = false, processes = listProcesses } = {}) {
   return out;
 }
 
-module.exports = { rootOf, useRoot, keyOf, mainOf, begin, problem, putBack, sweep };
+module.exports = { rootOf, useRoot, keyOf, mainOf, begin, enter, problem, putBack, sweep };
