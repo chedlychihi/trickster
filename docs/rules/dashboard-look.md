@@ -53,3 +53,7 @@ Deltas only for this repo's dashboard, drawn in `docs/specs/pictures/dashboard-p
 - Image modal: a title ("#id picture n of m"), Previous / Next / close, Esc closes.
 - Needs you: a popover under the header pill with the question, an answer box, Open and Answer; the same box sits
   in the peek. (Mock states: the board has no story that needs an answer today.)
+
+## New frame (`/new`, #405)
+
+Sidebar 212 px, header 56 px, the page in a 12 px rounded panel; loading is grey blocks of the page's layout without motion; a lost connection is a red line in the header, never a shift. Values come from `docs/specs/pictures/new-dashboard.html`, by name from `tokens.js`.
