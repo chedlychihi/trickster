@@ -41,8 +41,8 @@ after the security spec pass (handoff `377-security-spec.md`, N1-N9 and A1-A33 t
    (trickster doctor --setup)"), one line per missing tool ("Missing tool <name>: you run <install>; trickster never
    runs it", or "Missing tool <name>" without an install); each line one line (controls and line breaks removed), at most 300 characters. Hooks print them as
    `systemMessage` (the user sees them), never in `additionalContext`.
-3. Suggested tools. `tools.suggested` is a list of `{ name, install }` (`install` optional); the default is the same
-   six names (rtk, caveman, ponytail, graphify, ui-ux-pro-max, humanizer) as objects. `name` matches
+3. Suggested tools. `tools.suggested` is a list of `{ name, install }` (`install` optional); the default is
+   `rtk` alone, as an object (#908; it was six names). `name` matches
    `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`; `install` is one line of at most 200 characters with no C0/C1 control, DEL,
    U+2028/2029 or bidi control (U+202A-202E, U+2066-2069); its error never echoes the value. The `to: 7` step turns
    each plain name into `{ name }` (config FORMAT 7). `install` is only printed, never run, and is read only from the
@@ -100,7 +100,7 @@ Running an install; a restart route; the graph's semantic (LLM) pass; a PC-wide 
 Old tests: test/story-readers.test.js "dashboard start" tests are rewritten (the launcher gets `code`, kept means same
 sha; "one from another folder is replaced" becomes "never stopped, a new one started", A4); every other test kept.
 
-- Tools (test/switch-part-c-tools.test.js): defaults are six `{ name }`; schema accepts `{ name, install }`, refuses a
+- Tools (test/switch-part-c-tools.test.js): defaults are `rtk` alone as `{ name }` (#908); schema accepts `{ name, install }`, refuses a
   bad name (`..\..\x`, `a b`, 65 characters; A15) and a bad install (ESC, CR, LF, U+2028, U+202E, U+2066, 201
   characters; A14) naming `tools.suggested[0].install` without echoing it; `to: 7` turns names into objects (A17);
   `suggestedTools` reads origin/<base> only, a worktree's own entry ignored (A13); `trickster tools` prints the
