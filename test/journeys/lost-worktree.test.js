@@ -46,7 +46,7 @@ test("a lost worktree: commit refused in the folder, with cd and with -C; doctor
   assert.ok(fs.statSync(path.join(folder, ".git")).isFile(), "the .git file is back");
   assert.equal(gitIn(folder, "branch", "--show-current").trim(), "feature/lost-one");
   assert.equal(fs.readFileSync(path.join(folder, "kept.txt"), "utf8"), "changed é\n");
-  assert.equal(gitIn(folder, "-c", "core.quotepath=false", "status", "--porcelain").trim().split(/\r?\n/).sort().join("|"), " M kept.txt|?? new é.txt");
+  assert.equal(gitIn(folder, "-c", "core.quotepath=false", "status", "--porcelain").trimEnd().split(/\r?\n/).sort().join("|"), ' M kept.txt|?? "new é.txt"');
   assert.equal(gates("Bash", folder, "git commit -m x").code, 0, "the commit is allowed again");
   assert.equal(trickster(p.main, ["doctor"]).stdout.includes("lost its .git file"), false, "doctor names nothing now");
 });
