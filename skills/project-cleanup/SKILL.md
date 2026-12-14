@@ -18,4 +18,4 @@ hand-off (they never expire); never another person's branch.
 3. **Old runs**: check results, runs, screenshots and logs in `.trickster/` older than `state.retentionDays`
    (default 30; the automatic cleanup comes with the runs in phase 5).
 4. **Temp files** in the scratchpad of past sessions: only what this project wrote there.
-5. `git worktree prune`, then one line per kind: what went, what stayed and why.
+5. `trickster doctor` first; repair each folder it names as lost with `trickster worktree repair <folder>`; `git worktree prune` only when it names none (it would forget them); then one line per kind: what went, what stayed and why.
