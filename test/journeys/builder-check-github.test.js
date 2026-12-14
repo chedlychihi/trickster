@@ -16,7 +16,6 @@ const { gitIn, ROOT } = require("../helpers/project");
 const { NAMES, run, both } = require("../helpers/ci-clock");
 const { openStore } = require("../../scripts/story/store");
 
-const T = { timeout: 240000 };
 const ARGS = ["--no-post", "--story", "1"];
 const FIRST = /^#(?:a-)?1: Story 1 é \(draft\)$/;
 const rows = (p) => fs.readFileSync(path.join(p.state, "runs.jsonl"), "utf8").trim().split("\n").map(JSON.parse).filter((row) => row.kind === "check");
@@ -46,7 +45,7 @@ function onGithub(t, extra) {
   return p;
 }
 
-test("work --checks github, then the builder's check: a draft opens once, GitHub's green is the row, no lane runs here, no PR fact", T, (t) => {
+test("work --checks github, then the builder's check: a draft opens once, GitHub's green is the row, no lane runs here, no PR fact", { timeout: 240000 }, (t) => {
   const p = project(t);
   const set = p.work("--checks", "github");
   assert.equal(set.status, 0, p.say(set));
@@ -75,7 +74,7 @@ test("work --checks github, then the builder's check: a draft opens once, GitHub
   assert.equal(calls(p, "pr", "create").length, 1);
 });
 
-test("a red run: each failed job, the failing tests' names, at most 40 clean log lines and the run's address; a fix and the same command go green", T, (t) => {
+test("a red run: each failed job, the failing tests' names, at most 40 clean log lines and the run's address; a fix and the same command go green", { timeout: 240000 }, (t) => {
   const p = onGithub(t);
   const link = "https://github.com/acme/shop/actions/runs/7/job/9";
   p.checks([run(NAMES[0], "fail", { link }), run(NAMES[1])]);
@@ -100,7 +99,7 @@ test("a red run: each failed job, the failing tests' names, at most 40 clean log
   assert.equal(rows(p).at(-1).sha, headOf(p));
 });
 
-test("not finished or not reachable: exit 3 with 'run the same command again'; the same command joins the run, no second draft", T, (t) => {
+test("not finished or not reachable: exit 3 with 'run the same command again'; the same command joins the run, no second draft", { timeout: 240000 }, (t) => {
   const p = onGithub(t);
   p.checks(both("pending"));
   const slow = p.check();
@@ -119,7 +118,7 @@ test("not finished or not reachable: exit 3 with 'run the same command again'; t
   assert.equal(rows(p).at(-1).on, "github");
 });
 
-test("no run started within the wait and a conflict with the base are red (1), each with its words", T, (t) => {
+test("no run started within the wait and a conflict with the base are red (1), each with its words", { timeout: 240000 }, (t) => {
   const p = onGithub(t);
   put(p.dir, "github.json.checks", "{}");
   const none = p.check();
@@ -133,7 +132,7 @@ test("no run started within the wait and a conflict with the base are red (1), e
   assert.ok(!rows(p).some((row) => row.status === "green"));
 });
 
-test("somebody else pushed to the branch: the push is refused and their commit stays", T, (t) => {
+test("somebody else pushed to the branch: the push is refused and their commit stays", { timeout: 240000 }, (t) => {
   const p = onGithub(t);
   assert.equal(p.check().status, 0);
   const env = { ...process.env, GIT_AUTHOR_NAME: "o", GIT_AUTHOR_EMAIL: "o@example.test", GIT_COMMITTER_NAME: "o", GIT_COMMITTER_EMAIL: "o@example.test" };
@@ -147,7 +146,7 @@ test("somebody else pushed to the branch: the push is refused and their commit s
   assert.ok(!calls(p).some((args) => args.includes("--force")));
 });
 
-test("a dirty tree and a red lint stop the check before any push or draft", T, (t) => {
+test("a dirty tree and a red lint stop the check before any push or draft", { timeout: 240000 }, (t) => {
   const p = onGithub(t);
   put(p.wt, "B/only.txt", "edited and not committed\n");
   const dirty = p.check();
@@ -162,7 +161,7 @@ test("a dirty tree and a red lint stop the check before any push or draft", T, (
   assert.equal(calls(p, "pr", "create").length, 0);
 });
 
-test("--here runs the lanes on this PC once: no push, no draft", T, (t) => {
+test("--here runs the lanes on this PC once: no push, no draft", { timeout: 240000 }, (t) => {
   const p = onGithub(t);
   const here = p.check([...ARGS, "--here"]);
   assert.equal(here.status, 0, here.out);
@@ -171,7 +170,7 @@ test("--here runs the lanes on this PC once: no push, no draft", T, (t) => {
   assert.equal(calls(p, "pr", "create").length, 0);
 });
 
-test("a run for another commit and an unread run never prove green; cancelled answers 3; --all uses GitHub too", T, (t) => {
+test("a run for another commit and an unread run never prove green; cancelled answers 3; --all uses GitHub too", { timeout: 240000 }, (t) => {
   const p = onGithub(t);
   p.commit("A/ci-badsha", "wrong head\n");
   const wrong = p.check();
@@ -192,7 +191,7 @@ test("a run for another commit and an unread run never prove green; cancelled an
   assert.equal(count(p, "B"), 0);
 });
 
-test("a draft: merge refuses it, back on the PC the check runs here and the draft stays, ship takes it (edit, then ready, no new run, the PR fact)", T, (t) => {
+test("a draft: merge refuses it, back on the PC the check runs here and the draft stays, ship takes it (edit, then ready, no new run, the PR fact)", { timeout: 240000 }, (t) => {
   const p = onGithub(t);
   assert.equal(p.check().status, 0);
   const sha = pushed(p);
