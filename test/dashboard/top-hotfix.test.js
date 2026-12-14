@@ -115,15 +115,17 @@ test("Status and In flight are one component: the same frame, label cell and cou
 
 test("the sidebar Checks badge counts the failed check runs and says so on hover", T, async (t) => {
   const where = statusProject(t);
-  where.record("3100-red", { at: stamp(120000), pid: 1, branch: "fix/a-7-filters", sha: "e".repeat(7), pr: 12, story: 7, lanes: [{ name: "unit", status: "red", seconds: 30 }] });
+  where.record("3100-red", { at: stamp(120000), pid: 1, branch: "fix/a-14-stalled", sha: "e".repeat(7), story: 14, lanes: [{ name: "unit", status: "red", seconds: 30 }] }); // #947: a red run of #7 is no row, a reviewer works on #7; #14 has no agent
   const badge = oneByAttr(await get(await serve(t, where.main), "/api/part/nav-counts"), "data-count", "checks");
 
-  assert.equal(text(oneByAttr(badge, "data-ui", "pill")), "2");
-  assert.match(attr(badge, "title"), /^2 red runs$/);
+  assert.equal(text(oneByAttr(badge, "data-ui", "pill")), "1");
+  assert.match(attr(badge, "title"), /^1 red run$/);
 });
 
 test("one failed run: the badge says 1 red run", T, async (t) => {
-  const badge = oneByAttr(await get(await serve(t, statusProject(t).main), "/api/part/nav-counts"), "data-count", "checks");
+  const where = statusProject(t);
+  where.record("3050-red", { at: stamp(30000), pid: 1, branch: "fix/a-14-stalled", sha: "d".repeat(7), story: 14, lanes: [{ name: "unit", status: "red", seconds: 30 }] }); // #947: the fixture's own red run is of #7, where a reviewer works: no row; this one counts
+  const badge = oneByAttr(await get(await serve(t, where.main), "/api/part/nav-counts"), "data-count", "checks");
 
   assert.equal(text(oneByAttr(badge, "data-ui", "pill")), "1");
   assert.equal(attr(badge, "title"), "1 red run");
@@ -144,6 +146,6 @@ test("the Checks badge counts only red runs still open: a branch no open story h
   where.record("3500-main-old", { at: stamp(900000), pid: 1, branch: "main", sha: "c".repeat(7), lanes: [{ name: "unit", status: "red", seconds: 30 }] });
   const badge = oneByAttr(await get(await serve(t, where.main), "/api/part/nav-counts"), "data-count", "checks");
 
-  assert.equal(text(oneByAttr(badge, "data-ui", "pill")), "2", "fix/a-7-filters (open) and main's latest");
-  assert.equal(attr(badge, "title"), "2 red runs");
+  assert.equal(text(oneByAttr(badge, "data-ui", "pill")), "1", "main's latest only (#947: fix/a-7-filters has a reviewer at work, so it is no row)");
+  assert.equal(attr(badge, "title"), "1 red run");
 });

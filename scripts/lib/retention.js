@@ -20,8 +20,13 @@ function cleanState(stateDir, { retentionDays = 30, now = Date.now(), dryRun = f
         if (now - fs.lstatSync(path.join(dir, name)).mtimeMs <= maxAge) continue;
         if (!dryRun) fs.rmSync(path.join(dir, name), { recursive: true, force: true });
         done.removed.push(rel);
+        // a record that goes takes its part logs along (<id>.<n>.log, #947)
+        if (kind === "checks" && name.endsWith(".json")) for (const log of fs.readdirSync(dir).filter((one) => one.startsWith(`${name.slice(0, -5)}.`) && /\.\d+\.log$/.test(one))) {
+          if (!dryRun) fs.rmSync(path.join(dir, log), { force: true });
+          done.removed.push(`${kind}/${log}`);
+        }
       } catch (error) {
-        done.failed.push({ path: rel, error: error.message });
+        if (error.code !== "ENOENT") done.failed.push({ path: rel, error: error.message }); // a log taken with its record is gone already
       }
     }
   }
