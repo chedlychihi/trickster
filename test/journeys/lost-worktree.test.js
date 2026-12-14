@@ -18,7 +18,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, gitIn } = require("../helpers/project");
-const { norm, real, refusal, tree, lostWithWork, copy } = require("../helpers/lost-worktree");
+const { norm, real, shown, refusal, tree, lostWithWork, copy } = require("../helpers/lost-worktree");
 const { runGates, GATES } = require("../../scripts/hooks/shell-gates");
 const { clock } = require("../../scripts/hooks/git-flags-parse");
 
@@ -41,7 +41,7 @@ test("a lost worktree: commit refused in the folder, with cd and with -C; doctor
   const line = norm(doctor.stdout).split(/\r?\n/).find((one) => one.includes(norm(real(folder))));
   assert.ok(line, `doctor names the folder: ${say(doctor)}`);
   assert.match(line, /lost its \.git file/);
-  assert.ok(line.includes(`trickster worktree repair ${norm(real(folder))}`), line);
+  assert.ok(line.includes(`trickster worktree repair ${shown(folder)}`), line);
   const repair = trickster(p.main, ["worktree", "repair", folder]);
   assert.equal(repair.status, 0, say(repair));
   assert.ok(fs.statSync(path.join(folder, ".git")).isFile(), "the .git file is back");

@@ -11,7 +11,9 @@ const WORDS = { add: "-A", commit: '-m "msg é"', checkout: "main", switch: "mai
 const norm = (text) => String(text).replace(/\\/g, "/");
 const real = (folder) => fs.realpathSync.native(folder);
 /** the refusal, with the folders by their real names and forward slashes (the spec's text) */
-const refusal = (folder, main) => `this folder lost its .git file: git would change ${norm(real(main))}: run trickster worktree repair ${norm(real(folder))}`;
+/** the folder as a pasted command takes it: bare when only plain characters, else in single quotes ('' for a quote): nothing in it runs in PowerShell or Git Bash */
+const shown = (folder) => (/^[\w./:@%+=,-]+$/.test(norm(real(folder))) ? norm(real(folder)) : `'${norm(real(folder)).replace(/'/g, "''")}'`);
+const refusal = (folder, main) => `this folder lost its .git file: git would change ${norm(real(main))}: run trickster worktree repair ${shown(folder)}`;
 
 /** a worktree inside the project, in `trees é/<name>`; `lose`: its `.git` file goes; `gone`: its folder goes too (git still lists it) */
 function tree(p, name, { lose = false, gone = false } = {}) {
@@ -91,4 +93,4 @@ function forms(F, tail, { main, outside, sub = null }) {
   return out;
 }
 
-module.exports = { WORDS, norm, real, refusal, tree, lostWithWork, shared, copy, forms, shortOf };
+module.exports = { WORDS, norm, real, shown, refusal, tree, lostWithWork, shared, copy, forms, shortOf };

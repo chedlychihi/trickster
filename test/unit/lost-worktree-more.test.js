@@ -9,7 +9,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, gitIn } = require("../helpers/project");
-const { norm, real, tree, shared, copy } = require("../helpers/lost-worktree");
+const { norm, real, shown, refusal, tree, shared, copy } = require("../helpers/lost-worktree");
 
 const fixed = shared({ after: (fn) => test.after(fn) });
 const gate = require("../../scripts/hooks/lost-worktree").gate;
@@ -63,7 +63,15 @@ test("doctor prints a folder name with $& as it is", { timeout: 120000 }, (t) =>
   const lines = require("../../scripts/hooks/lost-worktree").notes(p.main);
   assert.equal(lines.length, 1);
   assert.ok(lines[0].startsWith(`warning: ${norm(real(lost))} lost its .git file`), lines[0]);
-  assert.ok(lines[0].includes(`trickster worktree repair ${norm(real(lost))}`), lines[0]);
+  assert.ok(lines[0].includes(`trickster worktree repair ${shown(lost)}`), lines[0]);
+});
+
+test("the printed repair command takes a folder with spaces, $( ), a backtick and ; as one quoted word", { timeout: 120000 }, (t) => {
+  const p = copy(t), lost = tree(p, "odd `tick`;$(x) it", { lose: true });
+  const text = refusal(lost, p.main), line = require("../../scripts/hooks/lost-worktree").notes(p.main)[0];
+  assert.match(text, /repair '[^']*odd `tick`;\$\(x\) it'$/);
+  assert.ok(refused(judge("Bash", lost, "git commit -m x")) && norm(judge("Bash", lost, "git commit -m x").message).includes(text));
+  assert.ok(line.endsWith(`repair ${shown(lost)}`), line);
 });
 
 test("repair refuses a folder whose real path is inside another repository", { timeout: 120000 }, (t) => {

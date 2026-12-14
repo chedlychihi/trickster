@@ -13,7 +13,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { WORDS, norm, real, refusal, forms, shared, copy, tree } = require("../helpers/lost-worktree");
+const { WORDS, norm, real, shown, refusal, forms, shared, copy, tree } = require("../helpers/lost-worktree");
 
 const TOOLS = ["Bash", "PowerShell"];
 const fixed = shared({ after: (fn) => test.after(fn) }); // one fixture for the file, removed when the file ends
@@ -45,7 +45,7 @@ for (const [word, args] of Object.entries(WORDS)) {
 test("the refusal names the main folder and the worktree's own root, also for a session in a subfolder", { timeout: 120000 }, () => {
   const f = fx(), result = judge("Bash", f.sub, "git commit -m x");
   assert.ok(refused(result), "refused");
-  assert.ok(norm(result.message).includes(`this folder lost its .git file: git would change ${norm(real(f.main))}: run trickster worktree repair ${norm(real(f.lost))}`), result.message);
+  assert.ok(norm(result.message).includes(`this folder lost its .git file: git would change ${norm(real(f.main))}: run trickster worktree repair ${shown(f.lost)}`), result.message);
 });
 
 for (const word of ["status", "log", "diff"]) {
