@@ -167,7 +167,7 @@ test("the To do column stands in the order of work: what the plan does next with
   while (page.$(`${column} .more`)) page.$(`${column} .more`).click(); // the column draws five first, the rest on a click
   const todo = (await stateOf(dashboard)).plan.todo;
   assert.deepEqual(ids(page, `${column} [data-card]`), todo.map((one) => one.id), "the order is the server's");
-  assert.deepEqual(page.$$(`${column} [data-group]`).map((el) => words(el)), ["Next in the plan", "Late", "Other"]);
+  assert.deepEqual(page.$$(`${column} [data-group]`).map((el) => words(el)), ["Next in the plan", "Speed", "Late", "Other"]);
   assert.deepEqual(page.$$(`${column} [data-card-place]`).map((el) => words(el)), ["1", "2", "3", "4", "5", "6"], "the place of the next ones, as a small number");
   const every = page.$$(`${column} [data-card]`).length;
   const filtered = await board(t, dashboard, { address: "/new?f=needs" });
