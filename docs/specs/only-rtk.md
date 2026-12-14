@@ -21,7 +21,7 @@ Reuse: `scripts/install/shim.js` (the folder `~/.trickster/bin`, the fake-regist
   `RUNNERS` (how the guard reads through `sudo` and `env`), `scripts/lib/artifacts.js` (safe writes). New: the download with its checksum; none exists (searched `sha256`, `fetch(` under `scripts`).
 Not included: updating rtk by itself; rtk's telemetry (off unless the user turns it on, and setup never does); rtk for other assistants; uninstalling tools a user already has; the rules that use
   `ui-ux-pro-max` or `humanizer` when a user has them (value 2); finding an npm-installed `claude.cmd` (issue 78): another concern, it goes to #881.
-Build rules a to j: docs/features/only-rtk-build.md.
+Build rules a to k: docs/features/only-rtk-build.md.
 Open questions: none.
 
 ## Use cases
@@ -62,8 +62,8 @@ Leaving and off:
    The hook is written last, and only when `rtk` runs by its bare name in a new shell, because rtk's hook turns `git status` into `rtk git status`: without the PATH every command would fail. On macOS and Linux the
    PATH line is printed for the shell profile, as for the shim, and a second `--rtk` then writes the hook. The last line says: restart Claude Code.
 5. Any failure leaves the PC as it was, gives one line, and setup goes on. An rtk already on the PATH is never replaced: the line names its version and says it is not the tested one, and only the hook is offered.
-   rtk's own hook (an entry of the user's settings that runs exactly `rtk hook claude`, by any path) can skip ask rules: `--rtk` puts the safety step in its place, says so in one line, keeps the old entry in the record,
-   and `--remove-rtk` puts it back. Setup's line on rtk names this when that hook is on. Any other entry that names rtk (`rtk-rewrite`, a project's settings): named, nothing is written, two rewriting hooks would fight. Without rtk, trickster does what it does today.
+   rtk's own hook (an entry of the user's settings that runs exactly `rtk hook claude`, by any path) can skip ask rules: `--rtk` puts the safety step in its place and says so;
+   `--remove-rtk` puts it back (Build rule k). Any other entry that names rtk (`rtk-rewrite`, a project's settings): named, nothing is written, two rewriting hooks would fight. Without rtk, trickster does what it does today.
 6. The hook entry runs a safety step of trickster, a file in `~/.trickster/bin` that `--rtk` copies there, for Bash only. The step asks `rtk hook claude` (the program's full path) and passes its answer on only when that
    takes away no question or refusal the user has today, and adds no new question; else it prints nothing and the command runs as typed:
    - an ask or deny rule of the user, the project, the project's local settings or the managed settings could name the command or a part of it → as typed; in doubt it could; a settings file that cannot be read → as typed.

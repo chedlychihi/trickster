@@ -1,6 +1,6 @@
 # Only rtk: how it is built (#908)
 
-Part of docs/specs/only-rtk.md, which cites these rules as "Build rules a to j".
+Part of docs/specs/only-rtk.md, which cites these rules as "Build rules a to k".
 
 From the two safety reads of 13-12; they say how the values are built and change none of them.
 
@@ -17,4 +17,9 @@ g. One lock in the home folder, not the clone's, is held for all writes of `--rt
    record names what stands and a second `--rtk` finishes it.
 h. Version and checksums are a constant in the code: no variable, setting or project file changes them. A test may move only the address, and only to `http://127.0.0.1:<port>`. The download stops above 20 MB.
 i. `--rtk` and `--remove-rtk` refuse an agent in the command itself too, as `trickster profile` does, not only through Claude Code's question.
-j. The merge waits for the recorded real run: a command an ask rule names still asks, the guard still refuses with both hooks present, and how long the safety step takes per command.
+j. The merge waits for the recorded real run. Done 14-12 on Windows with the real 1.2.1 in a throwaway home: for a command an ask or deny rule names the step prints nothing, so Claude Code
+   handles it as without a hook; the guard judges the typed command beside it (value 7). Per shortened command 257 ms with the step, 86 ms with rtk's own hook (median of 21).
+k. Replacing rtk's own hook (value 5): only the command inside the entry changes, in the settings file in use, and only when the entry's matcher is exactly `Bash`; another matcher is
+   named and nothing is written. The entry takes our timeout, and other hooks in it stay. The old command and timeout go into the record first, then the settings are written once, so a crash leaves
+   a working hook. An `rtk hook claude` entry that `rtk init` adds again later is removed by the next `--rtk`; the record keeps the first one. `--remove-rtk` puts the old command back only
+   when `rtk` still runs by its bare name, else it says in one line that it did not. A settings file of another Claude folder with an rtk hook is named and does not stop the run.
