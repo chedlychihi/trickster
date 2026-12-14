@@ -66,18 +66,19 @@ test("seven at once: at most two lines, +N more hides running and done first, De
   assert.deepEqual([open.more, wholePart(open.source, "more")], [2, ["+2 more"]]);
 });
 
-test("failed and stopped have an own icon and word, the same for every role, a filled and an outlined chip; waits has its own", { timeout: 120000 }, async () => {
+test("failed and stopped have an own icon and word, the same for every role, a filled and an outlined chip; a waiting one shows its time alone, Details says waits", { timeout: 120000 }, async () => {
   for (const role of ["trickster:builder", "trickster:security-reviewer"]) {
     const list = [ended("f", role, 5, "failed", M), ended("s", role, 5, "stopped", M), entry({ id: "w", role, status: "waiting" })];
     const [f, s, w] = groups((await drawn(list, {})).source, "data-agent");
     assert.deepEqual([f.text("state"), f.stateIcon, f.chip], ["failed", "x", "filled"], role);
     assert.deepEqual([s.text("state"), s.stateIcon, s.chip], ["stopped", "square", "outlined"], role);
-    assert.deepEqual([w.text("state"), w.stateIcon], ["waits", "hourglass"], role);
+    assert.deepEqual([w.text("time"), w.text("state") ?? null, w.stateIcon ?? null], ["12 min", null, null], role);
+    assert.doesNotMatch((await drawn(list, {})).source, />waits/, role);
     const alt = (await drawn(list, {})).alt;
     for (const word of ["failed", "stopped", "waits"]) assert.ok(alt.includes(word), `alt says ${word}`);
   }
   const rows = groups((await drawn([entry({ id: "w", status: "waiting" })], { open: true })).source, "data-row");
-  assert.equal(rows[0].text("state"), "waits for its own work");
+  assert.deepEqual([rows[0].text("state"), rows[0].stateIcon], ["waits for its own work", "hourglass"]);
 });
 
 test("a label shows the story, or the job cut at 20 characters; background commands are one label without a role", { timeout: 120000 }, async () => {
