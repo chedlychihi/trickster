@@ -41,6 +41,11 @@ function switchNotes(root) {
   return [...Switches.SWITCHES.map((row) => Switches.switchLine(root, row.name)), ...Switches.notes(root), ...Switches.auditTable(Switches.SWITCHES).map((problem) => `problem: ${problem}`), ...require("../hooks/lost-worktree").notes(root)]; // #919: worktrees that lost their .git file (doctor's own caller stays as it is)
 }
 
+/** The active profile's message limit (#339, rule chat-messages) */
+function workNotes(root, config) {
+  try { const profile = require("../lib/workflow-mode").profileOf(root, config); return [`work: profile ${profile.name}, messageLines ${profile.messageLines}`]; } catch { return []; } // a note only
+}
+
 function run(args) {
   const root = require("../../hooks/pinned").gitPaths(process.cwd())?.top || process.cwd();
   if (args.filter((arg) => FLAGS.includes(arg)).length !== 1) throw new Error("choose one doctor check at a time");
@@ -133,4 +138,4 @@ function ciNotes(config) {
   ] : [];
 }
 
-module.exports = { FLAGS, run, playbookNotes, referenceNotes, laneNotes, tagNotes, ciNotes, switchNotes, mapNotes };
+module.exports = { FLAGS, run, playbookNotes, referenceNotes, laneNotes, tagNotes, ciNotes, switchNotes, mapNotes, workNotes };

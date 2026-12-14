@@ -67,13 +67,12 @@ test("plan.md has no hand-read spec paragraph: plan --path reads the specs (#326
 });
 
 // story #339 (owner 29-11): one fixed status shape in chat
-test("notice.md: one line per changed story, a bold state first, at most one why-line, one example", T, () => {
+// #339 (docs/specs/short-messages.md): the bold-state lines and the 5 lines moved into rule chat-messages (journey short-messages-texts)
+test("notice.md: step 5 points at rule chat-messages and keeps no shape of its own", T, () => {
   const text = read("skills", "orchestrate", "notice.md");
-  assert.match(text, /one line per changed story/);
-  assert.match(text, /Merged, Needs you, Running, Red, Approved/);
-  assert.match(text, /at most one why-line/);
-  assert.match(text, /table only for "where are we"/);
-  assert.match(text, /\n\s*- \*\*Merged\*\* #\d+ \([^)]+\)/, "one example line with a bold state");
+  assert.match(text, /chat-messages/);
+  assert.doesNotMatch(text, /one line per changed story/);
+  assert.doesNotMatch(text, /Merged, Needs you, Running, Red, Approved/);
 });
 
 test("list.md's sweep carries the Clashes in its Path question", T, () => {
