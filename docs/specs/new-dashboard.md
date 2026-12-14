@@ -121,7 +121,7 @@ Test files: `test/journeys/new-base.test.js`, `test/journeys/new-board.test.js`,
 ## Critique
 
 Scope: the owner, 14-12; four reads of the drawings.
-Draft read: ux-reviewer 14-12 at 9dbdf538
+Draft read: ux-reviewer 14-12 at 7943b9ab
 Critic: spec-reviewer 14-12 at 66cc44164, 12 findings
 - The live log has no source → Spec value 9
 - More gates than one; the installed version judges → Spec value 1
