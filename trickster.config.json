@@ -861,6 +861,7 @@
         "test/project-template.test.js",
         "test/fixture-budget.test.js",
         "test/lane-times-leak.test.js",
+        "test/journeys/built-file.test.js",
         "test/journeys/short-messages-hooks.test.js"
       ],
       "testGlob": [
@@ -994,6 +995,7 @@
         "test/project-template.test.js",
         "test/fixture-budget.test.js",
         "test/lane-times-leak.test.js",
+        "test/journeys/built-file.test.js",
         "test/journeys/short-messages-hooks.test.js"
       ]
     }

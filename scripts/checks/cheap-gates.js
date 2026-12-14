@@ -9,6 +9,7 @@ const { git, trustedBranches } = require("../ship/context");
 const { changedFiles } = require("../lanes/plan");
 const { mainCheckout } = require("../lib/main-checkout");
 const { loadConfig } = require("../lib/config");
+const { FINISHED } = require("../lib/finished");
 const { linkedStory } = require("../ship/story");
 const { recordTestsWritten } = require("./tool-facts");
 
@@ -57,6 +58,7 @@ function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } =
 /** Text lint of pre-commit, the merge gates and size tests, by the config's `lint` (off without it). Count lines, accepting a final newline. */
 function lintFile(file, text, { maxLines = 0, specMarker = false, specCases = "block" } = {}) {
   file = file.replace(/\\/g, "/");
+  if (FINISHED.includes(file)) return []; // the built file (#948), docs/specs/built-file-exception.md
   if (!/\.(?:js|md)$/.test(file)) return [];
   const limit = file === "docs/specs/trickster.md" ? Math.max(800, maxLines) : maxLines;
   const lines = String(text).replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n").length;
