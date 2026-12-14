@@ -58,7 +58,9 @@ with a reason. `related` adds no larger check.
 `trickster check --no-post --story <id>` stays; `--here` uses the PC once. It lints, audits and checks other
 stories' files locally. GitHub needs a clean story branch, syncs the base, pushes with hooks and the secret scan, and
 opens or reuses a draft. No heavy slot or local lane. GitHub's plan decides lanes, including with `--all`.
-It takes 3 to 8 minutes, at most 9: exit 0 green; 1 red with jobs, test names, 40 clean log lines and run links;
+It takes 3 to 8 minutes, at most 9 including GitHub reads: exit 0 green; 1 red with jobs, test names, at most
+40 clean log lines per failed job and run links. Pending jobs of an earlier commit do not count as a run starting;
+no run at the pushed commit after 2 minutes is red.
 3 means "run the same command again". A green run at the pushed commit proves the build; the row adds `on: "github"`
 and the tested base. With GitHub on, affected tests are the only Windows tests before merge.
 Ship edits the draft, then ready, then the PR fact; unchanged commit/labels start no second run. Drafts stay Building;

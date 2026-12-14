@@ -7,7 +7,7 @@ function builderCheckOf(root, config) {
 /** #863: the card's "Before you finish" text and proof-list line for the work profile's builderCheck (read at card time) */
 function builderCheckText(root, config) {
   const { name, value } = builderCheckOf(root, config);
-  const where = require("../lib/workflow-mode").checksOf(root, config, { ci: config.prGate?.ci });
+  const where = require("../lib/workflow-mode").checksOf(root, config);
   const place = where.value === "github" ? "On GitHub through a draft PR: 3 to 8 minutes, at most 9; exit 3 means run the same command again. `--here` runs on the PC once; `--all` uses GitHub's lane plan."
     : "On the PC: the time depends on the selected lanes.";
   const windows = "On Windows the affected test files stay the only run on Windows before the merge when GitHub runs the larger check.";

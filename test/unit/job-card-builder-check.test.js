@@ -12,7 +12,7 @@ const { ROOT, PIN, projectTemplate, minimalConfig } = require("../helpers/projec
 const T = { timeout: 60000 };
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").replace(/\r\n?/g, "\n");
-const template = projectTemplate({ config: minimalConfig({ project: { name: "x", owner: "t", brief: "A shop." }, branches: { base: "main" } }) });
+const template = projectTemplate({ config: minimalConfig({ project: { name: "x", owner: "t", brief: "A shop." }, branches: { base: "main" }, prGate: { ci: "github", requiredChecks: ["check (ubuntu-latest)"] } }) });
 test.after(() => { template.check(); template.dispose(); });
 
 /** the builder card's rules for a project whose normal profile has this builderCheck */

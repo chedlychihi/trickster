@@ -11,14 +11,15 @@ function times() {
 
 /** Show the log as data; test names are extracted from all lines before clipping the displayed output. */
 function failed(ctx, repo, entries, timeout) {
-  const runs = new Set();
+  const logs = new Set();
   for (const one of entries.filter((entry) => ["fail", "skipping"].includes(entry.bucket))) {
     console.error(`Failed job: ${clip(one.name, 1)} ${clip(one.link, 1)}`);
-    const id = /\/runs\/(\d+)/.exec(one.link)?.[1];
-    if (!id || runs.has(id)) continue;
-    runs.add(id);
+    const [, id, job] = /\/runs\/(\d+)(?:\/job\/(\d+))?/.exec(one.link) || [];
+    const key = `${id}/${job || ""}`;
+    if (!id || logs.has(key)) continue;
+    logs.add(key);
     try {
-      const log = gh(["run", "view", id, "--repo", repo, "--log-failed"], { cwd: ctx.root, timeout: timeout() });
+      const log = gh(["run", "view", id, "--repo", repo, ...(job ? ["--job", job] : []), "--log-failed"], { cwd: ctx.root, timeout: timeout() });
       const clean = clip(log, Infinity);
       const names = clean.split("\n").map((line) => /(?:not ok \d+ -|✖)\s+(.+)/.exec(line)?.[1]).filter(Boolean);
       for (const name of new Set(names)) console.error(`Failing test: ${name}`);
@@ -31,7 +32,11 @@ async function wait(ctx, { repo, pr, sha, required }) {
   const limit = times(), start = Date.now(), deadline = start + limit.wait;
   // The shortened polling clock is a test seam; starting the fake gh still needs a real process timeout on Windows.
   const shortened = Boolean(process.env.TRICKSTER_CHECK_GITHUB_TIMES);
-  const timeout = () => shortened ? 120000 : Math.max(1, Math.min(15000, deadline - Date.now()));
+  const expired = () => !shortened && Date.now() >= deadline;
+  const timeout = () => {
+    if (expired()) throw new Error("GitHub check not finished within 9 minutes");
+    return shortened ? 120000 : Math.max(1, Math.min(15000, deadline - Date.now()));
+  };
   const view = (fields) => ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", fields], { cwd: ctx.root, timeout: timeout() });
   const head = () => ghJson(["pr", "list", "--repo", repo, "--state", "open", "--head", pr.headRefName,
     "--json", "number,headRefOid,isCrossRepository", "--limit", "100"], { cwd: ctx.root, timeout: timeout() })
@@ -44,27 +49,35 @@ async function wait(ctx, { repo, pr, sha, required }) {
       if (mergeable === "UNKNOWN") mergeable = view("mergeable").mergeable;
       if (mergeable === "CONFLICTING") return done(1, "conflict", "Conflict with the base: resolve, commit, run again");
       const result = readChecks(ctx, repo, pr.number, { timeout: timeout(), diagnostic: true });
-      const checks = result.error ? null : latest(result.checks, repo);
+      let checks = result.error ? null : latest(result.checks, repo);
       const headAfter = head();
-      const verdict = judge({ sha, repo, required, checks, headBefore, headAfter });
-      if (["unread", "moved", "cancelled"].includes(verdict.state)) return done(3, verdict.state, result.error || `GitHub check ${verdict.state}`);
-      if (verdict.state === "red") { failed(ctx, repo, checks, timeout); return verdict; }
-      if (verdict.code === 0) {
-        const heads = new Map();
-        for (const one of checks.filter((entry) => required.includes(entry.name))) {
+      const readVerdict = judge({ sha, repo, required, checks, headBefore, headAfter });
+      if (["unread", "moved", "cancelled"].includes(readVerdict.state)) return done(3, readVerdict.state, result.error || `GitHub check ${readVerdict.state}`);
+      if (readVerdict.state === "red") { failed(ctx, repo, checks, timeout); return readVerdict; }
+      if (checks) {
+        const heads = new Map(), current = [];
+        // Once the required jobs pass, unrelated jobs cannot hold up their proof.
+        const candidates = readVerdict.code === 0 ? checks.filter((one) => required.includes(one.name)) : checks;
+        for (const one of candidates) {
           const id = /\/runs\/(\d+)/.exec(one.link)?.[1];
           if (!heads.has(id)) heads.set(id, runHead(ctx, repo, one.link, { timeout: timeout() }));
-          if (heads.get(id) !== sha.toLowerCase()) return done(3, "unread", "Run is unread or belongs to another commit");
+          const head = heads.get(id);
+          if (!head && required.includes(one.name)) return done(3, "unread", "Run is unread");
+          if (head === sha.toLowerCase()) current.push(one);
+          // Old pending jobs cannot stand in for a run starting at the pushed commit.
+          else if (required.includes(one.name) && (one.bucket !== "pending" || one.cancelled)) return done(3, "unread", "Run belongs to another commit");
         }
+        checks = current;
       }
+      const verdict = judge({ sha, repo, required, checks, headBefore, headAfter });
       // Check the head again after the run metadata as well as after the check list.
       if (verdict.code === 0 && head() !== sha) return done(3, "moved", "PR head moved");
-      if (verdict.code === 0 && mergeable === "MERGEABLE") return verdict;
+      if (verdict.code === 0 && mergeable === "MERGEABLE" && !expired()) return verdict;
       const began = checks?.some((one) => isRun(one, repo));
       if (!began && Date.now() - start >= limit.start) return done(1, "missing", `no run started: ${result.note || "Actions may be disabled, or a run waits for approval"}`);
       if (Date.now() >= deadline) return done(3, "pending", "GitHub check not finished within 9 minutes");
       await new Promise((resolve) => setTimeout(resolve, Math.min(limit.poll, Math.max(1, deadline - Date.now()))));
-    } catch (error) { return done(3, "unread", `GitHub not reachable: ${error.message}`); }
+    } catch (error) { return done(3, expired() ? "pending" : "unread", expired() ? "GitHub check not finished within 9 minutes" : `GitHub not reachable: ${error.message}`); }
   }
 }
 
