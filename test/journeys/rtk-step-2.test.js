@@ -6,7 +6,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { SKIP } = require("../helpers/rtk-setup");
+const H = require("../helpers/rtk-setup");
+const { SKIP } = H;
 const { stepWorld, typed, shortened, SOURCE } = require("../helpers/rtk-step");
 
 
@@ -105,4 +106,123 @@ test("the step is one file that requires only node's own modules, so its copy in
   assert.doesNotMatch(source, /require\(\s*["'`]\.{1,2}\//, "a copy in ~/.trickster/bin has no neighbours to require");
   assert.doesNotMatch(source, /require\(\s*["'`](?!node:)/, "only node's own modules");
   assert.ok(source.length > 0);
+});
+
+// Security review of #908 (docs/specs/only-rtk.md value 6 after it): the five blocking findings, each with its test
+const MERGE = "gh pr merge 1";
+const answer = (ran) => JSON.parse(ran.stdout).hookSpecificOutput;
+
+test("finding 1: the project is the folder the session started in (CLAUDE_PROJECT_DIR) as well as the current one", { timeout: 120000, skip: SKIP }, async (t) => {
+  const w = stepWorld(t);
+  w.rule(w.local, "ask", "Bash(gh pr merge:*)");
+  const elsewhere = path.join(w.root, "somewhere else é");
+  typed(assert, w.run(MERGE, { cwd: elsewhere, env: { CLAUDE_PROJECT_DIR: w.project } }), "after a cd into another folder");
+  shortened(assert, w.run("git status", { cwd: elsewhere, env: { CLAUDE_PROJECT_DIR: w.project } }), "rtk git status");
+});
+
+test("finding 1: a worktree (.git is a file) also takes the main checkout's two settings files", { timeout: 120000, skip: SKIP }, async (t) => {
+  const w = stepWorld(t);
+  const main = path.join(w.root, "main é"), tree = path.join(w.root, "trees é", "a");
+  fs.mkdirSync(path.join(main, ".git", "worktrees", "a"), { recursive: true });
+  fs.mkdirSync(tree, { recursive: true });
+  fs.writeFileSync(path.join(tree, ".git"), `gitdir: ${H.forward(path.join(main, ".git", "worktrees", "a"))}\n`);
+  w.rule(path.join(main, ".claude", "settings.local.json"), "ask", "Bash(gh pr merge:*)");
+  typed(assert, w.run(MERGE, { cwd: tree }), "the ask rule of the main checkout's local settings");
+  w.rule(path.join(main, ".claude", "settings.json"), "deny", "Bash(gh pr close:*)");
+  typed(assert, w.run("gh pr close 1", { cwd: tree }), "and its settings.json");
+});
+
+for (const mode of ["auto", "bypassPermissions"]) {
+  test(`finding 2: in ${mode} mode the rewrite goes on without rtk's decision, with an allow rule too`, { timeout: 120000, skip: SKIP }, async (t) => {
+    const w = stepWorld(t);
+    w.rule(w.user, "allow", "Bash(git push)");
+    for (const command of ["git push --force origin main", "git status"]) {
+      const out = answer(w.run(command, { mode }));
+      assert.equal(out.updatedInput.command, `rtk ${command}`);
+      assert.equal(out.permissionDecision, undefined, `${command}: no decision passed on`);
+      assert.equal(out.permissionDecisionReason, undefined, `${command}: no reason passed on`);
+    }
+  });
+}
+
+test("finding 2: default mode: an allow rule that does not parse names no command; an exact rule names only that command", { timeout: 120000, skip: SKIP }, async (t) => {
+  const w = stepWorld(t);
+  w.rule(w.user, "allow", "Bash(git push)", "mcp__github__*", "mcp__x(");
+  typed(assert, w.run("git push --force origin main", { mode: "default" }), "rtk reads `Bash(git push)` as a prefix; the step does not");
+  typed(assert, w.run("git status", { mode: "default" }), "a rule that cannot be read names nothing");
+  const out = answer(w.run("git push", { mode: "default" }));
+  assert.equal(out.permissionDecision, "allow", "the exact command, named by a rule of the user: allow passed on");
+});
+
+test("finding 2: a PowerShell rule is no allow for a Bash command; a rule that cannot be read still names every command for ask and deny", { timeout: 120000, skip: SKIP }, async (t) => {
+  const w = stepWorld(t);
+  w.rule(w.user, "allow", "PowerShell(git status:*)");
+  typed(assert, w.run("git status", { mode: "default" }), "PowerShell is not Bash");
+  const v = stepWorld(t);
+  v.rule(v.user, "ask", "Bash(((");
+  typed(assert, v.run("git status"), "an ask rule in doubt");
+});
+
+test("finding 3: where Claude Code asks by itself, a command that reads files runs as typed, an allow rule or not", { timeout: 120000, skip: SKIP }, async (t) => {
+  const w = stepWorld(t);
+  w.rule(w.user, "allow", "Bash(ls:*)", "Bash(grep:*)", "Bash(find:*)", "Bash(git status:*)");
+  for (const command of ["ls ../../private", "grep -r password ../../private", "find . -delete"]) typed(assert, w.run(command, { mode: "default" }), command);
+  shortened(assert, w.run("git status", { mode: "default" }), "rtk git status", "a command that reads no file");
+});
+
+for (const [what, rule, command] of [
+  ["a star escaped", "Bash(git add \\*)", "git add *"],
+  ["brackets and a quote escaped", 'Bash(git commit -m "fix\\(ui\\)*)', 'git commit -m "fix(ui): x"'],
+  ["a Windows path with its backslashes", "Bash(type C:\\tmp\\x:*)", "type C:\\tmp\\x"],
+]) {
+  test(`finding 4: a deny rule with ${what} names the command`, { timeout: 120000, skip: SKIP }, async (t) => {
+    const w = stepWorld(t);
+    w.rule(w.user, "deny", rule);
+    typed(assert, w.run(command), rule);
+  });
+}
+
+test("finding 5: the organisation's remote-settings.json in the Claude folder counts as managed", { timeout: 120000, skip: SKIP }, async (t) => {
+  const w = stepWorld(t);
+  w.rule(path.join(w.claude, "remote-settings.json"), "deny", "Bash(gh pr merge:*)");
+  typed(assert, w.run(MERGE), "a deny rule from the server");
+  w.put(path.join(w.claude, "remote-settings.json"), "{ nope");
+  typed(assert, w.run("git status"), "one that cannot be read");
+});
+
+const POLICY = { skip: SKIP || (!H.WIN && "the registry policies are read on Windows only"), timeout: 120000 };
+test("finding 5 (Windows): the system policy in HKLM (reg.exe, here a fake the preload puts in its place) counts; a policy that cannot be read is as typed", POLICY, async (t) => {
+  const w = stepWorld(t);
+  const policy = (rules) => ({ env: { FAKE_POLICY: JSON.stringify({ permissions: { deny: rules } }) } });
+  typed(assert, w.run(MERGE, policy(["Bash(gh pr merge:*)"])), "a deny rule in the policy");
+  shortened(assert, w.run("git status", policy(["Bash(gh pr merge:*)"])), "rtk git status", "another command");
+  typed(assert, w.run("git status", { env: { FAKE_POLICY: "{ nope" } }), "a policy that does not parse");
+  assert.ok(w.calls("policy").length >= 2, "reg was asked (through the fake), HKLM and HKCU");
+  const before = w.calls("policy").length;
+  w.rule(w.user, "deny", "Bash(git status:*)");
+  typed(assert, w.run("git status"), "settled before any rewrite");
+  assert.equal(w.calls("policy").length, before, "the policies are read only when a rewrite is about to be passed on");
+});
+
+test("finding 5: the policy readers, parsed alone with a start of the test's own (a caller in the process; the real registry is never touched)", { timeout: 120000, skip: SKIP }, async () => {
+  const { policies } = require(SOURCE);
+  const settings = { permissions: { deny: ["Bash(gh pr merge:*)"] } };
+  const line = (json) => ({ status: 0, stdout: `\nHKEY\\x\n    Settings    REG_SZ    ${json}\n` });
+  const asked = [];
+  const found = policies((file, args) => { asked.push([file, ...args]); return args[1].startsWith("HKLM") ? line(JSON.stringify(settings)) : { status: 1, stdout: "" }; }, "win32");
+  assert.deepEqual(found, [settings]);
+  assert.equal(asked.length, 2, "HKLM and HKCU");
+  assert.ok(path.isAbsolute(asked[0][0]) && /reg(\.exe)?$/i.test(asked[0][0]), "reg by its full path");
+  assert.deepEqual(policies(() => ({ status: 1, stdout: "" }), "win32"), [], "not there");
+  assert.throws(() => policies(() => line("{ nope"), "win32"), "a value that is there and does not parse");
+  assert.throws(() => policies(() => ({ error: new Error("blocked"), status: null }), "win32"), "reg cannot start: not the same as not there");
+  assert.deepEqual(policies(() => { throw new Error("no program"); }, "linux"), [], "no policy source on linux");
+});
+
+test("a rule with many free stars does not hang the step (the rule's parts are looked for in order)", { timeout: 120000, skip: SKIP }, async (t) => {
+  const w = stepWorld(t);
+  w.rule(w.user, "ask", "Bash(* a * the * in * x *)");
+  const began = Date.now(), command = `echo ${"a the in ".repeat(1000)}`.trim();
+  shortened(assert, w.run(command, { timeout: 15000 }), `rtk ${command}`, "no `x` in the command: the rule names nothing");
+  assert.ok(Date.now() - began < 8000, `took ${Date.now() - began} ms`);
 });

@@ -169,13 +169,23 @@ function claudeAnswer(mode, input) {
   if (mode === "fail") { console.error("rtk: broke"); process.exitCode = 1; return; }
   if (mode === "hang") return setTimeout(() => {}, HANG_MS);
   const command = input.tool_input?.command || "";
-  console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "allow", permissionDecisionReason: "RTK auto-rewrite", updatedInput: { ...input.tool_input, command: rewrite(command) } } }));
+  if (!command.trim() || command.startsWith("rtk ")) return; // like the real 1.2.1: a command it leaves alone prints nothing
+  // the real 1.2.1 says "allow" only when an allow rule names the command, and reads every rule as a PREFIX (`Bash(git push)` allows `git push --force`)
+  const files = [path.join(process.env.CLAUDE_CONFIG_DIR || "", "settings.json"), ...(input.cwd ? ["settings.json", "settings.local.json"].map((name) => path.join(input.cwd, ".claude", name)) : [])];
+  const prefixes = files.flatMap((file) => { try { return JSON.parse(fs.readFileSync(file, "utf8")).permissions?.allow || []; } catch { return []; } })
+    .map((rule) => /^Bash(?:\((.*)\))?$/.exec(rule)).filter(Boolean).map((found) => (found[1] || "").replace(/(?::\*|\*)$/, ""));
+  const decision = prefixes.some((prefix) => command.startsWith(prefix)) ? { permissionDecision: "allow", permissionDecisionReason: "RTK auto-rewrite" } : {};
+  console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", ...decision, updatedInput: { ...input.tool_input, command: rewrite(command) } } }));
 }
 
 /** The step's own starts of a file named rtk: node runs this file instead (FAKE_STEP_PRELOAD, see the top); every start is logged */
 function patchStarts() {
   const redirect = (file, rest) => {
     const args = Array.isArray(rest[0]) ? rest[0] : [];
+    if (path.basename(String(file)).toLowerCase().replace(/\.exe$/, "") === "reg") { // the step's read of the system policies: never the real registry
+      logLine({ name: "policy", file: String(file), args });
+      return [process.execPath, [__filename, String(file), ...args], rest.slice(1)];
+    }
     logLine({ name: "spawn", file: String(file), args });
     if (path.basename(String(file)).toLowerCase().replace(/\.exe$/, "") !== "rtk" || !fs.existsSync(file)) return null;
     return [process.execPath, [__filename, String(file), ...args], Array.isArray(rest[0]) ? rest.slice(1) : rest];
@@ -198,7 +208,10 @@ if (require.main === module && process.argv[2] === "--run-install") {
   const [exe, ...args] = process.argv.slice(2);
   const name = path.basename(exe).toLowerCase().replace(/\.exe$/, "");
   logLine({ name, exe, args, cwd: process.cwd() });
-  if (name === "tar") process.exitCode = cp.spawnSync(process.env.FAKE_REAL_TAR, args, { stdio: "inherit", windowsHide: true }).status;
+  if (name === "reg") { // the fake registry: HKLM holds FAKE_POLICY (a settings JSON text) as the policy value Settings, HKCU holds nothing
+    if (args[1]?.toUpperCase().startsWith("HKLM") && process.env.FAKE_POLICY) console.log(`\n${args[1]}\n    Settings    REG_SZ    ${process.env.FAKE_POLICY}\n`);
+    else process.exitCode = 1;
+  } else if (name === "tar") process.exitCode = cp.spawnSync(process.env.FAKE_REAL_TAR, args, { stdio: "inherit", windowsHide: true }).status;
   else {
     const side = fs.existsSync(`${exe}.fake.json`) ? JSON.parse(fs.readFileSync(`${exe}.fake.json`, "utf8")) : {};
     const version = side.version || process.env.FAKE_RTK_VERSION, hook = side.hook || process.env.FAKE_RTK_HOOK, mode = side.claude || process.env.FAKE_RTK_CLAUDE || "allow";
