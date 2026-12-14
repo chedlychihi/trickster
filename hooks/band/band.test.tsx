@@ -14,6 +14,10 @@ test('Details opens the rows and Less closes them; the choice holds for the sess
   const first = await mount($, 'desktop')
   expect(Boolean(await first.find({ type: 'Button', label: 'Details' } as never))).toBe(true)
   await first.press({ key: 'details' } as never)
+  // #954: beside the tall picture the button kept the chat from scrolling: it stands under it, and the picture's size is known before it loads
+  const picture = (await first.find({ type: 'Svg' } as never)) as any
+  expect(picture.props.width > 0 && picture.props.height > 50).toBe(true)
+  expect(Boolean(await first.find({ type: 'Box', key: 'band', props: { flexDirection: 'column' } } as never))).toBe(true)
   expect(Boolean(await first.find({ type: 'Button', label: 'Less' } as never))).toBe(true)
   await first.unmount()
   const again = await mount($, 'desktop')
