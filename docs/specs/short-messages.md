@@ -54,7 +54,7 @@ Leaving and off:
 
 ## Touches
 
-**Files and callers**: new `rules/chat-messages.md`; `skills/orchestrate/notice.md` (step 5), `skills/orchestrate/SKILL.md` (its 5 lines; the start view's 12 stay), `skills/session-end/SKILL.md`, `rules/workflow.md`; `scripts/hooks/guided-collab.js`; `scripts/lib/config-work.js` and the doctor's lines; `scripts/story/learn.js` with a new `scripts/story/learn-messages.js`, `scripts/lib/transcript.js`.
+**Files and callers**: new `rules/chat-messages.md`; `skills/orchestrate/notice.md` (step 5), `skills/orchestrate/list.md` (four phrases shorter: main had it over its size), `skills/orchestrate/SKILL.md` (its 5 lines; the start view's 12 stay), `skills/session-end/SKILL.md`, `rules/workflow.md`; `scripts/hooks/guided-collab.js`; `scripts/lib/config-work.js` and the doctor's lines; `scripts/story/learn.js` with a new `scripts/story/learn-messages.js`, `scripts/lib/transcript.js`.
 **Old tests**: the tests that hold notice.md's step 5, the start text and the attended-away hook; the profile and doctor tests; the learn tests.
 **Lanes**: docs, unit, hooks.
 **Build items**: 4: the rule and the skills' lines; the hook; the setting; the count.
