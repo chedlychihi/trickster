@@ -35,9 +35,9 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
   doc.body.innerHTML = inner(served.html, "body");
   page.doc = doc;
   const own = `http://127.0.0.1:${port}`;
-  const record = (method, url, kind) => {
+  const record = (method, url, kind, extra = {}) => {
     const u = new URL(String(url), `${own}${name}`);
-    const entry = { method, path: u.pathname + u.search, kind };
+    const entry = { method, path: u.pathname + u.search, kind, ...extra };
     page.requests.push(entry);
     if (u.origin !== own) page.outside.push(String(url));
     return u;
@@ -47,12 +47,15 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
   let pending = 0;
   const fetchFake = async (url, options = {}) => {
     const method = String(options.method || "GET").toUpperCase();
-    const u = record(method, url, "fetch");
+    const body = options.body ? JSON.parse(options.body) : undefined;
+    const u = record(method, url, "fetch", { body, keepalive: Boolean(options.keepalive) });
     if (u.origin !== own) throw new TypeError(`fetch failed: ${u.origin} is not this dashboard`);
     pending += 1;
     try {
       if (hold[u.pathname]) await hold[u.pathname];
-      const answer = await ask({ address: () => ({ port }) }, u.pathname + u.search, { method, body: options.body ? JSON.parse(options.body) : undefined }).catch(() => { throw new TypeError("fetch failed"); });
+      // a browser sends its own origin with a change, and the page's header carries the key the page holds
+      const token = Object.entries(options.headers || {}).find(([key]) => /token/i.test(key))?.[1];
+      const answer = await ask({ address: () => ({ port }) }, u.pathname + u.search, { method, body, token, origin: method === "GET" ? undefined : own }).catch(() => { throw new TypeError("fetch failed"); });
       return { ok: answer.status < 400, status: answer.status, headers: { get: (k) => (k.toLowerCase() === "content-type" ? answer.type : null) }, json: async () => JSON.parse(answer.body), text: async () => answer.body };
     } finally { pending -= 1; }
   };
@@ -106,6 +109,10 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
   const noop = class { observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } };
   const memory = (m) => { return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), clear: () => m.clear() }; };
   class FDate extends Date { constructor(...args) { if (args.length) super(...args); else super(clock.t); } static now() { return clock.t; } }
+  const start = new URL(name, own);
+  const windowListeners = {};
+  // the address bar: a page that writes its search or its place into history changes `location`, as a browser's
+  const goTo = (url) => { const u = new URL(String(url), `${own}${sandbox.location.pathname}`); Object.assign(sandbox.location, { pathname: u.pathname, search: u.search, hash: u.hash, href: u.href }); };
   const sandbox = {
     document: doc, Node, Element, HTMLElement: Element, SVGElement: Element, Text, Comment, DocumentFragment, HTMLTemplateElement: Element,
     Event: FakeEvent, CustomEvent: FakeEvent, KeyboardEvent: FakeEvent, MouseEvent: FakeEvent, EventSource, fetch: fetchFake, Date: FDate,
@@ -113,8 +120,11 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
     requestAnimationFrame: (fn) => setImmediate(() => fn(clock.t)), cancelAnimationFrame: () => {}, queueMicrotask,
     performance: { now: () => clock.t, mark() {}, measure() {} }, console: { ...console, error: (...a) => page.errors.push(a.map(String).join(" ")), warn() {} },
     URL, URLSearchParams, TextEncoder, TextDecoder, AbortController, structuredClone,
-    navigator: { userAgent: "fake page", language: "en", platform: "fake" }, history: { pushState() {}, replaceState() {} },
-    location: { href: `${own}${name}`, origin: own, pathname: name, search: "", hash: "", host: `127.0.0.1:${port}`, hostname: "127.0.0.1", port: String(port), protocol: "http:" },
+    navigator: { userAgent: "fake page", language: "en", platform: "fake" },
+    history: { pushState: (_s, _t, url) => goTo(url), replaceState: (_s, _t, url) => goTo(url) },
+    location: { href: `${own}${name}`, origin: own, pathname: start.pathname, search: start.search, hash: "", host: `127.0.0.1:${port}`, hostname: "127.0.0.1", port: String(port), protocol: "http:" },
+    addEventListener: (type, fn) => { (windowListeners[type] ||= []).push(fn); }, removeEventListener: (type, fn) => { windowListeners[type] = (windowListeners[type] || []).filter((f) => f !== fn); },
+    dispatchEvent: (event) => { for (const fn of [...(windowListeners[event.type] || [])]) fn.call(sandbox, event); return true; },
     getComputedStyle: () => ({ getPropertyValue: () => "" }), matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {} }),
     customElements: { get: () => undefined, define() {} }, ResizeObserver: noop, IntersectionObserver: noop, MutationObserver: noop, localStorage: memory(storage), sessionStorage: memory(new Map()),
     innerWidth: 1600, innerHeight: 1000, devicePixelRatio: 1, CSS: { supports: () => false, escape: (s) => s },
@@ -161,6 +171,12 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
   page.touched = (el) => doc.log.some((node) => el.contains(node));
   page.drop = (count = 1) => { page.dropRows = count; };
   page.pending = () => pending;
+  /** The address bar now: path and search (what a person could copy) */
+  page.url = () => `${sandbox.location.pathname}${sandbox.location.search}`;
+  /** A window event the browser fires (`pagehide` when the page closes, `hashchange`, `popstate`) */
+  page.fire = (type) => sandbox.dispatchEvent(new FakeEvent(type));
+  /** The writes the page sent: every request that is not a read */
+  page.writes = (path) => page.requests.filter((one) => one.method !== "GET" && (!path || one.path === path));
   page.close = () => { page.closed = true; for (const es of page.es) es.close(); clock.timers = []; };
   t.after(page.close);
   await flush();

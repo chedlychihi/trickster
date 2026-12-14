@@ -191,6 +191,7 @@ class Element extends Node {
   focus() {}
   blur() {}
   scrollTo() {}
+  scrollIntoView() { this.ownerDocument.scrolledTo = this; } // the test asks where the page was scrolled to
   getBoundingClientRect() { return { x: 0, y: 0, top: 0, left: 0, width: 0, height: 0, right: 0, bottom: 0 }; }
 }
 

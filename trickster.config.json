@@ -111,7 +111,10 @@
         "test/journeys/new-board.test.js",
         "test/journeys/new-base.test.js",
         "test/journeys/dashboard-needs.test.js",
-        "test/journeys/dashboard-check-log.test.js"
+        "test/journeys/dashboard-check-log.test.js",
+        "test/journeys/new-board-view.test.js",
+        "test/journeys/new-board-done.test.js",
+        "test/journeys/new-board-answers.test.js"
       ],
       "testGlob": [
         "test/board-redesign-band.test.js",
@@ -152,7 +155,10 @@
         "test/journeys/new-board.test.js",
         "test/journeys/new-base.test.js",
         "test/journeys/dashboard-needs.test.js",
-        "test/journeys/dashboard-check-log.test.js"
+        "test/journeys/dashboard-check-log.test.js",
+        "test/journeys/new-board-view.test.js",
+        "test/journeys/new-board-done.test.js",
+        "test/journeys/new-board-answers.test.js"
       ]
     },
     {
