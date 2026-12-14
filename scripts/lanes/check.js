@@ -60,7 +60,7 @@ async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map
       const files = only[lane.name]; // #677 A6: the affected test files of a narrowed lane
       console.log(`${lane.name}: running ${files ? `${files.length} affected files: ${files.join(" ")}` : lane.command}`);
       const rerun = all ? null : plan.forced?.includes(lane.name) ? "order" : "use"; // #700
-      const options = { trust, pass, env, side, signal, onTail: (lines) => run.tail(index, lines) };
+      const options = { trust, pass, env, side, signal, onTail: (lines) => run.tail(index, lines), log: run.logFile(index) };
       const cached = { ...options, watch: health?.watch(lane), cache, rerun, only: files, noCache: plan.noCache || plan.forced?.includes(lane.name) || !lane.files?.length };
       result = noPost ? await runLane(root, lane, { ...options, reuse: files && (() => subset(lane, testParts(lane.command), files)) })
         : await runCachedLane(root, lane, cached);

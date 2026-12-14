@@ -26,6 +26,7 @@ const byteTail = (text, bytes) => {
 const STOP_OUTPUT = 16000; // the output a stopped lane keeps (docs/specs/red-evidence.md, value 5)
 const TAIL_LINES = 6; // the live tail the dashboard's In flight console shows (docs/specs/board-redesign.md)
 const TAIL_MS = 1000; // at most one tail message a second
+const LIVE_MAX = 3 * 1024 * 1024; // the output sent on for the runner's log file (it keeps 2 MB, #947); the rest only fills `output`
 // TRICKSTER_TREE_KILL names a module { waitMs, kill(pid) -> pids } used in the real tree kill's place (the tests' fake).
 const fake = process.env.TRICKSTER_TREE_KILL ? require(path.resolve(process.env.TRICKSTER_TREE_KILL)) : null;
 const WAIT_MS = fake?.waitMs ?? 10000;
@@ -118,9 +119,11 @@ process.once("message", ({ stop, command, executable: direct, args: argv, input,
   let reason;
   let error;
   let reaped;
+  let sent = 0;
+  const live = (chunk) => { if (stopping || !process.connected || sent >= LIVE_MAX) return; sent += chunk.length; try { process.send({ chunk }); } catch { sent = LIVE_MAX; } };
   // Only the tail is kept: it holds the summary, and the output goes over IPC and into checks/*.json for retentionDays.
   const sendTail = () => { tailTimer = null; if (!stopping && process.connected) process.send({ tail: lastLines() }); };
-  const collect = (chunk) => { output = (output + chunk).slice(-OUTPUT_LIMIT); tailTimer ??= setTimeout(sendTail, TAIL_MS); };
+  const collect = (chunk) => { output = (output + chunk).slice(-OUTPUT_LIMIT); tailTimer ??= setTimeout(sendTail, TAIL_MS); live(chunk); };
   child.stdout.setEncoding("utf8"); child.stderr.setEncoding("utf8");
   child.stdout.on("data", collect); child.stderr.on("data", collect);
   child.on("error", (err) => { error = err.message; });

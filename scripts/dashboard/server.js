@@ -128,6 +128,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
       return send(res, 200, { app: "trickster-dashboard", pid: process.pid, main: mainCheckout(root), version: require("../../package.json").version, code: path.join(__dirname, "..", ".."), sha });
     }
     if (name === "api" && id === "events" && !more) return events.subscribe(req, res);
+    if (name === "api" && id === "checks" && route.length === 5 && route[3] === "log") { const piece = require("./check-log").logPiece(dir, more, route[4], url.searchParams.get("from")); return send(res, piece.status, piece.body); } // #947: no state read
     const state = read();
     state.query = url.searchParams;
     if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...newState(state, stateData(state, new Date(now()).toISOString())) }); // the Board's state as data, no key (a read)

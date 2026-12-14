@@ -119,4 +119,4 @@ Owner: recommended answers, unattended 14-12, values 3c68598d, main 40089ee2c
 
 ## Status
 
-14-12: the critic's findings are in. tests first: 3b624d6b. Job A (fields, needs list, short) is built; next: job B (the log).
+14-12: the critic's findings are in. tests first: 3b624d6b. Job A (fields, needs list, short) and job B (the log) are built.
