@@ -88,10 +88,10 @@ Plain JavaScript: more files per change; Svelte: twice the size; all pages at on
 
 ## Design probe
 
-Uncovered: a project's own page keeps the old look
+Uncovered: own pages keep the old look
 General form: one state, one list of parts; a page is an arrangement of them
 Wins: one edit
-Cost: two build tools, 60 KB installed
+Cost: two build tools, 60 KB
 Changeability: a page is one file and one route
 Not applied: data per page
 
@@ -120,7 +120,7 @@ Test files: `test/journeys/new-base.test.js`, `test/journeys/new-board.test.js`,
 
 ## Critique
 
-Scope: the owner's answers of 14-12; four reads of the drawings.
+Scope: the owner, 14-12; four reads of the drawings.
 Draft read: ux-reviewer 14-12 at 9dbdf538
 Critic: spec-reviewer 14-12 at 66cc44164, 12 findings
 - The live log has no source → Spec value 9
