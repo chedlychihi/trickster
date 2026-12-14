@@ -42,7 +42,7 @@ First and daily:
 - 1. a story is opened 2. its steps, pictures and history are read 3. a note is added, the story moved, with undo → test: new-story-window
 - 1. the Inbox opens 2. one key sorts each idea 3. a wrong one is undone → test: new-inbox
 Failure and recovery:
-- 1. a check fails 2. the Checks page names the failed part and the line 3. the failed parts run again → test: new-checks
+- 1. a check fails 2. the Checks page names the failed part and the line 3. the command to run them again is copied → test: new-checks
 - 1. the connection goes 2. the page says since when its data is old and keeps it readable 3. it comes back and catches up → test: new-board
 - 1. an answer is refused by the server 2. the row says why and stays as it was → test: new-board
 Another person or machine:
@@ -55,13 +55,13 @@ Leaving and off:
 
 1. Built with Preact and Vite in `dashboard-src/`, for developing trickster only, exact versions with a lock file that the package check reads; the two built files are committed (no line-end change by git) and installed. The Ubuntu check builds again and compares; it runs only where `dashboard-src/` exists and its failure names `npm run build`. The built files are the one exception of the code audit (the owner, 14-12), by name, in `scripts/lib/finished.js`: read by one filter in the audit's list of sources and one in the line check, so every gate agrees; still counted by the size of the install. No address is loaded from outside this PC.
 2. One place for each thing: colours and sizes in one file with the project's theme on top; a label, dot or button is one part with a list of its kinds, and a kind no list has fails a test. A new label is one line in the list. A test adds one and finds it on the card, in the window and in the filter.
-3. Needs you comes first and counts everything that waits for the owner; the kinds, their source and their answers are one table in the data spec (its value 2). The same number stands in the menu on every page and in the tab's title. Each row opens in place with its answers; an answer folds the row to one line with Undo. With nothing waiting: one quiet line.
+3. Needs you comes first and counts everything that waits for the owner; the kinds, their source and their answers are one table in the data spec (its value 2). The same number stands in the menu on every page and in the tab's title. Each row opens in place with its answers; an answer folds the row to one line with Undo for 8 seconds; only then it is sent, at once when the page closes, so nothing written has to be taken back. The same holds for moving and sorting. With nothing waiting: one quiet line.
 4. Under it one line each for the plan, the running check and the agents, that opens in place. Each says its state and one time with its verb ("running 3 min, usually 18"). The plan shows its tracks as progress bars, the check its parts with a live log line, the agents what each does and Stop with a question first.
 5. The Board: one column per stage (a project's after-merge columns too, with the limits it set), an empty one slim; cards keep labels, graphics and the short description (first sentence, cut at a word with "…" over 80 characters). Search and filter work on titles, numbers and labels and stand in the address. Under the Board: Done by day, in plain words, "since you left" as first choice, and one line of numbers: finished, agent runs, problems the reviewers caught.
 6. One story window, opened over the page from any place and by its address. It has one form per stage: what happens now, what waits for the owner (pictures at full size with Look OK and Needs changes, as today), the start prompt to copy, a Codex job with its changes, the steps, the checks, the notes, the agent runs with their tokens; then the story's life in one line of points: written, agreed, tests, built, sent back and why, merged, each with its time. Add (note, step, picture), Move to, Edit and Not doing (asks first) write through the server's addresses.
-7. Inbox: the list left, the idea right. One key each for to do, not doing, later and same as another; what a key will write stands beside it before it is pressed (data spec, value 4). The next idea opens, the counts follow, Undo stays until the next choice. Similar stories are offered with their reason. "Old" holds what waits over 14 days, sorted the same way, with the proposed home and the quick wins; this takes the Sweep page's job.
+7. Inbox: the list left, the idea right. One key each for to do, not doing, later and same as another; what a key will write stands beside it: to do under the proposed home, else the last one used here (none: the page asks); not doing with the reason "not doing (owner, at the dashboard)"; later in 14 days. The next idea opens, the counts follow. Similar stories are offered with their reason. "Old" holds what waits over 14 days, with the proposed home and the quick wins; this takes the Sweep page's job.
 8. The list, the cards and Done show a story's short title (data spec, value 3), the window the full one under it.
-9. Checks: the runs left, one run right, opened on the running one, else the newest failure. It shows the parts in the order they run, side by side where they run together, with their usual time, and the failed part's decisive line first. The log is live (data spec, value 5), at most 200 lines drawn at once, with find, next failure and copy. Run the failed parts again, or Stop, with a question. "Parts that fail often" is a second view.
+9. Checks: the runs left, one run right, opened on the running one, else the newest failure. It shows the parts in the order they run, side by side where they run together, with their usual time, and the failed part's decisive line first. The log is live (data spec, value 4), at most 200 lines drawn at once, with find, next failure and copy. The command that runs the failed parts again is there to copy; Stop asks first. "Parts that fail often" is a second view.
 10. Smooth: a change moves only its own card; opening, folding and leaving take 0.2 s or less; scroll, folds, text being typed and the focus stay. Nothing moves under "reduce motion". The first cards are there within 0.5 s on the owner's list, a change within 0.1 s of its message; a column of 300 cards scrolls without dropped frames.
 11. Every control does what it says, or is not there. One table in the code lists the controls with their address; a test clicks each one in a page with sample data and fails on one without a result. Keys shown on screen work; a window takes the focus, holds it and gives it back; everything is reachable by keyboard; text has a contrast of 4.5 or more. A browser without the key reads everything; its controls are off, with one line why.
 12. States, each with a picture: loading (the real layout, quiet), nothing to do, many, one action failed (the reason, the row as before), connection lost (a red line over the page, nothing shifts, actions wait), back again.
@@ -69,8 +69,8 @@ Leaving and off:
 14. Seven parts, each one PR, in this order:
    | Part | Story | Ready to merge when |
    |---|---|---|
-   | 0 exception | #405, its first job | the audit's two filters read it; then it is released and pinned here, before part 2 |
-   | 1 data | its own story | old pages look and work as before |
+   | 0 exception | #948 | then released and installed here, before part 2 |
+   | 1 data | #947 | old pages look and work as before |
    | 2 base | #405 | 0 is in this repo's installed version |
    | 3 Board | #939 | 1 and 2 |
    | 4 story window | #940 | 3 |
@@ -83,7 +83,7 @@ Leaving and off:
 
 **Files and callers**: new `dashboard-src/`, `scripts/lib/finished.js`, `scripts/dashboard/new/` (the page's frame); part 0: `scripts/audit/run.js`, `scripts/checks/cheap-gates.js`; part 2: `scripts/checks/packages.js`, `.gitattributes`, `trickster.config.json` (linked folders); `scripts/dashboard/routes.js`, `server.js`; `docs/specs/dashboard.md`, `docs/parity.md`, `docs/rules/dashboard-look.md`. Deleted in the finish: the old pages of `scripts/dashboard/` and their assets.
 **Old tests**: 166 test files name the dashboard; each goes in the finish with its page, its rule kept in the new test where it still holds.
-**Lanes**: dashboard, unit, docs, the size of the install.
+**Lanes**: dashboard, unit, docs.
 **Build items**: the parts of value 14.
 **In flight**: #930 and #933 touch the same look rules; whichever is second adapts.
 
@@ -93,10 +93,10 @@ Plain JavaScript: about 4 more files per change; the owner picked Preact. Svelte
 
 ## Design probe
 
-Uncovered: a project's own page has the old look until its owner changes it
+Uncovered: a project's own page keeps the old look
 General form: one state, one list of parts, one window; a page is an arrangement of them
 Wins: a change is one edit; questions are answered where they are seen
-Cost: two build tools for developers, about 60 KB in the install, eight PRs
+Cost: two build tools for developers, about 60 KB in the install
 Changeability: a new page is one file and one route
 Not applied: own data for each page
 
@@ -116,7 +116,7 @@ Journey new-base (`test/journeys/new-base.test.js`): the new menu opens old page
 Journey new-board (`test/journeys/new-board.test.js`): what needs you with its answers, undo and a refusal; strips, cards, Done; the connection gone and back.
 Journey new-story-window (`test/journeys/new-story-window.test.js`): each stage's form, add, move, edit, not doing, undo; the address opens it.
 Journey new-inbox (`test/journeys/new-inbox.test.js`): sort with keys, undo, counts, same as, old ideas.
-Journey new-checks (`test/journeys/new-checks.test.js`): the running run, a failed one with its line, the live log, run again and stop.
+Journey new-checks (`test/journeys/new-checks.test.js`): the running run, a failed one with its line, the live log, the copied command and stop.
 Journey new-finish (`test/journeys/new-finish.test.js`): every old address lands on its new place; no old page is left.
 Journey dashboard-build-rules (`test/unit/dashboard-build-rules.test.js`): the built files equal the sources, nothing loads from outside, an install has all it needs.
 Rules (unit tests): one kind one place (value 2), every control has a result, with and without the key (value 11), contrast of every pair of colours, no text set as HTML, the built file with a swallowed error passes the audit and a hand-written one with the same text does not, no old file is deleted that a page imports.
@@ -134,7 +134,7 @@ Critic: spec-reviewer 14-12 at 66cc44164, 12 findings
 - The swap loses the Inbox and its keys → Spec value 13
 - Old things lost without a word → Spec value 6 (look, start prompt, Codex, agent runs), 5 (own columns, limits), 7 (homes, quick wins)
 - "Needs you" had three counts → Spec value 3
-- Undo, one-key sorting and run again had no address → Spec value 7
+- Undo, one-key sorting and run again had no address → Spec value 3: answers sent 8 seconds later; 9: the command to copy
 - Data that no address gives → Spec value 5
 - Who builds again and compares → Spec value 1
 - Parts too big → Spec value 14
