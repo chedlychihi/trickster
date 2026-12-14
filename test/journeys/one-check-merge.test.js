@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { templateSet } = require("../helpers/project");
 const { run, NAMES } = require("../helpers/ci-clock");
-const { read } = require("../helpers/ship");
+const { read, put } = require("../helpers/ship");
 const Marks = require("../../scripts/story/behind-marks");
 const [LINUX, WINDOWS] = NAMES;
 const { BRANCH, TIP, GREEN_TIP, clean, lines, MAIN_IN, dev: devWith, moveMain, carriedLine, refusedAt, merged, noPush, stopped } = require("../helpers/one-check");
@@ -92,6 +92,19 @@ test("case b: main moves during the wait: judged again before the push; the gree
   assert.deepEqual(p.tips(), [p.heads[0], p.heads[0]], "nothing pushed during the wait");
   assert.deepEqual(p.parents(p.parents(head)[0]), [p.heads[0], now], "the merge-in uses main as it stood after the wait");
   carriedLine(p, result, head, p.heads[0], MAIN_IN);
+});
+
+// the security review of 14-12: main's change was merged in and carried, though acceptBehind had refused it
+test("main gains a file that no PR may be behind on, during the wait: nothing is carried, the new head waits for its own checks", { timeout: 240000 }, (t) => {
+  const moved = `inRemote("update-ref", "refs/heads/main", inRemote("rev-parse", "refs/heads/later"));`;
+  const p = dev(t, { behind: true, merge: clean, prPending: true, steps: { 1: moved, 2: GREEN_TIP, 4: GREEN_TIP } });
+  put(p.main, ".github/probe.yml", "name: probe\n");
+  p.git("add", "-A"); p.git("commit", "-qm", "main: a workflow file"); p.git("push", "-q", "origin", "HEAD:refs/heads/later");
+  const result = p.go();
+  merged(p, result);
+  const head = p.merges()[0].head;
+  assert.doesNotMatch(result.stdout, /checks carried/);
+  assert.deepEqual(p.tips(), [p.heads[0], p.heads[0], head, head], "two waits on the PR's head, then the new head's own checks");
 });
 
 test("case b: a mark that cannot be written refuses the merge, nothing pushed", { timeout: 240000 }, (t) => {
