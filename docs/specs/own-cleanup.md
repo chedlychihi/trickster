@@ -72,6 +72,7 @@ Leaving and off:
    worktree repair <folder>`. A folder reached in another way is not seen. `git worktree prune` never runs before this check: it would forget the folder.
 7. One temp root: `~/.trickster/tmp/<project key>/<process id>-<start time>/`, the key from the main folder's path. The entry points (`bin/trickster.js`, the lanes, the test helpers) make the run's folder once and set `TEMP`, `TMP` and `TMPDIR` for
    themselves and their children; every `os.tmpdir()` follows, so no other file changes. With `runtime.shortTemp` on: its short form. The root comes from the real home folder, also in tests that fake one. It goes when the run ends.
+   A program that outlives its starter (the dashboard, a background check) makes its own folder. `trickster hook`, which runs before every command, makes none.
    When the root cannot be made or lies inside a git repository (read once): the system's folder, as today, and `trickster doctor` says so.
 8. The sweep then also removes the run folders whose process is gone: one process list per sweep, the start time compared. It never follows a link and removes nothing outside the root. Old folders in the system's temp folder stay:
    their names cannot be told from other programs' for certain.
