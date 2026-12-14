@@ -137,4 +137,4 @@ Owner: agreed 14-12, values 4e7e8063, main d0c70181c
 
 ## Status
 
-Agreed 14-12, both critic reads worked in. Not built yet. Tests first: the branch's commit "Tests first: one full check per merge (#953) (failing)".
+Agreed 14-12, both critic reads worked in. Built. The security review of 14-12: case b carries only a main commit that `acceptBehind` accepted, also when main moves during the wait.

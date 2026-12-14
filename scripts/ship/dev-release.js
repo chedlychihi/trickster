@@ -153,7 +153,7 @@ async function devHead(ctx, gate, repo, pr, before, { wait = true } = {}) {
     const accepted = route && require("./ci-merge").acceptBehind(ctx, gate, pr);
     const merged = accepted?.versionTouched ? { ...onto, sha: accepted.since } : onto; // case b merges the commit acceptBehind judged
     const built = versionCommit(ctx, gate, repo, pr, accepted && !accepted.versionTouched ? null : merged);
-    return { ...built, since: merged.sha, carry: route ? carrying(ctx.root, built.head, pr, merged.sha) : null };
+    return { ...built, since: merged.sha, carry: route ? carrying(ctx.root, built.head, pr, accepted?.versionTouched ? accepted.since : null) : null }; // a main commit acceptBehind did not accept is never carried
   };
   let built = build();
   const required = gate.config.prGate.requiredChecks;
