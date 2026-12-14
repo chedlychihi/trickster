@@ -49,12 +49,8 @@ function baseBaselines(root, base) {
   return dir;
 }
 
-/** The single parent of `sha` when only version fields change in parsed version files, else null */
-function versionParent(root, sha) {
-  const [, parent, other] = git(root, "rev-list", "--parents", "-n", "1", sha).split(" ");
-  if (!parent || other) return null;
-  const files = git(root, "diff", "--name-only", "--no-renames", "-z", parent, sha).split("\0").filter(Boolean);
-  if (!files.length || !files.every((file) => VERSION_FILES.includes(file))) return null;
+/** Do `files` of `a` and `b` (commits) differ in no field but `version` (plain files, valid JSON)? Missing files or invalid JSON: false */
+function versionOnly(root, a, b, files) {
   try {
     const withoutVersion = (ref, file) => {
       const json = JSON.parse(git(root, "show", `${ref}:${file}`));
@@ -62,8 +58,17 @@ function versionParent(root, sha) {
       return json;
     };
     const plain = (ref, file) => git(root, "ls-tree", ref, "--", file).startsWith("100644 "); // a link with the same text is not a version file
-    return files.every((file) => plain(parent, file) && plain(sha, file) && isDeepStrictEqual(withoutVersion(parent, file), withoutVersion(sha, file))) ? parent : null;
-  } catch { return null; } // missing files or invalid JSON never carry a parent's results
+    return files.every((file) => plain(a, file) && plain(b, file) && isDeepStrictEqual(withoutVersion(a, file), withoutVersion(b, file)));
+  } catch { return false; } // missing files or invalid JSON never carry a parent's results
+}
+
+/** The single parent of `sha` when only version fields change in parsed version files, else null */
+function versionParent(root, sha) {
+  const [, parent, other] = git(root, "rev-list", "--parents", "-n", "1", sha).split(" ");
+  if (!parent || other) return null;
+  const files = git(root, "diff", "--name-only", "--no-renames", "-z", parent, sha).split("\0").filter(Boolean);
+  if (!files.length || !files.every((file) => VERSION_FILES.includes(file))) return null;
+  return versionOnly(root, parent, sha, files) ? parent : null;
 }
 
 const isBehind = (root, base, sha) => { try { git(root, "merge-base", "--is-ancestor", remoteBase(base), sha); return false; } catch { return true; } };
@@ -240,4 +245,4 @@ async function localGate(ctx, gate, pr, options = {}) {
   try { return await runGate(ctx, gate, pr, options); } finally { await slot.release(); }
 }
 
-module.exports = { localGate, clearStaleRefs, auditChanged, VERSION_FILES, versionParent };
+module.exports = { localGate, clearStaleRefs, auditChanged, VERSION_FILES, versionParent, versionOnly };

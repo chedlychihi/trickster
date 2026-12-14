@@ -56,8 +56,9 @@ recommended); spec review round 1 (10 findings) and the security spec pass (18) 
      or not) on the final fresh read of value 6 (the one just before `gh pr merge`) → merge, pinned by `--match-head-commit` as today.
    - Names, descriptions and links from GitHub are printed through the HIDING strip (`approval.js`) and escaped on the
      dashboard; a link is shown or made an `href` only when it starts with `https://github.com/`.
-5. **github, dev channel**: `publish` pushes the version commit, skips `Status.post`, and runs the one wait on that
-   exact sha (a green on the old head never counts). The merge stays pinned to it; the wait takes an injectable clock.
+5. **github, dev channel**: a version commit that carries the PR head's green (only the version number changed, or main merged in first,
+   `one-check-per-merge.md` values 1 to 3) is pushed after the one wait on the PR's own head, with no second wait; any other version commit
+   is pushed and the one wait runs on that exact sha. Skips `Status.post`. The merge stays pinned to it; the wait takes an injectable clock.
 6. **The one wait** (`waitChecks`, `scripts/ship/pr-checks.js`; github route only; used by merge, the train and
    dev-release's `settled`, whose own 30 min goes): a CONFLICTING PR is refused first. Then it polls `gh pr checks`
    (`--json name,bucket,link,workflow,event`; `readChecks` returns them) every 15 s until every REQUIRED check on the head
@@ -174,7 +175,7 @@ only (value 4); on local only value 13 changes the check reading, so the old wai
 - Train on github: per PR, no `localGate` on a tip, the lock released between PRs; a behind same-repo PR is updated by
   fast-forward and waited again; a fork, protected and risky-route PR is left out "behind"; a fallback PR is left out
   and merges alone; a pending PR goes to the end once, then is left out.
-- Dev channel on github: the old head's green does not count for the version commit; its own green merges.
+- Dev channel on github: the version commit carries the PR head's green when only the version number changed (#953); any other change waits for its own green.
 - Setup: the workflow has both OSes, `pin/` and `project/` at a 40-char SHA, `check --no-post` per PR and `check --all --no-post` nightly, only
   `contents: read`, no `secrets.`, no `pull_request_target`, no bare `npx trickster`; a PR carrying a fake
   `.trickster/pkg/v<ver>` changes nothing about which checker runs; a moved tag changes nothing; a workflow path that
