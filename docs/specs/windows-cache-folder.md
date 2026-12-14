@@ -7,7 +7,7 @@ a private profile can write its module cache (#776, #788).
 
 ## Spec values
 
-1. The helper's PowerShell runs in the temp folder, as every other one of trickster does.
+1. The helper's PowerShell runs in the temp folder, as those of #776 and #788 do.
 2. A check that stops because the source moved names what moved: HEAD and at most 5 files.
 
 ## Touches
@@ -21,7 +21,7 @@ a private profile can write its module cache (#776, #788).
 
 ## Design probe
 
-Uncovered: the folder did not appear on a fast PC, so the cause is the likely one; value 2 names the file if it is another.
+Uncovered: the cause is a hypothesis: the folder did not appear on a fast PC and no log names it; value 2 names the file if it is another.
 General form: no child of a test or a check works in the checkout unless it must.
 Wins: a true Windows result on main.
 Cost: one option and one small function.
@@ -37,7 +37,14 @@ The message keeps its start, `check source changed while running`.
 
 ## Test plan
 
-1. The helper's start names the temp folder. 2. A source edited while lanes run: the message names it.
+1. The helper's start names the temp folder. 2. A source edited while lanes run: the message names it; HEAD moved, and more than 5 files, read right.
+
+## Critique
+
+Critic: spec-reviewer 14-12 at f4adeea9, 3 findings
+- The cause is a hypothesis, not shown by a log → Spec value 2: the next run names the file; the probe says so
+- "As every other one" is too strong: `why-run.js` runs in its trace folder → Spec value 1 reworded
+- HEAD moved and more than 5 files are untested → Spec value 2: two cases in the test plan
 
 ## Status
 
