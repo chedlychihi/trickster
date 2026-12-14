@@ -4,6 +4,8 @@
 Goal: the owner, 14-12: "for each check it should be easy to on off linux or windows for ci", and "Yes, add both". Today the workflow file fixes it: a PR runs on Linux only, main and the nightly run on both, and changing that is a PR on the workflow.
 Who: every project on the GitHub route (`prGate.ci` `github`).
 
+Targets: none (no screen change: `scripts/dashboard/prs.js` only reads PR data).
+
 ## Use cases
 
 - An owner wants Windows on for PRs during a Windows job, and off again after it → Spec value 2
