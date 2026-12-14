@@ -112,7 +112,7 @@ function flush(ctx, { batch = false, now = new Date() } = {}) {
     } finally {
       try { git(ctx.root, "worktree", "remove", "--force", dir); } catch { /* removed below */ }
       try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* left in temp */ }
-      try { git(ctx.root, "worktree", "prune"); } catch { /* none */ }
+      try { if (!require("../hooks/lost-worktree").notes(ctx.root).length) git(ctx.root, "worktree", "prune"); } catch { /* none */ } // #919: a lost worktree stays listed
     }
   }, { timeoutMs: 5000 });
 }

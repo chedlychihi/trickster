@@ -13,7 +13,7 @@ const { removeFolder } = require("./worktree-do");
 
 const MAX_PATH = 180; // as trickster doctor warns today: 60 stay for the project's own files
 
-const USAGE = "worktree add <story> [--at <folder>] | worktree remove <story>";
+const USAGE = "worktree add <story> [--at <folder>] | worktree remove <story> | worktree repair <folder>";
 const norm = (text) => String(text).replace(/\\/g, "/");
 
 /** The worktrees git lists: [{ path, branch }] (the main folder first) */
@@ -68,11 +68,29 @@ function remove(ctx, args) {
   return 0;
 }
 
+/** #919: `worktree repair <folder>`: git's own repair for a folder git lists, then the branch and the changed files found there */
+function repair(ctx, args) {
+  if (args.length !== 1) throw new Error(`usage: ${USAGE}`);
+  const trees = listed(ctx.root), main = trees[0].path;
+  const same = (a, b) => { try { return fs.realpathSync.native(a).toLowerCase() === fs.realpathSync.native(b).toLowerCase(); } catch { return false; } };
+  const folder = trees.slice(1).find((one) => same(one.path, args[0]))?.path;
+  if (!folder) throw new Error(`worktree repair: ${norm(args[0])} is not a worktree of this repository (git lists none there)`);
+  const dir = norm(fs.realpathSync.native(folder));
+  if (fs.existsSync(path.join(folder, ".git"))) { console.log(`${dir} needs no repair`); return 0; }
+  const around = require("../hooks/lost-worktree").mainOf(folder); // a junction can put the folder inside another repository
+  if (around && !same(around, main)) throw new Error(`worktree repair: ${dir} is inside another repository (${norm(around)}): not repaired`);
+  // git 2.54 repairs a missing .git file but exits 1 with "unable to locate repository": the file itself says whether it worked
+  try { local(main, "worktree", "repair", folder); } catch (error) { if (!fs.existsSync(path.join(folder, ".git"))) throw new Error(`worktree repair: git could not repair ${dir}: ${String(error.stderr || error.message).trim().split(/\r?\n/)[0]}`); }
+  const changed = local(folder, "-c", "core.quotepath=false", "status", "--porcelain").split(/\r?\n/).filter(Boolean);
+  console.log(`Repaired ${dir}: branch ${local(folder, "branch", "--show-current").trim() || "(detached)"}; ${changed.length ? `${changed.length} changed or untracked:\n${changed.join("\n")}` : "no changed files"}`);
+  return 0;
+}
+
 function main(args, cwd = process.cwd()) {
   const [command, ...rest] = args;
-  if (!["add", "remove"].includes(command)) throw new Error(`usage: ${USAGE}`);
+  if (!["add", "remove", "repair"].includes(command)) throw new Error(`usage: ${USAGE}`);
   const ctx = context(cwd);
-  return (command === "add" ? add : remove)(ctx, rest);
+  return ({ add, remove, repair })[command](ctx, rest);
 }
 
 module.exports = { main, add, remove };
