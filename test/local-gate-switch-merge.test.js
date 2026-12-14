@@ -70,7 +70,7 @@ test("localGate off: a PR on risky paths (a hook, the merge gate's code) answers
   });
 });
 
-test("localGate off, dev channel: a PR editing a workflow commits the Version commit, waits on its checks and merges pinned to it, no lane run", slow, (t) => {
+test("localGate off, dev channel: a PR editing a workflow commits the Version commit, which carries the PR head's green (#953), and merges pinned to it, no lane run", slow, (t) => {
   const p = train(t, [{ files: { ".github/workflows/x.yml": OTHER, "A/pr1.txt": "change 1\n" } }], { dev: true, prGate: GITHUB, base: flowFiles() });
   savedPin(p.main);
   Object.assign(p.env, publicEnv());
@@ -92,7 +92,7 @@ require(${JSON.stringify(path.join(ROOT, "test", "helpers", "fake-gh.js"))});
   assert.deepEqual(p.ran(), [], "no lane ran");
   assert.equal(done.status, 0, p.say(done));
   assert.deepEqual(p.states(), { 1: "MERGED" });
-  assert.ok(p.waits() > 0, "waited on the Version commit's checks");
+  assert.equal(p.waits(), 0, "no second wait: the Version commit changed only the version number");
   assert.match(p.remoteGit("log", "-1", "--format=%s", p.merges()[0].head), /^Version /);
 });
 
