@@ -7,7 +7,7 @@ import { Strip } from "../shared/Strip.jsx";
 import { Button } from "../shared/Button.jsx";
 import { Dot } from "../shared/Dot.jsx";
 import { Window } from "../shared/Window.jsx";
-import { kindOf } from "../shared/kinds.js";
+import { kindOf } from "../shared/kinds";
 import { write } from "../shared/write.js";
 import { titleOf, plural, span, clock } from "./words.js";
 
