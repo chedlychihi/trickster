@@ -77,6 +77,8 @@ function repair(ctx, args) {
   if (!folder) throw new Error(`worktree repair: ${norm(args[0])} is not a worktree of this repository (git lists none there)`);
   const dir = norm(fs.realpathSync.native(folder));
   if (fs.existsSync(path.join(folder, ".git"))) { console.log(`${dir} needs no repair`); return 0; }
+  const around = require("../hooks/lost-worktree").mainOf(folder); // a junction can put the folder inside another repository
+  if (around && !same(around, main)) throw new Error(`worktree repair: ${dir} is inside another repository (${norm(around)}): not repaired`);
   // git 2.54 repairs a missing .git file but exits 1 with "unable to locate repository": the file itself says whether it worked
   try { local(main, "worktree", "repair", folder); } catch (error) { if (!fs.existsSync(path.join(folder, ".git"))) throw new Error(`worktree repair: git could not repair ${dir}: ${String(error.stderr || error.message).trim().split(/\r?\n/)[0]}`); }
   const changed = local(folder, "-c", "core.quotepath=false", "status", "--porcelain").split(/\r?\n/).filter(Boolean);

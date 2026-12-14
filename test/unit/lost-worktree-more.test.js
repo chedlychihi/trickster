@@ -62,7 +62,7 @@ test("doctor prints a folder name with $& as it is", { timeout: 120000 }, (t) =>
   const p = copy(t), lost = tree(p, "odd $& name", { lose: true });
   const lines = require("../../scripts/hooks/lost-worktree").notes(p.main);
   assert.equal(lines.length, 1);
-  assert.ok(lines[0].includes(norm(real(lost))), lines[0]);
+  assert.ok(lines[0].startsWith(`warning: ${norm(real(lost))} lost its .git file`), lines[0]);
   assert.ok(lines[0].includes(`trickster worktree repair ${norm(real(lost))}`), lines[0]);
 });
 
