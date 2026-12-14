@@ -20,12 +20,13 @@ const { spawnSync } = require("node:child_process");
 const { ROOT, gitIn } = require("../helpers/project");
 const { norm, real, refusal, tree, lostWithWork, copy } = require("../helpers/lost-worktree");
 const { runGates, GATES } = require("../../scripts/hooks/shell-gates");
+const { clock } = require("../../scripts/hooks/git-flags-parse");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const HOOK = path.join(ROOT, "scripts", "hooks", "shell-gates.js");
 const trickster = (cwd, args) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 60000 });
 const say = (run) => `status ${run.status}\nstdout: ${run.stdout}\nstderr: ${run.stderr}`;
-const gates = (tool_name, cwd, command) => { let err = ""; const code = runGates({ hook_event_name: "PreToolUse", tool_name, cwd, tool_input: { command } }, GATES, { err: (text) => { err += text; }, out() {} }); return { code, err: norm(err) }; };
+const gates = (tool_name, cwd, command) => { let err = ""; clock.start = performance.now(); /* each real hook is a new process */ const code = runGates({ hook_event_name: "PreToolUse", tool_name, cwd, tool_input: { command } }, GATES, { err: (text) => { err += text; }, out() {} }); return { code, err: norm(err) }; };
 const worktrees = (p) => gitIn(p.main, "worktree", "list", "--porcelain");
 
 test("a lost worktree: commit refused in the folder, with cd and with -C; doctor names it; repair brings the branch and the work back (journey 1)", { timeout: 120000 }, (t) => {
