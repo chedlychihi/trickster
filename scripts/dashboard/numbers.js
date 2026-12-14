@@ -30,7 +30,7 @@ function lineOf(output) {
 
 /** The newest 10 runs' parts with the fields of value 1; `usual` from the last 5 whole green runs (not affected-only, not running) */
 function checkParts(state, runs) {
-  const whole = state.checks.filter((run) => !run.affected && !isRunning(run, state.now) && run.lanes.length && run.lanes.every((lane) => ["green", "skipped"].includes(lane.status))).slice(0, 5);
+  const whole = state.checks.filter((run) => !run.affected && run.lanes.length && run.lanes.every((lane) => ["green", "skipped"].includes(lane.status)) && !isRunning(run, state.now)).slice(0, 5);
   return runs.map((shown, at) => ({ ...shown, lanes: shown.lanes.map((part, index) => {
     const lane = state.checks[at]?.lanes[index] || {};
     const usual = middle(whole.flatMap((run) => run.lanes.filter((one) => one.name === lane.name && one.status === "green" && Number.isFinite(one.seconds)).map((one) => one.seconds)), 2);
