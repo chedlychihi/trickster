@@ -70,7 +70,7 @@ Leaving and off:
 
 ## Touches
 
-**Files and callers**: new `dashboard-src/`, `scripts/lib/finished.js`, `scripts/dashboard/new/` (the page's frame and the data that `board-data.js` starts); `scripts/audit/smells.js`, `scripts/checks/cheap-gates.js`, `scripts/checks/packages.js` (value 1); `scripts/dashboard/routes.js`, `server.js`, `events.js`, `rows.js`, `state-cache.js`; `scripts/story/` add and edit (`--short`) and the list's format; `docs/specs/dashboard.md`, `docs/parity.md`, `docs/rules/dashboard-look.md`. Deleted in part 6: the old pages of `scripts/dashboard/` and their assets.
+**Files and callers**: new `dashboard-src/`, `scripts/lib/finished.js`, `scripts/dashboard/new/` (the page's frame and the data that `board-data.js` starts); `scripts/audit/smells.js`, `scripts/checks/cheap-gates.js`, `scripts/checks/packages.js` (value 1); `scripts/dashboard/routes.js`, `server.js`, `events.js`, `rows.js`, `state-cache.js`; the story commands add and edit (`--short`, the files are named in part 2's card) and the list's format; `docs/specs/dashboard.md`, `docs/parity.md`, `docs/rules/dashboard-look.md`. Deleted in part 6: the old pages of `scripts/dashboard/` and their assets.
 **Old tests**: many dashboard tests draw the old pages (166 test files name the dashboard); each goes in the part that replaces its page, its rule kept in the new test where it still holds.
 **Lanes**: dashboard, unit, docs, the size of the install.
 **Build items**: 1 the exception, alone and first (the installed version judges a PR); 2 the base; 3 the Board; 4 the story window; 5 the Inbox; 6 Checks; 7 the finish.
