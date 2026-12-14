@@ -90,7 +90,7 @@ Critic: spec-reviewer 14-12 at 5e5042c95, 6 findings
 - how the plan gets its inputs, two people at once → Spec value 6
 - which source says "off" → Spec value 7
 - only real runs prove GitHub's part → Test plan
-Owner: agreed 14-12, values 5fd00962, main b0c441d00
+Owner: agreed 14-12, values 7963fbfe, main b0c441d00
 
 ## Status
 
