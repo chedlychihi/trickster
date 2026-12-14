@@ -8,7 +8,7 @@ import { plural } from "./words.js";
 
 const SHOWN = 4; // more than this folds behind "Show n more"
 
-export function Needs({ items, queue, off, why, open }) {
+export function Needs({ items, queue, off, why, open, windowId }) {
   const [all, setAll] = useState(false);
   const shown = all ? items : items.slice(0, SHOWN);
   const rows = Math.ceil(shown.length / 2);
@@ -19,7 +19,7 @@ export function Needs({ items, queue, off, why, open }) {
         <div class="calm"><Dot status="green" /><b>Nothing needs you</b><span>No story is waiting for your answer.</span></div>
       ) : (
         <div class="need-grid" style={{ "--rows": rows }}>
-          {shown.map((item) => <NeedRow key={item.need.kind + (item.need.id ?? item.need.run)} item={item} entry={queue.get(item.need.id)} queue={queue} off={off} />)}
+          {shown.map((item) => <NeedRow key={item.need.kind + (item.need.id ?? item.need.run)} item={item} entry={queue.get(item.need.id)} queue={queue} off={off} hideUndo={item.need.id === windowId} />)}
         </div>
       )}
       {items.length > SHOWN && <button type="button" class="more" onClick={() => setAll(!all)}>{all ? "Show less" : `Show ${plural(items.length - SHOWN, "more", "more")}`}</button>}

@@ -9,11 +9,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { sample, board, words, patch, add, serve, openRow, answerQuestion, type, openPage, ago, EVIL } = require("../helpers/new-board-sample");
 const { controls } = require("../helpers/new-sources");
+const storyControls = require("../helpers/story-controls");
 
 const T = { timeout: 120000 };
 const REQUIRED = { retry: ["GET", "/api/state", false], answer: ["POST", "/api/stories/<id>/answer", true], "look-ok": ["POST", "/api/story/<id>/look", true], "look-changes": ["POST", "/api/story/<id>/look", true], "round-cap": ["POST", "/api/stories/<id>/answer", true], "stop-check": ["POST", "/api/checks/<id>/stop", true] };
-const sent = (page, row) => page.requests.filter((one) => one.method === row.method && new RegExp(`^${row.address.replace("<id>", "[^/?]+")}$`).test(one.path));
+const sent = (page, row) => page.requests.filter((one) => one.method === row.method && new RegExp(`^${row.address.replace(/<[a-z]+>/g, "[^/?]+")}$`).test(one.path));
 const ARRANGE = {
+  ...storyControls,
   async retry(t) { // the connection is gone: "Try now" asks for the state again
     const { where } = sample(t);
     const first = await serve(t, where.main);

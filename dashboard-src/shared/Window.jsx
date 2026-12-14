@@ -4,7 +4,7 @@ import { useEffect, useRef } from "preact/hooks";
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input,textarea,select,[tabindex]:not([tabindex="-1"])';
 
-export function Window({ label, onClose, children }) {
+export function Window({ label, onClose, children, story = false }) {
   const box = useRef(null);
   useEffect(() => {
     const before = document.activeElement;
@@ -21,8 +21,8 @@ export function Window({ label, onClose, children }) {
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   };
   return (
-    <div class="scrim" onClick={(event) => event.target === event.currentTarget && onClose()}>
-      <div class="window" data-dialog role="dialog" aria-modal="true" aria-label={label} tabindex="-1" ref={box} onKeyDown={keys}>{children}</div>
+    <div class={story ? "scrim story-scrim" : "scrim"} onClick={(event) => event.target === event.currentTarget && onClose()}>
+      <div class={story ? "window story-window" : "window"} data-dialog role="dialog" aria-modal="true" aria-label={label} tabindex="-1" ref={box} onKeyDown={keys}>{children}</div>
     </div>
   );
 }

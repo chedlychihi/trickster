@@ -3,11 +3,12 @@
 import "./style.css";
 import "./board/board.css";
 import "./board/cards.css";
+import "./story/story.css";
 import { render, options } from "preact";
 import { createStore } from "./shared/store.js";
 import { keepFold } from "./shared/keep.js";
 import { write } from "./shared/write.js";
-import { Board } from "./board/Board.jsx";
+import { Router } from "./router.jsx";
 import { createQueue } from "./board/queue.js";
 import { createSeen } from "./board/seen.js";
 
@@ -20,5 +21,5 @@ const seen = createSeen(app.getAttribute("data-project") ?? "");
 const queue = createQueue({ send: (entry, keepalive) => write(entry.address, entry.body, { keepalive }), after: () => store.reload() });
 app.querySelectorAll("details[data-fold]").forEach(keepFold);
 // the store tells a change, the page is drawn again from the new state and Preact's diff touches what differs
-store.subscribe((state) => render(<Board state={state} store={store} queue={queue} seen={seen} />, app.querySelector("[data-root]")));
+store.subscribe((state) => render(<Router state={state} store={store} queue={queue} seen={seen} />, app.querySelector("[data-root]")));
 store.start();

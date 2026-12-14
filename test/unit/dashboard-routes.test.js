@@ -14,6 +14,7 @@ test("the table names the addresses of today and the new data addresses, each wi
   const reads = ["/", "/story/1", "/x/throws", "/api/state", "/api/state/story/1", "/api/events", "/api/ping", "/api/version", "/api/part/main", "/api/reports/a/b", "/api/codex/1/diff", "/api/pictures/1", "/assets/live.js"];
   assert.deepEqual(reads.map((one) => rightOf("GET", one)), reads.map(() => "read"));
   assert.equal(rightOf("POST", "/api/stories/3/stage"), "key");
+  assert.equal(rightOf("POST", "/api/stories/3/not-doing"), "key");
   assert.equal(rightOf("POST", "/api/key/new"), "key");
   assert.equal(rightOf("POST", "/api/key"), "open");
   assert.equal(rightOf("POST", "/api/state"), null, "the data address is a read only");

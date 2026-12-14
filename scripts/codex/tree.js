@@ -111,7 +111,7 @@ function checkGitSetup(job) {
  * The job's diff, without running git in the job clone (its config could name filters, which no flag turns off): its
  * files as bytes (snapshot: ls-files and fs reads), laid over a fresh clone at the base, staged and diffed there.
  */
-function changes(job) {
+function readChanges(job, read) {
   checkGitSetup(job);
   const files = snapshot(job.worktree);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-changes-"));
@@ -124,10 +124,27 @@ function changes(job) {
       fs.writeFileSync(path.join(stage, name), bytes);
     }
     git(stage, ["add", "-A", "-f"]);
-    return git(stage, ["diff", "--cached", "--binary", "--no-ext-diff", "--no-textconv", job.base]) || "No changes.";
+    return read(stage);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 
-module.exports = { git, snapshot, sameTree, clone, changes, gitPrint, checkGitSetup, jobHead };
+const changes = (job) => readChanges(job, (stage) => git(stage, ["diff", "--cached", "--binary", "--no-ext-diff", "--no-textconv", job.base]) || "No changes.");
+
+/** File names come from NUL-delimited numstat, never the quoted headers; both git reads use the same staged bytes. */
+function changeSet(job) {
+  return readChanges(job, (stage) => {
+    const args = ["diff", "--cached", "--no-renames", "--no-ext-diff", "--no-textconv", job.base];
+    const text = git(stage, [...args, "--binary"]);
+    const diffs = text.split(/(?=^diff --git )/m).filter(Boolean);
+    return git(stage, [...args, "--numstat", "-z"]).split("\0").filter(Boolean).map((line, at) => {
+      const [, added, removed, name] = /^(\d+|-)\t(\d+|-)\t([\s\S]*)$/.exec(line);
+      const diff = diffs[at] || "";
+      const kind = added === "-" ? "binary" : /^new file mode /m.test(diff) ? "new" : /^deleted file mode /m.test(diff) ? "deleted" : "changed";
+      return { path: name, added: added === "-" ? 0 : Number(added), removed: removed === "-" ? 0 : Number(removed), kind, diff };
+    });
+  });
+}
+
+module.exports = { git, snapshot, sameTree, clone, changes, changeSet, gitPrint, checkGitSetup, jobHead };
