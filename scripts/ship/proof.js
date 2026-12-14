@@ -103,14 +103,25 @@ function mark(ctx, number, proof, sha) {
 }
 
 /** Called after ship has pushed and the PR exists. Creating an existing label is idempotent. */
-function label(ctx, repo, pr, { parallel }) {
+function serialLabel(ctx, repo, { parallel }) {
+  if (parallel) return null;
   const { gh, ghJson } = require("../lib/gh"), name = "trickster-serial";
   const labels = ghJson(["label", "list", "--repo", repo, "--search", name, "--json", "name", "--limit", "100"], { cwd: ctx.root });
   if (!labels.some((one) => one.name === name)) {
     try { gh(["label", "create", name, "--repo", repo, "--description", "Run the selected lanes in one job"], { cwd: ctx.root }); }
     catch (error) { if (!/already exists/i.test(error.message)) throw error; }
   }
-  gh(["pr", "edit", String(pr.number), "--repo", repo, parallel ? "--remove-label" : "--add-label", name], { cwd: ctx.root });
+  return name;
+}
+function label(ctx, repo, pr, profile) {
+  const { gh } = require("../lib/gh"), name = "trickster-serial";
+  const have = (pr.labels || []).map((one) => typeof one === "string" ? one : one.name).filter((one) => one === name);
+  const want = profile.parallel ? [] : [name];
+  if (have.includes(name) === want.includes(name)) return false;
+  if (want.length) serialLabel(ctx, repo, profile);
+  gh(["pr", "edit", String(pr.number), "--repo", repo, ...(want.length ? ["--add-label", name] : ["--remove-label", name])], { cwd: ctx.root });
+  console.log("PR label changed: a new run starts");
+  return true;
 }
 
-module.exports = { MODES, RUN_OF, stricter, settle, refuseByHand, reader, byProfile, readsLocalChecks, checks, prepare, finalLocal, mark, recorded, label };
+module.exports = { MODES, RUN_OF, stricter, settle, refuseByHand, reader, byProfile, readsLocalChecks, checks, prepare, finalLocal, mark, recorded, label, serialLabel };

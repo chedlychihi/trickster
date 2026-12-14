@@ -139,10 +139,8 @@ test("15: ship adds the label trickster-serial after the PR exists when the effe
   assert.ok(label.some(([args]) => args.includes("--add-label") || args.some((one) => /^POST$/i.test(one))), "the label is added");
 });
 
-test("15: ship removes the label when the effective parallel is on, and never adds it", { timeout: 240000 }, (t) => {
+test("15: ship leaves an absent serial label alone when the effective parallel is on, starting no second run", { timeout: 240000 }, (t) => {
   const { create, label } = shipped(t, true);
-  assert.ok(label.length > 0, "a gh call names the label");
-  assert.ok(label.every(([, at]) => at > create), "every label call follows the PR's creation");
-  assert.ok(label.some(([args]) => args.includes("--remove-label") || args.some((one) => /^DELETE$/i.test(one))), "the label is removed");
-  assert.ok(!label.some(([args]) => args.includes("--add-label") || args.some((one) => /^POST$/i.test(one))), "never added");
+  assert.ok(create >= 0, "the PR was created");
+  assert.deepEqual(label, [], "no label change when the requested label is already absent");
 });

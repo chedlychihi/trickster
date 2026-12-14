@@ -141,8 +141,8 @@ async function auditHead(ctx, gate, pr, files) {
 }
 
 /** The last decision, after the base/head re-check. A new head, unread checks or an unknown required entry refuses. */
-function finalChecks(ctx, gate, repo, pr, { fallback = false } = {}) {
-  const { result, required, list, why } = decideChecks(ctx, gate, repo, pr, { fallback });
+function finalChecks(ctx, gate, repo, pr, { fallback = false, carry = [] } = {}) {
+  const { result, required, list, why } = decideChecks(ctx, gate, repo, pr, { fallback, carry });
   report(result, required, { repo, list });
   if (why) throw new Error(why);
   return result;
@@ -151,9 +151,10 @@ function finalChecks(ctx, gate, repo, pr, { fallback = false } = {}) {
 /**
  * The merge's own decision, printing nothing (finalChecks reports it; the review gate's `greenAt` reads it, #715): the PR's head
  * is read before and after the checks and must be `pr.headRefOid` → { result, required, list, why: refusal or null }; a moved
- * head, a conflict or a failed gh read throws (a moved head or conflict: `.held`). timeout: ms, or a function giving it, for each gh call
+ * head, a conflict or a failed gh read throws (a moved head or conflict: `.held`). carry: required names whose pending state counts as green (a version
+ * commit carrying its parent's green, #953; empty for the review gate and the train). timeout: ms, or a function giving it, for each gh call
  */
-function decideChecks(ctx, gate, repo, pr, { fallback = false, timeout } = {}) {
+function decideChecks(ctx, gate, repo, pr, { fallback = false, timeout, carry = [] } = {}) {
   const bound = () => { const ms = typeof timeout === "function" ? timeout() : timeout; return ms ? { timeout: ms } : {}; };
   const checkHead = () => {
     const current = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "headRefOid,mergeable"], { cwd: ctx.root, ...bound() });
@@ -165,7 +166,9 @@ function decideChecks(ctx, gate, repo, pr, { fallback = false, timeout } = {}) {
   checkHead();
   const required = requiredFor(gate, result, fallback);
   const list = gate.config.prGate.requiredChecks;
-  return { result, required, list, why: refusal(result, required, { anyRed: true, repo, list, ...(fallback ? {} : { github: repo }) }) };
+  const kinds = { anyRed: true, repo, list, ...(fallback ? {} : { github: repo }) };
+  // a carried head: a red or cancelled check of any name is named first (the pending state of a carried name is no news)
+  return { result, required, list, why: (carry.length && refusal(result, [], kinds)) || refusal(result, required, { ...kinds, parentGreen: carry }) };
 }
 
 // Fallback is certified locally: absent required runs are not demanded, existing pending/red entries still refuse.

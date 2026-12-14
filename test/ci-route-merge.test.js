@@ -187,8 +187,8 @@ test("merge on github: a generated workflow and untouched base matrix names or r
 
 // --- value 5: the dev channel ------------------------------------------------------------------------------------
 /** A dev-channel project on the github route with PR #1 green at its head; the Version commit's checks start pending */
-function dev(t, on, pr = {}) {
-  const p = train(t, [pr], { dev: true, prGate: GITHUB, base: flowFiles(), template: tpls });
+function dev(t, on, pr = {}, extra = {}) {
+  const p = train(t, [pr], { dev: true, prGate: GITHUB, base: flowFiles(), template: tpls, ...extra });
   savedPin(p.main);
   Object.assign(p.env, publicEnv());
   put(p.dir, "github.json.statuses", "{}");
@@ -206,12 +206,13 @@ require(${JSON.stringify(path.join(ROOT, "test", "helpers", "fake-gh.js"))});
   return p;
 }
 
-test("dev merge on github: the version commit waits for its own green, then merges pinned to it; no status, no lane", slow, (t) => {
-  const p = dev(t, (n, tools) => { if (n === 2) tools.mark(".version-green"); });
+// #953 (docs/specs/one-check-per-merge.md): the version number starts no second check; the PR head's green is carried
+test("dev merge on github: the version commit carries the PR head's green: pushed, its checks pending, merged pinned to it; no status, no lane", slow, (t) => {
+  const p = dev(t);
   const result = p.merge();
   assert.equal(result.status, 0, p.say(result));
   assert.deepEqual(p.states(), { 1: "MERGED" });
-  assert.equal(p.waits(), 2);
+  assert.equal(p.waits(), 0, "no second wait");
   const head = p.merges()[0].head;
   assert.match(p.remoteGit("log", "-1", "--format=%s", head), /^Version /);
   const call = p.calls().find((args) => args[1] === "merge");
@@ -220,8 +221,12 @@ test("dev merge on github: the version commit waits for its own green, then merg
   assert.deepEqual(p.ran(), []);
 });
 
-test("dev merge on github: the old head's green never counts for the version commit", slow, (t) => {
-  const p = dev(t);
+// the old head's green still never counts for a version commit that changed more than the number: main bumped the version
+// files and changed package.json in a second place, so the merge-in is no version-only change (it waits for its own checks)
+test("dev merge on github: the old head's green does not count for a version commit that changes a version file in a second place", slow, (t) => {
+  const p = dev(t, undefined, {}, { behind: true, merge: { behindOk: "clean" } });
+  put(p.main, "package.json", `${JSON.stringify({ name: "shop", version: "0.1.3-dev.1", description: "changed on main" }, null, 2)}\n`);
+  p.git("add", "-A"); p.git("commit", "-qm", "base: package.json"); p.git("push", "-q", "origin", "main");
   const result = p.merge();
   assert.equal(result.status, 1, p.say(result));
   assert.match(p.say(result), /CI still running after 3 min/);

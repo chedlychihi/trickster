@@ -50,14 +50,13 @@ head being merged and reads no CI; `train` uses only `trickster merge --train` a
 The local route makes proof `local`, even with local `none`. Required generated CI names keep a local/train choice on
 `ci`, with a printed mismatch. Forced strict raises proof only; parallel keeps the user's setting. Workflow edits force CI.
 
-A builder's own check (#863) follows the work profile, not this table: `work.profiles.<name>.builderCheck` is `related`
-(affected files only, light's default), `touched` (the card's `trickster check --no-post --story <id>`: the lanes the
-changed files select, as CI plans them, no status posted; default of normal, turbo, night) or `all`
-(`check --all --no-post --story <id>`). With its `--story` (#904) that check first lints and audits the changed files and looks for files
-another story declares (a warning under `planner.overlap: "warn"`); it names every problem and starts no lane when it finds one. With
-`prGate.ci` `github` it leaves this clone's unapproved lanes to CI and names them; elsewhere they stop it. The agent hook records a
-builder's `built` only when the story's last such check is green at that commit on a clean tree, and refuses its hand-back otherwise.
-A builder never runs `check --light`; a lane the replay finds already red on main is named, not fixed.
+A builder's own check follows the work profile: `builderCheck` says how much is checked (`related`, `touched`, `all`),
+`builderCheckOn` where (`pc`, default, or `github`; `trickster work --checks github|pc|default`; needs `prGate.ci`
+`github`). The command stays `trickster check --no-post --story <id>`; `--here` uses the PC once. It lints, audits and
+looks for other stories' files on the PC first. A builder never runs `check --light`; its hand-back needs a green check
+at that commit on a clean tree. On GitHub it pushes the story branch, opens or reuses a draft PR and waits for the
+required checks: exit 0 green, 1 red with the failing tests, 3 run the same command again. Affected test files still
+run on the PC first. [Full contract](specs/builder-check-on-github.md).
 
 Two more work-profile knobs (#855) steer the plan, not the checks: `planOrder` (`track`, default, or `gain`) is the path's order after ship-blockers, stories in progress and the ones others wait on;
 `prepareMinutes` (0 to 1440, default 180) is how much of the path's work `story plan --path` counts as prepared before a run. `triage` (#713) is `on` (default), `ask` (the homes come in the numbered list too) or `off` (no pass, the 14-day expiry as before).
@@ -189,8 +188,9 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   `ci.minutes.linux` / `.windows`, else `prGate.ciJobMinutes`, else 30 and 60. Ship and merge run no lane on this route, so what only the unrequired system runs (on this repo: Windows
   path, process, shim and link code, some safety tests among them) can regress and merge unseen. Running `trickster
   check` on that system first is a convention nothing checks (#673).
-- On the dev channel, `publish` pushes the version commit, posts no local status and calls the same wait for that
-  exact new head under CI proof. The parent's green checks do not certify it. Local proof gates the Version commit
+- On the dev channel, the version commit that only adds the version number (or that follows main merged in first, #953) carries the
+  PR head's green: one wait on the PR's own head, then push and merge. Any other version commit posts no local status and calls the
+  same wait for that exact new head under CI proof. Local proof gates the Version commit
   once, runs every lane, and reads no CI. GitHub CI proof never uses `checks.json` as proof.
 
 ## The local gate

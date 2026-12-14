@@ -415,6 +415,8 @@
         "test/journeys/risky-approval.test.js",
         "test/journeys/approval-carry-merge.test.js",
         "test/journeys/behind-ok-merge.test.js",
+        "test/journeys/one-check-merge.test.js",
+        "test/journeys/one-check-merge-2.test.js",
         "test/journeys/own-cleanup.test.js",
         "test/journeys/own-cleanup-keeps.test.js",
         "test/journeys/own-cleanup-remove.test.js",
@@ -452,6 +454,8 @@
         "test/journeys/risky-approval.test.js",
         "test/journeys/approval-carry-merge.test.js",
         "test/journeys/behind-ok-merge.test.js",
+        "test/journeys/one-check-merge.test.js",
+        "test/journeys/one-check-merge-2.test.js",
         "test/journeys/own-cleanup.test.js",
         "test/journeys/own-cleanup-keeps.test.js",
         "test/journeys/own-cleanup-remove.test.js",
@@ -527,7 +531,8 @@
         "test/gates-read-profile-ci.test.js",
         "test/merge/**",
         "test/journeys/profile-proof-merge.test.js",
-        "test/journeys/profile-proof-compare.test.js"
+        "test/journeys/profile-proof-compare.test.js",
+        "test/journeys/builder-check-github.test.js"
       ],
       "testGlob": [
         "test/ship-merge.test.js",
@@ -568,7 +573,8 @@
         "test/gates-read-profile-ci.test.js",
         "test/merge/**/*.test.js",
         "test/journeys/profile-proof-merge.test.js",
-        "test/journeys/profile-proof-compare.test.js"
+        "test/journeys/profile-proof-compare.test.js",
+        "test/journeys/builder-check-github.test.js"
       ]
     },
     {
@@ -1083,6 +1089,11 @@
   "work": {
     "profiles": {
       "normal": {
+        "codexNever": [
+          "prompts"
+        ]
+      },
+      "light": {
         "codexNever": [
           "prompts"
         ]

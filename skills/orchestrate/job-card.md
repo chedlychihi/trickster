@@ -51,9 +51,10 @@ The project: {{brief}} Other agents work in parallel on this computer: stay insi
    holds the spec and the failing tests): `git worktree add {{wt}} <branch>`. Never commit, merge or push on a protected branch; never `--no-verify`; no `git stash`.
 3. Tests first: run the card's tests once, see them fail for the right reason, then change the code until they pass.
 4. Before you finish: {{builderCheck}}
+   `builderCheckOn` chooses PC or GitHub; affected test files run on the PC first in both settings. GitHub takes 3 to 8 minutes (at most 9); on Windows that stays the only run on Windows before merge when GitHub runs the larger check.
    Never the full suite or `npm test` while building; the full suite runs once at ship.
 5. Docs: only the lines your change makes wrong, in the same branch; a doc at its size limit gets no new line (say so).
-6. [builder] Commit on your branch (the message ends with the co-author line you were given). Do NOT push and do NOT open a PR.
+6. [builder] Commit on your branch (the message ends with the co-author line you were given). Only the card's end check with `builderCheckOn: github` may push and open its draft PR; ship takes it after review.
 7. Write `{{prbody}}` in the project's PR template (`prGate.prTemplate`), every placeholder replaced.
 8. [codex] Stop every process you started. Final answer: branch, commits, tests (numbers), then `## Open after this job`.
 8. [builder] Stop every process you started. Hand-off in `{{handoff}}` ("Processes left: none"), then

@@ -165,7 +165,9 @@ test("card rules: the project bits come from project.brief and codex.worktreeRoo
   const codex = story(main, ["card", "rules", "codex"]);
   assert.match(codex.stdout, /D:\/codex-wt/);
   assert.doesNotMatch(codex.stdout, /\[builder\]/);
-  for (const text of [builder.stdout, codex.stdout]) assert.doesNotMatch(text, GNG_WORDS);
+  // the temp project's own path can hold the machine user's name: it is not a word of the card rules
+  const own = [main, fs.realpathSync.native(main)].flatMap((p) => [p, p.replaceAll("\\", "/")]);
+  for (const text of [builder.stdout, codex.stdout]) assert.doesNotMatch(own.reduce((all, p) => all.replaceAll(p, ""), text), GNG_WORDS);
   assert.match(story(main, ["card", "rules", "nobody"]).stderr, /builder\|codex\|either/);
 });
 

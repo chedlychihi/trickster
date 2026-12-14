@@ -50,9 +50,9 @@ function readRefs(root, upstream) {
  */
 function observe({ root, items, base = "main", env = process.env, now = Date.now() }) {
   let list;
-  try { list = ghJson(["pr", "list", "--state", "all", "--limit", "500", "--json", "number,state,headRefName"], { env, cwd: root }); } catch { return null; }
+  try { list = ghJson(["pr", "list", "--state", "all", "--limit", "500", "--json", "number,state,headRefName,isDraft"], { env, cwd: root }); } catch { return null; }
   if (!Array.isArray(list)) return null;
-  const prs = Object.fromEntries(list.map((pr) => [pr.number, { state: pr.state, branch: pr.headRefName }]));
+  const prs = Object.fromEntries(list.map((pr) => [pr.number, { state: pr.state, branch: pr.headRefName, ...(pr.isDraft ? { draft: true } : {}) }]));
   const branches = {};
   const has = (ref) => git(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
   const upstream = [base, `origin/${base}`].find(has) || base;
