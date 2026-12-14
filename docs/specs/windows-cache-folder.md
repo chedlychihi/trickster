@@ -45,6 +45,7 @@ Critic: spec-reviewer 14-12 at f4adeea9, 3 findings
 - The cause is a hypothesis, not shown by a log → Spec value 2: the next run names the file; the probe says so
 - "As every other one" is too strong: `why-run.js` runs in its trace folder → Spec value 1 reworded
 - HEAD moved and more than 5 files are untested → Spec value 2: two cases in the test plan
+Owner: recommended answers, unattended 14-12, values e24c3792, main edebed98f
 
 ## Status
 
