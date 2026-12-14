@@ -26,6 +26,10 @@ General form: no child of a test or a check works in the checkout unless it must
 Wins: a true Windows result on main. Cost: one option and one small function.
 Changeability: one place each.
 
+## Rollout
+
+Nothing to set; it counts from the next run on.
+
 ## Contract
 
 The message keeps its start, `check source changed while running`.
