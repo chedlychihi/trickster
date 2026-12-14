@@ -213,6 +213,6 @@ test("a source changed while the narrowed lanes run stops the check and saves no
   p.flag("touch");
   const run = p.light();
   assert.equal(run.status, 1, run.out);
-  assert.match(run.out, /check source changed while running/);
+  assert.match(run.out, /check source changed while running \(src\/lib\/data\.json\); run check again/);
   assert.equal(p.entry(sha), undefined);
 });
