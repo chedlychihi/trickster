@@ -148,6 +148,7 @@ async function scrolled($: any, e: any, next: any) {
       const after = scrollCorrection(before, place.maxRows, e)
       if (after.over !== before.over) {
         correction = after
+        place = null // one correction per drawing: more wheel ticks report the same overflow until the redraw
         await update($, tick, (n: number) => n + 1)
       }
     }
