@@ -238,7 +238,7 @@ test("the module has its own test, and claude plugin test runs it where the clau
   assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
 });
 
-// The plugin test kit cannot supply contentRows/bodyRows; exercise the very same sum the hook uses with real reports here.
+// The sum the hook uses, checked alone; the wheel-tick test in hooks/band/band.test.tsx covers the hook.
 test("scroll correction adds overflow until maxRows changes, then grows back; invalid reports change nothing", { timeout: 120000 }, async () => {
   const { scrollCorrection } = await load("draw.mjs");
   const first = scrollCorrection(undefined, 12, { contentRows: 14, bodyRows: 12 });
