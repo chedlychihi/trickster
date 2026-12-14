@@ -42,7 +42,7 @@ async function replayReds(ctx, run, plan, { base, signal, sha, dirty, full } = {
   // #952: a comparison needs two different things: the full check compares with nothing; a clean tree on the merge base is main itself
   let alone = "";
   if (full) alone = "red, the full check compares with nothing";
-  else if (sha && !dirty) { try { if (mergeBase(ctx.root, base).trim() === sha) alone = "red on main itself"; } catch { /* the replay reports it */ } }
+  else if (sha && !dirty) { try { if (mergeBase(ctx.root, base).trim() === sha) alone = "red on main itself"; } catch (error) { console.log(`merge base not found: ${plain(error.message)}`); } }
   if (alone) { ctx.redAlone = true; for (const [index, item] of run.record.lanes.entries()) if (item.status === "red") console.log(`${plan.lanes[index].name}: ${alone}`); return; }
   const env = shortTempEnv(process.env, { enabled: ctx.config.runtime.shortTemp });
   for (const [index, item] of run.record.lanes.entries()) {
