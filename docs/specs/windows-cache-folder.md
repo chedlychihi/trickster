@@ -23,7 +23,8 @@ a private profile can write its module cache (#776, #788).
 
 Uncovered: the folder did not appear on a fast PC, so the cause is the likely one; value 2 names the file if it is another.
 General form: no child of a test or a check works in the checkout unless it must.
-Wins: a true Windows result on main. Cost: one option and one small function.
+Wins: a true Windows result on main.
+Cost: one option and one small function.
 Changeability: one place each.
 
 ## Rollout
