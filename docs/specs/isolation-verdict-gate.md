@@ -57,3 +57,4 @@ Threat model (sloppy agent): a CHANGES from a reviewer the gate ignores lets a r
 ## Status
 
 Tests first: a2829d40ea100f816987911c1b2ff167fb886e03
+Built: the risky route's merge roles are one list (`RISKY_ROLES`, `scripts/ship/approval-carry.js`) that `securityAt` and the carry walk.

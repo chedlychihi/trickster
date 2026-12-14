@@ -118,6 +118,7 @@ function riskyTrain(t) {
   const p = reviewing(train(t, [{}, {}]));
   routeOf(p, 1, "risky");
   p.security = (verdict) => p.review("security-reviewer", { story: 1, branch: "feature/pr1", verdict, sha: p.heads[0] });
+  p.isolation = (verdict) => p.review("isolation-reviewer", { story: 1, branch: "feature/pr1", verdict, sha: p.heads[0] }); // #878: the risky route's second merge role
   p.refusal = () => `PR #1 not ready: risky route needs the security-reviewer's APPROVED at ${p.heads[0].slice(0, 7)}`;
   return p;
 }
@@ -132,7 +133,7 @@ test("train: a risky PR without the security-reviewer's APPROVED at its head is 
 
 test("train: the security-reviewer's APPROVED at the risky PR's head makes it ready: both merge", TRAIN, (t) => {
   const p = riskyTrain(t);
-  p.security("APPROVED");
+  p.security("APPROVED"); p.isolation("APPROVED");
   const run = p.train();
   assert.equal(run.status, 0, say(run));
   assert.ok(!run.stdout.includes("not ready"), say(run));
@@ -142,7 +143,7 @@ test("train: the security-reviewer's APPROVED at the risky PR's head makes it re
 test("merge <pr>: a risky PR whose security-reviewer's latest verdict at its head is CHANGES is refused, never merged; APPROVED after it merges", TRAIN, (t) => {
   const p = riskyTrain(t);
   p.security("APPROVED");
-  p.security("CHANGES");
+  p.security("CHANGES"); p.isolation("APPROVED");
   const refused = p.run("merge", ["1"]);
   assert.equal(refused.status, 1, say(refused));
   assert.ok(say(refused).includes("risky route needs the security-reviewer's APPROVED at"), say(refused));

@@ -13,6 +13,8 @@ const { switchLine, get } = require("../lib/switches");
 const { versionParent, VERSION_FILES } = require("./merge-gate");
 
 const SHA = /^[0-9a-f]{40}$/;
+// #878: the roles whose APPROVED at the PR head the merge gate (merge.js, so the train) walks on the risky route, next to the card-reviewer; one list, one carry rule
+const RISKY_ROLES = ["security", "isolation"];
 const MAX_CHAIN = 32;
 // a stalled fetch ends itself inside the 8 s bound (spawnSync kills git, not always its git-remote-https child)
 const FETCH = ["-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=6", "fetch", "--quiet", "origin"];
@@ -55,7 +57,7 @@ function pathsOf(root, x, tip) {
 }
 
 /**
- * The carry of `role` ("card" | "security") from its approved head verdictShas[role] to `headSha`, rules 2a-2e (3 is 2d for every path).
+ * The carry of `role` ("card" | "security" | "isolation") from its approved head verdictShas[role] to `headSha`, rules 2a-2e (3 is 2d for every path).
  * → { carried: true, from, files, base, chain, why } | { carried: false, rule: "2a".."2e", why }; never throws
  */
 function carryOf(ctx, { root = ctx?.root, base, headSha, pr, role, verdictShas }) {
@@ -97,7 +99,7 @@ function carryOf(ctx, { root = ctx?.root, base, headSha, pr, role, verdictShas }
   } finally { run(root, "update-ref", "-d", ref); }
 }
 
-/** Per role the latest APPROVED verdict sha that is an ancestor of `head`, else null → { card, security }; `refs` are the story's refs */
+/** Per role the latest APPROVED verdict sha that is an ancestor of `head`, else null → { card, security, isolation }; `refs` are the story's refs */
 function approvedShas(facts, refs, head, { root }) {
   const seen = new Map();
   const behind = (sha) => { if (!seen.has(sha)) seen.set(sha, SHA.test(sha) && run(root, "merge-base", "--is-ancestor", sha, head).status === 0); return seen.get(sha); };
@@ -105,7 +107,7 @@ function approvedShas(facts, refs, head, { root }) {
   const of = (role) => facts.findLast((one) => one.kind === "verdict" && refs.includes(String(one.story)) && one.data?.role === `${role}-reviewer`
     && one.data.verdict === "APPROVED" && behind(String(one.data.sha).toLowerCase())
     && Facts.verdictAt(facts, refs, `${role}-reviewer`, one.data.sha) === "APPROVED")?.data.sha.toLowerCase() || null;
-  return { card: of("card"), security: of("security") };
+  return Object.fromEntries(["card", ...RISKY_ROLES].map((role) => [role, of(role)]));
 }
 
 /** Rule 2f of one role: why a carry that git allows still ends (a Done story, an open round-cap question, a later non-APPROVED verdict at one of `shas`), else null */
@@ -118,7 +120,7 @@ function endedBy(story, list, refs, role, shas) {
 
 /**
  * The gate's one call (merge.js `ready`, so the train too): for each required role of the story with no verdict at the PR head, the
- * carry from its approved head. Prints the switch line, one line per role and returns { roles: { card?: from, security?: from }, fact, lines }
+ * carry from its approved head. Prints the switch line, one line per role and returns { roles: { card?: from, security?: from, isolation?: from }, fact, lines }
  * (opts.carry of `settle`) or null; never throws. Rule 2f lives here: no later non-APPROVED verdict, no round-cap question, not Done.
  */
 function atGate(ctx, gate, store, story, pr) {
@@ -126,7 +128,7 @@ function atGate(ctx, gate, store, story, pr) {
     if (!story) return null;
     const refs = [String(story.id), refOf(story.id, store.clone())], head = String(pr.headRefOid).toLowerCase();
     const list = Facts.readFacts(store.factsFile).facts.filter((one) => refs.includes(String(one.story)));
-    const need = (story.route?.path === "risky" ? ["card", "security"] : ["card"]).filter((role) => Facts.verdictAt(list, refs, `${role}-reviewer`, head) !== "APPROVED");
+    const need = (story.route?.path === "risky" ? ["card", ...RISKY_ROLES] : ["card"]).filter((role) => Facts.verdictAt(list, refs, `${role}-reviewer`, head) !== "APPROVED");
     const verdictShas = need.length ? approvedShas(list, refs, head, { root: ctx.root }) : {};
     if (!need.some((role) => verdictShas[role])) return null;
     console.log(switchLine(ctx.root, "approvalCarry"));
@@ -197,4 +199,4 @@ function securityCarried(ctx, gate, store, story, pr) {
   return got.carried && !endedBy(story, list, refs, "security", [got.from, ...got.chain]);
 }
 
-module.exports = { carryOf, approvedShas, atGate, approvedAt, staleRefusal, behind, securityCarried };
+module.exports = { RISKY_ROLES, carryOf, approvedShas, atGate, approvedAt, staleRefusal, behind, securityCarried };
