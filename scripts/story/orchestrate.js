@@ -88,8 +88,10 @@ function gather(store, { env = process.env, cwd = process.cwd() } = {}) {
   const git = (...args) => { try { return execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true, timeout: 60000, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
   const base = store.config.branches.base;
   git("fetch", "--quiet", "origin");
-  const branches = git("for-each-ref", "--format=%(refname:short)", "refs/heads").split("\n").filter(Boolean)
-    .map((name) => ({ name, ahead: Number(git("rev-list", "--count", `${remoteBase(base)}..${name}`)) || 0 }));
+  const refs = require("./view").readRefs(cwd, remoteBase(base)); // one git call for every branch (#914); null: the per-branch reads
+  const branches = refs ? [...refs].filter(([ref]) => ref.startsWith("refs/heads/")).map(([ref, one]) => ({ name: ref.slice(11), ahead: one.ahead }))
+    : git("for-each-ref", "--format=%(refname:short)", "refs/heads").split("\n").filter(Boolean)
+      .map((name) => ({ name, ahead: Number(git("rev-list", "--count", `${remoteBase(base)}..${name}`)) || 0 }));
   let prs = [];
   let prsRead = true;
   try { prs = ghJson(["pr", "list", "--state", "all", "--limit", "200", "--json", "number,state,headRefName,baseRefName,reviewDecision,statusCheckRollup"], { env, cwd }) || []; } catch { prsRead = false; }
@@ -103,7 +105,7 @@ function gather(store, { env = process.env, cwd = process.cwd() } = {}) {
 async function staleLines(store, cwd, env) {
   const stale = require("../lib/stale");
   const record = require("../lib/artifacts").readJson(path.join(store.dir, "dashboard.json"), null, { warn: () => {} });
-  const answer = record?.port && require("../lib/parent-watch").pidAlive(record.pid) ? await require("../dashboard/launch").ping(record.port, 20000) : null; // its pid is alive: wait for the answer, a loaded machine answers late
+  const answer = record?.port && require("../lib/parent-watch").pidAlive(record.pid) ? await require("../dashboard/launch").ping(record.port, 20000, require("../dashboard/key").readKey(store.dir)) : null; // its pid is alive: wait for the answer, a loaded machine answers late
   const pin = stale.mainPin(cwd);
   return [answer ? stale.dashboardLine(answer.version, pin) : "", stale.pluginLine(env?.TRICKSTER_RELOAD)].filter(Boolean);
 }
@@ -120,6 +122,7 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   const lines = [];
   const section = (head, entries) => { if (entries.length) lines.push(head, ...[...new Set(entries)].map((one) => `  - ${one}`)); };
   section("Merged:", require("./changes").storeLines(store, from).filter((line) => line.startsWith("  - ")).map((line) => line.slice(4)));
+  if (require("./spec-ready").modeOf(store, "staleSpecs") !== "warn") section("Skipped, stale spec:", require("./stale-specs").pending(store, items).map((one) => `${name(one.item.id)}: ${one.line}`));
   const shipped = of(["shipped", "pr", "approved"]).map((one) => ({ id: one.id, number: Number(one.data?.pr || byId.get(one.id)?.link?.pr) })).filter((one) => one.number > 0);
   if (shipped.length) {
     try {
@@ -138,7 +141,9 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   const redRuns = [...new Map(runs.map((run) => [`${run.kind} ${run.branch}`, run])).values()].filter((run) => run.status === "red" && since(run.at))
     .map((run) => `${run.kind} red on ${run.branch}: ${cut(run.red?.[0]?.lane || "red", 60)}`);
   section("New failures:", [...of(["red", "codex-red"]).map((one) => name(one.id)), ...redRuns, ...processWarnings({ facts: recent, now: store.now() })]);
-  return lines.length ? ["While you were away:", ...lines] : ["Nothing happened while you were away."];
+  const triage = require("./triage-pass").waitingLine(store);
+  if (triage && lines.length) lines.push(triage);
+  return lines.length ? ["While you were away:", ...lines] : triage ? ["Nothing happened while you were away.", triage] : ["Nothing happened while you were away."];
 }
 
 /** `trickster story orchestrate [--fix] [--batch-done] [--no-status]` → exit code */
@@ -163,14 +168,16 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
       ? "Nothing left out: every story's state matches git, gh and the facts."
       : "Nothing left out in the readable local state; the GitHub check is incomplete.");
     const kindOf = (id) => list.items.find((item) => item.id === id)?.kind || null;
-    const away = awayPlan({ stories: list.items, config: store.config, ctx: { facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
+    const away = awayPlan({ stories: list.items, config: store.config, ctx: { store, facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
     if (away.line) out(away.line);
     for (const item of list.items.filter((one) => one.stage !== "done" && one.route?.tooBig)) out(`#${item.id} left out: too big for a night`);
     // a free builder slot with a ready story (#376); the running builders from the agents-status hook's list
     let running = 0;
     try { running = JSON.parse(require("node:fs").readFileSync(path.join(store.dir, "agents-active.json"), "utf8")).filter((one) => String(one?.role).replace(/^[\w.-]+:/, "") === "builder").length; } catch { running = 0; /* no agents file: none running */ }
     const mode = require("../lib/workflow-mode").currentMode(cwd, store.config);
-    for (const text of require("./planner").idleLines(list, { facts: data.facts, clone: store.clone(), mode, running, hasCard: store.hasCard })) out(text);
+    const asked = mode === "Away" ? [] : require("./waits").due(list, { now: store.now(), waitDays: require("./waits").waitDaysOf(store) }); // #931: Away asks nothing
+    if (asked.length) out([require("./needs-you").needsYou({ config: store.config, waits: asked.length }).line, "Waits to ask:", ...asked.slice(0, 5).map((one) => `  ${one.line}`), ...(asked.length > 5 ? [`  +${asked.length - 5} more`] : [])].join("\n"));
+    for (const text of require("./planner").idleLines(list, { facts: data.facts, clone: store.clone(), mode, running, hasCard: store.hasCard, store, config: store.config })) out(text);
     // queued agent-trap lines wait for the day's docs PR (switch part D, value 2)
     try { const waiting = require("../lib/traps").queued(store.dir); if (waiting) out(`Traps: ${waiting} waiting (trickster traps flush; --batch at Batch done)`); } catch { /* no queue: no line */ }
     // the story check at session start: saved as the merge gate's snapshot, its breaks shown, never a block (#313)

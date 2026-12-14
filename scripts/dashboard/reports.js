@@ -1,0 +1,68 @@
+// Report sources shared by the band, bounded reader and dashboard cache. Never follow a file link or leave the repo.
+const fs = require("node:fs");
+const path = require("node:path");
+const { StringDecoder } = require("node:string_decoder");
+const { handoffDir, inside } = require("../story/handoff-folder");
+const LIMIT = 200 * 1024;
+
+function reportSources(root, config) {
+  const handoffs = handoffDir(root, config);
+  return [
+    { id: "handoff", label: `Hand-off · ${path.relative(root, handoffs).replace(/\\/g, "/")}`, folder: handoffs, accepts: (name) => name.endsWith(".md") },
+    { id: "root", label: "Repo root", folder: root, accepts: (name) => /^plan-.*\.md$/.test(name) },
+    { id: "session", label: "session-reports/", folder: path.join(root, "session-reports"), accepts: (name) => name.endsWith(".md") },
+  ];
+}
+
+function folderOf(root, source) {
+  const folder = fs.realpathSync.native(source.folder);
+  return inside(fs.realpathSync.native(root), folder) ? folder : null;
+}
+
+function filesOf(root, source) {
+  try {
+    const folder = folderOf(root, source);
+    if (!folder) return [];
+    return fs.readdirSync(folder).filter(source.accepts).flatMap((name) => {
+      try {
+        const stat = fs.lstatSync(path.join(folder, name));
+        return stat.isFile() && !stat.isSymbolicLink() ? [{ name, at: stat.mtime.toISOString(), size: stat.size }] : [];
+      } catch { return []; } // removed during the listing
+    }).sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || a.name.localeCompare(b.name));
+  } catch { return []; } // absent or unreadable folders are empty
+}
+
+function listReports(root, config) {
+  return reportSources(root, config).map((source) => ({ id: source.id, label: source.label, files: filesOf(root, source) })).filter((group) => group.files.length);
+}
+
+function readReport(root, config, group, name) {
+  const missing = { status: 404 };
+  if (typeof name !== "string" || /[\\/\x00:]/.test(name) || name.includes("..") || path.win32.isAbsolute(name)) return missing;
+  let fd;
+  try {
+    const source = reportSources(root, config).find((one) => one.id === group);
+    if (!source || !filesOf(root, source).some((file) => file.name === name)) return missing;
+    const folder = folderOf(root, source);
+    const file = path.join(folder, name), real = fs.realpathSync.native(file);
+    const listed = fs.lstatSync(file);
+    if (!inside(folder, real) || !listed.isFile() || listed.isSymbolicLink()) return missing;
+    fd = fs.openSync(real, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile() || stat.dev !== listed.dev || stat.ino !== listed.ino || !inside(folder, fs.realpathSync.native(file))) return missing;
+    const bytes = Buffer.alloc(Math.min(stat.size, LIMIT));
+    let length = 0;
+    while (length < bytes.length) {
+      const read = fs.readSync(fd, bytes, length, bytes.length - length, length);
+      if (!read) break;
+      length += read;
+    }
+    const truncated = stat.size > LIMIT;
+    const decoder = new StringDecoder("utf8");
+    const text = decoder.write(bytes.subarray(0, length)) + (truncated ? "" : decoder.end());
+    return { status: 200, name, at: stat.mtime.toISOString(), size: stat.size, text, truncated };
+  } catch { return missing; }
+  finally { if (fd !== undefined) fs.closeSync(fd); }
+}
+
+module.exports = { listReports, readReport };

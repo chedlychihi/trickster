@@ -18,6 +18,7 @@ const { isApproved, refusal } = require("../lanes/approval");
 const { unapprovedText, configChanges } = require("../lanes/unapproved");
 const { audit } = require("../audit/run");
 const { lintFile } = require("../checks/cheap-gates");
+const { specCasesOf } = require("../lib/config-work");
 const { pidAlive } = require("../lib/parent-watch");
 
 const REFS = "refs/trickster-merge";
@@ -116,11 +117,12 @@ function approvedHeadLanes(dir, trust, pass) {
 /** The audit rule: [{ blocked: [finding], notes: [file] }] of the head's findings against the base's, per changed file */
 async function judge(ctx, gate, { dir, base, files, baselines }) {
   const timeoutLanes = approvedHeadLanes(dir, ctx.trust, gate.config.env.pass);
-  const head = audit(dir, gate.config, { baselines, timeoutLanes }).findings;
+  const specCases = gate.config.work ? require("../lib/workflow-mode").profileOf(ctx.root, gate.config).specCases : "block"; // the clone's active profile (#896)
+  const head = audit(dir, gate.config, { baselines, timeoutLanes, specCases }).findings;
   const changed = new Set(files);
   const touched = [...new Set(head.map((one) => one.file))].filter((file) => changed.has(file));
   const before = touched.length
-    ? countBy(await withBase(ctx, base, (baseDir) => audit(baseDir, gate.config, { baselines }).findings, { ...WORKTREES, commit: git(ctx.root, "rev-parse", remoteBase(base)), config: gate.config }))
+    ? countBy(await withBase(ctx, base, (baseDir) => audit(baseDir, gate.config, { baselines, specCases }).findings, { ...WORKTREES, commit: git(ctx.root, "rev-parse", remoteBase(base)), config: gate.config }))
     : new Map();
   const now = countBy(head);
   const blockedFiles = touched.filter((file) => now.get(file) > (before.get(file) || 0));
@@ -137,7 +139,8 @@ async function auditChanged(ctx, gate, { dir, base, files }) {
 
 /** Runs the gate for `pr` (number, headRefOid, baseRefName) against the base's `gate.config`; throws where it stops the merge.
  *  `local`: headRefOid is an unpushed commit of this clone (the dev channel's version commit), gated before its push */
-async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
+async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.proof } = {}) {
+  const full = require("./proof").byProfile(gate, proof);
   const { root, trust } = ctx, sha = pr.headRefOid.toLowerCase(), base = pr.baseRefName || gate.config.branches.base;
   const ref = `${REFS}/${process.pid}`, short = sha.slice(0, 7), pass = gate.config.env.pass;
   clearStaleRefs(root);
@@ -157,7 +160,7 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
       const filesOf = (head) => git(root, "diff", "--name-only", "--no-renames", "-z", mergeBase(root, base, head), head).split("\0").filter(Boolean);
       const expand = (lane) => require("../lanes/globs").expandLane(dir, lane);
       const planOf = (changed, head) => {
-        const plan = makePlan(gate.config, changed, { configLanes: configChanges(root, base, undefined, head) });
+        const plan = makePlan(gate.config, changed, { all: full, configLanes: configChanges(root, base, undefined, head) });
         const empty = plan.empty || !plan.lanes.length;
         return { ...plan, lanes: (empty ? allLanes(gate.config) : plan.lanes).map(expand),
           forced: empty ? allLanes(gate.config).map((lane) => lane.name) : plan.forced };
@@ -165,7 +168,7 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
       const parts = froms.map((from) => ({ from, files: filesOf(from) })).map((one) => ({ ...one, lanes: planOf(one.files, one.from).lanes, tip: isBehind(root, base, one.from) ? null : dir })); // a behind head is judged by its diff (#375)
       const files = parts.length ? [...new Set(parts.flatMap((one) => one.files))] : filesOf(sha);
       const certified = { trust, config: gate.config };
-      const behind = parts.length && behindPlan(root, gate.config, certified, commit, parts);
+      const behind = !full && parts.length && behindPlan(root, gate.config, certified, commit, parts);
       const plan = planOf(files, sha), lanes = behind ? behind.gated.map(expand) : plan.lanes;
       const shorts = froms.map((one) => one.slice(0, 7)).join(", ");
       console.log(`Merge gate: PR #${pr.number} at ${short}: lanes ${lanes.map((lane) => lane.name).join(", ")} on ${files.length} changed file${files.length === 1 ? "" : "s"}`);
@@ -173,7 +176,7 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
         .filter((row) => row.why !== null);
       if (refused.length) throw new Error(unapprovedText(refused, root, `The base's lanes run here: approve from a checkout of ${base}, then run trickster merge ${pr.number} again. Agents never approve: report this list.`));
       const content = sourceVersion(dir), keys = Status.keysOf(certified, lanes, dir);
-      const found = content.dirty ? new Map() : Status.findGreens(certified, commit, lanes, { root: dir, forced: plan.forced });
+      const found = full || content.dirty ? new Map() : Status.findGreens(certified, commit, lanes, { root: dir, forced: plan.forced });
       const reusedFrom = {};
       if (behind) for (const name of plan.forced || []) {
         if (found.has(name)) { behind.why.delete(name); behind.reusedFrom[name] = found.get(name).sha; }
@@ -199,7 +202,7 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
         }
         for (const lane of lanes.filter((one) => !reused.includes(one))) {
           console.log(`${lane.name}: running ${lane.command}`);
-          const result = await runCachedLane(dir, lane, { trust, pass, cache, noCache: plan.forced?.includes(lane.name) || !lane.files?.length });
+          const result = await runCachedLane(dir, lane, { trust, pass, cache, noCache: full || plan.forced?.includes(lane.name) || !lane.files?.length });
           console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""}`);
           if (result.status === "red") {
             Status.invalidate(certified, commit, [lane], { root: dir, keys });
@@ -218,9 +221,10 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
       else if (!content.dirty) Status.save(certified, commit, lanes, { root: dir, keys, reusedFrom });
       const { blocked, notes } = await auditChanged(ctx, gate, { dir, base, files });
       if (blocked.length) throw redError(["Merge gate: doctor --audit finds new problems in files this PR changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"), "audit", blocked.map((one) => one.text));
-      const oversize = files.filter((file) => fs.existsSync(path.join(dir, file))).flatMap((file) => lintFile(file, fs.readFileSync(path.join(dir, file), "utf8"), gate.config.lint)); // a deleted file has nothing to lint
+      const oversize = files.filter((file) => fs.existsSync(path.join(dir, file))).flatMap((file) => lintFile(file, fs.readFileSync(path.join(dir, file), "utf8"), { ...gate.config.lint, specCases: specCasesOf(gate.config.work) })); // a deleted file has nothing to lint
       if (oversize.length) throw redError(["Merge gate: lint finds problems in files this PR changes:", ...oversize.map((line) => `- ${line}`)].join("\n"), "lint", oversize);
       if (notes.length) console.log(`Audit note (not blocking): ${notes.join(", ")}`);
+      if (full) gate.proofSha = commit; // the merged fact records the exact full run, including a temp merge
       console.log(`Merge gate green: ${lanes.map((lane) => lane.name).join(", ")}; no new audit findings in changed files`);
     }, { ...WORKTREES, commit, config: gate.config });
   } finally {

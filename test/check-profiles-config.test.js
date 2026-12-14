@@ -8,9 +8,9 @@ const { validateConfig, withDefaults, parseConfig } = require("../scripts/lib/co
 
 const TABLE = {
   default: "standard",
-  quick: { local: "none", ci: { runs: ["linux"], required: ["linux"] }, review: "none" },
-  standard: { local: "affected", ci: { runs: ["linux", "windows"], required: ["linux"] }, review: "one" },
-  strict: { local: "full", ci: { runs: ["linux", "windows"], required: ["linux", "windows"] }, review: "risky" }, // #677 C2: both systems
+  quick: { proof: "ci", local: "none", ci: { runs: ["linux"], required: ["linux"], parallel: false }, review: "none" },
+  standard: { proof: "ci", local: "affected", ci: { runs: ["linux", "windows"], required: ["linux"], parallel: true }, review: "one" },
+  strict: { proof: "ci", local: "full", ci: { runs: ["linux", "windows"], required: ["linux", "windows"], parallel: true }, review: "risky" }, // #677 C2: both systems
 };
 const config = (profiles) => ({ version: 9, trickster: "1.0.0", prGate: { profiles } });
 const errorsOf = (profiles) => validateConfig(config(profiles)).join("\n");
@@ -23,7 +23,7 @@ test("defaults: a config with no profile keys reads as the value 4 table with st
 test("defaults: a key written for one profile keeps the table's other keys of that profile", () => {
   const { profiles } = withDefaults(config({ quick: { review: "one" }, strict: { ci: { required: ["linux"] } } })).prGate;
   assert.deepEqual(profiles.quick, { ...TABLE.quick, review: "one" });
-  assert.deepEqual(profiles.strict, { ...TABLE.strict, ci: { runs: ["linux", "windows"], required: ["linux"] } });
+  assert.deepEqual(profiles.strict, { ...TABLE.strict, ci: { runs: ["linux", "windows"], required: ["linux"], parallel: true } });
   assert.deepEqual(profiles.standard, TABLE.standard);
 });
 
@@ -34,7 +34,10 @@ test("strict: a stored ci.required of both systems stays valid and an update lea
   const { MIGRATIONS, REPAIRS } = require("../scripts/lib/migrations");
   const raw = { version: 9, trickster: "1.0.0", prGate: { profiles: both } };
   const after = [...MIGRATIONS, ...REPAIRS].reduce((next, step) => (typeof step.config === "function" ? step.config(next) : next), structuredClone(raw));
-  assert.deepEqual(after.prGate.profiles, both);
+  assert.deepEqual(after.prGate.profiles, {
+    quick: { proof: "ci", ci: { parallel: false } }, standard: { proof: "ci", ci: { parallel: true } },
+    strict: { proof: "ci", ci: { required: ["linux", "windows"], parallel: true } },
+  }); // #870 adds only the proof and shape; the entire stored profile block is still checked
 });
 
 test("strict: with no stored ci.required the default is clamped to the stored runs, so the config loads (#677 C2)", () => {
@@ -91,17 +94,16 @@ test("config check: refuses a profile with CI off and local none (value 5: one r
   assert.equal(errorsOf({ quick: { local: "affected", ci: { runs: [], required: [] } } }), "");
 });
 
-// value 5 with prGate.ci "local" (CI off): the profile that decides must run a real local test. The table's own quick
-// (local none) stays valid when it is not the default, so the migrated configs of local-route projects pass (migration test).
+// #870 values 3, 7: route local proves with a full merge run, whatever the profile's shipping local knob says.
 const local = (profiles) => validateConfig({ version: 9, trickster: "1.0.0", prGate: { ci: "local", ...(profiles ? { profiles } : {}) } }).join("\n");
 
-test("config check: prGate.ci local with the default quick is refused, naming the key", () => {
-  assert.match(local({ default: "quick" }), /prGate\.profiles\.default/);
+test("config check: prGate.ci local with the default quick is accepted", () => {
+  assert.equal(local({ default: "quick" }), "");
 });
 
-test("config check: prGate.ci local with a default profile whose local run is none is refused, naming the key", () => {
-  assert.match(local({ standard: { local: "none" } }), /prGate\.profiles\.(?:default|standard)/);
-  assert.match(local({ default: "strict", strict: { local: "none" } }), /prGate\.profiles\.(?:default|strict)/);
+test("config check: prGate.ci local accepts a default profile whose shipping local run is none", () => {
+  assert.equal(local({ standard: { local: "none" } }), "");
+  assert.equal(local({ default: "strict", strict: { local: "none" } }), "");
 });
 
 test("config check: prGate.ci local with a default that runs a local test is valid, also with quick defined", () => {

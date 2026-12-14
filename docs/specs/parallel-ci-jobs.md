@@ -1,5 +1,6 @@
 <!-- template: spec v3 -->
 # Lanes as parallel CI jobs (#705)
+The profile setting and one workflow text are defined by [profile-proof.md](profile-proof.md) (#870).
 
 Goal: a CI result takes about as long as the longest lane, not the sum of all lanes: Windows under the job timeout,
 Ubuntu about 7 min (merge lane, 380 s) instead of about 17 min (ship 112 s, merge 380 s, unit 280 s, install 76 s,

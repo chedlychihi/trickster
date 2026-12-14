@@ -5,6 +5,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { readState, UnreadableStateError } = require("../lib/state-read");
 
 const TAIL_BYTES = 64 * 1024;
 const TAIL = "; look: trickster story restore; keep it: trickster story restore --seen";
@@ -16,8 +17,8 @@ const dirOf = (stateDir) => path.join(stateDir, "backups", "list");
 const manifestFile = (stateDir) => path.join(dirOf(stateDir), "manifest.jsonl");
 const isLink = (one) => { try { return fs.lstatSync(one).isSymbolicLink(); } catch { return false; } };
 const linked = (stateDir) => [path.join(stateDir, "backups"), dirOf(stateDir), manifestFile(stateDir)].some(isLink);
-const factsIn = (factsFile) => { try { return fs.readFileSync(factsFile, "utf8").split("\n").filter((line) => line.trim()).length; } catch { return 0; } };
-const listBytes = (stateDir) => { try { return fs.readFileSync(path.join(stateDir, "stories.json")); } catch { return null; } };
+const factsIn = (factsFile) => readState(factsFile, "", { parse: (text) => text }).split("\n").filter((line) => line.trim()).length;
+const listBytes = (stateDir) => readState(path.join(stateDir, "stories.json"), null, { encoding: null, parse: (bytes) => bytes });
 
 /** The manifest's parsed lines from its last 64 KB (never the whole file), oldest first */
 function tail(stateDir) {
@@ -29,8 +30,8 @@ function tail(stateDir) {
     fs.readSync(fd, buffer, 0, buffer.length, size - buffer.length);
     const lines = buffer.toString("utf8").split("\n");
     if (size > buffer.length) lines.shift(); // the cut first line
-    return lines.map((line) => { try { return JSON.parse(line); } catch { return null; } }).filter(Boolean);
-  } catch { return []; } finally { if (fd !== undefined) fs.closeSync(fd); }
+    return lines.map((line) => { try { return JSON.parse(line); } catch { return null; } }).filter(Boolean); // best-effort manifest: a torn hint never changes authoritative state
+  } catch { return []; } finally { if (fd !== undefined) fs.closeSync(fd); } // best-effort history: no baseline means no outside-change hint
 }
 const newest = (lines) => [...lines].reverse().find((one) => typeof one.wrote === "string") || null;
 
@@ -47,7 +48,7 @@ function baseline(stateDir, cmd = cmdOfProcess(), extra = {}) {
     if (!bytes || linked(stateDir)) return;
     fs.mkdirSync(dirOf(stateDir), { recursive: true });
     fs.appendFileSync(manifestFile(stateDir), `${JSON.stringify({ at: new Date().toISOString(), wrote: sha(bytes), facts: factsIn(path.join(stateDir, "facts.jsonl")), ...(cmd ? { cmd } : {}), ...extra })}\n`);
-  } catch { return false; } // the log never fails a write
+  } catch (error) { if (error instanceof UnreadableStateError) throw error; return false; } // a failed log write never fails the state write
 }
 
 /** True when the list on disk is not what the last tool write left (the caller holds the lock, before its own write) */
@@ -77,7 +78,7 @@ function outsideText(store) {
       if (list) return `state changed outside the tool: stories.json${facts ? ", facts.jsonl" : ""} (last tool write ${at}, ${clean(last.cmd) || "command unknown"})${TAIL}`;
       return facts ? `state changed outside the tool: facts.jsonl (${now} lines, ${clean(String(was))} at the last tool write ${at})${TAIL}` : null;
     }, { timeoutMs: 2000 });
-  } catch { return null; }
+  } catch (error) { if (error instanceof UnreadableStateError) throw error; return null; } // a busy lock only delays the outside-change hint
 }
 const outsideLine = (store) => { const text = outsideText(store); return text ? `Needs you: ${text}` : null; };
 

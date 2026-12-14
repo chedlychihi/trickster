@@ -39,8 +39,8 @@ never the backlog. Triage and spec rounds: `list.md`.
 
 ## Priorities
 
-- The order is the planner's ranking (`plan.md`): ship blockers, then `leverage` work, then what unblocks most, then
-  what is in progress (Spec to Waiting merge) before a new job; work a foundation in flight would redo waits for it.
+- The order is the planner's ranking (`plan.md`): ship blockers, then what is in progress (Spec to Waiting merge), then what unblocks most,
+  then the track or gain order with its because; work a foundation in flight would redo waits for it.
 - Urgent work may stop a lower job at once: committed, its story says where it stopped, no process left.
 - A step over 30 min: ask the agent what it waits on, then fix the cause or stop it.
 
@@ -48,6 +48,8 @@ never the backlog. Triage and spec rounds: `list.md`.
 
 `notice.md`: read the report and its hand-off, update the story, review the build, ship, fill the free slot with the
 user's pick, then tell the user in at most 5 lines only what changed for them, ending with their next action when one waits on them.
+After every agent's end, `trickster next #<id>` names the step that follows, who does it and the command.
+When the owner asks "what now": `trickster next`, one line for each story in flight.
 
 ## Slots, modes, merging
 
@@ -59,8 +61,13 @@ done: `batch.md`. After each merge: `trickster story catch-up --merged <sha>`, t
 A result came back wrong, or the user corrected you: fix the rule it ran on, not the chat (`trickster rule
 rule:playbook-loop`), and in the same turn log it for the retro: `trickster story retro log <id> --signal correction
 --subject <rule> --cause "<what went wrong>" --evidence "<their words>"` (no story in play: leave out the id).
+A problem that holds work up (a bug, a workflow problem, a redundant step) gets its root cause first: the story's first
+goal is why it happened and improving that cause, then the fix of today's case (`Root cause:`, `Improve:`, `Fix:`).
+The scope, the order, the lesson's home and the Q&A round: rule `playbook-loop`.
 
 ## Codex jobs
 
 Skill `codex`: run a saved card with `trickster codex run <story>`, read its report and collect its patches with
 `trickster codex collect <story>`. Review the inbox's Changes view before the normal local check and ship.
+Offer Codex for a story only when `trickster codex kind <story>` prints `Codex: takes`; `never` (screens, prompts, risky
+jobs by default, `work.profiles.<name>.codexNever`) goes to a builder.

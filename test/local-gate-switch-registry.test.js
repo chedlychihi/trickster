@@ -29,7 +29,9 @@ test("every row of the table passes its own audit: a reader that calls the print
   assert.deepEqual(auditTable(SWITCHES), []);
   const tests = ["test", "test/journeys"].flatMap((dir) => fs.readdirSync(path.join(ROOT, dir)).filter((name) => /^local-gate-switch.*\.test\.js$/.test(name)).map((name) => path.join(ROOT, dir, name)));
   for (const row of SWITCHES) {
-    for (const reader of [].concat(row.reader)) {
+    // a silent row (its reader prints nothing, and says why) is printed by doctor alone
+    if (row.silent) assert.equal(typeof row.silent, "string");
+    for (const reader of row.silent ? ["scripts/checks/doctor.js"] : [].concat(row.reader)) {
       const text = fs.readFileSync(path.join(ROOT, reader), "utf8");
       assert.match(text, /lib\/switches/, `${reader} reads the table`);
       assert.match(text, /switchLine\(/, `${reader} prints the line through the helper`);
@@ -62,7 +64,7 @@ test("the table refuses a row named after a gate that is not switchable (secret 
 test("an extension cannot add a row: the config check refuses a switch kind and the table has no other source", () => {
   const { SWITCHES } = switches();
   const { validateConfig } = require("../scripts/lib/config");
-  assert.deepEqual(SWITCHES.map((one) => one.name).filter((name) => !["localGate", "approvalCarry", "behindOk"].includes(name)), [], "the table has localGate, approvalCarry and behindOk only");
+  assert.deepEqual(SWITCHES.map((one) => one.name).filter((name) => !["localGate", "approvalCarry", "behindOk", "dashboardStart"].includes(name)), [], "the table has localGate, approvalCarry, behindOk and dashboardStart only");
   assert.notEqual(validateConfig({ version: 9, trickster: "1.0.0", extensions: [{ kind: "switch", name: "mine" }] }).join("\n"), "");
 });
 
@@ -146,4 +148,12 @@ test("the table has behindOk (#866): onoff, default on, owner, stricter, read by
   assert.ok(row, "a behindOk row");
   assert.deepEqual([row.type, row.default, row.owner, row.stricter, row.reader], ["onoff", "on", true, true, ["scripts/ship/ci-merge.js"]]);
   assert.equal(NOT_SWITCHABLE.includes("behindOk"), false);
+});
+
+test("the table has dashboardStart (#259): onoff, default on, owner, read by hooks/setup-check.js, never a gate that cannot be switched", { timeout: 120000 }, () => {
+  const { SWITCHES, NOT_SWITCHABLE } = switches();
+  const row = SWITCHES.find((one) => one.name === "dashboardStart");
+  assert.ok(row, "a dashboardStart row");
+  assert.deepEqual([row.type, row.default, row.owner, row.reader], ["onoff", "on", true, ["scripts/hooks/setup-check.js"]]);
+  assert.equal(NOT_SWITCHABLE.includes("dashboardStart"), false);
 });

@@ -5,18 +5,20 @@
 // unapplied and named on the story. Tests: test/phase3-stories.test.js, test/journeys/state.test.js.
 const path = require("node:path");
 const fs = require("node:fs");
-const { readJson, writeJson, withLock } = require("../lib/artifacts");
+const { writeJson, withLock } = require("../lib/artifacts");
+const { readState } = require("../lib/state-read");
 const { stateDir } = require("../lib/main-checkout");
 const { loadConfig, withDefaults } = require("../lib/config");
 const { FORMAT, normalize } = require("./stories");
 const { extensionKinds, stageOf } = require("./stages");
 const { cloneIdOf, setCloneId, refOf, parseRef } = require("./clone");
 const Facts = require("./facts");
-const { applyFacts, repairInbox, localIdOf } = require("./sync");
+const Waits = require("./waits");
+const { applyFacts, repairInbox, localIdOf, isWork } = require("./sync");
 const { ruleFor } = require("./rules");
 const { displayOf, historyOf, agentAtOf, readyAtOf } = require("./history");
 
-function openStore(root, { now = Date.now, config, importing = false } = {}) {
+function openStore(root, { now = Waits.clock(), config, importing = false } = {}) {
   const settings = config || loadConfig(root) || withDefaults({});
   const dir = stateDir(root, { config: settings });
   if (!dir) throw new Error(`not in a git checkout: ${root}`);
@@ -30,42 +32,46 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
   const hasCard = (id) => fs.existsSync(path.join(dir, "cards", `${Number(id)}.json`)); // a saved job card (cards.js)
   // The next id is past every id this clone's facts name too: a list deleted or set aside never hands out #1 again;
   // and past an import's maxId (stories the adapter left in the source)
-  const floored = (list) => {
-    const ids = Facts.readFacts(factsFile).facts.map((fact) => localIdOf(fact, clone())).filter((id) => id !== null);
-    // A plain read: readJson would move a corrupt import.json aside, and import refuses to rerun without it
-    let maxId;
-    try { maxId = JSON.parse(fs.readFileSync(path.join(dir, "import.json"), "utf8"))?.maxId; } catch { maxId = null; }
+  // The facts and the clone letter, read once for one answer; share it only until the next append, then look again
+  const look = () => ({ facts: Facts.readFacts(factsFile).facts, letter: clone() });
+  const floored = (list, seen = look()) => {
+    const ids = seen.facts.map((fact) => localIdOf(fact, seen.letter)).filter((id) => id !== null);
+    // The import's id floor is authoritative too: never reuse an id after an unreadable import record.
+    const maxId = readState(path.join(dir, "import.json"), null)?.maxId;
     if (Number.isSafeInteger(maxId)) ids.push(maxId);
     return { ...list, next: Math.max(list.next, ...ids.map((id) => id + 1)) };
   };
   // A story's stage is derived on every read (stageOf: the view, a local merged fact) and never written (stripped on save)
-  const observed = (list) => {
+  const observed = (list, seen = look()) => {
     const view = require("./view").readView(dir);
+    list = Waits.release(list, now(), view); // a hold whose ends are reached reads as free; the next write keeps it (#931)
     const mine = new Map();
-    for (const fact of Facts.readFacts(factsFile).facts) {
-      const id = localIdOf(fact, clone());
+    for (const fact of seen.facts) {
+      const id = localIdOf(fact, seen.letter);
       if (id !== null) mine.set(id, [...(mine.get(id) || []), fact]);
     }
     const items = list.items.map((item) => {
       const facts = mine.get(item.id) || [];
       const stage = displayOf(stageOf(item, view, { merged: item.level !== "main" && facts.some((fact) => fact.kind === "merged") }), facts);
       const closed = item.resolution ? { closedBy: item.resolution.merged ? { by: "merge", pr: item.resolution.pr } : { by: item.resolution.by, ...(item.resolution.pr ? { pr: item.resolution.pr } : {}) } } : {};
-      return { ...item, stage, ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
+      const agreed = !item.resolution && !item.link?.pr && facts.some((fact) => fact.kind === "spec-agreed") && !facts.some(isWork); // value 18: agreed until work begins
+      return { ...item, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
     });
-    return Object.defineProperty({ ...list, items }, "view", { value: view, enumerable: false });
+    return Object.defineProperties({ ...list, items }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
   };
-  const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, ...item }) => item) });
-  const read = () => observed(floored(normalize(readJson(file, null), { kinds })));
+  const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, agreed, ...item }) => item) });
+  const read = () => { const seen = look(); return observed(floored(normalize(readState(file, null), { kinds }), seen), seen); };
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
   function change(apply, { lockMs } = {}) {
     try {
       return withLock(file, () => {
-        const raw = readJson(file, null);
+        const raw = readState(file, null);
         if (raw?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${raw.version}): update trickster first` };
-        const loaded = floored(normalize(raw, { kinds }));
+        const seen = look();
+        const loaded = floored(normalize(raw, { kinds }), seen);
         // the one-time Inbox repair (sync.js), saved only with a write that saves the list
-        const before = observed(loaded.inboxRepaired ? loaded : repairInbox(loaded, Facts.readFacts(factsFile).facts, { now: now(), clone: clone(), view: require("./view").readView(dir) }));
+        const before = observed(loaded.inboxRepaired ? loaded : repairInbox(loaded, seen.facts, { now: now(), clone: seen.letter, view: require("./view").readView(dir) }), seen);
         const result = apply(before);
         if (!result?.list) return result;
         const known = new Set(before.items.map((item) => item.id));
@@ -79,8 +85,9 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
           if (problem) return { status: 400, error: problem };
         }
         if (events.length) {
-          const applied = applyFacts(result.list, [...Facts.readFacts(factsFile).facts, ...added, ...events], { now: now(), clone: clone() });
-          applied.list = observed(applied.list);
+          const now2 = look(); // read again: apply() may have appended
+          const applied = applyFacts(result.list, [...now2.facts, ...added, ...events], { now: now(), clone: now2.letter });
+          applied.list = observed(applied.list, now2);
           const named = new Set([...added, ...events].map((fact) => parseRef(fact.story)?.id));
           const items = [];
           for (const item of applied.list.items) {
@@ -136,6 +143,7 @@ function openStore(root, { now = Date.now, config, importing = false } = {}) {
   function record(fact, { foreign = false, reconcile: then = true } = {}) {
     const problem = Facts.problemOf(fact, factKinds);
     if (problem) return { status: 400, error: problem };
+    if (fact.kind !== "hook-failed") readState(file, null); // a fact must not append before discovering an unreadable list; the hook failure report itself must still land
     let story = null;
     let held = null;
     let starts = false;

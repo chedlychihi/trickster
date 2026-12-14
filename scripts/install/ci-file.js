@@ -3,7 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { writeText } = require("../lib/artifacts");
-const { FLOW, generate, limitsOf, publiclyReadable } = require("./ci-workflow");
+const { FLOW, generate, historical, limitsOf, publiclyReadable } = require("./ci-workflow");
 const { legacy } = require("./ci-workflow-legacy");
 
 /** lstat every component, including dangling links/junctions; compare resolved paths for Windows short names. */
@@ -39,12 +39,12 @@ function generatedFor(text) {
     : /^    timeout-minutes: (?:\$\{\{ matrix\.os == 'windows-latest' && (\d+) \|\| (\d+) \}\}|(\d+))$/m.exec(text || "") || [];
   const minutes = one ? Number(one) : { linux: Number(linux), windows: Number(windows) };
   const commit = /^          ref: ([0-9a-f]{40})$/m.exec(text || "")?.[1];
-  try { return Boolean(one || linux) && (text === generate(undefined, minutes, { parallel }) || (commit !== undefined && text === legacy(commit, minutes))); } catch { return false; }
+  try { return Boolean(one || linux) && ([generate(undefined, minutes), ...historical(minutes)].includes(text) || (commit !== undefined && text === legacy(commit, minutes))); } catch { return false; }
 }
 
 function setup(top, config, out) {
   if (config.prGate?.ci !== "github") return () => {};
-  const before = read(top), text = generate(undefined, limitsOf(config.prGate), { parallel: config.prGate.ciParallel === true });
+  const before = read(top), text = generate(undefined, limitsOf(config.prGate));
   if (before.text !== null && before.text !== text && !generatedFor(before.text)) throw new Error(`${FLOW} already exists and differs: left unchanged; restore the generated file before setup`);
   publiclyReadable(top);
   return () => {
@@ -55,7 +55,7 @@ function setup(top, config, out) {
 }
 
 /** `force`: --workflow; `save()` writes the fixed text over a generated file (the older pinned one included) */
-function update(top, config, out, { force = false } = {}) {
+function update(top, config, out, { force = false, defer = false } = {}) {
   if (config.prGate?.ci !== "github") { if (force) out('--workflow: prGate.ci is not "github", no workflow to rewrite'); return { save: () => {}, restore: () => {}, changed: () => false }; }
   const before = read(top);
   const generated = generatedFor(before.text);
@@ -64,7 +64,9 @@ function update(top, config, out, { force = false } = {}) {
     changed: () => written !== undefined,
     save() {
       if (!generated || read(top).raw !== before.raw) { out(`${FLOW}: ${before.text === null ? "absent" : "hand-edited or changed"}; left unchanged, run trickster setup/update`); return; }
-      const text = generate(undefined, limitsOf(config.prGate), { parallel: config.prGate.ciParallel === true });
+      if (defer) return; // step 16 only migrates config; --workflow makes the workflow PR
+      const text = generate(undefined, limitsOf(config.prGate));
+      if (!force && text !== before.text) { out(`${FLOW}: run trickster update --workflow to write the fixed workflow`); return; }
       if (text !== before.text) { writeText(workflowPath(top), text); written = text; out(`Rewrote ${FLOW}: commit it in a PR`); }
     },
     restore() { if (written && read(top).raw === written) writeText(workflowPath(top), before.raw); },

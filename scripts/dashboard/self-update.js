@@ -47,6 +47,7 @@ function runningSha(main) {
 function watchPin({ main, running, everyMs = 60000, start = startCopy, read = pinOf, check = pinnedCode }) {
   const tried = new Set();
   const failed = new Map();
+  const starts = new Map(); // starts per SHA: a child that exits non-zero (the port was still held) is tried again, 3 at most (#841)
   const timer = setInterval(() => {
     try {
       const found = read(main);
@@ -55,18 +56,21 @@ function watchPin({ main, running, everyMs = 60000, start = startCopy, read = pi
       if (pinned.problem) { failed.set(found.saved, (failed.get(found.saved) || 0) + 1); return; }
       if (restartPlan({ running, pinned, tried }) !== "restart") { tried.add(found.saved); return; }
       tried.add(pinned.sha);
-      start(main, pinned);
+      starts.set(pinned.sha, (starts.get(pinned.sha) || 0) + 1);
+      Promise.resolve(start(main, pinned)).then((status) => { if (status && starts.get(pinned.sha) < 3) tried.delete(pinned.sha); }, () => {});
     } catch { /* the next check tries again */ }
   }, everyMs);
   timer.unref();
   return timer;
 }
 
+/** the restart child's exit status as a promise (a dashboard that runs on ends only with its own stop) */
 function startCopy(main, pinned) {
   const child = spawn(process.execPath, [path.join(pinned.dir, "bin", "trickster.js"), "dashboard", "--restart", "--watcher"], { cwd: main, env: require("../lib/background").backgroundEnv(), detached: true, stdio: "ignore", windowsHide: true });
-  child.on("error", () => {});
+  const done = new Promise((resolve) => { child.on("error", () => resolve(1)); child.on("exit", (status) => resolve(status ?? 1)); });
   require("../lib/background").atNormal(child);
   child.unref();
+  return done;
 }
 
 module.exports = { restartPlan, pinnedCode, runningSha, watchPin };

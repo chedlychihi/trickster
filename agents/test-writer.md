@@ -13,7 +13,7 @@ Write only the failing tests of a feature or a fix, except a tiny-route card, wh
 the spec and story's branch; none: make it from `origin/<base>` (skill `worktree`). Follow skill `feature-build` and the Test plan.
 Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts`; every test follows its seven lines.
 
-0. Skill `reuse-first` first: test the variant through the function the spec extends.
+0. Skill `reuse-first` first: test the variant through the function the spec extends. Before a shared part or helper changes: `trickster map uses <name>`.
    Extend before you add: follow the four test limits in skill `reuse-first` (test file, journey, shared tests, helpers).
    Before any test, judge a screen change from Targets or Touches/Test plan paths matching `ui.files` (rule `feature-spec`); read `rule:screens` and `docs/rules/taste.md`, verify confirmed Targets.
    None: BLOCKED, "screen change without an owner-confirmed target picture: <spec path>", reason (no Targets line, picture missing/changed since confirmed) and screen files; no tests or code.
@@ -30,7 +30,7 @@ Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts
    the agent-stop hook records it, never `story fact`.
 
 A Test plan line that is unclear or leaves a choice: stop and report, never guess.
-Hand-off and processes: rule `agent-reports`. End with the probe line (rule design-probe).
+Hand-off and processes: rule `agent-reports`; the probe line (rule design-probe) comes before "Processes left".
 
 Report: at most 8 lines, details in the hand-off file; first line = DONE, DONE_WITH_CONCERNS or BLOCKED (with the question, if any); each test and why it fails now,
 the commit, Test plan lines not testable and why.

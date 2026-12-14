@@ -83,20 +83,20 @@ for (const state of ["CLOSED", "MERGED"]) {
   });
 }
 
-test("C5: gh failing: the hook exits 0, no approval, one stderr line; with gh back the verdict approves", T, (t) => {
+test("C5: gh failing: the hook exits 0, no approval, one stderr line (the command's, #884); with gh back the verdict approves", T, (t) => {
   const p = late(t);
   p.env.FAKE_GH_DOWN = "1";
-  const stop = p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
+  p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
   assert.equal(p.factsOf("approved").length, 0);
-  assert.match(stop.stderr, /\bgh\b|GitHub/, stop.stderr);
+  assert.match(p.verdictRun.stderr, /\bgh\b|GitHub/, p.verdictRun.stderr);
   delete p.env.FAKE_GH_DOWN;
   p.control();
 });
 
 test("C6: a short prefix of the PR head on the late path prints the full-sha refusal line and approves nothing", T, (t) => {
   const p = late(t);
-  const stop = p.verdict("card-reviewer", "APPROVED", { sha: p.pr.slice(0, 7) });
-  assert.ok(stop.stderr.includes(p.pr.slice(0, 7)) && /full (40-character )?(head )?sha/i.test(stop.stderr), stop.stderr);
+  p.verdict("card-reviewer", "APPROVED", { sha: p.pr.slice(0, 7) });
+  assert.ok(p.verdictRun.stderr.includes(p.pr.slice(0, 7)) && /full (40-character )?(head )?sha/i.test(p.verdictRun.stderr), p.verdictRun.stderr);
   p.refused("short");
   p.control();
 });

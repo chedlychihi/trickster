@@ -13,10 +13,11 @@ const { faked, NAMES: [LINUX, WINDOWS], REPO, LINK, run, both, literal } = requi
 
 const errorsOf = (prGate) => validateConfig({ trickster: "1.0.0", prGate }).join("\n");
 
-test("config: prGate.ciParallel defaults to false and takes a boolean only", { timeout: 20000 }, () => {
-  assert.equal(withDefaults({ trickster: "1.0.0" }).prGate.ciParallel, false);
-  for (const ciParallel of [true, false]) assert.equal(errorsOf({ ciParallel }), "", String(ciParallel));
-  for (const ciParallel of ["yes", 1, null]) assert.match(errorsOf({ ciParallel }), /prGate\.ciParallel/, String(ciParallel));
+test("config: profile ci.parallel defaults to false for quick and true for standard and strict; boolean only", { timeout: 20000 }, () => {
+  const { profiles } = withDefaults({ trickster: "1.0.0" }).prGate;
+  assert.deepEqual([profiles.quick.ci.parallel, profiles.standard.ci.parallel, profiles.strict.ci.parallel], [false, true, true]);
+  for (const parallel of [true, false]) assert.equal(errorsOf({ profiles: { standard: { ci: { parallel } } } }), "", String(parallel));
+  for (const parallel of ["yes", 1, null]) assert.match(errorsOf({ profiles: { standard: { ci: { parallel } } } }), /prGate\.profiles\.standard\.ci\.parallel/, String(parallel));
 });
 
 const lane = (name, system, extra = {}) => run(`lane ${name} (${system})`, "fail", extra);

@@ -8,13 +8,14 @@ const { SETTINGS } = require("./plugin-settings");
 
 const KEEP = ["pkg", "backups"]; // never backed up, never removed by a restore
 const RUNNING = "update-in-progress.json"; // names the backup of an update that has not finished
-const stateEntries = (state) => (fs.existsSync(state) ? fs.readdirSync(state).filter((name) => !KEEP.includes(name)) : []);
+const isLock = (name) => name.endsWith(".lock"); // a live process's own (#429): never copied, removed or put back
+const stateEntries = (state) => (fs.existsSync(state) ? fs.readdirSync(state).filter((name) => !KEEP.includes(name) && !isLock(name)) : []);
 
 /** The backup folder made now: { dir, from, to } */
 function backUp(state, configFile, { from, to, now = new Date() }) {
   const dir = path.join(state, "backups", `${now.toISOString().replace(/[:.]/g, "-")}-v${from}`);
   fs.mkdirSync(path.join(dir, "state"), { recursive: true });
-  for (const name of stateEntries(state)) copyTree(path.join(state, name), path.join(dir, "state", name));
+  for (const name of stateEntries(state)) copyTree(path.join(state, name), path.join(dir, "state", name), { skipGone: true });
   fs.copyFileSync(configFile, path.join(dir, "trickster.config.json"));
   const settings = path.join(path.dirname(configFile), SETTINGS);
   if (fs.existsSync(settings)) fs.copyFileSync(settings, path.join(dir, "claude-settings.json"));
@@ -31,7 +32,7 @@ function restore(state, backup, configFile) {
   try {
     if (configFile) marker = readJson(path.join(backup.dir, "plugin-settings.json"), null);
     const saved = path.join(backup.dir, "state");
-    const names = fs.readdirSync(saved); // a backup that cannot be read: nothing removed yet
+    const names = fs.readdirSync(saved).filter((name) => !isLock(name)); // a backup that cannot be read: nothing removed yet
     for (const name of stateEntries(state)) fs.rmSync(path.join(state, name), { recursive: true, force: true });
     for (const name of names) copyTree(path.join(saved, name), path.join(state, name));
     require("../story/copies").baseline(state, "update");

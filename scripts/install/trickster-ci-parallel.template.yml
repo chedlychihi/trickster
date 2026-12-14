@@ -2,6 +2,7 @@ name: trickster-ci
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
   workflow_dispatch:
@@ -15,8 +16,8 @@ concurrency:
   group: trickster-ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
-# Parallel form (docs/specs/parallel-ci-jobs.md): `plan` lists the lanes, one job per lane and system runs each, a result
-# job per system keeps the check names and fails closed. A pull request runs the Ubuntu jobs only (#865).
+# One text (#870): the plan chooses lane jobs or _all from the serial label or the base default profile.
+# Result jobs keep the check names and fail closed. A pull request runs Ubuntu only (#865).
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -30,6 +31,8 @@ __STEPS__
         if: github.event_name != 'schedule' && github.event_name != 'push'
         working-directory: project
         shell: bash
+        env:
+          TRICKSTER_SERIAL: ${{ contains(github.event.pull_request.labels.*.name, 'trickster-serial') }}
         run: node ../pin/bin/trickster.js check --plan >> "$GITHUB_OUTPUT"
       - name: Plan every lane nightly
         id: all
@@ -54,9 +57,20 @@ __STEPS__
         shell: bash
         run: node ../pin/bin/trickster.js approve --all
       - name: Check one lane
+        if: matrix.lane != '_all'
         working-directory: project
         shell: bash
         run: node ../pin/bin/trickster.js check --lane ${{ matrix.lane }} --no-post
+      - name: Check the serial PR
+        if: matrix.lane == '_all' && github.event_name != 'push' && github.event_name != 'schedule'
+        working-directory: project
+        shell: bash
+        run: node ../pin/bin/trickster.js check --no-post
+      - name: Check every lane serially
+        if: matrix.lane == '_all' && (github.event_name == 'push' || github.event_name == 'schedule')
+        working-directory: project
+        shell: bash
+        run: node ../pin/bin/trickster.js check --all --no-post
 
   lanes-windows:
     needs: plan
@@ -75,9 +89,20 @@ __STEPS__
         shell: bash
         run: node ../pin/bin/trickster.js approve --all
       - name: Check one lane
+        if: matrix.lane != '_all'
         working-directory: project
         shell: bash
         run: node ../pin/bin/trickster.js check --lane ${{ matrix.lane }} --no-post
+      - name: Check the serial PR
+        if: matrix.lane == '_all' && github.event_name != 'push' && github.event_name != 'schedule'
+        working-directory: project
+        shell: bash
+        run: node ../pin/bin/trickster.js check --no-post
+      - name: Check every lane serially
+        if: matrix.lane == '_all' && (github.event_name == 'push' || github.event_name == 'schedule')
+        working-directory: project
+        shell: bash
+        run: node ../pin/bin/trickster.js check --all --no-post
 
   result-ubuntu:
     needs: [plan, lanes-ubuntu]

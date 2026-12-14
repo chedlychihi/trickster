@@ -124,10 +124,10 @@ test("switch: an agent cannot set, change or clear a switch and the file stays a
   assert.equal(p.run([], { TRICKSTER_AGENT: "builder" }).status, 0);
 });
 
-test("switch: an agent whose last logged call is older than 30 s is still an agent", T, (t) => {
+test("switch: inside Claude Code, an agent whose last logged call is older than 30 s is still an agent", T, (t) => {
   const p = switchProject(t);
   p.agentCalled(300);
-  const done = p.run(["localGate", "off"]);
+  const done = p.run(["localGate", "off"], { CLAUDECODE: "1" });
   assert.notEqual(done.status, 0);
   assert.match(done.stderr, /only the owner sets a switch/);
   assert.equal(p.saved(), null);

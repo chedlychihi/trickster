@@ -2,6 +2,7 @@
 const { git } = require("../ship/context");
 const { matches } = require("./plan");
 const { pathProblem, testParts } = require("./approval");
+const { partFiles } = require("./lane-parts");
 const { validGlob } = require("../lib/config-workflow");
 
 const approvalCommand = (lane) => lane.testGlob ? `${testParts(lane.command)?.head || lane.command}\0testGlob=${JSON.stringify(lane.testGlob)}` : lane.command;
@@ -30,7 +31,8 @@ function expandLane(root, lane) {
   const command = [head, ...paths].join(" ");
   if (!testParts(command)) throw new Error(`${lane.name}: testGlob needs a test runner with --test --test-timeout=N`);
   const [executable, ...args] = runnerWords(head);
-  return { ...lane, command, executable, args: [...args, ...paths], files: [...new Set([...lane.files, ...globs])] };
+  const mine = lane.part ? partFiles(paths, lane.part) : paths; // the cut comes after every link and path check
+  return { ...lane, command: lane.part ? [head, ...mine].join(" ") : command, executable, args: [...args, ...mine], count: paths.length, files: [...new Set([...lane.files, ...globs])] };
 }
 
 // Only lists entirely described by one folder are safe to migrate automatically.
@@ -45,4 +47,4 @@ function migrateLane(lane) {
 }
 const migrateConfig = (raw) => ({ ...raw, ...(raw.lanes ? { lanes: raw.lanes.map(migrateLane) } : {}),
   ...(raw.extensions ? { extensions: raw.extensions.map((one) => one.kind === "lane" ? migrateLane(one) : one) } : {}) });
-module.exports = { expandLane, approvalCommand, migrateConfig, migrateLane };
+module.exports = { expandLane, approvalCommand, migrateConfig, migrateLane, runnerWords };

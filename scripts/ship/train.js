@@ -13,7 +13,7 @@ const { fact, redPr, firstLine } = require("./train-red");
 const { writeJson } = require("../lib/artifacts");
 const { appendRun } = require("../lib/runs");
 const { remoteBase } = require("../lib/branches");
-const { ready, mergeLock, mergePr, released, rebuildGraph, PR_FIELDS } = require("./merge");
+const { ready, mergeLock, mergePr, released, PR_FIELDS } = require("./merge");
 const { localGate, clearStaleRefs, versionParent } = require("./merge-gate");
 const { readChecks, report, refusal, clean } = require("./pr-checks");
 const { publishes, versionCommit, publish } = require("./dev-release");
@@ -97,8 +97,8 @@ async function runGroup(t, prs) {
   t.tip = tip;
   step("sync", "green"); step("merge gate", "running");
   // #375: each PR reuses its head's green lanes that neither the base nor another PR of the group touched
-  const reuseFrom = members.map((pr) => pr.headRefOid);
-  try { await localGate(ctx, gate, { ...last, headRefOid: tip }, { local: true, reuseFrom }); } catch (error) {
+  const reuseFrom = members.filter((pr) => !require("./proof").byProfile(gate, pr.profile?.proof)).map((pr) => pr.headRefOid);
+  try { await localGate(ctx, gate, { ...last, headRefOid: tip }, { local: true, reuseFrom, proof: members.some((pr) => require("./proof").byProfile(gate, pr.profile?.proof)) ? "train" : "ci" }); } catch (error) {
     if (!error.red) throw error;
     t.red = true;
     step("merge gate", "red");
@@ -112,40 +112,45 @@ async function runGroup(t, prs) {
     return;
   }
   step("merge gate", "green"); step("merge", "running");
-  const merged = [];
+  const merged = [], done = [];
+  const tidy = () => require("../story/worktree-do").afterMerge(ctx, done, gate.config); // #877: what merged is cleaned up last, also when the group stops or restarts
   let expected = base, lastMerge = null;
   for (const [i, pr] of members.entries()) {
     const now = remoteNow(t, pr);
     if (now.base !== expected) {
       console.log(`Train: ${t.base} moved; PR ${listOf(members.slice(i))} rebuilt on it`);
-      return runGroup(t, members.slice(i));
+      await runGroup(t, members.slice(i));
+      return tidy();
     }
     if (now.head !== pr.headRefOid.toLowerCase()) {
       console.log(`Train: PR #${pr.number} was pushed while in the train: it leaves; merge it again once it is checked`);
-      return runGroup(t, members.slice(i + 1));
+      await runGroup(t, members.slice(i + 1));
+      return tidy();
     }
-    const head = heads[i] === pr.headRefOid ? pr.headRefOid : await publish(ctx, gate, repo, pr, { head: heads[i], version, before: pr.checks });
+    const head = heads[i] === pr.headRefOid ? pr.headRefOid : await publish(ctx, require("./proof").byProfile(gate, pr.profile.proof) ? { ...gate, proof: "train" } : gate, repo, pr, { head: heads[i], version, before: pr.checks });
     // certifying the Version commit can wait for CI (up to 30 min): the base is checked again right before the merge
     if (head !== pr.headRefOid && remoteNow(t, pr).base !== expected) {
       console.log(`Train: ${t.base} moved while the Version commit ${head.slice(0, 7)} on ${pr.headRefName} was certified; PR #${pr.number} not merged: run trickster merge --train again`);
       t.stopped = true; // exit 1 and a "stopped" run, as a stopped check
-      return;
+      return tidy();
     }
     const required = gate.config.prGate.requiredChecks;
     const kinds = { repo, list: required };
     const parentGreen = versionParent(root, head) === pr.headRefOid && !refusal(pr.checks, required, kinds) ? required : [];
-    const checks = readChecks(ctx, repo, pr.number);
+    const reads = !require("./proof").byProfile(gate, pr.profile.proof);
+    const checks = reads ? readChecks(ctx, repo, pr.number) : { checks: [] };
     report(checks, required, kinds);
-    const red = refusal(checks, required, { anyRed: true, parentGreen, ...kinds });
+    const red = reads && refusal(checks, required, { anyRed: true, parentGreen, ...kinds });
     if (red) { // the gated tip held this PR: the later members are rebuilt and gated without it
       console.log(`PR #${pr.number} left the train: ${red}`); t.red = true;
       redPr(t, pr, { reason: red });
-      return runGroup(t, members.slice(i + 1));
+      await runGroup(t, members.slice(i + 1));
+      return tidy();
     }
     try { mergePr(ctx, repo, pr, head); } catch (error) { throw new Error(`Train: PR #${pr.number} not merged: ${firstLine(error.message)}; the train stops`); }
     lastMerge = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "mergeCommit"], { cwd: root })?.mergeCommit?.oid || null;
-    fact(pr, "merged", { pr: pr.number, base: t.base, sha: lastMerge, train: members.length });
-    merged.push(pr);
+    fact(pr, "merged", { pr: pr.number, base: t.base, sha: lastMerge, train: members.length, proof: "train" });
+    merged.push(pr); done.push({ number: pr.number, head, from: pr.headRefOid });
     expected = lastMerge;
   }
   step("merge", "green");
@@ -158,8 +163,8 @@ async function runGroup(t, prs) {
     if (git(root, "rev-parse", `${remoteBase(t.base)}^{tree}`) === git(root, "rev-parse", `${tip}^{tree}`)) { released(ctx, repo, last, version); as = ` as v${version}`; step("tag", "green"); }
     else console.log(`Train: ${t.base} is not the gated tree after the merges; v${version} not tagged`);
   }
-  rebuildGraph(ctx, gate.config, t.base);
   console.log(`Train: PR ${listOf(merged)}: green, merged${as}${lastMerge ? ` (${lastMerge.slice(0, 7)})` : ""}`);
+  tidy();
 }
 
 /**
@@ -221,7 +226,8 @@ async function main(args, cwd = process.cwd()) {
     lock.relabel(listOf(numbers));
     console.log(`Train: PR ${listOf(numbers)}`);
     record = t.record = runRecord(ctx, numbers);
-    await (github ? GH.runGroup : runGroup)(t, numbers.map((number) => candidates.find((pr) => pr.number === number)));
+    const group = numbers.map((number) => candidates.find((pr) => pr.number === number));
+    await (github && group.every((pr) => pr.profile.proof === "ci") ? GH.runGroup : runGroup)(t, group);
     t.done = true;
     return t.stopped ? 1 : 0;
   } finally {

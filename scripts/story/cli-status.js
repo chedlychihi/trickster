@@ -38,7 +38,7 @@ function awaySince(store) {
 }
 
 /** { model, text }: the view every reader prints. A read not started by `deadline` is skipped and named in Not verified */
-function build(store, { since = null, specBudget = SPEC_BUDGET_MS, deadline = Infinity, max = Infinity } = {}) {
+function build(store, { since = null, specBudget = SPEC_BUDGET_MS, deadline = Infinity, max = Infinity, modelOnly = false } = {}) {
   const skipped = [];
   const timed = (name, read, empty) => {
     if (Date.now() < deadline) return read();
@@ -54,9 +54,10 @@ function build(store, { since = null, specBudget = SPEC_BUDGET_MS, deadline = In
   const todo = specStories(list, plan);
   const specs = todo.length ? require("./specs").specSources(store, todo, { budgetMs: Math.max(0, Math.min(specBudget, deadline - Date.now())) }) : new Map();
   const notes = timed("session hand-off", () => notesOf(store.dir, skipped), "");
-  const model = statusModel({ list, facts, view, plan, checks, specs, config: store.config, now: store.now(), since: since ?? awaySince(store), skipped });
+  const model = statusModel({ list, facts, view, plan, checks, specs, config: store.config, now: store.now(), since: since ?? awaySince(store), skipped, withStates: modelOnly });
+  if (modelOnly) return { model }; // the dashboard draws its own text: no print, no switch-line read
   // the switch lines and the Notes end the text, so the file and the print stay one text (test/journeys/status.test.js)
-  const text = [statusText(model, { max }), switchLine(store.root, "localGate"), lastChange(store.dir), notes].filter(Boolean).join("\n");
+  const text = [statusText(model, { max }), timed("triage", () => require("./triage-pass").statusLine(store, list, plan), ""), switchLine(store.root, "localGate"), lastChange(store.dir), notes].filter(Boolean).join("\n");
   return { model, text };
 }
 
@@ -99,6 +100,8 @@ function change(label, verbs, [verb, ...rest], { store, out, err, local }) {
   for (const key of verbs === STEPS ? ["story"] : ["before", "story"]) if (input[key] !== undefined) input[key] = number(input[key]);
   if (bad.length) return fail(bad[0]);
   const done = T.write(store, (plan, list) => verbs[verb]({ ...input, now: store.now() }, plan, list));
+  if (done.stateError) return require("./state-refusal").reportStateError(done.stateError,
+    { root: store.root, command: `story ${label} ${verb}`, err, message: `trickster story ${label}: ${done.error}` });
   if (done.error) return fail(done.error);
   out(done.said);
   return 0;
@@ -106,14 +109,20 @@ function change(label, verbs, [verb, ...rest], { store, out, err, local }) {
 
 function run(command, args, context) {
   const { store, out, err } = context;
-  if (command === "track" && args[0] !== "list") return change("track", T.VERBS, args, context);
+  if (command === "track" && Object.hasOwn(T.VERBS, args[0] || "") && (context.env?.TRICKSTER_AGENT || context.caller?.())) { err("Agents propose a home: ask the main conversation to place it"); return 1; }
+  const refused = command === "track" && args[0] === "move" && require("./triage-pass").homeRefusal(store, context); // only a home waits for the owner in Away (value 13)
+  if (refused) { err(`trickster story track move: ${refused}`); return 1; }
+  if (command === "track" && args[0] && !args[0].startsWith("--") && !["list", "loose"].includes(args[0])) return change("track", T.VERBS, args, context);
   if (command === "status" && args[0] === "need") return change("status need", T.NEEDS, args.slice(1), context);
   if (command === "status" && args[0] === "step") return change("status step", STEPS, args.slice(1), context);
   const at = args.indexOf("--since");
   const since = at < 0 ? null : Date.parse(args[at + 1]);
   if (at >= 0 && !Number.isFinite(since)) { err("trickster story status: --since needs an ISO time"); return 1; }
   if (command === "track") {
-    if (T.readPlan(store.dir).unreadable) { err("trickster story track list: plan.json does not parse: fix or delete it"); return 1; }
+    const plan = T.readPlan(store.dir);
+    if (plan.unreadable) return require("./state-refusal").reportStateError(plan.stateError,
+      { root: store.root, command: `story track ${args[0]}`, err, message: `trickster story track ${args[0]}: plan.json does not parse: fix or delete it` });
+    if (args[0] === "loose") { out(T.looseText(plan, store.read(), T.localFacts(store))); return 0; }
     const { tracks } = build(store, { since }).model;
     out(args.includes("--json") ? JSON.stringify(tracks, null, 2) : trackLines(tracks).join("\n"));
     return 0;

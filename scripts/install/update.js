@@ -19,7 +19,7 @@ const { CONFIG_FILE, FORMAT, validateConfig, withDefaults, isInside } = require(
 const { MIGRATIONS, REPAIRS } = require("../lib/migrations");
 const { strictNote } = require("../lib/config-profiles");
 const { isRelease } = require("../lib/dev-version");
-const { readJson, writeJson, withLock } = require("../lib/artifacts");
+const { readJson, writeJson, withLock, sleep } = require("../lib/artifacts");
 const { trustDir } = require("../lib/main-checkout");
 const { defaultSource, checkSource, tagCommit, fetchTag, differences } = require("./source");
 const { backUp, restore, backups, prune, markRunning, finished, recoverRunning } = require("./backup");
@@ -28,13 +28,16 @@ const { playbooks, repairPlaybooks } = require("../lib/playbooks");
 const CI = require("./ci-file");
 const { FLOW } = require("./ci-workflow");
 const { CURRENT, UpdateError, older, refreshGitHooks, overrideWarnings, clearStaging, writeCurrent, rollbackNow } = require("./update-parts");
+const { pullFirst } = require("./pull-first");
 
 const ROOT = path.join(__dirname, "..", "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
 const MARKER = "format.json"; // the state's format and the version that wrote it
 const HELD = "TRICKSTER_UPDATE_HELD"; // the pid of a parent that holds the update lock for this run (latest.js)
 
-const refuse = (message) => { throw new UpdateError(message); };
+const ATTEMPTS = 3, RETRY_MS = 1000; // docs/specs/update-lock-race.md, value 3
+
+const refuse = (message, cause) => { throw new UpdateError(message, { cause }); };
 
 /** Back to the backup the version running left, when the state was migrated past what it reads; true when done */
 function goBack(state, marker, out) {
@@ -53,8 +56,11 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
   if (!where) refuse(`not in a git checkout: ${root}`);
   const configFile = path.join(where.top, CONFIG_FILE);
   if (!fs.existsSync(configFile)) refuse(`no ${CONFIG_FILE} in ${where.top}: run /trickster:setup first`);
-  let raw;
-  try { raw = JSON.parse(fs.readFileSync(configFile, "utf8").trimStart()); } catch (error) { refuse(`${CONFIG_FILE} is not valid JSON (${error.message})`); }
+  const readConfig = () => {
+    try { return JSON.parse(fs.readFileSync(configFile, "utf8").trimStart()); } catch (error) { refuse(`${CONFIG_FILE} is not valid JSON (${error.message})`); }
+  };
+  pullFirst(where, readConfig(), out); // only the base comes from the old config; synchronize before any update write
+  const raw = readConfig(); // the fetched config, never the pre-pull migration input
   const format = raw.version ?? 1;
   if (format > FORMAT) refuse(`${CONFIG_FILE} is format ${format}, newer than trickster ${VERSION} reads (${FORMAT}): update the plugin to the version that wrote it, then /trickster:update`);
   if (!isRelease(VERSION) && raw.channel !== "dev") refuse(`trickster ${VERSION} is a dev version and ${CONFIG_FILE} channel is ${raw.channel ?? "stable"} (the default): a stable project moves to releases only; set "channel": "dev" to take dev versions. Nothing changed.`);
@@ -72,7 +78,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
   const own = !raw.pin && (raw.channel === "dev" || !namedVersion(raw)); // the version is the clone's own: a state migrated past this version is a revert, not a move back
   const migratedPast = own && (readJson(path.join(state, MARKER), {}).format ?? 1) > FORMAT; // goBack restores the backup this version left (dev only): a revert, not a move back
   if (to === undefined && !migratedPast && pinned && older(VERSION, pinned)) refuse(`refused: this plugin is trickster ${VERSION}, older than this clone's pin ${pinned}: a plain update never moves the pin back. Reload the plugin or run /trickster:update. To go back on purpose: trickster update --from-chat ${VERSION}. Nothing changed.`);
-  const workflow = CI.update(where.top, usable, out, { force }); // path/link refusal precedes recovery, staging and every write
+  const workflow = CI.update(where.top, usable, out, { force, defer: format < 16 && !force }); // preflight every path before writes
   if (recoverRunning(state, configFile, out)) return updateNow(root, { source, out, rename, workflow: force, to, auto }); // from the restored config
   clearStaging(path.join(state, "pkg"));
   const from = pinned ?? VERSION; // a version number only: it names folders (pkg/v<from>, the backup)
@@ -152,6 +158,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     const offer = saveSettings.unallowed;
     if (offer.length) out(`offer: allow trickster's own commands in ${SETTINGS}: ${offer.join(", ")}. On the owner's yes run: trickster setup --allow`);
     for (const notice of notices.filter(Boolean)) out(`notice: ${notice}`);
+    if (format < 16 && raw.prGate?.ci === "github" && !force) out("Workflow transition: run trickster update --workflow");
     for (const line of overrideWarnings(where.top, next, path.join(state, "pkg", `v${from}`), copy, from, VERSION)) out(line);
     prune(state, backup);
     fs.rmSync(aside, { recursive: true, force: true });
@@ -176,9 +183,28 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     if (!backup) throw error;
     try { restore(state, backup, configFile); } catch (failed) { refuse(`update to ${VERSION} failed: ${error.message}. ${failed.message}`); }
     finished(state);
-    refuse(`update to ${VERSION} failed: ${error.message}. The backup is restored: still on ${from}.`);
+    refuse(`update to ${VERSION} failed: ${error.message}. The backup is restored: still on ${from}.`, error);
   }
   return 1;
+}
+
+/** The file error behind a failed attempt when it may pass on its own, else null. A refusal, or a failure whose restore
+ * failed too, carries no cause: never retried */
+function passing(error) {
+  const cause = error instanceof UpdateError ? error.cause : error;
+  return cause && !(cause instanceof UpdateError) && (["ENOENT", "EBUSY", "EPERM", "EACCES"].includes(cause.code) || /is locked by pid /.test(cause.message)) ? cause : null;
+}
+
+/** updateNow, again after a passing file error: each attempt starts from the restored state */
+function updateRetrying(root, options) {
+  for (let attempt = 1; ; attempt += 1) {
+    try { return updateNow(root, options); } catch (error) {
+      const cause = attempt < ATTEMPTS && passing(error);
+      if (!cause) throw error;
+      (options.out || console.log)(`update attempt ${attempt} of ${ATTEMPTS} failed: ${cause.message}; trying again`);
+      sleep(RETRY_MS);
+    }
+  }
 }
 
 /** One update at a time per clone: the lock sits in <git common dir>/trickster/, where no branch can commit it */
@@ -186,7 +212,7 @@ function update(root, options = {}) {
   const trust = trustDir(root);
   if (!trust) refuse(`not in a git checkout: ${root}`);
   const file = path.join(trust, "update");
-  const run = () => (options.rollback ? rollbackNow(root, options) : updateNow(root, options));
+  const run = () => (options.rollback ? rollbackNow(root, options) : updateRetrying(root, options));
   try { return withLock(file, run, { timeoutMs: 0 }); } catch (error) {
     const held = error.message.startsWith(file) && /is locked by pid (\S+)/.exec(error.message);
     // `update --latest` and the merge hold the lock around the new plugin's update, their child

@@ -19,6 +19,9 @@ function samePr(item, proposed, view = {}) {
   return `#${item.id} is linked to ${link.pr ? `PR #${link.pr}: one story, one PR` : `branch ${link.branch}: one story, one branch`}. Put the rest in a child story (story add "<title>" --parent <main>)`;
 }
 
+/** True when the link is a branch with no PR and origin lacks it (onRemote: true, false, or null when unknown): it may move with a reason (#887) */
+const movableLink = (item, { onRemote }) => Boolean(item.link?.branch) && !item.link.pr && onRemote(item.link.branch) === false;
+
 function openMainLines(list, item) {
   if (item.level !== "main") return [];
   return (item.doneWhen || []).filter((line, at) => !list.items.some((child) => child.parent === item.id && child.moves === at + 1 && (child.stage === "done" || child.resolution?.kind === "done")));
@@ -142,4 +145,4 @@ function markMerged(list, prs, now) {
   return { list: changed ? { ...list, items } : list, changed };
 }
 
-module.exports = { samePr, openMainLines, loopFrom, childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };
+module.exports = { samePr, movableLink, openMainLines, loopFrom, childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };

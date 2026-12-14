@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { saveCopy } = require("./helpers/project");
+const { saveCopy, dashboardStartOff } = require("./helpers/project");
 const { simplify, story, ROOT, CLI } = require("./helpers/simplify");
 const { viewOf, compactOf, hookFile } = require("./helpers/checkpoint");
 const { openStore } = require("../scripts/story/store");
@@ -18,6 +18,7 @@ const count = (text, part) => text.split(part).length - 1, STATE = "State, not i
 function project(t, items = [], extra = {}, config = {}) {
   const p = simplify(t, { project: { name: "x", owner: "t" }, branches: { base: "main" }, ...config });
   saveCopy(p.main);
+  dashboardStartOff(p.main); // the welcome hook would start a real dashboard (#259)
   p.seed(items, extra);
   p.view({});
   const env = () => ({ ...process.env, ...p.env, ANTHROPIC_MODEL: "", CLAUDE_PROJECT_DIR: p.main, CLAUDE_CONFIG_DIR: path.join(p.dir, "claude home é") });
@@ -183,7 +184,7 @@ test("the return from Away names `story status --since <start>`; that view holds
   assert.match(out, /^- #2 \([^)]*\): check red since \d\d:\d\d$/m);
   assert.match(out, /^- #3 \([^)]*\): 1 proposal/m);
   assert.doesNotMatch(out, /#4 \([^)]*\): check red since/);
-  assert.doesNotMatch(`${context}\n${out}`, /triage|about \d+ min|\bblock\b|open stories/i);
+  assert.doesNotMatch(`${context}\n${out}`, /(?<!to )triage(?! waits)|about \d+ min|\bblock\b|open stories/i);
 });
 
 const endedLines = (p) => [p.welcome(), p.hook("guided-collab", { hook_event_name: "UserPromptSubmit", prompt: "ok" })]

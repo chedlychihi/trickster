@@ -69,12 +69,12 @@ test("merge: a branch that drops requiredChecks from its own config is still gat
   const run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /ci\/test/);
 });
 
-test("merge without required checks: no checks merge, unreadable checks refuse because any red must block", (t) => {
+test("merge without required checks: a local proof reads no CI (#870); with one named, unreadable checks refuse because any red must block", (t) => {
   const p = shipping(t); p.commit("A/input.txt", "two"); p.push();
   openPr(p);
   let run = p.run("merge", ["1"]);
-  assert.equal(run.status, 0, run.stderr); assert.match(run.stdout, /PR checks: none/);
-  const q = shipping(t); q.commit("A/input.txt", "two"); q.push();
+  assert.equal(run.status, 0, run.stderr); assert.doesNotMatch(run.stdout, /PR checks/);
+  const q = requiring(t, ["ci/test"]);
   openPr(q); put(q.dir, "github.json.checks", "not json");
   run = q.run("merge", ["1"]);
   assert.equal(run.status, 1, run.stdout); assert.match(run.stderr, /PR checks not read/);

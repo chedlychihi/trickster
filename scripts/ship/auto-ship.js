@@ -15,9 +15,9 @@ const PAUSED = ["MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD"
 const git = (cwd, args) => execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "ignore"] }).trim();
 
 /** Why the hand-off worktree is not safe to ship from now, else null */
-function busy(store, id, worktree, branch) {
+function busy(store, id, worktree, branch, except = null) {
   const agents = readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} });
-  if (Array.isArray(agents) && agents.some((one) => String(one?.job ?? "").startsWith(`#${id} `))) return `an agent is still working there; ship it after (trickster ship --story ${id})`;
+  if (Array.isArray(agents) && agents.some((one) => String(one?.job ?? "").startsWith(`#${id} `) && !(except && one.agentId === except))) return `an agent is still working there; ship it after (trickster ship --story ${id})`;
   try {
     if (git(worktree, ["branch", "--show-current"]) !== branch) return "the worktree is not on that branch";
     const paused = git(worktree, ["rev-parse", "--path-format=absolute", ...PAUSED.flatMap((name) => ["--git-path", name])]).split(/\r?\n/);
@@ -28,13 +28,13 @@ function busy(store, id, worktree, branch) {
 }
 
 /** Starts the ship of story `id` or says why not → the line for the story's log */
-function autoShip(root, store, id) {
+function autoShip(root, store, id, except = null) {
   const story = store.read().items.find((one) => one.id === id);
   if (story?.link?.pr) return `auto-ship: PR #${story.link.pr} is already linked; not shipped again`;
   const handoff = readHandoff(store.dir, id);
   if (!handoff || handoff.status === "BLOCKED" || !fs.existsSync(handoff.worktree || "") || !fs.existsSync(handoff.prBody || ""))
     return `auto-ship: no shippable hand-off saved; ship it by hand (trickster ship --story ${id})`;
-  const why = busy(store, id, handoff.worktree, handoff.branch);
+  const why = busy(store, id, handoff.worktree, handoff.branch, except); // except: the reviewer whose own verdict command asks (still running)
   if (why) return `auto-ship: ${handoff.branch} skipped: ${why}`;
   let outcome = "running";
   // Checked and reserved under the queue's lock: a second APPROVED before the ship's own start sees the reservation

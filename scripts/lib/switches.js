@@ -8,7 +8,7 @@ const { trustDir } = require("./main-checkout");
 
 const ROOT = path.join(__dirname, "..", "..");
 const DAY_WARN_HOURS = 24;
-/** A row: name, type (onoff | number with min, max), default (the safe value), owner (always true), reader (files that print the line), line(value), looser, stricter (true: turning it off adds rules, the notice says so) */
+/** A row (silent: why its reader prints nothing; doctor prints it): name, type (onoff | number with min, max), default (the safe value), owner (always true), reader (files that print the line), line(value), looser, stricter (true: turning it off adds rules, the notice says so) */
 const SWITCHES = [{
   name: "localGate", type: "onoff", default: "on", owner: true,
   reader: ["scripts/ship/merge.js", "scripts/ship/ci-merge.js"],
@@ -24,6 +24,11 @@ const SWITCHES = [{
   reader: ["scripts/ship/ci-merge.js"],
   line: (value) => `behind ok: ${value}`,
   looser: "a PR behind its base is no longer merged when the merge is clean and shares no file: the base is merged into it first, CI runs again", stricter: true,
+}, {
+  name: "dashboardStart", type: "onoff", default: "on", owner: true,
+  reader: ["scripts/hooks/setup-check.js"], silent: "a session start says nothing when it is off; trickster doctor prints the switch",
+  line: (value) => `dashboard start: ${value}`,
+  looser: "a session start no longer starts the dashboard",
 }];
 /** Gates no row may take (the secret scan, protected branches, --no-verify and hook bypass, the pinned-copy SHA, tests first) */
 const NOT_SWITCHABLE = ["secretScan", "protectedBranches", "noVerify", "hookBypass", "pinSha", "testsFirst"];
@@ -51,7 +56,7 @@ function auditTable(rows) {
     else if (row.type === "number" && !(Number.isInteger(row.min) && Number.isInteger(row.max) && row.min <= row.max)) bad("a number needs min and max");
     else if (!valid(row, row.default)) bad(`default ${JSON.stringify(row.default)} is not a ${valueText(row)} value`);
     if (typeof row.line !== "function" || !row.looser) bad("needs a line and a looser text");
-    const readers = [].concat(row.reader || []);
+    const readers = row.silent ? ["scripts/checks/doctor.js"] : [].concat(row.reader || []); // a silent row is printed by doctor alone
     if (!readers.length) bad("needs a reader");
     for (const reader of readers) {
       let text = "";
@@ -114,8 +119,8 @@ function list(root, config) {
 function change(root, { name, value, clear = false, agent, now = Date.now }) {
   // the check lives here, not only in the command: a script that requires this module is refused too
   const dir = require("./main-checkout").stateDir(root, { config: require("./config-base").loadBaseConfig(root) }); // never a caller's folder
-  agent = agent || process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, Date.now(), [], Infinity);
-  if (agent) throw new Error("only the owner sets a switch: an agent may only print it (the check reads the project's hook call log, its last 200 calls, and refuses while an agent call is in it, in any terminal too)");
+  agent = agent || process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, Date.now(), ["switch"], Infinity);
+  if (agent) throw new Error("only the owner sets a switch: an agent may only print it (the check reads the project's hook call log, its last 200 calls, and inside Claude Code refuses while an agent call is in it; a plain terminal is the owner)");
   const row = SWITCHES.find((one) => one.name === name);
   const file = fileOf(root);
   if (!file) throw new Error("not in a git checkout");

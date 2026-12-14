@@ -59,14 +59,11 @@ test("answers with ci, profile and goals write the three keys and the config che
   assert.deepEqual(validateConfig(config), []);
 });
 
-test("answers asking quick with local checks are refused with the reason and nothing is written", T, (t) => {
+test("answers asking quick with local checks are accepted: the refusal fell with #870 (profile-proof value 7)", T, (t) => {
   const p = nodeApp(t);
-  const before = p.snapshot();
   const done = p.apply(asked(p, { ci: "local", profile: "quick" }));
-  assert.equal(done.code, 1, done.text);
-  assert.match(done.text, /quick/);
-  assert.match(done.text, /local/);
-  assert.deepEqual(p.snapshot(), before);
+  assert.equal(done.code, 0, done.text);
+  assert.equal(read(p.config).prGate.profiles.default, "quick");
 });
 
 test("a re-run with the same answers keeps an extra protected branch, changes no file and adds no story", T, (t) => {

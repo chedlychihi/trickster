@@ -398,7 +398,7 @@ approves its summary. Every key has a default; the values below are an example w
     "localCheck": "trickster check",  // runs the touched lanes
     "status": "local checks",         // the GitHub commit status's context name (an importing project keeps its old one)
     "testsFirst": ["feature", "fix"], // branch kinds whose card or brief needs the tests-written fact
-    "prTemplate": ".github/pull_request_template.md",
+    "prTemplate": ".github/pull_request_template.md", "profiles": { "standard": { "ci": { "parallel": false } }, "strict": { "ci": { "parallel": false } } },   // #870: parallel needs no screenshotLane
     "requiredChecks": ["ci/test"]     // optional: remote PR checks (gh pr checks) the merge gate needs green; default none
   },
 
@@ -418,7 +418,6 @@ approves its summary. Every key has a default; the values below are an example w
   "playbook": { "team": "docs/rules/team-playbook.md", "owner": "docs/rules/owner-playbook.md" },
 
   "tools": { "suggested": [{ "name": "rtk", "install": "winget install rtk-ai.rtk" }, { "name": "graphify" }] },   // { name, install? }: install only printed, read from origin/<base> (trickster tools)
-  "graph": { "afterMerge": false },  // true: `graphify update .` after trickster merge when graphify-out/graph.json exists
   "references": [],                  // picks: { name, link, areas: [<area>], researched: "YYYY-MM-DD" | null }
   "referencesRejected": [],          // { name, reason, date: "YYYY-MM-DD" }; never suggested again (case-insensitive)
   "referenceMaxAgeDays": 180,         // positive integer; research is stale after this many calendar days
@@ -567,8 +566,7 @@ Dev pin (#220) built: `channel: "dev"` pins `"dev"` (config format 3, a migratio
 from `<state>/pkg/current.json`; `trickster merge` updates the main checkout after the dev tag or says why not; `trickster
 update --latest` (session start, `/sync`); until `/reload-plugins` hooks run the newer copy and say so. Spec: [dev-pin](dev-pin.md).
 
-Planner (#87, #326) built: `story plan --path` prints the ranked path (ship blockers, `leverage`, unblocks, in progress,
-Next order, estimate; each spec's `Depends on`), lanes, parked, postponed, merged-not-moved and file or FORMAT Clashes; `card save` warns of overlaps;
+Planner (#87, #326) built: `story plan --path` prints the ranked path (ship blockers, in progress, unblocks, then track or gain order (#855; `leverage` only for a story without a gain), Next order, estimate; each spec's `Depends on`), lanes, parked, postponed, merged-not-moved and file or FORMAT Clashes; `card save` warns of overlaps;
 the sweep's Path question shows it (OK sets the batch); the dashboard head and Today show the Plan. Specs: [planner](planner.md), [spec-aware-planner](spec-aware-planner.md).
 
 CPU cap (#86, #223) built: a capped check warns at its start, names the cap in a lane's timeout reason, runs Windows lane

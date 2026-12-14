@@ -47,7 +47,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     const config = require("../lib/config").loadConfig(root) || require("../lib/config").withDefaults({});
     if (options.profile || options.away) {
       const { stateDir } = require("../lib/main-checkout");
-      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(stateDir(root, { config }), started, [], Infinity);
+      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(stateDir(root, { config }), started, ["work", ...args]);
       if (agent) throw fail("a subagent may only print: the owner chooses the profile and away");
       if (options.profile) WM.setProfile(root, options.profile);
       let away = options.away;

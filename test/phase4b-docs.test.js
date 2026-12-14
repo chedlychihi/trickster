@@ -14,8 +14,8 @@ const SKILLS = ["checkup", "references", "session-end", "triage", "where", "wind
 const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "taste", "design-probe", "review-buckets"];
 // Skills a core file may name that trickster does not ship: personal tools, suggested only (spec round 2)
 const OPTIONAL_SKILLS = ["ui-ux-pro-max", "humanizer"];
-const COMMANDS = ["--version", "references", "setup", "approve", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "shot", "traps", "profile", "work"];
-const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import", "check", "learn", "status"];
+const COMMANDS = ["map", "--version", "references", "setup", "approve", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "worktree", "shot", "traps", "profile", "work", "verdict", "tests", "next", "cleanup"];
+const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import", "check", "learn", "lessons", "status", "spec-ready", "track"];
 
 // The first project's words and its owner's folders, spelled in pieces (test/phase1-hooks.test.js does the same)
 const FIRST_PROJECT = new RegExp([["\\bg", "ng\\b"], ["qa", "-reports"], ["pri", "sma"], ["dis", "cord"], ["gui", "ld"], ["\\bb", "ot\\b"], ["\\bw", "ow\\b"],
@@ -140,10 +140,11 @@ test("review: the builder's statuses are the hand-off's; one PR-body path; the w
   for (const file of coreFiles()) assert.doesNotMatch(fs.readFileSync(file, "utf8"), /NEEDS_CONTEXT/, `${path.relative(ROOT, file)}: not a hand-off status (${STATUSES.join(", ")})`);
   const builder = read("agents", "builder.md");
   for (const status of STATUSES) assert.match(builder, new RegExp(`(^|[^A-Z_])${status}([^A-Z_]|$)`), status);
-  assert.match(builder, /<scratchpad>\/handoff\/<id>-pr-body\.md/);
+  assert.match(builder, /<handoff-dir>\/<id>-pr-body\.md/);
   const { main } = project(t);
   const rules = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", "card", "rules", "builder"], { cwd: main, encoding: "utf8", windowsHide: true }).stdout;
-  assert.match(rules, /<scratchpad>\/handoff\/<id>-pr-body\.md/, "the card's rules name the same PR-body file as builder.md");
+  const folder = require(path.join(ROOT, "scripts", "story", "handoff-folder.js")).handoffDir(main, require(path.join(ROOT, "scripts", "lib", "config.js")).loadConfig(main));
+  assert.ok(rules.replace(/\\/g, "/").includes(`${folder.replace(/\\/g, "/")}/<id>-pr-body.md`), "the card's rules resolve the same profile PR-body folder as builder.md (#873)");
   assert.match(read("skills", "orchestrate", "job-card.md"), /git worktree add \{\{wt\}\} <branch>/);
   assert.doesNotMatch(read("skills", "hotfix", "SKILL.md"), /--base <live>`\)/, "the ship script's --base comes in phase 5");
 });

@@ -7,7 +7,7 @@ later stage writes one line. A finding outside the story's scope becomes a new i
 
 - Stories of the kinds in `designProbe.kinds` (default `["feature"]`; a project kind by its `like`) and every
   risky-route card. The tiny route never removes it. A Fix, Chore or Docs story has no probe.
-- `designProbe.kinds: false` turns the lint and the card refusal off. Nothing else weakens them.
+- `designProbe.kinds: false` turns the probe lint and the probe refusal off; the spec mark and the use-case checks stay on. Nothing else weakens them.
 
 ## The questions
 
@@ -23,7 +23,7 @@ No project adds or drops one.
 ```
 ## Design probe
 Uncovered: <missed use cases, each with its fate>
-General form: <shared code used, what else reuses it>
+General form: <shared code used, what else reuses it (`trickster map uses <name>`)>
 Wins: <the step that pays now, later>
 Cost: <time, tokens, CI minutes, attention>
 Changeability: <the one place the next change goes>

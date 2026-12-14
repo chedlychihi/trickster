@@ -45,7 +45,7 @@ function setAffinity(pid, mask, env = process.env) {
   const [file, args] = env.TRICKSTER_AFFINITY ? [process.execPath, [env.TRICKSTER_AFFINITY, String(pid), String(mask)]]
     : [powershell, ["-NoProfile", "-NonInteractive", "-Command", `(Get-Process -Id ${Number(pid)} -ErrorAction Stop).ProcessorAffinity = ${Number(mask)}`]];
   return new Promise((resolve) => {
-    execFile(file, args, { encoding: "utf8", windowsHide: true, timeout: 10000 }, (error, stdout, stderr) => {
+    execFile(file, args, { encoding: "utf8", windowsHide: true, timeout: 10000, cwd: os.tmpdir() }, (error, stdout, stderr) => {
       if (error) process.stderr.write(`warning: could not widen lane ${pid}'s CPUs (${String(stderr || error.message).replace(/\s+/g, " ").trim()}); it runs on as it is\n`);
       resolve();
     });

@@ -39,6 +39,7 @@ const shown = prs.filter((pr) => !option("--head") || pr.headRefName === option(
 process.stdout.write(JSON.stringify(shown.slice(0, Number(option("--limit") || 30))));
 
 function other() {
+  if (require("./fake-gh-labels")(args, file)) return;
   const load = (name, fallback) => fs.existsSync(name) ? JSON.parse(fs.readFileSync(name, "utf8")) : fallback;
   const save = (name, value) => fs.writeFileSync(name, JSON.stringify(value));
   const answer = (value) => process.stdout.write(JSON.stringify(value));
@@ -149,6 +150,8 @@ function other() {
     if (process.env.FAKE_GH_MERGE_FAIL_AFTER) { process.stderr.write("fake gh: HTTP 502 after the merge\n"); process.exitCode = 1; }
     return;
   }
+  // as GitHub: a PR number it does not know
+  if (args[0] === "pr" && args[1] === "view") { process.stderr.write(`GraphQL: Could not resolve to a PullRequest with the number of ${args[2]}. (repository.pullRequest)\n`); process.exitCode = 1; return; }
   process.stderr.write(`fake gh: no ${args.join(" ")}\n`); process.exitCode = 1;
 }
 

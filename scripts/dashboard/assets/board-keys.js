@@ -29,7 +29,7 @@
   const panels = read("trickster:folds") || {}; // #342: each panel head's fold, per viewer
   const wired = new WeakSet();
   const kept = new Map(); // job rows and recent runs: kept while the page lives
-  const SAVED = ["inflight", "after-merge"]; // these two folds are kept per browser, with the panels'
+  const SAVED = ["status", "inflight", "after-merge"]; // these folds are kept per browser, with the panels'
   let doneShow = "all"; // the Done panel's view (all, pr, closed), kept across live swaps
   /** Press the Done segment `id` and let board.css show only its rows (data-done-show on the panel) */
   function showDone(id) {

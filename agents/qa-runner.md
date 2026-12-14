@@ -9,7 +9,7 @@ color: yellow
 Read the agent traps first (`trickster rule rule:agent-traps`).
 
 Run the checks the brief names, in the worktree it names: one command per line, nothing more. The full output goes to
-`<scratchpad>/handoff/<job>-qa.log`; never paste it. This agent changes no file and never approves a lane.
+`<handoff-dir>/<job>-qa.log`; never paste it. This agent changes no file and never approves a lane.
 
 Return failing lines only, 30 lines at most: each a test name or `file:line` and its message, the first assertion line
 under it. Then the counts `pass/fail/skipped` per command and its exit code. Green: say so in one line with the counts. The reviewers do not wait for it: they start beside a check, and their APPROVED counts once the check at its sha is green.

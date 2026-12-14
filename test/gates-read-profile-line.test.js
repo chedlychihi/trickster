@@ -16,14 +16,14 @@ const { both } = require("./helpers/ci-clock");
 
 const say = (run) => `${run.stdout}\n${run.stderr}`;
 const lines = (run) => say(run).match(/^profile: .*$/gm) || [];
-const SHAPE = /^profile: \w+ \(.+\) · local \w+ · CI [a-z, ]+ · review \w+$/;
+const SHAPE = /^profile: \w+ \(.+\) · local \w+ · CI [a-z, ]+ · review \w+ · proof (ci|local|train) · parallel (on|off)$/;
 
 test("check --light prints one profile line: a hook in the diff is strict, forced, with its file", { timeout: 300000 }, (t) => {
   const p = gating(t);
   p.commit("scripts/hooks/x.js", "module.exports = 1;\n");
   const run = p.run("check", ["--light"]);
   assert.equal(lines(run).length, 1, say(run));
-  assert.match(lines(run)[0], /^profile: strict \(forced: scripts\/hooks\/x\.js\) · local \w+ · CI [a-z, ]+ · review risky$/);
+  assert.match(lines(run)[0], /^profile: strict \(forced: scripts\/hooks\/x\.js\) · local \w+ · CI [a-z, ]+ · review risky · proof local · parallel on$/);
 });
 
 test("check --light: a base that cannot be read (no origin) is strict from the defaults, and says so", { timeout: 300000 }, (t) => {

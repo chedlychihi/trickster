@@ -26,7 +26,7 @@ function ordinary(t, p, shape) {
   /** no tag made, no member branch written, no dev pin update */
   p.nothingReleased = () => {
     assert.deepEqual(p.remoteGit("tag", "--list").split("\n").filter(Boolean), shape.tags, "no new tag");
-    p.heads.forEach((head, at) => assert.equal(p.remoteGit("rev-parse", `refs/heads/feature/pr${at + 1}`), head, `no commit on PR ${at + 1}'s branch`));
+    p.heads.forEach((head, at) => assert.ok([null, head].includes(p.tipOf(`feature/pr${at + 1}`)), `no commit on PR ${at + 1}'s branch (gone with the merge's cleanup, or as it was)`));
     assert.deepEqual([claude.calls(), claude.updates()], [[], []], "the plugin is not moved by this merge");
     assert.doesNotMatch(p.remoteGit("log", "--format=%s", `${p.base}..refs/heads/main`), /^Version /m);
   };

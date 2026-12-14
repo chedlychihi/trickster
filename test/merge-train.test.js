@@ -161,9 +161,9 @@ test("stands: exported; counts a non-forced approved fact at the sha, never a fo
   assert.equal(stands([{ kind: "verdict", data: { sha } }], sha), false);
 });
 
-test("waitChecks: a red or a cancelled required check throws with .red = { lane: <check name>, tests: [] }", { timeout: 60000 }, async (t) => {
+test("waitChecks: a red required check throws with .red = { lane: <check name>, tests: [] }; a cancelled one is pending, never red (#870 spec value 9)", { timeout: 60000 }, async (t) => {
   const { faked, run, NAMES } = require("./helpers/ci-faked");
-  for (const bucket of ["fail", "cancel"]) {
+  for (const bucket of ["fail"]) {
     const f = faked(t, [run(NAMES[0], bucket), run(NAMES[1])]);
     await assert.rejects(f.wait(), (error) => { assert.deepEqual(error.red, { lane: NAMES[0], tests: [] }, bucket); return true; });
   }

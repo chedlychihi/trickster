@@ -93,3 +93,9 @@ test("a templateSet builds one template per config and hands out copies in the p
   fs.writeFileSync(path.join(set.copy(t).main, "kept.txt"), "x"); // a copy's file never reaches a template
   assert.doesNotThrow(() => set.check());
 });
+
+test("the template and its copies never start git's background maintenance (its lock file would read as a change)", { timeout: 120000 }, (t) => {
+  const tpl = template(t);
+  const copy = tpl.copy(t);
+  for (const cwd of [tpl.main, copy.main]) assert.equal(helpers.tryGit(cwd, "config", "--local", "maintenance.auto").stdout.trim(), "false");
+});

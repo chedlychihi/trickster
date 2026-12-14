@@ -9,6 +9,7 @@ const { setTask } = require("./extras");
 const { samePr } = require("./links");
 const { iso, clip } = require("./text");
 const Management = require("./management-facts");
+const Waits = require("./waits");
 
 const AGENT_STAGE = { builder: "doing", "test-writer": "doing", codex: "doing" }; // the roles whose start the in-flight caps hold
 const INBOX_FIELDS = ["inbox", "expiresAt", "snoozeUntil", "snoozeOn", "snoozeSeen", "exit", "filedInBatch"];
@@ -29,6 +30,12 @@ function outOfInbox(item) {
   return next;
 }
 
+/** A forced branch move (#887) passes the one-branch rule only as typed-set made it: just branch + movedFrom, from the story's own PR-less branch */
+const isMove = (item, fact) => {
+  const fields = fact.kind === "forced" ? fact.data?.fields : null;
+  return Boolean(fields) && typeof fields.branch === "string" && Object.keys(fields).every((key) => ["branch", "movedFrom"].includes(key)) && fields.movedFrom === item.link?.branch && !item.link?.pr;
+};
+
 /** What one fact asks of its story: { agent, pr, branch, needs, step, merge, hold } (each only when it decides it) */
 function factTarget(item, fact) {
   const data = fact.data || {};
@@ -46,9 +53,9 @@ function factTarget(item, fact) {
     case "look-ok": return /^your look:/.test(item.needs || "") ? { needs: null } : {};
     case "merged": return { agent: null, pr, merge: { pr: data.pr, base: data.base || null, sha: data.sha || null, at: data.at || fact.ts } };
     case "closed": return { step: `PR #${data.pr} closed without a merge` };
-    case "hold": return item.resolution ? {} : { hold: { reason: String(data.reason || "on hold").slice(0, 200) } };
+    case "hold": return item.resolution ? {} : { hold: Waits.holdFrom(data) };
     case "unhold": return { hold: null };
-    case "forced": { const { stage, ...fields } = data.fields || {}; return { ...fields, ...(fields.pr !== undefined ? { pr: Number(fields.pr) || null } : {}) }; }
+    case "forced": { const { stage, movedFrom, ...fields } = data.fields || {}; return { ...fields, ...(fields.pr !== undefined ? { pr: Number(fields.pr) || null } : {}) }; }
     default: return {};
   }
 }
@@ -71,12 +78,12 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     return { item: { ...next, touchedAt: iso(Math.max(Date.parse(item.touchedAt) || 0, Date.parse(fact.ts) || now)) }, changes: [], notes: [] };
   }
   const target = factTarget(item, fact);
-  if (samePr(item, { pr: target.pr, branch: target.branch }, view)) {
+  if (!isMove(item, fact) && samePr(item, { pr: target.pr, branch: target.branch }, view)) {
     const text = `PR #${target.pr ?? item.link?.pr} ignored: #${item.id} is linked to PR #${item.link?.pr}`;
     return { item: require("./management").logEntry(item, "note", text, { by: fact.by, now }).item, changes: [], notes: [] };
   }
   if (fact.kind === "merged" && item.level === "main") return { item, changes: [], notes: [] };
-  if (isWork(fact)) item = outOfInbox(item);
+  if (isWork(fact) || fact.kind === "spec-agreed") item = outOfInbox(item); // the owner's yes to a spec is its triage (#857)
   const why = `${fact.kind} ${fact.ts || ""}`.trim();
   const changes = [];
   const notes = [];
@@ -100,9 +107,10 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     changes.push({ story: item.id, field: "resolution", old: null, new: "done", why });
     notes.push("merged → Done");
   }
-  if (target.hold !== undefined && (target.hold?.reason ?? null) !== (item.hold?.reason ?? null)) {
+  if (isWork(fact)) delete next.freed; // work on the story ends the mark of a hold that ended by itself (#931)
+  if (target.hold !== undefined && JSON.stringify(target.hold ?? null) !== JSON.stringify(item.hold ?? null)) {
     const { hold, ...rest } = next;
-    next = target.hold ? { ...rest, hold: target.hold } : rest;
+    next = target.hold ? { ...rest, hold: target.hold, ...(Array.isArray(fact.data?.after) ? { after: fact.data.after.map((entry) => ({ ...entry })) } : {}) } : rest; // the hold fact carries its ends
     notes.push(target.hold ? `${fact.kind} → On hold` : `${fact.kind} → off hold`);
   }
   if (target.needs !== undefined && (target.needs ?? null) !== (next.needs ?? null)) next = { ...next, needs: target.needs };
@@ -136,7 +144,7 @@ function repairInbox(list, facts, { now = Date.now(), clone = null, view = {} } 
     if (!item.inbox || item.resolution) return item;
     const seen = facts.filter((fact) => localIdOf(fact, clone) === item.id).slice(0, item.factsSeen || 0);
     const parked = seen.findLastIndex((fact) => fact.kind === "resolved" && fact.data?.kind === "parked" && fact.data.step === undefined);
-    const work = seen.slice(parked + 1).filter((fact) => isWork(fact) && !(fact.kind === "merged" && item.level === "main") && !samePr(item, factTarget(item, fact), view));
+    const work = seen.slice(parked + 1).filter((fact) => isWork(fact) && !(fact.kind === "merged" && item.level === "main") && !(isMove(item, fact) || samePr(item, factTarget(item, fact), view)));
     if (!work.length) return item;
     const merge = work.findLast((fact) => fact.kind === "merged");
     if (!merge) return outOfInbox(item);
@@ -187,4 +195,4 @@ function groupChanges(list, now, touched = []) {
   return list;
 }
 
-module.exports = { AGENT_STAGE, factTarget, applyFact, repairInbox, applyFacts, localIdOf, groupChanges };
+module.exports = { isWork, AGENT_STAGE, factTarget, applyFact, repairInbox, applyFacts, localIdOf, groupChanges };

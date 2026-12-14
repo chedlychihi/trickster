@@ -3,7 +3,8 @@
 // `node hooks/pinned.js <name>`, which runs `node .trickster/pkg/v<pin>/bin/trickster.js hook <name>`: the pinned
 // package's copy that `trickster update` saved in the main checkout's state folder, so the hook and the scripts it needs
 // always come from the pinned version. Before it runs, the copy is checked against the SHA-256 `update` recorded in
-// .trickster/pkg/v<pin>.json, and the plugin, the package and the pin must be one version. Fail closed: a copy missing,
+// .trickster/pkg/v<pin>.json, and the plugin, the package and the pin must be one version (a config that names no exact
+// version lets the plugin differ: the copy runs and says so once per session). Fail closed: a copy missing,
 // changed or of another version, an unreadable config, or a config or state of a format newer than the copy reads
 // refuses every `git commit` / `git push` (exit 2) naming `trickster update`; other commands pass with that warning
 // (at session start the session is told it is refused), so the user can still repair it. A project without
@@ -94,7 +95,7 @@ const cloneVersion = (raw, state) => namedVersion(raw) ?? devVersion(state);
 /** The version `update` and session start compare with: a dev project's is always the clone's own (a format-1 config may still hold an exact one) */
 const ownVersion = (raw, state) => (raw?.channel === "dev" && !raw.pin ? undefined : namedVersion(raw)) ?? devVersion(state);
 
-/** What a hook started in `folder` would run: { skip } (not a trickster project), { problem, pin } or { dir, pin, sha, reload } */
+/** What a hook started in `folder` would run: { skip } (not a trickster project), { problem, pin } or { dir, pin, sha, reload | behind } */
 function inspect(folder) {
   const where = gitPaths(folder);
   if (!where) return { skip: "not in a git checkout" };
@@ -114,10 +115,12 @@ function inspect(folder) {
   if (copy.problem) return { ...where, dev, pin, problem: copy.problem };
   // dev: a plugin older than current.json runs the copy until /reload-plugins; the copy says so once per session
   const reload = dev && olderThan(PLUGIN.version, pin);
-  if ((PLUGIN.version !== pin && !reload) || copy.version !== pin) return { ...where, dev, pin, problem: `versions differ: plugin ${PLUGIN.version}, package ${copy.version}, pin ${pin}` };
+  // the mirror (docs/specs/update-lock-race.md): an update that stopped after the plugin moved; the verified copy still decides
+  const behind = dev && olderThan(pin, PLUGIN.version);
+  if ((PLUGIN.version !== pin && !reload && !behind) || copy.version !== pin) return { ...where, dev, pin, problem: `versions differ: plugin ${PLUGIN.version}, package ${copy.version}, pin ${pin}` };
   const newer = newerThan(copy.dir, pin, raw, state);
   if (newer) return { ...where, dev, pin, problem: newer };
-  return { ...where, dev, pin, dir: copy.dir, sha: copy.sha, ...(reload ? { reload: pin } : {}) };
+  return { ...where, dev, pin, dir: copy.dir, sha: copy.sha, ...(reload ? { reload: pin } : {}), ...(behind ? { behind: PLUGIN.version } : {}) };
 }
 
 /** A config or a state (its format.json, written by `update`) of a format the verified copy does not read, or null */
@@ -190,7 +193,7 @@ function main(argv) {
     process.stderr.write(message);
     return 0;
   }
-  const env = state.reload ? { ...process.env, TRICKSTER_RELOAD: state.reload } : process.env;
+  const env = { ...process.env, ...(state.reload ? { TRICKSTER_RELOAD: state.reload } : {}), ...(state.behind ? { TRICKSTER_BEHIND: state.behind } : {}) };
   const budget = Math.max(1000, HOOK_MS - (Date.now() - START)); // #824: inspect() used part of the stub's limit
   const ran = spawnSync(process.execPath, [path.join(state.dir, "bin", "trickster.js"), "hook", name], { input, stdio: ["pipe", "inherit", "pipe"], encoding: "utf8", maxBuffer: 1 << 24, env, windowsHide: true, timeout: budget, killSignal: "SIGKILL" });
   // the child's stderr is held: a finished hook's text passes through, a crashed one's becomes the one line below

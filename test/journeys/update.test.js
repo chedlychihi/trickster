@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, minimalConfig, DEV_CHANNEL, PIN, ROOT, gitIn, tryGit } = require("../helpers/project");
+const { project, minimalConfig, DEV_CHANNEL, PIN, ROOT, gitIn, tryGit, dashboardStartOff } = require("../helpers/project");
 const { sourceRepo, NEXT, MIGRATION, THROWING, RULE_LINE } = require("../helpers/source");
 
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
@@ -129,7 +129,7 @@ test("journey update: N to N+1 backs up, migrates config and state with a notice
   const doctor = run(copy, p.wt, ["doctor"]);
   assert.equal(doctor.status, 0, doctor.stdout + doctor.stderr);
   // plugin N, package N+1: an exact pin is refused at session start naming all three; the dev pin runs N+1 until /reload-plugins
-  const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
+  dashboardStartOff(p.main); const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
   assert.ok(DEV_CHANNEL.channel ? !/refused/i.test(start.stdout) : start.stdout.includes(`plugin ${PIN}, package ${NEXT}, pin ${NEXT}`), start.stdout);
   assert.equal(fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")).status, DEV_CHANNEL.channel ? 0 : 2);
 });
@@ -198,7 +198,7 @@ test("journey update: a config newer than the package is refused with what to up
   const again = update(ROOT, p, src);
   assert.equal(again.status, 1);
   for (const words of [/format 99/, /newer/, /update the plugin.+\/trickster:update/]) assert.match(again.stderr, words);
-  const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
+  dashboardStartOff(p.main); const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
   for (const words of [/refused/i, /format 99/]) assert.match(start.stdout, words);
   assert.equal(fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")).status, 2);
 });

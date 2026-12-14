@@ -34,6 +34,12 @@ async function main(args, { root = process.cwd(), env = process.env, out = conso
     const config = loadConfig(root) || withDefaults({});
     if (!settings(config, env).enabled) { out("Codex is off; nothing done."); return 0; }
     const [command, id, ...options] = args;
+    if (command === "kind" && id) { // #889: the planner's offer line
+      const store = require("../story/store").openStore(root), number = Number(String(id).replace(/\D/g, ""));
+      const card = require("../story/cards").readCard(store.dir, number);
+      if (!card) throw new Error(`No saved card for ${id}`);
+      out(require("./kinds").line(number, card.text, store.config, root)); return 0;
+    }
     if (!["run", "collect", "discard"].includes(command) || !id) throw new Error("Usage: trickster codex run <story> [--timeout-minutes N] | collect <story> [--partial] [--yes] | discard <story> [--yes]");
     const runOptions = options.length === 2 && options[0] === "--timeout-minutes";
     const flags = options.every((one) => one === "--yes" || (one === "--partial" && command === "collect")) ? options : null;

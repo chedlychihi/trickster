@@ -94,7 +94,7 @@ function fullChain(store, item) {
   if (item.route?.path === "tiny") return false;
   const refs = [String(item.id), refOf(item.id, store.clone())];
   return Facts.readFacts(store.factsFile).facts.some((one) => refs.includes(String(one.story))
-    && ((one.kind === "agent-started" && ["test-writer", "spec-reviewer", "security-reviewer", "isolation-reviewer"].includes(one.data?.role))
+    && ((one.kind === "agent-started" && ["test-writer", "security-reviewer", "isolation-reviewer"].includes(one.data?.role))
       || (one.kind === "tests-written" && one.by === "test-writer")));
 }
 
@@ -112,9 +112,9 @@ function mainStoryRefusal(items, item) {
 
 /** null when the gates let the card or brief through; small-route builders write their own tests. */
 function gateRefusal(store, item, { route = item.route?.path, for: who = "builder" } = {}) {
-  const main = mainStoryRefusal(store.read().items, item);
+  const main = mainStoryRefusal(store.read().items, item) || require("./spec-ready").specReady(store, item, { route }); // the spec is ready first (#857)
   if (main) return main;
-  if ((who !== "codex" && (route === "tiny" || ((route || "normal") === "normal" && !fullChain(store, item))))
+  if (who === "test-writer" || (who !== "codex" && (route === "tiny" || ((route || "normal") === "normal" && !fullChain(store, item))))
     || !needsTests(item, store.config) || testsWrittenOf(store, item.id, item.link?.branch)) return null;
   return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's "Tests first:" commit and its fact (the agent-stop hook records it from the test-writer's report line "fact: tests-written branch=<b> commit=<sha> failing=<n>")`;
 }
@@ -228,13 +228,15 @@ function rules(who, { root, config, scratchpad } = {}) {
   const codexRoot = (config.codex?.worktreeRoot || "<codex worktree root>").replace(/\\/g, "/");
   const root_ = who === "codex" ? codexRoot : (scratchpad || "<scratchpad>").replace(/\\/g, "/");
   const wt = who === "either" ? "<worktree root>/<short-name>" : `${root_}/<short-name>`;
+  // the shared card (either) names a folder inside the job's own worktree; a builder's hand-off sits in the profile folder
+  const reports = who === "either" ? "<worktree root>/handoff" : require("./handoff-folder").handoffDir(root, config).replace(/\\/g, "/");
   const fill = {
     "{{brief}}": (config.project?.brief || `${config.project?.name || "This project"} (no project.brief in trickster.config.json)`) + goals,
     "{{wt}}": wt,
     "{{builderCheck}}": builderCheckText(root, config), // #863
     // a builder's PR body sits beside its hand-off (agents/builder.md names the same file)
-    "{{prbody}}": who === "either" ? "<worktree root>/handoff/<id>-pr-body.md" : `${root_}/handoff/<id>-pr-body.md`,
-    "{{handoff}}": `${who === "either" ? "<worktree root>" : root_}/handoff/<id>-${who === "codex" ? "codex" : "builder"}.md`,
+    "{{prbody}}": `${reports}/<id>-pr-body.md`,
+    "{{handoff}}": `${reports}/<id>-builder.md`,
   };
   let tag = null;
   const kept = part.split("\n").flatMap((line) => {
@@ -245,7 +247,6 @@ function rules(who, { root, config, scratchpad } = {}) {
   });
   return Object.entries(fill).reduce((out, [token, value]) => out.split(token).join(value), kept.join("\n")).trim();
 }
-
 /** The `## Cloud build` part of job-card.md (a project's override brings its own), up to the next `## ` heading */
 function cloudRules({ root, config } = {}) {
   const text = lf(fs.readFileSync(resolve(root, config, "skill", "orchestrate/job-card"), "utf8"));

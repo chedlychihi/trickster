@@ -10,7 +10,7 @@ Flow:
   4. Screen story: the builder stops after its first visible screen; the owner gets a picture and one question while a
      fresh builder carries on from the hand-off.
 Who can do what: the owner picks findings and answers the look; readers only report.
-Created / changed: hand-off files; for the look, `<scratchpad>/handoff/<id>-first-look.png` and a `wip:` commit.
+Created / changed: hand-off files; for the look, `<handoff-dir>/<id>-first-look.png` and a `wip:` commit.
 Ends / cleanup: as every hand-off; the builder stops its preview before reporting.
 Settings: none new. The ux pass follows `ui.uxReviewer`; the mid-build question follows `ui.lookStep`.
 Notifications: one question at the first look; none in Away or an unattended run.

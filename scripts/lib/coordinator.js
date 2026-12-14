@@ -1,13 +1,17 @@
 // One coordinator per clone (skill orchestrate): a lock file holding a live pid, so two orchestrator runs never
 // reconcile or hand out work at once; a dead holder's lock is removed. A lock read before its writer wrote the pid
-// (empty, or half written) counts as held for ~2 s (artifacts.js lockHolder), never moved aside: moving it would let a
+// (empty, or half written) counts as held until repaired, never moved aside: moving it would let a
 // second coordinator in. Tests: test/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { lockHolder, takeOverStale } = require("./artifacts");
 const { pidAlive } = require("./parent-watch");
+const { readState } = require("./state-read");
+const MISSING = Symbol("missing coordinator");
 
-const pidIn = (file) => { try { return JSON.parse(fs.readFileSync(file, "utf8")).pid; } catch { return null; } }; // gone or unreadable: not ours
+const pidIn = (file) => {
+  try { const row = readState(file, MISSING); return row === MISSING ? null : row?.pid ?? "unknown"; } catch { return "unknown"; } // unreadable is held, never ours to remove
+};
 
 /** Takes the lock → its release (which never removes another's lock); a live holder: an error naming its pid */
 function acquireCoordinator(file, { pid = process.pid, isAlive = pidAlive } = {}) {
@@ -16,6 +20,7 @@ function acquireCoordinator(file, { pid = process.pid, isAlive = pidAlive } = {}
     let fd;
     try { fd = fs.openSync(file, "wx"); } catch (error) {
       if (error.code !== "EEXIST") throw error;
+      if (pidIn(file) === "unknown") throw new Error(`Another coordinator (pid unknown) runs on this clone: wait for it (${file})`);
       const holder = lockHolder(file, isAlive);
       if (holder.pid === null) continue; // released meanwhile: try again
       if (!holder.stale) throw new Error(`Another coordinator (pid ${holder.pid}) runs on this clone: wait for it (${file})`);

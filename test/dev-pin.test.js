@@ -107,14 +107,14 @@ test("hooks on the dev pin: a plugin older than current.json runs the copy and s
   assert.ok(said("session é 2").includes(RELOAD(NEWER)), "another session is told once too");
 });
 
-test("hooks on the dev pin: a plugin newer than current.json is refused (versions differ), naming /trickster:update", (t) => {
+test("hooks on the dev pin: a plugin newer than current.json runs the copy and is no refusal (docs/specs/update-lock-race.md)", (t) => {
   const p = devProject(t);
   saveVersion(p.main, OLDER);
   setCurrent(p.main, OLDER);
   const ran = fire(p.wt, "shell-traps", bash("git commit -m x"));
-  assert.equal(ran.status, 2, ran.stderr);
-  assert.match(ran.stderr, /versions differ/);
-  assert.ok(ran.stderr.includes(OLDER) && ran.stderr.includes("/trickster:update"), ran.stderr);
+  assert.equal(ran.status, 0, ran.stderr);
+  assert.doesNotMatch(ran.stderr, /versions differ/);
+  assert.equal(fire(p.wt, "shell-traps", bash("sleep 5")).status, 2, "the copy's shell-traps ran");
 });
 
 test("hooks on the dev pin: no current.json in this clone is refused, naming /trickster:update", (t) => {

@@ -1,5 +1,6 @@
 <!-- template: spec -->
 # Feature spec: the gates read the profile; affected tests by import map (stories #677, #612)
+One proof reader per PR and profile CI shape are defined by [profile-proof.md](profile-proof.md) (#870).
 
 Feature: check profiles part b2. Part 1a is the first block below and is buildable alone. The later parts and the
 import map's values: `docs/specs/gates-read-profile-parts.md`; their test rows: `gates-read-profile-tests.md`.

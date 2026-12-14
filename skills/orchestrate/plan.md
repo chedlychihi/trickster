@@ -19,9 +19,14 @@ now, the parked stories, then any `Merged, not moved` story, any postponed story
 never writes. It reads each open story's spec (from its branch, else the base branch) and saved card: a line starting
 `Depends on #N` ranks the story after #N as an `after` link does; two path stories that change the same file or
 claim the same config FORMAT print a Clashes line (`planner.sharedFiles` never clash). The ranking: a
-`ship-blocker` tag first, then `leverage` work (the dev and release flow, workflow speed, checks, review quality),
-then what unblocks the most open stories, then in progress before Todo, then the Next order, then the smaller
-estimate; a story never precedes a story its `after` or `Depends on` names. The path holds at most 6 besides the
+`ship-blocker` tag first, then a story in progress, then one others wait on (most first), then the rest by the profile's `planOrder`:
+`track` (default: track order, inside a track the score) or `gain` (the score over all tracks). The score is gain (small 1, medium 3, large 6)
+over the estimate in minutes, never under 10; a story without a gain follows the scored ones, `leverage` work (the dev and release flow,
+workflow speed, checks, review quality) first among them, then the Next order, then the smaller estimate. A story never precedes a story its
+`after` or `Depends on` names. Each line ends with its because (`it blocks #a`, `it is in progress`, `<aim>, <gain> gain for <n> min`,
+`no gain given`, `jumps track <name>`); the head says `Path (by track)` or `(by gain)`. `Prepared: <n> of <m> min` and the first 3 stories
+without a spec follow: before a run, prepare `prepareMinutes` (default 180) of the path in its order. A night or Away run takes stories in
+the path's order while they fit its length and the cap, skips one that does not fit, and names what it left out (at most 5, then `+n more`). The path holds at most 6 besides the
 stories in progress and their waits, which are always on it; a story whose PR merged never is.
 
 Stories that share files, an area or a spec are merged by context into one round: one host story, one spec, one
@@ -35,13 +40,14 @@ happens and written on the story; one branch and PR per part.
 
 In this order:
 - Goal: one line (your judgment).
-- Path: "#id (short name) · <estimate> min · unblocks #a, #b" (or "every ship").
+- Path: "#id (short name) · <estimate> min · unblocks #a, #b · because <reason>" (or "every ship").
 - Parallel now: up to 3 lines, one per role, each one path story: you (spec Q&A, look, merge), agents (build, ship;
   the command counts Normal's 2 slots, Turbo 3, Light 0), test-writer (failing tests for an agreed spec).
 - Parked: every story the command parks, "#id (short name): <one-line reason>". Never silent.
 - Postponed: each "#id (short name): postponed N times: speeds up <stories>" line, wherever the story sits. The user
   decides it out loud: on the path, or parked with a reason.
 - Merged, not moved: each line as printed; the story moves to Done (`story set <id> --stage done`).
+- Stale: the line `Stale: #a (title), …` as printed; compare all in one go (`spec-ready <id> --changes`), one round for those affected. Away: an affected story is skipped and named.
 - Clashes: each line as printed; the Path question settles each one out loud: order the pair (`story set <id> --after
   <other>`) or accept that the later one rebases on the earlier.
 

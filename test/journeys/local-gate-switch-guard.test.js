@@ -244,8 +244,9 @@ try { S.change(process.argv[2], { dir: process.argv[3], name: "localGate", value
   assert.match(run({ TRICKSTER_AGENT: "builder" }).stdout, /^refused: only the owner sets a switch/);
   assert.equal(p.saved(), null);
   p.agentCalled(5);
-  assert.match(run({ TRICKSTER_AGENT: "" }).stdout, /^refused: only the owner sets a switch/);
+  assert.match(run({ TRICKSTER_AGENT: "", CLAUDECODE: "1" }).stdout, /^refused: only the owner sets a switch/);
   assert.equal(p.saved(), null);
+  assert.match(run({ TRICKSTER_AGENT: "", CLAUDECODE: "" }).stdout, /^changed/, "a plain terminal is the owner although an agent line is in the log");
 });
 
 test("guard: reading the trust files with a spaced quoted path stays allowed", () => {

@@ -1,5 +1,5 @@
 {
-  "version": 15,
+  "version": 17,
   "channel": "dev",
   "project": {
     "name": "trickster main",
@@ -38,7 +38,8 @@
         "test/screen-targets-docs.test.js",
         "test/config-format-8.test.js",
         "test/orchestrate-skill.test.js",
-        "test/docs/**"
+        "test/docs/**",
+        "test/journeys/docs-structure.test.js"
       ],
       "testGlob": [
         "test/dev-config-format.test.js",
@@ -55,7 +56,8 @@
         "test/screen-targets-docs.test.js",
         "test/config-format-8.test.js",
         "test/orchestrate-skill.test.js",
-        "test/docs/**/*.test.js"
+        "test/docs/**/*.test.js",
+        "test/journeys/docs-structure.test.js"
       ]
     },
     {
@@ -99,7 +101,8 @@
         "test/dashboard-pr-dot.test.js",
         "test/dashboard-other-pages.test.js",
         "test/fixtures/dashboard-other-pages/**",
-        "test/dashboard/**"
+        "test/dashboard/**",
+        "test/journeys/new-board.test.js"
       ],
       "testGlob": [
         "test/board-redesign-band.test.js",
@@ -136,7 +139,8 @@
         "test/dashboard-ui-section.test.js",
         "test/dashboard-ui-board-6.test.js",
         "test/dashboard-dialogs.test.js",
-        "test/dashboard/**/*.test.js"
+        "test/dashboard/**/*.test.js",
+        "test/journeys/new-board.test.js"
       ]
     },
     {
@@ -153,7 +157,12 @@
         "test/codex-partial.test.js",
         "test/codex-heavy-timeout.test.js",
         "test/codex-collect-lanes.test.js",
-        "test/codex/**"
+        "test/codex-collect-gaps.test.js",
+        "test/codex-collect-forged-base.test.js",
+        "test/codex-gitprint-merge.test.js",
+        "test/codex-job-kinds.test.js",
+        "test/codex/**",
+        "test/gate-lessons.test.js"
       ],
       "testGlob": [
         "test/phase7-codex.test.js",
@@ -164,12 +173,18 @@
         "test/codex-partial.test.js",
         "test/codex-heavy-timeout.test.js",
         "test/codex-collect-lanes.test.js",
-        "test/codex/**/*.test.js"
+        "test/codex-collect-gaps.test.js",
+        "test/codex-collect-forged-base.test.js",
+        "test/codex-gitprint-merge.test.js",
+        "test/codex-job-kinds.test.js",
+        "test/codex/**/*.test.js",
+        "test/gate-lessons.test.js"
       ]
     },
     {
       "name": "story",
-      "command": "node --test --test-timeout=300000",
+      "timeoutMinutes": 30,
+      "command": "node --test --test-timeout=900000",
       "files": [
         "scripts/story/**",
         "test/phase3-stories.test.js",
@@ -186,16 +201,22 @@
         "test/story-invariants.test.js",
         "test/story-sweep.test.js",
         "test/journeys/sweep.test.js",
+        "test/journeys/triage-pass.test.js",
         "test/watch-and-learn.test.js",
         "test/watch-and-learn-rules.test.js",
         "test/journeys/story-types.test.js",
+        "test/journeys/checked-waits.test.js",
+        "test/journeys/checked-waits-2.test.js",
         "test/journeys/story-facts-by-tool.test.js",
+        "test/journeys/story-facts-by-tool-guard.test.js",
+        "test/journeys/story-facts-by-tool-calls.test.js",
         "test/story-fact-lines.test.js",
         "test/journeys/story-facts-by-check.test.js",
         "test/journeys/story-whole-text.test.js",
         "test/story-migration-types.test.js",
         "test/story-migration-hidden.test.js",
         "test/journeys/story-merge-sweep.test.js",
+        "test/journeys/track-criteria.test.js",
         "test/story-caps.test.js",
         "test/work-router.test.js",
         "test/journeys/work-router.test.js",
@@ -211,6 +232,7 @@
         "test/journeys/guardrails-rounds.test.js",
         "test/journeys/guardrails-answers.test.js",
         "test/journeys/guardrails-threats.test.js",
+        "test/journeys/verdict-command.test.js",
         "test/journeys/guardrails-counting.test.js",
         "test/journeys/review-gate.test.js",
         "test/journeys/story-set-parent.test.js",
@@ -236,6 +258,7 @@
         "test/story-outside-change.test.js",
         "test/story-outside-clean.test.js",
         "test/journeys/status.test.js",
+        "test/journeys/workflow-map.test.js",
         "test/status-view.test.js",
         "test/status-readers.test.js",
         "test/status-tracks.test.js",
@@ -245,7 +268,14 @@
         "test/overlap-inflight.test.js",
         "test/journeys/catch-up.test.js",
         "test/journeys/catch-up-wait.test.js",
-        "test/story/**"
+        "test/journeys/stale-specs.test.js",
+        "test/story/**",
+        "test/journeys/ux-round-texts.test.js",
+        "test/journeys/ux-round-knob.test.js",
+        "test/journeys/story-screens.test.js",
+        "test/journeys/list-notes.test.js",
+        "test/journeys/list-notes-batch.test.js",
+        "test/journeys/list-notes-guards.test.js"
       ],
       "testGlob": [
         "test/phase3-stories.test.js",
@@ -257,15 +287,19 @@
         "test/extensions-kinds.test.js",
         "test/extensions-review.test.js",
         "test/journeys/story.test.js",
+        "test/journeys/track-criteria.test.js",
         "test/tools/story-id.test.js",
         "test/journeys/story-check.test.js",
         "test/story-invariants.test.js",
         "test/story-sweep.test.js",
         "test/journeys/sweep.test.js",
+        "test/journeys/triage-pass.test.js",
         "test/watch-and-learn.test.js",
         "test/watch-and-learn-rules.test.js",
         "test/journeys/story-types.test.js",
         "test/journeys/story-facts-by-tool.test.js",
+        "test/journeys/story-facts-by-tool-guard.test.js",
+        "test/journeys/story-facts-by-tool-calls.test.js",
         "test/story-fact-lines.test.js",
         "test/journeys/story-facts-by-check.test.js",
         "test/journeys/story-whole-text.test.js",
@@ -284,6 +318,7 @@
         "test/journeys/guardrails-rounds.test.js",
         "test/journeys/guardrails-answers.test.js",
         "test/journeys/guardrails-threats.test.js",
+        "test/journeys/verdict-command.test.js",
         "test/journeys/guardrails-counting.test.js",
         "test/journeys/retro-intake-writer.test.js",
         "test/journeys/retro-intake-close.test.js",
@@ -310,6 +345,7 @@
         "test/story-outside-change.test.js",
         "test/story-outside-clean.test.js",
         "test/journeys/status.test.js",
+        "test/journeys/workflow-map.test.js",
         "test/status-view.test.js",
         "test/status-readers.test.js",
         "test/status-tracks.test.js",
@@ -320,7 +356,16 @@
         "test/overlap-inflight.test.js",
         "test/journeys/catch-up.test.js",
         "test/journeys/catch-up-wait.test.js",
-        "test/story/**/*.test.js"
+        "test/journeys/stale-specs.test.js",
+        "test/story/**/*.test.js",
+        "test/journeys/ux-round-texts.test.js",
+        "test/journeys/ux-round-knob.test.js",
+        "test/journeys/story-screens.test.js",
+        "test/journeys/checked-waits.test.js",
+        "test/journeys/checked-waits-2.test.js",
+        "test/journeys/list-notes.test.js",
+        "test/journeys/list-notes-batch.test.js",
+        "test/journeys/list-notes-guards.test.js"
       ]
     },
     {
@@ -343,6 +388,14 @@
         "test/journeys/risky-approval.test.js",
         "test/journeys/approval-carry-merge.test.js",
         "test/journeys/behind-ok-merge.test.js",
+        "test/journeys/own-cleanup.test.js",
+        "test/journeys/own-cleanup-keeps.test.js",
+        "test/journeys/own-cleanup-remove.test.js",
+        "test/journeys/own-cleanup-github.test.js",
+        "test/journeys/own-cleanup-session.test.js",
+        "test/journeys/own-cleanup-sweep.test.js",
+        "test/journeys/own-cleanup-sweep-keeps.test.js",
+        "test/journeys/own-cleanup-sweep-below.test.js",
         "test/journeys/retro-intake-signals.test.js",
         "test/helpers/**",
         "test/journeys/hook-timeouts-verdict.test.js",
@@ -372,6 +425,14 @@
         "test/journeys/risky-approval.test.js",
         "test/journeys/approval-carry-merge.test.js",
         "test/journeys/behind-ok-merge.test.js",
+        "test/journeys/own-cleanup.test.js",
+        "test/journeys/own-cleanup-keeps.test.js",
+        "test/journeys/own-cleanup-remove.test.js",
+        "test/journeys/own-cleanup-github.test.js",
+        "test/journeys/own-cleanup-session.test.js",
+        "test/journeys/own-cleanup-sweep.test.js",
+        "test/journeys/own-cleanup-sweep-keeps.test.js",
+        "test/journeys/own-cleanup-sweep-below.test.js",
         "test/journeys/hook-timeouts-verdict.test.js",
         "test/journeys/hook-timeouts-late.test.js",
         "test/journeys/dropped-verdicts.test.js",
@@ -391,6 +452,7 @@
     },
     {
       "name": "merge",
+      "parts": 5,
       "timeoutMinutes": 60,
       "command": "node --test --test-timeout=1200000",
       "files": [
@@ -412,11 +474,14 @@
         "test/lane-reuse-provenance.test.js",
         "test/lane-reuse-review.test.js",
         "test/version-only-checks.test.js",
+        "test/version-only-checks-2.test.js",
         "test/phase5b-merge.test.js",
         "test/dev-pin-merge.test.js",
         "test/merge-train.test.js",
         "test/journeys/merge-train.test.js",
+        "test/journeys/merge-train-2.test.js",
         "test/journeys/merge-train-split.test.js",
+        "test/journeys/merge-train-split-2.test.js",
         "test/journeys/github-merge-train.test.js",
         "test/journeys/github-merge-train-refusals.test.js",
         "test/journeys/github-merge-train-frame.test.js",
@@ -433,7 +498,9 @@
         "test/gates-read-profile.test.js",
         "test/gates-read-profile-line.test.js",
         "test/gates-read-profile-ci.test.js",
-        "test/merge/**"
+        "test/merge/**",
+        "test/journeys/profile-proof-merge.test.js",
+        "test/journeys/profile-proof-compare.test.js"
       ],
       "testGlob": [
         "test/ship-merge.test.js",
@@ -442,7 +509,9 @@
         "test/dev-pin-merge.test.js",
         "test/merge-train.test.js",
         "test/journeys/merge-train.test.js",
+        "test/journeys/merge-train-2.test.js",
         "test/journeys/merge-train-split.test.js",
+        "test/journeys/merge-train-split-2.test.js",
         "test/journeys/github-merge-train.test.js",
         "test/journeys/github-merge-train-refusals.test.js",
         "test/journeys/github-merge-train-frame.test.js",
@@ -452,6 +521,7 @@
         "test/journeys/train-skips-green-lanes.test.js",
         "test/lane-skip.test.js",
         "test/version-only-checks.test.js",
+        "test/version-only-checks-2.test.js",
         "test/lane-reuse-guards.test.js",
         "test/lane-reuse-provenance.test.js",
         "test/lane-reuse-review.test.js",
@@ -469,11 +539,15 @@
         "test/gates-read-profile.test.js",
         "test/gates-read-profile-line.test.js",
         "test/gates-read-profile-ci.test.js",
-        "test/merge/**/*.test.js"
+        "test/merge/**/*.test.js",
+        "test/journeys/profile-proof-merge.test.js",
+        "test/journeys/profile-proof-compare.test.js"
       ]
     },
     {
       "name": "install",
+      "parts": 2,
+      "timeoutMinutes": 30,
       "command": "node --test --test-timeout=900000",
       "files": [
         "test/playbooks-lows.test.js",
@@ -511,7 +585,8 @@
         "test/playbooks.test.js",
         "scripts/lib/playbooks.js",
         "test/playbooks-safety.test.js",
-        "test/install/**"
+        "test/install/**",
+        "test/journeys/profile-proof-workflow.test.js"
       ],
       "testGlob": [
         "test/ci-route-setup.test.js",
@@ -545,7 +620,8 @@
         "test/playbooks.test.js",
         "test/playbooks-safety.test.js",
         "test/playbooks-lows.test.js",
-        "test/install/**/*.test.js"
+        "test/install/**/*.test.js",
+        "test/journeys/profile-proof-workflow.test.js"
       ]
     },
     {
@@ -553,6 +629,7 @@
       "command": "node --test --test-timeout=300000",
       "files": [
         "scripts/lib/**",
+        ".github/workflows/trickster-ci.yml",
         "test/phase2-config.test.js",
         "test/phase2-runtime.test.js",
         "test/phase2-git-hooks.test.js",
@@ -562,6 +639,7 @@
         "test/cpu-cap.test.js",
         "test/load-safe.test.js",
         "test/journeys/state.test.js",
+        "test/journeys/fast-state.test.js",
         "test/story-migration.test.js",
         "test/attended-away-rules.test.js",
         "test/watch-and-learn-lib.test.js",
@@ -595,6 +673,7 @@
         "test/slots-follow-machine-units.test.js",
         "test/load-safe.test.js",
         "test/journeys/state.test.js",
+        "test/journeys/fast-state.test.js",
         "test/story-migration.test.js",
         "test/attended-away-rules.test.js",
         "test/watch-and-learn-lib.test.js",
@@ -616,8 +695,9 @@
     },
     {
       "name": "unit",
+      "parts": 4,
       "timeoutMinutes": 40,
-      "command": "node --test --test-timeout=300000",
+      "command": "node --test --test-timeout=900000",
       "files": [
         "test/phase5c-checks-story.test.js",
         "test/phase5c-checks-router.test.js",
@@ -628,6 +708,7 @@
         "test/dashboard-linked-client.test.js",
         "test/dashboard-linked-rules.test.js",
         "test/dashboard-linked.test.js",
+        "test/dashboard-orphan.test.js",
         "test/dashboard-part1.test.js",
         "test/dashboard-part2-client.test.js",
         "test/dashboard-part2-undo.test.js",
@@ -655,6 +736,7 @@
         "test/journeys/import-shape.test.js",
         "test/journeys/import.test.js",
         "test/journeys/lanes.test.js",
+        "test/journeys/lanes-2.test.js",
         "test/journeys/parallel-lanes.test.js",
         "test/journeys/slowest.test.js",
         "test/journeys/planner.test.js",
@@ -716,6 +798,12 @@
         "test/git-guard-lint.test.js",
         "test/journeys/tree-reuse.test.js",
         "test/journeys/lane-reuse.test.js",
+        "test/journeys/lane-reuse-2.test.js",
+        "test/journeys/lane-reuse-3.test.js",
+        "test/journeys/lane-parts.test.js",
+        "test/journeys/git-starts.test.js",
+        "test/journeys/slow-cause.test.js",
+        "test/lanes-why.test.js",
         "test/picture-steps.test.js",
         "test/picture-steps-shot.test.js",
         "test/picture-steps-lane.test.js",
@@ -728,6 +816,12 @@
         "test/local-gate-switch-registry.test.js",
         "test/journeys/local-gate-switch-command.test.js",
         "test/journeys/local-gate-switch-guard.test.js",
+        "test/journeys/rtk-guard.test.js",
+        "test/journeys/lost-worktree.test.js",
+        "test/journeys/code-map.test.js",
+        "test/journeys/code-map-limits.test.js",
+        "test/journeys/code-map-notes.test.js",
+        "test/journeys/code-map-close.test.js",
         "test/parallel-builds-config.test.js",
         "test/lane-guard.test.js",
         "test/refinement-round.test.js",
@@ -753,6 +847,7 @@
         "test/dashboard-linked-client.test.js",
         "test/dashboard-linked-rules.test.js",
         "test/dashboard-linked.test.js",
+        "test/dashboard-orphan.test.js",
         "test/dashboard-part1.test.js",
         "test/dashboard-part2-client.test.js",
         "test/dashboard-part2-undo.test.js",
@@ -779,7 +874,14 @@
         "test/journeys/import-shape.test.js",
         "test/journeys/import.test.js",
         "test/journeys/lane-reuse.test.js",
+        "test/journeys/lane-reuse-2.test.js",
+        "test/journeys/lane-reuse-3.test.js",
+        "test/journeys/lane-parts.test.js",
+        "test/journeys/git-starts.test.js",
+        "test/journeys/slow-cause.test.js",
+        "test/lanes-why.test.js",
         "test/journeys/lanes.test.js",
+        "test/journeys/lanes-2.test.js",
         "test/journeys/parallel-lanes.test.js",
         "test/journeys/picture-steps.test.js",
         "test/journeys/planner.test.js",
@@ -845,6 +947,12 @@
         "test/local-gate-switch-registry.test.js",
         "test/journeys/local-gate-switch-command.test.js",
         "test/journeys/local-gate-switch-guard.test.js",
+        "test/journeys/rtk-guard.test.js",
+        "test/journeys/lost-worktree.test.js",
+        "test/journeys/code-map.test.js",
+        "test/journeys/code-map-limits.test.js",
+        "test/journeys/code-map-notes.test.js",
+        "test/journeys/code-map-close.test.js",
         "test/parallel-builds-config.test.js",
         "test/lane-guard.test.js",
         "test/refinement-round.test.js",
@@ -861,7 +969,6 @@
     "syncScope": "none"
   },
   "prGate": {
-    "ciParallel": true,
     "requiredChecks": [
       "check (ubuntu-latest)"
     ],
@@ -875,9 +982,11 @@
           ],
           "required": [
             "linux"
-          ]
+          ],
+          "parallel": true
         },
-        "review": "none"
+        "review": "none",
+        "proof": "ci"
       },
       "standard": {
         "local": "affected",
@@ -888,9 +997,11 @@
           ],
           "required": [
             "linux"
-          ]
+          ],
+          "parallel": true
         },
-        "review": "one"
+        "review": "one",
+        "proof": "ci"
       },
       "strict": {
         "local": "full",
@@ -901,9 +1012,11 @@
           ],
           "required": [
             "linux"
-          ]
+          ],
+          "parallel": true
         },
-        "review": "risky"
+        "review": "risky",
+        "proof": "ci"
       }
     },
     "ci": "github"
@@ -943,5 +1056,25 @@
   "lint": {
     "maxLines": 260,
     "specMarker": true
-  }
+  },
+  "docs": {
+    "homes": [
+      "docs/specs",
+      "docs/features",
+      "docs/rules",
+      "docs/changes",
+      "docs/references",
+      "docs/templates",
+      "rules",
+      "skills",
+      "agents"
+    ]
+  },
+  "extensions": [
+    {
+      "kind": "override",
+      "replaces": "rule:ux-references",
+      "file": "docs/rules/ux-references.md"
+    }
+  ]
 }

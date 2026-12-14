@@ -2,8 +2,10 @@
 const { esc, icon: drawIcon, ICON_NAMES } = require("../html");
 const { dataAttrs } = require("./data-attrs");
 
-const KINDS = Object.freeze({ plain: 1, primary: 1 });
-const TONES = Object.freeze({ none: 1, red: 1 });
+const K = require("./kinds.json").button; // the one list of kinds
+const set = (names) => Object.freeze(Object.fromEntries(names.map((name) => [name, 1])));
+const KINDS = set(K.kinds);
+const TONES = set(K.tones);
 const known = (list, value, fallback) => (typeof value === "string" && Object.hasOwn(list, value) ? value : fallback);
 
 function button({ label, icon, kind, tone, small, href, data, hint, disabled, type, name, keys } = {}) {

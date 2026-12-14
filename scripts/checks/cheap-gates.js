@@ -1,7 +1,7 @@
 // The cheap gates of `trickster check`: feature tests, secret scan and the other no-lane checks run before the lanes.
 const fs = require("node:fs");
 const path = require("node:path");
-const { SPEC_MARKS } = require("../audit/doc-templates");
+const { SPEC_MARKS, TEMPLATES, templateProblems } = require("../audit/doc-templates");
 const { inspectFeatureTests, baseRef } = require("./feature-tests");
 const { scanText, scanSecrets, hitLine, isEnvFile } = require("./secrets");
 const { docsImpact } = require("./docs-impact");
@@ -47,18 +47,23 @@ function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } =
   if (hits.length) { hits.forEach((hit) => console.error(hitLine(hit))); return false; }
   const churn = require("./rule-churn").ruleChurn(ctx, { base, story });
   if (churn) { console.error(churn); return false; }
+  const growth = require("./doc-growth").docGrowth(root, { base: wide }); // #910
+  growth.lines.forEach((line) => (growth.ok ? console.log : console.error)(line));
+  if (!growth.ok) return false;
   for (const note of docsImpact(files, config.runtime.docsMap)) console.log(`Docs note: ${note}`);
   return true;
 }
 
 /** Text lint of pre-commit, the merge gates and size tests, by the config's `lint` (off without it). Count lines, accepting a final newline. */
-function lintFile(file, text, { maxLines = 0, specMarker = false } = {}) {
+function lintFile(file, text, { maxLines = 0, specMarker = false, specCases = "block" } = {}) {
   file = file.replace(/\\/g, "/");
   if (!/\.(?:js|md)$/.test(file)) return [];
   const limit = file === "docs/specs/trickster.md" ? Math.max(800, maxLines) : maxLines;
   const lines = String(text).replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n").length;
   const problems = maxLines && lines > limit && file !== "CHANGELOG.md" ? [`${file}: ${lines} lines (limit ${limit})`] : [];
   if (specMarker && /^docs\/specs\/.*\.md$/.test(file) && !new RegExp(`^<!-- template: (?:${SPEC_MARKS.join("|")}) -->\\r?$`, "m").test(text)) problems.push(`${file}: missing marker (<!-- template: ${SPEC_MARKS.join(" | ")} -->)`);
+  // a newest-mark spec: its Use cases and User journeys (#896); a warn profile lists nothing here (the gate has no warnings)
+  if (specMarker && /^docs\/specs\/.*\.md$/.test(file) && text.startsWith(`<!-- template: ${SPEC_MARKS.at(-1)} -->`)) problems.push(...templateProblems({ [file]: text }, TEMPLATES, { specCases }).filter((one) => one.level !== "warning").map((one) => one.text));
   return problems;
 }
 module.exports = { cheapGates, lintFile };

@@ -16,12 +16,12 @@ const noticeBuilt = () => block(notice(), /^3\. Built[\s\S]*?(?=^4\. )/m);
 const builder = () => flat(read("agents", "builder.md"));
 const all = (text, patterns) => { for (const pattern of patterns) assert.match(text, pattern); };
 
-test("feature-build step 3 starts the three readers together on the draft, and the tiny route skips them", { timeout: 10000 }, () => {
-  all(specStep(), [/trickster:spec-reviewer/, /ux-reviewer/, /screen/i, /`Pass: builder`/, /together/i, /one multi-select/, /tiny route[^.]*skips/i]);
+test("feature-build step 3: the critic always runs first on the committed draft, then the refinement readers are offered, and the tiny route skips them", { timeout: 10000 }, () => {
+  all(specStep(), [/trickster:spec-reviewer/, /critic[^.]*always runs/i, /never part of the offer/i, /ux-reviewer/, /screen/i, /`Pass: builder`/, /`refinement`/, /one multi-select/, /tiny route[^.]*skips/i]);
 });
 
-test("feature-build step 3 adds the builder pass on a risky story or more than 3 build items, both read off Touches", { timeout: 10000 }, () => {
-  all(specStep(), [/more than 3 build items/, /risky/i, /Touches/, /risky list/i, /owner's pick|owner picks/i, /Touches (count|rows?)|count[^.]*Touches/i]);
+test("feature-build step 3: work is big when the route is risky or the Build items line is over 3, and big work gets the offer first", { timeout: 10000 }, () => {
+  all(specStep(), [/big when the route is risky/i, /Build items[^.]*over 3/i, /offer comes first/i, /Recommended/]);
 });
 
 test("spec-reviewer with `Pass: builder` reports what it would guess, build differently or split, in its own hand-off", { timeout: 10000 }, () => {
@@ -32,8 +32,8 @@ test("ux-reviewer reads a draft for what would stop the user keeping the screen"
   all(flat(read("agents", "ux-reviewer.md")), [/stop the user (from )?keeping the screen/i, /multi-select/]);
 });
 
-test("ux-reviewer's draft read ends with an APPROVED verdict line on the spec commit's full sha", { timeout: 10000 }, () => {
-  all(flat(read("agents", "ux-reviewer.md")), [/verdict: APPROVED sha=<full/, /spec commit/i]);
+test("ux-reviewer's draft read runs an APPROVED verdict command on the spec commit's full sha", { timeout: 10000 }, () => {
+  all(flat(read("agents", "ux-reviewer.md")), [/trickster verdict APPROVED --sha <full/, /spec commit/i]);
 });
 
 test("nothing is committed on the branch until the ux-reviewer's draft read stops", { timeout: 10000 }, () => {

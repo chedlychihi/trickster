@@ -12,8 +12,6 @@ const { spawnSync } = require("child_process");
 // this report's own list with install commands (Windows first); /trickster:setup suggests the config's `tools.suggested`
 const PROGRAMS = [
   { name: "rtk", why: "shorter command output for Claude", install: "winget install rtk-ai.rtk" },
-  { name: "uv", why: "installs graphify", install: "winget install astral-sh.uv" },
-  { name: "graphify", why: "the code graph agents query", install: "uv tool install graphifyy, then: graphify install" },
 ];
 
 /** Pure: one line per tool, the missing ones with their install command */

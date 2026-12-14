@@ -76,15 +76,15 @@ test("standard merges with the second run red (guard)", { timeout: SLOW }, (t) =
   merged(p, p.merge());
 });
 
-test("a fallback PR that stores one system merges with the second run red (guard)", { timeout: SLOW }, (t) => {
+test("a config edit uses the base's strict CI proof and refuses a red second run (#870)", { timeout: SLOW }, (t) => {
   const p = hosted(t, { prGate: LINUX_ONLY, checks: redWindows() });
   const raw = read(path.join(p.wt, "trickster.config.json"));
   raw.prGate.profiles = { strict: { ci: { required: ["linux"] } } };
   p.commit("trickster.config.json", JSON.stringify(raw, null, 2));
   p.sha = p.open();
   secured(p);
-  merged(p, p.merge());
-  assert.ok(p.ran().length > 0, "the local gate judged it");
+  refused(p, p.merge(), /check \(windows-latest\) fail/);
+  assert.deepEqual(p.ran(), [], "the CI reader judges it without local lanes");
 });
 
 test("an empty strict.ci.required waits for the base's list only (guard)", { timeout: SLOW }, (t) => {

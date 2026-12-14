@@ -28,11 +28,22 @@ function stalled(item, context) {
   const start = log.slice(log.findLastIndex((entry) => entry.stage === "todo") + 1).find((entry) => !["inbox", "todo", "hold", "done"].includes(entry.stage));
   return start && state.now - Date.parse(start.at) > 1.5 * estimates.get(item.id).total * 60000 ? "Over its estimate" : null;
 }
-// Story pictures (dashboard-story-panel.md "Card pictures"): Before = the first, After = the last; never a file path
+// Story pictures (dashboard-story-panel.md "Card pictures", #892 value 10): the name comes from the label, one function for every place
 const pictureName = (file) => String(file || "").split(/[\\/]/).pop();
 const shotSrc = (one) => `/api/pictures/${encodeURIComponent(pictureName(one?.path))}`;
 const shot = (one, label, alt = label) => `<img src="${esc(shotSrc(one))}" alt="${esc(alt)}" loading="lazy">`;
-const beforeAfter = (pictures) => (pictures.length > 1 ? [[pictures[0], "Before"], [pictures.at(-1), "After"]] : pictures.length ? [[pictures[0], "Before"]] : []);
+/** A picture's name: Before / After by its label's start (any case), Agreed by `: final`, another label as it is, no label by position (first Before, else After) */
+function screenName(one, index) {
+  const label = one?.label;
+  if (!label) return index ? "After" : "Before";
+  return /^before\b/i.test(label) ? "Before" : /^after\b/i.test(label) ? "After" : /: final$/i.test(label) ? "Agreed" : label;
+}
+/** [[picture, name]] for a card: the first Before and the newest After; a missing one: the first or the last picture stands in; one picture alone shows once */
+function beforeAfter(pictures) {
+  const named = pictures.map((one, at) => [one, screenName(one, at)]);
+  const first = named.find(([, name]) => name === "Before") || named[0], last = named.findLast(([, name]) => name === "After") || named.at(-1);
+  return !first ? [] : first === last ? [first] : [first, last];
+}
 /** The kind as shown in the panel (`Feature`); the store keeps it lowercase */
 const kindLabel = (kind) => esc(kind ? kind[0].toUpperCase() + kind.slice(1) : "");
 /** The main story's short title: no letter prefix, cut at a colon or a parenthesis ("C. Workflow parity (v0.1.5: …)" → "Workflow parity") */
@@ -71,7 +82,8 @@ const mark = (hook, word, name, red) => `<span ${hook} data-icon="${name}" role=
  * route icons, the changed mark (board-keys.js shows it) and the time */
 function statusLine(item, context) {
   const { state } = context, role = agentOf(item, state), route = item.route?.path;
-  const chips = `${role ? chip({ sprite: true, text: role, tone: roleTone(role, state), icon: "agent", title: role, data: { "data-agent-chip": "" } }) : ""}${checkChip(item, context)}`
+  const held = item.stage === "hold" && item.hold ? chip({ sprite: true, text: "On hold", tone: "amber", icon: "clock", title: item.hold.reason || "On hold", data: { "data-hold-chip": "" } }) : "";
+  const chips = `${held}${role ? chip({ sprite: true, text: role, tone: roleTone(role, state), icon: "agent", title: role, data: { "data-agent-chip": "" } }) : ""}${checkChip(item, context)}`
     + `${item.resolution?.kind === "parked" ? chip({ sprite: true, text: `Parked until ${item.resolution.until}`, tone: "amber", icon: "clock" }) : ""}`;
   return `<span data-card-status>${chips ? `<span data-card-chips>${chips}</span>` : ""}<span data-card-foot>`
     + `${item.kind ? mark("data-kind-chip", item.kind, Object.hasOwn(KIND_ICONS, item.kind) ? KIND_ICONS[item.kind] : "dots") : ""}`
@@ -94,7 +106,7 @@ function subsBar(item, items) {
 function peekBody(item, { covered = false } = {}) {
   const open = (item.steps || []).filter((step) => !step.done && !noTick(step));
   const steps = open.slice(0, 4).map((step) => `<span class="peek-step" data-peek-step>${esc(clip(step.text))}</span>`).join("");
-  const pictures = covered ? "" : (item.pictures || []).slice(-3).map((one, i, all) => `<span class="peek-shot" data-src="${esc(shotSrc(one))}" data-alt="${i === all.length - 1 ? "After" : "Before"}"></span>`).join(""); // board-peek.js makes the <img> on open
+  const pictures = covered ? "" : (item.pictures || []).map((one, at) => [one, at]).slice(-3).map(([one, at]) => `<span class="peek-shot" data-src="${esc(shotSrc(one))}" data-alt="${esc(screenName(one, at))}"></span>`).join(""); // board-peek.js makes the <img> on open
   const body = `${steps}${open.length > 4 ? `<span class="muted">+${open.length - 4} more</span>` : ""}${pictures ? `<span class="peek-shots">${pictures}</span>` : ""}`;
   // Your look: the owner's two verbs (POST /api/story/<id>/look, board-actions.js; the page's same-origin fetch only)
   const verbs = item.stage === "look" ? `<span class="peek-verbs"><button type="button" class="you" data-look="ok" data-story-id="${item.id}">Look OK</button><button type="button" data-look="changes" data-story-id="${item.id}">Needs changes</button></span>` : "";
@@ -113,4 +125,4 @@ function drawCard(item, context, { needs = false } = {}) {
   context.cards.set(key, html);
   return html;
 }
-module.exports = { shortLabel, agentOf, cardContext, drawCard, prPill, stalled, kindLabel, shot, beforeAfter, pictureName, parentChip, peekBody };
+module.exports = { shortLabel, agentOf, cardContext, drawCard, prPill, stalled, kindLabel, shot, beforeAfter, screenName, pictureName, parentChip, peekBody };

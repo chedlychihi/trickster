@@ -16,10 +16,29 @@ function playbookNotes(root, config) {
   return missing.filter((one) => one.refused || one.kind === "team" || owner).map(({ file, refused }) => (refused ? `problem: ${refused}` : `note: ${missingLine(file)}`));
 }
 
-/** doctor's switch lines: each switch's line once, a warning per switch left off its default over 24 h, and a problem for a table that fails its own audit */
+/** The project's own stages, agents and skills the workflow map cannot say a line of (#874, docs/specs/workflow-map.md value 5), one note each: a stage needs `line`, an agent or skill a `description:` */
+function mapNotes(root, config) {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const notes = (config.extensions || []).filter((one) => one.kind === "stage" && !String(one.line ?? "").trim())
+    .map((one) => `note: stage ${one.name}: no line for the workflow map (add "line" to its entry in trickster.config.json)`);
+  const described = (file) => { try { return /^description:\s*\S/m.test(fs.readFileSync(file, "utf8").split(/\r?\n---/)[0]); } catch { return true; } }; // an unreadable file is not this note's problem
+  for (const one of (config.extensions || []).filter((entry) => ["agents", "skills"].includes(entry.kind))) {
+    const folder = path.join(root, one.dir);
+    let names = [];
+    try { names = fs.readdirSync(folder, { withFileTypes: true }); } catch { continue; }
+    for (const entry of names) {
+      const file = one.kind === "agents" ? entry.isFile() && entry.name.endsWith(".md") && path.join(folder, entry.name) : entry.isDirectory() && path.join(folder, entry.name, "SKILL.md");
+      if (file && fs.existsSync(file) && !described(file)) notes.push(`note: ${one.kind === "agents" ? "agent" : "skill"} ${entry.name.replace(/\.md$/, "")}: no description line for the workflow map (${path.relative(root, file).replace(/\\/g, "/")})`);
+    }
+  }
+  return notes;
+}
+
+/** doctor's switch lines (and the lost worktrees, #919): each switch's line once, a warning per switch left off its default over 24 h, and a problem for a table that fails its own audit */
 function switchNotes(root) {
   const Switches = require("../lib/switches");
-  return [...Switches.SWITCHES.map((row) => Switches.switchLine(root, row.name)), ...Switches.notes(root), ...Switches.auditTable(Switches.SWITCHES).map((problem) => `problem: ${problem}`)];
+  return [...Switches.SWITCHES.map((row) => Switches.switchLine(root, row.name)), ...Switches.notes(root), ...Switches.auditTable(Switches.SWITCHES).map((problem) => `problem: ${problem}`), ...require("../hooks/lost-worktree").notes(root)]; // #919: worktrees that lost their .git file (doctor's own caller stays as it is)
 }
 
 function run(args) {
@@ -114,4 +133,4 @@ function ciNotes(config) {
   ] : [];
 }
 
-module.exports = { FLAGS, run, playbookNotes, referenceNotes, laneNotes, tagNotes, ciNotes, switchNotes };
+module.exports = { FLAGS, run, playbookNotes, referenceNotes, laneNotes, tagNotes, ciNotes, switchNotes, mapNotes };

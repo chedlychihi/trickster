@@ -1,5 +1,5 @@
 // Reviewers through the agents-status hook as Claude Code runs it (cwd and CLAUDE_PROJECT_DIR the main checkout): a
-// start on a job card, then a stop whose report ends in a verdict line; the auto-ship fixture (#228, moved here from
+// start on a job card, then a stop whose report ends in a verdict line (#884: that line is run as `trickster verdict` first, see `viaCommand`); the auto-ship fixture (#228, moved here from
 // test/ship-gates.test.js) and the risky route's card (#392, docs/specs/risky-approval.md).
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -7,15 +7,20 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, gitIn } = require("./project");
 const { shipping, read } = require("./ship");
+const { command, viaCommand } = require("./verdict-command");
 
 const SECTIONS = ["Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"];
 
 /** p.hook(input) runs the hook; p.review(role, { story, branch, verdict, sha }) starts and stops one reviewer → the stop's run */
 function reviewing(p) {
   let count = 0;
-  p.hook = (input) => spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "agents-status.js")], {
+  // #884: the old `verdict: X sha=…` last line of a report is run as `trickster verdict` first (test/helpers/verdict-command.js)
+  p.command = (role, agentId, args) => command(p, role, agentId, args);
+  p.viaCommand = (input) => viaCommand(p, input);
+  p.begun = new Set(); // agents a test started itself run the verdict command themselves: a verdict: line in their report stays text
+  p.hook = (raw) => { if (raw.hook_event_name === "SubagentStart") p.begun.add(raw.agent_id); const input = p.begun.has(raw.agent_id) ? raw : p.viaCommand(raw); return spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "agents-status.js")], {
     input: JSON.stringify({ cwd: p.main, ...input }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000,
-    env: { ...p.env, CLAUDE_PROJECT_DIR: p.main } });
+    env: { ...p.env, CLAUDE_PROJECT_DIR: p.main } }); };
   p.review = (role, { story = 1, branch = "feature/x", verdict, sha }) => {
     const started = p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: `trickster:${role}`,
       prompt: `Job card on story #${story}, branch ${branch}. Read it with: trickster story card show ${story}` } });

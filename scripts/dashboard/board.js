@@ -1,4 +1,4 @@
-// The Board (docs/specs/board-redesign.md "Board", dashboard-plan.md "Board (part 2)"): the In flight band (runs and
+// The Board (docs/specs/board-redesign.md "Board", dashboard-plan.md "Board (part 2)"): Status, In flight (runs and
 // agents), the filters, then one stage row over the full width (a column per stage, slim boxes for empty ones), Waiting
 // first use (only with a story), Done, On hold and After merge.
 // The header (three zones, the needs-you popover) is the shell's (topbar.js). Every story text is escaped.
@@ -14,11 +14,14 @@ const { headContent, filterRow } = require("./board-head");
 const { inboxOf } = require("./inbox");
 const { afterMerge } = require("./after-merge");
 const { bandPart } = require("./band");
+const { statusPart } = require("./status-band");
 const { flatBoard, stageTabs } = require("./board-cols");
 const { firstUsePanel, doneFold } = require("./rail");
+const { hasSpecStage, extensionKinds } = require("../story/stages");
 const LABELS = { todo: "Todo", look: "Look", merge: "Merge" };
 // prs: the open-PR read; a story in Spec, Build or Checks whose PR is open is drawn in Merge (board-truth.js)
-const columnOf = (item, stages, kinds = new Map(), prs = null) => waitingIn(item, stages, kinds.get(item.id))?.id || (item.stage === "hold" ? null : mergedByPr(item, prs) ? "merge" : item.stage);
+// an agreed story (value 18 of spec-ready.md) is drawn in Spec when its kind has a Spec stage, also when on hold
+const columnOf = (item, stages, kinds = new Map(), prs = null, extra = []) => waitingIn(item, stages, kinds.get(item.id))?.id || (item.agreed && item.stage !== "inbox" && hasSpecStage(item.kind, extra) ? "spec" : item.stage === "hold" ? null : mergedByPr(item, prs) ? "merge" : item.stage);
 
 /** Needs text wins over look and merge (a story in Merge by its open PR is a merge row); dependent stories give the unblock priority. */
 function needsYou(items, prs = null, state = null) {
@@ -35,7 +38,7 @@ const card = (item, context, options) => part(`card-${item.id}`, drawCard(item, 
 const columnsOf = (registry) => registry.stages.filter((stage) => !["inbox", "done", "hold"].includes(stage.id) && !(stage.extension && stage.after === "merge")).map((stage) => ({ ...stage, label: LABELS[stage.id] || stage.label }));
 /** The stage counts strip of the other pages (`head-bare`); the Board's columns carry their own counts */
 function boardHead(state, registry) {
-  return part("head-bare", headContent(state, columnsOf(registry), {}, (item) => columnOf(item, registry.stages, state.kinds, state.prs)));
+  return part("head-bare", headContent(state, columnsOf(registry), {}, (item) => columnOf(item, registry.stages, state.kinds, state.prs, extensionKinds(state.config))));
 }
 
 /** Draw once per render. Membership signatures keep part 2's column events independent of card edits. */
@@ -43,7 +46,7 @@ function boardParts(state, registry, search = state.query) {
   const columns = columnsOf(registry), query = queryOf(search, state, columns);
   const needs = needsYou(state.list.items, state.prs, state), needIds = new Set(needs.map((row) => row.id));
   const predicate = (item) => matches(item, state, query, needIds);
-  const where = (item) => columnOf(item, registry.stages, state.kinds, state.prs);
+  const where = (item) => columnOf(item, registry.stages, state.kinds, state.prs, extensionKinds(state.config));
   const selected = state.list.items.filter((item) => item.level !== "main" && predicate(item)).sort(order);
   const col = query.col || query.stage;
   const active = selected.filter((item) => columns.some((stage) => where(item) === stage.id) && (!col || where(item) === col));
@@ -65,13 +68,14 @@ function boardParts(state, registry, search = state.query) {
     members[`col-${stage.id}`] = cards.map((item) => item.id);
     parts[`col-${stage.id}`] ||= part(`col-${stage.id}`, cards.map(draw).join(""));
   }
-  const hold = selected.filter((item) => item.stage === "hold");
+  const hold = selected.filter((item) => item.stage === "hold" && !where(item)); // an agreed one is drawn in Spec
   parts["col-hold"] = part("col-hold", `<details class="hold-line"${query.col === "hold" ? " open" : ""}><summary>On hold · <a href="${href(query, "col", "hold")}">${hold.length}</a></summary>${hold.map(draw).join("")}</details>`);
   members["col-hold"] = hold.map((item) => item.id);
   members["col-inbox"] = [queued.map((item) => item.id), queued.filter(inbox.stale).length, snoozed];
   // no strip on the Board: the part only carries the needs count for the tab title (live.js)
   parts.head = `<div data-part="head" data-needs-n="${needs.length}" hidden></div>`;
   parts["head-bare"] = boardHead(state, registry);
+  parts.status = statusPart(state);
   parts.inflight = bandPart(state, registry);
   parts.filters = part("filters", filterRow(state, query));
   // The first page holds the Done cards only when loaded on opening; `lazy` draws them whole
@@ -87,7 +91,7 @@ function boardParts(state, registry, search = state.query) {
 }
 function boardPage(state, registry, drawn = boardParts(state, registry)) {
   const { parts, query } = drawn;
-  return `<div class="board-page" data-board>${parts.head}${parts.inflight}${parts.filters}<div class="board-grid" data-board-grid>${parts.tabs}<div class="board-main">${parts["board-cols"]}</div></div>`
+  return `<div class="board-page" data-board>${parts.head}${parts.status}${parts.inflight}${parts.filters}<div class="board-grid" data-board-grid>${parts.tabs}<div class="board-main">${parts["board-cols"]}</div></div>`
     + `${parts["first-use"]}${parts.done}${parts["after-merge"]}${parts["col-hold"]}</div>`;
 }
 

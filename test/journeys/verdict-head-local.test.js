@@ -15,6 +15,7 @@ const { both } = require("../helpers/ci-clock");
 const { shortTempEnv } = require("../../scripts/lanes/short-temp");
 const { appendFact } = require("../../scripts/story/facts");
 
+const { logCall } = require("../helpers/verdict-command");
 const sh = (file) => `'${file.replace(/\\/g, "/")}'`;
 const report = (sha, verdict = "APPROVED") => `${verdict}: reviewed é\nProcesses left: none\nverdict: ${verdict} sha=${sha}`;
 const until = async (check, ms, what) => { for (const end = Date.now() + ms; !check();) { if (Date.now() > end) assert.fail(`timed out waiting for ${what}`); await new Promise((resolve) => setTimeout(resolve, 50)); } };
@@ -78,8 +79,10 @@ test("2: the fetch fails with an old private ref left over: it is not used; gh i
   const h = hang(t, p, { go: true });
   const stale = p.head(); // the leftover points at a commit that is not the PR head
   assert.equal(p.start("card-reviewer").status, 0);
-  const stop = p.stopLater("card-reviewer", report(p.pr));
-  await until(() => h.pids().length > 0, 30000, "the hook's fetch to start");
+  // #884: the fetch is the verdict command's now: a child of the test, its pid names the private ref
+  logCall(p, "card-reviewer", "card-reviewer-late", ["APPROVED", "--sha", p.pr]);
+  const stop = p.later(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "verdict", "APPROVED", "--sha", p.pr]);
+  await until(() => h.pids().length > 0, 30000, "the command's fetch to start");
   gitIn(p.main, "update-ref", `refs/trickster-verdict/${stop.child.pid}-7`, stale);
   fs.writeFileSync(h.go, "go");
   const done = await stop.done;
@@ -119,7 +122,8 @@ test("5: fetch and gh both fail: the calls are local, gh, a 2 s wait, local; no 
   const p = waiting(t);
   fs.renameSync(p.remote, `${p.remote}.gone`);
   p.env.FAKE_GH_DOWN = "1";
-  const stop = p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
+  p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
+  const stop = p.verdictRun; // the command's refusal (#884)
   p.refused("both failed");
   assert.equal(p.verdicts().length, 0, "no verdict fact");
   assert.match(p.findings()[0].text, /GitHub could not be read for PR #7 \(fetch: .+; gh: .+, tried twice\): no approval recorded/);

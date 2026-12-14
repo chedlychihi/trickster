@@ -68,7 +68,7 @@ function withStories(t, kinds, config) {
   const where = project(t, config ? { config } : undefined);
   for (const [at, kind] of kinds.entries()) {
     assert.equal(story(where.main, ["add", `A ${kind} story`, "--kind", kind]).status, 0);
-    if (kind === "feature") commitSpec(where, at + 1); // a feature card needs its spec on the story's branch (#675)
+    if (["feature", "fix"].includes(kind)) commitSpec(where, at + 1, { file: `probe-${at + 1}.md` }); // a feature card needs its spec on the story's branch (#675); every tests-first story a ready one (#857)
   }
   return { ...where, card: writeFile(where.dir, "card.md", CARD) };
 }
@@ -83,7 +83,7 @@ function withSized(t, stories, config) {
   for (const [at, [kind, size]] of stories.entries()) {
     const added = story(where.main, ["add", `A ${kind} story`, "--kind", kind, "--size", size, "--branch", "feature/x"]);
     assert.equal(added.status, 0, added.stderr);
-    if (kind === "feature") commitSpec(where, at + 1, { branch: "feature/x", file: `probe-${at + 1}.md` }); // a feature card needs its spec on the story's branch (#675)
+    if (["feature", "fix"].includes(kind)) commitSpec(where, at + 1, { branch: "feature/x", file: `probe-${at + 1}.md` }); // a feature card needs its spec on the story's branch (#675); every tests-first story a ready one (#857)
   }
   return { ...where, card: writeFile(where.dir, "card.md", CARD) };
 }

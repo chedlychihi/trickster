@@ -37,7 +37,7 @@ function worktrees(main) {
 
 const defaultClaude = () => (process.env.TRICKSTER_CLAUDE ? [process.execPath, process.env.TRICKSTER_CLAUDE] : ["claude"]);
 
-function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.homedir(), runUpdate, out = console.log, auto = false }) {
+function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.homedir(), runUpdate, out = console.log, auto = false, failed = () => {} }) {
   const where = gitPaths(cwd);
   if (!where) { out(`trickster update: not in a git checkout: ${cwd}`); return 1; }
   const main = where.main;
@@ -79,7 +79,7 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
   for (const one of off) out(`FAIL install record ${one.scope} is on ${one.version}, not ${version}`);
   if (!off.length && !onTarget()) out(`FAIL no install record is on ${version}`);
   if (off.length || !onTarget()) return 1;
-  return (runUpdate || ((from) => defaultUpdate(from, { version, home, out, auto })))(main);
+  return (runUpdate || ((from) => defaultUpdate(from, { version, home, out, auto, failed })))(main);
 }
 
 /** The files of the plugin cache copy `dir` that differ from tag v<version>; ["?", why] when the tag cannot be read (fails closed) */
@@ -89,14 +89,19 @@ function cacheDiffers(dir, version) {
   try { fetchTag(source, version, tagCommit(source, version), tmp); return differences(dir, tmp); } catch (error) { return ["?", error.message]; } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
-/** `trickster update` of the new plugin, from its own folder in Claude Code's plugin cache */
-function defaultUpdate(cwd, { version, home, out, auto }) {
+/** `trickster update` of the new plugin, from its own folder in Claude Code's plugin cache; `failed(reason)` gets its failure line */
+function defaultUpdate(cwd, { version, home, out, auto, failed }) {
   const bin = path.join(home, ".claude", "plugins", "cache", "trickster", "trickster", version, "bin", "trickster.js");
   if (!fs.existsSync(bin)) { out(`trickster update: the plugin v${version} is not in ${path.dirname(path.dirname(bin))}: reload plugins, then run /trickster:update again`); return 1; }
   const differ = cacheDiffers(path.dirname(path.dirname(bin)), version);
   if (differ.length) { out(`trickster update: the plugin cache copy of v${version} ${differ[0] === "?" ? `cannot be checked against tag v${version} (${differ[1]})` : `differs from tag v${version} (${differ.slice(0, 5).join(", ")}${differ.length > 5 ? ", …" : ""})`}: reload plugins, then run /trickster:update again. Nothing changed.`); return 1; }
   // HELD: this process may hold the update lock for it (latest.js); update.js lets only its own child through
-  const ran = spawnSync(process.execPath, [bin, "update", "--to", version, ...(auto ? ["--auto"] : [])], { cwd, stdio: "inherit", windowsHide: true, env: { ...process.env, TRICKSTER_UPDATE_HELD: String(process.pid) } });
+  const ran = spawnSync(process.execPath, [bin, "update", "--to", version, ...(auto ? ["--auto"] : [])], { cwd, stdio: ["inherit", "inherit", "pipe"], encoding: "utf8", maxBuffer: 1 << 24, windowsHide: true, env: { ...process.env, TRICKSTER_UPDATE_HELD: String(process.pid) } });
+  process.stderr.write(ran.stderr || "");
+  if (ran.status !== 0) {
+    const lines = (ran.stderr || "").trim().split(/\r?\n/); // the `cause:` line may follow the reason
+    failed(ran.error?.message || lines.findLast((line) => line.startsWith("trickster update: ")) || lines.at(-1) || `exit ${ran.status ?? ran.signal}`);
+  }
   return ran.status ?? 1;
 }
 
