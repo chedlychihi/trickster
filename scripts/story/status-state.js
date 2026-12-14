@@ -34,6 +34,8 @@ function wordOf(item, ctx) {
   if (item.hold || stage === "hold") return { id: "parked", text: `parked: ${oneLine(item.hold?.reason || "on hold", 30)}` };
   if (item.inbox || stage === "inbox") return { id: "filed", text: "filed" };
   if (view.unreadable && (item.link?.branch || pr)) return { id: "unknown", text: "state unknown" };
+  const draft = require("./draft-prs").forStory(item, view);
+  if (draft) return { id: "building", text: `building, draft PR #${draft.number}` };
   if (stage === "look") return { id: "look", text: "your look" };
   if (stage === "merge") return kind === "approved" ? { id: "waiting-merge", text: `waiting merge, PR #${pr}` } : { id: "shipped", text: `shipped, PR #${pr} open` };
   if (String(stage).startsWith("ext-")) return { id: "stage", text: `at ${labelOf(stage)}` }; // an extension stage keeps its own label

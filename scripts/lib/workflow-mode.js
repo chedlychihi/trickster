@@ -68,6 +68,25 @@ function profileName(root, config, settings = settingsOf(root)) {
 /** The profile's knobs: { name, builders, heavy, priority, stories } */
 const profileOf = (root, config) => { const name = profileName(root, config); return { name, ...config.work.profiles[name] }; };
 
+/** Where the builder checks: clone, profile, then pc. An unread base never enables GitHub. */
+function checksSetting({ profile, clone, ci }) {
+  const set = clone || profile || "pc", from = clone ? "clone" : profile ? "profile" : "default";
+  return { value: set === "github" && ci !== "github" ? "pc" : set, set, from,
+    ...(set === "github" && ci !== "github" ? { note: "checks run on the PC: the base's prGate.ci is not github (or could not be read)" } : {}) };
+}
+function checksOf(root, config, { ci, settings = settingsOf(root) } = {}) {
+  const name = profileName(root, config, settings), work = config.work;
+  const profile = work?.builderCheckOnSet?.includes(name) || !work?.builderCheckOnSet ? work?.profiles?.[name]?.builderCheckOn : undefined;
+  if (ci === undefined) { try { ci = require("./config-base").loadBaseConfig(root).prGate.ci; } catch { ci = null; } }
+  return { ...checksSetting({ profile, clone: settings.read("trickster.builderCheckOn"), ci }), name };
+}
+function setChecks(root, value) {
+  if (!["pc", "github", "default"].includes(value)) throw new Error("--checks: choose github, pc or default");
+  if (value !== "default") return setKey(root, "trickster.builderCheckOn", value);
+  // Only an absent value is a successful no-op; a locked config must be reported.
+  if (settingsOf(root).present("trickster.builderCheckOn")) git(root, "config", "--local", "--unset", "trickster.builderCheckOn");
+}
+
 /** When Away's time ran out (docs/specs/switch-part-d.md, value 3): its end, recorded once; a failed write keeps Away for the next read */
 function recordEnded(root, until, settings) {
   // the start outlives the keys, for the return's summary (#692)
@@ -194,4 +213,4 @@ function isOwner({ config, user = "" }) {
 /** The playbook's owner file on the owner's clone, else null */
 const ownerPlaybook = ({ config, user }) => (isOwner({ config, user }) ? config.playbook.owner : null);
 
-module.exports = { settingsOf, PROFILES, profileName, profileOf, setProfile, startAway, statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };
+module.exports = { checksSetting, checksOf, setChecks, settingsOf, PROFILES, profileName, profileOf, setProfile, startAway, statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };

@@ -11,13 +11,14 @@ const DEFAULTS = {
     night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never", uxFindings: { big: 10, small: 5 } },
   },
 };
-for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS);
+for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, { builderCheckOn: "pc" });
 // #910, #906: `docs: { growth, sizes, fold }` (sizes in KB); read through docsOf, so no profile table changes
 const DOC_SIZES = { spec: 15, rule: 6, skill: 6, agent: 6, doc: 15 };
 const DOC_KINDS = Object.keys(DOC_SIZES);
 const heavy = { type: "custom", check: (value, at) => (value === "heavySlots" || (Number.isInteger(value) && value >= 1 && value <= 8) ? [] : [`${at}: must be "heavySlots" or an integer from 1 to 8 (${JSON.stringify(value)})`]) };
 const lessonMin = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 2 && value <= 20) ? [] : [`${at}: lessonMin must be 0 (off) or an integer from 2 to 20 (${JSON.stringify(value)})`]) }; // #891
 const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8 }, heavy, priority: { type: "enum", values: ["low", "normal"] }, stories: { type: "integer", min: 1, max: 20 }, builderCheck: { type: "enum", values: ["related", "touched", "all"] }, specCases: { type: "enum", values: ["block", "warn"] }, // #896
+  builderCheckOn: { type: "enum", values: ["pc", "github"] },
   planOrder: { type: "enum", values: ["track", "gain"] }, prepareMinutes: { type: "integer", min: 0, max: 1440 }, // #855
   triage: { type: "enum", values: ["on", "ask", "off"] }, // #713
   messageLines: { type: "integer", min: 0, max: 30 }, // #339: the lines of a message to the user (rule chat-messages); 0: no limit, no reminder
@@ -45,6 +46,7 @@ function withDefaults(raw = {}) {
   work.awayMerge = raw.awayMerge ?? work.awayMerge;
   for (const name of NAMES) work.profiles[name] = { ...work.profiles[name], ...structuredClone(raw.profiles?.[name]), uxFindings: { ...work.profiles[name].uxFindings, ...raw.profiles?.[name]?.uxFindings } };
   work.storiesSet = NAMES.filter((name) => raw.profiles?.[name]?.stories !== undefined);
+  work.builderCheckOnSet = NAMES.filter((name) => raw.profiles?.[name]?.builderCheckOn !== undefined);
   return work;
 }
 

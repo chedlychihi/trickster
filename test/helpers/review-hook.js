@@ -51,8 +51,8 @@ function routeOf(p, id, route, cwd = p.main) {
 }
 
 /** the shipping project with story #1 (a chore) whose builder handed off feature/x; `hook` runs agents-status as Claude Code does */
-function approving(t, { handoff = true } = {}) {
-  const p = reviewing(shipping(t));
+function approving(t, { handoff = true, template } = {}) {
+  const p = reviewing(shipping(t, template ? { template } : {}));
   p.commit("A/input.txt", "two");
   const story = (args) => p.run("story", args, { cwd: p.main });
   assert.equal(story(["add", "A change", "--kind", "chore"]).status, 0);

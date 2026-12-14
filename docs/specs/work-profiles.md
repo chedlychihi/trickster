@@ -22,6 +22,8 @@ Who: the owner, at session start, before gaming, before sleeping.
    | night   | 2        | `heavySlots` | normal   | 8       | touched      |
 
    `builderCheck` (#863, `docs/specs/builder-check-profile.md`; `related` | `touched` | `all`) is the builder's own check before DONE.
+   `builderCheckOn` (#956) chooses its place: `pc` by default, or `github` when the base uses `prGate.ci: "github"`.
+   `trickster work --checks github|pc|default` overrides it for this clone and prints its source; affected tests run on the PC first.
    `specReady` (#857, `docs/specs/spec-ready.md`; `block` | `warn`; light `warn`, the others `block`) decides whether a spec without a critic's round and the owner's yes stops a job card or an agent start, and `refinement` (`always` | `ask` | `never`; `ask`, night `never`) whether the second readers of a spec are offered.
    `staleSpecs` (#894, `docs/specs/stale-specs.md`; `block` | `warn`; light `warn`, the others `block`) holds a story whose agreed spec fell behind main in its area until it is compared.
    `uxFindings` (#892, `docs/specs/ux-round.md`) is `{ big, small }`, each 0 to 20: the most numbers of a UX round for a new or large screen change and for a small one (10 and 5; light 3 and 3; 0 turns the round off). A key left out takes its default.

@@ -12,12 +12,21 @@ const { carryOut, removeFolder } = require("./worktree-do");
 const { openStore } = require("./store");
 const kinds = require("./cleanup-kinds");
 
-const KINDS = ["worktrees", "branches", "GitHub branches", "saved versions", "agents", "runs", "temp folders"];
+const KINDS = ["worktrees", "branches", "GitHub branches", "saved versions", "agents", "runs", "temp folders", "draft PRs"];
 const OF = { worktree: "worktrees", branch: "branches", "GitHub branch": "GitHub branches" };
 const ROUTINE = /^(newest 5|current|before the current|named by)/;
 const USAGE = "usage: trickster cleanup [--dry-run]";
 const FIRST = "First sweep in this clone: nothing removed. Run: trickster cleanup";
 const EMPTY = () => ({ removed: 0, kept: [] });
+
+/** A held or dropped story's draft stays open: name it, never close it. */
+function drafts(ctx) {
+  const items = openStore(ctx.root, { config: ctx.config }).read().items;
+  const repo = require("../ship/context").requireRepo(ctx);
+  const prs = require("../lib/gh").ghJson(["pr", "list", "--repo", repo, "--state", "open", "--limit", "500",
+    "--json", "number,state,headRefName,isDraft,isCrossRepository"], { cwd: ctx.root });
+  return { removed: 0, kept: require("./draft-prs").leftovers(items, prs, repo).map((line) => ["draft", line]) };
+}
 
 /** The stories of this clone with a branch that still stands (here, on GitHub or in a folder), and the stories of listed agents; the loose folders; the report of both */
 function stories(ctx, report, { dry, remote, listed }) {
@@ -73,8 +82,9 @@ function loose(ctx, tree, all, out, { dry }) {
 
 /** The lines of a report: a line per kind, at most 5 kept ones (the routine reasons last), the rest counted */
 function lines(report) {
-  const out = KINDS.map((kind) => `${kind}: ${report[kind].removed} removed, ${report[kind].kept.length} kept`);
-  const kept = KINDS.flatMap((kind) => report[kind].kept).map((one, at) => ({ one, at })).sort((a, b) => ROUTINE.test(a.one[1]) - ROUTINE.test(b.one[1]) || a.at - b.at);
+  const kinds = KINDS.filter((kind) => report[kind]);
+  const out = kinds.map((kind) => `${kind}: ${report[kind].removed} removed, ${report[kind].kept.length} kept`);
+  const kept = kinds.flatMap((kind) => report[kind].kept).map((one, at) => ({ one, at })).sort((a, b) => ROUTINE.test(a.one[1]) - ROUTINE.test(b.one[1]) || a.at - b.at);
   out.push(...kept.slice(0, 5).map(({ one }) => `  kept ${one[0]}: ${one[1]}`));
   if (kept.length > 5) out.push(`  +${kept.length - 5} more`);
   return out;
@@ -83,6 +93,7 @@ function lines(report) {
 /** One sweep; `dry`: nothing removed. → the lines to print; a sweep running already says so and removes nothing */
 function sweep(ctx, { dry, first: firstTime = false, knob = "on" }) {
   const report = Object.fromEntries(KINDS.map((kind) => [kind, EMPTY()]));
+  if (!require("../dashboard/prs").githubRepo(ctx.root, { fresh: true })) delete report["draft PRs"];
   const stop = dry || firstTime;
   const listed = new Set();
   let list = null; // the agents' list, read once and never moved aside; null: it cannot be read, its kind says so
@@ -92,6 +103,7 @@ function sweep(ctx, { dry, first: firstTime = false, knob = "on" }) {
     return locked(() => {
       const found = stories(ctx, report, { dry: stop, remote: knob !== "local", listed });
       const guard = (kind, run) => { try { report[kind] = run(); } catch (error) { report[kind].kept.push([kind, `cannot be read (${first(error)})`]); } };
+      if (report["draft PRs"]) guard("draft PRs", () => drafts(ctx));
       guard("saved versions", () => (found.trees ? kinds.versions(ctx, found.trees, { dry: stop }) : EMPTY()));
       guard("agents", () => kinds.agents(ctx, found.merged, { dry: stop, list }));
       guard("runs", () => kinds.runs(ctx, { dry: stop }));

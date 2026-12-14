@@ -80,7 +80,7 @@ test("42. a draft, a fork, a protected head and a config PR with a standing verd
     if (after) after(p);
     const run = p.train();
     assert.equal(run.status, 0, say(run));
-    assert.equal(say(run).split(/\r?\n/).filter((line) => /PR #2 left the train: \S/.test(line)).length, 1, say(run));
+    assert.equal(say(run).split(/\r?\n/).filter((line) => /PR #2 left the train: \S/.test(line)).length, name === "a draft" ? 0 : 1, say(run)); // #956: a draft is skipped without a line
     assert.deepEqual(p.facts("approved").filter((one) => String(one.story) === "2" && one.via !== "forced"), [], "no approved fact for a PR the train leaves out");
     assert.deepEqual(merged(p), [1, 3], say(run));
   });

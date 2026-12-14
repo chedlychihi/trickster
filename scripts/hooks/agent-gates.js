@@ -213,7 +213,10 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
   const approving = result?.valid ? result : null;
   if (!approving?.valid || approving.said.verdict !== "APPROVED" || approving.said.lens || !["card-reviewer", "security-reviewer"].includes(role)) return;
   const settled = require("./review-gate").settle({ root: ctx.root, store: ctx.store, now: ctx.now }, id, approving.data.sha, "hook", { role, agentId });
-  if (settled.written || settled.stands) io.note(require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id, command && String(mine?.role).replace(/^[\w.-]+:/, "") === role ? agentId : null)); // #228; a verdict command runs inside its reviewer, whose own entry must not block the ship
+  if (settled.written || settled.stands) {
+    const line = require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id, command && String(mine?.role).replace(/^[\w.-]+:/, "") === role ? agentId : null);
+    if (line) io.note(line);
+  }
 }
 
 module.exports = { earlierClasses, judge, reviewersOf, gatedRoles, storyIn, branchHead, briefLens, WHY };

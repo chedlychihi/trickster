@@ -24,7 +24,7 @@ const listOf = (prs) => prs.map((pr) => `#${pr.number ?? pr}`).join(", ");
 /** The next train: at most `max` PR numbers, the batch's stories first (in its order), then oldest first; High risk rides alone */
 function pick(prs, { max, batch = [] }) {
   const rank = (pr) => (batch.includes(pr.story) ? batch.indexOf(pr.story) : Infinity);
-  const order = [...prs].sort((a, b) => (rank(a) - rank(b)) || Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.number - b.number);
+  const order = prs.filter((pr) => !pr.isDraft).sort((a, b) => (rank(a) - rank(b)) || Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.number - b.number);
   if (order[0]?.risk === "High") return [order[0].number];
   return order.filter((pr) => pr.risk !== "High").slice(0, max).map((pr) => pr.number);
 }
@@ -212,10 +212,12 @@ async function main(args, cwd = process.cwd()) {
     const open = ghJson(["pr", "list", "--repo", repo, "--state", "open", "--base", base, "--json", `${PR_FIELDS},createdAt`, "--limit", "100"], { cwd: ctx.root }) || [];
     const candidates = [];
     for (const listed of open.sort((a, b) => a.number - b.number)) {
+      if (listed.isDraft) continue;
       try {
         const pr = github ? GH.fresh(t, listed) : listed; // read once: the head `ready` judges is the head the train builds
+        if (pr.isDraft) continue;
         if (t.away) AM.screen(ctx, t.gate, pr); // a config or workflow PR waits for the owner
-        if (github) GH.screen(t, pr); // before ready: a PR the train never checks gets no approved fact from settleAtHead
+        if (github && GH.screen(t, pr) === false) continue; // before ready: drafts leave silently, with no approved fact
         const got = ready(ctx, t.gate, repo, pr, { approved: true });
         candidates.push({ ...pr, ...got });
       } catch (error) { console.log(`PR #${listed.number} ${github ? "left the train" : "not ready"}: ${clean(firstLine(error.message))}`); }

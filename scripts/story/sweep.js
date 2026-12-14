@@ -81,14 +81,20 @@ function pathOf(list, session, ctx) {
 
 /** Pure: the sweep of a list → { triage, rehome, quickWins, path, auto, counts }; ctx: { now, facts, session, config, clone, kindOf, specs }
  * (specs: specs.js's sources; without them, as on the dashboard, no Depends on order and no clashes) */
-function sweep(list, { now = Date.now(), facts = [], session = null, config, clone = null, kindOf, specs } = {}) {
+function sweep(list, { now = Date.now(), facts = [], session = null, config, clone = null, kindOf, specs, view = {} } = {}) {
   const items = list?.items || [];
   const { perSection, quickWins: most } = config.sweep;
   const ctx = { facts, now, clone, config, ...(kindOf ? { kindOf } : {}), ...(specs ? { specs } : {}) };
   const triage = []; // #713: Inbox proposals belong to the triage pass, never Quick wins.
   const { rehome, auto } = buriedOf(items, now);
   const quickWins = quickWinsOf(items, triage, rehome, ctx, most);
+  const drafts = items.flatMap((item) => {
+    const draft = require("./draft-prs").forStory(item, view);
+    return draft && (item.hold || ["dropped", "drop", "wont-do", "parked"].includes(item.resolution?.kind))
+      ? [`#${item.id}: draft PR #${draft.number} left open; close it: gh pr close ${draft.number}`] : [];
+  });
   return { triage: triage.slice(0, perSection).map(strip), rehome: rehome.slice(0, perSection).map(strip), quickWins: quickWins.slice(0, perSection),
+    ...(drafts.length ? { drafts } : {}),
     path: pathOf(list, session, ctx), auto, counts: { triage: triage.length, rehome: rehome.length, quickWins: quickWins.length } };
 }
 
@@ -104,6 +110,7 @@ function sweepText(list, swept, planText) {
     ...section("Quick wins", swept.counts.quickWins, swept.quickWins.map((entry) => `#${entry.id} (${planner.shortName(entry.title)}) · ${entry.size} · ${entry.minutes} min${entry.unblocks.length ? ` · unblocks ${entry.unblocks.map((id) => `#${id}`).join(", ")}` : ""}${entry.apply ? ` · ${exitLine(entry.apply)}` : ""}`)),
     ...(planText.startsWith("Path") ? [planText] : ["Path", `  ${planText}`]),
     ...section("Auto", swept.auto.length, swept.auto.map((entry) => `#${entry.id}.${entry.step} to the log: ${entry.text}`)),
+    ...(swept.drafts?.length ? section("Draft leftovers", swept.drafts.length, swept.drafts) : []),
   ].join("\n");
 }
 

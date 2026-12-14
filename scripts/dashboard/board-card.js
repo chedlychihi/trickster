@@ -69,6 +69,8 @@ const CHECK_LOOKS = { running: ["amber", "clock"], passed: ["green", "check"], f
 /** The open PR's chip (its dot's rule: CI first, local check else), or without one the last local check's result */
 function checkChip(item, context) {
   const { state } = context, check = checkOf(item, state), pr = item.link?.pr;
+  const draft = state.prs?.find((one) => one.draft && (one.branch === item.link?.branch || String(one.number) === String(pr)));
+  if (draft) return chip({ text: `draft PR #${draft.number}`, tone: "muted", icon: "pr" });
   if (pr && prOpen(pr, state)) return prPill(pr, context, check, { short: true, icon: true, sprite: true });
   if (!check) return "";
   const result = isRunning(check, state.now) ? "running" : resultOf(check, state.now);

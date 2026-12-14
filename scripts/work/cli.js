@@ -4,7 +4,7 @@
 const { execFileSync } = require("node:child_process");
 const WM = require("../lib/workflow-mode");
 
-const USAGE = "trickster work [<profile>] [--away <hours|HH:MM|open|off>]";
+const USAGE = "trickster work [<profile>] [--away <hours|HH:MM|open|off>] [--checks github|pc|default]";
 const fail = (text) => Object.assign(new Error(`trickster work: ${text}`), { plain: true });
 
 /** --away's value as { off } | { open } | { until: Date }; more than 24 h or unreadable throws */
@@ -29,6 +29,10 @@ function parse(args) {
     if (arg === "--away" && !("away" in out)) {
       if (args[at + 1] === undefined) throw fail(`--away needs a value\nusage: ${USAGE}`);
       out.away = awayValue(args[++at]);
+    } else if (arg === "--checks" && out.checks === undefined) {
+      const value = args[++at];
+      if (!["github", "pc", "default"].includes(value)) throw fail("--checks: choose github, pc or default");
+      out.checks = value;
     } else if (!arg.startsWith("--") && out.profile === undefined) {
       if (!WM.PROFILES.includes(arg.toLowerCase())) throw fail(`unknown profile "${arg}"; choose ${WM.PROFILES.join(", ")}`);
       out.profile = arg.toLowerCase();
@@ -45,10 +49,12 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     const options = parse(args);
     const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim();
     const config = require("../lib/config").loadConfig(root) || require("../lib/config").withDefaults({});
-    if (options.profile || options.away) {
+    const previous = WM.checksOf(root, config);
+    if (options.profile || options.away || options.checks) {
       const { stateDir } = require("../lib/main-checkout");
       const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(stateDir(root, { config }), started, ["work", ...args]);
       if (agent) throw fail("a subagent may only print: the owner chooses the profile and away");
+      if (options.checks) WM.setChecks(root, options.checks);
       if (options.profile) WM.setProfile(root, options.profile);
       let away = options.away;
       if (options.profile === "night" && !away) away = { until: WM.nextMorning(config.modes.morning) };
@@ -59,6 +65,10 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     const name = WM.profileName(root, config);
     const ends = mode === "Away" ? WM.awayEndsAt(root) : null;
     out(`work: ${name}`);
+    const checks = WM.checksOf(root, config);
+    out(`checks: ${checks.set} (${checks.from === "profile" ? `profile ${name}` : checks.from})`);
+    if (checks.note) out(checks.note);
+    if (options.checks === "github" && previous.set !== "github") out("GitHub checks take 3 to 8 minutes; private repositories may pay for Actions minutes. The draft branch is public in a public repository.");
     out(`away: ${mode === "Away" ? `on${ends ? `, until ${when(ends)}` : ""}` : "off"}`);
     return 0;
   } catch (error) { err(error.plain ? error.message : `trickster work: ${error.message}`); return 1; }
