@@ -108,6 +108,7 @@ Owner: agreed 14-12, values c5e5a851, main 62e26ac26
 ## Status
 
 14-12: the critic's 8 findings worked in, the form agreed by the owner. Next: failing tests.
+tests first: the commit "Tests first: short messages (#339) (failing)" (the first of the branch after the spec)
 
 ## Examples
 
