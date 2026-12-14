@@ -35,10 +35,10 @@ function mapNotes(root, config) {
   return notes;
 }
 
-/** doctor's switch lines: each switch's line once, a warning per switch left off its default over 24 h, and a problem for a table that fails its own audit */
+/** doctor's switch lines (and the lost worktrees, #919): each switch's line once, a warning per switch left off its default over 24 h, and a problem for a table that fails its own audit */
 function switchNotes(root) {
   const Switches = require("../lib/switches");
-  return [...Switches.SWITCHES.map((row) => Switches.switchLine(root, row.name)), ...Switches.notes(root), ...Switches.auditTable(Switches.SWITCHES).map((problem) => `problem: ${problem}`)];
+  return [...Switches.SWITCHES.map((row) => Switches.switchLine(root, row.name)), ...Switches.notes(root), ...Switches.auditTable(Switches.SWITCHES).map((problem) => `problem: ${problem}`), ...require("../hooks/lost-worktree").notes(root)]; // #919: worktrees that lost their .git file (doctor's own caller stays as it is)
 }
 
 function run(args) {
