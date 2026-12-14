@@ -102,6 +102,7 @@ Critic: spec-reviewer 14-12 at 06e4a97aa, 8 findings
 - Wrong files, no setting named → Touches; Spec value 4: `staleSpecs`
 - Drop the hold, only warn → declined: the owner agreed to the same door as #894; without clocks its false locks are gone
 - Missing tests → Test plan: after the yes, two computers, the findings count
+Owner: agreed 14-12, values f36929e5, main 62e26ac26
 
 ## Status
 
