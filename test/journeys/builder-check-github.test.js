@@ -171,6 +171,27 @@ test("--here runs the lanes on this PC once: no push, no draft", T, (t) => {
   assert.equal(calls(p, "pr", "create").length, 0);
 });
 
+test("a run for another commit and an unread run never prove green; cancelled answers 3; --all uses GitHub too", T, (t) => {
+  const p = onGithub(t);
+  p.commit("A/ci-badsha", "wrong head\n");
+  const wrong = p.check();
+  assert.equal(wrong.status, 3, wrong.out);
+  assert.ok(!rows(p).some((row) => row.status === "green"));
+  p.checks(both("cancel"));
+  const cancelled = p.check();
+  assert.equal(cancelled.status, 3, cancelled.out);
+  assert.match(cancelled.out, /run the same command again/);
+  gitIn(p.wt, "rm", "A/ci-badsha"); gitIn(p.wt, "commit", "-qm", "correct head");
+  p.checks(both());
+  p.env.FAKE_GH_RUNS_DOWN = "1";
+  const unread = p.check();
+  assert.equal(unread.status, 3, unread.out);
+  delete p.env.FAKE_GH_RUNS_DOWN;
+  const all = p.check([...ARGS, "--all"]);
+  assert.equal(all.status, 0, all.out);
+  assert.equal(count(p, "B"), 0);
+});
+
 test("a draft: merge refuses it, back on the PC the check runs here and the draft stays, ship takes it (edit, then ready, no new run, the PR fact)", T, (t) => {
   const p = onGithub(t);
   assert.equal(p.check().status, 0);
@@ -193,6 +214,7 @@ test("a draft: merge refuses it, back on the PC the check runs here and the draf
   const ready = all.findIndex((args) => args[0] === "pr" && args[1] === "ready");
   assert.ok(edit >= 0 && ready > edit, "title and text first, then ready");
   assert.equal(calls(p, "pr", "create").length, 1, "ship opens no second PR");
+  assert.equal(all.filter((args) => args[0] === "pr" && args[1] === "edit" && (args.includes("--add-label") || args.includes("--remove-label"))).length, 0, "unchanged labels start no second run");
   assert.equal(pushed(p), sha, "nothing pushed: the finished run counts");
   assert.equal(prs(p)[0].isDraft, false);
   assert.doesNotMatch(prs(p)[0].title, /\(draft\)/);

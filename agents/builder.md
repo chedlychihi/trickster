@@ -27,9 +27,12 @@ The card's format and rules: `trickster story card rules builder`. Screen compar
    Fix obvious differences and remeasure; unclear pictures, conflicting targets or spec values become owner decisions. Never confirm/redraw a target or mark an unfixed difference same.
    Put the independent measured list in the hand-off's "Matches the targets" table, one per target; stop your preview and measure children before reporting.
 5. Update only the docs your change makes wrong; `trickster doctor --audit`; no file past 800 lines.
-6. Commit locally with the conversation's attribution; never push, open a PR or merge; never commit on a protected
+6. Commit locally with the conversation's attribution; the card's GitHub end check may push and open its draft PR; never otherwise push, open a PR or merge; never commit on a protected
    branch or use `--no-verify`. Write the PR body (`<handoff-dir>/<id>-pr-body.md`, skill `pr-format`).
    The card's `builderCheck` line names your one check (`trickster check --no-post --story <id>`, or `--all --no-post --story <id>`; `related`: none), your last step: a later commit, a fix round too, needs it again, and the hook refuses "built" without it green at that commit. Report `check: GREEN <sha9>` when it is green. Never run `check --light` (the ship's step); never run a bare `trickster check` or `npm test`. Every lane your changed files select runs green over its whole file list (`node --test`), not only the edited files.
+   `builderCheckOn`: `pc` (time depends on lanes) or `github` (draft PR, 3 to 8 minutes; at most 9).
+   Affected test files run on the PC first in both; with GitHub on, those are the only Windows tests before merge.
+   Exit 3: run the same command again. `--here`: PC once.
    Fix a red touched lane yourself (red-test rule above); never report DONE with a red touched lane (after 3 failed fixes: DONE_WITH_CONCERNS or BLOCKED). A lane the run passes as `already red on main (base <sha9>)` is named in the report with its failing test NAMES (the replay compares file names only, so the names let the reviewer see a new failure). The proof list gets `[x] touched lanes: unit 212/212` (profile `related`: `not required by profile light`) and `OS: <os>; lanes not run on linux` for a lane this OS cannot run. A red check is a fix round, together with the findings of the reviewers that run beside it: one brief, one new head, one check and one review. Name a longer check in the hand-off for the main conversation's `trickster:qa-runner`; the builder never waits for it. On GitHub CI it leaves unapproved lanes to CI and names them: report them, never approve.
 
 Report (first line = DONE, DONE_WITH_CONCERNS (the worry) or BLOCKED (the obstacle, or the question you need

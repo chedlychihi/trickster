@@ -50,14 +50,20 @@ head being merged and reads no CI; `train` uses only `trickster merge --train` a
 The local route makes proof `local`, even with local `none`. Required generated CI names keep a local/train choice on
 `ci`, with a printed mismatch. Forced strict raises proof only; parallel keeps the user's setting. Workflow edits force CI.
 
-A builder's own check (#863) follows the work profile, not this table: `work.profiles.<name>.builderCheck` is `related`
-(affected files only, light's default), `touched` (the card's `trickster check --no-post --story <id>`: the lanes the
-changed files select, as CI plans them, no status posted; default of normal, turbo, night) or `all`
-(`check --all --no-post --story <id>`). With its `--story` (#904) that check first lints and audits the changed files and looks for files
-another story declares (a warning under `planner.overlap: "warn"`); it names every problem and starts no lane when it finds one. With
-`prGate.ci` `github` it leaves this clone's unapproved lanes to CI and names them; elsewhere they stop it. The agent hook records a
-builder's `built` only when the story's last such check is green at that commit on a clean tree, and refuses its hand-back otherwise.
-A builder never runs `check --light`; a lane the replay finds already red on main is named, not fixed.
+`work.profiles.<name>.builderCheck`: `related` (light), `touched` (normal, turbo, night) or `all`.
+Affected test files run on the PC first in both settings.
+`work.profiles.<name>.builderCheckOn`: `pc` (default) or `github`. `trickster work --checks github|pc|default`
+overrides it in clone git config; `work` prints its source. GitHub needs the base's `prGate.ci: "github"`; otherwise PC,
+with a reason. `related` adds no larger check.
+`trickster check --no-post --story <id>` stays; `--here` uses the PC once. It lints, audits and checks other
+stories' files locally. GitHub needs a clean story branch, syncs the base, pushes with hooks and the secret scan, and
+opens or reuses a draft. No heavy slot or local lane. GitHub's plan decides lanes, including with `--all`.
+It takes 3 to 8 minutes, at most 9: exit 0 green; 1 red with jobs, test names, 40 clean log lines and run links;
+3 means "run the same command again". A green run at the pushed commit proves the build; the row adds `on: "github"`
+and the tested base. With GitHub on, affected tests are the only Windows tests before merge.
+Ship edits the draft, then ready, then the PR fact; unchanged commit/labels start no second run. Drafts stay Building;
+train and auto-ship skip them, merge refuses them, and the sweep names held/dropped drafts with their close command.
+[Full contract](specs/builder-check-on-github.md).
 
 Two more work-profile knobs (#855) steer the plan, not the checks: `planOrder` (`track`, default, or `gain`) is the path's order after ship-blockers, stories in progress and the ones others wait on;
 `prepareMinutes` (0 to 1440, default 180) is how much of the path's work `story plan --path` counts as prepared before a run. `triage` (#713) is `on` (default), `ask` (the homes come in the numbered list too) or `off` (no pass, the 14-day expiry as before).

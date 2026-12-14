@@ -94,6 +94,37 @@ test("the train skips a draft", () => {
   assert.deepEqual(lib("scripts", "ship", "train.js").pick(prs, { max: 5, batch: [] }), [2]);
 });
 
+test("builderCheckOn accepts pc or github, defaults to pc in every profile, and rejects other values", () => {
+  const { withDefaults, validateConfig, FORMAT } = lib("scripts", "lib", "config.js");
+  for (const profile of Object.values(withDefaults({}).work.profiles)) assert.equal(profile.builderCheckOn, "pc");
+  for (const value of ["pc", "github"]) {
+    assert.deepEqual(validateConfig({ version: FORMAT, work: { profiles: { normal: { builderCheckOn: value } } } }), []);
+  }
+  assert.ok(validateConfig({ version: FORMAT, work: { profiles: { normal: { builderCheckOn: "elsewhere" } } } }).some((line) => line.startsWith("work.profiles.normal.builderCheckOn:")));
+});
+
+test("a draft stays Building in the stage and status, never moves to Merge on the dashboard or counts as mergeable", () => {
+  const item = { id: 1, title: "work", stage: "building", link: { branch: "feature/x", pr: 12 } };
+  const view = { prs: { 12: { state: "OPEN", branch: "feature/x", draft: true } }, branches: {} };
+  assert.equal(lib("scripts", "story", "stages.js").stageOf(item, view), "building");
+  const state = lib("scripts", "story", "status-state.js").stateOf(item, { view, checks: [], now: Date.now() });
+  assert.equal(state.id, "building");
+  assert.match(state.text, /draft.*12/);
+  assert.equal(lib("scripts", "dashboard", "board-truth.js").mergedByPr(item, [{ number: 12, draft: true }]), false);
+  assert.equal(lib("scripts", "story", "needs-you.js").mergeable([{ state: "OPEN", isDraft: true, reviewDecision: "APPROVED" }]).length, 0);
+});
+
+test("the sweep names open drafts of dropped and held stories with a close command and changes nothing", () => {
+  const items = [{ id: 1, resolution: { kind: "dropped" }, link: { branch: "feature/a" } }, { id: 2, hold: { reason: "later" }, link: { branch: "feature/b" } }, { id: 3, link: { branch: "feature/c" } }];
+  const prs = items.map((one) => ({ number: one.id + 10, state: "OPEN", isDraft: true, headRefName: one.link.branch }));
+  const before = JSON.stringify({ items, prs });
+  const lines = lib("scripts", "story", "draft-prs.js").leftovers(items, prs, REPO);
+  assert.equal(lines.length, 2);
+  assert.match(lines[0], /draft PR #11.*gh pr close 11 --repo acme\/shop/);
+  assert.match(lines[1], /draft PR #12.*gh pr close 12 --repo acme\/shop/);
+  assert.equal(JSON.stringify({ items, prs }), before);
+});
+
 test("the dashboard's PR list marks a draft so it is not counted", T, async (t) => {
   const { fixture, lib: dash } = require("../helpers/dashboard-live");
   const where = fixture(t, { bare: true });

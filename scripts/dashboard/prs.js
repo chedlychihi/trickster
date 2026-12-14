@@ -48,10 +48,11 @@ function createPrs({ root, everyMs = 60000, now = Date.now }) {
       if (!repo) { prs = null; return; }
       let list; // the main checkout's list; unread: undefined, so every red shows red
       try { list = require("../lib/config").loadConfig(root)?.prGate.requiredChecks; } catch { list = undefined; }
-      const out = await ghAsync(["pr", "list", "--state", "open", "--json", "number,statusCheckRollup"], { cwd: root, timeout: 10000 });
+      const out = await ghAsync(["pr", "list", "--repo", repo, "--state", "open", "--json", "number,headRefName,isDraft,statusCheckRollup"], { cwd: root, timeout: 10000 });
       let answer = null;
       try { answer = out === null ? null : JSON.parse(out); } catch { /* Not gh's JSON: unknown. */ }
-      const next = Array.isArray(answer) ? answer.map((pr) => ({ number: pr.number, ci: ciOf(pr.statusCheckRollup, { list, repo }) })) : null;
+      const next = Array.isArray(answer) ? answer.map((pr) => ({ number: pr.number, ci: ciOf(pr.statusCheckRollup, { list, repo }),
+        ...(pr.isDraft ? { draft: true, branch: pr.headRefName } : {}) })) : null;
       if (JSON.stringify(next) !== JSON.stringify(prs)) prs = next; // the same list object means nothing changed: nothing is drawn again
     })().finally(() => { reading = null; });
     return reading;

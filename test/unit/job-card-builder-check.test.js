@@ -16,10 +16,10 @@ const template = projectTemplate({ config: minimalConfig({ project: { name: "x",
 test.after(() => { template.check(); template.dispose(); });
 
 /** the builder card's rules for a project whose normal profile has this builderCheck */
-function card(t, builderCheck) {
+function card(t, builderCheck, builderCheckOn = "pc") {
   const p = template.copy(t);
   const { FORMAT, withDefaults } = lib("lib", "config");
-  const config = withDefaults({ version: FORMAT, trickster: PIN, project: { name: "x", brief: "A shop." }, work: { default: "normal", profiles: { normal: { builderCheck } } } });
+  const config = withDefaults({ version: FORMAT, trickster: PIN, project: { name: "x", brief: "A shop." }, prGate: { ci: "github" }, work: { default: "normal", profiles: { normal: { builderCheck, builderCheckOn } } } });
   return lib("story", "cards").rules("builder", { root: p.main, config, scratchpad: "/s" });
 }
 
@@ -65,6 +65,15 @@ test("agents/builder.md fixes a red touched lane, never reports DONE red, and fo
 
 test("the card's proof list names the OS and the lanes this OS cannot run", T, (t) => {
   assert.match(card(t, "touched"), /OS: [^;\n]+; lanes not run on linux/);
+});
+
+test("both settings name the PC first; GitHub names its duration and the sole Windows run", T, (t) => {
+  for (const where of ["pc", "github"]) {
+    const text = card(t, "touched", where);
+    assert.match(text, /affected test files.*PC.*first/i);
+    assert.match(text, /only run on Windows before the merge/i);
+    assert.match(text, where === "github" ? /GitHub.*3 to 8 minutes/ : /PC.*time.*lanes/i);
+  }
 });
 
 // transitional (spec Test plan 8): removed once the wording is stable

@@ -36,7 +36,7 @@ const fresh = (t, listed) => ({ ...listed, ...view(t, listed.number, `${PR_FIELD
 
 /** A PR the train leaves out (a throw, one line `PR #n left the train: <why>`, no fact): after `ready` */
 function screen(t, pr) {
-  if (pr.isDraft) throw new Error("it is a draft");
+  if (pr.isDraft) return false;
   if (pr.isCrossRepository) throw new Error("it comes from a fork: a fork's code never reaches origin through the train");
   if (isProtected(t.gate.config, pr.headRefName)) throw new Error(`its head ${clean(pr.headRefName)} is a protected branch`);
   const { fallback, reason } = CI.route(t.ctx, t.gate, pr);

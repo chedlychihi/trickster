@@ -12,12 +12,21 @@ const { carryOut, removeFolder } = require("./worktree-do");
 const { openStore } = require("./store");
 const kinds = require("./cleanup-kinds");
 
-const KINDS = ["worktrees", "branches", "GitHub branches", "saved versions", "agents", "runs", "temp folders"];
+const KINDS = ["worktrees", "branches", "GitHub branches", "saved versions", "agents", "runs", "temp folders", "draft PRs"];
 const OF = { worktree: "worktrees", branch: "branches", "GitHub branch": "GitHub branches" };
 const ROUTINE = /^(newest 5|current|before the current|named by)/;
 const USAGE = "usage: trickster cleanup [--dry-run]";
 const FIRST = "First sweep in this clone: nothing removed. Run: trickster cleanup";
 const EMPTY = () => ({ removed: 0, kept: [] });
+
+/** A held or dropped story's draft stays open: name it, never close it. */
+function drafts(ctx) {
+  const items = openStore(ctx.root, { config: ctx.config }).read().items;
+  const repo = require("../ship/context").requireRepo(ctx);
+  const prs = require("../lib/gh").ghJson(["pr", "list", "--repo", repo, "--state", "open", "--limit", "500",
+    "--json", "number,state,headRefName,isDraft,isCrossRepository"], { cwd: ctx.root });
+  return { removed: 0, kept: require("./draft-prs").leftovers(items, prs, repo).map((line) => ["draft", line]) };
+}
 
 /** The stories of this clone with a branch that still stands (here, on GitHub or in a folder), and the stories of listed agents; the loose folders; the report of both */
 function stories(ctx, report, { dry, remote, listed }) {
@@ -92,6 +101,7 @@ function sweep(ctx, { dry, first: firstTime = false, knob = "on" }) {
     return locked(() => {
       const found = stories(ctx, report, { dry: stop, remote: knob !== "local", listed });
       const guard = (kind, run) => { try { report[kind] = run(); } catch (error) { report[kind].kept.push([kind, `cannot be read (${first(error)})`]); } };
+      guard("draft PRs", () => drafts(ctx));
       guard("saved versions", () => (found.trees ? kinds.versions(ctx, found.trees, { dry: stop }) : EMPTY()));
       guard("agents", () => kinds.agents(ctx, found.merged, { dry: stop, list }));
       guard("runs", () => kinds.runs(ctx, { dry: stop }));

@@ -136,19 +136,30 @@ async function ship(ctx, opts) {
     step("push", "green"); step("PR", "running");
     // Match our branch in this repository even while GitHub reports a stale head SHA after the push.
     const find = () => ghJson(["pr", "list", "--repo", repo, "--state", "open", "--head", ctx.branch, "--base", base,
-      "--json", "number,url,headRefName,isCrossRepository", "--limit", "100"], { cwd: ctx.root })
+      "--json", "number,url,headRefName,isCrossRepository,isDraft,labels", "--limit", "100"], { cwd: ctx.root })
       .find((one) => one.headRefName === ctx.branch && !one.isCrossRepository);
     let pr = find();
+    const ref = story && refOf(story.id, store.clone());
+    const title = ref && !opts.title.startsWith(`${ref}:`) ? `${ref}: ${opts.title}` : opts.title;
     if (!pr) {
-      const ref = story && refOf(story.id, store.clone());
-      const title = ref && !opts.title.startsWith(`${ref}:`) ? `${ref}: ${opts.title}` : opts.title;
       try {
         gh(["pr", "create", "--repo", repo, "--head", ctx.branch, "--base", base, "--title", title, "--body-file", bodyFile], { cwd: ctx.root });
       } catch (error) { if (!/already exists/i.test(error.message)) throw error; }
       pr = find();
     }
     if (!pr?.number || !pr.url) throw new Error("GitHub did not return the open PR number and URL");
-    if (github) require("./proof").label(ctx, repo, pr, profile);
+    if (pr.isDraft) {
+      try { gh(["pr", "edit", String(pr.number), "--repo", repo, "--title", title, "--body-file", bodyFile], { cwd: ctx.root }); }
+      catch (error) { return stop(1, `Draft PR edit failed: ${error.message}; ship again`); }
+    }
+    try { if (github) require("./proof").label(ctx, repo, pr, profile); }
+    catch (error) { return stop(1, `PR label edit failed: ${error.message}; ship again`); }
+    if (pr.isDraft) {
+      try { gh(["pr", "ready", String(pr.number), "--repo", repo], { cwd: ctx.root }); }
+      catch (error) { return stop(1, `Draft PR ready failed: ${error.message}; ship again`); }
+      const View = require("../story/view"), view = View.readView(store.dir);
+      View.writeView(store.dir, { ...view, prs: { ...view.prs, [pr.number]: { state: "OPEN", branch: ctx.branch } } });
+    }
     if (!github) post(ctx, sha);
     let kinds = {}; // the BASE's list sorts the checks (A7); unread (an install PR, base not fetched): today's text, no mark
     try { kinds = { repo, list: baseGate(ctx.root, base).config.prGate.requiredChecks }; } catch { kinds = {}; } // the merge decides
