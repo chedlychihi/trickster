@@ -20,26 +20,26 @@ Findings N: the main conversation writes `Findings: <n>` in the ux-reviewer's br
 ## Away and the first look
 
 Unattended: no round runs before the merge and nothing is applied. Both pictures are still made; the numbers go into one story per screen, `UX round: <screen>`, with the marked and the improved picture, named in the return report. The round does not hold the merge; the owner's look does where `ui.lookStep` is on.
-A draft away: the problems, the research and the drawing are made; nothing is confirmed (no target) and the owner's round waits in the return report.
+A draft away: problems, research and drawing are made; nothing is confirmed, the owner's round waits in the return report.
 With a round ahead the first-look question (`Look: first`) is not asked: the picture with the numbers is its picture.
 
 ## A draft
 
-A page, a section or a flow, new or redone, takes the long way; a change inside one existing part the short way (draw, critique, improve). The spec's head says which ran. The main conversation never draws. Start the runs one after the other:
+A new or replaced page, section or flow takes the long way; a change inside one existing part the short way (draw, critique, improve). The spec's head says which ran. The main conversation never draws. One run after the other:
 
-1. `Problems: <what is asked>`: the real problems with their proof, and `Keeps:`. A screen that exists: start the screens lane's serve command first, put its address in the brief, stop it after. Nothing is drawn.
-2. Show the problems once. The owner adds points and says what belongs, what is merged, what goes. Each answer is a `decision` on the story word for word; the next brief carries them.
-3. `Research: <file>`: the ux-reviewer draws one clickable version from rule `ux-references` and `docs/references/`. Nothing fresh for this screen: `trickster:researcher` runs first and the brief names its file.
-4. Commit the pictures before the draft read. It is the critique of the drawing and the spec in the same four points, never by the run that drew; it records its verdict at that commit. Write `Draft read: ux-reviewer <dd-mm> at <sha>` into the spec's `## Critique`: `spec-ready --agreed` refuses a screen story without it.
-5. One problem or more: `Improve: <critique file>` improves the drawing once; a number it does not follow is named with its reason. Commit again, then `Read again: <critique file>` by a run that did not improve it, against the critique and the problems. At most two such rounds; what is left is told with the drawing. No problem: no such run.
-6. The owner sees the improved drawing in the last question round, with what works, what was improved and what is left. A redraw the owner asks for gets one more `Read again`, outside the two rounds; the drawing of step 4 of Steps is not critiqued again.
+1. `Problems: <what is asked>`: problems with proof, and `Keeps:`. A screen that exists: start the screens lane's serve command, name its address in the brief, stop it after.
+2. The owner adds points and says what belongs, what is merged, what goes; each answer is a `decision` on the story word for word, carried in the next brief.
+3. `Research: <file>`: one clickable drawing from `ux-references`; nothing fresh: `trickster:researcher` first.
+4. Commit the pictures before the draft read (a critique by a run that did not draw); write its `Draft read: ux-reviewer <dd-mm> at <sha>` into `## Critique`: `spec-ready --agreed` refuses a screen story without it.
+5. A problem found: `Improve: <critique file>`, commit, then `Read again: <critique file>` by a run that did not improve it. At most two such rounds; what is left is told with the drawing. A redraw the owner asks for gets one more, outside the two.
+6. The owner sees the last drawing in the last question round.
 
 ## What is judged
 
-The look as it stands in the picture; four points in this order. Finish: parts that touch, sit crooked or come from another design (a browser's own scrollbar). Balance: space and density, full beside empty. Lead: one thing the eye meets first; how many colors and weights compete. Repetition: the same words or facts twice. Contrast and size of text count under the point they hurt. How the screen is used comes after the look, and only when it stops the user. A screen with no real problem says so. No scores. What `docs/rules/taste.md` decided and the dropped numbers of `## UX round` stay out.
+The look as it stands in the picture; four points in this order. Finish: parts that touch, sit crooked or come from another design (a browser's own scrollbar). Balance: space and density, full beside empty. Lead: one thing the eye meets first; how many colors and weights compete. Repetition: the same words or facts twice. Contrast and size of text count under the point they hurt. Use comes after the look, only when it stops the user. No real problem: say so. No scores. What `docs/rules/taste.md` decided and the dropped numbers of `## UX round` stay out.
 
-Sources: judge the screen beside 3 to 5 strong screens from different products, at least one of another kind of product (a chart, a timeline, a mail list), from `ux-references` and fresh ones found by the reviewer (public pages or pictures, linked, never copied into the repository). Each part takes after the source that does it best: a number that comes from one names it and what it does better. The result still reads as one design, not a collage, and copies no product's whole look. A good new source goes into `docs/rules/ux-references.md` with the fix round; the owner's `taste.md` and look rules win.
+Sources: judge the screen beside 3 to 5 strong screens from different products, at least one of another kind (a chart, a timeline, a mail list), from `ux-references` and fresh ones (linked, never copied into the repository). A number that comes from one names it and what it does better. The result reads as one design, not a collage. A good new source goes into `docs/rules/ux-references.md` with the fix round; the owner's `taste.md` and look rules win.
 
 ## The story's pictures
 
-`Before: <screen> <width>` at spec time (a new screen has none), each drawing as `<screen> <width>: final`, `After: <screen> <width>` when built and again after a fix round (`trickster story picture`); `built` is refused without a newer After for each (`built-gate.js`; passes with a report line `no picture: <reason>`). The dashboard names them Before, Agreed and After.
+`Before: <screen> <width>` at spec time (a new screen has none), each drawing as `<screen> <width>: final`, `After: <screen> <width>` when built and after a fix round (`trickster story picture`); `built` is refused without a newer After (`built-gate.js`; or a report line `no picture: <reason>`).
