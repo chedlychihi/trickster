@@ -12,9 +12,12 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { parallel } = require("../helpers/parallel-builds");
 const { count, put } = require("../helpers/lanes");
-const { gitIn, ROOT } = require("../helpers/project");
+const { gitIn, ROOT, templateSet } = require("../helpers/project");
 const { NAMES, run, both } = require("../helpers/ci-clock");
 const { openStore } = require("../../scripts/story/store");
+
+const templates = templateSet(); // the git fixture built once per file (#711)
+test.after(() => { try { templates.check(); } finally { templates.dispose(); } });
 
 const ARGS = ["--no-post", "--story", "1"];
 const FIRST = /^#(?:a-)?1: Story 1 é \(draft\)$/;
@@ -25,8 +28,8 @@ const pushed = (p) => gitIn(p.dir, "--git-dir", p.remote, "for-each-ref", "--for
 const headOf = (p) => gitIn(p.wt, "rev-parse", "HEAD").trim();
 
 /** story #1 on feature/x with one commit on B, the project on the GitHub route, the draft gh and the short waits; the setting is still off */
-function project(t, extra = {}) {
-  const p = parallel(t, { prGate: { ci: "github", requiredChecks: NAMES }, lint: { maxLines: 5 }, ...extra });
+function draftProject(t, extra = {}) {
+  const p = parallel(t, { template: templates, prGate: { ci: "github", requiredChecks: NAMES }, lint: { maxLines: 5 }, ...extra });
   p.story({ files: ["B/only.txt"], branch: "feature/x", tree: false });
   p.commit("B/only.txt", "changed by story 1\n");
   p.env = { ...p.env, TRICKSTER_GH: path.join(ROOT, "test/helpers/fake-gh-draft.js"), TRICKSTER_CHECK_GITHUB_TIMES: JSON.stringify({ wait: 0.4, start: 0.3, poll: 0.05 }),
@@ -39,14 +42,14 @@ function project(t, extra = {}) {
 }
 /** the same, with the setting switched on by the real command */
 function onGithub(t, extra) {
-  const p = project(t, extra);
+  const p = draftProject(t, extra);
   const set = p.work("--checks", "github");
   assert.equal(set.status, 0, p.say(set));
   return p;
 }
 
 test("work --checks github, then the builder's check: a draft opens once, GitHub's green is the row, no lane runs here, no PR fact", { timeout: 240000 }, (t) => {
-  const p = project(t);
+  const p = draftProject(t);
   const set = p.work("--checks", "github");
   assert.equal(set.status, 0, p.say(set));
   assert.match(set.stdout, /^checks: github \(clone\)$/m);

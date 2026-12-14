@@ -9,9 +9,12 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { gating, laneOf } = require("./helpers/merge-gate");
 const { until, log, read, put } = require("./helpers/ship");
+const { templateSet } = require("./helpers/project");
 const { approving } = require("./helpers/review-hook");
 
 const SLEEP = "setTimeout(() => {}, 500);\n"; // a literal delay: test-quality finding literal-delay
+const templates = templateSet(); // the draft case takes its copy from one build (#711)
+test.after(() => { try { templates.check(); } finally { templates.dispose(); } });
 const SPEC = "<!-- template: spec -->\n## Status\nx\n"; // a spec missing its template's sections: a doc-templates finding
 const onRemote = (p, branch) => spawnSync("git", ["--git-dir", p.remote, "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`], { windowsHide: true }).status === 0;
 const created = (p) => p.calls().filter((args) => args[0] === "pr" && args[1] === "create");
@@ -142,7 +145,7 @@ test("auto-ship: two APPROVEDs in a row start one ship; the second sees the firs
 });
 
 test("auto-ship: a built story with an open draft PR is shipped, not skipped (#956)", (t) => {
-  const p = approving(t);
+  const p = approving(t, { template: templates });
   fs.writeFileSync(p.env.FAKE_GH_FILE, JSON.stringify([{ number: 1, state: "OPEN", isDraft: true, headRefName: "feature/x", isCrossRepository: false }]));
   p.env.TRICKSTER_AUTO_SHIP_EXEC = path.join(p.dir, "no such node", "node.exe"); // reaching the spawn is the proof
   assert.equal(p.approve().status, 0);

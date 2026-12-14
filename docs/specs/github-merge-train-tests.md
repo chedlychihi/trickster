@@ -36,7 +36,7 @@ The existing hooks stay (`FAKE_GH_MERGE_REFUSE`, `FAKE_GH_FOREIGN_AFTER`, `FAKE_
 3. J1: no ready PR: `Train: no PR is ready`, exit 0, nothing pushed; `--max 2` takes 2 of 3; a left-out PR takes no `--max`
    slot (4 PRs, one a draft, `--max 2`: 2 merge).
 4. J1: left out, each its own case, one wording `PR #n left the train: <why>`, no fact, the others merge: `.github/**`;
-   `trickster.config.json`; a fork PR; a protected head; a draft; heads `trickster-train/x` and `Trickster-Train/x`. A `route` throw (CONFLICTING on GitHub, head moved): left out, one line, no fact, no `redPr`.
+   `trickster.config.json`; a fork PR; a protected head; a draft (#956: no line); heads `trickster-train/x` and `Trickster-Train/x`. A `route` throw (CONFLICTING on GitHub, head moved): left out, one line, no fact, no `redPr`.
 5. J1: `build` finds a PR conflicting with an earlier member, and a PR changing nothing: `redPr` (red fact, needs-you
    line), each takes a `--max` slot; the rest merge.
 6. J1: red check on the train PR (marked file in PR #2 of 4): halves pushed one at a time, each its own branch and PR;
