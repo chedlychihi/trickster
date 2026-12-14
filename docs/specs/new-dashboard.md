@@ -136,6 +136,7 @@ Critic: spec-reviewer 14-12 at 66cc44164, 12 findings
 - Parts too big → Spec value 14
 - No target; no state without the key → Spec value 11
 Idea 1: → Spec value 10
+Owner: agreed 14-12, values c01fe64c, main e53b72978
 
 ## Status
 
