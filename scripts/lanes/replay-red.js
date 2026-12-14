@@ -39,6 +39,7 @@ async function replayReds(ctx, run, plan, { base, signal, sha, dirty, full } = {
   ctx.redOnBase = [];
   // an unrun lane (failFast, a custom local check) means the run is not whole: a replay pass must never make it green
   if (ctx.config.check?.replayRedOnBase === false || run.record.lanes.some((one) => one.status === "unrun")) return;
+  if (!run.record.lanes.some((one) => one.status === "red")) return; // a green check starts no git for this
   // #952: a comparison needs two different things: the full check compares with nothing; a clean tree on the merge base is main itself
   let alone = "";
   if (full) alone = "red, the full check compares with nothing";
