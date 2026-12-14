@@ -34,7 +34,7 @@ const USAGE = `trickster ${VERSION}
   verdict <APPROVED|CHANGES> --sha <40-char head> [--classes <a>;<b>]  a reviewer agent records its own verdict (never the main conversation)
   worktree add <story> [--at <folder>] | remove <story>  a story's own folder with the shared folders linked (devEnv.linkDirs);
                                       remove: its links first, then the folder; refused for changed files, a running agent, an unmerged PR
-  cleanup [--dry-run]                 the sweep: merged stories' folders and branches, saved versions, old agents and runs;
+  cleanup [--dry-run]                 the sweep: merged stories' folders and branches, saved versions, old agents, runs, temp folders;
                                       --dry-run prints what would go and what stays, removes nothing; by itself at Batch done after its first run
   next [<story>] [--json]             where a story is and what comes next, who does it, the command, what is yours (the workflow map)
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
@@ -112,6 +112,7 @@ function doctor() {
   if (state.dir) lines.push(`pinned copy: ${state.dir}, verified (sha256 ${state.sha.slice(0, 12)})`);
   const shimNote = require("../scripts/install/shim").shimNote(); // a note: the exit code stays
   if (shimNote) lines.push(shimNote);
+  lines.push(...[require("../scripts/lib/own-temp").problem()].filter(Boolean)); // #920
   let configProblem = null;
   if (state.top && state.skip === undefined) {
     try {
@@ -204,6 +205,7 @@ function main(argv) {
   if (command === "--version") { console.log(VERSION); return 0; }
   if (!command || [command, ...rest].some((arg) => arg === "--help" || arg === "-h")) { console.log(USAGE); return 0; }
   if (command === "hook") return hook(rest[0]);
+  try { require("../scripts/lib/own-temp").enter(); } catch (error) { process.stderr.write(`trickster: own temp folder not used: ${error.message}\n`); } // #920: the system's, as before
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
   if (command === "worktree") return require("../scripts/story/worktrees").main(rest);
   if (command === "cleanup") return require("../scripts/story/cleanup").main(rest);

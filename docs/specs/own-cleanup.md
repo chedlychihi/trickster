@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# trickster cleans up after itself: worktrees, branches, temp folders (story #918, part 2 of #877)
+# trickster cleans up after itself: worktrees, branches, temp folders (story #920, part 4 of #877)
 
 Feature: everything the workflow makes for a job goes when the job is over: the worktree, its branches, old saved versions, dead entries, temp folders.
 Goal: the owner, 12-12: trickster cleans up by itself, and unfinished work is never touched. Counted by hand 12-12: 52 worktrees (34 not needed), 161 local branches (105), 218 GitHub branches (190), 202 saved versions
@@ -72,9 +72,10 @@ Leaving and off:
    worktree repair <folder>`. A folder reached in another way is not seen. `git worktree prune` never runs before this check: it would forget the folder.
 7. One temp root: `~/.trickster/tmp/<project key>/<process id>-<start time>/`, the key from the main folder's path. The entry points (`bin/trickster.js`, the lanes, the test helpers) make the run's folder once and set `TEMP`, `TMP` and `TMPDIR` for
    themselves and their children; every `os.tmpdir()` follows, so no other file changes. With `runtime.shortTemp` on: its short form. The root comes from the real home folder, also in tests that fake one. It goes when the run ends.
+   A program that outlives its starter (the dashboard, a background check) gets the system's temp values back and makes its own folder. The key is 8 hex characters of the main folder's real path, lower case on Windows; the start time is in milliseconds. `trickster hook`, which runs before every command, makes none.
    When the root cannot be made or lies inside a git repository (read once): the system's folder, as today, and `trickster doctor` says so.
 8. The sweep then also removes the run folders whose process is gone: one process list per sweep, the start time compared. It never follows a link and removes nothing outside the root. Old folders in the system's temp folder stay:
-   their names cannot be told from other programs' for certain.
+   their names cannot be told from other programs' for certain. An empty project folder under the root goes too.
 9. `work.profiles.<name>.cleanup`: `on` (default) | `local` (GitHub branches stay) | `off` (only by hand).
 10. Four parts, each its own PR, in this order: values 1 to 3 and 9 (the commands and the merge); 4 and 5 (the sweep); 6 (the lost `.git`); 7 and 8 (temp folders).
 
@@ -102,7 +103,7 @@ Changeability: a new kind of leftover is one more entry in the sweep's list
 ## Rollout
 
 Part 1 (built): new `scripts/story/worktrees.js` (add, remove), `scripts/story/worktree-rule.js` (what may go, value 3), `scripts/story/worktree-do.js` (the removals and the merge's lines), `scripts/ship/merge.js`, `scripts/ship/train.js`, `scripts/ship/train-github.js` (the cleanup is called last; `ci-merge.js` needed no change), `scripts/lib/config-work.js` (the knob), `scripts/lanes/base-worktree.js` and `scripts/story/clone.js` (one export each), `bin/trickster.js`, `skills/worktree/SKILL.md`, `skills/project-cleanup/SKILL.md`.
-Part 3: `scripts/hooks/shell-gates.js`, `scripts/checks/setup.js` (doctor), `scripts/story/worktrees.js` (repair). Part 4: new `scripts/lib/own-temp.js`, `bin/trickster.js`, `scripts/lanes/check.js`, `scripts/lanes/short-temp.js`, `test/helpers/project.js`.
+Part 3: `scripts/hooks/shell-gates.js`, `scripts/checks/setup.js` (doctor), `scripts/story/worktrees.js` (repair). Part 4: new `scripts/lib/own-temp.js`, `scripts/lib/process-start.js`, `test/helpers/lost-worktree.js`, `bin/trickster.js`, `scripts/lanes/check.js`, `scripts/lanes/short-temp.js`, `test/helpers/project.js`.
 
 The knob is optional, no format step. The first sweep in a clone is a dry run: it prints what would go and the line `trickster cleanup` that does it, also in an unattended run; once that command has run there, the sweep works by itself.
 
@@ -140,11 +141,12 @@ Critic: spec-reviewer 13-12 at fc4b76d1, 8 findings
 - the temp part was too big → Spec value 7, set once at the entry points
 - the cut was wrong, "asks once" cannot work → Spec value 10; Rollout
 Round 13-12: GitHub branches too, by default; the first sweep only shows the list; ignored files go with the folder (the owner's choice over keeping it); four PRs in this order.
-Owner: agreed 13-12, values 3203ba01
-Checked: 13-12 at main bbd3bcf91, Batch done (cli-cards.js, #713, #855, #916), the 12 hour limit of listed agents (agents-status.js, #892) and the cleanup of old runs (retention.js) are as values 4 and 5 name them; part 1 built values 1 to 3 and 9 that the sweep reuses; the other merges touch no cleanup
+Owner: agreed 14-12, values e6b6529d, main bc1685e0b
 Build 13-12: the build keeps one more case than value 3 lists: a folder a Claude session was active in during the last 12 hours (the desktop app puts sessions in the worktree folder, and a merge is often started from the main folder); for the owner to confirm.
 Build part 2: the sweep and the merge keep and name one more case: an ignored folder that holds its own git repository with commits no remote has (found in part 1's review, filed in #918 with the owner's yes).
 Checked: 13-12 at main 651152b13, main 651152b1: the settings uxFindings, planOrder, prepareMinutes and triage stand beside the new cleanup setting; fact-guard and call-log changes do not touch worktrees or branches; no value of own-cleanup.md changes
 
+Critic 14-12 on values 7 and 8: spec-reviewer at f1dc6f7b, 3 findings (a program that outlives its starter loses its temp folder; empty project folders pile up; key and path length open) → Spec values 7 and 8
+
 ## Status
-agreed 13-12. Part 1 built (values 1, 2, 3 and 9). Part 2 (values 4 and 5, the sweep): built. Part 3 (value 6, lost `.git` file, #919): built.
+agreed 13-12. Part 1 built (values 1, 2, 3 and 9). Part 2 (values 4 and 5, the sweep): built. Part 3 (value 6, lost `.git` file, #919): built. Part 4 (values 7 and 8, own temp root, #920): built.

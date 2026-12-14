@@ -370,6 +370,7 @@
     },
     {
       "name": "ship",
+      "timeoutMinutes": 30,
       "command": "node --test --test-timeout=900000",
       "files": [
         "scripts/ship/**",
@@ -675,6 +676,8 @@
         "test/red-evidence.test.js",
         "test/red-evidence-security.test.js",
         "test/red-evidence-stopped.test.js",
+        "test/journeys/own-temp.test.js",
+        "test/journeys/own-temp-background.test.js",
         "test/lib/**"
       ],
       "testGlob": [
@@ -706,6 +709,8 @@
         "test/red-evidence.test.js",
         "test/red-evidence-security.test.js",
         "test/red-evidence-stopped.test.js",
+        "test/journeys/own-temp.test.js",
+        "test/journeys/own-temp-background.test.js",
         "test/lib/**/*.test.js"
       ]
     },

@@ -58,7 +58,8 @@ test("shot: pictures the url headless (--headless=new) into the out png, at the 
 
 test("shot: the browser's profile is an absolute folder in the temp folder, removed after", { timeout: 60000 }, (t) => {
   const { work, tmp, env, fake } = setup(t);
-  const run = shot(work, env, ["http://127.0.0.1:9/", "page.png"]);
+  const root = path.join(tmp, "own root"); // trickster's own temp root (#920), here inside this test's temp folder
+  const run = shot(work, { ...env, TRICKSTER_TEST_ROOT: root }, ["http://127.0.0.1:9/", "page.png"]);
   assert.equal(run.status, 0, run.stderr + run.stdout);
   const profile = fake.flag(fake.calls()[0], "user-data-dir");
   assert.ok(profile && path.isAbsolute(profile), `an absolute --user-data-dir (${profile})`);
@@ -67,7 +68,8 @@ test("shot: the browser's profile is an absolute folder in the temp folder, remo
   const inside = path.relative(fs.realpathSync.native(tmp), fs.realpathSync.native(near));
   assert.ok(!inside.startsWith("..") && !path.isAbsolute(inside), `${profile} is in the temp folder ${tmp}`);
   assert.equal(fs.existsSync(profile), false, "the profile is removed");
-  assert.deepEqual(fs.readdirSync(tmp), [], "nothing left in the temp folder");
+  assert.deepEqual(fs.readdirSync(tmp), ["own root"], "nothing left in the temp folder");
+  assert.deepEqual(fs.readdirSync(root).flatMap((key) => fs.readdirSync(path.join(root, key))), [], "no run folder left");
 });
 
 test("shot: a browser still running after its picture is stopped by its pid", { timeout: 60000 }, async (t) => {

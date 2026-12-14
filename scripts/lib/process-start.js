@@ -69,6 +69,18 @@ function startedAtSync(pid) {
   return ms;
 }
 
+/** pid -> start in epoch ms (null: unreadable) of the live ones among `pids`; Windows: one PowerShell for all of them */
+function startsOf(pids) {
+  const live = pids.filter(lives);
+  if (process.platform !== "win32" || !live.length) return new Map(live.map((pid) => [pid, startedAtSync(pid)]));
+  const out = new Map(live.map((pid) => [pid, null]));
+  const each = `foreach ($id in ${live.map(Number).join(",")}) { try { "$id " + [Diagnostics.Process]::GetProcessById($id).StartTime.ToUniversalTime().Ticks.ToString() } catch { continue } }`;
+  let text;
+  try { text = execFileSync(powershell(), ["-NoProfile", "-NonInteractive", "-Command", each], { encoding: "utf8", windowsHide: true, timeout: QUERY_MS, cwd: os.tmpdir(), stdio: ["ignore", "pipe", "ignore"] }); } catch { text = ""; }
+  for (const [, pid, ticks] of text.matchAll(/^(\d+) (\d+)\r?$/gm)) out.set(Number(pid), Number((BigInt(ticks) - EPOCH_TICKS) / 10000n));
+  return out;
+}
+
 // Windows: derived from the clock, never a PowerShell child (it can outlast its timeout under load); Linux: a file read.
 let own;
 const ownStart = () => (own ??= process.platform === "win32"
@@ -78,4 +90,4 @@ const ownStart = () => (own ??= process.platform === "win32"
     return value;
   }));
 
-module.exports = { processStart, ownStart, sameStart, startedAtSync };
+module.exports = { processStart, ownStart, sameStart, startedAtSync, startsOf };

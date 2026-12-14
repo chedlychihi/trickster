@@ -41,7 +41,7 @@ function startBatch(root) {
   let data;
   try { data = JSON.parse(fs.readFileSync(historyFile(ctx), "utf8")); } catch { return; }
   if (!pending(data).length) return;
-  const env = require("./environment").scrubEnvironment(process.env, ctx.config.env.pass);
+  const env = require("../lib/own-temp").putBack(require("./environment").scrubEnvironment(process.env, ctx.config.env.pass), process.env); // #920: it outlives us
   delete env.NODE_OPTIONS;
   const child = require("node:child_process").spawn(process.execPath, [__filename, "--batch", ctx.root], {
     cwd: ctx.root, env, detached: true, windowsHide: true, stdio: "ignore",
