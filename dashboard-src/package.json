@@ -1,0 +1,12 @@
+{
+  "name": "trickster-dashboard-src",
+  "private": true,
+  "description": "Sources of the new dashboard (developing trickster only). Build: npm run build",
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "preact": "11.3.0",
+    "vite": "8.4.2"
+  }
+}

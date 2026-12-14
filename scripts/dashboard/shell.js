@@ -24,6 +24,7 @@ const MORE = [
   { path: "/runs", label: "Runs", icon: "play", wide: true },
   { path: "/changes", label: "What changed", icon: "spark", wide: true },
   { path: "/#inbox", label: "Inbox", icon: "inbox", inbox: true },
+  { path: "/new", label: "New dashboard", icon: "spark", wide: true }, // side by side until it replaces the old pages (new-dashboard.md, value 13)
 ];
 
 /** The sidebar's foot: whose clone this is */

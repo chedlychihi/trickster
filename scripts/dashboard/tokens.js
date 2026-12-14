@@ -12,12 +12,15 @@ const TOKENS = Object.freeze({
   "you-soft": "#1e1712", "you-line": "#4a3522", "you-pill": "#3a2a1a",
   "kind-feature": "var(--accent)", "kind-fix": "var(--muted)", "kind-docs": "#2fb5a5", "kind-other": "var(--muted)", colhead: "#b4bac4",
   mono: '"JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace',
+  main: "#111213", "r-frame": "12px", "side-w": "212px", "head-h": "56px", "strip-h": "46px", "rail-w": "46px", "t-fast": ".12s", "t-open": ".16s", // the new dashboard's frame (docs/specs/pictures/new-dashboard.html)
   s1: "4px", s2: "8px", s3: "12px", s4: "16px", s5: "24px", s6: "32px", radius: "10px",
   // font sizes and radii of the accepted #342 look (docs/specs/dashboard-components.md, Spec values); a new one adds a token
   ...Object.fromEntries([8, 10, 10.5, 11, 11.5, 12, 12.5, 13, 14, 14.5, 15, 16, 18].map((px, i) => [`fs-${i + 1}`, `${px}px`])),
   ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8].map((px, i) => [`r-${i + 1}`, `${px}px`])), "r-pill": "999px",
   ...Object.fromEntries(Object.entries(STAGE_MARKS).flatMap(([id, { colour, soft, ink }]) =>
     [[`stage-${id}`, colour], [`stage-${id}-soft`, soft], [`stage-${id}-ink`, ink]])),
+  // text of 4.5 contrast or more (#405, test/unit/dashboard-new-look.test.js): the marks' #7d828b gives 4.22 on their surface
+  "stage-hold-ink": "#8a8f98", "stage-done-ink": "#8a8f98",
 });
 
 const isThemeToken = (name) => typeof name === "string" && Object.hasOwn(TOKENS, name);
