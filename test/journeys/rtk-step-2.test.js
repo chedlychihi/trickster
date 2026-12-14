@@ -212,7 +212,7 @@ test("finding 5: the policy readers, parsed alone with a start of the test's own
   const found = policies((file, args) => { asked.push([file, ...args]); return args[1].startsWith("HKLM") ? line(JSON.stringify(settings)) : { status: 1, stdout: "" }; }, "win32");
   assert.deepEqual(found, [settings]);
   assert.equal(asked.length, 2, "HKLM and HKCU");
-  assert.ok(path.isAbsolute(asked[0][0]) && /reg(\.exe)?$/i.test(asked[0][0]), "reg by its full path");
+  assert.ok(path.win32.isAbsolute(asked[0][0]) && /reg(\.exe)?$/i.test(asked[0][0]), "reg by its full path");
   assert.deepEqual(policies(() => ({ status: 1, stdout: "" }), "win32"), [], "not there");
   assert.throws(() => policies(() => line("{ nope"), "win32"), "a value that is there and does not parse");
   assert.throws(() => policies(() => ({ error: new Error("blocked"), status: null }), "win32"), "reg cannot start: not the same as not there");
