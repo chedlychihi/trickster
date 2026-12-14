@@ -149,4 +149,4 @@ Checked: 13-12 at main 651152b13, main 651152b1: the settings uxFindings, planOr
 Critic 14-12 on values 7 and 8: spec-reviewer at f1dc6f7b, 3 findings (a program that outlives its starter loses its temp folder; empty project folders pile up; key and path length open) → Spec values 7 and 8
 
 ## Status
-agreed 13-12. Part 1 built (values 1, 2, 3 and 9). Part 2 (values 4 and 5, the sweep): built. Part 3 (value 6, lost `.git` file, #919): built.
+agreed 13-12. Part 1 built (values 1, 2, 3 and 9). Part 2 (values 4 and 5, the sweep): built. Part 3 (value 6, lost `.git` file, #919): built. Part 4 (values 7 and 8, own temp root, #920): built.

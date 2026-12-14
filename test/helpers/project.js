@@ -16,6 +16,11 @@ const minimalConfig = (extra = {}) => JSON.stringify({ version: 1, trickster: PI
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), "trickster home é ü "));
 process.env.HOME = HOME;
 process.env.USERPROFILE = HOME;
+// #920: the own temp root of this test process and of every trickster it starts (a --require in NODE_OPTIONS, forward slashes: Node reads
+// a backslash there as an escape) lies in the private home, so no sweep or run of a test touches the owner's real ~/.trickster/tmp
+process.env.TRICKSTER_TEST_ROOT = process.env.TRICKSTER_TEST_ROOT || path.join(HOME, "own temp root");
+process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS || ""} --require "${path.join(__dirname, "own-temp-root.js").replace(/\\/g, "/")}"`.trim();
+require("../../scripts/lib/own-temp").useRoot(process.env.TRICKSTER_TEST_ROOT);
 process.on("exit", () => { try { fs.rmSync(HOME, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
 
 /** git in a folder; throws on failure (stdout returned) */
