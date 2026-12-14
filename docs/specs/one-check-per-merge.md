@@ -116,4 +116,4 @@ Owner: agreed 14-12, values 4e7e8063, main d0c70181c
 
 ## Status
 
-Agreed 14-12, both critic reads worked in. Not built yet.
+Agreed 14-12, both critic reads worked in. Not built yet. Tests first: the branch's commit "Tests first: one full check per merge (#953) (failing)".
