@@ -129,7 +129,7 @@ function doctor() {
       lines.push(...require("../scripts/checks/doctor").laneNotes(state.top, config));
       lines.push(...require("../scripts/checks/doctor").tagNotes(state.top, config));
       lines.push(...require("../scripts/checks/doctor").ciNotes(config));
-      lines.push(...require("../scripts/checks/doctor").switchNotes(state.top), ...require("../scripts/checks/doctor").mapNotes(state.top, config));
+      lines.push(...require("../scripts/checks/doctor").switchNotes(state.top), ...require("../scripts/checks/doctor").mapNotes(state.top, config), ...require("../scripts/checks/doctor").workNotes(state.top, config));
       lines.push(...require("../scripts/install/plugin-settings").allowHint(state.top)); // #383: read only
       if (loaded.refused.length) configProblem = "override refused";
       try {
