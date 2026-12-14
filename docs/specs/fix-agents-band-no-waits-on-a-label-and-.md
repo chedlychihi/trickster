@@ -66,6 +66,7 @@ Critic: spec-reviewer 14-12 at 1cc804254, 4 findings
 - the fix is not proven → Status, Test plan
 - a waiting and a running label look the same: the owner's wish → Spec value 1
 - the claim about the earlier band had no source → dropped
+Owner: agreed 14-12, values 91c1d007, main d48cc2957
 
 ## Status
 
