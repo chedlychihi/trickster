@@ -90,9 +90,9 @@ function appendAgentRun({ state, config }, { input, mine, story, report, now = D
 }
 
 /** The agent rows that pass validation, newest first (the Runs page) */
-function readAgentRuns(state, now = Date.now()) {
+function readAgentRuns(state, now = Date.now(), limit = 50) {
   return readRows(path.join(state, "runs.jsonl")).filter((row) => row.kind === "agent" && Number.isFinite(Date.parse(row.at)))
-    .map((row) => ({ ...row, at: new Date(Math.min(Date.parse(row.at), now)).toISOString() })).reverse().slice(0, 50);
+    .map((row) => ({ ...row, at: new Date(Math.min(Date.parse(row.at), now)).toISOString() })).reverse().slice(0, limit);
 }
 
 module.exports = { appendAgentRun, readAgentRuns, tokensOf, sumUsage, outcomeOf, roleOk };
