@@ -12,7 +12,7 @@ const { cleanState } = require("../../scripts/lib/retention");
 const logText = (p, id, n) => fs.readFileSync(path.join(checksDir(p), `${id}.${n}.log`), "utf8");
 
 test("a slow part is followed piece by piece with nothing lost and nothing twice, whole lines only; its green log goes when it ends", { timeout: 120000 }, async (t) => {
-  const p = slowLane(t, [{ out: "alpha-1\nalpha-2\nhal" }, { gate: "one" }, { out: "f-line\nbeta-1\n" }, { gate: "two" }, { out: "gamma-1\n" }]);
+  const p = slowLane(t, [{ out: "alpha-1\nalpha-2\nhal" }, { gate: "one" }, { out: "f-line\nbeta-1\n" }, { gate: "two" }, { out: "gamma-1\n" }, { gate: "three" }]);
   const dashboard = await serve(t, p.main);
   const started = startCheck(t, p);
   const where = await running(p);
@@ -23,6 +23,8 @@ test("a slow part is followed piece by piece with nothing lost and nothing twice
   seen = await follow(dashboard, where, { from: seen.next, text: seen.text, until: (all) => all.includes("beta-1\n") });
   assert.equal(seen.text, "alpha-1\nalpha-2\nhalf-line\nbeta-1\n", "the line comes whole, once");
   p.open("two");
+  seen = await follow(dashboard, where, { from: seen.next, text: seen.text, until: (all) => all.includes("gamma-1\n") });
+  p.open("three"); // the part ends only now: a green part's log goes at once, so a last line printed at its end may never be read
   seen = await follow(dashboard, where, { from: seen.next, text: seen.text });
   assert.equal(seen.text, "alpha-1\nalpha-2\nhalf-line\nbeta-1\ngamma-1\n");
   assert.equal(seen.running, false);
