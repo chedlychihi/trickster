@@ -63,7 +63,7 @@ test('an error inside draws nothing and stops no agent', async ($, on) => {
 // #955 (docs/specs/agents-band-details-always-fits-its-plac.md): pages and the room of the open band
 async function many($: any, on: any, scroll: any = () => ({})) {
   let n = 0
-  on('ui.scroll', scroll) // the kit cannot supply contentRows/bodyRows; the sum is tested in node
+  on('ui.scroll', scroll)
   on('agent.spawn', () => ({ agentId: `a${n++}`, model: 'claude-opus-5-5' }) as never)
   on('clock.now', () => ({ value: 720000 }) as never)
   on('ui.status', () => ({ value: undefined }) as never)
@@ -160,5 +160,21 @@ test('the poll reads lastRequest.at; old waits vanish and a new request brings o
   await ui.redraw()
   expect(await rowsOf(ui)).toBe('data-row="old",data-row="busy"')
   expect((await picture(ui)).props.source).toMatch(/39 h 02/)
+  await ui.unmount()
+})
+
+test('wheel ticks arriving before the redraw take their overflow off once', async ($, on) => {
+  let id = ''
+  on('ui.render', ($: any, e: any, next: any) => { id = e.requestId; return next(e) })
+  await many($, on)
+  const ui = await place($, 14)
+  await ui.press({ key: 'details' } as never)
+  const before = await sizeOf(ui)
+  const wheel = () => $.ui.scroll({ component: 'AbovePrompt', requestId: id, offset: 0, contentRows: 14, bodyRows: 12 } as never)
+  await Promise.all([wheel(), wheel(), wheel()])
+  await ui.redraw()
+  const off = before - (await sizeOf(ui))
+  console.log('OFF', before, off)
+  expect(off > 0 && off <= 2 * 20).toBe(true) // 2 rows of 20 px, once
   await ui.unmount()
 })
