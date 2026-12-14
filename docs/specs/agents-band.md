@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# The agents band for every user (story #937, part #954)
+# The agents band for every user (story #937)
 
 Feature: above the message box stands who is working, on what and for how long, for every trickster user, in the desktop app, in VS Code and in the terminal, with no setup step.
 Targets: `docs/specs/pictures/agents-band-1.png@f3c3e83`, `-2.png@12d46a8`, `-3.png@1f7f038`, `-4.png@7562cb7` (owner confirmed)
