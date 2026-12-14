@@ -133,3 +133,26 @@ test("draft-read-gate 5: a newer draft read of other pictures after a good one i
   p.pictures("one"); // the head is back at the good pictures, but the newest read named other ones
   p.refused();
 });
+
+test("draft-read-gate 3b: agreed before, then new pictures committed: refused, naming the picture", { timeout: 300000 }, (t) => {
+  const p = board(t, { owner: "agreed" });
+  p.pictures("two");
+  p.refused();
+});
+
+test("draft-read-gate 3c: agreed before, its spec-agreed fact names a commit that left the branch: the Owner line's commit decides", { timeout: 300000 }, (t) => {
+  const p = board(t, { owner: "agreed" });
+  const gone = "0123456789abcdef0123456789abcdef01234567";
+  const recorded = p.record(1, "spec-agreed", { branch: "feature/x", commit: gone, spec: "docs/specs/ready-1.md", values: "00000000" });
+  assert.ok(!recorded?.error, JSON.stringify(recorded));
+  const done = p.agreed(1, "--agreed");
+  assert.equal(done.status, 0, `${done.stdout}${done.stderr}`);
+});
+
+test("draft-read-gate 5b: a Draft read line after the older verdict (a later commit with the new pictures) counts in its place", { timeout: 300000 }, (t) => {
+  const p = board(t);
+  p.verdict(p.ready);
+  const later = p.pictures("two");
+  p.line(later);
+  p.agreedOk();
+});

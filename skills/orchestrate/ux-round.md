@@ -31,14 +31,14 @@ A new or replaced page, section or flow takes the long way; a change inside one 
 2. The owner adds points and says what belongs, what is merged, what goes; each answer is a `decision` on the story word for word, carried in the next brief.
 3. `Research: <file>`: one clickable drawing from `ux-references`; nothing fresh: `trickster:researcher` first.
 4. Commit the pictures before the draft read (a critique by a run that did not draw); write its `Draft read: ux-reviewer <dd-mm> at <sha>` into `## Critique`: `spec-ready --agreed` refuses a screen story without it.
-5. A problem found: `Improve: <critique file>`, commit, then `Read again: <critique file>` by a run that did not improve it. At most two such rounds; what is left is told with the drawing. A redraw the owner asks for gets one more, outside the two.
+5. A problem found: `Improve: <critique file>`, commit, then `Read again: <critique file>` by a run that did not improve it. Then rewrite the `Draft read:` line to the new commit. At most two such rounds; what is left is told with the drawing. A redraw the owner asks for gets one more, outside the two.
 6. The owner sees the last drawing in the last question round.
 
 ## What is judged
 
 The look as it stands in the picture; four points in this order. Finish: parts that touch, sit crooked or come from another design (a browser's own scrollbar). Balance: space and density, full beside empty. Lead: one thing the eye meets first; how many colors and weights compete. Repetition: the same words or facts twice. Contrast and size of text count under the point they hurt. Use comes after the look, only when it stops the user. No real problem: say so. No scores. What `docs/rules/taste.md` decided and the dropped numbers of `## UX round` stay out.
 
-Sources: judge the screen beside 3 to 5 strong screens from different products, at least one of another kind (a chart, a timeline, a mail list), from `ux-references` and fresh ones (linked, never copied into the repository). A number that comes from one names it and what it does better. The result reads as one design, not a collage. A good new source goes into `docs/rules/ux-references.md` with the fix round; the owner's `taste.md` and look rules win.
+Sources: judge the screen beside 3 to 5 strong screens from different products, at least one of another kind (a chart, a timeline, a mail list), from `ux-references` and fresh ones (linked, never copied into the repository). A number that comes from one names it and what it does better. A good new source goes into `docs/rules/ux-references.md` with the fix round; the owner's `taste.md` and look rules win.
 
 ## The story's pictures
 

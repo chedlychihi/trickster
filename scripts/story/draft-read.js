@@ -37,13 +37,15 @@ function refusal(store, item, spec) {
   const facts = Facts.readFacts(store.factsFile).facts;
   const refs = [String(item.id), refOf(item.id, store.clone?.())];
   if (spec.critique?.owner) { // agreed before: the pictures of the commit that agreed it
-    const agreed = facts.findLast((one) => one.kind === "spec-agreed" && refs.includes(String(one.story)) && one.data?.spec === spec.key)?.data.commit
+    const fact = facts.findLast((one) => one.kind === "spec-agreed" && refs.includes(String(one.story)) && one.data?.spec === spec.key)?.data.commit;
+    const agreed = (inBranch(fact) ? fact : null) // a rebased-away commit falls through to the Owner line's commit
       || git("log", "-1", "--format=%H", "-G^Owner:", spec.ref, "--", spec.key).stdout.trim();
     if (agreed && holds(agreed)) return null;
   }
   const verdict = facts.findLast((one) => one.kind === "verdict" && refs.includes(String(one.story)) && one.data?.role === "ux-reviewer" && one.data.verdict === "APPROVED");
   const line = /^Draft read:\s*ux-reviewer\s+\S+\s+at\s+([0-9a-f]{7,40})\b/im.exec(lf(spec.text).split(/^## Critique\s*$/m)[1]?.split(/^## /m)[0] ?? "")?.[1];
-  const named = verdict ? verdict.data.sha : line;
+  const newer = verdict && line && inBranch(line) && inBranch(verdict.data.sha) && git("rev-parse", line).stdout.trim() !== String(verdict.data.sha).toLowerCase() && git("merge-base", "--is-ancestor", verdict.data.sha, line).status === 0;
+  const named = verdict && !newer ? verdict.data.sha : line; // a line after the verdict in the history replaces it
   if (named && holds(named)) return null;
   const why = named ? `its pictures are not those of ${String(named).slice(0, 9)}` : "no draft read";
   return `#${item.id}: the spec is not ready: ${files.join(", ")}: ${why}: start the ux-reviewer's draft read on them (commit the pictures first), then write "Draft read: ux-reviewer <dd-mm> at <sha>" into ## Critique`;
