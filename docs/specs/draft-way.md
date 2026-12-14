@@ -124,6 +124,7 @@ Critic: spec-reviewer 14-12 at b06f452a0, 8 findings
 - What must stay and what the build needs were lost → Spec value 1 (`Keeps:`) and 4 (`Needs for the build:`)
 - The order after the yes had no commands and broke their limits → Spec value 10
 - The scope and the size were open → Spec value 6, head, Not included
+Owner: recommended answers, unattended 14-12, values a69da255, main 62e26ac26
 
 ## Status
 
