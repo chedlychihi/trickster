@@ -99,7 +99,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     }, options));
     if (done === 0 && marked) {
       let hasSpec = true;
-      try { hasSpec = require("./spec-ready").findSpecs(store, S.find(store.read(), target.id).item).specs.size > 0; } catch { /* the check never locks */ }
+      try { hasSpec = require("./spec-ready").findSpecs(store, S.find(store.read(), target.id).item).specs.size > 0; } catch (error) { err(`warning: the spec lookup failed (${String(error.message).split("\n")[0].slice(0, 120)}); the next step is its spec`); }
       out(Ideas.next(target.id, typed.idea, hasSpec));
     }
     return done;
