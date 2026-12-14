@@ -14,6 +14,7 @@ const { cheapGates } = require("../checks/cheap-gates");
 const { recordBuilt } = require("../checks/tool-facts");
 const Status = require("../ship/status");
 const { appendRun } = require("../lib/runs");
+const { changedText } = require("./changed-text");
 const { checkRecord } = require("./check-record");
 const { slowestLine } = require("./slowest");
 const { isEndCheck, staticGreen, leaveOut, rowOf, audited } = require("./end-check");
@@ -185,7 +186,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const after = source(ctx.root);
     holdSource(ctx.root); // the end read: it judges the run and keys the saved green
     const unchanged = sourceVersion(ctx.root).fingerprint === content.fingerprint;
-    if (after.sha !== before.sha || after.dirty !== before.dirty) throw new Error("check source changed while running (HEAD or working tree); run check again");
+    if (after.sha !== before.sha || after.dirty !== before.dirty) throw new Error(`check source changed while running (${changedText(before, after)}); run check again`);
     if (!opts.noPost && !before.dirty && !opts.lane && unchanged) {
       // #677 A7: a narrowed run saves only the lanes run in full, is never complete and never posts the status
       Status.save(ctx, before.sha, checked.filter((lane) => !only[lane.name] && green(results.find((result) => result.name === lane.name))),

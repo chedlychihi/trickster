@@ -61,7 +61,7 @@ function shortOf(folder) {
   if (process.platform !== "win32") return null;
   if (shorts.has(folder)) return shorts.get(folder);
   const run = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `(New-Object -ComObject Scripting.FileSystemObject).GetFolder('${folder.replace(/'/g, "''")}').ShortPath`],
-    { encoding: "utf8", windowsHide: true, timeout: 30000 });
+    { encoding: "utf8", windowsHide: true, timeout: 30000, cwd: os.tmpdir() }); // its cache folder never lands in the checkout (#776)
   const short = String(run.stdout || "").trim();
   shorts.set(folder, /~/.test(short) && !/[^\x20-\x7e]/.test(short) ? short : null);
   return shorts.get(folder);
