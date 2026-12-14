@@ -9,7 +9,7 @@ Who: every project on the GitHub route (`prGate.ci` `github`).
 - An owner wants Windows on for PRs during a Windows job, and off again after it → Spec value 2
 - An owner wants to see which system runs when → Spec value 3
 - A project wants its own lasting choice → Spec value 1
-- An owner wants a PR never to merge because a needed system was switched off → Spec value 4
+- An owner wants to choose what a merge waits for, without a PR → Spec value 4
 - A builder's draft runs fewer systems than the finished PR → Spec value 5
 
 ## User journeys
@@ -18,7 +18,8 @@ First and daily:
 - 1. the owner runs `trickster profile --ci pr=linux,windows` 2. the next push of any PR runs both 3. `trickster profile` shows it → test: ci-systems
 - 1. `trickster profile --ci default` 2. the next run follows the config again → test: ci-systems
 Failure and recovery:
-- 1. the owner switches off a system a merge needs 2. the command refuses and names the required check → test: ci-systems
+- 1. the owner switches Linux off for PRs and Windows on 2. the next merge waits for Windows, and the command said so → test: ci-systems
+- 1. the owner asks for no system at all 2. the command refuses, nothing changed → test: ci-systems
 - 1. GitHub refuses the change (no rights, no network) 2. the command says so, nothing changed → test: ci-systems
 - 1. the stored value is broken 2. the run follows the config and says so in its plan → test: ci-systems
 Another person or machine:
@@ -28,10 +29,10 @@ Leaving and off:
 
 ## Spec values
 
-1. Four checks: `build` (a draft PR, #956), `pr` (an open PR), `main` (a push to the base branch) and `nightly`. A run by hand counts as `main`. The config says which systems each runs on: `prGate.ciSystems: { build, pr, main, nightly }`, each a list of `linux` and `windows` with at least one. Defaults, the same as today: `build` and `pr` `["linux"]`, `main` and `nightly` both. An unknown name or an empty list is a config error.
-2. One command changes it without a PR: `trickster profile --ci <check>=<linux|windows|linux,windows> …` (several at once), `trickster profile --ci default` takes the change away. GitHub holds it for everybody in the repository variable `TRICKSTER_CI_SYSTEMS` (JSON), with only the checks that were changed; the rest comes from the config. It asks with the Allow prompt of the other switches, a subagent only prints it, and Away holds it. It reads the variable right before it writes, reads it back and prints the table of value 3; of two people at the same moment the last one wins, and each sees the result. GitHub refuses or can't be reached: exit 1 with the reason, nothing changed. It counts from the next run; a running one goes on.
-3. `trickster profile` prints one line per check: its systems and where they come from (default, config, GitHub), and "needed by a merge" at a system value 4 keeps. GitHub not read: the config's line with "GitHub's own setting not read". The line of the check profile names the systems of `pr` instead of `ci.runs`; `ci.runs` itself stays as it is (an empty one still means "no GitHub run in this profile").
-4. A system whose check the base's `prGate.requiredChecks` names stays on in all four checks: the command refuses to switch it off and names the required check, and the run's plan puts it back when a stored value or the config leaves it out. So a check a merge needs is never skipped, also for a draft somebody marks ready on GitHub's page. A system that only the strict profile requires (`strict.ci.required`) is waited for when `pr` runs it, else not.
+1. No setting here needs a PR (the owner, 14-12: "no PR to change a setting"). Four checks: `build` (a draft PR, #956), `pr` (an open PR), `main` (a push to the base branch) and `nightly`. A run by hand counts as `main`. The config says which systems each runs on: `prGate.ciSystems: { build, pr, main, nightly }`, each a list of `linux` and `windows` with at least one; `merge`, a fifth list, says what a merge waits for (value 4). Defaults, the same as today: `build` and `pr` `["linux"]`, `main` and `nightly` both, `merge` the systems `prGate.requiredChecks` names. An unknown name or an empty list is a config error.
+2. One command changes it without a PR: `trickster profile --ci <build|pr|main|nightly|merge>=<linux|windows|linux,windows> …` (several at once), `trickster profile --ci default` takes the change away. GitHub holds it for everybody in the repository variable `TRICKSTER_CI_SYSTEMS` (JSON), with only the checks that were changed; the rest comes from the config. It asks with the Allow prompt of the other switches, a subagent only prints it, and Away holds it. It reads the variable right before it writes, reads it back and prints the table of value 3; of two people at the same moment the last one wins, and each sees the result. GitHub refuses or can't be reached: exit 1 with the reason, nothing changed. It counts from the next run; a running one goes on.
+3. `trickster profile` prints one line per check: its systems and where they come from (default, config, GitHub), and one line with what a merge waits for. GitHub not read: the config's line with "GitHub's own setting not read". The line of the check profile names the systems of `pr` instead of `ci.runs`; `ci.runs` itself stays as it is (an empty one still means "no GitHub run in this profile").
+4. Every system can be switched off, in every check; one always stays on. A merge waits for the systems of `merge` that `pr` runs. `pr` runs none of them: it waits for every system `pr` runs. So a merge always has at least one real green run, and a switch never leaves it waiting for a run that can't come; the command prints what merges wait for from now on. Other names in `prGate.requiredChecks` (a project's own checks) and `strict.ci.required` count as today, a system `pr` doesn't run aside. `trickster merge` reads the variable itself, at the start and once more at the last read; not readable: the config counts. A needed system whose job was skipped or never ran at that commit (the setting changed since, or a draft was made ready on GitHub's page) is not green: merge starts one full run as in value 5 and waits for it. Never read from a PR; only the owner's Allow prompt changes it.
 5. A draft runs `build`. When ship makes it a normal PR and `pr` has a system that `build` lacks, ship sets the label `trickster-full-check` after the PR is ready; the workflow's `labeled` trigger starts one full run, and ship says so. The label is there already: ship takes it off and sets it again, and the run that the first step starts is cut by the second. `pr` has nothing more than `build`: no label, no run (#956).
 6. The workflow: the plan job gets the variable (`vars.TRICKSTER_CI_SYSTEMS`) and the PR's draft state as environment values, as it gets the serial label today, and `trickster check --plan` prints `systems` beside `lanes`, from the event, these two and the config of the BASE commit: a PR can't choose its own systems. Each system's lanes run only when it is in the list. Its result job runs then, and also whenever the plan did not succeed, and is red in that case: fail closed. The plan's log has one line with the systems and their source. A variable that is missing, empty or broken: the config counts and the line says so.
 7. Ship, merge, the status and the dashboard read one source: the result job of a system is `skipping` at that commit. Then they say "off for this check", never red, pending, missing or "runs on main and nightly" by heart. The last finished run of a system stays its last real one, with its commit and age.
@@ -39,7 +40,7 @@ Leaving and off:
 
 ## Touches
 
-**Files and callers**: `scripts/install/trickster-ci-parallel.template.yml`, `scripts/install/ci-workflow.js` (the old text kept as a template), `.github/workflows/trickster-ci.yml`, new `scripts/lib/ci-systems.js` (the one reader: config, variable, needed systems), `scripts/lib/config.js`, `scripts/lib/config-ci.js` (strict adds only what `pr` runs), `scripts/lib/config-profiles.js` (the line), `scripts/profile/cli.js`, `scripts/lanes/plan-line.js`, `scripts/ship/profile-gate.js`, `scripts/ship/ci-result.js`, `scripts/ship/ship.js`, `scripts/dashboard/prs.js`, the shell guard's list of switches.
+**Files and callers**: `scripts/ship/ci-merge.js`, `scripts/ship/proof.js` and `scripts/ship/merge.js` (the list a merge waits for), `scripts/install/trickster-ci-parallel.template.yml`, `scripts/install/ci-workflow.js` (the old text kept as a template), `.github/workflows/trickster-ci.yml`, new `scripts/lib/ci-systems.js` (the one reader: config, variable, what a merge waits for), `scripts/lib/config.js`, `scripts/lib/config-ci.js` (strict adds only what `pr` runs), `scripts/lib/config-profiles.js` (the line), `scripts/profile/cli.js`, `scripts/lanes/plan-line.js`, `scripts/ship/profile-gate.js`, `scripts/ship/ci-result.js`, `scripts/ship/ship.js`, `scripts/dashboard/prs.js`, the shell guard's list of switches.
 **Old tests**: those of the workflow text, the profiles' table, the CI result lines.
 **Lanes**: unit, lib, install, ship, merge, docs.
 **Docs**: `docs/checks.md`, `docs/configuration.md`.
@@ -73,17 +74,17 @@ Config: `prGate.ciSystems`, optional, no migration. GitHub: the variable `TRICKS
 
 ## Test plan
 
-Threat model: a PR that switches off the check that would stop it; a broken or foreign value in the variable; a needed check skipped and taken for green.
-Journey ci-systems (`test/journeys/ci-systems.test.js`): the real commands with a fake `gh` run by node: switch on, shown, back to default; a needed system refused; no rights, no network; an old workflow file; ship with a draft whose `pr` has more (one label, after ready) and one with the same (no label).
-Rules (`test/unit/ci-systems.test.js`): the plan's output for the event of a draft, a ready PR, the label, a push, the nightly, a run by hand; a PR whose own config names other systems; variable, config, default per check; missing, empty and broken values; the needed system put back; strict's extra system; the workflow text (each system's condition, result jobs fail closed, the old text accepted); "off for this check" in ship, merge and dashboard; a subagent and Away can't switch.
+Threat model: a PR that switches off the check that would stop it; a broken or foreign value in the variable; a check a merge waits for skipped and taken for green; a subagent that loosens the gate.
+Journey ci-systems (`test/journeys/ci-systems.test.js`): the real commands with a fake `gh` run by node: switch on, shown, back to default; Linux off and Windows on, then a merge that waits for Windows only; no system at all refused; a merge after the setting changed (one full run, then merged); no rights, no network; an old workflow file; ship with a draft whose `pr` has more (one label, after ready) and one with the same (no label).
+Rules (`test/unit/ci-systems.test.js`): the plan's output for the event of a draft, a ready PR, the label, a push, the nightly, a run by hand; a PR whose own config names other systems; variable, config, default per check; missing, empty and broken values; what a merge waits for (each mix of `merge` and `pr`, never empty); a project's own required names; strict's extra system; the workflow text (each system's condition, result jobs fail closed, the old text accepted); "off for this check" in ship, merge and dashboard; a subagent and Away can't switch.
 Test files: `test/journeys/ci-systems.test.js`, `test/unit/ci-systems.test.js`
 First real run, on this repository: a draft with `build=linux,windows` (both run); the same PR after ship with `pr=linux,windows` and `build=linux` (one full run through the label); `--ci default`, and the next push to main runs as before.
 
 ## Critique
 
-Scope: the owner's words of 14-12.
+Scope: the owner's words of 14-12; the first version kept a needed system always on, the owner refused that limit.
 Critic: spec-reviewer 14-12 at 5e5042c95, 6 findings
-- strict's default and the meanings of `ci.runs` → Spec value 4
+- strict's default and the meanings of `ci.runs` → Spec value 3
 - a needed system left out by a draft → Spec value 4
 - an empty nightly is red → Spec value 1
 - how the plan gets its inputs, two people at once → Spec value 6
