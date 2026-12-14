@@ -141,6 +141,14 @@ test("auto-ship: two APPROVEDs in a row start one ship; the second sees the firs
   await until(() => p.watch() && fs.existsSync(path.join(p.state, "runs.jsonl")) && log(p).some((row) => row.kind === "ship"));
 });
 
+test("auto-ship: a built story with an open draft PR is shipped, not skipped (#956)", (t) => {
+  const p = approving(t);
+  fs.writeFileSync(p.env.FAKE_GH_FILE, JSON.stringify([{ number: 1, state: "OPEN", isDraft: true, headRefName: "feature/x", isCrossRepository: false }]));
+  p.env.TRICKSTER_AUTO_SHIP_EXEC = path.join(p.dir, "no such node", "node.exe"); // reaching the spawn is the proof
+  assert.equal(p.approve().status, 0);
+  assert.match(p.notes().join("\n"), /could not start/i);
+});
+
 // ---------- #375 (docs/specs/switch-part-a.md, Spec values 2 and 5): the heavy slot of a ship
 
 /** a Light-mode project (one heavy slot) whose feature/x is story #3, a ship blocker: first in the planner's rank */

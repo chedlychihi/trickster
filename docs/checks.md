@@ -65,7 +65,7 @@ no run at the pushed commit after 2 minutes is red.
 3 means "run the same command again". A green run at the pushed commit proves the build; the row adds `on: "github"`
 and the tested base. With GitHub on, affected tests are the only Windows tests before merge.
 Ship edits the draft, then ready, then the PR fact; unchanged commit/labels start no second run. Drafts stay Building;
-train and auto-ship skip them, merge refuses them, and the sweep names held/dropped drafts with their close command.
+the train skips them, auto-ship takes a built one, merge refuses them, and the sweep names held/dropped drafts with their close command.
 [Full contract](specs/builder-check-on-github.md).
 
 Two more work-profile knobs (#855) steer the plan, not the checks: `planOrder` (`track`, default, or `gain`) is the path's order after ship-blockers, stories in progress and the ones others wait on;

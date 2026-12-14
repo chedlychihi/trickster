@@ -27,25 +27,14 @@ function busy(store, id, worktree, branch, except = null) {
   return null;
 }
 
-/** A fresh draft read; null means GitHub is unread, so the existing local ship checks decide. */
-function draftOnGithub(root, branch) {
-  try {
-    const repo = require("./context").originRepo(root);
-    const prs = require("../lib/gh").ghJson(["pr", "list", ...(repo ? ["--repo", repo] : []), "--state", "open", "--head", branch,
-      "--json", "headRefName,isDraft,isCrossRepository"], { cwd: root, timeout: 10000 });
-    return prs?.some((one) => one.isDraft && !one.isCrossRepository && one.headRefName === branch);
-  } catch { return null; }
-}
 
 /** Starts the ship of story `id` or says why not → the line for the story's log */
 function autoShip(root, store, id, except = null) {
   const story = store.read().items.find((one) => one.id === id);
-  if (require("../story/draft-prs").forStory(story, require("../story/view").readView(store.dir))) return "";
   if (story?.link?.pr) return `auto-ship: PR #${story.link.pr} is already linked; not shipped again`;
   const handoff = readHandoff(store.dir, id);
   if (!handoff || handoff.status === "BLOCKED" || !fs.existsSync(handoff.worktree || "") || !fs.existsSync(handoff.prBody || ""))
     return `auto-ship: no shippable hand-off saved; ship it by hand (trickster ship --story ${id})`;
-  if (draftOnGithub(root, handoff.branch)) return "";
   const why = busy(store, id, handoff.worktree, handoff.branch, except); // except: the reviewer whose own verdict command asks (still running)
   if (why) return `auto-ship: ${handoff.branch} skipped: ${why}`;
   let outcome = "running";
