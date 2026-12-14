@@ -103,6 +103,7 @@ Critic: spec-reviewer 14-12 at 30327dc9f, 8 findings
 - The start text already comes back after a compaction → Spec value 7: the core goes into `workflow.md`
 - A setting of a profile or of the person → Spec value 6: stays in the profile, per clone, as the owner wants every such value; no migration
 - Missing tests → Test plan: frames, BLOCKED, the count, learn off
+Owner: agreed 14-12, values c5e5a851, main 62e26ac26
 
 ## Status
 
