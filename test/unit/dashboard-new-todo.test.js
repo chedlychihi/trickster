@@ -20,12 +20,22 @@ test("plan.todo: the planner's six next stories first, then each track in the tr
   const { where, late } = project(t);
   const state = await stateOf(await serve(t, where.main));
   const todo = state.plan.todo;
-  assert.deepEqual(groups(todo), ["next", "late", "other"]);
+  assert.deepEqual(groups(todo), ["next", "speed", "late", "other"]);
   assert.equal(todo.filter((one) => one.group === "next").length, 6, "the planner's path is six stories long");
-  assert.deepEqual(todo.filter((one) => one.group !== "other").map((one) => one.id), late, "the track's stories, in the planner's order");
+  assert.deepEqual(todo.filter((one) => ["next", "late"].includes(one.group)).map((one) => one.id), late, "the track's stories, in the planner's order");
   assert.deepEqual(todo.filter((one) => one.group === "late").map((one) => one.id), late.slice(6));
-  assert.deepEqual(todo.filter((one) => one.group === "other").map((one) => one.id), [4, 10, 11, 13, 1, 2, 3], "the fixture's loose stories stand last, under Other; the three main stories the planner leaves out come after the ranked ones");
+  assert.deepEqual(todo.filter((one) => one.group === "other").map((one) => one.id), [4, 11, 13, 1, 2, 3], "the fixture's loose stories stand last, under Other; the three main stories the planner leaves out come after the ranked ones");
   assert.ok(state.plan.tracks.some((track) => track.id === "late"), "the group's id is a track of the plan, so the page can name it");
+});
+
+test("plan.todo: an open plan's stories come first in the plan's own order; a part stands in its main story's track", { timeout: 120000 }, async (t) => {
+  const { where, late } = project(t);
+  const part = add(where, { title: "A part", kind: "chore", parent: late[7] }).id;
+  where.store.change((list) => ({ list: { ...list, batch: { name: "Now", goal: "", at: new Date().toISOString(), ids: [late[5], 10, late[0]] } } }));
+  const todo = (await stateOf(await serve(t, where.main))).plan.todo;
+  assert.deepEqual(todo.filter((one) => one.group === "next").map((one) => one.id), [late[5], 10, late[0]]);
+  assert.equal(todo.find((one) => one.id === part).group, "late");
+  assert.ok(!todo.some((one) => one.id === 10 && one.group === "other"), "a story stands once");
 });
 
 test("plan.todo: a story that leaves To do leaves the list; the stories behind it move up", { timeout: 120000 }, async (t) => {

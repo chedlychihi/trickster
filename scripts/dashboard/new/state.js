@@ -11,7 +11,7 @@ const OUT = ["inbox", "done", "hold"];
 
 const kept = new Map(); // dir -> { sig, order }: the ranking follows the same files as `plan` (planData), so it is worked out once per change
 
-/** The To do column's order, owner 14-12: [{ id, group }]; group "next" (what the plan does next, `place` 1..n), a track's id, or "other" */
+/** The To do column's order, owner 14-12: [{ id, group }]; group "next" (the open plan's stories in its own order; without one, the planner's path), a track's id (a part stands with its main story), or "other" */
 function todoOrder(state, ids) {
   const dir = state.store.dir, sig = `${require("../state-cache").filesSignature(dir)}|${ids.join(",")}`, old = kept.get(dir);
   if (old?.sig === sig) return old.order;
@@ -19,10 +19,12 @@ function todoOrder(state, ids) {
   const ranked = planner.rankPath(state.list, { facts: localFacts(state.store), store: state.store, config: state.config, ...planner.knobsOf(state) });
   const known = ranked.all.map((entry) => entry.id).filter((id) => ids.includes(id));
   const rank = [...known, ...ids.filter((id) => !known.includes(id))]; // a story the planner leaves out (a main story with parts, a loop) stands last of its group
-  const next = new Set(ranked.path.map((entry) => entry.id).filter((id) => rank.includes(id)));
+  const plan = (state.list.batch?.ids || []).filter((id) => ids.includes(id));
+  const next = new Set(plan.length ? plan : ranked.path.map((entry) => entry.id).filter((id) => rank.includes(id)));
   const tracks = (readPlan(dir).tracks || []).filter((track) => !track.retiredAt);
-  const trackOf = (id) => tracks.find((track) => track.stories.includes(id))?.id;
-  const order = [...rank.filter((id) => next.has(id)).map((id) => ({ id, group: "next" })),
+  const parentOf = new Map(state.list.items.map((item) => [item.id, item.parent]));
+  const trackOf = (id) => [id, parentOf.get(id)].map((one) => tracks.find((track) => track.stories.includes(one))?.id).find(Boolean);
+  const order = [...[...next].map((id) => ({ id, group: "next" })),
     ...tracks.flatMap((track) => rank.filter((id) => !next.has(id) && trackOf(id) === track.id).map((id) => ({ id, group: track.id }))),
     ...rank.filter((id) => !next.has(id) && trackOf(id) === undefined).map((id) => ({ id, group: "other" }))];
   kept.set(dir, { sig, order });
