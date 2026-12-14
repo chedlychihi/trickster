@@ -76,3 +76,5 @@
 .gh{margin:12px 2px 2px;font-size:var(--fs-8);font-weight:600;color:var(--muted)}
 .gh:first-child{margin-top:0}
 .place{margin-left:auto;font-size:var(--fs-8);color:var(--muted);font-variant-numeric:tabular-nums}
+.pg{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:var(--fs-8);color:var(--muted);font-variant-numeric:tabular-nums}
+.pg .bar{flex:1;margin-top:0}

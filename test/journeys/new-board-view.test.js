@@ -64,6 +64,14 @@ test("under the needs: one strip each for the plan, the check and the agents, wi
   assert.equal(two.$('[data-need="2"]').hasAttribute("open"), false, "a needs row starts closed");
 });
 
+test("a card of a story with steps shows a small bar and 'n of m'; one without steps shows none", { timeout: 120000 }, async (t) => {
+  const where = sample(t).where;
+  patch(where, 1, { steps: [{ id: 1, text: "first", done: true }, { id: 2, text: "second", done: false }, { id: 3, text: "third", done: false }], nextStep: 4 });
+  const page = await board(t, await serve(t, where.main));
+  assert.match(words(cardOf(page, 1).querySelector("[data-card-progress]")), /1 of 3/);
+  assert.equal(cardOf(page, 2).querySelector("[data-card-progress]"), null, "no steps, no bar");
+});
+
 test("the plan strip shows its tracks as progress with their numbers", { timeout: 120000 }, async (t) => {
   const where = statusProject(t);
   const dashboard = await serve(t, where.main);

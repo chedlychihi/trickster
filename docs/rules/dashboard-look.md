@@ -54,6 +54,10 @@ Deltas only for this repo's dashboard, drawn in `docs/specs/pictures/dashboard-p
 - Needs you: a popover under the header pill with the question, an answer box, Open and Answer; the same box sits
   in the peek. (Mock states: the board has no story that needs an answer today.)
 
+## New Board (`/new`, #939)
+
+Needs rows, then three strips (Plan, Checks, Agents) that open in place, then one column per stage; empty stages are one 46 px rail. A card holds the pill, the short title, the first sentence, labels, a small step bar with "n of m" where a story has steps, and its age. The To do column has small heads (Next in the plan, a track, Other). Loading is the three strips and grey cards, no Done strip.
+
 ## New frame (`/new`, #405)
 
 Sidebar 212 px, header 56 px, the page in a 12 px rounded panel; loading is grey blocks of the page's layout without motion; a lost connection is a red line in the header, never a shift. Values come from `docs/specs/pictures/new-dashboard.html`, by name from `tokens.js`.

@@ -65,7 +65,7 @@ Leaving and off:
 11. Every control does what it says, or is not there. One table in the code lists the controls with their address; a test clicks each one in a page with sample data and fails on one without a result. Keys shown on screen work; a window takes the focus, holds it and gives it back; everything is reachable by keyboard; text has a contrast of 4.5 or more. A browser without the key reads everything; its controls are off, with one line why.
 12. States, each with a picture: loading, nothing to do, many, one action failed (the reason, the row as before), connection lost (a red line over the page, nothing shifts, answers are off and say so), back again.
 13. Side by side: until it replaces the old one, a new page opens at `/new…` and the old menu links to it. The new Board takes `/` when the story window and the Inbox are complete too, so no key or answer of today is missing for a day; Checks gets its address when its part ships. A part that is not complete replaces nothing.
-14. Parts, each one PR, in this order: 0 the exception (#948), released and installed here before 2; 1 data (#947), the old pages stay as they are; 2 base (#405); 3 Board (#939), after 1 and 2; 4 story window (#940); 5 Inbox (#941), then the swap of `/`; 6 Checks (#942), after 1 and 2; 7 finish (#943).
+14. Parts, each one PR, in this order: 0 the exception (#948), released and installed here before 2; 1 data (#947), the old pages stay as they are; 2 base (#405); 3 Board (#939), after 1 and 2; 4 story window (#940); 5 Inbox (#941), then the swap of `/`; 6 Checks (#942), after 1 and 2; 7 finish (#943). The drawing's "+ Idea" button comes with the Inbox (#941) and "Group by" with the finish (#943); the Board of #939 has neither.
 15. A part is complete when the ux-reviewer's picture check says it matches its pictures, the owner looked at it, and its old to-dos are done or closed.
 
 ## Compare list
@@ -97,7 +97,7 @@ Not applied: data per page
 
 ## Rollout
 
-Part by part, each in a dev version. Undo: `trickster update --rollback`; the old pages stay until the finish.
+Part by part, each in a dev version. Undo: `trickster update --rollback`; the old pages stay until the finish. Owner, 14-12: the installed-size ceiling is raised from 2,704,694 to 2,840,000 bytes (`.trickster-baselines/budgets.json`) until #943 deletes the old pages; then at most 2,704,694 again.
 
 ## Contract
 
@@ -142,5 +142,5 @@ Owner: agreed 14-12, values c01fe64c, main d48cc2957
 
 ## Status
 
-Base (#405) built: `/new` with the frame (menu, head, state's age, loading, connection lost and back), the shared parts, the build in `dashboard-src/`. The Board (#939) is built and green in its tests; its installed size is over the ceiling (owner's call), the first real run with pictures and the times of value 10 are in the PR.
+Base (#405) built: `/new` with the frame (menu, head, state's age, loading, connection lost and back), the shared parts, the build in `dashboard-src/`. The Board (#939) is built and green in its tests; the ceiling was raised (Rollout), the first real run's pictures and times are in the PR.
 Frame wording that differs between this drawing and the corrected copy of drawing 5 (the lost line's text, the loading strips) stands in `dashboard-src/shared/Lost.jsx` and `Skeleton.jsx`, one place each.

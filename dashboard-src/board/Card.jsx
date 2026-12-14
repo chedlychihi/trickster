@@ -28,6 +28,7 @@ function CardView({ row, facts, column, edge, now, place }) {
       <div class="ti" data-card-title>{titleOf(row)}</div>
       {row.about ? <div class="ds" data-card-about>{row.about}</div> : null}
       {labels.length > 0 && <div class="lb" data-card-labels>{labels}</div>}
+      {row.progress ? <div class="pg" data-card-progress><span class="bar" role="img" aria-label={`${row.progress.done} of ${row.progress.all} steps`}><i style={{ width: `${Math.round((row.progress.done / row.progress.all) * 100)}%` }} /></span>{row.progress.done} of {row.progress.all}</div> : null}
       <div class="ft"><Icon name={KIND_ICON[row.kind] || "dots"} size={14} />{row.route?.path === "risky" && <Icon name="risk" size={14} />}<time>{ago(row.updatedAt || row.addedAt, now)}</time></div>
     </a>
   );
