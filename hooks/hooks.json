@@ -1,5 +1,6 @@
 {
   "description": "Thin hooks: each runs the pinned package's `trickster hook <name>` (hooks/pinned.js).",
+  "modules": ["./band/register.tsx"],
   "hooks": {
     "SessionStart": [
       {

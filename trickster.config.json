@@ -40,7 +40,9 @@
         "test/orchestrate-skill.test.js",
         "test/docs/**",
         "test/journeys/docs-structure.test.js",
-        "test/journeys/short-messages-texts.test.js"
+        "test/journeys/short-messages-texts.test.js",
+        "test/journeys/draft-way-texts.test.js",
+        "test/journeys/regroup-texts.test.js"
       ],
       "testGlob": [
         "test/dev-config-format.test.js",
@@ -59,7 +61,9 @@
         "test/orchestrate-skill.test.js",
         "test/docs/**/*.test.js",
         "test/journeys/docs-structure.test.js",
-        "test/journeys/short-messages-texts.test.js"
+        "test/journeys/short-messages-texts.test.js",
+        "test/journeys/draft-way-texts.test.js",
+        "test/journeys/regroup-texts.test.js"
       ]
     },
     {
@@ -280,7 +284,8 @@
         "test/journeys/list-notes.test.js",
         "test/journeys/list-notes-batch.test.js",
         "test/journeys/list-notes-guards.test.js",
-        "test/journeys/short-messages-count.test.js"
+        "test/journeys/short-messages-count.test.js",
+        "test/journeys/draft-read-gate.test.js"
       ],
       "testGlob": [
         "test/phase3-stories.test.js",
@@ -373,7 +378,8 @@
         "test/journeys/list-notes.test.js",
         "test/journeys/list-notes-batch.test.js",
         "test/journeys/list-notes-guards.test.js",
-        "test/journeys/short-messages-count.test.js"
+        "test/journeys/short-messages-count.test.js",
+        "test/journeys/draft-read-gate.test.js"
       ]
     },
     {
@@ -852,6 +858,7 @@
         "test/journeys/code-map-limits.test.js",
         "test/journeys/code-map-notes.test.js",
         "test/journeys/code-map-close.test.js",
+        "test/journeys/agents-band.test.js",
         "test/parallel-builds-config.test.js",
         "test/lane-guard.test.js",
         "test/refinement-round.test.js",
@@ -986,6 +993,7 @@
         "test/journeys/code-map-limits.test.js",
         "test/journeys/code-map-notes.test.js",
         "test/journeys/code-map-close.test.js",
+        "test/journeys/agents-band.test.js",
         "test/parallel-builds-config.test.js",
         "test/lane-guard.test.js",
         "test/refinement-round.test.js",

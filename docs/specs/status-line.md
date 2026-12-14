@@ -12,6 +12,7 @@ Goal: the terminal shows who is working, with no step anyone has to remember.
    (`4m`, `1h04`; orange from 30 min, red from 60).
 3. Agents sit in columns of fixed width, as many as `COLUMNS` fits (at least one; unknown width: one), at most 5 rows,
    then `+N more`. A long role is cut with an ellipsis. No agent: only the first line.
+   Each agent row and the `+N more` line start with an invisible mark (SGR `22;55`), so the agents band (`docs/specs/agents-band.md`) takes them out while it draws the same agents.
 4. Every shown text has its control characters removed. Bad input, no config or an unreadable list never prints an
    error: what can be shown is shown, exit 0.
 5. The command is `node "<main checkout>/<state>/githooks/pinned.js" statusline`, so it runs the verified pinned copy
