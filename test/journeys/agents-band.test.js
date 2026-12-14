@@ -9,6 +9,12 @@
 //             started: ms|null, ended: ms|null, backgroundTaskId?: string }   (backgroundTaskId set = a background command, no role)
 //   render(entries, now, { surface: terminal|desktop|vscode|mobile, width: px (terminal: columns), open: Details? })
 //     -> null (nothing to show or any error) | { kind: "svg", source, alt, more: N } | { kind: "text", lines: [string] }
+// #955 (docs/specs/agents-band-details-always-fits-its-plac.md): view also takes maxRows (rows of the place, 20 px each; missing: five rows),
+//   page (0 is the first; past the last shows the last) and over (rows taken off the room, from the app's ui.scroll report). The open answer
+//   also gives pages (N >= 1), more (rows on the other pages) and height (px of the whole drawing, never above the room of Spec value 1,
+//   save the one row that always stands, then without the head). Two lines per agent (a model part) while all fit, else one line (no model
+//   part, every part of a row at the same y). "+N more" is a button of the module, not a part of the picture when open.
+//   An entry may carry lastRequest (ms): a waiting one with nothing sent for 60 minutes (else since its start) is left out everywhere.
 //   svg: a label is <g data-agent=id data-state=run|wait|done|failed|stopped data-line=n>, a Details row <g data-row=id ...>; parts are
 //   <text data-part=role|story|job|model|time|state|more|head>; data-icon (role), data-state-icon (hourglass|check|x|square),
 //   data-chip (filled|outlined). cutAgentRows(text) takes the status line's marked agent rows out of its stdout and leaves the rest.
@@ -18,7 +24,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, project, minimalConfig } = require("../helpers/project");
-const { M, NOW, load, entry, ended, groups, wholePart, bare, width, painted } = require("../helpers/band-view");
+const { M, NOW, load, entry, ended, groups, wholePart, bare, width, painted, room, pagesOf } = require("../helpers/band-view");
 
 const two = () => [entry({ id: "a1" }), entry({ id: "a2", role: "trickster:security-reviewer", job: "Review the diff", story: "#921", started: NOW - 3 * M })];
 const drawn = async (list, view, now = NOW) => (await load("draw.mjs")).render(list, now, { surface: "desktop", width: 640, ...view });
@@ -52,7 +58,7 @@ test("a Details row says usually N min once two agents of the role ended, workin
   }
 });
 
-test("seven at once: at most two lines, +N more hides running and done first, Details shows five rows then +N more", { timeout: 120000 }, async () => {
+test("seven at once: at most two lines, +N more hides running and done first, Details without a place shows five rows on two pages", { timeout: 120000 }, async () => {
   const order = ["f", "s", "w", "r1", "r2", "r3", "d"];
   const thin = await drawn(SEVEN(), { width: 320 });
   const labels = groups(thin.source, "data-agent");
@@ -63,9 +69,9 @@ test("seven at once: at most two lines, +N more hides running and done first, De
   assert.deepEqual(wholePart(thin.source, "more"), [`+${thin.more} more`]);
   const open = await drawn(SEVEN(), { open: true });
   assert.deepEqual(groups(open.source, "data-row").map((g) => g.id), order.slice(0, 5));
-  assert.deepEqual([open.more, wholePart(open.source, "more")], [2, ["+2 more"]]);
-  // #954: a band taller than its place takes the wheel from the chat: Details shows what fits, one row at least
-  for (const [maxRows, shown] of [[40, 5], [14, 2], [3, 1]]) {
+  assert.deepEqual([open.more, open.pages, wholePart(open.source, "more")], [2, 2, []], "#955: +N more is the module's button, not a text of the picture");
+  // #954: a band taller than its place takes the wheel from the chat: Details shows what fits, one row at least (#955; before: 5, 2, 1 rows)
+  for (const [maxRows, shown] of [[40, 7], [14, 6], [3, 1]]) {
     const low = await drawn(SEVEN(), { open: true, maxRows });
     assert.deepEqual([groups(low.source, "data-row").length, low.more], [shown, 7 - shown], `${maxRows} rows of place`);
   }
