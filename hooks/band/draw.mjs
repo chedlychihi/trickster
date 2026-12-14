@@ -20,12 +20,12 @@ const LIGHT = ".rg{fill:#f1f1ef}.s{fill:#161616}.tm{fill:#4a4a4a}.hd{fill:#62666
 const toneCss = (tones, dark) => [...tones].map((t) => `.g-${t}{fill:${TONES[t][dark ? 1 : 3]}}.x-${t}{color:${TONES[t][dark ? 0 : 2]}}`).join("");
 const svgOf = (w, h, tones, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><style>text{font:12px "Segoe UI",system-ui,sans-serif;fill:currentColor}.b{font-weight:600}${DARK}${toneCss(tones, true)}@media(prefers-color-scheme:light){${LIGHT}${toneCss(tones, false)}}</style>${body}</svg>`;
 
-const WORD = { run: "working", wait: "waits", done: "done", failed: "failed", stopped: "stopped" };
+const WORD = { run: "working", done: "done", failed: "failed", stopped: "stopped" };
 const icon = (name, x, y, k, cls, extra = "") => `<g ${extra} class="${cls}" transform="translate(${r1(x)} ${r1(y)}) scale(${k})" fill="none" stroke="currentColor" stroke-width="${r1(1.6 / k)}" stroke-linecap="round" stroke-linejoin="round"><path d="${ROLE_ICONS[name]}"/></g>`;
 const stateIcon = (name, x, y, cls) => `<g data-state-icon="${name}" class="${cls}" transform="translate(${r1(x)} ${r1(y)})" fill="${STATE_ICONS[name][1] ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${STATE_ICONS[name][0]}"/></g>`;
 const text = (part, x, y, s, cls = "", more = "") => `<text data-part="${part}" x="${r1(x)}" y="${y}" class="${cls}" ${more}>${esc(s)}</text>`;
 
-/** The state at x (left edge), baseline y: [svg, width]. `long`: the words of Details; thin: `waits`, no word for running */
+/** The state at x (left edge), baseline y: [svg, width]. `long`: the words of Details; a label has none for running and waiting */
 function stateBit(row, x, y, long) {
   const { state } = row;
   if (state === "run") {
@@ -36,7 +36,7 @@ function stateBit(row, x, y, long) {
     }
     return [`<circle cx="${r1(x + 3)}" cy="${y - 4}" r="3" class="x-${row.role.tone}" fill="currentColor"/>${text("state", x + 10, y, "working", "tm")}`, 10 + tw("working")];
   }
-  const word = state === "wait" && long ? "waits for its own work" : WORD[state];
+  const word = state === "wait" ? "waits for its own work" : WORD[state];
   const ic = { wait: "hourglass", done: "check", failed: "x", stopped: "square" }[state];
   if (state === "wait" || state === "done") return [`${stateIcon(ic, x, y - 10, state === "wait" ? "wt" : "dn")}${text("state", x + 16, y, word, `b ${state === "wait" ? "wt" : "dn"}`)}`, 16 + tw(word)];
   const w = 3 + 11 + 3 + tw(word) + 4, filled = state === "failed";
@@ -51,7 +51,7 @@ function label(item, x, y, line, cap) {
   if (!item.count) { body += text("role", cx, 17.5, row.role.name, `b x-${t}`); cx += tw(row.role.name, 12.3) + 4; }
   if (what) { body += text(row.story && !item.count ? "story" : "job", cx, 17.5, what, row.story && !item.count ? "b s" : "s"); cx += tw(what) + 8; }
   let end;
-  if (row.state === "run") end = row.time ? [text("time", cx, 17.5, row.time, "tm"), tw(row.time)] : ["", -8];
+  if (row.state === "run" || row.state === "wait") end = row.time ? [text("time", cx, 17.5, row.time, "tm"), tw(row.time)] : ["", -8];
   else end = stateBit(row, cx, 17.5, false);
   return [`<g data-agent="${esc(row.id)}" data-state="${row.state}" data-line="${line}" transform="translate(${r1(x)} ${line * 32})"><rect class="g-${t}" width="${r1(cx + end[1] + 4)}" height="26" rx="7"/>${body}${end[0]}</g>`, cx + end[1] + 4];
 }
@@ -133,7 +133,7 @@ export function render(entries, now, view) {
     const width = Math.max(240, Math.min(720, view.width || 640));
     const tones = new Set(rows.map((r) => r.role.tone));
     const part = view.open ? detail(rows, width) : thin(rows, width);
-    return { kind: "svg", source: svgOf(width, part.height, tones, part.body), alt: `${plain(headOf(rows))}. ${wordsOf(rows)}`, more: part.hidden };
+    return { kind: "svg", width, height: part.height, source: svgOf(width, part.height, tones, part.body), alt: `${plain(headOf(rows))}. ${wordsOf(rows)}`, more: part.hidden };
   } catch {
     return null;
   }

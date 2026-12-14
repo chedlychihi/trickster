@@ -115,8 +115,8 @@ async function abovePrompt($: any, e: any, next: any) {
         ))}
       </Box>
     ) : (
-      <Box flexDirection="row" alignItems="flex-end" gap={1}>
-        <ui.Svg source={out.source} alt={out.alt} />
+      <Box key="band" flexDirection={open ? 'column' : 'row'} alignItems={open ? undefined : 'flex-end'} gap={1}>
+        <ui.Svg source={out.source} alt={out.alt} width={out.width} height={out.height} />
         <ui.Button key="details" plain label={open ? 'Less' : 'Details'} onPress={() => update($, details, (v: boolean) => !v)} />
       </Box>
     )
