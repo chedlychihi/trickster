@@ -68,6 +68,14 @@ Leaving and off:
 14. Parts, each one PR, in this order: 0 the exception (#948), released and installed here before 2; 1 data (#947), the old pages stay as they are; 2 base (#405); 3 Board (#939), after 1 and 2; 4 story window (#940); 5 Inbox (#941), then the swap of `/`; 6 Checks (#942), after 1 and 2; 7 finish (#943). "+ Idea" comes with the Inbox, "Group by" with the finish.
 15. A part is complete when the ux-reviewer's picture check says it matches its pictures, the owner looked at it, and its old to-dos are done or closed.
 
+## Story window (#940)
+
+Owner 14-12: the three parts that had no picture are drawn, not cut; "Build this". The states are in the drawing (`#story-todo`, `#story-collect`, `#story`).
+
+- Start prompt: a To do story shows the prompt with Copy in place of the old button. With a job card it is the card's brief line, else "Start story #N (title) with trickster: spec first, then failing tests, then the build."
+- Codex: the job's changes are a list (file, lines added and removed, new or deleted), a file opens its diff. Collecting is the command to copy with its no-sandbox warning, never a button; the Board's row under "Needs you" shows the same command.
+- Agent runs: one row per run with role, time, duration, outcome, input and output tokens; a running one says so; tokens not recorded show "–"; cache tokens are not shown.
+
 ## Compare list
 
 - Every page and state: take the target (the owner, 14-12, on drawing 5: "yes, build it"); the page itself with every state is `docs/specs/pictures/new-dashboard.html` (#<state> after the address)

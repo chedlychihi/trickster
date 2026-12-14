@@ -221,6 +221,23 @@ body.ld #jump{visibility:hidden}
 header h1,#sub,#jump,#ideab{white-space:nowrap;flex:none}
 .swrap{flex:0 1 260px;min-width:190px}
 @media (max-width:1340px){header .lost .why{display:none}}
+
+.pt{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.pt>pre{margin:0;padding:12px 14px;font:12.5px/1.6 Consolas,ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text);user-select:all}
+.pt>.ptbar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line)}.pt>.ptbar .btn{flex:none}
+.hint{color:var(--faint);font-size:12.5px;line-height:1.45}
+.cxf{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}.cxf details{display:block;margin:0;padding:0;border-radius:0;background:none}.cxf>*+*{border-top:1px solid var(--line)}
+.cxf summary,.cxf .morefiles{display:grid;grid-template-columns:12px minmax(0,1fr) auto 36px 36px;gap:8px;align-items:center;padding:7px 14px;min-height:34px;width:100%;text-align:left}
+.cxf summary:hover,.cxf .morefiles:hover{background:var(--card-h)}.cxf summary .chev{width:12px;height:12px;transition:transform .14s}.cxf details[open]>summary .chev{transform:rotate(90deg)}
+.cxf .f{font:12.5px Consolas,ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cxf .f i{font-style:normal;color:var(--faint)}
+.cxf .p,.cxf .m{font-size:12px;text-align:right;font-variant-numeric:tabular-nums}.p{color:var(--green-ink)}.cxf .m{color:var(--red-ink)}
+.diff{margin:0;padding:8px 0;font:12px/1.6 Consolas,ui-monospace,monospace;background:var(--main);overflow-x:auto}.diff span{display:block;padding:0 14px;white-space:pre}.diff .a{background:var(--green-soft);color:var(--green-ink)}.diff .d{background:var(--red-soft);color:var(--red-ink)}.diff .h{color:var(--faint)}
+.cxf .morefiles{display:block;color:var(--muted)}
+h3 .r{margin-left:auto}
+.runs{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.runs>*{display:grid;grid-template-columns:18px minmax(0,1fr) 62px 56px 56px;gap:8px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);width:100%;text-align:left;font-variant-numeric:tabular-nums}
+.runs>*:first-child{border-top:0;color:var(--faint);font-size:12px;padding-block:6px}.runs>* span:nth-child(n+3){text-align:right}
+.runs .agn{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400;color:var(--text)}.runs small{color:var(--faint);font-size:12px;margin-left:8px;white-space:nowrap}.runs button{display:block;color:var(--muted)}.runs button:hover{background:var(--card-h)}
 </style></head>
 <body><div class="app">
 <nav aria-label="Pages"><div class="logo"><i></i>trickster</div>
@@ -473,7 +490,7 @@ function life(s){
  const d=U.lf&&fold?hid.map((p)=>`<div style="--c:${LK[p[0]][1]}"><i class="dt"></i><span><b>${LK[p[0]][0]}</b>, ${p[1]}${p[2]?". Why: "+esc(p[2]):""}</span></div>`).join(""):`<div style="--c:${LK[L[sel][0]][1]}"><i class="dt"></i><span><b>${sel===c?(s.s==="done"?"Merged":"Now, "+LK[L[sel][0]][0].toLowerCase()):LK[L[sel][0]][0]}</b>, ${L[sel][1]}${L[sel][2]?". Why: "+esc(L[sel][2]):""}</span></div>`;
  return `<div><h3>Life of the story <span>${L.length} point${L.length>1?"s":""}</span></h3><div class="life">${sh.map((e)=>e?pt(e[0],e[1]):`<button class="lp f" data-lf aria-expanded="${!!U.lf}" title="Show the ${hid.length} points in between"><i>+${hid.length}</i><b>more</b><small></small></button>`).join("")}</div><div class="lpd" aria-live="polite">${d}</div></div>`}
 function stageHtml(s,need,ni){
- const ask=need&&need.st==="open"?`<div><h3>${need.act}</h3><div class="in" style="padding:0;display:grid;gap:12px">${needForm(need,ni)}</div></div>`:need&&need.st==="done"?`<div class="ans box" role="status" style="height:auto;padding:12px 14px"><span class="s ok">✓</span><span>${esc(need.res)}</span><button class="lk" data-undo="${ni}">Undo</button>${tl(need.t0)}</div>`:"";
+ const ask=need&&need.st==="open"&&need.k!=="collect"?`<div><h3>${need.act}</h3><div class="in" style="padding:0;display:grid;gap:12px">${needForm(need,ni)}</div></div>`:need&&need.st==="done"?`<div class="ans box" role="status" style="height:auto;padding:12px 14px"><span class="s ok">✓</span><span>${esc(need.res)}</span><button class="lk" data-undo="${ni}">Undo</button>${tl(need.t0)}</div>`:"";
  const pics=(s.pics||[]).length?`<div><h3>Pictures <span>${Math.min(U.pic,s.pics.length-1)+1} of ${s.pics.length}</span></h3><div class="pics"><div class="pv">${wire(s.pics[Math.min(U.pic,s.pics.length-1)])}<div class="pvh"><b>${PN[s.pics[Math.min(U.pic,s.pics.length-1)]]}</b><span class="grow"></span><button class="btn sm" data-pic="p" aria-label="Previous picture">‹</button><button class="btn sm" data-pic="n" aria-label="Next picture">›</button></div></div><div class="th">${s.pics.map((k,j)=>`<button data-pic="${j}" aria-label="Picture ${j+1}: ${PN[k]}" aria-pressed="${j===Math.min(U.pic,s.pics.length-1)}">${wire(k)}</button>`).join("")}</div></div></div>`:"";
  let m="";
  if(s.s==="todo")m=box(`Waits in To do${s.hold?", "+s.hold:""}`,"A spec starts when you press Start","Nothing to do")+(s.hold||!D.S[s.n]?"":'<div class="ask"><button class="btn main" data-mv="spec">Start the spec</button></div>');
@@ -498,6 +515,7 @@ function renderPeek(){
  ${stageHtml(s,need,ni)}
  <div><h3>Done when <span>${dn} of ${s.dw.length}</span></h3><div class="box">${s.dw.map((t,j)=>D.S[n]?`<button class="dw" data-dw="${j}" role="checkbox" aria-checked="${!!s.dv[j]}"><span class="ck ${s.dv[j]?"on":""}">${s.dv[j]?"✓":""}</span>${esc(t)}</button>`:`<div class="dw"><span class="ck on">✓</span>${esc(t)}</div>`).join("")}</div></div>
  ${i>=4?`<div><h3>Last check</h3><details class="fold" id="d-last"><summary><span class="s ok">✓</span>77 tests passed<span>1 min 33 s</span>${CH}</summary><div class="pass"><div><b>own temp folder</b>26 tests<time>1 min 12 s</time></div><div><b>clean-up</b>51 tests<time>21 s</time></div></div></details></div>`:""}
+ ${runsHtml(s)}
  <div><h3>History</h3><div class="hist">${hist.map((h)=>`<div><span>${esc(h[0])}</span><time>${h[1]}</time></div>`).join("")}</div></div>`;
  $(".pb").scrollTop=keep;
  const cur=s.hold?"hold":s.s;
@@ -707,6 +725,77 @@ const V={
 };
 setInterval(()=>$$(".tn").forEach((e)=>{e.textContent=Math.max(0,8-Math.floor((Date.now()-(+e.dataset.t0||Date.now()))/1000))+" s"}),1000);
 $$(".page").forEach((p)=>p.setAttribute("tabindex","-1"));
+
+// ---- story #940: start prompt, Codex change, agent runs
+Object.assign(U,{cp:0,fall:0,rall:0,cx:"done",nocopy:0});
+const chev='<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg>';
+const cmdBox=(text,label,hint,main=1)=>'<div class="pt"><pre>'+esc(text)+'</pre><div class="ptbar"><button class="btn sm'+(main?" main":"")+'" data-cp="'+esc(text)+'">'+(U.cp===text?"Copied ✓":label)+'</button><span class="hint">'+(U.nocopy?"The browser did not allow copying. Click the text, then press Ctrl C.":hint)+'</span></div></div>';
+
+// start prompt
+const PROMPT={
+ 64:["","Start story #64 (Faster, steadier tests) with trickster: spec first, then failing tests, then the build."],
+ 819:["for Codex or a builder","Job card on story #819, branch feature/819-skills-by-file. Read it with: trickster story card show 819"]};
+const promptHtml=(n)=>{const p=PROMPT[n];return '<div><h3>Start prompt'+(p[0]?' <span>'+p[0]+'</span>':"")+'</h3>'+cmdBox(p[1],"Copy prompt","Paste it into Claude Code in this project. The story moves when work starts.")+'</div>'};
+
+// Codex change
+const F=(d,f,a,m,k)=>({d,f,a,m,k});
+const FILES=[F("scripts/lib/","git.js",64,0,"new"),F("scripts/codex/","tree.js",18,31),F("scripts/codex/","jobs.js",9,14),F("scripts/story/","facts.js",12,19),F("scripts/dashboard/","git-cache.js",7,22),F("scripts/lanes/","runner.js",11,17),F("scripts/lib/","stale.js",5,12),F("scripts/release/","version.js",8,13),F("scripts/checks/","secrets.js",4,9),F("scripts/checks/","packages.js",3,8),F("scripts/guard/","merge.js",6,11),F("scripts/guard/","branch.js",4,7),F("test/unit/","git.test.js",58,0,"new"),F("test/helpers/","git-run.js",0,41,"deleted")];
+const DIFF=[["h","@@ -1,6 +1,4 @@"],[""," const path = require(\"node:path\");"],["d","-const { execFileSync } = require(\"node:child_process\");"],["a","+const { git } = require(\"../lib/git\");"],[""," "],["h","@@ -40,9 +38,4 @@"],["d","-  return execFileSync(\"git\", args, { cwd, encoding: \"utf8\","],["d","-    timeout: 60000 }).trim();"],["a","+  return git(cwd, args);"]];
+function filesHtml(list){
+ const sum=(k)=>list.reduce((t,x)=>t+x[k],0),show=U.fall?list:list.slice(0,6);
+ return '<div class="cxf">'+show.map((x,i)=>'<details id="d-f'+i+'"><summary>'+chev+'<span class="f" title="'+x.d+x.f+'"><i>'+x.d+'</i>'+x.f+'</span><span class="hint">'+(x.k||"")+'</span><span class="p">'+(x.a?"+"+x.a:"")+'</span><span class="m">'+(x.m?"−"+x.m:"")+'</span></summary><pre class="diff">'+DIFF.map((l)=>'<span class="'+l[0]+'">'+esc(l[1])+'</span>').join("")+'</pre></details>').join("")+(list.length>6?'<button class="morefiles" data-fall>'+(U.fall?"Show fewer":"Show "+(list.length-6)+" more files")+'</button>':"")+'</div>';
+}
+function codexHtml(){
+ const c=U.cx,full='<a class="lk r" href="#">Full change ↗</a>';
+ const head=(t,extra="")=>'<h3>'+t+extra+'</h3>';
+ if(c==="running")return '<div>'+head("Codex job"," <span>running 12 min</span>")+'<div class="box"><div><i class="live blue" style="margin:0"></i><span>Codex is changing the code. Its changes show here when it finishes.</span></div><div><span class="m">Branch</span><span>chore/836-one-git-helper</span></div></div></div>';
+ const count=' <span>14 files</span> <span class="p">+209</span> <span style="color:var(--red-ink)">−204</span>';
+ let body;
+ if(c==="loading")body=[1,2,3,4].map(()=>'<i class="sk" style="display:block;height:30px;border-radius:7px;margin-bottom:6px"></i>').join("")+'<span class="hint" role="status">Reading the change…</span>';
+ else if(c==="error")body='<div class="err"><span class="s bad">!</span>The changes can’t be shown: the job’s folder is in use. Nothing was lost.</div><div style="margin-top:10px"><button class="btn sm" data-cx="done">Try again</button></div>';
+ else if(c==="nothing")body='<div class="box"><div><span>Codex finished and changed no file.</span></div></div>';
+ else body=filesHtml(FILES);
+ let foot="";
+ if(c==="done")foot=cmdBox("trickster codex collect 836 --yes","Copy command","Read the changes first: collect runs this code and its tests on your PC, with no sandbox.");
+ if(c==="failed")foot='<div class="err"><span class="s bad">!</span>Collect failed: 2 tests are red in test/unit/git.test.js.</div>'+cmdBox("trickster codex run 836","Copy command","Runs the job again. It replaces this change.");
+ if(c==="collected")foot='<div class="box"><div><span class="s ok">✓</span><span>Collected, then its checks ran</span><time>14 Dec 05:12</time></div></div>';
+ return '<div>'+head("Codex job",c==="loading"||c==="error"?"":c==="nothing"?"":count+full)+'<div style="display:grid;gap:10px">'+body+foot+'</div></div>';
+}
+
+// agent runs: [role, when, result, time, in, out]
+const R=(r,w,o,t,i,x)=>({r,w,o,t,i,x});
+const AR={
+ 920:[R("builder","14 Dec 02:41","run","38 min"),R("test-writer","13 Dec 22:40","ok","14 min","212k","19k"),R("card-reviewer","13 Dec 21:55","bad","6 min","96k","5k"),R("spec-reviewer","12 Dec 18:02","ok","4 min","71k","4k")],
+ 836:[R("card-reviewer","13 Dec 17:20","ok","7 min","104k","6k"),R("codex","13 Dec 16:31","ok","31 min"),R("test-writer","13 Dec 15:10","ok","12 min","180k","15k")],
+ 878:[R("isolation-reviewer","14 Dec 01:02","ok","5 min","88k","4k"),R("card-reviewer","14 Dec 00:55","ok","9 min","143k","8k"),R("builder","14 Dec 00:40","ok","22 min","610k","41k"),R("card-reviewer","13 Dec 22:10","bad","8 min","131k","7k"),R("builder","13 Dec 20:05","ok","1 h 4 min","1.9M","118k"),R("test-writer","12 Dec 16:00","ok","17 min","240k","22k"),R("spec-reviewer","11 Dec 11:30","ok","4 min","69k","4k")]};
+const RES={ok:['<span class="s ok">✓</span>',"done"],bad:['<span class="s bad">!</span>',"changes"],run:['<i class="live blue" style="margin:0"></i>',"running"],stop:['<span class="s">–</span>',"stopped"]};
+function runsHtml(s){
+ let L=AR[s.n];if(!L)return "";
+ if(s.n===836&&U.cx==="running")L=[{...L[1],o:"run",t:"12 min",w:"14 Dec 03:08"},L[2]];
+ const live=s.n===920&&D.ag.b,show=U.rall?L:L.slice(0,5);
+ const total={920:"28k",836:U.cx==="running"?"15k":"21k",878:"204k"}[s.n];
+ return '<div><h3>Agent runs <span>'+L.length+'</span><span class="r">'+total+' tokens written</span></h3><div class="runs"><div><span></span><span>Agent</span><span>Took</span><span title="Tokens read, without cache">Read</span><span title="Tokens written">Written</span></div>'+show.map((x)=>{const o=x.o==="run"&&!live&&s.n===920?"stop":x.o;return '<div title="'+x.r+", "+RES[o][1]+'">'+RES[o][0]+'<span class="agn">'+x.r+'<small>'+x.w+(o==="ok"?"":" · "+RES[o][1])+'</small></span><span>'+x.t+'</span><span'+(x.i?"":' title="Not recorded"')+'>'+(x.i||"–")+'</span><span'+(x.x?"":' title="Not recorded"')+'>'+(x.x||"–")+'</span></div>'}).join("")+(L.length>5?'<button data-rall>'+(U.rall?"Show fewer":"Show "+(L.length-5)+" earlier runs")+'</button>':"")+'</div></div>';
+}
+
+const stage940=stageHtml;
+stageHtml=(s,need,ni)=>{
+ if(s.n===836){const c=U.cx;const now={done:["Codex finished the change","Collect it, then its checks run","Read the changes, then run the command"],running:["Codex is working","You collect its change","Nothing to do"],loading:["Codex finished the change","Collect it, then its checks run","Read the changes, then run the command"],error:["Codex finished the change","Collect it, then its checks run","Try again, or open the job’s folder"],nothing:["Codex changed no file","Run the job again, or give it to a builder","Decide which"],failed:["Codex’s change did not pass","Run it again, or give it to a builder","Run the command, or move the story"],collected:["The change is collected","Checks, then reviews","Nothing to do"]}[c];
+  return box(now[0],now[1],now[2])+codexHtml()}
+ let h=stage940(s,need,ni);
+ if(PROMPT[s.n]&&(s.s==="todo"||s.n===819)&&!s.hold?.includes("time"))h=h.replace(/<div class="ask"><button class="btn main" data-mv="spec">Start the spec<\/button><\/div>/,"").replace("A spec starts when you press Start","A spec, then the tests and the build")+promptHtml(s.n);
+ if(s.n===64)h=h.replace("Nothing to do","Copy the prompt to start it");
+ if(s.n===819)h=h.replace("Nothing to do","Copy the prompt to start it").replace("A builder takes it when a slot is free","A builder takes it, or you start it yourself");
+ return h};
+
+H.unshift(["[data-cp]",(e,t)=>{const v=t.dataset.cp;const done=()=>{U.cp=v;renderPeek();toast("Copied");setTimeout(()=>{U.cp=0;if(U.story)renderPeek()},2000)},no=()=>{U.nocopy=1;renderPeek()};navigator.clipboard?navigator.clipboard.writeText(v).then(done,no):no()}],
+ ["[data-fall]",()=>{U.fall=!U.fall;renderPeek()}],["[data-rall]",()=>{U.rall=!U.rall;renderPeek()}],["[data-cx]",(e,t)=>{U.cx=t.dataset.cx;renderPeek()}]);
+const cx=(state)=>()=>{U.cx=state;openStory(836)};
+Object.assign(V,{
+ "story-todo-copied":()=>{U.cp=PROMPT[64][1];openStory(64)},"story-todo-nocopy":()=>{U.nocopy=1;openStory(64)},"story-waits":()=>openStory(819),
+ "story-collect-open":()=>{openStory(836);open("f1")},"story-collect-all":()=>{U.fall=1;openStory(836)},
+ "story-codex-running":cx("running"),"story-codex-loading":cx("loading"),"story-codex-error":cx("error"),"story-codex-nothing":cx("nothing"),"story-codex-failed":cx("failed"),"story-codex-collected":cx("collected"),
+ "story-runs-many":()=>openStory(878),"story-runs-all":()=>{U.rall=1;openStory(878)}});
+
 const h=location.hash.slice(1);
 if(h){document.body.classList.add("still");STILL=true;render();(V[h]||(()=>{}))();render();if(["checks","inbox"].includes(h))go(h)}else render();
 window.__V=Object.keys(V);
