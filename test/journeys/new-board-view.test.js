@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { sample, board, words, stateOf, patch, serve, ago, type, openRow, keyed } = require("../helpers/new-board-sample");
+const { sample, board, words, stateOf, patch, serve, ago, type, openRow, keyed, add, lib } = require("../helpers/new-board-sample");
 const { statusProject } = require("../helpers/status-band");
 const { EVIL } = require("../helpers/dashboard-live");
 
@@ -146,4 +146,26 @@ test("a change to one story moves only its own card: the others, the open strips
   assert.equal(page.touched(strip), false, "the open strip was left alone");
   assert.equal(page.touched(open), false, "so was the open row");
   assert.equal(open.hasAttribute("open"), true, "and it stayed open");
+});
+
+test("the To do column stands in the order of work: what the plan does next with its place, then each track under its name, then Other; a search keeps the order and drops empty groups", { timeout: 120000 }, async (t) => {
+  const where = statusProject(t);
+  const late = Array.from({ length: 8 }, (_, at) => add(where, { title: `Late ${at + 1}`, kind: "chore" }).id);
+  const tracks = lib("story", "tracks.js");
+  assert.ok(!tracks.write(where.store, (plan, list) => tracks.VERBS.add({ words: ["Late", ...late], direction: "go", now: Date.now() }, plan, list)).error, "fixture: the track");
+  const dashboard = await serve(t, where.main);
+  const page = await board(t, dashboard);
+  const column = '[data-column="todo"]';
+  while (page.$(`${column} .more`)) page.$(`${column} .more`).click(); // the column draws five first, the rest on a click
+  const todo = (await stateOf(dashboard)).plan.todo;
+  assert.deepEqual(ids(page, `${column} [data-card]`), todo.map((one) => one.id), "the order is the server's");
+  assert.deepEqual(page.$$(`${column} [data-group]`).map((el) => words(el)), ["Next in the plan", "Late", "Other"]);
+  assert.deepEqual(page.$$(`${column} [data-card-place]`).map((el) => words(el)), ["1", "2", "3", "4", "5", "6"], "the place of the next ones, as a small number");
+  const every = page.$$(`${column} [data-card]`).length;
+  const filtered = await board(t, dashboard, { address: "/new?f=needs" });
+  const heads = filtered.$$(`${column} [data-group]`);
+  assert.ok(filtered.$$(`${column} [data-card]`).length < every, "the filter hides stories");
+  assert.ok(heads.length < 3 && heads.every((head) => head.nextSibling?.hasAttribute?.("data-card")), "a group with no story left has no head");
+  const kept = ids(filtered, `${column} [data-card]`);
+  assert.deepEqual(kept, todo.map((one) => one.id).filter((id) => kept.includes(id)), "the rest keep the server's order");
 });
