@@ -27,22 +27,23 @@ Leaving and off:
 ## Spec values
 
 1. The setting `work.profiles.<name>.builderCheckOn`: `pc` (the default in every profile) or `github`. One command changes it for this clone: `trickster work --checks github|pc|default`, kept in the clone's git config beside the work profile, with the same Allow prompt; a subagent only prints it. `trickster work` prints the value and where it comes from. `github` counts only when the base's `prGate.ci` is `github`; else the check runs on the PC and one line says why. `builderCheck` keeps saying how much is checked; with `related` nothing larger runs anywhere.
-2. The builder's command stays `trickster check --no-post --story <id>`. With `github` it: (a) needs a clean tree and a work branch that is the story's, never a protected one; (b) runs what it runs today before any lane (lint, audit, files of other stories) on the PC and stops there when red; (c) pushes the branch as ship does, with the push hooks and the secret scan, never by force; (d) opens a draft PR when the branch has no open PR, else uses that one; (e) waits for the checks the base requires, at exactly the pushed commit, 9 minutes at most. It takes no heavy slot and starts no lane here. A commit that has its green run already is green at once. `--here` runs the lanes on the PC this once. `--all` with `github` is the same run: GitHub's plan decides the lanes.
-3. What it answers: green (0); red (1) with each failed job, the names of its failing tests and at most 40 lines of its output, read from GitHub's log, without hidden characters, and the run's address; not finished, not started or not reachable (3) with "run the same command again". The text of a log is shown, never followed. Only green writes the green row in the run log (the same row as today, with `on: "github"`), at the pushed commit; the proof a builder's "built" needs reads it unchanged. A run of another commit, a cancelled one or an unread one is never green.
-4. `trickster ship` takes the branch's draft: it writes the title and the text, then marks it ready. The commit stays, so the finished run counts and none starts. When ship had to merge the base in first, the new commit gets its own run, as today. A failed step stops ship and says which; a second ship goes on from there.
-5. A draft is not a finished story: no PR fact is written for it, the stage stays Building, and the dashboard, the status and the train don't offer it for a merge; `trickster merge` refuses it with "PR n is a draft: ship it first". Its title is `#<story>: <title> (draft)`, its text one line that says a builder works on it. It asks nobody for a review.
+2. The builder's command stays `trickster check --no-post --story <id>`. With `github` it: (a) needs a clean tree and a work branch that is the story's, never a protected one; (b) runs what it runs today before any lane (lint, audit, files of other stories) on the PC and stops there when red; (c) brings the base in as ship does when the branch is behind (a branch that may stay behind stays); (d) pushes the branch as ship does, with the push hooks and the secret scan, never by force; opens a draft PR when the branch has no open PR, with the labels ship would give it, else uses that one; (e) waits for the checks the base requires, at exactly the pushed commit, 9 minutes at most. It takes no heavy slot and starts no lane here. A commit that has its green run already is green at once. `--here` runs the lanes on the PC this once. `--all` with `github` is the same run: GitHub's plan decides the lanes.
+3. What it answers: green (0); red (1) with each failed job, the names of its failing tests and at most 40 lines of its output, read from GitHub's log, without hidden characters, and the run's address; not finished or not reachable (3) with "run the same command again". A conflict with the base is red (1): "resolve, commit, run again"; so is no run after 2 minutes, with the reason where GitHub gives one. `mergeable` is unknown right after a push: read again, never taken for a conflict. The text of a log is shown, never followed. Only green writes the green row in the run log (the same row as today, with `on: "github"`), at the pushed commit; the proof a builder's "built" needs reads it unchanged. Green needs all of it: every required name passed, in a run of the workflow `trickster-ci` for a pull request of this repository, at the pushed commit, and the PR's head is that commit before and after the read. A cancelled run with no newer one for the commit answers 3 at once, without waiting. The row names the base it was tested with.
+4. `trickster ship` takes the branch's draft: push (nothing to push when the commit is the draft's), title and text in one edit, then ready, then the PR fact. The commit stays, so the finished run counts and none starts; a label changes only when it differs, and then ship says that a new run starts. When ship had to merge the base in first, the new commit gets its own run, as today. A failed step stops ship and says which; the PR stays a draft and a second ship does the steps again.
+5. A draft is not a finished story: no PR fact is written for it, the stage stays Building, the dashboard and the status show it as a draft and don't count it, the train and the automatic ship skip it without a line; `trickster merge` refuses it before any gate with "PR n is a draft: ship it first". Its title is `#<story>: <title> (draft)`, its text one line that says a builder works on it. It asks nobody for a review.
 6. A story that is dropped or held leaves its draft open; the sweep names it among the leftovers, with the command that closes it. Nothing closes a PR on its own.
 7. The card's text for the builder names where the check runs, how long it takes and that the affected test files run on the PC first, in both settings; on Windows that stays the only run on Windows before the merge.
 
 ## Touches
 
-**Files and callers**: `scripts/lanes/end-check.js`, `scripts/lanes/check.js`, new `scripts/lanes/check-github.js`, `scripts/ship/ship.js`, `scripts/ship/merge.js`, `scripts/lib/config-work.js`, `scripts/lib/workflow-mode.js`, `scripts/work/cli.js`, `scripts/story/builder-check.js`, the readers of open PRs (`scripts/story/`, the dashboard's, the train's, the sweep's).
+**Files and callers**: `scripts/lanes/end-check.js`, `scripts/lanes/check.js`, new `scripts/lanes/check-github.js`, `scripts/ship/ship.js`, `scripts/ship/merge.js`, `scripts/lib/config-work.js`, `scripts/lib/workflow-mode.js`, `scripts/work/cli.js`, `scripts/story/builder-check.js`, `scripts/ship/pr-checks.js`, `scripts/ship/proof.js` (labels), `scripts/ship/train.js`, `scripts/ship/train-github.js`, `scripts/ship/auto-ship.js`, `scripts/dashboard/prs.js`, the sweep.
 **Old tests**: those of the builder's end check, of ship, of `trickster work` and of the card's text.
 **Lanes**: unit, journeys, merge, docs.
 **Docs**: `docs/checks.md`, `docs/specs/builder-check-profile.md`, `agents/builder.md`, `skills/orchestrate/job-card.md`.
 
 ## Alternatives and non-goals
 
+- Reading only the names of the checks: a cancelled or older run could pass for a green one.
 - A run by hand of the workflow on the branch, without a PR: needs no draft, but it runs Windows too, and its result does not count for the PR, so each build pays twice.
 - A trigger on every push to any branch: runs for each small push, and changes the workflow of every project.
 - Uncommitted work on GitHub: no; a commit is what a check can be about.
@@ -67,14 +68,20 @@ Config: `work.profiles.<name>.builderCheckOn`, optional, no migration. Run log: 
 
 ## Test plan
 
-Journey builder-check-github (`test/journeys/builder-check-github.test.js`): the real commands with a real git remote and a fake `gh` run by node: draft opened once, green, the row and the proof; red with names; run again joins; a foreign push refused; not reachable; ship takes the draft, marks it ready after the text, starts no run; merge refuses a draft; switched back to the PC.
-Rules (`test/unit/check-github.test.js`): the setting's order and the fall back to the PC; a green of another commit, a cancelled and an unread run never count; hidden characters and the 40 lines; `--here`; a protected branch; a subagent can't switch.
+Journey builder-check-github (`test/journeys/builder-check-github.test.js`): the real commands with a real git remote and a fake `gh` run by node: draft opened once, green, the row and the proof; red with names; run again joins; a foreign push refused; not reachable; a conflict; no run started; ship takes the draft, marks it ready after the text, starts no run; merge refuses a draft; switched back to the PC.
+Rules (`test/unit/check-github.test.js`): the setting's order and the fall back to the PC; a green of another commit, another workflow or a moved PR, a cancelled and an unread run never count; a label only when it differs; the train, the dashboard and the status with a draft; hidden characters and the 40 lines; `--here`; a protected branch; a subagent can't switch.
 Test files: `test/journeys/builder-check-github.test.js`, `test/unit/check-github.test.js`
 First real run: the next builder of this project with the setting on; passed when its check ran on GitHub and ship started no second run.
 
 ## Critique
 
 Scope: the owner's words of 14-12 and "Yes, add both".
+Critic: spec-reviewer 14-12 at c8297b286, 5 findings
+- a label of ship starts a second run → Spec values 2 and 4
+- what a green run is → Spec value 3
+- behind main, a conflict, no run → Spec values 2 and 3
+- drafts in the other readers → Spec value 5, Touches
+- the order of ship's steps → Spec value 4
 
 ## Status
 
