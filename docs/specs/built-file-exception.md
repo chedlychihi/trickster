@@ -87,4 +87,4 @@ Owner: recommended answers, unattended 14-12, values 6a3d14bf, main 40089ee2c
 
 ## Status
 
-14-12: the critic's findings are in. Next: failing tests, then the build.
+14-12: built. Tests green; the audit output on this repo is unchanged.
