@@ -19,7 +19,7 @@ function line(list, item, when) {
     item.readyAt && !item.agent && item.stage !== "done" ? "ready" : "", item.release ? `release: ${item.release}` : "", item.changedByYou ? "changed by you" : "",
   ].filter(Boolean).map((text) => `  · ${text}`).join("");
   const kind = item.kind === "other" ? "" : `[${kindLabel(item.kind)}] `;
-  return `  ${item.rank ? `${item.rank}. ` : ""}#${String(item.id).padEnd(3)} ${kind}${item.title}${item.link ? `  → ${linkText(item.link)}` : ""}${steps}${extra}   (${when})`;
+  return `  ${item.rank ? `${item.rank}. ` : ""}#${String(item.id).padEnd(3)} ${kind}${require("./short").shortOf(item)}${item.link ? `  → ${linkText(item.link)}` : ""}${steps}${extra}   (${when})`;
 }
 
 /** The list as the lines `story list` prints */

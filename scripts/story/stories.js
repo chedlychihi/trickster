@@ -60,7 +60,7 @@ function linkFrom(fields, current = null) {
 
 /** The fields add and set share, put on `item` (a copy); a refusal, else null (kinds: the project's own) */
 function applyFields(list, item, fields, kinds = [], config = {}, move = false) {
-  const managementError = management.applyFields(item, fields, config) || criteria.applyFields(item, fields);
+  const managementError = management.applyFields(item, fields, config) || criteria.applyFields(item, fields) || require("./short").applyShort(item, fields);
   if (managementError) return managementError;
   if ("title" in fields) {
     const title = clean(fields.title);

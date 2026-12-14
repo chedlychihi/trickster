@@ -105,7 +105,9 @@
         "test/fixtures/dashboard-other-pages/**",
         "test/dashboard/**",
         "test/journeys/new-board.test.js",
-        "test/journeys/new-base.test.js"
+        "test/journeys/new-base.test.js",
+        "test/journeys/dashboard-needs.test.js",
+        "test/journeys/dashboard-check-log.test.js"
       ],
       "testGlob": [
         "test/board-redesign-band.test.js",
@@ -777,6 +779,7 @@
         "test/ci-lane-trust.test.js",
         "test/replay-red-lane.test.js",
         "test/replay-red-unit.test.js",
+        "test/main-red-shows.test.js",
         "test/lane-approval-test-files.test.js",
         "test/lane-lock-rules.test.js",
         "test/lane-lock.test.js",
@@ -876,6 +879,7 @@
         "test/ci-lane-trust.test.js",
         "test/replay-red-lane.test.js",
         "test/replay-red-unit.test.js",
+        "test/main-red-shows.test.js",
         "test/dashboard-colour-pass.test.js",
         "test/dashboard-html-helpers.test.js",
         "test/dashboard-linked-client.test.js",

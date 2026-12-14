@@ -31,6 +31,8 @@ const { readReport } = require("./reports");
 const { renderMarkdown } = require("./markdown");
 const { ROUTES, rightOf } = require("./routes");
 const { stateData } = require("./rows");
+const { newState } = require("./numbers");
+const { lifeOf } = require("./story-life");
 
 const ASSETS = { ...Object.fromEntries(SHEETS.map((name) => [name, "text/css; charset=utf-8"])), "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "board-peek.js": "text/javascript; charset=utf-8", "key.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8", "rows.js": "text/javascript; charset=utf-8",
   "app.js": "text/javascript; charset=utf-8", "app.css": "text/css; charset=utf-8", "board-status.js": "text/javascript; charset=utf-8", "board-chips.js": "text/javascript; charset=utf-8", "panel.js": "text/javascript; charset=utf-8", "panel-edit.js": "text/javascript; charset=utf-8" };
@@ -127,13 +129,14 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
       return send(res, 200, { app: "trickster-dashboard", pid: process.pid, main: mainCheckout(root), version: require("../../package.json").version, code: path.join(__dirname, "..", ".."), sha });
     }
     if (name === "api" && id === "events" && !more) return events.subscribe(req, res);
+    if (name === "api" && id === "checks" && route.length === 5 && route[3] === "log") { const piece = require("./check-log").logPiece(dir, more, route[4], url.searchParams.get("from")); return send(res, piece.status, piece.body); } // #947: no state read
     const state = read();
     state.query = url.searchParams;
     if (name === "new" && !id) return send(res, 200, newPage({ state, registry }), "text/html; charset=utf-8"); // the new frame (#405)
-    if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...stateData(state, new Date(now()).toISOString()) }); // the Board's state as data, no key (a read)
+    if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...newState(state, stateData(state, new Date(now()).toISOString())) }); // the Board's state as data, no key (a read)
     if (name === "api" && id === "state" && more === "story" && route.length === 4) { // the long texts of one opened story
       const item = state.list.items.find((one) => String(one.id) === route[3]);
-      return item ? send(res, 200, { id: item.id, details: item.details, doneWhen: item.doneWhen, steps: item.steps, log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom }) : send(res, 404, { error: "Not found" });
+      return item ? send(res, 200, { id: item.id, life: lifeOf(state, item), details: item.details, doneWhen: item.doneWhen, steps: item.steps, log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom }) : send(res, 404, { error: "Not found" });
     }
     if (name === "api" && id === "reports" && route.length === 4) {
       const report = readReport(root, state.config, more, route[3]);

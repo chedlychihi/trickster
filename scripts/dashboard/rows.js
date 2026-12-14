@@ -3,7 +3,7 @@
 (function () {
   // The fields a row may hold: a new field of a story stays out until it is listed here (security review of #911). The long texts: GET /api/state/story/<id>
   const FIELDS = ["id", "title", "kind", "level", "stage", "needs", "agent", "link", "merge", "route", "hold", "after", "parent", "from", "inbox", "exit", "tag", "size", "milestone", "order", "by",
-    "snoozeOn", "snoozeUntil", "expiresAt", "addedAt", "updatedAt", "touchedAt", "doneAt", "agreed", "resolution", "changedByYou", "pictures"];
+    "short", "snoozeOn", "snoozeUntil", "expiresAt", "addedAt", "updatedAt", "touchedAt", "doneAt", "agreed", "resolution", "changedByYou", "pictures"];
   const MAX_TEXT = 300;
   const CHECKS = 10; // the newest runs only: the Board shows no more
   /** Any text over 300 characters cut, inside a small object (a resolution's reason) too */
@@ -27,9 +27,20 @@
   }
 
   /** One short row per story: the listed fields that are not empty (a missing field reads as null), any text over 300 characters cut, times as they are stored (ISO) */
+  /** The details' first sentence, cut at a word with "…" over 80 characters (#947 value 1) */
+  function aboutOf(details) {
+    const first = /^(.*?[.!?])(?:\s|$)/s.exec(String(details ?? "").trim())?.[1] ?? String(details ?? "").trim().split("\n")[0];
+    const text = first.replace(/\s+/g, " ").trim();
+    if (text.length <= 80) return text;
+    const space = text.lastIndexOf(" ", 80);
+    return `${text.slice(0, space > 20 ? space : 80).trimEnd()}…`;
+  }
   function rowOf(item) {
     const row = {};
     for (const key of FIELDS) if (item[key] !== null && item[key] !== undefined) row[key] = clip(item[key]);
+    if (typeof row.short === "string") row.short = row.short.slice(0, 60); // a longer one in the file is cut when shown (#947)
+    const about = aboutOf(item.details);
+    if (about) row.about = about;
     if (row.pictures) row.pictures = [].concat(item.pictures).filter((one) => typeof one?.path === "string").map(pictureOf);
     return row;
   }

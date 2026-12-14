@@ -35,10 +35,15 @@ async function replayRed(ctx, lane, result, { base, run = runLane, env = process
 }
 
 /** After all lanes: each red lane is replayed one after another; a pass becomes `skipped` in the run record, ctx.redOnBase holds the evidence */
-async function replayReds(ctx, run, plan, { base, signal } = {}) {
+async function replayReds(ctx, run, plan, { base, signal, sha, dirty, full } = {}) {
   ctx.redOnBase = [];
   // an unrun lane (failFast, a custom local check) means the run is not whole: a replay pass must never make it green
   if (ctx.config.check?.replayRedOnBase === false || run.record.lanes.some((one) => one.status === "unrun")) return;
+  // #952: a comparison needs two different things: the full check compares with nothing; a clean tree on the merge base is main itself
+  let alone = "";
+  if (full) alone = "red, the full check compares with nothing";
+  else if (sha && !dirty) { try { if (mergeBase(ctx.root, base).trim() === sha) alone = "red on main itself"; } catch (error) { console.log(`merge base not found: ${plain(error.message)}`); } }
+  if (alone) { ctx.redAlone = true; for (const [index, item] of run.record.lanes.entries()) if (item.status === "red") console.log(`${plan.lanes[index].name}: ${alone}`); return; }
   const env = shortTempEnv(process.env, { enabled: ctx.config.runtime.shortTemp });
   for (const [index, item] of run.record.lanes.entries()) {
     if (item.status !== "red" || signal?.aborted) continue;

@@ -70,6 +70,7 @@ for (const [name, rel, start] of [
   ["the job sweep", "scripts/codex/sweep.js", (sweep, dir) => sweep.sweep(dir)],
   ["the lane CPU setter", "scripts/lib/cpu.js", (cpu) => { cpu.setAffinity(process.pid, 4, { SystemRoot: process.env.SystemRoot }); }],
   ["the PATH shim's broadcast", "scripts/install/shim.js", (shim, dir) => shim.installShim({ home: dir, platform: "win32", registry: { get: () => null, set: () => {} } })],
+  ["the 8.3 name of the lost-worktree tests (#663)", "test/helpers/lost-worktree.js", (helper, dir) => { try { helper.shortOf(dir); } catch { /* the stand-in answers nothing */ } }],
 ]) test(`${name} runs PowerShell in the temp folder, never in the caller's folder (#788)`, { timeout: 15000, skip: process.platform !== "win32" && "Windows only" }, (t) => {
   const dir = path.dirname(lockFile(t));
   const file = path.join(ROOT, rel);

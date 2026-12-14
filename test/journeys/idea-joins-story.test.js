@@ -32,6 +32,14 @@ test("idea-joins-story: no spec: the answer gives the idea's number and says dra
   assert.equal(logOf(p).length, 1, "the refused note is not saved");
 });
 
+test("idea-joins-story: the short form of the skills, without a text of its own, saves the idea as the decision's text", { timeout: 120000 }, (t) => {
+  const p = inbox(t, [story(1, { kind: "fix", link: { branch: "feature/x" } })]);
+  const done = p.cli(["log", "1", "--kind", "decision", "--source", SAID, "--idea", "show the cart total"]);
+  assert.equal(done.status, 0, `${done.stdout}${done.stderr}`);
+  assert.match(done.stdout, /idea 1 on #1/);
+  assert.equal(logOf(p).at(-1).text, "show the cart total");
+});
+
 test("idea-joins-story: an agreed spec and an idea: the answer names the line, the card and every door are held, the idea is quoted; its line opens them", { timeout: 120000 }, (t) => {
   const p = scene(t);
   assert.equal(ready(p).status, 0, "the agreed spec is ready first");

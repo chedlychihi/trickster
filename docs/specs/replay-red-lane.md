@@ -138,3 +138,6 @@ main already has. The run's local certificate is incomplete (`complete: false`) 
 green. Built: `scripts/lanes/replay-red.js`, small edits to `check.js`, `runs.js`, `config.js`, `ship/status.js` (`post`
 takes the description). The replay command parses `<runner> --test [flags] <paths>` itself (the fixture's `T/` paths are
 not `test/` paths). A spec miss in the tests: the replay-folder test took `realpath` of a folder already removed.
+14-12 (#952): two exceptions, never replayed. A clean tree whose merge base is the checked commit itself (main, a branch
+with no commit yet) stays red with `<lane>: red on main itself`; `check --all` without `--no-post` stays red with
+`<lane>: red, the full check compares with nothing`. Spec: `docs/specs/main-red-shows.md`.
