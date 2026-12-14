@@ -3,6 +3,7 @@
 // variables and gh's login ones, and below-normal priority. Tests: test/switch-part-c-background.test.js.
 const os = require("node:os");
 const { scrubEnvironment } = require("../lanes/environment");
+const { putBack } = require("./own-temp");
 
 const GH = ["GH_TOKEN", "GITHUB_TOKEN", "GH_HOST", "GH_ENTERPRISE_TOKEN", "GH_CONFIG_DIR", "XDG_CONFIG_HOME"];
 // no secrets: a proxy, its CA certificates and gh's Linux keyring session (POSIX compares names case-sensitively)
@@ -13,8 +14,8 @@ const NETWORK = ["HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY"].flatMap((
  * The scrubbed environment: the lanes' list, plus gh's login variables (`gh: false` for a child that never calls gh:
  * the setup runner) and every TRICKSTER_* one (`trickster: false` for a third-party tool)
  */
-const backgroundEnv = (env = process.env, { gh = true, trickster = true } = {}) => scrubEnvironment(env,
-  [...NETWORK, ...(gh ? GH : []), ...(trickster ? Object.keys(env).filter((name) => /^TRICKSTER_/i.test(name)) : [])]);
+const backgroundEnv = (env = process.env, { gh = true, trickster = true } = {}) => putBack(scrubEnvironment(env, // #920: the system's temp values back, the program makes its own folder
+  [...NETWORK, ...(gh ? GH : []), ...(trickster ? Object.keys(env).filter((name) => /^TRICKSTER_/i.test(name)) : [])]), env);
 
 /** Right after spawn: the child at `level`; a vanished or fake pid is ignored */
 function setLevel(child, level) {
