@@ -115,15 +115,15 @@ Test files: `test/journeys/draft-way-texts.test.js`, `test/journeys/regroup-text
 ## Critique
 
 Scope: the owner's two decisions of 14-12 on #938 and #944; the owner on the first draft: the first step "is not about the today's page for the workflow", it is finding the problems, for anything that is designed.
-Critic: spec-reviewer 14-12 at b06f452a0, 8 findings, all worked in:
-1. The proof was not possible with uncommitted pictures → value 7: commit first, compare the content
-2. An owner's redraw had no check → value 5: one more `Read again`
-3. Another computer has no verdict → value 7: the `Draft read:` line, journey added
-4. "Never generate mock-up code" forbade the clickable drawing → value 4, the rule's line is in Touches
-5. Nobody started the screen, the research had no path → values 1 and 3
-6. What must stay and what the build needs were lost → `Keeps:` and `Needs for the build:`
-7. The order after the yes had no commands and broke their limits → value 10
-8. The scope and the size were open → head, value 6, Not included
+Critic: spec-reviewer 14-12 at b06f452a0, 8 findings
+- The proof was not possible with uncommitted pictures → Spec value 7: commit first, compare the content
+- An owner's redraw had no check → Spec value 5: one more `Read again`
+- Another computer has no verdict → Spec value 7: the `Draft read:` line, journey added
+- "Never generate mock-up code" forbade the clickable drawing → Spec value 4, the rule's line is in Touches
+- Nobody started the screen, the research had no path → Spec value 1 and 3
+- What must stay and what the build needs were lost → Spec value 1 (`Keeps:`) and 4 (`Needs for the build:`)
+- The order after the yes had no commands and broke their limits → Spec value 10
+- The scope and the size were open → Spec value 6, head, Not included
 
 ## Status
 
