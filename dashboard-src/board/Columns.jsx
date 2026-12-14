@@ -20,7 +20,12 @@ function Column({ column, facts, now, held }) {
         {id === "todo" && <a class="mb" href="/sweep">Sweep</a>}</header>
       <div class="list">
         {rows.length === 0 && held && <div class="nothing">Nothing here now.</div>}
-        {rows.slice(0, shown).map((row) => <Card key={row.id} row={row} facts={facts} column={id} edge={edgeOf(row, facts, id)} now={now} />)}
+        {rows.slice(0, shown).flatMap((row, at, part) => {
+          const group = column.groups?.get(row.id), head = group && group !== column.groups.get(part[at - 1]?.id);
+          const place = column.places?.get(row.id) || 0;
+          return [head ? <h4 key={`g${group}`} class="gh" data-group={group}>{group === "next" ? "Next in the plan" : group === "other" ? "Other" : column.names.get(group) || group}</h4> : null,
+            <Card key={row.id} row={row} facts={facts} column={id} edge={edgeOf(row, facts, id)} now={now} place={place} />];
+        })}
         {rows.length > shown && <button type="button" class="more" onClick={() => setShown(shown + STEP)}>Show more {rows.length - shown}</button>}
       </div>
     </section>

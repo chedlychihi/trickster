@@ -20,11 +20,11 @@ function labelsOf(row, facts, column) {
   return out;
 }
 
-function CardView({ row, facts, column, edge, now }) {
+function CardView({ row, facts, column, edge, now, place }) {
   const labels = labelsOf(row, facts, column);
   return (
     <a class="card" data-card={row.id} data-edge={edge} href={`/story/${row.id}`}>
-      <div class="top"><span class="pill" style={{ "--c": `var(--stage-${row.stage}, var(--accent))` }}><Glyph stage={row.stage} />#{row.id}</span>{row.tag ? <span class="chip">{row.tag}</span> : null}</div>
+      <div class="top"><span class="pill" style={{ "--c": `var(--stage-${row.stage}, var(--accent))` }}><Glyph stage={row.stage} />#{row.id}</span>{row.tag ? <span class="chip">{row.tag}</span> : null}{place ? <span class="place" data-card-place title="Place in the plan">{place}</span> : null}</div>
       <div class="ti" data-card-title>{titleOf(row)}</div>
       {row.about ? <div class="ds" data-card-about>{row.about}</div> : null}
       {labels.length > 0 && <div class="lb" data-card-labels>{labels}</div>}
@@ -33,5 +33,5 @@ function CardView({ row, facts, column, edge, now }) {
   );
 }
 
-const same = (a, b) => a.row === b.row && a.edge === b.edge && a.now === b.now && a.column === b.column && a.facts.signature(a.row.id) === b.facts.signature(b.row.id);
+const same = (a, b) => a.row === b.row && a.edge === b.edge && a.now === b.now && a.place === b.place && a.column === b.column && a.facts.signature(a.row.id) === b.facts.signature(b.row.id);
 export const Card = memo(CardView, same);

@@ -22,6 +22,13 @@ export function columnsOf(meta, rows) {
     else if (row.stage === "hold" || column === null) hold.push(row);
   }
   for (const one of columns) one.rows.sort(byOrder);
+  const order = new Map((meta.plan?.todo || []).map((one, at) => [one.id, { ...one, at }])), todo = at.get("todo");
+  if (todo && order.size) { // the To do column stands in the order of work, as the server worked it out (a story it does not know yet goes last)
+    todo.rows.sort((a, b) => (order.get(a.id)?.at ?? Infinity) - (order.get(b.id)?.at ?? Infinity) || byOrder(a, b));
+    todo.groups = new Map(todo.rows.map((row) => [row.id, order.get(row.id)?.group || "other"]));
+    todo.places = new Map(todo.rows.filter((row) => todo.groups.get(row.id) === "next").map((row, place) => [row.id, place + 1])); // the place in the plan stays when a filter hides others
+    todo.names = new Map((meta.plan.tracks || []).map((track) => [String(track.id), track.name]));
+  }
   return { columns, hold: hold.sort(byOrder), done };
 }
 
