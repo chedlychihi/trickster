@@ -118,4 +118,4 @@ Scope: the owner's answers of 14-12 on #404 and #405; the ux-reviewer's two read
 
 ## Status
 
-14-12: draft. Two small parts are my proposal and wait for the owner: the line of numbers in value 5 and the life in one line of points in value 6. Waits for drawing 5 (its read, then the owner's yes to the changed pictures), the critic, then part 1.
+14-12: draft. The owner said yes to the line of numbers (value 5) and the life of a story (value 6), both taken from the surprise of #945. Waits for drawing 5 (its read, then the owner's yes to the changed pictures), the critic, then part 1.
