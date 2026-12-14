@@ -130,22 +130,57 @@ function versionCommit(ctx, gate, repo, pr, onto) {
   return { head: head === pr.headRefOid.toLowerCase() ? pr.headRefOid : head, version };
 }
 
-/** The head to merge and its version: the bump commit, certified (merge gate, status posted, checks read) */
-async function devHead(ctx, gate, repo, pr, before) {
-  const base = pr.baseRefName || gate.config.branches.base;
-  git(ctx.root, "fetch", "--quiet", "origin", `+refs/heads/${base}:${remoteBase(base)}`);
-  const onto = { sha: git(ctx.root, "rev-parse", remoteBase(base)), name: `origin/${base}` };
-  // #866: a head behind cleanly (merge.behindOk) gets its Version commit on itself: no merge-in, unless main bumped the version files (its bump would clash with ours)
-  const accepted = gate.config.prGate.ci === "github" && !gate.githubFallback && require("./ci-merge").acceptBehind(ctx, gate, pr);
-  const { head, version } = versionCommit(ctx, gate, repo, pr, accepted && !accepted.versionTouched ? null : onto);
-  if (gate.config.prGate.ci !== "github" || gate.githubFallback) { // the one gate of a dev merge, on the Version commit (#733)
+/** Value 1 of docs/specs/one-check-per-merge.md: can the version commit `head` carry the PR head's green? null: no; "" case a (versionParent
+ * is the PR's head); case b (the merge-in of the judged main commit `since` and the PR's head): the line's tail */
+function carrying(root, head, pr, since) {
+  const parent = versionParent(root, head), from = pr.headRefOid.toLowerCase();
+  if (!parent || head.toLowerCase() === from) return null;
+  if (parent === from) return "";
+  const parents = git(root, "rev-list", "--parents", "-n", "1", parent).split(" ").slice(1);
+  return since && parents.length === 2 && parents[0] === from && parents[1] === since ? ", main merged in (no shared file)" : null;
+}
+
+/** The head to merge and its version: the bump commit, certified (merge gate, status posted, checks read). On the github route a commit that can
+ * carry (value 1) waits once on the PR's own head, then pushes and merges without a second wait → { head, version, carried } */
+async function devHead(ctx, gate, repo, pr, before, { wait = true } = {}) {
+  const base = pr.baseRefName || gate.config.branches.base, route = gate.config.prGate.ci === "github" && !gate.githubFallback;
+  const fetchBase = () => git(ctx.root, "fetch", "--quiet", "origin", `+refs/heads/${base}:${remoteBase(base)}`);
+  const build = () => {
+    fetchBase();
+    const onto = { sha: git(ctx.root, "rev-parse", remoteBase(base)), name: `origin/${base}` };
+    // #866: a head behind cleanly (merge.behindOk) gets its Version commit on itself: no merge-in, unless main bumped the version files (its bump would clash with ours)
+    const accepted = route && require("./ci-merge").acceptBehind(ctx, gate, pr);
+    const merged = accepted?.versionTouched ? { ...onto, sha: accepted.since } : onto; // case b merges the commit acceptBehind judged
+    const built = versionCommit(ctx, gate, repo, pr, accepted && !accepted.versionTouched ? null : merged);
+    return { ...built, since: merged.sha, carry: route ? carrying(ctx.root, built.head, pr, merged.sha) : null };
+  };
+  let built = build();
+  const required = gate.config.prGate.requiredChecks;
+  if (built.carry !== null) {
+    if (wait) await waitChecks(ctx, repo, pr, required, { minutes: gate.config.prGate.ciWaitMinutes, list: required }); // the one wait: the PR's own head, before any push
+    else { const why = refusal(readChecks(ctx, repo, pr.number), required, { anyRed: true, repo, list: required, github: repo }); if (why) throw new Error(why); }
+    built = build(); // main may have moved during the wait: judged again, once
+    fetchBase();
+    if (built.carry && git(ctx.root, "rev-parse", remoteBase(base)) !== built.since) built.carry = null; // moved a second time: the new head waits for its own checks
+  }
+  const { head, version } = built;
+  if (!route) { // the one gate of a dev merge, on the Version commit (#733)
     try { await localGate(ctx, gate, { ...pr, headRefOid: head }, { local: head !== pr.headRefOid }); } catch (error) {
       if (error.red && head !== pr.headRefOid) error.message += `\n(${head.slice(0, 7)} is the Version commit of PR #${pr.number} at ${pr.headRefOid.slice(0, 7)}, not pushed)`;
       throw error;
     }
   }
   if (head === pr.headRefOid) return { head, version };
-  return { head: await publish(ctx, gate, repo, pr, { head, version, before }), version };
+  if (built.carry === null) return { head: await publish(ctx, gate, repo, pr, { head, version, before }), version };
+  await mergeable(ctx, repo, pr);
+  if (built.carry) { // case b: the head holds main, so the later "behind" check never marks this merge (value 3)
+    try { require("../story/behind-marks").mark(ctx.state, pr.number); } catch (error) { throw new Error(`behind ${base} not accepted: the mark of this merge is not written (${String(error.message).slice(0, 120)}); nothing pushed`); }
+  }
+  push(ctx, pr, head, version);
+  await shown(ctx, repo, pr.number, head);
+  await settled(ctx, repo, pr.number, required, { pendingOk: true }); // the new head's checks need only be listed
+  console.log(`Version commit ${head.slice(0, 7)}: checks carried from ${pr.headRefOid.slice(0, 7)}, only the version number changed${built.carry}`);
+  return { head, version, carried: true };
 }
 
 /** Pushes and certifies the gated version commit; a version-only head carries its checked parent's required checks */
