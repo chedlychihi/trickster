@@ -132,3 +132,5 @@ Owner: agreed 12-12, values 7073c9e8
 
 ## Status
 agreed 12-12. Tests first: 99c897a6; code 34333174; texts and the fact-guard on feature/a-894-stale-specs.
+
+14-12: a third trigger, the owner's ideas that joined the story without an answer in its `## Critique` (docs/specs/idea-joins-story.md, #946).
