@@ -115,6 +115,7 @@ Critic: spec-reviewer 14-12 at d7057b131, 8 findings
 - The old counts differ, blockers and proposals missing → Spec value 2
 - The state is slow while a check runs → Spec value 6
 - Too big for two jobs → Build items: undo and run again are out
+Owner: recommended answers, unattended 14-12, values 3c68598d, main 40089ee2c
 
 ## Status
 
