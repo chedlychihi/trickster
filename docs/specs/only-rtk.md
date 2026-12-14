@@ -87,7 +87,7 @@ Leaving and off:
 ## Touches
 
 **Files and callers**: part 1 is merged (#921). New `scripts/install/rtk.js`, `scripts/install/rtk-fetch.js`, `scripts/install/rtk-hook.js`, `scripts/install/rtk-step.js`; `scripts/install/shim.js` (its PATH step, shared), `scripts/install/setup.js`, `scripts/install/suggested.js`, `scripts/install/analyse.js`, `scripts/lib/config-tools.js`,
-  `scripts/claude-tools.js`, `skills/setup/SKILL.md`, `docs/specs/switch-part-c.md` (value 3), `docs/specs/setup-flow.md`, `trickster.config.json` (the test files' lanes).
+  `scripts/install/update.js`, `bin/trickster.js` (the help line), `docs/features/only-rtk-build.md`,`scripts/claude-tools.js`, `skills/setup/SKILL.md`, `docs/specs/switch-part-c.md` (value 3), `docs/specs/setup-flow.md`, `trickster.config.json` (the test files' lanes).
 **Old tests**: `test/switch-part-c-tools.test.js` (the six names), `test/switch-part-c-setup.test.js`, `test/journeys/setup.test.js`, `test/tools/claude-tools.test.js`; the guard's tests by grep on `WRAPPERS`.
 **Lanes**: unit, install, docs.
 **Build items**: 2 in part 1, 5 in part 2.
