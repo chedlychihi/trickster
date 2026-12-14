@@ -30,7 +30,7 @@ function scene(t) {
   t.after(async () => { // stop every child first, then remove (a throwing cleanup skips the later ones)
     for (const pid of s.pids) { try { process.kill(pid); } catch { /* already gone */ } }
     for (const kid of kids) {
-      if (kid.exitCode === null) await new Promise((resolve) => { kid.once("exit", resolve); kid.kill(); setTimeout(resolve, STOP_MS).unref(); });
+      if (kid.exitCode === null && kid.signalCode === null) await new Promise((resolve) => { kid.once("exit", resolve); kid.kill(); setTimeout(resolve, STOP_MS).unref(); });
     }
     try { fs.rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ }
   });
