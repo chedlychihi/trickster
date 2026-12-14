@@ -1,7 +1,7 @@
 <!-- template: spec v4 -->
 # The new dashboard (story #404, parts #405 and #939 to #943)
 
-Feature: the dashboard is built new, in Preact, after the agreed drawing: the Board with what needs the owner on top, one story window, the Inbox and the Checks with a live log. The old pages go, each when its successor is complete.
+Feature: the dashboard is built new, in Preact, after the agreed drawing: the Board with what needs the owner on top, one story window, the Inbox, the Checks with a live log.
 Goal: the owner, 14-12: "make the whole dashboard smooth, professional and complete"; "yes build these, with Preact"; "for the story card keep the labels, the graphics and the short description".
 Who: the owner and every user of trickster's dashboard, on a computer. Who changes a screen of it: one part, one place.
 Flow:
@@ -15,8 +15,8 @@ Created / changed: `dashboard-src/` with the sources, the built files in `script
 Ends / cleanup: old drawing code is deleted only in the finish, each file when a test shows that no page imports it; the trial's pages and its Svelte half never come in.
 Settings: `dashboard.theme` as today. None new.
 Notifications: none of their own; the orange count in the menu.
-Reuse: the data of `docs/specs/new-dashboard-data.md`; from the trial of #929 (a local branch, not on main) the base copies `store.js`, `view.js`, `board-data.js`, `vite.config.js` and the fake page for tests by name; `/api/events`, the route table (`routes.js`), every address that writes today, `status-band.js` (the plan's model), the safe text renderer `markdown.js`, `docs/rules/taste.md`.
-Not included: phones and narrow windows (the owner); a light look (the owner); a page about trickster itself (#874); the film of 14-12 (#945). Pages of the project's own (`/x/<name>`) stay pages of their own, with a link in the new menu: the server allows no page inside another.
+Reuse: the data of `docs/specs/new-dashboard-data.md`; from the trial of #929 (a local branch) the base copies `store.js`, `view.js`, `board-data.js`, `vite.config.js` and the fake page for tests; `/api/events`, `routes.js`, `status-band.js`, the safe text renderer `markdown.js`, `docs/rules/taste.md`.
+Not included: phones and narrow windows (the owner); a light look (the owner); a page about trickster itself (#874). Pages of the project's own (`/x/<name>`) stay pages of their own, linked in the new menu: the server allows no page inside another.
 Open questions: none.
 
 ## Use cases
@@ -89,7 +89,7 @@ Leaving and off:
 
 ## Alternatives and non-goals
 
-Plain JavaScript: no exception needed, about 4 more files per change; the owner picked Preact. Svelte: twice the size, a compiler's code in the audit. All pages at once: nothing to use for weeks. The old pages behind a setting: two dashboards to keep right.
+Plain JavaScript: about 4 more files per change; the owner picked Preact. Svelte: twice the size. All pages at once: nothing to use for weeks. The old pages behind a setting: two dashboards to keep right.
 
 ## Design probe
 
@@ -97,7 +97,7 @@ Uncovered: a project's own page has the old look until its owner changes it
 General form: one state, one list of parts, one window; a page is an arrangement of them
 Wins: a change is one edit; questions are answered where they are seen
 Cost: two build tools for developers, about 60 KB in the install, eight PRs
-Changeability: a new page is one file and one route; a new label one line
+Changeability: a new page is one file and one route
 Not applied: own data for each page
 
 ## Rollout
@@ -120,7 +120,7 @@ Journey new-checks (`test/journeys/new-checks.test.js`): the running run, a fail
 Journey new-finish (`test/journeys/new-finish.test.js`): every old address lands on its new place; no old page is left.
 Journey dashboard-build-rules (`test/unit/dashboard-build-rules.test.js`): the built files equal the sources, nothing loads from outside, an install has all it needs.
 Rules (unit tests): one kind one place (value 2), every control has a result, with and without the key (value 11), contrast of every pair of colours, no text set as HTML, the built file with a swallowed error passes the audit and a hand-written one with the same text does not, no old file is deleted that a page imports.
-First real run: the owner's list (about 750 stories) after each part, with the times of value 10 measured and written in the PR.
+First real run: the owner's list (about 750 stories) after each part, the times of value 10 in the PR.
 Test files: `test/journeys/new-base.test.js`, `test/journeys/new-board.test.js`, `test/journeys/new-story-window.test.js`, `test/journeys/new-inbox.test.js`, `test/journeys/new-checks.test.js`, `test/journeys/new-finish.test.js`, `test/unit/dashboard-build-rules.test.js`
 
 ## Critique
@@ -142,4 +142,4 @@ Critic: spec-reviewer 14-12 at 66cc44164, 12 findings
 
 ## Status
 
-14-12: the critic's 12 findings are in; the data has its own spec. Waits for drawing 5: its second read, then the owner's yes to the changed pictures. Part 0 and part 1 show nothing new and do not wait for it.
+14-12: the critic's findings are in. Waits for drawing 5: its second read, then the owner's yes to the changed pictures. Parts 0 and 1 show nothing new and do not wait for it.
