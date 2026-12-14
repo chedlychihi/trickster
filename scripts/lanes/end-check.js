@@ -51,10 +51,10 @@ async function githubCheck(ctx, opts) {
   if (!isEndCheck(opts)) return null;
   const where = require("../lib/workflow-mode").checksOf(ctx.root, ctx.config);
   if (where.note) console.log(where.note);
+  if (where.value !== "github" || opts.here) return null;
   if (require("../story/builder-check").builderCheckOf(ctx.root, ctx.config).value === "related") {
     console.log("Profile related: only the affected test files on the PC; no larger check"); return 0;
   }
-  if (where.value !== "github" || opts.here) return null;
   return require("./check-github").run(ctx, opts, { staticGreen });
 }
 

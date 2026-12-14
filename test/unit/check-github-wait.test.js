@@ -65,7 +65,7 @@ test("two failed jobs in one workflow each show their failing names and at most 
   for (const id of [8, 9]) {
     assert.ok(p.lines.includes(`Failing test: failing test of job ${id}`), `test name of job ${id}`);
     const shown = p.lines.join("\n").match(new RegExp(`job ${id} output \\d+`, "g")) || [];
-    assert.equal(shown.length, 40);
+    assert.deepEqual(shown, Array.from({ length: 39 }, (_, at) => `job ${id} output ${at + 21}`), "the last forty lines include the failing test");
   }
   assert.equal(log.mock.callCount(), 2);
 });

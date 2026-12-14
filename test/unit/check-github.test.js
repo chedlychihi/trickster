@@ -67,12 +67,13 @@ test("a green needs every required name passed, in a trickster-ci pull_request r
 });
 
 test("the log is shown without hidden characters and at most 40 lines", () => {
-  const text = ["a\u001b[31mred\u001b[0m", "b\u202edrow", "c\u200bd\u0000e", ...Array.from({ length: 100 }, (_, at) => `line ${at}`)].join("\n");
+  const text = ["a\u001b[31mred\u001b[0m", "b\u202edrow", "c\u200bd\u0000e", ...Array.from({ length: 100 }, (_, at) => `line ${at}\u202e\u200b\u001b[0m`)].join("\n");
   const out = G().clip(text);
   assert.doesNotMatch(out, HIDDEN);
   assert.ok(out.split("\n").length <= 40);
+  assert.deepEqual(out.split("\n"), Array.from({ length: 40 }, (_, at) => `line ${at + 60}`), "the last forty lines");
   assert.equal(G().clip("one\ntwo", 5), "one\ntwo");
-  assert.equal(G().clip("1\n2\n3\n4", 2).split("\n").length, 2);
+  assert.equal(G().clip("1\n2\n3\n4", 2), "3\n4");
 });
 
 test("a label changes only when it differs; the draft's title names the story and says draft", () => {

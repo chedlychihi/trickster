@@ -4,11 +4,14 @@ const { gh, ghJson } = require("../lib/gh");
 const { linkedStory } = require("../ship/story");
 const { appendRun } = require("../lib/runs");
 const { draftTitle, workBranchProblem, clip } = require("./check-github-rules");
+const { cheapGates } = require("../checks/cheap-gates");
+const { changedFiles } = require("./plan");
 
 async function run(ctx, opts, { staticGreen }) {
   const trusted = require("../lib/config-base").loadBaseConfig(ctx.root);
   const started = Date.now(), base = opts.base || trusted.branches.base;
   opts = { ...opts, base };
+  const gatesGreen = async () => (await staticGreen(ctx, opts)) && cheapGates(ctx, changedFiles(ctx.root, base), { story: opts.story, base });
   let sha = source(ctx.root).sha, code = 1, reason = "GitHub check", lanes = [], testedBase;
   const stop = (status, text) => { code = status; reason = text; console.error(clip(text)); return code; };
   try {
@@ -16,7 +19,7 @@ async function run(ctx, opts, { staticGreen }) {
     const problem = workBranchProblem({ branch: ctx.branch, storyBranch: story?.link?.branch,
       protectedBranches: require("../lib/branches").branches(trusted).protected, dirty: source(ctx.root).dirty });
     if (problem) return stop(1, problem);
-    if (!(await staticGreen(ctx, opts))) return stop(1, "End check red before push");
+    if (!(await gatesGreen())) return stop(1, "End check red before push");
     const BO = require("../ship/behind-ok");
     const keep = BO.enabled(ctx.root, ctx.config) && BO.behindOk(ctx, { base, head: "HEAD" });
     if (keep?.ok) console.log(`behind ${base}: kept as is (clean merge, base ${keep.since.slice(0, 7)})`);
@@ -28,7 +31,7 @@ async function run(ctx, opts, { staticGreen }) {
     if (sync.conflicts) return stop(1, `Conflict with origin/${base}: ${sync.conflicts.join(", ")}; resolve, commit, run again`);
     if (sha !== beforeSync) {
       Object.assign(ctx, context(ctx.root));
-      if (!(await staticGreen(ctx, opts))) return stop(1, "End check red after bringing in the base");
+      if (!(await gatesGreen())) return stop(1, "End check red after bringing in the base");
     }
     const gate = baseGate(ctx.root, base, { fetch: false });
     if (gate.config.prGate.ci !== "github") return stop(3, "The base's prGate.ci changed; run the same command again");
@@ -41,7 +44,7 @@ async function run(ctx, opts, { staticGreen }) {
     try { git(ctx.root, "push", "--set-upstream", "origin", `${sha}:refs/heads/${ctx.branch}`); }
     catch (error) { return stop(1, `Push refused: ${error.message}`); }
     try {
-      const profile = require("../lib/profile").profileAt(ctx, { config: gate.config, story, files: require("./plan").changedFiles(ctx.root, base) });
+      const profile = require("../lib/profile").profileAt(ctx, { config: gate.config, story, files: changedFiles(ctx.root, base) });
       console.log(require("../ship/profile-gate").lineOf(profile));
       const find = () => ghJson(["pr", "list", "--repo", repo, "--state", "open", "--head", ctx.branch, "--base", base,
         "--json", "number,url,headRefName,isCrossRepository,isDraft,labels", "--limit", "100"], { cwd: ctx.root })

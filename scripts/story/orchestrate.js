@@ -22,7 +22,7 @@ const age = (iso, now) => (iso ? now - Date.parse(iso) : Infinity);
 
 /**
  * The left-out stories, ships first. stories: the open ones; branches: [{ name, ahead }] (commits over the base);
- * prs: gh's [{ number, state, headRefName, baseRefName }]; built: the ids with a built fact → [{ id, kind, text, fix }].
+ * prs: gh's [{ number, state, headRefName, baseRefName, isDraft }]; built: the ids with a built fact → [{ id, kind, text, fix }].
  * A round (stories sharing a branch) is one line; a story whose agent gave news in 2 h is being worked on
  */
 function leftOut({ stories, branches = [], prs = [], built = new Set(), now = Date.now() }) {
@@ -42,8 +42,8 @@ function leftOut({ stories, branches = [], prs = [], built = new Set(), now = Da
     const done = isAhead && [story, ...roundOf(story)].some((one) => built.has(one.id));
     if (pr?.state === "MERGED" && story.level !== "main" && story.stage !== "done") {
       found.push({ id: story.id, kind: "merged-not-moved", text: `#${story.id} ${story.title}: PR #${pr.number} merged${pr.baseRefName ? ` into ${pr.baseRefName}` : ""}, story still ${story.stage}`, fix: `trickster story watch --once (or ${FIX})` });
-    } else if (done && !pr && SHIPPING.includes(story.stage)) {
-      once({ id: story.id, kind: "ready-to-ship", text: `#${story.id} ${story.title}: built on ${branch}, no PR${story.route ? `, route ${story.route.path}` : ""}${round(story)}`, fix: "ship it (skill ship-a-branch), then trickster story fact <id> shipped --data '{\"pr\":<n>}'" });
+    } else if (done && (!pr || pr.isDraft) && SHIPPING.includes(story.stage)) {
+      once({ id: story.id, kind: "ready-to-ship", text: `#${story.id} ${story.title}: built on ${branch}, ${pr ? `draft PR #${pr.number}` : "no PR"}${story.route ? `, route ${story.route.path}` : ""}${round(story)}`, fix: "ship it (skill ship-a-branch), then trickster story fact <id> shipped --data '{\"pr\":<n>}'" });
     } else if (isAhead && ["todo", "inbox"].includes(story.stage)) {
       once({ id: story.id, kind: "work-not-started", text: `#${story.id} ${story.title}: commits on ${branch}, story still ${story.stage}${round(story)}`, fix: `the fact of what happened (trickster story fact ${story.id} tests-written|built …) and a step where it is` });
     } else if (story.agent && lastNews(story) > 2 * HOUR) {
@@ -94,7 +94,7 @@ function gather(store, { env = process.env, cwd = process.cwd() } = {}) {
       .map((name) => ({ name, ahead: Number(git("rev-list", "--count", `${remoteBase(base)}..${name}`)) || 0 }));
   let prs = [];
   let prsRead = true;
-  try { prs = ghJson(["pr", "list", "--state", "all", "--limit", "200", "--json", "number,state,headRefName,baseRefName,reviewDecision,statusCheckRollup"], { env, cwd }) || []; } catch { prsRead = false; }
+  try { prs = ghJson(["pr", "list", "--state", "all", "--limit", "200", "--json", "number,state,headRefName,baseRefName,isDraft,reviewDecision,statusCheckRollup"], { env, cwd }) || []; } catch { prsRead = false; }
   const { issues, issuesRead } = readOpenIssues({ env, cwd });
   const { facts } = Facts.readFacts(store.factsFile);
   const built = new Set(facts.filter((one) => one.kind === "built").map((one) => localIdOf(one, store.clone())).filter((id) => id !== null));
@@ -127,7 +127,7 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   if (shipped.length) {
     try {
       const approved = new Set(of(["approved"]).map((one) => one.id));
-      const prs = (ghJson(["pr", "list", "--state", "open", "--limit", "200", "--json", "number,state,reviewDecision,statusCheckRollup"], { env, cwd, timeout: 8000 }) || [])
+      const prs = (ghJson(["pr", "list", "--state", "open", "--limit", "200", "--json", "number,state,isDraft,reviewDecision,statusCheckRollup"], { env, cwd, timeout: 8000 }) || [])
         .map((pr) => ({ ...pr, reviewDecision: shipped.some((one) => one.number === pr.number && approved.has(one.id)) ? "APPROVED" : pr.reviewDecision }));
       const waiting = require("./needs-you").mergeable(prs, { list: store.config.prGate?.requiredChecks, repo: require("../dashboard/prs").githubRepo(cwd) }).map((pr) => pr.number);
       section("PRs waiting for you:", shipped.filter((one) => waiting.includes(one.number)).map((one) => `PR #${one.number} (${name(one.id)})`));
