@@ -103,7 +103,7 @@ Changeability: a new kind of leftover is one more entry in the sweep's list
 ## Rollout
 
 Part 1 (built): new `scripts/story/worktrees.js` (add, remove), `scripts/story/worktree-rule.js` (what may go, value 3), `scripts/story/worktree-do.js` (the removals and the merge's lines), `scripts/ship/merge.js`, `scripts/ship/train.js`, `scripts/ship/train-github.js` (the cleanup is called last; `ci-merge.js` needed no change), `scripts/lib/config-work.js` (the knob), `scripts/lanes/base-worktree.js` and `scripts/story/clone.js` (one export each), `bin/trickster.js`, `skills/worktree/SKILL.md`, `skills/project-cleanup/SKILL.md`.
-Part 3: `scripts/hooks/shell-gates.js`, `scripts/checks/setup.js` (doctor), `scripts/story/worktrees.js` (repair). Part 4: new `scripts/lib/own-temp.js`, `bin/trickster.js`, `scripts/lanes/check.js`, `scripts/lanes/short-temp.js`, `test/helpers/project.js`.
+Part 3: `scripts/hooks/shell-gates.js`, `scripts/checks/setup.js` (doctor), `scripts/story/worktrees.js` (repair). Part 4: new `scripts/lib/own-temp.js`, `scripts/lib/process-start.js`, `test/helpers/lost-worktree.js`, `bin/trickster.js`, `scripts/lanes/check.js`, `scripts/lanes/short-temp.js`, `test/helpers/project.js`.
 
 The knob is optional, no format step. The first sweep in a clone is a dry run: it prints what would go and the line `trickster cleanup` that does it, also in an unattended run; once that command has run there, the sweep works by itself.
 
