@@ -140,4 +140,4 @@ Owner: agreed 14-12, values c01fe64c, main e53b72978
 
 ## Status
 
-14-12: drawing 5 agreed. Next: the base (#405).
+Next: the base (#405).
