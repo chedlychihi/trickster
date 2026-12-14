@@ -9,10 +9,9 @@ const path = require("node:path");
 const { SECRET, slowLane, startCheck, checksDir, logsOf, running, finished, follow, serve, pieceOf, ask, json } = require("../helpers/check-log");
 const { cleanState } = require("../../scripts/lib/retention");
 
-const T = { timeout: 120000 };
 const logText = (p, id, n) => fs.readFileSync(path.join(checksDir(p), `${id}.${n}.log`), "utf8");
 
-test("a slow part is followed piece by piece with nothing lost and nothing twice, whole lines only; its green log goes when it ends", T, async (t) => {
+test("a slow part is followed piece by piece with nothing lost and nothing twice, whole lines only; its green log goes when it ends", { timeout: 120000 }, async (t) => {
   const p = slowLane(t, [{ out: "alpha-1\nalpha-2\nhal" }, { gate: "one" }, { out: "f-line\nbeta-1\n" }, { gate: "two" }, { out: "gamma-1\n" }]);
   const dashboard = await serve(t, p.main);
   const started = startCheck(t, p);
@@ -31,7 +30,7 @@ test("a slow part is followed piece by piece with nothing lost and nothing twice
   assert.deepEqual(logsOf(p), [], "a green part leaves no log");
 });
 
-test("a failed part has its line and its log after the run; the log answers with the part not running", T, async (t) => {
+test("a failed part has its line and its log after the run; the log answers with the part not running", { timeout: 120000 }, async (t) => {
   const p = slowLane(t, [{ out: "ok 1 - fine\nnot ok 2 - breaks the tax\nlast words\n" }], { code: 1 });
   const dashboard = await serve(t, p.main);
   const started = startCheck(t, p);
@@ -46,7 +45,7 @@ test("a failed part has its line and its log after the run; the log answers with
   assert.equal((await pieceOf(dashboard, { id, n }, piece.next)).text, "", "nothing new after the end");
 });
 
-test("over 2 MB: one line 'stopped at 2 MB' and nothing more; the end of the output stands in the record as today", T, async (t) => {
+test("over 2 MB: one line 'stopped at 2 MB' and nothing more; the end of the output stands in the record as today", { timeout: 120000 }, async (t) => {
   const p = slowLane(t, [{ rep: `${"x".repeat(98)}\n`, times: 30000 }, { out: "THE-END-MARK\n" }], { code: 1 });
   const started = startCheck(t, p);
   const { id, n, run } = await finished(p, started);
@@ -58,7 +57,7 @@ test("over 2 MB: one line 'stopped at 2 MB' and nothing more; the end of the out
   assert.match(run.lanes[n].output, /THE-END-MARK\s*$/, "the record keeps the end as it did");
 });
 
-test("a secret printed in two pieces never reaches the log, not even its first half while the line is open", T, async (t) => {
+test("a secret printed in two pieces never reaches the log, not even its first half while the line is open", { timeout: 120000 }, async (t) => {
   const first = SECRET.key.slice(0, 20), second = SECRET.key.slice(20);
   const p = slowLane(t, [{ out: `before\nvalue ${first}` }, { gate: "one" }, { out: `${second} after\ntail\n` }], { code: 1 });
   const dashboard = await serve(t, p.main);
@@ -76,7 +75,7 @@ test("a secret printed in two pieces never reaches the log, not even its first h
   }
 });
 
-test("a private key over several pieces is one line 'key removed'; a key with no end stands for at most 100 lines", T, async (t) => {
+test("a private key over several pieces is one line 'key removed'; a key with no end stands for at most 100 lines", { timeout: 120000 }, async (t) => {
   const body = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => `KEYBODY-${from + i}-${"Zz9".repeat(10)}`).join("\n");
   const p = slowLane(t, [{ out: "line-before\n" }, { out: `${SECRET.begin}\n${body(1, 3)}\n` }, { out: `${body(4, 6)}\n${SECRET.end}\nline-after\n` },
     { out: `${SECRET.begin}\n${body(1, 150)}\nclosing\n` }], { code: 1 });
@@ -88,7 +87,7 @@ test("a private key over several pieces is one line 'key removed'; a key with no
   assert.ok(text.includes("KEYBODY-140-") && text.includes("closing"), "after 100 lines the output is written again");
 });
 
-test("a line without an end is written after 16 KB, and a secret across that cut is scrubbed with the last 200 characters before it", T, async (t) => {
+test("a line without an end is written after 16 KB, and a secret across that cut is scrubbed with the last 200 characters before it", { timeout: 120000 }, async (t) => {
   const at = 16 * 1024 - 20;
   const line = `${"x".repeat(at)}${SECRET.key}${"y".repeat(8000)}`;
   const p = slowLane(t, [{ out: line }, { gate: "one" }, { out: "\ndone\n" }], { code: 1 });
@@ -105,7 +104,7 @@ test("a line without an end is written after 16 KB, and a secret across that cut
   assert.match(logText(p, id, n), /done\n$/);
 });
 
-test("a record that goes takes its logs along", T, async (t) => {
+test("a record that goes takes its logs along", { timeout: 120000 }, async (t) => {
   const p = slowLane(t, [{ out: "boom\n" }], { code: 1 });
   const started = startCheck(t, p);
   const { id } = await finished(p, started);
@@ -116,7 +115,7 @@ test("a record that goes takes its logs along", T, async (t) => {
   assert.deepEqual([fs.existsSync(path.join(checksDir(p), `${id}.json`)), logsOf(p)], [false, []]);
 });
 
-test("a folder that cannot be written never fails the check: the same exit, the same record, no log", T, async (t) => {
+test("a folder that cannot be written never fails the check: the same exit, the same record, no log", { timeout: 120000 }, async (t) => {
   const preload = path.join(__dirname, "..", "helpers", "deny-log-writes.js").replace(/\\/g, "/");
   const env = { NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --require "${preload}"`.trim() };
   const plain = slowLane(t, [{ out: "bad\n" }], { code: 1 });

@@ -13,7 +13,6 @@ const { fixture, serve, ask, json, lib, TOKEN } = require("../helpers/dashboard-
 const { legacyMove } = require("../helpers/stage-moves");
 const { storyProject, CLI } = require("../helpers/story-mgmt");
 
-const T = { timeout: 120000 };
 const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
 const patch = (where, id, fields) => assert.equal(where.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) } })).status, 200);
 const add = (where, fields) => where.store.change((list) => lib("story", "stories.js").addStory(list, { doneWhen: ["x"], ...fields }, { by: "you" })).item;
@@ -50,7 +49,7 @@ function sample(t) {
   return { where, ids: { blocker: blocker.id, cap: cap.id, look: look.id, prop: prop.id, both: both.id, idle: idle.id, busy: busy.id } };
 }
 
-test("the needs list holds each kind once, one row a story, in the order of the table, and the count is its length", T, async (t) => {
+test("the needs list holds each kind once, one row a story, in the order of the table, and the count is its length", { timeout: 120000 }, async (t) => {
   const { where, ids } = sample(t);
   const body = await state(await serve(t, where.main));
   const list = body.status.needsList;
@@ -66,7 +65,7 @@ test("the needs list holds each kind once, one row a story, in the order of the 
   for (const row of list.filter((one) => one.id)) assert.equal(row.updatedAt, where.store.read().items.find((one) => one.id === row.id).updatedAt, `row ${row.id} carries the story's updatedAt`);
 });
 
-test("each row names its address or its command, and a round cap brings its four answers", T, async (t) => {
+test("each row names its address or its command, and a round cap brings its four answers", { timeout: 120000 }, async (t) => {
   const { where, ids } = sample(t);
   const body = await state(await serve(t, where.main));
   const of = (id) => rowsOf(body).find((row) => row.id === id);
@@ -82,7 +81,7 @@ test("each row names its address or its command, and a round cap brings its four
   assert.equal(typeof check[0].command, "string", "a check row gives the command to copy");
 });
 
-test("a check row: the newest red run of a branch counts unless an agent works on its story; main counts; a green run after clears it", T, async (t) => {
+test("a check row: the newest red run of a branch counts unless an agent works on its story; main counts; a green run after clears it", { timeout: 120000 }, async (t) => {
   const { where, ids } = sample(t);
   record(where, "4200-main", { ...red("main", null, 8), story: null });
   const dashboard = await serve(t, where.main);
@@ -93,7 +92,7 @@ test("a check row: the newest red run of a branch counts unless an agent works o
   assert.deepEqual(checks.map((row) => row.run), ["4200-main"], "a later green run of the branch clears its row");
 });
 
-test("answering a question takes its row off the list once: the count goes down by one", T, async (t) => {
+test("answering a question takes its row off the list once: the count goes down by one", { timeout: 120000 }, async (t) => {
   const { where, ids } = sample(t);
   const dashboard = await serve(t, where.main);
   const before = await state(dashboard);
@@ -107,7 +106,7 @@ test("answering a question takes its row off the list once: the count goes down 
   assert.equal(rowsOf(after, "question").length, rowsOf(before, "question").length, "the other rows stay");
 });
 
-test("a merge row is not shown for a story the merge train holds", T, async (t) => {
+test("a merge row is not shown for a story the merge train holds", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   record(where, "5000-train", { at: ago(1), pid: process.pid, kind: "train", prs: [12], branch: "train/x", sha: "a".repeat(40), lanes: [{ name: "unit", status: "running" }] });
   const body = await state(await serve(t, where.main));
@@ -118,7 +117,7 @@ test("a merge row is not shown for a story the merge train holds", T, async (t) 
 const run = (p, ...args) => spawnSync(process.execPath, [CLI, "story", ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000 });
 const stored = (p, id) => JSON.parse(fs.readFileSync(path.join(p.state, "stories.json"), "utf8")).items.find((one) => one.id === id);
 
-test("short is given by add and idea, changed and removed by set, and listed by `story list`", T, (t) => {
+test("short is given by add and idea, changed and removed by set, and listed by `story list`", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   const long = "A story with a very long title that nobody can read at a glance in a list of many stories";
   assert.equal(run(p, "add", long, "--short", "Readable é").status, 0);
@@ -133,7 +132,7 @@ test("short is given by add and idea, changed and removed by set, and listed by 
   assert.equal(p.derived().find((one) => one.title === "An idea ü").short, "Idea short");
 });
 
-test("short is at most 60 characters, one line, plain text; a longer or two-line one is refused and changes nothing", T, (t) => {
+test("short is at most 60 characters, one line, plain text; a longer or two-line one is refused and changes nothing", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   assert.equal(run(p, "add", "Cart").status, 0);
   const before = fs.readFileSync(path.join(p.state, "stories.json"), "utf8");
@@ -146,7 +145,7 @@ test("short is at most 60 characters, one line, plain text; a longer or two-line
   assert.equal(run(p, "set", "1", "--short", "x".repeat(60)).status, 0, "60 is allowed");
 });
 
-test("without a short the list prints the title cut at a word with an ellipsis at 60 characters", T, (t) => {
+test("without a short the list prints the title cut at a word with an ellipsis at 60 characters", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   const title = "Make the merge train wait for the slowest required check before it lands anything at all";
   assert.equal(run(p, "add", title).status, 0);
@@ -157,7 +156,7 @@ test("without a short the list prints the title cut at a word with an ellipsis a
   assert.ok(cut.length <= 60 && title.startsWith(cut.slice(0, -1).trimEnd()) && title[cut.length - 1] === " ", `cut at a word: ${cut}`);
 });
 
-test("an older version reads and writes a list with short and keeps the field; the list's format number is unchanged", T, (t) => {
+test("an older version reads and writes a list with short and keeps the field; the list's format number is unchanged", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   assert.equal(run(p, "add", "Cart", "--short", "Kept").status, 0);
   const file = path.join(p.state, "stories.json");
