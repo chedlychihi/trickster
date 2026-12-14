@@ -2,7 +2,7 @@
 # The agents band for every user (story #937)
 
 Feature: above the message box stands who is working, on what and for how long, for every trickster user, in the desktop app, in VS Code and in the terminal, with no setup step.
-Targets: `docs/specs/pictures/agents-band-1.png@f3c3e83`, `-2.png@12d46a8`, `-3.png@1f7f038`, `-4.png@7562cb7` (thin, Details, terminal, narrow; sample data; the grey words in brackets belong to the sheet, not to the band)
+Targets: `docs/specs/pictures/agents-band-1.png@f3c3e83`, `-2.png@12d46a8`, `-3.png@1f7f038`, `-4.png@7562cb7` (owner confirmed) (thin, Details, terminal, narrow; sample data; the grey words in brackets belong to the sheet, not to the band)
 Goal: the owner, 14-12: "if should be for all users of trickster too, either using the app or the terminal /vscode"; thin, because the big rows took too much space.
 Who: everyone who works with trickster's agents.
 Flow:
