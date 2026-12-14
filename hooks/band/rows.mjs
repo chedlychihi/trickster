@@ -66,6 +66,8 @@ export function rowsOf(entries, now) {
     const task = Boolean(e.backgroundTaskId);
     const state = STATES[e.status] || "run";
     const started = num(e.started), ended = num(e.ended);
+    const lastRequest = num(e.lastRequest) ?? started;
+    if (!task && state === "wait" && lastRequest !== null && now - lastRequest >= 60 * M) continue;
     const over = ended !== null && now - ended >= SHOWN_MS;
     if (task ? state !== "run" && state !== "wait" : state === "done" ? over || ended === null || started === null || ended - started <= M : state === "failed" || state === "stopped" ? over : false) continue;
     const role = task ? { name: "task", own: true } : roleOf(e.role);

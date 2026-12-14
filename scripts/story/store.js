@@ -55,7 +55,10 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       const stage = displayOf(stageOf(item, view, { merged: item.level !== "main" && facts.some((fact) => fact.kind === "merged") }), facts);
       const closed = item.resolution ? { closedBy: item.resolution.merged ? { by: "merge", pr: item.resolution.pr } : { by: item.resolution.by, ...(item.resolution.pr ? { pr: item.resolution.pr } : {}) } } : {};
       const agreed = !item.resolution && !item.link?.pr && facts.some((fact) => fact.kind === "spec-agreed") && !facts.some(isWork); // value 18: agreed until work begins
-      return { ...item, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
+      // A draft is only an observation. Do not expose an empty shipped-PR field for it.
+      const { pr: emptyPr, ...branchLink } = item.link || {};
+      const draftLink = !emptyPr && require("./draft-prs").forStory(item, view) ? { link: branchLink } : {};
+      return { ...item, ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
     });
     return Object.defineProperties({ ...list, items }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
   };

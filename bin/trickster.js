@@ -44,7 +44,7 @@ const USAGE = `trickster ${VERSION}
   references [<command>]            picked references: add, reject, list [--area <name> | --story <id>], researched, drop
   switch [<name> [<value> | --clear]]  list, print or set the clone's owner switches (the local merge gate: localGate on|off)
   profile [<name> | --clear] [--story <id>]  print or choose quick, standard, strict for this clone or story
-  work [<profile>] [--away <hours|HH:MM|open|off>]  print or choose the work profile (light, normal, turbo, night) and away
+  work [<profile>] [--away <hours|HH:MM|open|off>] [--checks github|pc|default]  work profile, away and builder's check
   traps add "<line>" | flush [--batch]  queue an agent-trap line; flush the queue to the docs/traps branch (one docs PR a day or at Batch done)
   hook <name>                         run one hook of this package (the plugin's hooks call it)
   dashboard [--port N] [--restart]    the local dashboard on 127.0.0.1: prints its address;

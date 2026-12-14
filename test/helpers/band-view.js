@@ -51,4 +51,15 @@ function painted(line) {
   return out;
 }
 
-module.exports = { M, NOW, SGR, BAND_DIR, load, entry, ended, groups, wholePart, bare, width, painted, unescape };
+/** #955: the room of the open band in px: maxRows of 20 px, less 40 for another plugin's line, 28 for its buttons, 20 per row taken off (over) */
+const room = (maxRows, over = 0) => (maxRows - over) * 20 - 40 - 28;
+/** #955: every page of the open band, page 0 up to the last: [{ ids, more, pages, height, source }]; fails where render gives no pages */
+async function pagesOf(list, view, now = NOW) {
+  const { render } = await load("draw.mjs");
+  const at = (page) => render(list, now, { surface: "desktop", width: 640, open: true, ...view, page });
+  const first = at(0);
+  assert.ok(Number.isInteger(first?.pages) && first.pages >= 1, "render gives no pages");
+  return Array.from({ length: first.pages }, (_, page) => { const out = at(page); return { ids: groups(out.source, "data-row").map((g) => g.id), more: out.more, pages: out.pages, height: out.height, source: out.source }; });
+}
+
+module.exports = { room, pagesOf, M, NOW, SGR, BAND_DIR, load, entry, ended, groups, wholePart, bare, width, painted, unescape };

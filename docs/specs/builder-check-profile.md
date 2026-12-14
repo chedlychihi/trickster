@@ -20,13 +20,19 @@ Builds on `work-profiles.md` (#813), `replay-red-lane.md` (#837) and `check-prof
    while `all` adds only lanes no file of the branch selects, at the cost of a full suite per builder at `heavySlots`.
    An owner who wants `all` sets it for `night` in `trickster.config.json`. The knob is optional: a config without it
    reads the default (no migration step).
+   Where it runs (#956): `work.profiles.<name>.builderCheckOn` is `pc` (default in every profile) or `github`.
+   `trickster work --checks github|pc|default` overrides it for the clone; `work` prints the source. GitHub requires
+   the base's `prGate.ci: "github"`, otherwise a line explains the PC fallback. `related` runs no larger check anywhere.
 4. **The command the card prints: `trickster check --no-post --story <id>`**, CI's own form; no new option. It plans
    the lanes from the changed files as the PR's CI does (`scripts/lanes/plan.js` `checkPlan`: the fallback lane is
    blanked, a docs-only branch plans the `docs` lane that covers `docs/**`, an empty plan runs every lane), posts no
-   status and saves no green (`remember` is off under `--no-post`). With `all` the card prints `trickster check --all
+   status and saves no reusable lane green (`remember` is off under `--no-post`). With `all` the card prints `trickster check --all
    --no-post`; with `related` it prints today's line. **One form for builders:** the card's command is the only
    `trickster check` a builder runs; `check --light` and the bare form stay forbidden (`agents/builder.md` line 32 and
-   `job-card.md` line 54 are made to say so).
+   `job-card.md` line 54 are made to say so). On GitHub it pushes the clean story branch, opens a draft and waits
+   3 to 8 minutes (at most 9) for the required PR run at that commit; `--all` uses GitHub's plan. `--here` uses the PC
+   once. Ship takes the draft without a second run when the commit and labels stay. The affected tests run on the PC
+   first in both settings; with GitHub on, those are the only tests on Windows before merge. See `builder-check-on-github.md`.
 5. **A red touched lane is the builder's to fix.** The builder fixes it (the red-test rule of the builder applies:
    reproduce, one hypothesis, one change, one rerun; stop after 3 failed fixes and report each result). The builder
    never reports DONE with a red touched lane: after 3 failed fixes the status is DONE_WITH_CONCERNS or BLOCKED, never DONE.
@@ -97,8 +103,8 @@ Changeability: `builderCheck` is one knob read at card time; a later `ci` value 
 
 - `work.profiles.<name>.builderCheck`: `related | touched | all`, default per value 3; any other value fails the config
   schema with a line naming the key.
-- The builder's command is today's `trickster check --no-post --story <id>`: exit 0 when every planned lane is green (a
-  replayed-red lane counts green with its note), exit 1 on a red lane. No new option, no change to its output.
+- The builder's command is `trickster check --no-post --story <id>`: exit 0 green, 1 red; on GitHub, 3 undecided
+  ("run the same command again"). A green run row proves the commit wherever it ran; GitHub adds `on: "github"` and `base`.
 - The card prints one `Before you finish` line per value: `related` (today's text), `touched` (the command and "fix a
   red lane; never DONE red; a lane red on main is named"), `all` (`--all --no-post`).
 

@@ -11,7 +11,7 @@ export const cutAgentRows = (text) => String(text).split("\n").filter((line) => 
 const WIDE = { a: .51, b: .59, c: .46, d: .59, e: .52, f: .31, g: .59, h: .57, i: .24, j: .24, k: .5, l: .24, m: .86, n: .57, o: .59, p: .59, q: .59, r: .35, s: .42, t: .34, u: .57, v: .48, w: .72, x: .46, y: .48, z: .45, " ": .27, ".": .22, "'": .23 };
 // shortcut: Segoe UI letter widths as a share of the size, a letter not listed counts as a digit; good to a few pixels, upgrade if a surface measures text
 const tw = (text, size = 12) => [...text].reduce((sum, c) => sum + (WIDE[c] ?? (/[A-Z]/.test(c) ? .66 : .55)), 0) * size;
-const fit = (text, px, size) => { let n = [...text].length; let out = text; while (n > 1 && tw(out, size) > px) out = cut(text, --n); return out; };
+const fit = (text, px, size) => { if (px < tw("…", size)) return ""; let n = [...text].length; let out = text; while (n > 1 && tw(out, size) > px) out = cut(text, --n); return out; };
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const r1 = (n) => Math.round(n * 10) / 10;
 
@@ -98,28 +98,55 @@ function stateRight(row, right, y) {
   return plain + end("state", word.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'"), cls).replace(`x="${r1(right)}"`, `x="${r1(at)}"`);
 }
 
-const ROW = 48, ROW_NARROW = 64;
-// A place of `maxRows` text rows, 16 px each at the least; the head, `+N more` and the button take 72 px. A taller band would take the wheel from the chat (#954)
-const fits = (maxRows, h) => (Number.isFinite(maxRows) ? Math.max(1, Math.min(5, Math.floor((maxRows * 16 - 72) / (h + 6)))) : 5);
-function detail(rows, width, maxRows) {
-  const narrow = width < 480, h = narrow ? ROW_NARROW : ROW, shown = rows.slice(0, fits(maxRows, h));
-  let body = text("head", 2, 15, headOf(rows), "b hd");
+const PX = { row: 20, other: 40, buttons: 28, head: 24, rich: 48, gap: 6, compact: 26, smallGap: 4 };
+/** ui.scroll reports the whole tree. Keep adding overflow for this maxRows; a resize (or module reload) starts afresh. */
+export function scrollCorrection(previous, maxRows, report = {}) {
+  const over = previous && previous.maxRows === maxRows ? previous.over : 0;
+  const extra = Number.isFinite(report.contentRows) && Number.isFinite(report.bodyRows) ? Math.max(0, report.contentRows - report.bodyRows) : 0;
+  return { maxRows, over: over + extra };
+}
+
+function compactRow(row, width, y) {
+  const t = row.role.tone, right = width - 10, word = row.state === "run" ? "" : row.state === "wait" ? "waits" : WORD[row.state];
+  const stateEnd = right - (row.time ? tw(row.time) + 10 : 0), jobEnd = stateEnd - (word ? tw(word) + 10 : 0);
+  let x = 32, body = icon(row.role.icon, 10, 6, .7, `x-${t}`, `data-icon="${row.role.icon}"`);
+  const role = fit(row.role.name, Math.min(130, width / 4));
+  body += text("role", x, 17.5, role, `b x-${t}`); x += tw(role, 12.3) + 8;
+  if (row.story) { const story = fit(row.story, Math.min(100, Math.max(0, jobEnd - x - 12))); body += text("story", x, 17.5, story, `b x-${t}`); x += tw(story) + 8; }
+  body += text("job", x, 17.5, fit(row.title, jobEnd - x - 8), "b s");
+  if (word) body += text("state", stateEnd, 17.5, word, row.state === "wait" ? "b wt" : row.state === "done" ? "b dn" : row.state === "failed" ? "b cf" : "b s", 'text-anchor="end"');
+  if (row.time) body += text("time", right, 17.5, row.time, "tm", 'text-anchor="end"');
+  return `<g data-row="${esc(row.id)}" data-state="${row.state}" transform="translate(0 ${y})"><rect class="rg" width="${width}" height="${PX.compact}" rx="7"/>${body}</g>`;
+}
+
+function detail(rows, width, { maxRows, over = 0, page = 0 }) {
+  const room = Number.isFinite(maxRows) ? (maxRows - over) * PX.row - PX.other - PX.buttons : Infinity;
+  const compact = PX.head + rows.length * (PX.rich + PX.gap) - PX.gap > room;
+  const h = compact ? PX.compact : PX.rich, gap = compact ? PX.smallGap : PX.gap, head = room >= PX.head + h ? PX.head : 0;
+  const count = Number.isFinite(maxRows) ? Math.max(1, Math.floor((room - head + gap) / (h + gap))) : 5;
+  const pages = Math.ceil(rows.length / count), at = Math.max(0, Math.min(pages - 1, Number.isFinite(page) ? Math.floor(page) : 0));
+  const narrow = width < 480, shown = rows.slice(at * count, (at + 1) * count);
+  let body = head ? text("head", 2, 15, headOf(rows), "b hd") : "";
   shown.forEach((row, i) => {
-    const t = row.role.tone, y = 26 + i * (h + 6);
+    const t = row.role.tone, y = head + i * (h + gap);
+    if (compact) { body += compactRow(row, width, y); return; }
     let tx = 46, g = `<g data-row="${esc(row.id)}" data-state="${row.state}" transform="translate(0 ${y})"><rect class="rg" width="${width}" height="${h}" rx="8"/><rect class="x-${t}" fill="currentColor" x="0" y="8" width="3" height="${h - 16}" rx="1.5"/>`;
     g += `<rect class="g-${t}" x="10" y="9" width="26" height="26" rx="7"/>${icon(row.role.icon, 16, 15, .7, `x-${t}`, `data-icon="${row.role.icon}"`)}`;
+    if (narrow) { g += text("role", tx, 18, row.role.name, `b x-${t}`); tx += tw(row.role.name, 12.3) + 8; }
     if (row.story) { g += `<rect class="g-${t}" x="${tx}" y="5" width="${r1(tw(row.story) + 10)}" height="17" rx="4"/>${text("story", tx + 5, 17.5, row.story, `b x-${t}`)}`; tx += tw(row.story) + 16; }
     const room = width - tx - 12 - (narrow ? 0 : 175);
     g += text("job", tx, 18, fit(narrow ? cut(row.title, 38) : row.title, room, 13), "b s", 'font-size="13"');
-    g += text("role", 46, 35, row.role.name, `b x-${t}`) + (row.model ? `<text x="${r1(46 + tw(row.role.name, 12.3) + 6)}" y="35" class="tm">·</text>${text("model", 46 + tw(row.role.name, 12.3) + 15, 35, row.model, "tm")}` : "");
     if (narrow) {
-      g += (row.time ? text("time", 46, 56, row.time, "b s", 'font-size="13"') : "") + stateBit(row, 46 + (row.time ? tw(row.time, 13) + 12 : 0), 56, true)[0];
-    } else g += (row.time ? text("time", width - 12, 18, row.time, "b s", 'font-size="13" text-anchor="end"') : "") + stateRight(row, width - 12, 35);
+      const stateEnd = width - 12 - (row.time ? tw(row.time, 13) + 12 : 0), stateWidth = stateBit(row, 0, 35, true)[1];
+      if (row.model) g += text("model", 46, 35, fit(row.model, stateEnd - stateWidth - 60), "tm");
+      g += (row.time ? text("time", width - 12, 35, row.time, "b s", 'font-size="13" text-anchor="end"') : "") + stateRight(row, stateEnd, 35);
+    } else {
+      g += text("role", 46, 35, row.role.name, `b x-${t}`) + (row.model ? `<text x="${r1(46 + tw(row.role.name, 12.3) + 6)}" y="35" class="tm">·</text>${text("model", 46 + tw(row.role.name, 12.3) + 15, 35, row.model, "tm")}` : "");
+      g += (row.time ? text("time", width - 12, 18, row.time, "b s", 'font-size="13" text-anchor="end"') : "") + stateRight(row, width - 12, 35);
+    }
     body += `${g}</g>`;
   });
-  const hidden = rows.length - shown.length, height = 26 + shown.length * (h + 6) + (hidden ? 22 : 0);
-  if (hidden) body += text("more", 2, height - 6, `+${hidden} more`, "hd");
-  return { body, height, hidden };
+  return { body, height: head + shown.length * (h + gap) - gap, hidden: rows.length - shown.length, pages, page: at };
 }
 
 const plain = (s) => clean(s).replace(/[<>]/g, "");
@@ -134,8 +161,8 @@ export function render(entries, now, view) {
     if (view.surface === "terminal") return { kind: "text", lines: termLines(rows, Math.max(20, view.width || 80)) };
     const width = Math.max(240, Math.min(720, view.width || 640));
     const tones = new Set(rows.map((r) => r.role.tone));
-    const part = view.open ? detail(rows, width, view.maxRows) : thin(rows, width);
-    return { kind: "svg", width, height: part.height, source: svgOf(width, part.height, tones, part.body), alt: `${plain(headOf(rows))}. ${wordsOf(rows)}`, more: part.hidden };
+    const part = view.open ? detail(rows, width, view) : thin(rows, width);
+    return { kind: "svg", width, height: part.height, source: svgOf(width, part.height, tones, part.body), alt: `${plain(headOf(rows))}. ${wordsOf(rows)}`, more: part.hidden, ...(view.open ? { pages: part.pages, page: part.page } : {}) };
   } catch {
     return null;
   }

@@ -13,7 +13,7 @@ function partOf(item, items) {
 const partName = (item, items) => { const part = partOf(item, items); return part && `Part ${part.n} · ${part.name}`; };
 
 /** Is the PR in the open-PR read (state.prs: [{ number }], null while unknown)? */
-const prListed = (pr, prs) => Boolean(pr) && Array.isArray(prs) && prs.some((one) => String(one.number) === String(pr));
+const prListed = (pr, prs) => Boolean(pr) && Array.isArray(prs) && prs.some((one) => !one.draft && String(one.number) === String(pr));
 const MOVES = ["spec", "tests", "building", "checks"];
 /** A story in Spec, Build or Checks whose PR is open waits in Merge; an unknown read (null) moves nothing */
 const mergedByPr = (item, prs) => MOVES.includes(item.stage) && prListed(item.link?.pr, prs);

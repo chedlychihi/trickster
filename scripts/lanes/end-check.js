@@ -46,6 +46,18 @@ function leaveOut(ctx, opts, plan, unapproved) {
 /** The end check's own fields of its runs.jsonl row; none for any other form */
 const rowOf = (opts, dirty, unapproved) => (isEndCheck(opts) ? { story: opts.story, ...(dirty ? { dirty: true } : {}), ...(unapproved.length ? { unapproved } : {}) } : {});
 
+/** GitHub dispatch happens before a heavy slot. null leaves the ordinary PC path in charge. */
+async function githubCheck(ctx, opts) {
+  if (!isEndCheck(opts)) return null;
+  const where = require("../lib/workflow-mode").checksOf(ctx.root, ctx.config);
+  if (where.note) console.log(where.note);
+  if (where.value !== "github" || opts.here) return null;
+  if (require("../story/builder-check").builderCheckOf(ctx.root, ctx.config).value === "related") {
+    console.log("Profile related: only the affected test files on the PC; no larger check"); return 0;
+  }
+  return require("./check-github").run(ctx, opts, { staticGreen });
+}
+
 /** #438 Fix 9d: `check --light` audits the files the branch changed, as ship does; a new finding is red (1), else 0 */
 async function audited(ctx, opts) {
   if (!opts.light) return 0;
@@ -57,4 +69,4 @@ async function audited(ctx, opts) {
   return 1;
 }
 
-module.exports = { isEndCheck, staticGreen, leaveOut, rowOf, audited };
+module.exports = { isEndCheck, staticGreen, leaveOut, rowOf, audited, githubCheck };

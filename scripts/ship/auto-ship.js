@@ -27,6 +27,7 @@ function busy(store, id, worktree, branch, except = null) {
   return null;
 }
 
+
 /** Starts the ship of story `id` or says why not → the line for the story's log */
 function autoShip(root, store, id, except = null) {
   const story = store.read().items.find((one) => one.id === id);

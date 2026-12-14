@@ -26,6 +26,7 @@ function options(args) {
     if (args[i] === "--all") result.all = true;
     else if (args[i] === "--light") result.light = true;
     else if (args[i] === "--no-post") result.noPost = true;
+    else if (args[i] === "--here") result.here = true;
     else if (args[i] === "--plan") result.plan = true;
     else if (args[i] === "--story" && args[i + 1] && !args[i + 1].startsWith("--")) result.story = args[++i];
     else if (args[i] === "--lane" && args[i + 1] && !args[i + 1].startsWith("--")) result.lane = args[++i];
@@ -196,8 +197,10 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
         const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
         if (story) recordBuilt(ctx.root, store, story, { branch: ctx.branch, base: opts.base || ctx.config.branches.base });
         // #715: a held APPROVED at this sha counts now (settle never throws; it writes only with its verdicts there)
-        if (story && require("../hooks/review-gate").settle({ root: ctx.root, store, now: Date.now() }, story.id, before.sha, "check").written)
-          console.log(require("../ship/auto-ship").autoShip(ctx.root, store, story.id));
+        if (story && require("../hooks/review-gate").settle({ root: ctx.root, store, now: Date.now() }, story.id, before.sha, "check").written) {
+          const line = require("../ship/auto-ship").autoShip(ctx.root, store, story.id);
+          if (line) console.log(line);
+        }
       } catch (error) { console.error(`built not recorded: ${error.message}`); }
       // GitHub refuses a status for a commit it lacks (422): an unpushed HEAD is certified here and ship posts it.
       if (narrowed) console.log("Check green on the affected tests only: no status; CI runs every lane");
@@ -222,6 +225,8 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
 
 // #375: a check run on its own takes a heavy slot like ship and Codex; ship's own check (runCheck) runs inside ship's slot
 async function standalone(ctx, opts) {
+  const github = await require("./end-check").githubCheck(ctx, opts);
+  if (github !== null) return github;
   const check = () => runCheck(ctx, opts);
   const { acquireHeavy, holdsSlot } = require("../lib/heavy-slot");
   // started under a slot holder (ship's custom localCheck, a Codex agent) that holds a slot of this lock folder: its slot

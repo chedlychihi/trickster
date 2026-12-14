@@ -22,7 +22,7 @@ const nonRequired = (one, { repo, list } = {}) => kindOf({ name: one.name, workf
 const redLine = (red, github) => `PR checks red: ${red.map((one) => `${clean(one.name)} ${state(one, github)}`).join(", ")}`;
 
 /** { checks: [{ name, bucket, link, workflow, event }] } or { error } (never throws: callers decide whether an unread result refuses) */
-function readChecks(ctx, repo, number, { timeout } = {}) {
+function readChecks(ctx, repo, number, { timeout, diagnostic = false } = {}) {
   let run;
   try { run = ghRun(["pr", "checks", String(number), "--repo", repo, "--json", "name,bucket,link,workflow,event"], { cwd: ctx.root, ...(timeout ? { timeout } : {}) }); } catch (error) { return { error: error.message }; }
   // gh exits 1 when a check failed and 8 when one is pending, with the JSON still printed
@@ -31,7 +31,7 @@ function readChecks(ctx, repo, number, { timeout } = {}) {
     if (Array.isArray(checks)) return { checks: checks.map((one) => ({ name: String(one.name), bucket: one.bucket === "cancel" ? "pending" : String(one.bucket || "unknown").toLowerCase(),
       link: String(one.link || ""), workflow: String(one.workflow || ""), event: String(one.event || ""), ...(one.bucket === "cancel" && { cancelled: true }) })) };
   } catch { /* not JSON: see stderr */ }
-  if (/no checks reported/i.test(run.stderr)) return { checks: [] };
+  if (/no checks reported/i.test(run.stderr)) return { checks: [], ...(diagnostic ? { note: clean(run.stderr).trim() } : {}) };
   return { error: String(run.stderr || `gh exited ${run.status}`).trim().split("\n")[0] };
 }
 
@@ -95,12 +95,12 @@ async function waitChecks(ctx, repo, { number, headRefOid }, required, { minutes
 }
 
 /** The head sha of the run behind a check's `link` (…/actions/runs/<id>/…), lower case, or null; the one place that asks gh */
-function runHead(ctx, repo, link) {
+function runHead(ctx, repo, link, options = {}) {
   const id = /\/actions\/runs\/(\d+)(?:\/|$)/.exec(String(link))?.[1];
   if (!id) return null;
   // shortcut: `gh run view <id> --json headSha` is assumed, not verified against real GitHub; upgrade when a gh answers otherwise
-  const sha = ghJson(["run", "view", id, "--repo", repo, "--json", "headSha"], { cwd: ctx.root })?.headSha;
+  const sha = ghJson(["run", "view", id, "--repo", repo, "--json", "headSha"], { cwd: ctx.root, ...options })?.headSha;
   return sha ? String(sha).toLowerCase() : null;
 }
 
-module.exports = { readChecks, report, refusal, waitChecks, clean, shown, runHead };
+module.exports = { readChecks, report, refusal, waitChecks, clean, shown, runHead, isRun };

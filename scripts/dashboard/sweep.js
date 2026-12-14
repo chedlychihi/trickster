@@ -6,7 +6,7 @@ const { sweep, exitLine } = require("../story/sweep");
 const { pathLine, shortName } = require("../story/planner");
 
 const sweepOf = (state) => sweep(state.list, { now: state.now, facts: state.facts, session: state.session, config: state.config,
-  clone: state.store?.clone?.() ?? null, kindOf: (id) => state.list.items.find((item) => item.id === id)?.kind || null });
+  clone: state.store?.clone?.() ?? null, view: state.view, kindOf: (id) => state.list.items.find((item) => item.id === id)?.kind || null });
 
 /** Needs you's row without an id pill; "" when every count is 0 */
 function sweepRow(state) {
@@ -34,6 +34,7 @@ function sweepPage(state) {
     section("Parked", swept.path.parked.length, swept.path.parked.map((id) => `${story(id)} ${esc(titleOf(state, id))}`)),
     section("Postponed", swept.path.postponed.length, swept.path.postponed.map((one) => esc(one.line))),
     section("Auto", swept.auto.length, swept.auto.map((entry) => `${story(entry.id)}.${Number(entry.step)} ${esc(clip(entry.text))}`)),
+    ...(swept.drafts?.length ? [section("Draft leftovers", swept.drafts.length, swept.drafts.map(esc))] : []),
   ].join("");
 }
 
