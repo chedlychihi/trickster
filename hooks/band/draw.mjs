@@ -39,21 +39,21 @@ function stateBit(row, x, y, long) {
   const word = state === "wait" && long ? "waits for its own work" : WORD[state];
   const ic = { wait: "hourglass", done: "check", failed: "x", stopped: "square" }[state];
   if (state === "wait" || state === "done") return [`${stateIcon(ic, x, y - 10, state === "wait" ? "wt" : "dn")}${text("state", x + 16, y, word, `b ${state === "wait" ? "wt" : "dn"}`)}`, 16 + tw(word)];
-  const w = 4 + 11 + 3 + tw(word) + 6, filled = state === "failed";
-  return [`<rect data-chip="${filled ? "filled" : "outlined"}" class="${filled ? "cf" : "cs"}" ${filled ? "" : 'fill="none" stroke-width="1"'} x="${r1(x)}" y="${y - 13}" width="${r1(w)}" height="18" rx="5"/>${stateIcon(ic, x + 4, y - 10, filled ? "ci" : "cj")}${text("state", x + 18, y, word, `b ${filled ? "cft" : "cst"}`)}`, w];
+  const w = 3 + 11 + 3 + tw(word) + 4, filled = state === "failed";
+  return [`<rect data-chip="${filled ? "filled" : "outlined"}" class="${filled ? "cf" : "cs"}" ${filled ? "" : 'fill="none" stroke-width="1"'} x="${r1(x)}" y="${y - 13}" width="${r1(w)}" height="18" rx="5"/>${stateIcon(ic, x + 3, y - 10, filled ? "ci" : "cj")}${text("state", x + 17, y, word, `b ${filled ? "cft" : "cst"}`)}`, w];
 };
 
 /** One label: [svg, width]; `cap` cuts the job of a label without a story (0: leaves it out) */
 function label(item, x, y, line, cap) {
   const { row } = item, t = row.role.tone;
   const what = item.count ? (item.count > 1 ? (cap >= 18 ? `${item.count} background tasks` : `${item.count} tasks`) : cut(row.title, cap || 10)) : row.story || (cap ? cut(row.title, cap) : "");
-  let cx = 21, body = icon(row.role.icon, 5, 6, .7, `x-${t}`, `data-icon="${row.role.icon}"`);
-  if (!item.count) { body += text("role", cx, 17.5, row.role.name, `b x-${t}`); cx += tw(row.role.name, 12.3) + 5; }
+  let cx = 26, body = icon(row.role.icon, 6, 6, .7, `x-${t}`, `data-icon="${row.role.icon}"`);
+  if (!item.count) { body += text("role", cx, 17.5, row.role.name, `b x-${t}`); cx += tw(row.role.name, 12.3) + 4; }
   if (what) { body += text(row.story && !item.count ? "story" : "job", cx, 17.5, what, row.story && !item.count ? "b s" : "s"); cx += tw(what) + 8; }
   let end;
   if (row.state === "run") end = row.time ? [text("time", cx, 17.5, row.time, "tm"), tw(row.time)] : ["", -8];
   else end = stateBit(row, cx, 17.5, false);
-  return [`<g data-agent="${esc(row.id)}" data-state="${row.state}" data-line="${line}" transform="translate(${r1(x)} ${line * 32})"><rect class="g-${t}" width="${r1(cx + end[1] + 6)}" height="26" rx="7"/>${body}${end[0]}</g>`, cx + end[1] + 6];
+  return [`<g data-agent="${esc(row.id)}" data-state="${row.state}" data-line="${line}" transform="translate(${r1(x)} ${line * 32})"><rect class="g-${t}" width="${r1(cx + end[1] + 4)}" height="26" rx="7"/>${body}${end[0]}</g>`, cx + end[1] + 4];
 }
 
 /** The thin band: tasks are one label; at most two lines; the richest cut of the jobs that still shows three labels (or all) wins */
@@ -72,7 +72,7 @@ function thin(rows, width) {
       if (x && x + w > width) { line++; x = 0; [svg, w] = label(item, 0, 0, line, cap); }
       if (line > 1) break;
       placed.push({ svg: svg.replace('translate(0 ', `translate(${r1(x)} `), x, w, line });
-      x += w + 5;
+      x += w + 4;
     }
     if (!best || placed.length > best.length) best = placed;
     if (placed.length >= Math.min(items.length, 3)) { best = placed; break; }
@@ -87,6 +87,17 @@ function thin(rows, width) {
   return { body, height: lines * 32 - 6, items, hidden };
 }
 
+/** The state of a Details row with its text ending exactly at `right` (text-anchor end); the icon, chip and bar sit by the estimated width */
+function stateRight(row, right, y) {
+  const w = stateBit(row, 0, y, true)[1], end = (part, s, cls) => text(part, right, y, s, cls, 'text-anchor="end"');
+  const [svg] = stateBit(row, right - w, y, true), word = /data-part="state"[^>]*>([^<]*)</.exec(svg)?.[1] ?? "";
+  const plain = svg.replace(/<text data-part="state"[^>]*>[^<]*<\/text>/, "");
+  const cls = /data-part="state" x="[^"]*" y="[^"]*" class="([^"]*)"/.exec(svg)?.[1] ?? "";
+  const chip = row.state === "failed" || row.state === "stopped";
+  const at = row.usual && row.state === "run" ? right - 68 : chip ? right - 6 : right;
+  return plain + end("state", word.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'"), cls).replace(`x="${r1(right)}"`, `x="${r1(at)}"`);
+}
+
 const ROW = 48, ROW_NARROW = 64;
 function detail(rows, width) {
   const narrow = width < 480, h = narrow ? ROW_NARROW : ROW, shown = rows.slice(0, 5);
@@ -94,14 +105,14 @@ function detail(rows, width) {
   shown.forEach((row, i) => {
     const t = row.role.tone, y = 26 + i * (h + 6);
     let tx = 46, g = `<g data-row="${esc(row.id)}" data-state="${row.state}" transform="translate(0 ${y})"><rect class="rg" width="${width}" height="${h}" rx="8"/><rect class="x-${t}" fill="currentColor" x="0" y="8" width="3" height="${h - 16}" rx="1.5"/>`;
-    g += `<rect class="g-${t}" x="10" y="9" width="26" height="26" rx="7"/>${icon(row.role.icon, 13, 12, .7, `x-${t}`, `data-icon="${row.role.icon}"`)}`;
+    g += `<rect class="g-${t}" x="10" y="9" width="26" height="26" rx="7"/>${icon(row.role.icon, 16, 15, .7, `x-${t}`, `data-icon="${row.role.icon}"`)}`;
     if (row.story) { g += `<rect class="g-${t}" x="${tx}" y="5" width="${r1(tw(row.story) + 10)}" height="17" rx="4"/>${text("story", tx + 5, 17.5, row.story, `b x-${t}`)}`; tx += tw(row.story) + 16; }
     const room = width - tx - 12 - (narrow ? 0 : 175);
     g += text("job", tx, 18, fit(narrow ? cut(row.title, 38) : row.title, room, 13), "b s", 'font-size="13"');
     g += text("role", 46, 35, row.role.name, `b x-${t}`) + (row.model ? `<text x="${r1(46 + tw(row.role.name, 12.3) + 6)}" y="35" class="tm">·</text>${text("model", 46 + tw(row.role.name, 12.3) + 15, 35, row.model, "tm")}` : "");
     if (narrow) {
       g += (row.time ? text("time", 46, 56, row.time, "b s", 'font-size="13"') : "") + stateBit(row, 46 + (row.time ? tw(row.time, 13) + 12 : 0), 56, true)[0];
-    } else g += (row.time ? text("time", width - 12, 18, row.time, "b s", 'font-size="13" text-anchor="end"') : "") + stateBit(row, width - 12 - stateBit(row, 0, 35, true)[1], 35, true)[0];
+    } else g += (row.time ? text("time", width - 12, 18, row.time, "b s", 'font-size="13" text-anchor="end"') : "") + stateRight(row, width - 12, 35);
     body += `${g}</g>`;
   });
   const hidden = rows.length - shown.length, height = 26 + shown.length * (h + 6) + (hidden ? 22 : 0);
