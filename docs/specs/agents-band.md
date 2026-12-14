@@ -2,7 +2,7 @@
 # The agents band for every user (story #937)
 
 Feature: above the message box stands who is working, on what and for how long, for every trickster user, in the desktop app, in VS Code and in the terminal, with no setup step.
-Targets: `docs/specs/pictures/agents-band-1.png@9315b35`, `-2.png@49eb6cb`, `-3.png@c95d396` (thin, Details, terminal; sample data)
+Targets: `docs/specs/pictures/agents-band-1.png@f3c3e83`, `-2.png@12d46a8`, `-3.png@1f7f038`, `-4.png@7562cb7` (thin, Details, terminal, narrow; sample data; the grey words in brackets belong to the sheet, not to the band)
 Goal: the owner, 14-12: "if should be for all users of trickster too, either using the app or the terminal /vscode"; thin, because the big rows took too much space.
 Who: everyone who works with trickster's agents.
 Flow:
@@ -43,10 +43,10 @@ Leaving and off:
 ## Spec values
 
 1. It comes with trickster's plugin (`hooks/hooks.json`, `modules`) and stands above the message box. One label per agent of this session: icon, role, `#<story>` (no story: the job, cut at 20 characters), time. Background commands are one label together (`3 background tasks`, a single one by its name, cut at 20 characters, no role); they are told from agents by Claude Code's own task number.
-2. It takes no space while nothing runs. Closed it has at most two lines of labels, then `+N more`. What other plugins show in the same place stays, below it.
-3. "Details" opens one row per agent, at most 5, then `+N more`; its head counts agents and background commands; "Less" closes it; the choice holds for the session. A row: story, job, role, model, time, and `usually N min` with a bar once two agents of that role have ended in this session (the middle of their times); before that `working`, never a guessed progress.
+2. It takes no space while nothing runs. Closed it has at most two lines of labels, then `+N more`, and "Details" after the last one (a button, 24 px high, with keyboard focus and a name for screen readers). Order, here and in Details: failed, stopped, waits, running with the longest first, done; so `+N more` hides running and done ones first. Under about 480 wide a row puts time and state under the title and cuts the title. What other plugins show in the same place stays, below it.
+3. "Details" opens one row per agent, at most 5, then `+N more`; its head counts agents and background commands; "Less" closes it; the choice holds for the session. A row: story, job, role, model, time, and `usually N min` with a neutral bar once two agents of that role have ended in this session (the middle of their times); before that `working`, never a guessed progress.
 4. States come from Claude Code's own report of the agent: running; `waits for its own work` (thin: `waits`); done; `failed` or `stopped`, each with its own icon and word, the same for every role, since red is a role's colour too: failed a filled chip, stopped an outlined one. Failed and stopped stay 3 minutes; done stays 3 minutes only when the agent ran over 1 minute.
-5. Look: as the targets. One table each for colours, icons and shown names per role (18 today; a colour that repeats is told apart by icon and name), and for how a time is written (`<1 min`, `N min`, `1 h 05`). The colour is the `color:` of `agents/<role>.md`; a role without a prefix or with `trickster:` is trickster's, any other is grey with a plain icon and its own name. Labels have a filled ground mixed from the role's colour, so the text has a contrast of 4.5 or more on a light and a dark app; nothing pulses or moves. The app, VS Code and the mobile app draw a picture with a text for screen readers. The terminal draws the same facts as text in its own colour, only the marks (● ✓ ✗ ■ …) are coloured, at most 5 rows.
+5. Look: as the targets. One table each for colours, icons and shown names per role (18 today; a colour that repeats is told apart by icon and name), and for how a time is written (`<1 min`, `N min`, `1 h 05`). The colour is the `color:` of `agents/<role>.md`; a role without a prefix or with `trickster:` is trickster's, any other is grey with a plain icon and its own name. Labels have a filled ground mixed from the role's colour, so the text has a contrast of 4.5 or more on a light and a dark app; nothing pulses or moves. The app, VS Code and the mobile app draw a picture with a text for screen readers. The terminal draws the same facts as text in its own colour, only the marks (● ✓ ✗ ■ …) are coloured, at most 5 rows; in a narrow one the job is cut first, then `usually` goes, state and time never wrap.
 6. No agent twice in the terminal: the band takes trickster's agent rows out of the status line while it draws (it recognises them by a mark the status line gives them) and leaves every other line. Where the band cannot draw, the status line is as today.
 7. A Claude Code that does not know `modules` (before 2.1.287 by its notes; tested with 2.1.332) loads the rest of trickster as today: no error, no missing hook. The plugin's file does not ask for a version.
 8. `agentsBand: false` turns it off for a project. An error in the band is caught: it draws nothing and stops no prompt, tool or agent. Text of a job or a role is cleaned of control signs and shown as text, never as markup.
@@ -101,7 +101,8 @@ Critic: spec-reviewer 14-12 at ecc6e5c1, 8 findings
 - Contrast and the light app → Spec value 5
 - Colours, icons and names had no table → Spec value 5
 - Background work told by its name → Spec value 1
+Draft read of the first pictures (37579f875): five points, all taken: the order, "Details", narrow, the bar's colour, the sheet's captions.
 
 ## Status
 
-14-12: the critic's findings are in; new pictures drawn by the ux-reviewer. Next: a draft read by another run, then the tests.
+14-12: critic and draft read worked in. Next: the read of the improved pictures, then the tests.
