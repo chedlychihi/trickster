@@ -87,7 +87,7 @@ Journey agents-band (`test/journeys/agents-band.test.js`): the rows and both dra
 Rules (unit tests): each role of `agents/*.md` has its colour, icon and name; contrast of every label on light and dark; times and the usual time.
 With Claude Code at hand `claude plugin test` runs the module's own test; without it the test says that it was skipped.
 First real run: two agents, seen in the app, in a terminal and in VS Code.
-Test files: `test/journeys/agents-band.test.js`
+Test files: `test/journeys/agents-band.test.js`, `test/unit/agents-band-rules.test.js`, helper `test/helpers/band-view.js`
 
 ## Critique
 
@@ -107,4 +107,4 @@ Owner: recommended answers, unattended 14-12, values 2788fe93, main 40089ee2c
 
 ## Status
 
-14-12: critic, draft read and second read worked in. Next: failing tests.
+14-12: critic, draft read and second read worked in. Tests first: c8bfa61f. Next: the build.
