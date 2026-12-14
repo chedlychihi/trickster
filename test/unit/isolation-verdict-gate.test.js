@@ -53,3 +53,11 @@ test("merge <pr>: a normal-route PR merges with no isolation verdict at all (gua
   assert.equal(merged.status, 0, say(merged));
   assert.equal(p.states()[1], "MERGED");
 });
+
+test("merge --train: a risky PR with no isolation verdict at its head is not merged by the train (it names the missing reviewer); the normal PR merges", T, (t) => {
+  const p = pr(t, "risky");
+  const run = p.train();
+  assert.ok(say(run).includes(NEEDS), say(run));
+  assert.equal(p.states()[1], "OPEN");
+  assert.equal(p.states()[2], "MERGED");
+});
