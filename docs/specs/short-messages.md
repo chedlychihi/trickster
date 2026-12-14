@@ -58,7 +58,7 @@ Leaving and off:
 **Old tests**: the tests that hold notice.md's step 5, the start text and the attended-away hook; the profile and doctor tests; the learn tests.
 **Lanes**: docs, unit, hooks.
 **Build items**: 4: the rule and the skills' lines; the hook; the setting; the count.
-**In flight**: #938 changes `list.md` and `plan.md`, not `notice.md`; #937 (agents band) makes "an agent started" visible without a message, which helps value 1.
+**In flight**: #938 changes other files of skill orchestrate; #937 (agents band) makes "an agent started" visible without a message, which helps value 1.
 
 ## Alternatives and non-goals
 
