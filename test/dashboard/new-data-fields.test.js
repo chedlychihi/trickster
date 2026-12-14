@@ -96,14 +96,14 @@ test("numbers count finished stories, agent runs (every row, not the newest 50) 
 test("life of a story lists what is known with its time and leaves out what is not; only /api/state/story/<id> has it", T, async (t) => {
   const where = fixture(t);
   assert.equal(where.store.setClone("a").status, 200);
-  const at = (minutes) => ago(minutes * 60000);
-  const lines = [["tests-written", 50], ["built", 30]].map(([kind, minutes]) => JSON.stringify({ ts: at(minutes), story: "a-3", kind, by: "tool", data: {} }));
+  const when = { tests: ago(50 * 60000), built: ago(30 * 60000) }; // taken once, before the facts are written
+  const lines = [["tests-written", when.tests], ["built", when.built]].map(([kind, ts]) => JSON.stringify({ ts, story: "a-3", kind, by: "tool", data: {} }));
   fs.writeFileSync(where.store.factsFile, `${lines.join("\n")}\n`);
   const dashboard = await serve(t, where.main);
   const life = json(await ask(dashboard, "/api/state/story/3")).life;
   assert.match(life.written, /^\d{4}-\d\d-\d\dT/);
-  assert.equal(Date.parse(life.tests), Date.parse(at(50)));
-  assert.equal(Date.parse(life.built), Date.parse(at(30)));
+  assert.equal(Date.parse(life.tests), Date.parse(when.tests));
+  assert.equal(Date.parse(life.built), Date.parse(when.built));
   for (const key of ["merged", "sentBack"]) assert.ok(!(key in life), `${key} is unknown: left out`);
   assert.ok(!("life" in (await state(dashboard)).stories.find((row) => row.id === 3)), "no life in the list");
 });
