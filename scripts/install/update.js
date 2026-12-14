@@ -165,6 +165,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     moveCurrent(); // last: current.json never names a copy that is not saved
     // #275: an installed PATH shim gets this version's runner (never the user Path); a failure only warns, the copy is saved
     try { require("./shim").refreshShim(); } catch (error) { out(`notice: the PATH shim's runner was not refreshed: ${error.message}`); }
+    try { require("./rtk-hook").refreshStep(); } catch (error) { out(`notice: the copy of rtk's safety step was not refreshed: ${error.message}`); } // only when ~/.trickster/rtk.json names it
     out(`Saved trickster ${VERSION} (commit ${commit.slice(0, 12)}) in ${copy}${refreshed ? "; the git hooks run it" : ""}.`);
     const moved = next.pin && from !== VERSION ? `The pin moved from ${from} to ${VERSION}` : `trickster ${VERSION}${next.pin ? "" : " (the last chore PR: later updates take none)"}`;
     if (bytesOf() !== before) out(`${moved}: commit ${CONFIG_FILE} and .claude/settings.json${workflow.changed() ? ` and ${FLOW}` : ""} in a PR (the other clone runs update after it merges).`);

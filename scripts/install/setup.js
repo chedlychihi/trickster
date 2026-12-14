@@ -240,7 +240,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = (line) => pr
   try {
     if (args.length === 1 && args[0] === "--detect") { out(JSON.stringify(detect(cwd), null, 2)); return 0; }
     if (args[0] === "--allow" && args.length <= 2) return allowFrom(cwd, args[1], out);
-    if (args.length === 1 && (args[0] === "--shim" || args[0] === "--remove-shim")) return require("./shim").main(args, { out });
+    if (args.length === 1 && /^--(shim|remove-shim|rtk|remove-rtk)$/.test(args[0])) return require(args[0].endsWith("rtk") ? "./rtk" : "./shim").main(args, { out });
     if (args[0] === "--statusline" && (args.length === 1 || (args.length === 2 && args[1] === "--replace"))) {
       const { write, LOCAL } = require("./statusline");
       const done = write(cwd, { replace: args.length === 2, out });

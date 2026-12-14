@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# Only rtk, and it comes with setup (story #921, part 1 of #908)
+# Only rtk, and it comes with setup (story #908; part 1 was #921)
 
 Feature: trickster suggests one outside tool, rtk (shorter command output for Claude). Setup asks for it once, and on a yes installs one fixed version that trickster was
   tested with. The other five names leave the list. The shell guard reads through `rtk`, so a forbidden command stays forbidden behind it.
@@ -17,10 +17,11 @@ Created / changed, all in the user's home: `~/.trickster/bin/rtk` (`rtk.exe` on 
 Ends / cleanup: `--remove-rtk`; the downloaded archive is removed at the end, also after a failure.
 Settings: none new. `tools.suggested` stays for a project's own names.
 Notifications: one line at the end of the command; `trickster tools` and `doctor --setup` show the state.
-Reuse: `scripts/install/shim.js` (the folder `~/.trickster/bin`, the fake-registry tests), `scripts/install/suggested.js` `toolStates`, `scripts/hooks/git-flags-parse.js` `WRAPPERS` and
-  `RUNNERS` (how the guard reads through `sudo` and `env`), `scripts/lib/artifacts.js` (safe writes). New: the download with its checksum; none exists (searched `sha256`, `fetch(` under `scripts`).
+Reuse: `scripts/install/shim.js` (the folder `~/.trickster/bin`, the fake-registry tests), `scripts/install/suggested.js` `toolStates`,
+  `scripts/lib/artifacts.js` (safe writes). New: the download with its checksum.
 Not included: updating rtk by itself; rtk's telemetry (off unless the user turns it on, and setup never does); rtk for other assistants; uninstalling tools a user already has; the rules that use
   `ui-ux-pro-max` or `humanizer` when a user has them (value 2); finding an npm-installed `claude.cmd` (issue 78): another concern, it goes to #881.
+Build rules a to k: docs/features/only-rtk-build.md.
 Open questions: none.
 
 ## Use cases
@@ -61,8 +62,18 @@ Leaving and off:
    The hook is written last, and only when `rtk` runs by its bare name in a new shell, because rtk's hook turns `git status` into `rtk git status`: without the PATH every command would fail. On macOS and Linux the
    PATH line is printed for the shell profile, as for the shim, and a second `--rtk` then writes the hook. The last line says: restart Claude Code.
 5. Any failure leaves the PC as it was, gives one line, and setup goes on. An rtk already on the PATH is never replaced: the line names its version and says it is not the tested one, and only the hook is offered.
-   Any hook entry that already names rtk (`rtk hook`, `rtk-rewrite`): nothing is written, two rewriting hooks would fight. Without rtk, trickster does what it does today.
-6. The hook entry runs `rtk hook claude` with the program's full path, quoted and with forward slashes, for Bash only. It goes into the settings of the Claude folder in use (`CLAUDE_CONFIG_DIR`, else `~/.claude`). Nothing is
+   rtk's own hook (an entry of the user's settings that runs exactly `rtk hook claude`, by any path) can skip ask rules: `--rtk` puts the safety step in its place and says so;
+   `--remove-rtk` puts it back (Build rule k). Any other entry that names rtk (`rtk-rewrite`, a project's settings): named, nothing is written, two rewriting hooks would fight. Without rtk, trickster does what it does today.
+6. The hook entry runs a safety step of trickster, a file in `~/.trickster/bin` that `--rtk` copies there, for Bash only. The step asks `rtk hook claude` (the program's full path) and passes its answer on only when that
+   takes away no question or refusal the user has today, and adds no new question; else it prints nothing and the command runs as typed:
+   - an ask or deny rule of the user, the project, the project's local settings or the managed settings could name the command or a part of it → as typed; in doubt it could; a settings file that cannot be read → as typed.
+     The project is the folder the session started in (`CLAUDE_PROJECT_DIR`) as well as the current one, a worktree's main checkout included. Managed: the files, `remote-settings.json` and the system's policies.
+     A rule with escapes (`\*`) counts with and without them. Rules given for one session (`--settings`, `/permissions`) cannot be seen by a hook
+   - rtk's version is more than `rtk` in front of the same words (`cat .env` → `rtk read .env`) → as typed; with an ask or deny rule on reading or editing files, every command that reads files → as typed
+   - where Claude Code would ask by itself (every mode but auto and bypass), only a command rtk answers "allow" for, which an allow rule of the user, readable and for `Bash`, names, and which reads no files
+   - in auto and bypass the rewrite goes on without rtk's decision: Claude Code judges the rewritten command itself
+   - rtk fails, hangs or prints something else → as typed, within 5 seconds and never a refusal
+   Its paths are quoted and with forward slashes. It goes into the settings of the Claude folder in use (`CLAUDE_CONFIG_DIR`, else `~/.claude`). Nothing is
    written in `CLAUDE.md`. A reviewer must see every line of a change: commands that print one (`git diff`, `git show`, `git log -p`, `git format-patch`, `gh pr diff`, `gh api`) are left out through rtk's own
    `exclude_commands`, written only when the user has no rtk config; with one, the missing names are printed. The build proves each with `rtk hook check` on the fixed version first; one that does not hold is named in
    the reviewers' texts as `rtk bypass <command>`.
@@ -75,10 +86,8 @@ Leaving and off:
 
 ## Touches
 
-**Files and callers**: part 1: one place for the four shell gates: new `scripts/hooks/behind-rtk.js` (the readings of a line), called by `scripts/hooks/shell-gates.js`; the gates themselves (git-flags, no-python,
-  shell-traps, pr-format) stay as they are. Plus `scripts/hooks/trust-guard.js` (`commandOf`: rtk is stepped over as `sudo` is). `hooks/pinned.js` `isGitWrite` already sees through it and stays.
-  Part 2: new `scripts/install/rtk.js`; `scripts/install/shim.js` (its PATH step, shared), `scripts/install/setup.js`, `scripts/install/suggested.js`, `scripts/install/analyse.js`, `scripts/lib/config-tools.js`,
-  `scripts/claude-tools.js`, `skills/setup/SKILL.md`, `docs/specs/switch-part-c.md` (value 3), `docs/specs/setup-flow.md`, `trickster.config.json` (the test files' lanes).
+**Files and callers**: part 1 is merged (#921). New `scripts/install/rtk.js`, `scripts/install/rtk-fetch.js`, `scripts/install/rtk-hook.js`, `scripts/install/rtk-step.js`; `scripts/install/shim.js` (its PATH step, shared), `scripts/install/setup.js`, `scripts/install/suggested.js`, `scripts/install/analyse.js`, `scripts/lib/config-tools.js`,
+  `scripts/install/update.js`, `bin/trickster.js` (the help line), `docs/features/only-rtk-build.md`, `scripts/claude-tools.js`, `skills/setup/SKILL.md`, `docs/specs/switch-part-c.md` (value 3), `docs/specs/setup-flow.md`, `trickster.config.json` (the test files' lanes).
 **Old tests**: `test/switch-part-c-tools.test.js` (the six names), `test/switch-part-c-setup.test.js`, `test/journeys/setup.test.js`, `test/tools/claude-tools.test.js`; the guard's tests by grep on `WRAPPERS`.
 **Lanes**: unit, install, docs.
 **Build items**: 2 in part 1, 5 in part 2.
@@ -119,6 +128,15 @@ Journey rtk-setup (`test/journeys/rtk-setup.test.js`, a local server and a fake 
   4. An rtk on the PATH → not replaced, named as untested; a hook that names rtk → nothing written
   5. Remove → its own things gone; a changed entry named and left; a hook the user had before untouched
   6. An agent runs it, also as `rtk trickster setup --rtk` → refused
+  7. A planted `tar.exe` and `rtk.exe` in the project folder → never run; a served file with another checksum → refused whatever the address
+  8. A second project, and a clone with another table version → nothing replaced, "installed by trickster"; two runs at once → one entry
+  9. Two Claude folders → the entry in both, remove clears both; `--remove-shim` with rtk installed → the PATH entry stays
+  10. An rtk of the user that does not answer `hook check` → no entry, its version named
+Journey rtk-step (`test/journeys/rtk-step.test.js`, a fake rtk, settings files in temp, the step run as Claude Code runs it):
+  1. An ask and a deny rule in each of the four settings files, written `gh pr merge:*`, `gh pr merge *`, `gh pr merge*` and `*merge*`, the command alone, after `&&`, in `$( )` and behind a variable → as typed
+  2. `cat .env`; `grep x .env` with a rule on reading → as typed
+  3. Default mode: rtk says "allow" → shortened; rtk says nothing → as typed. Auto and bypass: shortened in both cases
+  4. rtk missing, failing, hanging, printing rubbish; a broken settings file; broken input → as typed, exit code 0, no refusal
 Rules (unit tests): the table has every system with a 64-character checksum; the default list is rtk alone; a project's own list stays.
 First real run: `rtk-oss` 1.2.1 on Windows in a throwaway home folder, with each left-out command through `rtk hook check`; then, on the owner's yes, one day with the hook on here: the guard still refuses with both hooks
   present, an ask rule still asks for a rewritten command, and `rtk gain` before and after.
@@ -137,10 +155,19 @@ Critic: spec-reviewer 13-12 at 47dd5cd1, 8 findings
 - the `claude.cmd` lookup is another concern → Not included
 - the new test files need their lanes → Touches
 - `rtk grep "gh pr merge" docs` passes: a search runs nothing, and rtk's own hook puts rtk before every grep → Spec value 7 (a search behind rtk is not read as a command)
+Safety reads: security-reviewer and isolation-reviewer 13-12 at 39e684ba, 10 findings, all in how it is built
+- `tar` and `rtk` by bare name, the PATH entry shared with the shim, an untested rtk behind the hook, the PATH after the install, the test's address, ask rules → Build rules a, f, c, b, h, j
+- the shim's removal, a second project or version, two Claude folders, two setups at once → Build rules f, d, e, g
+Measured 13-12 with rtk 1.2.1 in a temp home: an ask rule on `gh pr merge` does not stop the rewrite to `rtk gh pr merge`, and Claude Code matches its rules against the rewritten command → Spec value 6
+Owner, 13-12, asked about that: "With a safety step" (the other choice was no automatic hook) → Spec value 6
+Security review 14-12, PR 456: five ways past the step (project rules after a `cd`, rtk's "allow" passed on, paths outside the folder, escapes, two managed sources) → Spec value 6
+Owner 14-12, on who installs rtk: "Trickster, on a yes"; rtk's own hook is replaced only on that yes → Spec value 5
 Owner: agreed 13-12, values f482f17b, main a5d5a79cc
 
 ## Status
 
-agreed 13-12. Part 1 (value 7, the guard) is built in #921 (`behind-rtk.js`, `shell-gates.js`, `trust-guard.js`); part 2 (the other values) is #908, after it.
+agreed 13-12. Part 1 (value 7, the guard) is merged with #921; part 2 (the other values) is #908, after it.
+
+part 2 (#908) built: scripts/install/rtk.js (the table, install, remove), rtk-fetch.js, rtk-hook.js; the entry's command is `hookCommand` in rtk-hook.js (value 6; rule j waits for the owner and the first real run).
 
 tests first: 0c3c66c5, 35f44440, 07c01b1d (part 1, #921)

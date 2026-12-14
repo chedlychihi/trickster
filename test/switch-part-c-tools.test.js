@@ -12,11 +12,11 @@ const { project, minimalConfig, bareRemote, gitIn, ROOT, PIN, HOME } = require("
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
 const { validateConfig, withDefaults } = lib("lib", "config.js");
-const DEFAULT_NAMES = ["rtk", "caveman", "ponytail", "ui-ux-pro-max", "humanizer"];
+const DEFAULT_NAMES = ["rtk"]; // #908: rtk alone
 const withTools = (suggested) => ({ version: 1, trickster: PIN, tools: { suggested } });
 const errorsOf = (suggested) => validateConfig(withTools(suggested)).join("\n");
 
-test("tools: the default list is the same five names, each an object", () => {
+test("tools: the default list is rtk alone, an object", () => {
   assert.deepEqual(withDefaults({}).tools.suggested.map((one) => one?.name), DEFAULT_NAMES);
 });
 
