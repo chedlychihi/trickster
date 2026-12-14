@@ -850,7 +850,8 @@
         "test/unit/**",
         "test/project-template.test.js",
         "test/fixture-budget.test.js",
-        "test/lane-times-leak.test.js"
+        "test/lane-times-leak.test.js",
+        "test/journeys/built-file.test.js"
       ],
       "testGlob": [
         "test/agent-effort.test.js",
@@ -982,7 +983,8 @@
         "test/unit/**/*.test.js",
         "test/project-template.test.js",
         "test/fixture-budget.test.js",
-        "test/lane-times-leak.test.js"
+        "test/lane-times-leak.test.js",
+        "test/journeys/built-file.test.js"
       ]
     }
   ],
