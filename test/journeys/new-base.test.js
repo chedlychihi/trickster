@@ -137,6 +137,8 @@ test("connection lost: after 15 s the age and a red line with its time; back aga
   const before = reads();
   await first.close();
   await page.until(() => page.es[0].readyState === 0, 6000, "the page to see the connection gone");
+  const shape = () => [...main.querySelectorAll("*")].map((el) => el.localName).join(" ");
+  const shapeBefore = shape();
   page.doc.log.length = 0;
   await page.advance(14000);
   assert.equal(age(page), "", "gone for 14 s: nothing yet");
@@ -149,7 +151,8 @@ test("connection lost: after 15 s the age and a red line with its time; back aga
   assert.equal(lost.querySelector("time").getAttribute("datetime"), new Date(lastAt).toISOString(), "it says since when");
   assert.equal(frame(page).getAttribute("data-state"), "lost");
   assert.equal(page.touched(menu), false, "the menu was not touched");
-  assert.equal(page.touched(main), false, "nothing under the page shifted");
+  // the Board turns its answer buttons off while the line is red (spec value 11): an attribute changes, no element moves
+  assert.equal(shape(), shapeBefore, "nothing under the page shifted");
   await serve(t, where.main, { port });
   await page.untilAdvancing(() => age(page) === "" && !page.$("[data-lost]") && frame(page).getAttribute("data-state") === "ready", 40, "the page to catch up");
   assert.ok(reads() > before, "back again: the state is read again");

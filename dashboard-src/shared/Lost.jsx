@@ -10,11 +10,12 @@ const ageOf = (since, now) => {
   return minutes < 1 ? "under a minute" : minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 };
 
-export const Lost = ({ since, retryIn, onRetry }) => (
+export const Lost = ({ since, retryIn, onRetry, note }) => (
   <div data-lost role="alert" class="lost">
     <Dot status="red" />
     <b>{WORDS.title}</b>
     <span class="why">{WORDS.old}<time datetime={new Date(since).toISOString()}>{ageOf(since, Date.now())}</time>{WORDS.older}{WORDS.again(retryIn)}</span>
+    {note ? <span class="why note" data-why>{note}</span> : null}
     <Button control="retry" onClick={onRetry} />
   </div>
 );

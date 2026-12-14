@@ -6,7 +6,7 @@
 import { Lost } from "./Lost.jsx";
 import { Skeleton } from "./Skeleton.jsx";
 
-export function Frame({ state, store, title, sub, jump, tools, children }) {
+export function Frame({ state, store, title, sub, jump, tools, lostNote, children }) {
   const mode = state.age ? "lost" : !state.ready ? "loading" : "ready";
   return (
     <div class="frame" data-frame data-state={mode}>
@@ -15,7 +15,7 @@ export function Frame({ state, store, title, sub, jump, tools, children }) {
         {sub}
         {jump}
         <span data-age class="vh">{state.age}</span>
-        {state.age ? <Lost since={state.lastAt} retryIn={state.retryIn} onRetry={store.retry} /> : null}
+        {state.age ? <Lost since={state.lastAt} retryIn={state.retryIn} onRetry={store.retry} note={lostNote} /> : null}
         <div class="head-tools">{tools}</div>
       </header>
       <div class="main" data-main>{state.ready ? children : <Skeleton />}</div>
