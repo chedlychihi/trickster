@@ -149,7 +149,7 @@ function remove(o) {
     try {
       const back = Boolean(hook.replaced) && bare; // rtk's own hook we replaced goes back only when `rtk` still runs by its bare name
       const done = H.takeEntry(hook.file, hook.command, program, back ? hook.replaced : undefined);
-      o.out(done === "restored" ? `Put rtk's own hook back in ${hook.file}` : done === "removed" ? `Took the rtk hook out of ${hook.file}${hook.replaced ? "; rtk's own hook was not put back: rtk does not run by its bare name any more" : ""}` : done === "gone" ? `${hook.file}: the hook entry is already gone`
+      o.out(done === "restored" ? `Put rtk's own hook back in ${hook.file}` : done === "removed" ? `Took the rtk hook out of ${hook.file}${hook.replaced ? "; rtk's own hook was not put back (rtk does not run by its bare name, or the recorded command is not rtk's)" : ""}` : done === "gone" ? `${hook.file}: the hook entry is already gone`
         : `${hook.file}: the hook entry was changed since: left as it is${runsOurs ? `; it still runs ${o.program}, which stays` : ""}`);
       if (done === "changed") { held = true; if (runsOurs) keep = true; left.push(hook); }
     } catch (error) { o.out(`${lineOf(error)}; its hook entry, if any, stays`); code = 1; held = true; if (own) keep = true; left.push(hook); }

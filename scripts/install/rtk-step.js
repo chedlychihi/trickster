@@ -10,7 +10,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const FILE_TOOLS = /^(Read|Edit|Write|MultiEdit|NotebookEdit|Glob|Grep)$/;
-// words that read files: such a command runs as typed with an ask or deny rule on files, and where Claude Code asks by itself (in doubt it reads)
+// words that read files (in doubt it reads)
 const READERS = new Set("cat bat head tail less more most grep egrep fgrep rg ag ack sed awk gawk sort uniq cut paste wc nl od xxd hexdump strings file stat diff cmp comm tac rev jq yq find fd tree ls dir type tee column fold expand split cp mv zip unzip tar gzip gunzip zcat base64 md5sum sha1sum sha256sum".split(" "));
 const EDGE = /[\s;&|()`"'$<>{}/\\]/; // what may stand before a rule's first word in a command
 const asTyped = () => { process.exitCode = 0; };
@@ -32,14 +32,19 @@ const rulesOf = (settings, list) => {
 
 /** The system's policies as settings objects: Windows HKLM and HKCU `SOFTWARE\Policies\ClaudeCode` value Settings (reg.exe by its full path), macOS managed
  * preferences (plutil by its full path). `start` is the way a caller in the process fakes the programs; a policy that is there and cannot be read throws */
-function policies(start = spawnSync, platform = process.platform) {
+function policies(start = spawnSync, platform = process.platform, deadline = Date.now() + 4500) {
   const { NODE_OPTIONS, ...env } = process.env; // no node preload into a program we start
-  const options = { cwd: os.tmpdir(), env, encoding: "utf8", windowsHide: true, timeout: 3000, maxBuffer: 1 << 20 };
+  const options = { cwd: os.tmpdir(), env, encoding: "utf8", windowsHide: true, maxBuffer: 1 << 20 };
+  const run = (file, args) => { // what is left of the one deadline
+    const left = deadline - Date.now();
+    if (left < 50) throw new Error("the time limit passed");
+    return start(file, args, { ...options, timeout: left });
+  };
   const found = [], settings = (text) => { const json = JSON.parse(text); if (json === null || typeof json !== "object" || Array.isArray(json)) throw new Error("not an object"); return json; };
   if (platform === "win32") {
     const reg = path.win32.join(process.env.SystemRoot || "C:\\Windows", "System32", "reg.exe");
     for (const hive of ["HKLM", "HKCU"]) {
-      const ran = start(reg, ["query", `${hive}\\SOFTWARE\\Policies\\ClaudeCode`, "/v", "Settings"], options);
+      const ran = run(reg, ["query", `${hive}\\SOFTWARE\\Policies\\ClaudeCode`, "/v", "Settings"]);
       if (ran.error) throw ran.error; // reg could not run: not the same as "not there"
       const line = /^\s+Settings\s+REG_(?:EXPAND_)?SZ\s+(.*)$/im.exec(ran.stdout || "");
       if (line) found.push(settings(line[1].trim()));
@@ -47,7 +52,7 @@ function policies(start = spawnSync, platform = process.platform) {
   } else if (platform === "darwin") {
     const plist = "/Library/Managed Preferences/com.anthropic.claudecode.plist";
     if (fs.existsSync(plist)) {
-      const ran = start("/usr/bin/plutil", ["-convert", "json", "-o", "-", "--", plist], options);
+      const ran = run("/usr/bin/plutil", ["-convert", "json", "-o", "-", "--", plist]);
       if (ran.error || ran.status !== 0) throw ran.error || new Error("plutil failed");
       found.push(settings(ran.stdout));
     }
@@ -83,18 +88,8 @@ function settingsFiles(starts) {
   return { user, all: [...new Set(files)] };
 }
 
-/** A rule's content split at its stars: `\x` is the character x when `unescape`; a trailing star (and the space or `:` before it) is dropped, because
- * `gh pr merge *` and `gh pr merge:*` name the bare command too */
-function partsOf(spec, unescape) {
-  const parts = [""];
-  for (let i = 0; i < spec.length; i += 1) {
-    if (unescape && spec[i] === "\\" && i + 1 < spec.length) parts[parts.length - 1] += spec[i += 1];
-    else if (spec[i] === "*") parts.push("");
-    else parts[parts.length - 1] += spec[i];
-  }
-  if (parts.length > 1 && parts.at(-1) === "") { while (parts.length > 1 && parts.at(-1) === "") parts.pop(); parts[parts.length - 1] = parts.at(-1).replace(/[\s:]+$/, ""); }
-  return parts;
-}
+/** Rule and command compared without quotes and backslashes, blanks folded: wider than Claude Code, so a doubt ends as typed */
+const fold = (text) => text.replace(/["'\\]/g, "").replace(/\s+/g, " ");
 /** true when `text` holds the parts in order (no regex: many stars cost nothing), the first one at a word start, nothing required after the last */
 function holds(text, parts) {
   const [first, ...rest] = parts;
@@ -114,15 +109,13 @@ const isBash = (tool) => tool === "Bash" || tool === "PowerShell";
 
 /** true when an ask or deny rule could name the command or a part of it (any shape: after && ; | $( ) ` bash -c '…'); a rule that cannot be read names it */
 function couldName(rules, command) {
-  const plain = command.replace(/\s+/g, " "), texts = [command, plain, plain.replace(/["'\\]/g, "")];
+  const text = fold(command);
   return rules.some((rule) => {
     const one = parse(rule);
     if (!one) return true;
     if (!isBash(one.tool)) return false;
-    const spec = one.spec ?? "", parts = partsOf(spec, false), escaped = partsOf(spec, true);
-    if (parts.length === 1 && parts[0] === "") return true;
-    const unquoted = escaped.map((part) => part.replace(/["']/g, "")); // `git commit -m "fix\(ui\)*` against a command seen without its quotes
-    return [parts, escaped, unquoted].some((variant) => texts.some((text) => holds(text, variant)));
+    const parts = fold(one.spec ?? "").trim().split(/[\s:/]*\*[\s:/*]*/); // a star takes the blanks, slashes and colons beside it
+    return parts.every((part) => part === "") || holds(text, parts);
   });
 }
 const readsFiles = (command) => /[<]/.test(command) || command.split(/[^A-Za-z0-9_.-]+/).some((word) => READERS.has(word));
@@ -148,6 +141,7 @@ function allowed(rules, command) {
 }
 
 function main() {
+  const deadline = Date.now() + 4500; // one limit for rtk and the policy reads together
   const rtk = process.argv[2];
   if (!rtk || !path.isAbsolute(rtk)) return asTyped();
   let input;
@@ -169,7 +163,7 @@ function main() {
   const asks = !["auto", "bypassPermissions"].includes(input.permission_mode); // Claude Code would ask by itself
   if (asks && (readsFiles(command) || !allowed(allow, command))) return asTyped();
   const { NODE_OPTIONS, ...env } = process.env; // no node preload into the program we start
-  const ran = spawnSync(rtk, ["hook", "claude"], { input: JSON.stringify(input), cwd: os.tmpdir(), env, encoding: "utf8", windowsHide: true, timeout: 4000, maxBuffer: 1 << 20 });
+  const ran = spawnSync(rtk, ["hook", "claude"], { input: JSON.stringify(input), cwd: os.tmpdir(), env, encoding: "utf8", windowsHide: true, timeout: Math.max(1, Math.min(4000, deadline - Date.now())), maxBuffer: 1 << 20 });
   if (ran.error || ran.status !== 0 || !String(ran.stdout).trim()) return asTyped();
   let answer;
   try { answer = JSON.parse(ran.stdout).hookSpecificOutput; } catch { return asTyped(); }
@@ -177,7 +171,7 @@ function main() {
   if (answer?.updatedInput?.command !== `rtk ${command.trim()}`) return asTyped(); // more than `rtk` in front: as typed
   if (permissionDecision !== undefined && permissionDecision !== "allow") return asTyped();
   if (asks && permissionDecision !== "allow") return asTyped();
-  const policy = policies().flatMap((settings) => [...rulesOf(settings, "ask"), ...rulesOf(settings, "deny")]); // read only now: it costs time
+  const policy = policies(spawnSync, process.platform, deadline).flatMap((settings) => [...rulesOf(settings, "ask"), ...rulesOf(settings, "deny")]); // read only now: it costs time
   if (stops(policy)) return asTyped();
   // auto and bypass: the rewrite goes on without rtk's decision (rtk reads an allow rule as a prefix), Claude Code judges `rtk <command>` itself
   process.stdout.write(`${JSON.stringify({ hookSpecificOutput: asks ? answer : rewrite })}\n`);

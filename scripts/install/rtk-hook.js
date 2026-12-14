@@ -75,7 +75,7 @@ function withoutHooks(settings, drop) {
 function takeEntry(file, command, program, old) {
   const settings = readSettings(file);
   if (!commandsOf(settings).includes(command)) return commandsOf(settings).some((one) => hookNames(one, program)) ? "changed" : "gone";
-  if (old) {
+  if (old && ownHook(old.command)) { // only rtk's own hook is written back: a changed record puts nothing else into the settings
     for (const hook of entriesOf(settings).flatMap((entry) => (Array.isArray(entry?.hooks) ? entry.hooks : []))) {
       if (hook?.command !== command) continue;
       hook.command = old.command;
@@ -100,7 +100,7 @@ function swapOwn(file, command) {
   const settings = readSettings(file), hook = ownHooks(settings)[0];
   if (!hook) return false;
   Object.assign(hook, { command, timeout: TIMEOUT });
-  writeJson(file, settings);
+  writeJson(file, withoutHooks(settings, (other, entry) => other !== hook && entry?.matcher === "Bash" && ownHook(other?.command))); // no second hook rewrites past the rules
   return true;
 }
 /** Takes every rtk own hook out (`rtk init` added it again beside ours); true when written */
@@ -117,9 +117,12 @@ function foreignHooks(files, record, swapFile) {
   for (const file of files) {
     let settings;
     try { settings = readSettings(file); } catch { continue; } // only the file we write must parse; the others are only read
-    const swappable = file === swapFile ? new Set(ownHooks(settings).map((hook) => hook.command)) : new Set();
-    for (const command of commandsOf(settings)) {
-      if (namesRtk(command) && !swappable.has(command) && !(record?.hooks || []).some((one) => one.file === file && one.command === command)) found.push({ file, command });
+    const swappable = file === swapFile ? new Set(ownHooks(settings)) : new Set(); // by hook, not by text: the same command under another matcher is not ours to replace
+    for (const entry of entriesOf(settings)) {
+      for (const hook of Array.isArray(entry?.hooks) ? entry.hooks : []) {
+        const command = hook?.command;
+        if (typeof command === "string" && namesRtk(command) && !swappable.has(hook) && !(record?.hooks || []).some((one) => one.file === file && one.command === command)) found.push({ file, command });
+      }
     }
   }
   return found;
