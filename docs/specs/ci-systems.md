@@ -68,7 +68,7 @@ Changeability: one reader; another system is a name, a job pair in the template 
 
 ## Rollout
 
-Defaults equal today's behaviour. The workflow file of this repository changes in the same PR (the owner's yes of 14-12). Back: `--ci default`, or the older file.
+Defaults equal today's behaviour. The workflow file of this repository took the new text in the follow-up of #957 (PR 479, the owner's yes of 14-12). Back: `--ci default`, or the older file.
 
 ## Contract
 

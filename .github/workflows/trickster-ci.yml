@@ -17,13 +17,15 @@ concurrency:
   cancel-in-progress: true
 
 # One text (#870): the plan chooses lane jobs or _all from the serial label or the base default profile.
-# Result jobs keep the check names and fail closed. A pull request runs Ubuntu only (#865).
+# Result jobs keep the check names and fail closed. The plan names the systems of this event (#957); a plan without
+# them (an older pinned version) keeps Ubuntu always and Windows on everything but a pull request.
 jobs:
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       lanes: ${{ steps.pr.outputs.lanes || steps.all.outputs.lanes }}
+      systems: ${{ steps.pr.outputs.systems || steps.all.outputs.systems || (github.event_name == 'pull_request' && '["linux"]' || '["linux","windows"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -74,16 +76,21 @@ jobs:
         shell: bash
         env:
           TRICKSTER_SERIAL: ${{ contains(github.event.pull_request.labels.*.name, 'trickster-serial') }}
+          TRICKSTER_CI_SYSTEMS: ${{ vars.TRICKSTER_CI_SYSTEMS }}
+          TRICKSTER_PR_DRAFT: ${{ github.event.pull_request.draft }}
         run: node ../pin/bin/trickster.js check --plan >> "$GITHUB_OUTPUT"
       - name: Plan every lane nightly
         id: all
         if: github.event_name == 'schedule' || github.event_name == 'push'
         working-directory: project
         shell: bash
+        env:
+          TRICKSTER_CI_SYSTEMS: ${{ vars.TRICKSTER_CI_SYSTEMS }}
         run: node ../pin/bin/trickster.js check --plan --all >> "$GITHUB_OUTPUT"
 
   lanes-ubuntu:
     needs: plan
+    if: contains(needs.plan.outputs.systems, 'linux')
     name: lane ${{ matrix.lane }} (ubuntu-latest)
     strategy:
       fail-fast: false
@@ -156,7 +163,7 @@ jobs:
 
   lanes-windows:
     needs: plan
-    if: github.event_name != 'pull_request'
+    if: contains(needs.plan.outputs.systems, 'windows')
     name: lane ${{ matrix.lane }} (windows-latest)
     strategy:
       fail-fast: false
@@ -229,7 +236,7 @@ jobs:
 
   result-ubuntu:
     needs: [plan, lanes-ubuntu]
-    if: always()
+    if: always() && (needs.plan.result != 'success' || contains(needs.plan.outputs.systems, 'linux'))
     name: check (ubuntu-latest)
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -283,7 +290,7 @@ jobs:
 
   result-windows:
     needs: [plan, lanes-windows]
-    if: always() && github.event_name != 'pull_request'
+    if: always() && (needs.plan.result != 'success' || contains(needs.plan.outputs.systems, 'windows'))
     name: check (windows-latest)
     runs-on: windows-latest
     timeout-minutes: 10

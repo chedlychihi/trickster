@@ -17,14 +17,14 @@ test("the CI workflow runs trickster check on every PR, by hand and nightly, on 
   assert.match(yml, /^\s*schedule:/m, "a nightly run");
   assert.doesNotMatch(yml, /pull_request_target/, "never pull_request_target: a PR's code never gets the base's token");
   assert.match(yml, /^  push:\r?\n    branches: \[main\]$/m, "a push runs only on main (#865)");
-  // the serial form picks the systems in a matrix; the parallel form (#705) gives Windows its own job with an `if`
-  const serialPick = /os: \$\{\{ fromJSON\(github\.event_name == 'pull_request' && '\["ubuntu-latest"\]' \|\| '\["ubuntu-latest","windows-latest"\]'\) \}\}/;
+  // #957: the plan names the systems of the event; a plan that names none keeps Windows off a pull request (#865)
   const windowsJobs = yml.split(/\r?\n(?=  [\w-]+:\r?\n)/).filter((job) => /runs-on:\s*windows-latest/.test(job));
-  assert.ok(serialPick.test(yml) || (windowsJobs.length > 0 && windowsJobs.every((job) => /^\s*if: (?:always\(\) && )?github\.event_name != 'pull_request'\r?$/m.test(job))), "Windows never runs on a pull request (#865)");
+  assert.ok(windowsJobs.length > 0 && windowsJobs.every((job) => /^\s*if: .*contains\(needs\.plan\.outputs\.systems, 'windows'\)/m.test(job)), "every Windows job follows the plan's systems");
+  assert.match(yml, /systems: .*github\.event_name == 'pull_request' && '\["linux"\]' \|\| '\["linux","windows"\]'/, "without a named system a pull request runs Linux only");
   assert.match(yml, /fail-fast:\s*false/, "each system reports on its own");
   assert.match(yml, /persist-credentials:\s*false/, "the checkout keeps no token for later steps");
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "README.md"), "utf8"), /runs only by hand/, "README follows the workflow");
-  assert.ok(/runs-on:\s*\$\{\{\s*matrix\.os\s*\}\}/.test(yml) || (/runs-on:\s*ubuntu-latest/.test(yml) && windowsJobs.length > 0), "both systems have a job");
+  assert.match(yml, /runs-on:\s*ubuntu-latest/, "both systems have a job");
   assert.match(yml, /node-version:\s*["']?22["']?/);
   assert.match(yml, /run:\s*node \.\.\/pin\/bin\/trickster\.js check (?:--lane \$\{\{ matrix\.lane \}\} )?--no-post/);
   assert.doesNotMatch(yml, /secrets\./, "no secrets");
