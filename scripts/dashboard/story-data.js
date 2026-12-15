@@ -37,7 +37,7 @@ function runsOf(state, item, job) {
 
 function storyData(state, item) {
   const job = state.jobs.find((one) => one.id === item.id && Number.isFinite(Date.parse(one.startedAt)));
-  return { id: item.id, life: lifeOf(state, item), details: item.details, doneWhen: item.doneWhen, steps: item.steps, log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom,
+  return { id: item.id, title: item.title, life: lifeOf(state, item), details: item.details, doneWhen: item.doneWhen, steps: item.steps, log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom,
     prompt: promptOf(state, item, job), runs: runsOf(state, item, job), codex: codexOf(job) };
 }
 module.exports = { storyData, promptOf, runsOf };

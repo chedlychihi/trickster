@@ -1,7 +1,7 @@
 // The Board's words and small readings of a story, in one place (docs/specs/new-dashboard.md, values 5 and 8). Plain text only: the page
 // draws every string as text.
 const MINUTE = 60000, HOUR = 3600000, DAY = 86400000;
-export const STAGE_WORDS = { todo: "To do", spec: "Spec", tests: "Tests", building: "Building", checks: "Checks", look: "Look", merge: "Merge" };
+export const STAGE_WORDS = { inbox: "Inbox", todo: "To do", spec: "Spec", tests: "Tests", building: "Building", checks: "Checks", look: "Look", merge: "Merge", hold: "On hold", done: "Done" };
 export const stageWord = (column) => STAGE_WORDS[column.id] || column.label || column.id;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

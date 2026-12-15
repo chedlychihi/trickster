@@ -2,16 +2,18 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Window } from "../shared/Window.jsx";
 import { Label } from "../shared/Label.jsx";
 import { Glyph } from "../shared/Icon.jsx";
+import { Button } from "../shared/Button.jsx";
 import { keyOf, LOOK, write } from "../shared/write.js";
 import { useQueue } from "../board/queue.js";
-import { STAGE_WORDS } from "../board/words.js";
+import { STAGE_WORDS, titleOf } from "../board/words.js";
 import { Stage } from "./Stage.jsx";
 import { Actions } from "./Actions.jsx";
-import { Contents, Life } from "./Contents.jsx";
+import { Contents, Life, History } from "./Contents.jsx";
 import { Runs } from "./Runs.jsx";
 
 export function Story({ id, state, store, queue, onClose }) {
   const [data, setData] = useState(null), [error, setError] = useState("");
+  const [action, setAction] = useState("");
   const active = useRef(true), request = useRef(0);
   const row = state.rows[id], off = Boolean(state.age) || !keyOf();
   useQueue(queue);
@@ -32,21 +34,23 @@ export function Story({ id, state, store, queue, onClose }) {
   const placed = state.meta.placed?.[id], stage = placed && placed[0] === row?.stage ? placed[1] || row?.stage : row?.stage;
   const entry = queue.get(id), answer = (state.meta.status?.needsList || []).some((one) => one.id === id && ["question", "blocker", "round cap", "look", "merge", "proposal"].includes(one.kind));
   const checks = (state.meta.checks || []).filter((run) => run.story === id || (row?.link?.branch && run.branch === row.link.branch));
+  const short = titleOf(row), title = data?.title || row?.title;
   return <Window story label={`Story #${id}`} onClose={onClose}><article data-story-window={id}>
-    <header class="story-head"><span class="story-number"><Glyph stage={stage || "todo"} />#{id}</span>{stage && <Label>{STAGE_WORDS[stage] || state.meta.columns?.find((one) => one.id === stage)?.label || stage}</Label>}{row?.kind && <Label>{row.kind}</Label>}<button type="button" class="btn" data-control="close" aria-label="Close story" onClick={onClose}>✕</button></header>
+    <header class="story-head"><span class="story-number"><Glyph stage={stage || "todo"} />#{id}</span>{row?.tag && <Label>{row.tag}</Label>}{stage && <Label>{STAGE_WORDS[stage] || state.meta.columns?.find((one) => one.id === stage)?.label || stage}</Label>}{row?.kind && <Label>{row.kind}</Label>}{row && data && <Button control="edit" off={off} onClick={() => setAction("edit")} />}<Button control="close" label="Close story" onClick={onClose}>✕</Button></header>
     <div class="story-body">
       {error && <p class="err" role="alert">{error} <button type="button" class="btn" onClick={load}>Try again</button></p>}
       {!data && !error && <p role="status">Reading the story…</p>}
       {row && data && <>
-        <section><h2 data-win-title>{row.title}</h2>{row.short && <p class="story-short">{row.short}</p>}<p class="story-details">{data.details}</p></section>
+        <section><h2 data-win-title={short === title ? "" : undefined}>{short}</h2>{short !== title && <p class="story-short" data-win-title>{title}</p>}<p class="story-details">{data.details}</p></section>
         <Life life={data.life} data={data} />
         {(off || state.age) && <p class="why" data-why>{state.age ? "Answers wait until the connection is back" : LOOK}</p>}
         {entry && !answer && <div class={entry.state === "failed" ? "err" : "story-box"} role="status">{entry.state === "failed" ? entry.reason : entry.said}{entry.state === "held" && <button type="button" class="lk" data-undo onClick={() => queue.undo(id)}>Undo</button>}</div>}
         <Stage row={row} stage={stage} data={data} state={state} queue={queue} off={off} reload={load} />
         <Contents row={row} data={data} checks={checks} off={off} send={(verb, fields) => send(verb, fields).catch(() => {})} />
         <Runs rows={data.runs} />
+        <History id={id} log={data.log} />
       </>}
     </div>
-    {row && data && <Actions row={row} data={data} queue={queue} off={off} send={send} />}
+    {row && data && <Actions row={row} data={data} queue={queue} off={off} send={send} open={action} setOpen={setAction} />}
   </article></Window>;
 }

@@ -183,3 +183,35 @@ test("a browser without the key reads the window; its controls are off and one l
   assert.match(words(page.$("[data-why]")), /only look/i);
   assert.deepEqual(page.writes(), []);
 });
+
+test("the short title heads the window, the full title follows it, and Edit keeps the full title", { timeout: 120000 }, async (t) => {
+  const { dashboard } = await served(t);
+  const page = await windowOf(t, dashboard, 1);
+  await shown(page, "[data-win-title]");
+  assert.equal(words(part(page, "h2")), "Cart");
+  assert.equal(words(part(page, "[data-win-title]")), "Cart total");
+  await click(page, '[data-control="edit"]');
+  assert.equal(part(page, '[data-field="title"]').value, "Cart total");
+});
+
+test("an agreed story on hold says it is on hold, without offering a start prompt", { timeout: 120000 }, async (t) => {
+  const { where, dashboard } = await served(t);
+  const { url } = await opened(t, dashboard);
+  legacyMove(where.store, 1, "hold");
+  patch(where, 1, { agreed: { at: H.ago(1000), by: "you" } });
+  const page = await H.board(t, dashboard, { address: url });
+  assert.match(words(await shown(page, "[data-win-now]")), /On hold/);
+  assert.equal(part(page, "[data-prompt]"), null);
+});
+
+test("the story window makes the page behind it inert and restores it on close, keeping its search", { timeout: 120000 }, async (t) => {
+  const { dashboard } = await served(t);
+  const { page } = await opened(t, dashboard, { address: "/new?q=Cart&view=kept" });
+  assert.ok(page.$("[data-frame]").hasAttribute("inert"), "the Board cannot take focus behind the window");
+  assert.ok(page.$("[data-menu]").closest("[inert]"), "the menu cannot take focus either");
+  await click(page, '[data-control="close"]');
+  await page.until(() => !win(page));
+  assert.equal(page.$("[data-frame]").hasAttribute("inert"), false);
+  assert.equal(page.$("[data-menu]").closest("[inert]"), null);
+  assert.equal(page.url(), "/new?q=Cart&view=kept");
+});

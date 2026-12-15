@@ -61,7 +61,13 @@ test("every control of the table has a result in a page with sample data", T, as
   const unknown = rows.filter((one) => !ARRANGE[one.id]).map((one) => one.id);
   assert.deepEqual(unknown, [], "a control with no way here to reach it: add its row to ARRANGE of this test");
   for (const row of rows) {
-    const { page, click } = await ARRANGE[row.id](t);
+    const { page, click, result } = await ARRANGE[row.id](t);
+    if (row.method === "LOCAL") {
+      click();
+      await page.until(result, 6000, `the local result of "${row.id}"`);
+      assert.deepEqual(page.writes(), [], "a local control writes nothing to the server");
+      continue;
+    }
     const before = sent(page, row).length;
     click();
     await page.advance(8500); // an answer is sent after its 8 seconds; a read or a confirmed stop at once

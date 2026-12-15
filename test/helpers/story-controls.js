@@ -25,6 +25,24 @@ const adding = (kind) => async (t) => {
   } };
 };
 module.exports = {
+  async close(t) {
+    const { page } = await opened(t);
+    return { page, click: () => press(page, "close"), result: () => !H.win(page) };
+  },
+  async add(t) {
+    const { page } = await opened(t);
+    return { page, click: () => press(page, "add"), result: () => H.part(page, '[data-control="add-note"]') };
+  },
+  async "copy-prompt"(t) {
+    const { page } = await opened(t), copied = [];
+    page.doc.defaultView.navigator.clipboard = { writeText: async (text) => copied.push(text) };
+    return { page, click: () => press(page, "copy-prompt"), result: () => copied[0] === H.words(H.part(page, "[data-prompt-text]")) };
+  },
+  async "copy-command"(t) {
+    const { page } = await opened(t, (where) => H.codexJob(t, where, { state: "red", change: false, extra: { reason: "exit 1" } })), copied = [];
+    page.doc.defaultView.navigator.clipboard = { writeText: async (text) => copied.push(text) };
+    return { page, click: () => press(page, "copy-command"), result: () => copied[0] === "trickster codex run 1" };
+  },
   "add-note": adding("note"), "add-step": adding("step"), "add-picture": adding("picture"),
   async "step-tick"(t) {
     const { page } = await opened(t, (where) => where.store.change((list) => H.lib("story", "stories.js").stepStory(list, "1", { add: "A step", type: "task", serves: 1 }, { by: "you" })));

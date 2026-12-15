@@ -15,6 +15,7 @@ const { sources, controls } = require("../helpers/new-sources");
 const kinds = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts", "dashboard", "ui", "kinds.json"), "utf8"));
 const { ROUTES } = require(path.join(ROOT, "scripts", "dashboard", "routes.js"));
 const ALLOWED_HTML = []; // a file that may set text as HTML needs the owner's yes, by name, here
+const LOCAL = { close: "window:close", add: "window:add", "copy-prompt": "clipboard:prompt", "copy-command": "clipboard:command" };
 
 test("one kind one place: kinds.json is read by the parts and by nothing else; no source keeps a list of kinds of its own", { timeout: 120000 }, () => {
   const files = sources();
@@ -38,9 +39,15 @@ test("the table of controls: one row each, an address of the table of addresses,
   const rows = controls();
   assert.ok(Array.isArray(rows) && rows.length > 0, "at least the control of the connection line is listed");
   assert.equal(new Set(rows.map((one) => one.id)).size, rows.length, "one row for each id");
+  for (const [id, address] of Object.entries(LOCAL)) assert.ok(rows.some((row) => row.id === id && row.method === "LOCAL" && row.address === address && row.key === false), `${id}: its local effect is listed`);
   for (const row of rows) {
     for (const field of ["id", "label", "method", "address"]) assert.equal(typeof row[field], "string", `${row.id}: ${field}`);
     assert.equal(typeof row.key, "boolean", `${row.id}: key is true or false`);
+    if (row.method === "LOCAL") {
+      assert.equal(row.address, LOCAL[row.id], `${row.id}: a known local effect`);
+      assert.equal(row.key, false, "reading and copying need no key");
+      continue;
+    }
     const route = ROUTES.find((one) => one.method === row.method && one.path === row.address);
     assert.ok(route, `${row.id}: ${row.method} ${row.address} is in the table of addresses (routes.js)`);
     assert.equal(row.key, route.right === "key", `${row.id}: the key is needed exactly where the address needs it`);
