@@ -2,6 +2,7 @@
 // (default, then the config's prGate.ciSystems, then the repository variable) and of what a merge waits for.
 const { execFileSync } = require("node:child_process");
 const { ghRun } = require("./gh");
+const { words } = require("./config-profiles");
 
 const SYSTEMS = ["linux", "windows"];
 const CHECKS = ["build", "pr", "main", "nightly"];
@@ -89,4 +90,7 @@ function atMerge(root, repo, gate, base) {
   return apply(gate, variable);
 }
 
-module.exports = { SYSTEMS, CHECKS, KEYS, VARIABLE, RUN_OF, FLOW, parse, systemsFor, mergeSystems, readVariable, older, apply, atMerge };
+/** The check profile's line, naming the systems `pr` runs (value 3) */
+const profileLine = (name, config) => words(name, config.prGate.profiles[name], systemsFor({ config, check: "pr" }).systems);
+
+module.exports = { SYSTEMS, CHECKS, KEYS, VARIABLE, RUN_OF, FLOW, profileLine, parse, systemsFor, mergeSystems, readVariable, older, apply, atMerge };

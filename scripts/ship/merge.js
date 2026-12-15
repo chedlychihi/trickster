@@ -23,7 +23,7 @@ const { lineOf } = require("./profile-gate");
 const { requiring, keyed, strictAdds } = require("../lib/config-ci"); const CS = require("../lib/ci-systems"), Full = require("./full-check"); const AC = require("./approval-carry"); // #611
 const { needsLook } = require("../lib/ui-targets"); const AM = require("./away-merge"); // #813
 
-const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft";
+const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft,labels";
 
 /** The names a story's facts carry: its id and its clone-scoped ref */
 const refsOf = (store, story) => [String(story.id), refOf(story.id, store.clone())];

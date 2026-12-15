@@ -57,9 +57,10 @@ test("shortTemp does nothing off win32", () => {
 
 test("CI runs Ubuntu and Windows; this repo's merge gate requires only the Ubuntu run", () => {
   const yml = fs.readFileSync(path.join(ROOT, ".github", "workflows", "trickster-ci.yml"), "utf8");
-  // #705: a pull request runs Ubuntu only; push, schedule and manual runs add Windows (#870: one job per system)
+  // the plan names the systems (#957); by default a pull request runs Ubuntu only (#705), one job per system (#870)
   const job = (name) => new RegExp(`\\n  ${name}:\\r?\\n(?:    .*\\r?\\n|\\r?\\n)+`).exec(yml)?.[0] ?? "";
-  assert.match(job("lanes-windows"), /if: github\.event_name != 'pull_request'/);
+  assert.match(job("lanes-windows"), /if: contains\(needs\.plan\.outputs\.systems, 'windows'\)/);
+  assert.match(yml, /\(github\.event_name == 'pull_request' && '\["linux"\]' \|\| '\["linux","windows"\]'\)/);
   assert.match(job("lanes-windows"), /runs-on: windows-latest/);
   assert.match(yml, /name: check \(ubuntu-latest\)/);
   const config = JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8"));
