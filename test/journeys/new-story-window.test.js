@@ -6,10 +6,9 @@ const assert = require("node:assert/strict");
 const H = require("../helpers/new-story-window");
 
 const { sample, serve, stateOf, story, opened, windowOf, win, part, shown, click, key, sent, type, words, legacyMove, add, patch, EVIL } = H;
-const T = { timeout: 120000 };
 const served = async (t) => { const { where } = sample(t); return { where, dashboard: await serve(t, where.main) }; };
 
-test("a card opens the window over the Board and writes its address; that address opens it again; close and Escape give the Board back", T, async (t) => {
+test("a card opens the window over the Board and writes its address; that address opens it again; close and Escape give the Board back", { timeout: 120000 }, async (t) => {
   const { dashboard } = await served(t);
   const { page, url } = await opened(t, dashboard);
   assert.match(url, /^\/new.*1/, "the address holds the story");
@@ -27,7 +26,7 @@ test("a card opens the window over the Board and writes its address; that addres
   assert.equal(again.url(), "/new");
 });
 
-test("a Done line and a waiting row's 'Open story' open the same window", T, async (t) => {
+test("a Done line and a waiting row's 'Open story' open the same window", { timeout: 120000 }, async (t) => {
   const { dashboard } = await served(t);
   const page = await H.board(t, dashboard);
   page.$('[data-done-range="all"]')?.click();
@@ -40,7 +39,7 @@ test("a Done line and a waiting row's 'Open story' open the same window", T, asy
   await page.until(() => win(page)?.getAttribute("data-story-window") === "2", 6000, "the window of #2 from its row");
 });
 
-test("each stage has its form: the stage the story is in, with what happens now", T, async (t) => {
+test("each stage has its form: the stage the story is in, with what happens now", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   const ids = { 1: "To do", 3: "Building", 5: "Look", 4: "Done" };
   for (const stage of ["tests", "checks", "merge", "hold"]) {
@@ -61,7 +60,7 @@ test("each stage has its form: the stage the story is in, with what happens now"
   }
 });
 
-test("the window shows done-when lines, steps, notes, history and the life's points; markup in a title stays text", T, async (t) => {
+test("the window shows done-when lines, steps, notes, history and the life's points; markup in a title stays text", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   assert.equal(where.store.change((list) => H.lib("story", "stories.js").stepStory(list, "1", { add: "Write the sum", type: "task", serves: 1 }, { by: "you" })).status, 200);
   patch(where, 1, { note: { text: "Keep the tax apart", by: "you", at: H.ago(1000) } });
@@ -79,7 +78,7 @@ test("the window shows done-when lines, steps, notes, history and the life's poi
   assert.equal(evil.$('img[src="x"]'), null);
 });
 
-test("a question is answered in the window: Undo takes it back, else one write goes out after 8 seconds", T, async (t) => {
+test("a question is answered in the window: Undo takes it back, else one write goes out after 8 seconds", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   const page = await windowOf(t, dashboard, 2);
   const expect = story(where, 2).updatedAt;
@@ -97,7 +96,7 @@ test("a question is answered in the window: Undo takes it back, else one write g
   assert.equal(story(where, 2).needs ?? null, null);
 });
 
-test("a look shows its pictures at full size and takes yes", T, async (t) => {
+test("a look shows its pictures at full size and takes yes", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   const saved = H.lib("story", "pictures.js").savePicture(where.store.dir, { type: "image/png", data: Buffer.from("89504e470d0a1a0a0000000d", "hex") });
   patch(where, 5, { pictures: [{ path: saved.path, by: "you", at: H.ago(1000) }] });
@@ -108,7 +107,7 @@ test("a look shows its pictures at full size and takes yes", T, async (t) => {
   assert.deepEqual((await sent(page, "/api/story/5/look")).body, { verdict: "ok" });
 });
 
-test("Add: a note, a step and a picture are written through their addresses; a step is ticked", T, async (t) => {
+test("Add: a note, a step and a picture are written through their addresses; a step is ticked", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   const page = await windowOf(t, dashboard, 1);
   const addOne = async (kind, fill) => {
@@ -139,7 +138,7 @@ test("Add: a note, a step and a picture are written through their addresses; a s
   assert.equal(story(where, 1).pictures.length, 1);
 });
 
-test("Edit saves the title and the details; Move to writes the new place", T, async (t) => {
+test("Edit saves the title and the details; Move to writes the new place", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   const page = await windowOf(t, dashboard, 1);
   await click(page, '[data-control="edit"]');
@@ -156,7 +155,7 @@ test("Edit saves the title and the details; Move to writes the new place", T, as
   assert.equal(story(where, 1).stage, "hold");
 });
 
-test("Not doing asks first: cancelled, nothing happens; confirmed, the story closes as not doing", T, async (t) => {
+test("Not doing asks first: cancelled, nothing happens; confirmed, the story closes as not doing", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   const page = await windowOf(t, dashboard, 1);
   await click(page, '[data-control="not-doing"]');
@@ -171,7 +170,7 @@ test("Not doing asks first: cancelled, nothing happens; confirmed, the story clo
   await page.until(() => story(where, 1).resolution?.kind === "wont-do", 6000, "the story closed as not doing");
 });
 
-test("a browser without the key reads the window; its controls are off and one line says why", T, async (t) => {
+test("a browser without the key reads the window; its controls are off and one line says why", { timeout: 120000 }, async (t) => {
   const { dashboard } = await served(t);
   const { at } = await opened(t, dashboard);
   const page = await H.board(t, dashboard, { address: at(2), key: false });

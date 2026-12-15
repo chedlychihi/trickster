@@ -7,12 +7,11 @@ const path = require("node:path");
 const H = require("../helpers/new-story-window");
 
 const { sample, serve, full, runRow, codexJob, windowOf, part, shown, click, words } = H;
-const T = { timeout: 120000 };
 const WARNING = "Collect runs the job's code on this PC with no sandbox. Read the changes first.";
 const served = async (t) => { const { where } = sample(t); return { where, dashboard: await serve(t, where.main) }; };
 const index = async (dashboard, name) => (await full(dashboard, 1)).codex?.files.findIndex((one) => one.path === name);
 
-test("a To do story shows its start prompt with Copy; a copy says so, a refusing browser says that and keeps the text", T, async (t) => {
+test("a To do story shows its start prompt with Copy; a copy says so, a refusing browser says that and keeps the text", { timeout: 120000 }, async (t) => {
   const { dashboard } = await served(t);
   const page = await windowOf(t, dashboard, 1);
   const prompt = "Start story #1 (Cart total) with trickster: spec first, then failing tests, then the build.";
@@ -31,7 +30,7 @@ test("a To do story shows its start prompt with Copy; a copy says so, a refusing
   assert.equal(words(part(refused, "[data-prompt-text]")), prompt);
 });
 
-test("a Codex job that runs says so; one that finished without a change says it, with no command", T, async (t) => {
+test("a Codex job that runs says so; one that finished without a change says it, with no command", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   codexJob(t, where, { state: "running", change: false });
   const running = await windowOf(t, dashboard, 1);
@@ -45,7 +44,7 @@ test("a Codex job that runs says so; one that finished without a change says it,
   assert.equal(part(nothing, "[data-command]"), null, "nothing to collect");
 });
 
-test("a finished job lists its files, opens a diff as text and gives the command to copy with its warning, never a button that collects", T, async (t) => {
+test("a finished job lists its files, opens a diff as text and gives the command to copy with its warning, never a button that collects", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   codexJob(t, where);
   const n = await index(dashboard, "keep.txt");
@@ -66,7 +65,7 @@ test("a finished job lists its files, opens a diff as text and gives the command
   assert.deepEqual(page.writes(), []);
 });
 
-test("a red job shows its reason and the command to run it again; a collected one shows no command", T, async (t) => {
+test("a red job shows its reason and the command to run it again; a collected one shows no command", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   const made = codexJob(t, where, { state: "red", extra: { reason: "2 tests are red" } });
   const red = await windowOf(t, dashboard, 1);
@@ -79,7 +78,7 @@ test("a red job shows its reason and the command to run it again; a collected on
   assert.equal(part(collected, "[data-command]"), null);
 });
 
-test("a job whose git settings changed shows the refusal and Try again, which reads it once they are back", T, async (t) => {
+test("a job whose git settings changed shows the refusal and Try again, which reads it once they are back", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   const made = codexJob(t, where);
   const config = path.join(made.p.main, ".git", "config");
@@ -94,7 +93,7 @@ test("a job whose git settings changed shows the refusal and Try again, which re
   await page.until(() => part(page, "[data-file]"), 6000, "the files after Try again");
 });
 
-test("the Board's Needs you row of a finished job shows the same command and warning", T, async (t) => {
+test("the Board's Needs you row of a finished job shows the same command and warning", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   codexJob(t, where);
   const page = await H.board(t, dashboard);
@@ -105,7 +104,7 @@ test("the Board's Needs you row of a finished job shows the same command and war
   assert.doesNotMatch(text, /--yes/);
 });
 
-test("agent runs: one row for each agent, a resumed one with its latest numbers, unknown tokens as a dash", T, async (t) => {
+test("agent runs: one row for each agent, a resumed one with its latest numbers, unknown tokens as a dash", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   runRow(where, "builder", "b1", { ago: 3600000, seconds: 60, tokens: { input: 1000, output: 100, cacheRead: 9, cacheWrite: 0 } });
   runRow(where, "builder", "b1", { ago: 60000, seconds: 900, tokens: { input: 200000, output: 19000, cacheRead: 5000000, cacheWrite: 12000 }, outcome: "CHANGES" });
