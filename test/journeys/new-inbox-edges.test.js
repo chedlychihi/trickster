@@ -43,6 +43,21 @@ test("Show more reveals the remaining ideas, and Later has no active key 4", { t
   assert.deepEqual(page.writes(), []);
 });
 
+test("picture targets: day-first dates, no outcomes line, similar story on one line, home list with counts and None first", { timeout: 120000 }, async (t) => {
+  const { page, main } = await sample(t);
+  assert.match(words(page.$("[data-idea] time")), /^\d{1,2} [A-Z][a-z]{2}$/);
+  assert.match(words(page.$(".inbox-meta")), /, \d{1,2} [A-Z][a-z]{2}$/);
+  assert.doesNotMatch(words(page.$("[data-idea-detail]")), /Later: in 14 days/);
+  assert.match(words(page.$('[data-similar="3"]')), /^Looks like #3 .+, .+/);
+  assert.ok(!page.$('[data-similar="3"] a').classList.contains("lk"), "indigo link, not the orange underlined one");
+  assert.ok(page.$(".inbox-home summary .chev"), "a chevron after None");
+  const choices = [...page.$$("[data-big]")];
+  assert.equal(choices[0].getAttribute("data-big"), "");
+  assert.match(words(choices[0]), /^None/);
+  choices[0].click();
+  await page.until(() => /\d+ open$/.test(words(page.$(`[data-big="${main}"]`))), 6000, "the count of open stories");
+});
+
 test("idea and home text are escaped, and both new addresses and the legacy Board still open", { timeout: 120000 }, async (t) => {
   const { page, dashboard } = await sample(t);
   assert.match(words(page.$("[data-idea-detail]")), /<img src=x>/);

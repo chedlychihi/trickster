@@ -1,4 +1,4 @@
-import { sourceName, titleOf, tabOf, sourceOf } from "./data.js";
+import { dayOf, sourceName, titleOf, tabOf, sourceOf } from "./data.js";
 import { Label } from "../shared/Label.jsx";
 
 export function List({ all, rows, counts, tab, setTab, selected, select, filter, setFilter, order, setOrder, limit, more, now, homes, queue }) {
@@ -11,7 +11,7 @@ export function List({ all, rows, counts, tab, setTab, selected, select, filter,
       </div></details>
     </div>
     <div class="inbox-rows">{rows.slice(0, limit).map((row) => <button type="button" class="inbox-row" data-idea={row.id} aria-current={row.id === selected ? "true" : undefined} onClick={() => select(row.id)} key={row.id}>
-      <b>{titleOf(row)}</b><time>{new Date(row.addedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</time>
+      <b>{titleOf(row)}</b><time>{dayOf(row.addedAt)}</time>
       <p>{sourceName(row)}{tab === "old" && homes[row.proposedHome] ? `. Home: ${titleOf(homes[row.proposedHome])}` : ""}</p>
       {tab === "old" && row.quickWin && <Label tone="green"><span data-quick>small, can go at once</span></Label>}
     </button>)}

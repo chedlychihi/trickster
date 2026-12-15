@@ -3,6 +3,7 @@ export const DAY = 86400000;
 export const titleOf = (row) => row?.short || row?.title || "";
 export const sourceOf = (row) => row.by === "you" || row.by === "owner" ? "mine" : row.by === "audit" || row.by?.startsWith("audit:") ? "audit" : "work";
 export const sourceName = (row) => ({ mine: "Your idea", audit: "From the audit", work: "Found while working" })[sourceOf(row)];
+export const dayOf = (at) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 export const held = (queue, id) => ["held", "sending", "sent"].includes(queue.get(id)?.state);
 export function tabOf(row, now) {
   if (row.snoozeOn || Date.parse(row.snoozeUntil) > now) return "later";
