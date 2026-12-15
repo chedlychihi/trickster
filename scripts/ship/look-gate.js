@@ -11,8 +11,7 @@ const HOOK = path.join("scripts", "hooks", "look-ok-chat.js");
 
 /** This clone's pinned version, as the hooks read it (hooks/pinned.js): the config's exact one, else <state>/pkg/current.json's */
 function pinOf(store) {
-  let raw = null;
-  try { raw = JSON.parse(fs.readFileSync(path.join(require("../lib/main-checkout").mainCheckout(store.root) || store.root, "trickster.config.json"), "utf8")); } catch { /* no readable config: current.json decides */ }
+  const raw = (() => { try { return JSON.parse(fs.readFileSync(path.join(require("../lib/main-checkout").mainCheckout(store.root) || store.root, "trickster.config.json"), "utf8")); } catch { return null; } })(); // no readable config: current.json decides
   return require("../../hooks/pinned").cloneVersion(raw, store.dir);
 }
 
