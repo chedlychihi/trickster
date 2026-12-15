@@ -1,5 +1,4 @@
-// All streams share one unref'ed clock and one hash snapshot. No stream means no background work: `onOpen` runs with the
-// first stream and `onIdle` when the last one goes (the GitHub PR read follows them).
+// One shared unref clock and snapshot for all streams; no background work without a client.
 const { versionOf } = require("./data");
 const { rowsOf, diffRows } = require("./rows");
 
@@ -10,9 +9,7 @@ function createEvents({ read, snapshot, boot, version = (state) => versionOf(sta
   const event = (res, name, data) => res.write(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
   function stop() { clearInterval(timer); timer = null; onIdle(); }
 
-  // The story rows (rows.js): a `rows` message goes out only when a row differs from the last sent one (content decides, not file
-  // times); seq is the number of the last. Every reader of the state (a tick, a new stream, GET /api/state) comes through here, so
-  // the number it gets always matches the rows it holds. → the seq
+  // Keep the sequence and row snapshot consistent across HTTP reads and every stream.
   function rowsNow(state) {
     const next = rowsOf(state);
     if (sentRows) {

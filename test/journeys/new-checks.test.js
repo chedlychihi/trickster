@@ -1,11 +1,11 @@
 // Journey new-checks, part 6 of docs/specs/new-dashboard.md (#942, values 9, 10, 13; data spec value 4; pictures dash-20..23): the Checks page at
-// /new/checks, the runs left, one run right, opened on the running one, else the newest failure; the parts in the order they run (together side
+// /checks, the runs left, one run right, opened on the running one, else the newest failure; the parts in the order they run (together side
 // by side) with their usual time; the failed part's decisive line; the live log (at most 200 lines drawn, find, next failure, copy); the command that
 // runs the failed parts again to copy; Stop asks first; "Parts that fail often". A real server with hand-written records in <state>/checks/ and
-// the page's built file in a page without a browser (test/helpers/new-page.js). Old /runs stays until #943.
+// the page's built file in a page without a browser (test/helpers/new-page.js). /new/checks remains an alias.
 //
 // THE HOOKS the tests read (the builder gives the page these `data-` names; a visible word is read as a person reads it):
-//   page     [data-checks]; [data-menu] [data-menu-item="checks"] leads to /new/checks and is aria-current="page"; [data-count="running"] "1 running"
+//   page     [data-checks]; [data-menu] [data-menu-item="checks"] leads to /checks and is aria-current="page"; [data-count="running"] "1 running"
 //   list     [data-checks-group="running|earlier"] > [data-run="<run id>"] (data-result = running | failed | passed | stopped; aria-current="true" on
 //            the open one; its text holds the story's short title or the branch); input[data-search]; [data-checks-tab="all|failed"] (aria-pressed)
 //   detail   [data-run-detail="<run id>"] with [data-run-title]; [data-part-group] (parts that run together) > [data-part="<name>"] (data-status; its
@@ -50,7 +50,7 @@ async function checks(t, { running = true, extra, storage = keyed() } = {}) {
   seed(where, { running });
   extra?.(where);
   const dashboard = await serve(t, where.main);
-  const page = await openPage(t, dashboard, "/new/checks", { storage });
+  const page = await openPage(t, dashboard, "/checks", { storage });
   await page.until(() => page.$("[data-checks]") && page.$("[data-run-detail]"), 6000, "the Checks page with a run open");
   return { where, dashboard, page };
 }
@@ -201,17 +201,17 @@ test("search and Failed narrow the runs; Parts that fail often counts each part'
   assert.equal(open(page), "5000-failed", "back to the run that was open");
 });
 
-test("Checks has its own address beside the old pages: the menu leads to it, it needs no key, /runs stays", { timeout: 120000 }, async (t) => {
+test("Checks has its own address at /checks: the menu leads to it, it needs no key, the alias stays", { timeout: 120000 }, async (t) => {
   const { dashboard, page } = await checks(t);
   const item = page.$('[data-menu] [data-menu-item="checks"]');
-  assert.equal(item.getAttribute("href"), "/new/checks");
+  assert.equal(item.getAttribute("href"), "/checks");
   assert.equal(item.getAttribute("aria-current"), "page");
   assert.equal(words(page.$('[data-menu] [data-count="running"]')), "1 running");
-  const answer = await ask(dashboard, "/new/checks");
+  const answer = await ask(dashboard, "/checks");
   assert.equal(answer.status, 200);
   assert.match(answer.body, /<div[^>]*\sid="app"[^>]*\sdata-project=/);
-  assert.match(answer.body, /<a[^>]*data-menu-item="checks"[^>]*href="\/new\/checks"/);
-  assert.equal(lib("dashboard", "routes.js").rightOf("GET", "/new/checks"), "read");
-  assert.equal((await ask(dashboard, "/new/checks", { host: "evil.example:80" })).status, 403);
-  assert.equal((await ask(dashboard, "/runs")).status, 200, "the old page stays until the finish");
+  assert.match(answer.body, /<a[^>]*data-menu-item="checks"[^>]*href="\/checks"/);
+  assert.equal(lib("dashboard", "routes.js").rightOf("GET", "/checks"), "read");
+  assert.equal((await ask(dashboard, "/checks", { host: "evil.example:80" })).status, 403);
+  assert.equal((await ask(dashboard, "/new/checks")).status, 200, "the former address remains an alias");
 });

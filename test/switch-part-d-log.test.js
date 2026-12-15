@@ -1,5 +1,5 @@
 // Switch part D, value 1 (#378; docs/specs/switch-part-d.md): the agent run log. A SubagentStop appends one row to
-// <state>/runs.jsonl (role, story, tokens from the transcript, outcome); the Runs page lists them escaped.
+// <state>/runs.jsonl (role, story, tokens from the transcript, outcome).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -99,27 +99,4 @@ test("one garbage line in runs.jsonl keeps the other rows; parallel stops each w
   assert.equal(rowsOf(s.p).length, 8);
   assert.equal(fs.readdirSync(stateOf(s.p)).filter((name) => /runs\.jsonl\..*(corrupt|bad|aside)/i.test(name)).length, 0, "the log is never set aside for one bad line");
   assert.match(fs.readFileSync(path.join(stateOf(s.p), "runs.jsonl"), "utf8"), /"kind":"check"/);
-});
-
-test("the Runs page lists agent rows escaped and drops a bad row; a future row is clamped", () => {
-  const { agentRunsSection } = require(path.join(ROOT, "scripts", "dashboard", "checks.js"));
-  const now = Date.now();
-  const html = agentRunsSection({ now, agentRuns: [
-    { kind: "agent", role: "builder", story: 12, at: new Date(now - 60000).toISOString(), seconds: 90, tokens: { input: 1200, output: 30, cacheRead: 0, cacheWrite: 0 }, outcome: "DONE" },
-    { kind: "agent", role: '"><img src=x onerror=1>', story: '1" onmouseover="x', at: "garbage", tokens: { input: {} }, outcome: "red x" },
-    { kind: "agent", role: "reviewer", story: null, at: new Date(now + 1e10).toISOString(), outcome: "weird" },
-  ] });
-  assert.match(html, /Agent runs/);
-  assert.match(html, /<a class="id-pill" href="\/story\/12">#12<\/a>/, "the story as the board's pill");
-  assert.doesNotMatch(html, /onerror|onmouseover|<img/);
-  assert.match(html, /ended/, "an outcome outside the list reads ended");
-  assert.equal((html.match(/data-agent-run(?!s)/g) || []).length, 2, "the garbage-time row is dropped");
-});
-
-test("the Runs page puts Agent runs under the check runs", () => {
-  const { runsPage } = require(path.join(ROOT, "scripts", "dashboard", "checks.js"));
-  const now = Date.now();
-  const html = runsPage({ now, checks: [{ id: "r1", at: new Date(now - 1000).toISOString(), red: false, seconds: 5, lanes: [{ name: "lib", status: "green" }] }],
-    agentRuns: [{ kind: "agent", role: "builder", story: 3, at: new Date(now - 60000).toISOString(), outcome: "DONE" }] });
-  assert.ok(html.indexOf('data-run="r1"') >= 0 && html.indexOf('data-run="r1"') < html.indexOf("Agent runs"), "check runs first");
 });

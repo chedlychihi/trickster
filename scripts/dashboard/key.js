@@ -1,7 +1,4 @@
-// The dashboard's key (docs/specs/dashboard-key.md, story #900): one per clone in <state>/dashboard-key, 24 random bytes as hex,
-// made at the first start, owner-readable only where the system can say so. The page never carries it: a browser gets it once
-// through a link whose code works one time for 2 minutes (the last 5 live in the running dashboard's memory). A launcher
-// sends the key only to a port that proved it holds it: the HMAC-SHA256 of its nonce under the key.
+// Clone-local key and single-use link codes. Keys never appear in page markup or plain ping replies.
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");

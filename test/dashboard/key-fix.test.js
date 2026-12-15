@@ -5,7 +5,6 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const live = require("../helpers/dashboard-live");
 const K = require("../helpers/dashboard-key");
-const { makeEnv } = require("../helpers/panel-env");
 const { ROOT } = require("../helpers/project");
 
 const guard = (command) => require(path.join(ROOT, "scripts", "hooks", "fact-guard.js")).refusal(command);
@@ -19,23 +18,6 @@ test("a link made before --new-key no longer opens: the codes are cleared when t
   const late = await K.post(port, "/api/key", { code });
   assert.equal(late.status, 403, "the old link is dead");
   assert.ok(!late.body.includes(K.OTHER_KEY) && !late.body.includes(K.KEY), "no key in the refusal");
-});
-
-test("a link opened in a tab that already shows the dashboard (only the hash changes) is swapped too", { timeout: 30000 }, async () => {
-  const env = makeEnv();
-  env.storage.delete("trickster-key");
-  env.window.location.pathname = "/story/27";
-  env.window.location.search = "?tab=1";
-  env.reply = (call) => (call.url === "/api/key" ? [200, { key: "second-key" }] : [200, {}]);
-  env.load("key.js");
-  await env.flush();
-  assert.deepEqual(env.fetches.filter((call) => call.method === "POST"), [], "no code at load: nothing is sent");
-  env.window.location.hash = "#code=fresh1";
-  env.dispatch(env.window, "hashchange");
-  await env.flush();
-  assert.deepEqual(env.fetches.filter((call) => call.method === "POST").map((call) => [call.url, call.body]), [["/api/key", { code: "fresh1" }]]);
-  assert.equal(env.storage.get("trickster-key"), "second-key");
-  assert.equal(env.replaced.at(-1), "/story/27?tab=1");
 });
 
 test("guard: only the key file's own name is refused; a spec, a test, a branch or a source that holds the words pass", { timeout: 30000 }, () => {

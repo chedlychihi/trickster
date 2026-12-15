@@ -1,8 +1,4 @@
-// The dashboard follows the pin itself (docs/specs/switch-part-c.md, Spec values 4): it runs from the SHA-checked
-// pinned copy and, when the pin moves to another verified copy, starts that copy's dashboard with --restart (which
-// stops this one and takes its place; its watcher follows). Once per new SHA, never into a copy that fails its check,
-// never in Away (--restart refuses it); a copy failing its check is tried once more. No HTTP route restarts it.
-// Tests: test/switch-part-c-start.test.js, test/switch-part-c-background.test.js.
+// Replace a proven dashboard when its pinned package moves. Pin removal and Away expiry stop the watcher.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");

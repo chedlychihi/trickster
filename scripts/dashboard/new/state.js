@@ -1,9 +1,5 @@
-// What the Board needs beside `/api/state` (docs/specs/new-dashboard.md, value 5; story #939): fields added to it, never changed.
-// `columns`: the Board's columns in order with the limit a project set, an after-merge column last; `placed`: { id: [stage, column] } for
-// each story the server draws in another column than its stage (an agreed story in Spec, a story with an open PR in Merge, one waiting
-// in an extension stage), `plan.todo`: the To do column's order (todoOrder), so the page never works that out a second way; `checks` gain the id (Stop's address), branch, story and running.
-// Tests: test/journeys/new-board-view.test.js.
-const { columnOf } = require("../board");
+// Board columns, placement, check states and the server-ranked To do order. No markup.
+const { columnOf } = require("../placement");
 const { isRunning, resultOf } = require("../run-rows");
 const { extensionKinds } = require("../../story/stages");
 
@@ -11,7 +7,7 @@ const OUT = ["inbox", "done", "hold"];
 
 const kept = new Map(); // dir -> { sig, order }: the ranking follows the same files as `plan` (planData), so it is worked out once per change
 
-/** The To do column's order, owner 14-12: [{ id, group }]; group "next" (the open plan's stories in its own order; without one, the planner's path), a track's id (a part stands with its main story), or "other" */
+/** Planner order: the open plan, tracks, then Other; a part stays with its main. */
 function todoOrder(state, ids) {
   const dir = state.store.dir, sig = `${require("../state-cache").filesSignature(dir)}|${ids.join(",")}`, old = kept.get(dir);
   if (old?.sig === sig) return old.order;

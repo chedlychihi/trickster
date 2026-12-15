@@ -7,15 +7,16 @@ import { Checks } from "./checks/Checks.jsx";
 import { useQueue } from "./board/queue.js";
 import { useMenu } from "./shared/menu.js";
 
-const read = () => { const id = new URLSearchParams(location.search).get("story"); return /^[1-9]\d*$/.test(id || "") ? Number(id) : null; };
+const read = () => { const id = new URLSearchParams(location.search).get("story") || /^\/(?:story|codex)\/([1-9]\d*)(?:\/changes)?$/.exec(location.pathname)?.[1]; return /^[1-9]\d*$/.test(id || "") ? Number(id) : null; };
 export function Router(props) {
   useQueue(props.queue);
   const inbox = /\/(?:new\/)?inbox\/?$/.test(location.pathname);
-  const checks = /^\/new\/checks\/?$/.test(location.pathname);
+  const checks = /^\/(?:new\/)?checks\/?$/.test(location.pathname);
   useMenu(props.state, props.queue, checks ? "Checks" : inbox ? "Inbox" : "Board");
   const [id, setId] = useState(read);
   const open = (next) => {
     const url = new URL(location.href);
+    if (/^\/(?:story|codex)\//.test(url.pathname)) url.pathname = "/";
     if (next) url.searchParams.set("story", next); else url.searchParams.delete("story");
     history.pushState(null, "", `${url.pathname}${url.search}${url.hash}`);
     setId(next);

@@ -1,8 +1,6 @@
-// The one list of what waits for the owner (docs/specs/new-dashboard-data.md, Spec value 2; #947): `status.needsList`, one function,
-// one row a story (its first kind), in the order of KINDS. Its length is the number on every new page; the Checks badge uses `redChecks`.
-// Pure over the read state. Tests: test/journeys/dashboard-needs.test.js, test/dashboard/top-hotfix.test.js.
+// The one needs list for /api/state: exclude held work, keep every owner answer and finished Codex change.
 const { heldByTrain, isRunning } = require("./run-rows");
-const { mergedByPr } = require("./board-truth");
+const { mergedByPr } = require("./placement");
 const { isRoundCap } = require("../story/steps");
 
 const KINDS = ["blocker", "round cap", "question", "look", "merge", "codex", "proposal", "check"];

@@ -1,7 +1,4 @@
-// The usual times and the numbers of /api/state (docs/specs/new-dashboard-data.md, Spec value 1; #947): each check part's `usual` and failure
-// facts, each agent's `usual`, and `numbers` (finished, runs, caught for today, 7 and 30 days). Pure but `numbersOf`, which reads every agent
-// run row once per change of the story and agent files and keeps the result (value 6: the checks folder never moves it).
-// Tests: test/dashboard/new-data-fields.test.js.
+// Usual check/agent times and activity counts; story and run signatures cache expensive reads independently of checks.
 const fs = require("node:fs");
 const path = require("node:path");
 const { readAgentRuns } = require("../lib/agent-runs");

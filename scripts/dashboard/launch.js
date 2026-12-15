@@ -1,11 +1,4 @@
-// `trickster dashboard [--port N] [--restart | --ensure | --link [--print] | --new-key]`: the dashboard of this clone in the foreground (Ctrl+C stops it), on
-// 127.0.0.1 at the config's dashboard.port (default 7777) or --port (0: any free port). It prints its address and keeps a pid file
-// (<state>/dashboard.json: pid, port, url) so a second start finds the one running instead of starting another, and --restart
-// stops that one and takes its place. The key its POSTs need is never printed (key.js, story #900): --link opens the browser with a
-// one-time link, --new-key replaces the key (key-cli.js). --ensure
-// (session start) starts one detached from the pinned copy when none runs, even in Away; another SHA is replaced only outside Away:
-// ensure.js. --watcher (what --ensure starts): this dashboard starts `story watch` as its child and follows the pin
-// (self-update.js; docs/specs/switch-part-c.md). Tests: test/phase6-dashboard.test.js, test/switch-part-c-start.test.js.
+// Dashboard lifecycle for this clone: verify identity, start or restart, and watch the pinned package.
 const fs = require("node:fs");
 const crypto = require("node:crypto");
 const http = require("node:http");

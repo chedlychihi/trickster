@@ -109,7 +109,7 @@ test("life of a story lists what is known with its time and leaves out what is n
 });
 
 test("the state answers within 0.3 s on 750 stories, also while a check record changes each second; the checks folder does not move plan, life or numbers", T, async (t) => {
-  const { big } = require("../helpers/dashboard-speed");
+  const { big } = require("../helpers/new-state-sample");
   const where = big(t, { stories: 750, facts: 0 });
   const dashboard = await serve(t, where.main);
   const first = await state(dashboard);

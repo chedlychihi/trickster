@@ -111,7 +111,7 @@ test("a draft stays Building in the stage and status, never moves to Merge on th
   const state = lib("scripts", "story", "status-state.js").stateOf(item, { view, checks: [], now: Date.now() });
   assert.equal(state.id, "building");
   assert.match(state.text, /draft.*12/);
-  assert.equal(lib("scripts", "dashboard", "board-truth.js").mergedByPr(item, [{ number: 12, draft: true }]), false);
+  assert.equal(lib("scripts", "dashboard", "placement.js").mergedByPr(item, [{ number: 12, draft: true }]), false);
   assert.equal(lib("scripts", "story", "needs-you.js").mergeable([{ state: "OPEN", isDraft: true, reviewDecision: "APPROVED" }]).length, 0);
 });
 

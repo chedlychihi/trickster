@@ -23,6 +23,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { fixture, withExtensions, serve, ask, json, move, lib, until, EVIL } = require("../helpers/dashboard-live");
 const { follow } = require("../helpers/new-board-client");
+const { board, words, openPage } = require("../helpers/new-board-sample");
 
 const rowsOf = (held) => Object.values(held.rows).sort((a, b) => a.id - b.id);
 const fresh = async (dashboard) => json(await ask(dashboard, "/api/state"));
@@ -153,17 +154,16 @@ test("reading needs no key and no change goes without it; another host name is r
   assert.match(state.type, /json/);
 });
 
-test("the pages of today keep working: an old page, an extension page, /story/<n> opened directly", { timeout: 120000 }, async (t) => {
+test("the pages of today keep working: the Board, an extension page, /story/<n> opened directly", { timeout: 120000 }, async (t) => {
   const where = fixture(t, { extra: withExtensions });
   const dashboard = await serve(t, where.main);
+  const page = await board(t, dashboard, { address: "/" });
   const ids = json(await ask(dashboard, "/api/state")).stories.map((row) => row.id);
-  const board = await ask(dashboard, "/old");
-  assert.equal(board.status, 200);
-  const cards = [...board.body.matchAll(/data-story="(\d+)"/g)].map((found) => Number(found[1]));
-  assert.ok(cards.length > 0 && cards.every((id) => ids.includes(id)), "the old Board's cards are rows of the data");
-  const direct = await ask(dashboard, "/story/3");
-  assert.equal(direct.status, 200);
-  assert.match(direct.body, /Search page/);
+  const cards = page.$$("[data-card]").map((el) => Number(el.getAttribute("data-card")));
+  assert.ok(cards.length > 0 && cards.every((id) => ids.includes(id)));
+  const direct = await openPage(t, dashboard, "/story/3");
+  await direct.until(() => direct.$('[data-story-window="3"]'), 6000, "the story opened directly");
+  assert.match(words(direct.$('[data-story-window="3"]')), /Search page/);
   const extension = await ask(dashboard, "/x/throws");
   assert.equal(extension.status, 500);
   assert.match(extension.body, /The page extension failed/);

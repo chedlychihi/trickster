@@ -1,8 +1,4 @@
-// The extension registry (spec Order 6, round 5: "a product's own parts plug in as project extensions"): the config's
-// `extensions` by kind. pages: a module the project owns (loaded here; one that fails is named, the core pages still
-// serve); lanes, agents and skills folders, importers: listed for the lane runner, the session and `import`; stages:
-// put right after their core stage (`after`, a stage's id or label), never in place of one: a stage named like a core
-// stage or after none is refused and named. Tests: test/phase6-dashboard.test.js.
+// Load project extensions safely; a broken page is named and never prevents the core pages from opening.
 const path = require("node:path");
 const { WORKFLOW, stagesOf, slug } = require("../story/stages"); // stagesOf: the stage extensions in order (stages.js)
 const { isInside } = require("../lib/config");

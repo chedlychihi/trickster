@@ -11,7 +11,7 @@ const concrete = (route) => route.path.replace(/<[a-z]+>/g, "1");
 
 test("the table names the addresses of today and the new data addresses, each with its right", { timeout: 120000 }, () => {
   const { rightOf } = routes();
-  const reads = ["/", "/old", "/inbox", "/new", "/new/inbox", "/story/1", "/x/throws", "/api/state", "/api/state/story/1", "/api/events", "/api/ping", "/api/version", "/api/part/main", "/api/reports/a/b", "/api/codex/1/diff", "/api/pictures/1", "/assets/live.js"];
+  const reads = ["/", "/todo", "/changes", "/runs", "/sweep", "/codex", "/checks", "/new/checks", "/inbox", "/new", "/new/inbox", "/story/1", "/x/throws", "/api/state", "/api/state/story/1", "/api/events", "/api/ping", "/api/version", "/api/part/main", "/api/reports/a/b", "/api/codex/1/diff", "/api/pictures/1", "/assets/live.js"];
   assert.deepEqual(reads.map((one) => rightOf("GET", one)), reads.map(() => "read"));
   assert.equal(rightOf("POST", "/api/stories/3/stage"), "key");
   assert.equal(rightOf("POST", "/api/stories/3/not-doing"), "key");
@@ -19,6 +19,7 @@ test("the table names the addresses of today and the new data addresses, each wi
   assert.equal(rightOf("POST", "/api/key"), "open");
   assert.equal(rightOf("POST", "/api/state"), null, "the data address is a read only");
   assert.equal(rightOf("DELETE", "/api/state"), null);
+  assert.equal(rightOf("GET", "/old"), null);
 });
 
 test("every POST address the server lists is in the table with the key, and the table lists no other", { timeout: 120000 }, async (t) => {

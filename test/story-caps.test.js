@@ -33,16 +33,3 @@ test("REPAIRS: a config whose only cap was openPerMain loses the empty caps obje
   assert.equal(fixed.doneWhenMax, 4);
   assert.equal(fixed.caps?.openPerMain, undefined);
 });
-
-/** The dashboard's state: the list, the caps and the clock */
-const stateOf = (items) => ({ list: { items }, config: { stories: { caps: { inFlightPerMain: 2, inFlight: 4, mains: 7 }, staleDays: 14 }, dashboard: {} }, now: Date.parse(AT) });
-
-test("dashboard: the triage menu counts a main's in-flight stories and never marks a main with only planned stories full", () => {
-  const { mainOptions } = lib("dashboard", "inbox.js");
-  const html = mainOptions(stateOf([main(1), main(2), story(3, { parent: 1, stage: "building" }), story(4, { parent: 1, stage: "checks" }),
-    ...[5, 6, 7, 8].map((id) => story(id, { parent: 2 }))]));
-  const [one, two] = ["1", "2"].map((id) => html.split("</option>").find((option) => option.includes(`value="${id}"`)));
-  assert.match(one, /2\/2 in flight/);
-  assert.match(two, /0\/2 in flight/);
-  assert.doesNotMatch(html, /disabled|full|undefined/, "planned stories are uncapped: no option is disabled");
-});

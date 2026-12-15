@@ -1,4 +1,4 @@
-// POST actions act as the dashboard user. Expectations are compared only inside the store lock.
+// Answer, triage and Stop routes. Every write acts as the owner and validates the expected version.
 const fs = require("node:fs");
 const path = require("node:path");
 const { triage } = require("../story/inbox");

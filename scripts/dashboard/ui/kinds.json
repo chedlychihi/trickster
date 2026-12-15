@@ -49,36 +49,5 @@
       "stopped",
       "skipped"
     ]
-  },
-  "menu": {
-    "looks": [
-      "menu",
-      "pop"
-    ]
-  },
-  "section": {
-    "looks": [
-      "rule",
-      "box"
-    ]
-  },
-  "row": {
-    "looks": [
-      "one",
-      "two"
-    ],
-    "tones": [
-      "neutral",
-      "muted",
-      "you",
-      "accent",
-      "dashed"
-    ]
-  },
-  "stageGraph": {
-    "looks": [
-      "stepper",
-      "bar"
-    ]
   }
 }

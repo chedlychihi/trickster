@@ -104,9 +104,13 @@ test("the Changes view runs no filter, hook or external diff of the job clone, a
   assert.match(diff, /value\.js/); assert.match(diff, /new\.bin/); assert.match(diff, /obsolete\.txt/);
   const dashboard = require("../scripts/dashboard/server").createDashboard({ root: p.main, port: 0, user: "test" });
   await dashboard.listen(); t.after(() => dashboard.close());
-  const page = await fetch(`${dashboard.url}codex/1/changes`);
-  assert.equal(page.status, 200);
-  assert.match(await page.text(), /value\.js/);
+  const texts = [];
+  for (const n of [0, 1, 2, 3, 4]) {
+    const page = await fetch(`${dashboard.url}api/codex/1/diff?file=${n}`);
+    if (page.status !== 200) break;
+    texts.push((await page.json()).text);
+  }
+  assert.match(texts.join("\n"), /value\.js/);
   assert.equal(fs.existsSync(marker), false, said(marker));
 });
 

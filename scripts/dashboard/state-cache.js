@@ -1,6 +1,4 @@
-// The dashboard's one state per change (docs/specs/dashboard-speed.md, values 1-3): the last `build()` result is kept, with
-// the parts drawn from it (`drawn`, a Map the drawers fill), while size and modified time of the files the pages read are
-// unchanged. A POST calls `drop()`. Memory only. Tests: test/dashboard-speed-cache.test.js.
+// One state per signature change, shared by requests and streams; writes drop it before and after the action.
 const fs = require("node:fs");
 const path = require("node:path");
 const { versionOf } = require("./data");

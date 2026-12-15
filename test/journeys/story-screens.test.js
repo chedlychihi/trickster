@@ -22,41 +22,6 @@ const MINUTE = 60000;
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(12)]);
 const BOARD = "Board 1440", NARROW = "Board 390";
 
-// --- the names on the dashboard (pure) -----------------------------------------------------------------------------------
-
-const names = (labels) => require(path.join(ROOT, "scripts", "dashboard", "board-card.js")).beforeAfter(labels.map((label, at) => ({ path: `pictures/p${at}.png`, ...(label ? { label } : {}) }))).map(([, name]) => name);
-
-test("a card shows the first and the last picture, named Before and After by their labels, in any letter case", { timeout: 120000 }, () => {
-  assert.deepEqual(names([`Before: ${BOARD}`, `${BOARD}: final`, `After: ${BOARD}`]), ["Before", "After"]);
-  assert.deepEqual(names(["before home", "after home"]), ["Before", "After"]);
-  assert.deepEqual(names(["BEFORE: x", "AFTER: x"]), ["Before", "After"]);
-});
-
-test("a card names a drawing Agreed: the last picture while the story is not built, the first when it is the only one", { timeout: 120000 }, () => {
-  assert.deepEqual(names([`Before: ${BOARD}`, `${BOARD}: final`]), ["Before", "Agreed"]);
-  assert.deepEqual(names([`${BOARD}: final`]), ["Agreed"]);
-});
-
-test("an extra picture at the end does not push the After out of the card: the first Before and the newest After show (owner 13-12)", { timeout: 120000 }, () => {
-  const all = [`Before: ${BOARD}`, `${BOARD}: final`, `After: ${BOARD}`];
-  assert.deepEqual(names([...all, "notes é"]), ["Before", "After"]);
-  assert.deepEqual(names([...all, null]), ["Before", "After"]);
-  assert.deepEqual(names([...all, `After: ${NARROW}`]), ["Before", "After"]);
-  assert.deepEqual(names(["notes é", `Before: ${BOARD}`]), ["Before"]);
-});
-
-test("an unlabelled pair keeps today's names: first Before, last After; one alone is Before", { timeout: 120000 }, () => {
-  assert.deepEqual(names([null, null]), ["Before", "After"]);
-  assert.deepEqual(names([null]), ["Before"]);
-});
-
-test("the story panel lists every picture in order with its name: Before, Agreed, After; another label stays as it is", { timeout: 120000 }, () => {
-  const { pictures } = require(path.join(ROOT, "scripts", "dashboard", "panel.js"));
-  const list = (labels) => [...pictures({ pictures: labels.map((label, at) => ({ path: `pictures/p${at}.png`, label })) }).matchAll(/<figcaption>([^<]*)<\/figcaption>/g)].map((one) => one[1]);
-  assert.deepEqual(list([`Before: ${BOARD}`, `${BOARD}: final`, `After: ${BOARD}`]), ["Before", "Agreed", "After"]);
-  assert.deepEqual(list(["Board wide é"]), ["Board wide é"]);
-});
-
 // --- the story keeps its pictures with their time --------------------------------------------------------------------------
 
 /** the gating fixture with ui.files, a profile and a base set in its config (uncommitted, as test/unit/builder-end-check-hook.test.js does) */
@@ -189,22 +154,6 @@ test("a base that cannot be read never refuses", { timeout: 120000 }, (t) => {
 });
 
 // --- fix round on PR 437 --------------------------------------------------------------------------------------------------
-
-test("a label with markup is escaped on a Your look card and on a Done card", { timeout: 120000 }, () => {
-  const { drawListCard } = require(path.join(ROOT, "scripts", "dashboard", "list-card.js"));
-  const label = "<img src=x onerror=alert(1)>";
-  for (const stage of ["look", "done"]) {
-    const item = { id: "1", title: "T", stage, updatedAt: "2026-01-01T00:00:00Z", touchedAt: new Date().toISOString(), pictures: [{ path: "pictures/a.png", label }] };
-    const html = drawListCard(item, { state: { list: { items: [item] }, agents: [], checks: [], now: Date.now() }, estimates: new Map([["1", { total: 60 }]]) });
-    assert.ok(html.includes("&lt;img src=x"), `${stage}: escaped in ${html}`);
-    assert.ok(!html.includes("<img src=x"), `${stage}: no raw markup`);
-  }
-});
-
-test("a word that only starts with Before or After is not named Before or After", { timeout: 120000 }, () => {
-  assert.deepEqual(names(["Aftermath notes", "Beforehand"]), ["Aftermath notes", "Beforehand"]);
-  assert.deepEqual(names(["Beforehand", "Aftermath notes"]), ["Beforehand", "Aftermath notes"]);
-});
 
 test("the tiny route is not asked for pictures", { timeout: 120000 }, (t) => {
   const p = screened(t);

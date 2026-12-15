@@ -156,54 +156,20 @@ test("hand-off: a saved session hand-off carries what changed since the one befo
 
 // ---------- The dashboard
 
-test("dashboard: the What changed page lists the merges by main story, linked to each story, its text escaped; the sidebar links it", async (t) => {
-  const { p, ids } = merges(t);
-  const dashboard = await serve(t, p.main, { now: Date.now });
-  const page = await ask(dashboard, "/changes");
-  assert.equal(page.status, 200, page.body.slice(0, 300));
-  assert.match(page.body, /Checkout/);
-  assert.match(page.body, /PR #41\b/);
-  assert.match(page.body, new RegExp(`href="/story/${ids.cart}"`));
-  assert.match(page.body, /PR #44\b/);
-  assert.match(page.body, /PR #45\b/);
-  assert.ok(!page.body.includes(EVIL), "story text escaped");
-  const board = await ask(dashboard, "/old");
-  assert.match(board.body, /href="\/changes"/);
-});
-
-// #342 part 1 (docs/specs/board-redesign.md, "What changed"): the side rail's since choice ?since=handoff|24h|7d,
-// handoff (the last session hand-off) by default
-test("dashboard: /changes?since= picks the point: 24h, 7d, and by default the last session hand-off; the rail links each", async (t) => {
-  const { p, ids, letter } = merges(t);
-  lib("story", "facts.js").appendFact(path.join(p.state, "facts.jsonl"), { story: `${letter}-${ids.old}`, kind: "merged", by: "watcher", data: { pr: 50, base: "main" } }, Date.now() - 3 * 24 * HOUR);
-  lib("story", "handoffs.js").saveSession(p.state, "Before the cart", { now: Date.now() - 2 * HOUR });
-  const dashboard = await serve(t, p.main, { now: Date.now });
-  const body = async (route) => { const page = await ask(dashboard, route); assert.equal(page.status, 200, route); return page.body; };
-  const day = await body("/changes?since=24h"), week = await body("/changes?since=7d"), plain = await body("/changes");
-  assert.match(day, /PR #41\b/);
-  assert.doesNotMatch(day, /PR #50\b/, "3 days ago is outside 24 h");
-  assert.match(week, /PR #50\b/);
-  assert.doesNotMatch(week, /PR #30\b/, "November 1 is outside 7 days");
-  assert.match(plain, /PR #41\b/);
-  assert.doesNotMatch(plain, /PR #50\b/, "the default point is the last hand-off, 2 h ago");
-  for (const since of ["handoff", "24h", "7d"]) assert.match(plain, new RegExp(`href="(/changes)?\\?since=${since}"`));
-});
-
-/** The version this test project's main pins: the config's `trickster` */
 const pinned = (version) => minimalConfig({ project: { name: "shop", owner: "alice" } }).replace(`"trickster": "${PIN}"`, `"trickster": "${version}"`);
 
 test("dashboard header: a dashboard older than the version main pins says so, naming both and the restart; a current one does not", async (t) => {
   const stale = storyProject(t);
   fs.writeFileSync(path.join(stale.main, "trickster.config.json"), pinned(NEWER));
   const old = await serve(t, stale.main);
-  const page = (await ask(old, "/old")).body;
+  const page = (await ask(old, "/")).body;
   assert.match(page, /data-stale/);
   const warning = /<[^>]*data-stale[^>]*>([\s\S]*?)<\//.exec(page)?.[1] || "";
   assert.ok(warning.includes(NEWER) && warning.includes(PIN), warning);
   assert.match(warning, /trickster dashboard --restart/);
   const current = storyProject(t);
   const fresh = await serve(t, current.main);
-  assert.doesNotMatch((await ask(fresh, "/old")).body, /data-stale/);
+  assert.doesNotMatch((await ask(fresh, "/")).body, /data-stale/);
 });
 
 /** orchestrate without blocking this process (the dashboard under test answers from it); stopped after the test */
