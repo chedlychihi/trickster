@@ -117,6 +117,22 @@ test("apply in Away writes `later` proposals only: nothing triaged", { timeout: 
   assert.ok(!p.facts().some((fact) => fact.kind === "triaged"), "no triaged fact");
 });
 
+// A report step is written into stories.json directly: `story step` refuses an agent-name prefix (#276), and these tests stay about the sweep.
+function reportStep(p, id, text) {
+  const file = path.join(p.state, "stories.json");
+  const list = JSON.parse(fs.readFileSync(file, "utf8"));
+  const item = list.items.find((one) => one.id === id);
+  const n = item.nextStep || (item.steps || []).length + 1;
+  item.steps = [...(item.steps || []), { id: n, text, done: false, at: item.updatedAt, addedAt: item.updatedAt, type: "task", serves: 1 }];
+  item.nextStep = n + 1;
+  fs.writeFileSync(file, JSON.stringify(list));
+  return n;
+}
+const movedToLog = (p, id, n, text) => {
+  const item = p.item(id);
+  return [item.steps.find((one) => one.id === n)?.resolution?.kind, item.log.some((entry) => entry.kind === "report" && entry.text === text)];
+};
+
 test("apply --auto with no file moves each Auto step to its story's log as a report and resolves it moved", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   p.ok("add", "Holder");

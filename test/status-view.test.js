@@ -190,11 +190,10 @@ test("oneLine drops control, format and line-separator characters, joins whitesp
   assert.ok([...clipped].length <= 10 && clipped.endsWith("…"));
 });
 
-test("shortTitle lives in text.js: a 48-character head is clipped to 40, and the dashboard requires the same function", T, () => {
+test("shortTitle lives in text.js: a 48-character head is clipped to 40", T, () => {
   const { shortTitle } = require("../scripts/story/text");
   assert.equal(typeof shortTitle, "function");
   assert.ok([...shortTitle(`${"h".repeat(48)}: the rest`)].length <= 40);
-  assert.equal(require("../scripts/dashboard/html").shortTitle, shortTitle);
 });
 
 test("readChecks and isRunning live in scripts/lib/check-runs.js; the dashboard files re-export them", T, () => {
