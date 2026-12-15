@@ -12,10 +12,9 @@ const { hasFact } = require("../../scripts/ship/merge");
 const { openStore } = require("../../scripts/story/store");
 const { addStory } = require("../../scripts/story/stories");
 
-const LIMIT = { timeout: 300000 };
 const merged = (p) => read(p.file)[0].state === "MERGED";
 
-test("the owner types Look OK after the pictures: the hook records the fact, merge no longer asks", LIMIT, (t) => {
+test("the owner types Look OK after the pictures: the hook records the fact, merge no longer asks", { timeout: 60000 }, (t) => {
   const p = lookProject(t);
   p.pictures(["before /cart", "after /cart"]);
   let run = p.run("merge", ["1"]);
@@ -35,7 +34,7 @@ test("the owner types Look OK after the pictures: the hook records the fact, mer
   assert.ok(merged(p));
 });
 
-test("a story with no pictures: the ask has an empty list and the reply after it is recorded", LIMIT, (t) => {
+test("a story with no pictures: the ask has an empty list and the reply after it is recorded", { timeout: 60000 }, (t) => {
   const p = lookProject(t);
   assert.equal(p.shown().status, 0);
   const [ask] = p.facts("look-asked");
@@ -44,7 +43,7 @@ test("a story with no pictures: the ask has an empty list and the reply after it
   assert.equal(p.facts("look-ok").length, 1);
 });
 
-test("typed before the pictures were shown: nothing is recorded and the line says why; after the pictures it is", LIMIT, (t) => {
+test("typed before the pictures were shown: nothing is recorded and the line says why; after the pictures it is", { timeout: 60000 }, (t) => {
   const p = lookProject(t);
   p.store.record({ story: "1", kind: "look-asked", by: "claude", data: { pr: 1 } }); // an ask with no shownAt
   let said = p.say("Look OK");
@@ -58,7 +57,7 @@ test("typed before the pictures were shown: nothing is recorded and the line say
   assert.equal(p.facts("look-ok").length, 1);
 });
 
-test("two stories wait for a look: a bare Look OK records nothing and names both, #2 records #2 only", LIMIT, (t) => {
+test("two stories wait for a look: a bare Look OK records nothing and names both, #2 records #2 only", { timeout: 60000 }, (t) => {
   const p = lookProject(t);
   openStore(p.wt).change((list) => addStory(list, { title: "Other change", kind: "chore", branch: "feature/y" }));
   assert.equal(p.shown(1).status, 0); assert.equal(p.shown(2).status, 0);
@@ -72,7 +71,7 @@ test("two stories wait for a look: a bare Look OK records nothing and names both
   assert.equal(p.facts("look-ok").length, 1, "an id that is not a candidate records nothing");
 });
 
-test("a fix changes the pictures: the earlier look-ok is stale at merge until the pictures are shown and answered again", LIMIT, (t) => {
+test("a fix changes the pictures: the earlier look-ok is stale at merge until the pictures are shown and answered again", { timeout: 60000 }, (t) => {
   const p = lookProject(t);
   assert.equal(p.shown().status, 0); assert.match(p.say("Look OK").context, /recorded/);
   p.fix();
@@ -85,7 +84,7 @@ test("a fix changes the pictures: the earlier look-ok is stale at merge until th
   run = p.run("merge", ["1"]); assert.equal(run.status, 0, run.stderr + run.stdout);
 });
 
-test("another project with no dashboard open: its own owner's reply gives its story the fact, the first project's stay as they were", LIMIT, (t) => {
+test("another project with no dashboard open: its own owner's reply gives its story the fact, the first project's stay as they were", { timeout: 60000 }, (t) => {
   const first = lookProject(t), second = lookProject(t);
   assert.notEqual(first.main, second.main);
   assert.equal(second.shown().status, 0);

@@ -9,7 +9,6 @@ const { spawnSync } = require("node:child_process");
 const { storyProject, CLI } = require("./helpers/story-mgmt");
 const { gitIn } = require("./helpers/project");
 
-const LIMIT = { timeout: 300000 };
 function project(t, labels = []) {
   const p = storyProject(t, { ui: { lookStep: true } });
   p.ok("add", "Cart é");
@@ -19,7 +18,7 @@ function project(t, labels = []) {
   return p;
 }
 
-test("one look-asked fact: shownAt from its own clock, the labels only, the checkout's head; the story is in its look", LIMIT, (t) => {
+test("one look-asked fact: shownAt from its own clock, the labels only, the checkout's head; the story is in its look", { timeout: 60000 }, (t) => {
   const p = project(t, ["before /cart", "after /cart"]);
   const before = Date.now();
   const done = p.run("look-shown", "1");
@@ -33,7 +32,7 @@ test("one look-asked fact: shownAt from its own clock, the labels only, the chec
   assert.equal(p.item(1).stage, "look");
 });
 
-test("at most 20 labels of at most 80 characters", LIMIT, (t) => {
+test("at most 20 labels of at most 80 characters", { timeout: 60000 }, (t) => {
   const p = project(t, Array.from({ length: 25 }, (_, at) => `${String(at).padStart(2, "0")} ${"x".repeat(100)}`));
   assert.equal(p.run("look-shown", "1").status, 0);
   const { pictures } = p.asks()[0].data;
@@ -41,14 +40,14 @@ test("at most 20 labels of at most 80 characters", LIMIT, (t) => {
   for (const label of pictures) assert.ok([...label].length <= 80, label);
 });
 
-test("a story with no pictures: an empty list, and the ask is still written", LIMIT, (t) => {
+test("a story with no pictures: an empty list, and the ask is still written", { timeout: 60000 }, (t) => {
   const p = project(t);
   assert.equal(p.run("look-shown", "1").status, 0);
   const [ask] = p.asks(); assert.deepEqual(ask.data.pictures, []); assert.ok(Date.parse(ask.data.shownAt) > 0);
   assert.equal(p.item(1).stage, "look");
 });
 
-test("a re-ask keeps the stage look and shows it once: one entry in its history, one needs line", LIMIT, (t) => {
+test("a re-ask keeps the stage look and shows it once: one entry in its history, one needs line", { timeout: 60000 }, (t) => {
   const p = project(t, ["before /"]);
   assert.equal(p.run("look-shown", "1").status, 0); assert.equal(p.run("look-shown", "1").status, 0);
   assert.equal(p.asks().length, 2);
@@ -60,7 +59,7 @@ test("a re-ask keeps the stage look and shows it once: one entry in its history,
   assert.equal(displayOf("merge", p.facts()), "look");
 });
 
-test("a subagent is refused and writes nothing; so is an unknown story", LIMIT, (t) => {
+test("a subagent is refused and writes nothing; so is an unknown story", { timeout: 60000 }, (t) => {
   const p = project(t, ["before /"]);
   const agent = spawnSync(process.execPath, [CLI, "story", "look-shown", "1"], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, TRICKSTER_AGENT: "builder" } });
   assert.equal(agent.status, 1, agent.stdout); assert.deepEqual(p.asks(), []);

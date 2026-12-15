@@ -7,7 +7,6 @@ const assert = require("node:assert/strict");
 const { lookProject } = require("./helpers/look-ok-chat");
 const { read } = require("./helpers/ship");
 
-const LIMIT = { timeout: 300000 };
 const wait = (ms = 15) => { const end = Date.now() + ms; while (Date.now() < end); }; // fact times differ by a tick
 const ask = (p, head = p.head()) => { wait(); p.store.record({ story: "1", kind: "look-asked", by: "claude", data: { pr: 1, shownAt: new Date().toISOString(), pictures: ["after /"], head } }); wait(); };
 const KINDS = {
@@ -21,7 +20,7 @@ const stale = (p) => { const run = p.run("merge", ["1"]); assert.equal(run.statu
 const passes = (p) => { const run = p.run("merge", ["1"]); assert.equal(run.status, 0, run.stdout + run.stderr); assert.equal(read(p.file)[0].state, "MERGED"); };
 
 for (const how of Object.keys(KINDS)) {
-  test(`a ${how} look-ok given after the newest ask passes; one older than a newer ask is stale`, LIMIT, (t) => {
+  test(`a ${how} look-ok given after the newest ask passes; one older than a newer ask is stale`, { timeout: 120000 }, (t) => {
     const fresh = lookProject(t);
     ask(fresh); ok(fresh, how); passes(fresh);
     const p = lookProject(t);
@@ -31,7 +30,7 @@ for (const how of Object.keys(KINDS)) {
   });
 }
 
-test("a push after the ask makes every look-ok stale, a new ask at the new head makes a new one count", LIMIT, (t) => {
+test("a push after the ask makes every look-ok stale, a new ask at the new head makes a new one count", { timeout: 120000 }, (t) => {
   const p = lookProject(t);
   ask(p); p.fix();
   ok(p, "typed", { head: undefined }); // given after the ask, but the ask named the old head
@@ -39,13 +38,13 @@ test("a push after the ask makes every look-ok stale, a new ask at the new head 
   ask(p); ok(p, "typed"); passes(p);
 });
 
-test("a chat look-ok must carry the head of the ask it answers", LIMIT, (t) => {
+test("a chat look-ok must carry the head of the ask it answers", { timeout: 120000 }, (t) => {
   const p = lookProject(t);
   ask(p); ok(p, "chat", { head: "b".repeat(40) });
   stale(p);
 });
 
-test("a standing Look OK and a look-ok made with no ask at all stay valid", LIMIT, (t) => {
+test("a standing Look OK and a look-ok made with no ask at all stay valid", { timeout: 120000 }, (t) => {
   const standing = lookProject(t);
   ok(standing, "typed", { standing: true }); ask(standing, "c".repeat(40)); // older than the ask, and the ask's head is not the PR's
   passes(standing);
