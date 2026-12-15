@@ -85,3 +85,46 @@ test("a code added to an open new page is exchanged and removed from its address
 test("the shipped dashboard contains no retired scripts or styles", { timeout: 120000 }, () => {
   assert.deepEqual(fs.readdirSync(path.join(ROOT, "scripts/dashboard/assets")).sort(), ["app.css", "app.js"]);
 });
+
+test("an unknown page that accepts HTML is a 404 page with the menu and a way back; an API address stays JSON", { timeout: 120000 }, async (t) => {
+  const dashboard = await serve(t, sample(t).where.main);
+  const html = await ask(dashboard, "/old", { headers: { accept: "text/html,application/xhtml+xml" } });
+  assert.equal(html.status, 404);
+  assert.match(html.type, /text\/html/);
+  assert.match(html.body, /Back to the Board/);
+  assert.match(html.body, /href="\/inbox"/, "the menu is on it");
+  const json = await ask(dashboard, "/api/nothing", { headers: { accept: "text/html" } });
+  assert.equal(json.status, 404);
+  assert.match(json.type, /json/);
+});
+
+test("Group by: the View button holds it, a chip says so and undoes it, a heading shows count and a collapse toggle and is no card", { timeout: 120000 }, async (t) => {
+  const { where } = sample(t);
+  const main = add(where, { title: "Dashboard", kind: "feature" }).id;
+  patch(where, main, { level: "main", mainState: "active" });
+  patch(where, 1, { parent: main });
+  patch(where, 2, { parent: main });
+  const dashboard = await serve(t, where.main);
+  const page = await board(t, dashboard, { address: "/?g=big" });
+  assert.match(words(page.$(".tools .pop > button")), /^View$/);
+  assert.match(words(page.$("[data-group-chip]")), /Grouped by: Bigger story/);
+  const head = page.$(`[data-column="todo"] [data-big-group="${main}"]`);
+  assert.equal(head.closest("[data-card]"), null);
+  assert.match(words(head.parentElement.querySelector(`[data-group-count="${main}"]`)), /^2 stories$/);
+  const cards = () => page.$$('[data-column="todo"] [data-card]').map((el) => el.getAttribute("data-card"));
+  assert.ok(cards().includes("1"));
+  const toggle = page.$(`[data-group-toggle="${main}"]`);
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
+  toggle.click();
+  assert.equal(page.$(`[data-group-toggle="${main}"]`).getAttribute("aria-expanded"), "false");
+  assert.ok(!cards().includes("1") && !cards().includes("2"), "the group's cards fold away");
+  page.$("[data-group-chip]").click();
+  assert.equal(page.$("[data-big-group]"), null);
+  assert.equal(page.$("[data-group-chip]"), null);
+});
+
+test("an empty filter shows one empty state as the whole Board width", { timeout: 120000 }, async (t) => {
+  const dashboard = await serve(t, sample(t).where.main);
+  const page = await board(t, dashboard, { address: "/?f=failed" });
+  assert.equal(page.$("[data-columns]").getAttribute("data-empty"), "true");
+});
