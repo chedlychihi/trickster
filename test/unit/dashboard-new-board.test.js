@@ -17,6 +17,7 @@ const sent = (page, row) => page.requests.filter((one) => one.method === row.met
 const ARRANGE = {
   ...storyControls,
   ...require("../helpers/inbox-controls"),
+  ...require("../helpers/checks-controls"),
   async retry(t) { // the connection is gone: "Try now" asks for the state again
     const { where } = sample(t);
     const first = await serve(t, where.main);

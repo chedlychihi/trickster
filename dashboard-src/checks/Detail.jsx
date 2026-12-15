@@ -6,9 +6,11 @@ import { Window } from "../shared/Window.jsx";
 import { keyOf, LOOK, write } from "../shared/write.js";
 import { Copy } from "../story/Copy.jsx";
 import { ago, clock, plural, span } from "../board/words.js";
+import { kindOf } from "../shared/kinds";
 import { dotOf, groupsOf, logLines, lostWords, nameOf, partTime, rerun, resultOf } from "./data.js";
 import { useLog } from "./use-log.js";
 import { Log } from "./Log.jsx";
+const TONE = { failed: "red", running: "amber", passed: "green" };
 
 export function Detail({ run, state, store }) {
   const active = run.lanes.findIndex((part) => part.status === "running");
@@ -29,7 +31,7 @@ export function Detail({ run, state, store }) {
     finally { setBusy(false); }
   };
   return <section class="checks-detail" data-run-detail={run.id}>
-    <header class="checks-detail-head"><div><h2 data-run-title>{name}</h2><p><span class="chip" data-tone={result === "failed" ? "red" : result === "running" ? "amber" : result === "passed" ? "green" : undefined}>{result === "running" ? `Running ${span(Date.now() - Date.parse(run.at))}` : result === "lost" ? lostWords(run, Date.now()) : `${result === "failed" ? "Failed" : result === "stopped" ? "Stopped" : "Passed"} in ${clock(run.seconds || 0)}`}</span>
+    <header class="checks-detail-head"><div><h2 data-run-title>{name}</h2><p><span class="chip" data-tone={TONE[result] && kindOf("chip", "tones", TONE[result])}>{result === "running" ? `Running ${span(Date.now() - Date.parse(run.at))}` : result === "lost" ? lostWords(run, Date.now()) : `${result === "failed" ? "Failed" : result === "stopped" ? "Stopped" : "Passed"} in ${clock(run.seconds || 0)}`}</span>
       {run.story && <a class="lk" href={`/story/${run.story}`}>Open story #{run.story}</a>}<span>{ago(run.at, state.now)}</span></p></div>
       {part && <Button control="full-log" onClick={() => showLog()} />}</header>
     <div class="checks-pipeline" data-many={run.lanes.length > 5 ? "true" : undefined}>{groupsOf(run.lanes).map((group, index) => <div class="checks-part-group" data-part-group key={index}>{group.map((lane) => <button type="button" class="checks-part" data-part={lane.name} data-status={lane.status} key={lane.name} onClick={() => showLog(run.lanes.indexOf(lane))} aria-label={`Read ${lane.name} log`}>
