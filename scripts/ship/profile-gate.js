@@ -4,10 +4,11 @@ const { baseGate } = require("./context");
 const { linkedStory } = require("./story");
 const { profileAt } = require("../lib/profile");
 const { loadBaseConfig } = require("../lib/config-base");
+const { systemsFor } = require("../lib/ci-systems");
 
 /** `profile: strict (forced: scripts/hooks/x.js) · local affected · CI linux, windows · review risky · proof ci · parallel on` */
-const lineOf = ({ name, why, knobs, proof, parallel }) =>
-  `profile: ${name} (${why}) · local ${knobs.local} · CI ${knobs.ci.runs.join(", ") || "off"} · review ${knobs.review} · proof ${proof} · parallel ${parallel ? "on" : "off"}`;
+const lineOf = ({ name, why, knobs, proof, parallel }, pr) =>
+  `profile: ${name} (${why}) · local ${knobs.local} · CI ${(knobs.ci.runs.length && (pr || knobs.ci.runs).join(", ")) || "off"} · review ${knobs.review} · proof ${proof} · parallel ${parallel ? "on" : "off"}`;
 
 /** check --light and ship: the branch's own diff (`files()` may throw: unread), the base's config (null when unread, offline included).
  * `github`: the base's route (an unread base is not GitHub, so nothing is narrowed) */
@@ -18,7 +19,8 @@ function printAt(ctx, { base, story: id, files }) {
   try { list = files(); } catch { list = null; /* unread diff: strict */ }
   const { story } = linkedStory(ctx.root, ctx.config, { id, branch: ctx.branch });
   const profile = profileAt(ctx, { config, story, files: list });
-  console.log(lineOf(profile));
+  // shortcut: the config's systems of `pr`, not GitHub's variable (this line is printed offline too); `trickster profile` reads it
+  console.log(lineOf(profile, config?.prGate.ci === "github" ? systemsFor({ config, check: "pr" }).systems : null));
   return { ...profile, github: config?.prGate.ci === "github" };
 }
 

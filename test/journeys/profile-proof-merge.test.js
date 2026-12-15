@@ -95,7 +95,7 @@ test("8: under local a base that moves while the lanes run stops the merge: base
 // --- 8b: forced strict is proof ci ---------------------------------------------------------------------------------------
 const OTHER = "name: other\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps: []\n";
 // protection names only Windows: quick and standard (CI required: linux) may prove locally, strict (linux and windows) may not
-const MIXED = { ci: "github", requiredChecks: [WINDOWS], ciWaitMinutes: 3, profiles: { default: "standard", quick: { proof: "local" }, standard: { proof: "local" } } };
+const MIXED = { ci: "github", requiredChecks: [WINDOWS], ciWaitMinutes: 3, ciSystems: { pr: ["linux", "windows"] }, profiles: { default: "standard", quick: { proof: "local" }, standard: { proof: "local" } } };
 
 test("8b: a local proof with a workflow edit in the diff is forced strict and proof ci: the CI wait runs", { timeout: 240000 }, (t) => {
   const p = hosted(t, { prGate: MIXED, config, files: { ".github/workflows/x.yml": OTHER }, checks: both("pending"), on: (n, tools) => { if (n === 2) tools.green(); } });

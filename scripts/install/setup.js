@@ -21,7 +21,8 @@ const CI = require("./ci-file");
 const { cloneIdOf, setCloneId } = require("../story/clone");
 const { ownHooks } = require("../lib/git-hooks");
 const { analyse, sweep } = require("./analyse");
-const { words: profileWords, NAMES: PROFILES } = require("../lib/config-profiles");
+const { NAMES: PROFILES } = require("../lib/config-profiles");
+const { profileLine } = require("../lib/ci-systems");
 const { isDeepStrictEqual } = require("node:util");
 const { prepareSettings, SETTINGS, ALLOW } = require("./plugin-settings");
 const { resolve } = require("../lib/overrides");
@@ -150,7 +151,7 @@ function detect(root, { env = process.env, home = os.homedir() } = {}) {
   };
   // a teammate: the config is committed and this clone never ran setup (no clone letter)
   const teammate = configured && !cloneIdOf(stateDir(top, { config: known }));
-  const profiles = Object.fromEntries(PROFILES.map((name) => [name, profileWords(name, known.prGate.profiles[name])]));
+  const profiles = Object.fromEntries(PROFILES.map((name) => [name, profileLine(name, known)]));
   return { configured, teammate, answers, allow: settings.unallowed, found: { version: VERSION, languages: facts.languages, codexFound: facts.codex, suggestedTools: facts.tools.missing, profiles, sweep: sweep(top) }, hooks: ownHooks(top, path.join(top, known.state.dir, "githooks")) };
 }
 
@@ -203,8 +204,7 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
     note(`Wrote ${CONFIG_FILE}: commit it and ${SETTINGS} in a PR`);
     if (devChannel) out(`${CONFIG_FILE}: "channel": "dev" written, because the plugin ${VERSION} is a dev version`);
     for (const line of ciLines(config)) out(line);
-    const { profiles } = withDefaults(config).prGate;
-    out(profileWords(profiles.default, profiles[profiles.default]));
+    out(profileLine(withDefaults(config).prGate.profiles.default, withDefaults(config)));
   }
   if (workflowBlock(top, config)) note("Added the ## Workflow block to CLAUDE.md");
   const folder = stateDir(top, { config: withDefaults(config) });

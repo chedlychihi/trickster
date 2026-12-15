@@ -28,7 +28,7 @@ function configAtBase(root, base, head = "HEAD") {
 }
 
 const UNSELECTING = new Set(["heavySlots", "load", "state", "dashboard", "stories", "codex", "modes", "playbook", "merge", "learn"]);
-const PR_UNSELECTING = new Set(["status", "ciWaitMinutes", "requiredChecks", "testsFirst", "prTemplate", "router"]);
+const PR_UNSELECTING = new Set(["status", "ciSystems", "ciWaitMinutes", "requiredChecks", "testsFirst", "prTemplate", "router"]);
 /** Names whose loaded entries differ; null means every lane. Git reads stay outside the pure planner. */
 function configChanges(root, base, headConfig, head = "HEAD") {
   const before = configAtBase(root, base, head);

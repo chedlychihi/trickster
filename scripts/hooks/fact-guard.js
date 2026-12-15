@@ -28,6 +28,7 @@
 //    variable holding the path, `node -e`, a .NET call, and the Write and Edit tools; the merge gate re-runs the base's lanes, so a forged green costs a review round.
 // #749: a call naming profile.json, approvals.json, switches.json or .git/trickster is refused unless a reader (cat, grep, Get-Content ...) starts it; known limits: a
 //    name built at run time, a script file or a variable holding the path (the sloppy-agent limit, as for runs.jsonl).
+// #957: a subagent writing a repository variable with `gh` (`variable set|delete`, an `api` write on `.../variables`) or typing `profile --ci` is refused.
 // Anything else passes and a failure never blocks. Tests: test/journeys/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
@@ -61,6 +62,11 @@ function refusal(command) {
   // #749, #750: the owner's proof files and the trust folder: a call naming one needs a reader first (scripts/hooks/trust-guard.js)
   const trust = require("./trust-guard").refusal(joined);
   if (trust) return trust;
+  // #957: the repository variable says which systems CI runs: writing it straight with gh is writing `trickster profile --ci`
+  const bare = joined.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
+  const write = /(?:^|\s)(?:-[a-zA-Z]*[fF]|--field|--raw-field|--input)|(?:-X|--method)[=\s]*(?:POST|PATCH|PUT|DELETE)/i;
+  if (bare.split(/[;|\r\n]|&&/).some((one) => /\bgh(?:\.exe)?\b.*\bvariable\s+(?:set|delete|remove)\b/i.test(one)
+    || (/\bgh(?:\.exe)?\b.*\bapi\b/i.test(one) && /variables/i.test(one) && write.test(one)))) return "only the owner changes a repository variable: CI's systems are set with trickster profile --ci; ask the owner";
   for (const raw of joined.split(/[&;|\r\n]/)) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);
@@ -73,6 +79,7 @@ function refusal(command) {
         if (words[at] === "--story") { at++; continue; }
         if (words[at] === "--clear" || !words[at].startsWith("--")) { choice = words[at]; break; }
       }
+      if (words.some((one) => /^--ci(?:=|$)/.test(one))) return "only the owner chooses which systems CI runs: an agent may only print; ask the owner to run it";
       if (words.includes("--clear") || (choice && choice !== "strict")) return "only the owner chooses a profile: an agent may only print or choose strict; ask the owner to run it";
     }
     const sw = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+switch(?=\s|$)(.*)/i.exec(part);

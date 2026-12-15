@@ -41,7 +41,7 @@ test("a lane with 3 parts and 7 files: the plan names three, the three runs toge
   p.parts(3);
   const plan = planned(p);
   assert.equal(plan.status, 0, said(plan));
-  assert.equal(plan.stdout.trim(), 'lanes=["T.1of3","T.2of3","T.3of3"]');
+  assert.equal(plan.stdout.split(/\r?\n/)[0], 'lanes=["T.1of3","T.2of3","T.3of3"]');
   // part i runs every third file of the sorted list, from the i-th on
   const expected = { 1: ["a", "d", "g"], 2: ["b", "e"], 3: ["c", "f"] };
   let before = [];
@@ -102,13 +102,13 @@ test("5 parts for 2 files make two parts; parts 1 or no parts keep today's name"
   p.parts(5);
   const few = planned(p);
   assert.equal(few.status, 0, said(few));
-  assert.equal(few.stdout.trim(), 'lanes=["T.1of2","T.2of2"]');
+  assert.equal(few.stdout.split(/\r?\n/)[0], 'lanes=["T.1of2","T.2of2"]');
   p.parts(1);
   const one = planned(p);
   assert.equal(one.status, 0, said(one));
-  assert.equal(one.stdout.trim(), 'lanes=["T"]');
+  assert.equal(one.stdout.split(/\r?\n/)[0], 'lanes=["T"]');
   const whole = laned(t, ["a", "b"]); // no parts key at all
-  assert.equal(planned(whole).stdout.trim(), 'lanes=["T"]');
+  assert.equal(planned(whole).stdout.split(/\r?\n/)[0], 'lanes=["T"]');
 });
 
 test("a lane really named T.1of2 wins over a part of T", { timeout: 120000 }, (t) => {

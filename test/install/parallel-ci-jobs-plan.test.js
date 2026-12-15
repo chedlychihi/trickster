@@ -20,14 +20,14 @@ test("check --plan prints the lanes of the changed files as one output line and 
   const p = changedA(t);
   const run = check(p, ["--plan"]);
   assert.equal(run.status, 0, out(run));
-  assert.equal(run.stdout.trim(), 'lanes=["A"]');
+  assert.equal(run.stdout.split(/\r?\n/)[0], 'lanes=["A"]');
   assert.equal(count(p, "A") + count(p, "B"), 0, "no lane ran");
 });
 
 test("check --plan --all prints every lane, whatever changed", slow, (t) => {
   const run = check(changedA(t), ["--plan", "--all"]);
   assert.equal(run.status, 0, out(run));
-  assert.equal(run.stdout.trim(), 'lanes=["A","B"]');
+  assert.equal(run.stdout.split(/\r?\n/)[0], 'lanes=["A","B"]');
 });
 
 test("check --plan refuses a custom localCheck: a lane run never runs it, so the one-job workflow is needed", slow, (t) => {
@@ -78,8 +78,8 @@ test("check --plan is red for a rule-churn problem", slow, (t) => {
   assert.ok(!/lanes=/.test(run.stdout));
 });
 
-test("check --plan keeps stdout to the one lane line when a gate prints a docs note", slow, (t) => {
+test("check --plan keeps stdout to the lane and systems lines when a gate prints a docs note", slow, (t) => {
   const run = check(adding(t, "docs/x.md", "note\n"), ["--plan"]);
   assert.equal(run.status, 0, out(run));
-  assert.equal(run.stdout.trim().split("\n").length, 1, run.stdout);
+  assert.deepEqual(run.stdout.trim().split("\n").map((line) => line.split("=")[0]), ["lanes", "systems"], run.stdout);
 });

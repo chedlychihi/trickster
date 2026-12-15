@@ -44,7 +44,7 @@ function checks(ctx, gate, repo, pr, profile, { wait = false, fallback = false }
   if (!list.length) throw new Error("this PR's proof is ci but prGate.requiredChecks is empty, so no run would prove it: name the required checks in requiredChecks or choose another proof");
   const result = CI.readChecks(ctx, repo, pr.number);
   CI.report(result, list, { repo, list });
-  const required = list.filter((name) => !wait || (result.checks || []).some((one) => one.name === name && one.bucket !== "pending"));
+  const required = list.filter((name) => !wait || (result.checks || []).some((one) => one.name === name && !["pending", "skipping"].includes(one.bucket))); // skipping: merge asks for a full run (#957)
   // a red run refuses here only for a workflow or config edit (as before #870); otherwise the merge's wait and final read, or the GitHub train's tip, judge it
   const red = fallback && CI.refusal(result, required, { anyRed: true, github: repo, repo, list });
   if (red) throw new Error(require("../lib/config-ci").keyed(red, added));

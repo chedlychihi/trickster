@@ -204,7 +204,7 @@ async function main(args, cwd = process.cwd()) {
   try {
     clearStaleRefs(ctx.root);
     const base = t.base = trustedBranches(ctx.root).base; // #671: never this checkout's config
-    t.gate = baseGate(ctx.root, base);
+    t.gate = require("../lib/ci-systems").atMerge(ctx.root, repo, baseGate(ctx.root, base), base); // #957
     t.away = AM.guard(ctx, t.gate, "train"); // #813: work.awayMerge, autoMerge and the main conversation while away; away's time up holds
     const github = t.gate.config.prGate.ci === "github", GH = github ? require("./train-github") : null; // the GitHub route: docs/specs/github-merge-train.md
     if (github) { const stop = GH.start(t); if (stop !== null) return stop; }
