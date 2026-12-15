@@ -15,12 +15,13 @@ const valid = (list) => Array.isArray(list) && list.length > 0 && list.every((on
 
 /** The variable's text → { value: the checks it sets, note: why it is not used }. Blank is a missing variable; one bad part drops all */
 function parse(text) {
+  const broken = { value: {}, note: `${VARIABLE} on GitHub is broken and not used: the config counts` };
   if (!String(text ?? "").trim()) return { value: {}, note: "" };
   try {
     const value = JSON.parse(text);
     if (value && typeof value === "object" && !Array.isArray(value) && Object.entries(value).every(([key, list]) => KEYS.includes(key) && valid(list))) return { value, note: "" };
-  } catch { /* not JSON */ }
-  return { value: {}, note: `${VARIABLE} on GitHub is broken and not used: the config counts` };
+  } catch { return broken; } // not JSON
+  return broken;
 }
 
 function chosen(config, value, key) {
@@ -64,7 +65,7 @@ function readVariable(root, repo) {
 function older(root, ...branches) {
   const show = (ref) => execFileSync("git", ["show", `${ref}:${FLOW}`], { cwd: root, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] });
   for (const branch of branches) for (const ref of [`refs/remotes/origin/${branch}`, `refs/heads/${branch}`]) {
-    try { return show(ref).includes(`vars.${VARIABLE}`) ? "" : branch; } catch { /* no such ref or file */ }
+    try { return show(ref).includes(`vars.${VARIABLE}`) ? "" : branch; } catch { continue; } // no such ref or file
   }
   return "";
 }
