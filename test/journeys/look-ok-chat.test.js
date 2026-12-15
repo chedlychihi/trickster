@@ -6,6 +6,7 @@
 // words "Look OK recorded for #<id>" (value 10).
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const { lookProject } = require("../helpers/look-ok-chat");
 const { read } = require("../helpers/ship");
 const { hasFact } = require("../../scripts/ship/merge");
@@ -60,6 +61,8 @@ test("typed before the pictures were shown: nothing is recorded and the line say
 test("two stories wait for a look: a bare Look OK records nothing and names both, #2 records #2 only", { timeout: 60000 }, (t) => {
   const p = lookProject(t);
   openStore(p.wt).change((list) => addStory(list, { title: "Other change", kind: "chore", branch: "feature/y" }));
+  // story 2 has its own PR #2 (its head is what its ask names)
+  fs.writeFileSync(p.file, JSON.stringify([...JSON.parse(fs.readFileSync(p.file, "utf8")), { number: 2, state: "OPEN", title: "Other change", body: "x", headRefName: "feature/y", headRefOid: "e".repeat(40), baseRefName: "main", url: "https://example.test/pr/2" }]));
   assert.equal(p.shown(1).status, 0); assert.equal(p.shown(2).status, 0);
   const bare = p.say("Look OK");
   assert.equal(bare.status, 0); assert.match(bare.context, /#1/); assert.match(bare.context, /#2/);

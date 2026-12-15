@@ -91,6 +91,7 @@ test("a story with no PR, or one whose head cannot be read: refused in a plain s
   assert.equal(done.status, 1, done.stdout); assert.match(done.stderr, /no open PR/i); assert.doesNotMatch(done.stderr, /unknown command/);
   assert.deepEqual(none.asks(), []);
   const down = project(t, ["before /"]);
-  const bad = spawnSync(process.execPath, [CLI, "story", "look-shown", "1"], { cwd: down.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...down.env, FAKE_GH_DOWN: "1" } });
+  fs.writeFileSync(down.env.FAKE_GH_FILE, JSON.stringify([{ number: 1, state: "OPEN", headRefName: "feature/x", headRefOid: "not a sha", baseRefName: "main" }])); // GitHub answers no usable head
+  const bad = spawnSync(process.execPath, [CLI, "story", "look-shown", "1"], { cwd: down.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...down.env } });
   assert.equal(bad.status, 1, bad.stdout); assert.match(bad.stderr, /PR head/i); assert.deepEqual(down.asks(), []);
 });

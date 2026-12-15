@@ -34,7 +34,7 @@ function lookRefusal(store, story, pr) {
   if (!oks.length) return need;
   const ask = facts.findLastIndex((fact) => fact.kind === "look-asked");
   if (ask < 0 || oks.some(({ fact }) => fact.data?.standing)) return null;
-  const head = facts[ask].data?.head, moved = head && String(head).toLowerCase() !== String(pr.headRefOid).toLowerCase();
+  const head = facts[ask].data?.head, moved = !head || String(head).toLowerCase() !== String(pr.headRefOid).toLowerCase(); // an ask with no head fails closed
   const fresh = oks.some(({ fact, at }) => at > ask && (fact.via !== "chat" || !head || fact.data?.head === head));
   if (fresh && !moved) return null;
   return `#${story.id}: the look is old (${moved ? "a push came after the pictures were shown" : "the pictures were shown again after it"}): the pictures must be shown and answered again (${lookWay(story, store)})`;
