@@ -98,6 +98,11 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
     send(res, status, html, "text/html; charset=utf-8");
   };
 
+  // a page address nobody serves: a browser gets the menu and a way back, an API address stays JSON
+  const missing = (req, res, url) => /text\/html/.test(String(req.headers.accept || "")) && !url.pathname.startsWith("/api/")
+    ? page(res, 404, "Not found", "", '<section class="empty" data-not-found><b>No such page</b><p>This address shows nothing here.</p><a class="btn" href="/">Back to the Board</a></section>', read())
+    : send(res, 404, { error: "Not found" });
+
   const own = () => [`127.0.0.1:${server.address().port}`, `localhost:${server.address().port}`];
   const sameHost = (req) => own().includes(String(req.headers.host || "").toLowerCase());
   const foreignOrigin = (req) => req.headers.origin !== undefined && !own().map((one) => `http://${one}`).includes(String(req.headers.origin).toLowerCase());
@@ -126,9 +131,9 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
     state.query = url.searchParams;
     if (name === "api" && id === "codex" && route.length === 4 && route[3] === "diff") { const result = fileDiff(state, more, url.searchParams); return send(res, result.status, result.body); }
     const story = name === "story" && route.length === 2 || name === "codex" && route.length === 3 && more === "changes";
-    if (story && (!/^[1-9]\d*$/.test(id) || !state.list.items.some((one) => String(one.id) === id))) return send(res, 404, { error: "Not found" });
+    if (story && (!/^[1-9]\d*$/.test(id) || !state.list.items.some((one) => String(one.id) === id))) return missing(req, res, url);
     if (name === "runs" && route.length === 2) return state.checks.some((one) => one.id === id)
-      ? send(res, 302, "", "text/plain", { location: `/checks?run=${encodeURIComponent(id)}` }) : send(res, 404, { error: "Not found" });
+      ? send(res, 302, "", "text/plain", { location: `/checks?run=${encodeURIComponent(id)}` }) : missing(req, res, url);
     if (!name || name === "inbox" || name === "new" || name === "checks" || story) return send(res, 200, newPage({ state, registry, boot, inbox: name === "inbox" || id === "inbox", checks: name === "checks" || name === "new" && id === "checks" }), "text/html; charset=utf-8");
     if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...boardExtras(state, registry, newState(state, stateData(state, new Date(now()).toISOString(), { allChecks: url.searchParams.get("checks") === "all" }))) }); // the pages' state as data, no key (a read)
     if (name === "api" && id === "state" && more === "story" && route.length === 4) { // the long texts of one opened story
@@ -206,7 +211,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
     if (foreignOrigin(req)) return send(res, 403, { error: "Requests from another page are refused" });
     if (!["GET", "HEAD", "POST"].includes(req.method)) return send(res, 405, { error: "Method not allowed" });
     const right = rightOf(req.method, url.pathname); // the one table of addresses: none, not served; the key check reads the right from it
-    if (right === null) return send(res, 404, { error: "Not found" });
+    if (right === null) return req.method === "POST" ? send(res, 404, { error: "Not found" }) : missing(req, res, url);
     if (right === "key" && !tokenOk(req)) return send(res, 403, { error: "This browser can only look. To make changes, run: trickster dashboard --link", code: "key" });
     if (req.method === "GET" || req.method === "HEAD") return get(req, res, parts, url);
     if (req.method === "POST") { cache.drop(); try { return await post(req, res, parts); } finally { cache.drop(); } } // never a kept state across a write

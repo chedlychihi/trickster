@@ -74,6 +74,12 @@
 .tick{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--green);color:var(--bg)}
 .gh{margin:12px 2px 2px;font-size:var(--fs-8);font-weight:600;color:var(--muted)}
 .gh:first-child{margin-top:0}
+.gh-big{display:flex;align-items:center;gap:6px;padding:0 2px;border-bottom:1px solid var(--line);padding-bottom:4px;text-transform:none}
+.gh-big .gn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.gh-big .n{font-weight:400}
+.gt{border:0;background:none;color:var(--muted);cursor:pointer;padding:0 2px;font:inherit}
+.cols[data-empty]{display:block}
+.cols[data-empty] .empty{width:100%;box-sizing:border-box}
 .place{margin-left:auto;font-size:var(--fs-8);color:var(--muted);font-variant-numeric:tabular-nums}
 .pg{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:var(--fs-8);color:var(--muted);font-variant-numeric:tabular-nums}
 .pg .bar{flex:1;margin-top:0}

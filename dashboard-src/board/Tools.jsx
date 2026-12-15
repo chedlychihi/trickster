@@ -50,7 +50,7 @@ export function FilterRow({ filter, counts, onFilter, group, onGroup }) {
   return (
     <div class="tools">
       <div class="pop">
-        <button type="button" class="btn" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)}>Filter</button>
+        <button type="button" class="btn" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)}>View</button>
         <div class="menu" role="menu" hidden={!open}>
           <h4>Show only</h4>
           {FILTERS.map(([id, label]) => (
@@ -60,6 +60,7 @@ export function FilterRow({ filter, counts, onFilter, group, onGroup }) {
         </div>
       </div>
       {filter ? <button type="button" class="btn" data-small data-filter="clear" onClick={() => onFilter("")}>{FILTERS.find(([id]) => id === filter)[1]}<Icon name="x" size={12} /></button> : null}
+      {group === "big" ? <button type="button" class="btn" data-small data-group-chip onClick={() => onGroup("none")}>Grouped by: Bigger story<Icon name="x" size={12} /></button> : null}
       <div class="key" aria-hidden="true">{LEGEND.map(([id, label]) => <span key={id} data-edge={id}><i />{label}</span>)}</div>
     </div>
   );

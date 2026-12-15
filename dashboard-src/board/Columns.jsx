@@ -13,11 +13,12 @@ import { stageWord, titleOf } from "./words.js";
 const FIRST = 5, STEP = 20;
 
 function Column({ column, facts, now, held, group, allRows }) {
-  const [shown, setShown] = useState(FIRST);
+  const [shown, setShown] = useState(FIRST), [folded, setFolded] = useState(() => new Set());
+  const fold = (key) => setFolded((was) => { const next = new Set(was); if (!next.delete(key)) next.add(key); return next; });
   const { rows, limit } = column, id = column.id;
   const draw = (row) => <Card key={row.id} row={row} facts={facts} column={id} edge={edgeOf(row, facts, id)} now={now} place={column.places?.get(row.id) || 0} />;
   const cards = group === "big" ? bigGroups(rows, allRows).flatMap((one) => [
-    <h4 key={`big:${one.id}`} class="gh" data-big-group={one.id}>{one.title}</h4>, ...one.cards.map(draw),
+    <h4 key={`big:${one.id}`} class="gh gh-big"><button type="button" class="gt" data-group-toggle={one.id} aria-expanded={!folded.has(one.id)} aria-label={`${folded.has(one.id) ? "Open" : "Fold"} ${one.title}`} onClick={() => fold(one.id)}>{folded.has(one.id) ? "▸" : "▾"}</button><span class="gn" data-big-group={one.id}>{one.title}</span><span class="n" data-group-count={one.id}>{one.cards.length} {one.cards.length === 1 ? "story" : "stories"}</span></h4>, ...(folded.has(one.id) ? [] : one.cards.map(draw)),
   ]) : rows.slice(0, shown).flatMap((row, at, part) => {
     const name = column.groups?.get(row.id), head = name && name !== column.groups.get(part[at - 1]?.id);
     return [head ? <h4 key={`g${name}`} class="gh" data-group={name}>{name === "next" ? "Next in the plan" : name === "other" ? "Other" : column.names.get(name) || name}</h4> : null, draw(row)];
@@ -46,7 +47,7 @@ function layout(columns, frozen) {
 
 export function Columns({ columns, rows, group, facts, now, frozen, filter, onClear }) {
   const all = columns.reduce((sum, column) => sum + column.rows.length, 0);
-  if (!all && filter) return <div class="cols" data-columns><div class="empty"><b>No story matches {filter}</b><p>Nothing on the Board fits this filter.</p><button type="button" class="btn" data-filter="clear" onClick={onClear}>Show every story</button></div></div>;
+  if (!all && filter) return <div class="cols" data-columns data-empty="true"><div class="empty"><b>No story matches {filter}</b><p>Nothing on the Board fits this filter.</p><button type="button" class="btn" data-filter="clear" onClick={onClear}>Show every story</button></div></div>;
   return (
     <div class="cols" data-columns>
       {layout(columns, frozen).map((one) => (one.column

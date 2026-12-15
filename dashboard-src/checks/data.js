@@ -15,9 +15,10 @@ export const groupsOf = (parts) => parts.reduce((groups, part) => {
   if (last && part.batch != null && last[0].batch === part.batch) last.push(part); else groups.push([part]);
   return groups;
 }, []);
-export const partTime = (part, now) => part.status === "waiting" || part.status === "unrun" ? "waits" : part.status === "lost" ? "lost"
+// only a running run waits; in a finished run a part that never started says so, and never shows 0:00
+export const partTime = (part, now, running = true) => part.status === "waiting" || part.status === "unrun" ? (running ? "waits" : "not run") : part.status === "lost" ? "lost"
   : part.status === "running" ? `${clock(Math.max(0, (now - (Date.parse(part.startedAt) || now)) / 1000))}${part.usual ? ` / ~${clock(part.usual)}` : ""}`
-    : part.status === "stopped" ? "stopped" : clock(part.seconds || 0);
+    : part.status === "stopped" ? "stopped" : !part.seconds && !running ? "not run" : clock(part.seconds || 0);
 export function summary(run) {
   const passed = run.lanes.filter((part) => part.status === "green").length;
   const failed = run.lanes.filter((part) => part.status === "red").length;

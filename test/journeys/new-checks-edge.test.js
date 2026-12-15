@@ -147,7 +147,7 @@ test("a finished run says not run for parts that did not run, with no 0:00, and 
   const { where } = sample(t);
   put(where, "failed", [
     { name: "dashboard", status: "red", seconds: 0, reason: "unapproved" },
-    { name: "docs", status: "waiting", seconds: 0 },
+    { name: "docs", status: "unrun", seconds: 0, reason: "an earlier lane is red" },
     { name: "unit", status: "green", seconds: 40 },
   ]);
   const page = await open(t, where);
