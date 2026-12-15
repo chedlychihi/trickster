@@ -12,7 +12,7 @@ const { gating } = require("../helpers/merge-gate");
 const { hosted, GITHUB } = require("../helpers/ci-hosted");
 const { NAMES: [LINUX, WINDOWS], run: check, both } = require("../helpers/ci-clock");
 
-const T = { timeout: 240000 };
+const T = 240000;
 const FAKE = path.join(ROOT, "test", "helpers", "fake-gh-vars.js");
 const said = (done) => `${done.stdout}\n${done.stderr}`;
 const writes = (calls) => calls.filter((a) => (a[0] === "variable" && ["set", "delete"].includes(a[1])) || (a[0] === "api" && /actions\/variables/.test(a[1]) && /POST|PATCH|PUT|DELETE|-f|-F|--field/.test(a.join(" "))));
@@ -32,7 +32,7 @@ function systems(t, variable, prGate = {}) {
   return p;
 }
 
-test("--ci pr=linux,windows: GitHub holds only that, the table shows it and what merges wait for, profile shows it again", T, (t) => {
+test("--ci pr=linux,windows: GitHub holds only that, the table shows it and what merges wait for, profile shows it again", { timeout: T }, (t) => {
   const p = systems(t);
   const done = p.ci(["pr=linux,windows"]);
   assert.equal(done.status, 0, said(done));
@@ -44,7 +44,7 @@ test("--ci pr=linux,windows: GitHub holds only that, the table shows it and what
   }
 });
 
-test("--ci with several checks, then --ci default: only the changed ones are kept, default takes them away", T, (t) => {
+test("--ci with several checks, then --ci default: only the changed ones are kept, default takes them away", { timeout: T }, (t) => {
   const p = systems(t);
   assert.equal(p.ci(["build=windows", "merge=linux"]).status, 0);
   assert.deepEqual(JSON.parse(p.stored()), { build: ["windows"], merge: ["linux"] });
@@ -54,7 +54,7 @@ test("--ci with several checks, then --ci default: only the changed ones are kep
   assert.match(done.stdout, /^.*\bbuild\b.*linux.*default/im);
 });
 
-test("--ci default with nothing changed says so and writes nothing", T, (t) => {
+test("--ci default with nothing changed says so and writes nothing", { timeout: T }, (t) => {
   const p = systems(t);
   const done = p.ci(["default"]);
   assert.equal(done.status, 0, said(done));
@@ -62,7 +62,7 @@ test("--ci default with nothing changed says so and writes nothing", T, (t) => {
   assert.deepEqual(writes(p.calls()), []);
 });
 
-test("--ci refuses no system at all, an unknown system and an unknown check; nothing is written", T, (t) => {
+test("--ci refuses no system at all, an unknown system and an unknown check; nothing is written", { timeout: T }, (t) => {
   const p = systems(t, JSON.stringify({ main: ["linux"] }));
   for (const arg of ["pr=", "pr=macos", "weekly=linux", "pr=none"]) {
     const done = p.ci([arg]);
@@ -73,7 +73,7 @@ test("--ci refuses no system at all, an unknown system and an unknown check; not
   assert.deepEqual(writes(p.calls()), []);
 });
 
-test("--ci: GitHub refuses (no right) or cannot be reached: exit 1 with the reason, nothing changed", T, (t) => {
+test("--ci: GitHub refuses (no right) or cannot be reached: exit 1 with the reason, nothing changed", { timeout: T }, (t) => {
   const p = systems(t, JSON.stringify({ main: ["linux"] }));
   const denied = p.ci(["pr=windows"], { FAKE_GH_VAR_DENIED: "1" });
   assert.equal(denied.status, 1, said(denied));
@@ -84,7 +84,7 @@ test("--ci: GitHub refuses (no right) or cannot be reached: exit 1 with the reas
   assert.equal(p.stored(), JSON.stringify({ main: ["linux"] }));
 });
 
-test("profile: GitHub not read says so with the config's lines; a broken value says the config counts; a teammate sees the same", T, (t) => {
+test("profile: GitHub not read says so with the config's lines; a broken value says the config counts; a teammate sees the same", { timeout: T }, (t) => {
   const p = systems(t, JSON.stringify({ pr: ["windows"] }));
   assert.match(p.show({ FAKE_GH_DOWN: "1" }).stdout, /GitHub's own setting not read/);
   assert.equal(p.show().stdout, p.run([], p.env, p.main).stdout, "another worktree of the clone, the same table");
@@ -95,7 +95,7 @@ test("profile: GitHub not read says so with the config's lines; a broken value s
   assert.match(broken.stdout, /^.*\bpr\b.*linux.*(config|default)/im);
 });
 
-test("a subagent and Away can print but not switch; nor can a subagent write the variable with gh", T, (t) => {
+test("a subagent and Away can print but not switch; nor can a subagent write the variable with gh", { timeout: T }, (t) => {
   const p = systems(t, JSON.stringify({ main: ["linux"] }));
   assert.equal(p.show({ TRICKSTER_AGENT: "a1" }).status, 0);
   const agent = p.ci(["pr=windows"], { TRICKSTER_AGENT: "a1" });
@@ -119,7 +119,7 @@ test("a subagent and Away can print but not switch; nor can a subagent write the
   assert.ok(!refusal("gh api repos/a/b/actions/variables/TRICKSTER_CI_SYSTEMS"), "reading through the api passes");
 });
 
-test("an older workflow file on main: --ci says it runs what it did before and changes nothing", T, (t) => {
+test("an older workflow file on main: --ci says it runs what it did before and changes nothing", { timeout: T }, (t) => {
   const p = systems(t);
   const flow = require("../../scripts/install/ci-workflow");
   const old = flow.historical(flow.limitsOf()).find((one) => /TRICKSTER_SERIAL/.test(one) && !/TRICKSTER_CI_SYSTEMS/.test(one));
@@ -145,7 +145,7 @@ function shipDraft(t, variable, labels = []) {
 }
 const full = (args) => args.some((one) => /trickster-full-check/.test(String(one)));
 
-test("ship: a draft whose pr has more than build gets the label once, after ready, and ship says a full run starts", T, (t) => {
+test("ship: a draft whose pr has more than build gets the label once, after ready, and ship says a full run starts", { timeout: T }, (t) => {
   const { done, calls } = shipDraft(t, JSON.stringify({ pr: ["linux", "windows"], build: ["linux"] }));
   assert.equal(done.status, 0, said(done));
   const ready = calls.findIndex((a) => a[0] === "pr" && a[1] === "ready");
@@ -154,14 +154,14 @@ test("ship: a draft whose pr has more than build gets the label once, after read
   assert.match(said(done), /full (check|run)/i);
 });
 
-test("ship: the label is there already: taken off and set again", T, (t) => {
+test("ship: the label is there already: taken off and set again", { timeout: T }, (t) => {
   const { done, calls } = shipDraft(t, JSON.stringify({ pr: ["linux", "windows"], build: ["linux"] }), ["trickster-full-check"]);
   assert.equal(done.status, 0, said(done));
   const off = calls.findIndex((a) => a.includes("--remove-label") && full(a)), on = calls.findIndex((a) => a.includes("--add-label") && full(a));
   assert.ok(off >= 0 && on > off, `off ${off}, on ${on}`);
 });
 
-test("ship: a draft whose pr has nothing more than build: no label, no run", T, (t) => {
+test("ship: a draft whose pr has nothing more than build: no label, no run", { timeout: T }, (t) => {
   const { done, calls } = shipDraft(t, JSON.stringify({ pr: ["linux"], build: ["linux", "windows"] }));
   assert.equal(done.status, 0, said(done));
   assert.ok(!calls.some(full), "no call names the label");
@@ -177,7 +177,7 @@ function merging(t, variable, list, options = {}) {
 }
 const mergedPr = (p) => p.merged();
 
-test("merge with Linux off and Windows on waits for Windows only, and says Linux is off for this check", T, (t) => {
+test("merge with Linux off and Windows on waits for Windows only, and says Linux is off for this check", { timeout: T }, (t) => {
   const p = merging(t, JSON.stringify({ pr: ["windows"] }), [check(LINUX, "skipping"), check(WINDOWS)]);
   const done = p.merge();
   assert.equal(done.status, 0, p.say(done));
@@ -186,7 +186,7 @@ test("merge with Linux off and Windows on waits for Windows only, and says Linux
   assert.doesNotMatch(p.say(done), /(ubuntu|linux).*(red|missing|pending)/i);
 });
 
-test("merge after the setting changed: a skipped needed system is not green, one full run starts and merge waits for it", T, (t) => {
+test("merge after the setting changed: a skipped needed system is not green, one full run starts and merge waits for it", { timeout: T }, (t) => {
   const p = merging(t, JSON.stringify({ pr: ["windows"] }), [check(LINUX), check(WINDOWS, "skipping")], { on: (n, tools) => { if (n === 1) tools.green(); } });
   const done = p.merge();
   assert.equal(done.status, 0, p.say(done));
@@ -194,7 +194,7 @@ test("merge after the setting changed: a skipped needed system is not green, one
   assert.ok(mergedPr(p));
 });
 
-test("merge stops with the reason when the full run cannot be asked for or never shows within 2 minutes", T, (t) => {
+test("merge stops with the reason when the full run cannot be asked for or never shows within 2 minutes", { timeout: T }, (t) => {
   const list = [check(LINUX), check(WINDOWS, "skipping")], variable = JSON.stringify({ pr: ["windows"] });
   const refused = merging(t, variable, list);
   const one = refused.merge({ FAKE_GH_LABEL_DENIED: "1" });
@@ -208,7 +208,7 @@ test("merge stops with the reason when the full run cannot be asked for or never
   assert.ok(silent.waits() <= 12, `${silent.waits()} waits of 15 s: no endless wait`);
 });
 
-test("merge stops when the variable is broken or not readable, and merges nothing; a missing one lets the config count", T, (t) => {
+test("merge stops when the variable is broken or not readable, and merges nothing; a missing one lets the config count", { timeout: T }, (t) => {
   for (const [variable, extra] of [["{nope", {}], [JSON.stringify({ pr: ["windows"] }), { FAKE_GH_VAR_UNREADABLE: "1" }]]) {
     const p = merging(t, variable, both());
     const done = p.merge(extra);
@@ -220,7 +220,7 @@ test("merge stops when the variable is broken or not readable, and merges nothin
   assert.equal(none.merge().status, 0);
 });
 
-test("merge under strict adds only the systems pr runs: Windows off in pr is not waited for", T, (t) => {
+test("merge under strict adds only the systems pr runs: Windows off in pr is not waited for", { timeout: T }, (t) => {
   const p = merging(t, undefined, [check(LINUX), check(WINDOWS, "skipping")], { prGate: { ...GITHUB, ciSystems: undefined, requiredChecks: [LINUX], profiles: { default: "strict" } } });
   const done = p.merge();
   assert.equal(done.status, 0, p.say(done));
