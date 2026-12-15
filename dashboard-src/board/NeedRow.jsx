@@ -60,7 +60,7 @@ export function NeedRow({ item, entry, queue, off, window: inWindow = false, hid
             {need.kind === "check" && <a class="btn" href="/runs">Open the check</a>}
             {id != null && !inWindow && <a class="btn" href={`/story/${id}`}>Open story</a>}
           </div>
-          {inWindow && need.kind === "look" && changing && <div class="story-look-feedback"><label>What should change?{answerField}</label><div class="btns"><button type="button" class="btn" data-kind="primary" data-look-send disabled={off} onClick={() => !off && write("changes")}>Send</button><button type="button" class="btn" onClick={() => { setChanging(false); setText(""); }}>Cancel</button></div></div>}
+          {inWindow && need.kind === "look" && changing && <div class="story-look-feedback"><label>What should change?{answerField}</label><div class="btns"><button type="button" class="btn" data-kind="primary" data-send-changes disabled={off} onClick={() => !off && write("changes")}>Send</button><button type="button" class="btn" onClick={() => { setChanging(false); setText(""); }}>Cancel</button></div></div>}
           {reason ? <p class="err" data-reason><Icon name="x" size={14} />{reason}</p> : null}
         </div>
       )}

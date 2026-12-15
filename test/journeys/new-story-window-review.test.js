@@ -178,6 +178,6 @@ test("Look asks its question, then Change something opens the feedback form and 
   assert.equal(part(page, '[data-answer-text]'), null);
   await click(page, '[data-control="look-changes"]');
   type(page, await shown(page, '[data-answer-text]'), "Keep the footer in view");
-  await click(page, '[data-look-send]');
+  await click(page, '[data-send-changes]');
   assert.deepEqual((await H.sent(page, '/api/story/5/look')).body, { verdict: "changes", text: "Keep the footer in view" });
 });
