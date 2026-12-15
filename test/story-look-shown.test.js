@@ -7,11 +7,19 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
 const { storyProject, CLI } = require("./helpers/story-mgmt");
-const { gitIn } = require("./helpers/project");
+const fs = require("node:fs");
+const path = require("node:path");
+const { ROOT } = require("./helpers/project");
 
-function project(t, labels = []) {
-  const p = storyProject(t, { ui: { lookStep: true } });
-  p.ok("add", "Cart é");
+const PR_HEAD = "d".repeat(40); // never the head of any checkout of the fixture: the ask must name the PR's
+
+function project(t, labels = [], { pr = true } = {}) {
+  const gh = path.join(require("node:os").tmpdir(), `look-shown-gh-${process.pid}-${Math.random().toString(36).slice(2)}.json`);
+  fs.writeFileSync(gh, JSON.stringify(pr ? [{ number: 1, state: "OPEN", headRefName: "feature/x", headRefOid: PR_HEAD, baseRefName: "main" }] : []));
+  t.after(() => fs.rmSync(gh, { force: true }));
+  const p = storyProject(t, { ui: { lookStep: true } }, { TRICKSTER_GH: path.join(ROOT, "test/helpers/fake-gh.js"), FAKE_GH_FILE: gh });
+  p.ok("add", "Cart é"); p.ok("set", "1", "--branch", "feature/x");
+  p.runIn = (cwd, ...args) => spawnSync(process.execPath, [CLI, "story", ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...p.env } });
   const store = require("../scripts/story/store").openStore(p.wt);
   store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => ({ ...item, pictures: labels.map((label) => ({ label, path: `${label.slice(0, 20)}.png`, by: "claude", at: new Date().toISOString() })) })) } }));
   p.asks = () => p.facts().filter((fact) => fact.kind === "look-asked");
@@ -28,7 +36,7 @@ test("one look-asked fact: shownAt from its own clock, the labels only, the chec
   const { data } = asks[0];
   assert.ok(Date.parse(data.shownAt) >= before - 1000 && Date.parse(data.shownAt) <= Date.now() + 1000, data.shownAt);
   assert.deepEqual(data.pictures, ["before /cart", "after /cart"]);
-  assert.equal(data.head, gitIn(p.wt, "rev-parse", "HEAD").trim());
+  assert.equal(data.head, PR_HEAD, "the PR head, never the checkout's HEAD"); assert.equal(data.pr, 1);
   assert.equal(p.item(1).stage, "look");
 });
 
@@ -68,4 +76,21 @@ test("a subagent is refused and writes nothing; so is an unknown story", { timeo
   for (const refusal of [agent.stderr, p.run("look-shown", "99").stderr, p.run("look-shown").stderr]) assert.doesNotMatch(refusal, /unknown command/, "a refusal of the command, not a missing command");
   assert.equal(p.run("look-shown", "1").status, 0, "the main conversation's own call works");
   assert.equal(p.asks().length, 1);
+});
+
+test("run from the main checkout (not the PR's worktree) the ask still names the PR head", { timeout: 60000 }, (t) => {
+  const p = project(t, ["before /"]);
+  const done = p.runIn(p.main, "look-shown", "1");
+  assert.equal(done.status, 0, done.stderr);
+  assert.equal(p.asks()[0].data.head, PR_HEAD);
+});
+
+test("a story with no PR, or one whose head cannot be read: refused in a plain sentence, no ask recorded", { timeout: 60000 }, (t) => {
+  const none = project(t, ["before /"], { pr: false });
+  const done = none.run("look-shown", "1");
+  assert.equal(done.status, 1, done.stdout); assert.match(done.stderr, /no open PR/i); assert.doesNotMatch(done.stderr, /unknown command/);
+  assert.deepEqual(none.asks(), []);
+  const down = project(t, ["before /"]);
+  const bad = spawnSync(process.execPath, [CLI, "story", "look-shown", "1"], { cwd: down.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...down.env, FAKE_GH_DOWN: "1" } });
+  assert.equal(bad.status, 1, bad.stdout); assert.match(bad.stderr, /PR head/i); assert.deepEqual(down.asks(), []);
 });
