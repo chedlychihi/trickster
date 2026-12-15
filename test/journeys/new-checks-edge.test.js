@@ -69,3 +69,70 @@ test("a finished log is drained across byte pieces, navigated beyond 200 lines, 
   assert.ok(reads.slice(1).every((one) => !/from=0(?:&|$)/.test(one.path)), "every piece advances its byte cursor");
   assert.deepEqual(page.errors, []);
 });
+
+const HOUR = 3600000;
+const lane = (name, status, seconds, more = {}) => ({ name, status, seconds, ...more });
+const record = (where, id, body) => { fs.mkdirSync(path.join(where.dir, "checks"), { recursive: true }); fs.writeFileSync(path.join(where.dir, "checks", `${id}.json`), JSON.stringify(body)); };
+
+test("a run with nine parts keeps its tiles readable: the row is marked many and wraps", { timeout: 120000 }, async (t) => {
+  const { where } = sample(t);
+  put(where, "many", Array.from({ length: 9 }, (_, i) => lane(`dashboard-part-${i}`, "green", 5, { batch: i })));
+  const page = await open(t, where);
+  assert.equal(page.$$("[data-part]").length, 9);
+  assert.equal(page.$(".checks-pipeline").getAttribute("data-many"), "true");
+});
+
+test("a failed part shows its test's name, the decisive line apart, and plain words when it has no diagnostic line", { timeout: 120000 }, async (t) => {
+  const { where } = sample(t);
+  put(where, "failed", [
+    lane("docs", "red", 4, { output: "not ok 1 - Every doc is linked\n", tail: ["test docs lists every file", "AssertionError: docs/checks.md is not listed", "  expected: true"] }),
+    lane("lib", "red", 3),
+  ]);
+  const page = await open(t, where);
+  assert.match(words(page.$('[data-failed-part="docs"] [data-failed-line]')), /Every doc is linked/);
+  assert.equal(words(page.$('[data-failed-part="docs"] [data-decisive]')), "AssertionError: docs/checks.md is not listed");
+  const bare = page.$('[data-failed-part="lib"]');
+  assert.match(words(bare), /The part failed without a diagnostic line\./);
+  assert.equal(bare.querySelector("pre"), null);
+  assert.equal(bare.querySelector("[data-decisive]"), null);
+});
+
+test("the log status counts with a thousands separator, next failure moves one failure on, and a log with nothing printed says so", { timeout: 120000 }, async (t) => {
+  const { where } = sample(t);
+  const log = Array.from({ length: 1204 }, (_, i) => i === 207 || i === 699 ? `not ok ${i} - fails` : `line ${i + 1}`).join("\n") + "\n";
+  const folder = put(where, "big", [lane("docs", "red", 1, { output: "not ok 1 - fails\n" })], 5);
+  fs.writeFileSync(path.join(folder, "big.0.log"), log);
+  record(where, "quiet", { at: ago(60000), pid: process.pid, branch: "feature/quiet", lanes: [lane("unit", "running", 0, { startedAt: ago(30000) })] });
+  const page = await open(t, where);
+  const status = () => words(page.$("[data-log-status]"));
+  page.$('[data-run="big"]').click();
+  page.$('[data-control="full-log"]').click();
+  await page.until(() => page.$$("[data-log-line]").length > 0, 6000, "the log");
+  page.$('[data-control="next-failure"]').click();
+  assert.match(status(), /Failure 1 of 2, line 208 of 1,204/);
+  page.$('[data-control="next-failure"]').click();
+  assert.match(status(), /Failure 2 of 2, line 700 of 1,204/);
+  page.$('[aria-label="Close log"]').click();
+  page.$('[data-run="quiet"]').click();
+  page.$('[data-control="full-log"]').click();
+  await page.until(() => page.$("[data-log-empty]"), 6000, "the empty log line");
+  assert.match(words(page.$("[data-log-empty]")), /nothing has printed yet/i);
+  assert.doesNotMatch(status(), /^0 lines/);
+});
+
+test("a run record that claims to run for days is shown as lost, never opened by default; long titles are cut at a word", { timeout: 120000 }, async (t) => {
+  const { where } = sample(t);
+  const title = "feature work with a very long branch name that keeps going on and on and on past any sensible width";
+  record(where, "stale", { at: ago(329 * HOUR + 35 * 60000), pid: process.pid, branch: "feature/stale", lanes: [lane("unit", "running", 0, { startedAt: ago(329 * HOUR) })] });
+  record(where, "bad", { at: ago(20 * HOUR), branch: title, lanes: [lane("docs", "red", 1, { output: "not ok 1 - x\n" })] });
+  const page = await open(t, where);
+  assert.equal(page.$("[data-run-detail]").getAttribute("data-run-detail"), "bad", "the failed run, not the stale one");
+  assert.equal(page.$('[data-run="stale"]').getAttribute("data-result"), "lost");
+  assert.equal(page.$('[data-checks-group="running"]'), null);
+  page.$('[data-run="stale"]').click();
+  assert.match(words(page.$("[data-run-detail]")), /Lost, no word for 329 h/);
+  assert.doesNotMatch(words(page.$("[data-run-detail]")), /\d{3,}:\d\d/, "no part clock of days");
+  const shown = words(page.$('[data-run="bad"] b'));
+  assert.match(shown, /…$/);
+  assert.ok(shown.length <= 61, shown);
+});

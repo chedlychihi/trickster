@@ -13,7 +13,7 @@ export function List({ runs, rows, selected, select, tab, setTab, often, setOfte
         <div data-checks-group={group}>{entries.map((run) => {
           const result = resultOf(run);
           return <button type="button" class="checks-run" key={run.id} data-run={run.id} data-result={result} aria-current={selected === run.id ? "true" : undefined} onClick={() => select(run.id)}>
-            <Dot status={result === "failed" ? "red" : result === "passed" ? "green" : result} title={result} /><b>{nameOf(run, rows)}</b><time datetime={run.at}>{ago(run.at, now)}</time><span>{summary(run)}</span>
+            <Dot status={result === "failed" ? "red" : result === "passed" ? "green" : result === "lost" ? "stopped" : result} title={result} /><b>{nameOf(run, rows)}</b><time datetime={run.at}>{ago(run.at, now)}</time><span>{summary(run)}</span>
           </button>;
         })}</div></section>;
     })}{!runs.length && <p class="checks-empty">No checks match.</p>}</div>

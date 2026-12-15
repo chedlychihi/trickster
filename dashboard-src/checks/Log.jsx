@@ -42,7 +42,8 @@ export function Log({ run, name, place, log, choose, onClose }) {
     try { await navigator.clipboard.writeText(log.text); setCopyResult("Copied"); }
     catch { setCopyResult("The browser did not allow copying. Select the log and press Ctrl C."); }
   };
-  const status = current != null ? `Failure ${failures.indexOf(current) + 1} of ${failures.length}, line ${current + 1} of ${lines.length}` : `${lines.length} lines${log.running ? ", live" : ""}`;
+  const total = lines.length.toLocaleString("en-US"), empty = !lines.length && !log.loading && !log.error;
+  const status = current != null ? `Failure ${failures.indexOf(current) + 1} of ${failures.length}, line ${(current + 1).toLocaleString("en-US")} of ${total}` : empty ? "Nothing has printed yet" : `${total} lines${log.running ? ", live" : ""}`;
   return <Window log label={`${name} log`} onClose={onClose}>
     <header class="checks-log-head"><h2>{name}</h2><label><span class="vh">Part</span><select aria-label="Log part" value={place} onChange={(event) => choose(Number(event.currentTarget.value))}>{run.lanes.map((part, at) => <option value={at} key={part.name}>{part.name}</option>)}</select></label>
       <label class="checks-find"><span class="vh">Find in the log</span><input data-find placeholder="Find in the log" value={query} onInput={(event) => find(event.currentTarget.value)} onKeyDown={nextMatch} /></label>
@@ -56,6 +57,7 @@ export function Log({ run, name, place, log, choose, onClose }) {
       {lines.slice(from, until).map((line, index) => { const at = from + index; return <div data-log-line data-line={at + 1} data-failure={failedLine(line) ? "" : undefined} data-match={query && line.toLowerCase().includes(query.toLowerCase()) ? "" : undefined} data-current={current === at ? "" : undefined} key={at}><span aria-hidden="true">{at + 1}</span><code>{line || " "}</code></div>; })}
       <div aria-hidden="true" style={{ height: `${(lines.length - until) * HEIGHT}px` }} />
     </div>
+    {empty && <p class="hint" data-log-empty role="status">Nothing has printed yet. Lines appear here as the part writes them.</p>}
     {log.loading && !log.text && <p role="status">Reading the log…</p>}
     {log.error && <p class="err" role="alert">{log.error} <button type="button" class="btn" onClick={log.retry}>Try again</button></p>}
     {copyResult && <p class="hint" role="status">{copyResult}</p>}

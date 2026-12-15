@@ -3,12 +3,12 @@ import { Frame } from "../shared/Frame.jsx";
 import { List } from "./List.jsx";
 import { Detail } from "./Detail.jsx";
 import { Often } from "./Often.jsx";
-import { nameOf, resultOf } from "./data.js";
+import { lostOf, nameOf, resultOf } from "./data.js";
 
 export function Checks({ state, store }) {
   const [id, setId] = useState(null), [tab, setTab] = useState("all"), [query, setQuery] = useState(""), [often, setOften] = useState(false);
-  const runs = state.meta.checks || [];
-  const initial = runs.find((run) => run.running) || runs.find((run) => resultOf(run) === "failed") || runs[0];
+  const runs = (state.meta.checks || []).map((one) => lostOf(one, Date.now()));
+  const initial = runs.find((run) => run.running) || runs.find((run) => resultOf(run) === "failed") || runs.find((run) => resultOf(run) !== "lost") || runs[0];
   const run = runs.find((one) => one.id === id) || initial;
   useLayoutEffect(() => { if (run && run.id !== id) setId(run.id); }, [run?.id]);
   useLayoutEffect(() => {
