@@ -1,4 +1,4 @@
-// The sample and the page's small tools for the story window's tests (docs/specs/new-dashboard.md, value 6 and "Story window (#940)").
+// The sample and the page's small tools for the story window's tests (docs/specs/new-dashboard.md, value 6, and new-dashboard-story-window.md).
 // Built on sample() of new-board-sample.js: 1 Cart total (To do), 2 a title that is markup (a question), 3 Search page (a builder works),
 // 4 Release notes (Done), 5 Look thing (Your look), 6 a long title (To do).
 //   THE HOOKS the tests read (the builder gives the window these `data-` names):

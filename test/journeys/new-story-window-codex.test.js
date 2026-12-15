@@ -1,4 +1,4 @@
-// Journey new-story-window, "Story window (#940)" of docs/specs/new-dashboard.md: the start prompt to copy, a Codex job in each of its states
+// Journey new-story-window, docs/specs/new-dashboard-story-window.md: the start prompt to copy, a Codex job in each of its states
 // with its changes, and the agent runs. A real job clone, never the real codex. The other steps are in new-story-window.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,4 +1,4 @@
-// The server's side of "Story window (#940)" in docs/specs/new-dashboard.md: GET /api/state/story/<id> gives `prompt`, `runs` and `codex`,
+// The server's side of docs/specs/new-dashboard-story-window.md: GET /api/state/story/<id> gives `prompt`, `runs` and `codex`,
 // and GET /api/codex/<id>/diff?file=<n> one file's diff. Names the spec leaves open, pinned here: codex.state "unreadable"; the place n counts
 // from 0, as a log part's does; the diff answers { text }.
 const test = require("node:test");
