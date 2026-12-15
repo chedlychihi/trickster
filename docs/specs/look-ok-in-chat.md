@@ -90,16 +90,16 @@ Spec drafted; critic's findings and the owner's answers taken (see Critique).
 ## Critique
 
 Critic's 8 findings, with the owner's answers:
-1. Who writes `look-asked` and `shownAt`: taken (value 5: `story look-shown`, labels and head).
-2. `shownAt` set by the dashboard or an agent's word: taken (only the explicit command of the main conversation; `pictures` are labels, bounded).
-3. The question-card button has no proof channel yet: taken, the button leaves this story (Alternatives, a later story that captures a real payload first).
-4. The hook's lock wait: taken (value 10: short `lockMs`, "say it again" on 423).
-5. Freshness for typed and forced look-oks: taken (values 6 and 11: freshness adds no trust, a typed one passes the same).
-6. Two staleness rules (chat and others): taken, one rule for every way (value 6); a story with no pictures: owner answer, an empty list counts (value 5).
-7. Old pinned copy named the chat in the refusal: taken (value 7: chat only when the copy has the hook, else "run trickster update" and the typed fallback).
-8. No threat model: taken (the Threat model line; the payload's marking of loop, scheduled and injected prompts is tested).
-9. Standing Look OK told apart from a plain one: taken (a mark `data.standing`, exempt from the stale rule; a look-ok before any ask stays valid; test: standing OK passes after an ask).
-10. Two fact kinds (`look-asked`, `look-shown`): taken, one kind `look-asked`; `story look-shown` writes it; a re-ask keeps the stage `look`; `history.js` and `sync.js` `displayOf` touched with a test.
-11. A push after the ask: taken (the newest ask's head must equal `pr.headRefOid` at merge; test).
-12. A subagent claiming the pictures were shown: taken (`story look-shown` refused for a subagent, `fact-guard` names it; guards test; the Threat model class).
-13. Pinned copy and worktree: taken (`lookWay` tests the file `.trickster/pkg/v<pin>/scripts/hooks/look-ok-chat.js`; the hook resolves the store through the main checkout; a worktree-session payload in the journey).
+- Who writes `look-asked` and `shownAt`: taken (value 5: `story look-shown`, labels and head).
+- `shownAt` set by the dashboard or an agent's word: taken (only the explicit command of the main conversation; `pictures` are labels, bounded).
+- The question-card button has no proof channel yet: taken, the button leaves this story (Alternatives, a later story that captures a real payload first).
+- The hook's lock wait: taken (value 10: short `lockMs`, "say it again" on 423).
+- Freshness for typed and forced look-oks: taken (values 6 and 11: freshness adds no trust, a typed one passes the same).
+- Two staleness rules (chat and others): taken, one rule for every way (value 6); a story with no pictures: owner answer, an empty list counts (value 5).
+- Old pinned copy named the chat in the refusal: taken (value 7: chat only when the copy has the hook, else "run trickster update" and the typed fallback).
+- No threat model: taken (the Threat model line; the payload's marking of loop, scheduled and injected prompts is tested).
+- Standing Look OK told apart from a plain one: taken (a mark `data.standing`, exempt from the stale rule; a look-ok before any ask stays valid; test: standing OK passes after an ask).
+- Two fact kinds (`look-asked`, `look-shown`): taken, one kind `look-asked`; `story look-shown` writes it; a re-ask keeps the stage `look`; `history.js` and `sync.js` `displayOf` touched with a test.
+- A push after the ask: taken (the newest ask's head must equal `pr.headRefOid` at merge; test).
+- A subagent claiming the pictures were shown: taken (`story look-shown` refused for a subagent, `fact-guard` names it; guards test; the Threat model class).
+- Pinned copy and worktree: taken (`lookWay` tests the file `.trickster/pkg/v<pin>/scripts/hooks/look-ok-chat.js`; the hook resolves the store through the main checkout; a worktree-session payload in the journey).
