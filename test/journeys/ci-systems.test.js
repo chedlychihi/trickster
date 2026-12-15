@@ -221,7 +221,7 @@ test("merge stops when the variable is broken or not readable, and merges nothin
 });
 
 test("merge under strict adds only the systems pr runs: Windows off in pr is not waited for", T, (t) => {
-  const p = merging(t, undefined, [check(LINUX), check(WINDOWS, "skipping")], { prGate: { ...GITHUB, requiredChecks: [LINUX], profiles: { default: "strict" } } });
+  const p = merging(t, undefined, [check(LINUX), check(WINDOWS, "skipping")], { prGate: { ...GITHUB, ciSystems: undefined, requiredChecks: [LINUX], profiles: { default: "strict" } } });
   const done = p.merge();
   assert.equal(done.status, 0, p.say(done));
   assert.match(p.say(done), /^.*windows.*off for this check/im);

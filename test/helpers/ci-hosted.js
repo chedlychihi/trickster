@@ -6,10 +6,10 @@ const { put, read } = require("./ship");
 const { fastClock, NAMES, both } = require("./ci-clock");
 const { savedPin, publicEnv, flowFiles } = require("./ci-flow");
 
-const GITHUB = { ci: "github", requiredChecks: NAMES, ciWaitMinutes: 3 };
+const GITHUB = { ci: "github", requiredChecks: NAMES, ciWaitMinutes: 3, ciSystems: { pr: ["linux", "windows"] } };
 
 /** A project whose base is on the github route, with a saved pin and its generated workflow. `base`: more files on the base first (`flow`: false leaves the workflow out); `files`: the PR's; `config`: more config keys; ship posted no status */
-function hosted(t, { files = { "A/input.txt": "two" }, base = {}, checks = both(), prGate = { ...GITHUB, ciSystems: { pr: ["linux", "windows"] } }, on, flow = true, config = {} } = {}) {
+function hosted(t, { files = { "A/input.txt": "two" }, base = {}, checks = both(), prGate = GITHUB, on, flow = true, config = {} } = {}) {
   const p = gating(t, { ...config, prGate });
   savedPin(p.main);
   Object.assign(p.env, publicEnv());

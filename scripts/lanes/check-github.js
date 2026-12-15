@@ -26,11 +26,6 @@ async function run(ctx, opts, { staticGreen }) {
     let sync;
     try { sync = keep?.ok ? {} : require("../ship/base").syncBase(ctx.root, base); }
     catch (error) { return stop(3, `Base not reachable: ${error.message}; run the same command again`); }
-    const CS = require("../lib/ci-systems"); // #957: a draft runs the systems of `build`
-    if (!CS.older(ctx.root, base)) {
-      try { required = CS.apply(gate, CS.readVariable(ctx.root, repo), "build").config.prGate.requiredChecks; }
-      catch (error) { return stop(3, `${error.message}; run the same command again`); }
-    }
     const beforeSync = sha;
     sha = source(ctx.root).sha;
     if (sync.conflicts) return stop(1, `Conflict with origin/${base}: ${sync.conflicts.join(", ")}; resolve, commit, run again`);
@@ -45,6 +40,11 @@ async function run(ctx, opts, { staticGreen }) {
     const repo = requireRepo(ctx);
     try { gh(["auth", "status"], { cwd: ctx.root }); }
     catch (error) { return stop(3, `GitHub not reachable: ${error.message}; run the same command again`); }
+    const CS = require("../lib/ci-systems"); // #957: a draft runs the systems of `build`
+    if (!CS.older(ctx.root, base)) {
+      try { required = CS.apply(gate, CS.readVariable(ctx.root, repo), "build").config.prGate.requiredChecks; }
+      catch (error) { return stop(3, `${error.message}; run the same command again`); }
+    }
     if (source(ctx.root).sha !== sha || source(ctx.root).dirty) return stop(1, "HEAD or tree changed before the push; commit, run again");
     try { git(ctx.root, "push", "--set-upstream", "origin", `${sha}:refs/heads/${ctx.branch}`); }
     catch (error) { return stop(1, `Push refused: ${error.message}`); }

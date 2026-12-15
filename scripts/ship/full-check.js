@@ -28,11 +28,13 @@ async function ensure(ctx, repo, pr, required, { minutes, now = Date.now, sleep 
     const of = (name) => checks.filter((one) => one.name === name);
     const skipped = (name) => of(name).length > 0 && of(name).every((one) => one.bucket === "skipping");
     const never = (name) => !of(name).length && !running && checks.some((one) => isRun(one, repo));
-    return { running, stale: names.filter((name) => skipped(name) || never(name)), shown: (name) => of(name).length > 0 && !skipped(name) };
+    return { of, running, stale: names.filter((name) => skipped(name) || never(name)), shown: (name) => of(name).length > 0 && !skipped(name) };
   };
   let at = read();
   if (!at.stale.length) return;
-  const stale = at.stale, said = stale.map((name) => `${name} skipping`).join(", ");
+  const stale = at.stale, never = stale.filter((name) => !at.of(name).length);
+  const said = stale.map((name) => `${name} ${never.includes(name) ? "missing" : "skipping"}`).join(", ");
+  const none = never.length === stale.length ? `no CI run started for ${never.join(", ")} (Actions may be disabled, or a fork run waits for approval)` : `required PR checks not green: ${said}; no CI run started`;
   try { label(ctx, repo, pr); } catch (error) { throw new Error(`required PR checks not green: ${said}; a full run could not be asked for (label ${LABEL}): ${clean(error.message)}`); }
   console.log(`${said}: label ${LABEL} set, waiting for one full run`);
   const start = now();
@@ -40,7 +42,7 @@ async function ensure(ctx, repo, pr, required, { minutes, now = Date.now, sleep 
     await sleep(15000);
     at = read();
     if (stale.every(at.shown)) return;
-    if (!at.running && now() - start >= 2 * 60000) throw new Error(`required PR checks not green: ${said}; no CI run started: no new run showed within 2 minutes of the label ${LABEL}`);
+    if (!at.running && now() - start >= 2 * 60000) throw new Error(`${none}: no new run showed within 2 minutes of the label ${LABEL}`);
     if (now() - start >= minutes * 60000) throw new Error(`CI still running after ${minutes} min`);
   }
 }
