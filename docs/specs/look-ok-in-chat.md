@@ -103,3 +103,4 @@ Critic's 8 findings, with the owner's answers:
 - A push after the ask: taken (the newest ask's head must equal `pr.headRefOid` at merge; test).
 - A subagent claiming the pictures were shown: taken (`story look-shown` refused for a subagent, `fact-guard` names it; guards test; the Threat model class).
 - Pinned copy and worktree: taken (`lookWay` tests the file `.trickster/pkg/v<pin>/scripts/hooks/look-ok-chat.js`; the hook resolves the store through the main checkout; a worktree-session payload in the journey).
+Owner: agreed 15-12, values 94139dfa, main d600ab12d
