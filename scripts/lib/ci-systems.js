@@ -49,7 +49,7 @@ function mergeSystems({ config, variable }) {
 function readVariable(root, repo) {
   let why;
   try {
-    const run = ghRun(["api", `repos/${repo}/actions/variables/${VARIABLE}`, "--method", "GET"], { cwd: root, timeout: 15000 });
+    const run = ghRun(["api", `repos/${repo}/actions/variables/${VARIABLE}`], { cwd: root, timeout: 15000 });
     if (run.status !== 0 && /HTTP 404/.test(run.stderr)) return undefined;
     if (run.status === 0) {
       const { value } = JSON.parse(run.stdout);
