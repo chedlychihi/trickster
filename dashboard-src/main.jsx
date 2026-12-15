@@ -5,6 +5,7 @@ import "./board/board.css";
 import "./board/cards.css";
 import "./story/story.css";
 import "./inbox/inbox.css";
+import "./checks/checks.css";
 import { render, options } from "preact";
 import { createStore } from "./shared/store.js";
 import { keepFold } from "./shared/keep.js";
@@ -24,7 +25,7 @@ if (location.hash === "#inbox") {
     else link.removeAttribute("aria-current");
   }
 }
-const store = createStore();
+const store = createStore({ checks: /^\/new\/checks\/?$/.test(location.pathname) });
 const seen = createSeen(app.getAttribute("data-project") ?? "");
 // what the owner answered waits 8 s, then one write goes out; the state is read again after it, so the line leaves with the server's word
 const queue = createQueue({ send: (entry, keepalive) => write(entry.address, entry.body, { keepalive }), after: () => store.reload() });
