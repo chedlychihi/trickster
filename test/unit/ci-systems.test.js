@@ -175,9 +175,10 @@ test("workflow: the text from before this story stays among the accepted ones", 
   assert.ok(!old.includes(flow.generate(undefined, flow.limitsOf())), "and the new one is another text");
 });
 
-test("the workflow of this repository is the generated text", () => {
+// Two steps (#957): the new text reaches this repository after the pinned version knows it; the follow-up PR asks for generate() alone.
+test("the workflow of this repository is a generated text, the new one or one accepted from before", () => {
   const own = fs.readFileSync(path.join(ROOT, ".github", "workflows", "trickster-ci.yml"), "utf8").replace(/\r\n/g, "\n");
-  assert.match(own, /vars\.TRICKSTER_CI_SYSTEMS/);
+  assert.ok([flow.generate(undefined, flow.limitsOf()), ...flow.historical(flow.limitsOf())].includes(own));
 });
 
 test("setup's check profile line names the systems pr runs, not ci.runs", { timeout: 120000 }, (t) => {
