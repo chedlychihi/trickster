@@ -1,7 +1,4 @@
-// The dashboard can run in a terminal nobody watches: when it stops, nothing says why. installCrashLog writes uncaught
-// errors, unhandled rejections, signals and the exit code to one small log (<state>/logs/dashboard.log, the one before
-// kept as .1; logs expire after state.retentionDays).
-// The server writes its per-route time lines there too (logTo). Tests: test/phase6-dashboard.test.js.
+// Append dashboard errors and request timings; rotate a large log once.
 const fs = require("node:fs");
 const path = require("node:path");
 

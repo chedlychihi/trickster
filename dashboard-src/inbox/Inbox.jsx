@@ -12,7 +12,7 @@ export function Inbox({ state, store, queue, windowId }) {
   const project = document.getElementById("app").getAttribute("data-project") || "";
   const homeKey = `trickster-inbox-home:${project}`;
   const [last, setLast] = useState(() => { try { return Number(localStorage.getItem(homeKey)) || null; } catch { return null; } });
-  const [tab, setTab] = useState("new"), [id, setId] = useState(null), [query, setQuery] = useState("");
+  const [tab, setTab] = useState(() => new URLSearchParams(location.search).get("tab") === "old" ? "old" : "new"), [id, setId] = useState(null), [query, setQuery] = useState("");
   const [filter, setFilter] = useState([]), [order, setOrder] = useState("new"), [limit, setLimit] = useState(20);
   const [same, setSame] = useState(false), [askHome, setAskHome] = useState(false), [chosen, setChosen] = useState({});
   const lastFailure = useRef("");

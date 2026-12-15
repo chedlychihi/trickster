@@ -1,16 +1,16 @@
-// Helpers of the Status band tests (docs/specs/dashboard-status-band.md, #873): the board3 fixture project with a goal
+// Helpers of the Status band tests (docs/specs/dashboard-status-band.md, #873): the apiSample fixture project with a goal
 // (batch) and two tracks, and the report files of the three sources with set times. Each test makes its own project
 // (a temp folder with spaces and non-ASCII letters, removed by the project helper); servers are stopped by `serve`.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const board3 = require("./board3");
+const apiSample = require("./new-api-sample");
 
-const { lib } = board3;
+const { lib } = apiSample;
 
-/** board3 plus the goal "09-12 speed" (stories 5-7) and the tracks Speed (5, 6) and Safety (7, 8) */
+/** apiSample plus the goal "09-12 speed" (stories 5-7) and the tracks Speed (5, 6) and Safety (7, 8) */
 function statusProject(t) {
-  const where = board3.board3(t);
+  const where = apiSample.apiSample(t);
   const set = where.store.change((list) => ({ status: 200, list: { ...list, batch: { name: "09-12 speed", goal: "Make merges fast", ids: [5, 6, 7] } } }));
   assert.equal(set.status, 200, "fixture: the goal is set");
   const tracks = lib("story", "tracks.js");
@@ -46,4 +46,4 @@ function writeReports(main) {
   put(main, "notes.md", "# Root note: not listed\n", 5);
 }
 
-module.exports = { ...board3, statusProject, put, writeReports };
+module.exports = { ...apiSample, statusProject, put, writeReports };

@@ -1,13 +1,4 @@
-// The dashboard brought up at session start without asking (docs/specs/story-management.md, PR split 2c;
-// docs/specs/switch-part-c.md Spec values 4 and 6): always from the SHA-checked pinned copy (`code` = hooks/pinned.js
-// inspect(main): { dir, sha } or { problem }; a problem starts nothing and is the one line). None running -> started
-// detached from the main checkout (it outlives the session) with its watcher; ours from another pinned SHA ->
-// replaced outside Away; ours and current, or ours in Away at any SHA -> kept. Away starts one when none runs.
-// One answering for another main checkout is never stopped. A pid
-// file whose pid is dead, or that no dashboard answers for, is stale: replaced, its pid never stopped (Windows reuses
-// pids). One ensure at a time per clone (<state>/dashboard-ensure.lock): a second waits, then finds the first's.
-// `trickster dashboard --ensure` runs it (skill orchestrate, session start). Tests: test/story-readers.test.js,
-// test/switch-part-c-start.test.js.
+// Keep or replace only a proven dashboard of this clone. Shared by launch and the session runner; never restart after Away expires.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");

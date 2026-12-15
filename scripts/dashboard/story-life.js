@@ -1,6 +1,4 @@
-// A story's life (docs/specs/new-dashboard-data.md, Spec value 1; #947): when it was written, agreed, got its tests, was built, sent back,
-// got a PR and merged, as ISO times; what is unknown is not a key. From the story, the facts and the agent runs only (never the checks folder).
-// Tests: test/dashboard/new-data-fields.test.js.
+// Derive story life points from facts, retaining their original times.
 const { allAgentRuns } = require("./numbers");
 
 const FACTS = { agreed: "spec-agreed", tests: "tests-written", built: "built", pr: "pr", merged: "merged" };

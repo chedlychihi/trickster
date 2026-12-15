@@ -31,7 +31,6 @@
 .ch span{color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
 .mb{margin-left:auto;height:24px;padding:2px 8px;border:1px solid var(--line2);border-radius:var(--r-4);font-size:var(--fs-6);font-weight:500;color:var(--muted)}
 .mb:hover{background:var(--card-h);color:var(--text)}
-.list{display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
 .rail{flex:0 0 var(--rail-w);display:flex;flex-direction:column;align-items:center;gap:12px;padding:6px 0;color:var(--muted);font-size:var(--fs-6)}
 .rail span{display:flex;flex-direction:column;align-items:center;gap:6px}
 .nothing{display:grid;place-items:center;height:68px;border:1px dashed var(--line2);border-radius:var(--r-modal);color:var(--muted)}

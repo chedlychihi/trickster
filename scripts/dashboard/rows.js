@@ -1,5 +1,4 @@
-// The dashboard's state as data (docs/specs/dashboard-base.md, Spec values 2 and 3; #911 part 1). Pure: no require and nothing of Node,
-// so the page can load this same file (/assets/rows.js sets window.tricksterRows). Tests: test/unit/dashboard-rows.test.js.
+// Compact story rows for /api/state and numbered live deltas. Browser apply and age rules share this file.
 (function () {
   // The fields a row may hold: a new field of a story stays out until it is listed here (security review of #911). The long texts: GET /api/state/story/<id>
   const FIELDS = ["id", "title", "kind", "level", "stage", "needs", "agent", "link", "merge", "route", "hold", "after", "parent", "from", "inbox", "exit", "tag", "size", "milestone", "order", "by",
@@ -26,7 +25,7 @@
     return out;
   }
 
-  /** One short row per story: the listed fields that are not empty (a missing field reads as null), any text over 300 characters cut, times as they are stored (ISO) */
+  /** Allowlisted compact fields; long text belongs to the story read. */
   /** The details' first sentence, cut at a word with "…" over 80 characters (#947 value 1) */
   function aboutOf(details) {
     const first = /^(.*?[.!?])(?:\s|$)/s.exec(String(details ?? "").trim())?.[1] ?? String(details ?? "").trim().split("\n")[0];
@@ -62,7 +61,7 @@
     };
   }
 
-  /** The rows that are new or differ (content decides, not key order) and the ids that left */
+  /** Content changes only; object key order is immaterial. */
   function diffRows(prev, next) {
     const was = new Map(prev.map((row) => [row.id, row]));
     const upsert = next.filter((row) => !was.has(row.id) || !sameJson(was.get(row.id), row));

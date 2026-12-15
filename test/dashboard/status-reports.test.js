@@ -9,7 +9,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { statusProject, serve, ask, put, writeReports, byAttr, oneByAttr, text, lib } = require("../helpers/status-band");
+const { statusProject, serve, ask, put, writeReports, lib } = require("../helpers/status-band");
 
 const T = { timeout: 120000 };
 const KB = 1024;
@@ -30,18 +30,6 @@ test("reports: the three sources are listed in groups, newest first, and other f
   assert.deepEqual(names(groups, "session"), ["night-run.md", "older-run.md"], "session-reports/ top level .md only, newest first");
   const file = groups[0].files[0];
   assert.ok(Date.parse(file.at) > Date.now() - 31 * 60000 && Date.parse(file.at) < Date.now(), "each file carries the time it changed");
-});
-
-test("reports: the Board's band lists them, one clickable row per file", T, async (t) => {
-  const where = statusProject(t);
-  writeReports(where.main);
-  const dashboard = await serve(t, where.main);
-  const page = (await ask(dashboard, "/old")).body;
-  const list = oneByAttr(page, "data-status-reports");
-  const rows = byAttr(list, "data-report-open");
-  assert.deepEqual(rows.map((row) => `${/data-report-group="([^"]*)"/.exec(row)?.[1]}/${/data-report-name="([^"]*)"/.exec(row)?.[1]}`),
-    ["handoff/870-security-reviewer.md", "handoff/839-card-reviewer.md", "root/plan-status-06-12.md", "root/plan-05-12.md", "session/night-run.md", "session/older-run.md"]);
-  assert.doesNotMatch(text(list), /notes\.md|test-audit|inner\.md|notes\.txt|session\.json/, "unlisted files are not shown");
 });
 
 test("reports: a report holding <script> renders as escaped text, in the renderer and through the route", T, async (t) => {

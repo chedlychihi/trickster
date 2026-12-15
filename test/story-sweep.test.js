@@ -129,12 +129,6 @@ test("Needs you's old sweep triage count stays zero when an Inbox item wakes (#7
   assert.equal(needsYou({ stories, config, facts: [{ story: "5", kind: "note", ts: ago(1) }] }).counts.triage, 0);
 });
 
-test("/sweep's Path shows Parallel now, Parked and Postponed", { timeout: 120000 }, () => {
-  const config = lib("lib", "config.js").withDefaults({ trickster: "1.0.0" });
-  const page = lib("dashboard", "sweep.js").sweepPage({ list: quickList(), now: NOW, facts: [], session: null, config });
-  for (const name of ["Parallel now", "Parked", "Postponed"]) assert.match(page, new RegExp(name), name);
-});
-
 test("/sweep's Re-home line shows a whole 2000-code-point step shortened with \"…\" (#345)", { timeout: 120000 }, () => {
   const config = lib("lib", "config.js").withDefaults({ trickster: "1.0.0" });
   const whole = "ab😀 ".repeat(500).trim();

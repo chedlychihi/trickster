@@ -37,4 +37,4 @@ export function Contents({ row, data, checks, off, send }) {
     <section data-win-notes><h3>Notes</h3>{data.note ? <div class="story-box"><p>{data.note.text}</p><small>{data.note.by} · {time(data.note.at)}</small></div> : <p class="hint">No notes yet</p>}</section>
   </>;
 }
-export const History = ({ id, log = [] }) => <Fold name={`story:${id}:history`} open summary={<h3>History <span>{log.length}</span></h3>}><div class="story-history" data-win-history>{[...log].reverse().map((entry, n) => <div key={n}><span>{entry.text || entry.type || entry.kind}</span><time>{time(entry.at)}</time></div>)}</div></Fold>;
+export const History = ({ id, log = [] }) => <Fold name={`story:${id}:history`} open summary={<h3>History <span>{log.length}</span></h3>}><div class="story-history" data-win-history>{[...log].reverse().map((entry, n) => <div key={n}><span>{entry.text || entry.type || entry.kind}{entry.subject && <small>{entry.subject}</small>}{entry.evidence && <small>{entry.evidence}</small>}</span><time>{time(entry.at)}</time></div>)}</div></Fold>;

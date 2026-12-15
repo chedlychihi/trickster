@@ -1,7 +1,4 @@
-// `trickster dashboard --link [--print]` and `--new-key` (docs/specs/dashboard-key.md, Spec values 3 and 8; story #900). Both talk only to
-// the running dashboard that proved it holds the key (launch.js `findOurs`: `proven`, the HMAC path only); an older dashboard, a late or silent
-// one and a missing key file change nothing and exit 1; neither command prints the key.
-// The browser is opened by the system's opener, or by the node script named in TRICKSTER_OPEN with the link as its argument (tests only).
+// Exchange a nonce proof before sending a key to a dashboard. A refused exchange changes nothing.
 const http = require("node:http");
 const { spawn } = require("node:child_process");
 const { putBack } = require("../lib/own-temp"); // #920: the browser outlives this command

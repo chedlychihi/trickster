@@ -1,15 +1,9 @@
-// The dashboard's web server (spec "Who can do what", "Screens"): plain Node http on 127.0.0.1 only (no auth: local
-// only). Every request must name this server as its Host (127.0.0.1:<port> or localhost:<port>: a website cannot reach
-// it through DNS rebinding), a request from another page's Origin is refused, and every POST carries the clone's key
-// (x-trickster-token; key.js, story #900: never in a page) with a JSON body. 403 for each; localhost is sent on to 127.0.0.1. The POSTs only add or move stories: no route approves a
-// command or changes an approval (those are typed in the user's own terminal). Pages are drawn here from the state
-// (data.js) and the page registry: the core pages and the project's extension pages. Tests: test/phase6-dashboard.test.js.
+// Loopback dashboard server. Enforce Host and Origin on every request and the clone key on every keyed write.
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { loadConfig, withDefaults } = require("../lib/config");
-const { ghAsync } = require("../lib/gh");
 const { mainCheckout, stateDir } = require("../lib/main-checkout");
 const { logTo } = require("./crash-log");
 const { idea } = require("../story/inbox");
@@ -20,7 +14,6 @@ const { esc } = require("./html");
 const { loadRegistry } = require("./registry");
 const { readState } = require("./data");
 const { GAP_MS, createStateCache, versionIn } = require("./state-cache");
-const { shell, SHEETS } = require("./shell");
 const { newPage } = require("./new/page");
 const { boardExtras } = require("./new/state");
 const { createParts } = require("./parts");
@@ -36,13 +29,10 @@ const { newState } = require("./numbers");
 const { storyData } = require("./story-data");
 const { fileDiff } = require("./story-codex");
 
-const ASSETS = { ...Object.fromEntries(SHEETS.map((name) => [name, "text/css; charset=utf-8"])), "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "board-peek.js": "text/javascript; charset=utf-8", "key.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8", "rows.js": "text/javascript; charset=utf-8",
-  "app.js": "text/javascript; charset=utf-8", "app.css": "text/css; charset=utf-8", "board-status.js": "text/javascript; charset=utf-8", "board-chips.js": "text/javascript; charset=utf-8", "panel.js": "text/javascript; charset=utf-8", "panel-edit.js": "text/javascript; charset=utf-8" };
+const ASSETS = { "app.js": "text/javascript; charset=utf-8", "app.css": "text/css; charset=utf-8", "rows.js": "text/javascript; charset=utf-8" };
+const REDIRECTS = { "/todo": "/", "/changes": "/", "/runs": "/checks", "/sweep": "/inbox?tab=old", "/codex": "/?f=codex" };
 const BODY_MAX = 16 * 1024;
 const POST_ROUTES = ROUTES.filter((one) => one.method === "POST").map((one) => one.path); // the table of addresses (routes.js)
-
-/** This PC's GitHub login through gh's own login, or "" */
-const ghLogin = (root) => ghAsync(["api", "user", "--jq", ".login"], { cwd: root }).then((out) => (out ?? "").trim());
 
 const refusal = (status, message) => Object.assign(new Error(message), { status });
 
@@ -70,11 +60,10 @@ function readBody(req, max = BODY_MAX) {
   });
 }
 
-function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Date.now, tickMs = 1000, pingMs = 15000, prsEveryMs = 60000, rebuildGapMs = GAP_MS, sha = null } = {}) {
+function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now, tickMs = 1000, pingMs = 15000, prsEveryMs = 60000, rebuildGapMs = GAP_MS, sha = null } = {}) {
   const config = loadConfig(root) || withDefaults({});
   const registry = loadRegistry(root, config);
   const listenPort = port ?? config.dashboard.port;
-  let login = user ?? "";
   let server = null;
   // The open PRs' CI state (GitHub PR read): read at start, then every 60 s only while a stream is open
   const prs = createPrs({ root, everyMs: prsEveryMs, now });
@@ -104,7 +93,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
     res.end(typeof body === "string" ? body : JSON.stringify(body));
   };
   const page = (res, status, title, active, body, state) => {
-    const html = shell({ title, active, body, registry, state, user: login, version: versionIn(state), boot });
+    const html = newPage({ title, active, body, registry, state, boot });
     if (status === 200 && state.pageKey) state.drawn.set(state.pageKey, html); // the next request for this page and state is served as drawn
     send(res, status, html, "text/html; charset=utf-8");
   };
@@ -123,8 +112,9 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
       const { body, etag } = assets.get(id), same = req.headers["if-none-match"] === etag;
       return send(res, same ? 304 : 200, same ? "" : body, ASSETS[id], { "cache-control": "no-cache", etag });
     }
-    // Three forms (#900): { app }; with ?n=<nonce> the proof of holding the key; with the key too the full answer: pid, main checkout, version,
-    // the code folder and the pinned SHA it started on (a launcher trusts, or stops, only the dashboard its own pid file names)
+    const destination = REDIRECTS[`/${route.join("/")}`];
+    if (destination) return send(res, 302, "", "text/plain", { location: destination });
+    // Ping reveals identity only after proof of the clone key.
     if (name === "api" && id === "ping" && !more) {
       const nonce = url.searchParams.get("n");
       if (!tokenOk(req)) return send(res, 200, nonce === null ? { app: "trickster-dashboard" } : { app: "trickster-dashboard", proof: proofOf(key, nonce) });
@@ -135,7 +125,11 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
     const state = read();
     state.query = url.searchParams;
     if (name === "api" && id === "codex" && route.length === 4 && route[3] === "diff") { const result = fileDiff(state, more, url.searchParams); return send(res, result.status, result.body); }
-    if (!name || name === "inbox" || name === "new") return send(res, 200, newPage({ state, registry, inbox: name === "inbox" || id === "inbox", checks: name === "new" && id === "checks" }), "text/html; charset=utf-8");
+    const story = name === "story" && route.length === 2 || name === "codex" && route.length === 3 && more === "changes";
+    if (story && (!/^[1-9]\d*$/.test(id) || !state.list.items.some((one) => String(one.id) === id))) return send(res, 404, { error: "Not found" });
+    if (name === "runs" && route.length === 2) return state.checks.some((one) => one.id === id)
+      ? send(res, 302, "", "text/plain", { location: `/checks?run=${encodeURIComponent(id)}` }) : send(res, 404, { error: "Not found" });
+    if (!name || name === "inbox" || name === "new" || name === "checks" || story) return send(res, 200, newPage({ state, registry, boot, inbox: name === "inbox" || id === "inbox", checks: name === "checks" || name === "new" && id === "checks" }), "text/html; charset=utf-8");
     if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...boardExtras(state, registry, newState(state, stateData(state, new Date(now()).toISOString(), { allChecks: url.searchParams.get("checks") === "all" }))) }); // the pages' state as data, no key (a read)
     if (name === "api" && id === "state" && more === "story" && route.length === 4) { // the long texts of one opened story
       const item = state.list.items.find((one) => String(one.id) === route[3]);
@@ -159,11 +153,11 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
       const body = parts.drawPart(key, state, url.searchParams.get("path") || "/");
       return body === null ? send(res, 404, { error: "No such part" }) : send(res, 200, body, "text/html; charset=utf-8");
     }
-    const pageKey = `page|${login}|${url.pathname}|${url.search}`;
+    const pageKey = `page|${url.pathname}|${url.search}`;
     if (state.drawn.has(pageKey)) return send(res, 200, state.drawn.get(pageKey), "text/html; charset=utf-8");
     state.pageKey = pageKey;
     let drawn;
-    try { drawn = parts.drawBody(name === "old" ? "/" : `/${route.join("/")}`, state); }
+    try { drawn = parts.drawBody(`/${route.join("/")}`, state); }
     catch (error) { return page(res, 500, "Page failed", "", `<section class="card problems"><p>The page extension failed: ${esc(String(error?.message || error).split("\n")[0])}</p></section>`, state); }
     if (drawn) return page(res, drawn.status || 200, drawn.title, drawn.active, drawn.body, state);
     return page(res, 404, "Not found", "", '<p class="empty">No such page.</p>', state);
@@ -183,9 +177,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
       codes.clear();
       return send(res, 200, { ok: true });
     }
-    // Look OK feeds the merge gate. This route asks for the start token, a same-origin Origin and Sec-Fetch-Site:
-    // same-origin (what the dashboard page's own fetch sends); look() then takes only a story in Your look. A local
-    // process that forges both headers still passes: the start token is the lock. The CLI fact path is unchanged.
+    // Look answers also require same-origin browser headers; the key remains the authentication.
     if (parts[0] === "api" && ["story", "stories"].includes(parts[1]) && parts[3] === "look" && (req.headers["sec-fetch-site"] !== "same-origin" || !req.headers.origin))
       return send(res, 403, { error: `Look OK and Needs changes is the owner's: from the dashboard page only` });
     if (!/^application\/json\b/i.test(String(req.headers["content-type"] || ""))) return send(res, 415, { error: "A JSON body only" });
@@ -233,7 +225,6 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
         });
         server.once("error", reject);
         server.listen(listenPort, host, () => {
-          if (user === undefined) ghLogin(root).then((found) => { login = found; });
           prs.start();
           resolve(`http://${host}:${server.address().port}/`);
         });
