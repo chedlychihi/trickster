@@ -15,7 +15,8 @@ const { sources, controls } = require("../helpers/new-sources");
 const kinds = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts", "dashboard", "ui", "kinds.json"), "utf8"));
 const { ROUTES } = require(path.join(ROOT, "scripts", "dashboard", "routes.js"));
 const ALLOWED_HTML = []; // a file that may set text as HTML needs the owner's yes, by name, here
-const LOCAL = { close: "window:close", add: "window:add", "copy-prompt": "clipboard:prompt", "copy-command": "clipboard:command" };
+const LOCAL = { close: "window:close", add: "window:add", "copy-prompt": "clipboard:prompt", "copy-command": "clipboard:command",
+  "full-log": "window:log", "copy-log": "clipboard:log", "next-failure": "log:next-failure", "prev-failure": "log:prev-failure", "fail-often": "checks:fail-often" };
 
 test("one kind one place: kinds.json is read by the parts and by nothing else; no source keeps a list of kinds of its own", { timeout: 120000 }, () => {
   const files = sources();

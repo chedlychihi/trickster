@@ -8,7 +8,7 @@ const TRY_EVERY = 5000; // while the connection is lost the page asks for the st
 const rules = () => globalThis.tricksterRows;
 const asks = (was, row) => (was?.needs ?? null) !== (row.needs ?? null) || was?.stage !== row.stage; // a change the needs list may follow
 
-export function createStore() {
+export function createStore({ checks = false } = {}) {
   let state = { ready: false, boot: null, seq: 0, rows: {}, meta: {}, age: "", lastAt: null, retryIn: 0, now: Date.now() };
   const subs = new Set();
   const set = (patch) => { state = { ...state, ...patch }; for (const fn of subs) fn(state); };
@@ -18,7 +18,7 @@ export function createStore() {
   // the whole state again: the first read, a skipped number, another start of the server, a minute, a try while lost
   async function run() {
     try {
-      const answer = await fetch("/api/state");
+      const answer = await fetch(checks ? "/api/state?checks=all" : "/api/state");
       if (!answer.ok) throw new Error(String(answer.status));
       const { stories, ...meta } = await answer.json();
       loadedAt = lastAt = Date.now();

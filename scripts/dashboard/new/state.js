@@ -4,7 +4,7 @@
 // in an extension stage), `plan.todo`: the To do column's order (todoOrder), so the page never works that out a second way; `checks` gain the id (Stop's address), branch, story and running.
 // Tests: test/journeys/new-board-view.test.js.
 const { columnOf } = require("../board");
-const { isRunning } = require("../run-rows");
+const { isRunning, resultOf } = require("../run-rows");
 const { extensionKinds } = require("../../story/stages");
 
 const OUT = ["inbox", "done", "hold"];
@@ -42,7 +42,7 @@ function boardExtras(state, registry, data) {
     if (column !== item.stage) placed[item.id] = [item.stage, column];
     if (column === "todo") todo.push(item.id);
   }
-  const checks = data.checks.map((run, at) => { const one = state.checks[at]; return { ...run, id: one.id, branch: one.branch, story: one.story, running: isRunning(one, state.now) }; });
+  const checks = data.checks.map((run, at) => { const one = state.checks[at], running = isRunning(one, state.now); return { ...run, id: one.id, branch: one.branch, story: one.story, seconds: one.seconds, result: running ? "running" : resultOf(one, state.now), running }; });
   return { ...data, plan: { ...data.plan, todo: todoOrder(state, todo) }, columns, placed, checks };
 }
 

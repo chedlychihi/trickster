@@ -135,8 +135,8 @@ function createDashboard({ root, port = null, host = "127.0.0.1", user, now = Da
     const state = read();
     state.query = url.searchParams;
     if (name === "api" && id === "codex" && route.length === 4 && route[3] === "diff") { const result = fileDiff(state, more, url.searchParams); return send(res, result.status, result.body); }
-    if (!name || name === "inbox" || name === "new") return send(res, 200, newPage({ state, registry, inbox: name === "inbox" || id === "inbox" }), "text/html; charset=utf-8");
-    if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...boardExtras(state, registry, newState(state, stateData(state, new Date(now()).toISOString()))) }); // the Board's state as data, no key (a read)
+    if (!name || name === "inbox" || name === "new") return send(res, 200, newPage({ state, registry, inbox: name === "inbox" || id === "inbox", checks: name === "new" && id === "checks" }), "text/html; charset=utf-8");
+    if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...boardExtras(state, registry, newState(state, stateData(state, new Date(now()).toISOString(), { allChecks: url.searchParams.get("checks") === "all" }))) }); // the pages' state as data, no key (a read)
     if (name === "api" && id === "state" && more === "story" && route.length === 4) { // the long texts of one opened story
       const item = state.list.items.find((one) => String(one.id) === route[3]);
       return item ? send(res, 200, storyData(state, item)) : send(res, 404, { error: "Not found" });

@@ -24,7 +24,7 @@ const { openPage, servedPage } = require("../helpers/new-page");
 const { Document } = require("../helpers/fake-dom");
 const { controls } = require("../helpers/new-sources");
 
-const FLAT = { board: "/", inbox: "/inbox", checks: "/checks" };
+const FLAT = { board: "/", inbox: "/inbox", checks: "/new/checks" };
 const FOLDED = { runs: "/runs", changes: "/changes", todo: "/todo", "x/throws": "/x/throws" };
 const age = (page) => page.$("[data-age]")?.textContent.trim() ?? "";
 const frame = (page) => page.$("#app [data-frame]");
