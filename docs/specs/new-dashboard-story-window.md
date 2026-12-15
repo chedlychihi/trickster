@@ -3,7 +3,7 @@
 
 Part of `docs/specs/new-dashboard.md` (that file is at its size limit; this one holds the story window and its tests).
 
-## Story window (#940)
+## Spec values
 
 Owner 14-12: the three parts that had no picture are drawn, not cut; "Build this". The states are in the drawing (`#story-todo`, `#story-collect`, `#story`).
 
@@ -24,3 +24,7 @@ Critic's lines, taken (owner 14-12 picked "Read"):
 
 Journey new-story-window (`test/journeys/new-story-window.test.js`): each stage's form, every change, the address.
 Its files: `new-story-window-codex` in `test/journeys/` (prompt, Codex, runs), `new-story-data` in `test/dashboard/`.
+
+## Status
+
+Tests first: d3938a8bb.
