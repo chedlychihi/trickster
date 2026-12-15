@@ -58,7 +58,7 @@ test("picture targets: day-first dates, no outcomes line, similar story on one l
   await page.until(() => /\d+ open$/.test(words(page.$(`[data-big="${main}"]`))), 6000, "the count of open stories");
 });
 
-test("idea and home text are escaped, and both new addresses and the legacy Board still open", { timeout: 120000 }, async (t) => {
+test("idea and home text are escaped, and the new addresses open and the legacy Board is gone", { timeout: 120000 }, async (t) => {
   const { page, dashboard } = await sample(t);
   assert.match(words(page.$("[data-idea-detail]")), /<img src=x>/);
   assert.match(words(page.$('[data-control="idea-todo"]')), /<b>safe<\/b>/);
@@ -68,5 +68,5 @@ test("idea and home text are escaped, and both new addresses and the legacy Boar
     assert.equal(reply.status, 200);
     assert.match(reply.body, /data-root/);
   }
-  assert.match((await ask(dashboard, "/old")).body, /data-board/);
+  assert.equal((await ask(dashboard, "/old")).status, 404);
 });

@@ -142,3 +142,19 @@ test("a run record that claims to run for days is shown as lost, never opened by
   assert.match(shown, /…$/);
   assert.ok(shown.length <= 61, shown);
 });
+
+test("a finished run says not run for parts that did not run, with no 0:00, and a failed part never repeats its head in its body", { timeout: 120000 }, async (t) => {
+  const { where } = sample(t);
+  put(where, "failed", [
+    { name: "dashboard", status: "red", seconds: 0, reason: "unapproved" },
+    { name: "docs", status: "unrun", seconds: 0, reason: "an earlier lane is red" },
+    { name: "unit", status: "green", seconds: 40 },
+  ]);
+  const page = await open(t, where);
+  assert.match(words(page.$('[data-part="docs"]')), /not run/);
+  assert.doesNotMatch(words(page.$('[data-part="docs"]')), /waits|0:00/);
+  assert.doesNotMatch(words(page.$('[data-part="dashboard"]')), /0:00/);
+  const failure = page.$('[data-failed-part="dashboard"]');
+  assert.equal(words(failure).split("unapproved").length - 1, 1, "said once");
+  assert.equal(failure.querySelector("pre"), null);
+});

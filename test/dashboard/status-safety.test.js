@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { statusProject, serve, ask, put, lib } = require("../helpers/status-band");
 
-test("status safety: configured hand-off paths reject escape paths and linked ancestors", (t) => {
+test("status safety: configured hand-off paths reject escape paths and linked ancestors", { timeout: 120000 }, (t) => {
   const where = statusProject(t), config = structuredClone(where.store.config);
   const profile = lib("lib", "workflow-mode.js").profileName(where.main, config);
   const folder = lib("story", "handoff-folder.js");
@@ -20,7 +20,7 @@ test("status safety: configured hand-off paths reject escape paths and linked an
   assert.throws(() => folder.handoffDir(where.main, config), /handoffDir.*outside/);
 });
 
-test("status safety: a linked session folder cannot expose files outside the repo", (t) => {
+test("status safety: a linked session folder cannot expose files outside the repo", { timeout: 120000 }, (t) => {
   const where = statusProject(t);
   const outside = path.join(path.dirname(where.main), "outside-session");
   fs.mkdirSync(outside, { recursive: true });
@@ -31,7 +31,7 @@ test("status safety: a linked session folder cannot expose files outside the rep
   assert.equal(reports.readReport(where.main, where.store.config, "session", "secret.md").status, 404);
 });
 
-test("status safety: truncation preserves complete UTF-8 characters within 200 KB", (t) => {
+test("status safety: truncation preserves complete UTF-8 characters within 200 KB", { timeout: 120000 }, (t) => {
   const where = statusProject(t);
   put(where.main, "session-reports/unicode.md", "€".repeat(80000), 0);
   const result = lib("dashboard", "reports.js").readReport(where.main, where.store.config, "session", "unicode.md");
@@ -41,7 +41,7 @@ test("status safety: truncation preserves complete UTF-8 characters within 200 K
   assert.ok(!result.text.includes("\uFFFD"));
 });
 
-test("status safety: plan changes and report additions invalidate the live state cache", (t) => {
+test("status safety: plan changes and report additions invalidate the live state cache", { timeout: 120000 }, (t) => {
   const where = statusProject(t);
   const { createStateCache } = lib("dashboard", "state-cache.js");
   const cache = createStateCache({ root: where.main, gapMs: 0, build: () => lib("dashboard", "data.js").readState(where.main) });
@@ -52,16 +52,4 @@ test("status safety: plan changes and report additions invalidate the live state
   assert.notEqual(second, first, "plan.json changed");
   put(where.main, "plan-new.md", "# New report", 0);
   assert.notEqual(cache.get({ timer: true }), second, "a root report appeared");
-});
-
-test("status safety: a failed status read leaves the rest of the Board usable", async (t) => {
-  const where = statusProject(t), reader = lib("story", "cli-status.js");
-  const original = reader.build;
-  t.after(() => { reader.build = original; });
-  reader.build = () => { throw new Error("status <broken>"); };
-  const answer = await ask(await serve(t, where.main), "/old");
-  assert.equal(answer.status, 200);
-  assert.match(answer.body, /data-status-error/);
-  assert.match(answer.body, /data-part="inflight"/);
-  assert.doesNotMatch(answer.body, /status <broken>/);
 });

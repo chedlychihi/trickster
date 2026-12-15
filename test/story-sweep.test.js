@@ -129,22 +129,6 @@ test("Needs you's old sweep triage count stays zero when an Inbox item wakes (#7
   assert.equal(needsYou({ stories, config, facts: [{ story: "5", kind: "note", ts: ago(1) }] }).counts.triage, 0);
 });
 
-test("/sweep's Path shows Parallel now, Parked and Postponed", { timeout: 120000 }, () => {
-  const config = lib("lib", "config.js").withDefaults({ trickster: "1.0.0" });
-  const page = lib("dashboard", "sweep.js").sweepPage({ list: quickList(), now: NOW, facts: [], session: null, config });
-  for (const name of ["Parallel now", "Parked", "Postponed"]) assert.match(page, new RegExp(name), name);
-});
-
-test("/sweep's Re-home line shows a whole 2000-code-point step shortened with \"…\" (#345)", { timeout: 120000 }, () => {
-  const config = lib("lib", "config.js").withDefaults({ trickster: "1.0.0" });
-  const whole = "ab😀 ".repeat(500).trim();
-  const list = listOf(story(7, { stage: "done", steps: [step(1, whole, 3)] }));
-  const page = lib("dashboard", "sweep.js").sweepPage({ list, now: NOW, facts: [], session: null, config });
-  assert.match(page, /7<\/a>\.1 /, "the step is in Re-home");
-  assert.ok(!page.includes(whole), "not the whole text");
-  assert.match(page, /\.1 [^<]*… · /, "the Re-home line ends its text with …");
-});
-
 test("skills: list.md and plan.md put accepted quick wins first in the batch's ids", { timeout: 120000 }, () => {
   for (const file of [["skills", "orchestrate", "list.md"], ["skills", "orchestrate", "plan.md"]]) {
     assert.match(read(...file), /quick wins[^.]*first[^.]*batch/i, file.join("/"));

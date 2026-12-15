@@ -7,27 +7,29 @@ import { Fold } from "../shared/Fold.jsx";
 import { Glyph } from "../shared/Icon.jsx";
 import { Card } from "./Card.jsx";
 import { edgeOf } from "./data.js";
+import { bigGroups } from "./groups.js";
 import { stageWord, titleOf } from "./words.js";
 
 const FIRST = 5, STEP = 20;
 
-function Column({ column, facts, now, held }) {
-  const [shown, setShown] = useState(FIRST);
+function Column({ column, facts, now, held, group, allRows }) {
+  const [shown, setShown] = useState(FIRST), [folded, setFolded] = useState(() => new Set());
+  const fold = (key) => setFolded((was) => { const next = new Set(was); if (!next.delete(key)) next.add(key); return next; });
   const { rows, limit } = column, id = column.id;
+  const draw = (row) => <Card key={row.id} row={row} facts={facts} column={id} edge={edgeOf(row, facts, id)} now={now} place={column.places?.get(row.id) || 0} />;
+  const cards = group === "big" ? bigGroups(rows, allRows).flatMap((one) => [
+    <h4 key={`big:${one.id}`} class="gh gh-big"><button type="button" class="gt" data-group-toggle={one.id} aria-expanded={!folded.has(one.id)} aria-label={`${folded.has(one.id) ? "Open" : "Fold"} ${one.title}`} onClick={() => fold(one.id)}>{folded.has(one.id) ? "▸" : "▾"}</button><span class="gn" data-big-group={one.id}>{one.title}</span><span class="n" data-group-count={one.id}>{one.cards.length} {one.cards.length === 1 ? "story" : "stories"}</span></h4>, ...(folded.has(one.id) ? [] : one.cards.map(draw)),
+  ]) : rows.slice(0, shown).flatMap((row, at, part) => {
+    const name = column.groups?.get(row.id), head = name && name !== column.groups.get(part[at - 1]?.id);
+    return [head ? <h4 key={`g${name}`} class="gh" data-group={name}>{name === "next" ? "Next in the plan" : name === "other" ? "Other" : column.names.get(name) || name}</h4> : null, draw(row)];
+  });
   return (
     <section class="col" data-column={id}>
       <header class="ch" data-column-head><Glyph stage={id} /><b>{stageWord(column)}</b><span>{rows.length}{limit ? ` of ${limit}` : null}</span>
-        {id === "todo" && <a class="mb" href="/sweep">Sweep</a>}</header>
-      <div class="list">
+        {id === "todo" && <a class="mb" href="/inbox?tab=old">Old ideas</a>}</header>
         {rows.length === 0 && held && <div class="nothing">Nothing here now.</div>}
-        {rows.slice(0, shown).flatMap((row, at, part) => {
-          const group = column.groups?.get(row.id), head = group && group !== column.groups.get(part[at - 1]?.id);
-          const place = column.places?.get(row.id) || 0;
-          return [head ? <h4 key={`g${group}`} class="gh" data-group={group}>{group === "next" ? "Next in the plan" : group === "other" ? "Other" : column.names.get(group) || group}</h4> : null,
-            <Card key={row.id} row={row} facts={facts} column={id} edge={edgeOf(row, facts, id)} now={now} place={place} />];
-        })}
-        {rows.length > shown && <button type="button" class="more" onClick={() => setShown(shown + STEP)}>Show more {rows.length - shown}</button>}
-      </div>
+        {cards}
+        {group !== "big" && rows.length > shown && <button type="button" class="more" onClick={() => setShown(shown + STEP)}>Show more {rows.length - shown}</button>}
     </section>
   );
 }
@@ -43,13 +45,13 @@ function layout(columns, frozen) {
   return out;
 }
 
-export function Columns({ columns, facts, now, frozen, filter, onClear }) {
+export function Columns({ columns, rows, group, facts, now, frozen, filter, onClear }) {
   const all = columns.reduce((sum, column) => sum + column.rows.length, 0);
-  if (!all && filter) return <div class="cols" data-columns><div class="empty"><b>No story matches {filter}</b><p>Nothing on the Board fits this filter.</p><button type="button" class="btn" data-filter="clear" onClick={onClear}>Show every story</button></div></div>;
+  if (!all && filter) return <div class="cols" data-columns data-empty="true"><div class="empty"><b>No story matches {filter}</b><p>Nothing on the Board fits this filter.</p><button type="button" class="btn" data-filter="clear" onClick={onClear}>Show every story</button></div></div>;
   return (
     <div class="cols" data-columns>
       {layout(columns, frozen).map((one) => (one.column
-        ? <Column key={one.column.id} column={one.column} facts={facts} now={now} held={frozen?.has(one.column.id)} />
+        ? <Column key={one.column.id} column={one.column} facts={facts} now={now} held={frozen?.has(one.column.id)} group={group} allRows={rows} />
         : <div key={one.rail[0].id} class="rail" data-rail data-stages={one.rail.map((column) => column.id).join(" ")} role="group" aria-label={`No stories in ${one.rail.map(stageWord).join(", ")}`}>
           {one.rail.map((column) => <span key={column.id}><Glyph stage={column.id} />{stageWord(column)}</span>)}
         </div>))}

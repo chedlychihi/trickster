@@ -9,7 +9,7 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const childProcess = require("node:child_process");
 const { ROOT, copyTree } = require("../helpers/project");
-const { big } = require("../helpers/dashboard-speed");
+const { big } = require("../helpers/new-state-sample");
 
 const MODULE = path.join(ROOT, "scripts", "lib", "process-start.js");
 const { readChecks, isRunning, alive } = require(path.join(ROOT, "scripts", "lib", "check-runs.js"));

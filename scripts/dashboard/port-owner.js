@@ -1,8 +1,4 @@
-// Who listens on a local TCP port, asked of the operating system (#841). A dashboard's /api/ping answer is
-// self-reported, so no process is stopped on it alone: the named pid must own the LISTEN socket on that port.
-// win32: `netstat -ano -p TCP`; linux: /proc/net/tcp(6) inode matched in /proc/<pid>/fd; darwin: lsof. Argument arrays only.
-// Any failure or mismatch is a reason string (fail closed); null means proven. `provenOurs` is the one place that
-// decides a stop: launch.js (pid file and orphan) and ensure.js both use it. Tests: test/dashboard-orphan.test.js.
+// Identify the process serving this clone before replacing it; never stop a foreign or reused pid.
 const fs = require("node:fs");
 const { execFile } = require("node:child_process");
 

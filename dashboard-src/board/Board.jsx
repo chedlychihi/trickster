@@ -16,7 +16,7 @@ import { Done } from "./Done.jsx";
 import { FILTERS, columnsOf, factsOf, needsOf, rowsOf } from "./data.js";
 import { plural } from "./words.js";
 
-const ON = { needs: (row, facts) => facts.needs.has(row.id), failed: (row, facts) => facts.failed.has(row.id), risky: (row, facts) => facts.risky.has(row.id) };
+const ON = { needs: (row, facts) => facts.needs.has(row.id), failed: (row, facts) => facts.failed.has(row.id), risky: (row, facts) => facts.risky.has(row.id), codex: (row, facts) => facts.codex.has(row.id) };
 const said = (open) => (open === 0 ? "Nothing needs you" : `${plural(open, "thing")} ${open === 1 ? "needs" : "need"} you`);
 
 export function Board({ state, store, queue, seen, windowId }) {
@@ -57,8 +57,8 @@ export function Board({ state, store, queue, seen, windowId }) {
           <ChecksStrip checks={meta.checks || []} rows={state.rows} store={store} off={off} />
           <AgentsStrip agents={meta.agents || []} rows={state.rows} codex={items.filter((item) => item.need.kind === "codex").length} ready={columns.find((column) => column.id === "todo")?.rows.filter((row) => row.agreed).length} />
         </div>
-        <FilterRow filter={route.f} counts={counts} onFilter={(f) => update({ f })} />
-        <Columns columns={kept} facts={facts} now={state.now} frozen={frozen.current} filter={FILTERS.find(([id]) => id === route.f)?.[1]} onClear={() => update({ f: "" })} />
+        <FilterRow filter={route.f} counts={counts} onFilter={(f) => update({ f })} group={route.g} onGroup={(g) => update({ g })} />
+        <Columns columns={kept} rows={rows} group={route.g} facts={facts} now={state.now} frozen={frozen.current} filter={FILTERS.find(([id]) => id === route.f)?.[1]} onClear={() => update({ f: "" })} />
         <Hold rows={hold} />
         <Done rows={done} total={stages.done || done.length} numbers={meta.numbers} base={seen.base} range={range} onRange={setRange} now={state.now} doneRef={doneRef} />
         {back && <Toast ok text="Connected again. The page is up to date." ms={4000} onDone={() => setBack(false)} />}

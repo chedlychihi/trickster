@@ -38,7 +38,7 @@ export function Search({ rows, facts, query, onQuery }) {
 
 const LEGEND = [["needs", "needs you"], ["failed", "failed"], ["worked", "being worked on"], ["ready", "ready to merge"], ["running", "check running"]];
 
-export function FilterRow({ filter, counts, onFilter }) {
+export function FilterRow({ filter, counts, onFilter, group, onGroup }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return undefined;
@@ -50,14 +50,17 @@ export function FilterRow({ filter, counts, onFilter }) {
   return (
     <div class="tools">
       <div class="pop">
-        <button type="button" class="btn" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)}>Filter</button>
+        <button type="button" class="btn" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)}>View</button>
         <div class="menu" role="menu" hidden={!open}>
           <h4>Show only</h4>
           {FILTERS.map(([id, label]) => (
             <button key={id} type="button" role="menuitemradio" aria-checked={filter === id} data-filter={id} onClick={() => choose(id)}><span class="ckm">{filter === id ? "✓" : null}</span>{label}<span class="cnt">{counts[id]}</span></button>))}
+          <h4>Group by</h4>
+          {[["none", "None"], ["big", "Bigger story"]].map(([id, label]) => <button key={id} type="button" role="menuitemradio" aria-checked={group === id} aria-pressed={group === id} data-group-by={id} onClick={() => { onGroup(id); setOpen(false); }}><span class="ckm">{group === id ? "✓" : null}</span>{label}</button>)}
         </div>
       </div>
       {filter ? <button type="button" class="btn" data-small data-filter="clear" onClick={() => onFilter("")}>{FILTERS.find(([id]) => id === filter)[1]}<Icon name="x" size={12} /></button> : null}
+      {group === "big" ? <button type="button" class="btn" data-small data-group-chip onClick={() => onGroup("none")}>Grouped by: Bigger story<Icon name="x" size={12} /></button> : null}
       <div class="key" aria-hidden="true">{LEGEND.map(([id, label]) => <span key={id} data-edge={id}><i />{label}</span>)}</div>
     </div>
   );

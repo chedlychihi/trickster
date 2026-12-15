@@ -8,10 +8,7 @@
 //    data-project="<project.name>"> and scripts: /assets/rows.js and /assets/app.js (and /assets/key.js); no <form>, no key, no inline script.
 //    The finished files are scripts/dashboard/assets/app.js and app.css, built from dashboard-src/ (value 1).
 //  The frame's menu is in the served page itself (scripts/dashboard/new/), so it is there before any script runs: <nav data-menu> with
-//    <a data-menu-item="<id>" href>. board "/", inbox "/inbox", checks "/checks" stand flat; runs "/runs", changes "/changes",
-//    todo "/todo" and a page of the project's own "x/<slug>" -> "/x/<slug>" stand inside <details data-fold="old-pages"> (closed at first):
-//    each is an old page until a new one replaces it. Since the swap (#941) "/" is the new Board and the old pages' menu leads there.
-//  The page: <div id="app"> holds [data-frame] with data-state = loading (until the first /api/state answer) | ready | lost, a
+//    <a data-menu-item="<id>" href>. Board, Inbox, Checks and project pages stand flat; no old-page fold.
 //    [data-main] (where a page will be drawn) and [data-age] (empty while live, "as of HH:MM" by rows.js stateAge, as the trial's).
 //    Lost (the age is not empty): a [data-lost] with role="alert", a <time datetime="<ISO time of the last message>"> and the control
 //    <button data-control="retry">; the element is absent otherwise. The menu and [data-main] are not touched when it comes or goes.
@@ -24,8 +21,8 @@ const { openPage, servedPage } = require("../helpers/new-page");
 const { Document } = require("../helpers/fake-dom");
 const { controls } = require("../helpers/new-sources");
 
-const FLAT = { board: "/", inbox: "/inbox", checks: "/new/checks" };
-const FOLDED = { runs: "/runs", changes: "/changes", todo: "/todo", "x/throws": "/x/throws" };
+const FLAT = { board: "/", inbox: "/inbox", checks: "/checks" };
+const OWN = { "x/throws": "/x/throws" };
 const age = (page) => page.$("[data-age]")?.textContent.trim() ?? "";
 const frame = (page) => page.$("#app [data-frame]");
 /** The served page parsed, without any script: what a browser shows before the built file runs */
@@ -70,25 +67,20 @@ test("/new loads only the dashboard's own built files, and the running page reac
   assert.equal(page.es.length, 1, "one live connection");
 });
 
-test("the menu is in the served page: three pages flat, the old ones folded, each an address that opens", { timeout: 120000 }, async (t) => {
-  const where = fixture(t, { extra: { extensions: withExtensions.extensions } });
-  const dashboard = await serve(t, where.main);
+test("the served menu has the three new pages and project pages flat, with no old-page fold", { timeout: 120000 }, async (t) => {
+  const dashboard = await serve(t, fixture(t, { extra: { extensions: withExtensions.extensions } }).main);
   const doc = parsed((await ask(dashboard, "/new")).body);
-  assert.deepEqual(items(doc), { ...FLAT, ...FOLDED }, "the pages of today, each at its old address, and the project's own page");
-  for (const id of Object.keys(FLAT)) assert.equal(doc.querySelector(`[data-menu-item="${id}"]`).closest("[data-fold]"), null, `${id} stands flat`);
-  const fold = doc.querySelector('[data-fold="old-pages"]');
-  assert.ok(fold && !fold.hasAttribute("open"), "the old pages are folded, closed at first");
-  for (const id of Object.keys(FOLDED)) assert.equal(doc.querySelector(`[data-menu-item="${id}"]`).closest("[data-fold]"), fold, `${id} is in the fold`);
-  // the fixture's page of its own throws on render by design: the address is served and answers 500, as the old tests expect; every other one is strict
-  for (const href of Object.values({ ...FLAT, ...FOLDED })) assert.equal((await ask(dashboard, href.split("#")[0])).status, href === "/x/throws" ? 500 : 200, `${href} opens`);
-  assert.doesNotMatch((await ask(dashboard, "/new")).body, /\/trial\//, "nothing of the trial");
+  assert.deepEqual(items(doc), { ...FLAT, ...OWN });
+  assert.equal(doc.querySelector('[data-fold="old-pages"]'), null);
+  for (const id of Object.keys({ ...FLAT, ...OWN })) assert.equal(doc.querySelector(`[data-menu-item="${id}"]`).closest("[data-fold]"), null);
+  for (const href of Object.values({ ...FLAT, ...OWN })) assert.equal((await ask(dashboard, href)).status, href === "/x/throws" ? 500 : 200);
+  assert.doesNotMatch((await ask(dashboard, "/new")).body, /\/trial\//);
 });
 
-test("a project with no pages of its own has the pages of today in the menu, and the old menu leads to the new Board at /", { timeout: 120000 }, async (t) => {
+test("a project without extensions has only Board, Inbox and Checks in its menu", { timeout: 120000 }, async (t) => {
   const dashboard = await serve(t, fixture(t).main);
-  assert.deepEqual(Object.keys(items(parsed((await ask(dashboard, "/new")).body))).sort(), [...Object.keys(FLAT), "runs", "changes", "todo"].sort());
-  assert.match((await ask(dashboard, "/todo")).body, /<a[^>]*\shref="\/"/, "the menu of /todo links to the Board");
-  assert.match((await ask(dashboard, "/")).body, /<div[^>]*\sid="app"[^>]*\sdata-project=/, "and / is the new frame");
+  assert.deepEqual(items(parsed((await ask(dashboard, "/new")).body)), FLAT);
+  assert.match((await ask(dashboard, "/")).body, /<div[^>]*\sid="app"[^>]*\sdata-project=/);
 });
 
 test("the project's theme is in the new page after the base palette", { timeout: 120000 }, async (t) => {
@@ -192,21 +184,21 @@ test("the sections left open are kept in this browser, per project", { timeout: 
   const dashboard = await serve(t, fixture(t).main);
   const one = await open(t, dashboard, { storage });
   assert.equal(one.$("#app").getAttribute("data-project"), "shop");
-  const fold = () => one.$('[data-fold="old-pages"]');
+  const fold = () => one.$('[data-fold="strip-plan"]');
   assert.equal(fold().hasAttribute("open"), false, "closed at first");
   fold().querySelector("summary").click();
   assert.equal(fold().hasAttribute("open"), true, "a person opens it");
   one.close();
   const two = await open(t, dashboard, { storage });
-  await two.until(() => two.$('[data-fold="old-pages"]').hasAttribute("open"), 6000, "the fold to open again");
+  await two.until(() => two.$('[data-fold="strip-plan"]').hasAttribute("open"), 6000, "the fold to open again");
   const elsewhere = await serve(t, fixture(t, { extra: { project: { name: "atelier", owner: "alice" } } }).main);
   const other = await open(t, elsewhere, { storage });
   assert.equal(other.$("#app").getAttribute("data-project"), "atelier");
-  assert.equal(other.$('[data-fold="old-pages"]').hasAttribute("open"), false, "another project's folds are its own");
-  two.$('[data-fold="old-pages"]').querySelector("summary").click();
-  assert.equal(two.$('[data-fold="old-pages"]').hasAttribute("open"), false, "closing is kept too");
+  assert.equal(other.$('[data-fold="strip-plan"]').hasAttribute("open"), false, "another project's folds are its own");
+  two.$('[data-fold="strip-plan"]').querySelector("summary").click();
+  assert.equal(two.$('[data-fold="strip-plan"]').hasAttribute("open"), false, "closing is kept too");
   two.close();
   const three = await open(t, dashboard, { storage });
-  assert.equal(three.$('[data-fold="old-pages"]').hasAttribute("open"), false, "the next visit finds it closed");
+  assert.equal(three.$('[data-fold="strip-plan"]').hasAttribute("open"), false, "the next visit finds it closed");
   assert.equal(json(await ask(dashboard, "/api/state")).stories.length, 4, "nothing was sent to the server for it");
 });

@@ -123,13 +123,17 @@ test("a secret in a retro log, a failed command and a hook's stderr is stored as
   }
 });
 
-test("the story panel shows an entry's cause, evidence and subject escaped, never a raw tag", () => {
-  const { logSection } = require(path.join(ROOT, "scripts", "dashboard", "panel-log.js"));
-  const evil = (name) => `${name}<img src=x onerror=alert(1)>`;
+test("the story window shows an entry's cause, evidence and subject escaped, never a raw tag", { timeout: 120000 }, async (t) => {
+  const { sample, patch, serve, openPage, words } = require("../helpers/new-board-sample");
+  const { where } = sample(t);
+  const evil = (name) => name + "<img src=x onerror=alert(1)>";
   const entry = { at: "2026-12-01T10:00:00.000Z", by: "hook", type: "retro", kind: "retro", text: evil("CAUSE"), signal: "red-check", subject: evil("SUBJECT"), evidence: evil("EVIDENCE"), count: 1 };
-  const html = logSection({ id: 1, stage: "todo", stageLog: [], log: [entry] }, { label: (stage) => stage, chips: {} });
-  assert.doesNotMatch(html, /<img/);
-  for (const name of ["CAUSE", "SUBJECT", "EVIDENCE"]) assert.ok(html.includes(`${name}&lt;img src=x onerror=alert(1)&gt;`), `${name} is shown, escaped`);
+  patch(where, 1, { log: [entry] });
+  const page = await openPage(t, await serve(t, where.main), "/story/1");
+  await page.until(() => page.$('[data-story-window="1"]'), 6000, "the story");
+  const window = page.$('[data-story-window="1"]');
+  assert.equal(window.querySelector("img"), null);
+  for (const name of ["CAUSE", "SUBJECT", "EVIDENCE"]) assert.ok(words(window).includes(evil(name)), name);
 });
 
 // ---- 5: one wait, one change

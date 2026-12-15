@@ -81,4 +81,4 @@ export function sayOf({ need, row }) {
 }
 
 /** The part's own address: a search and a filter stand in it (value 5) */
-export const FILTERS = [["needs", "Needs you"], ["failed", "Failed"], ["risky", "Risky changes"]];
+export const FILTERS = [["needs", "Needs you"], ["failed", "Failed"], ["risky", "Risky changes"], ["codex", "Codex"]];

@@ -6,7 +6,7 @@ import { Often } from "./Often.jsx";
 import { lostOf, nameOf, resultOf } from "./data.js";
 
 export function Checks({ state, store }) {
-  const [id, setId] = useState(null), [tab, setTab] = useState("all"), [query, setQuery] = useState(""), [often, setOften] = useState(false);
+  const [id, setId] = useState(() => new URLSearchParams(location.search).get("run")), [tab, setTab] = useState("all"), [query, setQuery] = useState(""), [often, setOften] = useState(false);
   const runs = (state.meta.checks || []).map((one) => lostOf(one, Date.now()));
   const initial = runs.find((run) => run.running) || runs.find((run) => resultOf(run) === "failed") || runs.find((run) => resultOf(run) !== "lost") || runs[0];
   const run = runs.find((one) => one.id === id) || initial;

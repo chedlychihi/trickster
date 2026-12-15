@@ -1,8 +1,4 @@
-// What the dashboard's pages read, from trickster's own stores in the clone's state folder (spec "Created / changed"):
-// the stories (store.js), the facts log, the running agents (<state>/agents-active.json, the agents-status hook's),
-// the check results (<state>/checks/*.json, one per `trickster check`: { at, lanes: [{ name, status, seconds, … }] })
-// and the session's hand-off. Read at each request; a file that is missing reads as nothing. Read-only but for the
-// story changes the page's buttons make. Tests: test/phase6-dashboard.test.js.
+// Read one dashboard state from story, fact, agent, job and check records. Project-neutral; no markup.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");

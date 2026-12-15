@@ -1,7 +1,4 @@
-// The story panel's POST routes (docs/specs/dashboard-part4-routes.md): add a step, tick one, save or clear the note,
-// Edit, add a picture; and the picture GET. Every write acts as `you`; `expect` is checked inside the store lock (Edit:
-// typedSet's own check). Part 3's actions.js keeps the Answer, triage and stop routes. Tests:
-// test/dashboard-part4-actions.test.js.
+// Story writes: validate fields and expected version under the store lock; pictures stay inside the state folder.
 const fs = require("node:fs");
 const path = require("node:path");
 const { withItem } = require("../story/stories");

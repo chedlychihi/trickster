@@ -1,12 +1,12 @@
-// #274: deadPid() of helpers/board3.js gives a pid no process can hold. An exited child's pid was reused under load
+// #274: deadPid() of helpers/new-api-sample.js gives a pid no process can hold. An exited child's pid was reused under load
 // (two unit lanes at once), so the dashboard saw the "dead" run alive and the Running now test went red.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const childProcess = require("node:child_process");
 
-const HELPER = require.resolve("./helpers/board3");
+const HELPER = require.resolve("./helpers/new-api-sample");
 
-/** board3 loaded fresh with child_process.spawn counting its calls; both restored after the test */
+/** new-api-sample loaded fresh with child_process.spawn counting its calls; both restored after the test */
 function countingSpawns(t) {
   const real = childProcess.spawn;
   const calls = [];

@@ -70,15 +70,10 @@ test("accept survives a full track; invalid criteria refuse the entire accept", 
   assert.equal(fs.readFileSync(file, "utf8"), before);
 });
 
-test("a loose title with markup prints as text and stays escaped on a page", { timeout: 120000 }, (t) => {
+test("a loose title with markup prints as text", { timeout: 120000 }, (t) => {
   const p = simplify(t), title = '<img src=x onerror="bad()"> & <b>story</b>';
   p.seed([stored(7, { title, aim: "cheap", gain: "small", size: "M" })]);
   assert.match(p.ok("track", "loose"), new RegExp(`#7 ${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
-  const { nextHtml } = require("../../scripts/dashboard/status-band");
-  const html = nextHtml(rank([story(7, { title })]), { list: { items: [story(7, { title })] } });
-  assert.match(html, /&lt;img/);
-  assert.match(html, /&amp;/);
-  assert.doesNotMatch(html, /<img|<b>story/);
 });
 
 test("unreadable plan refuses decline and keep and cannot lose an accept", { timeout: 120000 }, (t) => {

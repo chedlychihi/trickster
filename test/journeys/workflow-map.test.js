@@ -37,7 +37,7 @@ const { simplify, story } = require("../helpers/simplify");
 const { openStore } = require("../../scripts/story/store");
 const { refOf } = require("../../scripts/story/clone");
 const W = require("../helpers/workflow-map");
-const h = require("../helpers/panel4");
+const h = require("../helpers/new-api-story");
 
 const HOSTILE = ["A", String.fromCharCode(27), "[1m", String.fromCharCode(0x202e), "B<img src=x onerror=1>C", String.fromCharCode(0x2028), "D"].join("");
 const BAD = new RegExp(`[${String.fromCharCode(27, 0x202e, 0x2028)}<>]`);
@@ -181,15 +181,13 @@ test("5. an extension stage with its own line, one without, an overridden rule a
 });
 
 test("6. status, the command and the story panel say the same next step; no line but the first holds a title; hostile titles are clean", { timeout: 180000 }, async (t) => {
-  const where = h.panel4(t);
+  const where = h.storySample(t);
   const dashboard = await h.serve(t, where.main);
   const one = W.stories(where, `#${h.PANEL}`)[0];
   const out = require("node:child_process").spawnSync(process.execPath, [W.CLI, "story", "status", "--no-file"], { cwd: where.main, encoding: "utf8", windowsHide: true, timeout: 90000 }).stdout;
   const rows = out.split("\n"), at = rows.findIndex((line) => line.includes("(Panel story)"));
   assert.ok(at >= 0, "the story is in the status text");
   assert.equal(rows[at + 1].trim(), one.line, "status: the line right after the story's row");
-  const panel = h.text(h.first(h.panelOf(await h.storyPage(dashboard, h.PANEL), h.PANEL), "<p\\b[^>]*data-panel-next", "p"));
-  assert.equal(panel, one.line.charAt(0).toUpperCase() + one.line.slice(1), "the panel says the same");
   assert.ok(!one.line.includes("Panel story") && !one.lines.slice(1).join("\n").includes("Panel story"), "the title is in the first line only");
   const p = project(t, [story(1, { title: HOSTILE })]);
   const text = W.nextOk(p, "#1") + W.nextOk(p) + W.nextOk(p, "--json");

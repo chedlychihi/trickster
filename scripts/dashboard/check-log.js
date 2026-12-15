@@ -1,6 +1,4 @@
-// GET /api/checks/<id>/log/<n>?from=<byte> (docs/specs/new-dashboard-data.md, Spec value 4; #947): up to 64 KB of the part's log from a place, the
-// new place and whether the part still runs. A read for every program on this PC; nothing of the address is a path: the run's number has the
-// known form, n is a place of that run's record, and the file is <state>/checks/<id>.<n>.log built here. Tests: test/dashboard/check-log-address.test.js.
+// Bounded byte reads of a listed check log; paths and offsets are validated before any file is opened.
 const fs = require("node:fs");
 const path = require("node:path");
 const { RUN_ID, pendingLane, alive } = require("../lib/check-runs");
