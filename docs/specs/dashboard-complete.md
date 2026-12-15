@@ -105,4 +105,4 @@ Critic's 8 findings, with the owner's answers:
 - The Stop and write routes are not covered by the same-origin guard: taken, Collect and Hide require `sec-fetch-site: same-origin` with an Origin, keyed entries in `routes.js`, a cross-site test.
 - No threat model and values without tests: taken, the Threat model line and a test per value.
 - The document list exposes text to any local read: owner answer, fine, the folders hold nothing private (decision 8); the list is cached and paged.
-Owner: agreed 15-12, values e6c93f68, main 28fa6acce
+Owner: agreed 15-12, values c28bb110, main 28fa6acce
