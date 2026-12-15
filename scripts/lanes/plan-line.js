@@ -15,7 +15,7 @@ function planLine(ctx, opts = {}) {
   if (opts.light || opts.lane || opts.noPost || opts.story) throw new Error("--plan takes only --all");
   const { config, root } = ctx;
   const { loadBaseConfig } = require("../lib/config-base");
-  const table = loadBaseConfig(root).prGate.profiles;
+  const trusted = loadBaseConfig(root), table = trusted.prGate.profiles; // the BASE's: a PR can't choose its own systems (#957)
   const parallel = table[table.default].ci.parallel, pr = process.env.GITHUB_EVENT_NAME === "pull_request";
   const requested = ["1", "true"].includes(process.env.TRICKSTER_SERIAL);
   if ((!DEFAULT_CHECK.test(config.prGate.localCheck) || config.ui?.screenshotLane))
@@ -32,7 +32,11 @@ function planLine(ctx, opts = {}) {
   const bad = require("./plan").allLanes(config).find((lane) => lane.name === "_all" || !SAFE.test(lane.name));
   if (bad) throw new Error(`lane name ${JSON.stringify(bad.name)} must match [A-Za-z0-9._-]+`);
   const serial = requested || (!pr && !parallel);
-  return `lanes=${JSON.stringify(serial ? ["_all"] : plan.lanes.flatMap((lane) => lane.parts > 1 ? partNames(lane.name, lane.parts, require("./globs").expandLane(root, lane).count) : [lane.name]))}`;
+  const lanes = serial ? ["_all"] : plan.lanes.flatMap((lane) => lane.parts > 1 ? partNames(lane.name, lane.parts, require("./globs").expandLane(root, lane).count) : [lane.name]);
+  const event = process.env.GITHUB_EVENT_NAME, kind = pr ? (process.env.TRICKSTER_PR_DRAFT === "true" ? "build" : "pr") : event === "schedule" ? "nightly" : "main";
+  const { systems, source, note } = require("../lib/ci-systems").systemsFor({ config: trusted, variable: process.env.TRICKSTER_CI_SYSTEMS, check: kind });
+  console.error(`ci systems (${kind}): ${systems.join(", ")} (${source})${note ? `; ${note}` : ""}`);
+  return `lanes=${JSON.stringify(lanes)}\nsystems=${JSON.stringify(systems)}`;
 }
 
 module.exports = { planLine };

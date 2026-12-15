@@ -46,8 +46,9 @@ test("on: the result jobs keep the required names, always run and need the plan 
   for (const [name, own, other] of [[LINUX, "lanes-ubuntu", "lanes-windows"], [WINDOWS, "lanes-windows", "lanes-ubuntu"]]) {
     const block = byName(jobs, name);
     assert.ok(block, `a job named ${name} in ${Object.keys(jobs)}`);
-    // a pull request runs Ubuntu only (#865): the Windows result job exists on push, nightly and by hand
-    assert.match(block, name === LINUX ? /^    if: always\(\)$/m : /^    if: always\(\) && github\.event_name != 'pull_request'$/m, name);
+    // #957: the job is skipped only when the plan succeeded and left this system out
+    const system = name === LINUX ? "linux" : "windows";
+    assert.match(block, new RegExp(`^    if: always\\(\\) && \\(needs\\.plan\\.result != 'success' \\|\\| contains\\(needs\\.plan\\.outputs\\.systems, '${system}'\\)\\)$`, "m"), name);
     assert.doesNotMatch(block, /label/, name); // no skip on a label event: a skipped required result counts as Success (spec value 9)
     assert.match(block, new RegExp(`^    needs: \\[plan, ${own}\\]$`, "m"), name);
     assert.ok(!block.includes(other), `${name} must not need ${other}`);

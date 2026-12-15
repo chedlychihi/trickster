@@ -128,6 +128,10 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
 - `prGate.ci` says where the merge gate's checks run: `local` (default) or `github`, which needs
   `prGate.requiredChecks` to hold one of `check (ubuntu-latest)`, `check (windows-latest)`: that is the one required run (the pick); the other generated run never blocks (never waited for, red, cancelled or timed out), and both listed means both block. On `local` neither is listed, so neither blocks: the local check is the gate. `prGate.ciWaitMinutes` (1-120,
   default 30) bounds the wait for GitHub's checks.
+- `prGate.ciSystems: { build, pr, main, nightly, merge }` (#957, each `linux`, `windows` or both) says which systems a
+  draft, an open PR, the base and the nightly run on, and what a merge waits for. `trickster profile --ci
+  pr=linux,windows` (the owner's) changes it without a PR, `--ci default` undoes that. Defaults and rules:
+  [spec](specs/ci-systems.md).
 
 ## The GitHub route
 
@@ -182,9 +186,9 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   exists; step env `TRICKSTER_SERIAL` makes the plan print `["_all"]` for serial, otherwise the lane list. Push, nightly
   and by-hand runs read the base default profile's `ci.parallel`. Both shapes keep the result names and `ci-verdict`.
 - A run that is not required is not a gate: the merge does not wait for it and its result never blocks. Ship and
-  `merge <pr>` print it for the head: `green`, `red`, `cut` (the time limit), `cut (reason unknown)`, `missing` or, for Windows on a PR, `not run on pull requests` (#865), and
-  with a `missing` or `not run` the system's last finished result. The generated workflow runs Windows on pushes to main,
-  nightly and by hand, never on a PR, so it never waits or blocks a PR; list `check (windows-latest)` in `requiredChecks` and no PR run ever appears (the merge refuses after 2 minutes). The job limit is per system: the default profile's
+  `merge <pr>` print it for the head: `green`, `red`, `cut` (the time limit), `cut (reason unknown)`, `missing` or `off for this check`, and
+  with the last two the system's last finished result. By default the generated workflow runs Windows on pushes to main,
+  nightly and by hand, not on a PR (`prGate.ciSystems`). The job limit is per system: the default profile's
   `ci.minutes.linux` / `.windows`, else `prGate.ciJobMinutes`, else 30 and 60. Ship and merge run no lane on this route, so what only the unrequired system runs (on this repo: Windows
   path, process, shim and link code, some safety tests among them) can regress and merge unseen. Running `trickster
   check` on that system first is a convention nothing checks (#673).

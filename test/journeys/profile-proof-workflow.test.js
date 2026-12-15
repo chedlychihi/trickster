@@ -62,9 +62,9 @@ test("13: TRICKSTER_SERIAL=1 makes the plan one lane, _all; without it the plan 
   const p = changedA(t);
   const on = check(p, ["--plan"], serial);
   assert.equal(on.status, 0, out(on));
-  assert.equal(on.stdout.trim(), 'lanes=["_all"]');
+  assert.equal(on.stdout.split(/\r?\n/)[0], 'lanes=["_all"]');
   const off = check(p, ["--plan"]);
-  assert.equal(off.stdout.trim(), 'lanes=["A"]');
+  assert.equal(off.stdout.split(/\r?\n/)[0], 'lanes=["A"]');
 });
 
 // the config check already refuses a lane name that starts with "_" (lanes[].name must be a word), so the plan never sees one: a guard, it passes today
@@ -90,7 +90,7 @@ test("13: the variable does not bypass the refusal of a custom localCheck: the p
 test("15 forged label: the serial run of _all and the parallel plan cover the same lanes (a label can only change the shape)", { timeout: 240000 }, (t) => {
   const p = changedA(t);
   seed(p);
-  assert.equal(check(p, ["--plan"], serial).stdout.trim(), 'lanes=["_all"]', "serial names the one lane");
+  assert.equal(check(p, ["--plan"], serial).stdout.split(/\r?\n/)[0], 'lanes=["_all"]', "serial names the one lane");
   const lanes = JSON.parse(/lanes=(.*)/.exec(check(p, ["--plan"]).stdout)[1]);
   const run = check(p, ["--no-post"]);
   assert.equal(run.status, 0, out(run));
@@ -117,7 +117,7 @@ test("13b: the _all job approves, runs `check --no-post` for a pull request or a
     const [lane] = runs(block, /check --lane \$\{\{ matrix\.lane \}\} --no-post/);
     assert.match(lane.text, /_all/, "a lane job of a named lane is not the _all job");
   }
-  assert.match(jobs["lanes-windows"], /^    if: github\.event_name != 'pull_request'$/m, "Windows runs on push, nightly and by hand");
+  assert.match(jobs["lanes-windows"], /^    if: contains\(needs\.plan\.outputs\.systems, 'windows'\)$/m, "Windows runs when the plan names it (#957)");
 });
 
 // --- 15: ship sets the label ---------------------------------------------------------------------------------------------

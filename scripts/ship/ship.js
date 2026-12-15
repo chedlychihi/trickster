@@ -33,6 +33,19 @@ function options(args) {
   if (!result.title || !result.body) throw new Error('ship --title "<title>" --body <file> [--story <id>] [--base <branch>]');
   return result;
 }
+/** #957 value 5: the draft ran `build`; `pr` has a system it lacks: one full run through the label. An unread variable sets it too */
+function fullRun(ctx, repo, pr, gate, base) {
+  const CS = require("../lib/ci-systems");
+  if (CS.older(ctx.root, base)) return;
+  try {
+    const variable = CS.readVariable(ctx.root, repo);
+    const of = (check) => CS.systemsFor({ config: gate.config, variable, check }).systems;
+    if (of("pr").every((one) => of("build").includes(one))) return;
+  } catch (error) { console.log(`${error.message}: asking for a full run`); }
+  require("./full-check").label(ctx, repo, pr);
+  console.log("full check: label trickster-full-check set, a full run starts");
+}
+
 async function ship(ctx, opts) {
   const started = Date.now();
   let code = 1, sha = source(ctx.root).sha, lanes = [], reason;
@@ -159,6 +172,8 @@ async function ship(ctx, opts) {
       catch (error) { return stop(1, `Draft PR ready failed: ${error.message}; ship again`); }
       const View = require("../story/view"), view = View.readView(store.dir);
       View.writeView(store.dir, { ...view, prs: { ...view.prs, [pr.number]: { state: "OPEN", branch: ctx.branch } } });
+      try { if (github) fullRun(ctx, repo, pr, gate, base); }
+      catch (error) { return stop(1, `full check label failed: ${error.message}; trickster merge asks for the run again`); }
     }
     if (!github) post(ctx, sha);
     let kinds = {}; // the BASE's list sorts the checks (A7); unread (an install PR, base not fetched): today's text, no mark

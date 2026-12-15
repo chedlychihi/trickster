@@ -48,6 +48,6 @@ function strictNote(raw = {}) {
 const LOCAL = { full: "every lane runs on this PC", affected: "the affected lanes run on this PC", none: "nothing runs on this PC" };
 const REVIEW = { none: "no review", one: "one review", risky: "review by risk" };
 /** A profile's settings in words, with where to change them (docs/specs/setup-sweep.md, value 3) */
-const words = (name, { proof, local, ci, review }) => `Check profile ${name}: ${LOCAL[local]}; proof ${proof}, CI shape ${ci.parallel ? "parallel lane jobs" : "one serial job"}; with GitHub CI, ${ci.runs.join(" and ") || "nothing"} runs and ${ci.required.join(" and ") || "nothing"} blocks; ${REVIEW[review]}. Change it: trickster profile <name> (this clone), prGate.profiles in trickster.config.json (everyone).`;
+const words = (name, { proof, local, ci, review }, pr = ci.runs) => `Check profile ${name}: ${LOCAL[local]}; proof ${proof}, CI shape ${ci.parallel ? "parallel lane jobs" : "one serial job"}; with GitHub CI, ${(ci.runs.length && pr.join(" and ")) || "nothing"} runs and ${ci.required.join(" and ") || "nothing"} blocks; ${REVIEW[review]}. Change it: trickster profile <name> (this clone), prGate.profiles in trickster.config.json (everyone).`;
 
 module.exports = { NAMES, DEFAULTS, SCHEMA, withDefaults, errors, words, strictNote };

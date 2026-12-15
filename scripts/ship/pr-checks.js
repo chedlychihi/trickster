@@ -4,7 +4,7 @@
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const { ghRun, ghJson } = require("../lib/gh");
 const { HIDING } = require("../lanes/approval");
-const { DEFAULTS, kindOf } = require("../lib/config-ci");
+const { DEFAULTS, NAMES, kindOf } = require("../lib/config-ci");
 
 // names, buckets, links and gh's errors are GitHub's text: never printed with hidden characters
 const clean = (text) => String(text).replace(new RegExp(HIDING.source, "g"), "");
@@ -40,7 +40,7 @@ function readChecks(ctx, repo, number, { timeout, diagnostic = false } = {}) {
 function report(result, required = [], opts = null) {
   if (result.error) console.log(`PR checks: not read (${clean(result.error)})`);
   else if (!result.checks.length) console.log("PR checks: none yet");
-  else for (const one of result.checks) console.log(`PR check ${clean(one.name)}: ${clean(one.bucket)}${nonRequired(one, opts || {}) || ((!opts || Array.isArray(opts.list)) && one.bucket === "pending" && !required.includes(one.name)) ? " (not required)" : ""}`);
+  else for (const one of result.checks) console.log(one.bucket === "skipping" && NAMES.includes(one.name) ? `PR check ${clean(one.name)}: off for this check` : `PR check ${clean(one.name)}: ${clean(one.bucket)}${nonRequired(one, opts || {}) || ((!opts || Array.isArray(opts.list)) && one.bucket === "pending" && !required.includes(one.name)) ? " (not required)" : ""}`);
 }
 
 /** The refusal of a merge with a required check still running or not green (every entry of a name is read), or null;

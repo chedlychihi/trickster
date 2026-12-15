@@ -29,7 +29,7 @@ test("setup writes one fixed workflow with lane matrices and result jobs, PR, ma
   const { yml } = generated(t);
   assert.match(yml, /^name: trickster-ci\s*$/m);
   assert.match(yml, /^jobs:\n\s+plan:\s*$/m);
-  assert.match(yml, /^  lanes-windows:\n\s+needs: plan\n\s+if: github.event_name != 'pull_request'/m, "#865: Windows off pull requests");
+  assert.match(yml, /^  lanes-windows:\n\s+needs: plan\n\s+if: contains\(needs\.plan\.outputs\.systems, 'windows'\)/m, "#957: Windows only when the plan names it");
   for (const system of ["ubuntu", "windows"]) assert.match(yml, new RegExp(`^    runs-on: ${system}-latest$`, "m"));
   for (const trigger of ["pull_request", "push", "workflow_dispatch", "schedule"]) assert.match(yml, new RegExp(`^\\s+${trigger}:`, "m"), trigger);
   for (const minutes of [30, 60]) assert.match(yml, new RegExp(`timeout-minutes: ${minutes}`));
