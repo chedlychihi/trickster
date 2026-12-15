@@ -1,6 +1,5 @@
 import { useState } from "preact/hooks";
 import { Fold } from "../shared/Fold.jsx";
-import { Button } from "../shared/Button.jsx";
 import { time } from "./Runs.jsx";
 import { kindOf } from "../shared/kinds";
 
@@ -25,10 +24,14 @@ export function Life({ life = {}, data }) {
   </section>;
 }
 export function Contents({ row, data, checks, off, send }) {
+  const criteria = (data.doneWhen || []).map((text, index) => {
+    const steps = (data.steps || []).filter((step) => step.type === "task" && step.serves === index + 1 && (!step.resolution || step.resolution.kind === "done"));
+    return { text, done: (row.stage === "done" && data.resolution?.kind === "done") || (steps.length > 0 && steps.every((step) => step.done)) };
+  });
   return <>
-    {(data.doneWhen || []).length > 0 && <section data-done-when><h3>Done when <span>{data.doneWhen.length}</span></h3><div class="story-box">{data.doneWhen.map((line, n) => <p key={n}>{line}</p>)}</div></section>}
+    {criteria.length > 0 && <section data-done-when><h3>Done when <span>{criteria.filter((one) => one.done).length} of {criteria.length}</span></h3><div class="story-box">{criteria.map((one, n) => <label class="story-criterion" key={n}><input type="checkbox" checked={one.done} disabled aria-label={one.text} title="Finish the steps for this line." /><span>{one.text}</span></label>)}</div></section>}
     {(data.steps || []).length > 0 && <Fold name={`story:${row.id}:steps`} open summary={<h3>Steps <span>{data.steps.filter((step) => step.done).length} of {data.steps.length}</span></h3>}>
-      <div class="story-box">{data.steps.map((step) => <div data-step={step.n ?? step.id} key={step.n ?? step.id} class="story-step"><Button control="step-tick" off={off} onClick={() => send(`steps/${step.n ?? step.id}`, { done: !step.done })}>{step.done ? "✓" : "□"}</Button><span>{step.text}{step.answer && <small>{step.answer}</small>}</span></div>)}</div>
+      <div class="story-box">{data.steps.map((step) => <label data-step={step.id} key={step.id} class="story-step"><input type="checkbox" data-control="step-tick" aria-label={step.text} checked={step.done} disabled={off} onChange={(event) => { const box = event.currentTarget; send(`steps/${step.id}`, { done: box.checked }).catch(() => { box.checked = step.done; }); }} /><span>{step.text}{step.answer && <small>{step.answer}</small>}</span></label>)}</div>
     </Fold>}
     {checks.length > 0 && <Fold name={`story:${row.id}:checks`} summary={<h3>Last check <span>{checks[0].running ? "running" : checks[0].lanes.some((lane) => lane.status === "red") ? "failed" : "passed"}</span></h3>}><div class="story-box">{checks[0].lanes.map((lane) => <p key={lane.name}>{lane.name} · {lane.status}{lane.line ? `: ${lane.line}` : ""}</p>)}<a class="lk" href={`/runs/${encodeURIComponent(checks[0].id)}`}>Open the check</a></div></Fold>}
     <section data-win-notes><h3>Notes</h3>{data.note ? <div class="story-box"><p>{data.note.text}</p><small>{data.note.by} · {time(data.note.at)}</small></div> : <p class="hint">No notes yet</p>}</section>

@@ -58,7 +58,7 @@ module.exports = {
   },
   async "not-doing"(t) {
     const { page } = await opened(t);
-    return { page, click() { press(page, "not-doing"); H.part(page, "[data-confirm]").click(); } };
+    return { page, click() { press(page, "move"); press(page, "not-doing"); H.part(page, "[data-confirm]").click(); } };
   },
   async "codex-retry"(t) {
     let made, config, kept;

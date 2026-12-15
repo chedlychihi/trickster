@@ -6,7 +6,8 @@ const tokens = (n) => n == null ? "–" : n >= 1000000 ? `${Number((n / 1000000)
 export function Runs({ rows = [] }) {
   const [all, setAll] = useState(false);
   if (!rows.length) return null;
-  return <section data-runs><h3>Agent runs <span>{rows.length}</span><span class="run-total">{tokens(rows.reduce((sum, row) => sum + (row.written || 0), 0))} tokens written</span></h3>
+  const recorded = rows.filter((row) => row.written != null);
+  return <section data-runs><h3>Agent runs <span>{rows.length}</span><span class="run-total">{tokens(recorded.length ? recorded.reduce((sum, row) => sum + row.written, 0) : null)} tokens written</span></h3>
     <div class="story-runs"><div><span></span><span>Agent</span><span>Took</span><span title="Input plus cache write tokens">Read</span><span title="Output tokens">Written</span></div>
       {(all ? rows : rows.slice(0, 5)).map((row, i) => <div data-run={row.role} data-outcome={row.outcome} key={`${row.role}:${row.at}:${i}`} title={`${row.role}, ${row.outcome}`}>
         <Dot status={row.outcome === "running" ? "running" : row.outcome === "done" ? "green" : "red"} /><span class="run-agent">{row.role}<small>{time(row.at)} · {row.outcome}</small></span><span>{row.seconds == null ? "–" : span(row.seconds * 1000)}</span><span data-run-read title={row.read == null ? "Not recorded" : String(row.read)}>{tokens(row.read)}</span><span data-run-written title={row.written == null ? "Not recorded" : String(row.written)}>{tokens(row.written)}</span>

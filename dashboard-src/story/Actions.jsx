@@ -12,13 +12,14 @@ function base64(bytes) {
   }
   return out.join("");
 }
-function Form({ kind, row, data, send, close, off }) {
+function Form({ kind, row, data, send, close, off, onDirty, draftHint }) {
   const form = useRef(null), file = useRef(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
   useLayoutEffect(() => {
     // Initialize once: a live story refresh must leave what is being typed alone.
     if (kind === "edit") {
       form.current.querySelector('[data-field="title"]').value = data.title;
       form.current.querySelector('[data-field="details"]').value = data.details || "";
+      for (const [name, value] of Object.entries({ doneWhen: (data.doneWhen || []).join("\n"), kind: row.kind, milestone: row.milestone || "" })) form.current.querySelector(`[data-field="${name}"]`).value = value;
     }
     form.current.querySelector("input,textarea")?.focus();
   }, []);
@@ -29,7 +30,7 @@ function Form({ kind, row, data, send, close, off }) {
     const value = (name) => form.current.querySelector(`[data-field="${name}"]`).value;
     try {
       let verb = kind === "step" ? "steps" : kind === "picture" ? "pictures" : kind;
-      let fields = kind === "edit" ? { fields: { title: value("title"), details: value("details") } } : { text: kind === "picture" ? "" : value("text") };
+      let fields = kind === "edit" ? { fields: { title: value("title"), details: value("details"), doneWhen: value("doneWhen").split("\n").map((line) => line.trim()).filter(Boolean), kind: value("kind"), milestone: value("milestone") } } : { text: kind === "picture" ? "" : value("text") };
       if (kind === "picture") {
         const chosen = file.current?.files?.[0];
         if (!chosen) throw new Error("Choose a picture first.");
@@ -39,28 +40,34 @@ function Form({ kind, row, data, send, close, off }) {
       await send(verb, fields); close();
     } catch (reason) { setError(reason.message); } finally { setBusy(false); }
   };
-  return <form class="story-form" data-form={kind} ref={form} onSubmit={submit} onKeyDown={(event) => { if (event.ctrlKey && event.key === "Enter") submit(event); }}>
-    <h3>{kind === "edit" ? "Edit story" : `Add ${kind}`}</h3>
-    {kind === "edit" ? <><label>Title<input data-field="title" maxLength={120} required /></label><label>Details<textarea data-field="details" maxLength={60000} rows={6} /></label></>
+  return <form class="story-form" data-form={kind} ref={form} onSubmit={submit} onInput={() => onDirty(true)} onChange={() => onDirty(true)} onKeyDown={(event) => { if (event.ctrlKey && event.key === "Enter") submit(event); }}>
+    <h3>{kind === "edit" ? `Edit story #${row.id}` : `Add ${kind}`}</h3>
+    {kind === "edit" ? <><label>Title<input data-field="title" maxLength={120} required /></label><label>Short description, shown on the card<textarea data-field="details" maxLength={80} rows={3} /></label><label>Done when, one per line<textarea data-field="doneWhen" rows={4} /></label><div class="story-edit-fields"><label>Kind<select data-field="kind">{[...new Set(["feature", "fix", "chore", "docs", row.kind])].map((name) => <option key={name} value={name}>{name}</option>)}</select></label><label>Bigger story<input data-field="milestone" /></label></div></>
       : kind === "picture" ? <label>Picture<input ref={file} data-field="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" /></label>
         : <label>{kind === "note" ? "Note" : "Step"}<textarea data-field="text" maxLength={2000} rows={4} required /></label>}
     {error && <p class="err" role="alert">{error}</p>}
+    {draftHint && <p class="hint" role="status">{draftHint}</p>}
     <div class="btns"><button type="button" class="btn" onClick={close}>Cancel</button><button type="submit" class="btn" data-kind="primary" data-submit disabled={busy || off} onClick={submit}>{kind === "edit" ? "Save" : "Add"}</button></div>
   </form>;
 }
-export function Actions({ row, data, queue, send, off, open, setOpen }) {
+export function Actions({ row, data, queue, send, off, open, setOpen, closeForm, onDirty, draftHint }) {
   const held = (said, verb, body) => { queue.add({ id: row.id, said, address: `/api/stories/${row.id}/${verb}`, body: { ...body, expect: row.updatedAt } }); setOpen(""); };
+  const pending = ["held", "sending"].includes(queue.get(row.id)?.state);
+  const openSteps = (data.steps || []).filter((step) => !step.done);
+  const running = data.runs?.some((run) => run.outcome === "running");
+  const cannotClose = Boolean(off || pending || openSteps.length || running);
+  const stage = row.hold ? "hold" : row.stage;
+  const current = MOVES.find(([name]) => name === stage)?.[1] || stage;
   return <>
     <footer class="story-foot">
-      <Button control="add" off={off} onClick={() => setOpen(open === "add" ? "" : "add")} />
-      {row.stage !== "done" && <Button control="not-doing" tone="red" off={off} onClick={() => setOpen("confirm")} />}
-      <Button control="move" off={off} onClick={() => setOpen(open === "move" ? "" : "move")} />
+      <div class="story-menu-anchor"><Button control="add" off={off} onClick={() => setOpen(open === "add" ? "" : "add")} />
+        {open === "add" && <div class="story-menu" role="menu" aria-label="Add">{["note", ...(!["inbox", "done"].includes(row.stage) ? ["step"] : []), "picture"].map((kind) => <Button key={kind} control={`add-${kind}`} off={off} onClick={() => setOpen(kind)} />)}</div>}
+      </div>
+      <div class="story-menu-anchor"><Button control="move" off={off || pending} onClick={() => setOpen(open === "move" ? "" : "move")}>Move to…</Button>
+        {open === "move" && <div class="story-menu" role="menu" aria-label="Move to"><h4>Now in {current}</h4>{MOVES.map(([name, label]) => <button type="button" data-move={name} role="menuitemradio" aria-checked={stage === name} disabled={off || pending} key={name} onClick={() => name === stage ? setOpen("") : held(`Moved to ${label}`, "stage", { stage: name })}><span class="menu-tick">{stage === name ? "✓" : ""}</span>{label}</button>)}<Button control="not-doing" tone="red" off={off || pending} onClick={() => setOpen("confirm")} /></div>}
+      </div>
     </footer>
-    {open && <div class="story-action">
-      {open === "add" && <div class="btns">{["note", ...(!["inbox", "done"].includes(row.stage) ? ["step"] : []), "picture"].map((kind) => <Button key={kind} control={`add-${kind}`} off={off} onClick={() => setOpen(kind)} />)}</div>}
-      {open === "move" && <div role="menu" aria-label="Move to">{MOVES.map(([stage, label]) => <button type="button" class="btn" data-move={stage} role="menuitemradio" aria-checked={row.stage === stage} disabled={off} key={stage} onClick={() => held(`Moved to ${label}`, "stage", { stage })}>{label}</button>)}</div>}
-      {open === "confirm" && <><h3>Not doing this story?</h3><p>Close #{row.id} ({row.title}) as not doing.</p><div class="btns"><button type="button" class="btn" data-cancel onClick={() => setOpen("")}>Keep it as it is</button><button type="button" class="btn" data-tone={kindOf("button", "tones", "red")} data-confirm disabled={off} onClick={() => held("Not doing", "not-doing", {})}>Not doing</button></div></>}
-      {["note", "step", "picture", "edit"].includes(open) && <Form key={open} kind={open} row={row} data={data} send={send} close={() => setOpen("")} off={off} />}
-    </div>}
+    {open === "confirm" && <div class="story-confirm-scrim"><div class="story-confirm" data-confirm-dialog role="dialog" aria-modal="true" aria-label={`Close #${row.id} as not doing?`}><h3>Close #{row.id} as not doing?</h3><p>The story closes. Its work stays saved, and you can bring it back.</p>{openSteps.length > 0 && <p class="err">#{row.id} has {openSteps.length} open steps: resolve each with trickster story resolve {row.id}.&lt;step&gt; &lt;kind&gt; before closing.</p>}{running && <p class="err">Stop the running agent or job before closing this story.</p>}<div class="btns"><button type="button" class="btn" data-cancel onClick={() => setOpen("")}>Keep it as it is</button><button type="button" class="btn" data-tone={kindOf("button", "tones", "red")} data-confirm ref={(el) => el?.toggleAttribute("disabled", cannotClose)} onClick={() => !cannotClose && held("Not doing", "not-doing", {})}>Close as not doing</button></div></div></div>}
+    {["note", "step", "picture", "edit"].includes(open) && <div class="story-action"><Form key={open} kind={open} row={row} data={data} send={send} close={closeForm} off={off} onDirty={onDirty} draftHint={draftHint} /></div>}
   </>;
 }

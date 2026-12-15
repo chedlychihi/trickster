@@ -75,6 +75,10 @@ class Node {
   click() {
     if (this.hasAttribute?.("disabled")) return false;
     const go = this.dispatchEvent(new FakeEvent("click", { bubbles: true, cancelable: true }));
+    if (go && this.localName === "input" && this.getAttribute("type") === "checkbox") {
+      this.checked = !this.checked;
+      this.dispatchEvent(new FakeEvent("change", { bubbles: true }));
+    }
     const box = this.localName === "summary" ? this.parentElement : null;
     if (go && box?.localName === "details") { box.toggleAttribute("open"); box.dispatchEvent(new FakeEvent("toggle")); } // a browser's own default; "toggle" does not bubble
     return go;
@@ -127,6 +131,7 @@ class Element extends Node {
   constructor(doc, name, ns) {
     super(doc, 1, ns ? name : name.toUpperCase());
     Object.assign(this, { localName: ns ? name : name.toLowerCase(), tagName: ns ? name : name.toUpperCase(), namespaceURI: ns || "http://www.w3.org/1999/xhtml", attrs: {} });
+    if (this.localName === "input") this.checked = false;
     this.style = { cssText: "", setProperty: (k, v) => { this.style[k] = v; this.touched(); }, removeProperty: (k) => { delete this.style[k]; this.touched(); } };
     const self = this;
     this.classList = {

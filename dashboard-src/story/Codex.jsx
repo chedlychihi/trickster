@@ -6,6 +6,7 @@ import { ago } from "../board/words.js";
 
 function File({ file, n, id }) {
   const [text, setText] = useState(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  const slash = file.path.lastIndexOf("/") + 1;
   const load = async () => {
     if (text !== null || busy) return;
     setBusy(true); setError("");
@@ -16,8 +17,8 @@ function File({ file, n, id }) {
     } catch (reason) { setError(reason.message); } finally { setBusy(false); }
   };
   return <details data-file={n} data-fold={`story:${id}:file:${n}`} ref={(el) => { keepFold(el); if (el?.open && text === null && !error) load(); }} onToggle={(event) => { if (event.currentTarget.open) load(); }}>
-    <summary onClick={() => load()}><span>›</span><span class="file-name" title={file.path}>{file.path}</span><small>{file.kind === "changed" ? "" : file.kind}</small><span class="plus">{file.added ? `+${file.added}` : ""}</span><span class="minus">{file.removed ? `−${file.removed}` : ""}</span></summary>
-    {error ? <div class="err" role="alert">{error}<button type="button" class="btn" onClick={load}>Try again</button></div> : <pre class="story-diff" data-diff>{text ?? "Reading the change…"}</pre>}
+    <summary onClick={() => load()}><span class="file-chevron">›</span><span class="file-name" title={file.path}><span>{file.path.slice(0, slash)}</span>{file.path.slice(slash)}</span><small>{file.kind === "changed" ? "" : file.kind}</small><span class="plus">{file.added ? `+${file.added}` : ""}</span><span class="minus">{file.removed ? `−${file.removed}` : ""}</span></summary>
+    {error ? <div class="err" role="alert">{error}<button type="button" class="btn" onClick={load}>Try again</button></div> : <pre class="story-diff" data-diff>{text === null ? "Reading the change…" : text.split("\n").map((line, at) => <span key={at} data-diff-line={line.startsWith("@@") || /^(diff |index |--- |\+\+\+ )/.test(line) ? "hunk" : line.startsWith("+") ? "added" : line.startsWith("-") ? "removed" : "context"}>{line}{"\n"}</span>)}</pre>}
   </details>;
 }
 export function Codex({ job, id, reload, now }) {

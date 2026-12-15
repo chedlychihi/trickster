@@ -41,8 +41,6 @@ function addStep(store, id, body, now) {
   const result = changeOne(store, id, body.expect, now, (item, at) => {
     if (NO_STEP[item.stage]) return refused(409, `#${id} is ${NO_STEP[item.stage]}: a new step goes to the Inbox`);
     const changed = changeStep(item, { add: text, type: body.type || "task", serves: body.serves ?? 1 }, { now: at, by: "you", lines: item.doneWhen?.length ? item.doneWhen : store.read().items.find((one) => one.id === item.parent)?.doneWhen || [] });
-    // The dashboard numbers a newly added step as n; id remains the story tools' canonical number.
-    if (changed.item) changed.item.steps = changed.item.steps.map((step) => step.id === changed.item.nextStep - 1 ? { ...step, n: step.id } : step);
     return changed;
   });
   return result.error ? result : { ...result, step: result.item.nextStep - 1 };

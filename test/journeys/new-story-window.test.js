@@ -124,7 +124,8 @@ test("Add: a note, a step and a picture are written through their addresses; a s
   await addOne("step", (form) => type(page, form.querySelector('[data-field="text"]'), "Round once"));
   await sent(page, "/api/stories/1/steps");
   assert.equal(story(where, 1).steps.at(-1).text, "Round once");
-  const n = story(where, 1).steps.at(-1).n;
+  assert.equal(Object.hasOwn(story(where, 1).steps.at(-1), "n"), false, "only the canonical step id is stored");
+  const n = story(where, 1).steps.at(-1).id;
   (await shown(page, `[data-step="${n}"]`)).querySelector('[data-control="step-tick"]').click();
   await sent(page, `/api/stories/1/steps/${n}`);
   assert.equal(story(where, 1).steps.at(-1).done, true);
@@ -158,11 +159,13 @@ test("Edit saves the title and the details; Move to writes the new place", { tim
 test("Not doing asks first: cancelled, nothing happens; confirmed, the story closes as not doing", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   const page = await windowOf(t, dashboard, 1);
+  await click(page, '[data-control="move"]');
   await click(page, '[data-control="not-doing"]');
   await page.until(() => page.$("[data-confirm]"), 6000, "the question before it closes");
   page.$("[data-cancel]").click();
   await page.advance(12000);
   assert.deepEqual(page.writes(), []);
+  await click(page, '[data-control="move"]');
   await click(page, '[data-control="not-doing"]');
   await page.until(() => page.$("[data-confirm]"));
   page.$("[data-confirm]").click();
