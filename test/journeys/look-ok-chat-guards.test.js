@@ -75,7 +75,8 @@ test("a hook that cannot read its input or its project never blocks the prompt",
   const p = asked(t);
   let said = hook(p, "Look OK", {}, { input: "this is not json" });
   assert.equal(said.status, 0); none(p, "unreadable input");
-  said = hook(p, "Look OK", {}, { dir: path.join(p.dir, "no such project é") });
+  const bare = path.join(p.dir, "no such project é"); fs.mkdirSync(bare); // a folder that is no project (a missing cwd cannot start any child)
+  said = hook(p, "Look OK", {}, { dir: bare });
   assert.equal(said.status, 0); none(p, "unreadable project");
   assert.equal(hook(p, "Look OK", {}, { input: "" }).status, 0);
 });

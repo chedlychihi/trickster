@@ -91,13 +91,6 @@ function securityAt(pr, story, store, { file, why }, unread, carry, held) {
   throw new Error(why === "risky route" ? `risky route needs the security-reviewer's APPROVED at ${sha}${AC.behind(store, story)}` : `#${story.id} ${touches}: run the security-reviewer on PR head ${sha}${AC.behind(store, story)}, then merge again`);
 }
 
-/** The owner's shortest way to the Look OK: the dashboard has its button only on a Your look card */
-function lookWay(story) {
-  if (story.stage === "look") return "press Look OK on its card on the dashboard";
-  // the fallback is always named: this process's PATH (Claude Code adds the plugin's trickster) says nothing about the owner's terminal
-  return `the owner records it: trickster story fact ${story.id} look-ok --by you; no trickster in your terminal: run trickster setup --shim in Claude Code first`;
-}
-
 /** Every check `merge <pr>` makes before its gate (and a train's ready rule: `approved` too); throws the first refusal */
 function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show = false, wait = false } = {}) {
   openHead(pr);
@@ -112,8 +105,8 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) throw new Error(format.errors.join("\n"));
   if (story && needsTests(story, gate.config)) testsFirstAtHead(ctx, gate, store, story, pr);
-  if (story && gate.config.ui?.lookStep && needsLook(files, gate.config) && !hasFact(store, story.id, "look-ok", "you"))
-    throw new Error(`#${story.id} needs the user's Look OK before merge (${lookWay(story)}; an agent's is refused)`);
+  const look = story && gate.config.ui?.lookStep && needsLook(files, gate.config) ? require("./look-gate").lookRefusal(store, story, pr) : null; // #962: the stale rule and the chat way
+  if (look) throw new Error(look);
   const carry = AC.atGate(ctx, gate, store, story, pr); // #611: an approval carried over a clean merge of the base
   if ((profile.knobs.review === "risky" && (story || profile.source === "forced")) || story?.route?.path === "risky") securityAt(pr, story, store, profile, unread, carry, () => story && AC.securityCarried(ctx, gate, store, story, pr));
   // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held

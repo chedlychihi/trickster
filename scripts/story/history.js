@@ -36,12 +36,16 @@ function displayOf(stage, facts) {
     const last = [...facts].reverse().find((fact) => ["look-asked", "look-ok"].includes(fact.kind));
     return last?.kind === "look-asked" ? "look" : "merge";
   }
-  if (stage !== "doing") return stage;
+  if (!["todo", "doing"].includes(stage)) return stage;
+  // a story with no PR yet can be in its look too (#962): its newest ask, when no answer or later work follows it
   for (const fact of [...facts].reverse()) {
+    if (fact.kind === "look-asked") return "look";
+    if (fact.kind === "look-ok") break;
+    if (stage === "todo") continue;
     if (["agent-started", "agent-resumed"].includes(fact.kind) && own(ROLE, fact.data?.role)) return ROLE[fact.data.role];
     if (own(WORD, fact.kind)) return WORD[fact.kind];
   }
-  return "doing";
+  return stage;
 }
 
 /** The time the story's agent started (its latest start fact), when an agent is on it */
