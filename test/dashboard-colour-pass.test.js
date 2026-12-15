@@ -7,6 +7,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { fixture, lib, until, ROOT } = require("./helpers/dashboard-live");
 
+const WINDOW_MS = 400; // long enough for several 60 ms polls
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const FAKE_GH = path.join(ROOT, "test", "helpers", "fake-gh.js");
 const calls = (file) => (fs.existsSync(`${file}.calls`) ? fs.readFileSync(`${file}.calls`, "utf8").split("\n").filter(Boolean).map(JSON.parse) : [])
   .filter((args) => args[0] === "pr" && args[1] === "list");
@@ -58,14 +60,14 @@ test("reads repeat only while a stream is open", { timeout: 60000 }, async (t) =
   const read = prs(where, { everyMs: 60 });
   t.after(() => read.idle());
   await read.start();
-  await new Promise((resolve) => setTimeout(resolve, 400));
+  await pause(WINDOW_MS);
   assert.equal(calls(where.file).length, 1, "no stream: no read after the one at start");
   read.open();
   await until(() => calls(where.file).length >= 3);
   read.idle();
-  await new Promise((resolve) => setTimeout(resolve, 200)); // a read already running may end
+  await pause(WINDOW_MS); // a read already running may end
   const after = calls(where.file).length;
-  await new Promise((resolve) => setTimeout(resolve, 400));
+  await pause(WINDOW_MS);
   assert.equal(calls(where.file).length, after, "no read after the last stream closed");
 });
 
