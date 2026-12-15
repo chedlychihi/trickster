@@ -16,6 +16,11 @@ function codexOf(job) {
   }
   return data;
 }
+// The owner reads this before a collect with no sandbox: a cut diff says so.
+function cut(text) {
+  const lines = text.split("\n");
+  return lines.length <= 2000 ? text : [...lines.slice(0, 1999), `… ${lines.length - 1999} more lines not shown: open Full change`].join("\n");
+}
 function fileDiff(state, rawId, params) {
   const job = state.jobs.find((one) => String(one.id) === rawId);
   if (!job) return { status: 404, body: { error: "No Codex job" } };
@@ -24,7 +29,7 @@ function fileDiff(state, rawId, params) {
   if (job.state !== "done") return { status: 409, body: { error: "The job has no change to read" } };
   try {
     const file = jobChanges(job)[Number(n)];
-    return file ? { status: 200, body: { text: file.diff.split("\n").slice(0, 2000).join("\n") } } : { status: 404, body: { error: "No such file in the job" } };
+    return file ? { status: 200, body: { text: cut(file.diff) } } : { status: 404, body: { error: "No such file in the job" } };
   } catch (error) { return { status: 409, body: { error: error.message } }; }
 }
 module.exports = { codexOf, fileDiff, jobChanges };

@@ -101,6 +101,7 @@ test("a file's diff is its own, at most 2,000 lines, read once for a finished jo
   assert.match(json(answer).text, /^\+three$/m);
   assert.doesNotMatch(json(answer).text, /gone\.txt|long\.txt/, "one file only");
   assert.ok(json(await diff(dashboard, at("long.txt"))).text.split("\n").length <= 2000);
+  assert.match(json(await diff(dashboard, at("long.txt"))).text.split("\n").at(-1), /\d+ more lines not shown/, "a cut diff says so");
   made.put("keep.txt", "changed after the job ended\n");
   assert.equal(json(await diff(dashboard, at("keep.txt"))).text, json(answer).text, "kept");
 });
