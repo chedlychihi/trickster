@@ -1,5 +1,10 @@
 [
   { "id": "retry", "label": "Try now", "method": "GET", "address": "/api/state", "key": false },
+  { "id": "idea", "label": "+ Idea", "method": "POST", "address": "/api/stories", "key": true },
+  { "id": "idea-todo", "label": "To do", "method": "POST", "address": "/api/inbox/<id>/triage", "key": true },
+  { "id": "idea-no", "label": "Not doing", "method": "POST", "address": "/api/inbox/<id>/triage", "key": true },
+  { "id": "idea-same", "label": "Same as…", "method": "POST", "address": "/api/inbox/<id>/triage", "key": true },
+  { "id": "idea-later", "label": "Later", "method": "POST", "address": "/api/inbox/<id>/triage", "key": true },
   { "id": "answer", "label": "Send answer", "method": "POST", "address": "/api/stories/<id>/answer", "key": true },
   { "id": "look-ok", "label": "Looks good", "method": "POST", "address": "/api/story/<id>/look", "key": true },
   { "id": "look-changes", "label": "Needs changes", "method": "POST", "address": "/api/story/<id>/look", "key": true },

@@ -8,7 +8,7 @@ const path = require("node:path");
 const { statusProject, serve, ask, byAttr, oneByAttr, attr, text, stamp, lib } = require("../helpers/status-band");
 
 const T = { timeout: 120000 };
-const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
+const get = async (dashboard, route = "/old") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 const page = async (t, where) => get(await serve(t, where.main));
 const summaryOf = (element) => /<summary\b[\s\S]*?<\/summary>/.exec(element)?.[0] || "";
 const agents = (where, list) => fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify(list));

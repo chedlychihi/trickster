@@ -23,7 +23,7 @@ test("events: hello first with version and boot, matching the page's body; a pin
   assert.equal(reader.events[0].event, "hello");
   const { version, boot } = reader.events[0].data;
   assert.ok(version && boot, "hello carries version and boot");
-  const page = (await ask(dashboard, "/")).body;
+  const page = (await ask(dashboard, "/old")).body;
   assert.match(page, new RegExp(`<body[^>]*data-version="${version.replace(/[|.]/g, "\\$&")}"`));
   assert.match(page, new RegExp(`<body[^>]*data-boot="${boot}"`));
   assert.match(page, /<script src="\/assets\/live\.js"><\/script>/);
@@ -109,7 +109,7 @@ const FLAT = ["card-1", "card-3", "col-todo", "col-building"];
 test("parts: each id answers the same outerHTML as that element of the full page", async (t) => {
   const where = fixture(t, { extra: withExtensions });
   const dashboard = await serve(t, where.main);
-  const board = (await ask(dashboard, "/")).body;
+  const board = (await ask(dashboard, "/old")).body;
   for (const id of IDS) {
     const answer = await ask(dashboard, `/api/part/${id}`);
     assert.equal(answer.status, 200, id);
@@ -117,7 +117,7 @@ test("parts: each id answers the same outerHTML as that element of the full page
     if (id === "done") assert.match(partOf(board, id), /^<div data-part="[a-z]+" data-lazy=/, `${id}: the page holds the counts, the part the rows (#659)`);
     else assert.equal(answer.body, partOf(board, id), id);
   }
-  const flat = (await ask(dashboard, "/?group=off")).body;
+  const flat = (await ask(dashboard, "/old?group=off")).body;
   for (const id of FLAT) {
     const answer = await ask(dashboard, `/api/part/${id}?group=off`);
     assert.equal(answer.status, 200, id);
@@ -144,7 +144,7 @@ test("parts: the needs-you popover (top-needs, #342) exists when empty; a hostil
   const empty = await ask(dashboard, "/api/part/top-needs");
   assert.equal(empty.status, 200);
   assert.match(empty.body, /^<div\b[^>]*\sdata-part="top-needs"/);
-  assert.equal(partOf((await ask(dashboard, "/")).body, "top-needs"), empty.body);
+  assert.equal(partOf((await ask(dashboard, "/old")).body, "top-needs"), empty.body);
 });
 
 test("parts: a removed story, card-0, card-1e3 and __proto__ are 404; a drawer that throws is 500 and the stream lives", async (t) => {

@@ -25,7 +25,7 @@ function withPictures(t, options) {
   where.patch(8, { steps: [{ id: 1, text: "Look", done: false }], nextStep: 2 });
   return { where, names };
 }
-const page = async (t, options) => { const fixture = withPictures(t, options); const dashboard = await serve(t, fixture.where.main); return { ...fixture, dashboard, html: (await ask(dashboard, "/")).body }; };
+const page = async (t, options) => { const fixture = withPictures(t, options); const dashboard = await serve(t, fixture.where.main); return { ...fixture, dashboard, html: (await ask(dashboard, "/old")).body }; };
 
 test("a card draws no picture and no count; its in-place peek holds the last 3 for board-peek.js to draw", { timeout: 120000 }, async (t) => {
   const { html, names } = await page(t);
@@ -44,7 +44,7 @@ test("every card picture is served by GET /api/pictures/<name>; a hostile file n
   assert.equal(got.status, 200, shot);
   assert.match(got.type, /^image\/png/);
   where.patch(13, { pictures: [{ path: path.join(where.dir, "pictures", '"><script>alert(1)</script>.png'), by: "you" }] });
-  const hostile = (await ask(dashboard, "/")).body;
+  const hostile = (await ask(dashboard, "/old")).body;
   assert.doesNotMatch(hostile, /<script>alert/);
   assert.doesNotMatch(hostile, /data-src="[^"]*[\\:][^"]*"/, "never a file path");
 });

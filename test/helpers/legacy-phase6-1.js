@@ -17,13 +17,13 @@ test("a Host other than 127.0.0.1 or localhost on this port → 403; both own na
   const port = dashboard.address().port;
   // (an empty Host cannot be sent: Node's client puts its own in)
   for (const host of ["evil.example", `evil.example:${port}`, `127.0.0.1:${port + 1}`, "localhost", `127.0.0.2:${port}`, `localhost.evil.example:${port}`]) {
-    assert.equal((await ask(dashboard, "/", { host })).status, 403, `Host ${host}`);
+    assert.equal((await ask(dashboard, "/old", { host })).status, 403, `Host ${host}`);
   }
-  assert.equal((await ask(dashboard, "/", { host: `localhost:${port}` })).status, 307); // sent on to 127.0.0.1 (#900)
-  assert.equal((await ask(dashboard, "/", { host: `127.0.0.1:${port}` })).status, 200);
+  assert.equal((await ask(dashboard, "/old", { host: `localhost:${port}` })).status, 307); // sent on to 127.0.0.1 (#900)
+  assert.equal((await ask(dashboard, "/old", { host: `127.0.0.1:${port}` })).status, 200);
   // pinned: a trailing-dot name and IPv6 loopback are other names; the host's case does not matter
-  for (const host of [`localhost.:${port}`, `[::1]:${port}`]) assert.equal((await ask(dashboard, "/", { host })).status, 403, `Host ${host}`);
-  assert.equal((await ask(dashboard, "/", { host: `LOCALHOST:${port}` })).status, 307);
+  for (const host of [`localhost.:${port}`, `[::1]:${port}`]) assert.equal((await ask(dashboard, "/old", { host })).status, 403, `Host ${host}`);
+  assert.equal((await ask(dashboard, "/old", { host: `LOCALHOST:${port}` })).status, 307);
 });
 
 test("bad requests: an unknown stage → 400, a body over 16 KB → 413, a JSON body that is no object → 400, /assets/__proto__ → 404", async (t) => {
@@ -38,7 +38,7 @@ test("bad requests: an unknown stage → 400, a body over 16 KB → 413, a JSON 
   const proto = await ask(dashboard, "/assets/__proto__");
   assert.equal(proto.status, 404);
   assert.doesNotMatch(proto.body, /scripts[\\/]+dashboard/i, "no install path in the answer");
-  assert.equal((await ask(dashboard, "/")).status, 200, "the server still serves");
+  assert.equal((await ask(dashboard, "/old")).status, 200, "the server still serves");
 });
 
 test("a dashboard move obeys the same gate as trickster story set: a fact-decided stage and an open sub-task are refused", async (t) => {
@@ -67,10 +67,10 @@ test("a foreign Origin → 403 on a GET and a POST, even with the token", async 
   const dashboard = await serve(t, where.main);
   const port = dashboard.address().port;
   for (const origin of ["http://evil.example", `http://127.0.0.1:${port + 1}`, "null", `https://127.0.0.1:${port}`]) {
-    assert.equal((await ask(dashboard, "/", { origin })).status, 403, `GET Origin ${origin}`);
+    assert.equal((await ask(dashboard, "/old", { origin })).status, 403, `GET Origin ${origin}`);
     assert.equal((await ask(dashboard, "/api/stories", { method: "POST", origin, token: TOKEN, body: { text: "From afar" } })).status, 403, `POST Origin ${origin}`);
   }
-  assert.equal((await ask(dashboard, "/", { origin: `http://localhost:${port}` })).status, 200);
+  assert.equal((await ask(dashboard, "/old", { origin: `http://localhost:${port}` })).status, 200);
   assert.ok(!where.store.read().items.some((item) => item.title === "From afar"), "nothing added from a foreign page");
 });
 
@@ -98,8 +98,8 @@ test("every POST needs the start token: none or a wrong one → 403, nothing wri
 test("the page holds no key: its buttons use the key the browser keeps; every start reads the clone's one key (#900)", async (t) => {
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
-  assert.doesNotMatch(await html(dashboard, "/"), /data-token/);
-  assert.ok(!(await html(dashboard, "/")).includes(TOKEN), "the key is not in the page");
+  assert.doesNotMatch(await html(dashboard, "/old"), /data-token/);
+  assert.ok(!(await html(dashboard, "/old")).includes(TOKEN), "the key is not in the page");
   const { createDashboard } = lib("dashboard", "server.js");
   const again = createDashboard({ root: where.main, port: 0 });
   await again.listen();
@@ -122,7 +122,7 @@ test("no route approves lane commands or changes approvals", async (t) => {
 test("story text is escaped on every page: titles, needs, steps, details, an agent's doing and a check's output", async (t) => {
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
-  for (const route of ["/", "/todo", "/story/2", "/checks", "/runs", "/runs/2000-new"]) {
+  for (const route of ["/old", "/todo", "/story/2", "/checks", "/runs", "/runs/2000-new"]) {
     const page = await html(dashboard, route);
     assert.doesNotMatch(page, /<img src=x/i, route);
     assert.doesNotMatch(page, /<script>(alert|step)/i, route);
@@ -163,7 +163,7 @@ test("registry: a stage extension sits right after its core stage; one replacing
 test("Board: the stage extension's column follows its core stage's; a done story without its end fact waits there", async (t) => {
   const where = fixture(t, { extensions: [{ kind: "fact", name: "deployed" }, { kind: "stage", name: "Waiting for deploy", after: "merge", endsWith: "deployed" }] });
   const dashboard = await serve(t, where.main);
-  const page = await html(dashboard, "/");
+  const page = await html(dashboard, "/old");
   // rewritten for part 3 (dashboard-part3.md, "Columns", "After merge"): an extension stage after Merge is a lane of After merge
   // rewritten for #342 (board-redesign.md "Done fold"): Done is the Board's Done fold, After merge keeps the extension lanes
   const merged = (body) => body.slice(body.indexOf('data-part="after-merge"'), body.indexOf('data-part="col-hold"'));
@@ -173,7 +173,7 @@ test("Board: the stage extension's column follows its core stage's; a done story
   assert.ok(lanes.indexOf("Old release notes") > lanes.indexOf("Waiting for deploy"), "the story waits there");
   assert.doesNotMatch(done(page), /Old release notes/, "not Done yet");
   fs.appendFileSync(path.join(where.dir, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: "5", kind: "deployed", by: "you", data: {} })}\n`);
-  const after = await html(dashboard, "/");
+  const after = await html(dashboard, "/old");
   assert.doesNotMatch(merged(after), /Old release notes/);
   assert.match(await html(dashboard, "/api/part/done"), /Old release notes/, "Done once its end fact is recorded"); // the Done cards load when opened (#659)
 });
@@ -190,7 +190,7 @@ test("a page extension loads from its module; a broken one is named on the page 
   fs.writeFileSync(path.join(where.main, "tools", "broken-page.js"), "throw new Error('broken on load');\n");
   fs.writeFileSync(path.join(where.main, "tools", "throws-page.js"), "module.exports = { render: () => { throw new Error('broken on render'); } };\n");
   const dashboard = await serve(t, where.main);
-  const board = await html(dashboard, "/");
+  const board = await html(dashboard, "/old");
   assert.match(board, /Broken.*broken on load/s);
   assert.match(board, /Missing.*(not found|Cannot find)/is);
   assert.match(board, /href="\/x\/coverage"/);

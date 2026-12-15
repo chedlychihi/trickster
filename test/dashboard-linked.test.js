@@ -14,7 +14,7 @@ const { panelOf, storyPage } = require("./helpers/panel4");
 const { linked, serve, ask, post, json, same, stream, part, first, attr, text, lib } = h;
 const { stageColour } = lib("dashboard", "stages.js");
 const { laneDot, minutes } = lib("dashboard", "run-rows.js");
-const page = async (dashboard, route = "/") => { const got = await ask(dashboard, route); assert.equal(got.status, 200, route); return got.body; };
+const page = async (dashboard, route = "/old") => { const got = await ask(dashboard, route); assert.equal(got.status, 200, route); return got.body; };
 const subsOf = (panel) => first(panel, "<section\\b[^>]*\\sdata-subs\\b", "section");
 const saved = (where) => fs.readFileSync(path.join(where.dir, "stories.json"), "utf8");
 async function setup(t) {
@@ -106,7 +106,7 @@ test("Abuse: hostile titles come back escaped in the main label, the card, the p
   const evil = 'Evil "><b>bold</b><script>alert(1)</script>';
   for (const id of [where.A, 28, where.D]) where.patch(id, { title: `${evil} ${id}` });
   const raw = (html) => { assert.ok(!html.includes('"><b>bold'), "no raw markup"); assert.ok(!html.includes("<script>alert(1)"), "no raw script"); };
-  const flat = await page(dashboard, "/?group=off");
+  const flat = await page(dashboard, "/old?group=off");
   raw(flat);
   assert.match(part(flat, "card-28"), /data-main-label title="Evil &quot;&gt;&lt;b&gt;bold&lt;\/b&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt; 27">#27 Evil &quot;&gt;&lt;b&gt;bold&lt;\/b&gt;&lt;script&gt;alert\(1\)&lt;\/scri…</, "the label's title and its short text, escaped");
   assert.ok(text(part(flat, "card-28")).includes(`${evil} 28`), "the card shows its title as text");

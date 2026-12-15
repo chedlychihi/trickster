@@ -8,7 +8,7 @@ const { board3, serve, ask, byAttr, oneByAttr, attr, text, startTag } = require(
 const { project, minimalConfig } = require("./helpers/project");
 const { panel4, panelOf, storyPage, PANEL } = require("./helpers/panel4");
 
-const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
+const get = async (dashboard, route = "/old") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 const sections = (html, look) => byAttr(html, "data-ui", "section").filter((one) => attr(one, "data-look") === look);
 
 test("In flight: the band is a ui fold, open, titled In flight, framed by a box section", async (t) => {

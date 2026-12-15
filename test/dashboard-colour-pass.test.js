@@ -8,7 +8,7 @@ const path = require("node:path");
 const { board3, serve, ask, lib, first, elements, attr, text, sleep, stream, until, clock, fixture, HOSTILE, ROOT } = require("./helpers/board3");
 
 const FAKE_GH = path.join(ROOT, "test", "helpers", "fake-gh.js");
-const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
+const get = async (dashboard, route = "/old") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 const card = (page, id) => first(page, `<a\\b[^>]*\\bdata-story="${id}"`, "a");
 // Spec dashboard-components.md, Orchestrator choices 5: tests read data-ui, not classes; the PR dot rule (part 4) is one prLink
 const prPill = (html) => first(html, '<span\\b[^>]*\\bdata-ui="pr-link"', "span");
@@ -87,7 +87,7 @@ test("GitHub PR read (2): one gh pr list per refresh, however many PR cards and 
   const where = githubBoard(t);
   const dashboard = await serve(t, where.main);
   await boardWhen(dashboard, () => prListCalls(where.file).length > 0);
-  for (const route of ["/", "/", "/api/part/board-cols", "/checks"]) await get(dashboard, route);
+  for (const route of ["/old", "/old", "/api/part/board-cols", "/checks"]) await get(dashboard, route);
   const calls = prListCalls(where.file);
   assert.equal(calls.length, 1, `gh pr list calls: ${JSON.stringify(calls)}`);
   assert.equal(calls[0][calls[0].indexOf("--state") + 1], "open");

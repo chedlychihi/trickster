@@ -5,20 +5,21 @@
 // when the line comes or goes.
 import { Lost } from "./Lost.jsx";
 import { Skeleton } from "./Skeleton.jsx";
+import { Idea } from "../inbox/Idea.jsx";
 
-export function Frame({ state, store, title, sub, jump, tools, lostNote, children }) {
+export function Frame({ state, store, title, sub, jump, tools, lostNote, children, inbox = false, loading }) {
   const mode = state.age ? "lost" : !state.ready ? "loading" : "ready";
   return (
-    <div class="frame" data-frame data-state={mode}>
+    <div class={inbox ? "frame inbox-frame" : "frame"} data-frame data-state={mode}>
       <header class="head">
         <h1>{title}</h1>
         {sub}
         {jump}
         <span data-age class="vh">{state.age}</span>
         {state.age ? <Lost since={state.lastAt} retryIn={state.retryIn} onRetry={store.retry} note={lostNote} /> : null}
-        <div class="head-tools">{tools}</div>
+        <div class="head-tools">{tools}<Idea state={state} store={store} /></div>
       </header>
-      <div class="main" data-main>{state.ready ? children : <Skeleton />}</div>
+      <div class="main" data-main>{state.ready ? children : loading || <Skeleton />}</div>
     </div>
   );
 }

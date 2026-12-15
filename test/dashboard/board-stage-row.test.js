@@ -6,8 +6,8 @@ const { board3, serve, ask, byAttr, oneByAttr, attr, text } = require("../helper
 const { makeEnv } = require("../helpers/panel-env");
 
 const T = { timeout: 120000 };
-const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
-const pageOf = async (t, route = "/") => get(await serve(t, board3(t).main), route);
+const get = async (dashboard, route = "/old") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
+const pageOf = async (t, route = "/old") => get(await serve(t, board3(t).main), route);
 const columnsOf = (page) => byAttr(oneByAttr(page, "data-board-cols"), "data-ui", "column");
 const STAGES = ["inbox", "todo", "spec", "tests", "building", "checks", "look", "merge"];
 
@@ -34,7 +34,7 @@ test("the Board has no pipeline counts strip", T, async (t) => {
 });
 
 test("the Board has no group by main story option", T, async (t) => {
-  const page = await pageOf(t, "/?group=main");
+  const page = await pageOf(t, "/old?group=main");
 
   assert.equal(byAttr(page, "data-display").length, 0, "no Display choice");
   assert.equal(byAttr(page, "data-lane-label").length, 0, "an old ?group=main link draws no lanes");

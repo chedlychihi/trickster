@@ -7,7 +7,7 @@ const { column } = require("../../scripts/dashboard/ui");
 const { makeEnv } = require("../helpers/panel-env");
 
 const T = { timeout: 120000 };
-const pageOf = async (t) => { const answer = await ask(await serve(t, board3(t).main), "/"); assert.equal(answer.status, 200); return answer.body; };
+const pageOf = async (t) => { const answer = await ask(await serve(t, board3(t).main), "/old"); assert.equal(answer.status, 200); return answer.body; };
 const rowOf = (page) => oneByAttr(page, "data-board-cols");
 
 test("each stage column's card list carries the scroll mark", T, async (t) => {

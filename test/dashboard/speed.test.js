@@ -33,7 +33,7 @@ function counting(t, object, name, match = () => true) {
 test("an idle fake-clock minute reads, draws and hashes nothing", { timeout: 60000 }, async (t) => {
   const { where, clock, dashboard } = await clocked(t);
   const events = await stream(t, dashboard);
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   reset();
   const reads = counting(t, fs, "readFileSync", (file) => String(file).startsWith(where.dir));
   const hashes = counting(t, crypto, "createHash");
@@ -88,7 +88,7 @@ test("versionOf follows a Codex job", { timeout: 60000 }, (t) => {
 
 test("a second request of an unchanged state reads no Codex job", { timeout: 60000 }, async (t) => {
   const { where, dashboard } = await clocked(t);
-  const routes = ["/", "/api/part/panel-1", "/codex"];
+  const routes = ["/old", "/api/part/panel-1", "/codex"];
   for (const route of routes) await ask(dashboard, route);
   const reads = counting(t, fs, "readFileSync", (file) => String(file).startsWith(path.join(where.dir, "codex")));
   for (const route of routes) await ask(dashboard, route);
@@ -137,7 +137,7 @@ test("running times and ages are sent with their start time", { timeout: 60000 }
 test("a minute passing alone announces no changed card", { timeout: 60000 }, async (t) => {
   const { clock, dashboard } = await clocked(t);
   const events = await stream(t, dashboard);
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   reset();
   clock.at += 61000; // past the cache's 60 s: the timer rebuilds, and only the elapsed label differs
   await until(() => calls.readState === 1);

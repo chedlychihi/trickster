@@ -25,7 +25,7 @@ const start = async (t, prepare = () => {}) => { const where = panel4(t); prepar
 async function board(t, prepare) {
   const { where, dashboard } = await start(t, prepare);
   const env = makeEnv();
-  parse(env, /<body\b[^>]*>([\s\S]*)<\/body>/.exec(await get(dashboard, "/"))[1], env.body);
+  parse(env, /<body\b[^>]*>([\s\S]*)<\/body>/.exec(await get(dashboard, "/old"))[1], env.body);
   Object.assign(env.window.location, { pathname: "/", search: "", href: `${env.window.location.origin}/` });
   env.pushed = [];
   env.window.history = { pushState: (_, __, url) => { env.pushed.push(url); env.window.location.pathname = url; }, replaceState() {} };

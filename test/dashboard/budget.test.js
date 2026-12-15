@@ -24,7 +24,7 @@ test("a first page costs one state read, one board draw, under 300 KB and under 
   for (let n = 0; n < 3; n++) {
     const dashboard = await serveCounting(t, where.main);
     reset();
-    const page = await timed(dashboard, "/");
+    const page = await timed(dashboard, "/old");
     assert.equal(page.status, 200);
     assert.deepEqual({ ...calls, factsWalked: 0 }, { boardPage: 1, boardParts: 1, readState: 1, factsWalked: 0 });
     assert.ok(Buffer.byteLength(page.body) < 300 * 1024, `${Buffer.byteLength(page.body)} bytes`);

@@ -17,7 +17,7 @@ const without = (html, inner) => html.replace(inner, "");
 
 test("column: a story whose PR is in the open read is drawn in Merge, whatever its stage; a PR not open, or no PR, stays", async (t) => {
   const run = await truth(t);
-  const page = await run.get("/", run.withPrs);
+  const page = await run.get("/old", run.withPrs);
   assert.deepEqual([6, P.p3].filter((id) => colIds(page, "merge").includes(id)), [6, P.p3], "#6 (Build, PR 31 open) and part 3 (Build, PR 161 open) are in Merge");
   assert.ok(!colIds(page, "building").includes(6) && !colIds(page, "building").includes(P.p3), "and no longer in Build");
   assert.ok(colIds(page, "checks").includes(7), "#7's PR 12 is not open: it stays in Checks");
@@ -27,16 +27,16 @@ test("column: a story whose PR is in the open read is drawn in Merge, whatever i
 
 test("column: the stage count of Merge agrees with its cards; an unknown PR read moves nothing", async (t) => {
   const run = await truth(t);
-  const page = await run.get("/", run.withPrs);
+  const page = await run.get("/old", run.withPrs);
   assert.ok(colIds(page, "merge").includes(6), "#6 is in Merge by its open PR");
   assert.match(text(oneByAttr(page, "data-col-head", "merge")), new RegExp(`^Merge\\s+${colIds(page, "merge").length}\\b`));
-  const unknown = await (await truth(t, { github: false })).get("/");
+  const unknown = await (await truth(t, { github: false })).get("/old");
   assert.ok(colIds(unknown, "building").includes(6) && !colIds(unknown, "merge").includes(6), "no read: #6 stays in Build");
 });
 
 test("part name: a sub-story titled '<text> part N: <name>' reads 'Part N · Name' with the full title in its tooltip; other titles are unchanged", { timeout: 120000 }, async (t) => {
   const run = await truth(t);
-  const page = await run.get("/");
+  const page = await run.get("/old");
   const title = (id) => oneByAttr(cardOf(page, id), "class", "card-title");
   assert.equal(text(title(P.p3)), "Part 3 · Facts by tools");
   assert.equal(attr(title(P.p3), "title"), "Self-maintaining stories part 3: facts by tools");
@@ -49,7 +49,7 @@ test("part name: a sub-story titled '<text> part N: <name>' reads 'Part N · Nam
 test("chips: the main label on top, then the agent, with kind and route on the time line", { timeout: 120000 }, async (t) => {
   const run = await truth(t);
   run.where.patch(P.p3, { route: { path: "risky", by: "auto", why: "risky: x" } });
-  const card = cardOf(await run.get("/"), P.p3);
+  const card = cardOf(await run.get("/old"), P.p3);
   const at = (needle) => card.indexOf(needle);
   assert.ok(at("data-main-label") >= 0 && at("data-main-label") < at("data-card-status"), "the main label is above the status line");
   assert.ok(at("data-agent-chip") < at("data-kind-chip") && at("data-kind-chip") < at("data-route-chip"), "agent, kind, route");
@@ -58,7 +58,7 @@ test("chips: the main label on top, then the agent, with kind and route on the t
 
 test("needs-you pill: the popover says what it counts and groups its rows by kind with the story's state", async (t) => {
   const run = await truth(t);
-  const page = await run.get("/", run.withPrs);
+  const page = await run.get("/old", run.withPrs);
   const pop = oneByAttr(page, "data-needs-pop");
   const ids = byAttr(pop, "data-need").map((row) => Number(attr(row, "data-need"))).sort((a, b) => a - b);
   assert.deepEqual(ids, [6, 8, 9, 11, P.p3, P.p4], "an open PR makes a merge row (6 and part 3), as in the Merge column");
@@ -78,7 +78,7 @@ test("needs-you pill: the popover says what it counts and groups its rows by kin
 
 test("Next: with a goal the goal path comes first in batch order, then every other story in the same column body, no fold", async (t) => {
   const run = await truth(t);
-  const next = oneByAttr(await run.get("/"), "data-col", "todo");
+  const next = oneByAttr(await run.get("/old"), "data-col", "todo");
   assert.equal(byAttr(next, "data-other-fold").length, 0, "#370: no 'N more · not on the goal' fold");
   const batch = run.where.store.read().batch.ids;
   const todo = run.where.store.read().items.filter((one) => one.level !== "main" && one.stage === "todo");
@@ -119,7 +119,7 @@ test("stage counts on the other pages: each cell counts the store's stories and 
 test("empty column: a slim strip in its own place among the columns with its label and 0; no end rail", async (t) => {
   const run = await truth(t);
   run.where.move(7, "building");
-  const page = await run.get("/", run.withPrs);
+  const page = await run.get("/old", run.withPrs);
   assert.equal(byAttr(page, "data-end-rail").length, 0);
   assert.equal(byAttr(page, "data-col", "checks").length, 0, "no Checks panel");
   const strip = oneByAttr(page, "data-empty-strip", "checks");
@@ -130,7 +130,7 @@ test("empty column: a slim strip in its own place among the columns with its lab
 
 test("In flight: a check's console is inside its folded job row; the agent rows stay shown", async (t) => {
   const run = await truth(t);
-  const band = oneByAttr(await run.get("/"), "data-inflight");
+  const band = oneByAttr(await run.get("/old"), "data-inflight");
   const job = oneByAttr(band, "data-job");
   assert.doesNotMatch(startTag(job, "^<[^>]*>"), /\sopen\b/, "closed by default");
   assert.equal(byAttr(job, "data-console").length, 1);

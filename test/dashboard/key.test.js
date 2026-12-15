@@ -91,7 +91,7 @@ test("key-missing: a wrong key is 403 with the key's own code and writes nothing
 test("key-missing: the key file gone while it runs is written again with the same key; broken or empty at a start it is replaced", { timeout: 120000 }, async (t) => {
   const where1 = live.fixture(t, { bare: true }), dashboard = await live.serve(t, where1.main), port = dashboard.address().port;
   fs.rmSync(K.keyFile(where1.main), { force: true });
-  await K.until(async () => { await K.get(port, "/"); return K.readKey(where1.main); }, "the key file written again", 20000);
+  await K.until(async () => { await K.get(port, "/old"); return K.readKey(where1.main); }, "the key file written again", 20000);
   assert.equal(K.readKey(where1.main), K.KEY, "the same key: the browsers go on");
   assert.equal((await idea(port, K.KEY)).status, 200);
   for (const broken of ["garbage that is no key\n", ""]) {

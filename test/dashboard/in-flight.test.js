@@ -11,7 +11,7 @@ const { makeEnv } = require("../helpers/panel-env");
 const T = { timeout: 120000 };
 /** `promise`, or a failure after 30 s */
 const within = (promise) => Promise.race([promise, new Promise((resolve, reject) => AbortSignal.timeout(30000).addEventListener("abort", () => reject(new Error("no answer in 30 s"))))]);
-const get = async (dashboard, route = "/") => { const answer = await within(ask(dashboard, route)); assert.equal(answer.status, 200, route); return answer.body; };
+const get = async (dashboard, route = "/old") => { const answer = await within(ask(dashboard, route)); assert.equal(answer.status, 200, route); return answer.body; };
 const pageOf = async (t, where) => get(await serve(t, where.main));
 const flightOf = (page) => oneByAttr(page, "data-inflight");
 const summaryOf = (element) => /<summary\b[\s\S]*?<\/summary>/.exec(element)?.[0] || "";

@@ -144,7 +144,7 @@ test("a main story's Link existing closes on Cancel and its Add sends with Ctrl 
 });
 
 test("Stop's confirm is an inline form: Keep running closes it, Ctrl Enter sends nothing, Stop it stops", SLOW, async (t) => {
-  const env = await boardWith(t, "/");
+  const env = await boardWith(t, "/old");
   const row = env.body.querySelector("[data-check-running] [data-stop]").closest("[data-check-running]"), box = row.querySelector("[data-stop-box]");
   assert.equal(box.getAttribute("data-ui"), "form");
   row.querySelector("[data-stop]").click();

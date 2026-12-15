@@ -125,7 +125,7 @@ test("dashboard: Needs you's Sweep row has zero triage and counts re-home, links
   p.ok("add", `${EVIL} Holder`, "--size", "L");
   reportStep(p, 3, "later: try a cache");
   const dashboard = await serve(t, p.main);
-  const board = await ask(dashboard, "/");
+  const board = await ask(dashboard, "/old");
   const row = elements(partOf(board.body, "top-needs"), '<div\\b[^>]*class="need\\b').find((one) => /Sweep:/.test(text(one)));
   assert.ok(row, "a Sweep row in Needs you");
   assert.match(text(row), /Sweep: 0 triage, 1 re-home, \d+ quick wins?/);
@@ -138,7 +138,7 @@ test("dashboard: Needs you's Sweep row has zero triage and counts re-home, links
   p.ok("resolve", "3.1", "wont-do", "--reason", "not needed");
   let board2 = "";
   // the server reads the store on its own tick: poll with a deadline, never a fixed wait
-  for (const end = Date.now() + 10000; Date.now() < end; await sleep(50)) if (!/Sweep:/.test(board2 = (await ask(dashboard, "/")).body)) break;
+  for (const end = Date.now() + 10000; Date.now() < end; await sleep(50)) if (!/Sweep:/.test(board2 = (await ask(dashboard, "/old")).body)) break;
   assert.doesNotMatch(board2, /Sweep:/, "every count 0: the row is hidden");
 });
 

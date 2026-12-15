@@ -36,7 +36,7 @@ function needsList(state) {
   const answer = (item) => ({ address: `/api/stories/${item.id}/answer` });
   for (const item of items) {
     const held = heldByTrain(item, state);
-    if (item.needs) {
+    if (item.needs && !(item.stage === "look" && item.needs.startsWith("your look:"))) {
       const cap = (item.steps || []).some((step) => !step.done && isRoundCap(step));
       add(item.needs.startsWith("Blocker:") ? "blocker" : cap ? "round cap" : "question", item, { ...answer(item), ...(cap ? { answers: ANSWERS } : {}) });
     } else if (item.stage === "look") add("look", item, { address: `/api/story/${item.id}/look` });
