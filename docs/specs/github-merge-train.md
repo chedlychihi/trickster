@@ -23,7 +23,7 @@ when red), one Version commit, one tag, and Away can merge a group.
    left-out PR takes no `--max` slot. None: `Train: no PR is ready`, exit 0. The head `ready` judged is the head `build`
    merges, read once here; a later push is caught at 7.
 2. Left out, one wording `PR #n left the train: <why>`, named only, no fact: config or `.github/**` (`ci-merge.js:43`), a
-   fork, a protected head, a draft, a head named `trickster-train/*` (any case; `ready` refuses it too, so a hand-run
+   fork, a protected head, a draft (#956: skipped without a line), a head named `trickster-train/*` (any case; `ready` refuses it too, so a hand-run
    `merge <train PR>` is refused), no `approved` fact at the head sha. `ready` takes `approved` only from `stands(list,
    sha)` (`review-settle.js:57`), never any approved fact of the story; none: `settleAtHead` runs, ready only if it writes
    one at that sha. Only `build` (`train.js:44`), after `pick`, finding a conflict or a no-change PR gives `redPr` (`train.js:74`:

@@ -55,6 +55,7 @@ async function mergeLock(root, prs) {
 }
 
 function openHead(pr) {
+  if (pr.isDraft) throw new Error(`PR ${pr.number} is a draft: ship it first`);
   if (pr.state !== "OPEN") throw new Error(`PR #${pr.number} is ${pr.state}; merge needs an open PR`);
   if (!/^[a-f0-9]{40}$/i.test(pr.headRefOid)) throw new Error("PR has no valid head sha");
 }

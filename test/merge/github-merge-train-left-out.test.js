@@ -1,10 +1,11 @@
 // The merge train on the GitHub CI route, row 4 of docs/specs/github-merge-train-tests.md: the PRs a train leaves out.
+// A draft is skipped without a line (docs/specs/builder-check-on-github.md, value 5).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { gtrain, T, say, merged, gone } = require("../helpers/github-train");
 const { minimalConfig } = require("../helpers/project");
 
-test("4. left out, each its own case: one line `PR #2 left the train: <why>`, no fact for it, the others merge", T, async (t) => {
+test("4. left out, each its own case: one line `PR #2 left the train: <why>` (a draft: no line, #956), no fact for it, the others merge", T, async (t) => {
   const A = "a".repeat(40);
   const cases = {
     ".github/**": { prs: [{}, { files: { ".github/note.md": "x\n" } }, {}] },
@@ -25,7 +26,7 @@ test("4. left out, each its own case: one line `PR #2 left the train: <why>`, no
     if (after) after(p);
     const run = p.train([], env);
     assert.equal(run.status, 0, say(run));
-    assert.equal(say(run).split(/\r?\n/).filter((line) => /PR #2 left the train: \S/.test(line)).length, 1, say(run));
+    assert.equal(say(run).split(/\r?\n/).filter((line) => /PR #2 left the train: \S/.test(line)).length, name === "a draft" ? 0 : 1, say(run));
     assert.deepEqual(p.facts().filter((one) => String(one.story) === "2" && ["merged", "red"].includes(one.kind)), [], "no fact for the PR left out");
     assert.deepEqual(merged(p), [1, 3], say(run));
     assert.ok(p.facts("merged").every((one) => one.data.train === 2));

@@ -91,7 +91,7 @@ test("GitHub PR read (2): one gh pr list per refresh, however many PR cards and 
   const calls = prListCalls(where.file);
   assert.equal(calls.length, 1, `gh pr list calls: ${JSON.stringify(calls)}`);
   assert.equal(calls[0][calls[0].indexOf("--state") + 1], "open");
-  assert.deepEqual(String(calls[0][calls[0].indexOf("--json") + 1]).split(",").sort(), ["number", "statusCheckRollup"]);
+  assert.deepEqual(String(calls[0][calls[0].indexOf("--json") + 1]).split(",").sort(), ["headRefName", "isDraft", "number", "statusCheckRollup"]);
 });
 
 /** The PR list GitHub answers from now on: PR 12's checks failed */

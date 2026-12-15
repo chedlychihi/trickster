@@ -15,7 +15,7 @@ const needsSpec = (item, extra) => !item.agreed && ["todo", "spec"].includes(ite
 
 /** The open PRs a person can merge: approved review, every check green; opts { list, repo }: a non-required generated run
  * (kindOf, required-ci-run.md A7) is left out. A display, never the gate */
-const mergeable = (prs, { list, repo } = {}) => prs.filter((pr) => pr.state === "OPEN" && pr.reviewDecision === "APPROVED"
+const mergeable = (prs, { list, repo } = {}) => prs.filter((pr) => !pr.isDraft && !pr.draft && pr.state === "OPEN" && pr.reviewDecision === "APPROVED"
   && (pr.statusCheckRollup || []).every((check) => ok(check) || kindOf({ name: check.name, workflow: check.workflowName, link: check.detailsUrl }, list, repo) === "non-required"));
 
 /** The next stories the Away plan can take: not waiting for the user's look, spec done, no open round-cap question (#84 Part 0) */
