@@ -1,0 +1,1 @@
+New dashboard: a story opens in a window over the page, from a card, a Done line, a waiting row or its own address. It shows the stage form, done-when lines, steps, notes, history and pictures, and answers what waits for the owner. Add, Move to, Edit and Not doing write through the server (#940).

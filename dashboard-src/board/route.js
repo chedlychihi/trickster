@@ -12,9 +12,9 @@ export function useRoute() {
   const [route, set] = useState(read);
   useEffect(() => { const again = () => set(read()); window.addEventListener("popstate", again); return () => window.removeEventListener("popstate", again); }, []);
   const update = (change) => {
-    const next = { ...route, ...change }, params = new URLSearchParams();
-    if (next.q) params.set("q", next.q);
-    if (next.f) params.set("f", next.f);
+    const next = { ...route, ...change }, params = new URLSearchParams(location.search);
+    if (next.q) params.set("q", next.q); else params.delete("q");
+    if (next.f) params.set("f", next.f); else params.delete("f");
     const text = params.toString();
     history.replaceState(null, "", `${location.pathname}${text ? `?${text}` : ""}${location.hash}`);
     set(next);

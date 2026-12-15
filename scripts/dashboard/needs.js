@@ -14,7 +14,7 @@ const diffs = new Map(); // job id + start + finish -> has changes; the Changes 
 function hasChanges(job) {
   const key = `${job.id}|${job.startedAt}|${job.finishedAt}|${job.worktree}`;
   if (!diffs.has(key)) {
-    try { diffs.set(key, require("../codex/tree").changes(job) !== "No changes."); } catch { diffs.set(key, true); }
+    try { diffs.set(key, require("./story-codex").jobChanges(job).length > 0); } catch { diffs.set(key, true); }
   }
   return diffs.get(key);
 }

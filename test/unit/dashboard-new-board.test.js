@@ -9,11 +9,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { sample, board, words, patch, add, serve, openRow, answerQuestion, type, openPage, ago, EVIL } = require("../helpers/new-board-sample");
 const { controls } = require("../helpers/new-sources");
+const storyControls = require("../helpers/story-controls");
 
 const T = { timeout: 120000 };
 const REQUIRED = { retry: ["GET", "/api/state", false], answer: ["POST", "/api/stories/<id>/answer", true], "look-ok": ["POST", "/api/story/<id>/look", true], "look-changes": ["POST", "/api/story/<id>/look", true], "round-cap": ["POST", "/api/stories/<id>/answer", true], "stop-check": ["POST", "/api/checks/<id>/stop", true] };
-const sent = (page, row) => page.requests.filter((one) => one.method === row.method && new RegExp(`^${row.address.replace("<id>", "[^/?]+")}$`).test(one.path));
+const sent = (page, row) => page.requests.filter((one) => one.method === row.method && new RegExp(`^${row.address.replace(/<[a-z]+>/g, "[^/?]+")}$`).test(one.path));
 const ARRANGE = {
+  ...storyControls,
   async retry(t) { // the connection is gone: "Try now" asks for the state again
     const { where } = sample(t);
     const first = await serve(t, where.main);
@@ -59,7 +61,13 @@ test("every control of the table has a result in a page with sample data", T, as
   const unknown = rows.filter((one) => !ARRANGE[one.id]).map((one) => one.id);
   assert.deepEqual(unknown, [], "a control with no way here to reach it: add its row to ARRANGE of this test");
   for (const row of rows) {
-    const { page, click } = await ARRANGE[row.id](t);
+    const { page, click, result } = await ARRANGE[row.id](t);
+    if (row.method === "LOCAL") {
+      click();
+      await page.until(result, 6000, `the local result of "${row.id}"`);
+      assert.deepEqual(page.writes(), [], "a local control writes nothing to the server");
+      continue;
+    }
     const before = sent(page, row).length;
     click();
     await page.advance(8500); // an answer is sent after its 8 seconds; a read or a confirmed stop at once
@@ -100,4 +108,11 @@ test("text from a story, an agent or an answer never becomes an element anywhere
   assert.deepEqual(page.$$("img, iframe, [onload], [onerror]"), [], "no element was made from the text");
   assert.match(words(page.$('[data-card="1"] [data-card-title]')), /<img src=x onerror=alert\(1\)>/, "it stands there as the words it is");
   assert.deepEqual(page.errors, []);
+});
+
+test("the table of controls lists the story window's controls with the addresses they use (#940)", T, () => {
+  const rows = controls();
+  const wanted = { "add-note": "/api/stories/<id>/note", "add-step": "/api/stories/<id>/steps", "add-picture": "/api/stories/<id>/pictures", "step-tick": "/api/stories/<id>/steps/<n>",
+    edit: "/api/stories/<id>/edit", move: "/api/stories/<id>/stage", "codex-retry": "/api/state/story/<id>" };
+  for (const [id, address] of Object.entries(wanted)) assert.equal(rows.find((one) => one.id === id)?.address, address, `controls.json: "${id}"`);
 });

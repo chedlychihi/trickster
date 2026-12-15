@@ -22,7 +22,7 @@ const said = (open) => (open === 0 ? "Nothing needs you" : `${plural(open, "thin
 /** A number in the server's menu (an empty <em data-count> the page draws into); drawn again only when the number changes, so the menu is left alone otherwise */
 const inMenu = (name, text) => { const el = document.querySelector(`[data-menu] [data-count="${name}"]`); if (el) render(text ? text : null, el); };
 
-export function Board({ state, store, queue, seen }) {
+export function Board({ state, store, queue, seen, windowId }) {
   useQueue(queue);
   const [route, update] = useRoute();
   const [range, setRange] = useState(seen.base > 0 ? "since" : "7d"), [back, setBack] = useState(false);
@@ -57,7 +57,7 @@ export function Board({ state, store, queue, seen }) {
       jump={state.ready && mine.length > 0 && <button type="button" class="lk" data-jump onClick={jump}>{mine.length} finished since you left</button>}
       tools={<Search rows={rows} facts={facts} query={route.q} onQuery={(q) => update({ q })} />}>
       {state.ready && <>
-        <Needs items={items} queue={queue} off={off} why={why} open={open} />
+        <Needs items={items} queue={queue} off={off} why={why} open={open} windowId={windowId} />
         <div class="strips">
           <PlanStrip plan={meta.plan} />
           <ChecksStrip checks={meta.checks || []} rows={state.rows} store={store} off={off} />

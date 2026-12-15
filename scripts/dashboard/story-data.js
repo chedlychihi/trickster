@@ -1,0 +1,43 @@
+// The long story read for the window (#940): prompt, cumulative agent rows and the Codex job, beside the existing fields.
+const { readCard } = require("../story/cards");
+const { allAgentRuns } = require("./numbers");
+const { codexOf } = require("./story-codex");
+const { lifeOf } = require("./story-life");
+const outcome = (value) => ["DONE", "DONE_WITH_CONCERNS", "APPROVED", "ended"].includes(value) ? "done" : value === "CHANGES" ? "changes" : value === "BLOCKED" ? "blocked" : "done";
+const elapsed = (at, now) => Number.isFinite(Date.parse(at)) ? Math.max(0, Math.round((now - Date.parse(at)) / 1000)) : null;
+const count = (n) => Number.isFinite(n) && n >= 0 ? n : null;
+
+function promptOf(state, item, job) {
+  const card = readCard(state.store.dir, item.id);
+  if (item.hold || !["todo", "building"].includes(item.stage)) return null;
+  if (item.stage === "building" && (!card || job || state.agents.some((one) => one.story === item.id))) return null;
+  if (card?.for === "codex") return `trickster codex run ${item.id}`;
+  const start = `Start story #${item.id} (${item.title}) with trickster: `;
+  return start + (card ? `its job card is saved (trickster story card brief ${item.id}).` : `${item.route?.path === "tiny" ? "" : "spec first, "}then failing tests, then the build.`);
+}
+
+function runsOf(state, item, job) {
+  const seen = new Set(), rows = [];
+  const running = state.agents.filter((one) => one.story === item.id), runningIds = new Set(running.map((one) => one.agentId).filter(Boolean));
+  const fresh = (at) => state.now - Date.parse(at) <= (state.config.state?.retentionDays ?? 30) * 86400000;
+  for (const row of allAgentRuns(state.store.dir, state.now)) {
+    if (row.story !== item.id || !fresh(row.at)) continue;
+    const id = row.agentId || `${row.at}|${row.role}`;
+    if (seen.has(id) || runningIds.has(id)) continue;
+    seen.add(id);
+    const t = row.tokens, input = count(t?.input), cache = count(t?.cacheWrite);
+    rows.push({ role: row.role, at: row.at, seconds: count(row.seconds), outcome: outcome(row.outcome), read: input === null && cache === null ? null : (input ?? 0) + (cache ?? 0), written: count(t?.output) });
+  }
+  for (const agent of running) {
+    rows.push({ role: agent.role, at: agent.since, seconds: elapsed(agent.since, state.now), outcome: "running", read: null, written: null });
+  }
+  if (job && fresh(job.finishedAt || job.startedAt)) rows.push({ role: "codex", at: job.startedAt, seconds: elapsed(job.startedAt, Date.parse(job.finishedAt) || state.now), outcome: job.state === "running" ? "running" : job.state === "red" ? "changes" : "done", read: null, written: null });
+  return rows.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+
+function storyData(state, item) {
+  const job = state.jobs.find((one) => one.id === item.id && Number.isFinite(Date.parse(one.startedAt)));
+  return { id: item.id, title: item.title, life: lifeOf(state, item), details: item.details, doneWhen: item.doneWhen, steps: item.steps, log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom,
+    prompt: promptOf(state, item, job), runs: runsOf(state, item, job), codex: codexOf(job) };
+}
+module.exports = { storyData, promptOf, runsOf };

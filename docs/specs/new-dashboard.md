@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# The new dashboard (story #404, parts #405 and #939 to #943)
+# The new dashboard (story #404, parts #405, #939, #940, #941, #942, #943)
 
 Feature: the dashboard, built new in Preact after the agreed drawing: the Board with what needs the owner on top, one story window, the Inbox, the Checks with a live log.
 Targets: docs/specs/pictures/dash-1.png@262be7b, -2.png@d7c8dd0, -3.png@0186360, -4.png@7363be4, -5.png@4824253, -6.png@52f045f, -7.png@2479152, -8.png@7c5107f, -9.png@138d735, -10.png@037ce97, -11.png@efa571a, -12.png@9fa14d7, -13.png@85a9c78, -14.png@a4c0a03, -15.png@b8615be, -16.png@3583a2b, -17.png@11172a6, -18.png@e691a06, -19.png@33c434d, -20.png@7b7bb3d, -21.png@9d33e76, -22.png@a6b0791, -23.png@aa287c1, -24.png@31e6c9a, -25.png@f50db00, -26.png@3f82eea, -27.png@10bd918, -28.png@d2b2443, -29.png@a449523 (owner confirmed)
@@ -110,7 +110,7 @@ The journeys run the real server with a sample project and the built file in the
 Journey new-base (`test/journeys/new-base.test.js`): menu, frame, theme, the state's age.
 Journey new-board (`test/journeys/new-board.test.js`): answers, undo, a refusal; strips, cards, Done; connection gone and back.
 Its files: `new-board-answers`, `new-board-view` and `new-board-done` in `test/journeys/`, `dashboard-new-board` and `dashboard-new-todo` in `test/unit/`.
-Journey new-story-window (`test/journeys/new-story-window.test.js`): each stage's form, every change, the address.
+Journey new-story-window (`docs/specs/new-dashboard-story-window.md`).
 Journey new-inbox (`test/journeys/new-inbox.test.js`): keys, undo, counts, same as, old ideas.
 Journey new-checks (`test/journeys/new-checks.test.js`): running, failed, live log, the copied command, stop.
 Journey new-finish (`test/journeys/new-finish.test.js`): old addresses; no old page left.
@@ -138,9 +138,9 @@ Critic: spec-reviewer 14-12 at 66cc44164, 12 findings
 - No target; no state without the key → Spec value 11
 Idea 1: → Spec value 10
 Idea 1: → Spec value 5
-Owner: agreed 14-12, values c01fe64c, main d48cc2957
+Owner: agreed 14-12, values 20d6f752, main e98fd9839
 
 ## Status
 
-Base (#405) built: `/new` with the frame (menu, head, state's age, loading, connection lost and back), the shared parts, the build in `dashboard-src/`. The Board (#939) built. Next: the story window (#940).
+Base (#405) built: `/new` with the frame (menu, head, state's age, loading, connection lost and back), the shared parts, the build in `dashboard-src/`. The Board (#939) built. Story window (#940): tests first: d3938a8bb.
 Frame wording that differs between this drawing and the corrected copy of drawing 5 (the lost line's text, the loading strips) stands in `dashboard-src/shared/Lost.jsx` and `Skeleton.jsx`, one place each.

@@ -4,5 +4,17 @@
   { "id": "look-ok", "label": "Looks good", "method": "POST", "address": "/api/story/<id>/look", "key": true },
   { "id": "look-changes", "label": "Needs changes", "method": "POST", "address": "/api/story/<id>/look", "key": true },
   { "id": "round-cap", "label": "Pick", "method": "POST", "address": "/api/stories/<id>/answer", "key": true },
-  { "id": "stop-check", "label": "Stop", "method": "POST", "address": "/api/checks/<id>/stop", "key": true }
+  { "id": "stop-check", "label": "Stop", "method": "POST", "address": "/api/checks/<id>/stop", "key": true },
+  { "id": "add-note", "label": "Note", "method": "POST", "address": "/api/stories/<id>/note", "key": true },
+  { "id": "add-step", "label": "Step", "method": "POST", "address": "/api/stories/<id>/steps", "key": true },
+  { "id": "add-picture", "label": "Picture", "method": "POST", "address": "/api/stories/<id>/pictures", "key": true },
+  { "id": "step-tick", "label": "Tick step", "method": "POST", "address": "/api/stories/<id>/steps/<n>", "key": true },
+  { "id": "edit", "label": "Edit", "method": "POST", "address": "/api/stories/<id>/edit", "key": true },
+  { "id": "move", "label": "Move to", "method": "POST", "address": "/api/stories/<id>/stage", "key": true },
+  { "id": "not-doing", "label": "Not doing", "method": "POST", "address": "/api/stories/<id>/not-doing", "key": true },
+  { "id": "codex-retry", "label": "Try again", "method": "GET", "address": "/api/state/story/<id>", "key": false },
+  { "id": "close", "label": "Close story", "method": "LOCAL", "address": "window:close", "key": false },
+  { "id": "add", "label": "Add", "method": "LOCAL", "address": "window:add", "key": false },
+  { "id": "copy-prompt", "label": "Copy prompt", "method": "LOCAL", "address": "clipboard:prompt", "key": false },
+  { "id": "copy-command", "label": "Copy command", "method": "LOCAL", "address": "clipboard:command", "key": false }
 ]
