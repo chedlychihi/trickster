@@ -136,7 +136,8 @@ test("Edit includes the drawing's supported fields and saves them through Edit",
   const page = await H.windowOf(t, dashboard, 1);
   await click(page, '[data-control="edit"]');
   const form = await shown(page, '[data-form="edit"]');
-  assert.match(words(form), /Title.*Short description.*Done when.*Kind.*Bigger story/);
+  assert.match(words(form), /Title.*Details.*Done when.*Kind.*Bigger story/);
+  assert.equal(form.querySelector('[data-field="details"]').maxLength, 60000); // the long description, not the 80 character card line
   type(page, form.querySelector('[data-field="doneWhen"]'), "First line\nSecond line");
   type(page, form.querySelector('[data-field="kind"]'), "fix");
   type(page, form.querySelector('[data-field="milestone"]'), "Dashboard");
