@@ -51,7 +51,7 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
    Tiny route: owner rounds stay with that builder; one card-reviewer review on the whole branch at the end.
 6. **Self-preview**: read every screen or output the feature shows as its user before asking anyone to look; fix
    what is wrong as refine round 1, each fix with its test.
-7. **The user's look** (a UI, `ui.lookStep`): the pictures first, then what to change; each change its test first.
+7. **The user's look** (a UI, `ui.lookStep`): the pictures first, then run `trickster story look-shown <id>` (the owner's "Look OK" in the chat is read only after it; the typed `story fact <id> look-ok --by you` is the fallback), then what to change; each change its test first.
    The screenshot lane comes in phase 5.
 8. **Status**: at the end of each session, update the spec's `## Status` and commit it.
 9. **Before the PR**: the docs the change made wrong; `trickster doctor --audit`; the ship check runs the full suite once.

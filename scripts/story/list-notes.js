@@ -81,6 +81,10 @@ function run(rest, { store, env = process.env, out, err, local, caller }) {
   if (barred) return fail(barred);
   const picks = String(rest[taking + 1] || "").split(",").map((pick) => pick.trim());
   const bad = picks.find((pick) => !/^\d+\.\d+$/.test(pick) || !all.some((one) => `${one.list}.${one.note.n}` === pick));
+  if (bad !== undefined) {
+    const [listId, n] = bad.split(".").map(Number), item = list.items.find((one) => one.id === listId), gone = item && notesOf(item).find((one) => one.n === n);
+    if (gone?.closed) return fail(`${bad} is already closed: ${gone.closed}`); // a late loser of a race is told who took it
+  }
   if (bad !== undefined) return fail(`${bad} is not offered for #${id}: take only what story notes --for ${id} prints`);
   let problem = "";
   const done = store.change((current) => {

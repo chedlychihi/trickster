@@ -268,7 +268,8 @@
         "test/journeys/list-notes-batch.test.js",
         "test/journeys/list-notes-guards.test.js",
         "test/journeys/short-messages-count.test.js",
-        "test/journeys/draft-read-gate.test.js"
+        "test/journeys/draft-read-gate.test.js",
+        "test/story-look-shown.test.js"
       ],
       "testGlob": [
         "test/phase3-stories.test.js",
@@ -362,7 +363,8 @@
         "test/journeys/list-notes-batch.test.js",
         "test/journeys/list-notes-guards.test.js",
         "test/journeys/short-messages-count.test.js",
-        "test/journeys/draft-read-gate.test.js"
+        "test/journeys/draft-read-gate.test.js",
+        "test/story-look-shown.test.js"
       ]
     },
     {
@@ -503,7 +505,8 @@
         "test/merge/**",
         "test/journeys/profile-proof-merge.test.js",
         "test/journeys/profile-proof-compare.test.js",
-        "test/journeys/builder-check-github.test.js"
+        "test/journeys/builder-check-github.test.js",
+        "test/look-ok-stale-merge.test.js"
       ],
       "testGlob": [
         "test/ship-merge.test.js",
@@ -545,7 +548,8 @@
         "test/merge/**/*.test.js",
         "test/journeys/profile-proof-merge.test.js",
         "test/journeys/profile-proof-compare.test.js",
-        "test/journeys/builder-check-github.test.js"
+        "test/journeys/builder-check-github.test.js",
+        "test/look-ok-stale-merge.test.js"
       ]
     },
     {
@@ -837,7 +841,10 @@
         "test/fixture-budget.test.js",
         "test/lane-times-leak.test.js",
         "test/journeys/built-file.test.js",
-        "test/journeys/short-messages-hooks.test.js"
+        "test/journeys/short-messages-hooks.test.js",
+        "test/journeys/look-ok-chat.test.js",
+        "test/journeys/look-ok-chat-guards.test.js",
+        "test/hooks/look-ok-chat-words.test.js"
       ],
       "testGlob": [
         "test/agent-effort.test.js",
@@ -953,7 +960,10 @@
         "test/fixture-budget.test.js",
         "test/lane-times-leak.test.js",
         "test/journeys/built-file.test.js",
-        "test/journeys/short-messages-hooks.test.js"
+        "test/journeys/short-messages-hooks.test.js",
+        "test/journeys/look-ok-chat.test.js",
+        "test/journeys/look-ok-chat-guards.test.js",
+        "test/hooks/look-ok-chat-words.test.js"
       ]
     }
   ],

@@ -74,7 +74,7 @@ test("every plugin hook is the thin stub running a hook the package has", () => 
   assert.deepEqual(names("PreToolUse", "Bash|PowerShell").sort(), ["fact-guard", "shell-gates"]); // #410: pr-format, no-python, shell-traps and git-flags run inside shell-gates
   assert.deepEqual(names("PreToolUse", "Agent"), ["agents-status"]); // phase 4, as the next four
   assert.deepEqual(names("SessionStart", undefined), ["welcome"]);
-  assert.deepEqual(names("UserPromptSubmit", undefined), ["guided-collab"]);
+  assert.deepEqual(names("UserPromptSubmit", undefined), ["guided-collab", "look-ok-chat"]);
   assert.deepEqual(names("SubagentStart", undefined), ["agents-status"]);
   assert.deepEqual(names("SubagentStop", undefined), ["agents-status"]);
   assert.deepEqual(names("PostToolUseFailure", "Bash|PowerShell"), ["known-errors"]);
