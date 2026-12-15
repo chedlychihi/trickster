@@ -4,6 +4,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { CLI, storyProject } = require("../helpers/story-mgmt");
 const { fixture, check, put } = require("../helpers/lanes");
 const { gitIn, ROOT } = require("../helpers/project");
 
@@ -176,4 +178,13 @@ test("workflow: the text from before this story stays among the accepted ones", 
 test("the workflow of this repository is the generated text", () => {
   const own = fs.readFileSync(path.join(ROOT, ".github", "workflows", "trickster-ci.yml"), "utf8").replace(/\r\n/g, "\n");
   assert.match(own, /vars\.TRICKSTER_CI_SYSTEMS/);
+});
+
+test("setup's check profile line names the systems pr runs, not ci.runs", { timeout: 120000 }, (t) => {
+  for (const [ciSystems, said] of [[undefined, "linux runs"], [{ pr: ["windows"] }, "windows runs"]]) {
+    const p = storyProject(t, { prGate: { ci: "github", requiredChecks: ["check (ubuntu-latest)"], ciSystems } });
+    const done = spawnSync(process.execPath, [CLI, "setup", "--detect"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 90000 });
+    assert.equal(done.status, 0, done.stderr);
+    assert.ok(JSON.parse(done.stdout).found.profiles.standard.includes(`with GitHub CI, ${said} and `), done.stdout);
+  }
 });

@@ -194,6 +194,17 @@ test("merge after the setting changed: a skipped needed system is not green, one
   assert.ok(mergedPr(p));
 });
 
+test("merge when the label is on the PR already: taken off and set again, so a new run starts", { timeout: T }, (t) => {
+  const p = merging(t, JSON.stringify({ pr: ["windows"] }), [check(LINUX), check(WINDOWS, "skipping")], { on: (n, tools) => { if (n === 1) tools.green(); } });
+  const prs = JSON.parse(fs.readFileSync(p.file, "utf8"));
+  fs.writeFileSync(p.file, JSON.stringify(prs.map((pr) => ({ ...pr, labels: [{ name: "trickster-full-check" }] }))));
+  const done = p.merge();
+  assert.equal(done.status, 0, p.say(done));
+  const calls = p.calls();
+  const off = calls.findIndex((a) => a.includes("--remove-label") && full(a)), on = calls.findIndex((a) => a.includes("--add-label") && full(a));
+  assert.ok(off >= 0 && on > off, `off ${off}, on ${on}`);
+});
+
 test("merge stops with the reason when the full run cannot be asked for or never shows within 2 minutes", { timeout: T }, (t) => {
   const list = [check(LINUX), check(WINDOWS, "skipping")], variable = JSON.stringify({ pr: ["windows"] });
   const refused = merging(t, variable, list);

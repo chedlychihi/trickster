@@ -110,7 +110,8 @@ function other() {
     }
     if (option("--json") === "state,headRefOid") T.after(c, "REREAD");
     if (process.env.FAKE_GH_UNREADABLE && pr.state === "MERGED" && T.isTrain(pr)) { process.stderr.write("fake gh: HTTP 502\n"); process.exitCode = 1; return; }
-    answer({ isCrossRepository: false, ...pr, mergeable }); return;
+    // as gh, labels only when --json asks for them (#957)
+    answer({ isCrossRepository: false, ...pr, mergeable, labels: option("--json")?.split(",").includes("labels") ? pr.labels : undefined }); return;
   }
   // gh pr checks --json: FAKE_GH_FILE.checks maps a PR number to its checks; like gh, exit 1 when one failed or none
   // exist, 8 when one is pending (the JSON still printed)
