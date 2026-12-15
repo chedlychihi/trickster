@@ -120,7 +120,8 @@
         "test/journeys/new-story-window-review.test.js",
         "test/journeys/new-inbox.test.js",
         "test/journeys/new-inbox-edges.test.js",
-        "test/journeys/new-checks.test.js"
+        "test/journeys/new-checks.test.js",
+        "test/journeys/new-checks-edge.test.js"
       ],
       "testGlob": [
         "test/board-redesign-band.test.js",
@@ -170,7 +171,8 @@
         "test/journeys/new-story-window-review.test.js",
         "test/journeys/new-inbox.test.js",
         "test/journeys/new-inbox-edges.test.js",
-        "test/journeys/new-checks.test.js"
+        "test/journeys/new-checks.test.js",
+        "test/journeys/new-checks-edge.test.js"
       ]
     },
     {
