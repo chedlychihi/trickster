@@ -129,12 +129,9 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   `prGate.requiredChecks` to hold one of `check (ubuntu-latest)`, `check (windows-latest)`: that is the one required run (the pick); the other generated run never blocks (never waited for, red, cancelled or timed out), and both listed means both block. On `local` neither is listed, so neither blocks: the local check is the gate. `prGate.ciWaitMinutes` (1-120,
   default 30) bounds the wait for GitHub's checks.
 - `prGate.ciSystems: { build, pr, main, nightly, merge }` (#957, each `linux`, `windows` or both) says which systems a
-  draft, an open PR, a push to the base and the nightly run on, and what a merge waits for (of those `pr` runs; none
-  of them: all of `pr`). Defaults: `build` and `pr` Linux, `main` and `nightly` both, `merge` what `requiredChecks`
-  names. `trickster profile --ci pr=linux,windows` (the owner's) changes it without a PR in the repository variable
-  `TRICKSTER_CI_SYSTEMS`; `--ci default` takes that away. A system switched off reads `off for this check`. A needed
-  system skipped at the head gets one full run by the label `trickster-full-check`. A base with the older workflow text
-  runs and waits as before.
+  draft, an open PR, the base and the nightly run on, and what a merge waits for. `trickster profile --ci
+  pr=linux,windows` (the owner's) changes it without a PR, `--ci default` undoes that. Defaults and rules:
+  [spec](specs/ci-systems.md).
 
 ## The GitHub route
 
