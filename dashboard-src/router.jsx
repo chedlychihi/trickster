@@ -2,9 +2,15 @@
 import { useEffect, useState } from "preact/hooks";
 import { Board } from "./board/Board.jsx";
 import { Story } from "./story/Story.jsx";
+import { Inbox } from "./inbox/Inbox.jsx";
+import { useQueue } from "./board/queue.js";
+import { useMenu } from "./shared/menu.js";
 
 const read = () => { const id = new URLSearchParams(location.search).get("story"); return /^[1-9]\d*$/.test(id || "") ? Number(id) : null; };
 export function Router(props) {
+  useQueue(props.queue);
+  const inbox = /\/(?:new\/)?inbox\/?$/.test(location.pathname);
+  useMenu(props.state, props.queue, inbox ? "Inbox" : "Board");
   const [id, setId] = useState(read);
   const open = (next) => {
     const url = new URL(location.href);
@@ -27,5 +33,5 @@ export function Router(props) {
     window.addEventListener("popstate", again);
     return () => { document.removeEventListener("click", click); window.removeEventListener("popstate", again); };
   }, []);
-  return <><Board {...props} windowId={id} />{id && <Story key={id} {...props} id={id} onClose={() => open(null)} />}</>;
+  return <>{inbox ? <Inbox {...props} windowId={id} /> : <Board {...props} windowId={id} />}{id && <Story key={id} {...props} id={id} onClose={() => open(null)} />}</>;
 }

@@ -48,7 +48,7 @@ function prBoard(t) {
 /** The Board once the GitHub read has landed (card #6 shows its CI failure), or the last page after the deadline */
 async function boardWhen(dashboard, ms = 6000) {
   for (const end = Date.now() + ms; ;) {
-    const page = await get(dashboard, "/");
+    const page = await get(dashboard, "/old");
     const dots = prDots(cardOf(page, 6));
     if (dots[0]?.status === "red" || Date.now() > end) return page;
     await sleep(100);

@@ -17,14 +17,14 @@ test("no page, part, asset or stream event holds the key; the page scripts load 
   const reader = await live.stream(t, dashboard);
   await reader.waitFor((one) => one.events.length >= 1);
   const everything = [JSON.stringify(reader.events)];
-  for (const route of ["/", "/story/1", "/story/2", "/api/part/head", "/api/part/card-1", "/api/part/top-needs", "/api/part/panel-2", "/assets/key.js", "/assets/client.js", "/assets/panel.js", "/assets/board-actions.js"]) {
+  for (const route of ["/old", "/story/1", "/story/2", "/api/part/head", "/api/part/card-1", "/api/part/top-needs", "/api/part/panel-2", "/assets/key.js", "/assets/client.js", "/assets/panel.js", "/assets/board-actions.js"]) {
     const answer = await live.ask(dashboard, route);
     assert.equal(answer.status, 200, route);
     everything.push(answer.body);
   }
   assert.ok(everything.every((text) => !text.includes(live.TOKEN)), "the key is nowhere in the page, a part, a script or the stream");
   assert.ok(everything.every((text) => !/data-token|dataset\.token/.test(text)), "no data-token is drawn or read");
-  const page = (await live.ask(dashboard, "/")).body;
+  const page = (await live.ask(dashboard, "/old")).body;
   assert.ok(page.indexOf('src="/assets/key.js"') > 0 && page.indexOf('src="/assets/key.js"') < page.indexOf('src="/assets/client.js"'), "key.js loads before the scripts that post");
   assert.equal((await K.get(port, "/assets/key.js")).status, 200);
 });
@@ -34,7 +34,7 @@ test("data-boot and the stream's boot are a random id of their own, new at each 
   for (let at = 0; at < 2; at += 1) {
     const dashboard = await live.serve(t, where.main), reader = await live.stream(t, dashboard);
     await reader.waitFor((one) => one.events.length >= 1);
-    const boot = reader.events[0].data.boot, page = (await live.ask(dashboard, "/")).body;
+    const boot = reader.events[0].data.boot, page = (await live.ask(dashboard, "/old")).body;
     assert.match(page, new RegExp(`<body[^>]*data-boot="${boot}"`));
     assert.notEqual(boot, live.TOKEN);
     boots.push(boot);

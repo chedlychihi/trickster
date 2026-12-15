@@ -11,7 +11,7 @@ const focusable = (box) => [...box.querySelectorAll(FOCUSABLE)].filter((el) => {
   return !el.getClientRects || el.getClientRects().length > 0;
 });
 
-export function Window({ label, onClose, children, story = false }) {
+export function Window({ label, onClose, children, story = false, idea = false }) {
   const box = useRef(null);
   useLayoutEffect(() => {
     const before = document.activeElement;
@@ -35,7 +35,7 @@ export function Window({ label, onClose, children, story = false }) {
   };
   return (
     <div class={story ? "scrim story-scrim" : "scrim"} onClick={(event) => event.target === event.currentTarget && onClose()}>
-      <div class={story ? "window story-window" : "window"} data-dialog role="dialog" aria-modal="true" aria-label={label} tabindex="-1" ref={box} onKeyDown={keys}>{children}</div>
+      <div class={story ? "window story-window" : "window"} data-dialog data-idea-window={idea ? "" : undefined} role="dialog" aria-modal="true" aria-label={label} tabindex="-1" ref={box} onKeyDown={keys}>{children}</div>
     </div>
   );
 }

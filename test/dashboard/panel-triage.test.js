@@ -107,7 +107,7 @@ test("after a send the story's panel and the Board show the new state", T, async
 test("the first page holds no drawer and no triage form, and its script and part are gone", T, async (t) => {
   const { dashboard } = await start(t);
 
-  const page = await get(dashboard, "/");
+  const page = await get(dashboard, "/old");
 
   for (const name of ["data-drawer", "data-inbox-item", "data-triage", "data-triage-form"]) assert.equal(byAttr(page, name).length, 0, name);
   assert.doesNotMatch(page, /board-drawer/);
@@ -118,7 +118,7 @@ test("the first page holds no drawer and no triage form, and its script and part
 test("the sidebar and the counts strip lead to /#inbox", T, async (t) => {
   const { dashboard } = await start(t);
 
-  for (const route of ["/", "/todo", "/story/6"]) {
+  for (const route of ["/old", "/todo", "/story/6"]) {
     const openers = byAttr(await get(dashboard, route), "data-inbox-open");
     assert.ok(openers.length >= 1, route);
     for (const one of openers) assert.equal(attr(one, "href"), "/#inbox", `${route}: ${text(one)}`);
@@ -130,7 +130,7 @@ test("the sidebar and the counts strip lead to /#inbox", T, async (t) => {
 test("/#inbox lands on the Board's Inbox column", T, async (t) => {
   const { dashboard } = await start(t);
 
-  const page = await get(dashboard, "/");
+  const page = await get(dashboard, "/old");
 
   const target = oneByAttr(page, "id", "inbox");
   assert.equal(byAttr(target, "data-col", "inbox").length, 1);
@@ -151,7 +151,7 @@ test("key i goes to /#inbox, but not while typing", T, async (t) => {
 test("the Inbox column head shows the snoozed count next to the stale count", T, async (t) => {
   const { dashboard } = await start(t);
 
-  const head = oneByAttr(await get(dashboard, "/"), "data-col-head", "inbox");
+  const head = oneByAttr(await get(dashboard, "/old"), "data-col-head", "inbox");
 
   assert.equal(text(head), "Inbox 4 1 stale 1 snoozed");
 });

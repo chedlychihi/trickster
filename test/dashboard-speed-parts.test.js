@@ -9,7 +9,7 @@ const rows = (html, attr) => (html.match(new RegExp(`${attr}="\\d+"`, "g")) || [
 
 test("the first page holds no triage form and no Done card, only the Done count", async (t) => {
   const where = small(t);
-  const page = (await ask(await serveCounting(t, where.main), "/")).body;
+  const page = (await ask(await serveCounting(t, where.main), "/old")).body;
   assert.equal(rows(page, "data-triage-form"), 0);
   assert.equal(rows(page, "data-done-row"), 0);
   assert.equal(rows(page, "data-closed-row"), 0);
@@ -19,7 +19,7 @@ test("the first page holds no triage form and no Done card, only the Done count"
 test("the Done part returns every card", async (t) => {
   const where = small(t);
   const dashboard = await serveCounting(t, where.main);
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   const done = await ask(dashboard, "/api/part/done");
   assert.equal(done.status, 200);
   for (const item of where.done) assert.match(done.body, new RegExp(`data-done-row="${item.id}"`));
@@ -29,7 +29,7 @@ test("the Done part returns every card", async (t) => {
 test("the palette still lists an Inbox story, and a Done story's page still opens", async (t) => {
   const where = small(t);
   const dashboard = await serveCounting(t, where.main);
-  const page = (await ask(dashboard, "/")).body;
+  const page = (await ask(dashboard, "/old")).body;
   const idea = where.inbox[1];
   assert.match(page, new RegExp(`data-jump href="/story/${idea.id}">#${idea.id} ${idea.title}<`));
   const shipped = await ask(dashboard, `/story/${where.done[1].id}`);
@@ -49,7 +49,7 @@ test("shown text stays escaped in the Done part and the Inbox column", async (t)
 
 test("the first page of 500 stories and 7000 facts is under 300 KB, with no triage form and no Done card", async (t) => {
   const where = big(t);
-  const page = (await ask(await serveCounting(t, where.main), "/")).body;
+  const page = (await ask(await serveCounting(t, where.main), "/old")).body;
   assert.ok(Buffer.byteLength(page) < 300 * 1024, `the first page is ${Math.round(Buffer.byteLength(page) / 1024)} KB`);
   assert.equal(rows(page, "data-triage-form") + rows(page, "data-done-row"), 0);
   assert.ok(where.inbox.length > 100 && where.done.length > 100);

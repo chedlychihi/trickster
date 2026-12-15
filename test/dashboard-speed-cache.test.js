@@ -13,8 +13,8 @@ test("two requests with no change read the state once", async (t) => {
   const where = small(t);
   const dashboard = await serveCounting(t, where.main);
   reset();
-  assert.equal((await ask(dashboard, "/")).status, 200);
-  assert.equal((await ask(dashboard, "/")).status, 200);
+  assert.equal((await ask(dashboard, "/old")).status, 200);
+  assert.equal((await ask(dashboard, "/old")).status, 200);
   assert.equal(calls.readState, 1);
 });
 
@@ -22,7 +22,7 @@ test("a part fetch, a story page and a version read share the page's state", asy
   const where = small(t);
   const dashboard = await serveCounting(t, where.main);
   reset();
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   for (const route of ["/api/part/head", "/api/part/col-inbox", "/story/1", "/api/version", "/todo"]) assert.equal((await ask(dashboard, route)).status, 200, route);
   assert.equal(calls.readState, 1);
 });
@@ -30,45 +30,45 @@ test("a part fetch, a story page and a version read share the page's state", asy
 test("a changed facts.jsonl (size) rebuilds the state once", async (t) => {
   const where = small(t);
   const dashboard = await serveCounting(t, where.main, { rebuildGapMs: 0 }); // the 5 s gap: dashboard-speed-gap.test.js
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   reset();
   const fact = { ts: new Date().toISOString(), story: `${where.store.clone()}-1`, kind: "agent-started", by: "claude", data: { role: "builder" } };
   fs.appendFileSync(where.store.factsFile, `${JSON.stringify(fact)}\n`);
-  await ask(dashboard, "/");
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
+  await ask(dashboard, "/old");
   assert.equal(calls.readState, 1);
 });
 
 test("a changed modified time alone (same size) rebuilds the state", async (t) => {
   const where = small(t);
   const dashboard = await serveCounting(t, where.main, { rebuildGapMs: 0 });
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   reset();
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   assert.equal(calls.readState, 0, "unchanged state is served from the cache");
   const later = new Date(Date.now() + 60000);
   fs.utimesSync(where.store.factsFile, later, later);
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   assert.equal(calls.readState, 1);
 });
 
 test("a changed checks folder listing rebuilds the state", async (t) => {
   const where = small(t);
   const dashboard = await serveCounting(t, where.main, { rebuildGapMs: 0 });
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   reset();
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   assert.equal(calls.readState, 0, "unchanged state is served from the cache");
   fs.writeFileSync(path.join(where.store.dir, "checks", "3000-more.json"), JSON.stringify({ at: new Date().toISOString(), lanes: [{ name: "unit", status: "green", seconds: 1 }] }));
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   assert.equal(calls.readState, 1);
 });
 
 test("a POST move drops the cache: the next read, in the same file-time tick, shows the move", async (t) => {
   const where = small(t);
   const dashboard = await serveCounting(t, where.main);
-  await ask(dashboard, "/");
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
+  await ask(dashboard, "/old");
   reset();
   await ask(dashboard, "/api/part/col-inbox");
   assert.equal(calls.readState, 0, "unchanged state is served from the cache");
@@ -86,7 +86,7 @@ test("a POST move drops the cache: the next read, in the same file-time tick, sh
 test("/api/version on an unchanged state rebuilds nothing and draws no card", async (t) => {
   const where = small(t);
   const dashboard = await serveCounting(t, where.main);
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   reset();
   for (let n = 0; n < 3; n++) assert.match(json(await ask(dashboard, "/api/version")).version, /^[0-9a-f]{64}$/);
   assert.equal(calls.readState, 0);
@@ -98,7 +98,7 @@ test("the timer's ticks on an unchanged state rebuild nothing, draw no card and 
   const dashboard = await serveCounting(t, where.main);
   const events = await stream(t, dashboard);
   await events.waitFor((one) => one.events.some((e) => e.event === "hello"));
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   const reads = watchReads(t);
   reset();
   const from = events.pings;
@@ -136,9 +136,9 @@ test("a second request for / on the 500-story fixture calls readState no more", 
   assert.equal(where.items.length, 500);
   const dashboard = await serveCounting(t, where.main);
   reset();
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   const once = calls.readState;
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   assert.equal(once, 1);
   assert.equal(calls.readState, 1);
 });
@@ -147,7 +147,7 @@ test("estimates on the 500-story page walk the facts a bounded number of times, 
   const where = big(t);
   const dashboard = await serveCounting(t, where.main);
   reset();
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   assert.ok(where.building.length > 100);
   assert.ok(calls.factsWalked < 100, `the facts were walked ${calls.factsWalked} times for ${where.building.length} cards`);
 });
@@ -175,23 +175,23 @@ test("storyEstimate's work on the facts does not grow with the number of stories
 test("a row appended to runs.jsonl rebuilds the state (the Runs and Checks pages draw it)", async (t) => {
   const where = small(t);
   const dashboard = await serveCounting(t, where.main, { rebuildGapMs: 0 });
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   reset();
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   assert.equal(calls.readState, 0);
   fs.appendFileSync(path.join(where.store.dir, "runs.jsonl"), `${JSON.stringify({ kind: "agent", at: new Date().toISOString(), role: "builder", story: 1 })}\n`);
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   assert.equal(calls.readState, 1);
 });
 
 test("a checks/<id>.stop request file rebuilds the state (the band shows Stopping)", async (t) => {
   const where = small(t);
   const dashboard = await serveCounting(t, where.main, { rebuildGapMs: 0 });
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   reset();
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   assert.equal(calls.readState, 0);
   fs.writeFileSync(path.join(where.store.dir, "checks", "1000-run.stop"), "");
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   assert.equal(calls.readState, 1);
 });

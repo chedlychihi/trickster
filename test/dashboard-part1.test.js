@@ -119,7 +119,7 @@ test("icon writes nothing user-given: an unknown or inherited name draws an empt
 
 // ---------- the shell, through the server
 
-async function page(t, extra, route = "/", prepare, status = 200) {
+async function page(t, extra, route = "/old", prepare, status = 200) {
   const where = project(t, { config: minimalConfig(extra) });
   prepare?.(where);
   const dashboard = lib("dashboard", "server.js").createDashboard({ root: where.main, port: 0, user: "alice" });

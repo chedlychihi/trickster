@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const { board3, serve, ask, byAttr, oneByAttr, attr, text } = require("../helpers/board3");
 
 const T = { timeout: 120000 };
-const pageOf = async (t, where) => { const answer = await ask(await serve(t, where.main), "/"); assert.equal(answer.status, 200); return answer.body; };
+const pageOf = async (t, where) => { const answer = await ask(await serve(t, where.main), "/old"); assert.equal(answer.status, 200); return answer.body; };
 const card = (page, id) => oneByAttr(page, "data-story", String(id));
 const status = (page, id) => oneByAttr(card(page, id), "data-card-status");
 const item = (where, id) => where.store.read().items.find((one) => one.id === id);

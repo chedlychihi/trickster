@@ -59,7 +59,7 @@ test("status safety: a failed status read leaves the rest of the Board usable", 
   const original = reader.build;
   t.after(() => { reader.build = original; });
   reader.build = () => { throw new Error("status <broken>"); };
-  const answer = await ask(await serve(t, where.main), "/");
+  const answer = await ask(await serve(t, where.main), "/old");
   assert.equal(answer.status, 200);
   assert.match(answer.body, /data-status-error/);
   assert.match(answer.body, /data-part="inflight"/);

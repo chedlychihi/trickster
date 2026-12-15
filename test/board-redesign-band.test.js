@@ -15,7 +15,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { board3, serve, ask, post, byAttr, oneByAttr, attr, text, stamp, fakeCheck, deadPid, lib } = require("./helpers/board3");
 
-const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
+const get = async (dashboard, route = "/old") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 const band = (page) => byAttr(page, "data-inflight")[0] || null;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function until(check, what, ms = 10000) {

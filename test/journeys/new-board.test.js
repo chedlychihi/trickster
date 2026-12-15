@@ -157,7 +157,7 @@ test("the pages of today keep working: an old page, an extension page, /story/<n
   const where = fixture(t, { extra: withExtensions });
   const dashboard = await serve(t, where.main);
   const ids = json(await ask(dashboard, "/api/state")).stories.map((row) => row.id);
-  const board = await ask(dashboard, "/");
+  const board = await ask(dashboard, "/old");
   assert.equal(board.status, 200);
   const cards = [...board.body.matchAll(/data-story="(\d+)"/g)].map((found) => Number(found[1]));
   assert.ok(cards.length > 0 && cards.every((id) => ids.includes(id)), "the old Board's cards are rows of the data");

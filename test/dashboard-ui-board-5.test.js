@@ -9,7 +9,7 @@ const { board3, serve, ask, byAttr, oneByAttr, attr, text } = require("./helpers
 const { PIN } = require("./helpers/project");
 const { devAfter } = require("./helpers/dev-pin");
 
-const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
+const get = async (dashboard, route = "/old") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 
 test("header: + Idea is the primary ui button; the needs-you pill is a ui pill", async (t) => {
   const page = await get(await serve(t, board3(t).main));

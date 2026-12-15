@@ -10,7 +10,7 @@ const goalRow = (page) => oneByAttr(oneByAttr(page, "data-inflight"), "data-goal
 test("the goal row reads the batch's goal", { timeout: 120000 }, async (t) => {
   const run = await truth(t);
 
-  const page = await run.get("/", run.withPrs);
+  const page = await run.get("/old", run.withPrs);
 
   assert.equal(text(oneByAttr(goalRow(page), "data-goal")), "First new user: parts of #27 and the work router");
 });
@@ -19,7 +19,7 @@ test("without a batch the goal row says no goal is set and names no next story",
   const run = await truth(t);
   run.where.store.change((list) => ({ status: 200, list: { ...list, batch: undefined } }));
 
-  const page = await run.get("/");
+  const page = await run.get("/old");
 
   assert.equal(text(oneByAttr(goalRow(page), "data-goal")), "No goal set");
   assert.equal(byAttr(goalRow(page), "data-goal-next").length, 0);
@@ -28,7 +28,7 @@ test("without a batch the goal row says no goal is set and names no next story",
 test("the sidebar keeps its links, with no goal in it", { timeout: 120000 }, async (t) => {
   const run = await truth(t);
 
-  const side = oneByAttr(await run.get("/"), "data-side");
+  const side = oneByAttr(await run.get("/old"), "data-side");
 
   assert.ok(byAttr(side, "href", "/runs").length && byAttr(side, "href", "/checks").length, "the nav's links");
   assert.equal(byAttr(side, "data-goal").length, 0);

@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { board3, serve, ask, part, elements, first, attr, text, dayLabel, DAY, HOSTILE, oneByAttr } = require("./helpers/board3");
 
-const get = async (dashboard, query = "") => { const answer = await ask(dashboard, `/${query}`); assert.equal(answer.status, 200, query); return answer.body; };
+const get = async (dashboard, query = "") => { const answer = await ask(dashboard, `/old${query}`); assert.equal(answer.status, 200, query); return answer.body; };
 const card = (page, id) => first(page, `<a\\b[^>]*\\bdata-story="${id}"`, "a");
 const colhead = (page, id) => first(page, `<div\\b(?=[^>]*\\bclass="[^"]*\\bch\\b)(?=[^>]*\\bdata-column="${id}")`, "div");
 const section = (page, cls, tag = "section") => first(page, `<${tag}\\b[^>]*class="[^"]*\\b${cls}\\b`, tag);

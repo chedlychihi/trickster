@@ -169,3 +169,12 @@ test("an older version reads and writes a list with short and keeps the field; t
   assert.equal(now.version, was.version, "the format number is the same");
   assert.equal(now.format, was.format);
 });
+
+test("a story whose look was asked is a look row, not a question, though the fact also sets its needs (#941)", { timeout: 120000 }, async (t) => {
+  const { where } = sample(t);
+  const asked = add(where, { title: "Asked look", kind: "feature" });
+  legacyMove(where.store, asked.id, "look", { branch: "feature/a-12-asked", pr: 15 });
+  patch(where, asked.id, { needs: 'your look: PR #15, then a "Look OK" step' }); // what the look-asked fact writes (story/sync.js)
+  const row = rowsOf(await state(await serve(t, where.main))).find((one) => one.id === asked.id);
+  assert.deepEqual([row.kind, row.address], ["look", `/api/story/${asked.id}/look`], "the look buttons, not Answer");
+});

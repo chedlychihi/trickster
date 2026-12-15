@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { board3, serve, ask, post, byAttr, oneByAttr, attr, text, stamp, HOUR, lib } = require("./helpers/board3");
 
-const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
+const get = async (dashboard, route = "/old") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 
 test("Waiting first use: stories with a first-use waiting fact, Done left out; Mark used writes first-use done and the row goes", async (t) => {
   const { storyProject } = require("./helpers/story-mgmt");
@@ -159,7 +159,7 @@ test("Idea button during an open batch: the idea lands in the Inbox column, not 
   const idea = p.byTitle("Rename the badge ü");
   assert.equal(idea.stage, "inbox");
   assert.notEqual(idea.hidden, true);
-  assert.equal(byAttr(oneByAttr(await get(dashboard, "/"), "data-col", "inbox"), "data-story", idea.id).length, 1, "the column holds it");
+  assert.equal(byAttr(oneByAttr(await get(dashboard, "/old"), "data-col", "inbox"), "data-story", idea.id).length, 1, "the column holds it");
 });
 
 // #732: one writer for a filed idea: the Idea button and `story idea` leave the same record shape, in a batch and outside one

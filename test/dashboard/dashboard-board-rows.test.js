@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { board3, serve, ask, post, byAttr, oneByAttr, attr, text, part } = require("../helpers/board3");
 
-const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
+const get = async (dashboard, route = "/old") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 const rowOf = (html, name, value) => { const found = oneByAttr(html, name, value); assert.equal(attr(found, "data-ui"), "row", `${name} is a ui row`); return found; };
 
 test("In flight: agent rows and the check's head are two-line rows; Stop and its confirm keep their actions (row 10)", { timeout: 120000 }, async (t) => {

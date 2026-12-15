@@ -8,7 +8,7 @@ const { byAttr, oneByAttr, attr, text } = require("./helpers/board3");
 
 test("markup: the Done list is a scroll container", async (t) => {
   const run = await truth(t);
-  const page = await run.get("/");
+  const page = await run.get("/old");
   const done = oneByAttr(page, "data-panel", "done");
   assert.match(done, /<div class="done-list"[^>]*\bdata-scroll\b/, "the Done list");
 });

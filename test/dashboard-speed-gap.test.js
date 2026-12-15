@@ -20,26 +20,26 @@ async function clocked(t) {
 test("the first request ever builds the state", async (t) => {
   const { dashboard } = await clocked(t);
   reset();
-  assert.equal((await ask(dashboard, "/")).status, 200);
+  assert.equal((await ask(dashboard, "/old")).status, 200);
   assert.equal(calls.readState, 1);
 });
 
 test("a key change 0.5 s after the rebuild: the request is served the kept state", async (t) => {
   const { dashboard, clock, change } = await clocked(t);
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   reset();
   clock.at += 500;
   change();
-  assert.equal((await ask(dashboard, "/")).status, 200);
+  assert.equal((await ask(dashboard, "/old")).status, 200);
   assert.equal((await ask(dashboard, "/api/part/col-inbox")).status, 200);
   assert.equal(calls.readState, 0);
 });
 
 test("ten changes and ten requests inside 1 s rebuild nothing", async (t) => {
   const { dashboard, clock, change } = await clocked(t);
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   reset();
-  for (let n = 0; n < 10; n++) { clock.at += 90; change(); await ask(dashboard, n % 2 ? "/" : "/api/part/head"); }
+  for (let n = 0; n < 10; n++) { clock.at += 90; change(); await ask(dashboard, n % 2 ? "/old" : "/api/part/head"); }
   assert.equal(calls.readState, 0);
 });
 
@@ -47,7 +47,7 @@ test("at 1 s the live timer rebuilds once, a request never does", async (t) => {
   const { dashboard, clock, change } = await clocked(t);
   const events = await stream(t, dashboard);
   await events.waitFor((one) => one.events.some((e) => e.event === "hello"));
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   reset();
   clock.at += 500;
   change();
@@ -63,7 +63,7 @@ test("at 1 s the live timer rebuilds once, a request never does", async (t) => {
 
 test("a POST drops the kept state: the next read, inside 1 s, rebuilds and shows the move", async (t) => {
   const { where, dashboard, clock } = await clocked(t);
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   clock.at += 500;
   const first = where.store.read().items.find((one) => one.id === 1);
   assert.equal(json(await move(dashboard, 1, { stage: "inbox", expect: first.updatedAt })).status, 200);
@@ -75,9 +75,9 @@ test("a POST drops the kept state: the next read, inside 1 s, rebuilds and shows
 
 test("a kept state older than 60 s is rebuilt by a request (nobody's timer ran)", async (t) => {
   const { dashboard, clock } = await clocked(t);
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   reset();
   clock.at += 61000;
-  await ask(dashboard, "/");
+  await ask(dashboard, "/old");
   assert.equal(calls.readState, 1);
 });

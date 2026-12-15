@@ -26,7 +26,7 @@ const { board3, serve, ask, byAttr, oneByAttr, attr, text, stamp, HOUR, DAY, lib
 const { project, minimalConfig, PIN } = require("./helpers/project");
 const { devAfter } = require("./helpers/dev-pin");
 
-const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
+const get = async (dashboard, route = "/old") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 const COLUMNS = ["todo", "spec", "tests", "building", "checks", "look", "merge"];
 const lastNumber = (html) => Number(/(\d+)\D*$/.exec(text(html))?.[1]);
 const storyIds = (html) => [...html.matchAll(/\sdata-story="(\d+)"/g)].map((hit) => Number(hit[1]));
@@ -81,7 +81,7 @@ test("stage counts: the column heads and the ?stage= filter agree", async (t) =>
   for (const id of COLUMNS) {
     if (!want[id]) { assert.equal(lastNumber(oneByAttr(page, "data-empty-strip", id)), 0, `empty ${id}`); continue; }
     assert.equal(lastNumber(oneByAttr(page, "data-col-head", id)), want[id], `column head ${id}`);
-    const filtered = await get(dashboard, `/?stage=${id}`);
+    const filtered = await get(dashboard, `/old?stage=${id}`);
     assert.equal(storyIds(oneByAttr(filtered, "data-col", id)).length, want[id], `?stage=${id}`);
   }
 });
@@ -89,7 +89,7 @@ test("stage counts: the column heads and the ?stage= filter agree", async (t) =>
 test("?stage=<id> shows only that stage", async (t) => {
   const where = board3(t);
   const dashboard = await serve(t, where.main);
-  const filtered = await get(dashboard, "/?stage=building");
+  const filtered = await get(dashboard, "/old?stage=building");
   const shown = [...new Set(byAttr(filtered, "data-col").flatMap(storyIds))].sort((a, b) => a - b);
   assert.deepEqual(shown, [6, 12, 14], "only the Build stories");
 });

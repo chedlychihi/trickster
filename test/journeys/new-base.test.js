@@ -8,9 +8,9 @@
 //    data-project="<project.name>"> and scripts: /assets/rows.js and /assets/app.js (and /assets/key.js); no <form>, no key, no inline script.
 //    The finished files are scripts/dashboard/assets/app.js and app.css, built from dashboard-src/ (value 1).
 //  The frame's menu is in the served page itself (scripts/dashboard/new/), so it is there before any script runs: <nav data-menu> with
-//    <a data-menu-item="<id>" href>. board "/", inbox "/#inbox", checks "/checks" stand flat; runs "/runs", changes "/changes",
+//    <a data-menu-item="<id>" href>. board "/", inbox "/inbox", checks "/checks" stand flat; runs "/runs", changes "/changes",
 //    todo "/todo" and a page of the project's own "x/<slug>" -> "/x/<slug>" stand inside <details data-fold="old-pages"> (closed at first):
-//    each is an old page until a new one replaces it. The old pages' menu links to the new frame: an <a href="/new"> on "/" and "/todo".
+//    each is an old page until a new one replaces it. Since the swap (#941) "/" is the new Board and the old pages' menu leads there.
 //  The page: <div id="app"> holds [data-frame] with data-state = loading (until the first /api/state answer) | ready | lost, a
 //    [data-main] (where a page will be drawn) and [data-age] (empty while live, "as of HH:MM" by rows.js stateAge, as the trial's).
 //    Lost (the age is not empty): a [data-lost] with role="alert", a <time datetime="<ISO time of the last message>"> and the control
@@ -24,7 +24,7 @@ const { openPage, servedPage } = require("../helpers/new-page");
 const { Document } = require("../helpers/fake-dom");
 const { controls } = require("../helpers/new-sources");
 
-const FLAT = { board: "/", inbox: "/#inbox", checks: "/checks" };
+const FLAT = { board: "/", inbox: "/inbox", checks: "/checks" };
 const FOLDED = { runs: "/runs", changes: "/changes", todo: "/todo", "x/throws": "/x/throws" };
 const age = (page) => page.$("[data-age]")?.textContent.trim() ?? "";
 const frame = (page) => page.$("#app [data-frame]");
@@ -84,10 +84,11 @@ test("the menu is in the served page: three pages flat, the old ones folded, eac
   assert.doesNotMatch((await ask(dashboard, "/new")).body, /\/trial\//, "nothing of the trial");
 });
 
-test("a project with no pages of its own has the pages of today in the menu, and the old menu links to /new", { timeout: 120000 }, async (t) => {
+test("a project with no pages of its own has the pages of today in the menu, and the old menu leads to the new Board at /", { timeout: 120000 }, async (t) => {
   const dashboard = await serve(t, fixture(t).main);
   assert.deepEqual(Object.keys(items(parsed((await ask(dashboard, "/new")).body))).sort(), [...Object.keys(FLAT), "runs", "changes", "todo"].sort());
-  for (const route of ["/", "/todo"]) assert.match((await ask(dashboard, route)).body, /<a[^>]*\shref="\/new"/, `the menu of ${route} links to the new frame`);
+  assert.match((await ask(dashboard, "/todo")).body, /<a[^>]*\shref="\/"/, "the menu of /todo links to the Board");
+  assert.match((await ask(dashboard, "/")).body, /<div[^>]*\sid="app"[^>]*\sdata-project=/, "and / is the new frame");
 });
 
 test("the project's theme is in the new page after the base palette", { timeout: 120000 }, async (t) => {

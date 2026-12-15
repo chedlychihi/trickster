@@ -16,6 +16,7 @@ const REQUIRED = { retry: ["GET", "/api/state", false], answer: ["POST", "/api/s
 const sent = (page, row) => page.requests.filter((one) => one.method === row.method && new RegExp(`^${row.address.replace(/<[a-z]+>/g, "[^/?]+")}$`).test(one.path));
 const ARRANGE = {
   ...storyControls,
+  ...require("../helpers/inbox-controls"),
   async retry(t) { // the connection is gone: "Try now" asks for the state again
     const { where } = sample(t);
     const first = await serve(t, where.main);

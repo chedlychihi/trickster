@@ -7,7 +7,7 @@ const { makeEnv } = require("../helpers/live-env");
 
 const T = { timeout: 120000 };
 const LOST = "Connection lost: reconnecting";
-const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
+const get = async (dashboard, route = "/old") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 const pageOf = async (t, options, route) => get(await serve(t, board3(t, options).main), route);
 /** live.js on the fake browser, connected */
 async function started() {
@@ -76,7 +76,7 @@ test("the sidebar's Inbox entry carries the Inbox count", T, async (t) => {
   assert.equal(text(oneByAttr(entry, "data-count", "inbox")), "4");
 });
 
-for (const route of ["/", "/todo"]) {
+for (const route of ["/old", "/todo"]) {
   test(`the owner line is the foot of the sidebar on ${route}`, T, async (t) => {
     const page = await pageOf(t, {}, route);
 

@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { board3, linked, serve, ask, post, stream, byAttr, oneByAttr, attr, text } = require("../helpers/board3");
 
-const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
+const get = async (dashboard, route = "/old") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 const columnsOf = (page) => byAttr(oneByAttr(page, "data-board-cols"), "data-ui", "column");
 const STAGES = ["inbox", "todo", "spec", "tests", "building", "checks", "look", "merge"];
 
@@ -31,7 +31,7 @@ test("the Inbox column holds its stories and carries the stale count on its head
 
 test("?col= keeps one stage's cards; the Inbox part is its column (row 1)", { timeout: 120000 }, async (t) => {
   const dashboard = await serve(t, board3(t).main);
-  const filtered = await get(dashboard, "/?col=building");
+  const filtered = await get(dashboard, "/old?col=building");
   assert.deepEqual(byAttr(oneByAttr(filtered, "data-board-cols"), "data-col").map((one) => attr(one, "data-col")), ["building"]);
   assert.equal(byAttr(await get(dashboard, "/api/part/col-inbox"), "data-col", "inbox").length, 1);
 });

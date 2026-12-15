@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { board3, serve, ask, part, cardIds, HOSTILE } = require("./helpers/board3");
 
-const get = async (dashboard, query = "") => { const answer = await ask(dashboard, `/${query}`); assert.equal(answer.status, 200, query); return answer.body; };
+const get = async (dashboard, query = "") => { const answer = await ask(dashboard, `/old${query}`); assert.equal(answer.status, 200, query); return answer.body; };
 const sorted = (ids) => [...ids].sort((a, b) => a - b);
 const params = (href) => new URLSearchParams(String(href).split("?")[1] || "");
 

@@ -10,7 +10,7 @@ const assert = require("node:assert/strict");
 const { statusProject, serve, ask, byAttr, oneByAttr, attr, text, part, lib } = require("../helpers/status-band");
 
 const T = { timeout: 120000 };
-const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
+const get = async (dashboard, route = "/old") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 const model = (where) => lib("story", "cli-status.js").build(where.store).model;
 const readState = (where) => lib("dashboard", "data.js").readState(where.main);
 

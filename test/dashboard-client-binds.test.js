@@ -12,7 +12,7 @@ test("every element client.js binds without a guard is on the Board page", async
   const source = fs.readFileSync(path.join(ROOT, "scripts", "dashboard", "assets", "client.js"), "utf8");
   const selectors = [...source.matchAll(/^\s*(?:const \w+ = )?document\.querySelector\("([^"]+)"\)\./gm)].map((one) => one[1]);
   assert.ok(selectors.length >= 2, "the pattern finds the binds");
-  const page = (await ask(await serve(t, fixture(t).main), "/")).body;
+  const page = (await ask(await serve(t, fixture(t).main), "/old")).body;
   const attrs = (sel) => sel.replace(/^\[|\]$/g, "");
   for (const sel of selectors) assert.ok(page.includes(attrs(sel)), `${sel} is bound in client.js but no element of the page has it`);
 });

@@ -117,7 +117,9 @@
         "test/journeys/new-board-answers.test.js",
         "test/journeys/new-story-window.test.js",
         "test/journeys/new-story-window-codex.test.js",
-        "test/journeys/new-story-window-review.test.js"
+        "test/journeys/new-story-window-review.test.js",
+        "test/journeys/new-inbox.test.js",
+        "test/journeys/new-inbox-edges.test.js"
       ],
       "testGlob": [
         "test/board-redesign-band.test.js",
@@ -164,7 +166,9 @@
         "test/journeys/new-board-answers.test.js",
         "test/journeys/new-story-window.test.js",
         "test/journeys/new-story-window-codex.test.js",
-        "test/journeys/new-story-window-review.test.js"
+        "test/journeys/new-story-window-review.test.js",
+        "test/journeys/new-inbox.test.js",
+        "test/journeys/new-inbox-edges.test.js"
       ]
     },
     {

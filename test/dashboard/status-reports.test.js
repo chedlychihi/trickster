@@ -36,7 +36,7 @@ test("reports: the Board's band lists them, one clickable row per file", T, asyn
   const where = statusProject(t);
   writeReports(where.main);
   const dashboard = await serve(t, where.main);
-  const page = (await ask(dashboard, "/")).body;
+  const page = (await ask(dashboard, "/old")).body;
   const list = oneByAttr(page, "data-status-reports");
   const rows = byAttr(list, "data-report-open");
   assert.deepEqual(rows.map((row) => `${/data-report-group="([^"]*)"/.exec(row)?.[1]}/${/data-report-name="([^"]*)"/.exec(row)?.[1]}`),

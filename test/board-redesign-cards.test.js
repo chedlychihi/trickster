@@ -10,7 +10,7 @@ const path = require("node:path");
 const { tagsOf } = require("./helpers/ui-tags");
 const { board3, serve, ask, byAttr, oneByAttr, attr, text, stamp, lib } = require("./helpers/board3");
 
-const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
+const get = async (dashboard, route = "/old") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 const kindChipOf = (card) => oneByAttr(card, "data-kind-chip");
 const cardOf = (page, id) => oneByAttr(page, "data-story", id);
 const writeAgents = (where, agents) => fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify(agents));

@@ -33,7 +33,7 @@ test("Running now: the agents at work with their story and what they do; an entr
   const where = fixture(t);
   const dashboard = await serve(t, where.main);
   assert.equal((await ask(dashboard, "/running")).status, 404, "its content is on the Board (part 3)");
-  const page = await html(dashboard, "/");
+  const page = await html(dashboard, "/old");
   assert.match(page, /data-agent="builder"/);
   assert.match(page, /#3/);
   assert.match(page, /Edit &lt;search&gt;\.js/, "the last file, cut to its file name (#342 fix round 1)");
@@ -50,8 +50,8 @@ test("story panel over the Board: /story/<id> draws the Board plus a 420px right
   assert.match(page, /Cart total/);
   assert.match(page, /<aside class="story-panel" data-story-panel="3"[^>]*>[\s\S]*data-panel="3"[\s\S]*<\/aside>/);
   assert.match(page, /<aside class="story-panel"[\s\S]*<a [^>]*href="\/"[^>]*data-panel-close|<aside class="story-panel"[\s\S]*<a [^>]*data-panel-close[^>]*href="\/"/);
-  assert.doesNotMatch(await html(dashboard, "/"), /story-panel/);
-  assert.match(await html(dashboard, "/"), /<a class="story story-card[^"]*" data-story="3" href="\/story\/3"/);
+  assert.doesNotMatch(await html(dashboard, "/old"), /story-panel/);
+  assert.match(await html(dashboard, "/old"), /<a class="story story-card[^"]*" data-story="3" href="\/story\/3"/);
   assert.equal((await ask(dashboard, "/story/99")).status, 404);
   assert.equal((await ask(dashboard, "/story/abc")).status, 404);
 });

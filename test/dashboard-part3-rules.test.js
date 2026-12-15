@@ -59,7 +59,7 @@ test("assets: board.css and board-keys.js are served and the Board page loads bo
     assert.equal(answer.status, 200, name);
     assert.match(answer.type, type);
   }
-  const page = (await ask(dashboard, "/")).body;
+  const page = (await ask(dashboard, "/old")).body;
   assert.ok(page.includes('href="/assets/board.css"'));
   assert.ok(page.includes('src="/assets/board-keys.js"'));
 });

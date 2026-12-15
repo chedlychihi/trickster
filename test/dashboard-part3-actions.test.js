@@ -140,7 +140,7 @@ test("Abuse: a decline reason and a needs text with <script> come back escaped i
   where.patch(11, { needs: `Q ${HOSTILE}` });
   const declined = await post(dashboard, "/api/inbox/24/triage", { exit: "decline", reason: `No ${HOSTILE}`, expect: item(where, 24).updatedAt });
   assert.equal(declined.status, 200, declined.body);
-  const page = (await ask(dashboard, "/")).body;
+  const page = (await ask(dashboard, "/old")).body;
   assert.doesNotMatch(page, /<script>alert/);
   // #342, #890: the needs text shows in the header's needs-you popover (part top-needs); it comes from the status model, which prints < and > as "/" (dashboard-top-hotfix.md value 1)
   assert.match(text(part(page, "top-needs")), /Q "[^<>]*alert\(1\)/, "shown as text, never as a tag");

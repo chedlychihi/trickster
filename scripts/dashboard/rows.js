@@ -3,7 +3,7 @@
 (function () {
   // The fields a row may hold: a new field of a story stays out until it is listed here (security review of #911). The long texts: GET /api/state/story/<id>
   const FIELDS = ["id", "title", "kind", "level", "stage", "needs", "agent", "link", "merge", "route", "hold", "after", "parent", "from", "inbox", "exit", "tag", "size", "milestone", "order", "by",
-    "short", "snoozeOn", "snoozeUntil", "expiresAt", "addedAt", "updatedAt", "touchedAt", "doneAt", "agreed", "resolution", "changedByYou", "pictures"];
+    "short", "mainState", "snoozeOn", "snoozeUntil", "expiresAt", "addedAt", "updatedAt", "touchedAt", "doneAt", "agreed", "resolution", "changedByYou", "pictures"];
   const MAX_TEXT = 300;
   const CHECKS = 10; // the newest runs only: the Board shows no more
   /** Any text over 300 characters cut, inside a small object (a resolution's reason) too */
@@ -45,7 +45,11 @@
     if (row.pictures) row.pictures = [].concat(item.pictures).filter((one) => typeof one?.path === "string").map(pictureOf);
     return row;
   }
-  const rowsOf = (state) => state.list.items.map(rowOf).sort((a, b) => a.id - b.id);
+  const rowsOf = (state) => {
+    let inbox = state.drawn?.get("inbox-fields");
+    if (!inbox) { inbox = require("./inbox-data").inboxFields(state); state.drawn?.set("inbox-fields", inbox); }
+    return state.list.items.map((item) => ({ ...rowOf(item), ...inbox[item.id] })).sort((a, b) => a.id - b.id);
+  };
 
   /** The data of GET /api/state (the server adds boot and seq) */
   function stateData(state, at) {

@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const { board3, serve, ask, byAttr, oneByAttr, attr, text, cardIds, lib } = require("../helpers/board3");
 
 const REASON = "waits for <i>the owner</i> é";
-const page = async (dashboard) => { const answer = await ask(dashboard, "/"); assert.equal(answer.status, 200); return answer.body; };
+const page = async (dashboard) => { const answer = await ask(dashboard, "/old"); assert.equal(answer.status, 200); return answer.body; };
 const column = (html, id) => byAttr(html, "data-col", id)[0] ?? ""; // a column with no card may not be drawn
 const holdLine = (html) => (/<details[^>]*hold-line[\s\S]*?<\/details>/.exec(html) || [""])[0];
 

@@ -8,7 +8,7 @@ const { truth } = require("./helpers/board-truth");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const get = async (dashboard, route = "/") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
+const get = async (dashboard, route = "/old") => { const answer = await ask(dashboard, route); assert.equal(answer.status, 200, route); return answer.body; };
 
 test("7. a run with no usual time shows only its elapsed time: no 'usual', no bar", async (t) => {
   const where = board3(t, { withRuns: false });
@@ -28,7 +28,7 @@ test("8. a story whose PR the merge train holds is not 'needs you' anywhere and 
   const train = (prs) => fs.writeFileSync(path.join(run.where.dir, "checks", "5000-train.json"), JSON.stringify({ at: stamp(60000), pid: process.pid, kind: "train", branch: "train · 1 PR", prs,
     steps: [{ name: "merge", status: "running", startedAt: stamp(60000) }], lanes: [{ name: "merge gate", status: "running" }] }));
   train([159]); // part 4 (PR 159)
-  const page = await run.get("/", run.withPrs);
+  const page = await run.get("/old", run.withPrs);
   assert.equal(byAttr(oneByAttr(page, "data-needs-pop"), "data-need", String(run.P.p4)).length, 0, "not in the popover");
   assert.doesNotMatch(text(oneByAttr(page, "data-needs-pill")), /6 need you/);
   assert.match(text(oneByAttr(page, "data-story", String(run.P.p4))), /train/, "the card shows the train as its agent");
@@ -47,7 +47,7 @@ for (const [name, how] of Object.entries(NOT_HELD)) {
     const status = how.done || "running";
     fs.writeFileSync(path.join(run.where.dir, "checks", "5000-train.json"), JSON.stringify({ at: stamp(60000), pid: how.pid || process.pid, kind: "train", branch: "train · 1 PR", prs: how.prs,
       steps: [{ name: "merge", status, startedAt: stamp(60000) }], lanes: [{ name: "merge gate", status }] }));
-    const page = await run.get("/", run.withPrs);
+    const page = await run.get("/old", run.withPrs);
     assert.equal(byAttr(oneByAttr(page, "data-needs-pop"), "data-need", String(run.P.p4)).length, 1, "in the popover");
   });
 }
