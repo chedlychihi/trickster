@@ -86,11 +86,14 @@ test("a failed part shows its test's name, the decisive line apart, and plain wo
   const { where } = sample(t);
   put(where, "failed", [
     lane("docs", "red", 4, { output: "not ok 1 - Every doc is linked\n", tail: ["test docs lists every file", "AssertionError: docs/checks.md is not listed", "  expected: true"] }),
+    lane("merge", "red", 2, { output: "not ok 1 - x\n  ---\n  AssertionError: boom\n  expected: 1\n  ...\n" }),
     lane("lib", "red", 3),
   ]);
   const page = await open(t, where);
   assert.match(words(page.$('[data-failed-part="docs"] [data-failed-line]')), /Every doc is linked/);
   assert.equal(words(page.$('[data-failed-part="docs"] [data-decisive]')), "AssertionError: docs/checks.md is not listed");
+  assert.match(words(page.$('[data-failed-part="merge"] pre')), /boom/, "the detail lines of a TAP test, from the output alone");
+  assert.equal(words(page.$('[data-failed-part="merge"] [data-decisive]')), "AssertionError: boom");
   const bare = page.$('[data-failed-part="lib"]');
   assert.match(words(bare), /The part failed without a diagnostic line\./);
   assert.equal(bare.querySelector("pre"), null);
@@ -132,6 +135,9 @@ test("a run record that claims to run for days is shown as lost, never opened by
   page.$('[data-run="stale"]').click();
   assert.match(words(page.$("[data-run-detail]")), /Lost, no word for 329 h/);
   assert.doesNotMatch(words(page.$("[data-run-detail]")), /\d{3,}:\d\d/, "no part clock of days");
+  assert.equal(page.$('[data-part="unit"]').getAttribute("data-status"), "lost");
+  assert.match(words(page.$('[data-part="unit"]')), /lost/);
+  assert.equal(words(page.$('[data-menu] [data-count="running"]')), "", "the badge counts only live runs");
   const shown = words(page.$('[data-run="bad"] b'));
   assert.match(shown, /…$/);
   assert.ok(shown.length <= 61, shown);

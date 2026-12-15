@@ -37,7 +37,7 @@ export function Detail({ run, state, store }) {
     </button>)}</div>)}</div>
     {failed.length > 0 && <div class="checks-failed" data-failed><h3>What failed <span>{plural(failed.length, "part")}</span></h3>{failed.map((lane) => <article data-failed-part={lane.name} class="checks-failure" key={lane.name}>
       <header><span class="chip" data-tone="red">{lane.name}</span><b data-failed-line>{lane.line || lane.reason || "The part failed without a diagnostic line."}</b><span>{clock(lane.seconds || 0)}</span></header>
-      {(lane.tail?.length > 0 || lane.reason) && <pre>{(lane.tail?.length ? lane.tail.slice(-4) : [lane.reason]).map((text, at) => <span key={at} data-decisive={/\b\w*Error\b|\bexpected\b.*\bactual\b/.test(text) ? "" : undefined}>{text}{"\n"}</span>)}</pre>}
+      {(lane.tail?.length > 0 || lane.detail?.length > 0 || lane.reason) && <pre>{(lane.tail?.length ? lane.tail.slice(-4) : lane.detail?.length ? lane.detail : [lane.reason]).map((text, at) => <span key={at} data-decisive={/\b\w*Error\b|\bexpected\b.*\bactual\b/.test(text) ? "" : undefined}>{text}{"\n"}</span>)}</pre>}
     </article>)}</div>}
     {command && <Copy text={command} />}
     {failed.length > 0 && !command && <p class="err">A failed part has an invalid name. Check its configured name before running it again.</p>}

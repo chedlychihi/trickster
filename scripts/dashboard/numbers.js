@@ -28,6 +28,14 @@ function lineOf(output) {
   return cut(text.split(/\r?\n/).map((one) => one.trim()).filter(Boolean).pop() || "");
 }
 
+/** The lines under the first failing test (its TAP diagnostic), at most 4 */
+function detailOf(output) {
+  const lines = String(output || "").split(/\r?\n/), at = lines.findIndex((one) => /^\s*(?:✖|not ok \d+ -)\s/.test(one));
+  if (at < 0) return [];
+  const rest = lines.slice(at + 1), end = rest.findIndex((one) => /^(?:ok|not ok|✖|✔)\b/.test(one));
+  return (end < 0 ? rest : rest.slice(0, end)).filter((one) => one.trim() && !/^\s*(?:---|\.\.\.)\s*$/.test(one)).slice(0, 4).map(cut);
+}
+
 /** The newest 10 runs' parts with the fields of value 1; `usual` from the last 5 whole green runs (not affected-only, not running) */
 function checkParts(state, runs) {
   const whole = state.checks.filter((run) => !run.affected && run.lanes.length && run.lanes.every((lane) => ["green", "skipped"].includes(lane.status)) && !isRunning(run, state.now)).slice(0, 5);
@@ -35,7 +43,8 @@ function checkParts(state, runs) {
     const lane = state.checks[at]?.lanes[index] || {};
     const usual = middle(whole.flatMap((run) => run.lanes.filter((one) => one.name === lane.name && one.status === "green" && Number.isFinite(one.seconds)).map((one) => one.seconds)), 2);
     const extra = { usual, tail: Array.isArray(lane.tail) ? lane.tail.map((one) => cut(String(one))) : undefined, reason: typeof lane.reason === "string" ? cut(lane.reason) : undefined,
-      startedAt: lane.startedAt, failCount: lane.failCount, batch: lane.batch, line: lane.status === "red" && lane.output ? lineOf(lane.output) : undefined };
+      startedAt: lane.startedAt, failCount: lane.failCount, batch: lane.batch, line: lane.status === "red" && lane.output ? lineOf(lane.output) : undefined,
+      detail: lane.status === "red" && lane.output && detailOf(lane.output).length ? detailOf(lane.output) : undefined };
     return { ...part, ...Object.fromEntries(Object.entries(extra).filter(([, value]) => value !== undefined)) };
   }) }));
 }

@@ -4,7 +4,9 @@ import { kindOf } from "../shared/kinds.js";
 
 export const nameOf = (run, rows) => titleOf(rows[run.story]) || cut(run.branch, 60) || "Check";
 // A record that claims to run for more than 12 h (the server's own limit for one without a pid) is lost: no word came.
-export const lostOf = (run, now) => run.running && now - Date.parse(run.at) > 12 * 3600000 ? { ...run, running: false, result: "lost", lanes: run.lanes.map((part) => part.status === "running" ? { ...part, status: "lost" } : part) } : run;
+const idle = (run, status) => run.lanes.map((part) => part.status === "running" ? { ...part, status } : part);
+export const lostOf = (run, now) => run.running && now - Date.parse(run.at) > 12 * 3600000 ? { ...run, running: false, result: "lost", lanes: idle(run, "lost") }
+  : !run.running && run.lanes.some((part) => part.status === "running") ? { ...run, lanes: idle(run, "stopped") } : run;
 export const lostWords = (run, now) => `Lost, no word for ${Math.floor((now - Date.parse(run.at)) / 3600000)} h`;
 export const resultOf = (run) => run.result || (run.running ? "running" : run.lanes.some((part) => part.status === "red") ? "failed" : "passed");
 export const dotOf = (status) => { try { return kindOf("dot", "statuses", status); } catch { return "waiting"; } };
