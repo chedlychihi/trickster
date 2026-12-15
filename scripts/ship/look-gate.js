@@ -20,8 +20,9 @@ function lookWay(story, store) {
   const typed = `trickster story fact ${story.id} look-ok --by you; no trickster in your terminal: run trickster setup --shim in Claude Code first`;
   const pin = pinOf(store);
   const chat = Boolean(pin) && fs.existsSync(path.join(store.dir, "pkg", `v${pin}`, HOOK));
-  if (!chat) return `run trickster update to say it in the chat; until then the owner records it: ${typed}`;
-  return `say Look OK in the chat once the pictures were shown${story.stage === "look" ? " or press Look OK on its card on the dashboard" : ""}; the typed fallback: ${typed}`;
+  const button = story.stage === "look" ? "press Look OK on its card on the dashboard, or " : "";
+  if (!chat) return `run trickster update to say it in the chat; until then ${button}the owner records it: ${typed}`;
+  return `say Look OK in the chat once the pictures were shown, or ${button}the typed fallback: ${typed}`;
 }
 
 /** The refusal of the Look OK gate for `story` at PR `pr`, or null when a look-ok counts */
