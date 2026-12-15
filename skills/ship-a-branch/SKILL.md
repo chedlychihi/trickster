@@ -27,7 +27,7 @@ Outside Light, `trickster:pr-shipper` owns this flow, including a conflict or a 
    (`trickster story watch`).
 6. Before merging: `gh pr view <n> --json state,mergeable,statusCheckRollup` (a red generated run outside `prGate.requiredChecks` never blocks). Merge only your own PR, only when its
    `prGate.status` status is green and `git config --get trickster.autoMerge` prints `true`; a UI story waits for
-   the user's Look OK (`ui.lookStep`). Otherwise report it green, ready to merge.
+   the user's Look OK (`ui.lookStep`; they say it in the chat after you ran `trickster story look-shown <id>`, the typed `trickster story fact <id> look-ok --by you` is the fallback). Otherwise report it green, ready to merge.
 7. `trickster merge <n>` checks the merge gate, then runs the local merge gate on the PR's head (the base's lanes,
    docs-only PRs included, and `doctor --audit`: a changed file with more findings than the base blocks), then carries the
    PR description into the merge commit. A red gate names the lane or finding; the base's own lanes unapproved in this
