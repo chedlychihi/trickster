@@ -39,10 +39,10 @@ h3{font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 8px;display:f
 .trk{display:grid;grid-template-columns:14px 1fr 150px 54px;gap:14px;align-items:center;height:28px}.trk b{font-weight:500}.trk .n{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}.trk .chev{transform:none}
 .open{background:var(--card);border-radius:8px;margin:2px -10px 4px;padding:2px 10px 10px}
 .open .trk .chev{transform:rotate(90deg)}
-.sto{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;padding:2px 0 4px 28px}
+.sto{display:grid;grid-template-columns:1.3fr 1fr;gap:0 16px;padding:2px 0 4px 28px}
 .sto div{display:grid;grid-template-columns:16px 1fr;gap:8px;align-items:center;height:24px;color:#c9ccd2}
-.sto .ic{width:14px;height:14px;border-width:1.5px}.sto span.t2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trk .n,.prow .m,.gdoc time,.rr time,.doc time{font-variant-numeric:tabular-nums}.alll{display:flex;gap:8px;padding:12px 20px;border-bottom:1px solid var(--line);flex:none}.alll .chip{min-width:0;padding:2px 10px}.alll .chip.on{background:var(--card-h);color:var(--text);border:1px solid #44474d}.wl{flex:1;overflow:auto;padding:6px 20px}.wl .rr{grid-template-columns:70px 82px 1fr 150px}.rep .rr{grid-template-columns:70px 82px 1fr 150px}
-.sto a{grid-column:1/3;color:var(--accent);font-weight:550;padding-left:24px;height:26px;display:flex;align-items:center}
+.sto .ic{width:14px;height:14px;border-width:1.5px}.sto span.t2{white-space:nowrap}.trk .n,.prow .m,.gdoc time,.rr time,.doc time{font-variant-numeric:tabular-nums}.alll{display:flex;gap:8px;padding:12px 20px;border-bottom:1px solid var(--line);flex:none}.alll .chip{min-width:0;padding:2px 10px}.alll .chip.on{background:var(--card-h);color:var(--text);border:1px solid #44474d}.wl{flex:1;overflow:auto;padding:6px 20px}.wl .rr{grid-template-columns:70px 82px 1fr 150px}.rep .rr{grid-template-columns:70px 82px 1fr 150px}
+.sto>a{grid-column:1/3;color:var(--accent);font-weight:550;padding-left:24px;height:26px;display:flex;align-items:center}
 .tdocs{padding:4px 0 0 28px;border-top:1px solid var(--line2);margin-top:4px}.tdocs h4{font-size:12px;font-weight:600;color:var(--faint);margin:6px 0 2px}
 .rep{border-radius:10px;background:var(--panel);flex:none;padding:6px 16px 10px}
 .rep>h3{margin:10px 0 6px}
@@ -59,6 +59,11 @@ kbd{font:12px var(--mono);border:1px solid #44474d;border-radius:4px;padding:0 5
 .wf{display:flex;align-items:center;gap:12px;padding:12px 20px;border-top:1px solid var(--line);color:var(--faint);font-size:12px}.wf .btn{margin-left:auto}
 .empty{display:grid;place-items:center;gap:4px;text-align:center;padding:26px 0 22px;color:var(--muted)}.empty b{color:var(--text);font-size:14px;font-weight:600}
 .note{position:absolute;left:24px;bottom:12px;color:var(--faint);font-size:12px}
+.a{color:var(--text);font-weight:550;cursor:pointer;text-decoration:none;border-radius:3px}.a:hover,.a.hov{color:var(--accent);text-decoration:underline;text-underline-offset:3px}.a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sto div:has(.hov){background:var(--card-h);border-radius:6px;margin:0 -6px;padding:0 6px}
+.lab{font-size:11.5px;color:var(--faint);margin:14px 0 -8px;letter-spacing:.02em}
+.doc{grid-template-columns:96px 1fr auto}.trk{grid-template-columns:14px 1fr 150px 90px}.rh,.rr,.rep .rr,.wl .rr{grid-template-columns:84px 96px 1fr 250px}.k{min-width:0}.tr .a{font-weight:400;color:var(--muted)}.tr .a:hover{color:var(--accent)}.rr .tr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps>div{grid-template-columns:18px 1fr auto 70px}.steps .chip{min-width:70px}
 </style></head>
 <body class="">
 <div class="app">
@@ -74,46 +79,50 @@ kbd{font:12px var(--mono);border:1px solid #44474d;border-radius:4px;padding:0 5
 </main></div>
 <script>
 const q=location.hash.slice(1);
+// Ids marked "ex" below are examples for the drawing only; the build uses the real story ids.
 const chev='<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3l5 5-5 5"/></svg>';
-const kd={h:'Hand-off',r:'Report',s:'Spec',v:'Review',p:'Pictures'};
-const doc=(k,t,d)=>`<button class="doc"><span class="k ${k}">${kd[k]}</span><span class="t">${t}</span><time>${d}</time></button>`;
-const rr=(d,k,t,tr)=>`<button class="rr"><time>${d}</time><span class="k ${k}">${kd[k]}</span><span class="t">${t}</span><span class="tr">${tr}</span></button>`;
-const trk=(n,d,t,open,cls)=>`<div class="trk"><span>${chev}</span><b>${n}</b><span class="segs">${Array.from({length:10},(_,i)=>`<i class="${i<Math.round(d/t*10)?'d':(i==Math.round(d/t*10)&&cls?'r':'')}"></i>`).join('')}</span><span class="n">${d} of ${t}</span></div>`;
+const kd={h:'Hand-off',r:'Night report',s:'Spec',v:'Review',p:'Pictures'};
+const D=(rel,abs)=>`<time title="${abs}">${rel}</time>`;
 const id=n=>`<span class="id" title="Copy ${n}">${n}</span>`;
-const st=(s,t,n)=>`<div><span class="ic ${s}">${s=='d'?'✓':''}</span><span class="t2">${t}${id(n)}</span></div>`;
+const sl=(t,n,hov)=>`<a class="a${hov?' hov':''}" title="Open story">${t}</a>${id(n)}`;
+const doc=(k,t,rel,abs)=>`<button class="doc"><span class="k ${k}">${kd[k]}</span><span class="t">${t}</span>${D(rel,abs)}</button>`;
+const rr=(rel,abs,k,t,who)=>`<button class="rr">${D(rel,abs)}<span class="k ${k}">${kd[k]}</span><span class="t">${t}</span><span class="tr">${who}</span></button>`;
+const trk=(n,d,t,cls)=>`<div class="trk"><span>${chev}</span><b>${n}</b><span class="segs">${Array.from({length:10},(_,i)=>`<i class="${i<Math.round(d/t*10)?'d':(i==Math.round(d/t*10)&&cls?'r':'')}"></i>`).join('')}</span><span class="n">${d} of ${t} done</span></div>`;
+const st=(s,t,n,hov)=>`<div><span class="ic ${s}">${s=='d'?'✓':''}</span><span class="t2">${sl(t,n,hov)}</span></div>`;
 const empty=q==='empty';
 const goalDocs=empty?`<div class="empty"><b>No reports yet</b><span>Hand-offs, night reports and specs show here once an agent writes one.</span></div>`:
- doc('h','Hand-off: temp folders under one root','15 Dec')+doc('r','Night report: 14 Dec, 7 stories merged','15 Dec');
+ doc('h','Builder stopped at the last tests','today 09:40','15 Dec 09:40')+doc('r','14 Dec, 7 stories merged','today 06:12','15 Dec 06:12');
 const plan=`<section class="plan">
-<div class="prow">${chev}<b>Plan</b><span class="segs">${'<i class="d"></i>'.repeat(9)}<i class="r"></i><i></i><i></i></span><span class="m"><b>11 of 13 done</b> started 13 Dec</span><span class="nx">Next:<b>Temp folders under one root</b>${id("#836")}</span></div>
+<div class="prow">${chev}<b>Plan</b><span class="segs">${'<i class="d"></i>'.repeat(9)}<i class="r"></i><i></i><i></i></span><span class="m"><b>11 of 13 steps done</b> <span title="13 Dec">started 2 days ago</span></span><span class="nx">Next:<b>${sl('Temp folders under one root','#836')}</b></span></div>
 <div class="pbody"><div>
+<div class="lab">Goal</div>
 <p class="goal">Safer guards, clearer docs, one map of the workflow, and a first trial of the new Board.</p>
-<h3>Steps <span>2 still open</span><button class="lnk">Report now</button></h3>
+<h3>Steps · 2 left<button class="lnk">Report now</button></h3>
 <div class="steps">
-<div><span class="ic d">✓</span><span>11 stories done</span><span class="lnk" style="font-size:12.5px">Show the 11</span><span></span></div>
-<div><span class="ic c"></span><span><b style="font-weight:600">Temp folders under one root</b>${id("#836")}</span><span class="pr">PR 413 (Temp folders)</span><span class="chip run">Building</span></div>
-<div><span class="ic"></span><span><b style="font-weight:600">Shared structures in your projects</b>${id("#845")}</span><span class="pr"></span><span class="chip">To do</span></div></div>
-<h3>Latest for this goal</h3><div class="docs">${goalDocs}</div>
+<div><span class="ic d">✓</span><span>11 earlier steps <button class="lnk" style="margin-left:8px;font-size:12.5px">Show</button></span><span></span><span class="chip">Done</span></div>
+<div><span class="ic c"></span><span>${sl('Temp folders under one root','#836')}</span><a class="pr" title="Open the pull request">PR 413 (Temp folders)</a><span class="chip run">Building</span></div>
+<div><span class="ic"></span><span>${sl('Shared structures in your projects','#845')}</span><span class="pr"></span><span class="chip">Waiting</span></div></div>
+<h3>Latest</h3><div class="docs">${goalDocs}</div>
 </div><div>
-<h3>Tracks <span>8</span></h3>
-${trk('Speed and Windows',18,24)}${trk('Safety and trust',6,10,0,1)}${trk('Agents and skills',3,10)}${trk('Scripts and hooks',6,11,0,1)}
+<h3>Tracks</h3>
+${trk('Speed and Windows',18,24)}${trk('Safety and trust',6,10,1)}${trk('Agents and skills',3,10)}${trk('Scripts and hooks',6,11,1)}
 <div class="open">${trk('Dashboard',4,9,1)}
-<div class="sto">${st('d','Board in Preact or in Svelte','#929')}${st('d','Plan panel in full','#965')}${st('c','New look for every page','#405')}${st('','Agents panel with Codex jobs','#966')}${st('','Short titles on every screen','#967')}${st('','Checks row with part icons','#968')}<a class="lnk">Show 3 more</a></div>
-${empty?'':`<div class="tdocs"><h4>Latest documents <span class="lnk" style="float:right;font-weight:550">All 9 documents</span></h4>${doc('h','Hand-off: Plan panel in full','15 Dec')}${doc('s','Dashboard complete','15 Dec')}${doc('r','Report: Agents panel with Codex jobs','14 Dec')}</div>`}
+<div class="sto">${st('d','The Board in Preact or in Svelte','#929')}${st('d','Plan panel in full','#965')}${st('c','New look for every page','#405',1)}${st('','Agents panel with Codex jobs','#966')}${st('','Short titles on every screen','#967')}${st('','Checks row with part icons','#968')}<a class="lnk">Show 3 more</a></div>
+${empty?'':`<div class="tdocs"><h4>Notes and specs <span class="lnk" style="float:right;font-weight:550">All 9</span></h4>${doc('h','First build, picture check next','today 11:20','15 Dec 11:20')}${doc('s','Dashboard complete','yesterday','14 Dec')}${doc('h','Model and steps still to draw','3 days ago','12 Dec')}</div>`}
 </div>
 ${trk('Tests',3,3)}${trk('Shared code and rules',2,4)}${trk('Stories and status',2,5)}
 </div></div></section>
-<section class="rep"><h3 style="margin-top:6px">Reports ${empty?'':'<span>last 5</span><button class="lnk">Show all reports</button>'}</h3>
+<section class="rep"><h3 style="margin-top:6px">All reports ${empty?'':'<span>last 5</span><button class="lnk">Show all 47</button>'}</h3>
 ${empty?`<div class="empty"><b>No reports yet</b><span>The first hand-off or night report an agent writes shows here.</span></div>`:
-`<div class="rh"><span>Date</span><span>Kind</span><span>Title</span><span style="text-align:right">Track</span></div>`+
-rr('15 Dec','h','Hand-off: temp folders under one root','Speed and Windows')+
-rr('15 Dec','r','Night report: 14 Dec, 7 stories merged','Whole goal')+
-rr('15 Dec','s','Dashboard complete','Dashboard')+
-rr('14 Dec','h','Hand-off: one helper for every git call','Scripts and hooks')+
-rr('13 Dec','r','Session report: first trial of the Board','Whole goal')}
+`<div class="rh"><span>Date</span><span>Kind</span><span>Subject</span><span style="text-align:right">Story or track</span></div>`+
+rr('today 09:40','15 Dec 09:40','h','Builder stopped at the last tests',sl('Temp folders under one root','#836'))+
+rr('today 06:12','15 Dec 06:12','r','14 Dec, 7 stories merged','Whole goal')+
+rr('yesterday','14 Dec','s','Dashboard complete','Dashboard')+
+rr('3 days ago','12 Dec','h','Codex finished in 14 files',sl('One helper for every git call','#836'))+
+rr('8 Dec','8 Dec','r','7 Dec, 5 stories merged','Whole goal')}
 </section>`;
-const win=`<div class="win" role="dialog" aria-label="Night report: 14 Dec, 7 stories merged">
-<div class="wh"><div><h2>Night report: 14 Dec, 7 stories merged</h2><div class="meta"><span class="k r" style="padding:1px 8px">Report</span><span>session-reports/night-14-12.md</span><span>15 Dec 06:12</span></div></div><div class="x"><span>Read only</span><kbd>Esc</kbd></div></div>
+const win=`<div class="win" role="dialog" aria-label="Night report">
+<div class="wh"><div><h2>14 Dec, 7 stories merged</h2><div class="meta"><span class="k r" style="padding:1px 8px;min-width:0">Night report</span><span>session-reports/night-14-12.md</span><span title="15 Dec 06:12">today 06:12</span></div></div><div class="x"><span>Read only</span><kbd>Esc</kbd></div></div>
 <pre class="wb"><b># Night report, 14 Dec</b>
 
 The run started at 22:10 and stopped at 06:00. 7 of 9 stories
@@ -140,7 +149,20 @@ Codex built 3 of the 7. Every review round was one round.
 Usage ended at 71% of the pace.</pre>
 <div class="wf"><span>Text only, nothing in it runs. 2.1 KB</span><button class="btn">Close</button></div></div>`;
 document.getElementById('pg').innerHTML=plan;
-const allw='<div class="win" role="dialog" aria-label="All reports"><div class="wh"><div><h2>All reports</h2><div class="meta"><span>47 documents, newest first</span></div></div><div class="x"><kbd>Esc</kbd></div></div><div class="alll"><span class="chip on">All</span><span class="chip">Hand-off</span><span class="chip">Report</span><span class="chip">Spec</span><span class="chip">Review</span><span class="chip">Pictures</span></div><div class="wl">'+rr('15 Dec','h','Hand-off: temp folders under one root','Speed and Windows')+rr('15 Dec','r','Night report: 14 Dec, 7 stories merged','Whole goal')+rr('15 Dec','h','Hand-off: Plan panel in full','Dashboard')+rr('15 Dec','s','Dashboard complete','Dashboard')+rr('15 Dec','v','Review: Plan panel in full','Dashboard')+rr('15 Dec','p','Pictures: Plan with reports','Dashboard')+rr('14 Dec','r','Report: Agents panel with Codex jobs','Dashboard')+rr('14 Dec','h','Hand-off: one helper for every git call','Scripts and hooks')+rr('14 Dec','v','Review: guards read the whole command','Safety and trust')+rr('14 Dec','s','Temp folders under one root','Speed and Windows')+rr('13 Dec','r','Session report: first trial of the Board','Whole goal')+rr('13 Dec','p','Pictures: new look for every page','Dashboard')+'<button class="more">Show more <span style="color:var(--faint)">12 of 47, 20 at a time</span></button></div><div class="wf"><span>Opens a document in its own window</span><button class="btn">Close</button></div></div>';
+const allw='<div class="win" role="dialog" aria-label="All reports"><div class="wh"><div><h2>All reports</h2><div class="meta"><span>47 documents, newest first</span></div></div><div class="x"><kbd>Esc</kbd></div></div><div class="alll"><span class="chip on">All</span><span class="chip">Hand-off</span><span class="chip">Night report</span><span class="chip">Spec</span><span class="chip">Review</span><span class="chip">Pictures</span></div><div class="wl">'
++rr('today 09:40','15 Dec 09:40','h','Builder stopped at the last tests',sl('Temp folders under one root','#836'))
++rr('today 06:12','15 Dec 06:12','r','14 Dec, 7 stories merged','Whole goal')
++rr('today 11:20','15 Dec 11:20','h','First build, picture check next',sl('Plan panel in full','#965'))
++rr('yesterday','14 Dec','s','Dashboard complete','Dashboard')
++rr('yesterday','14 Dec','v','Round 1, two fixes asked',sl('Plan panel in full','#965'))
++rr('yesterday','14 Dec','p','Target drawings, round 3',sl('Plan panel in full','#965'))
++rr('3 days ago','12 Dec','h','Model and steps still to draw',sl('Agents panel with Codex jobs','#966'))
++rr('3 days ago','12 Dec','h','Codex finished in 14 files',sl('One helper for every git call','#836'))
++rr('5 days ago','10 Dec','v','Approved, one low note',sl('Guards read the whole command','#921'))
++rr('6 days ago','9 Dec','s','One root for every temp folder',sl('Temp folders under one root','#836'))
++rr('8 Dec','8 Dec','r','7 Dec, 5 stories merged','Whole goal')
++rr('8 Dec','8 Dec','p','Every page drawn, six pictures',sl('New look for every page','#405'))
++'<button class="more">Show more <span style="color:var(--faint)">12 of 47, 20 at a time</span></button></div><div class="wf"><span>Opens a document in its own window</span><button class="btn">Close</button></div></div>';
 if(q==='all'){document.body.classList.add('win-on');document.getElementById('scrim').innerHTML=allw}
 if(q==='win'){document.body.classList.add('win-on');document.getElementById('scrim').innerHTML=win}
 </script>
