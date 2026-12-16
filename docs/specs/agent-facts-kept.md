@@ -74,6 +74,7 @@ Rule tests: another open story of the same role is not guessed; a gated start re
 - 5 taken: the told channel and text.
 - 6 taken: the brief is the first user entry of a trusted transcript.
 - 7 taken: a new file for the line limit; Touches lists it.
+Owner: agreed 17-12, values 27627d0f, main 77966d4c8
 
 ## Status
 Critic taken. Next: owner Q&A.
