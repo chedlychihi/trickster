@@ -67,7 +67,13 @@ Journey facts-kept (`test/journeys/facts-kept.test.js`): a fake stop with no rec
 Rule tests: another open story of the same role is not guessed; a gated start records nothing and is told; two ids in a brief are told.
 
 ## Critique
-Critic 16-12, 7 findings, all taken: brief before the role guess; no early `agent-started`; branch and lens on resume; gates re-run with a threat model; the told channel and text; the transcript source; a new file for the line limit.
+1. Taken: the brief is read before the role guess.
+2. Taken: no early `agent-started`.
+3. Taken: branch and lens are recovered on resume.
+4. Taken: the start's gates run again; threat model line added.
+5. Taken: the told channel and text.
+6. Taken: the brief is the first user entry of a trusted transcript.
+7. Taken: a new file for the line limit; Touches lists it.
 
 ## Status
 Critic taken. Next: owner Q&A.
