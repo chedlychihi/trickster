@@ -13,7 +13,7 @@ const told = (run, id, ...lines) => {
 };
 
 for (const [name, claimed] of [["running", true], ["not yet claimed", false]]) {
-  test(`another open story of the same role (${name}) is not guessed: the brief decides`, (t) => {
+  test(`another open story of the same role (${name}) is not guessed: the brief decides`, { timeout: 60000 }, (t) => {
     const p = world(t, { n: 2 });
     assert.equal(p.start("test-writer", CARD(2)).status, 0);
     if (claimed) assert.equal(p.agent("test-writer", "tw-other").begin().status, 0);
@@ -25,7 +25,7 @@ for (const [name, claimed] of [["running", true], ["not yet claimed", false]]) {
   });
 }
 
-test("a start the gates would refuse records nothing and is told", (t) => {
+test("a start the gates would refuse records nothing and is told", { timeout: 60000 }, (t) => {
   const p = world(t, { kind: "feature" }); // no ready spec: a test-writer start is refused
   assert.equal(p.start("test-writer", CARD(1)).status, 2);
   const agent = p.agent("test-writer", "tw-1");
@@ -36,7 +36,7 @@ test("a start the gates would refuse records nothing and is told", (t) => {
   told(stop, "1 tests-written", LINE);
 });
 
-test("a reviewer whose brief names the base branch of a built story is not tied to it; one naming the story's branch is", (t) => {
+test("a reviewer whose brief names the base branch of a built story is not tied to it; one naming the story's branch is", { timeout: 60000 }, (t) => {
   const p = world(t);
   assert.equal(p.start("builder", CARD(1)).status, 0);
   assert.equal(p.agent("builder", "b-1").stop("DONE: built é.").status, 0);
@@ -50,7 +50,7 @@ test("a reviewer whose brief names the base branch of a built story is not tied 
   assert.equal(p.factsOf("agent-resumed", 1).length, 1);
 });
 
-test("two story ids in a brief record nothing and every fact line is told", (t) => {
+test("two story ids in a brief record nothing and every fact line is told", { timeout: 60000 }, (t) => {
   const p = world(t, { n: 2 });
   const agent = p.agent("builder", "b-1");
   agent.brief("Build #1 and #2 é.");
@@ -61,7 +61,7 @@ test("two story ids in a brief record nothing and every fact line is told", (t) 
   told(stop, "", LINE, built);
 });
 
-test("a transcript outside Claude's projects folder is not read: nothing recorded, the line told", (t) => {
+test("a transcript outside Claude's projects folder is not read: nothing recorded, the line told", { timeout: 60000 }, (t) => {
   const p = world(t);
   const agent = p.agent("test-writer", "tw-1", path.join(p.dir, "elsewhere é"));
   agent.brief(CARD(1));
@@ -71,7 +71,7 @@ test("a transcript outside Claude's projects folder is not read: nothing recorde
   told(stop, "", LINE);
 });
 
-test("a start hook's step times are saved once it runs over the limit, not before", (t) => {
+test("a start hook's step times are saved once it runs over the limit, not before", { timeout: 60000 }, (t) => {
   const { stepTimer } = require("../scripts/hooks/agents-status-recover");
   const dir = require("node:fs").mkdtempSync(path.join(require("node:os").tmpdir(), "facts é "));
   t.after(() => require("node:fs").rmSync(dir, { recursive: true, force: true }));
