@@ -80,7 +80,7 @@ Leaving and off:
 11. A builder's `built` is refused, as without a green end check (`built-gate.js`), when the story's commits since its base change a screen (`isScreenChange`, as the job card's target check) and an
    `After: <screen> <width>` newer than the story's last `tests-written` fact is missing: one for each `<screen> <width>: final` on the story, or one at all when it has none. The screens lane's `after …`
    pictures count for the second case. The refusal names each missing one with its command, and the line that passes instead: `no picture: <reason>`, kept in the story's log. Not asked: the
-   tiny route, the direct path, a profile whose `builderCheck` is `related`. A story list, base or git answer that cannot be read never refuses.
+   tiny route, the direct path, the profile `light`. A story list, base or git answer that cannot be read never refuses.
 12. Drafts: the ux-reviewer's draft read (the spec review's run on every screen story, never the run that drew the picture) becomes the critique of value 13, on the drawing and the spec; it records its verdict as today. It runs
    before the owner sees the drawing. With one numbered problem or more, one more ux-reviewer run (brief line `Improve: <critique file>`) improves the drawing once; a number it does not follow is named with its reason. No problem: no such run. The owner then sees the
    improved drawing in the last question round, with what works, what was improved and what is left under it, and no extra question. The main conversation starts the runs one after the other: draw, critique, improve. A redraw
