@@ -8,13 +8,14 @@ Rule `chat-messages` (from #339) says a story is `#12 (login form)`, and nothing
 reports carry bare numbers, and short output styles drop the words. It slipped at least five times.
 
 ## Behaviour
-1. At the end of a main-conversation turn a hook reads the reply. A known story number (`#12`) or a PR recorded on a
-   story (`PR 34`) without its title is sent back once, with each number and its short title, to be rewritten.
-2. A mention is fine when the text right after it is `(…)`, when it stands in brackets after words (`the form (#12)`),
-   inside code, or in a table row that has words of that title.
-3. The check runs on the question tool's text too: it is refused with the same list.
-4. It never loops: a second stop of the same turn passes. An unreadable list or config passes silently.
-5. Profile knob `chatTitles` (on by default, `trickster work set chatTitles off` for one clone). Agents are not checked.
+1. At the end of a main-conversation turn a Stop hook reads the reply. For every known story number (`#12`) or PR
+   recorded on a story (`PR 34`, `PR #34`) without its title, it prints one line under the reply (`systemMessage`):
+   `#12 login form · PR 34 start page`. The reply is not blocked and no model turn follows.
+2. The title is the story's short title (`shortOf`). Each number appears once in the line. A number after `PR` is a PR.
+3. A mention that already carries its title is left out: the next text is `(…)`. Code, links and URLs are skipped.
+4. The question tool: the same line for the numbers in its question and option descriptions. Nothing is refused.
+5. No known bare number: nothing is printed. An unreadable list or config prints nothing.
+6. Config knob `chatTitles` (on by default). Agents are not checked.
 
 ## Use cases
 - The reply says "PR 34 is merged" → Spec value 1
@@ -22,40 +23,54 @@ reports carry bare numbers, and short output styles drop the words. It slipped a
 
 ## User journeys
 First and daily:
-- a reply names a story bare; it is rewritten with the title. → test: chat-titles
+- a reply names a story bare; the titles line appears under it. → test: chat-titles
 Failure and recovery:
-- the story list cannot be read; the reply passes. → test: chat-titles
+- the story list cannot be read; nothing is printed. → test: chat-titles
 Another person or machine:
 - each clone reads its own story list; no setup. → test: chat-titles
 Leaving and off:
-- the knob off: nothing is checked. → test: chat-titles
+- the knob off: nothing is printed. → test: chat-titles
 
 ## Spec values
-1. A known number without its title is sent back once with the titles to use.
-2. Code, `(title)` forms and title-carrying table rows pass.
+1. A known number without its title gets one titles line under the reply, with no rewrite.
+2. Code, links and `(title)` forms are left out.
 
 ## Touches
-hooks/hooks.json, a new scripts/hooks/chat-titles.js, hooks/pinned.js list, scripts/lib/config-work.js, test/
+hooks/hooks.json, a new scripts/hooks/chat-titles.js, scripts/lib/config-work.js, rules/chat-messages.md, test/,
+the test lane in trickster.config.json
+
+**Reuse:** `shortOf` (scripts/story/short.js), the story list reader, `hooks/pinned.js` as for other hooks.
 
 ## Alternatives and non-goals
-A reminder of titles before each reply: rejected by the owner, it can still slip. Non-goal: checking agents' reports.
+Sending the reply back to be rewritten: rejected, 6 of 10 replies would show twice. A reminder before each reply:
+rejected, it can still slip. Non-goal: checking agents' reports.
 
 ## Design probe
-Uncovered: app-only boxes (the next-step recap); a number of another repository.
-General form: a reply rule that can be checked is checked at the turn's end.
-Wins: titles always present without the user asking.
-Cost: a sent-back reply shows twice on screen.
+Uncovered: app-only boxes (the next-step recap); text written before a tool call; a number of another repository.
+General form: what a reply rule needs is added by a hook, not asked of the model.
+Wins: titles always present, no extra tokens.
+Cost: one extra line under replies that name numbers bare.
 Changeability: the accepted forms live in one function.
 
 ## Rollout
 Next trickster version; the knob has a default, no migration.
 
 ## Contract
-Knob `chatTitles`.
+Config knob `chatTitles`.
 
 ## Test plan
-Journey chat-titles (`test/journeys/chat-titles.test.js`): a fake stop input with a bare number is sent back with the title; the accepted forms, the second stop, the off knob and an unreadable list pass.
-Rule tests: the question tool refusal; the knob default.
+Journey chat-titles (`test/journeys/chat-titles.test.js`): a fake Stop input with bare numbers prints the titles line; the left-out forms, the off knob and an unreadable list print nothing.
+Rule tests: the question tool line; the knob default.
+
+## Critique
+- 1 taken: a titles line instead of a rewrite (owner).
+- 2 taken: each number once, title from `shortOf`.
+- 3 taken: a number after `PR` is a PR.
+- 4 taken: a config knob; no clone switch.
+- 5 taken: nothing is refused; question and descriptions only.
+- 6 taken: exit 0 with a message; text before tool calls is listed as uncovered.
+- 7 taken: links and URLs skipped; no table-row pass.
+- 8 taken: Touches fixed, Reuse line added.
 
 ## Status
-Draft. Next: critic, then Q&A.
+Critic taken; owner chose the titles line. Next: tests.
