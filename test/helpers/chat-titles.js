@@ -4,7 +4,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT, project, minimalConfig } = require("./project");
+const test = require("node:test");
+const { ROOT, templateSet, minimalConfig } = require("./project");
 const { openStore } = require("../../scripts/story/store");
 const { addStory } = require("../../scripts/story/stories");
 
@@ -13,8 +14,12 @@ const LONG = "Show the price of every product on the start page before the visit
 /** ids 1, 2, 3: story 2 has PR 34; story 3 has no short title */
 const STORIES = [{ title: "People can sign in", short: "login form" }, { title: "A new start page", short: "start page", pr: 34 }, { title: LONG }];
 
+// one git fixture per config, built once per file and copied per test (#711)
+const tpls = templateSet();
+test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
+
 function titlesProject(t, { work, stories = STORIES } = {}) {
-  const p = project(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" }, ...(work ? { work } : {}) }) });
+  const p = tpls.copy(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" }, ...(work ? { work } : {}) }) });
   p.store = openStore(p.main);
   p.store.change((list) => {
     const added = stories.reduce((all, one) => addStory(all, { title: one.title, kind: "chore" }).list, list);
