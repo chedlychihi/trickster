@@ -175,10 +175,11 @@ test("workflow: the text from before this story stays among the accepted ones", 
   assert.ok(!old.includes(flow.generate(undefined, flow.limitsOf())), "and the new one is another text");
 });
 
-test("the workflow of this repository is the generated text", () => {
+test("the workflow of this repository is the generated text, or the previous one", () => {
   const own = fs.readFileSync(path.join(ROOT, ".github", "workflows", "trickster-ci.yml"), "utf8").replace(/\r\n/g, "\n");
   assert.equal(own, flow.generate(undefined, flow.limitsOf()));
-});
+  // may lag one version until `trickster update --workflow` installs the new generator
+  assert.ok([flow.generate(undefined, flow.limitsOf()), flow.historical(flow.limitsOf()).at(-1)].includes(own));
 
 test("setup's check profile line names the systems pr runs, not ci.runs", { timeout: 120000 }, (t) => {
   for (const [ciSystems, said] of [[undefined, "linux runs"], [{ pr: ["windows"] }, "windows runs"]]) {
