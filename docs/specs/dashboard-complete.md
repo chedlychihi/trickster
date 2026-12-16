@@ -3,7 +3,6 @@
 
 Feature: close the gap between the merged new dashboard (0.1.4-dev.309) and its confirmed targets (`docs/specs/pictures/dash-1..29.png`, plan `docs/specs/new-dashboard.md`), found by the all-targets compare of 15-12 (marked pictures in the story). The owner expected a complete dashboard after the finish (#943) and found missing sections and missing design. One round, built in seven parts, each its own PR merged in order.
 Targets: docs/specs/pictures/dash-30.png@89e4ade, -31.png@ad6ba55, -32.png@7fa9d54, -33.png@9ffcdbc, -34.png@a612b4e (owner confirmed)
-Targets note (confirmed by the owner 15-12): docs/specs/pictures/dash-30.png@7969b8f1 (Plan open with reports), dash-31 (document window), dash-32 (empty state), dash-33 (All reports window), dash-34 (loading and a failed section); the other parts keep `dash-1..29`.
 Today: the Plan panel shows only the 8 track bars; the Agents panel has no model, steps or Codex job card; titles are long technical sentences cut with "…"; the Checks row and panel lack part icons and story names; the Plan panel links no hand-off, report or spec.
 
 ## Use cases
@@ -53,12 +52,8 @@ Part A, titles: `scripts/story/short.js`, `cli.js` (`story short --list`, `--set
 
 ## Alternatives and non-goals
 
-- Splitting into separate stories: rejected by the owner (decision 1); seven parts in one round.
-- A new document route or reader: rejected, `reports.js` already holds the safe read (value 3).
-- A Stop button for agents: dropped by the owner (decision 6); a Codex Stop may come later.
-- Rendering a document's HTML or markdown as markup: not now, text only (value 8).
-- Group by (#968): stays as built, not in this round.
-- Narrow widths and keyboard maps: out of scope, as in the plan.
+- Rejected: separate stories, a new document route or reader, a Stop button for agents, rendering documents as markup.
+- Out: Group by (#968), narrow widths, keyboard maps.
 
 ## Design probe
 
