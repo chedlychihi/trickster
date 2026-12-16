@@ -1,5 +1,5 @@
 // Journey new-plan-full, Part B of docs/specs/dashboard-complete.md (#974; values 2 and 9; targets dash-30 and dash-4): the Plan row and the
-// open panel. A real server over test/helpers/new-plan-sample.js; the built file in a page without a browser. "No reports yet" is Part C.
+// open panel. A real server over test/helpers/new-plan-sample.js; the built file in a page without a browser. "No reports yet" is Part C (#980).
 //
 // THE DATA: /api/state `plan` adds startedAt and next { id, short }; GET /api/plan -> { goal: { title, text }, steps: [{ text, done, pr }],
 //   startedAt, next, tracks: [{ id, name, done, all, stories: [{ id, short, stage }] (at most 12) }] }.
@@ -131,4 +131,13 @@ test("with no goal the Plan shows the tracks and their stories, and no goal, ste
   assert.equal(trackRows(page, "dashboard").length, 3);
   assert.ok(!page.$("[data-plan-goal]"), "no goal block");
   assert.ok(!page.$("[data-plan-steps]"), "no steps block");
+});
+
+test("with no goal and no documents the Plan shows the tracks and says No reports yet", { timeout: 120000 }, async (t) => {
+  const s = planSample(t, { goal: false });
+  const page = await board(t, await serve(t, s.where.main));
+  openPlan(page);
+  await page.until(() => /No reports yet/.test(words(page.$('[data-docs="all"]'))), 6000, "the All reports section saying No reports yet");
+  assert.ok(page.$('[data-track="dashboard"]'), "the tracks as before");
+  assert.equal(page.$("[data-doc]"), null, "no rows");
 });
