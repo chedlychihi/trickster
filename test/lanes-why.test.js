@@ -145,3 +145,18 @@ console.log("signal=" + done.signal);`;
   assert.doesNotMatch(run.stdout, /type=TypeError/, run.stdout + run.stderr);
   assert.match(run.stdout, /signal=SIGTERM/);
 });
+
+test("stop: the process query gets as long as any PowerShell read, a cold runner takes over 5 s (#979)", { timeout: 120000, skip: process.platform !== "win32" }, async (t) => {
+  const cp = require("node:child_process"), file = require.resolve(path.join(ROOT, "scripts", "lanes", "why-run.js"));
+  const original = cp.execFile, asked = [];
+  t.after(() => { cp.execFile = original; delete require.cache[file]; });
+  cp.execFile = (program, args, options, done) => { asked.push(options.timeout); done(null, "[]"); };
+  delete require.cache[file];
+  const parent = idle(t);
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "why query é-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
+  await require(file).stop(parent, folder);
+  await gone(parent);
+  assert.deepEqual(asked, [require(path.join(ROOT, "scripts", "lib", "process-start.js")).QUERY_MS]);
+  assert.ok(asked[0] >= 20000, String(asked[0]));
+});
