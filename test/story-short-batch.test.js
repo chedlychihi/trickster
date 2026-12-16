@@ -9,7 +9,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { storyProject } = require("./helpers/story-mgmt");
 const { legacyMove } = require("./helpers/stage-moves");
-const { ROOT } = require("./helpers/project");
+const { ROOT, withoutPlatformNote } = require("./helpers/project");
 
 const { addStory } = require(path.join(ROOT, "scripts", "story", "stories.js"));
 const ids = (text) => text.split("\n").map((line) => /^#?(\d+)\b/.exec(line.trim())?.[1]).filter(Boolean).map(Number);
@@ -42,7 +42,7 @@ test("short --list: a batch of 50 by default, --limit <n> for another size, and 
   assert.deepEqual(ids(p.run("short", "--list", "--limit", "3").stdout), [60, 59, 58]);
   const bad = p.run("short", "--list", "--limit", "zero");
   assert.notEqual(bad.status, 0);
-  assert.equal(bad.stderr.trim().split("\n").length, 1, bad.stderr);
+  assert.equal(withoutPlatformNote(bad.stderr).trim().split("\n").length, 1, bad.stderr);
 });
 
 test("short --set-file: the whole batch is written in one change with one line in the facts log", { timeout: 120000 }, (t) => {
@@ -79,7 +79,7 @@ test("short --set-file refuses a missing id, a title over 60 characters, an empt
   for (const [name, body] of Object.entries(cases)) {
     const done = p.run("short", "--set-file", file("bad.json", body));
     assert.notEqual(done.status, 0, name);
-    assert.equal(done.stderr.trim().split("\n").length, 1, `${name}: one plain sentence, got: ${done.stderr}`);
+    assert.equal(withoutPlatformNote(done.stderr).trim().split("\n").length, 1, `${name}: one plain sentence, got: ${done.stderr}`);
     assert.doesNotMatch(done.stderr, /\bat .*\.js:\d+|SyntaxError|TypeError/, `${name}: no stack`);
     assert.deepEqual(shorts(), before.shorts, `${name}: nothing written, not even the good entry`);
     assert.equal(facts(), before.facts, `${name}: no log line`);
