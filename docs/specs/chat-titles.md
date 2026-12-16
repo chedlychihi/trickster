@@ -74,4 +74,4 @@ Rule tests: the question tool line; the knob default.
 Owner: agreed 17-12, values 1fb1889d, main aa6882bc8
 
 ## Status
-Critic taken; owner chose the titles line. Next: tests.
+Critic taken; owner chose the titles line. Tests first: the commit "Tests first: titles line in chat (failing)". Next: build.
