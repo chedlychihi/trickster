@@ -12,10 +12,9 @@ const assert = require("node:assert/strict");
 const { words, serve } = require("../helpers/new-board-sample");
 const { docsSample, manyNotes, listing, openDocs, rows, titles, put } = require("../helpers/new-docs-sample");
 
-const T = { timeout: 120000 };
 const CHIPS = { handoff: "Hand-off", night: "Night report", review: "Review" };
 
-test("the listing gives every document newest first, with its kind, subject, date and story", T, async (t) => {
+test("the listing gives every document newest first, with its kind, subject, date and story", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   const list = await listing(await serve(t, s.where.main));
   assert.equal(list.total, 7);
@@ -24,7 +23,7 @@ test("the listing gives every document newest first, with its kind, subject, dat
   assert.ok(list.rows.every((row) => Number.isFinite(Date.parse(row.at))), "each with its date");
 });
 
-test("the listing comes 20 at a time, and filters by kind and by track", T, async (t) => {
+test("the listing comes 20 at a time, and filters by kind and by track", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   manyNotes(s.where.main, 25);
   const dashboard = await serve(t, s.where.main);
@@ -37,7 +36,7 @@ test("the listing comes 20 at a time, and filters by kind and by track", T, asyn
   assert.deepEqual(track.rows.map((row) => row.title), s.docs.slice(0, 3).map((one) => one.subject), "the documents of the track's stories only");
 });
 
-test("the goal shows its latest hand-off and night report, each with its chip, subject and date", T, async (t) => {
+test("the goal shows its latest hand-off and night report, each with its chip, subject and date", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   const page = await openDocs(t, s.where);
   await page.until(() => rows(page, '[data-docs="latest"]').length, 6000, "the goal's latest documents");
@@ -51,7 +50,7 @@ test("the goal shows its latest hand-off and night report, each with its chip, s
   assert.ok(date.getAttribute("title"), "the exact date on hover");
 });
 
-test("an opened track shows at most 3 documents of its stories and a way to all of them", T, async (t) => {
+test("an opened track shows at most 3 documents of its stories and a way to all of them", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   for (const [n, role] of ["critic", "builder", "tester"].entries()) put(s.where.main, `.trickster/handoffs/${s.waiting}-${role}.md`, `# Waiting note ${n}\n`, 100 + n);
   const page = await openDocs(t, s.where);
@@ -67,7 +66,7 @@ test("an opened track shows at most 3 documents of its stories and a way to all 
   await page.until(() => rows(page, "[data-dialog]").length === 6, 6000, "the track's 6 documents in a window");
 });
 
-test("All reports shows the last 5 by date with their story or the whole goal, and Show all", T, async (t) => {
+test("All reports shows the last 5 by date with their story or the whole goal, and Show all", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   const page = await openDocs(t, s.where);
   const table = page.$('[data-docs="all"]');
@@ -82,7 +81,7 @@ test("All reports shows the last 5 by date with their story or the whole goal, a
   assert.match(words(table.querySelector("[data-docs-all]")), /Show all 7/);
 });
 
-test("the night report opens as read-only text with its path, and closing returns to the Plan", T, async (t) => {
+test("the night report opens as read-only text with its path, and closing returns to the Plan", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   const page = await openDocs(t, s.where);
   await page.until(() => rows(page, '[data-docs="latest"]').length === 2, 6000, "the latest documents");
@@ -99,7 +98,7 @@ test("the night report opens as read-only text with its path, and closing return
   assert.equal(page.writes().length, 0, "reading writes nothing");
 });
 
-test("Show all opens the full list 20 at a time, with kind filters, and a row opens its document", T, async (t) => {
+test("Show all opens the full list 20 at a time, with kind filters, and a row opens its document", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   manyNotes(s.where.main, 25);
   const page = await openDocs(t, s.where);

@@ -5,7 +5,6 @@ const assert = require("node:assert/strict");
 const { words, serve, ask, json } = require("../helpers/new-board-sample");
 const { docsSample, listing, open, openDocs, rows, put, fs, path } = require("../helpers/new-docs-sample");
 
-const T = { timeout: 120000 };
 const KB = 1024;
 const names = (list) => list.rows.map((row) => row.name);
 /** A file link; without the right for one (Windows), a junction to its folder: a link either way */
@@ -13,7 +12,7 @@ const linkTo = (target, at) => { try { fs.symlinkSync(target, at, "file"); } cat
 /** A folder beside the project that holds one secret document */
 const outsideOf = (main) => put(path.dirname(main), "outside docs/secret.md", "# Secret\n", 1);
 
-test("only the fixed folders are listed, and no other file opens", T, async (t) => {
+test("only the fixed folders are listed, and no other file opens", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   for (const rel of ["notes.md", "docs/other.md", "docs/specs/deep/inner.md", "session-reports/notes.txt", ".trickster/handoffs/session.json"]) put(s.where.main, rel, "# Secret\n", 1);
   const dashboard = await serve(t, s.where.main);
@@ -26,7 +25,7 @@ test("only the fixed folders are listed, and no other file opens", T, async (t) 
   assert.equal((await ask(dashboard, "/api/reports", { host: "evil.example:80" })).status, 403, "another host");
 });
 
-test("a linked file and a linked folder are never listed", T, async (t) => {
+test("a linked file and a linked folder are never listed", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   const secret = outsideOf(s.where.main);
   linkTo(secret, path.join(s.where.main, "session-reports", "linked.md"));
@@ -38,7 +37,7 @@ test("a linked file and a linked folder are never listed", T, async (t) => {
   assert.ok(!names(list).includes("linked.md") && !names(list).includes("secret.md"));
 });
 
-test("a file swapped for a link or deleted after the list says not found, and the next list leaves it out", T, async (t) => {
+test("a file swapped for a link or deleted after the list says not found, and the next list leaves it out", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   const dashboard = await serve(t, s.where.main);
   const [night, older] = (await listing(dashboard)).rows.filter((row) => row.kind === "night");
@@ -54,7 +53,7 @@ test("a file swapped for a link or deleted after the list says not found, and th
   assert.ok(!names(after).includes(older.name) && !names(after).includes(night.name));
 });
 
-test("a document deleted before it is opened says not found in its window, and the Board stays", T, async (t) => {
+test("a document deleted before it is opened says not found in its window, and the Board stays", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   const page = await openDocs(t, s.where);
   fs.rmSync(path.join(s.where.main, ...s.docs[0].rel.split("/")));
@@ -65,7 +64,7 @@ test("a document deleted before it is opened says not found in its window, and t
   assert.ok(page.$("[data-needs]") && page.$("[data-plan-goal]"));
 });
 
-test("markup in a heading or a body shows as text, never as elements", T, async (t) => {
+test("markup in a heading or a body shows as text, never as elements", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   put(s.where.main, "session-reports/evil.md", "# Bad <img src=x onerror=alert(1)>\n\n<script>alert(2)</script>\n", 1);
   const page = await openDocs(t, s.where);
@@ -77,7 +76,7 @@ test("markup in a heading or a body shows as text, never as elements", T, async 
   for (const sel of ["[data-docs] img", "[data-docs] script", "[data-dialog] img", "[data-dialog] script"]) assert.equal(page.$(sel), null, sel);
 });
 
-test("a huge document is cut at 200 KB, and a heading is read from the first 4 KB only", T, async (t) => {
+test("a huge document is cut at 200 KB, and a heading is read from the first 4 KB only", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   put(s.where.main, "session-reports/big.md", `# Big\n${"x".repeat(300 * KB)}\n`, 1);
   put(s.where.main, "session-reports/late.md", `${"y\n".repeat(3 * KB)}# Heading far down\n`, 2);
@@ -93,7 +92,7 @@ test("a huge document is cut at 200 KB, and a heading is read from the first 4 K
   assert.ok(page.$("[data-doc-text]").textContent.length <= 200 * KB);
 });
 
-test("a new document shows at the next read, and an unchanged file's heading is not read again", T, async (t) => {
+test("a new document shows at the next read, and an unchanged file's heading is not read again", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   const dashboard = await serve(t, s.where.main);
   await listing(dashboard);
