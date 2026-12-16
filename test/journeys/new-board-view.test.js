@@ -81,7 +81,7 @@ test("the plan strip shows its tracks as progress with their numbers", { timeout
   page.$('[data-strip="plan"] summary').click();
   assert.deepEqual(page.$$("[data-track]").map((el) => el.getAttribute("data-track")), plan.tracks.map((track) => String(track.id)));
   for (const track of plan.tracks) assert.match(words(page.$(`[data-track="${track.id}"]`)), new RegExp(`${track.name}.*${track.done} of ${track.all}`));
-  assert.match(words(page.$('[data-strip="plan"] summary')), new RegExp(`${plan.done} of ${plan.all} done`));
+  assert.match(words(page.$('[data-strip="plan"] summary')), new RegExp(`${plan.done} of ${plan.all} steps done`));
 });
 
 test("Stop on the running check asks first; the question can be turned down; yes sends the stop", { timeout: 120000 }, async (t) => {

@@ -129,6 +129,11 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
     if (name === "api" && id === "checks" && route.length === 5 && route[3] === "log") { const piece = require("./check-log").logPiece(dir, more, route[4], url.searchParams.get("from")); return send(res, piece.status, piece.body); } // #947: no state read
     const state = read();
     state.query = url.searchParams;
+    if (name === "api" && id === "plan" && !more) {
+      const { planData, trackStories } = require("./status-band");
+      const body = url.searchParams.has("track") ? trackStories(state, url.searchParams.get("track"), url.searchParams.get("from") ?? "0") : planData(state, { full: true });
+      return send(res, body ? 200 : 404, body || { error: "Not found" });
+    }
     if (name === "api" && id === "codex" && route.length === 4 && route[3] === "diff") { const result = fileDiff(state, more, url.searchParams); return send(res, result.status, result.body); }
     const story = name === "story" && route.length === 2 || name === "codex" && route.length === 3 && more === "changes";
     if (story && (!/^[1-9]\d*$/.test(id) || !state.list.items.some((one) => String(one.id) === id))) return missing(req, res, url);
