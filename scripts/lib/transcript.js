@@ -137,4 +137,4 @@ function readTurns(file) {
   return turns;
 }
 
-module.exports = { folderName, locate, readTurns, replies, userText };
+module.exports = { folderName, lines, locate, readTurns, replies, userText };

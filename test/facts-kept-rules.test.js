@@ -70,3 +70,18 @@ test("a transcript outside Claude's projects folder is not read: nothing recorde
   assert.deepEqual(written(p, "tests-written"), []);
   told(stop, "", LINE);
 });
+
+test("a start hook's step times are saved once it runs over the limit, not before", (t) => {
+  const { stepTimer } = require("../scripts/hooks/agents-status-recover");
+  const dir = require("node:fs").mkdtempSync(path.join(require("node:os").tmpdir(), "facts é "));
+  t.after(() => require("node:fs").rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "hook-times.jsonl");
+  let clock = 0;
+  const mark = stepTimer(file, { limit: 20000, now: () => clock, from: 0 });
+  clock = 5000;
+  mark("story list");
+  assert.equal(require("node:fs").existsSync(file), false);
+  clock = 47500;
+  mark("card gate");
+  assert.deepEqual(JSON.parse(require("node:fs").readFileSync(file, "utf8")).steps, [["story list", 5000], ["card gate", 42500]]);
+});

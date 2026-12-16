@@ -77,4 +77,4 @@ Rule tests: another open story of the same role is not guessed; a gated start re
 Owner: agreed 17-12, values 27627d0f, main 77966d4c8
 
 ## Status
-tests first: the commit "Tests first: agent facts are kept (failing)". Next: build.
+built: the fix is on fix/a-984-agent-facts; next: review.
