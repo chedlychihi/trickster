@@ -40,7 +40,7 @@ function world(t, { n = 1, kind = "docs" } = {}) {
     };
   };
   /** the main conversation's next tool use: the hook whose context reaches it */
-  p.nextUse = (session = SESSION) => hook({ hook_event_name: "PostToolUse", session_id: session, tool_name: "Read", tool_input: { file_path: "a é" } });
+  p.nextUse = (session = SESSION, root = p.main) => p.hook("agents-status", { hook_event_name: "PostToolUse", session_id: session, tool_name: "Read", tool_input: { file_path: "a é" } }, { CLAUDE_PROJECT_DIR: root });
   return p;
 }
 

@@ -130,7 +130,6 @@ function resume(input, ctx) {
 }
 
 // A SubagentStop's added context goes to the subagent, so the lines wait in a file for the session's main conversation
-const queueOf = (dir, session) => path.join(dir, `untold-facts-${/^[\w-]+$/.test(session || "") ? session : "no-session"}.jsonl`);
 
 /** Rule 3: queues the report's fact lines that are not recorded. Only a line that parses gets a record command (its values
  *  then hold no quote); the command is a repair (--force) the main conversation decides on */
@@ -142,13 +141,13 @@ function tell(ctx, source, role, { why, refused }) {
   ];
   if (!rows.length) return;
   const cause = `${refused ? "the start's gate refused it: " : ""}${String(why).replace(/\s+/g, " ").slice(0, 300)}`;
-  fs.appendFileSync(queueOf(ctx.store.dir, ctx.session.session_id), `${JSON.stringify(`trickster: the ${role} agent's fact lines were NOT recorded (${cause}):\n${rows.join("\n")}`)}\n`);
+  fs.appendFileSync(lib.queueOf(ctx.store.dir, ctx.session.session_id), `${JSON.stringify(`trickster: the ${role} agent's fact lines were NOT recorded (${cause}):\n${rows.join("\n")}`)}\n`);
 }
 
 /** The main conversation's next tool use gets the queued lines, once: the rename lets only one hook take them */
-function deliver(dir, session) {
-  const file = queueOf(dir, session), taken = `${file}.${process.pid}`;
-  try { fs.renameSync(file, taken); } catch { return; } // nothing queued
+function deliver(file) {
+  const taken = `${file}.${process.pid}`;
+  try { fs.renameSync(file, taken); } catch { return; } // another hook took it
   const texts = fs.readFileSync(taken, "utf8").split("\n").flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; } });
   fs.rmSync(taken, { force: true });
   if (texts.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: [...new Set(texts)].join("\n") } }));

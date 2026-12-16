@@ -85,6 +85,14 @@ test("the lines wait for the session that started the agent, and a repeated stop
   assert.equal(contextOf(p.nextUse()).split(LINE).length, 2);
 });
 
+test("a main conversation in a linked worktree gets the lines", { timeout: 60000 }, (t) => {
+  const p = world(t, { n: 2 });
+  const agent = p.agent("test-writer", "tw-1");
+  agent.brief("Build #1 and #2 é.");
+  agent.stop(REPORT(LINE));
+  assert.ok(contextOf(p.nextUse(undefined, p.wt)).includes(LINE));
+});
+
 test("a hand-back's fact lines are told although the last message is other text", { timeout: 60000 }, (t) => {
   const p = world(t, { n: 2 });
   const agent = p.agent("test-writer", "tw-1");

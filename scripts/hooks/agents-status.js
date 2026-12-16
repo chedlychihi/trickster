@@ -19,7 +19,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const lib = require("./agents-status-lib");
 const { HOOK, handoffOf, jobId, storyOfAgent, entryOf, clip, edit, failed, fact, entryFor } = lib;
-const { stepTimer, ownEntry, briefFields, startGates, identify, resume, tell, deliver } = require("./agents-status-recover");
+// loaded only when used: the main conversation's tool uses must not pay for it (test/unit/budgets.test.js)
+const recover = () => require("./agents-status-recover");
 const { proofOf, refusal, saysDone, noPictureOf, asked } = require("./built-gate");
 const { loadConfig } = require("../lib/config");
 const { stateDir } = require("../lib/main-checkout");
@@ -69,14 +70,14 @@ function start(input, ctx) {
   // a list that read as empty (set aside) while the facts name stories: the start passes, the main conversation is told
   if (!story && gated && list.next > 1) return unread("empty, but the facts name stories");
   if (!story) { edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input?.description || role, 60), since, ...ctx.session }]); return 0; }
-  const gate = startGates(ctx, role, story, prompt, ctx.mark);
+  const gate = recover().startGates(ctx, role, story, prompt, ctx.mark);
   if (gate.why) {
     if (gate.held) fact(ctx, story.id, "agent-started", { role }); // the cap fact keeps the story in To do
     process.stderr.write(`Blocked: ${gate.why}\n`); lib.problem(ctx, story.id, "brief-refused", role, gate.why); refusalCause(ctx, gate.why, story.id);
     return 2;
   }
   // the brief's `Lens: <name>` line (a risky route's lens review): its verdict's lens= must equal it (agent-gates.js)
-  const { branch, lens } = briefFields(prompt, story.id);
+  const { branch, lens } = recover().briefFields(prompt, story.id);
   edit(ctx, (entries) => [...entries, entryFor(role, story, since, { ...ctx.session, ...(lens ? { lens } : {}) })]);
   fact(ctx, story.id, "agent-started", { role, ...(branch ? { branch } : {}), ...(lens ? { lens } : {}), ...(gate.head ? { head: gate.head } : {}) });
   ctx.mark("start recorded");
@@ -90,20 +91,20 @@ function begin(input, ctx) {
   let claimed = false;
   edit(ctx, (entries) => {
     if (entries.some((entry) => entry.agentId === input.agent_id)) { claimed = true; return null; }
-    const mine = ownEntry(entries, input, ctx);
+    const mine = recover().ownEntry(entries, input, ctx);
     if (!mine) return null;
     claimed = true;
     mine.agentId = input.agent_id;
     return entries;
   });
-  if (!claimed) resume(input, ctx);
+  if (!claimed) recover().resume(input, ctx);
   return 0;
 }
 
 /** A builder's hand-back (PreToolUse): refused while it can still run its end check (#904) */
 function handBack(input, ctx) {
-  const mine = ownEntry(edit(ctx, () => null), input, ctx);
-  const { id } = identify(mine, input, ctx, mine?.role || input.agent_type);
+  const mine = recover().ownEntry(edit(ctx, () => null), input, ctx);
+  const { id } = recover().identify(mine, input, ctx, mine?.role || input.agent_type);
   const why = refusal(ctx, { id, role: mine?.role || input.agent_type, message: input.tool_input?.message });
   if (!why) return 0;
   process.stderr.write(`${why}\n`);
@@ -116,7 +117,7 @@ function tool(input, ctx) {
   let missing = false;
   let retried = false;
   const update = (entries) => {
-    const mine = ownEntry(entries, input, ctx);
+    const mine = recover().ownEntry(entries, input, ctx);
     // no entry, or one with no story whose brief is not read yet (#984)
     if (!mine || (input.transcript_path && !jobId(mine.job) && !mine.briefed && input.tool_name !== "SubagentHandback" && !retried)) { missing = true; return null; }
     // The hand-back's message is the agent's real report: its first line waits on the entry for the stop
@@ -134,7 +135,7 @@ function tool(input, ctx) {
   };
   // One lock in the usual case; an agent with no entry (a resume by message) gets it back, then the update
   edit(ctx, update);
-  if (missing) { resume(input, ctx); retried = true; edit(ctx, update); }
+  if (missing) { recover().resume(input, ctx); retried = true; edit(ctx, update); }
   return 0;
 }
 
@@ -148,9 +149,9 @@ function stopped(input, ctx) {
   if (!input.agent_id && !input.agent_type) return 0;
   // The entry off first: whatever fails after it, the agent never stays on the list
   let mine = null;
-  edit(ctx, (entries) => { mine = ownEntry(entries, input, ctx); return mine ? entries.filter((entry) => entry !== mine) : null; });
+  edit(ctx, (entries) => { mine = recover().ownEntry(entries, input, ctx); return mine ? entries.filter((entry) => entry !== mine) : null; });
   const role = mine?.role || input.agent_type;
-  const found = identify(mine, input, ctx, role), id = found.id;
+  const found = recover().identify(mine, input, ctx, role), id = found.id;
   if (found.lens && mine) mine.lens = found.lens;
   const report = mine?.report || firstLine(input.last_assistant_message);
   // The report's own fact and verdict lines: the hand-back's (kept on the entry), else the last message's
@@ -160,7 +161,7 @@ function stopped(input, ctx) {
   const message = [...(mine?.lines || []), input.last_assistant_message].join("\n"), proof = claimed || saysDone(report) ? proofOf(ctx, { id, role, commit: claimed?.data.commit, message }) : {};
   // the run log (switch part D): one row per agent's end; a failure is a hook-failed fact, never a failed stop
   try { require("../lib/agent-runs").appendAgentRun({ state: ctx.store.dir, config: ctx.store.config }, { input, mine, story: id, report, now: ctx.now }); } catch (error) { failed(ctx, error); }
-  if (!id) { tell(ctx, mine?.lines?.length ? mine.lines : input.last_assistant_message, role, found); return 0; }
+  if (!id) { recover().tell(ctx, mine?.lines?.length ? mine.lines : input.last_assistant_message, role, found); return 0; }
   const agentId = input.agent_id || mine?.agentId || null;
   fact(ctx, id, "agent-stopped", { role, agentId });
   const bad = [...parsed.bad];
@@ -201,7 +202,10 @@ function main() {
   const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
   // The main conversation's own tool uses (no agent_id): only the queued fact lines, no state is opened
   if (input.hook_event_name === "PostToolUse" && !input.agent_id) {
-    try { deliver(stateDir(root), input.session_id); } catch { /* not a git checkout or a bad config: nothing was queued */ }
+    try {
+      const queue = lib.queueOf(stateDir(root, { exec: lib.commonDir }), input.session_id);
+      if (fs.existsSync(queue)) recover().deliver(queue);
+    } catch { /* not a git checkout or a bad config: nothing was queued */ }
     return 0;
   }
   let ctx;
@@ -210,7 +214,7 @@ function main() {
     const store = openStore(root);
     ctx = { root, store, now: Number(process.env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json"), session: input.session_id ? { session_id: String(input.session_id) } : {} };
   } catch { return 0; } // a bad config: doctor names it; the session is never blocked for it
-  ctx.mark = stepTimer(path.join(ctx.store.dir, "hook-times.jsonl"), { from: Date.now() - Math.round(process.uptime() * 1000) });
+  ctx.mark = recover().stepTimer(path.join(ctx.store.dir, "hook-times.jsonl"), { from: Date.now() - Math.round(process.uptime() * 1000) });
   ctx.mark("process and config");
   const handlers = { PreToolUse: { Agent: start, SubagentHandback: handBack }[input.tool_name], PostToolUse: tool, SubagentStart: begin, SubagentStop: stop };
   try { return handlers[input.hook_event_name]?.(input, ctx) ?? 0; } catch (error) { failed(ctx, error); return 0; } finally {

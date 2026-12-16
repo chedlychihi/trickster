@@ -1,6 +1,7 @@
 // Helpers of the agents-status hook (it stays under 260 lines): the builder's saved hand-off and the head of its branch
 // for the built fact, the story an agent works on, and the retro intake's signals (#395): collected in ctx.problems while the hook decides, written in
 // one `store.change` with a 2000 ms lock deadline when it is done, so a held lock never delays or changes its exit code.
+const fs = require("node:fs");
 const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 
@@ -99,4 +100,21 @@ function testsProblem(ctx, data, id) {
 
 const NEEDS_TESTS = "tests-written needs the branch's first Tests first: commit and failing tests";
 
-module.exports = { HOOK, clip, edit, failed, fact, entryFor, entryOf, ownStory, jobId, storyOfAgent, storyId, handoffOf, problem, rounds, changesBefore, flush, testsProblem, isTiny };
+/** git's common dir read from disk: the main conversation's every tool use asks, so no program starts (test/unit/budgets.test.js) */
+function commonDir(root) {
+  for (let dir = path.resolve(root); ; dir = path.dirname(dir)) {
+    const dot = path.join(dir, ".git");
+    if (fs.existsSync(dot)) {
+      if (fs.statSync(dot).isDirectory()) return dot;
+      const own = path.resolve(dir, fs.readFileSync(dot, "utf8").replace(/^gitdir:/, "").trim());
+      const common = path.join(own, "commondir");
+      return fs.existsSync(common) ? path.resolve(own, fs.readFileSync(common, "utf8").trim()) : own;
+    }
+    if (path.dirname(dir) === dir) throw new Error("not in a git checkout");
+  }
+}
+
+/** The fact lines waiting for a session's main conversation (agents-status-recover.js writes and hands them out) */
+const queueOf = (dir, session) => path.join(dir, `untold-facts-${/^[\w-]+$/.test(session || "") ? session : "no-session"}.jsonl`);
+
+module.exports = { commonDir, queueOf, HOOK, clip, edit, failed, fact, entryFor, entryOf, ownStory, jobId, storyOfAgent, storyId, handoffOf, problem, rounds, changesBefore, flush, testsProblem, isTiny };
