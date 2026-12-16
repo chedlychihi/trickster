@@ -1,12 +1,12 @@
 // An agent's fact lines are never lost (#984, docs/specs/agent-facts-kept.md): when its start was not recorded (the hook was
 // killed), its story comes from its own brief, the first user entry of its transcript, under the start's gates; a fact line that
-// is not recorded is told to the main conversation. Also the start's step times when it runs slow.
+// is not recorded is queued for the main conversation. Also the start's step times when it runs slow.
 // Tests: test/journeys/facts-kept.test.js, test/facts-kept-rules.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const lib = require("./agents-status-lib");
 const { gateRefusal } = require("../story/cards");
-const { linesOf } = require("../story/fact-lines");
+const { parseReport } = require("../story/fact-lines");
 
 const SLOW_MS = 20000;
 
@@ -129,16 +129,29 @@ function resume(input, ctx) {
   lib.fact(ctx, id, "agent-resumed", { role, agentId: input.agent_id, ...data });
 }
 
-/** Rule 3: the report's fact lines that are not recorded, told to the main conversation with the command that records each */
-function tell(message, role, { why, refused }) {
-  const lines = [...new Set(linesOf(message).filter((line) => /^fact:/i.test(line.trim())).map((line) => line.trim()))];
-  if (!lines.length) return;
-  const rows = lines.map((line) => {
-    const [, kind = "<kind>", rest = ""] = /^fact:\s*([\w-]+)\s*(.*)$/i.exec(line) || [];
-    const data = Object.fromEntries([...rest.matchAll(/([\w-]+)=(\S+)/g)].map((one) => [one[1], /^\d+$/.test(one[2]) && one[1] === "failing" ? Number(one[2]) : one[2]]));
-    return `${line}\n  record it: trickster story fact ${refused || "<id>"} ${kind} --data '${JSON.stringify(data)}'`;
-  });
-  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SubagentStop", additionalContext: `trickster: the ${role} agent's fact lines were NOT recorded (${String(why).replace(/\s+/g, " ").slice(0, 300)}):\n${rows.join("\n")}` } }));
+// A SubagentStop's added context goes to the subagent, so the lines wait in a file for the session's main conversation
+const queueOf = (dir, session) => path.join(dir, `untold-facts-${/^[\w-]+$/.test(session || "") ? session : "no-session"}.jsonl`);
+
+/** Rule 3: queues the report's fact lines that are not recorded. Only a line that parses gets a record command (its values
+ *  then hold no quote); the command is a repair (--force) the main conversation decides on */
+function tell(ctx, source, role, { why, refused }) {
+  const { facts, bad } = parseReport(source, role);
+  const rows = [
+    ...facts.map(({ kind, data }) => `fact: ${kind} ${Object.entries(data).map((pair) => pair.join("=")).join(" ")}\n  repair, only if you accept it: trickster story fact ${refused || "<id>"} ${kind} --force "<reason>" --data '${JSON.stringify(data)}'`),
+    ...bad.map((one) => `${one.line.slice(0, 300)}\n  not a valid fact line, no command (${one.why.slice(0, 200)})`),
+  ];
+  if (!rows.length) return;
+  const cause = `${refused ? "the start's gate refused it: " : ""}${String(why).replace(/\s+/g, " ").slice(0, 300)}`;
+  fs.appendFileSync(queueOf(ctx.store.dir, ctx.session.session_id), `${JSON.stringify(`trickster: the ${role} agent's fact lines were NOT recorded (${cause}):\n${rows.join("\n")}`)}\n`);
 }
 
-module.exports = { stepTimer, briefOf, ownEntry, briefFields, startGates, identify, resume, tell };
+/** The main conversation's next tool use gets the queued lines, once: the rename lets only one hook take them */
+function deliver(dir, session) {
+  const file = queueOf(dir, session), taken = `${file}.${process.pid}`;
+  try { fs.renameSync(file, taken); } catch { return; } // nothing queued
+  const texts = fs.readFileSync(taken, "utf8").split("\n").flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; } });
+  fs.rmSync(taken, { force: true });
+  if (texts.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: [...new Set(texts)].join("\n") } }));
+}
+
+module.exports = { stepTimer, briefOf, ownEntry, briefFields, startGates, identify, resume, tell, deliver };

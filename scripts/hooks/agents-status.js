@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Hooks PreToolUse (Agent), SubagentStart, PostToolUse (inside a subagent) and SubagentStop: the running agents keep
+// Hooks PreToolUse (Agent), SubagentStart, PostToolUse (inside a subagent; the main conversation's gets queued fact lines) and SubagentStop: the running agents keep
 // their own list (<state>/agents-active.json, the status line's) and their facts: a start is agent-started (with the
 // branch a job card's brief names), a SubagentStart or a tool use with no entry (a resume by message) agent-resumed,
 // a stop agent-stopped (its entry off), then the facts of the report's own lines (#313 part 3, scripts/story/fact-lines.js:
@@ -19,9 +19,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const lib = require("./agents-status-lib");
 const { HOOK, handoffOf, jobId, storyOfAgent, entryOf, clip, edit, failed, fact, entryFor } = lib;
-const { stepTimer, ownEntry, briefFields, startGates, identify, resume, tell } = require("./agents-status-recover");
+const { stepTimer, ownEntry, briefFields, startGates, identify, resume, tell, deliver } = require("./agents-status-recover");
 const { proofOf, refusal, saysDone, noPictureOf, asked } = require("./built-gate");
 const { loadConfig } = require("../lib/config");
+const { stateDir } = require("../lib/main-checkout");
 const { openStore } = require("../story/store");
 const { parseReport, linesOf, strayOf, findingsOf } = require("../story/fact-lines");
 
@@ -159,7 +160,7 @@ function stopped(input, ctx) {
   const message = [...(mine?.lines || []), input.last_assistant_message].join("\n"), proof = claimed || saysDone(report) ? proofOf(ctx, { id, role, commit: claimed?.data.commit, message }) : {};
   // the run log (switch part D): one row per agent's end; a failure is a hook-failed fact, never a failed stop
   try { require("../lib/agent-runs").appendAgentRun({ state: ctx.store.dir, config: ctx.store.config }, { input, mine, story: id, report, now: ctx.now }); } catch (error) { failed(ctx, error); }
-  if (!id) { tell([...(mine?.lines || []), input.last_assistant_message].join("\n"), role, found); return 0; }
+  if (!id) { tell(ctx, mine?.lines?.length ? mine.lines : input.last_assistant_message, role, found); return 0; }
   const agentId = input.agent_id || mine?.agentId || null;
   fact(ctx, id, "agent-stopped", { role, agentId });
   const bad = [...parsed.bad];
@@ -194,12 +195,15 @@ function main() {
   let input;
   try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
   if (!input || typeof input !== "object") return 0;
-  // The main conversation's own tool uses (no agent_id): nothing to do, before any config or state is read
-  if (input.hook_event_name === "PostToolUse" && !input.agent_id) return 0;
   // A plugin's agent is named <plugin>:<agent> (the core builder is trickster:builder): its role is the agent's name
   if (input.agent_type) input.agent_type = roleOf(input.agent_type);
   if (input.tool_input?.subagent_type) input.tool_input.subagent_type = roleOf(input.tool_input.subagent_type);
   const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
+  // The main conversation's own tool uses (no agent_id): only the queued fact lines, no state is opened
+  if (input.hook_event_name === "PostToolUse" && !input.agent_id) {
+    try { deliver(stateDir(root), input.session_id); } catch { /* not a git checkout or a bad config: nothing was queued */ }
+    return 0;
+  }
   let ctx;
   try {
     if (!loadConfig(root)) return 0; // not a trickster project

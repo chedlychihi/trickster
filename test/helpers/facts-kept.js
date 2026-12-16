@@ -39,16 +39,20 @@ function world(t, { n = 1, kind = "docs" } = {}) {
       verdict: (verdict) => command(p, role, id, [verdict, "--sha", p.head()]),
     };
   };
+  /** the main conversation's next tool use: the hook whose context reaches it */
+  p.nextUse = (session = SESSION) => hook({ hook_event_name: "PostToolUse", session_id: session, tool_name: "Read", tool_input: { file_path: "a é" } });
   return p;
 }
 
 /** [story, via] of every fact of `kind` */
 const written = (p, kind) => p.facts().filter((one) => one.kind === kind).map((one) => [String(one.story).replace(/^[a-z]-/, ""), one.via]);
 
-/** The added context of a hook run */
+/** The added context the main conversation gets from a PostToolUse run */
 function contextOf(run) {
   assert.notEqual(run.stdout.trim(), "", `nothing told to the main conversation; stderr: ${run.stderr}`);
-  return JSON.parse(run.stdout).hookSpecificOutput.additionalContext;
+  const out = JSON.parse(run.stdout).hookSpecificOutput;
+  assert.equal(out.hookEventName, "PostToolUse");
+  return out.additionalContext;
 }
 
 module.exports = { LINE, CARD, world, written, contextOf };

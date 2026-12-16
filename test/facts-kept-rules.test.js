@@ -6,10 +6,14 @@ const path = require("node:path");
 const { LINE, CARD, world, written, contextOf } = require("./helpers/facts-kept");
 
 const REPORT = (...lines) => `DONE: reported é.\nProcesses left: none\n${lines.join("\n")}`;
-const told = (run, id, ...lines) => {
-  const text = contextOf(run);
+/** The stop prints nothing (its context would reach the subagent); the main conversation gets the lines once */
+const told = (p, stop, id, ...lines) => {
+  assert.equal(stop.stdout, "", "SubagentStop says nothing: its context goes to the subagent");
+  const text = contextOf(p.nextUse());
   for (const line of lines) assert.ok(text.includes(line), text);
-  assert.match(text, new RegExp(`trickster story fact ${id}`), text);
+  assert.match(text, new RegExp(`trickster story fact ${id}[^\\n]* --force "`), text);
+  assert.equal(p.nextUse().stdout, "", "told once");
+  return text;
 };
 
 for (const [name, claimed] of [["running", true], ["not yet claimed", false]]) {
@@ -33,7 +37,7 @@ test("a start the gates would refuse records nothing and is told", { timeout: 60
   const stop = agent.stop(REPORT(LINE));
   assert.equal(stop.status, 0, stop.stderr);
   assert.deepEqual(written(p, "tests-written"), []);
-  told(stop, "1 tests-written", LINE);
+  assert.match(told(p, stop, "1 tests-written", LINE), /spec/i, "the refusing gate is named");
 });
 
 test("a reviewer whose brief names the base branch of a built story is not tied to it; one naming the story's branch is", { timeout: 60000 }, (t) => {
@@ -58,7 +62,7 @@ test("two story ids in a brief record nothing and every fact line is told", { ti
   const stop = agent.stop(REPORT(LINE, built));
   assert.equal(stop.status, 0, stop.stderr);
   assert.deepEqual([...written(p, "tests-written"), ...written(p, "built")], []);
-  told(stop, "", LINE, built);
+  told(p, stop, "", LINE, built);
 });
 
 test("a transcript outside Claude's projects folder is not read: nothing recorded, the line told", { timeout: 60000 }, (t) => {
@@ -68,13 +72,42 @@ test("a transcript outside Claude's projects folder is not read: nothing recorde
   const stop = agent.stop(REPORT(LINE));
   assert.equal(stop.status, 0, stop.stderr);
   assert.deepEqual(written(p, "tests-written"), []);
-  told(stop, "", LINE);
+  told(p, stop, "", LINE);
+});
+
+test("the lines wait for the session that started the agent, and a repeated stop tells them once", { timeout: 60000 }, (t) => {
+  const p = world(t, { n: 2 });
+  const agent = p.agent("test-writer", "tw-1");
+  agent.brief("Build #1 and #2 é.");
+  agent.stop(REPORT(LINE));
+  agent.stop(REPORT(LINE));
+  assert.equal(p.nextUse("session-2").stdout, "");
+  assert.equal(contextOf(p.nextUse()).split(LINE).length, 2);
+});
+
+test("a hand-back's fact lines are told although the last message is other text", { timeout: 60000 }, (t) => {
+  const p = world(t, { n: 2 });
+  const agent = p.agent("test-writer", "tw-1");
+  agent.brief("Build #1 and #2 é.");
+  assert.equal(agent.tool("SubagentHandback", { message: REPORT(LINE) }).status, 0);
+  told(p, agent.stop("Report delivered."), "", LINE);
+});
+
+test("no record command for a line that does not parse or that the role does not write", { timeout: 60000 }, (t) => {
+  const p = world(t, { n: 2 });
+  const agent = p.agent("builder", "b-1");
+  agent.brief("Build #1 and #2 é.");
+  const bad = ["fact: built branch=x';echo${IFS}INJECTED;' commit=abc1234", "fact: approved sha=abc1234"];
+  agent.stop(REPORT(...bad));
+  const text = contextOf(p.nextUse());
+  for (const line of bad) assert.ok(text.includes(line), text);
+  assert.doesNotMatch(text, /trickster story fact/);
 });
 
 test("a start hook's step times are saved once it runs over the limit, not before", { timeout: 60000 }, (t) => {
   const { stepTimer } = require("../scripts/hooks/agents-status-recover");
   const dir = require("node:fs").mkdtempSync(path.join(require("node:os").tmpdir(), "facts é "));
-  t.after(() => require("node:fs").rmSync(dir, { recursive: true, force: true }));
+  t.after(() => { try { require("node:fs").rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
   const file = path.join(dir, "hook-times.jsonl");
   let clock = 0;
   const mark = stepTimer(file, { limit: 20000, now: () => clock, from: 0 });

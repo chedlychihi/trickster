@@ -17,8 +17,10 @@ without a word. The ship gate then refuses and the fact is forced by hand. Why t
    transcript, read only from a trusted transcript path.
 2. Before a fact is recorded that way, the start's gates run again (`gateRefusal`, `atStart`). A start the gates would
    have refused records nothing.
-3. A report with fact lines that are not recorded (no story, or refused): the main conversation is told, in the hook's
-   added context, each line and the command that records it. Never silent.
+3. A report with fact lines that are not recorded (no story, or refused): the main conversation is told each line and,
+   for a line that parses, the repair command (`--force "<reason>"`, its own decision). Never silent. A `SubagentStop`'s
+   added context reaches the subagent, so the stop queues the lines in the state folder and the next `PostToolUse` of
+   that session's main conversation hands them out, once.
 4. The start hook logs how long each of its steps took when it runs over 20 s, to prove why it times out.
 
 Threat model: a sloppy agent or a slow machine. A brief cannot widen a gate: rule 2 applies.
