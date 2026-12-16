@@ -50,4 +50,10 @@ function planOf(state) {
   return kept;
 }
 
-module.exports = { planData, trackStories };
+/** Every story id of a track, or null: no such track */
+function trackIds(state, id) {
+  const track = planOf(state).model.tracks.find((one) => one.id === id);
+  return track ? new Set([...track.rows, ...(track.later || []), ...(track.merged || [])].map((row) => row.id)) : null;
+}
+
+module.exports = { planData, trackStories, trackIds };

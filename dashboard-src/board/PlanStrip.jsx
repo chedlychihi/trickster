@@ -6,12 +6,16 @@ import { Bar } from "../shared/Bar.jsx";
 import { Icon } from "../shared/Icon.jsx";
 import { PlanSteps, StoryNumber } from "./PlanSteps.jsx";
 import { PlanTracks } from "./PlanTracks.jsx";
+import { AllReports, DocList, DocWindow, Latest, useDocs } from "./Docs.jsx";
 import { planDate, segmentsOf } from "./plan.js";
 import "./plan.css";
 
 export function PlanStrip({ plan }) {
   const fold = useRef(null), request = useRef(0), wasOpen = useRef(false);
   const [body, setBody] = useState(null), [status, setStatus] = useState("");
+  const [doc, setDoc] = useState(null), [list, setList] = useState(null); // list: { track } of the open full list
+  const docs = useDocs(status ? "/api/reports" : null);
+  const showAll = (track) => setList({ track: track ?? null });
   const tracks = plan?.tracks || [], empty = !plan?.all && !tracks.length;
   const load = async (quiet) => {
     const n = ++request.current;
@@ -57,9 +61,12 @@ export function PlanStrip({ plan }) {
       {status === "failed" && <p class="plan-error" role="alert">Could not load the plan · <button type="button" class="lk" data-retry onClick={() => load()}>Try again</button></p>}
       <div class="plan-panel" data-goal={body?.goal ? "" : undefined}>
         {status === "loading" && <div class="plan-skeleton" data-plan-skeleton role="status" aria-label="Loading the plan"><i /><i /><i /><i /></div>}
-        {body?.goal && <div class="plan-goal-column"><section data-plan-goal><h3>Goal</h3><p title={body.goal.title}>{body.goal.text || body.goal.title}</p></section><PlanSteps steps={body.steps || []} /></div>}
-        <PlanTracks tracks={body?.tracks || tracks} />
+        {body?.goal && <div class="plan-goal-column"><section data-plan-goal><h3>Goal</h3><p title={body.goal.title}>{body.goal.text || body.goal.title}</p></section><PlanSteps steps={body.steps || []} />{status && <Latest docs={docs} open={setDoc} />}</div>}
+        <PlanTracks tracks={body?.tracks || tracks} open={setDoc} showAll={showAll} />
+        {status && <AllReports docs={docs} open={setDoc} showAll={() => showAll()} />}
       </div>
+      {list && <DocList track={list.track} open={setDoc} onClose={() => setList(null)} />}
+      {doc && <DocWindow key={`${doc.dir}/${doc.name}`} doc={doc} onClose={() => setDoc(null)} />}
     </div>
   </details>;
 }

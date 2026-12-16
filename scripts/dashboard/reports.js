@@ -5,12 +5,14 @@ const { StringDecoder } = require("node:string_decoder");
 const { handoffDir, inside } = require("../story/handoff-folder");
 const LIMIT = 200 * 1024;
 
+// `kind` puts a source in the Plan's document listing (#980); `docs`: listed there only, so the state signature never scans it.
 function reportSources(root, config) {
   const handoffs = handoffDir(root, config);
   return [
-    { id: "handoff", label: `Hand-off · ${path.relative(root, handoffs).replace(/\\/g, "/")}`, folder: handoffs, accepts: (name) => name.endsWith(".md") },
+    { id: "handoff", kind: "handoff", label: `Hand-off · ${path.relative(root, handoffs).replace(/\\/g, "/")}`, folder: handoffs, accepts: (name) => name.endsWith(".md") },
     { id: "root", label: "Repo root", folder: root, accepts: (name) => /^plan-.*\.md$/.test(name) },
-    { id: "session", label: "session-reports/", folder: path.join(root, "session-reports"), accepts: (name) => name.endsWith(".md") },
+    { id: "session", kind: "night", label: "session-reports/", folder: path.join(root, "session-reports"), accepts: (name) => name.endsWith(".md") },
+    { id: "spec", kind: "spec", docs: true, label: "docs/specs/", folder: path.join(root, "docs", "specs"), accepts: (name) => name.endsWith(".md") },
   ];
 }
 
@@ -33,7 +35,7 @@ function filesOf(root, source) {
 }
 
 function listReports(root, config) {
-  return reportSources(root, config).map((source) => ({ id: source.id, label: source.label, files: filesOf(root, source) })).filter((group) => group.files.length);
+  return reportSources(root, config).filter((source) => !source.docs).map((source) => ({ id: source.id, label: source.label, files: filesOf(root, source) })).filter((group) => group.files.length);
 }
 
 function readReport(root, config, group, name) {
@@ -65,4 +67,4 @@ function readReport(root, config, group, name) {
   finally { if (fd !== undefined) fs.closeSync(fd); }
 }
 
-module.exports = { listReports, readReport };
+module.exports = { listReports, readReport, reportSources, filesOf, folderOf };

@@ -145,11 +145,16 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
       const item = state.list.items.find((one) => String(one.id) === route[3]);
       return item ? send(res, 200, storyData(state, item)) : send(res, 404, { error: "Not found" });
     }
+    if (name === "api" && id === "reports" && route.length === 2) {
+      const body = require("./documents").listDocuments(state, url.searchParams);
+      return send(res, body ? 200 : 404, body || { error: "Not found" });
+    }
     if (name === "api" && id === "reports" && route.length === 4) {
       const report = readReport(root, state.config, more, route[3]);
       if (report.status !== 200 || url.searchParams.has("file")) return send(res, 404, { error: "Not found" });
       const { name: title, at, size, text, truncated } = report;
-      return send(res, 200, { name: title, at, size, html: renderMarkdown(text), truncated });
+      // `?text`: the Plan's read-only window shows the file as written (dash-31)
+      return send(res, 200, { name: title, at, size, ...(url.searchParams.has("text") ? { text } : { html: renderMarkdown(text) }), truncated });
     }
     if (name === "api" && id === "pictures" && route.length === 3) {
       const found = pictureFile(state.store, more);
