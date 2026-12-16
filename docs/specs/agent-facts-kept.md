@@ -7,19 +7,21 @@ Goal: a fact line an agent reports is recorded on its story, even when its start
 On 16-12 the `agents-status` hook on an `Agent` start timed out (47.5 s of its 60 s; #980's test-writer, and again on a
 later start). A timed-out hook lets the agent run: no list entry, no `agent-started` fact. At its stop,
 `scripts/hooks/agents-status.js` finds no story and returns (`if (!id) return 0`), so its `fact:` lines are dropped
-without a word. The ship gate then refuses and the fact is forced by hand.
+without a word. The ship gate then refuses and the fact is forced by hand. Why the hook takes over 40 s is not proven.
 `#979` is a second, separate case: a `ci-fixer` may not write `tests-written` (decided: a red CI run is the proof).
 
 ## Behaviour
-1. At the stop, or a hand-back, with no story from the list entry or the facts, the hook takes the story from the
-   agent's own brief, with the same rule the start uses (`storyIn`: one open leaf story, never a guess among several).
-2. The facts are then recorded as usual. The brief comes from the agent's transcript, which the stop input names.
-3. A report with fact lines and still no story: the main conversation is told which lines were not recorded and the
-   command that records them. Never silent.
-4. Gates do not change: a late story pick records facts only; it never passes a start the gate would have refused,
-   and author rules (`authorProblem`) still apply.
-5. Improve: the start hook writes the list entry and `agent-started` before any slow gate read, so a timeout cannot
-   lose them.
+1. An agent with no recorded start gets its story, branch and lens from its own brief, on resume (before its first
+   `trickster verdict`) and at its stop. The brief is read before any guess by role, with the start's own rule
+   (`storyIn`: one open leaf story, never a guess among several). The brief is the first user entry of the agent's
+   transcript, read only from a trusted transcript path.
+2. Before a fact is recorded that way, the start's gates run again (`gateRefusal`, `atStart`). A start the gates would
+   have refused records nothing.
+3. A report with fact lines that are not recorded (no story, or refused): the main conversation is told, in the hook's
+   added context, each line and the command that records it. Never silent.
+4. The start hook logs how long each of its steps took when it runs over 20 s, to prove why it times out.
+
+Threat model: a sloppy agent or a slow machine. A brief cannot widen a gate: rule 2 applies.
 
 ## Use cases
 - A start hook times out under load and the test-writer reports its tests. → Spec value 2
@@ -36,20 +38,22 @@ Leaving and off:
 - with agent hooks off, nothing is recorded, as today. → test: facts-kept
 
 ## Spec values
-1. A report with fact lines and no story found: the main conversation is told.
-2. The story of an agent with no recorded start comes from its own brief.
+1. A report with fact lines that are not recorded: the main conversation is told.
+2. An agent with no recorded start gets its story from its own brief, under the start's gates.
 
 ## Touches
-scripts/hooks/agents-status.js, scripts/hooks/agents-status-lib.js, test/
+scripts/hooks/agents-status.js, scripts/hooks/agents-status-lib.js, a new file under scripts/hooks/ (agents-status.js
+is at the 260-line limit), test/
 
 ## Alternatives and non-goals
+Writing the list entry before the gates: rejected, it would pass the in-flight cap and the tests-first chain.
 Raising the hook time limit alone: a slower machine loses facts again. Non-goal: `ci-fixer` writing `tests-written`.
 
 ## Design probe
 Uncovered: an unreadable transcript; then the told message speaks.
-General form: any hook that loses its start recovers at its end.
+General form: any agent that loses its start recovers from its brief.
 Wins: no forced facts, no silent loss.
-Cost: one transcript read, only when no story was found.
+Cost: one transcript read and a gate run, only when the start was lost.
 Changeability: the story pick stays in `storyIn`.
 
 ## Rollout
@@ -60,7 +64,10 @@ No new command or file.
 
 ## Test plan
 Journey facts-kept (`test/journeys/facts-kept.test.js`): a fake stop with no recorded start takes the story from the transcript and records the fact.
-Rule tests: behaviour 1, 3 and 4 in a temp project.
+Rule tests: another open story of the same role is not guessed; a gated start records nothing and is told; two ids in a brief are told.
+
+## Critique
+Critic 16-12, 7 findings, all taken: brief before the role guess; no early `agent-started`; branch and lens on resume; gates re-run with a threat model; the told channel and text; the transcript source; a new file for the line limit.
 
 ## Status
-Draft. Next: critic, then Q&A.
+Critic taken. Next: owner Q&A.
