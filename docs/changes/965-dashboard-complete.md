@@ -1,3 +1,5 @@
 Part A: every dashboard story title uses `short`, or a word-boundary cut at 60 characters, with the full title on hover. This includes cards, needs, Done, search, groups, hold rows, Inbox choices, story windows and check runs. Card and Done second lines use the details' first sentence and omit repeated titles. Editing a story still edits its full title.
 
 `trickster story short --list` lists open and done stories without a short title, newest first (50 by default, configurable with `--limit <n>`). `trickster story short --set-file <json>` accepts `[{id, short}]`, validates the entire batch, and saves it under one store lock with one summary fact. Invalid files or entries write nothing; unchanged and empty batches write nothing. Filling the old stories remains a separate job.
+
+Part C: the Plan links the documents. Latest hand-off and night report under the goal, a track's notes and specs, and an "All reports" table with a full list (filters, 20 at a time). A document opens read-only as text; a story with target or after screenshots has one "Pictures" row. Hand-offs of a reviewer role show as "Review".
