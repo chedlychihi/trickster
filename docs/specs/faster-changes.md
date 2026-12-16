@@ -26,6 +26,20 @@ Another person or machine:
 Leaving and off:
 - 1. a profile sets the old values (`touched`, short route `off`, part limit 0) 2. behaviour is as before this spec → test: short-route
 
+## Safety rules
+
+From the security and isolation reviews (16-12); each gets a refusal test.
+
+- Short route: merge never trusts the stored route. When tests-first is skipped, merge and the train re-prove it from the PR head with the base config: refused for a link, submodule or executable named like a style file, a rename or delete, a risky path, a local config widening the globs or the line limit. `small` counts real changed lines, binary as over; "outside tests" means real test files.
+- Every short PR needs a card-reviewer approval at its head. A `looks` change also needs the screenshot check, and Look OK where `ui.lookStep` is on; a project with no screen check has no `looks` route.
+- `ask` is picked by the owner only. `off` also refuses the tiny route from an agent.
+- Screenshots: a free port per run; a result counts only from the PR head on a clean tree.
+- Overrides live in the clone's `.git/trickster/profile.json`, never git config; agents are refused; an invalid value means the committed one; a Codex job clone is never read.
+- Collect saves only lanes that ran in full. Unless the base `prGate.ci` reads `github`, `new` and `none` act as `touched`. An unapproved lane is "not run", never green.
+- Version commit without lanes: proved by the commit's parent, not its subject; the parent's green is the workflow's own check run for all required systems, not a draft, same base; cheap gates still run; an unreadable answer runs the lanes.
+- The nightly run skips only a commit with a successful run of all lanes on the same systems.
+- An unparsable `## Parts` table fails the ready check.
+
 ## Parts
 
 | Part | One concern | Build items |
