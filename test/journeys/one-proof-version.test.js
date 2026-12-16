@@ -35,10 +35,10 @@ function versioned(t, { files = { "package.json": { name: "shop", version: "1.0.
   /** what Actions checks out: the PR's merge commit, its first parent the base it tests */
   p.checkout = (tip) => {
     gitIn(p.wt, "checkout", "-q", "--detach", gitIn(p.wt, "commit-tree", `${head}^{tree}`, "-p", tip, "-p", head, "-m", "Merge").trim());
-    put(p.dir, "event.json", JSON.stringify({ pull_request: { number: 1, draft: false, head: { sha: head }, base: { ref: "main", sha: tip } } }));
+    p.env = { ...p.env, TRICKSTER_PR: `${tip} ${head} main` };
   };
   p.checkout(base);
-  p.env = { ...p.env, GITHUB_EVENT_NAME: "pull_request", GITHUB_REPOSITORY: "acme/shop", GITHUB_EVENT_PATH: path.join(p.dir, "event.json"), GITHUB_WORKFLOW_REF: "acme/shop/.github/workflows/trickster-ci.yml@refs/pull/1/merge", TRICKSTER_PR_DRAFT: "false", TRICKSTER_SERIAL: "", TRICKSTER_CI_SYSTEMS: "" };
+  p.env = { ...p.env, GITHUB_EVENT_NAME: "pull_request", GITHUB_REPOSITORY: "acme/shop", GITHUB_WORKFLOW_REF: "acme/shop/.github/workflows/trickster-ci.yml@refs/pull/1/merge", TRICKSTER_PR_DRAFT: "false", TRICKSTER_SERIAL: "", TRICKSTER_CI_SYSTEMS: "" };
   p.lanes = () => {
     const done = p.run("check", ["--plan"]);
     assert.equal(done.status, 0, p.say(done));

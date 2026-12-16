@@ -51,6 +51,7 @@ __STEPS__
           TRICKSTER_SERIAL: ${{ contains(github.event.pull_request.labels.*.name, 'trickster-serial') }}
           TRICKSTER_CI_SYSTEMS: ${{ vars.TRICKSTER_CI_SYSTEMS }}
           TRICKSTER_PR_DRAFT: ${{ github.event.pull_request.draft }}
+          TRICKSTER_PR: ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} ${{ github.event.pull_request.base.ref }}
           GH_TOKEN: ${{ github.token }}
         run: node ../pin/bin/trickster.js check --plan >> "$GITHUB_OUTPUT"
       - name: Plan every lane nightly
