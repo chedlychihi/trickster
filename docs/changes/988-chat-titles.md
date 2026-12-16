@@ -1,0 +1,1 @@
+A story or PR number named without its title in a reply, or in a question, now gets one titles line under it (`#12 login form`). Nothing is rewritten or refused. `work.profiles.<name>.chatTitles` "off" turns it off (#988).
