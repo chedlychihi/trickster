@@ -109,7 +109,7 @@ const gone = (child) => new Promise((resolve) => (child.exitCode !== null || chi
 async function stopped(t, event) {
   const parent = idle(t), other = idle(t);
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "why stop é-"));
-  t.after(() => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
+  t.after(() => { try { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); } catch { /* left in temp */ } });
   fs.writeFileSync(path.join(folder, `${other.pid}.jsonl`), `${JSON.stringify({ type: "spawn", pid: other.pid, ...event() })}\n`);
   await require(path.join(ROOT, "scripts", "lanes", "why-run.js")).stop(parent, folder);
   await gone(parent);
@@ -135,7 +135,7 @@ test("stop: a traced pid with no logged start time is left alone", { timeout: 12
 
 test("the trace preload: a non-string git argument raises no TypeError of ours; a caller's timeout and killSignal stay", { timeout: 120000 }, (t) => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "why trace é-"));
-  t.after(() => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
+  t.after(() => { try { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); } catch { /* left in temp */ } });
   const script = `const cp = require("node:child_process");
 try { cp.execFileSync("git", [5], { stdio: "ignore" }); } catch (error) { console.log("type=" + error.name); }
 const done = cp.spawnSync(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { timeout: 300, killSignal: "SIGTERM" });
@@ -154,7 +154,7 @@ test("stop: the process query gets as long as any PowerShell read, a cold runner
   delete require.cache[file];
   const parent = idle(t);
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "why query é-"));
-  t.after(() => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
+  t.after(() => { try { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); } catch { /* left in temp */ } });
   await require(file).stop(parent, folder);
   await gone(parent);
   assert.deepEqual(asked, [require(path.join(ROOT, "scripts", "lib", "process-start.js")).QUERY_MS]);
