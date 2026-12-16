@@ -139,6 +139,7 @@ Critic: spec-reviewer 14-12 at 66cc44164, 12 findings
 Idea 1: → Spec value 10
 Idea 1: → Spec value 5
 Owner: agreed 14-12, values 20d6f752, main e98fd9839
+Checked: 16-12 at main dc70b6024, the merges since are this spec's own parts A and B and the older dashboard stories it was written on
 
 ## Status
 

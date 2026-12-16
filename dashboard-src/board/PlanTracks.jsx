@@ -3,9 +3,10 @@ import { Bar } from "../shared/Bar.jsx";
 import { Icon, Glyph } from "../shared/Icon.jsx";
 import { titleOf } from "../shared/title.js";
 import { StoryNumber } from "./PlanSteps.jsx";
+import { TrackDocs } from "./Docs.jsx";
 import { segmentsOf } from "./plan.js";
 
-function Track({ track }) {
+function Track({ track, openDoc, showAll }) {
   const [open, setOpen] = useState(false), [extra, setExtra] = useState([]), [status, setStatus] = useState("");
   const request = useRef(0);
   useLayoutEffect(() => { ++request.current; setExtra([]); setStatus(""); return () => { ++request.current; }; }, [track]);
@@ -32,7 +33,8 @@ function Track({ track }) {
       {more > 0 && track.stories && <button class="lk" type="button" data-track-more disabled={status === "loading"} onClick={load}>{status === "loading" ? "Loading stories…" : `Show ${more} more`}</button>}
       {status === "failed" && <p class="plan-error" role="alert">Could not load the track · <button class="lk" type="button" data-retry onClick={load}>Try again</button></p>}
     </div>}
+    {open && <TrackDocs track={track.id} open={openDoc} showAll={showAll} />}
   </div>;
 }
 
-export const PlanTracks = ({ tracks }) => <section class="plan-tracks"><h3>Tracks</h3>{tracks.map((track) => <Track track={track} key={track.id} />)}</section>;
+export const PlanTracks = ({ tracks, open, showAll }) => <section class="plan-tracks"><h3>Tracks</h3>{tracks.map((track) => <Track track={track} openDoc={open} showAll={showAll} key={track.id} />)}</section>;
