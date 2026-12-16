@@ -115,3 +115,4 @@ Drafted 16-12 from two Q&A rounds, the critic's 8 findings taken with four owner
 - 7. Lane balance had no source and lost items: taken, value 7.
 - 8. Touches too thin: taken, Touches and Rollout rewritten.
 Owner: agreed 16-12, values 2d7375cd, main c761f2299
+Checked: 16-12 at main c761f2299, safety rules only tighten; owner agreed in chat 16-12
