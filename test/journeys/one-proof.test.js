@@ -134,19 +134,21 @@ test("without CI, collect under none still runs every lane (guard)", T, (t) => {
 // --- value 2: the version commit ---------------------------------------------------------------------------------------
 
 /** an open PR: a commit on A (green parent) and on it `files` as the head, subject "Version 1.0.1"; `jobs`: the parent's run */
-function versioned(t, { files = { "package.json": { name: "shop", version: "1.0.1" }, ".claude-plugin/plugin.json": { name: "shop", version: "1.0.1" } }, jobs = NAMES.map((name) => [name, "success"]) } = {}) {
+function versioned(t, { files = { "package.json": { name: "shop", version: "1.0.1" }, ".claude-plugin/plugin.json": { name: "shop", version: "1.0.1" } }, jobs = NAMES.map((name) => [name, "success"]), parentText = "story work é\n" } = {}) {
   const p = parallel(t, { template: templates, prGate: { ci: "github", requiredChecks: NAMES } });
   const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
   p.land({ "package.json": json({ name: "shop", version: "1.0.0" }), ".claude-plugin/plugin.json": json({ name: "shop", version: "1.0.0" }) });
   p.git("merge", "-q", "--ff-only", "landing");
   gitIn(p.wt, "merge", "-q", "--ff-only", "landing");
-  const parent = p.commit("A/input.txt", "story work é\n");
+  const parent = p.commit("A/input.txt", parentText);
   for (const [file, value] of Object.entries(files)) put(p.wt, file, typeof value === "string" ? value : json(value));
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "Version 1.0.1");
   if (jobs) put(p.dir, "github.json.runs", JSON.stringify([{ databaseId: 1, headSha: parent, status: "completed", conclusion: jobs.every(([, result]) => result === "success") ? "success" : "failure",
     event: "pull_request", workflowName: "trickster-ci", url: "https://github.com/acme/shop/actions/runs/1", updatedAt: "2026-12-16T10:00:00Z",
+    path: ".github/workflows/trickster-ci.yml", pull_requests: [{ number: 1, head: { sha: parent }, base: { ref: "main", sha: p.git("rev-parse", "origin/main").trim() } }],
     jobs: jobs.map(([name, conclusion], at) => ({ databaseId: at + 1, name, status: "completed", conclusion })) }]));
-  p.env = { ...p.env, GITHUB_EVENT_NAME: "pull_request", GITHUB_REPOSITORY: "acme/shop", TRICKSTER_PR_DRAFT: "false", TRICKSTER_SERIAL: "", TRICKSTER_CI_SYSTEMS: "" };
+  put(p.dir, "event.json", JSON.stringify({ pull_request: { number: 1, draft: false, head: { sha: gitIn(p.wt, "rev-parse", "HEAD").trim() }, base: { ref: "main", sha: p.git("rev-parse", "origin/main").trim() } } }));
+  p.env = { ...p.env, GITHUB_EVENT_NAME: "pull_request", GITHUB_REPOSITORY: "acme/shop", GITHUB_EVENT_PATH: path.join(p.dir, "event.json"), GITHUB_WORKFLOW_REF: "acme/shop/.github/workflows/trickster-ci.yml@refs/pull/1/merge", TRICKSTER_PR_DRAFT: "false", TRICKSTER_SERIAL: "", TRICKSTER_CI_SYSTEMS: "" };
   p.lanes = () => {
     const done = p.run("check", ["--plan"]);
     assert.equal(done.status, 0, p.say(done));
@@ -154,6 +156,36 @@ function versioned(t, { files = { "package.json": { name: "shop", version: "1.0.
   };
   return p;
 }
+
+for (const [why, edit] of [
+  ["another base commit", (run) => { run.pull_requests[0].base.sha = "b".repeat(40); }],
+  ["another base branch", (run) => { run.pull_requests[0].base.ref = "other"; }],
+  ["another workflow with the same check names", (run) => { run.path = ".github/workflows/other.yml"; }],
+  ["a push run", (run) => { run.event = "push"; }],
+  ["missing base metadata", (run) => { delete run.pull_requests; }],
+]) test(`the parent's green from ${why} runs the lanes`, T, (t) => {
+  const p = versioned(t), file = path.join(p.dir, "github.json.runs"), runs = read(file);
+  edit(runs[0]); put(p.dir, "github.json.runs", JSON.stringify(runs));
+  assert.match(p.lanes(), RUNS_LANES);
+});
+
+test("a Version commit still runs cheap gates over its branch", T, (t) => {
+  const p = versioned(t, { parentText: `token = "${"ghp_" + "a".repeat(30)}"\n` });
+  const done = p.run("check", ["--plan"]);
+  assert.equal(done.status, 1, p.say(done));
+  assert.doesNotMatch(done.stdout, /^lanes=/m);
+  assert.match(p.say(done), /secret|token/i);
+});
+
+test("collect reads its knob and CI guard from main and the base, never the job clone", T, (t) => {
+  const p = collecting(t, "all", "local");
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  const config = read(path.join(job.worktree, "trickster.config.json"));
+  config.work.profiles.normal.builderCheck = "none"; config.prGate.ci = "github";
+  put(job.worktree, "trickster.config.json", JSON.stringify(config));
+  p.collect();
+  assert.ok(p.ran("old") >= 1 && p.ran("extra") >= 1);
+});
 const RUNS_LANES = /"A"|_all/;
 
 test("a version-only commit on a green parent plans no lane", T, (t) => {

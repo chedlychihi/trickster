@@ -198,10 +198,30 @@ test("a codex job's built needs no check row", T, (t) => {
 test("a profile switched to light after the card: the hand-back passes and built is recorded with no row", T, (t) => {
   const p = gating(t);
   assert.equal(p.start("builder").status, 0); // started under the normal profile
-  profile(p, "light");
+  profile(p, "light", { builderCheck: "related" });
   for (const form of ["fact", "done"]) assert.equal(handBack(p, REPORTS[form](p)).status, 0, form);
   assert.equal(p.stop("builder", REPORTS.fact(p)).status, 0);
   assert.equal(p.factsOf("built").length, 1);
+});
+
+for (const value of ["new", "none"]) test(`${value}: a resumed builder cannot claim the previous head's commit`, T, (t) => {
+  const p = gating(t);
+  onBase(p, value);
+  const old = REPORTS.fact(p);
+  p.addRuns([p.checkRow()]);
+  p.commit("A/input.txt", "later work\n");
+  assert.equal(p.start("builder").status, 0);
+  assert.equal(handBack(p, old).status, 2);
+  assert.equal(p.stop("builder", old).status, 0);
+  assert.equal(p.factsOf("built").length, 0);
+});
+
+test("new: an unapproved row cannot prove built", T, (t) => {
+  const p = gating(t);
+  onBase(p, "new");
+  p.addRuns([p.checkRow({ unapproved: ["unit"] })]);
+  assert.equal(p.start("builder").status, 0);
+  assert.equal(handBack(p, REPORTS.fact(p)).status, 2);
 });
 
 test("a no row case with an unreadable first line: a report that is not DONE passes the hand-back with no row", T, (t) => {

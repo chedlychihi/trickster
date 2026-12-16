@@ -7,29 +7,28 @@ Builds on `work-profiles.md` (#813), `replay-red-lane.md` (#837) and `check-prof
 
 ## Spec values
 
-1. **The builder runs the touched lanes in full before it reports DONE** (profiles `normal`, `turbo`, `night`), not only
+1. **With `builderCheck: touched`, the builder runs the touched lanes in full before it reports DONE**, not only
    its related tests. The related tests still run first while building (the fast loop); the touched lanes run once, at
    the end, after the last code commit.
-2. **One knob per work profile: `work.profiles.<name>.builderCheck`**, enum `related | touched | all`:
+2. **One knob per work profile: `work.profiles.<name>.builderCheck`**, enum `new | none | related | touched | all`:
+   - `new` (#973 A): only the test files the branch added or changed, with a green check at the branch head; an unapproved runner never counts green.
+   - `none` (#973 A): no run; built needs only the commit at the branch head. Both new values act as `touched` unless the base's `prGate.ci` is `github`.
    - `related`: today's rule, only the affected test files.
    - `touched`: every lane the branch's changed files select, each over its whole file list.
    - `all`: every lane (the release run; no cache).
-3. **Defaults** (in `scripts/lib/config-work.js` `DEFAULTS`): `light` = `related` (a gaming PC keeps its load),
-   `normal` = `touched`, `turbo` = `touched`, `night` = `touched`. The spec decides `night` = `touched`, not `all`:
-   a night run is unattended and CI still runs every lane of the PR; `touched` finds the lanes a builder can break
-   while `all` adds only lanes no file of the branch selects, at the cost of a full suite per builder at `heavySlots`.
-   An owner who wants `all` sets it for `night` in `trickster.config.json`. The knob is optional: a config without it
+3. **Defaults** (#973 A, in `scripts/lib/config-work.js` `DEFAULTS`): `light`, `normal`, `turbo` = `new`, `night` = `related`.
+   An owner who wants `touched` or `all` sets it per profile in `trickster.config.json`. The knob is optional: a config without it
    reads the default (no migration step).
-   Where it runs (#956): `work.profiles.<name>.builderCheckOn` is `pc` (default in every profile) or `github`.
+   Where `touched` and `all` run (#956): `work.profiles.<name>.builderCheckOn` is `pc` (default in every profile) or `github`; `new` runs on the PC.
    `trickster work --checks github|pc|default` overrides it for the clone; `work` prints the source. GitHub requires
    the base's `prGate.ci: "github"`, otherwise a line explains the PC fallback. `related` runs no larger check anywhere.
-4. **The command the card prints: `trickster check --no-post --story <id>`**, CI's own form; no new option. It plans
+4. **The command the card prints: `trickster check --no-post --story <id>`**, CI's own form; no new option. With `new` it runs only branch-added or changed tests on the PC; `none` prints no command. With `touched` it plans
    the lanes from the changed files as the PR's CI does (`scripts/lanes/plan.js` `checkPlan`: the fallback lane is
    blanked, a docs-only branch plans the `docs` lane that covers `docs/**`, an empty plan runs every lane), posts no
    status and saves no reusable lane green (`remember` is off under `--no-post`). With `all` the card prints `trickster check --all
    --no-post`; with `related` it prints today's line. **One form for builders:** the card's command is the only
    `trickster check` a builder runs; `check --light` and the bare form stay forbidden (`agents/builder.md` line 32 and
-   `job-card.md` line 54 are made to say so). On GitHub it pushes the clean story branch, opens a draft and waits
+   `job-card.md` line 54 are made to say so). With `touched` or `all` on GitHub it pushes the clean story branch, opens a draft and waits
    3 to 8 minutes (at most 9) for the required PR run at that commit; `--all` uses GitHub's plan. `--here` uses the PC
    once. Ship takes the draft without a second run when the commit and labels stay. The affected tests run on the PC
    first in both settings; with GitHub on, those are the only tests on Windows before merge. See `builder-check-on-github.md`.
@@ -90,7 +89,7 @@ Builds on `work-profiles.md` (#813), `replay-red-lane.md` (#837) and `check-prof
 Uncovered: a lane that only fails on the other OS (the Linux-only test of PR 383) still reaches CI; this spec catches the unit-lane budget kind only.
 General form: the proof a builder owes before DONE is a profile setting: the same lane selection CI makes, run in the builder's tree, by profile.
 Wins: red CI cycles from lanes the builder never ran (two 20 minute cycles on PR 383) are found in the builder's own run.
-Cost: small code, but the unit lane is the fallback, so most script changes select it: near the full suite per builder. light=related stays the cheap default; normal, turbo, night run touched.
+Cost: `touched` can select nearly the full suite per builder through the fallback lane; #973 A defaults to `new` for light, normal and turbo and `related` for night.
 Changeability: `builderCheck` is one knob read at card time; a later `ci` value or a per-lane list adds a value, not a path.
 
 ## Rollout
@@ -101,7 +100,7 @@ Changeability: `builderCheck` is one knob read at card time; a later `ci` value 
 
 ## Contract
 
-- `work.profiles.<name>.builderCheck`: `related | touched | all`, default per value 3; any other value fails the config
+- `work.profiles.<name>.builderCheck`: `new | none | related | touched | all`, default per value 3; any other value fails the config
   schema with a line naming the key.
 - The builder's command is `trickster check --no-post --story <id>`: exit 0 green, 1 red; on GitHub, 3 undecided
   ("run the same command again"). A green run row proves the commit wherever it ran; GitHub adds `on: "github"` and `base`.
@@ -113,7 +112,7 @@ Changeability: `builderCheck` is one knob read at card time; a later `ci` value 
 Each test is marked lasting (kept as the feature's own regression) or transitional (a rollout check, removed once the
 default is settled), per owner rule #869.
 
-1. Defaults and schema: `withDefaults({})` gives light `related`, normal `touched`, turbo `touched`, night `touched`;
+1. Defaults and schema: `withDefaults({})` gives light `new`, normal `new`, turbo `new`, night `related`;
    a file value `all` is read; `"x"` is a schema error naming `work.profiles.normal.builderCheck`. Lasting.
 2. The card for each profile prints the right line: `related` has no `trickster check`, `touched` prints
    `trickster check --no-post --story <id>`, `all` prints `--all --no-post`; the placeholder is replaced in the builder

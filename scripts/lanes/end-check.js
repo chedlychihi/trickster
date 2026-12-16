@@ -49,13 +49,49 @@ const rowOf = (opts, dirty, unapproved) => (isEndCheck(opts) ? { story: opts.sto
 /** GitHub dispatch happens before a heavy slot. null leaves the ordinary PC path in charge. */
 async function githubCheck(ctx, opts) {
   if (!isEndCheck(opts)) return null;
+  const check = require("../story/builder-check").builderCheckOf(ctx.root, ctx.config);
+  if (check.note) console.log(check.note);
+  if (!opts.all && ["new", "none"].includes(check.value)) return profileCheck(ctx, opts, check.value);
   const where = require("../lib/workflow-mode").checksOf(ctx.root, ctx.config);
   if (where.note) console.log(where.note);
   if (where.value !== "github" || opts.here) return null;
-  if (require("../story/builder-check").builderCheckOf(ctx.root, ctx.config).value === "related") {
+  if (check.value === "related") {
     console.log("Profile related: only the affected test files on the PC; no larger check"); return 0;
   }
   return require("./check-github").run(ctx, opts, { staticGreen });
+}
+
+/** #973: these profiles leave the lane proof to CI; the local row proves only this head's test files. */
+async function profileCheck(ctx, opts, value) {
+  const { sourceVersion } = require("../lib/source");
+  const before = source(ctx.root), fingerprint = sourceVersion(ctx.root).fingerprint, started = Date.now();
+  let code = 1, reason, lanes = [];
+  try {
+    const base = opts.base || ctx.config.branches.base;
+    const files = changedFiles(ctx.root, base);
+    if (!(await staticGreen(ctx, opts)) || !require("../checks/cheap-gates").cheapGates(ctx, files, { ...opts, base })) return 1;
+    if (value === "none") console.log("builderCheck none: no tests run; built needs only the commit at the branch head");
+    else {
+      const { testFiles, testLane } = require("./test-files");
+      const tests = testFiles(ctx.root, files);
+      console.log(`builderCheck new: ${tests.length} added or changed test files${tests.length ? `: ${tests.join(" ")}` : "; no tests to run"}`);
+      if (tests.length) {
+        const lane = testLane(ctx.root, require("./plan").allLanes(ctx.config), tests, { trust: ctx.trust, pass: ctx.config.env.pass });
+        lanes = [lane.name];
+        const result = await require("./runner").runLane(ctx.root, lane, { trust: ctx.trust, pass: ctx.config.env.pass });
+        if (result.output) console.log(result.output);
+        if (result.status !== "green") { reason = result.reason || result.error || "new tests failed"; console.error(reason); return 1; }
+      }
+    }
+    if (source(ctx.root).sha !== before.sha || sourceVersion(ctx.root).fingerprint !== fingerprint)
+      throw new Error("check source changed while running (HEAD or working tree); run check again");
+    code = 0;
+    return code;
+  } catch (error) { reason = error.message; console.error(reason); return 1; }
+  finally {
+    require("../lib/runs").appendRun(ctx, "check", { sha: before.sha, lanes, started, status: code === 0 ? "green" : "red", reason,
+      story: opts.story, extra: { ...rowOf(opts, before.dirty, []), builderCheck: value } });
+  }
 }
 
 /** #438 Fix 9d: `check --light` audits the files the branch changed, as ship does; a new finding is red (1), else 0 */

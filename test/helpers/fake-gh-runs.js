@@ -7,7 +7,8 @@ module.exports = function runs({ file, args, option }) {
   const list = args[0] === "run" && args[1] === "list";
   const view = args[0] === "run" && args[1] === "view";
   const job = args[0] === "api" && /\/check-runs\/(\d+)\/annotations/.exec(args[1])?.[1];
-  if (!list && !view && !job) return false;
+  const run = args[0] === "api" && /\/actions\/runs\/(\d+)$/.exec(args[1])?.[1];
+  if (!list && !view && !job && !run) return false;
   if (process.env.FAKE_GH_RUNS_DOWN) { process.stderr.write("fake gh: HTTP 502\n"); process.exitCode = 1; return true; }
   if (!fs.existsSync(`${file}.runs`)) return false;
   const all = JSON.parse(fs.readFileSync(`${file}.runs`, "utf8"));
@@ -15,7 +16,10 @@ module.exports = function runs({ file, args, option }) {
   const pick = (one) => (fields ? Object.fromEntries(fields.filter((key) => key in one).map((key) => [key, one[key]])) : one);
   const bare = (one) => ({ ...one, ...(one.jobs && { jobs: one.jobs.map(({ annotations, ...rest }) => rest) }) });
   let answer;
-  if (job) answer = all.flatMap((one) => one.jobs).find((one) => String(one.databaseId) === job)?.annotations || [];
+  if (run) {
+    const found = all.find((one) => String(one.databaseId) === run);
+    answer = found ? { ...found, head_sha: found.headSha } : null;
+  } else if (job) answer = all.flatMap((one) => one.jobs).find((one) => String(one.databaseId) === job)?.annotations || [];
   else if (view) {
     const found = all.find((one) => String(one.databaseId) === args[2]);
     if (!found) return false;

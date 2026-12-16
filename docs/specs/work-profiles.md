@@ -16,12 +16,12 @@ Who: the owner, at session start, before gaming, before sleeping.
 
    | Profile | builders | heavy        | priority | stories | builderCheck |
    |---------|----------|--------------|----------|---------|--------------|
-   | light   | 1        | 1            | low      | 2       | related      |
-   | normal  | 2        | `heavySlots` | normal   | 6       | touched      |
-   | turbo   | 3        | `heavySlots` | normal   | 8       | touched      |
-   | night   | 2        | `heavySlots` | normal   | 8       | touched      |
+   | light   | 1        | 1            | low      | 2       | new          |
+   | normal  | 2        | `heavySlots` | normal   | 6       | new          |
+   | turbo   | 3        | `heavySlots` | normal   | 8       | new          |
+   | night   | 2        | `heavySlots` | normal   | 8       | related      |
 
-   `builderCheck` (#863, `docs/specs/builder-check-profile.md`; `related` | `touched` | `all`) is the builder's own check before DONE.
+   `builderCheck` (#863, #973 A, `docs/specs/builder-check-profile.md`; `new` | `none` | `related` | `touched` | `all`) is the builder's own check before DONE. `new` runs branch-added or changed tests; `none` needs only the head commit. Both act as `touched` unless the base's `prGate.ci` is `github`.
    `builderCheckOn` (#956) chooses its place: `pc` by default, or `github` when the base uses `prGate.ci: "github"`.
    `trickster work --checks github|pc|default` overrides it for this clone and prints its source; affected tests run on the PC first.
    `specReady` (#857, `docs/specs/spec-ready.md`; `block` | `warn`; light `warn`, the others `block`) decides whether a spec without a critic's round and the owner's yes stops a job card or an agent start, and `refinement` (`always` | `ask` | `never`; `ask`, night `never`) whether the second readers of a spec are offered.

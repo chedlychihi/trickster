@@ -23,8 +23,13 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      checks: read
+      actions: read
     outputs:
       lanes: ${{ steps.pr.outputs.lanes || steps.all.outputs.lanes }}
+      proof: ${{ steps.pr.outputs.proof }}
       systems: ${{ steps.pr.outputs.systems || steps.all.outputs.systems || (github.event_name == 'pull_request' && '["linux"]' || '["linux","windows"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -78,6 +83,7 @@ jobs:
           TRICKSTER_SERIAL: ${{ contains(github.event.pull_request.labels.*.name, 'trickster-serial') }}
           TRICKSTER_CI_SYSTEMS: ${{ vars.TRICKSTER_CI_SYSTEMS }}
           TRICKSTER_PR_DRAFT: ${{ github.event.pull_request.draft }}
+          GH_TOKEN: ${{ github.token }}
         run: node ../pin/bin/trickster.js check --plan >> "$GITHUB_OUTPUT"
       - name: Plan every lane nightly
         id: all
@@ -90,7 +96,7 @@ jobs:
 
   lanes-ubuntu:
     needs: plan
-    if: contains(needs.plan.outputs.systems, 'linux')
+    if: needs.plan.outputs.proof != 'version-parent' && contains(needs.plan.outputs.systems, 'linux')
     name: lane ${{ matrix.lane }} (ubuntu-latest)
     strategy:
       fail-fast: false
@@ -163,7 +169,7 @@ jobs:
 
   lanes-windows:
     needs: plan
-    if: contains(needs.plan.outputs.systems, 'windows')
+    if: needs.plan.outputs.proof != 'version-parent' && contains(needs.plan.outputs.systems, 'windows')
     name: lane ${{ matrix.lane }} (windows-latest)
     strategy:
       fail-fast: false
@@ -286,7 +292,7 @@ jobs:
       - name: Judge the plan and the lanes
         working-directory: project
         shell: bash
-        run: node ../pin/bin/trickster.js ci-verdict --plan ${{ needs.plan.result }} --lanes ${{ needs.lanes-ubuntu.result }}
+        run: node ../pin/bin/trickster.js ci-verdict --plan ${{ needs.plan.result }} --lanes ${{ needs.lanes-ubuntu.result }} --proof "${{ needs.plan.outputs.proof }}"
 
   result-windows:
     needs: [plan, lanes-windows]
@@ -340,4 +346,4 @@ jobs:
       - name: Judge the plan and the lanes
         working-directory: project
         shell: bash
-        run: node ../pin/bin/trickster.js ci-verdict --plan ${{ needs.plan.result }} --lanes ${{ needs.lanes-windows.result }}
+        run: node ../pin/bin/trickster.js ci-verdict --plan ${{ needs.plan.result }} --lanes ${{ needs.lanes-windows.result }} --proof "${{ needs.plan.outputs.proof }}"

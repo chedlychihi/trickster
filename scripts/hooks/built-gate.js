@@ -54,14 +54,22 @@ function proofOf(ctx, { id, role, commit, message }) {
   let sha9 = commit?.slice(0, 9) || "an unknown commit";
   const why = () => `built: no green "${cmd}" at ${sha9}`;
   try {
-    if (builderCheckOf(ctx.root, ctx.store.config).value === "related") return {};
+    const { value } = builderCheckOf(ctx.root, ctx.store.config);
+    if (value === "related") return {};
     const branch = ctx.store.read().items.find((one) => one.id === id)?.link?.branch;
     if (!branch) return {};
-    const at = (commit || headOf(ctx, branch) || "").toLowerCase();
+    const head = (headOf(ctx, branch) || "").toLowerCase();
+    const at = (commit || head).toLowerCase();
     if (!at) return { why: why(), ask: null };
     sha9 = at.slice(0, 9);
+    if (["new", "none"].includes(value) && (!head || !head.startsWith(at)))
+      return { why: `built: commit ${sha9} is not the branch head`, ask: `Report built at the current branch head ${head.slice(0, 9)}; run ${cmd} there when builderCheck is new` };
+    if (value === "none") {
+      const pictures = picturesAsk(ctx, { id, branch, message });
+      return pictures ? { why: pictures, ask: pictures } : { data: {} };
+    }
     const last = rowsOf(ctx.store.dir).findLast((row) => row.kind === "check" && row.branch === branch && parseRef(row.story)?.id === id);
-    if (last?.status === "green" && !last.dirty && String(last.sha).toLowerCase().startsWith(at)) {
+    if (last?.status === "green" && !last.dirty && !(value === "new" && (last.unapproved?.length || last.builderCheck === "none")) && String(last.sha).toLowerCase().startsWith(at)) {
       const pictures = picturesAsk(ctx, { id, branch, message });
       return pictures ? { why: pictures, ask: pictures } : { data: last.unapproved?.length ? { unapproved: last.unapproved } : {} };
     }

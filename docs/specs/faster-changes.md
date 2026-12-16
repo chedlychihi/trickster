@@ -55,7 +55,7 @@ Owner decisions (16-12, not asked again): all four parts are in; a part is one c
 
 Threat model: a sloppy agent never forges. A faster route must not let an unchecked change reach main: the required CI check, one independent review and the merge gate stay. Safety-gate, `runtime.protected` and risky paths never take the short route. Only the owner loosens a knob.
 
-1. Before a push. `builderCheck` gains `new` (only the test files the branch added or changed, plus their built fact) and `none` (no run; the built fact needs only the commit), next to `related`, `touched`, `all`. They apply only where `prGate.ci` is `github`; without CI the project's value stays and the output says why. Recommended: light `new`, normal `new`, turbo `new`, night `related`. Accepted cost: unchanged affected tests get no Windows run before merge.
+1. Before a push. `builderCheck` gains `new` (only the test files the branch added or changed, plus their built fact) and `none` (no run; the built fact needs only the commit), next to `related`, `touched`, `all`. Unless the base's `prGate.ci` is `github`, both act as `touched` and the output says why. Recommended: light `new`, normal `new`, turbo `new`, night `related`. Accepted cost: unchanged affected tests get no Windows run before merge.
 2. One run per tree. On GitHub, after review `codex collect` runs only the tests-failed-first stage and what `builderCheck` says, then commits. A Version commit that changes only the version files, on a parent whose check is green, gets a run whose plan job passes the required check without running lanes (`one-check-per-merge.md`).
 3. The sheet. A spec gets `## Parts`, a table `| Part | One concern | Build items |` with a whole number of items. It is shown in the agreeing Q&A round with the edge cases (`## User journeys`), design and reuse (`## Design probe`, a `**Reuse:**` line) and screens (`Targets:` or "no screens").
 4. Ready check. `trickster story spec-ready <id>` lists all failures at once: a part over `partItems` (the count and limit of the night plan's `buildItems`); a screen spec without a confirmed `Targets:` line; no `## Parts`. Specs agreed before this ships pass. Lane approval and Codex eligibility are reported as warnings from the spec's file list, not stops: neither is certain before the card (#970 keeps the card-save checks). The knob `specReady` says whether the failures stop.
@@ -95,14 +95,14 @@ Config: `work.profiles.<name>` gains `shortRoute`, `partItems`, `laneMinutes`; `
 
 ## Test plan
 
-Journey one-proof (`test/journeys/one-proof.test.js`): each `builderCheck` value runs exactly its files, without CI the value stays, collect runs no extra lane, a version-only commit passes the required check without lanes, any other change does not.
+Journey one-proof (`test/journeys/one-proof.test.js`): each `builderCheck` value runs exactly its files; without base `prGate.ci: github`, `new` and `none` act as `touched`; collect runs no extra lane; a version-only commit passes the required check without lanes only with its parent's own workflow green on the same base. Cheap gates still run.
 Journey ready-check (`test/journeys/ready-check.test.js`): all failures listed together, an old agreed spec passes, `warn` passes them.
 Journey short-route (`test/journeys/short-route.test.js`): each `shortRoute` value, a non-style file refused at merge, the base's globs judge, gate and risky paths never short, clone overrides refused to agents, the old values.
 Rule tests: the knob schema and defaults; `tests balance` on recorded job times.
 
 ## Status
 
-Drafted 16-12 from two Q&A rounds, the critic's 8 findings taken with four owner answers. Next: the owner agrees, the security-reviewer reads it (route risky: gates), then tests first for part A. Part A tests first: 14cdc5cc5.
+Part A implemented 16-12 on `feature/a-973-faster-changes`, after failing tests in 14cdc5cc5 and added safety regressions. Required checks: 146/146; final focused checks: 62/62. Twelve older end-check and GitHub-builder tests still assume the former `touched` default and are left unchanged after the tests-only stage. The first real GitHub merge proving a Version run with no lanes remains unverified. Parts B to D remain open.
 
 ## Critique
 
