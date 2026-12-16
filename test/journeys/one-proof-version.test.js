@@ -9,7 +9,6 @@ const { put, read } = require("../helpers/lanes");
 const { gitIn, templateSet } = require("../helpers/project");
 const { NAMES } = require("../helpers/ci-clock");
 
-const T = { timeout: 180000 };
 const templates = templateSet();
 test.after(() => { try { templates.check(); } finally { templates.dispose(); } });
 
@@ -58,13 +57,13 @@ for (const [why, edit] of [
   ["a failed plan job", (run) => { plan(run).conclusion = "failure"; }],
   ["another workflow with the same check names", (run) => { run.path = ".github/workflows/other.yml"; }],
   ["a push run", (run) => { run.event = "push"; }],
-]) test(`the parent's green from ${why} runs the lanes`, T, (t) => {
+]) test(`the parent's green from ${why} runs the lanes`, { timeout: 180000 }, (t) => {
   const p = versioned(t), file = path.join(p.dir, "github.json.runs"), runs = read(file);
   edit(runs[0]); put(p.dir, "github.json.runs", JSON.stringify(runs));
   assert.match(p.lanes(), RUNS_LANES);
 });
 
-test("main moved after the parent run, while the API shows the new base: the lanes run", T, (t) => {
+test("main moved after the parent run, while the API shows the new base: the lanes run", { timeout: 180000 }, (t) => {
   const p = versioned(t), file = path.join(p.dir, "github.json.runs"), runs = read(file);
   p.land({ "C/moved.txt": "moved\n" });
   const moved = p.git("rev-parse", "origin/main").trim();
@@ -74,7 +73,7 @@ test("main moved after the parent run, while the API shows the new base: the lan
   assert.match(p.lanes(), RUNS_LANES);
 });
 
-test("a Version commit still runs cheap gates over its branch", T, (t) => {
+test("a Version commit still runs cheap gates over its branch", { timeout: 180000 }, (t) => {
   const p = versioned(t, { parentText: `token = "${"ghp_" + "a".repeat(30)}"\n` });
   const done = p.run("check", ["--plan"]);
   assert.equal(done.status, 1, p.say(done));
@@ -82,7 +81,7 @@ test("a Version commit still runs cheap gates over its branch", T, (t) => {
   assert.match(p.say(done), /secret|token/i);
 });
 
-test("a version-only commit on a green parent plans no lane", T, (t) => {
+test("a version-only commit on a green parent plans no lane", { timeout: 180000 }, (t) => {
   assert.doesNotMatch(versioned(t).lanes(), /"A"|"B"|_all/);
 });
 
@@ -95,7 +94,7 @@ for (const [why, options, env] of [
   ["GitHub's answer unreadable", {}, { FAKE_GH_RUNS_DOWN: "1" }],
   ["a draft PR", {}, { TRICKSTER_PR_DRAFT: "true" }],
 ]) {
-  test(`the lanes run with ${why} (guard)`, T, (t) => {
+  test(`the lanes run with ${why} (guard)`, { timeout: 180000 }, (t) => {
     const p = versioned(t, options);
     Object.assign(p.env, env);
     assert.match(p.lanes(), RUNS_LANES);

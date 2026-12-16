@@ -14,7 +14,6 @@ const { NAMES } = require("../helpers/ci-clock");
 const { fixture: codexFixture, testCommand } = require("../helpers/codex");
 const approval = require("../../scripts/lanes/approval");
 
-const T = { timeout: 180000 };
 const templates = templateSet();
 test.after(() => { try { templates.check(); } finally { templates.dispose(); } });
 
@@ -46,7 +45,7 @@ function building(t, builderCheck, { ci = "github", approved = true, command = U
   return p;
 }
 
-test("builderCheck new runs only the test files the branch added or changed, and writes the green row", T, (t) => {
+test("builderCheck new runs only the test files the branch added or changed, and writes the green row", { timeout: 180000 }, (t) => {
   const p = building(t, "new");
   const done = p.check();
   assert.equal(done.status, 0, done.out);
@@ -54,7 +53,7 @@ test("builderCheck new runs only the test files the branch added or changed, and
   assert.ok(greenAtHead(p), `the built fact's proof: ${JSON.stringify(rows(p))}`);
 });
 
-test("builderCheck none runs no test and says so", T, (t) => {
+test("builderCheck none runs no test and says so", { timeout: 180000 }, (t) => {
   const p = building(t, "none");
   const done = p.check();
   assert.equal(done.status, 0, done.out);
@@ -63,7 +62,7 @@ test("builderCheck none runs no test and says so", T, (t) => {
 });
 
 test("without CI, new and none act as touched and the output names prGate.ci", { timeout: 360000 }, async (t) => {
-  for (const value of ["new", "none"]) await t.test(value, T, (t) => {
+  for (const value of ["new", "none"]) await t.test(value, { timeout: 180000 }, (t) => {
     const p = building(t, value, { ci: "local" });
     const done = p.check();
     assert.equal(done.status, 0, done.out);
@@ -73,7 +72,7 @@ test("without CI, new and none act as touched and the output names prGate.ci", {
   });
 });
 
-test("builderCheck new with an unapproved runner runs nothing and is never green", T, (t) => {
+test("builderCheck new with an unapproved runner runs nothing and is never green", { timeout: 180000 }, (t) => {
   const p = building(t, "new", { approved: false });
   const done = p.check();
   assert.match(done.out, /unapproved|not run/i);
@@ -81,7 +80,7 @@ test("builderCheck new with an unapproved runner runs nothing and is never green
   assert.ok(!greenAtHead(p), JSON.stringify(rows(p)));
 });
 
-test("builderCheck new acts as touched and says why when the lane is no node --test runner", T, (t) => {
+test("builderCheck new acts as touched and says why when the lane is no node --test runner", { timeout: 180000 }, (t) => {
   const p = building(t, "new", { command: `"${process.execPath}" run.js` });
   const done = p.check();
   assert.equal(done.status, 0, done.out);
@@ -90,7 +89,7 @@ test("builderCheck new acts as touched and says why when the lane is no node --t
   assert.ok(greenAtHead(p));
 });
 
-test("builderCheck new acts as touched when a changed test file is outside test/", T, (t) => {
+test("builderCheck new acts as touched when a changed test file is outside test/", { timeout: 180000 }, (t) => {
   const p = building(t, "new");
   p.commit("spec/other.test.js", "// outside test/\n");
   const done = p.check();
@@ -99,7 +98,7 @@ test("builderCheck new acts as touched when a changed test file is outside test/
   assert.match(done.out, /acts as touched.*spec\/other\.test\.js/);
 });
 
-test("builderCheck new holds a heavy slot while its test files run", T, (t) => {
+test("builderCheck new holds a heavy slot while its test files run", { timeout: 180000 }, (t) => {
   const locks = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "slots é "));
   t.after(() => { try { fs.rmSync(locks, { recursive: true, force: true, maxRetries: 5 }); } catch { /* cleanup never throws */ } });
   const p = building(t, "new", { added: `require('node:fs').writeFileSync('.trickster-count-slots', require('node:fs').readdirSync(${JSON.stringify(locks)}).join());\n` });
@@ -135,7 +134,7 @@ function collecting(t, builderCheck, ci = "github", { affected = false } = {}) {
   p.collect = () => { const done = p.run(["collect", "1", "--yes"]); assert.equal(done.status, 0, `${done.stdout}${done.stderr}`); return read(path.join(p.store.dir, "codex/1.json")); };
   return p;
 }
-test("collect under new finds the branch's tests from the source repo's base, not the job clone's forged one", T, (t) => {
+test("collect under new finds the branch's tests from the source repo's base, not the job clone's forged one", { timeout: 180000 }, (t) => {
   const p = collecting(t, "new");
   const job = read(path.join(p.store.dir, "codex/1.json"));
   gitIn(job.worktree, "update-ref", "refs/heads/main", job.base);
@@ -143,7 +142,7 @@ test("collect under new finds the branch's tests from the source repo's base, no
   assert.equal(p.ran("branch"), 1);
 });
 
-test("collect with no lane and no test passes without running anything", T, (t) => {
+test("collect with no lane and no test passes without running anything", { timeout: 180000 }, (t) => {
   const p = codexFixture(t, true, "dirty", { lanes: [] });
   p.store.change((list) => require("../../scripts/story/stories").setStory(list, 1, { kind: "chore" }));
   assert.equal(p.run(["run", "1"]).status, 0);
@@ -153,7 +152,7 @@ test("collect with no lane and no test passes without running anything", T, (t) 
   assert.equal(done.status, 0, `${done.stdout}${done.stderr}`);
 });
 
-test("on GitHub, collect under related runs only the affected test files of a lane", T, (t) => {
+test("on GitHub, collect under related runs only the affected test files of a lane", { timeout: 180000 }, (t) => {
   const p = collecting(t, "related", "github", { affected: true });
   p.collect();
   assert.deepEqual({ old: p.ran("old"), uses: p.ran("uses") }, { old: 0, uses: 1 });
@@ -165,7 +164,7 @@ function saved(p, head) {
   return require("../../scripts/ship/status").greenLanes({ root: p.main, trust: p.trust, config }, head, config.lanes, { root: p.main }).map((lane) => lane.name);
 }
 
-test("on GitHub, collect under new runs the tests-failed-first stage and the job's tests, no other lane, and saves no lane", T, (t) => {
+test("on GitHub, collect under new runs the tests-failed-first stage and the job's tests, no other lane, and saves no lane", { timeout: 180000 }, (t) => {
   const p = collecting(t, "new");
   const job = p.collect();
   assert.equal(job.state, "collected");
@@ -173,20 +172,20 @@ test("on GitHub, collect under new runs the tests-failed-first stage and the job
   assert.deepEqual(saved(p, job.head), [], "a lane that did not run in full is not saved");
 });
 
-test("on GitHub, collect under none runs the tests-failed-first stage only", T, (t) => {
+test("on GitHub, collect under none runs the tests-failed-first stage only", { timeout: 180000 }, (t) => {
   const p = collecting(t, "none");
   const job = p.collect();
   assert.equal(job.state, "collected");
   assert.deepEqual({ value: p.ran("value"), old: p.ran("old"), extra: p.ran("extra") }, { value: 1, old: 0, extra: 0 });
 });
 
-test("without CI, collect under none still runs every lane (guard)", T, (t) => {
+test("without CI, collect under none still runs every lane (guard)", { timeout: 180000 }, (t) => {
   const p = collecting(t, "none", "local");
   p.collect();
   assert.ok(p.ran("old") >= 1 && p.ran("extra") >= 1, `old ${p.ran("old")}, extra ${p.ran("extra")}`);
 });
 
-test("collect reads its knob and CI guard from main and the base, never the job clone", T, (t) => {
+test("collect reads its knob and CI guard from main and the base, never the job clone", { timeout: 180000 }, (t) => {
   const p = collecting(t, "all", "local");
   const job = read(path.join(p.store.dir, "codex/1.json"));
   const config = read(path.join(job.worktree, "trickster.config.json"));
