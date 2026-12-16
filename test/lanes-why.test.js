@@ -109,7 +109,7 @@ const gone = (child) => new Promise((resolve) => (child.exitCode !== null || chi
 async function stopped(t, event) {
   const parent = idle(t), other = idle(t);
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "why stop é-"));
-  t.after(() => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
+  t.after(() => { try { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); } catch { /* left in temp */ } });
   fs.writeFileSync(path.join(folder, `${other.pid}.jsonl`), `${JSON.stringify({ type: "spawn", pid: other.pid, ...event() })}\n`);
   await require(path.join(ROOT, "scripts", "lanes", "why-run.js")).stop(parent, folder);
   await gone(parent);
@@ -135,7 +135,7 @@ test("stop: a traced pid with no logged start time is left alone", { timeout: 12
 
 test("the trace preload: a non-string git argument raises no TypeError of ours; a caller's timeout and killSignal stay", { timeout: 120000 }, (t) => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "why trace é-"));
-  t.after(() => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
+  t.after(() => { try { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); } catch { /* left in temp */ } });
   const script = `const cp = require("node:child_process");
 try { cp.execFileSync("git", [5], { stdio: "ignore" }); } catch (error) { console.log("type=" + error.name); }
 const done = cp.spawnSync(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { timeout: 300, killSignal: "SIGTERM" });
@@ -144,4 +144,19 @@ console.log("signal=" + done.signal);`;
     env: { ...process.env, TRICKSTER_WHY_TRACE: folder, TRICKSTER_WHY_DEADLINE: String(Date.now() + 600000), NODE_OPTIONS: `--require=${JSON.stringify(path.join(ROOT, "scripts", "lanes", "why-trace.js"))}` } });
   assert.doesNotMatch(run.stdout, /type=TypeError/, run.stdout + run.stderr);
   assert.match(run.stdout, /signal=SIGTERM/);
+});
+
+test("stop: the process query gets as long as any PowerShell read, a cold runner takes over 5 s (#979)", { timeout: 120000, skip: process.platform !== "win32" }, async (t) => {
+  const cp = require("node:child_process"), file = require.resolve(path.join(ROOT, "scripts", "lanes", "why-run.js"));
+  const original = cp.execFile, asked = [];
+  t.after(() => { cp.execFile = original; delete require.cache[file]; });
+  cp.execFile = (program, args, options, done) => { asked.push(options.timeout); done(null, "[]"); };
+  delete require.cache[file];
+  const parent = idle(t);
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "why query é-"));
+  t.after(() => { try { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); } catch { /* left in temp */ } });
+  await require(file).stop(parent, folder);
+  await gone(parent);
+  assert.deepEqual(asked, [require(path.join(ROOT, "scripts", "lib", "process-start.js")).QUERY_MS]);
+  assert.ok(asked[0] >= 20000, String(asked[0]));
 });
