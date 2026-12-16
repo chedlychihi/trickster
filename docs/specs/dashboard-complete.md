@@ -2,7 +2,8 @@
 # The new dashboard, complete (#965)
 
 Feature: close the gap between the merged new dashboard (0.1.4-dev.309) and its confirmed targets (`docs/specs/pictures/dash-1..29.png`, plan `docs/specs/new-dashboard.md`), found by the all-targets compare of 15-12 (marked pictures in the story). The owner expected a complete dashboard after the finish (#943) and found missing sections and missing design. One round, built in seven parts, each its own PR merged in order.
-Targets (new, confirmed by the owner 15-12): docs/specs/pictures/dash-30.png@7969b8f1 (Plan open with reports), dash-31 (document window), dash-32 (empty state), dash-33 (All reports window), dash-34 (loading and a failed section); the other parts keep `dash-1..29`.
+Targets: docs/specs/pictures/dash-30.png@89e4ade, -31.png@ad6ba55, -32.png@7fa9d54, -33.png@9ffcdbc, -34.png@a612b4e (owner confirmed)
+Targets note (confirmed by the owner 15-12): docs/specs/pictures/dash-30.png@7969b8f1 (Plan open with reports), dash-31 (document window), dash-32 (empty state), dash-33 (All reports window), dash-34 (loading and a failed section); the other parts keep `dash-1..29`.
 Today: the Plan panel shows only the 8 track bars; the Agents panel has no model, steps or Codex job card; titles are long technical sentences cut with "…"; the Checks row and panel lack part icons and story names; the Plan panel links no hand-off, report or spec.
 
 ## Use cases
@@ -88,6 +89,11 @@ Journey new-checks-rows (`test/journeys/new-checks-rows.test.js`): part icons, "
 Journey new-board-bits (`test/journeys/new-board-bits.test.js`): five need rows with Show less, the pictures cover strip on a card (and none without pictures), the empty-state icon, the window of a done story, the Look window.
 Rules: the plan data carries goal, steps, started, next and at most 12 stories per track; the report command prints plan status, hand-off and night hand-off (`test/story-report.test.js`).
 Pictures: the Plan panel with reports (new, drawn in the Q&A, one target); `dash-4`, `dash-5`, `dash-14`, `dash-20` re-compared after each part. All tests use literal timeouts and temp folders with spaces and non-ASCII letters.
+
+## Compare list
+
+- Pictures 30-34: take the target (the owner, 15-12); texts and numbers in them are samples
+- Part A (short titles) adds no layout: every title follows Spec value 1 on the screens of `dash-1..29`
 
 ## Status
 
