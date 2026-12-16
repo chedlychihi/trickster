@@ -36,6 +36,10 @@ function planLine(ctx, opts = {}) {
   const event = process.env.GITHUB_EVENT_NAME, kind = pr ? (process.env.TRICKSTER_PR_DRAFT === "true" ? "build" : "pr") : event === "schedule" ? "nightly" : "main";
   const { systems, source, note } = require("../lib/ci-systems").systemsFor({ config: trusted, variable: process.env.TRICKSTER_CI_SYSTEMS, check: kind });
   console.error(`ci systems (${kind}): ${systems.join(", ")} (${source})${note ? `; ${note}` : ""}`);
+  if (!all && require("./version-proof").versionProof(ctx, trusted, systems)) {
+    console.error("Version-only commit: this workflow's parent is green on the same base; no lanes run");
+    return `lanes=[]\nsystems=${JSON.stringify(systems)}\nproof=version-parent`;
+  }
   return `lanes=${JSON.stringify(lanes)}\nsystems=${JSON.stringify(systems)}`;
 }
 

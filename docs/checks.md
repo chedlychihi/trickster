@@ -50,13 +50,9 @@ head being merged and reads no CI; `train` uses only `trickster merge --train` a
 The local route makes proof `local`, even with local `none`. Required generated CI names keep a local/train choice on
 `ci`, with a printed mismatch. Forced strict raises proof only; parallel keeps the user's setting. Workflow edits force CI.
 
-A builder's own check follows the work profile: `builderCheck` says how much is checked (`related`, `touched`, `all`),
-`builderCheckOn` where (`pc`, default, or `github`; `trickster work --checks github|pc|default`; needs `prGate.ci`
-`github`). The command stays `trickster check --no-post --story <id>`; `--here` uses the PC once. It lints, audits and
-looks for other stories' files on the PC first. A builder never runs `check --light`; its hand-back needs a green check
-at that commit on a clean tree. On GitHub it pushes the story branch, opens or reuses a draft PR and waits for the
-required checks: exit 0 green, 1 red with the failing tests, 3 run the same command again. Affected test files still
-run on the PC first. [Full contract](specs/builder-check-on-github.md).
+A builder's own check follows the work profile: `builderCheck` (`new`, `none`, `related`, `touched`, `all`) says how
+much, `builderCheckOn` where (`pc` or `github`). The command is `trickster check --no-post --story <id>`; "built" needs it
+green at the head. [Values](specs/faster-changes.md), [the GitHub wait](specs/builder-check-on-github.md).
 
 Two more work-profile knobs (#855) steer the plan, not the checks: `planOrder` (`track`, default, or `gain`) is the path's order after ship-blockers, stories in progress and the ones others wait on;
 `prepareMinutes` (0 to 1440, default 180) is how much of the path's work `story plan --path` counts as prepared before a run. `triage` (#713) is `on` (default), `ask` (the homes come in the numbered list too) or `off` (no pass, the 14-day expiry as before).

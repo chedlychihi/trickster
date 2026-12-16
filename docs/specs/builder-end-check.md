@@ -44,7 +44,7 @@ Leaving and off:
    over the changed files: `lintFile` with the config's lint, `auditChanged`, and `undeclaredChanges` (a warning under
    `planner.overlap: "warn"`, as at ship). It prints every problem of all three, then exits 1 without running a lane. Every card
    text names `--story <id>`, the `all` form too (`scripts/story/builder-check.js`, `agents/builder.md`).
-2. In that form, when `prGate.ci` is `github`, an unapproved lane is left out, never run; the approved lanes run. It prints
+2. With `touched` or `all` in that form, when `prGate.ci` is `github`, an unapproved lane is left out, never run; the approved lanes run. It prints
    `not run (unapproved in this clone): <names>; CI runs them`. Unapproved lanes alone never make it red, also when no lane is
    left to run. Without GitHub CI, and for `--light`, a posted check and ship, an unapproved lane stops the check as today.
 3. Its `runs.jsonl` row adds `story`, `dirty: true` when tracked or untracked files are uncommitted, and `unapproved: [<names>]`.
@@ -56,7 +56,7 @@ Leaving and off:
 6. The builder hears it at once: its hand-back (PreToolUse on `SubagentHandback`, a new matcher in `hooks/hooks.json`) that value 5
    would refuse, by fact line or by a first line `DONE`, exits 2 with `Run trickster check --no-post --story <id> at <sha9>, then report
    again; if it stays red, report DONE_WITH_CONCERNS or BLOCKED without the fact line`. Any other hand-back passes.
-7. No requirement when the clone's active profile at that moment has `builderCheck: "related"`, for Codex, or for a story without a
+7. With `new` (#973 A), only branch-added or changed test files run through an approved lane runner; unapproved is not run, never green. Its green must be at the current branch head. With `none`, built needs only that head commit (screen pictures still apply). Both act as `touched` unless the base's `prGate.ci` is `github`. No check requirement for `related`, for Codex, or for a story without a
    branch. Anything unreadable passes the hand-back and leaves the finding (the hook never blocks on its own failure).
 8. One report order in `agents/*.md` and `rules/agent-reports.md`: the summary, the `probe:` line, `Processes left: none`, then the
    `fact:` line last.

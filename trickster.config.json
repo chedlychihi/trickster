@@ -516,6 +516,8 @@
         "test/journeys/profile-proof-merge.test.js",
         "test/journeys/profile-proof-compare.test.js",
         "test/journeys/builder-check-github.test.js",
+        "test/journeys/one-proof.test.js",
+        "test/journeys/one-proof-version.test.js",
         "test/look-ok-stale-merge.test.js"
       ],
       "testGlob": [
@@ -559,6 +561,8 @@
         "test/journeys/profile-proof-merge.test.js",
         "test/journeys/profile-proof-compare.test.js",
         "test/journeys/builder-check-github.test.js",
+        "test/journeys/one-proof.test.js",
+        "test/journeys/one-proof-version.test.js",
         "test/look-ok-stale-merge.test.js"
       ]
     },

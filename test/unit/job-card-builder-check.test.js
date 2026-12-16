@@ -63,6 +63,20 @@ test("agents/builder.md fixes a red touched lane, never reports DONE red, and fo
   assert.doesNotMatch(builder, /Run `trickster check --light --story <id>` yourself/);
 });
 
+test("a new profile's card prints the end check and says it runs only the added or changed test files (#973)", T, (t) => {
+  const text = card(t, "new");
+  assert.match(text, /trickster check --no-post --story <id>/);
+  assert.match(text, /only the test files (your|the) branch added or changed/i);
+  assert.doesNotMatch(text, /every lane your changed files select/);
+});
+
+test("a none profile's card has no check command and says built needs only the commit (#973)", T, (t) => {
+  const text = card(t, "none");
+  assert.doesNotMatch(text, /trickster check --(no-post|all)/);
+  assert.match(text, /needs only the commit/i);
+  assert.match(text, /touched lanes: not required by profile/i);
+});
+
 test("the card's proof list names the OS and the lanes this OS cannot run", T, (t) => {
   assert.match(card(t, "touched"), /OS: [^;\n]+; lanes not run on linux/);
 });

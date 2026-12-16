@@ -36,10 +36,10 @@ test("config: the four built-in profiles, work.default normal and work.awayMerge
   assert.equal(got?.default, "normal");
   assert.equal(got.awayMerge, "any");
   assert.deepEqual(got.profiles, {
-    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "related", builderCheckOn: "pc", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6 },
-    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "touched", builderCheckOn: "pc", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6 },
-    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", builderCheckOn: "pc", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6 },
-    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "touched", builderCheckOn: "pc", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6 },
+    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "new", builderCheckOn: "pc", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6 },
+    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", builderCheckOn: "pc", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6 },
+    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", builderCheckOn: "pc", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6 },
+    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", builderCheckOn: "pc", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6 },
   });
 });
 
@@ -47,7 +47,7 @@ test("config: overriding one knob of a profile keeps its other knobs and the oth
   const raw = valid({ work: { profiles: { light: { builders: 0 } } } });
   assert.deepEqual(lib("config").validateConfig(raw), []);
   const { profiles } = lib("config").withDefaults(raw).work;
-  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "related", builderCheckOn: "pc", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6 }); // #857: the two new knobs, a spec miss
+  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "new", builderCheckOn: "pc", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6 }); // #857: the two new knobs, a spec miss
   assert.equal(profiles.turbo.builders, 3);
 });
 
@@ -80,9 +80,9 @@ test("config: triage reads on, ask or off per profile; any other value is refuse
 });
 
 // #863 (docs/specs/builder-check-profile.md, Test plan 1; lasting): the builder's own check is one optional knob per profile
-test("config: builderCheck reads related, touched or all per profile; any other value is refused naming its key", { timeout: 120000 }, () => {
+test("config: builderCheck reads new, none, related, touched or all per profile; any other value is refused naming its key", { timeout: 120000 }, () => {
   const { validateConfig, withDefaults } = lib("config");
-  for (const value of ["related", "touched", "all"]) {
+  for (const value of ["new", "none", "related", "touched", "all"]) {
     const raw = valid({ work: { profiles: { normal: { builderCheck: value } } } });
     assert.deepEqual(validateConfig(raw), [], value);
     assert.equal(withDefaults(raw).work.profiles.normal.builderCheck, value);

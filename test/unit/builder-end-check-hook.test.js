@@ -9,19 +9,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { gating } = require("../helpers/review-gate");
+const { REPORTS, build, said, handBack, LINE, wording } = require("../helpers/built-hook");
 
 const T = { timeout: 180000 };
-const wording = (p) => `built: no green "trickster check --no-post --story 1" at ${p.sha9()}`;
-const REPORTS = {
-  fact: (p) => `DONE: built é\nProcesses left: none\nfact: built branch=feature/x commit=${p.head()}`,
-  done: () => "DONE: built é\nProcesses left: none",
-};
-/** one builder start and stop with `form`'s report → the stop's run */
-const build = (p, form) => { assert.equal(p.start("builder").status, 0); return p.stop("builder", REPORTS[form](p)); };
-const said = (p) => p.findings().filter((one) => one.text.includes(wording(p))).length;
-/** the builder's hand-back (PreToolUse of SubagentHandback) after its start */
-const handBack = (p, message, id = "builder-hb") => p.hook({ hook_event_name: "PreToolUse", tool_name: "SubagentHandback", agent_type: "trickster:builder", agent_id: id, tool_input: { message } });
-const LINE = (p) => `Run trickster check --no-post --story 1 at ${p.sha9()}, then report again; if it stays red, report DONE_WITH_CONCERNS or BLOCKED without the fact line`;
 const refused = (p, form) => { // the hand-back is refused with the command; a stop that left no fact says so in one more finding
   const before = said(p);
   assert.equal(p.start("builder").status, 0);
@@ -124,14 +114,13 @@ test("a cut-off run log passes the hand-back; the stop records no built, leaves 
 });
 
 /** the project's work profile set to `name` in its config (the hook reads the main checkout's) */
-function profile(p, name) {
+function profile(p, name, knobs) {
   const file = path.join(p.main, "trickster.config.json");
-  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), work: { default: name } }, null, 2));
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), work: { default: name, ...(knobs ? { profiles: { [name]: knobs } } : {}) } }, null, 2));
 }
-
 test("profile light (builderCheck related): no check is required; the hand-back passes and built is recorded", T, (t) => {
   const p = gating(t);
-  profile(p, "light");
+  profile(p, "light", { builderCheck: "related" });
   assert.equal(p.start("builder").status, 0);
   assert.equal(handBack(p, REPORTS.fact(p)).status, 0);
   assert.equal(p.stop("builder", REPORTS.fact(p)).status, 0);
@@ -159,7 +148,7 @@ test("a codex job's built needs no check row", T, (t) => {
 test("a profile switched to light after the card: the hand-back passes and built is recorded with no row", T, (t) => {
   const p = gating(t);
   assert.equal(p.start("builder").status, 0); // started under the normal profile
-  profile(p, "light");
+  profile(p, "light", { builderCheck: "related" });
   for (const form of ["fact", "done"]) assert.equal(handBack(p, REPORTS[form](p)).status, 0, form);
   assert.equal(p.stop("builder", REPORTS.fact(p)).status, 0);
   assert.equal(p.factsOf("built").length, 1);

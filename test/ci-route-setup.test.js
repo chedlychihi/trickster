@@ -29,7 +29,7 @@ test("setup writes one fixed workflow with lane matrices and result jobs, PR, ma
   const { yml } = generated(t);
   assert.match(yml, /^name: trickster-ci\s*$/m);
   assert.match(yml, /^jobs:\n\s+plan:\s*$/m);
-  assert.match(yml, /^  lanes-windows:\n\s+needs: plan\n\s+if: contains\(needs\.plan\.outputs\.systems, 'windows'\)/m, "#957: Windows only when the plan names it");
+  assert.match(yml, /^  lanes-windows:\n\s+needs: plan\n\s+if: needs\.plan\.outputs\.proof != 'version-parent' && contains\(needs\.plan\.outputs\.systems, 'windows'\)/m, "#957: Windows only when the plan names it");
   for (const system of ["ubuntu", "windows"]) assert.match(yml, new RegExp(`^    runs-on: ${system}-latest$`, "m"));
   for (const trigger of ["pull_request", "push", "workflow_dispatch", "schedule"]) assert.match(yml, new RegExp(`^\\s+${trigger}:`, "m"), trigger);
   for (const minutes of [30, 60]) assert.match(yml, new RegExp(`timeout-minutes: ${minutes}`));
@@ -40,7 +40,8 @@ test("setup writes one fixed workflow with lane matrices and result jobs, PR, ma
 test("setup writes a workflow with a read-only token, no secrets, no base-token trigger and actions pinned as this repo's trickster-ci.yml", slow, (t) => {
   const { yml } = generated(t);
   assert.match(yml, /^permissions:\n\s+contents: read\s*\n(?=\S|\n)/m);
-  assert.equal(yml.match(/permissions:/g).length, 1, "no job widens it");
+  // #973: the plan job alone also reads this repository's runs
+  assert.deepEqual(yml.match(/permissions:\n(?:[ ]+[\w-]+: \w+\n)+/g).map((block) => block.replace(/\s+/g, " ").trim()), ["permissions: contents: read", "permissions: contents: read actions: read"]);
   assert.doesNotMatch(yml, /secrets\.|pull_request_target|: write\b/);
   const pins = fs.readFileSync(path.join(ROOT, ".github", "workflows", "trickster-ci.yml"), "utf8").match(/actions\/[\w-]+@[0-9a-f]{40}/g);
   const used = [...yml.matchAll(/uses:\s*(\S+)/g)].map((found) => found[1]);
@@ -67,7 +68,7 @@ test("setup writes a workflow that checks with the pinned copy only: per PR the 
   assert.match(yml, /working-directory:\s*project\b/);
   assert.match(yml, /github\.event_name\s*[!=]=\s*'schedule'/, "the full run is the scheduled one");
   assert.doesNotMatch(yml, /\bnpx\b|\.trickster\/pkg/);
-  for (const [, run] of yml.matchAll(/\brun:[ \t]*([|>]-?\n(?:[ \t]{8,}.*\n)+|.*)/g)) assert.doesNotMatch(run.replace(/\$\{\{ (?:matrix\.lane|needs\.[\w-]+\.result) \}\}/g, "x"), /\$\{\{/, run);
+  for (const [, run] of yml.matchAll(/\brun:[ \t]*([|>]-?\n(?:[ \t]{8,}.*\n)+|.*)/g)) assert.doesNotMatch(run.replace(/\$\{\{ (?:matrix\.lane|needs\.[\w-]+\.(?:result|outputs\.proof)) \}\}/g, "x"), /\$\{\{/, run);
 });
 
 test("setup writes a workflow that approves all in each matrix job before its lane or serial check", slow, (t) => {

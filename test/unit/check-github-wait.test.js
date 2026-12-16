@@ -83,7 +83,7 @@ test("the builder card uses the base's CI route when the working branch changes 
   for (const ci of ["local", "github"]) {
     const p = project(t, { config: minimalConfig({ branches: { base: "main" }, prGate: { ci, requiredChecks: NAMES } }) });
     const branchConfig = withDefaults({ prGate: { ci: ci === "github" ? "local" : "github" },
-      work: { profiles: { normal: { builderCheckOn: "github" } } } });
+      work: { profiles: { normal: { builderCheck: "touched", builderCheckOn: "github" } } } });
     const text = builderCheckText(p.main, branchConfig);
     assert.match(text, ci === "github" ? /On GitHub.*3 to 8 minutes/ : /On the PC:.*\n|On the PC:/);
     if (ci === "local") assert.match(text, /prGate\.ci/);
