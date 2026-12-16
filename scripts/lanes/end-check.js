@@ -47,15 +47,21 @@ function leaveOut(ctx, opts, plan, unapproved) {
 const rowOf = (opts, dirty, unapproved) => (isEndCheck(opts) ? { story: opts.story, ...(dirty ? { dirty: true } : {}), ...(unapproved.length ? { unapproved } : {}) } : {});
 
 /** GitHub dispatch happens before a heavy slot. null leaves the ordinary PC path in charge. */
-async function githubCheck(ctx, opts) {
+async function githubCheck(ctx, opts, inSlot) {
   if (!isEndCheck(opts)) return null;
   const check = require("../story/builder-check").builderCheckOf(ctx.root, ctx.config);
   if (check.note) console.log(check.note);
-  if (!opts.all && ["new", "none"].includes(check.value)) return profileCheck(ctx, opts, check.value);
+  let value = check.value;
+  if (value === "new" && !opts.all) {
+    const why = require("./test-files").unrunnable(ctx.root, require("./plan").allLanes(ctx.config), changedFiles(ctx.root, opts.base || ctx.config.branches.base));
+    if (why) { console.log(`builderCheck new acts as touched: ${why}`); value = "touched"; }
+  }
+  if (!opts.all && value === "new") return inSlot(() => profileCheck(ctx, opts, value));
+  if (!opts.all && value === "none") return profileCheck(ctx, opts, value);
   const where = require("../lib/workflow-mode").checksOf(ctx.root, ctx.config);
   if (where.note) console.log(where.note);
   if (where.value !== "github" || opts.here) return null;
-  if (check.value === "related") {
+  if (value === "related") {
     console.log("Profile related: only the affected test files on the PC; no larger check"); return 0;
   }
   return require("./check-github").run(ctx, opts, { staticGreen });

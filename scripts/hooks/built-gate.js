@@ -54,8 +54,11 @@ function proofOf(ctx, { id, role, commit, message }) {
   let sha9 = commit?.slice(0, 9) || "an unknown commit";
   const why = () => `built: no green "${cmd}" at ${sha9}`;
   try {
-    const { value } = builderCheckOf(ctx.root, ctx.store.config);
+    const { name, value, set } = builderCheckOf(ctx.root, ctx.store.config);
     if (value === "related") return {};
+    // `new` and `none` ask no After picture; nor does light without CI (they act as touched there): its `related` never did
+    const noPictures = ["new", "none"].includes(value) || (name === "light" && ["new", "none"].includes(set));
+    const picturesOf = (branch) => (noPictures ? null : picturesAsk(ctx, { id, branch, message }));
     const branch = ctx.store.read().items.find((one) => one.id === id)?.link?.branch;
     if (!branch) return {};
     const head = (headOf(ctx, branch) || "").toLowerCase();
@@ -64,13 +67,12 @@ function proofOf(ctx, { id, role, commit, message }) {
     sha9 = at.slice(0, 9);
     if (["new", "none"].includes(value) && (!head || !head.startsWith(at)))
       return { why: `built: commit ${sha9} is not the branch head`, ask: `Report built at the current branch head ${head.slice(0, 9)}; run ${cmd} there when builderCheck is new` };
-    if (value === "none") {
-      const pictures = picturesAsk(ctx, { id, branch, message });
-      return pictures ? { why: pictures, ask: pictures } : { data: {} };
-    }
+    if (value === "none") return { data: {} };
     const last = rowsOf(ctx.store.dir).findLast((row) => row.kind === "check" && row.branch === branch && parseRef(row.story)?.id === id);
-    if (last?.status === "green" && !last.dirty && !(value === "new" && (last.unapproved?.length || last.builderCheck === "none")) && String(last.sha).toLowerCase().startsWith(at)) {
-      const pictures = picturesAsk(ctx, { id, branch, message });
+    // a row written under another builderCheck (the worktree's config) proves nothing; a full lanes run names none
+    const other = last?.builderCheck && last.builderCheck !== value;
+    if (last?.status === "green" && !last.dirty && !other && !(value === "new" && last.unapproved?.length) && String(last.sha).toLowerCase().startsWith(at)) {
+      const pictures = picturesOf(branch);
       return pictures ? { why: pictures, ask: pictures } : { data: last.unapproved?.length ? { unapproved: last.unapproved } : {} };
     }
     return { why: why(), ask: `Run ${cmd} at ${sha9}, then report again; if it stays red, report DONE_WITH_CONCERNS or BLOCKED without the fact line` };

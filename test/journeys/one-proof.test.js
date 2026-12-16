@@ -116,7 +116,7 @@ function collecting(t, builderCheck, ci = "github", { affected = false } = {}) {
   const extra = `"${process.execPath}" extra.js`;
   const unit = affected ? testCommand("test/old.test.js", "test/uses.test.js") : testCommand("test/old.test.js");
   const p = codexFixture(t, true, "dirty", { prGate: { ci, requiredChecks: NAMES }, work: { profiles: { normal: { builderCheck } } },
-    lanes: affected ? [{ name: "unit", command: unit, files: ["**"] }] : [{ name: "unit", command: unit, files: ["test/**"] }, { name: "extra", command: extra, files: ["extra/**"] }] });
+    lanes: affected ? [{ name: "unit", command: unit, files: ["value.js"] }] : [{ name: "unit", command: unit, files: ["test/**"] }, { name: "extra", command: extra, files: ["extra/**"] }] });
   const log = (name) => path.join(p.dir, `ran ${name}.txt`);
   const mark = (name) => `require('node:fs').appendFileSync(${JSON.stringify(log(name))}, 'run\\n');\n`;
   p.ran = (name) => (fs.existsSync(log(name)) ? fs.readFileSync(log(name), "utf8").trim().split("\n").length : 0);

@@ -7,7 +7,8 @@ const { trustDir } = require("../lib/main-checkout");
 const { runLane } = require("../lanes/runner");
 const { testParts } = require("../lanes/approval");
 const { expandLane } = require("../lanes/globs");
-const { testLane: jobLane, testFiles } = require("../lanes/test-files");
+const { testLane: jobLane, testFiles, unrunnable } = require("../lanes/test-files");
+const { remoteBase } = require("../lib/branches");
 const Status = require("../ship/status");
 const Cards = require("../story/cards");
 const { branchCommits, testsFirst } = require("../checks/feature-tests");
@@ -76,10 +77,18 @@ function stageConfig(stage) {
   try { return loadConfig(stage); } catch (error) { throw new Error(`Job tree: ${error.message}`); }
 }
 
+/** The stage's origin/<base> becomes the main checkout's (its local base without a remote): the job clone's refs are the agent's */
+function trustBase(stage, main, base) {
+  const ref = [remoteBase(base), `refs/heads/${base}`].find((name) => { try { return git(main, ["rev-parse", "--verify", "--quiet", `${name}^{commit}`]); } catch { return false; } });
+  if (!ref) throw new Error(`base branch not found in the main checkout: ${base}`);
+  git(stage, ["fetch", "--no-tags", "--", main, ref]);
+  git(stage, ["update-ref", remoteBase(base), git(stage, ["rev-parse", "FETCH_HEAD"]).trim()]);
+}
+
 /** `red`: tests must fail. Final selection follows the main checkout's knob; only full lane runs are reusable. */
 async function lanes(root, store, { red = false, trust, files = [], check = "all", changed = [] } = {}) {
   const config = stageConfig(root);
-  const configured = require("../lanes/plan").allLanes(config);
+  const configured = config ? require("../lanes/plan").allLanes(config) : [];
   if (!red && check === "none") { console.log("builderCheck none: no final tests run"); return { lanes: [], complete: false }; }
   if (!configured.length) throw new Error("Cannot verify failing tests: configure an approved test lane");
   const picked = ["touched", "related"].includes(check) ? require("../lanes/plan").checkPlan(config, changed, { noPost: true,
@@ -88,7 +97,7 @@ async function lanes(root, store, { red = false, trust, files = [], check = "all
   const pass = config.env.pass;
   let only = {};
   if (!red && check === "related") {
-    const affected = require("../lanes/import-map").affected(root, all, changed, { fallback: config.fallbackLane });
+    const affected = require("../lanes/import-map").affected(root, all, changed, { fallback: config.fallbackLane, planOnly: false });
     console.log(affected.lines.join("\n")); only = affected.only || {};
   }
   // after the code, a file an approved-shape lane already names has run with its lane
@@ -176,9 +185,15 @@ async function collect(root, text, { env = process.env } = {}) {
       if (check.note) console.log(check.note);
       let ci;
       try { ci = require("../lib/config-base").loadBaseConfig(main).prGate.ci; } catch { ci = null; } // retain the full local check
+      trustBase(stage, main, store.config.branches.base);
       const branchFiles = require("../lanes/plan").changedFiles(stage, store.config.branches.base);
       const finalFiles = [...new Set([...files, ...testFiles(stage, branchFiles)])];
-      const checked = await lanes(stage, store, { trust, files: finalFiles, check: ci === "github" ? check.value : "all", changed: branchFiles });
+      let value = ci === "github" ? check.value : "all";
+      const why = value === "new" && unrunnable(stage, require("../lanes/plan").allLanes(stageConfig(stage) || { lanes: [] }), branchFiles);
+      if (why) { console.log(`builderCheck new acts as touched: ${why}`); value = "touched"; }
+      // no test and no lane: nothing to run
+      const checked = required || tests.length || stageConfig(stage)?.lanes.length
+        ? await lanes(stage, store, { trust, files: finalFiles, check: value, changed: branchFiles }) : { lanes: [] };
       // Commands can alter files. Compare again before committing or changing the job branch.
       sameTree(target, snapshot(stage));
       lfAtBase(stage, job.base);

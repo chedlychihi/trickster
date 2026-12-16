@@ -25,7 +25,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      checks: read
       actions: read
     outputs:
       lanes: ${{ steps.pr.outputs.lanes || steps.all.outputs.lanes }}
@@ -33,6 +32,16 @@ jobs:
       systems: ${{ steps.pr.outputs.systems || steps.all.outputs.systems || (github.event_name == 'pull_request' && '["linux"]' || '["linux","windows"]') }}
     steps:
 __STEPS__
+      - name: Read the tested base
+        id: merged
+        if: github.event_name == 'pull_request'
+        working-directory: project
+        shell: bash
+        run: echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
+      # The step's name is the record a later run reads (a run's pull request is read live on GitHub, its step names are not)
+      - name: base ${{ github.base_ref }} ${{ steps.merged.outputs.sha }}
+        if: github.event_name == 'pull_request'
+        run: exit 0
       - name: Plan the PR lanes
         id: pr
         if: github.event_name != 'schedule' && github.event_name != 'push'

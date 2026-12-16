@@ -117,7 +117,7 @@ test("13b: the _all job approves, runs `check --no-post` for a pull request or a
     const [lane] = runs(block, /check --lane \$\{\{ matrix\.lane \}\} --no-post/);
     assert.match(lane.text, /_all/, "a lane job of a named lane is not the _all job");
   }
-  assert.match(jobs["lanes-windows"], /^    if: contains\(needs\.plan\.outputs\.systems, 'windows'\)$/m, "Windows runs when the plan names it (#957)");
+  assert.match(jobs["lanes-windows"], /^    if: needs\.plan\.outputs\.proof != 'version-parent' && contains\(needs\.plan\.outputs\.systems, 'windows'\)$/m, "Windows runs when the plan names it (#957)");
 });
 
 // --- 15: ship sets the label ---------------------------------------------------------------------------------------------

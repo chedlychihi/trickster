@@ -102,7 +102,7 @@ Rule tests: the knob schema and defaults; `tests balance` on recorded job times.
 
 ## Status
 
-Part A implemented 16-12 on `feature/a-973-faster-changes`, after failing tests in 14cdc5cc5 and added safety regressions. Required checks: 146/146; final focused checks: 62/62. Twelve older end-check and GitHub-builder tests still assume the former `touched` default and are left unchanged after the tests-only stage. The first real GitHub merge proving a Version run with no lanes remains unverified. Parts B to D remain open.
+Part A implemented 16-12 on `feature/a-973-faster-changes`, after failing tests in 14cdc5cc5, with the card and security review's fix round after them: the tested base is the plan step (value 2), the #957 workflow text stays accepted, the built gate refuses a row of another `builderCheck` and asks no After picture under `new` or `none`, collect diffs from the main checkout's base, and `new` takes a heavy slot and acts as `touched` where no `node --test` lane can take the changed test files. The first real GitHub merge proving a Version run with no lanes remains unverified. Parts B to D remain open.
 
 ## Critique
 

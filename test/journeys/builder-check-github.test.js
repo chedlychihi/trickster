@@ -29,7 +29,8 @@ const headOf = (p) => gitIn(p.wt, "rev-parse", "HEAD").trim();
 
 /** story #1 on feature/x with one commit on B, the project on the GitHub route, the draft gh and the short waits; the setting is still off */
 function draftProject(t, extra = {}) {
-  const p = parallel(t, { template: templates, prGate: { ci: "github", requiredChecks: NAMES }, lint: { maxLines: 5 }, ...extra });
+  const p = parallel(t, { template: templates, prGate: { ci: "github", requiredChecks: NAMES }, lint: { maxLines: 5 },
+    work: { profiles: { normal: { builderCheck: "touched" } } }, ...extra });
   p.story({ files: ["B/only.txt"], branch: "feature/x", tree: false });
   p.commit("B/only.txt", "changed by story 1\n");
   p.env = { ...p.env, TRICKSTER_GH: path.join(ROOT, "test/helpers/fake-gh-draft.js"), TRICKSTER_CHECK_GITHUB_TIMES: JSON.stringify({ wait: 0.4, start: 0.3, poll: 0.05 }),
