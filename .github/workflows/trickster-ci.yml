@@ -23,12 +23,8 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
-      actions: read
     outputs:
       lanes: ${{ steps.pr.outputs.lanes || steps.all.outputs.lanes }}
-      proof: ${{ steps.pr.outputs.proof }}
       systems: ${{ steps.pr.outputs.systems || steps.all.outputs.systems || (github.event_name == 'pull_request' && '["linux"]' || '["linux","windows"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -73,16 +69,6 @@ jobs:
           if (head !== commits[tag]) throw new Error('tag ' + tag + ' is at ' + head + ', not ' + commits[tag]);
           console.log('trickster ' + tag + ' commit ' + head);
           JS
-      - name: Read the tested base
-        id: merged
-        if: github.event_name == 'pull_request'
-        working-directory: project
-        shell: bash
-        run: echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
-      # The step's name is the record a later run reads (a run's pull request is read live on GitHub, its step names are not)
-      - name: base ${{ github.base_ref }} ${{ steps.merged.outputs.sha }}
-        if: github.event_name == 'pull_request'
-        run: exit 0
       - name: Plan the PR lanes
         id: pr
         if: github.event_name != 'schedule' && github.event_name != 'push'
@@ -92,8 +78,6 @@ jobs:
           TRICKSTER_SERIAL: ${{ contains(github.event.pull_request.labels.*.name, 'trickster-serial') }}
           TRICKSTER_CI_SYSTEMS: ${{ vars.TRICKSTER_CI_SYSTEMS }}
           TRICKSTER_PR_DRAFT: ${{ github.event.pull_request.draft }}
-          TRICKSTER_PR: ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} ${{ github.event.pull_request.base.ref }}
-          GH_TOKEN: ${{ github.token }}
         run: node ../pin/bin/trickster.js check --plan >> "$GITHUB_OUTPUT"
       - name: Plan every lane nightly
         id: all
@@ -106,7 +90,7 @@ jobs:
 
   lanes-ubuntu:
     needs: plan
-    if: needs.plan.outputs.proof != 'version-parent' && contains(needs.plan.outputs.systems, 'linux')
+    if: contains(needs.plan.outputs.systems, 'linux')
     name: lane ${{ matrix.lane }} (ubuntu-latest)
     strategy:
       fail-fast: false
@@ -179,7 +163,7 @@ jobs:
 
   lanes-windows:
     needs: plan
-    if: needs.plan.outputs.proof != 'version-parent' && contains(needs.plan.outputs.systems, 'windows')
+    if: contains(needs.plan.outputs.systems, 'windows')
     name: lane ${{ matrix.lane }} (windows-latest)
     strategy:
       fail-fast: false
@@ -302,7 +286,7 @@ jobs:
       - name: Judge the plan and the lanes
         working-directory: project
         shell: bash
-        run: node ../pin/bin/trickster.js ci-verdict --plan ${{ needs.plan.result }} --lanes ${{ needs.lanes-ubuntu.result }} --proof "${{ needs.plan.outputs.proof }}"
+        run: node ../pin/bin/trickster.js ci-verdict --plan ${{ needs.plan.result }} --lanes ${{ needs.lanes-ubuntu.result }}
 
   result-windows:
     needs: [plan, lanes-windows]
@@ -356,4 +340,4 @@ jobs:
       - name: Judge the plan and the lanes
         working-directory: project
         shell: bash
-        run: node ../pin/bin/trickster.js ci-verdict --plan ${{ needs.plan.result }} --lanes ${{ needs.lanes-windows.result }} --proof "${{ needs.plan.outputs.proof }}"
+        run: node ../pin/bin/trickster.js ci-verdict --plan ${{ needs.plan.result }} --lanes ${{ needs.lanes-windows.result }}
