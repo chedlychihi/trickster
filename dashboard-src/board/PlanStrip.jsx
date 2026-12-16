@@ -13,9 +13,9 @@ export function PlanStrip({ plan }) {
   const fold = useRef(null), request = useRef(0), wasOpen = useRef(false);
   const [body, setBody] = useState(null), [status, setStatus] = useState("");
   const tracks = plan?.tracks || [], empty = !plan?.all && !tracks.length;
-  const load = async () => {
+  const load = async (quiet) => {
     const n = ++request.current;
-    setBody(null); setStatus("loading");
+    if (!quiet) { setBody(null); setStatus("loading"); }
     try {
       const answer = await fetch("/api/plan");
       if (!answer.ok) throw new Error("Plan read failed");
@@ -37,6 +37,13 @@ export function PlanStrip({ plan }) {
     keepFold(details); toggle();
     return () => { ++request.current; wasOpen.current = false; details.removeEventListener("toggle", toggle); };
   }, [empty]);
+  // An open panel follows its row: a changed row means a stale body. The old one stays drawn until the new one is here.
+  const row = JSON.stringify(plan), seen = useRef(row);
+  useLayoutEffect(() => {
+    if (seen.current === row) return;
+    seen.current = row;
+    if (wasOpen.current) load(true);
+  }, [row]);
   if (empty) return <Strip name="Plan" plain lead="No plan chosen yet" />;
   const left = plan.all - plan.done, started = planDate(plan.startedAt);
   return <details class="fold" data-fold="strip-plan" data-strip="plan" ref={fold}>
@@ -47,7 +54,7 @@ export function PlanStrip({ plan }) {
       {plan.next ? <span class="plan-next" data-plan-next>Next: <b>{plan.next.short}</b> <StoryNumber id={plan.next.id} /></span> : <span class="when">{left > 0 ? `${left} left` : "All done"}</span>}
     </summary>
     <div class="fold-body">
-      {status === "failed" && <p class="plan-error" role="alert">Could not load the plan · <button type="button" class="lk" data-retry onClick={load}>Try again</button></p>}
+      {status === "failed" && <p class="plan-error" role="alert">Could not load the plan · <button type="button" class="lk" data-retry onClick={() => load()}>Try again</button></p>}
       <div class="plan-panel" data-goal={body?.goal ? "" : undefined}>
         {status === "loading" && <div class="plan-skeleton" data-plan-skeleton role="status" aria-label="Loading the plan"><i /><i /><i /><i /></div>}
         {body?.goal && <div class="plan-goal-column"><section data-plan-goal><h3>Goal</h3><p title={body.goal.title}>{body.goal.text || body.goal.title}</p></section><PlanSteps steps={body.steps || []} /></div>}

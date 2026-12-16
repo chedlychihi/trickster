@@ -6,19 +6,19 @@ import { StoryNumber } from "./PlanSteps.jsx";
 import { segmentsOf } from "./plan.js";
 
 function Track({ track }) {
-  const [open, setOpen] = useState(false), [page, setPage] = useState(null), [status, setStatus] = useState("");
+  const [open, setOpen] = useState(false), [extra, setExtra] = useState([]), [status, setStatus] = useState("");
   const request = useRef(0);
-  useLayoutEffect(() => { ++request.current; setPage(null); setStatus(""); return () => { ++request.current; }; }, [track]);
-  const stories = (page?.stories || track.stories)?.slice(0, 12) || [], from = page?.from || 0;
-  const more = Math.max(0, track.all - from - stories.length);
+  useLayoutEffect(() => { ++request.current; setExtra([]); setStatus(""); return () => { ++request.current; }; }, [track]);
+  const stories = [...(track.stories || []), ...extra];
+  const more = Math.max(0, track.all - stories.length);
   const load = async () => {
     const n = ++request.current;
     setStatus("loading");
     try {
-      const answer = await fetch(`/api/plan?track=${encodeURIComponent(track.id)}&from=${from + stories.length}`);
+      const answer = await fetch(`/api/plan?track=${encodeURIComponent(track.id)}&from=${stories.length}`);
       if (!answer.ok) throw new Error("Track read failed");
       const next = await answer.json();
-      if (request.current === n) { setPage(next); setStatus(""); }
+      if (request.current === n) { setExtra((shown) => [...shown, ...next.stories]); setStatus(""); }
     } catch { if (request.current === n) setStatus("failed"); }
   };
   return <div class="plan-track" data-track={String(track.id)} data-open={open ? "" : undefined}>
@@ -29,11 +29,10 @@ function Track({ track }) {
     </button>
     {open && <div class="plan-track-stories">
       {stories.map((story) => <div class="plan-track-story" data-track-story={story.id} key={story.id} style={{ "--plan-stage": `var(--stage-${story.stage}, var(--muted))` }}><Glyph stage={story.stage} /><span data-title title={story.title || story.short}>{titleOf(story)}</span> <StoryNumber id={story.id} /></div>)}
-      {from > 0 && <button class="lk" type="button" onClick={() => { ++request.current; setPage(null); setStatus(""); }}>Back to first 12</button>}
       {more > 0 && track.stories && <button class="lk" type="button" data-track-more disabled={status === "loading"} onClick={load}>{status === "loading" ? "Loading stories…" : `Show ${more} more`}</button>}
       {status === "failed" && <p class="plan-error" role="alert">Could not load the track · <button class="lk" type="button" data-retry onClick={load}>Try again</button></p>}
     </div>}
   </div>;
 }
 
-export const PlanTracks = ({ tracks }) => <section class="plan-tracks"><h3>Tracks<span>{tracks.length}</span></h3>{tracks.map((track) => <Track track={track} key={track.id} />)}</section>;
+export const PlanTracks = ({ tracks }) => <section class="plan-tracks"><h3>Tracks</h3>{tracks.map((track) => <Track track={track} key={track.id} />)}</section>;
