@@ -216,6 +216,28 @@ for (const value of ["new", "none"]) test(`${value}: a resumed builder cannot cl
   assert.equal(p.factsOf("built").length, 0);
 });
 
+test("a row written under another builderCheck than the gate reads cannot prove built", T, (t) => {
+  const p = gating(t);
+  onBase(p, "touched");
+  p.addRuns([p.checkRow({ builderCheck: "new" })]);
+  assert.equal(p.start("builder").status, 0);
+  const hand = handBack(p, REPORTS.fact(p));
+  assert.equal(hand.status, 2, hand.stderr);
+  assert.ok(hand.stderr.includes(LINE(p)), hand.stderr);
+});
+
+for (const value of ["new", "none"]) test(`${value}: a screen change asks for no After picture`, T, (t) => {
+  const p = gating(t);
+  const file = path.join(p.main, "trickster.config.json");
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), ui: { files: ["**/*.css"] } }, null, 2));
+  onBase(p, value);
+  p.commit("A/look.css", "a {}\n");
+  p.addRuns([p.checkRow()]);
+  assert.equal(p.start("builder").status, 0);
+  const hand = handBack(p, REPORTS.fact(p));
+  assert.equal(hand.status, 0, hand.stderr);
+});
+
 test("new: an unapproved row cannot prove built", T, (t) => {
   const p = gating(t);
   onBase(p, "new");

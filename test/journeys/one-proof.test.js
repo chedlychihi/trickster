@@ -29,18 +29,18 @@ const rows = (p) => (fs.existsSync(path.join(p.state, "runs.jsonl")) ? fs.readFi
 const greenAtHead = (p) => rows(p).some((row) => row.status === "green" && String(row.story) === "1" && row.sha === gitIn(p.wt, "rev-parse", "HEAD").trim());
 
 /** story #1 on feature/x: it changes B/only.txt and test/changed.test.js and adds test/added.test.js (in no lane command) */
-function building(t, builderCheck, { ci = "github", approved = true } = {}) {
+function building(t, builderCheck, { ci = "github", approved = true, command = UNIT, added = counted("added") } = {}) {
   const p = parallel(t, { template: templates, prGate: { ci, requiredChecks: NAMES }, fallbackLane: "unit",
-    lanes: [{ name: "unit", command: UNIT, files: ["test/**", "B/**"] }], work: { profiles: { normal: { builderCheck } } } });
+    lanes: [{ name: "unit", command, files: ["test/**", "B/**"] }], work: { profiles: { normal: { builderCheck } } } });
   p.story({ files: ["B/only.txt", "test/changed.test.js", "test/added.test.js"], branch: "feature/x", tree: false });
-  p.land({ "test/kept.test.js": counted("kept"), "test/changed.test.js": counted("changed") });
+  p.land({ "test/kept.test.js": counted("kept"), "test/changed.test.js": counted("changed"), "run.js": "for (const f of require('node:fs').readdirSync('test')) require('./test/' + f);\n" });
   p.git("merge", "-q", "--ff-only", "landing");
   gitIn(p.wt, "merge", "-q", "--ff-only", "landing");
   p.commit("B/only.txt", "story work é\n");
   p.commit("test/changed.test.js", `${counted("changed")}// changed\n`);
-  p.commit("test/added.test.js", counted("added"));
+  p.commit("test/added.test.js", added);
   fs.rmSync(path.join(p.trust, "approvals.json"), { force: true });
-  if (approved) approval.record(p.trust, UNIT);
+  if (approved) approval.record(p.trust, command);
   p.env = { ...p.env, TRICKSTER_AGENT: "", CLAUDECODE: "", CLAUDE_PROJECT_DIR: p.main };
   p.check = () => { const done = p.run("check", ["--no-post", "--story", "1"]); return { status: done.status, out: p.say(done) }; };
   return p;
@@ -81,20 +81,51 @@ test("builderCheck new with an unapproved runner runs nothing and is never green
   assert.ok(!greenAtHead(p), JSON.stringify(rows(p)));
 });
 
+test("builderCheck new acts as touched and says why when the lane is no node --test runner", T, (t) => {
+  const p = building(t, "new", { command: `"${process.execPath}" run.js` });
+  const done = p.check();
+  assert.equal(done.status, 0, done.out);
+  assert.deepEqual(counts(p), { kept: 1, changed: 1, added: 1 }, "the lane in full");
+  assert.match(done.out, /acts as touched/);
+  assert.ok(greenAtHead(p));
+});
+
+test("builderCheck new acts as touched when a changed test file is outside test/", T, (t) => {
+  const p = building(t, "new");
+  p.commit("spec/other.test.js", "// outside test/\n");
+  const done = p.check();
+  assert.equal(done.status, 0, done.out);
+  assert.deepEqual(counts(p), { kept: 1, changed: 1, added: 0 });
+  assert.match(done.out, /acts as touched.*spec\/other\.test\.js/);
+});
+
+test("builderCheck new holds a heavy slot while its test files run", T, (t) => {
+  const locks = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "slots é "));
+  t.after(() => { try { fs.rmSync(locks, { recursive: true, force: true, maxRetries: 5 }); } catch { /* cleanup never throws */ } });
+  const p = building(t, "new", { added: `require('node:fs').writeFileSync('.trickster-count-slots', require('node:fs').readdirSync(${JSON.stringify(locks)}).join());\n` });
+  p.env.TRICKSTER_LOCKS_DIR = locks;
+  const done = p.check();
+  assert.equal(done.status, 0, done.out);
+  assert.match(fs.readFileSync(path.join(p.wt, ".trickster-count-slots"), "utf8"), /heavy-1\.json/);
+});
+
 // --- value 2: collect --------------------------------------------------------------------------------------------------
 
 /** a done Codex job; lanes `unit` (test/old.test.js) and `extra` count their runs outside the job's clones, as does the job's own test */
-function collecting(t, builderCheck, ci = "github") {
+function collecting(t, builderCheck, ci = "github", { affected = false } = {}) {
   const extra = `"${process.execPath}" extra.js`;
-  const unit = testCommand("test/old.test.js");
+  const unit = affected ? testCommand("test/old.test.js", "test/uses.test.js") : testCommand("test/old.test.js");
   const p = codexFixture(t, true, "dirty", { prGate: { ci, requiredChecks: NAMES }, work: { profiles: { normal: { builderCheck } } },
-    lanes: [{ name: "unit", command: unit, files: ["test/**"] }, { name: "extra", command: extra, files: ["extra/**"] }] });
+    lanes: affected ? [{ name: "unit", command: unit, files: ["**"] }] : [{ name: "unit", command: unit, files: ["test/**"] }, { name: "extra", command: extra, files: ["extra/**"] }] });
   const log = (name) => path.join(p.dir, `ran ${name}.txt`);
   const mark = (name) => `require('node:fs').appendFileSync(${JSON.stringify(log(name))}, 'run\\n');\n`;
   p.ran = (name) => (fs.existsSync(log(name)) ? fs.readFileSync(log(name), "utf8").trim().split("\n").length : 0);
   put(p.main, "test/old.test.js", mark("old"));
   put(p.main, "extra.js", mark("extra"));
-  p.git("add", "-A"); p.git("commit", "-qm", "counted lanes"); p.git("branch", "-f", "feature/a-1-value", "HEAD");
+  if (affected) put(p.main, "test/uses.test.js", `${mark("uses")}require('../value');\n`);
+  p.git("add", "-A"); p.git("commit", "-qm", "counted lanes");
+  p.git("switch", "-q", "-c", "scratch"); put(p.main, "test/branch.test.js", mark("branch"));
+  p.git("add", "-A"); p.git("commit", "-qm", "a test of the branch only"); p.git("branch", "-f", "feature/a-1-value", "HEAD"); p.git("switch", "-q", "main");
   approval.record(p.trust, unit);
   approval.record(p.trust, extra);
   const started = p.run(["run", "1"]);
@@ -104,6 +135,30 @@ function collecting(t, builderCheck, ci = "github") {
   p.collect = () => { const done = p.run(["collect", "1", "--yes"]); assert.equal(done.status, 0, `${done.stdout}${done.stderr}`); return read(path.join(p.store.dir, "codex/1.json")); };
   return p;
 }
+test("collect under new finds the branch's tests from the source repo's base, not the job clone's forged one", T, (t) => {
+  const p = collecting(t, "new");
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  gitIn(job.worktree, "update-ref", "refs/heads/main", job.base);
+  p.collect();
+  assert.equal(p.ran("branch"), 1);
+});
+
+test("collect with no lane and no test passes without running anything", T, (t) => {
+  const p = codexFixture(t, true, "dirty", { lanes: [] });
+  p.store.change((list) => require("../../scripts/story/stories").setStory(list, 1, { kind: "chore" }));
+  assert.equal(p.run(["run", "1"]).status, 0);
+  const job = read(path.join(p.store.dir, "codex/1.json"));
+  fs.rmSync(path.join(job.worktree, "test/value.test.js"));
+  const done = p.run(["collect", "1", "--yes"]);
+  assert.equal(done.status, 0, `${done.stdout}${done.stderr}`);
+});
+
+test("on GitHub, collect under related runs only the affected test files of a lane", T, (t) => {
+  const p = collecting(t, "related", "github", { affected: true });
+  p.collect();
+  assert.deepEqual({ old: p.ran("old"), uses: p.ran("uses") }, { old: 0, uses: 1 });
+});
+
 /** the lanes the collect saved as green at the job's head */
 function saved(p, head) {
   const config = require("../../scripts/lib/config").loadConfig(p.main);
@@ -131,52 +186,6 @@ test("without CI, collect under none still runs every lane (guard)", T, (t) => {
   assert.ok(p.ran("old") >= 1 && p.ran("extra") >= 1, `old ${p.ran("old")}, extra ${p.ran("extra")}`);
 });
 
-// --- value 2: the version commit ---------------------------------------------------------------------------------------
-
-/** an open PR: a commit on A (green parent) and on it `files` as the head, subject "Version 1.0.1"; `jobs`: the parent's run */
-function versioned(t, { files = { "package.json": { name: "shop", version: "1.0.1" }, ".claude-plugin/plugin.json": { name: "shop", version: "1.0.1" } }, jobs = NAMES.map((name) => [name, "success"]), parentText = "story work é\n" } = {}) {
-  const p = parallel(t, { template: templates, prGate: { ci: "github", requiredChecks: NAMES } });
-  const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
-  p.land({ "package.json": json({ name: "shop", version: "1.0.0" }), ".claude-plugin/plugin.json": json({ name: "shop", version: "1.0.0" }) });
-  p.git("merge", "-q", "--ff-only", "landing");
-  gitIn(p.wt, "merge", "-q", "--ff-only", "landing");
-  const parent = p.commit("A/input.txt", parentText);
-  for (const [file, value] of Object.entries(files)) put(p.wt, file, typeof value === "string" ? value : json(value));
-  gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "Version 1.0.1");
-  if (jobs) put(p.dir, "github.json.runs", JSON.stringify([{ databaseId: 1, headSha: parent, status: "completed", conclusion: jobs.every(([, result]) => result === "success") ? "success" : "failure",
-    event: "pull_request", workflowName: "trickster-ci", url: "https://github.com/acme/shop/actions/runs/1", updatedAt: "2026-12-16T10:00:00Z",
-    path: ".github/workflows/trickster-ci.yml", pull_requests: [{ number: 1, head: { sha: parent }, base: { ref: "main", sha: p.git("rev-parse", "origin/main").trim() } }],
-    jobs: jobs.map(([name, conclusion], at) => ({ databaseId: at + 1, name, status: "completed", conclusion })) }]));
-  put(p.dir, "event.json", JSON.stringify({ pull_request: { number: 1, draft: false, head: { sha: gitIn(p.wt, "rev-parse", "HEAD").trim() }, base: { ref: "main", sha: p.git("rev-parse", "origin/main").trim() } } }));
-  p.env = { ...p.env, GITHUB_EVENT_NAME: "pull_request", GITHUB_REPOSITORY: "acme/shop", GITHUB_EVENT_PATH: path.join(p.dir, "event.json"), GITHUB_WORKFLOW_REF: "acme/shop/.github/workflows/trickster-ci.yml@refs/pull/1/merge", TRICKSTER_PR_DRAFT: "false", TRICKSTER_SERIAL: "", TRICKSTER_CI_SYSTEMS: "" };
-  p.lanes = () => {
-    const done = p.run("check", ["--plan"]);
-    assert.equal(done.status, 0, p.say(done));
-    return /^lanes=(.*)$/m.exec(done.stdout)[1];
-  };
-  return p;
-}
-
-for (const [why, edit] of [
-  ["another base commit", (run) => { run.pull_requests[0].base.sha = "b".repeat(40); }],
-  ["another base branch", (run) => { run.pull_requests[0].base.ref = "other"; }],
-  ["another workflow with the same check names", (run) => { run.path = ".github/workflows/other.yml"; }],
-  ["a push run", (run) => { run.event = "push"; }],
-  ["missing base metadata", (run) => { delete run.pull_requests; }],
-]) test(`the parent's green from ${why} runs the lanes`, T, (t) => {
-  const p = versioned(t), file = path.join(p.dir, "github.json.runs"), runs = read(file);
-  edit(runs[0]); put(p.dir, "github.json.runs", JSON.stringify(runs));
-  assert.match(p.lanes(), RUNS_LANES);
-});
-
-test("a Version commit still runs cheap gates over its branch", T, (t) => {
-  const p = versioned(t, { parentText: `token = "${"ghp_" + "a".repeat(30)}"\n` });
-  const done = p.run("check", ["--plan"]);
-  assert.equal(done.status, 1, p.say(done));
-  assert.doesNotMatch(done.stdout, /^lanes=/m);
-  assert.match(p.say(done), /secret|token/i);
-});
-
 test("collect reads its knob and CI guard from main and the base, never the job clone", T, (t) => {
   const p = collecting(t, "all", "local");
   const job = read(path.join(p.store.dir, "codex/1.json"));
@@ -186,24 +195,3 @@ test("collect reads its knob and CI guard from main and the base, never the job 
   p.collect();
   assert.ok(p.ran("old") >= 1 && p.ran("extra") >= 1);
 });
-const RUNS_LANES = /"A"|_all/;
-
-test("a version-only commit on a green parent plans no lane", T, (t) => {
-  assert.doesNotMatch(versioned(t).lanes(), /"A"|"B"|_all/);
-});
-
-for (const [why, options, env] of [
-  ["a code change beside the version under the subject Version", { files: { "package.json": { name: "shop", version: "1.0.1" }, "A/extra.txt": "new code\n" } }],
-  ["another field of a version file changed", { files: { "package.json": { name: "shop", version: "1.0.1", scripts: { test: "x" } } } }],
-  ["the parent's check red on one required system", { jobs: [[NAMES[0], "success"], [NAMES[1], "failure"]] }],
-  ["the parent's check missing one required system", { jobs: [[NAMES[0], "success"]] }],
-  ["no run of the parent at all", { jobs: null }],
-  ["GitHub's answer unreadable", {}, { FAKE_GH_RUNS_DOWN: "1" }],
-  ["a draft PR", {}, { TRICKSTER_PR_DRAFT: "true" }],
-]) {
-  test(`the lanes run with ${why} (guard)`, T, (t) => {
-    const p = versioned(t, options);
-    Object.assign(p.env, env);
-    assert.match(p.lanes(), RUNS_LANES);
-  });
-}

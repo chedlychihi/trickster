@@ -25,8 +25,8 @@ module.exports = function runs({ file, args, option }) {
     if (!found) return false;
     answer = pick(bare(found));
   } else {
-    const status = option("--status"), commit = option("--commit");
-    answer = all.filter((one) => (!status || one.status === status || one.conclusion === status) && (!commit || one.headSha === commit))
+    const status = option("--status"), commit = option("--commit"), workflow = option("--workflow");
+    answer = all.filter((one) => (!workflow || !one.path || one.path.endsWith(`/${workflow}`)) && (!status || one.status === status || one.conclusion === status) && (!commit || one.headSha === commit))
       .slice(0, Number(option("--limit") || 20)).map(({ jobs, ...rest }) => pick(rest));
   }
   process.stdout.write(JSON.stringify(answer));
