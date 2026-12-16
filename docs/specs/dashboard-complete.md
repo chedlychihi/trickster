@@ -92,9 +92,9 @@ Pictures: the Plan panel with reports (new, drawn in the Q&A, one target); `dash
 
 ## Status
 
-Part B tests first: efb5e980 (#974).
+Part B implemented on 16-12 (#974; tests first: efb5e980): the Plan row names its step counts, relative start date and next story. Opening it reads `GET /api/plan` once, with its own skeleton and retry line, and shows the goal and folded steps beside tracks with their stories. Steps show Done / Building / Waiting and separate story and PR links. Track reads and pages contain at most 12 stories; Show reads the next page. The state payload adds only `startedAt` and `next`. Empty plans and older row data keep their fallback. Covered by `test/journeys/new-plan-full.test.js`, `test/journeys/new-plan-lazy.test.js`, the updated `test/journeys/new-board-view.test.js` and `test/dashboard/new-data-fields.test.js`. The real-browser picture comparison remains unverified: Chrome exits in this sandbox before drawing.
 
-Part A implemented on 16-12: one short-title rule on every dashboard screen, full titles on hover, no repeated title in card details, and the atomic `story short --list` / `--set-file` batch commands. Covered by `test/journeys/new-titles.test.js`, `test/story-short-batch.test.js` and the updated `test/journeys/new-story-window.test.js`. The old-story fill remains a separate job; Parts B–G remain open. Drafted 15-12 from the gap report and the owner's answers; the critic's 8 findings taken (see Critique).
+Part A implemented on 16-12: one short-title rule on every dashboard screen, full titles on hover, no repeated title in card details, and the atomic `story short --list` / `--set-file` batch commands. Covered by `test/journeys/new-titles.test.js`, `test/story-short-batch.test.js` and the updated `test/journeys/new-story-window.test.js`. The old-story fill remains a separate job; Parts C–G remain open. Drafted 15-12 from the gap report and the owner's answers; the critic's 8 findings taken (see Critique).
 Open: the Group by defaults live in #968. The owner's already-filed dashboard stories #960 (a running Codex job listed like an agent, folded into Part E, value 5 and the Agents band) and #959 (pictures as a cover strip on cards, folded into Part G, value 7) join this round (owner 15-12: "it was already filed"). #844 (the generated report) stays as Part D.
 
 ## Critique

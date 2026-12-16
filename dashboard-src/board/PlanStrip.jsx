@@ -1,0 +1,58 @@
+// Part B (#974): only the row arrives with the Board. Each open reads its own body; a late reply cannot replace a newer open.
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { Strip } from "../shared/Strip.jsx";
+import { keepFold } from "../shared/keep.js";
+import { Bar } from "../shared/Bar.jsx";
+import { Icon } from "../shared/Icon.jsx";
+import { PlanSteps, StoryNumber } from "./PlanSteps.jsx";
+import { PlanTracks } from "./PlanTracks.jsx";
+import { planDate, segmentsOf } from "./plan.js";
+import "./plan.css";
+
+export function PlanStrip({ plan }) {
+  const fold = useRef(null), request = useRef(0), wasOpen = useRef(false);
+  const [body, setBody] = useState(null), [status, setStatus] = useState("");
+  const tracks = plan?.tracks || [], empty = !plan?.all && !tracks.length;
+  const load = async () => {
+    const n = ++request.current;
+    setBody(null); setStatus("loading");
+    try {
+      const answer = await fetch("/api/plan");
+      if (!answer.ok) throw new Error("Plan read failed");
+      const data = await answer.json();
+      if (n === request.current && fold.current?.open) { setBody(data); setStatus("ready"); }
+    } catch {
+      if (n === request.current && fold.current?.open) setStatus("failed");
+    }
+  };
+  useLayoutEffect(() => {
+    const details = fold.current;
+    if (!details) return;
+    const toggle = () => {
+      if (details.open === wasOpen.current) return;
+      wasOpen.current = details.open;
+      if (details.open) load(); else { ++request.current; setBody(null); setStatus(""); }
+    };
+    details.addEventListener("toggle", toggle);
+    keepFold(details); toggle();
+    return () => { ++request.current; wasOpen.current = false; details.removeEventListener("toggle", toggle); };
+  }, [empty]);
+  if (empty) return <Strip name="Plan" plain lead="No plan chosen yet" />;
+  const left = plan.all - plan.done, started = planDate(plan.startedAt);
+  return <details class="fold" data-fold="strip-plan" data-strip="plan" ref={fold}>
+    <summary>
+      <span class="chev"><Icon name="right" size={14} /></span><b>Plan</b>
+      <Bar segments={segmentsOf(plan.done, plan.all, left > 0)} label={`Plan: ${plan.done} of ${plan.all} steps done`} />
+      <span class="said"><b>{plan.done} of {plan.all} steps done</b>{started && <span data-plan-started title={started.exact}>started {started.relative}</span>}</span>
+      {plan.next ? <span class="plan-next" data-plan-next>Next: <b>{plan.next.short}</b> <StoryNumber id={plan.next.id} /></span> : <span class="when">{left > 0 ? `${left} left` : "All done"}</span>}
+    </summary>
+    <div class="fold-body">
+      {status === "failed" && <p class="plan-error" role="alert">Could not load the plan · <button type="button" class="lk" data-retry onClick={load}>Try again</button></p>}
+      <div class="plan-panel" data-goal={body?.goal ? "" : undefined}>
+        {status === "loading" && <div class="plan-skeleton" data-plan-skeleton role="status" aria-label="Loading the plan"><i /><i /><i /><i /></div>}
+        {body?.goal && <div class="plan-goal-column"><section data-plan-goal><h3>Goal</h3><p title={body.goal.title}>{body.goal.text || body.goal.title}</p></section><PlanSteps steps={body.steps || []} /></div>}
+        <PlanTracks tracks={body?.tracks || tracks} />
+      </div>
+    </div>
+  </details>;
+}
