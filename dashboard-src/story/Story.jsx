@@ -46,7 +46,7 @@ export function Story({ id, state, store, queue, onClose }) {
       {error && <p class="err" role="alert">{error} <button type="button" class="btn" onClick={load}>Try again</button></p>}
       {!data && !error && <p role="status">Reading the story…</p>}
       {row && data && <>
-        <section><h2 data-win-title={short === title ? "" : undefined}>{short}</h2>{short !== title && <p class="story-short" data-win-title>{title}</p>}<p class="story-details">{data.details}</p></section>
+        <section><h2 data-title data-win-title title={title}>{short}</h2><p class="story-details">{data.details}</p></section>
         <Life life={data.life} data={data} />
         {(off || state.age) && <p class="why" data-why>{state.age ? "Answers wait until the connection is back" : LOOK}</p>}
         {entry && !answer && <div class={entry.state === "failed" ? "err" : "story-box"} role="status">{entry.state === "failed" ? entry.reason : entry.said}{entry.state === "held" && <button type="button" class="lk" data-undo onClick={() => queue.undo(id)}>Undo</button>}</div>}

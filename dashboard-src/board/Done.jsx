@@ -4,6 +4,7 @@
 import { useState } from "preact/hooks";
 import { Icon } from "../shared/Icon.jsx";
 import { dayWords, plural, startOfDay, titleOf } from "./words.js";
+import { aboutOf } from "./data.js";
 
 const DAY = 86400000, STEP = 30;
 const RANGES = [["since", "Since you left"], ["7d", "7 days"], ["all", "All"]];
@@ -46,7 +47,7 @@ export function Done({ rows, total, numbers, base, range, onRange, now, doneRef 
               {part.map((row) => (
                 <a class="ev" data-done-item={row.id} key={row.id} href={`/story/${row.id}`}>
                   <span class="tick"><Icon name="check" size={12} /></span>
-                  <span class="ev-t"><b data-done-title>{titleOf(row)}</b>{row.about ? <p>{row.about}</p> : null}</span>
+                  <span class="ev-t"><b data-done-title title={row.title}>{titleOf(row)}</b>{aboutOf(row) ? <p>{aboutOf(row)}</p> : null}</span>
                   <span class="n">#{row.id}</span><Icon name="right" size={14} />
                 </a>))}
             </div>

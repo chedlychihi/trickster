@@ -48,10 +48,13 @@ test("short --list: a batch of 50 by default, --limit <n> for another size, and 
 test("short --set-file: the whole batch is written in one change with one line in the facts log", { timeout: 120000 }, (t) => {
   const { p, file, facts, shorts } = sample(t);
   const before = facts();
+  const clocks = () => p.list().items.map((one) => [one.updatedAt, one.touchedAt]);
+  const still = clocks();
   const done = p.run("short", "--set-file", file("batch.json", [{ id: 1, short: "One" }, { id: 3, short: "Three" }, { id: 6, short: "Six" }]));
   assert.equal(done.status, 0, done.stderr);
   assert.deepEqual(shorts(), { 1: "One", 2: "Two", 3: "Three", 4: undefined, 5: undefined, 6: "Six" });
   assert.equal(facts() - before, 1, "one log line for the batch, not one per story");
+  assert.deepEqual(clocks(), still, "a fill is no activity: updatedAt and touchedAt stay");
   assert.deepEqual(ids(p.run("short", "--list").stdout), [5, 4], "the filled ones leave the list");
 });
 
@@ -67,6 +70,11 @@ test("short --set-file refuses a missing id, a title over 60 characters, an empt
     "empty": [good, { id: 3, short: "  " }],
     "not an array": { id: 1, short: "One" },
     "not json": "{ nope",
+    "missing id": [good, { short: "Three" }],
+    "missing short": [good, { id: 3 }],
+    "not text": [good, { id: 3, short: 42 }],
+    "not an entry": [good, null],
+    "two lines": [good, { id: 3, short: "Three\nlines" }],
   };
   for (const [name, body] of Object.entries(cases)) {
     const done = p.run("short", "--set-file", file("bad.json", body));
@@ -82,10 +90,17 @@ test("short --set-file refuses a missing id, a title over 60 characters, an empt
 test("short --set-file: a story that already has the same short is a no-op (no write, no log line)", { timeout: 120000 }, (t) => {
   const { p, file, facts, shorts } = sample(t);
   assert.equal(p.run("short", "--set-file", file("a.json", [{ id: 1, short: "One" }])).status, 0);
+  const stored = path.join(p.state, "stories.json"), log = path.join(p.state, "facts.jsonl");
+  const bytes = fs.readFileSync(stored), logBytes = fs.readFileSync(log), modified = fs.statSync(stored).mtimeMs;
   const before = { facts: facts(), updated: p.list().items.find((one) => one.id === 1).updatedAt, shorts: shorts() };
   const again = p.run("short", "--set-file", file("b.json", [{ id: 1, short: "One" }, { id: 2, short: "Two" }]));
   assert.equal(again.status, 0, again.stderr);
   assert.equal(facts(), before.facts, "nothing changed, nothing logged");
   assert.equal(p.list().items.find((one) => one.id === 1).updatedAt, before.updated);
   assert.deepEqual(shorts(), before.shorts);
+  assert.ok(fs.readFileSync(stored).equals(bytes), "the store bytes stay identical");
+  assert.ok(fs.readFileSync(log).equals(logBytes), "the log bytes stay identical");
+  assert.equal(fs.statSync(stored).mtimeMs, modified, "the store is not rewritten");
+  assert.equal(p.run("short", "--set-file", file("empty.json", [])).status, 0);
+  assert.equal(fs.statSync(stored).mtimeMs, modified, "an empty batch is a no-op too");
 });

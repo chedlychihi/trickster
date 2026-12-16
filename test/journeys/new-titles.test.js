@@ -70,7 +70,22 @@ test("a story with a short title shows it on the card, the needs row, the Done l
   for (const [screen, el] of Object.entries(found)) {
     assert.ok(el, `${screen}: the title element is there (hook not built yet)`);
     assert.equal(words(el), expected[screen], `${screen}: the short title, never the technical sentence`);
+    assert.equal(el.getAttribute("title"), FULL[screen], `${screen}: the full title on hover with a short too`);
   }
+});
+
+test("a list with no short titles still reads cleanly, including repeated long details", { timeout: 120000 }, async (t) => {
+  const { where, dashboard } = await project(t);
+  for (const row of where.store.read().items) patch(where, row.id, { short: undefined });
+  patch(where, 6, { details: LONG });
+  const home = await board(t, dashboard);
+  for (const card of home.$$("[data-card]")) {
+    const row = where.store.read().items.find((one) => one.id === Number(card.getAttribute("data-card")));
+    const title = card.querySelector("[data-card-title]");
+    assert.equal(words(title), cutTitle(row.title));
+    assert.equal(title.getAttribute("title"), row.title);
+  }
+  assert.ok(!home.$('[data-card="6"] [data-card-about]'), "a long title repeated in clipped details has no second line");
 });
 
 test("a story with no short title shows its title cut at a word, and the full title on hover, on every screen", { timeout: 120000 }, async (t) => {

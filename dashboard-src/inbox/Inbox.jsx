@@ -36,7 +36,7 @@ export function Inbox({ state, store, queue, windowId }) {
     const next = visible[visible.indexOf(row) + 1] || visible[visible.indexOf(row) - 1];
     if (exit === "accept") remember(home);
     select(next?.id || null);
-    queue.add({ id: row.id, inbox: true, tab, beforeHome: last, said: `${titleOf(row)} ${said}`, address: `/api/inbox/${row.id}/triage`, body });
+    queue.add({ id: row.id, inbox: true, tab, beforeHome: last, title: row.title, said: `${titleOf(row)} ${said}`, address: `/api/inbox/${row.id}/triage`, body });
   };
   const failed = queue.all().findLast((entry) => entry.inbox && entry.state === "failed");
   useLayoutEffect(() => {
@@ -67,6 +67,6 @@ export function Inbox({ state, store, queue, windowId }) {
     </div>
     {why && <p class="why inbox-why" data-why>{why}</p>}
     {failed && <p class="err inbox-reason" data-reason role="alert">{failed.reason}</p>}
-    {pending && !windowId && <div class="toast" role="status"><span>{pending.said}</span>{pending.state === "held" ? <button type="button" data-undo onClick={() => { queue.undo(pending.id); if (pending.body.exit === "accept") remember(pending.beforeHome); setTab(pending.tab); select(pending.id); }}>Undo</button> : <span>Sending…</span>}</div>}
+    {pending && !windowId && <div class="toast" role="status"><span title={pending.title}>{pending.said}</span>{pending.state === "held" ? <button type="button" data-undo onClick={() => { queue.undo(pending.id); if (pending.body.exit === "accept") remember(pending.beforeHome); setTab(pending.tab); select(pending.id); }}>Undo</button> : <span>Sending…</span>}</div>}
   </Frame>;
 }

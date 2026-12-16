@@ -37,7 +37,7 @@ export function AgentsStrip({ agents, rows, codex, ready }) {
   if (!agents.length) return <Strip name="Agents" plain lead="Nobody is working" time={jobs || (ready ? `${plural(ready, "story", "stories")} ready to start` : undefined)} />;
   const first = agents[0];
   return (
-    <Strip name="Agents" lead={<><Dot status="running" />{agents.length} at work</>} said={<>{story(first) ? <b>{titleOf(story(first))}</b> : null}<span class="soft">{first.role} works on it</span></>} time={jobs || undefined}>
+    <Strip name="Agents" lead={<><Dot status="running" />{agents.length} at work</>} said={<>{story(first) ? <b title={story(first).title}>{titleOf(story(first))}</b> : null}<span class="soft">{first.role} works on it</span></>} time={jobs || undefined}>
       <div class="agents">
         {agents.map((agent, at) => {
           const gone = Date.now() - Date.parse(agent.since), row = story(agent);
@@ -45,7 +45,7 @@ export function AgentsStrip({ agents, rows, codex, ready }) {
             <div class="agent" key={`${agent.role}${agent.story}${at}`}>
               <span class="tile"><Icon name="wrench" size={18} /></span>
               <div class="agent-t">
-                <b>{row ? titleOf(row) : "No story"}</b>
+                <b title={row?.title}>{row ? titleOf(row) : "No story"}</b>
                 <p><span class="role">{agent.role}</span>{agent.story != null && ` #${agent.story}`}</p>
                 {agent.usual ? <div class="bar" role="img" aria-label={`${span(gone)} of usually ${span(agent.usual * 1000)}`}><i style={{ width: `${Math.min(100, Math.round((gone / 1000 / agent.usual) * 100))}%` }} /></div> : null}
               </div>

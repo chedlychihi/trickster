@@ -5,6 +5,7 @@ import { memo } from "preact/compat";
 import { Label } from "../shared/Label.jsx";
 import { Icon, Glyph } from "../shared/Icon.jsx";
 import { titleOf, ago } from "./words.js";
+import { aboutOf } from "./data.js";
 
 const KIND_ICON = { feature: "spark", fix: "wrench", docs: "file" };
 
@@ -21,12 +22,12 @@ function labelsOf(row, facts, column) {
 }
 
 function CardView({ row, facts, column, edge, now, place }) {
-  const labels = labelsOf(row, facts, column);
+  const labels = labelsOf(row, facts, column), about = aboutOf(row);
   return (
     <a class="card" data-card={row.id} data-edge={edge} href={`/story/${row.id}`}>
       <div class="top"><span class="pill" style={{ "--c": `var(--stage-${row.stage}, var(--accent))` }}><Glyph stage={row.stage} />#{row.id}</span>{row.tag ? <span class="chip">{row.tag}</span> : null}{place ? <span class="place" data-card-place title="Place in the plan">{place}</span> : null}</div>
-      <div class="ti" data-card-title>{titleOf(row)}</div>
-      {row.about ? <div class="ds" data-card-about>{row.about}</div> : null}
+      <div class="ti" data-card-title title={row.title}>{titleOf(row)}</div>
+      {about ? <div class="ds" data-card-about>{about}</div> : null}
       {labels.length > 0 && <div class="lb" data-card-labels>{labels}</div>}
       {row.progress ? <div class="pg" data-card-progress><span class="bar" role="img" aria-label={`${row.progress.done} of ${row.progress.all} steps`}><i style={{ width: `${Math.round((row.progress.done / row.progress.all) * 100)}%` }} /></span>{row.progress.done} of {row.progress.all}</div> : null}
       <div class="ft"><Icon name={KIND_ICON[row.kind] || "dots"} size={14} />{row.route?.path === "risky" && <Icon name="risk" size={14} />}<time>{ago(row.updatedAt || row.addedAt, now)}</time></div>

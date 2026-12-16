@@ -20,7 +20,7 @@ KINDS.push("story-branch"); // origin's branch opened by the brief, through the 
 KINDS.push("profile-set"); // a clone or story's effective check profile changed (trickster profile)
 KINDS.push("switch-set"); // a per-clone switch changed (trickster switch, #749)
 KINDS.push("critiqued", "spec-agreed"); // #857: the critic read a spec (the stop hook); the owner agreed it (trickster story spec-ready, never typed by hand)
-const STORYLESS = ["hook-failed", "learned", "profile-set", "switch-set"];
+const STORYLESS = ["hook-failed", "learned", "profile-set", "switch-set", "short-titles-set"];
 // The data a kind cannot do without (the tests-first commit with its failing count: spec round 6); missing: refused
 const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], pr: ["pr"], merged: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"], "cloud-done": ["branch", "sha"] };
 REQUIRED["story-branch"] = ["branch", "sha"];

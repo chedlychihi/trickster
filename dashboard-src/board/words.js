@@ -16,8 +16,7 @@ export function cut(text, max) {
   return `${one.slice(0, space > max / 3 ? space : max).trimEnd()}…`;
 }
 
-/** The short title, else the title cut at a word at 60 characters (data spec, value 3) */
-export const titleOf = (row) => (row ? row.short || cut(row.title, 60) : "");
+export { titleOf } from "../shared/title.js";
 
 /** "just now", "12 min ago", "3 h ago", then the date; `now` is the page's clock in minutes */
 export function ago(iso, now) {

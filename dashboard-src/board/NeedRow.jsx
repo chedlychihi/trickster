@@ -41,7 +41,7 @@ export function NeedRow({ item, entry, queue, off, window: inWindow = false, hid
     <details class="need" ref={box} data-need={id ?? need.run} data-kind={need.kind} data-state={state}>
       <summary>
         <Dot status={state === "answered" ? "green" : state === "failed" ? "red" : "amber"} />
-        <span class="need-t"><b>{title}</b>{id != null && <em class="n">#{id}</em>}{state === "answered" ? <span class="said">Answered: {entry.said}</span> : <p>{sayOf(item)}</p>}</span>
+        <span class="need-t"><b data-title title={row?.title}>{title}</b>{id != null && <em class="n">#{id}</em>}{state === "answered" ? <span class="said">Answered: {entry.said}</span> : <p>{sayOf(item)}</p>}</span>
         {state === "answered" ? (entry.state === "held" ? <span class="need-undo">{!hideUndo && <button type="button" data-undo onClick={(event) => { event.stopPropagation(); queue.undo(id); }}>Undo</button>}<Left due={entry.due} /></span> : <span class="when">Sent</span>)
           : <span class="act">{VERBS[need.kind]}<Icon name="right" size={14} /></span>}
       </summary>
