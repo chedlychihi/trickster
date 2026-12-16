@@ -124,14 +124,53 @@ test("a cut-off run log passes the hand-back; the stop records no built, leaves 
 });
 
 /** the project's work profile set to `name` in its config (the hook reads the main checkout's) */
-function profile(p, name) {
+function profile(p, name, knobs) {
   const file = path.join(p.main, "trickster.config.json");
-  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), work: { default: name } }, null, 2));
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), work: { default: name, ...(knobs ? { profiles: { [name]: knobs } } : {}) } }, null, 2));
 }
+/** #973: normal with `builderCheck`, committed on the base beside `prGate.ci` (`new` and `none` count only on github) */
+function onBase(p, builderCheck, ci = "github") {
+  const file = path.join(p.main, "trickster.config.json");
+  const config = JSON.parse(fs.readFileSync(file, "utf8"));
+  fs.writeFileSync(file, JSON.stringify({ ...config, prGate: { ...config.prGate, ci, requiredChecks: ["check (ubuntu-latest)"] }, work: { default: "normal", profiles: { normal: { builderCheck } } } }, null, 2));
+  p.git("add", "trickster.config.json"); p.git("commit", "-qm", "profile");
+  if (p.git("remote").trim()) p.git("push", "-q", "origin", "HEAD:main");
+}
+
+test("builderCheck none on the GitHub route: built needs only the commit, no check row", T, (t) => {
+  const p = gating(t);
+  onBase(p, "none");
+  assert.equal(p.start("builder").status, 0);
+  const hand = handBack(p, REPORTS.fact(p));
+  assert.equal(hand.status, 0, hand.stderr);
+  assert.equal(p.stop("builder", REPORTS.fact(p)).status, 0);
+  assert.equal(p.factsOf("built").length, 1);
+});
+
+test("builderCheck new on the GitHub route: no built without the green row at the commit, built with it", T, (t) => {
+  const p = gating(t);
+  onBase(p, "new");
+  assert.equal(p.start("builder").status, 0);
+  const hand = handBack(p, REPORTS.fact(p));
+  assert.equal(hand.status, 2, hand.stderr);
+  assert.ok(hand.stderr.includes(LINE(p)), hand.stderr);
+  p.addRuns([p.checkRow()]);
+  assert.equal(p.stop("builder", REPORTS.fact(p)).status, 0);
+  assert.equal(p.factsOf("built").length, 1);
+});
+
+test("builderCheck none without CI acts as touched: built needs the green row", T, (t) => {
+  const p = gating(t);
+  onBase(p, "none", "local");
+  assert.equal(p.start("builder").status, 0);
+  const hand = handBack(p, REPORTS.fact(p));
+  assert.equal(hand.status, 2, hand.stderr);
+  assert.ok(hand.stderr.includes(LINE(p)), hand.stderr);
+});
 
 test("profile light (builderCheck related): no check is required; the hand-back passes and built is recorded", T, (t) => {
   const p = gating(t);
-  profile(p, "light");
+  profile(p, "light", { builderCheck: "related" });
   assert.equal(p.start("builder").status, 0);
   assert.equal(handBack(p, REPORTS.fact(p)).status, 0);
   assert.equal(p.stop("builder", REPORTS.fact(p)).status, 0);
