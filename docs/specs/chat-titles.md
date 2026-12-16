@@ -71,6 +71,7 @@ Rule tests: the question tool line; the knob default.
 - 6 taken: exit 0 with a message; text before tool calls is listed as uncovered.
 - 7 taken: links and URLs skipped; no table-row pass.
 - 8 taken: Touches fixed, Reuse line added.
+Owner: agreed 17-12, values 1fb1889d, main aa6882bc8
 
 ## Status
 Critic taken; owner chose the titles line. Next: tests.
