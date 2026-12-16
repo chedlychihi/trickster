@@ -92,6 +92,8 @@ Pictures: the Plan panel with reports (new, drawn in the Q&A, one target); `dash
 
 ## Status
 
+Part B tests first: efb5e980 (#974).
+
 Part A implemented on 16-12: one short-title rule on every dashboard screen, full titles on hover, no repeated title in card details, and the atomic `story short --list` / `--set-file` batch commands. Covered by `test/journeys/new-titles.test.js`, `test/story-short-batch.test.js` and the updated `test/journeys/new-story-window.test.js`. The old-story fill remains a separate job; Parts B–G remain open. Drafted 15-12 from the gap report and the owner's answers; the critic's 8 findings taken (see Critique).
 Open: the Group by defaults live in #968. The owner's already-filed dashboard stories #960 (a running Codex job listed like an agent, folded into Part E, value 5 and the Agents band) and #959 (pictures as a cover strip on cards, folded into Part G, value 7) join this round (owner 15-12: "it was already filed"). #844 (the generated report) stays as Part D.
 
