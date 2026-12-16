@@ -102,7 +102,7 @@ Rule tests: the knob schema and defaults; `tests balance` on recorded job times.
 
 ## Status
 
-Drafted 16-12 from two Q&A rounds, the critic's 8 findings taken with four owner answers. Next: the owner agrees, the security-reviewer reads it (route risky: gates), then tests first for part A.
+Drafted 16-12 from two Q&A rounds, the critic's 8 findings taken with four owner answers. Next: the owner agrees, the security-reviewer reads it (route risky: gates), then tests first for part A. Part A tests first: 14cdc5cc5.
 
 ## Critique
 
