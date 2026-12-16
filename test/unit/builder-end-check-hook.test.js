@@ -9,10 +9,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { gating } = require("../helpers/review-gate");
-const { REPORTS, build, said, handBack, LINE } = require("../helpers/built-hook");
+const { REPORTS, build, said, handBack, LINE, wording } = require("../helpers/built-hook");
 
 const T = { timeout: 180000 };
-const wording = (p) => `built: no green "trickster check --no-post --story 1" at ${p.sha9()}`;
 const refused = (p, form) => { // the hand-back is refused with the command; a stop that left no fact says so in one more finding
   const before = said(p);
   assert.equal(p.start("builder").status, 0);

@@ -1,6 +1,8 @@
 // What the built-gate hook tests share (test/unit/builder-end-check-hook*.test.js): reports, the stop, the hand-back.
 const assert = require("node:assert/strict");
 
+const wording = (p) => `built: no green "trickster check --no-post --story 1" at ${p.sha9()}`;
+
 const REPORTS = {
   fact: (p) => `DONE: built é\nProcesses left: none\nfact: built branch=feature/x commit=${p.head()}`,
   done: () => "DONE: built é\nProcesses left: none",
@@ -12,4 +14,4 @@ const said = (p) => p.findings().filter((one) => one.text.includes(wording(p))).
 const handBack = (p, message, id = "builder-hb") => p.hook({ hook_event_name: "PreToolUse", tool_name: "SubagentHandback", agent_type: "trickster:builder", agent_id: id, tool_input: { message } });
 const LINE = (p) => `Run trickster check --no-post --story 1 at ${p.sha9()}, then report again; if it stays red, report DONE_WITH_CONCERNS or BLOCKED without the fact line`;
 
-module.exports = { REPORTS, build, said, handBack, LINE };
+module.exports = { REPORTS, build, said, handBack, LINE, wording };
