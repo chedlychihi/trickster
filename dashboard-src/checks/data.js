@@ -1,8 +1,11 @@
 // Checks uses the server's order, results and usual times; it never computes those facts again.
-import { titleOf, clock, cut } from "../board/words.js";
+import { clock } from "../board/words.js";
+import { titleOf, cutTitle } from "../shared/title.js";
 import { kindOf } from "../shared/kinds.js";
 
-export const nameOf = (run, rows) => titleOf(rows[run.story]) || cut(run.branch, 60) || "Check";
+export const storyOf = (run, rows) => rows[run.story] || Object.values(rows).find((row) => run.branch && row.link?.branch === run.branch);
+export const fullNameOf = (run, rows) => storyOf(run, rows)?.title || run.branch || "Check";
+export const nameOf = (run, rows) => titleOf(storyOf(run, rows)) || cutTitle(run.branch) || "Check";
 // A record that claims to run for more than 12 h (the server's own limit for one without a pid) is lost: no word came.
 const idle = (run, status) => run.lanes.map((part) => part.status === "running" ? { ...part, status } : part);
 export const lostOf = (run, now) => run.running && now - Date.parse(run.at) > 12 * 3600000 ? { ...run, running: false, result: "lost", lanes: idle(run, "lost") }

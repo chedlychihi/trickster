@@ -11,8 +11,8 @@ export function List({ all, rows, counts, tab, setTab, selected, select, filter,
       </div></details>
     </div>
     <div class="inbox-rows">{rows.slice(0, limit).map((row) => <button type="button" class="inbox-row" data-idea={row.id} aria-current={row.id === selected ? "true" : undefined} onClick={() => select(row.id)} key={row.id}>
-      <b>{titleOf(row)}</b><time>{dayOf(row.addedAt)}</time>
-      <p>{sourceName(row)}{tab === "old" && homes[row.proposedHome] ? `. Home: ${titleOf(homes[row.proposedHome])}` : ""}</p>
+      <b data-title title={row.title}>{titleOf(row)}</b><time>{dayOf(row.addedAt)}</time>
+      <p>{sourceName(row)}{tab === "old" && homes[row.proposedHome] ? <span title={homes[row.proposedHome].title}>. Home: {titleOf(homes[row.proposedHome])}</span> : ""}</p>
       {tab === "old" && row.quickWin && <Label tone="green"><span data-quick>small, can go at once</span></Label>}
     </button>)}
       {!rows.length && <p class="inbox-note">No idea here.</p>}

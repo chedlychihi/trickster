@@ -12,7 +12,7 @@ export function bigGroups(cards, rows) {
       parent = byId.get(parent.parent);
     }
     const id = main?.id ?? "none";
-    if (!groups.has(id)) groups.set(id, { id, title: main ? titleOf(main) : "No bigger story", cards: [] });
+    if (!groups.has(id)) groups.set(id, { id, title: main ? titleOf(main) : "No bigger story", fullTitle: main?.title, cards: [] });
     groups.get(id).cards.push(card);
   }
   return [...groups.values()];

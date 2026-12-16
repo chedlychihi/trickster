@@ -8,6 +8,15 @@ const byOrder = (a, b) => (a.order ?? a.id) - (b.order ?? b.id) || a.id - b.id;
 
 export const rowsOf = (state) => Object.values(state.rows);
 
+/** The server sends the details' first sentence, sometimes clipped; omit it when it repeats a title. */
+export function aboutOf(row) {
+  const text = (value) => String(value || "").replace(/\s+/g, " ").trim();
+  const first = (value) => /^(.*?[.!?])(?:\s|$)/.exec(text(value))?.[1] || text(value);
+  const bare = (value) => text(value).replace(/[.!?]+$/, "");
+  const about = text(row.about);
+  return [row.title, row.short].some((title) => title && (bare(first(title)) === bare(about) || (about.endsWith("…") && first(title).startsWith(about.slice(0, -1))))) ? "" : about;
+}
+
 /** The columns in order, each with its stories; the stories on hold and the finished ones apart */
 export function columnsOf(meta, rows) {
   const placed = meta.placed || {};

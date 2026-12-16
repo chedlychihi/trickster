@@ -7,7 +7,7 @@ import { keyOf, LOOK, write } from "../shared/write.js";
 import { Copy } from "../story/Copy.jsx";
 import { ago, clock, plural, span } from "../board/words.js";
 import { kindOf } from "../shared/kinds";
-import { dotOf, groupsOf, logLines, lostWords, nameOf, partTime, rerun, resultOf } from "./data.js";
+import { dotOf, fullNameOf, groupsOf, logLines, lostWords, nameOf, partTime, rerun, resultOf } from "./data.js";
 import { useLog } from "./use-log.js";
 import { Log } from "./Log.jsx";
 const head = (lane) => lane.line || lane.reason || "The part failed without a diagnostic line.";
@@ -34,7 +34,7 @@ export function Detail({ run, state, store }) {
     finally { setBusy(false); }
   };
   return <section class="checks-detail" data-run-detail={run.id}>
-    <header class="checks-detail-head"><div><h2 data-run-title>{name}</h2><p><span class="chip" data-tone={TONE[result] && kindOf("chip", "tones", TONE[result])}>{result === "running" ? `Running ${span(Date.now() - Date.parse(run.at))}` : result === "lost" ? lostWords(run, Date.now()) : `${result === "failed" ? "Failed" : result === "stopped" ? "Stopped" : "Passed"} in ${clock(run.seconds || 0)}`}</span>
+    <header class="checks-detail-head"><div><h2 data-run-title title={fullNameOf(run, state.rows)}>{name}</h2><p><span class="chip" data-tone={TONE[result] && kindOf("chip", "tones", TONE[result])}>{result === "running" ? `Running ${span(Date.now() - Date.parse(run.at))}` : result === "lost" ? lostWords(run, Date.now()) : `${result === "failed" ? "Failed" : result === "stopped" ? "Stopped" : "Passed"} in ${clock(run.seconds || 0)}`}</span>
       {run.story && <a class="lk" href={`/story/${run.story}`}>Open story #{run.story}</a>}<span>{ago(run.at, state.now)}</span></p></div>
       {part && <Button control="full-log" onClick={() => showLog()} />}</header>
     <div class="checks-pipeline" data-many={run.lanes.length > 5 ? "true" : undefined}>{groupsOf(run.lanes).map((group, index) => <div class="checks-part-group" data-part-group key={index}>{group.map((lane) => <button type="button" class="checks-part" data-part={lane.name} data-status={lane.status} key={lane.name} onClick={() => showLog(run.lanes.indexOf(lane))} aria-label={`Read ${lane.name} log`}>
@@ -56,7 +56,7 @@ export function Detail({ run, state, store }) {
     {passed.length > 0 && <Fold name={`checks-passed:${run.id}`} summary={<><Dot status="green" /><span>{plural(passed.length, "part")} passed</span><span>{passed.map((lane) => lane.name).join(", ")} ›</span></>}>
       {passed.map((lane) => <p key={lane.name}><b>{lane.name}</b> {clock(lane.seconds || 0)}{lane.usual != null ? `, usually ${clock(lane.usual)}` : ""}</p>)}
     </Fold>}
-    {full && <Log key={place} {...{ run, name, place, log }} choose={setPlace} onClose={() => setFull(false)} />}
+    {full && <Log key={place} {...{ run, name, place, log }} title={fullNameOf(run, state.rows)} choose={setPlace} onClose={() => setFull(false)} />}
     {ask && run.running && <Window label="Stop this check?" onClose={() => setAsk(false)}><h2>Stop this check?</h2><p>The running parts stop. Their output stays here.</p><div class="btns"><button type="button" class="btn" data-cancel onClick={() => setAsk(false)}>Keep running</button><button type="button" class="btn" data-tone="red" data-confirm ref={(el) => el?.toggleAttribute("disabled", off)} onClick={stop}>{busy ? "Stopping…" : "Stop"}</button></div></Window>}
   </section>;
 }

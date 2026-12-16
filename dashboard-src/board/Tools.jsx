@@ -28,7 +28,7 @@ export function Search({ rows, facts, query, onQuery }) {
       {query.trim() ? (
         <div class="sres" data-search-results>
           <h4>Stories</h4>
-          {found.map((row) => <a key={row.id} data-result={row.id} href={`/story/${row.id}`}><span>{titleOf(row)}</span><span class="chip">{stageWord({ id: row.stage })}</span><span class="n">#{row.id}</span></a>)}
+          {found.map((row) => <a key={row.id} data-result={row.id} href={`/story/${row.id}`}><span title={row.title}>{titleOf(row)}</span><span class="chip">{stageWord({ id: row.stage })}</span><span class="n">#{row.id}</span></a>)}
           {!found.length && <p>No story matches “{query.trim()}”.</p>}
         </div>
       ) : null}

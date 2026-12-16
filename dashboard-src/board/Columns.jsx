@@ -18,7 +18,7 @@ function Column({ column, facts, now, held, group, allRows }) {
   const { rows, limit } = column, id = column.id;
   const draw = (row) => <Card key={row.id} row={row} facts={facts} column={id} edge={edgeOf(row, facts, id)} now={now} place={column.places?.get(row.id) || 0} />;
   const cards = group === "big" ? bigGroups(rows, allRows).flatMap((one) => [
-    <h4 key={`big:${one.id}`} class="gh gh-big"><button type="button" class="gt" data-group-toggle={one.id} aria-expanded={!folded.has(one.id)} aria-label={`${folded.has(one.id) ? "Open" : "Fold"} ${one.title}`} onClick={() => fold(one.id)}>{folded.has(one.id) ? "▸" : "▾"}</button><span class="gn" data-big-group={one.id}>{one.title}</span><span class="n" data-group-count={one.id}>{one.cards.length} {one.cards.length === 1 ? "story" : "stories"}</span></h4>, ...(folded.has(one.id) ? [] : one.cards.map(draw)),
+    <h4 key={`big:${one.id}`} class="gh gh-big"><button type="button" class="gt" data-group-toggle={one.id} aria-expanded={!folded.has(one.id)} aria-label={`${folded.has(one.id) ? "Open" : "Fold"} ${one.title}`} onClick={() => fold(one.id)}>{folded.has(one.id) ? "▸" : "▾"}</button><span class="gn" data-big-group={one.id} title={one.fullTitle}>{one.title}</span><span class="n" data-group-count={one.id}>{one.cards.length} {one.cards.length === 1 ? "story" : "stories"}</span></h4>, ...(folded.has(one.id) ? [] : one.cards.map(draw)),
   ]) : rows.slice(0, shown).flatMap((row, at, part) => {
     const name = column.groups?.get(row.id), head = name && name !== column.groups.get(part[at - 1]?.id);
     return [head ? <h4 key={`g${name}`} class="gh" data-group={name}>{name === "next" ? "Next in the plan" : name === "other" ? "Other" : column.names.get(name) || name}</h4> : null, draw(row)];
@@ -62,6 +62,6 @@ export function Columns({ columns, rows, group, facts, now, frozen, filter, onCl
 /** The stories on hold, folded under the columns */
 export const Hold = ({ rows }) => rows.length > 0 && (
   <Fold name="hold" summary={<>On hold<span class="n">{rows.length}</span></>}>
-    <div class="hold-list">{rows.map((row) => <a key={row.id} href={`/story/${row.id}`}><span class="n">#{row.id}</span>{titleOf(row)}</a>)}</div>
+    <div class="hold-list">{rows.map((row) => <a key={row.id} href={`/story/${row.id}`}><span class="n">#{row.id}</span><span title={row.title}>{titleOf(row)}</span></a>)}</div>
   </Fold>
 );

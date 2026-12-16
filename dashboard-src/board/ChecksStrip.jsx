@@ -9,10 +9,10 @@ import { Dot } from "../shared/Dot.jsx";
 import { Window } from "../shared/Window.jsx";
 import { kindOf } from "../shared/kinds";
 import { write } from "../shared/write.js";
-import { titleOf, plural, span, clock } from "./words.js";
+import { plural, span, clock } from "./words.js";
+import { nameOf, fullNameOf } from "../checks/data.js";
 
 const dotOf = (lane) => { try { return kindOf("dot", "statuses", lane.status); } catch { return "waiting"; } }; // a part not started has no dot of its own: it waits
-const nameOf = (run, rows) => { const row = run.story != null ? rows[run.story] : Object.values(rows).find((one) => run.branch && one.link?.branch === run.branch); return row ? titleOf(row) : run.branch || "Check"; };
 /** The parts in the order they run: those that run together (one batch) stand in one group */
 const groupsOf = (lanes) => lanes.reduce((groups, lane) => { const last = groups.at(-1); if (last && lane.batch != null && last[0].batch === lane.batch) last.push(lane); else groups.push([lane]); return groups; }, []);
 const usualOf = (lanes) => (lanes.every((lane) => lane.usual) ? groupsOf(lanes).reduce((sum, group) => sum + Math.max(...group.map((lane) => lane.usual)), 0) : 0);
@@ -30,7 +30,7 @@ export function ChecksStrip({ checks, rows, store, off }) {
   const stop = async () => { setAsk(false); try { await write(`/api/checks/${run.id}/stop`, {}); setError(""); store.reload(); } catch (failed) { setError(failed.message); } };
   const history = before.length > 0 && (
     <div class="before"><h3>{run ? "Before this one" : "Earlier"}</h3>{before.map((one) => (
-      <div class="past" key={one.id}><Dot status={one.lanes.some((lane) => lane.status === "red") ? "red" : one.lanes.some((lane) => lane.status === "stopped") ? "stopped" : "green"} /><b>{nameOf(one, rows)}</b><span>{resultOf(one)}, {span(Date.now() - Date.parse(one.at))} ago</span></div>))}</div>
+      <div class="past" key={one.id}><Dot status={one.lanes.some((lane) => lane.status === "red") ? "red" : one.lanes.some((lane) => lane.status === "stopped") ? "stopped" : "green"} /><b title={fullNameOf(one, rows)}>{nameOf(one, rows)}</b><span>{resultOf(one)}, {span(Date.now() - Date.parse(one.at))} ago</span></div>))}</div>
   );
   if (!run) {
     const newest = last[0];
@@ -42,7 +42,7 @@ export function ChecksStrip({ checks, rows, store, off }) {
   const usual = usualOf(run.lanes);
   const segments = run.lanes.map((lane) => (lane.status === "green" ? "green" : lane.status === "running" ? "amber" : lane.status === "red" ? "red" : null));
   return (
-    <Strip name="Checks" segments={segments} said={<><b>{nameOf(run, rows)}</b><span class="soft">{passed} of {run.lanes.length} parts passed{now ? `, now the ${now.name} part` : ""}</span></>} time={`running ${span(Date.now() - Date.parse(run.at))}${usual ? `, usually ${span(usual * 1000)}` : ""}`}>
+    <Strip name="Checks" segments={segments} said={<><b title={fullNameOf(run, rows)}>{nameOf(run, rows)}</b><span class="soft">{passed} of {run.lanes.length} parts passed{now ? `, now the ${now.name} part` : ""}</span></>} time={`running ${span(Date.now() - Date.parse(run.at))}${usual ? `, usually ${span(usual * 1000)}` : ""}`}>
       <div class="lanes">{groupsOf(run.lanes).map((group, at) => <div class="group" key={at}>{group.map((lane) => <Lane key={lane.name} lane={lane} />)}</div>)}</div>
       {now && (
         <div class="live-log">

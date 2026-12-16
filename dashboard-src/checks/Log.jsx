@@ -5,7 +5,7 @@ import { Button } from "../shared/Button.jsx";
 import { failedLine, logLines } from "./data.js";
 
 const LIMIT = 200, HEIGHT = 21;
-export function Log({ run, name, place, log, choose, onClose }) {
+export function Log({ run, name, title, place, log, choose, onClose }) {
   const [query, setQuery] = useState(""), [current, setCurrent] = useState(null), [start, setStart] = useState(null), [copyResult, setCopyResult] = useState("");
   const box = useRef(null), scroll = useRef(false), matchAt = useRef(-1);
   const lines = useMemo(() => logLines(log.text), [log.text]);
@@ -45,7 +45,7 @@ export function Log({ run, name, place, log, choose, onClose }) {
   const total = lines.length.toLocaleString("en-US"), empty = !lines.length && !log.loading && !log.error;
   const status = current != null ? `Failure ${failures.indexOf(current) + 1} of ${failures.length}, line ${(current + 1).toLocaleString("en-US")} of ${total}` : empty ? "Nothing has printed yet" : `${total} lines${log.running ? ", live" : ""}`;
   return <Window log label={`${name} log`} onClose={onClose}>
-    <header class="checks-log-head"><h2>{name}</h2><label><span class="vh">Part</span><select aria-label="Log part" value={place} onChange={(event) => choose(Number(event.currentTarget.value))}>{run.lanes.map((part, at) => <option value={at} key={part.name}>{part.name}</option>)}</select></label>
+    <header class="checks-log-head"><h2 title={title}>{name}</h2><label><span class="vh">Part</span><select aria-label="Log part" value={place} onChange={(event) => choose(Number(event.currentTarget.value))}>{run.lanes.map((part, at) => <option value={at} key={part.name}>{part.name}</option>)}</select></label>
       <label class="checks-find"><span class="vh">Find in the log</span><input data-find placeholder="Find in the log" value={query} onInput={(event) => find(event.currentTarget.value)} onKeyDown={nextMatch} /></label>
       <Button control="copy-log" off={log.loading && !log.text} onClick={copy} /><button type="button" class="btn" aria-label="Close log" onClick={onClose}>×</button></header>
     <div class="checks-log" data-log ref={box} role="log" aria-label="Part output" tabindex="0" onScroll={(event) => {

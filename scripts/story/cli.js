@@ -99,6 +99,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (inbox.COMMANDS.includes(command) || (command === "log" && rest.includes("--kind"))) return inbox.run(command, rest, { store, env, out, err, local, cwd, caller });
   if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local, caller });
   if (command === "look-shown") return require("./look-shown").run(rest, { store, out, err, local, caller, cwd });
+  if (command === "short") return require("./short").run(rest, { store, out, err, by });
   const cards = require("./cli-cards");
   if (cards.COMMANDS.includes(command)) return cards.run(command, rest, { store, env, out, err, local, cwd });
   if (command === "check") return require("./check-invariants").main(rest, { store, env, out });
