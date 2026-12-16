@@ -8,7 +8,7 @@ const { spawn, execFile } = require("node:child_process");
 const { chooseCause, limitMs } = require("./why-cause");
 const { allLanes, matches } = require("./plan");
 const { runnerWords, expandLane } = require("./globs");
-const { startedAtSync, QUERY_MS } = require("../lib/process-start");
+const { startedAtSync, startsOf, QUERY_MS } = require("../lib/process-start");
 const { isApproved, testParts } = require("./approval");
 
 const flat = (text) => require("../checks/secrets").scrub(text).replace(/\s+/g, " ").trim();
@@ -59,7 +59,9 @@ async function stop(child, folder) {
   }
   const made = new Map(rows.map((row) => [row.ProcessId, createdAt(row)]));
   // A number can belong to another program by now: kill a traced pid only when its process started when the trace says (2 s).
-  const startOf = (pid) => win ? made.get(pid) ?? null : startedAtSync(pid);
+  // Windows: a traced pid the WMI query did not answer for (timed out on a loaded PC) is asked without WMI (#979).
+  const starts = win ? startsOf([...traced.keys()].filter((pid) => !made.has(pid))) : null;
+  const startOf = (pid) => win ? made.get(pid) ?? starts.get(pid) ?? null : startedAtSync(pid);
   const active = new Set([...traced].filter(([pid, at]) => {
     const start = Number.isFinite(at) ? startOf(pid) : null;
     return start !== null && Math.abs(start - at) <= 2000;

@@ -160,3 +160,14 @@ test("stop: the process query gets as long as any PowerShell read, a cold runner
   assert.deepEqual(asked, [require(path.join(ROOT, "scripts", "lib", "process-start.js")).QUERY_MS]);
   assert.ok(asked[0] >= 20000, String(asked[0]));
 });
+
+test("stop: a traced pid is killed even when the process query answers nothing, a loaded runner outlasts it (#979)", { timeout: 120000, skip: process.platform !== "win32" }, async (t) => {
+  const cp = require("node:child_process"), file = require.resolve(path.join(ROOT, "scripts", "lanes", "why-run.js"));
+  const original = cp.execFile;
+  t.after(() => { cp.execFile = original; delete require.cache[file]; });
+  cp.execFile = (program, args, options, done) => done(new Error("query timed out"), "");
+  delete require.cache[file];
+  const other = await stopped(t, () => ({ at: Date.now() }));
+  for (let i = 0; i < 100 && running(other); i++) await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(running(other), false);
+});

@@ -1,5 +1,7 @@
 # Kills every process whose working folder or command line is under one of the folders in $env:TRICKSTER_SWEEP (";"
 # separated), except the caller (pid in $env:TRICKSTER_SWEEP_CALLER) and its ancestors. Windows has no cwd in Win32_Process: it is read from the process's PEB (x64, same user; others skipped).
+# a failed step must fail the script: else a sweep that killed nothing reads as done (#979)
+$ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;

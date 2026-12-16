@@ -14,8 +14,9 @@ function sweep(worktree) {
   if (process.platform === "win32") {
     const shell = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
     // cwd: with a private profile PowerShell writes its module cache into the working folder, here a checkout (#776, #788)
+    // a slow Windows runner needs over 60 s for the process query (#979)
     execFileSync(shell, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "sweep.ps1")],
-      { windowsHide: true, timeout: 60000, cwd: os.tmpdir(), stdio: "ignore", env: { ...process.env, TRICKSTER_SWEEP: roots.join(";"), TRICKSTER_SWEEP_CALLER: String(process.pid) } });
+      { windowsHide: true, timeout: 180000, cwd: os.tmpdir(), stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, TRICKSTER_SWEEP: roots.join(";"), TRICKSTER_SWEEP_CALLER: String(process.pid) } });
     return;
   }
   const listing = execFileSync("ps", ["-axo", "pid=,ppid=,command="], { encoding: "utf8", windowsHide: true }).split("\n")
