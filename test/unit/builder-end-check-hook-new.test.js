@@ -71,7 +71,7 @@ test("a row written under another builderCheck than the gate reads cannot prove 
   assert.ok(hand.stderr.includes(LINE(p)), hand.stderr);
 });
 
-for (const value of ["new", "none"]) test(`${value}: a screen change asks for no After picture`, T, (t) => {
+for (const value of ["new", "none", "related"]) test(`normal with ${value}: a screen change without an After picture cannot claim built`, T, (t) => {
   const p = gating(t);
   const file = path.join(p.main, "trickster.config.json");
   fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), ui: { files: ["**/*.css"] } }, null, 2));
@@ -80,7 +80,8 @@ for (const value of ["new", "none"]) test(`${value}: a screen change asks for no
   p.addRuns([p.checkRow()]);
   assert.equal(p.start("builder").status, 0);
   const hand = handBack(p, REPORTS.fact(p));
-  assert.equal(hand.status, 0, hand.stderr);
+  assert.equal(hand.status, 2, hand.stderr);
+  assert.match(hand.stderr, /no After picture/);
 });
 
 test("light without CI acts as touched and still asks for no After picture", T, (t) => {
