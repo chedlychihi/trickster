@@ -3,7 +3,7 @@
 // HOOKS: [data-plan-skeleton] while GET /api/plan is on its way; a failed read says "Could not load the plan · Try again" with [data-retry].
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { board, words, serve, ask, json, stateOf, fixture, openPage, keyed } = require("../helpers/new-board-sample");
+const { board, words, serve, ask, json, stateOf, fixture, openPage, keyed, patch } = require("../helpers/new-board-sample");
 const { planSample, openPlan, writePlan, track, change, lib } = require("../helpers/new-plan-sample");
 
 const reads = (page) => page.requests.filter((one) => one.path === "/api/plan").length;
@@ -42,6 +42,26 @@ test("opening the Plan reads it once, with its own skeleton while the Board stay
   openPlan(page);
   await page.until(() => page.$("[data-plan-goal]"), 6000, "the Plan's body again");
   assert.ok(reads(page) <= 2, `${reads(page)} requests after two opens`);
+});
+
+test("an open Plan reads again quietly when its row changes, and not when nothing changed", { timeout: 120000 }, async (t) => {
+  const s = planSample(t);
+  const page = await board(t, await serve(t, s.where.main));
+  openPlan(page);
+  await page.until(() => page.$("[data-plan-goal]"), 6000, "the Plan's body");
+  const stateReads = () => page.requests.filter((one) => one.path === "/api/state").length;
+  const before = stateReads();
+  await page.advance(61000); // the minute read of the state
+  await page.until(() => stateReads() > before && !page.pending(), 6000, "the state read again");
+  assert.equal(reads(page), 1, "nothing changed");
+  patch(s.where, s.building, { short: "Renamed step" });
+  let blanked = false;
+  await page.untilAdvancing(() => {
+    blanked ||= !page.$("[data-plan-goal]");
+    return /Renamed step/.test(words(page.$("[data-plan-steps]")));
+  }, 90, "the step's new title in the open Plan");
+  assert.ok(!blanked, "no skeleton on the way");
+  assert.equal(reads(page), 2);
 });
 
 test("a failed Plan read says so in the Plan alone, and Try again loads it", { timeout: 120000 }, async (t) => {

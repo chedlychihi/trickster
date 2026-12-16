@@ -98,6 +98,28 @@ test("a long track shows at most 12 stories and says how many more; a story with
   assert.equal(title.getAttribute("title"), LONG, "the full title on hover");
 });
 
+test("Show more adds the next stories under the ones shown", { timeout: 120000 }, async (t) => {
+  const s = planSample(t);
+  const page = await board(t, await serve(t, s.where.main));
+  openPlan(page);
+  await openTrack(page, "tests");
+  const first = trackRows(page, "tests").map((el) => el.getAttribute("data-track-story"));
+  page.$('[data-track="tests"] [data-track-more]').click();
+  await page.until(() => !page.$('[data-track="tests"] [data-track-more]'), 6000, "the last stories");
+  const all = trackRows(page, "tests").map((el) => el.getAttribute("data-track-story"));
+  assert.equal(all.length, 15);
+  assert.deepEqual(all.slice(0, 12), first);
+  assert.ok(!words(page.$('[data-track="tests"]')).includes("Back to"), "nothing to go back to");
+});
+
+test("the tracks heading carries no count", { timeout: 120000 }, async (t) => {
+  const s = planSample(t);
+  const page = await board(t, await serve(t, s.where.main));
+  openPlan(page);
+  await page.until(() => page.$("[data-plan-goal]"), 6000, "the open Plan");
+  assert.equal(words(page.$(".plan-tracks h3")), "Tracks");
+});
+
 test("with no goal the Plan shows the tracks and their stories, and no goal, steps, start or next", { timeout: 120000 }, async (t) => {
   const s = planSample(t, { goal: false });
   const page = await board(t, await serve(t, s.where.main));
