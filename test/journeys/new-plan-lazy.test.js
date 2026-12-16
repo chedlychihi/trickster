@@ -1,10 +1,13 @@
-// Journey new-plan-lazy, value 10 of docs/specs/dashboard-complete.md, the Plan's body only (#974; target dash-34); the documents, Agents and
-// Checks reads come with their parts. A real server; the built file in a page without a browser.
+// Journey new-plan-lazy, value 10 of docs/specs/dashboard-complete.md: the Plan's body (#974) and the document lists (#980), target dash-34;
+// the Agents and Checks reads come with their parts. A real server; the built file in a page without a browser.
+// HOOKS: [data-docs-skeleton] while GET /api/reports is on its way; its failure "Could not load the documents · Try again" with [data-retry].
 // HOOKS: [data-plan-skeleton] while GET /api/plan is on its way; a failed read says "Could not load the plan · Try again" with [data-retry].
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { board, words, serve, ask, json, stateOf, fixture, openPage, keyed, patch } = require("../helpers/new-board-sample");
 const { planSample, openPlan, writePlan, track, change, lib } = require("../helpers/new-plan-sample");
+
+const { docsSample, manyNotes, listing } = require("../helpers/new-docs-sample");
 
 const reads = (page) => page.requests.filter((one) => one.path === "/api/plan").length;
 const drawn = (page) => { assert.ok(page.$("[data-needs]"), "the needs list"); assert.ok(page.$("[data-card]"), "the cards"); assert.ok(page.$('[data-strip="checks"]'), "the Checks row"); };
@@ -109,4 +112,61 @@ test("with 800 stories the Plan read stays short and fast, needs no key and foll
   writePlan(where, { tracks: [track("t0", "Renamed track", ids.slice(0, 2))] });
   const after = json(await ask(dashboard, "/api/plan"));
   assert.deepEqual(after.tracks.map((one) => [one.name, one.stories.length]), [["Renamed track", 2]], "no stale plan");
+});
+
+const docReads = (page) => page.requests.filter((one) => /^\/api\/reports(\?|$)/.test(one.path)).length;
+
+test("the document lists are not read before the Plan opens, then at most once a section, with their own skeleton", { timeout: 120000 }, async (t) => {
+  const s = docsSample(t);
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  const dashboard = await serve(t, s.where.main);
+  assert.ok(!JSON.stringify(await stateOf(dashboard)).includes("picture check next"), "no document list in the state read");
+  const page = await openPage(t, dashboard, "/new", { storage: keyed(), hold: { "/api/reports": held } });
+  await page.until(() => page.$("[data-needs]"), 6000, "the Board");
+  assert.equal(docReads(page), 0);
+  openPlan(page);
+  await page.until(() => page.$("[data-plan-goal]") && page.$("[data-docs-skeleton]"), 6000, "the Plan's body beside the documents' skeleton");
+  release();
+  await page.until(() => page.$('[data-docs="all"] [data-doc]') && page.$('[data-docs="latest"] [data-doc]'), 6000, "the documents");
+  assert.equal(page.$("[data-docs-skeleton]"), null, "the skeleton goes");
+  assert.ok(docReads(page) <= 2, `${docReads(page)} reads for Latest and All reports`);
+});
+
+test("a failed document read says so for the documents alone, and Try again loads them", { timeout: 120000 }, async (t) => {
+  const s = docsSample(t);
+  const failed = Promise.reject(new TypeError("fetch failed"));
+  failed.catch(() => {});
+  const hold = { "/api/reports": failed };
+  const page = await openPage(t, await serve(t, s.where.main), "/new", { storage: keyed(), hold });
+  await page.until(() => page.$("[data-needs]"), 6000, "the Board");
+  openPlan(page);
+  await page.until(() => page.$('[data-docs="latest"] [data-retry]') && page.$("[data-plan-goal]"), 6000, "the documents' failure line beside the Plan's body");
+  assert.match(words(page.$('[data-docs="latest"]')), /Could not load the documents ?· ?Try again/);
+  drawn(page);
+  delete hold["/api/reports"];
+  page.$('[data-docs="latest"] [data-retry]').click();
+  await page.until(() => page.$('[data-docs="latest"] [data-doc]'), 6000, "the documents after Try again");
+});
+
+test("with 800 stories and 500 documents a document read stays under 200 ms and holds 20 rows", { timeout: 120000 }, async (t) => {
+  const where = fixture(t);
+  change(where, (list) => {
+    let next = list;
+    for (let n = 0; n < 796; n += 1) next = lib("story", "stories.js").addStory(next, { title: `Story ${n}`, doneWhen: ["x"] }, { by: "you" }).list;
+    return next;
+  });
+  manyNotes(where.main, 500);
+  const dashboard = await serve(t, where.main);
+  await stateOf(dashboard);
+  await listing(dashboard); // the first read fills the cache
+  const times = [];
+  let list;
+  for (let n = 0; n < 5; n += 1) {
+    const from = performance.now();
+    list = await listing(dashboard);
+    times.push(performance.now() - from);
+  }
+  assert.deepEqual([list.total, list.rows.length], [500, 20]);
+  assert.ok(Math.min(...times) < 200, `the fastest of five reads took ${Math.round(Math.min(...times))} ms`); // the fastest: load on the machine does not count
 });
