@@ -78,15 +78,15 @@ State format: stories gain the optional field `short` (already used by `short.js
 
 ## Test plan
 
-Journey new-plan-full (`test/journeys/new-plan-full.test.js`): the Plan row and the open panel (goal sentence, steps with state and PR, started, next, tracks with their stories) against a temp project; no goal and no documents.
-Journey new-plan-docs (`test/journeys/new-plan-docs.test.js`): the document list per goal, per track and by date (20 at a time, a new file shows after the folder changed), a document opened read-only and closed.
-Journey new-plan-docs-guards (`test/journeys/new-plan-docs-guards.test.js`): fixed sources only, links refused, the size cap, escaped text, a file swapped for a link between list and read, a deleted file left out.
-Journey new-plan-lazy (`test/journeys/new-plan-lazy.test.js`): the Board's first paint holds no Plan body or document list, each section's own read and skeleton, a failing section shows its own line and the rest stays, the budget on 800 stories and 500 documents (state no slower, each lazy read under 200 ms, one request per section per open), the cache by folder mtime (no re-read without a change).
-Journey new-agents-full (`test/journeys/new-agents-full.test.js`): model, steps with times, a running Codex job listed like an agent with its story, what it does and how long (#960, also in the Agents band), the Codex job card (Collect, Hide), the idle line.
-Journey new-agents-guards (`test/journeys/new-agents-guards.test.js`): Collect and Hide without the key and with a cross-site header; the look-only browser greys them.
-Journey new-titles (`test/journeys/new-titles.test.js`): the short title on every screen, the fallback cut at a word, the card second line is never the title, the short-title list and set-file round trip (one lock, one log line).
-Journey new-checks-rows (`test/journeys/new-checks-rows.test.js`): part icons, "not run", runs named by story, the empty log message, the "usually" rule.
-Journey new-board-bits (`test/journeys/new-board-bits.test.js`): five need rows with Show less, the pictures cover strip on a card (and none without pictures), the empty-state icon, the window of a done story, the Look window.
+Journey new-plan-full (`test/journeys/new-plan-full.test.js`): the Plan row and open panel; no goal, no documents.
+Journey new-plan-docs (`test/journeys/new-plan-docs.test.js`): documents per goal, track and date (value 3), opened and closed.
+Journey new-plan-docs-guards (`test/journeys/new-plan-docs-guards.test.js`): fixed sources, links, size cap, escaping, swapped or deleted file.
+Journey new-plan-lazy (`test/journeys/new-plan-lazy.test.js`): one read and skeleton per section, a failing section, cache and budget (value 10).
+Journey new-agents-full (`test/journeys/new-agents-full.test.js`): model, steps, the Codex job listed like an agent and its card, the idle line (value 5).
+Journey new-agents-guards (`test/journeys/new-agents-guards.test.js`): Collect and Hide without the key or cross-site; greyed when look-only.
+Journey new-titles (`test/journeys/new-titles.test.js`): short titles, the word cut, the second line, the list and set-file round trip.
+Journey new-checks-rows (`test/journeys/new-checks-rows.test.js`): value 6.
+Journey new-board-bits (`test/journeys/new-board-bits.test.js`): value 7.
 Rules: the plan data carries goal, steps, started, next and at most 12 stories per track; the report command prints plan status, hand-off and night hand-off (`test/story-report.test.js`).
 Pictures: the Plan panel with reports (new, drawn in the Q&A, one target); `dash-4`, `dash-5`, `dash-14`, `dash-20` re-compared after each part. All tests use literal timeouts and temp folders with spaces and non-ASCII letters.
 
