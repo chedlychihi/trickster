@@ -100,3 +100,4 @@ Drafted 16-12 from two Q&A rounds, the critic's 8 findings taken with four owner
 - 6. Ready check not computable: taken, value 4.
 - 7. Lane balance had no source and lost items: taken, value 7.
 - 8. Touches too thin: taken, Touches and Rollout rewritten.
+Owner: agreed 16-12, values 2d7375cd, main c761f2299
