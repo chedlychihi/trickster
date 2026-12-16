@@ -103,3 +103,20 @@ test("a new document shows at the next read, and an unchanged file's heading is 
   fs.utimesSync(file, before.atime, before.mtime);
   assert.ok((await listing(dashboard)).rows.some((row) => row.title === "An older night"), "same time and size: the kept heading");
 });
+
+test("a file swapped between the list and the heading read gives no heading", { timeout: 120000 }, async (t) => {
+  const s = docsSample(t);
+  const dashboard = await serve(t, s.where.main);
+  const file = path.join(s.where.main, "session-reports", "older-run.md");
+  const other = path.join(path.dirname(s.where.main), "outside docs", "swap.md");
+  put(path.dirname(s.where.main), "outside docs/swap.md", "# Secret\n", 1);
+  const openSync = fs.openSync;
+  let swapped = false;
+  t.mock.method(fs, "openSync", (target, ...more) => {
+    if (!swapped && String(target).endsWith("older-run.md")) { swapped = true; fs.renameSync(other, file); }
+    return openSync(target, ...more);
+  });
+  const list = await listing(dashboard);
+  assert.ok(swapped, "the file was swapped");
+  assert.ok(!list.rows.some((row) => row.title === "Secret"));
+});

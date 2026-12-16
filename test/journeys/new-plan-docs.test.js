@@ -9,8 +9,8 @@
 //   [data-dialog]; a document's text is [data-doc-text]; [data-doc-close] closes a window.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { words, serve } = require("../helpers/new-board-sample");
-const { docsSample, manyNotes, listing, openDocs, rows, titles, put } = require("../helpers/new-docs-sample");
+const { words, serve, patch } = require("../helpers/new-board-sample");
+const { docsSample, manyNotes, listing, openDocs, rows, titles, put, fs, path } = require("../helpers/new-docs-sample");
 
 const CHIPS = { handoff: "Hand-off", night: "Night report", review: "Review" };
 
@@ -61,7 +61,7 @@ test("an opened track shows at most 3 documents of its stories and a way to all 
   assert.match(words(page.$(place)), /Notes and specs/);
   assert.deepEqual(titles(rows(page, place)), s.docs.slice(0, 3).map((one) => one.subject));
   const all = page.$(`${place} [data-docs-all]`);
-  assert.match(words(all), /All 6( documents)?/);
+  assert.equal(words(all), "All 6 documents");
   all.click();
   await page.until(() => rows(page, "[data-dialog]").length === 6, 6000, "the track's 6 documents in a window");
 });
@@ -114,4 +114,28 @@ test("Show all opens the full list 20 at a time, with kind filters, and a row op
   assert.deepEqual(titles(rows(page, "[data-dialog]")), ["Round 1, two fixes asked"]);
   page.$("[data-dialog] [data-doc-open]").click();
   await page.until(() => page.$("[data-doc-text]"), 6000, "the review's text");
+});
+
+test("a hand-off window names the folder the file is really in", { timeout: 120000 }, async (t) => {
+  const s = docsSample(t);
+  const page = await openDocs(t, s.where);
+  rows(page, '[data-docs="all"]')[0].querySelector("[data-doc-open]").click();
+  await page.until(() => page.$("[data-dialog] [data-doc-text]"), 6000, "the hand-off's window");
+  assert.ok(words(page.$("[data-dialog]")).includes(`.trickster/handoffs/${s.building}-builder.md`));
+});
+
+test("a story's target and after screenshots are one Pictures row, and its window shows both", { timeout: 120000 }, async (t) => {
+  const s = docsSample(t);
+  const names = ["20261216090000-0000000a.png", "20261216090100-0000000b.png", "20261216090200-0000000c.png"];
+  const folder = path.join(s.where.store.dir, "pictures");
+  fs.mkdirSync(folder, { recursive: true });
+  for (const name of names) fs.writeFileSync(path.join(folder, name), "png");
+  const at = new Date().toISOString();
+  patch(s.where, s.building, { pictures: ["Target: plan", "After: plan", "A sketch"].map((label, i) => ({ label, at, path: `pictures/${names[i]}` })) });
+  const page = await openDocs(t, s.where);
+  const found = rows(page, '[data-docs="all"]').filter((el) => el.getAttribute("data-kind") === "pictures");
+  assert.deepEqual(titles(found), ["2 screenshots"]);
+  found[0].querySelector("[data-doc-open]").click();
+  await page.until(() => page.$("[data-dialog] img"), 6000, "the pictures window");
+  assert.deepEqual([...page.$$("[data-dialog] img")].map((el) => el.getAttribute("src")), names.slice(0, 2).map((name) => `/api/pictures/${name}`));
 });

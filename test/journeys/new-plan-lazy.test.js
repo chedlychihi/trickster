@@ -4,6 +4,7 @@
 // HOOKS: [data-plan-skeleton] while GET /api/plan is on its way; a failed read says "Could not load the plan · Try again" with [data-retry].
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const { board, words, serve, ask, json, stateOf, fixture, openPage, keyed, patch } = require("../helpers/new-board-sample");
 const { planSample, openPlan, writePlan, track, change, lib } = require("../helpers/new-plan-sample");
 
@@ -149,7 +150,7 @@ test("a failed document read says so for the documents alone, and Try again load
   await page.until(() => page.$('[data-docs="latest"] [data-doc]'), 6000, "the documents after Try again");
 });
 
-test("with 800 stories and 500 documents a document read stays under 200 ms and holds 20 rows", { timeout: 120000 }, async (t) => {
+test("with 800 stories and 500 documents a document read holds 20 rows and reads only their headings, once", { timeout: 120000 }, async (t) => {
   const where = fixture(t);
   change(where, (list) => {
     let next = list;
@@ -159,14 +160,11 @@ test("with 800 stories and 500 documents a document read stays under 200 ms and 
   manyNotes(where.main, 500);
   const dashboard = await serve(t, where.main);
   await stateOf(dashboard);
-  await listing(dashboard); // the first read fills the cache
-  const times = [];
-  let list;
-  for (let n = 0; n < 5; n += 1) {
-    const from = performance.now();
-    list = await listing(dashboard);
-    times.push(performance.now() - from);
-  }
-  assert.deepEqual([list.total, list.rows.length], [500, 20]);
-  assert.ok(Math.min(...times) < 200, `the fastest of five reads took ${Math.round(Math.min(...times))} ms`); // the fastest: load on the machine does not count
+  const opened = t.mock.method(fs, "openSync"); // the dashboard runs in this process
+  const notes = () => opened.mock.calls.filter((call) => /note-\d{3}\.md$/.test(String(call.arguments[0]))).length;
+  const first = await listing(dashboard);
+  assert.deepEqual([first.total, first.rows.length], [500, 20]);
+  assert.equal(notes(), 20, "only the rows sent are opened");
+  await listing(dashboard);
+  assert.equal(notes(), 20, "an unchanged file is not read again");
 });
