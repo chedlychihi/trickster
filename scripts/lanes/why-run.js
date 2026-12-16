@@ -8,7 +8,7 @@ const { spawn, execFile } = require("node:child_process");
 const { chooseCause, limitMs } = require("./why-cause");
 const { allLanes, matches } = require("./plan");
 const { runnerWords, expandLane } = require("./globs");
-const { startedAtSync } = require("../lib/process-start");
+const { startedAtSync, QUERY_MS } = require("../lib/process-start");
 const { isApproved, testParts } = require("./approval");
 
 const flat = (text) => require("../checks/secrets").scrub(text).replace(/\s+/g, " ").trim();
@@ -53,7 +53,7 @@ async function stop(child, folder) {
     const shell = path.join(process.env.SystemRoot || "C:\\Windows", "System32/WindowsPowerShell/v1.0/powershell.exe");
     rows = await new Promise((resolve) => execFile(shell, ["-NoProfile", "-NonInteractive", "-Command",
       "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CreationDate | ConvertTo-Json -Compress"],
-    { windowsHide: true, timeout: 5000, cwd: folder, maxBuffer: 8 * 1024 * 1024 }, (error, stdout) => {
+    { windowsHide: true, timeout: QUERY_MS, cwd: folder, maxBuffer: 8 * 1024 * 1024 }, (error, stdout) => {
       try { resolve(error ? [] : [].concat(JSON.parse(stdout))); } catch { resolve([]); }
     }));
   }

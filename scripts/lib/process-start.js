@@ -90,4 +90,4 @@ const ownStart = () => (own ??= process.platform === "win32"
     return value;
   }));
 
-module.exports = { processStart, ownStart, sameStart, startedAtSync, startsOf };
+module.exports = { processStart, ownStart, sameStart, startedAtSync, startsOf, QUERY_MS };
