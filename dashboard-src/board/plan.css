@@ -21,6 +21,8 @@
 .plan-story-number{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .plan-copy{display:flex;color:var(--muted);opacity:0;padding:2px}
 .plan-story-number:hover .plan-copy,.plan-story-number:focus-within .plan-copy{opacity:1}
+.plan-step[data-state=done],.plan-earlier,.plan-track-story{--stage-done:var(--bg);--stage-done-soft:var(--green)}
+.plan-track-toggle .segs{width:100%}
 .plan-tracks{min-width:0}
 .plan-track{border-radius:var(--r-7)}
 .plan-track[data-open]{background:var(--card)}
