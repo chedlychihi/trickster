@@ -92,4 +92,11 @@ Drafted 16-12 from two Q&A rounds, the critic's 8 findings taken with four owner
 
 ## Critique
 
-1 short route cannot merge: taken, values 5 and "screenshot and review". 2 "looks" undecidable: style files only. 3 `new`/`none` would run the full check: values 1, built-fact files in Touches; `none` kept (owner). 4 Version commit and collect: value 2. 5 no clone override: value 6. 6 ready check not computable: value 4. 7 lane balance source and lost items: value 7. 8 thin Touches: rewritten.
+- 1. A short change could not merge or get a card: taken, value 5 (screenshot and review, owner).
+- 2. "Looks" could not be decided: taken, style files only (owner).
+- 3. `new` and `none` would run the full check: taken, value 1 and Touches; `none` kept (owner).
+- 4. Version commit and collect: taken, value 2.
+- 5. No per-clone override existed: taken, value 6, owner-only (owner).
+- 6. Ready check not computable: taken, value 4.
+- 7. Lane balance had no source and lost items: taken, value 7.
+- 8. Touches too thin: taken, Touches and Rollout rewritten.
