@@ -2,7 +2,7 @@
 // Built only when a section asks; a heading is read once per file time and size (4 KB). The text itself opens through reports.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { reportSources, filesOf, folderOf } = require("./reports");
+const { reportSources, filesOf, folderOf, openChecked } = require("./reports");
 const { PICTURE_NAME } = require("./actions-panel");
 const { shortOf } = require("../story/short");
 
@@ -17,7 +17,8 @@ function headingOf(file, sig) {
   if (kept?.sig === sig) return kept.title;
   let fd, title = "";
   try {
-    fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+    fd = openChecked(path.dirname(file), file)?.fd;
+    if (fd === undefined) return ""; // swapped since the list
     const bytes = Buffer.alloc(HEAD);
     const head = bytes.toString("utf8", 0, fs.readSync(fd, bytes, 0, HEAD, 0));
     title = (/^#{1,6}[ \t]+(.+)$/m.exec(head)?.[1] ?? "").trim().replace(CHIP_WORD, "").slice(0, 200);
@@ -39,10 +40,11 @@ function allDocuments(state) {
     const files = filesOf(store.root, source);
     if (!files.length) return [];
     const folder = folderOf(store.root, source);
+    const shown = path.relative(store.root, source.folder).replace(/\\/g, "/");
     return files.map(({ name, at, size }) => {
       const role = source.id === "handoff" ? /^(\d+)-(.+)\.md$/.exec(name) : null;
       const id = source.id === "spec" ? namer(name) : Number(role?.[1]);
-      return { dir: source.id, name, at, kind: role && /(^|-)reviewer$/.test(role[2]) ? "review" : source.kind, story: known.has(id) ? id : null, file: path.join(folder, name), sig: `${at}:${size}` };
+      return { dir: source.id, name, at, kind: role && /(^|-)reviewer$/.test(role[2]) ? "review" : source.kind, story: known.has(id) ? id : null, path: `${shown}/${name}`, file: path.join(folder, name), sig: `${at}:${size}` };
     });
   });
   for (const item of items) {
@@ -66,7 +68,7 @@ function listDocuments(state, query) {
   const all = allDocuments(state);
   const found = all.filter((one) => (!kind || one.kind === kind) && (!ids || ids.has(one.story)));
   const items = new Map(state.list.items.map((item) => [item.id, item]));
-  const row = ({ dir, name, kind: type, at, story, file, sig, title, pictures }) => ({ dir, name, kind: type, at,
+  const row = ({ dir, name, kind: type, at, story, path: shown, file, sig, title, pictures }) => ({ dir, name, kind: type, at, path: shown,
     title: title ?? (headingOf(file, sig) || name.replace(/\.md$/, "")),
     story: story === null ? null : { id: story, short: shortOf(items.get(story)) }, ...(pictures ? { pictures } : {}) });
   // the goal's latest hand-off and night report ride along, so the open Plan asks once

@@ -34,6 +34,20 @@ function filesOf(root, source) {
   } catch { return []; } // absent or unreadable folders are empty
 }
 
+/** Opens a regular file of `folder`, never a link, and only if it is still the file just looked at: { fd, stat }, else null */
+function openChecked(folder, file) {
+  const real = fs.realpathSync.native(file);
+  const listed = fs.lstatSync(file);
+  if (!inside(folder, real) || !listed.isFile() || listed.isSymbolicLink()) return null;
+  const fd = fs.openSync(real, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+  let kept = false;
+  try {
+    const stat = fs.fstatSync(fd);
+    kept = stat.isFile() && stat.dev === listed.dev && stat.ino === listed.ino && inside(folder, fs.realpathSync.native(file));
+    return kept ? { fd, stat } : null;
+  } finally { if (!kept) fs.closeSync(fd); }
+}
+
 function listReports(root, config) {
   return reportSources(root, config).filter((source) => !source.docs).map((source) => ({ id: source.id, label: source.label, files: filesOf(root, source) })).filter((group) => group.files.length);
 }
@@ -46,12 +60,10 @@ function readReport(root, config, group, name) {
     const source = reportSources(root, config).find((one) => one.id === group);
     if (!source || !filesOf(root, source).some((file) => file.name === name)) return missing;
     const folder = folderOf(root, source);
-    const file = path.join(folder, name), real = fs.realpathSync.native(file);
-    const listed = fs.lstatSync(file);
-    if (!inside(folder, real) || !listed.isFile() || listed.isSymbolicLink()) return missing;
-    fd = fs.openSync(real, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
-    const stat = fs.fstatSync(fd);
-    if (!stat.isFile() || stat.dev !== listed.dev || stat.ino !== listed.ino || !inside(folder, fs.realpathSync.native(file))) return missing;
+    const opened = openChecked(folder, path.join(folder, name));
+    if (!opened) return missing;
+    fd = opened.fd;
+    const { stat } = opened;
     const bytes = Buffer.alloc(Math.min(stat.size, LIMIT));
     let length = 0;
     while (length < bytes.length) {
@@ -67,4 +79,4 @@ function readReport(root, config, group, name) {
   finally { if (fd !== undefined) fs.closeSync(fd); }
 }
 
-module.exports = { listReports, readReport, reportSources, filesOf, folderOf };
+module.exports = { listReports, readReport, reportSources, filesOf, folderOf, openChecked };

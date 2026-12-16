@@ -63,8 +63,8 @@ export function PlanStrip({ plan }) {
         {status === "loading" && <div class="plan-skeleton" data-plan-skeleton role="status" aria-label="Loading the plan"><i /><i /><i /><i /></div>}
         {body?.goal && <div class="plan-goal-column"><section data-plan-goal><h3>Goal</h3><p title={body.goal.title}>{body.goal.text || body.goal.title}</p></section><PlanSteps steps={body.steps || []} />{status && <Latest docs={docs} open={setDoc} />}</div>}
         <PlanTracks tracks={body?.tracks || tracks} open={setDoc} showAll={showAll} />
-        {status && <AllReports docs={docs} open={setDoc} showAll={() => showAll()} />}
       </div>
+      {status && <AllReports docs={docs} open={setDoc} showAll={() => showAll()} />}
       {list && <DocList track={list.track} open={setDoc} onClose={() => setList(null)} />}
       {doc && <DocWindow key={`${doc.dir}/${doc.name}`} doc={doc} onClose={() => setDoc(null)} />}
     </div>

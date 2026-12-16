@@ -2,11 +2,11 @@
 // read-only. Every text is drawn as a string, never as markup.
 import { useLayoutEffect, useState } from "preact/hooks";
 import { Window } from "../shared/Window.jsx";
+import { Icon } from "../shared/Icon.jsx";
 import { StoryNumber } from "./PlanSteps.jsx";
 import { planDate } from "./plan.js";
 
 const KINDS = { handoff: "Hand-off", night: "Night report", spec: "Spec", review: "Review", pictures: "Pictures" };
-const FOLDERS = { handoff: "hand-offs", session: "session-reports", spec: "docs/specs" };
 
 /** One read per url (null: none); `retry` asks again, `more` appends the next page */
 export function useDocs(url) {
@@ -40,7 +40,7 @@ function Row({ doc, open, order }) {
 /** The skeleton or the failure line of a section, else null */
 function waiting(docs, bars = 3) {
   if (docs.loading) return <div class="plan-skeleton doc-skeleton" data-docs-skeleton role="status" aria-label="Loading the documents">{Array.from({ length: bars }, (_, n) => <i key={n} />)}</div>;
-  if (docs.failed) return <p class="plan-error" role="alert">Could not load the documents · <button type="button" class="lk" data-retry onClick={docs.retry}>Try again</button></p>;
+  if (docs.failed) return <p class="doc-failed" role="alert"><Icon name="alert" size={18} /> Could not load the documents · <button type="button" class="lk" data-retry onClick={docs.retry}>Try again</button></p>;
   return null;
 }
 const Empty = ({ children }) => <div class="doc-empty"><b>No reports yet</b><p>{children}</p></div>;
@@ -66,12 +66,12 @@ export function TrackDocs({ track, open, showAll }) {
   const docs = useDocs(`/api/reports?track=${encodeURIComponent(track)}`);
   if (docs.data && !docs.data.total) return null;
   return <section class="plan-docs track-docs" data-docs="track">
-    <div class="doc-head"><h3>Notes and specs</h3>{docs.data && <button type="button" class="lk" data-docs-all onClick={() => showAll(track)}>All {docs.data.total}{docs.data.total > 3 ? " documents" : ""}</button>}</div>
+    <div class="doc-head"><h3>Notes and specs</h3>{docs.data && <button type="button" class="lk" data-docs-all onClick={() => showAll(track)}>All {docs.data.total} document{docs.data.total === 1 ? "" : "s"}</button>}</div>
     {waiting(docs) || docs.data?.rows.slice(0, 3).map((doc) => <Row key={`${doc.dir}/${doc.name}`} doc={doc} open={open} order="short" />)}
   </section>;
 }
 
-const Head = ({ title, onClose, children }) => <div class="doc-window-head"><div><h2>{title}</h2><p>{children}</p></div><button type="button" class="doc-esc" data-doc-close aria-label="Close" onClick={onClose}><kbd>Esc</kbd></button></div>;
+const Head = ({ title, note, onClose, children }) => <div class="doc-window-head"><div><h2>{title}</h2><p>{children}</p></div><div class="doc-window-side">{note}<button type="button" class="doc-esc" data-doc-close aria-label="Close" onClick={onClose}><kbd>Esc</kbd></button></div></div>;
 const Foot = ({ onClose, children }) => <div class="doc-window-foot"><span>{children}</span><button type="button" class="btn" data-doc-close onClick={onClose}>Close</button></div>;
 
 export function DocList({ track, open, onClose }) {
@@ -91,6 +91,9 @@ export function DocList({ track, open, onClose }) {
   </Window>;
 }
 
+/** The leading "+" or "-" of a line in its own span; every part is a text node */
+const marked = (text) => text.split(/^([+-])(?= )/m).map((part, n) => (n % 2 ? <span key={n} class="doc-mark" data-mark={part}>{part}</span> : part));
+
 export function DocWindow({ doc, onClose }) {
   const pictures = doc.pictures;
   const [read, set] = useState({});
@@ -102,10 +105,10 @@ export function DocWindow({ doc, onClose }) {
   }, []);
   const { data, error } = read;
   return <Window label={doc.title} onClose={onClose} doc>
-    <Head title={doc.title} onClose={onClose}><Chip kind={doc.kind} /><span>{pictures ? doc.story.short : `${FOLDERS[doc.dir]}/${doc.name}`}</span><When at={doc.at} /><span class="doc-readonly">Read only</span></Head>
+    <Head title={doc.title} note="Read only" onClose={onClose}><Chip kind={doc.kind} /><span>{pictures ? doc.story.short : doc.path}</span><When at={doc.at} /></Head>
     <div class="doc-window-body">
       {pictures ? pictures.map((one) => <figure key={one.name} class="doc-picture"><img src={`/api/pictures/${encodeURIComponent(one.name)}`} alt={one.label} /><figcaption>{one.label}</figcaption></figure>)
-        : error ? <p class="plan-error" role="alert">{error}</p> : data ? <pre data-doc-text tabindex="0">{data.text}</pre> : <div class="plan-skeleton" role="status" aria-label="Loading the document"><i /><i /><i /></div>}
+        : error ? <p class="plan-error" role="alert">{error}</p> : data ? <pre data-doc-text tabindex="0">{marked(data.text)}</pre> : <div class="plan-skeleton" role="status" aria-label="Loading the document"><i /><i /><i /></div>}
     </div>
     <Foot onClose={onClose}>{pictures ? "Pictures only" : data ? `Text only, nothing in it runs. ${(data.size / 1024).toFixed(1)} KB${data.truncated ? ", cut at 200 KB" : ""}` : "Text only, nothing in it runs."}</Foot>
   </Window>;
