@@ -21,7 +21,7 @@ Failure and recovery:
 - 1. CI is red after a push that ran only new tests 2. the fix goes to the same branch 3. the next push is checked the same way → test: one-proof
 - 1. a change marked short touches logic 2. the route is refused with the file named 3. it continues on the normal route → test: short-route
 Another person or machine:
-- 1. a project with no CI 2. the local check stays as the project set it, and says why → test: one-proof
+- 1. a project with no CI 2. `new` and `none` act as `touched`, and the output says why → test: one-proof
 - 1. a clone with its own profile settings 2. the knobs apply to that clone only → test: short-route
 Leaving and off:
 - 1. a profile sets the old values (`touched`, short route `off`, part limit 0) 2. behaviour is as before this spec → test: short-route
@@ -56,7 +56,7 @@ Owner decisions (16-12, not asked again): all four parts are in; a part is one c
 Threat model: a sloppy agent never forges. A faster route must not let an unchecked change reach main: the required CI check, one independent review and the merge gate stay. Safety-gate, `runtime.protected` and risky paths never take the short route. Only the owner loosens a knob.
 
 1. Before a push. `builderCheck` gains `new` (only the test files the branch added or changed, plus their built fact) and `none` (no run; the built fact needs only the commit), next to `related`, `touched`, `all`. Unless the base's `prGate.ci` is `github`, both act as `touched` and the output says why. Recommended: light `new`, normal `new`, turbo `new`, night `related`. Accepted cost: unchanged affected tests get no Windows run before merge.
-2. One run per tree. On GitHub, after review `codex collect` runs only the tests-failed-first stage and what `builderCheck` says, then commits. A Version commit that changes only the version files, on a parent whose check is green, gets a run whose plan job passes the required check without running lanes (`one-check-per-merge.md`). The parent run records its own base (the plan job is named `plan <base ref> <base sha>`), because GitHub reads a run's pull request live.
+2. One run per tree. On GitHub, after review `codex collect` runs only the tests-failed-first stage and what `builderCheck` says, then commits. A Version commit that changes only the version files, on a parent whose check is green, gets a run whose plan job passes the required check without running lanes (`one-check-per-merge.md`). Each run records the base it tested in a plan step named `base <ref> <sha>` (the merge ref's first parent), because GitHub reads a run's pull request live. Lanes are skipped only when the parent's successful job has that exact step, with a 40-hex sha, equal to this run's; missing, other or push-event form runs the lanes, so a workflow without the step runs them until `trickster update --workflow`.
 3. The sheet. A spec gets `## Parts`, a table `| Part | One concern | Build items |` with a whole number of items. It is shown in the agreeing Q&A round with the edge cases (`## User journeys`), design and reuse (`## Design probe`, a `**Reuse:**` line) and screens (`Targets:` or "no screens").
 4. Ready check. `trickster story spec-ready <id>` lists all failures at once: a part over `partItems` (the count and limit of the night plan's `buildItems`); a screen spec without a confirmed `Targets:` line; no `## Parts`. Specs agreed before this ships pass. Lane approval and Codex eligibility are reported as warnings from the spec's file list, not stops: neither is certain before the card (#970 keeps the card-save checks). The knob `specReady` says whether the failures stop.
 5. Short route. It extends the `tiny` route (already no test-writer, no critic). `shortRoute`: `looks` (every changed file matches the style globs, `ui.styleFiles`, default `**/*.{css,scss}`), `small` (also tiny's own limit, `tinyMaxLines` changed lines outside tests), `ask` (the owner picks per story at spec-ready) or `off`. A looks change needs no "Tests first" commit: merge checks the diff against the globs with the base branch's config, requires the screenshot check for a screen and one card review. A diff outside them is refused naming the file, and needs tests-first and the normal route.
@@ -95,7 +95,7 @@ Config: `work.profiles.<name>` gains `shortRoute`, `partItems`, `laneMinutes`; `
 
 ## Test plan
 
-Journey one-proof (`test/journeys/one-proof.test.js`): each `builderCheck` value runs exactly its files; without base `prGate.ci: github`, `new` and `none` act as `touched`; collect runs no extra lane; a version-only commit passes the required check without lanes only with its parent's own workflow green on the same base. Cheap gates still run.
+Journey one-proof (`test/journeys/one-proof.test.js`): each `builderCheck` value runs exactly its files; without base `prGate.ci: github`, `new` and `none` act as `touched`; collect runs no extra lane; a version-only commit passes the required check without lanes only with its parent's own workflow green on the same base. Cheap gates still run. Main moved after the parent run, while the API shows the new base: the lanes run.
 Journey ready-check (`test/journeys/ready-check.test.js`): all failures listed together, an old agreed spec passes, `warn` passes them.
 Journey short-route (`test/journeys/short-route.test.js`): each `shortRoute` value, a non-style file refused at merge, the base's globs judge, gate and risky paths never short, clone overrides refused to agents, the old values.
 Rule tests: the knob schema and defaults; `tests balance` on recorded job times.
@@ -114,5 +114,9 @@ Part A implemented 16-12 on `feature/a-973-faster-changes`, after failing tests 
 - 6. Ready check not computable: taken, value 4.
 - 7. Lane balance had no source and lost items: taken, value 7.
 - 8. Touches too thin: taken, Touches and Rollout rewritten.
+- 9. The tested base can be newer than the event's base: taken, value 2 (a plan step records the merge ref's first parent).
+- 10. No matching rule for the recorded base: taken, value 2.
+- 11. Code and tests still trust the live base: taken, Test plan (main moved).
+- 12. The no-CI journey contradicted value 1: taken, User journeys.
 Owner: agreed 16-12, values 2d7375cd, main c761f2299
 Checked: 16-12 at main c761f2299, safety rules only tighten; owner agreed in chat 16-12
