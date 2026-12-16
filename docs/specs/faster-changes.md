@@ -118,5 +118,4 @@ Part A implemented 16-12 on `feature/a-973-faster-changes`, after failing tests 
 - 10. No matching rule for the recorded base: taken, value 2.
 - 11. Code and tests still trust the live base: taken, Test plan (main moved).
 - 12. The no-CI journey contradicted value 1: taken, User journeys.
-Owner: agreed 16-12, values 2d7375cd, main c761f2299
-Checked: 16-12 at main c761f2299, safety rules only tighten; owner agreed in chat 16-12
+Owner: agreed 16-12, values c67344b1, main dc70b6024
