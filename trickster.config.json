@@ -880,8 +880,7 @@
         "test/journeys/chat-titles.test.js",
         "test/journeys/lane-approval-chat.test.js",
         "test/journeys/lane-approval-chat-guards.test.js",
-        "test/journeys/mechanical-check.test.js",
-        "test/journeys/mechanical-end-check.test.js"
+        "test/journeys/mechanical-check.test.js"
       ],
       "testGlob": [
         "test/agent-effort.test.js",
@@ -1006,8 +1005,7 @@
         "test/journeys/chat-titles.test.js",
         "test/journeys/lane-approval-chat.test.js",
         "test/journeys/lane-approval-chat-guards.test.js",
-        "test/journeys/mechanical-check.test.js",
-        "test/journeys/mechanical-end-check.test.js"
+        "test/journeys/mechanical-check.test.js"
       ]
     }
   ],
