@@ -91,6 +91,7 @@ the watch exits once, then stays silent when restarted; knob 0; the watcher stop
 - 6 taken: the quiet rule; background by age; long-run for agents and the status line are out.
 - 7 taken: line example, exit codes, knob range and profile, command cut and scrubbed.
 - 8 taken: readers, old test and five test lines added.
+Owner: agreed 17-12, values 4c3c7365, main c1385babd
 
 ## Status
 Draft, critic folded in. Owner: 10 minutes, a profile knob (17-12).
