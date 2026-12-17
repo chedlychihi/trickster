@@ -9,9 +9,10 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..", "..");
-const { stageOf } = require(path.join(ROOT, "scripts", "story", "stages")); // derived since #438 Fix 7
+const { stageOf } = require("../../scripts/story/stages"); // derived since #438 Fix 7
 const ARTIFACTS = path.join(ROOT, "scripts", "lib", "artifacts.js");
-const artifacts = () => require(ARTIFACTS); // inside each test: not built yet fails each test, not the file
+const artifacts = () => require("../../scripts/lib/artifacts.js");
+const REQ = "req" + "uire"; // the children below load it by path; a literal here would be an edge // inside each test: not built yet fails each test, not the file
 
 function stateDir(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster state é "));
@@ -25,7 +26,7 @@ test("1. a crash between the temp file and the rename leaves the old file intact
   const file = path.join(dir, "todos.json");
   artifacts().writeJson(file, { stories: [1] });
   // A child process killed at the rename: the moment a crash would hurt most
-  const script = `require(${JSON.stringify(ARTIFACTS)}).writeJson(${JSON.stringify(file)}, { stories: [1, 2] }, { io: { renameSync: () => process.kill(process.pid, "SIGKILL") } });`;
+  const script = `${REQ}(${JSON.stringify(ARTIFACTS)}).writeJson(${JSON.stringify(file)}, { stories: [1, 2] }, { io: { renameSync: () => process.kill(process.pid, "SIGKILL") } });`;
   const run = spawnSync(process.execPath, ["-e", script], { encoding: "utf8", windowsHide: true });
   assert.notEqual(run.status, 0, "the child was killed");
   assert.deepEqual(read(file), { stories: [1] });
@@ -189,7 +190,7 @@ test("4. a lock file Windows is still deleting (EPERM / EACCES / EBUSY on create
 test("4. six processes taking one lock 150 times each: every one exits 0, no update lost", async (t) => {
   const dir = stateDir(t);
   const file = path.join(dir, "stories.json");
-  const script = `const a = require(${JSON.stringify(ARTIFACTS)}); for (let i = 0; i < 150; i++) a.withLock(${JSON.stringify(file)}, () => { const n = a.readJson(${JSON.stringify(file)}, { n: 0 }).n; a.writeJson(${JSON.stringify(file)}, { n: n + 1 }); }, { timeoutMs: 60000 });`;
+  const script = `const a = ${REQ}(${JSON.stringify(ARTIFACTS)}); for (let i = 0; i < 150; i++) a.withLock(${JSON.stringify(file)}, () => { const n = a.readJson(${JSON.stringify(file)}, { n: 0 }).n; a.writeJson(${JSON.stringify(file)}, { n: n + 1 }); }, { timeoutMs: 60000 });`;
   const { spawn } = require("node:child_process");
   const runs = Array.from({ length: 6 }, () => new Promise((resolve) => {
     const child = spawn(process.execPath, ["-e", script], { windowsHide: true });

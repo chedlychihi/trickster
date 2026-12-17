@@ -2,7 +2,7 @@
 const { cleanState } = require("../lib/retention");
 const { isApproved, approve, testParts } = require("./approval");
 const { DEFAULT_CHECK, unapprovedLanes, unapprovedText, configChanges, screenshotCommand } = require("./unapproved");
-const { changedFiles, checkPlan } = require("./plan");
+const { allLanes, changedFiles, checkPlan, reachLines } = require("./plan");
 const { cacheFor, runCachedLane, subset } = require("./cache");
 const { runLane } = require("./runner");
 const { batches, inBatches } = require("./schedule");
@@ -104,7 +104,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const profile = opts.light && !opts.shown ? require("../ship/profile-gate").printAt(ctx, { base: opts.base, story: opts.story, files: () => files }) : null; // #677 P9 (ship prints its own)
     if (isEndCheck(opts) && !(await staticGreen(ctx, opts))) { reason = "static checks"; return { code, sha: before.sha, lanes: names }; } // #904
     const configLanes = configChanges(ctx.root, base, ctx.config);
-    const plan = checkPlan(ctx.config, files, { ...opts, configLanes });
+    const plan = checkPlan(ctx.config, files, { ...opts, configLanes, reach: require("./helper-reach").helperReach(ctx.root, allLanes(ctx.config)) }); reachLines(plan).forEach((line) => console.log(line));
     const unapproved = unapprovedLanes(ctx, { ...opts, plan });
     left = leaveOut(ctx, opts, plan, unapproved); // #904: GitHub CI runs these
     if (unapproved.length && !left.length) {

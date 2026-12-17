@@ -26,7 +26,7 @@ const { ROOT, project, minimalConfig } = require("../helpers/project");
 const { NAMES, run, both } = require("../helpers/ci-clock");
 
 const T = { timeout: 120000 };
-const lib = (...parts) => require(path.join(ROOT, ...parts));
+const lib = (...parts) => require("../../" + path.posix.join(...parts));
 const G = () => lib("scripts", "lanes", "check-github.js");
 const SHA = "a".repeat(40);
 const REPO = "acme/shop";

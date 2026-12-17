@@ -10,7 +10,7 @@ const ROOT = path.join(__dirname, "..");
 const budgetFile = path.join(__dirname, "helpers", "fixture-budget.js");
 const load = () => {
   assert.ok(fs.existsSync(budgetFile), "test/helpers/fixture-budget.js is missing (spec value 7)");
-  return require(budgetFile);
+  return require("./helpers/fixture-budget.js");
 };
 
 test("counts project( call sites in code, not in comments or strings", { timeout: 30000 }, () => {

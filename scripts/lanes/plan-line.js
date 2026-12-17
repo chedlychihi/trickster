@@ -3,7 +3,7 @@
 // scan, tests-first, rule churn) as the one-job form does, so a red gate makes the plan, and with it every result job, red.
 // Refusals throw.
 const { DEFAULT_CHECK, configChanges } = require("./unapproved");
-const { changedFiles, checkPlan } = require("./plan");
+const { allLanes, changedFiles, checkPlan, reachLines } = require("./plan");
 const { cheapGates } = require("../checks/cheap-gates");
 
 const { partNames } = require("./lane-parts");
@@ -27,7 +27,9 @@ function planLine(ctx, opts = {}) {
   let clean;
   try { clean = cheapGates(ctx, changed, { base }); } finally { console.log = log; }
   if (!clean) throw new Error("the cheap gates are red (secret scan, tests-first or rule churn): see above");
-  const plan = checkPlan(config, all ? [] : changed, { all, noPost: true, configLanes: configChanges(root, base, config) });
+  const plan = checkPlan(config, all ? [] : changed, { all, noPost: true, configLanes: configChanges(root, base, config),
+    reach: require("./helper-reach").helperReach(root, allLanes(config)) });
+  for (const line of reachLines(plan)) console.error(line);
   if (!plan.lanes.length) throw new Error("no lane selected: the plan is empty");
   const bad = require("./plan").allLanes(config).find((lane) => lane.name === "_all" || !SAFE.test(lane.name));
   if (bad) throw new Error(`lane name ${JSON.stringify(bad.name)} must match [A-Za-z0-9._-]+`);

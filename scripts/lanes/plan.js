@@ -60,7 +60,7 @@ function partLane(available, name) {
   return lane && lane.testGlob && lane.parts >= part.n && part.n > 1 ? { ...lane, name, part } : null;
 }
 
-function makePlan(config, files, { all = false, lane, light = false, configLanes = null } = {}) {
+function makePlan(config, files, { all = false, lane, light = false, configLanes = null, reach = null } = {}) {
   const available = allLanes(config);
   const part = lane && !available.some((item) => item.name === lane) ? partLane(available, lane) : null;
   if (lane && !part && !available.some((item) => item.name === lane)) throw new Error(`no lane ${lane}`);
@@ -69,9 +69,14 @@ function makePlan(config, files, { all = false, lane, light = false, configLanes
   if (all) return { lanes: available, noCache: config.releaseRunsAll !== false };
   if (lane) return { lanes: available.filter((item) => item.name === lane), noCache: false };
   if (light && files.length && files.every((file) => isDocs(file, config))) return { lanes: [], noCache: false, docsOnly: true };
-  const selected = new Set(), forced = new Set();
+  const selected = new Set(), forced = new Set(), skipped = [], kept = [];
   for (const file of files) {
-    const covered = available.filter((item) => matches(file, item.files));
+    let covered = available.filter((item) => matches(file, item.files));
+    const hit = reach?.(file); // #710: a helper edit selects only the lanes whose tests reach it
+    if (hit?.lanes.length) {
+      skipped.push({ file, opaque: hit.opaque, lanes: covered.filter((item) => !hit.lanes.includes(item.name)).map((item) => item.name) });
+      covered = covered.filter((item) => hit.lanes.includes(item.name));
+    } else if (hit) kept.push(hit.reason);
     for (const item of covered) selected.add(item.name);
     if (file === "trickster.config.json") {
       for (const name of configLanes || available.map((item) => item.name)) selected.add(name);
@@ -87,7 +92,8 @@ function makePlan(config, files, { all = false, lane, light = false, configLanes
   // #228: the fallback lane (the full suite) runs last, so a red area lane stops the ship before it
   const lanes = available.filter((item) => selected.has(item.name));
   return { lanes: [...lanes.filter((item) => item.name !== config.fallbackLane), ...lanes.filter((item) => item.name === config.fallbackLane)],
-    noCache: false, forced: [...forced], empty };
+    noCache: false, forced: [...forced], empty, kept,
+    notSelected: skipped.map((row) => ({ file: row.file, opaque: row.opaque, lanes: row.lanes.filter((name) => !selected.has(name)) })).filter((row) => row.lanes.length) };
 }
 
 // An affected-lane CI check runs every lane when no glob matches, rather than only the configured fallback.
@@ -101,4 +107,8 @@ function checkPlan(config, files, opts) {
   return plan;
 }
 
-module.exports = { matches, allLanes, changedFiles, mergeBase, makePlan, checkPlan };
+/** The lines that say what a helper edit left out or kept (#710) */
+const reachLines = (plan) => [...(plan.notSelected || []).map((row) => `not selected: ${row.lanes.join(", ")} (${row.opaque?.length ? `${row.opaque.join(", ")} cannot say what it loads` : `no test reaches ${row.file}`})`),
+  ...(plan.kept || []).map((why) => `every lane the globs select runs: ${why}`)];
+
+module.exports = { reachLines, matches, allLanes, changedFiles, mergeBase, makePlan, checkPlan };
