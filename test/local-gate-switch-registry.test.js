@@ -64,7 +64,7 @@ test("the table refuses a row named after a gate that is not switchable (secret 
 test("an extension cannot add a row: the config check refuses a switch kind and the table has no other source", () => {
   const { SWITCHES } = switches();
   const { validateConfig } = require("../scripts/lib/config");
-  assert.deepEqual(SWITCHES.map((one) => one.name).filter((name) => !["localGate", "approvalCarry", "behindOk", "dashboardStart"].includes(name)), [], "the table has localGate, approvalCarry, behindOk and dashboardStart only");
+  assert.deepEqual(SWITCHES.map((one) => one.name).filter((name) => !["localGate", "approvalCarry", "behindOk", "dashboardStart", "autoMerge", "nightRun"].includes(name)), [], "the table has localGate, approvalCarry, behindOk, dashboardStart, autoMerge and nightRun only");
   assert.notEqual(validateConfig({ version: 9, trickster: "1.0.0", extensions: [{ kind: "switch", name: "mine" }] }).join("\n"), "");
 });
 
@@ -156,4 +156,17 @@ test("the table has dashboardStart (#259): onoff, default on, owner, read by hoo
   assert.ok(row, "a dashboardStart row");
   assert.deepEqual([row.type, row.default, row.owner, row.reader], ["onoff", "on", true, ["scripts/hooks/setup-check.js"]]);
   assert.equal(NOT_SWITCHABLE.includes("dashboardStart"), false);
+});
+
+test("the table has autoMerge and nightRun (#978): owner switches, default off, read by ship/auto-merge.js; nightRun takes HH:MM or off", { timeout: 120000 }, () => {
+  const { SWITCHES, NOT_SWITCHABLE, parseValue } = switches();
+  for (const [name, type] of [["autoMerge", "onoff"], ["nightRun", "time"]]) {
+    const row = SWITCHES.find((one) => one.name === name);
+    assert.ok(row, `a ${name} row`);
+    assert.deepEqual([row.type, row.default, row.owner, row.reader], [type, "off", true, ["scripts/ship/auto-merge.js"]]);
+    assert.equal(NOT_SWITCHABLE.includes(name), false);
+  }
+  const night = SWITCHES.find((one) => one.name === "nightRun");
+  assert.equal(parseValue(night, "06:30"), "06:30");
+  for (const bad of ["24:00", "6:30", "06:60", "late"]) assert.throws(() => parseValue(night, bad), /nightRun takes HH:MM/, bad);
 });

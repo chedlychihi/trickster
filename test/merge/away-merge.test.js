@@ -1,5 +1,5 @@
 // #813 (docs/specs/work-profiles.md, values 8-10): what merges while away. `work.awayMerge` (any, train, none) comes from
-// the base's config only; away also asks for an approval at the PR head, trickster.autoMerge, no config or workflow
+// the base's config only; away also asks for an approval at the PR head, the autoMerge switch, no config or workflow
 // change and the main conversation; an away whose time ran out holds everything. Same fixtures as the merge trains
 // (test/helpers/merge-train.js, github-train.js). `train` on both routes: journeys/github-merge-train-frame.test.js #22
 // and merge-train-lock.test.js. Each refusal is followed by the one change that lets the same merge through.
@@ -12,11 +12,12 @@ const { ROOT, gitIn } = require("../helpers/project");
 const { train, say } = require("../helpers/merge-train");
 const { gtrain } = require("../helpers/github-train");
 const { put, read } = require("../helpers/ship");
+const { autoMergeOn } = require("../helpers/switch");
 
 const T = { timeout: 300000 };
 const goAway = (p, ms = 3600e3) => { p.git("config", "--local", "trickster.mode", "away"); p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + ms).toISOString()); };
 const comeBack = (p) => { for (const key of ["trickster.mode", "trickster.awayUntil"]) p.git("config", "--local", "--unset", key); };
-const autoMerge = (p) => p.git("config", "--local", "trickster.autoMerge", "true");
+const autoMerge = autoMergeOn;
 const single = (p, number, env = {}) => p.run("merge", [String(number)], { env: { ...p.env, ...env } });
 const merges = (p, number) => { const run = single(p, number); assert.equal(run.status, 0, say(run)); assert.equal(p.states()[number], "MERGED"); };
 const held = (p, number, why, env) => { const run = single(p, number, env); assert.equal(run.status, 1, `${why}: ${say(run)}`); assert.notEqual(p.states()[number], "MERGED", why); return say(run); };
@@ -58,7 +59,7 @@ test("away, any (the default): merge <pr> needs trickster.autoMerge, an approval
   const p = train(t, [{ story: { approved: false } }]);
   goAway(p);
   p.fact(1, "approved", "reviewer", { sha: p.heads[0] });
-  held(p, 1, "without trickster.autoMerge");
+  held(p, 1, "without the autoMerge switch");
   autoMerge(p);
   held(p, 1, "for a subagent", SUBAGENT);
   addTo(p, 1, "A/more.txt", "after the review\n");

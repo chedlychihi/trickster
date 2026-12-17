@@ -238,13 +238,13 @@ test("a subagent's `work` only prints: a profile or away change is refused and w
   assert.equal(print.status, 0, print.stderr);
 });
 
-test("guard: a subagent's `trickster work <change>` and writes of trickster.work or trickster.autoMerge are blocked", { timeout: 120000 }, (t) => {
+test("guard: a subagent's `trickster work <change>` and writes of trickster.work are blocked", { timeout: 120000 }, (t) => {
   const p = owned(t);
   const guard = (command) => spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "fact-guard.js")], { cwd: p.main, input: JSON.stringify({ cwd: p.main, agent_id: "a1", tool_name: "Bash", tool_input: { command } }), encoding: "utf8", windowsHide: true, env: env(p), timeout: 60000 }).status;
   assert.equal(guard("trickster work"), 0, "printing passes");
   assert.equal(guard("git config --get trickster.base"), 0, "another key passes");
   for (const command of ["trickster work turbo", "trickster work --away off", "trickster.cmd work night", "node bin/trickster.js work --away open",
-    "git config trickster.work turbo", "git config --local trickster.autoMerge true", 'git config "trickster.auto""Merge" true',
+    "git config trickster.work turbo",
     "trickster work --checks github", "git config --local trickster.builderCheckOn github"]) {
     assert.equal(guard(command), 2, command);
   }

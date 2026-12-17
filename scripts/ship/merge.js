@@ -139,10 +139,11 @@ function redGate(ctx, story, pr, error) {
 
 async function main(args, cwd = process.cwd(), cause) {
   if (args[0] === "--train") return require("./train").main(args.slice(1), cwd);
-  const wait = !args.includes("--no-wait");
-  args = args.filter((one) => one !== "--no-wait");
-  if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr> [--no-wait] | merge --train [--max <n>]: name the PR number");
+  const wait = !args.includes("--no-wait"), auto = args.includes("--auto");
+  args = args.filter((one) => one !== "--no-wait" && one !== "--auto");
+  if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr> [--no-wait] [--auto] | merge --train [--auto] [--max <n>]: name the PR number");
   const ctx = context(cwd);
+  if (auto) require("./auto-merge").enabled(ctx); // #978: the owner's switch, before any repository work
   AM.early(ctx); // away's time up
   const repo = requireRepo(ctx);
   const lock = await mergeLock(ctx.root, `#${args[0]}`);
@@ -164,7 +165,8 @@ async function main(args, cwd = process.cwd(), cause) {
     if (route.skipped) console.log("local gate: off, skipped for this PR (config, workflow or risky path); the required check decides");
     const plain = gate; // #957: what a merge waits for follows the systems `pr` runs
     gate = CS.atMerge(ctx.root, repo, plain, base);
-    const got = ready(ctx, gate, repo, pr, { ...route, wait, show: true, approved: away }), { checks, story, store } = got;
+    const got = ready(ctx, gate, repo, pr, { ...route, wait, show: true, approved: away || auto }), { checks, story, store } = got;
+    if (auto) require("./auto-merge").mayMerge(ctx, gate, pr, got); // #978: config and workflow PRs always, a risky PR by day wait
     require("./proof").prepare(gate, route, got);
     gate = requiring(gate, added = got.added);
     cause.story = story?.id;
@@ -202,6 +204,7 @@ async function main(args, cwd = process.cwd(), cause) {
     } else require("./proof").finalLocal(ctx, gate, repo, pr, head, judged, checks);
     if (story) settleAtHead(ctx, store, story, pr, got.carry); // for the record: nothing reads it here
     require("./proof").mark(ctx, pr.number, gate.proof, gate.proofSha || head);
+    if (auto) require("./auto-merge").mayMerge(ctx, gate, pr, got); // #978: the night run may have lapsed during the CI wait
     mergePr(ctx, repo, pr, head); CI.recordMerge(ctx, repo, pr); // #866
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);
