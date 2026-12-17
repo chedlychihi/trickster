@@ -1,0 +1,113 @@
+// Ready check (docs/specs/faster-changes.md values 3 and 4, story #987), journey ready-check: the spec-ready command lists
+// everything that would stop a build at once (the `## Parts` sheet against `partItems`, a screen spec's confirmed Targets), the
+// owner fixes it in the same round; a spec agreed before passes; `specReady: warn` lets the failures through.
+// Story #1 is a Feature on feature/x, checked out in the project's worktree. Real CLI and hook.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { inbox, story } = require("../helpers/inbox-work");
+const { readySpec, critic, specText, start } = require("../helpers/spec-ready");
+
+const BRANCH = "feature/x";
+const PIC = "docs/specs/pictures/ready-1.png";
+const UI = { screenshotLane: { command: "node screens.js", url: "http://localhost:1" }, uxReviewer: false, files: ["src/**/*.html"] };
+const SCREEN = "- `src/cart.html`";
+const sheet = (...items) => ["| Part | One concern | Build items |", "|---|---|---|", ...items.map((count, at) => `| ${"ABCD"[at]} | Concern ${"ABCD"[at]} | ${count} |`)].join("\n");
+
+/** A project with story #1 and its critic's fact; p.spec(options) commits the spec (no Owner line unless `owner`) */
+function scene(t, knobs) {
+  const p = inbox(t, [story(1, { kind: "feature", link: { branch: BRANCH } })], { config: { ui: UI, ...(knobs ? { work: { profiles: { normal: knobs } } } : {}) } });
+  fs.mkdirSync(path.join(p.main, path.dirname(PIC)), { recursive: true });
+  fs.writeFileSync(path.join(p.main, PIC), "picture é");
+  const hash = p.git("hash-object", PIC).trim().slice(0, 7);
+  p.git("add", "--", PIC);
+  p.git("commit", "-q", "-m", "picture");
+  p.git("-C", p.wt, "merge", "-q", "--ff-only", "main");
+  const draft = readySpec(p, 1, { branch: BRANCH, critique: false });
+  assert.equal(critic(p, draft, { findings: 1 }).status, 0);
+  /** `targets`: "confirmed" | "unconfirmed" | null; `parts`: see specText */
+  p.spec = ({ targets = null, owner = null, parts } = {}) => {
+    let text = specText(1, { at: draft.sha.slice(0, 9), owner, parts });
+    if (targets) text = text.replace("Not included: a dashboard view", `$&\nTargets: ${PIC}@${hash}${targets === "confirmed" ? " (owner confirmed); on 17-12" : ""}`);
+    return readySpec(p, 1, { branch: BRANCH, text });
+  };
+  p.ready = (...args) => { const done = p.cli(["spec-ready", "1", ...args]); return { status: done.status, text: `${done.stdout}${done.stderr}` }; };
+  p.file = path.join(p.wt, "docs", "specs", "ready-1.md");
+  p.head = () => p.git("-C", p.wt, "rev-parse", "HEAD").trim();
+  return p;
+}
+/** One line of the output holds every pattern: the wording is free, what it names is not */
+const names = (text, ...patterns) => assert.ok(text.split("\n").some((line) => patterns.every((one) => one.test(line))), `no line with ${patterns.join(" ")} in:\n${text}`);
+/** `--agreed` refused: no Owner line, no commit, no fact */
+function refused(p, ...patterns) {
+  const before = p.head();
+  const done = p.ready("--agreed");
+  assert.notEqual(done.status, 0, done.text);
+  names(done.text, ...patterns);
+  assert.equal(p.head(), before, "no commit");
+  assert.doesNotMatch(fs.readFileSync(p.file, "utf8"), /^Owner:/m);
+  assert.doesNotMatch(p.facts(), /"spec-agreed"/);
+  return done;
+}
+
+test("ready-check: every failure is listed at once and stops the yes; fixed in the same round, the spec is agreed", { timeout: 300000 }, (t) => {
+  const p = scene(t);
+  p.spec({ parts: { Touches: SCREEN, Parts: sheet(5, 4, 6) } });
+  const first = p.ready();
+  assert.equal(first.status, 1, first.text);
+  for (const done of [first, refused(p, /Targets/)]) {
+    names(done.text, /\bA\b/, /\b5\b/, /\b4\b/);
+    names(done.text, /\bC\b/, /\b6\b/, /\b4\b/);
+    names(done.text, /Targets/);
+  }
+  names(first.text, /Owner: agreed/);
+  names(first.text, /^warning: /, /Codex/); // a screen job: named now, never a stop
+
+  p.spec({ targets: "unconfirmed", parts: { Touches: SCREEN, Parts: sheet(4, 4) } });
+  refused(p, /Targets/);
+
+  p.spec({ targets: "confirmed", parts: { Touches: SCREEN, Parts: sheet(4, 4) } });
+  const agreed = p.ready("--agreed");
+  assert.equal(agreed.status, 0, agreed.text);
+  assert.match(fs.readFileSync(p.file, "utf8"), /^Owner: agreed /m);
+});
+
+test("ready-check: a spec agreed before passes without a sheet; a new one with no or an unreadable ## Parts table is refused", { timeout: 300000 }, (t) => {
+  const p = scene(t);
+  p.spec({ owner: "agreed", parts: { Touches: SCREEN, Parts: null } }); // no sheet, a screen file, no Targets line
+  const old = p.ready();
+  assert.equal(old.status, 0, old.text);
+  assert.equal(start(p, "test-writer", 1, BRANCH).blocked, false, "old agreed specs go on");
+
+  for (const bad of [null, "- A: the change, 2 items", sheet("three"), sheet(1.5), "| Part | One concern |\n|---|---|\n| A | The change |"]) {
+    p.spec({ parts: { Parts: bad } });
+    const listed = p.ready();
+    assert.equal(listed.status, 1, `${bad}: ${listed.text}`);
+    names(listed.text, /## Parts/);
+    refused(p, /## Parts/);
+  }
+});
+
+test("ready-check: specReady warn prints every failure and lets the yes through", { timeout: 300000 }, (t) => {
+  const p = scene(t, { specReady: "warn" });
+  p.spec({ parts: { Touches: SCREEN, Parts: sheet(5) } });
+  const done = p.ready("--agreed");
+  assert.equal(done.status, 0, done.text);
+  names(done.text, /warning:/, /\bA\b/, /\b5\b/, /\b4\b/);
+  names(done.text, /warning:/, /Targets/);
+  assert.match(fs.readFileSync(p.file, "utf8"), /^Owner: agreed /m);
+});
+
+test("ready-check: the clone's partItems is the limit", { timeout: 300000 }, (t) => {
+  const p = scene(t, { partItems: 2 });
+  p.spec({ parts: { Parts: sheet(2, 3) } });
+  refused(p, /\bB\b/, /\b3\b/, /\b2\b/);
+});
+
+test("ready-check: partItems 0 sets no limit", { timeout: 300000 }, (t) => {
+  const p = scene(t, { partItems: 0 });
+  p.spec({ parts: { Parts: sheet(9) } });
+  const done = p.ready("--agreed");
+  assert.equal(done.status, 0, done.text);
+});

@@ -13,6 +13,7 @@ const { v4Parts, v4Text, commitSpec, cardFile } = require("./probe-spec");
 const HOOK = path.join(ROOT, "scripts", "hooks", "agents-status.js");
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const VALUES = "1. A value.\n2. A second value.";
+const PARTS = "| Part | One concern | Build items |\n|---|---|---|\n| A | The change | 1 |"; // #987: a new spec has its sheet
 const hash8 = (body) => crypto.createHash("sha256").update(String(body).replace(/\s+/g, " ").trim()).digest("hex").slice(0, 8);
 
 /** The text of `## Critique`: header, one line per finding, the Owner line; `owner`: "agreed" | "unattended" | null (no line) */
@@ -21,9 +22,11 @@ function critiqueOf({ at, findings = ["a finding → Spec value 1"], count = fin
   return [`Critic: spec-reviewer ${date} at ${at}, ${count} findings`, ...findings.map((one) => `- ${one}`), ...(line ? [line] : [])].join("\n");
 }
 
-/** A valid spec v4 naming story `id`; critique: false leaves the section out (a draft); `at`: the sha9 of the critic's commit; `parts`: other sections' bodies */
+/** A valid spec v4 naming story `id`; critique: false leaves the section out (a draft); `at`: the sha9 of the critic's commit; `parts`: other sections' bodies (`Parts: null` drops the sheet) */
 function specText(id, { critique = true, at = "0".repeat(9), values = VALUES, parts = {}, ...rest } = {}) {
   const sections = v4Parts({ "Spec values": values, ...parts });
+  const sheet = parts.Parts === undefined ? PARTS : parts.Parts;
+  if (sheet !== null) sections.splice(sections.findIndex(([name]) => name === "Spec values"), 0, ["Parts", sheet]);
   if (critique) sections.splice(sections.findIndex(([name]) => name === "Status"), 0, ["Critique", critiqueOf({ at, values, ...rest })]);
   return v4Text(id, { sections });
 }
