@@ -79,6 +79,8 @@ test("ready-check: a spec agreed before passes without a sheet; a new one with n
   const old = p.ready();
   assert.equal(old.status, 0, old.text);
   assert.equal(start(p, "test-writer", 1, BRANCH).blocked, false, "old agreed specs go on");
+  p.spec({ owner: "agreed", parts: { Parts: "- A: the change, 2 items" } });
+  assert.equal(p.ready().status, 0, "an old prose list passes");
 
   for (const bad of [null, "- A: the change, 2 items", sheet("three"), sheet(1.5), "| Part | One concern |\n|---|---|\n| A | The change |"]) {
     p.spec({ parts: { Parts: bad } });
