@@ -29,12 +29,23 @@ const SWITCHES = [{
   reader: ["scripts/hooks/setup-check.js"], silent: "a session start says nothing when it is off; trickster doctor prints the switch",
   line: (value) => `dashboard start: ${value}`,
   looser: "a session start no longer starts the dashboard",
+}, {
+  name: "autoMerge", type: "onoff", default: "off", owner: true,
+  reader: ["scripts/ship/auto-merge.js"],
+  line: (value) => `auto merge: ${value}`,
+  looser: "the session merges a green, approved PR by itself with trickster merge <pr> --auto; a risky PR still waits by day",
+}, {
+  name: "nightRun", type: "time", default: "off", owner: true,
+  reader: ["scripts/ship/auto-merge.js"],
+  line: (value) => `night run: ${value === "off" ? "off" : `until ${value}`}`,
+  looser: "until that time, --auto also merges a green, approved risky PR; the work mode stays Normal",
 }];
 /** Gates no row may take (the secret scan, protected branches, --no-verify and hook bypass, the pinned-copy SHA, tests first) */
 const NOT_SWITCHABLE = ["secretScan", "protectedBranches", "noVerify", "hookBypass", "pinSha", "testsFirst"];
 
-const valueText = (row) => (row.type === "number" ? `a number from ${row.min} to ${row.max}` : "on|off");
-const valid = (row, value) => (row.type === "number" ? Number.isInteger(value) && value >= row.min && value <= row.max : value === "on" || value === "off");
+const valueText = (row) => (row.type === "number" ? `a number from ${row.min} to ${row.max}` : row.type === "time" ? "HH:MM (24 h, local) or off" : "on|off");
+const valid = (row, value) => (row.type === "number" ? Number.isInteger(value) && value >= row.min && value <= row.max
+  : row.type === "time" ? value === "off" || /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value)) : value === "on" || value === "off");
 
 /** The typed text as a value, or a throw with the value 13 text */
 function parseValue(row, text) {
@@ -52,7 +63,7 @@ function auditTable(rows) {
     const bad = (why) => problems.push(`switch ${row.name}: ${why}`);
     if (NOT_SWITCHABLE.includes(row.name)) { bad("a gate that is never switchable"); continue; }
     if (row.owner !== true) bad("owner must be true");
-    if (!["onoff", "number"].includes(row.type)) bad(`unknown type ${JSON.stringify(row.type)}`);
+    if (!["onoff", "number", "time"].includes(row.type)) bad(`unknown type ${JSON.stringify(row.type)}`);
     else if (row.type === "number" && !(Number.isInteger(row.min) && Number.isInteger(row.max) && row.min <= row.max)) bad("a number needs min and max");
     else if (!valid(row, row.default)) bad(`default ${JSON.stringify(row.default)} is not a ${valueText(row)} value`);
     if (typeof row.line !== "function" || !row.looser) bad("needs a line and a looser text");
@@ -144,6 +155,17 @@ function change(root, { name, value, clear = false, agent, now = Date.now }) {
   });
 }
 
+/** Is the night run on at `now`? It ends at the first HH:MM after the moment it was set (the entry's `at`) */
+function nightOn(root, now = Date.now()) {
+  const entry = get(root, "nightRun").entry;
+  if (!entry || entry.value === "off") return false;
+  const end = new Date(Date.parse(entry.at));
+  const [h, m] = entry.value.split(":").map(Number);
+  end.setHours(h, m, 0, 0);
+  if (end.getTime() <= Date.parse(entry.at)) end.setDate(end.getDate() + 1);
+  return now < end.getTime();
+}
+
 /** doctor's warnings: a switch not at its default for more than 24 h (never fails doctor) */
 function notes(root, now = Date.now()) {
   const { entries } = readState(root);
@@ -163,4 +185,4 @@ function lastChange(dir) {
   } catch { return null; }
 }
 
-module.exports = { lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, notes };
+module.exports = { nightOn, lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, notes };
