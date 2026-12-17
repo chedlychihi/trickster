@@ -1,6 +1,6 @@
 // #667 value 6 (docs/specs/tests-in-lane-folders.md): every tracked test file runs in exactly one lane, whether the lane
 // names its tests in `command` or selects them with `testGlob`. This file itself sits in a lane's list.
-const test = require("node:test");
+const test = require.main === module ? require("node:test") : () => {}; // #996: the mechanical step requires this file for `mechanical` only
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -8,16 +8,30 @@ const { spawnSync } = require("node:child_process");
 const { ROOT } = require("./helpers/project");
 const { expandLane } = require("../scripts/lanes/globs");
 
-const config = () => JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8"));
-const tracked = () => spawnSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8", windowsHide: true, timeout: 60000 })
-  .stdout.split("\0").filter((file) => /\.test\.js$/.test(file) && !/^test\/(helpers|fixtures)\//.test(file));
+const config = (root = ROOT) => JSON.parse(fs.readFileSync(path.join(root, "trickster.config.json"), "utf8"));
+const isTest = (file) => /\.test\.js$/.test(file) && !/^test\/(helpers|fixtures)\//.test(file);
+const tracked = (root = ROOT) => spawnSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 60000 })
+  .stdout.split("\0").filter(isTest);
+
+/** #996: the problems of the changed test files of the project at root: [{ file, problem, fix }] */
+function mechanical(root, files) {
+  const touched = files.filter(isTest);
+  if (!touched.length) return [];
+  const lanes = config(root).lanes.map((lane) => expandLane(root, lane));
+  const have = new Set(tracked(root));
+  return touched.flatMap((file) => {
+    const where = lanes.filter((lane) => lane.command.split(/\s+/).includes(file)).map((lane) => lane.name);
+    if (!have.has(file)) return where.length ? [{ file, problem: `${file} is in lane ${where} but is not a tracked file`, fix: `remove ${file} from the lane's files and command in trickster.config.json` }] : [];
+    if (!where.length) return [{ file, problem: `${file} is in no lane`, fix: `add ${file} to the files (and command) of a lane in trickster.config.json` }];
+    if (where.length > 1) return [{ file, problem: `${file} is in ${where.length} lanes: ${where}`, fix: `keep ${file} in one lane's files in trickster.config.json, remove it from the others` }];
+    return [];
+  });
+}
 
 test("every tracked test file is in exactly one lane's expanded set", { timeout: 120000 }, () => {
-  const lanes = config().lanes.map((lane) => expandLane(ROOT, lane));
-  const where = (file) => lanes.filter((lane) => lane.command.split(/\s+/).includes(file)).map((lane) => lane.name);
   const files = tracked();
   assert.ok(files.length > 100, "the tracked test files were found");
-  assert.deepEqual(files.filter((file) => where(file).length !== 1).map((file) => `${file}: ${where(file)}`), []);
+  assert.deepEqual(mechanical(ROOT, files), []);
 });
 
 // #708: five slow test files are split by moving whole tests; each part runs in the lanes (and lists) of its source file,
@@ -58,3 +72,5 @@ test("#708 a source file and its parts hold today's tests, each name once", { ti
   }
   assert.deepEqual(wrong, []);
 });
+
+module.exports = { mechanical };

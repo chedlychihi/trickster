@@ -19,23 +19,7 @@ const { slowestLine } = require("./slowest");
 const { isEndCheck, staticGreen, leaveOut, rowOf, audited } = require("./end-check");
 const { cpuCap, capWarning, capReason } = require("../lib/cpu");
 const { sourceVersion, holdSource } = require("../lib/source");
-
-function options(args) {
-  const result = {};
-  for (let i = 0; i < args.length; i += 1) {
-    if (args[i] === "--all") result.all = true;
-    else if (args[i] === "--light") result.light = true;
-    else if (args[i] === "--no-post") result.noPost = true;
-    else if (args[i] === "--here") result.here = true;
-    else if (args[i] === "--plan") result.plan = true;
-    else if (args[i] === "--story" && args[i + 1] && !args[i + 1].startsWith("--")) result.story = args[++i];
-    else if (args[i] === "--lane" && args[i + 1] && !args[i + 1].startsWith("--")) result.lane = args[++i];
-    else throw new Error(`unknown or incomplete check option ${args[i]}`);
-  }
-  if (result.all && result.lane) throw new Error("choose --all or --lane <name>");
-  if (result.light && (result.all || result.lane)) throw new Error("choose --light, --all or --lane <name>");
-  return result;
-}
+const { options } = require("./check-options");
 
 async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map(), remember, handlers = {}, noPost = false, all = false, only = {}, health, base, now } = {}) {
   const { root, config, trust } = ctx;
@@ -248,6 +232,7 @@ function main(args, cwd = process.cwd()) {
   try { opts = options(args); ctx = context(cwd); }
   catch (error) { return require("../lib/causes").withCause(cwd, { command: "check" }, () => { throw error; }); }
   if (opts.plan) { console.log(require("./plan-line").planLine(ctx, opts)); return 0; }
+  if (opts.mechanical) return require("../checks/mechanical").main(ctx); // #996
   const run = (cause = {}) => {
     console.log(require("../lib/switches").switchLine(ctx.root, "localGate"));
     ctx.cause = cause;
