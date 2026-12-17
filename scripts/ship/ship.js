@@ -11,7 +11,7 @@ const { changedFiles } = require("../lanes/plan");
 const { auditChanged } = require("./merge-gate");
 const { unapprovedLanes, unapprovedText } = require("../lanes/unapproved");
 const { post } = require("./status");
-const { appendRun } = require("../lib/runs");
+const { appendRun, read: readRuns } = require("../lib/runs");
 const { gh, ghJson } = require("../lib/gh");
 const { readChecks, report } = require("./pr-checks");
 const { results } = require("./ci-result");
@@ -123,6 +123,11 @@ async function ship(ctx, opts) {
     // The merge gate's inputs: the base's config, a head lane credited only when approved. No base config (the install PR): its own
     let gate;
     try { gate = baseGate(ctx.root, base, { fetch: false }); } catch { gate = { config: ctx.config }; }
+    const row = readRuns(path.join(ctx.state, "runs.jsonl")).some((one) => one.kind === "check" && one.status === "green" && one.sha === sha && one.branch === ctx.branch && !one.dirty);
+    if (!row) { // #1002: no green end check at this head: the cheap known reds stop the ship first
+      const mech = require("../checks/mechanical").step(ctx.root, changedFiles(ctx.root, base));
+      if (mech.reds.length) { reason = "mechanical"; return stop(4, ["Mechanical check red:", ...mech.reds.map((text) => `- ${text}`)].join("\n")); }
+    }
     const { blocked } = await auditChanged(ctx, gate, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
     if (blocked.length) { reason = "audit"; return stop(4, ["Audit red: doctor --audit finds new problems in files this branch changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n")); }
     const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
