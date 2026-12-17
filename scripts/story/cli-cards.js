@@ -1,8 +1,8 @@
 // `trickster story …`, the orchestrator's part (cli.js keeps the list, cli-more.js the memory):
-//   card save <id> <card.md> [--for builder|codex|either] [--route tiny|normal|risky] | card show <id> | card brief <id> [--cloud]
+//   card save <id> <card.md> [--for builder|codex|either] [--route tiny|normal|risky] | card show <id> | card brief <id> [--cloud] [--outside --why "<reason>"]
 //   card check <card.md> | card review <card.md> <diff-stat.txt> [--base <ref> --branch <b>]
 //   card rules builder|codex|either [--scratchpad <dir>]
-//   batch set <name> <id>… [--goal "<goal>"] | batch line | batch show | batch clear
+//   batch set <name> <id>… [--goal "<goal>"] | batch add <id> --why "<reason>" | batch line | batch show | batch clear
 //   orchestrate [--fix] [--batch-done]        the left-out stories (orchestrate.js)
 // Small-route builders write tests first; risky and already started full chains keep the test-writer's fact gate.
 // Tests: test/phase4-tests-first.test.js.
@@ -17,11 +17,12 @@ const { branchName } = require("./clone");
 const { batchLine } = require("./orchestrate");
 const Branch = require("./branch-setting");
 const { hasSpecStage, extensionKinds } = require("./stages");
+const { logEntry } = require("./management");
 
 const COMMANDS = ["card", "batch", "orchestrate"];
 const readFile = (file) => (file && fs.existsSync(file) && fs.statSync(file).isFile() ? fs.readFileSync(file, "utf8") : null);
 
-function card(rest, { store, out, err, local, cwd, env }) {
+function card(rest, { store, out, err, local, cwd, env, caller }) {
   const [sub, target] = rest;
   const option = (name) => { const at = rest.indexOf(name); return at < 0 ? undefined : rest[at + 1]; };
   const fail = (line) => { err(line); return 1; };
@@ -87,6 +88,9 @@ function card(rest, { store, out, err, local, cwd, env }) {
       return 0;
     }
     case "brief": {
+      const outside = rest.includes("--outside"), why = option("--why")?.trim();
+      if (outside && (env?.TRICKSTER_AGENT || caller?.())) return fail("card brief --outside: only the main conversation chooses an outside start");
+      if (outside && (!why || why.startsWith("--"))) return fail('card brief --outside needs --why "<reason>"');
       const found = storyOf();
       if (found.error) return fail(found.error);
       const gate = Cards.gateRefusal(store, found.item);
@@ -104,6 +108,14 @@ function card(rest, { store, out, err, local, cwd, env }) {
         });
       } catch (error) { return fail(`Story branch: ${error.message}`); }
       if (refused) return 1;
+      if (outside) {
+        const now = store.now();
+        const noted = store.change((list) => withItem(list, found.item.id, (item) => {
+          const result = logEntry(item, "note", `outside the batch: ${why}`, { now });
+          return result.error ? result : { item: { ...result.item, outsideBatch: { at: new Date(now).toISOString(), why } } };
+        }, { now }));
+        if (noted.error) return fail(noted.error);
+      }
       out(Cards.brief({ id: found.item.id, branch, compare: comparison.compare }));
       if (found.item.route?.path !== "tiny") out(`Chain: ${Cards.chainOf(store, found.item)}`);
       if (base) out(`Part base: origin/${base}`);
@@ -178,12 +190,29 @@ function batchDone(store, { out, err, verb }) {
   return 0;
 }
 
-function batch(rest, { store, out, err, local }) {
+function batch(rest, { store, out, err, local, env, caller }) {
   const fail = (line) => { err(line); return 1; };
   const [sub, name] = rest;
   if (sub === "line") { const line = batchLine(store.read()); if (line) out(line); return 0; }
   if (sub === "show") { const saved = store.read().batch; out(saved ? `Batch ${saved.name}${saved.goal ? `: ${saved.goal}` : ""} (${saved.ids.map((id) => `#${id}`).join(", ")})` : "No batch"); return 0; }
   if (sub === "done" || sub === "clear") return batchDone(store, { out, err, verb: sub });
+  if (sub === "add") {
+    if (env?.TRICKSTER_AGENT || caller?.()) return fail("batch add: only the main conversation adds work to the open batch");
+    const why = rest[rest.indexOf("--why") + 1]?.trim();
+    if (!rest.includes("--why") || !why || why.startsWith("--")) return fail('batch add needs --why "<reason>"');
+    const ref = local(name);
+    if (ref.error) return fail(ref.error);
+    const id = Number(ref.id), now = store.now();
+    const done = store.change((list) => {
+      if (!list.batch) return { error: "No batch open" };
+      if (!list.items.some((item) => item.id === id && item.stage !== "done")) return { error: `No open story #${id}` };
+      const noted = withItem(list, id, (item) => logEntry(item, "note", `added to the batch: ${why}`, { now }), { now });
+      return noted.error ? noted : { ...noted, list: { ...noted.list, batch: { ...list.batch, ids: [...new Set([...list.batch.ids, id])] } } };
+    });
+    if (done.error) return fail(done.error);
+    out(`Added #${id} to the open batch`);
+    return 0;
+  }
   if (sub !== "set" || !name) return fail('Usage: trickster story batch set <name> <id>… [--goal "<goal>"] | line | show | clear');
   const goalAt = rest.indexOf("--goal");
   const refs = rest.slice(2, goalAt < 0 ? undefined : goalAt);

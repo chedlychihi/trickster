@@ -67,6 +67,7 @@ function refusal(command) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);
     if (/^\s*echo\b/.test(raw) && !/[`(]/.test(raw)) continue;
+    if (/\bstory\s+batch\s+add\b/i.test(part) || /\bstory\s+card\s+brief\b[^\n]*\s--outside(?:=|\s|$)/i.test(part)) return "only the main conversation chooses batch work or an outside start: report it in your hand-off";
     const profile = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+profile(?=\s|$)(.*)/i.exec(part);
     if (profile) {
       const words = profile[1].trim().split(/\s+/).filter(Boolean);
