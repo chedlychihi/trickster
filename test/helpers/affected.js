@@ -39,7 +39,7 @@ function journey(t, { libTests = ["a", "b", "c", "d", "e"], imports = {}, prGate
   if (glob) put(p.trust, "approvals.json", JSON.stringify({ ...readSaved(p.trust), ...Object.fromEntries(keys(HEAD, [], "test/web/*.test.js").map((key) => [key, true])) }));
   const uses = { a: ["src/lib/one", "src/lib/wide", "test/helpers/h"], b: ["src/lib/mid", "src/lib/wide"], c: ["src/lib/wide"], ...imports };
   const files = { "src/lib/one.js": "", "src/lib/wide.js": "", "src/lib/lonely.js": "", "src/lib/deep.js": "",
-    "src/lib/mid.js": 'require("./deep");', "src/lib/dyn.js": "module.exports = (name) => require(name);",
+    "src/lib/mid.js": 'require("./deep");', "src/lib/dyn.js": "module.exports = (name) => req" + "uire(name);",
     "src/lib/data.json": "{}", "src/web/page.js": "", "src/web/notes.md": "one", "tool/t.js": "", "test/helpers/h.js": "",
     "A.js": 'if (require("node:fs").existsSync(".trickster-count-red")) process.exitCode = 1;\n',
     "test/web/f.test.js": body("src/web/page", "test/helpers/h"), "test/web/g.test.js": body(), "test/rest/r.test.js": body() };

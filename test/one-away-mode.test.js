@@ -10,7 +10,7 @@ const { spawnSync } = require("node:child_process");
 const { ROOT, project, minimalConfig, saveCopy, dashboardStartOff } = require("./helpers/project");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
-const lib = (name) => require(path.join(ROOT, "scripts", "lib", name));
+const lib = (name) => require("../scripts/lib/" + name);
 const owned = (t, extra = {}) => project(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" }, ...extra }) });
 const env = (p) => ({ ...process.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: path.join(p.dir, "gh.json") });
 const cli = (p, args, cwd = p.main) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", windowsHide: true, env: env(p), timeout: 30000 });
@@ -121,9 +121,9 @@ test("value 4/7: setMode Away with no until writes awayStarted and no awayUntil;
   const child = require("node:child_process");
   const original = child.execFileSync;
   const keys = [];
-  const file = require.resolve(path.join(ROOT, "scripts", "lib", "workflow-mode"));
+  const file = require.resolve("../scripts/lib/workflow-mode");
   child.execFileSync = (cmd, args, opts) => { if (args[0] === "config" && args[1] === "--local" && /^trickster\./.test(args[2] || "")) keys.push(args[2]); return original(cmd, args, opts); };
-  try { delete require.cache[file]; require(file).setMode(p.main, "Away", { until }); } finally { child.execFileSync = original; delete require.cache[file]; }
+  try { delete require.cache[file]; require("../scripts/lib/workflow-mode").setMode(p.main, "Away", { until }); } finally { child.execFileSync = original; delete require.cache[file]; }
   assert.deepEqual(keys.filter((key) => key !== "trickster.awayEndedAt"), ["trickster.awayStarted", "trickster.awayUntil", "trickster.mode"]);
 });
 
@@ -182,12 +182,12 @@ test("review round 1: when awayEndedAt cannot be written, the mode keys stay (th
   const p = owned(t);
   const child = require("node:child_process");
   const original = child.execFileSync;
-  const file = require.resolve(path.join(ROOT, "scripts", "lib", "workflow-mode"));
+  const file = require.resolve("../scripts/lib/workflow-mode");
   const readOnce = (failMarker) => {
     set(p, "trickster.mode", "away");
     set(p, "trickster.awayUntil", new Date(Date.now() - 1000).toISOString());
     child.execFileSync = (cmd, args, opts) => { if (failMarker && args[0] === "config" && args[2] === "trickster.awayEndedAt") throw new Error("locked"); return original(cmd, args, opts); };
-    try { delete require.cache[file]; require(file).currentMode(p.main, config(p)); } finally { child.execFileSync = original; delete require.cache[file]; }
+    try { delete require.cache[file]; require("../scripts/lib/workflow-mode").currentMode(p.main, config(p)); } finally { child.execFileSync = original; delete require.cache[file]; }
   };
   readOnce(true);
   assert.equal(get(p, "trickster.mode"), "away", "marker not written: Away's keys stay");

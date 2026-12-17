@@ -164,8 +164,9 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.p
     return await withBase(ctx, base, async (dir) => {
       const filesOf = (head) => git(root, "diff", "--name-only", "--no-renames", "-z", mergeBase(root, base, head), head).split("\0").filter(Boolean);
       const expand = (lane) => require("../lanes/globs").expandLane(dir, lane);
+      const reach = require("../lanes/helper-reach").helperReach(dir, allLanes(gate.config)); // #710: the tree judged is the tree scanned
       const planOf = (changed, head) => {
-        const plan = makePlan(gate.config, changed, { all: full, configLanes: configChanges(root, base, undefined, head) });
+        const plan = makePlan(gate.config, changed, { all: full, reach, configLanes: configChanges(root, base, undefined, head) });
         const empty = plan.empty || !plan.lanes.length;
         return { ...plan, lanes: (empty ? allLanes(gate.config) : plan.lanes).map(expand),
           forced: empty ? allLanes(gate.config).map((lane) => lane.name) : plan.forced };

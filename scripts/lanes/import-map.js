@@ -144,6 +144,7 @@ function select(lanes, files, { reached, opaque }, { fallback, configLanes }) {
     for (const lane of covered) {
       if (holders.includes(lane)) continue;
       if (config || !JS.test(file)) { whole(lane, `${file}: ${config ? "config" : "not a JS file"}`); continue; }
+      if (file.startsWith("test/helpers/")) { whole(lane, `${file}: helper edit`); continue; } // #710: its lane runs whole
       if (covered.length > 1) { whole(lane, `${file}: shared by ${covered.length} lanes`); continue; }
       if (!lane.tests) continue;
       const hits = lane.tests.filter((test) => reached.get(test).has(file));

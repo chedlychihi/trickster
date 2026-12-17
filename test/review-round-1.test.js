@@ -35,7 +35,7 @@ test("codex collect: a testGlob lane runs only its expanded test files", T, asyn
   const file = require.resolve("../scripts/codex/collect");
   delete require.cache[file];
   t.after(() => { runner.runLane = real; delete require.cache[file]; });
-  const { lanes } = require(file);
+  const { lanes } = require("../scripts/codex/collect");
   assert.equal(typeof lanes, "function", "collect exports lanes");
   await lanes(p.wt, { config: { lanes: [GLOB_LANE], extensions: [], env: { pass: [] } } }, { trust: p.trust });
   assert.equal(calls.length, 1);

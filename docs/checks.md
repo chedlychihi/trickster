@@ -76,6 +76,11 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
 - `trickster check` plans the lanes from the files the branch changed (a lane runs when one of its `files` globs
   matches), runs them one attempt each under a timeout that kills the process tree, and prints each lane's result.
   `--lane <name>` runs one lane; `--all` runs every lane without the cache; `--light` is the shipping check.
+- A changed `.js` helper under `test/helpers/` selects only the lanes whose tests reach it (a scan over `test/` files:
+  literal requires, helper names in code, helpers passing edges on), each lane run whole; the check prints
+  `not selected: <lanes> (no test reaches <file>)`. When that is not certain (no test reaches it, it is deleted or not
+  `.js`, code outside `test/` and `docs/` names it, the scan fails or passes 20 seconds) every lane the globs select
+  runs, with the reason. Spec: `docs/specs/helper-lanes.md`.
 - `runtime.parallelLanes` (default `false`; `true` or 1-8) runs independent lanes side by side, longest first; a lane
   with `alone: true`, the local check and the screenshot lane run by themselves afterwards. A side-by-side `node --test`
   lane gets its share of the processors. Spec: `docs/specs/parallel-lanes.md`.

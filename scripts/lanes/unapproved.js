@@ -50,7 +50,8 @@ function configChanges(root, base, headConfig, head = "HEAD") {
 function unapprovedLanes(ctx, opts = {}) {
   const { config, trust } = ctx;
   const base = opts.base || config.branches.base;
-  const plan = opts.plan || makePlan(config, opts.lane || opts.all ? [] : changedFiles(ctx.root, base), { ...opts, configLanes: configChanges(ctx.root, base, config) });
+  const plan = opts.plan || makePlan(config, opts.lane || opts.all ? [] : changedFiles(ctx.root, base), { ...opts, configLanes: configChanges(ctx.root, base, config),
+    reach: require("./helper-reach").helperReach(ctx.root, allLanes(config)) });
   const extras = !opts.lane && !plan.docsOnly; // the screenshot lane and a custom local-check follow the lanes
   const selected = new Set(plan.lanes.map((lane) => lane.name));
   const before = configAtBase(ctx.root, base);
