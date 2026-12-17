@@ -872,7 +872,9 @@
         "test/journeys/look-ok-chat.test.js",
         "test/journeys/look-ok-chat-guards.test.js",
         "test/hooks/look-ok-chat-words.test.js",
-        "test/journeys/chat-titles.test.js"
+        "test/journeys/chat-titles.test.js",
+        "test/journeys/lane-approval-chat.test.js",
+        "test/journeys/lane-approval-chat-guards.test.js"
       ],
       "testGlob": [
         "test/agent-effort.test.js",
@@ -993,7 +995,9 @@
         "test/journeys/look-ok-chat.test.js",
         "test/journeys/look-ok-chat-guards.test.js",
         "test/hooks/look-ok-chat-words.test.js",
-        "test/journeys/chat-titles.test.js"
+        "test/journeys/chat-titles.test.js",
+        "test/journeys/lane-approval-chat.test.js",
+        "test/journeys/lane-approval-chat-guards.test.js"
       ]
     }
   ],
