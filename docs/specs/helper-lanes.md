@@ -104,6 +104,7 @@ Target check, once on this repo: a `fake-cpu.js` edit plans 4 lanes; the median 
 - 5 taken: "names it" and "test list" are settled; fail-closed cases listed.
 - 6 taken: the fixed folder name is stated with what other projects get.
 - 7 taken: collect.js, old tests, test files and the `reach` input added; Threat model line.
+Owner: agreed 17-12, values 402ff443, main 02be05569
 
 ## Status
 Draft, redesigned after the critic (owner 17-12). Build items: (1) helper-reach and the six literal requires, (2) the planner and every caller, (3) printed lines and docs/checks.md.
