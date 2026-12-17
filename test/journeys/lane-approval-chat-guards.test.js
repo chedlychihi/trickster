@@ -20,7 +20,7 @@ const files = (cwd, file_path, tool_name, agent) => spawnSync(process.execPath, 
 test("the hook is listed in hooks.json after guided-collab", { timeout: 120000 }, () => {
   const list = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8")).hooks.UserPromptSubmit.flatMap((one) => one.hooks.map((h) => h.command));
   const at = (name) => list.findIndex((command) => command.endsWith(` ${name}`));
-  assert.ok(at("guided-collab") >= 0 && at("lane-ok-chat") > at("guided-collab"), list.join("\n"));
+  assert.ok(at("guided-collab") >= 0 && at("lane-ok-chat") > at("guided-collab") && at("switch-chat") > at("lane-ok-chat"), list.join("\n")); // #998: the switch chat hook comes after
 });
 
 test("a shell call naming lane-ok-chat is refused for the main conversation and a subagent alike; other calls pass", { timeout: 120000 }, (t) => {

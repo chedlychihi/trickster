@@ -110,3 +110,4 @@ Owner: recommended answers, unattended 17-12, values 865163a9, main f3365794e
 ## Status
 Draft. Open questions with recommended answers in the hand-off. Build items: (1) `changeFromChat` and the `callerAgent` TTY rule, (2) the hook and
 its guards, (3) skills text and the old tests.
+Tests first: commit "Tests first: owner switches from chat (#998) (failing)" (21 failing).
