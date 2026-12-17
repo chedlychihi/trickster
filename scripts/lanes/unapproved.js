@@ -64,7 +64,7 @@ function unapprovedLanes(ctx, opts = {}) {
 }
 
 /** The stop text: each lane, its command and its approve line; `footer` says who approves and what follows */
-function unapprovedText(rows, root, footer = "Approve them from the main conversation, then ship again (several: trickster lanes --unapproved, then the owner replies \"approve lanes\"). Agents never approve: report this list.") {
+function unapprovedText(rows, root, footer = "Approve them from the main conversation, then ship again. Agents never approve: report this list.") {
   return ["Unapproved lanes (the owner approves each in chat; Claude Code asks first):",
     ...rows.flatMap((row) => [`- ${row.name}: ${row.command}${row.testGlob ? `; testGlob ${JSON.stringify(row.testGlob)}` : ""}${row.pass.length ? ` with env.pass ${row.pass.join(", ")}` : ""}${row.why ? ` ${row.why}` : ""}`, `  ${approveLine(row.name, root)}`]),
     footer].join("\n");

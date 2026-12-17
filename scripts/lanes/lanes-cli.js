@@ -21,7 +21,7 @@ function readShown(trust) {
   try {
     const list = JSON.parse(text);
     const ok = list && Array.isArray(list.lanes) && Number.isFinite(Date.parse(list.shownAt))
-      && list.lanes.every((lane) => lane && typeof lane.name === "string" && typeof lane.command === "string" && (!lane.pass || Array.isArray(lane.pass)));
+      && list.lanes.every((lane) => lane && typeof lane.name === "string" && typeof lane.command === "string" && (!lane.pass || (Array.isArray(lane.pass) && lane.pass.every((one) => typeof one === "string"))));
     return ok ? { list } : { error: "the list is not in the form this version saves" };
   } catch (error) { return { error: error.message }; }
 }
@@ -32,6 +32,8 @@ function main(args, { cwd = process.cwd(), out = console.log, err = (line) => pr
   try { top = path.resolve(git(cwd, "rev-parse", "--show-toplevel")); } catch { top = null; } // not in a git checkout
   const config = top && loadConfig(top);
   if (!config) { err(`trickster lanes: no ${CONFIG_FILE} in ${top || cwd}: run /trickster:setup first`); return 1; }
+  const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(require("../lib/main-checkout").stateDir(top, { config }), Date.now(), ["lanes", "--unapproved"]);
+  if (agent) { err("trickster lanes: refused for a subagent: only the main conversation shows the lanes to the owner; report the list"); return 1; }
   const trust = trustDir(top), pass = passNames(config.env.pass);
   const rows = laneRows(config).map((row) => ({ ...row, why: refusal(trust, row.command, pass, top, row.testGlob) })).filter((row) => row.why !== null);
   // a refusal no record can fix: a hidden mark, or a test path that is not free

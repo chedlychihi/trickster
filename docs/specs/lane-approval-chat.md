@@ -75,7 +75,8 @@ Next trickster version; no config or state format change, the approvals file is 
 ## Test plan
 Journey lane-approval-chat (`test/journeys/lane-approval-chat.test.js`): show then each word approves all shown; agent
 frame, `agent_id`, extra words, a shell call of the hook, an edited list file, a replaced or expired list, a changed
-command, Away and a partial save. One real run checks that a scheduled or loop prompt does not count.
+command, Away and a partial save. A subagent's show is refused (fact-guard, and the verb for TRICKSTER_AGENT or a logged agent call).
+Accepted limit (owner decision, night 17-12): a scheduled or loop prompt the `UserPromptSubmit` payload does not mark counts as typed, as in look-ok-in-chat.md value 11; no real run pins it.
 
 ## Critique
 - 1 taken: the shell cannot feed the hook; threat model line; scheduled prompt checked in a real run.

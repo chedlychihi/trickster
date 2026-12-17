@@ -16,7 +16,8 @@ const USAGE = `trickster ${VERSION}
                                       --statusline [--replace] shows the running agents in Claude Code's status line;
                                       --rtk installs rtk and its hook in your home folder (on your yes), --remove-rtk undoes it
   tools                               the suggested tools: ✅ found, ❌ missing with its install command (you run it)
-  approve <lane> | --all              record the owner's approval of one lane's command or every lane in this clone (lanes --unapproved, then chat "approve lanes")
+  approve <lane> | --all              record the owner's approval of one lane's command or every lane in this clone
+  lanes --unapproved                  show the unapproved lane commands (main conversation); the owner's chat reply "approve lanes" approves them
   check [--light | --all | --lane <name>] [--no-post] [--story <id>]  gates, touched lanes and a UI story's screenshots;
                                       --all is the release run (every lane, no cache with releaseRunsAll)
   ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR; prints its checks
@@ -56,8 +57,7 @@ const USAGE = `trickster ${VERSION}
                                       rebuilds the stories from the facts log and the merged PRs; --audit
                                       [--update-baseline] doc sizes, doc templates and near copies against their ratchets
   doctor --secrets [--staged] [paths…]  secret scan (always includes trickster.config.json)
-  doctor --packages | --specs          installed dependencies; spec/story status consistency
-  doctor --docs-impact [--base branch] docs map notes for changes in this branch
+  doctor --packages | --specs | --docs-impact [--base branch]  installed dependencies; spec/story status; docs map notes for a branch
   story check-tests <id>              tests-first commits and the tests-written fact's commit in git
   update [--source <repository>]      what /trickster:update runs: check this plugin against its tag, save it as the pinned
                                       copy, back up and migrate the config and state; --workflow rewrites the CI workflow

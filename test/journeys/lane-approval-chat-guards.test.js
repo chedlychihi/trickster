@@ -34,7 +34,8 @@ test("a shell call naming lane-ok-chat is refused for the main conversation and 
     }
   }
   assert.equal(shell("trickster lanes --unapproved", p.dir, false).status, 0, "the show verb is an ordinary call");
-  assert.equal(shell("trickster lanes --unapproved", p.dir, true).status, 0);
+  const refused = shell("trickster lanes --unapproved", p.dir, true);
+  assert.equal(refused.status, 2, "only the main conversation shows the lanes"); assert.match(refused.stderr, /main conversation/);
 });
 
 test("lanes-shown.json is a trust file: every file tool and every caller is refused, an agent's shell write too; a read passes", { timeout: 120000 }, (t) => {
