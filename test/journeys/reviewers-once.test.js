@@ -15,7 +15,6 @@ const { ROOT, gitIn, templateSet } = require("../helpers/project");
 const { gating } = require("../helpers/review-gate");
 const { routeOf: saveRoute } = require("../helpers/review-hook");
 
-const T = { timeout: 180000 };
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 const ASKS = /picture check[\s\S]*ux-reviewer|ux-reviewer[\s\S]*picture check/i;
@@ -53,19 +52,19 @@ function screen(t, { file = "web/page.html", ui = { files: ["**/*.html"], uxRevi
 const refused = (run) => { assert.equal(run.status, 2, run.stdout + run.stderr); assert.match(run.stderr, ASKS); };
 
 for (const gated of GATED) {
-  test(`${gated[0]}: its start is refused on a built screen story with no picture check, naming the next step`, T, (t) => {
+  test(`${gated[0]}: its start is refused on a built screen story with no picture check, naming the next step`, { timeout: 180000 }, (t) => {
     const p = screen(t);
     refused(start(p, gated));
   });
 }
 
-test("the picture check's APPROVED at the built head lets card, lens card, security and isolation start", T, (t) => {
+test("the picture check's APPROVED at the built head lets card, lens card, security and isolation start", { timeout: 180000 }, (t) => {
   const p = screen(t);
   p.verdict("ux-reviewer", "APPROVED");
   for (const gated of GATED) assert.equal(start(p, gated).status, 0, gated[0]);
 });
 
-test("a picture check CHANGES keeps them out until a newer built fact: a fix commit alone does not lift it", T, (t) => {
+test("a picture check CHANGES keeps them out until a newer built fact: a fix commit alone does not lift it", { timeout: 180000 }, (t) => {
   const p = screen(t);
   p.changes(["web/page.html:1 the head sits wrong"], "ux-reviewer");
   refused(p.start("card-reviewer"));
@@ -76,7 +75,7 @@ test("a picture check CHANGES keeps them out until a newer built fact: a fix com
   for (const gated of GATED) assert.equal(start(p, gated).status, 0, gated[0]);
 });
 
-test("a later head never asks again: after the picture check APPROVED a fix commit and a card CHANGES round start the next reviewer", T, (t) => {
+test("a later head never asks again: after the picture check APPROVED a fix commit and a card CHANGES round start the next reviewer", { timeout: 180000 }, (t) => {
   const p = screen(t);
   p.verdict("ux-reviewer", "APPROVED");
   p.changes(["src/a.js:1 a problem"]);
@@ -86,7 +85,7 @@ test("a later head never asks again: after the picture check APPROVED a fix comm
   for (const gated of GATED) assert.equal(start(p, gated).status, 0, gated[0]);
 });
 
-test("a builder that stopped with no built fact leaves the hold on: the draft read's APPROVED never lifts it", T, (t) => {
+test("a builder that stopped with no built fact leaves the hold on: the draft read's APPROVED never lifts it", { timeout: 180000 }, (t) => {
   const p = screen(t, { draft: true, built: false });
   p.commit("web/page.html", "<p>é</p>");
   assert.equal(p.build({ fact: false }).status, 0);
@@ -94,7 +93,7 @@ test("a builder that stopped with no built fact leaves the hold on: the draft re
   refused(p.start("card-reviewer"));
 });
 
-test("another story's picture check never lifts this story's hold (two stories, one clone)", T, (t) => {
+test("another story's picture check never lifts this story's hold (two stories, one clone)", { timeout: 180000 }, (t) => {
   const p = screen(t);
   p.fact({ story: "2", kind: "built", data: { branch: "feature/y" } });
   p.fact({ story: "2", kind: "verdict", data: { role: "ux-reviewer", verdict: "APPROVED", sha: p.head() } });
@@ -103,7 +102,7 @@ test("another story's picture check never lifts this story's hold (two stories, 
   assert.equal(p.start("card-reviewer").status, 0);
 });
 
-test("a reviewer whose start was lost gets the same hold: no agent-resumed fact until the picture check has its verdict", T, (t) => {
+test("a reviewer whose start was lost gets the same hold: no agent-resumed fact until the picture check has its verdict", { timeout: 180000 }, (t) => {
   const p = screen(t);
   p.env.CLAUDE_CONFIG_DIR = path.join(p.dir, "claude é");
   const main = path.join(p.env.CLAUDE_CONFIG_DIR, "projects", "a folder é", "session-1.jsonl");
@@ -121,13 +120,13 @@ test("a reviewer whose start was lost gets the same hold: no agent-resumed fact 
   assert.equal(p.factsOf("agent-resumed").length, 1);
 });
 
-test("the draft read's APPROVED (before the build) does not count as the picture check", T, (t) => {
+test("the draft read's APPROVED (before the build) does not count as the picture check", { timeout: 180000 }, (t) => {
   const p = screen(t, { draft: true });
   assert.equal(p.factsOf("verdict").length, 1, "the draft read is on record");
   refused(p.start("card-reviewer"));
 });
 
-test("a picture check CHANGES does not count toward the fix-round cap: three heads of them ask no question", T, (t) => {
+test("a picture check CHANGES does not count toward the fix-round cap: three heads of them ask no question", { timeout: 180000 }, (t) => {
   const p = screen(t);
   for (const at of [1, 2, 3]) { p.changes([`web/page.html:${at} problem ${at}`], "ux-reviewer"); p.fix(); }
   assert.equal(p.questions().length, 0, JSON.stringify(p.item().steps));
@@ -144,23 +143,23 @@ const OFF = {
   "the diff cannot be read (the base branch is gone)": { base: "no-such-base" },
 };
 for (const [why, options] of Object.entries(OFF)) {
-  test(`no hold when ${why}: the card-reviewer starts as today`, T, (t) => {
+  test(`no hold when ${why}: the card-reviewer starts as today`, { timeout: 180000 }, (t) => {
     const p = screen(t, options);
     assert.equal(p.start("card-reviewer").status, 0);
   });
 }
 
-test("the spec pass is not held: security-reviewer and isolation-reviewer start on a spec-only branch with no build", T, (t) => {
+test("the spec pass is not held: security-reviewer and isolation-reviewer start on a spec-only branch with no build", { timeout: 180000 }, (t) => {
   const p = screen(t, { built: false });
   for (const role of ["security-reviewer", "isolation-reviewer"]) assert.equal(p.start(role).status, 0, role);
 });
 
-test("the picture check itself, the builder and a fix start are never held", T, (t) => {
+test("the picture check itself, the builder and a fix start are never held", { timeout: 180000 }, (t) => {
   const p = screen(t);
   for (const role of ["ux-reviewer", "builder"]) assert.equal(p.start(role).status, 0, role);
 });
 
-test("a story whose files touch no safety gate takes the normal route; one that touches a gate takes the risky route (#871)", T, () => {
+test("a story whose files touch no safety gate takes the normal route; one that touches a gate takes the risky route (#871)", { timeout: 180000 }, () => {
   const { routeOf, riskyHit } = require(path.join(ROOT, "scripts", "story", "route.js"));
   const card = (files) => `## Files\n${files.map((one) => `- \`${one}\``).join("\n")}\n\n## Build\n- The change\n`;
   assert.equal(routeOf(card(["web/page.html", "src/cart.js"]), {}, null).path, "normal");
