@@ -10,14 +10,14 @@ function worktreeOf(root, branch) {
   return [...listed.replace(/\r/g, "").matchAll(/^worktree (.+)\n(?:HEAD .+\n)?branch refs\/heads\/(.+)$/gm)].find((one) => one[2] === branch)?.[1] ?? null;
 }
 
-/** The rows of `| Part | One concern | Build items |` as [{ part, items }]; null when there is no such table or a row is unreadable */
+/** The rows of `| Part | One concern | Build items |` as [{ part, concern, items }]; null when there is no such table or a row is unreadable */
 function partsOf(body) {
   const rows = String(body ?? "").split("\n").map((line) => line.trim()).filter((line) => line.startsWith("|"))
     .map((line) => line.replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim()));
   const [head, rule, ...parts] = rows;
   if (head?.join("|").toLowerCase() !== "part|one concern|build items" || !rule?.every((cell) => /^:?-+:?$/.test(cell)) || !parts.length) return null;
   if (!parts.every((row) => row.length === 3 && /^\d+$/.test(row[2]))) return null;
-  return parts.map(([part, , items]) => ({ part, items: Number(items) }));
+  return parts.map(([part, concern, items]) => ({ part, concern, items: Number(items) }));
 }
 
 /** The clone's partItems; a config with no readable work table: the default */
