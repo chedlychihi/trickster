@@ -1,5 +1,5 @@
 // `trickster switch [<name> [<value>|--clear]]`: list, print, set or clear the clone's owner switches (#749).
-// Only bin/trickster.js calls main; the owner's proof is Claude Code's Allow prompt on the verb, as for `trickster profile`.
+// Only bin/trickster.js calls main; the owner's proof is their own terminal or the chat words (#998).
 const { execFileSync } = require("node:child_process");
 const Switches = require("../lib/switches");
 

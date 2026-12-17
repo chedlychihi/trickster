@@ -884,6 +884,9 @@
         "test/journeys/chat-titles.test.js",
         "test/journeys/lane-approval-chat.test.js",
         "test/journeys/lane-approval-chat-guards.test.js",
+        "test/journeys/switches-from-chat.test.js",
+        "test/journeys/switches-from-chat-guards.test.js",
+        "test/hooks/switch-chat-words.test.js",
         "test/journeys/mechanical-check.test.js"
       ],
       "testGlob": [
@@ -1009,6 +1012,9 @@
         "test/journeys/chat-titles.test.js",
         "test/journeys/lane-approval-chat.test.js",
         "test/journeys/lane-approval-chat-guards.test.js",
+        "test/journeys/switches-from-chat.test.js",
+        "test/journeys/switches-from-chat-guards.test.js",
+        "test/hooks/switch-chat-words.test.js",
         "test/journeys/mechanical-check.test.js"
       ]
     }

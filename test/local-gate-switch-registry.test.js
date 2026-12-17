@@ -101,7 +101,7 @@ function asks(rules, shell, command) {
 test("the settings rules: ask on the verb `trickster switch` in both shells and forms (no argument named), deny Edit of switches.json", () => {
   const { ASK, DENY } = settings();
   for (const rule of SWITCH_ASK) assert.ok(ASK.includes(rule), rule);
-  assert.deepEqual(ASK.filter((rule) => /\bswitch\b/.test(rule)).sort(), [...SWITCH_ASK].sort(), "one entry per shell and form, no other switch rule");
+  assert.deepEqual(ASK.filter((rule) => /\bswitch\b/.test(rule) && !/hook switch-chat/.test(rule)).sort(), SWITCH_ASK.filter((rule) => !/hook switch-chat/.test(rule)).sort(), "one entry per shell and form, no other switch rule"); // #998: the chat hook's rule is checked in switches-from-chat-guards
   assert.ok(DENY.includes(DENY_SWITCH));
   for (const shell of ["Bash", "PowerShell"]) for (const command of ["trickster switch", "trickster switch localGate off", 'trickster switch "localGate" --clear', "trickster.cmd switch localGate",
     "node .trickster/pkg/v1/bin/trickster.js switch localGate off"]) assert.equal(asks(ASK, shell, command), true, `${shell} asks: ${command}`);

@@ -150,8 +150,8 @@ function awayEndsAt(root, settings = settingsOf(root)) {
   return Number.isFinite(started) ? new Date(Math.min(started, Date.now()) + DAY) : null;
 }
 
-const WHAT = { merge: "Away never merges: only you merge", approve: "Away never approves a lane: only you approve", restart: "Away never restarts your dashboard: it keeps running" };
-const ENDED = { merge: "merging", approve: "approving a lane", restart: "restarting the dashboard" };
+const WHAT = { merge: "Away never merges: only you merge", approve: "Away never approves a lane: only you approve", restart: "Away never restarts your dashboard: it keeps running", switch: "Away never loosens a switch: only you do" };
+const ENDED = { merge: "merging", approve: "approving a lane", restart: "restarting the dashboard", switch: "setting a looser switch" };
 /** A day and time, this PC's local time ("4 Dec, 14:05") */
 const dayTime = (at) => at.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 

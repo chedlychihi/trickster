@@ -52,7 +52,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     const previous = WM.checksOf(root, config);
     if (options.profile || options.away || options.checks) {
       const { stateDir } = require("../lib/main-checkout");
-      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(stateDir(root, { config }), started, ["work", ...args]);
+      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(stateDir(root, { config }), started, ["work", ...args], undefined, true);
       if (agent) throw fail("a subagent may only print: the owner chooses the profile and away");
       if (options.checks) WM.setChecks(root, options.checks);
       if (options.profile) WM.setProfile(root, options.profile);

@@ -79,6 +79,7 @@ function auditTable(rows) {
   return problems;
 }
 
+const stateOf = (root) => require("./main-checkout").stateDir(root, { config: require("./config-base").loadBaseConfig(root) }); // never a caller's folder
 const clean = (text) => String(text).replace(/[\u0000-\u001f\u007f-\u009f\s]+/g, " ").trim();
 const fileOf = (root) => { const trust = trustDir(root); return trust ? path.join(trust, "switches.json") : null; };
 
@@ -128,12 +129,25 @@ function list(root, config) {
   return [...rows,`heavySlots: config key, ${config.heavySlots ?? "default"}`];
 }
 
+const REFUSED = "only the owner sets a switch: an agent may only print it (the check reads the project's hook call log, its last 200 calls, and inside Claude Code refuses while an agent call is in it; a plain terminal is the owner). Owner: type \"auto merge on\" in chat, or run trickster switch in your own terminal";
+
 /** Sets or clears one switch under the lock; refused for an agent. Writes the switch-set fact. → { from, to, row } */
 function change(root, { name, value, clear = false, agent, now = Date.now }) {
-  // the check lives here, not only in the command: a script that requires this module is refused too
-  const dir = require("./main-checkout").stateDir(root, { config: require("./config-base").loadBaseConfig(root) }); // never a caller's folder
-  agent = agent || process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, Date.now(), ["switch"], Infinity);
-  if (agent) throw new Error("only the owner sets a switch: an agent may only print it (the check reads the project's hook call log, its last 200 calls, and inside Claude Code refuses while an agent call is in it; a plain terminal is the owner)");
+  // the check lives here: a script that requires this module is refused too
+  const dir = stateOf(root);
+  agent = agent || process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, Date.now(), ["switch"], Infinity, true);
+  if (agent) throw new Error(REFUSED);
+  return write(root, dir, { name, value, clear, now });
+}
+
+/** The owner's chat message, { name, value | clear }; only scripts/hooks/switch-chat.js may call it (#998) */
+function changeFromChat(root, { name, value, clear }) {
+  const real = (file) => { try { return fs.realpathSync.native(file); } catch { return null; } };
+  if (!require.main || real(require.main.filename) !== real(path.join(ROOT, "scripts", "hooks", "switch-chat.js"))) throw new Error("only the owner's chat message sets a switch from chat");
+  return write(root, stateOf(root), { name, value, clear, via: "chat", wait: 3000 });
+}
+
+function write(root, dir, { name, value, clear, now = Date.now, via, wait }) {
   const row = SWITCHES.find((one) => one.name === name);
   const file = fileOf(root);
   if (!file) throw new Error("not in a git checkout");
@@ -151,9 +165,9 @@ function change(root, { name, value, clear = false, agent, now = Date.now }) {
     if (to === row.default) delete next[name];
     else next[name] = { value: to, at: new Date(at).toISOString(), by: "owner" };
     writeJson(file, next);
-    require("../story/facts").appendFact(path.join(dir, "facts.jsonl"), { kind: "switch-set", story: null, by: "owner", data: { by: "owner", name, from, to } }, at);
+    require("../story/facts").appendFact(path.join(dir, "facts.jsonl"), { kind: "switch-set", story: null, by: "owner", data: { by: "owner", name, from, to, ...(via ? { via } : {}) } }, at);
     return { from, to, row };
-  });
+  }, wait ? { timeoutMs: wait } : undefined);
 }
 
 /** Is the night run on at `now`? It ends at the first HH:MM after the moment it was set (the entry's `at`) */
@@ -186,4 +200,4 @@ function lastChange(dir) {
   } catch { return null; }
 }
 
-module.exports = { nightOn, lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, notes };
+module.exports = { nightOn, lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, changeFromChat, notes };

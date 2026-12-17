@@ -74,7 +74,7 @@ test("every plugin hook is the thin stub running a hook the package has", () => 
   assert.deepEqual(names("PreToolUse", "Bash|PowerShell").sort(), ["fact-guard", "shell-gates"]); // #410: pr-format, no-python, shell-traps and git-flags run inside shell-gates
   assert.deepEqual(names("PreToolUse", "Agent"), ["agents-status"]); // phase 4, as the next four
   assert.deepEqual(names("SessionStart", undefined), ["welcome"]);
-  assert.deepEqual(names("UserPromptSubmit", undefined).sort(), ["guided-collab", "lane-ok-chat", "look-ok-chat"]); // #972: the lane approval hook joins
+  assert.deepEqual(names("UserPromptSubmit", undefined).sort(), ["guided-collab", "lane-ok-chat", "look-ok-chat", "switch-chat"]); // #972: the lane approval hook joins; #998: the switch chat hook
   assert.deepEqual(names("SubagentStart", undefined), ["agents-status"]);
   assert.deepEqual(names("SubagentStop", undefined), ["agents-status"]);
   // #983: a failed call also reaches agents-status (it clears "waits on"); its own entry or the known-errors one, whichever way hooks.json groups them
