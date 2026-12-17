@@ -390,7 +390,9 @@
         "test/journeys/ready-check.test.js",
         "test/journeys/parts-as-stories.test.js",
         "test/journeys/parts-as-stories-ship.test.js",
-        "test/story-look-shown.test.js"
+        "test/story-look-shown.test.js",
+        "test/journeys/fact-recording.test.js",
+        "test/journeys/fact-recording-profiles.test.js"
       ]
     },
     {
