@@ -35,11 +35,11 @@ function verdictText(text) {
 }
 
 /** One call appended; past twice KEEP lines the log is cut to its last KEEP through a temp file renamed over it; never throws */
-function logCall(dir, { agent = null, agentId = null, cwd = null, cmd = null, verdict = null, now = Date.now() } = {}) {
+function logCall(dir, { agent = null, agentId = null, cwd = null, cmd = null, verdict = null, run = null, now = Date.now() } = {}) {
   try {
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, FILE);
-    fs.appendFileSync(file, `${JSON.stringify({ at: new Date(now).toISOString(), agent, ...(agentId ? { agentId } : {}), cwd, cmd, ...(verdict ? { verdict } : {}) })}\n`);
+    fs.appendFileSync(file, `${JSON.stringify({ at: new Date(now).toISOString(), agent, ...(agentId ? { agentId } : {}), cwd, cmd, ...(verdict ? { verdict } : {}), ...(run ? { run } : {}) })}\n`);
     const lines = fs.readFileSync(file, "utf8").split("\n").filter(Boolean);
     if (lines.length <= 2 * KEEP) return;
     const temp = `${file}.${process.pid}.tmp`;
