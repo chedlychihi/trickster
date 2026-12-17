@@ -9,10 +9,12 @@ const FILE = "background.json";
 const EXPIRE_MS = 2 * 3600000;
 const CMD_MAX = 80;
 const SHELLS = ["Bash", "PowerShell"];
-const WATCH = /\bagents\b.*--watch\b/; // the watch is never listed as a running thing
+const WATCH = /^\s*(?:\S*[\\/])?trickster(?:\.\w+)?\s+agents\b.*--watch\b/; // the watch itself is never listed as a running thing
 
 /** A command as stored: secrets scrubbed, one line, cut at 80 characters */
-const runText = (text) => require("../checks/secrets").scrub(String(text ?? "")).replace(/\s+/g, " ").trim().slice(0, CMD_MAX);
+// the repo scrubber plus the space forms it leaves: `--password x`, `-u user:pass`
+const FLAG_SECRET = /(--?(?:password|passwd|pass|secret|token|api-?key)\s+|\s-u\s+)\S+/gi;
+const runText = (text) => require("../checks/secrets").scrub(String(text ?? "")).replace(FLAG_SECRET, "$1[redacted]").replace(/\s+/g, " ").trim().slice(0, CMD_MAX);
 
 const alive = (rows, now) => (Array.isArray(rows) ? rows : []).filter((row) => now - Date.parse(row.since || 0) < EXPIRE_MS);
 const rowsOf = (dir, now = Date.now()) => alive(readJson(path.join(dir, FILE), [], { warn: () => {} }), now);
@@ -31,6 +33,7 @@ function editRows(dir, change) {
 function note(dir, input, now) {
   try {
     const args = input.tool_input || {};
+    if (input.hook_event_name === "PostToolUseFailure") return false; // a failed stop (any agent, any id) ends nothing
     if (input.tool_name === "TaskStop" && args.task_id) { editRows(dir, (rows) => rows.filter((row) => row.id !== String(args.task_id))); return false; }
     const id = input.tool_response?.backgroundTaskId;
     if (!SHELLS.includes(input.tool_name) || !args.run_in_background || !id) return false;

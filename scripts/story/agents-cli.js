@@ -6,6 +6,7 @@ const path = require("node:path");
 const pulse = require("./agent-pulse");
 
 const POLL_MS = Number(process.env.TRICKSTER_WATCH_MS) || 5000;
+const MAX_MS = 8 * 3600000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const flag = (args, name) => { const at = args.indexOf(name); return at < 0 ? null : args[at + 1] ?? null; };
 
@@ -33,8 +34,10 @@ async function main(args) {
   }
   const quietMinutes = require("../lib/workflow-mode").profileOf(root, config).quietMinutes ?? 10;
   if (!quietMinutes) { process.stderr.write("trickster agents --watch: off (quietMinutes is 0 in this profile)\n"); return 3; }
+  const end = Date.now() + MAX_MS;
   for (;;) {
     const now = Date.now();
+    if (now > end) return 2; // a dead agent's entry lives 12 h: the watch never polls longer than 8 h
     const running = scan(dir, session, now).filter((one) => one.watched);
     if (!running.length) return 2;
     const quiet = running.filter((one) => !one.asked && one.quiet >= quietMinutes);

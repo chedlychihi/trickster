@@ -131,7 +131,7 @@ function tool(input, ctx) {
     const args = input.tool_input || {};
     const what = background ? "started in background" : args.command || args.file_path || args.path || args.pattern || args.description || "";
     delete mine.askedAt;
-    Object.assign(mine, { agentId: input.agent_id, doing: clip(what ? `${input.tool_name}: ${what}` : input.tool_name, 80), doingAt: new Date(ctx.now).toISOString() });
+    Object.assign(mine, { agentId: input.agent_id, doing: require("../story/agent-pulse").runText(what ? `${input.tool_name}: ${what}` : input.tool_name), doingAt: new Date(ctx.now).toISOString() });
     return entries;
   };
   // One lock in the usual case; an agent with no entry (a resume by message) gets it back, then the update
