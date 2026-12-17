@@ -84,12 +84,10 @@ Cost: one scan of `test/` per plan.
 Changeability: one file decides reach.
 
 ## Rollout
-Next trickster version; no config or state change. The pinned CI copy takes it at its next pin; reverting restores
-the old selection.
+Next trickster version; no config or state change. The pinned CI copy takes it at its next pin; reverting restores the old selection.
 
 ## Contract
-`makePlan(config, files, { reach })`; `reach(file)` gives the lane names or none with a reason; without it today's
-plan. The check prints `not selected: <lanes> (no test reaches <file>)`.
+`makePlan(config, files, { reach })`; `reach(file)` gives the lane names or none with a reason; without it today's plan. The check prints `not selected: <lanes> (no test reaches <file>)`.
 
 ## Test plan
 Journey helper-lanes (`test/journeys/helper-lanes.test.js`): one user, all users, indirect use, spawned by name,
@@ -108,5 +106,4 @@ Target check, once on this repo: a `fake-cpu.js` edit plans 4 lanes; the median 
 - 7 taken: collect.js, old tests, test files and the `reach` input added; Threat model line.
 
 ## Status
-Draft, redesigned after the critic (owner 17-12). Build items: (1) helper-reach and the six literal requires,
-(2) the planner and every caller, (3) printed lines and docs/checks.md.
+Draft, redesigned after the critic (owner 17-12). Build items: (1) helper-reach and the six literal requires, (2) the planner and every caller, (3) printed lines and docs/checks.md.
