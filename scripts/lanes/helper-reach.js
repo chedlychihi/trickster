@@ -30,6 +30,8 @@ function edgesOf(root, file, text, tracked) {
   let all = false;
   for (const { parts, array } of runs) {
     for (const part of parts) if (part.startsWith(".")) { const one = resolve(root, file, part); if (one) add(one); }
+    // a helper names a sibling by its bare name, with or without .js (`join(__dirname, "name.js")`)
+    if (file.startsWith(HELPERS)) for (const part of parts) { const near = path.posix.join(path.posix.dirname(file), part); add(near); add(`${near}.js`); }
     const joined = parts.join("/");
     if (!array && /(?:^|\/)helpers\/*$/.test(joined)) all = true; // a list of globs names no file it loads
     for (const one of [joined, ...parts]) {

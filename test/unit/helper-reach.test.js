@@ -47,6 +47,11 @@ test("a helper named in code by its file name, by `helpers` then its name, or as
   assert.deepEqual(names(reachOf(t, 'require("./helpers/a");', "c", root)), ["L"], "a name between helpers");
 });
 
+test("a helper naming another helper by its bare name, with or without .js, passes the edge on", (t) => {
+  const files = { "test/helpers/a.js": 'fork(path.join(__dirname, "b.js")); spawn(join(__dirname, "c"));' };
+  for (const name of ["b", "c"]) assert.deepEqual(names(reachOf(t, 'require("./helpers/a");', name, files)), ["L"], name);
+});
+
 test("helpers pass edges on, and a cycle between two helpers ends", (t) => {
   const files = { "test/helpers/a.js": 'require("./b");', "test/helpers/b.js": 'require("./c"); require("./a");', "test/helpers/c.js": 'require("./a");' };
   for (const name of ["a", "b", "c"]) assert.deepEqual(names(reachOf(t, 'require("./helpers/a");', name, files)), ["L"], name);
