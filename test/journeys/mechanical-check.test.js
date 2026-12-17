@@ -12,10 +12,9 @@ const { mechanical, SOURCES, lanesRun } = require("../helpers/mechanical");
 const templates = templateSet();
 test.after(() => { try { templates.check(); } finally { templates.dispose(); } });
 
-const T = { timeout: 180000 };
 const checks = (p) => [...new Set(p.mech().map((call) => call.check))].sort();
 
-test("step alone: no lane starts, each check says ok, exit 0; --story is allowed", T, (t) => {
+test("step alone: no lane starts, each check says ok, exit 0; --story is allowed", { timeout: 180000 }, (t) => {
   const p = mechanical(t, templates);
   p.commit("skills/a/SKILL.md", "Run `trickster check`.\n");
   const run = p.check(["--mechanical"]);
@@ -26,7 +25,7 @@ test("step alone: no lane starts, each check says ok, exit 0; --story is allowed
   assert.equal(p.check(["--mechanical", "--story", "1"]).status, 0);
 });
 
-test("--mechanical is refused with --all, --lane and --light, and runs nothing", T, (t) => {
+test("--mechanical is refused with --all, --lane and --light, and runs nothing", { timeout: 180000 }, (t) => {
   const p = mechanical(t, templates);
   p.commit("skills/a/SKILL.md", "Run `trickster check`.\n");
   for (const other of [["--all"], ["--lane", "A"], ["--light"]]) {
@@ -38,7 +37,7 @@ test("--mechanical is refused with --all, --lane and --light, and runs nothing",
   assert.deepEqual(lanesRun(p), []);
 });
 
-test("every red prints its problem, then fix: <file>: <entry>; exit 1", T, (t) => {
+test("every red prints its problem, then fix: <file>: <entry>; exit 1", { timeout: 180000 }, (t) => {
   const p = mechanical(t, templates);
   p.commit("skills/a/SKILL.md", "Run `trickster frobnicate`.\n");
   p.commit("test/new.test.js", "// a new test\n");
@@ -51,14 +50,14 @@ test("every red prints its problem, then fix: <file>: <entry>; exit 1", T, (t) =
   }
 });
 
-test("only the checks the changed files touch run: a doc the docs check, a test the lane and budget, a hook the refusal check", T, async (t) => {
+test("only the checks the changed files touch run: a doc the docs check, a test the lane and budget, a hook the refusal check", { timeout: 180000 }, async (t) => {
   const cases = [
     ["a doc", { "docs/x.md": "text\n" }, ["docs"]],
     ["a skill", { "skills/a/SKILL.md": "text\n" }, ["docs"]],
     ["a new test file", { "test/new.test.js": "// t\n" }, ["budget", "lane"]],
     ["a hook", { "scripts/hooks/h.js": "// h\n" }, ["refusal"]],
   ];
-  for (const [name, changed, expected] of cases) await t.test(name, T, (t) => {
+  for (const [name, changed, expected] of cases) await t.test(name, { timeout: 180000 }, (t) => {
     const p = mechanical(t, templates);
     for (const [file, text] of Object.entries(changed)) p.commit(file, text);
     const run = p.check(["--mechanical"]);
@@ -68,7 +67,7 @@ test("only the checks the changed files touch run: a doc the docs check, a test 
   });
 });
 
-test("a new untracked test file is refused naming git add -N; after it the lane check sees the file", T, (t) => {
+test("a new untracked test file is refused naming git add -N; after it the lane check sees the file", { timeout: 180000 }, (t) => {
   const p = mechanical(t, templates);
   put(path.join(p.wt, "test", "new é.test.js"), "// not tracked yet\n");
   const refused = p.check(["--mechanical"]);
@@ -81,7 +80,7 @@ test("a new untracked test file is refused naming git add -N; after it the lane 
   assert.ok(checks(p).includes("lane"), `the lane check ran: ${JSON.stringify(p.mech())}`);
 });
 
-test("another project, none of the four source tests: every check is skipped as not applicable, exit 0", T, (t) => {
+test("another project, none of the four source tests: every check is skipped as not applicable, exit 0", { timeout: 180000 }, (t) => {
   const p = mechanical(t, templates, { stubs: false });
   p.commit("skills/a/SKILL.md", "Run `trickster check`.\n");
   p.commit("test/new.test.js", "// t\n");

@@ -11,13 +11,12 @@ const { mechanical, ARGS, rows, greenAtHead, lanesRun } = require("../helpers/me
 const templates = templateSet();
 test.after(() => { try { templates.check(); } finally { templates.dispose(); } });
 
-const T = { timeout: 180000 };
 const FIX = /stub problem docs[^]*fix: stub-fix-docs\.js: entry docs/;
 
 /** the branch's work: one line in the declared file and a skill, which the docs check touches */
 const work = (p) => { p.commit("B/only.txt", "story work é\n"); p.commit("skills/a/SKILL.md", "Run `trickster check`.\n"); };
 
-test("a clean branch: the end check runs the step and its row is green at the head", T, (t) => {
+test("a clean branch: the end check runs the step and its row is green at the head", { timeout: 180000 }, (t) => {
   const p = mechanical(t, templates);
   work(p);
   const run = p.check();
@@ -26,7 +25,7 @@ test("a clean branch: the end check runs the step and its row is green at the he
   assert.ok(greenAtHead(p), JSON.stringify(rows(p)));
 });
 
-test("a mechanical red is a red end check: fix line printed, no lane started, no green row at the head", T, (t) => {
+test("a mechanical red is a red end check: fix line printed, no lane started, no green row at the head", { timeout: 180000 }, (t) => {
   const p = mechanical(t, templates);
   work(p);
   p.red("docs");
@@ -40,7 +39,7 @@ test("a mechanical red is a red end check: fix line printed, no lane started, no
   assert.ok(greenAtHead(p));
 });
 
-test("another project (none of the four source tests): the end check is green and asks nothing for the step", T, (t) => {
+test("another project (none of the four source tests): the end check is green and asks nothing for the step", { timeout: 180000 }, (t) => {
   const p = mechanical(t, templates, { stubs: false });
   work(p);
   const run = p.check();
@@ -49,7 +48,7 @@ test("another project (none of the four source tests): the end check is green an
   assert.ok(greenAtHead(p));
 });
 
-test("--light never runs the step: a red there is no refusal", T, (t) => {
+test("--light never runs the step: a red there is no refusal", { timeout: 180000 }, (t) => {
   const p = mechanical(t, templates);
   work(p);
   p.red("docs");
@@ -57,7 +56,7 @@ test("--light never runs the step: a red there is no refusal", T, (t) => {
   assert.deepEqual(p.mech(), [], "no check ran under --light");
 });
 
-test("ship runs the step as a precheck when no green row exists at the head: a red stops it with the fix line, nothing pushed", T, (t) => {
+test("ship runs the step as a precheck when no green row exists at the head: a red stops it with the fix line, nothing pushed", { timeout: 180000 }, (t) => {
   const p = mechanical(t, templates);
   work(p);
   p.red("docs");
@@ -68,7 +67,7 @@ test("ship runs the step as a precheck when no green row exists at the head: a r
   assert.ok(!p.calls().some((args) => args[0] === "pr" && args[1] === "create"), "no PR was opened");
 });
 
-test("ship reuses the green row at the head: it does not run the step again, a red after the row does not stop it", T, (t) => {
+test("ship reuses the green row at the head: it does not run the step again, a red after the row does not stop it", { timeout: 180000 }, (t) => {
   const p = mechanical(t, templates);
   work(p);
   assert.equal(p.check().status, 0);
