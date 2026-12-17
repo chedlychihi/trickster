@@ -31,6 +31,7 @@ rest. Owner-only workflow: the owner playbook.
 - A story with commits on its branch or an open PR is finished before anything new starts.
 - A workflow problem, bug or redundant step that holds work up states its root cause first, then the fix of today's case (rule `playbook-loop`, owner 11-12).
 - A bug found while building is fixed in that story; another open story when it owns the files; its own fix story only when none does.
+- Spec `## Parts` rows after A: `spec-ready --agreed` files each as a child story; never a flat story. Done story gets parts: `story reopen <id> "<why>"` (#993).
 - Stories sharing files, area or spec: the start check refuses the second (`planner.overlap`) and offers `story set <id> --parent <other>`: related small stories go on one PR in ordered parts, one part in flight, the part the owner sees first.
 - With `merge.syncScope: "none"` and `merge.behindOk: "clean"` (#866; this repo sets both in a follow-up commit once the pinned package knows the keys) a merge needs no catch-up: a behind PR merges when its merge with main is clean and shares no file; `trickster switch behindOk off` (owner) turns it off. Otherwise: after each merge the orchestrator runs `trickster story catch-up --merged <sha>`, then re-ships and starts a delta review (the base merge's diff only); with 2 or more ready PRs use the train; merge the most-clashing PR first.
 - While a local merge or check gate runs, no builder or test-writer runs tests.
