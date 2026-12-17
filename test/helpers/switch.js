@@ -53,4 +53,7 @@ function ghEnv(dir) {
   return { TRICKSTER_GH: path.join(__dirname, "fake-gh.js"), FAKE_GH_FILE: file };
 }
 
-module.exports = { switchProject, seedState, entry, OFF, HOUR, cli, ghEnv };
+/** #978: the autoMerge switch on in the project's clone (the old git key is no longer read) */
+const autoMergeOn = (p) => seedState(trustDir(p.main), { autoMerge: entry("on") });
+
+module.exports = { switchProject, seedState, entry, OFF, HOUR, cli, ghEnv, autoMergeOn };

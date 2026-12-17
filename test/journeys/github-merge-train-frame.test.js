@@ -7,6 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { gtrain, T, ZERO, say, needs } = require("../helpers/github-train");
 const { until } = require("../helpers/ship");
+const { autoMergeOn } = require("../helpers/switch");
 
 const merged = (p) => p.facts("merged").map((one) => one.data.pr).sort();
 const runs = (p) => fs.readFileSync(path.join(p.state, "runs.jsonl"), "utf8").split("\n").filter(Boolean).map(JSON.parse).filter((one) => one.kind === "train");
@@ -88,7 +89,7 @@ test("22. Away with work.awayMerge train: merge --train merges a group on this r
   await t.test("Away on", T, (t) => {
     const p = gtrain(t, [{}, {}], { work: { awayMerge: "train" } });
     goAway(p);
-    p.git("config", "--local", "trickster.autoMerge", "true");
+    autoMergeOn(p);
     const single = p.run("merge", ["1"]);
     assert.equal(single.status, 1);
     assert.match(say(single), /Away never merges/);

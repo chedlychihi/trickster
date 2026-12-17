@@ -50,6 +50,8 @@ the ready PRs. Modes (say the word to switch):
   pick a length) for the block and a plan with an end time, or "away" / "brb" to keep the current plan going (at most
   24 h).
 
+Merging by itself is your switch: `trickster switch autoMerge on` lets the session merge a green approved PR with `trickster merge <pr> --auto` (a risky PR waits for you by day); `trickster switch nightRun <HH:MM>` lets risky ones merge too until that time. A config or workflow change is always yours to merge.
+
 ### The daily loop
 
 1. Open Claude Code in the project and type `orchestrate`. Claude says the mode and starts the dashboard
