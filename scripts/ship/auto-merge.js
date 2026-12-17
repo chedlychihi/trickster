@@ -10,8 +10,12 @@ function enabled(ctx) {
   if (Switches.get(ctx.root, "autoMerge").value !== "on") throw new Error(`--auto merges nothing: autoMerge is off (${line}); the owner turns it on with trickster switch autoMerge on`);
 }
 
-/** Throws when this PR waits for the owner: risky, and no night run (`got` is what `ready` returned) */
-function mayMerge(ctx, pr, got) {
+/** Throws when this PR waits for the owner: it changes the config or a workflow (or its diff is unread), by day and by night; or it is risky and no night run is on (`got` is what `ready` returned) */
+function mayMerge(ctx, gate, pr, got) {
+  let files;
+  try { files = require("./ci-merge").diffOf(ctx, gate, pr); } catch (error) { throw new Error(`PR #${pr.number}: its diff was not read, so --auto leaves it for the owner (${String(error.message).split("\n")[0]})`); }
+  const bad = files.filter(require("./away-merge").FORBIDDEN);
+  if (bad.length) throw new Error(`PR #${pr.number} changes ${bad.join(", ")}: --auto never merges a config or workflow change, only the owner does`);
   const risky = got.story?.route?.path === "risky" || got.profile?.knobs?.review === "risky";
   if (risky && !Switches.nightOn(ctx.root)) throw new Error(`PR #${pr.number} is risky: ready, waits for the owner (${Switches.switchLine(ctx.root, "nightRun")}); trickster merge ${pr.number} merges it with the owner's yes`);
 }

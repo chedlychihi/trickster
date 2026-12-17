@@ -115,6 +115,7 @@ function get(root, name) {
 /** The one line every reader prints, with the unreadable note when the state could not be read */
 function switchLine(root, name) {
   const { row, value, why } = get(root, name);
+  if (name === "nightRun" && value !== "off" && !nightOn(root)) return `night run: off (lapsed at ${value})${why ? ` (unreadable: ${clean(why)})` : ""}`;
   return `${row.line(value)}${why ? ` (switches.json unreadable: ${clean(why)})` : ""}`;
 }
 
@@ -144,7 +145,7 @@ function change(root, { name, value, clear = false, agent, now = Date.now }) {
     if (!state || typeof state !== "object" || Array.isArray(state)) throw new Error("switches.json must hold an object");
     const from = valid(row, state[name]?.value) ? state[name].value : row.default;
     const to = clear ? row.default : value;
-    if (from === to) return { from, to, row };
+    if (from === to && row.type !== "time") return { from, to, row }; // a time is set again to start a new night run
     const at = typeof now === "function" ? now() : now;
     const next = { ...state };
     if (to === row.default) delete next[name];

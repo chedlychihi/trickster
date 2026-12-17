@@ -43,13 +43,14 @@ pin (dev channel: `trickster update --workflow`); commit that diff in a PR. Foll
 One story: idea → spec Q&A (Claude asks, you pick) → failing tests committed first → a builder agent writes the code →
 a reviewer agent approves or sends it back → `trickster ship` checks locally and opens the PR → the merge train merges
 the ready PRs. Modes (say the word to switch):
-Merging by itself is your switch: `trickster switch autoMerge on` lets the session merge a green approved PR with `trickster merge <pr> --auto` (a risky PR waits for you by day); `trickster switch nightRun <HH:MM>` lets risky ones merge too until that time.
 - **Light**: one story at a time, built by the main conversation.
 - **Normal** (default): up to 2 builder agents at once.
 - **Turbo**: every free slot proposed at once.
 - **Away**: you leave; Claude works on unattended and may merge an approved PR as `work.awayMerge` allows (default `any`; `train` or `none` hold more). Say "night" (or
   pick a length) for the block and a plan with an end time, or "away" / "brb" to keep the current plan going (at most
   24 h).
+
+Merging by itself is your switch: `trickster switch autoMerge on` lets the session merge a green approved PR with `trickster merge <pr> --auto` (a risky PR waits for you by day); `trickster switch nightRun <HH:MM>` lets risky ones merge too until that time. A config or workflow change is always yours to merge.
 
 ### The daily loop
 

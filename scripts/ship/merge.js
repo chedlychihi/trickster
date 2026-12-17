@@ -166,7 +166,7 @@ async function main(args, cwd = process.cwd(), cause) {
     const plain = gate; // #957: what a merge waits for follows the systems `pr` runs
     gate = CS.atMerge(ctx.root, repo, plain, base);
     const got = ready(ctx, gate, repo, pr, { ...route, wait, show: true, approved: away || auto }), { checks, story, store } = got;
-    if (auto) require("./auto-merge").mayMerge(ctx, pr, got); // #978: a risky PR waits by day
+    if (auto) require("./auto-merge").mayMerge(ctx, gate, pr, got); // #978: config and workflow PRs always, a risky PR by day wait
     require("./proof").prepare(gate, route, got);
     gate = requiring(gate, added = got.added);
     cause.story = story?.id;
@@ -204,6 +204,7 @@ async function main(args, cwd = process.cwd(), cause) {
     } else require("./proof").finalLocal(ctx, gate, repo, pr, head, judged, checks);
     if (story) settleAtHead(ctx, store, story, pr, got.carry); // for the record: nothing reads it here
     require("./proof").mark(ctx, pr.number, gate.proof, gate.proofSha || head);
+    if (auto) require("./auto-merge").mayMerge(ctx, gate, pr, got); // #978: the night run may have lapsed during the CI wait
     mergePr(ctx, repo, pr, head); CI.recordMerge(ctx, repo, pr); // #866
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);
