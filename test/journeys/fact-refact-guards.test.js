@@ -7,17 +7,17 @@ const { setup, guard, calls } = require("../helpers/story-facts-setup");
 const { storyText, matches } = require("../../scripts/story/call-log");
 const { refusal } = require("../../scripts/hooks/fact-guard");
 
-test("the call log keeps a refact call's text, quotes dropped", () => {
+test("the call log keeps a refact call's text, quotes dropped", { timeout: 60000 }, () => {
   assert.equal(storyText('cd x && trickster story "refact" 7'), "story refact 7");
 });
 
-test("a logged refact call matches its own id and no other", () => {
+test("a logged refact call matches its own id and no other", { timeout: 60000 }, () => {
   assert.equal(matches("story refact 7", ["refact", "7"]), true);
   assert.equal(matches("story refact 7", ["refact", "8"]), false);
   assert.equal(matches("story fact 7 merged", ["refact", "7"]), false);
 });
 
-test("the text layer refuses a subagent's story refact and names the main conversation", () => {
+test("the text layer refuses a subagent's story refact and names the main conversation", { timeout: 60000 }, () => {
   assert.match(refusal("trickster story refact 7") || "", /refact[^]*main conversation|main conversation[^]*refact/i);
   assert.match(refusal("cd x && trickster story re''fact 7") || "", /refact/i);
 });
