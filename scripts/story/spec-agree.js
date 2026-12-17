@@ -38,7 +38,7 @@ function withOwner(text, owner, header) {
   return lines.join(eol);
 }
 
-function run(rest, { store, env, out, err, local }) {
+function run(rest, { store, env, out, err, local, caller }) {
   const fail = (line) => { err(line); return 1; };
   const target = local(rest[0]);
   if (target.error) return fail(target.error);
@@ -60,7 +60,7 @@ function run(rest, { store, env, out, err, local }) {
     try { out(Stale.changes(store, item, done.spec, compared)); } catch (error) { out(`#${item.id}: git could not read the changes: ${String(error.message).split("\n")[0]}`); }
     return 0;
   }
-  if (env.TRICKSTER_AGENT) return fail(`#${item.id}: refused for a subagent: the owner's answer is the main conversation's to write down; say in your hand-off that the round is done`);
+  if (env.TRICKSTER_AGENT || caller?.()) return fail(`#${item.id}: refused for a subagent: the owner's answer is the main conversation's to write down; say in your hand-off that the round is done`);
   const reason = mode === "still-right" ? rest[rest.indexOf("--still-right") + 1] : null;
   if (mode === "still-right" && (!reason?.trim() || /^[\s]*--/.test(reason) || /[\r\n\u2028\u2029]/.test(reason))) return fail(`#${item.id}: --still-right needs a reason why, in one line`);
   const branch = item.link?.branch;

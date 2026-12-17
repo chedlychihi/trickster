@@ -37,7 +37,7 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
   switch (command) {
     case "hold": case "resume": return require("./waits").run(command, rest, { store, env, out, err, local, caller }); // #931: a hold names what ends it
     case "reopen": return require("./reopen").run(rest, { store, env, out, err, local, caller }); // #993: a Done story open again
-    case "spec-ready": return require("./spec-agree").run(rest, { store, env, out, err, local }); // #857: the spec's yes, written down
+    case "spec-ready": return require("./spec-agree").run(rest, { store, env, out, err, local, caller }); // #857: the spec's yes, written down
     case "estimate": {
       const ref = local(rest[0]);
       if (ref.error) return fail(ref.error);

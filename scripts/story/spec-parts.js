@@ -12,9 +12,13 @@ const letterOf = (child) => /^Part: \S+ (\S+)[^\S\n]*$/m.exec(String(child.detai
 /** A parent's stage: its own until part A (its own PR) merged, then its children's (Done only when all are) */
 function stageWithParts(item, items) {
   const own = item.stage;
-  if (item.level !== "main" || own !== "done" || (item.resolution && !item.resolution.merged)) return own;
+  const reopened = item.reopenedPr && item.reopenedPr === item.link?.pr; // part A merged, the story opened again
+  if (item.level !== "main" || (own !== "done" && !reopened) || (item.resolution && !item.resolution.merged)) return own;
   return Links.groupStage(Links.childrenOf(items, item.id)) || own;
 }
+
+/** Whether a parent with parts takes its own card, brief and agent: it has a part child and its own PR (part A) is not merged */
+const ownCard = (children, item, view) => children.some((one) => letterOf(one)) && !item.resolution && view?.prs?.[item.link?.pr]?.state !== "MERGED";
 
 /** What `ship --story <parent>` says once part A is out: `parts 1/3 merged, open: #2, #3` (part A counts, as shipped), or null without an open child */
 function shipLine(items, id) {
@@ -48,4 +52,4 @@ function create(store, item, { key, text }) {
   return { created, removed: letters().filter((letter) => letter && !rows.some((row) => row.part === letter)) };
 }
 
-module.exports = { create, stageWithParts, shipLine };
+module.exports = { create, stageWithParts, shipLine, ownCard };

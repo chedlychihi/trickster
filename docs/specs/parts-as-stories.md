@@ -27,7 +27,7 @@ a merge does not wait for open children, and `groupStage` has no caller.
    `#12 is a sub-story of #5: one level only, a part spec belongs on the main story`.
 5. A parent's stage: its own until part A merges, then `groupStage` of the children (Done only when all are). One
    function, `stageWithParts`, in the new file, used where the list is at hand; a merge records the PR on the parent
-   but no resolution while a child is open. The board shows "parts n/m merged" (`status.js`).
+   but its Done stays hidden while a child is open: the resolution may be stored, the derived stage is the children's. A reopened story (`reopenedPr`, its old PR) reads open until a new PR merges. The board shows "parts n/m merged" (`status.js`).
 6. `trickster ship --story <child>` ships a child. `ship --story <parent>` with an open child ships part A, prints
    `parts 1/3 merged, open: #12, #13` and exits 0; the parent is not Done (Behaviour 5).
 7. A one-part spec, or no table: unchanged, nothing created. A spec edited later: a new row gets a child, a removed row

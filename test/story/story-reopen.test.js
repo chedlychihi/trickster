@@ -47,3 +47,13 @@ test("partsOf: each row also carries its concern", () => {
   const body = "| Part | One concern | Build items |\n|------|-------------|-------------|\n| A | story reopen | 2 |\n| B | children made | 3 |";
   assert.deepEqual(partsOf(body), [{ part: "A", concern: "story reopen", items: 2 }, { part: "B", concern: "children made", items: 3 }]);
 });
+
+test("reopen: the old PR stays merged in the view, the story stays open, and a sub-story can be put under it", { timeout: 120000 }, (t) => {
+  const p = project(t);
+  p.ok("add", "Child four", "--kind", "chore");
+  assert.equal(p.run("reopen", "1", "it gets parts").status, 0);
+  fs.writeFileSync(path.join(p.state, "view.json"), JSON.stringify({ at: new Date().toISOString(), prs: { 7: { state: "MERGED" } }, branches: {} }));
+  assert.notEqual(p.list().items.find((one) => one.id === 1).stage, "done", "reopened: open although PR 7 is merged");
+  const set = p.run("set", "3", "--parent", "1");
+  assert.equal(set.status, 0, set.stderr);
+});

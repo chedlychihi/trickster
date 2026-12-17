@@ -120,7 +120,8 @@ function stageOf(item, view = {}, { merged = false } = {}) {
   if (item.inbox) return "inbox";
   if (item.hold) return "hold";
   const state = item.link?.pr ? view.prs?.[item.link.pr]?.state : undefined;
-  if (item.resolution || merged || state === "MERGED") return "done";
+  const reopened = item.reopenedPr && item.reopenedPr === item.link?.pr; // a reopened story (story reopen, #993) is open although its old PR stays merged
+  if (item.resolution || ((merged || state === "MERGED") && !reopened)) return "done";
   if (require("./draft-prs").forStory(item, view)) return "building";
   if (state === "OPEN") return "merge";
   if (item.link?.branch && view.branches?.[item.link.branch]?.ahead > 0) return "doing";

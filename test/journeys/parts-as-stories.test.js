@@ -132,3 +132,21 @@ test("parts-as-stories: reopen is refused for a subagent; for the main conversat
   assert.equal(ok.status, 0, say(ok));
   assert.deepEqual([p.item(5).link.pr, p.item(5).reopened, p.item(5).resolution], [7, 1, undefined]);
 });
+
+test("parts-as-stories: the parent takes part A's own brief after the parts exist", { timeout: 300000 }, (t) => {
+  const p = board(t);
+  assert.equal(p.agreed("--agreed").status, 0);
+  assert.doesNotMatch(say(p.cli(["card", "brief", "1"])), /is a main story/);
+});
+
+test("parts-as-stories: a reopened story reads open with its old PR merged; it is Done again when its children are", { timeout: 300000 }, (t) => {
+  const done = { kind: "done", at: "2026-11-01T09:00:00.000Z", by: "claude", pr: 7 };
+  const p = inbox(t, [story(5, { title: "Old part", kind: "feature", link: { pr: 7 }, resolution: done, doneAt: done.at }), story(6, { title: "Child", kind: "feature" })]);
+  assert.equal(p.cli(["reopen", "5", "it gets parts"]).status, 0);
+  p.view({ prs: { 7: { state: "MERGED" } } });
+  const stage = (id) => p.store().read().items.find((one) => one.id === id).stage;
+  assert.notEqual(stage(5), "done");
+  assert.equal(p.cli(["set", "6", "--parent", "5"]).status, 0);
+  assert.equal(p.item(5).level, "main", "main once it has a child");
+  assert.equal(stage(5), "todo", "part A merged: the child's stage");
+});

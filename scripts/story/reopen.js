@@ -12,8 +12,10 @@ function run(rest, { store, env, out, err, local, caller }) {
   const id = Number(target.id);
   const done = store.change((list) => {
     const opened = S.undoStory(list, id, { now: store.now() });
-    if (!opened.list || !list.items.some((one) => one.parent === id)) return opened;
-    return { ...opened, list: { ...opened.list, items: opened.list.items.map((one) => (one.id === id ? { ...one, level: "main" } : one)) } };
+    if (!opened.list) return opened;
+    // reopenedPr: the old PR stays merged but no longer closes the story (stageOf); a new PR on the story clears it
+    const mark = { level: "main", ...(opened.item.link?.pr ? { reopenedPr: opened.item.link.pr } : {}) }; // main: it is reopened to get parts (children come after)
+    return { ...opened, list: { ...opened.list, items: opened.list.items.map((one) => (one.id === id ? { ...one, ...mark } : one)) } };
   });
   if (done.error) return fail(done.error);
   out(`Reopened #${id}: ${rest[1].trim()}`);
