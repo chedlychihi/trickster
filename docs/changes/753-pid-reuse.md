@@ -1,0 +1,1 @@
+A check record whose process number Windows or Linux gave to a later process no longer reads as running: the process must have started before the record was last written. The dashboard's Stop marks such a run stopped at once. A start time that cannot be read keeps the old answer, and on macOS it is not read.

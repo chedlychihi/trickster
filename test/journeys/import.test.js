@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { fixture, setup, config, read, put, snapshot, ok } = require("../helpers/import");
+const { fixture, setup, config, read, put, snapshot, ok, openImportedPr } = require("../helpers/import");
 const { gitIn, copyTree } = require("../helpers/project");
 const { openStore } = require("../../scripts/story/store");
 const { readFacts } = require("../../scripts/story/facts");
@@ -62,18 +62,7 @@ test("import 3: running pid, mid-merge queue in its order, old worktree and open
 
 test("import 3: actual merge gate finds the imported PR and its existing status", (t) => {
   const p = fixture(t);
-  const remote = path.join(p.dir, "remote.git");
-  gitIn(p.dir, "init", "--bare", "-q", remote);
-  p.git("remote", "add", "origin", remote);
-  p.git("push", "-q", "origin", "main");
-  p.git("config", `url.${remote}.insteadOf`, "https://github.com/example/project.git");
-  p.git("remote", "set-url", "origin", "https://github.com/example/project.git");
-  const gh = path.join(p.dir, "github.json");
-  const head = p.git("rev-parse", "HEAD").trim(); // a real commit: the merge gate fetches the PR's head (refs/pull/19/head) from origin
-  p.git("push", "-q", "origin", `${head}:refs/pull/19/head`);
-  put(gh, [{ number: 19, state: "OPEN", title: "Earlier change", body: "## Changes\nKeep it.\n", headRefName: "feature/old-change", headRefOid: head, baseRefName: "main" }]);
-  put(`${gh}.statuses`, { [head]: [{ context: "earlier checks", state: "success" }] });
-  const env = { ...process.env, TRICKSTER_GH: path.join(__dirname, "../helpers/fake-gh.js"), FAKE_GH_FILE: gh };
+  const { gh, env } = openImportedPr(p);
   ok(p.import());
   ok(p.run(["merge", "19"], p.main, env));
   assert.equal(read(gh)[0].state, "MERGED");

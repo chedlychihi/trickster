@@ -18,17 +18,57 @@ function versionBytes(bytes) {
   } catch { /* Invalid version files count byte for byte. */ return bytes; }
 }
 
-/** relevant(file): repository paths to count; untracked env files are omitted, tracked env files use blob ids. */
-function sourceVersion(root, { relevant: wanted = () => true, blankVersion = false } = {}) {
-  const git = (...args) => execFileSync("git", args, { windowsHide: true, cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-  const commit = git("rev-parse", "HEAD").trim();
-  const branch = git("branch", "--show-current").trim();
-  const tracked = new Map(git("ls-files", "-s", "-z").split("\0").filter(Boolean).map((row) => {
+const git = (root, ...args) => execFileSync("git", args, { windowsHide: true, cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+/** Porcelain v2 supplies HEAD and paths without quoting. Keep the v1 status rows used by the fingerprint's filters. */
+function statusRead(root) {
+  const rows = git(root, "status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all").split("\0");
+  let commit, branch;
+  const status = [], others = [];
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    if (row.startsWith("# branch.oid ")) commit = row.slice(13);
+    else if (row.startsWith("# branch.head ")) branch = row.slice(14) === "(detached)" ? "" : row.slice(14);
+    else if (row.startsWith("? ")) { others.push(row.slice(2)); status.push(`?? ${row.slice(2)}`); }
+    else if (/^[12u] /.test(row)) {
+      const fields = row[0] === "1" ? 8 : row[0] === "2" ? 9 : 10;
+      let end = 0;
+      for (let n = 0; n < fields; n++) end = row.indexOf(" ", end) + 1;
+      status.push(`${row.slice(2, 4).replace(/\./g, " ")} ${row.slice(end)}`);
+      if (row[0] === "2") status.push(rows[++i]); // v1 -z also emits the original rename/copy path
+    }
+  }
+  if (!commit || commit === "(initial)") throw new Error("Cannot fingerprint an unborn HEAD");
+  return { commit, branch, others, status: status.filter((entry) => entry.length > 3) };
+}
+
+/** What git says about the source: two git calls. File bytes are not part of it; sourceVersion reads them each call. */
+function gitRead(root, read = statusRead(root)) {
+  const tracked = new Map(git(root, "ls-files", "-s", "-z").split("\0").filter(Boolean).map((row) => {
     const [mode, id] = row.split(" ");
     return [row.slice(row.indexOf("\t") + 1), { mode, id }];
   }));
+  return { ...read, tracked };
+}
+
+// #744: a check holds one git read, so its many sourceVersion calls spawn no git
+let held = null;
+/** holdSource(root) reads git now and keeps it for that root until holdSource(root, false) */
+function holdSource(root, on = true) { held = on ? { root, read: gitRead(root) } : null; }
+
+/** relevant(file): repository paths to count; untracked env files are omitted, tracked env files use blob ids.
+ * again (after a lane ran): a held read gets a new git status, so a file added since it was taken counts; a moved
+ * HEAD takes a whole new read, since a committed file shows in no status. */
+function sourceVersion(root, { relevant: wanted = () => true, blankVersion = false, again = false } = {}) {
+  const kept = held?.root === root ? held : null;
+  if (kept && again) {
+    const read = statusRead(root);
+    if (read.commit !== kept.read.commit) kept.read = gitRead(root, read);
+    else kept.read.status = read.status;
+  }
+  const { commit, branch, tracked, others, status } = kept ? kept.read : gitRead(root);
   const relevant = (file) => wanted(file) && (!isEnvFile(file) || tracked.has(file));
-  const files = [...new Set([...tracked.keys(), ...git("ls-files", "--others", "--exclude-standard", "-z").split("\0")])].filter((file) => file && relevant(file)).sort();
+  const added = status.filter((entry) => /^(\?\?|A.|.A) /.test(entry)).map((entry) => entry.slice(3));
+  const files = [...new Set([...tracked.keys(), ...others, ...added])].filter((file) => file && relevant(file)).sort();
   const hash = crypto.createHash("sha256");
   for (const file of files) {
     const absolute = path.join(root, file);
@@ -48,10 +88,10 @@ function sourceVersion(root, { relevant: wanted = () => true, blankVersion = fal
     }
     hash.update(`${file}\0${content}\0`);
   }
-  const dirty = git("status", "--porcelain", "--untracked-files=all", "-z").split("\0").some((entry) => entry.length > 3 && relevant(entry.slice(3)));
+  const dirty = status.some((entry) => relevant(entry.slice(3)));
   return { commit, branch, dirty, fingerprint: hash.digest("hex"), node: process.version };
 }
 
 const sameSource = (left, right) => left.commit === right.commit && left.fingerprint === right.fingerprint;
 
-module.exports = { sourceVersion, sameSource, VERSION_FILES };
+module.exports = { sourceVersion, holdSource, sameSource, VERSION_FILES };

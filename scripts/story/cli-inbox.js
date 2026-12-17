@@ -16,9 +16,13 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     if (result.error) return fail(result.error);
     const verb = command === "done" ? "Done" : command;
     out(`${verb} #${result.item.id}: ${result.item.title}${result.warning ? `; ${result.warning}` : ""}`);
+    if (command === "idea" && require("./triage-proofs").modeOf(store) !== "off") out(`Active tracks: ${require("./tracks").activeOf(require("./tracks").readPlan(store.dir)).map((one) => one.name).join(", ") || "none"}`);
+    if (command === "triage" && rest[1] === "accept" && !options.away && option("--track") !== undefined)
+      out(require("./tracks").fillAccepted(store, result.item.id, option("--track")));
     return 0;
   };
   const id = (value) => local(value);
+  if (command === "triage" && ["pack", "check", "apply", "undo"].includes(rest[0])) return require("./triage-pass").run(rest, { store, env, out, err, cwd, caller });
   if (command === "milestones") { out(M.milestones(store.read().items)); return 0; }
   if (command === "main") {
     const args = rest.slice(1);
@@ -43,7 +47,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     const from = option("--from") === undefined ? {} : id(option("--from"));
     if (from.error) return fail(from.error);
     if (from.id && S.find(store.read(), from.id).error) return fail(`No story #${from.id}`);
-    return mutate((list) => Inbox.idea(list, rest[0], { ...options, main: ref.id, from: from.id, probe: rest.includes("--probe") }));
+    return mutate((list) => Inbox.idea(list, rest[0], { ...options, short: option("--short"), main: ref.id, from: from.id, probe: rest.includes("--probe") }));
   }
   const [storyRef, step] = String(rest[0] || "").split(".");
   if (String(rest[0] || "").split(".").length > 2 || (step !== undefined && (!["resolve", "answer"].includes(command) || !/^\d+$/.test(step)))) return fail("Resolve needs <id>[.<step>]; other commands need a story id");
@@ -59,6 +63,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     });
   }
   const fields = { reason: option("--reason"), until: option("--until"), pr: option("--pr"), noPr: rest.includes("--no-pr"), route: option("--route"), serves: option("--serves") };
+  for (const key of Object.keys(require("./criteria").FIELDS)) if (rest.includes(`--${key}`)) fields[key] = option(`--${key}`) ?? "";
   for (const key of ["main", "story", "to", "on"]) {
     const value = command === "triage" && rest[1] === "duplicate" && key === "to" ? rest[2] : option(`--${key}`);
     if (value === undefined) continue;
@@ -83,9 +88,24 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     const flags = ["--kind", "--by", ...OPTIONS.map((name) => `--${name}`)];
     const words = rest.slice(1).filter((arg, index, args) => !flags.includes(arg) && (index === 0 || !flags.includes(args[index - 1])));
     const typed = Object.fromEntries(OPTIONS.map((name) => [name, option(`--${name}`)]).filter(([, value]) => value !== undefined));
-    return mutate((list) => S.withItem(list, target.id, (item) => M.logEntry(item, option("--kind"), words.join(" "), { ...options, fields: typed, cli: true }), options));
+    const from = typed.from === undefined ? undefined : Number(String(typed.from).replace(/^#/, ""));
+    if (typed.idea !== undefined && option("--kind") !== "decision") return fail("--idea marks a decision: use --kind decision");
+    const Ideas = require("./owner-ideas");
+    const marked = typed.idea !== undefined;
+    const done = mutate((list) => S.withItem(list, target.id, (item) => {
+      if (marked) { typed.ideaText = Ideas.clean(typed.idea); typed.idea = Ideas.ideasOf(item).reduce((top, one) => Math.max(top, one.n), 0) + 1; } // the store's lock gives the number
+      const text = words.join(" ") || typed.ideaText || "", extra = option("--kind") === "note" ? require("./list-notes").filed(item, text, from) : {}; // a punch list's note: one line, its file (#917)
+      return extra.error ? extra : M.logEntry(item, option("--kind"), text, { ...options, fields: { ...typed, ...extra.fields }, cli: true });
+    }, options));
+    if (done === 0 && marked) {
+      let hasSpec = true;
+      try { hasSpec = require("./spec-ready").findSpecs(store, S.find(store.read(), target.id).item).specs.size > 0; } catch (error) { err(`warning: the spec lookup failed (${String(error.message).split("\n")[0].slice(0, 120)}); the next step is its spec`); }
+      out(Ideas.next(target.id, typed.idea, hasSpec));
+    }
+    return done;
   }
   options.away = require("../lib/workflow-mode").currentMode(cwd, store.config) === "Away";
+  if (command === "triage" && rest.includes("--track") && (options.agent || caller?.())) return fail("Tracks and plan notes are the owner's: report it in your hand-off");
   if (command === "triage") return mutate((list) => Inbox.triage(list, target.id, rest[1], fields, options));
   const ref = `${target.id}${step === undefined ? "" : `.${step}`}`;
   return mutate((list) => require("./resolve").resolve(list, ref, command === "drop" ? "wont-do" : rest[1], fields, { ...options, facts: readFacts(store.factsFile).facts, clone: store.clone() }));

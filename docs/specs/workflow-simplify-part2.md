@@ -36,7 +36,7 @@ New behaviour:
   "never run `trickster check`" line becomes this rule), `skills/orchestrate/notice.md:36` (hop removed),
   `scripts/hooks/agent-gates.js:77` and `review-gate.js:77` (the refusal text says "run `trickster check --light` in the
   worktree, then the reviewers"). `agents/qa-runner.md` stays for the main conversation's long checks (heavy jobs);
-  `review-gate.js` still refuses a reviewer start with no green at the head.
+  `review-gate.js` no longer refuses a reviewer start for a missing green (docs/specs/reviews-beside-check.md, #715).
 - Order with Part 5: #438 merges first (owner 02-12). Part 5a is rebased on the new layout; its pick reads the lane's
   test files from the glob expansion and its `test/lane-pick.test.js` lives in `test/lanes/`.
 - `runs.jsonl` rows gain `red: [{ lane, test }]`.

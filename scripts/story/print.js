@@ -19,7 +19,7 @@ function line(list, item, when) {
     item.readyAt && !item.agent && item.stage !== "done" ? "ready" : "", item.release ? `release: ${item.release}` : "", item.changedByYou ? "changed by you" : "",
   ].filter(Boolean).map((text) => `  · ${text}`).join("");
   const kind = item.kind === "other" ? "" : `[${kindLabel(item.kind)}] `;
-  return `  ${item.rank ? `${item.rank}. ` : ""}#${String(item.id).padEnd(3)} ${kind}${item.title}${item.link ? `  → ${linkText(item.link)}` : ""}${steps}${extra}   (${when})`;
+  return `  ${item.rank ? `${item.rank}. ` : ""}#${String(item.id).padEnd(3)} ${kind}${require("./short").shortOf(item)}${item.link ? `  → ${linkText(item.link)}` : ""}${steps}${extra}   (${when})`;
 }
 
 /** The list as the lines `story list` prints */
@@ -38,6 +38,7 @@ function listText(list, { file, all = false, config } = {}) {
 
 /** One story printed whole but for its long texts (full: as stored) */
 function showText(item, { full = false, list } = {}) {
+  if (require("./list-notes").isPunch(item)) return require("./list-notes").showText(item); // a punch list shows its notes, no card (#917)
   const text = (value) => (full ? String(value) : clip(value));
   const view = list?.view;
   const lines = [`#${item.id} ${item.title}  · ${stageLabel(item.stage)}${view?.unreadable ? "?" : ""}  · ${kindLabel(item.kind)}${item.agent ? `  · ${item.agent} on it` : ""}${item.route ? `  · route ${item.route.path}` : ""}${item.tag ? `  · tag: ${item.tag}` : ""}`];

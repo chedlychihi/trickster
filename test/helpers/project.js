@@ -16,6 +16,11 @@ const minimalConfig = (extra = {}) => JSON.stringify({ version: 1, trickster: PI
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), "trickster home é ü "));
 process.env.HOME = HOME;
 process.env.USERPROFILE = HOME;
+// #920: the own temp root of this test process and of every trickster it starts (a --require in NODE_OPTIONS, forward slashes: Node reads
+// a backslash there as an escape) lies in the private home, so no sweep or run of a test touches the owner's real ~/.trickster/tmp
+process.env.TRICKSTER_TEST_ROOT = process.env.TRICKSTER_TEST_ROOT || path.join(HOME, "own temp root");
+process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS || ""} --require "${path.join(__dirname, "own-temp-root.js").replace(/\\/g, "/")}"`.trim();
+require("../../scripts/lib/own-temp").useRoot(process.env.TRICKSTER_TEST_ROOT);
 process.on("exit", () => { try { fs.rmSync(HOME, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
 
 /** git in a folder; throws on failure (stdout returned) */
@@ -41,6 +46,7 @@ function project(t, { config = minimalConfig() } = {}) {
   git("config", "user.name", "t");
   git("config", "commit.gpgsign", "false");
   git("config", "core.autocrlf", "false"); // gate worktrees must check out the same bytes the fixture writes
+  git("config", "maintenance.auto", "false"); // a commit may start it detached: its lock file came and went inside a fixture listing
   if (config !== null) fs.writeFileSync(path.join(main, "trickster.config.json"), config);
   fs.writeFileSync(path.join(main, ".gitignore"), ".trickster/\n");
   git("add", "-A");
@@ -48,6 +54,87 @@ function project(t, { config = minimalConfig() } = {}) {
   const wt = path.join(dir, "wt one");
   git("worktree", "add", "-q", "-b", "feature/x", wt);
   return { dir, main, wt, git };
+}
+
+// A listing of a tree: { "<name>": sha256 } for every file, .git included (hooks/pinned.js's hashDir walk, per file)
+function listTree(dir, rel = "", out = {}) {
+  for (const entry of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+    const name = rel ? `${rel}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) listTree(dir, name, out);
+    else out[name] = require("node:crypto").createHash("sha256").update(fs.readFileSync(path.join(dir, name))).digest("hex");
+  }
+  return out;
+}
+const removeQuietly = (dir) => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } };
+
+/**
+ * The git fixture built once per test file (#711, docs/specs/fixture-once-per-file.md): the template holds the main
+ * checkout only; `copy(t)` takes a private folder with a copy of it and one worktree add, the shape `project(t)` returns.
+ * check() throws `fixture template changed: <names>` when a test wrote into the template; dispose() never throws.
+ */
+function projectTemplate({ config = minimalConfig() } = {}) {
+  let built = null;
+  let builds = 0;
+  const template = { get builds() { return builds; }, get dir() { return built?.dir; }, get main() { return built?.main; } };
+  const build = () => {
+    if (built) return built;
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é ü template "));
+    const main = path.join(dir, "my project");
+    fs.mkdirSync(main);
+    const git = (...args) => gitIn(main, ...args);
+    git("init", "-q", "-b", "main");
+    git("config", "user.email", "t@example.com");
+    git("config", "user.name", "t");
+    git("config", "commit.gpgsign", "false");
+    git("config", "core.autocrlf", "false");
+    git("config", "maintenance.auto", "false"); // a commit may start it detached: its lock file came and went inside a fixture listing
+    if (config !== null) fs.writeFileSync(path.join(main, "trickster.config.json"), config);
+    fs.writeFileSync(path.join(main, ".gitignore"), ".trickster/\n");
+    git("add", "-A");
+    git("commit", "-q", "-m", "start");
+    builds += 1;
+    built = { dir, main, listing: listTree(main) };
+    return built;
+  };
+  template.copy = (t) => {
+    const source = build();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é ü "));
+    t.after(() => removeQuietly(dir));
+    if (!process.env.TRICKSTER_LOCKS_DIR) {
+      process.env.TRICKSTER_LOCKS_DIR = path.join(dir, "locks");
+      t.after(() => { delete process.env.TRICKSTER_LOCKS_DIR; });
+    }
+    const main = path.join(dir, "my project");
+    copyTree(source.main, main);
+    const git = (...args) => gitIn(main, ...args);
+    const wt = path.join(dir, "wt one");
+    git("worktree", "add", "-q", "-b", "feature/x", wt);
+    return { dir, main, wt, git };
+  };
+  template.check = () => {
+    if (!built) return;
+    const now = listTree(built.main);
+    const names = [...new Set([...Object.keys(now), ...Object.keys(built.listing)])].filter((name) => now[name] !== built.listing[name]);
+    if (names.length) throw new Error(`fixture template changed: ${names.join(", ")}`);
+  };
+  template.dispose = () => { if (built) removeQuietly(built.dir); };
+  return template;
+}
+
+/** One projectTemplate per config, made on first use: for a file whose tests use a few configs (#711). Same
+ * `copy(t, { config })` shape as `project`; check() and dispose() go to every template (dispose runs after a failing check). */
+function templateSet() {
+  const byConfig = new Map();
+  const set = {
+    get builds() { return [...byConfig.values()].reduce((sum, one) => sum + one.builds, 0); },
+    copy(t, { config = minimalConfig() } = {}) {
+      if (!byConfig.has(config)) byConfig.set(config, projectTemplate({ config }));
+      return byConfig.get(config).copy(t);
+    },
+    check() { for (const one of byConfig.values()) one.check(); },
+    dispose() { for (const one of byConfig.values()) one.dispose(); },
+  };
+  return set;
 }
 
 const PARTS = ["bin", "scripts", "hooks", "agents", "skills", "rules", ".claude-plugin", "package.json"].filter((part) => fs.existsSync(path.join(ROOT, part)));
@@ -64,6 +151,16 @@ function saveCopy(main, { state = ".trickster", change } = {}) {
   if (change) change(copy); // a change `update` recorded (the SHA below covers it)
   fs.writeFileSync(path.join(main, state, "pkg", `v${PIN}.json`), JSON.stringify({ version: PIN, commit: "0".repeat(40), sha256: hashDir(copy) }));
   return copy;
+}
+
+/**
+ * The per-clone switch dashboardStart off (docs/specs/dashboard-session-start.md, value 5). A fixture with a verified
+ * pinned copy that runs the welcome hook calls it, so no test starts a real dashboard and leaves it behind.
+ */
+function dashboardStartOff(main) {
+  const trust = require(path.join(ROOT, "scripts", "lib", "main-checkout.js")).trustDir(main);
+  fs.mkdirSync(trust, { recursive: true });
+  fs.writeFileSync(path.join(trust, "switches.json"), JSON.stringify({ dashboardStart: { value: "off", at: new Date().toISOString(), by: "owner" } }));
 }
 
 function bareRemote(p) {
@@ -87,4 +184,7 @@ function killIfOurs(pids, root) {
   try { require(path.join(ROOT, "scripts", "codex", "sweep.js")).sweep(root); } catch { /* a later cleanup still runs */ }
 }
 
-module.exports = { ROOT, PIN, HOME, DEV_CHANNEL, minimalConfig, project, saveCopy, copyTree, gitIn, tryGit, bareRemote, killIfOurs };
+/** A CLI run's output without the "not tested on <os>" line bin/trickster.js writes first to stderr off Windows */
+const withoutPlatformNote = (output) => output.replace(/^trickster: not tested on \S+\r?\n/, "");
+
+module.exports = { ROOT, PIN, HOME, DEV_CHANNEL, minimalConfig, project, projectTemplate, templateSet, saveCopy, dashboardStartOff, copyTree, gitIn, tryGit, bareRemote, killIfOurs, withoutPlatformNote };

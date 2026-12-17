@@ -1,6 +1,8 @@
 <!-- template: spec -->
 # Feature spec: the dev pin, no pin PRs on the dev channel (story #220)
 
+> Updated by #846 (`docs/specs/update-no-chore-pr.md`): every channel now keeps its exact version in `<state>/pkg/current.json` (`{ version, at, previous }`); the config holds `channel` and `minVersion` and never `"trickster": "dev"`; the marketplace `ref` is the branch `main`; release projects no longer keep exact pins.
+
 Feature: on the dev channel the committed config says `"trickster": "dev"` once; the exact dev version a clone runs
   lives in that clone's uncommitted state (`<state>/pkg/current.json`). `trickster merge`, after tagging, updates
   the main checkout itself; session start and `/sync` update any other clone to the newest dev tag. No pin PR, no
@@ -80,7 +82,7 @@ Open questions: none (owner answers 27-11).
   `TRICKSTER_RELOAD=<version>`; the copy's `guided-collab` hook adds `trickster <version> is installed: type
   /reload-plugins` as additional context once per `session_id` (marker `<state>/reload-seen.json`, as
   `known-errors.js:41-46`); `pinned.js` never writes its own output beside the copy's. Plugin newer than
-  `current.json` → refused as today (`versions differ: …`, type /trickster:update); release channel → strict as today.
+  `current.json` → the pinned copy runs too, with one notice (#429, `update-lock-race.md`); an exact version in the config → strict.
 - Going back (an older plugin's update over the backup it left, `goBack`): works as today; on the dev channel the
   restored config keeps `"dev"`, `current.json` names the older version and `.claude/settings.json` has no `ref`.
 - `update --latest`: the newest tag for the project's channel (`newestFor`) from `git ls-remote --tags` of the
@@ -114,7 +116,7 @@ temp folders with spaces and non-ASCII letters:
    `current.json` moved; the pinned copy of the new version verified.
 3. Hooks (`inspect`): dev, plugin = `current.json` → runs, `pin` is the version; plugin older → runs with
    `TRICKSTER_RELOAD`, and `guided-collab` adds the reload line once per session id (a second prompt: none); plugin
-   newer → refused; no `current.json` → refused naming `/trickster:update`; release channel, plugin older → refused
+   newer → runs (`update-lock-race.md`); no `current.json` → refused naming `/trickster:update`; release channel, plugin older → refused
    as today; `fixLine` and the git-hooks lines name the version, never `vdev`.
 4. Merge on dev (fake gh, as the dev-release tests): clean main checkout on main → pulled, fake claude called,
    `current.json` moved, last line names `/reload-plugins`; uncommitted change, other branch, a live lane lock naming

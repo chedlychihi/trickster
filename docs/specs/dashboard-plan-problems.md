@@ -1,3 +1,4 @@
+<!-- template: spec -->
 # #404 Dashboard: problems found (sweep 01-12)
 
 Sources: live shots of 11 pages at 1440x900 (scratchpad dash-sweep/shots), server timings, a code review of
@@ -45,3 +46,15 @@ scripts/dashboard, research (dash-sweep/research.md). Ranked by how much they hu
 ## G. Screens page (the first project's, owner's idea)
 23. The first project's Screens are drawn from recorded chat messages, not browser shots. For trickster the screens
     would be browser shots of the dashboard itself, taken from the latest test or check run.
+
+## Spec values
+
+An annex of `docs/specs/dashboard-plan.md`: the values are there.
+
+## Test plan
+
+In `docs/specs/dashboard-plan-build.md`, one list per build part.
+
+## Status
+
+As `docs/specs/dashboard-plan.md`.

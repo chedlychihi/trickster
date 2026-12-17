@@ -1,0 +1,142 @@
+// `trickster cleanup [--dry-run]` and the sweep at Batch done (values 4 and 5 of docs/specs/own-cleanup.md): value 2's cleanup for
+// every story of this clone whose branch or folder still stands (the rule is worktree-rule.js, the removals worktree-do.js), loose
+// worktrees, saved versions, listed agents, old runs. One line per kind `<kind>: <n> removed, <n> kept`, then at most 5 `  kept <what>: <reason>`
+// and `  +<n> more`. What cannot be read removes nothing of its kind. The first sweep in a clone (Batch done) only prints the list.
+// Tests: test/journeys/own-cleanup-sweep*.test.js.
+const fs = require("node:fs");
+const path = require("node:path");
+const { context } = require("../ship/context");
+const { withLock, writeJson } = require("../lib/artifacts");
+const { judge, judgeTree, listTrees, local, first } = require("./worktree-rule");
+const { carryOut, removeFolder } = require("./worktree-do");
+const { openStore } = require("./store");
+const kinds = require("./cleanup-kinds");
+
+const KINDS = ["worktrees", "branches", "GitHub branches", "saved versions", "agents", "runs", "temp folders", "draft PRs"];
+const OF = { worktree: "worktrees", branch: "branches", "GitHub branch": "GitHub branches" };
+const ROUTINE = /^(newest 5|current|before the current|named by)/;
+const USAGE = "usage: trickster cleanup [--dry-run]";
+const FIRST = "First sweep in this clone: nothing removed. Run: trickster cleanup";
+const EMPTY = () => ({ removed: 0, kept: [] });
+
+/** A held or dropped story's draft stays open: name it, never close it. */
+function drafts(ctx) {
+  const items = openStore(ctx.root, { config: ctx.config }).read().items;
+  const repo = require("../ship/context").requireRepo(ctx);
+  const prs = require("../lib/gh").ghJson(["pr", "list", "--repo", repo, "--state", "open", "--limit", "500",
+    "--json", "number,state,headRefName,isDraft,isCrossRepository"], { cwd: ctx.root });
+  return { removed: 0, kept: require("./draft-prs").leftovers(items, prs, repo).map((line) => ["draft", line]) };
+}
+
+/** The stories of this clone with a branch that still stands (here, on GitHub or in a folder), and the stories of listed agents; the loose folders; the report of both */
+function stories(ctx, report, { dry, remote, listed }) {
+  let items, found;
+  try {
+    items = openStore(ctx.root, { config: ctx.config }).read().items;
+    const refs = local(ctx.root, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin").split(/\r?\n/).filter(Boolean);
+    found = { trees: listTrees(ctx.root), heads: new Set(refs.filter((one) => one.startsWith("refs/heads/")).map((one) => one.slice(11))),
+      remotes: new Set(refs.filter((one) => one.startsWith("refs/remotes/origin/")).map((one) => one.slice(20))) };
+  } catch (error) {
+    report.worktrees.kept.push(["worktrees, branches", `${items ? "git" : "the story list"} cannot be read (${first(error)})`]);
+    return { trees: null, merged: new Set() };
+  }
+  const merged = new Set(), own = new Set();
+  for (const story of items) {
+    const branch = story.link?.branch;
+    if (!branch) continue;
+    const held = found.trees.find((one) => one.branch === branch);
+    if (held === found.trees[0]) continue; // the main folder's own branch is no story's to clean
+    if (!(held || found.heads.has(branch) || found.remotes.has(branch) || listed.has(story.id))) continue;
+    own.add(branch);
+    try {
+      const verdict = judge(ctx, String(story.id));
+      const present = { worktree: !!held, branch: found.heads.has(branch), "GitHub branch": found.remotes.has(branch) };
+      const names = { worktree: path.basename(held?.path || ""), branch: `branch ${branch}`, "GitHub branch": `GitHub branch ${branch}` };
+      if (verdict.unread) {
+        for (const [what, there] of Object.entries(present)) if (there) report[OF[what]].kept.push([names[what], verdict.tree.why]);
+        if (verdict.merged && !present.worktree) merged.add(story.id);
+        continue;
+      }
+      const done = carryOut(ctx, verdict, { remote, dry });
+      for (const what of done.went) report[OF[what]].removed += 1;
+      if (verdict.merged && !(present.worktree && !done.went.includes("worktree"))) merged.add(story.id); // a listed agent's entry goes at once only when no folder of its story stands
+      for (const [what, why] of done.kept) report[OF[what]].kept.push([names[what], why]);
+    } catch (error) { report.worktrees.kept.push([`#${story.id}`, `stopped: ${first(error)}`]); }
+  }
+  for (const tree of found.trees.slice(1).filter((one) => !own.has(one.branch))) loose(ctx, tree, found.trees, report.worktrees, { dry });
+  return { trees: found.trees, merged };
+}
+
+/** A folder no story of this clone owns: named only when it has a branch; with none it goes when every commit in it is on a branch (value 3) */
+function loose(ctx, tree, all, out, { dry }) {
+  const name = path.basename(tree.path);
+  if (tree.branch) { out.kept.push([name, `no story of this clone has the branch ${tree.branch}`]); return; }
+  try {
+    const verdict = judgeTree(ctx, tree, all[0].path, { story: {}, facts: [], wait: true, trees: all });
+    if (!verdict.go) { out.kept.push([name, verdict.why]); return; }
+    if (local(tree.path, "rev-list", "HEAD", "--not", "--branches", "--remotes", "--max-count=1")) { out.kept.push([name, "it holds a commit no branch has"]); return; }
+    if (!dry) removeFolder(ctx.root, tree.path);
+    out.removed += 1;
+  } catch (error) { out.kept.push([name, `not removed: ${first(error)}`]); }
+}
+
+/** The lines of a report: a line per kind, at most 5 kept ones (the routine reasons last), the rest counted */
+function lines(report) {
+  const kinds = KINDS.filter((kind) => report[kind]);
+  const out = kinds.map((kind) => `${kind}: ${report[kind].removed} removed, ${report[kind].kept.length} kept`);
+  const kept = kinds.flatMap((kind) => report[kind].kept).map((one, at) => ({ one, at })).sort((a, b) => ROUTINE.test(a.one[1]) - ROUTINE.test(b.one[1]) || a.at - b.at);
+  out.push(...kept.slice(0, 5).map(({ one }) => `  kept ${one[0]}: ${one[1]}`));
+  if (kept.length > 5) out.push(`  +${kept.length - 5} more`);
+  return out;
+}
+
+/** One sweep; `dry`: nothing removed. → the lines to print; a sweep running already says so and removes nothing */
+function sweep(ctx, { dry, first: firstTime = false, knob = "on" }) {
+  const report = Object.fromEntries(KINDS.map((kind) => [kind, EMPTY()]));
+  if (!require("../dashboard/prs").githubRepo(ctx.root, { fresh: true })) delete report["draft PRs"];
+  const stop = dry || firstTime;
+  const listed = new Set();
+  let list = null; // the agents' list, read once and never moved aside; null: it cannot be read, its kind says so
+  try { list = kinds.readPlain(path.join(ctx.state, "agents-active.json"), []); for (const one of list) listed.add(Number(/^#(\d+)/.exec(one.job || "")?.[1])); } catch (error) { list = null; }
+  const locked = (run) => (stop ? run() : withLock(path.join(ctx.state, "cleanup"), run, { timeoutMs: 0 })); // a sweep that removes nothing needs no lock and writes nothing
+  try {
+    return locked(() => {
+      const found = stories(ctx, report, { dry: stop, remote: knob !== "local", listed });
+      const guard = (kind, run) => { try { report[kind] = run(); } catch (error) { report[kind].kept.push([kind, `cannot be read (${first(error)})`]); } };
+      if (report["draft PRs"]) guard("draft PRs", () => drafts(ctx));
+      guard("saved versions", () => (found.trees ? kinds.versions(ctx, found.trees, { dry: stop }) : EMPTY()));
+      guard("agents", () => kinds.agents(ctx, found.merged, { dry: stop, list }));
+      guard("runs", () => kinds.runs(ctx, { dry: stop }));
+      guard("temp folders", () => require("../lib/own-temp").sweep({ dry: stop })); // #920: the run folders whose process is gone
+      if (!dry && !firstTime) writeJson(path.join(ctx.state, "cleanup-ran.json"), { at: new Date().toISOString() });
+      return [...(firstTime ? [FIRST] : dry ? ["Dry run: nothing removed"] : []), ...lines(report)];
+    });
+  } catch (error) {
+    const holder = /locked by pid (\d+)/.exec(error.message);
+    if (holder) return [`Another sweep is running (pid ${holder[1]}): nothing removed`];
+    throw error;
+  }
+}
+
+const knobOf = (ctx) => { try { return require("../lib/workflow-mode").profileOf(ctx.root, ctx.config).cleanup || "on"; } catch (error) { return "on"; } };
+const ranBefore = (ctx) => fs.existsSync(path.join(ctx.state, "cleanup-ran.json"));
+
+/** `trickster cleanup [--dry-run]`: by hand, the knob `cleanup` only limits GitHub branches (local) */
+function main(args, cwd = process.cwd()) {
+  if (args.some((one) => one !== "--dry-run")) throw new Error(USAGE);
+  const ctx = context(cwd);
+  const out = sweep(ctx, { dry: args.includes("--dry-run"), knob: knobOf(ctx) });
+  out.forEach((line) => console.log(line));
+  return out[0].startsWith("Another sweep") ? 1 : 0;
+}
+
+/** At Batch done (`out` prints a line): off says nothing; the first sweep in the clone only prints; a failed sweep is one line, never a failed Batch done */
+function atBatchDone(root, out) {
+  try {
+    const ctx = context(root), knob = knobOf(ctx);
+    if (knob === "off") return;
+    sweep(ctx, { dry: false, first: !ranBefore(ctx), knob }).forEach((line) => out(line));
+  } catch (error) { out(`Sweep stopped: ${first(error)}`); }
+}
+
+module.exports = { main, sweep, atBatchDone };

@@ -56,16 +56,17 @@ function backlogPrs(sync, { startedAt, env, cwd }) {
 
 /**
  * Pure: the facts and foreign stories the PRs add → { facts: [{ story, kind, by, data }], foreign: [...] }. A merge
- * matches this clone's story by its ref, else by its link (number or branch); a close only by the story's own PR.
+ * matches this clone's story by its ref, else by its link (number or branch), never an Inbox idea's link: a link typed on
+ * an idea is no work and must not close it (#805). A close only by the story's own PR.
  */
-function factsOf(list, prs, known, clone) {
+function factsOf(list, prs, known, clone, behindDir) {
   const seen = new Set(known.filter((fact) => ["merged", "closed"].includes(fact.kind)).map((fact) => `${fact.story}:${fact.kind}:${fact.data?.pr}`));
   const facts = [];
   const foreign = [];
   for (const pr of prs.filter((one) => ["MERGED", "CLOSED"].includes(one.state))) {
     const kind = pr.state === "MERGED" ? "merged" : "closed";
     const ref = refIn({ title: pr.title, branch: pr.headRefName });
-    const linked = list.items.find((item) => item.link?.pr === pr.number || (kind === "merged" && pr.headRefName && item.link?.branch === pr.headRefName));
+    const linked = list.items.find((item) => !item.inbox && (item.link?.pr === pr.number || (kind === "merged" && pr.headRefName && item.link?.branch === pr.headRefName)));
     // A lettered ref is this clone's only when the letters match: a clone with no letter yet owns none (b-1 is never #1)
     const own = ref && ref.clone === clone ? list.items.find((item) => item.id === ref.id) : linked;
     const story = own ? refOf(own.id, clone) : ref && ref.clone !== clone && kind === "merged" ? `${ref.clone}-${ref.id}` : null;
@@ -74,7 +75,8 @@ function factsOf(list, prs, known, clone) {
     if (!own && !(list.foreign || []).some((one) => one.ref === story) && !foreign.some((one) => one.ref === story)) foreign.push({ ref: story, title: titleWithoutRef(pr.title), pr: pr.number, branch: pr.headRefName || null, mergedAt: pr.mergedAt || null });
     if (seen.has(`${story}:${kind}:${pr.number}`)) continue;
     seen.add(`${story}:${kind}:${pr.number}`);
-    const data = kind === "merged" ? { pr: pr.number, base: pr.baseRefName || null, sha: pr.mergeCommit?.oid || null, at: pr.mergedAt || null, title: pr.title, branch: pr.headRefName || null } : { pr: pr.number };
+    const data = kind === "merged" ? { pr: pr.number, base: pr.baseRefName || null, sha: pr.mergeCommit?.oid || null, at: pr.mergedAt || null, title: pr.title, branch: pr.headRefName || null, ...(require("./behind-marks").marked(behindDir, pr.number) ? { behind: true } : {}) } : { pr: pr.number }; // #866
+    if (kind === "merged" && behindDir) Object.assign(data, require("../ship/proof").recorded(behindDir, pr.number));
     facts.push({ story, kind, by: "watcher", data, own: Boolean(own) });
   }
   return { facts, foreign };
@@ -87,7 +89,10 @@ function tick(store, { env = process.env, cwd } = {}) {
   const startedAt = new Date(store.now()).toISOString();
   let read;
   try { read = backlogPrs(sync, { startedAt, env, cwd }); } catch (error) { return { status: 502, error: `GitHub not read: ${error.message}` }; }
-  const found = factsOf(store.read(), read.prs, Facts.readFacts(store.factsFile).facts, store.clone());
+  // facts not applied yet and the one-time repair first: a worked story is out of the Inbox before the link match
+  const ready = store.reconcile();
+  if (ready.error) return { status: ready.status, error: `Stories not reconciled: ${ready.error}` };
+  const found = factsOf(store.read(), read.prs, Facts.readFacts(store.factsFile).facts, store.clone(), store.dir);
   for (const { own, ...fact } of found.facts) {
     const recorded = store.record(fact, { foreign: !own, reconcile: false });
     if (recorded.error) return { status: recorded.status, error: `PR #${fact.data.pr} not recorded: ${recorded.error}` };
@@ -162,14 +167,14 @@ async function stopWatcher(state) {
 }
 
 /** Started by a dashboard (TRICKSTER_PARENT_PID): ends when it is gone, its pid dead or its start changed */
-function followParent(env) {
-  if (!env[PARENT_ENV]) return;
-  exitWithParent({ env });
+function followParent(env, stop) {
+  if (!env[PARENT_ENV]) return () => {};
+  const parent = exitWithParent({ env, exit: () => stop(1) });
   const ppid = Number(env[PARENT_ENV]);
   const parentStart = env.TRICKSTER_PARENT_START;
-  if (!parentStart) return;
-  const timer = setInterval(() => processStart(ppid).then((start) => { if (start && !sameStart(start, parentStart)) process.exit(1); }, () => {}), 30000);
-  timer.unref();
+  const timer = parentStart ? setInterval(() => processStart(ppid).then((start) => { if (start && !sameStart(start, parentStart)) stop(1); }, () => {}), 30000) : null;
+  timer?.unref();
+  return () => { clearInterval(parent.timer); clearInterval(timer); };
 }
 
 /** `story watch`: one tick (--once), or every 60 s while this process lives */
@@ -184,17 +189,27 @@ function watch(store, { once = false, env = process.env, out = console.log, err 
   if (once) return report(tick(store, { env }));
   return (async () => {
     const pidFile = path.join(store.dir, "watcher.pid");
-    followParent(env);
+    let timer, finish, stopped = false;
+    let unfollow = () => {};
+    const ended = new Promise((resolve) => { finish = resolve; });
+    const stop = (code) => { stopped = true; clearInterval(timer); unfollow(); process.exitCode = code; finish(code); };
+    unfollow = followParent(env, stop);
     // a dashboard's restart: the old watcher ends within a second of its dashboard, so wait for it a little
     let mine = await claim(pidFile);
-    for (const end = Date.now() + (env[PARENT_ENV] ? 10000 : 0); !mine && Date.now() < end; mine = await claim(pidFile)) await pauseAsync(500);
-    if (!mine) { out("The watcher already runs in this clone"); return 0; }
+    for (const end = Date.now() + (env[PARENT_ENV] ? 10000 : 0); !mine && !stopped && Date.now() < end; mine = await claim(pidFile)) await pauseAsync(500);
+    if (stopped) return ended;
+    if (!mine) { unfollow(); out("The watcher already runs in this clone"); return 0; }
     process.on("exit", () => { try { if (JSON.parse(fs.readFileSync(pidFile, "utf8")).pid === process.pid) fs.rmSync(pidFile); } catch { /* gone already */ } });
-    for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(0));
-    const run = () => { try { report(tick(store, { env })); } catch (error) { err(`watcher tick failed: ${error.message}`); } };
+    for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => stop(0));
+    const run = () => {
+      try { report(tick(store, { env })); } catch (error) {
+        if (error instanceof require("../lib/state-read").UnreadableStateError) stop(require("./state-refusal").reportStateError(error, { root: store.root, command: "story watch", err }));
+        else err(`watcher tick failed: ${error.message}`);
+      }
+    };
     run();
-    setInterval(run, TICK_MS);
-    return new Promise(() => {}); // runs until stopped
+    if (!stopped) timer = setInterval(run, TICK_MS);
+    return ended;
   })();
 }
 

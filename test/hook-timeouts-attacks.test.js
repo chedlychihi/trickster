@@ -165,7 +165,7 @@ test("A10: shell-gates runs the four gates in its own process (no child_process 
 const PARTS = ["bin", "scripts", "hooks", ".claude-plugin", "package.json"];
 const SLOW = "const fs = require('node:fs');\nsetTimeout(() => { fs.writeFileSync(process.env.SLOW_MARKER, 'ran on'); }, 3000);\nsetTimeout(() => {}, 8000); // ends by itself: no process is left after a test\n";
 
-test("B1: a hook that runs past pinned.js's timeout refuses a git commit or push, and lets any other command pass with a visible line", (t) => {
+test("B1: a hook that runs past pinned.js's timeout refuses a git commit, push or merge, and lets any other command pass with a visible line", (t) => {
   const dir = folder(t);
   const main = path.join(dir, "my project");
   fs.mkdirSync(main);
@@ -185,7 +185,7 @@ test("B1: a hook that runs past pinned.js's timeout refuses a git commit or push
     input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command } }),
     env: { ...process.env, CLAUDE_PROJECT_DIR: main, TRICKSTER_HOOK_TIMEOUT_MS: "1500", SLOW_MARKER: marker },
   });
-  for (const command of ["git commit -m x", "git push origin feature/x"]) {
+  for (const command of ["git commit -m x", "git push origin feature/x", "gh pr merge 5", "gh api -X PUT repos/o/r/pulls/5/merge"]) { // #824: the merge calls too
     const run = fire(command);
     assert.equal(run.status, 2, `${command}: ${run.stderr}`);
     assert.match(run.stderr, /time/i);

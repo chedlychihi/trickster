@@ -56,10 +56,11 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependen
 
 ## Checks and CI minutes
 
-GitHub CI (`trickster-ci`) runs `trickster check` on Ubuntu and Windows on every PR; a merge waits for the Ubuntu run
-(`prGate.requiredChecks`). Windows is not a gate: not waited for, yet a finished red run blocks (`docs/checks.md`, #673).
+GitHub CI (`trickster-ci`) runs `trickster check` on Ubuntu on every PR; a merge waits for the Ubuntu run (`prGate.requiredChecks`).
+Windows runs only on pushes to main, nightly and by hand (#865): its result is shown (dashboard, status, merge output),
+never waited for and never enforced (`docs/checks.md`).
 
-- While building (agents too): the affected test files only.
+- While building (agents too): the affected test files; the work profile's `builderCheck` chooses the final check. Light, normal and turbo default to `new` (branch-added or changed tests); night to `related`. `none` needs only the branch head commit. Unless the base's `prGate.ci` is `github`, `new` and `none` act as `touched`. `touched` runs `trickster check --no-post --story <id>` over selected lanes; `all` adds `--all`.
 - Before the push: `npm test` exits 0 once; until `runtime.shortTemp` is on, path, temp or process changes run it
   again with `TEMP`/`TMP` at an 8.3 short path.
 - Push once, when the required runs are green. A flaky test is fixed, never re-run.
@@ -75,7 +76,7 @@ GitHub CI (`trickster-ci`) runs `trickster check` on Ubuntu and Windows on every
 ## Releases
 
 - `package.json` and `.claude-plugin/plugin.json` share one version; bump both.
-- Tag `v<version>` on `main` after the merge; projects pin it (`trickster.config.json` `trickster`).
+- Release (owner's yes): `check --all` green, version commit on `stable` (never force-pushed or deleted), tag `v<version>`, `git push --atomic`, then one merge on `main` (`docs/specs/simple-install.md`).
 - A change to the config or state format adds a step in `scripts/lib/migrations.js` with its test, and migrates this
   repo's `trickster.config.json` in the same PR (else updates leave main dirty).
 - A config the format allowed that a later check refuses gets a `REPAIRS` step run by every update, with its test.

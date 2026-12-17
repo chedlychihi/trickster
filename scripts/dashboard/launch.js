@@ -1,11 +1,6 @@
-// `trickster dashboard [--port N] [--restart | --ensure]`: the dashboard of this clone in the foreground (Ctrl+C stops it), on
-// 127.0.0.1 at the config's dashboard.port (default 7777) or --port (0: any free port). It prints its address and the
-// start token every POST needs, and keeps a pid file (<state>/dashboard.json: pid, port, token, url) so a second start
-// finds the one running instead of starting another, and --restart stops that one and takes its place. --ensure
-// (session start) starts one detached from the pinned copy when none runs, replaces one of another SHA, never in Away:
-// ensure.js. --watcher (what --ensure starts): this dashboard starts `story watch` as its child and follows the pin
-// (self-update.js; docs/specs/switch-part-c.md). Tests: test/phase6-dashboard.test.js, test/switch-part-c-start.test.js.
+// Dashboard lifecycle for this clone: verify identity, start or restart, and watch the pinned package.
 const fs = require("node:fs");
+const crypto = require("node:crypto");
 const http = require("node:http");
 const path = require("node:path");
 const { loadConfig, withDefaults } = require("../lib/config");
@@ -14,33 +9,55 @@ const { readJson, writeJson } = require("../lib/artifacts");
 const { pidAlive } = require("../lib/parent-watch");
 const { createDashboard } = require("./server");
 const { installCrashLog } = require("./crash-log");
+const { ownsPort, provenOurs } = require("./port-owner");
+const { readKey, proofOf, same } = require("./key");
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function options(args) {
-  const found = { restart: false, ensure: false, watcher: false, port: null };
+  const found = { restart: false, ensure: false, watcher: false, link: false, print: false, newKey: false, port: null };
   for (let at = 0; at < args.length; at += 1) {
     if (args[at] === "--restart") found.restart = true;
     else if (args[at] === "--watcher") found.watcher = true;
     else if (args[at] === "--ensure") found.ensure = true;
+    else if (args[at] === "--link") found.link = true;
+    else if (args[at] === "--print") found.print = true;
+    else if (args[at] === "--new-key") found.newKey = true;
     else if (args[at] === "--port" && /^\d+$/.test(args[at + 1] || "") && Number(args[at + 1]) <= 65535) found.port = Number(args[++at]);
-    else throw new Error(`unknown or incomplete option ${args[at]} (dashboard [--port N] [--restart | --ensure])`);
+    else throw new Error(`unknown or incomplete option ${args[at]} (dashboard [--port N] [--restart | --ensure | --link [--print] | --new-key])`);
   }
+  if (found.print && !found.link) throw new Error("--print goes with --link (dashboard --link --print)");
   return found;
 }
 
-/** The trickster dashboard answering on that port: { pid, main (its main checkout), version, code, sha }, or null */
-const ping = (port, timeoutMs = 1500) => new Promise((resolve) => {
-  const req = http.get({ host: "127.0.0.1", port, path: "/api/ping", headers: { host: `127.0.0.1:${port}` }, timeout: timeoutMs }, (res) => {
+const getJson = (port, route, timeoutMs, headers = {}) => new Promise((resolve) => {
+  const req = http.get({ host: "127.0.0.1", port, path: route, headers: { host: `127.0.0.1:${port}`, ...headers }, timeout: timeoutMs }, (res) => {
     let text = "";
     res.on("data", (chunk) => { text += chunk; });
-    res.on("end", () => {
-      try { const answer = JSON.parse(text); resolve(answer.app === "trickster-dashboard" ? { pid: answer.pid, main: answer.main ?? null, version: answer.version ?? null, code: answer.code ?? null, sha: answer.sha ?? null } : null); } catch { resolve(null); }
-    });
+    res.on("end", () => { try { resolve(JSON.parse(text)); } catch { resolve(null); } });
   });
   req.on("error", () => resolve(null));
   req.on("timeout", () => { req.destroy(); resolve(null); });
 });
+
+/**
+ * The trickster dashboard answering on that port: { pid, main (its main checkout), version, code, sha, proven }, or null; `proven` is true
+ * only on the HMAC path (the key was sent), false for an older dashboard that answered in full. The key goes only to a
+ * port that proved it holds it (the HMAC of a fresh nonce under `key`, Spec value 7); a dashboard older than the key answers in full
+ * at once and is sent nothing; one that cannot prove (a foreign server, no key yet) is null: not ours, never stopped.
+ */
+async function ping(port, timeoutMs = 1500, key = null) {
+  const nonce = crypto.randomBytes(8).toString("hex");
+  let answer = await getJson(port, `/api/ping?n=${nonce}`, timeoutMs);
+  if (answer?.app !== "trickster-dashboard") return null;
+  const proven = answer.pid === undefined;
+  if (proven) {
+    if (!key || typeof answer.proof !== "string" || !same(answer.proof, proofOf(key, nonce))) return null;
+    answer = await getJson(port, `/api/ping?n=${nonce}`, timeoutMs, { "x-trickster-token": key });
+    if (answer?.app !== "trickster-dashboard" || answer.pid === undefined) return null;
+  }
+  return { pid: answer.pid, main: answer.main ?? null, version: answer.version ?? null, code: answer.code ?? null, sha: answer.sha ?? null, proven };
+}
 
 const samePath = (a, b) => {
   const real = (file) => { try { return fs.realpathSync.native(file).toLowerCase(); } catch { return null; } };
@@ -48,13 +65,25 @@ const samePath = (a, b) => {
 };
 
 /**
- * true only when the pid file's process is this clone's dashboard: the port answers with that very pid and this main
- * checkout. A pid Windows gave to another process, or another clone's dashboard on the port, is never trusted or killed.
+ * This clone's running dashboard: { pid, port, url, stopWhy() } or null. The pid file's process when the port
+ * answers with that very pid and this main checkout (a pid Windows gave to another process, or another clone's
+ * dashboard on the port, is never trusted); else the one answering on `port` for this main (an orphan without a pid
+ * file). Found is not yet stoppable: `stopWhy()` (port-owner.js, the one decision) is null only for a valid pid that
+ * owns the listening socket, the answer being self-reported.
  */
-async function isOurs(running, main) {
-  if (!running?.pid || running.pid === process.pid || !pidAlive(running.pid)) return false;
-  const answer = await ping(running.port);
-  return Boolean(answer) && answer.pid === running.pid && samePath(answer.main, main);
+async function findOurs({ record, port, main, key = null, wait = 1500 }) {
+  const look = async (pid, at, found) => {
+    const answer = await ping(at, wait, key);
+    const proof = provenOurs(answer, { pid, port: at, main, same: samePath, owns: ownsPort });
+    return proof.ours ? { ...found, stopWhy: proof.stopWhy, proven: answer.proven === true } : null;
+  };
+  if (record?.pid && record.pid !== process.pid && pidAlive(record.pid)) {
+    const ours = await look(record.pid, record.port, record);
+    if (ours) return ours;
+  }
+  const answer = port ? await ping(port, wait, key) : null;
+  if (!answer?.pid || answer.pid === process.pid) return null;
+  return look(answer.pid, port, { pid: answer.pid, port, url: `http://127.0.0.1:${port}` });
 }
 
 async function main(args, cwd = process.cwd()) {
@@ -62,45 +91,60 @@ async function main(args, cwd = process.cwd()) {
   const root = require("../../hooks/pinned.js").gitPaths(cwd)?.top || cwd;
   const config = loadConfig(root) || withDefaults({});
   const wm = require("../lib/workflow-mode");
+  const mode = opts.ensure ? wm.currentMode(root, config) : null;
   // --restart: Away on, or its time ran out unseen (#448); --ensure (session start) runs during Away, held only after it ran out
-  const held = opts.restart ? wm.awayHold(root, config, "restart") : opts.ensure && wm.currentMode(root, config) !== "Away" && wm.awayHold(root, config, "restart");
+  const held = opts.restart ? wm.awayHold(root, config, "restart") : opts.ensure && mode !== "Away" && wm.awayHold(root, config, "restart");
   if (held) throw new Error(held);
   const dir = stateDir(root, { config });
   if (!dir) throw new Error(`not in a git checkout: ${root}`);
   if (opts.ensure) {
-    const done = await require("./ensure").ensureDashboard({ main: mainCheckout(root), state: dir, mode: require("../lib/workflow-mode").currentMode(root, config), code: require("../../hooks/pinned.js").inspect(mainCheckout(root)) });
-    if (done.line) console.log(done.line);
+    const done = await require("./ensure").ensureDashboard({ main: mainCheckout(root), state: dir, mode, code: require("../../hooks/pinned.js").inspect(mainCheckout(root)), port: config.dashboard.port });
+    console.log(done.line);
     return done.action === "failed" ? 1 : 0;
   }
   const pidFile = path.join(dir, "dashboard.json");
   const running = readJson(pidFile, null, { warn: () => {} });
-  if (await isOurs(running, mainCheckout(root))) {
+  let found = await findOurs({ record: running, port: opts.port ?? config.dashboard.port, main: mainCheckout(root), key: readKey(dir), wait: opts.link || opts.newKey ? 20000 : 1500 }); // a late answer is waited for as orchestrate.js does
+  if (opts.link || opts.newKey) return require("./key-cli")[opts.link ? "link" : "newKey"]({ dir, found, print: opts.print, record: running, port: opts.port ?? config.dashboard.port });
+  if (found && opts.restart) {
+    const why = await found.stopWhy();
+    if (why) { process.stderr.write(`dashboard: the one answering on port ${found.port} is not stopped: ${why}\n`); found = null; }
+  }
+  if (found) {
     if (!opts.restart) {
-      console.log(`trickster dashboard: already running at ${running.url} (pid ${running.pid}); start token ${running.token}\n  --restart replaces it`);
+      console.log(`trickster dashboard: already running at ${found.url} (pid ${found.pid})\n  --restart replaces it; --link opens it in your browser with the key`);
       return 0;
     }
-    try { process.kill(running.pid); } catch (error) { if (error.code !== "ESRCH") throw error; }
-    for (const end = Date.now() + 10000; pidAlive(running.pid); await pause(100)) {
-      if (Date.now() > end) throw new Error(`the running dashboard (pid ${running.pid}) did not stop`);
+    try { process.kill(found.pid); } catch (error) { if (error.code !== "ESRCH") throw error; }
+    for (const end = Date.now() + 10000; pidAlive(found.pid); await pause(100)) {
+      if (Date.now() > end) throw new Error(`the running dashboard (pid ${found.pid}) did not stop`);
     }
   }
-  installCrashLog({ file: path.join(dir, "logs", "dashboard.log") });
+  const log = installCrashLog({ file: path.join(dir, "logs", "dashboard.log") });
   const sha = opts.watcher ? require("./self-update").runningSha(mainCheckout(root)) : null;
   const dashboard = createDashboard({ root, port: opts.port ?? config.dashboard.port, sha });
   let url;
   try { url = await dashboard.listen(); } catch (error) {
     if (error.code !== "EADDRINUSE") throw error;
-    process.stderr.write(`trickster dashboard: port ${opts.port ?? config.dashboard.port} is taken by another program: --port <N> or dashboard.port in trickster.config.json\n`);
+    const why = `port ${opts.port ?? config.dashboard.port} is taken by another program: --port <N> or dashboard.port in trickster.config.json`;
+    log(`not started: ${why}`);
+    process.stderr.write(`trickster dashboard: ${why}\n`);
     return 1;
   }
   const port = dashboard.address().port;
-  writeJson(pidFile, { pid: process.pid, port, url, token: dashboard.token, startedAt: new Date().toISOString() });
+  writeJson(pidFile, { pid: process.pid, port, url, startedAt: new Date().toISOString() });
   // The pid file goes with this process, unless a restart already wrote its own
   const ours = () => readJson(pidFile, null, { warn: () => {} })?.pid === process.pid;
   process.on("exit", () => { try { if (ours()) fs.rmSync(pidFile, { force: true }); } catch { /* exiting: nothing left to tell */ } });
-  for (const signal of ["SIGINT", "SIGTERM", "SIGBREAK"]) process.on(signal, () => { dashboard.close().finally(() => process.exit(0)); });
-  if (opts.watcher) await startWatcher(root, mainCheckout(root), sha);
-  console.log(`trickster dashboard: ${url}\n  start token (every POST needs it; the page carries it): ${dashboard.token}\n  Ctrl+C stops it; trickster dashboard --restart replaces it`);
+  let stopWatcher = () => {}, stopping = false;
+  const stop = async () => {
+    if (stopping) return;
+    stopping = true;
+    try { await stopWatcher(); } finally { await dashboard.close(); process.exitCode = 0; }
+  };
+  for (const signal of ["SIGINT", "SIGTERM", "SIGBREAK"]) process.on(signal, stop);
+  if (opts.watcher) { stopWatcher = await startWatcher(root, mainCheckout(root), sha); if (stopping) await stopWatcher(); }
+  console.log(`trickster dashboard: ${url}\n  Ctrl+C stops it; trickster dashboard --restart replaces it; trickster dashboard --link opens it so this browser can make changes`);
   return 0;
 }
 
@@ -111,10 +155,17 @@ async function startWatcher(root, main, sha) {
   const { PARENT_ENV } = require("../lib/parent-watch");
   const env = { ...require("../lib/background").backgroundEnv(), [PARENT_ENV]: String(process.pid), TRICKSTER_PARENT_START: await require("../lib/process-start").ownStart() };
   const child = require("node:child_process").spawn(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "watch"], { cwd: root, env, stdio: "ignore", windowsHide: true });
+  let closed = false;
+  child.once("close", () => { closed = true; });
   child.on("error", () => {});
   require("../lib/background").atNormal(child);
   child.unref();
-  require("./self-update").watchPin({ main, running: sha });
+  const timer = require("./self-update").watchPin({ main, running: sha });
+  return () => {
+    clearInterval(timer);
+    if (closed || child.exitCode !== null || child.signalCode !== null) return;
+    return new Promise((resolve) => { child.once("close", resolve); child.kill(); });
+  };
 }
 
 module.exports = { main, options, ping };

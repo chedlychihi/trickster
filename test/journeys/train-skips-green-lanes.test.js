@@ -56,6 +56,7 @@ function shareFile(p) {
   put(p.dir, "github.json", JSON.stringify(read(p.file).map((pr, i) => ({ ...pr, headRefOid: heads[i] }))));
   put(p.dir, "github.json.statuses", JSON.stringify(Object.fromEntries(heads.map((sha) => [sha, [{ context: "local checks", state: "success" }]]))));
   p.heads = heads;
+  p.fact(1, "approved", "reviewer", { sha: heads[0] }); // PR 1's head moved: its approval stands at the new head (#702)
   p.base = p.remoteGit("rev-parse", "refs/heads/main");
 }
 
@@ -84,7 +85,7 @@ test("merge train reuses the lanes ship ran green (#399)", { timeout: 600000 }, 
     assert.deepEqual(newRuns(), ["A"], "lane A ran in the train, lane B was reused");
   });
   await sub("group: PR 2 changes lane A's files in the merged tree, so A runs once; PR 1's lane B is reused", () => {
-    p.fact(2, "approved", "reviewer");
+    p.fact(2, "approved", "reviewer", { sha: p.heads[1] });
     const run = p.train();
     assert.equal(run.status, 0, say(run));
     assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" });
@@ -100,7 +101,7 @@ test("merge train reuses the lanes ship ran green (#399)", { timeout: 600000 }, 
   });
   await sub("group: main changed a file PR 1 also changed: every lane of PR 1 runs (A and B), PR 2 merges with it", () => {
     p.onBase("A/shared.txt", [...LINES.slice(0, 9), "line 10 by main\n"].join(""));
-    p.fact(2, "approved", "reviewer");
+    p.fact(2, "approved", "reviewer", { sha: p.heads[1] });
     const run = p.train();
     assert.equal(run.status, 0, say(run));
     assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" });

@@ -67,7 +67,7 @@ function withStories(t, kinds, config) {
   const where = project(t, config ? { config } : undefined);
   for (const [at, kind] of kinds.entries()) {
     assert.equal(story(where.main, ["add", `A ${kind} story`, "--kind", kind]).status, 0);
-    if (kind === "feature") commitSpec(where, at + 1); // a feature card needs its spec on the story's branch (#675)
+    if (["feature", "fix"].includes(kind)) commitSpec(where, at + 1, { file: `probe-${at + 1}.md` }); // a feature card needs its spec on the story's branch (#675); every tests-first story a ready one (#857)
   }
   return { ...where, card: writeFile(where.dir, "card.md", CARD) };
 }
@@ -117,7 +117,7 @@ test("tests first: a card or a brief for a feature story is refused without its 
 });
 
 test("tests first: the branch kinds come from prGate.testsFirst; a docs story's card needs no fact", (t) => {
-  const { main, card } = withStories(t, ["docs", "fix", "feature"], minimalConfig({ prGate: { testsFirst: ["feature"] } }));
+  const { main, card } = withStories(t, ["docs", "fix", "feature"], minimalConfig({ prGate: { testsFirst: ["feature"] }, planner: { overlap: "warn" } })); // #742: the three stories share one file; this test is about tests first
   startChain(main);
   assert.equal(story(main, ["card", "save", "1", card]).status, 0, "docs: never tests first");
   assert.equal(story(main, ["card", "save", "2", card]).status, 0, "fix: not in this project's testsFirst");
@@ -165,7 +165,9 @@ test("card rules: the project bits come from project.brief and codex.worktreeRoo
   const codex = story(main, ["card", "rules", "codex"]);
   assert.match(codex.stdout, /D:\/codex-wt/);
   assert.doesNotMatch(codex.stdout, /\[builder\]/);
-  for (const text of [builder.stdout, codex.stdout]) assert.doesNotMatch(text, GNG_WORDS);
+  // the temp project's own path can hold the machine user's name: it is not a word of the card rules
+  const own = [main, fs.realpathSync.native(main)].flatMap((p) => [p, p.replaceAll("\\", "/")]);
+  for (const text of [builder.stdout, codex.stdout]) assert.doesNotMatch(own.reduce((all, p) => all.replaceAll(p, ""), text), GNG_WORDS);
   assert.match(story(main, ["card", "rules", "nobody"]).stderr, /builder\|codex\|either/);
 });
 
@@ -187,7 +189,8 @@ test("agents-status: a builder started on a tests-first story without tests-writ
   assert.deepEqual(agents.map((one) => [one.role, one.job.startsWith("#1")]), [["builder", true]]);
   const facts = fs.readFileSync(path.join(state, "facts.jsonl"), "utf8");
   assert.match(facts, /"kind":"agent-started".*"role":"builder".*"branch":"feature\/x"/);
-  // its stop: the entry off, agent-stopped and (a DONE report) built
+  // its stop: the entry off, agent-stopped and (a DONE report) built; #904: built needs the builder's green end check at the branch head
+  fs.appendFileSync(path.join(state, "runs.jsonl"), `${JSON.stringify({ kind: "check", branch: "feature/x", sha: gitIn(main, "rev-parse", "feature/x").trim(), lanes: [], status: "green", story: "1", seconds: 1, at: new Date().toISOString() })}\n`);
   assert.equal(hook("agents-status", { hook_event_name: "SubagentStop", cwd: main, agent_type: "builder", agent_id: "ag1", last_assistant_message: "DONE: built on feature/x, 4/4 tests" }).status, 0);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(state, "agents-active.json"), "utf8")), []);
   const after = fs.readFileSync(path.join(state, "facts.jsonl"), "utf8");

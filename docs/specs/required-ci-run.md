@@ -72,6 +72,8 @@ A9. **Profiles keep "one fixed, picked in config".** `check-profiles.md` value 4
    the second system still never blocks. `config-profiles.js:7` default `strict.ci.required` becomes `["linux"]`.
    No repair step: a stored `required` with both names stays schema-valid, update leaves it, and no gate reads
    it (`trickster profile` still prints the stored value).
+   Amended for `strict` by `gates-read-profile.md` C1 and C2 (#677 part 1b): on a GitHub-route merge `strict` also
+   requires the systems of `strict.ci.required`, whose default is both again; `quick` and `standard` stand.
 A10. **Label guard**: `workflowCheck` reads its labels from the list plus both generated names
    (`ci-workflow.js:139`): a PR cannot change another workflow to name a job like either run.
 A11. **A PR that edits the pick** is a fallback PR judged by the base's list. Merge prints `note: this PR changes

@@ -26,12 +26,13 @@ test("after Waiting merge, an APPROVED on the full sha of the PR head writes the
   assert.deepEqual(p.verdicts().map((one) => [one.data.role, one.data.verdict, one.data.sha]), [["card-reviewer", "APPROVED", prHead]]);
 });
 
-test("a verdict line with a short sha prints a refusal line naming the full sha, writes no approved fact", T, (t) => {
+test("a verdict command with a short sha prints a refusal naming the full sha (#884: on the command's stderr), writes no approved fact", T, (t) => {
   const p = rounding(t);
   const short = p.head().slice(0, 7);
-  const stop = p.verdict("card-reviewer", "APPROVED", { sha: short });
-  assert.match(stop.stderr, /verdict/i, stop.stderr);
-  assert.ok(stop.stderr.includes(short), stop.stderr);
-  assert.match(stop.stderr, /full (40-character )?(head )?sha/i, stop.stderr);
+  p.verdict("card-reviewer", "APPROVED", { sha: short });
+  assert.notEqual(p.verdictRun.status, 0);
+  assert.match(p.verdictRun.stderr, /verdict/i, p.verdictRun.stderr);
+  assert.ok(p.verdictRun.stderr.includes(short), p.verdictRun.stderr);
+  assert.match(p.verdictRun.stderr, /full (40-character )?(head )?sha/i, p.verdictRun.stderr);
   assert.equal(p.factsOf("approved").length, 0);
 });

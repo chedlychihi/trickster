@@ -126,7 +126,7 @@ Shows in:
 New code:
   - `scripts/story/specs.js` (new): `specSources(store, items)` → `Map(id → { files, depends, formats, specs,
     shared })` with the branch lookup, the git reads and the cache; `parseSource(text, kind)` pure (files,
-    depends, formats; `kind` spec or card); `overlapWarnings(store, id, files)` for card save.
+    depends, formats; `kind` spec or card); `startCheck` (over `scan`, `scripts/story/overlap.js`) for card save.
   - `scripts/story/planner.js`: merged stories leave `open` first; `rankPath` takes `ctx.specs` (depends as waits;
     in progress and their waits past the cap); new pure `clashesOf(path, specs, { version, shared })` and
     `mergedOf(list, facts, clone)`; `planText` prints `Merged, not moved` and `Clashes`.

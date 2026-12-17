@@ -12,13 +12,13 @@
 //    shell (a command naming it is refused here, no more). Monitor runs a shell command: its input is read from
 //    tool_input.command, and when that is absent from every string field (the field is not documented).
 // 2. The text layer, second: a command part holding `story fact` or `story set` with `--force`, `look-ok` after
-//    `fact`, `story undo` / `story restore` (#376), `story retro close` (#395) or `story answer` (#84 Part 0: the owner answers a question), typed by a subagent (the input carries agent_id) is refused (exit 2). It matches words, after dropping
+//    `fact`, `story undo` / `story restore` (#376), `story retro close` (#395), a write of tracks or plan notes (#698) or `story answer` (#84 Part 0: the owner answers a question), typed by a subagent (the input carries agent_id) is refused (exit 2). It matches words, after dropping
 //    quotes, escape characters and empty $() / ${…}; the launcher is not matched (trickster.exe, a quoted path, node
 //    bin/trickster.js). A leading echo is text, unless the part holds a backtick or a parenthesis (a subshell). Known
 //    limits: variables (T=story; trickster $T fact …), splatting and command substitution inside a word; the call log
 //    covers them. A commit message quoting the words is refused too (accepted).
 //    Switch part D (item 6): a subagent's command naming awayEndedAt, `traps flush` (or `traps $var`), .git/config, a git
-//    config of trickster.mode or awayUntil, or `--remove-section trickster` is refused, raw or normalised as above. Known
+//    config of trickster.mode, awayUntil, work or autoMerge (#813), `trickster work <anything>` but a bare print, or `--remove-section trickster` is refused, raw or normalised as above. Known
 //    limits: a script file, `node -e` building the words, a config key built from variables at run time (PowerShell
 //    "trickster.away$k" or ("trickster.away"+"EndedAt"), bash ${k}til), or another tool writing .git/config; `traps flush` itself also
 //    asks the call log (scripts/lib/traps.js), so a hidden flush is refused there.
@@ -26,12 +26,15 @@
 //    file_path naming .git/config (or .git\config) is refused, the content is never read.
 // #420 Part 1: a subagent's write to runs.jsonl or checks.json is refused (a redirect, tee, a copy or move, a writing cmdlet, sed -i). Known limits: a
 //    variable holding the path, `node -e`, a .NET call, and the Write and Edit tools; the merge gate re-runs the base's lanes, so a forged green costs a review round.
+// #749: a call naming profile.json, approvals.json, switches.json or .git/trickster is refused unless a reader (cat, grep, Get-Content ...) starts it; known limits: a
+//    name built at run time, a script file or a variable holding the path (the sloppy-agent limit, as for runs.jsonl).
+// #957: a subagent writing a repository variable with `gh` (`variable set|delete`, an `api` write on `.../variables`) or typing `profile --ci` is refused.
 // Anything else passes and a failure never blocks. Tests: test/journeys/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
 const path = require("node:path");
 const { stateDir, gitCommonDir } = require("../lib/main-checkout");
-const { logCall, storyText } = require("../story/call-log");
+const { logCall, storyText, verdictText } = require("../story/call-log");
 
 const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
 
@@ -40,19 +43,30 @@ const commandOf = (toolInput) => (typeof toolInput?.command === "string" ? toolI
 
 /** The refusal for a command a subagent typed, or null */
 function refusal(command) {
-  if (/hook-calls/i.test(String(command || ""))) return "the call log is the hook's: a subagent never writes it";
-  // the dashboard's start token opens its owner-only routes (Undo last move, Look OK): a subagent never reads or sends it (#376)
-  if (/dashboard\.json|x-trickster-token/i.test(String(command || ""))) return "the dashboard's start token is the owner's: a subagent never reads or sends it";
+  if (/hook-calls/i.test(String(command || ""))) return "the call log is the hook's: a subagent never writes it; ask the owner";
+  // the dashboard's key opens its owner-only routes (Undo last move, Look OK): a subagent never reads or sends it, never asks for a link
+  // or a new key (#376, #900); the main conversation may run `--link --print` when the owner asks
+  // the key file by its own name only (not a spec, a test, a branch or a source that holds the words), after line continuations are joined
+  const keyText = String(command || "").replace(/\\\r?\n|`\r?\n/g, "");
+  if (/dashboard\.json|x-trickster-token|(?<![\w.-])dashboard-key(?![\w.-])|\bdashboard\b[^\n;&|]*--(?:link|new-key)\b/i.test(keyText)) return "the dashboard's start token is the owner's: a subagent never reads or sends it; ask the owner";
   // raw and with quotes, escapes and empty $() / ${…} dropped (`traps "flush"`, `fl''ush`, `"trickster.away""EndedAt"`); a
   // variable as the traps command (`traps $T`) is refused; the mode keys would dissolve the marker (switch part D, item 6)
   const text = String(command || "");
-  if ([text, text.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "")].some((one) => /awayEndedAt|traps\s+(?:flush|\$)|\.git[\\/]config|\bconfig\b.*\btrickster\.(?:mode|awayUntil|awayStarted)\b|--(?:remove|rename)-section\s+trickster\b/i.test(one))) return "Away's end marker, its mode keys, the traps flush and the git config are the owner's: a subagent never touches them (switch part D)";
+  if ([text, text.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "")].some((one) => /awayEndedAt|traps\s+(?:flush|\$)|\.git[\\/]config|\bconfig\b.*\btrickster\.(?:mode|awayUntil|awayStarted|work|builderCheckOn|autoMerge)\b|--(?:remove|rename)-section\s+trickster\b/i.test(one))) return "Away's end marker, its mode keys, the traps flush and the git config are the owner's: a subagent never touches them (switch part D); ask the owner";
   // a line continuation (\ or PowerShell's backtick, then a newline) joins the lines; CR separates statements in PowerShell
   const joined = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ");
   // #420 Part 1: the runs log and the saved greens are the checks' own: a redirect or tee into one, or a writing command naming one
   const NAMED = /runs\.jsonl|checks\.json/i;
-  const WRITER = /\b(?:cp|mv|copy|move|ren|rename|rm|del|truncate|dd|install|ln|set-content|add-content|out-file|copy-item|move-item|rename-item|remove-item|clear-content|new-item)\b/i;
-  if (/(?:>>?|\btee\b(?:\s+-\w+)*)\s*(?:"[^"]*|'[^']*|[^\s|;&]*)(?:runs\.jsonl|checks\.json)/i.test(joined) || joined.split(/[;|\r\n]|&&/).some((one) => NAMED.test(one) && (WRITER.test(one) || /\bsed\b.*\s(?:-[a-z]*i|--in-place)/i.test(one)))) return "the runs log and the saved checks are the check's own: a subagent never writes runs.jsonl or checks.json";
+  const WRITER = /(?<![-\w])(?:cp|mv|copy|move|ren|rename|rm|del|truncate|dd|install|ln|set-content|add-content|out-file|copy-item|move-item|rename-item|remove-item|clear-content|new-item|sc|ac|ni|mi|cpi|xcopy|robocopy)\b/i;
+  if (/(?:>>?|\btee\b(?:\s+-\w+)*)\s*(?:"[^"]*|'[^']*|[^\s|;&]*)(?:runs\.jsonl|checks\.json)/i.test(joined) || joined.split(/[;|\r\n]|&&/).some((one) => NAMED.test(one) && (WRITER.test(one) || /\bsed\b.*\s(?:-[a-z]*i|--in-place)/i.test(one)))) return "the runs log and the saved checks are the check's own: a subagent never writes runs.jsonl or checks.json; run `trickster check` to record a result";
+  // #749, #750: the owner's proof files and the trust folder: a call naming one needs a reader first (scripts/hooks/trust-guard.js)
+  const trust = require("./trust-guard").refusal(joined);
+  if (trust) return trust;
+  // #957: the repository variable says which systems CI runs: writing it straight with gh is writing `trickster profile --ci`
+  const bare = joined.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
+  const write = /(?:^|\s)(?:-[a-zA-Z]*[fF]|--field|--raw-field|--input)|(?:-X|--method)[=\s]*(?:POST|PATCH|PUT|DELETE)/i;
+  if (bare.split(/[;|\r\n]|&&/).some((one) => /\bgh(?:\.exe)?\b.*\bvariable\s+(?:set|delete|remove)\b/i.test(one)
+    || (/\bgh(?:\.exe)?\b.*\bapi\b/i.test(one) && /variables/i.test(one) && write.test(one)))) return "only the owner changes a repository variable: CI's systems are set with trickster profile --ci; ask the owner";
   for (const raw of joined.split(/[&;|\r\n]/)) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);
@@ -65,15 +79,30 @@ function refusal(command) {
         if (words[at] === "--story") { at++; continue; }
         if (words[at] === "--clear" || !words[at].startsWith("--")) { choice = words[at]; break; }
       }
-      if (words.includes("--clear") || (choice && choice !== "strict")) return "only the owner chooses a profile: an agent may only print or choose strict";
+      if (words.some((one) => /^--ci(?:=|$)/.test(one))) return "only the owner chooses which systems CI runs: an agent may only print; ask the owner to run it";
+      if (words.includes("--clear") || (choice && choice !== "strict")) return "only the owner chooses a profile: an agent may only print or choose strict; ask the owner to run it";
     }
-    if (/\bstory\s+retro\s+close\b/i.test(part)) return "a subagent never closes the retro's problems: only the main conversation does (#395)";
-    if (/\bstory\s+(undo|restore)\b/i.test(part)) return "a subagent never undoes a move or restores the story list: only the main conversation does (#376)";
+    const sw = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+switch(?=\s|$)(.*)/i.exec(part);
+    if (sw) { // printing (no value) passes; a value or --clear sets
+      const words = sw[1].trim().split(/\s+/).filter(Boolean);
+      if (words.length > 1 || words[0]?.startsWith("--")) return "only the owner sets a switch: an agent may only print it; ask the owner to run it";
+    }
+    const work = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+work(?=\s|$)(.*)/i.exec(part); // #813: printing passes; a profile or --away sets
+    if (work && work[1].trim()) return "only the owner chooses the work profile and away: an agent may only print it; ask the owner to run it";
+    if (/\bstory\s+retro\s+close\b/i.test(part)) return "a subagent never closes the retro's problems: only the main conversation does (#395); name the problem in your hand-off";
+    if (/\bstory\s+(undo|restore|reopen)\b/i.test(part)) return "a subagent never undoes a move, restores the story list or reopens a story: only the main conversation does (#376); say in your hand-off what to undo, restore or reopen";
+    if (/\bstory\s+hold\b[^\n]*\s--still-true(?:=|\s|$)/i.test(part)) return "Still true is the owner's answer to a wait, recorded by the main conversation: name the wait in your hand-off";
+    if (/\bstory\s+notes\b[^\n]*\s--take(?:=|\s|$)/i.test(part)) return "Taking a punch-list note is the main conversation's: the owner picks it; name the note in your hand-off";
+    if (/\bstory\s+triage\b[^\n]*\s--track(?:=|\s|$)/i.test(part)) return "Tracks and plan notes are the owner's: report it in your hand-off";
+    if (/\bstory\s+(?:track\s+(?:add|set|order|move|remove|retire|decline|keep)|status\s+(?:need|step)|triage\s+(?:pack|check|apply|undo)|set\b[^\n]*\s--parent\b)\b/i.test(part)) return "Tracks and plan notes are the owner's: report it in your hand-off";
     // the owner answers a question (the round-cap one decides a story's fate, #84 Part 0): a subagent never does
-    if (/\bstory\s+answer\b/i.test(part)) return "a subagent never answers a question: the owner does (trickster story answer)";
+    if (/\bstory\s+spec-ready\b[^\n]*--(?:agreed|unattended|still-right)\b/i.test(part)) return "the owner's yes to a spec is the main conversation's to write down (trickster story spec-ready --agreed): say in your hand-off that the Q&A round is done";
+    if (/\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+lanes\b/i.test(part)) return "only the main conversation shows the lanes to the owner (trickster lanes --unapproved): report the unapproved list in your hand-off"; // #972
+    if (/\bstory\s+look-shown\b/i.test(part)) return "a subagent never says the pictures were shown: only the main conversation runs story look-shown, when it puts them before the owner";
+    if (/\bstory\s+answer\b/i.test(part)) return "a subagent never answers a question: the owner does (trickster story answer); put the question in your hand-off";
     if (!found) continue;
-    if (/(^|\s)--force\b/.test(part)) return "a subagent never forces: only the main conversation repairs a record, with story fact|set … --force";
-    if (found[1].toLowerCase() === "fact" && found[2].split(/[\s&<>|;()]+/).includes("look-ok")) return "look-ok is the owner's fact: a subagent never records it";
+    if (/(^|\s)--force\b/.test(part)) return "a subagent never forces: only the main conversation repairs a record, with story fact|set … --force; report the wrong fact in your hand-off";
+    if (found[1].toLowerCase() === "fact" && found[2].split(/[\s&<>|;()]+/).includes("look-ok")) return "look-ok is the owner's fact: a subagent never records it; leave it to the owner";
   }
   return null;
 }
@@ -111,7 +140,7 @@ function trustFile(file, cwd, real = fs.realpathSync.native) {
     // the typed name, and the file's real name when it exists (an 8.3 short name, a case alias); a stream path throws: the typed name stays
     const names = [clean(path.basename(full))];
     try { names.push(clean(path.basename(real(full)))); } catch { /* not an existing file */ }
-    return names.find((name) => /^(profile|approvals)\.json$/.test(name)) || null;
+    return names.find((name) => /^(profile|approvals|switches|lanes-shown)\.json$/.test(name)) || null;
   } catch { return null; }
 }
 
@@ -123,7 +152,7 @@ function record(input) {
     if (!config) return;
     const dir = stateDir(root, { config });
     const agent = input.agent_id ? (String(input.agent_type || "").replace(/^[\w.-]+:/, "") || String(input.agent_id)) : null;
-    if (dir) logCall(dir, { agent, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input)) });
+    if (dir) logCall(dir, { agent, agentId: input.agent_id ? String(input.agent_id) : null, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input)), verdict: verdictText(commandOf(input.tool_input)) });
   } catch { /* a bad config or no git checkout: nothing to log */ }
 }
 
@@ -146,9 +175,11 @@ function main() {
   }
   // the pure text check first: a slow git or config step must never let a refused command through
   const command = commandOf(input.tool_input);
-  const why = input.agent_id ? refusal(command) : null;
+  // #972: the lane approval hook reads the owner's own message; a shell call naming it could feed it one, main conversation included
+  const feed = /lane-ok-chat/i.test(command) ? "lane-ok-chat is run by Claude Code on the owner's own message: a shell call never runs it; the owner approves in chat (trickster lanes --unapproved, then \"approve lanes\")" : null;
+  const why = feed || (input.agent_id ? refusal(command) : null);
   if (why) {
-    process.stderr.write(`Blocked: ${why}. Report the wrong fact in your hand-off; the main conversation repairs it.\n`);
+    process.stderr.write(`Blocked: ${why}.\n`);
     try { require("../lib/causes").hookCause(input, "fact-guard", why); } catch { process.stderr.write("cause: could not save the cause record\n"); }
     return 2;
   }

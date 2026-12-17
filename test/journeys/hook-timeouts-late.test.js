@@ -83,20 +83,20 @@ for (const state of ["CLOSED", "MERGED"]) {
   });
 }
 
-test("C5: gh failing: the hook exits 0, no approval, one stderr line; with gh back the verdict approves", T, (t) => {
+test("C5: gh failing: the hook exits 0, no approval, one stderr line (the command's, #884); with gh back the verdict approves", T, (t) => {
   const p = late(t);
   p.env.FAKE_GH_DOWN = "1";
-  const stop = p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
+  p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
   assert.equal(p.factsOf("approved").length, 0);
-  assert.match(stop.stderr, /\bgh\b|GitHub/, stop.stderr);
+  assert.match(p.verdictRun.stderr, /\bgh\b|GitHub/, p.verdictRun.stderr);
   delete p.env.FAKE_GH_DOWN;
   p.control();
 });
 
 test("C6: a short prefix of the PR head on the late path prints the full-sha refusal line and approves nothing", T, (t) => {
   const p = late(t);
-  const stop = p.verdict("card-reviewer", "APPROVED", { sha: p.pr.slice(0, 7) });
-  assert.ok(stop.stderr.includes(p.pr.slice(0, 7)) && /full (40-character )?(head )?sha/i.test(stop.stderr), stop.stderr);
+  p.verdict("card-reviewer", "APPROVED", { sha: p.pr.slice(0, 7) });
+  assert.ok(p.verdictRun.stderr.includes(p.pr.slice(0, 7)) && /full (40-character )?(head )?sha/i.test(p.verdictRun.stderr), p.verdictRun.stderr);
   p.refused("short");
   p.control();
 });
@@ -127,15 +127,15 @@ test("C8: on the risky route a late card and security APPROVED at the PR head wr
   assert.equal(p.factsOf("approved").length, 1);
 });
 
-test("B2: the late path's gh call is bounded (8 s): a gh that never answers ends with no approval and the hook finishing", T, (t) => {
+test("B2: the late path's gh call is bounded (30 s, inside the 38 s stop deadline, #858): a gh that never answers ends with no approval and the hook finishing", T, (t) => {
   const p = late(t);
   const hang = path.join(p.dir, "hang-gh.js");
-  fs.writeFileSync(hang, `require("node:fs").writeFileSync(${JSON.stringify(path.join(p.dir, "gh-called"))}, "1");\nsetTimeout(() => {}, 40000); // ends by itself\n`);
+  fs.writeFileSync(hang, `require("node:fs").writeFileSync(${JSON.stringify(path.join(p.dir, "gh-called"))}, "1");\nsetTimeout(() => {}, 70000); // ends by itself\n`);
   p.env.TRICKSTER_GH = hang;
   const started = Date.now();
   p.verdict("card-reviewer", "APPROVED", { sha: p.pr });
   assert.ok(fs.existsSync(path.join(p.dir, "gh-called")), "the late path asked GitHub");
-  assert.ok(Date.now() - started < 30000, `the hook finished in ${Date.now() - started} ms, not after gh's 40 s`);
+  assert.ok(Date.now() - started < 46000, `the hook finished in ${Date.now() - started} ms, not after gh's 70 s`);
   assert.equal(p.factsOf("approved").length, 0);
 });
 

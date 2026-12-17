@@ -5,13 +5,15 @@ const { CONFIG_FILE, loadConfig } = require("../lib/config");
 const { acquireCoordinator } = require("../lib/coordinator");
 const { trustDir } = require("../lib/main-checkout");
 const { runLane } = require("../lanes/runner");
-const { refusal, testParts, pathProblem } = require("../lanes/approval");
+const { testParts } = require("../lanes/approval");
 const { expandLane } = require("../lanes/globs");
+const { testLane: jobLane, testFiles, unrunnable } = require("../lanes/test-files");
+const { remoteBase } = require("../lib/branches");
 const Status = require("../ship/status");
 const Cards = require("../story/cards");
 const { branchCommits, testsFirst } = require("../checks/feature-tests");
 const { context, readJob, saveJob, record } = require("./jobs");
-const { git, snapshot, sameTree, clone, checkGitSetup } = require("./tree");
+const { git, snapshot, sameTree, clone, checkGitSetup, jobHead } = require("./tree");
 const { acquireHeavy } = require("../lib/heavy-slot");
 const { currentMode } = require("../lib/workflow-mode");
 
@@ -75,53 +77,51 @@ function stageConfig(stage) {
   try { return loadConfig(stage); } catch (error) { throw new Error(`Job tree: ${error.message}`); }
 }
 
-/** The job's test files as one lane, with the runner and flags of the first approved `<runner> --test ...` lane */
-function jobLane(stage, all, files, { trust, pass }) {
-  const runners = all.filter((lane) => testParts(lane.command));
-  // none approved: the first one is kept, so the refusal names why it is unapproved
-  const lane = runners.find((one) => refusal(trust, one.command, pass, stage, one.testGlob) === null) || runners[0];
-  if (!lane) throw new Error("Cannot run the job's test files: configure an approved `<runner> --test --test-timeout=N test/...` lane");
-  for (const file of files) {
-    // a link in the index is a plain file on a checkout without symlinks, which the approval rule's lstat misses
-    const problem = git(stage, ["ls-files", "--stage", "--", file]).startsWith("120000") ? "link" : pathProblem(stage, file, null);
-    if (problem) throw new Error(`Job test file ${file}: ${problem}`);
-  }
-  const { head, paths } = testParts(lane.command);
-  const command = [head, ...files].join(" ");
-  const why = refusal(trust, command, pass, stage, lane.testGlob);
-  if (why !== null) throw new Error(`Lane ${lane.name}: unapproved ${why}`);
-  if (!lane.testGlob) return { ...lane, command };
-  return { ...lane, command, args: [...lane.args.slice(0, -paths.length), ...files] }; // an expanded lane's args end with its paths
+/** The stage's origin/<base> becomes the main checkout's (its local base without a remote): the job clone's refs are the agent's */
+function trustBase(stage, main, base) {
+  const ref = [remoteBase(base), `refs/heads/${base}`].find((name) => { try { return git(main, ["rev-parse", "--verify", "--quiet", `${name}^{commit}`]); } catch { return false; } });
+  if (!ref) throw new Error(`base branch not found in the main checkout: ${base}`);
+  git(stage, ["fetch", "--no-tags", "--", main, ref]);
+  git(stage, ["update-ref", remoteBase(base), git(stage, ["rev-parse", "FETCH_HEAD"]).trim()]);
 }
 
-/** `red`: only the job's test files, which must fail. Else the job tree's lanes and its test files, which must pass. */
-async function lanes(root, store, { red = false, trust, files = [] } = {}) {
+/** `red`: tests must fail. Final selection follows the main checkout's knob; only full lane runs are reusable. */
+async function lanes(root, store, { red = false, trust, files = [], check = "all", changed = [] } = {}) {
   const config = stageConfig(root);
-  const all = config ? [...config.lanes, ...config.extensions.filter((one) => one.kind === "lane")].map((lane) => expandLane(root, lane)) : [];
-  if (!all.length) throw new Error("Cannot verify failing tests: configure an approved test lane");
+  const configured = config ? require("../lanes/plan").allLanes(config) : [];
+  if (!red && check === "none") { console.log("builderCheck none: no final tests run"); return { lanes: [], complete: false }; }
+  if (!configured.length) throw new Error("Cannot verify failing tests: configure an approved test lane");
+  const picked = ["touched", "related"].includes(check) ? require("../lanes/plan").checkPlan(config, changed, { noPost: true,
+    configLanes: require("../lanes/unapproved").configChanges(root, config.branches.base, config) }).lanes : configured;
+  const all = red || check === "new" ? configured : picked.map((lane) => expandLane(root, lane));
   const pass = config.env.pass;
+  let only = {};
+  if (!red && check === "related") {
+    const affected = require("../lanes/import-map").affected(root, all, changed, { fallback: config.fallbackLane, planOnly: false });
+    console.log(affected.lines.join("\n")); only = affected.only || {};
+  }
   // after the code, a file an approved-shape lane already names has run with its lane
   const named = new Set(all.flatMap((lane) => testParts(lane.command)?.paths || []));
-  const left = red ? files : files.filter((file) => !named.has(file));
+  const left = red || check === "new" ? files : files.filter((file) => !named.has(file));
   const own = left.length ? [jobLane(root, all, left, { trust, pass })] : [];
   let failing = 0;
   const output = [];
   const ctx = { root, trust, config }, sha = git(root, ["rev-parse", "HEAD"]).trim();
-  for (const lane of red ? own : [...all, ...own]) {
+  const full = [];
+  for (const lane of red || check === "new" ? own : [...all, ...own]) {
     const keys = Status.keysOf(ctx, [lane], root);
-    const result = await runLane(root, lane, { trust, pass });
+    const run = all.includes(lane) && only[lane.name] ? jobLane(root, [lane], only[lane.name], { trust, pass }) : lane;
+    const result = await runLane(root, run, { trust, pass });
     if (result.status === "red") Status.invalidate(ctx, sha, [lane], { keys });
     output.push(result.output || "");
     if (result.reason || result.error) throw Object.assign(new Error(`Lane ${lane.name}: ${result.reason || result.error}`), { output: output.join("\n") });
     if (!red && result.status !== "green") throw Object.assign(redError(`Final tests failed: ${lane.name}`), { output: output.join("\n") });
     if (red && result.code !== 0 && result.failCount > 0) failing += result.failCount;
+    if (!red && check !== "new" && all.includes(lane) && !only[lane.name] && result.status === "green") full.push(lane);
   }
   if (red && !failing) throw Object.assign(redError(`Tests-first stage must fail before implementation: ${files.join(", ")}`), { output: output.join("\n") });
-  return { failing, lanes: all };
+  return { failing, lanes: full, complete: full.length === configured.length };
 }
-
-/** The `*.test.js` files among these changed paths that the stage still holds (a deleted one cannot run) */
-const testFiles = (stage, changed) => changed.filter((file) => file.endsWith(".test.js") && fs.existsSync(path.join(stage, file)));
 
 async function collect(root, text, { env = process.env } = {}) {
   const { store, config, item } = context(root, text, env);
@@ -142,18 +142,18 @@ async function collect(root, text, { env = process.env } = {}) {
     const job = readJob(store, item.id);
     if (!job) throw new Error("No Codex job to collect");
     if (job.state === "collected") return job;
-    if (job.state !== "done") throw new Error(`Cannot collect a ${job.state} job; review its report, then run it again (trickster codex run replaces a red job or one whose runner died)`);
+    if (!["done", "red"].includes(job.state)) throw new Error(`Cannot collect a ${job.state} job; review its report, then run it again (trickster codex run replaces a red job or one whose runner died)`);
     release(); release = null;
     /** true when the job record is still the one read above (a second collect may have saved it meanwhile) */
-    const unchanged = () => { const now = readJob(store, item.id); return now?.state === "done" && now.startedAt === job.startedAt; };
-    slot = await acquireHeavy({ mode: currentMode(root, store.config), job: "codex-collect", story: item.id, heavySlots: store.config.heavySlots });
+    const unchanged = () => { const now = readJob(store, item.id); return now?.state === job.state && now.startedAt === job.startedAt; };
+    slot = await acquireHeavy({ mode: currentMode(root, store.config), job: "codex-collect", story: item.id, heavySlots: store.config.heavySlots, root });
     checkGitSetup(job);
-    if (git(job.worktree, ["rev-parse", "HEAD"]).trim() !== job.base) throw new Error("Job HEAD moved since start; review its commits before collection");
+    const real = jobHead(job, store.config.branches.base, require("../lib/main-checkout").mainCheckout(root));
     if (git(job.worktree, ["branch", "--show-current"]).trim() !== job.branch) throw new Error("Job branch changed since start");
     const target = snapshot(job.worktree);
     const stage = fs.mkdtempSync(path.join(path.dirname(job.worktree), `collect-${job.id}-`));
     try {
-      clone(job.worktree, stage, job.base, job.branch);
+      clone(job.worktree, stage, job.base, job.branch, real);
       const supplied = patches(job);
       if (supplied) apply(stage, supplied[0]);
       else materialize(stage, target, true);
@@ -180,7 +180,20 @@ async function collect(root, text, { env = process.env } = {}) {
       sameTree(target, snapshot(stage));
       const changed = names(stage);
       if (!changed.length) throw new Error("No implementation changes to collect");
-      const checked = required || tests.length || stageConfig(stage)?.lanes.length ? await lanes(stage, store, { trust, files }) : { lanes: [] };
+      const main = require("../lib/main-checkout").mainCheckout(root);
+      const check = require("../story/builder-check").builderCheckOf(main, loadConfig(main));
+      if (check.note) console.log(check.note);
+      let ci;
+      try { ci = require("../lib/config-base").loadBaseConfig(main).prGate.ci; } catch { ci = null; } // retain the full local check
+      trustBase(stage, main, store.config.branches.base);
+      const branchFiles = require("../lanes/plan").changedFiles(stage, store.config.branches.base);
+      const finalFiles = [...new Set([...files, ...testFiles(stage, branchFiles)])];
+      let value = ci === "github" ? check.value : "all";
+      const why = value === "new" && unrunnable(stage, require("../lanes/plan").allLanes(stageConfig(stage) || { lanes: [] }), branchFiles);
+      if (why) { console.log(`builderCheck new acts as touched: ${why}`); value = "touched"; }
+      // no test and no lane: nothing to run
+      const checked = required || tests.length || stageConfig(stage)?.lanes.length
+        ? await lanes(stage, store, { trust, files: finalFiles, check: value, changed: branchFiles }) : { lanes: [] };
       // Commands can alter files. Compare again before committing or changing the job branch.
       sameTree(target, snapshot(stage));
       lfAtBase(stage, job.base);
@@ -192,14 +205,14 @@ async function collect(root, text, { env = process.env } = {}) {
       checkGitSetup(job);
       sameTree(target, snapshot(job.worktree));
       git(job.worktree, ["fetch", "--no-tags", "--", stage, job.branch]);
-      git(job.worktree, ["update-ref", `refs/heads/${job.branch}`, head, job.base]);
+      git(job.worktree, ["update-ref", `refs/heads/${job.branch}`, head, real]);
       git(job.worktree, ["reset", "--mixed", head]);
       const done = { ...job, state: "collected", testsCommit, head, failing, collectedAt: new Date().toISOString() };
       saveJob(store, done);
       if (required || tests.length) record(store, job, "tests-written", { commit: testsCommit, failing });
       record(store, job, "built", { commit: head, report: job.report });
       // A job that changed the config gets no saved status: its lanes need their own check.
-      if (!changed.includes(CONFIG_FILE)) Status.save({ trust, config: stageConfig(stage) }, head, checked.lanes, { root: stage });
+      if (!changed.includes(CONFIG_FILE) && checked.lanes.length) Status.save({ trust, config: stageConfig(stage) }, head, checked.lanes, { root: stage, complete: checked.complete });
       return done;
     } catch (error) {
       if (error.red) {
@@ -211,6 +224,8 @@ async function collect(root, text, { env = process.env } = {}) {
           record(store, red, "codex-red", { reason: red.reason, report: job.report });
         }
       }
+      // a red job with nothing collectable: say how a red job goes on
+      if (job.state === "red" && !error.red) error.message += `; the job is red: review its report, then run it again (trickster codex run replaces a red job)`;
       throw error;
     } finally {
       // Only the newly created, resolved sibling clone is removed. A published job and its patches are retained.

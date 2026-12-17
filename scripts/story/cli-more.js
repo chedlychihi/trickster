@@ -1,6 +1,9 @@
 // `trickster story …`, the project's memory around the stories (cli.js keeps the list itself):
+//   spec-ready <id> [--agreed | --unattended]   is the spec ready; write the owner's yes (spec-agree.js, #857)
 //   estimate <id> | plan <minutes>          a story's phases and total; the Next stories that fit in that time
 //   plan --path                             the planner: Path, Parallel now, Parked, Postponed, Clashes (planner.js, specs.js)
+//   notes --for <id> [--take <list>.<n>,…]  the punch-list notes on a story's files; take closes them (list-notes.js, #917)
+//   catch-up --merged <sha>                 after a merge: each open story branch merges the new base, never pushes (ship/base-sync.js)
 //   of --branch <b> [--pr <n>]              the open story of a running check (exit 1: none)
 //   decision add "<what>" [--why …] [--asked-by …] [--path <p>]… [--pr n] | decisions [--path <p>]…
 //   round add <round.json> | round previous <area> | round outcome <round> <finding> '<json>'
@@ -17,7 +20,7 @@ const { storyFor } = require("./check-story");
 const memory = require("./memory");
 const handoffs = require("./handoffs");
 
-const COMMANDS = ["estimate", "plan", "of", "decision", "decisions", "round", "handoff", "retro"];
+const COMMANDS = ["hold", "resume", "estimate", "plan", "of", "decision", "decisions", "round", "handoff", "retro", "catch-up", "spec-ready", "notes", "reopen"];
 
 const roundLine = (round) => `Round ${round.id} (${round.area}, ${round.kind}): ${round.counts.open} open, ${round.counts.fixed} fixed, ${round.counts.dropped} dropped`;
 const readInput = (value) => JSON.parse(fs.existsSync(value) ? fs.readFileSync(value, "utf8") : value);
@@ -32,6 +35,9 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
   const ctx = () => ({ facts: facts(), now, clone: store.clone(), kindOf: kinds() });
   const mem = memory.memoryOf(store.dir);
   switch (command) {
+    case "hold": case "resume": return require("./waits").run(command, rest, { store, env, out, err, local, caller }); // #931: a hold names what ends it
+    case "reopen": return require("./reopen").run(rest, { store, env, out, err, local, caller }); // #993: a Done story open again
+    case "spec-ready": return require("./spec-agree").run(rest, { store, env, out, err, local, caller }); // #857: the spec's yes, written down
     case "estimate": {
       const ref = local(rest[0]);
       if (ref.error) return fail(ref.error);
@@ -44,7 +50,7 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
     case "plan": {
       if (rest[0] === "--path") {
         const list = store.read();
-        out(require("./planner").planText(list, handoffs.readSession(store.dir), { ...ctx(), config: store.config, specs: require("./specs").specSources(store, list.items) }));
+        out(require("./planner").planText(list, handoffs.readSession(store.dir), { ...ctx(), store, config: store.config, specs: require("./specs").specSources(store, list.items) }));
         return 0;
       }
       const minutes = Number(rest[0]);
@@ -130,6 +136,8 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
       }
       return fail("Usage: trickster story handoff write <id> … | show <id> | session [\"<text>\"]");
     }
+    case "notes": return require("./list-notes").run(rest, { store, env, out, err, local, caller });
+    case "catch-up": return require("../ship/base-sync").catchUp(store, { merged: option("--merged"), env, out, err });
     case "retro": return require("./retro").run(rest, store, { env, out, err, caller });
     default: return null;
   }

@@ -10,7 +10,7 @@ in the team playbook.
 ## Running the owner's session
 
 - Name the session's goal and plan from the hand-off, the owner confirms; report at the end whether it was met.
-- Start or refresh the dashboard silently and give its address in one line; never in Away.
+- Start or refresh the dashboard silently; in Away start one if none runs, keep any running one. Give one address or reason line. After Away expires, `--ensure` waits for the owner's next message and says why.
 - An approved review plus green checks: merge without asking, outside Away.
 - When the owner is stopping for the day with specced work left, offer a Night plan before they leave.
 - No cloud sessions: builds go to local builder agents or Codex.

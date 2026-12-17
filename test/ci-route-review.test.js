@@ -3,32 +3,33 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { project, gitIn, PIN } = require("./helpers/project");
+const { gitIn, PIN, templateSet } = require("./helpers/project");
 const { train } = require("./helpers/merge-train");
 const { gating } = require("./helpers/merge-gate");
 const { put, read } = require("./helpers/ship");
-const { NAMES } = require("./helpers/ci-clock");
+const { NAMES, both } = require("./helpers/ci-clock");
 const { FLOW, savedPin, flowText, flowFiles, pinMerge } = require("./helpers/ci-flow");
 const { context } = require("../scripts/ship/context");
+const { secured } = require("./helpers/secured"); // #677: a risky path is strict, it needs a security APPROVED
 const { withDefaults } = require("../scripts/lib/config");
-
 const GITHUB = { ci: "github", requiredChecks: NAMES, ciWaitMinutes: 3 };
 const OTHER = "name: other\non: pull_request\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps: []\n";
 const FILE = ".github/workflows/other.yaml";
 const slow = { timeout: 240000 };
+const tpls = templateSet(); // the git fixture built once per file, copied per test (#711); a test that wrote into one fails the file
+test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
 function checkoutRoute(p, prGate) {
   const file = path.join(p.wt, "trickster.config.json");
   fs.writeFileSync(file, JSON.stringify({ ...read(file), prGate }));
 }
 
-test("github train refuses using the base route, before lanes or merges, and releases its lock", slow, (t) => {
-  const p = train(t, [{}], { prGate: GITHUB });
+test("a github-base train uses the base route (not the checkout's local one): no lane runs, no merge, the lock is released", slow, (t) => {
+  const p = train(t, [{}], { prGate: GITHUB, template: tpls });
   checkoutRoute(p, { ci: "local" });
   const result = p.train();
-  assert.equal(result.status, 1, p.say(result));
-  assert.match(p.say(result), /github.*train|train.*github/i);
-  assert.match(p.say(result), /one at a time.*merge <pr>/);
+  assert.equal(result.status, 0, p.say(result)); // #702: the github train is real; this base has no generated workflow, so PR #1 leaves it
+  assert.match(p.say(result), /PR #1 left the train: .*workflow/);
   assert.deepEqual(p.ran(), []);
   assert.deepEqual(p.states(), { 1: "OPEN" });
   assert.deepEqual(p.merges(), []);
@@ -36,7 +37,7 @@ test("github train refuses using the base route, before lanes or merges, and rel
 });
 
 test("local train still uses the base route and gates its tip when the checkout says github", slow, (t) => {
-  const p = train(t, [{}]);
+  const p = train(t, [{}], { template: tpls });
   checkoutRoute(p, GITHUB);
   const result = p.train();
   assert.equal(result.status, 0, p.say(result));
@@ -45,25 +46,25 @@ test("local train still uses the base route and gates its tip when the checkout 
 });
 
 test("other workflows merge with expressions in runs-on, shell && and cron *", slow, (t) => {
-  const p = gating(t, { prGate: GITHUB });
+  const p = gating(t, { prGate: GITHUB, template: tpls });
   savedPin(p.main);
   for (const [file, text] of Object.entries(flowFiles())) p.commit(file, text, "base: the workflow");
   p.git("merge", "-q", "--ff-only", "feature/x");
   p.git("push", "-q", "origin", "main");
   p.commit(FILE, "name: other\non:\n  pull_request:\n  schedule:\n    - cron: '0 * * * *'\njobs:\n  lint:\n    strategy:\n      matrix:\n        os: [ubuntu-latest, windows-latest]\n    runs-on: ${{ matrix.os }}\n    steps:\n      - run: echo a && echo b\n");
-  p.publish();
-  put(p.dir, "github.json.checks", JSON.stringify({ 1: [] }));
+  secured(p, { sha: p.publish() });
+  put(p.dir, "github.json.checks", JSON.stringify({ 1: both() })); // #870: a workflow edit is proven by strict CI
   const result = p.merge();
   assert.equal(result.status, 0, p.say(result));
   assert.equal(read(p.file)[0].state, "MERGED");
-  assert.ok(p.ran().length > 0, "workflow changes still use the local fallback");
+  assert.ok(p.ran().length > 0, "workflow changes still run the base's lanes (#870)");
 });
 
 // Real git trees distinguish a deleted file from an unread object/ref. No workflow text is executed. The base holds
 // the saved pin's generated workflow unless `flow` is false.
 function workflow(t, { base = {}, head = {}, flow = true } = {}) {
   const config = { version: 1, trickster: PIN, branches: { base: "main" }, prGate: GITHUB };
-  const p = project(t, { config: JSON.stringify(config) });
+  const p = tpls.copy(t, { config: JSON.stringify(config) });
   savedPin(p.main);
   base = { ...(flow ? flowFiles() : {}), ...base };
   for (const [file, text] of Object.entries(base)) put(p.main, file, text);
@@ -238,13 +239,14 @@ test("Pin move: a base generated for any saved pin passes on release and dev", s
   });
 });
 
-test("Pin move: a workflow change must name the current pin and merge through the local fallback", slow, (t) => {
+test("Pin move: a workflow change must name the current pin and merge on strict CI proof", slow, (t) => {
   const p = pinMerge(t, { head: "current" });
   assert.equal(p.route().fallback, true);
+  secured(p, { sha: gitIn(p.wt, "rev-parse", "HEAD").trim() }); put(p.dir, "github.json.checks", JSON.stringify({ 1: both() }));
   const done = p.merge();
   assert.equal(done.status, 0, p.say(done));
   assert.equal(p.merged(), true);
-  assert.ok(p.ran().length > 0);
+  assert.ok(p.ran().length > 0, "the base's lanes ran (#870)");
 });
 
 test("Pin move: old or unknown changed pins and deletion refuse before lanes or merge", slow, async (t) => {

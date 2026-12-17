@@ -51,7 +51,7 @@ test("fix 3: a main story takes no job card and no agent; its sub-story does", (
   assert.equal(story(main, ["add", "The main one", "--kind", "chore"]).status, 0);
   assert.equal(story(main, ["add", "The sub one", "--kind", "chore", "--parent", "1"]).status, 0);
   const card = path.join(main, "card.md");
-  const text = ["Problem", "Files", "Build", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"].map((name) => `## ${name}\nsomething\n`).join("\n");
+  const text = ["Problem", "Files", "Build", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"].map((name) => `## ${name}\n${name === "Files" ? "`src/sub.js`" : "something"}\n`).join("\n"); // #742: a card names its files
   fs.writeFileSync(card, text);
   const refused = story(main, ["card", "save", "1", card]);
   assert.notEqual(refused.status, 0);

@@ -159,4 +159,22 @@ function writeTarget(name, args) {
   return targets.find(trustFile) || null;
 }
 
-module.exports = { UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, program, plain, pastOptions, rawRefusal, unwrap, writeTarget };
+const CONFIG_VALUES = new Set(["-f", "--file", "--blob", "--type", "--default", "--comment"]);
+/** #792: removing or renaming git's core section, or editing the config file, changes core.hooksPath without naming it.
+ *  git takes a unique prefix of a long option (--ed, --rem) and clustered short ones (-ze). */
+function coreConfig(args) {
+  const words = [];
+  let section = false;
+  for (let at = 0; at < args.length; at += 1) {
+    const arg = args[at];
+    if (CONFIG_VALUES.has(arg)) at += 1;
+    else if (/^--ed/.test(arg) && "--edit".startsWith(arg)) return true;
+    else if (/^-[^-f]*e/.test(arg)) return true;
+    else if (/^--re[mn]/.test(arg)) section = true;
+    else if (!arg.startsWith("-")) words.push(arg);
+  }
+  if (words[0] === "edit") return true;
+  return (section || /^(?:remove|rename)-section$/.test(words[0])) && words.some((word) => /^core$/i.test(word));
+}
+
+module.exports = { coreConfig, UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, program, plain, pastOptions, rawRefusal, unwrap, writeTarget };

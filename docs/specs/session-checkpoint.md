@@ -30,6 +30,7 @@ Flow:
      - otherwise → "Context <n>k: save the hand-off (`trickster story handoff session …`), then /clear and orchestrate."
      The mark is `<state>/context-warned.json`, `{ "<session id>": "<at>" }`, one session kept and overwritten as
      `reload-seen.json` is. The checkpoint hook clears it, since a compact keeps the session id.
+  Steps 3-5 are superseded (#698 part 2, value 22 of `status-and-tracks-parts.md`): a compact writes `status.md`.
   3. Hook `checkpoint` (PreCompact, `manual` and `auto`) saves the checkpoint, at most 4000 characters, as:
      ```
      Checkpoint (<auto|manual> compact, <at>)

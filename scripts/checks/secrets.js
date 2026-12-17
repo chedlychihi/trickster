@@ -142,7 +142,7 @@ const skippedLine = (file) => `skipped (over ${SIZE_CAP / 1024 / 1024} MB, not s
 /** Bound saved tool output before regexes; scrub credentials before keeping the log's smaller tail. */
 function scrub(text, env = process.env) {
   let clean = Buffer.from(String(text ?? "")).subarray(-1024 * 1024).toString("utf8")
-    .replace(/\x1b\][\s\S]*?(?:\x07|\x1b\\)/g, "")
+    .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, "")
     .replace(/(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]/g, "")
     .replace(/\x1b[@-_]/g, "")
     .replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, "");
@@ -158,4 +158,4 @@ function scrub(text, env = process.env) {
   return clean.split(/\r?\n/).map((line) => RULES.some(([, pattern]) => pattern.test(line)) ? "[redacted]" : line).join("\n");
 }
 
-module.exports = { SIZE_CAP, scanText, scanSecrets, hitLine, skippedLine, isEnvFile, scrub };
+module.exports = { RULES, SIZE_CAP, scanText, scanSecrets, hitLine, skippedLine, isEnvFile, scrub };

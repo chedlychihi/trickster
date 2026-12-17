@@ -4,6 +4,7 @@
 // sync.js turns the lines into each story's stage, agent and PR. Tests: test/phase3-stories.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
+const { readState } = require("../lib/state-read");
 
 // The kinds of a story's fact, in the daily loop's order (spec Flow 4); hook-failed and learned (story learn's counts,
 // docs/specs/watch-and-learn.md) have no story
@@ -17,11 +18,16 @@ KINDS.push("first-use"); // a story waiting for its first real use, then used (d
 KINDS.push("workflow-migrated"); // format 8: the migration's changes, with before-part backups retaining every old field
 KINDS.push("story-branch"); // origin's branch opened by the brief, through the refs API
 KINDS.push("profile-set"); // a clone or story's effective check profile changed (trickster profile)
-const STORYLESS = ["hook-failed", "learned", "profile-set"];
+KINDS.push("switch-set"); // a per-clone switch changed (trickster switch, #749)
+KINDS.push("critiqued", "spec-agreed"); // #857: the critic read a spec (the stop hook); the owner agreed it (trickster story spec-ready, never typed by hand)
+const STORYLESS = ["hook-failed", "learned", "profile-set", "switch-set", "short-titles-set"];
 // The data a kind cannot do without (the tests-first commit with its failing count: spec round 6); missing: refused
 const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], pr: ["pr"], merged: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"], "cloud-done": ["branch", "sha"] };
 REQUIRED["story-branch"] = ["branch", "sha"];
 REQUIRED["profile-set"] = ["by", "from", "to"];
+REQUIRED["switch-set"] = ["by", "name", "from", "to"];
+REQUIRED.critiqued = ["branch", "commit", "spec"];
+REQUIRED["spec-agreed"] = ["branch", "commit", "spec", "values"];
 Object.assign(REQUIRED, { verdict: ["role", "verdict", "sha"], "first-use": ["value"], resolved: ["kind"], triaged: ["exit"], "main-added": ["title"], "main-renamed": ["title"], "main-merged": ["into"], "main-retired": [] });
 const { STAGE_IDS, lookup } = require("./stages");
 const MAX_LINE = 4000;
@@ -58,10 +64,11 @@ function problemOf(fact, extra = []) {
 }
 
 // The tool that writes each core kind (#313 part 3): a fact typed by hand names it; the rest say "a tool or hook"
-const WRITERS = { merged: "trickster merge (or the merge watcher)", shipped: "trickster ship", approved: "the agent-stop hook (the reviewer's report ends with `verdict: APPROVED sha=<sha>`)",
+const WRITERS = { merged: "trickster merge (or the merge watcher)", shipped: "trickster ship", approved: "the agent-stop hook, a green check or the merge (the reviewer's report ends with `verdict: APPROVED sha=<sha>`; #715)",
   "tests-written": "the agent-stop hook (the test-writer's report ends with `fact: tests-written branch=<b> commit=<sha> failing=<n>`)",
   verdict: "the agent-stop hook (a reviewer's report ends with `verdict: <verdict> sha=<sha>`)",
-  built: "the agent-stop hook or trickster codex collect (the builder's report ends with `fact: built branch=<b> commit=<sha>`)", hold: "the hook or tool that holds the story", "cloud-done": "the watcher (trickster story watch)" };
+  built: "the agent-stop hook or trickster codex collect (the builder's report ends with `fact: built branch=<b> commit=<sha>`)", hold: "the hook or tool that holds the story", "cloud-done": "the watcher (trickster story watch)",
+  critiqued: "the agent-stop hook (the spec-reviewer's report ends with `fact: critiqued branch=<b> commit=<sha> spec=<path> findings=<n>`)", "spec-agreed": "trickster story spec-ready <id> --agreed (the main conversation, after the Q&A round)" };
 const isCore = (kind) => [...KINDS, ...STORYLESS].includes(kind);
 
 // Allowed by hand besides an extension's kinds (owner 29-11): the owner's own Look OK, refused for a subagent (cli.js, hooks/fact-guard.js)
@@ -76,8 +83,9 @@ const stamp = (fact) => ({ ...fact, via: fact.via || (fact.by === "hook" ? "hook
 
 /** Small-route builders write tests first; risky stories keep the test-writer. */
 function authorProblem(fact, stateDir, id) {
+  if (fact.kind === "approved" && fact.data?.carried && fact.by !== "merge") return `#${id}: a carried approval is written by the merge gate only (#611)`;
   if (fact.kind !== "tests-written" || fact.by !== "builder") return null;
-  const item = require("../lib/artifacts").readJson(require("node:path").join(stateDir, "stories.json"), null)?.items?.find((one) => one?.id === Number(id));
+  const item = readState(path.join(stateDir, "stories.json"), null)?.items?.find((one) => one?.id === Number(id));
   return item && (item.route?.path || "normal") !== "risky" ? null : `#${id} is on the risky route: the test-writer records tests-written`;
 }
 
@@ -88,8 +96,8 @@ const verdictAt = (facts, refs, role, sha) => (/^[0-9a-f]{40,64}$/i.test(String(
 /** A forced fact sets only a stage (one of the stages), an agent (a role, or none) or a PR (its number, or none) */
 function forcedProblem(fields) {
   if (!fields || typeof fields !== "object" || Array.isArray(fields)) return "a forced fact's fields are an object";
-  const other = Object.keys(fields).filter((key) => !["stage", "agent", "pr"].includes(key));
-  if (other.length) return `a forced fact sets only stage, agent or pr (not ${other.join(", ")})`;
+  const other = Object.keys(fields).filter((key) => !["stage", "agent", "pr", "branch", "movedFrom"].includes(key));
+  if (other.length) return `a forced fact sets only stage, agent or pr (a branch only with its move; not ${other.join(", ")})`;
   if ("stage" in fields && !STAGE_IDS.includes(fields.stage)) return `A stage is one of: ${STAGE_IDS.join(", ")}`;
   if ("pr" in fields && !["none", null].includes(fields.pr) && !(Number.isInteger(Number(String(fields.pr).replace("#", ""))) && Number(String(fields.pr).replace("#", "")) > 0)) return "A PR is its number (or none)";
   if ("agent" in fields && fields.agent !== null && (typeof fields.agent !== "string" || !/^[\w-]{1,40}$/.test(fields.agent))) return "An agent is its role (builder, test-writer, …) or none";
@@ -115,10 +123,9 @@ function appendFact(file, fact, now = Date.now()) {
 
 /** The facts in append order; a broken or half-written line skipped with a warning → { facts, warnings } */
 function readFacts(file) {
-  if (!fs.existsSync(file)) return { facts: [], warnings: [] };
   const facts = [];
   const warnings = [];
-  fs.readFileSync(file, "utf8").split("\n").forEach((line, at) => {
+  readState(file, "", { parse: (text) => text }).split("\n").forEach((line, at) => {
     if (!line.trim()) return;
     try {
       const fact = JSON.parse(line);

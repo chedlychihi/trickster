@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, minimalConfig, DEV_CHANNEL, PIN, ROOT, gitIn, tryGit } = require("../helpers/project");
+const { project, minimalConfig, DEV_CHANNEL, PIN, ROOT, gitIn, tryGit, dashboardStartOff } = require("../helpers/project");
 const { sourceRepo, NEXT, MIGRATION, THROWING, RULE_LINE } = require("../helpers/source");
 
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
@@ -103,7 +103,7 @@ test("journey update: N to N+1 backs up, migrates config and state with a notice
   const done = update(src.dir, p, src);
   assert.equal(done.status, 0, done.stdout + done.stderr);
   const config = read(path.join(p.wt, "trickster.config.json"));
-  assert.equal(config.trickster, DEV_CHANNEL.channel ? "dev" : NEXT, "the pin moved (commit it in a PR); the dev pin stays \"dev\"");
+  assert.deepEqual([config.trickster, config.minVersion], [undefined, DEV_CHANNEL.channel ? undefined : PIN], "the exact version left the config (#846): a floor on stable, nothing on dev");
   assert.equal(config.version, require("../../scripts/lib/config").FORMAT + 1, "the fixture's N+1 is one format past this package's");
   assert.deepEqual(config.dashboard, { listenPort: 7788 }, "the renamed key migrated");
   assert.match(done.stdout, /notice: .*dashboard\.port is now dashboard\.listenPort/);
@@ -129,7 +129,7 @@ test("journey update: N to N+1 backs up, migrates config and state with a notice
   const doctor = run(copy, p.wt, ["doctor"]);
   assert.equal(doctor.status, 0, doctor.stdout + doctor.stderr);
   // plugin N, package N+1: an exact pin is refused at session start naming all three; the dev pin runs N+1 until /reload-plugins
-  const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
+  dashboardStartOff(p.main); const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
   assert.ok(DEV_CHANNEL.channel ? !/refused/i.test(start.stdout) : start.stdout.includes(`plugin ${PIN}, package ${NEXT}, pin ${NEXT}`), start.stdout);
   assert.equal(fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")).status, DEV_CHANNEL.channel ? 0 : 2);
 });
@@ -160,10 +160,10 @@ test("journey update: reverting the pin, N runs on the backup it left", async (t
   assert.match(back.stdout, /restored/i);
   assert.deepEqual(["seen-users.json", "users-seen.json"].map((name) => fs.existsSync(path.join(p.state, name))), [true, false], "the state restored");
   assert.equal(read(path.join(p.state, "format.json")).version, PIN);
-  // going back (docs/specs/dev-pin.md): dev keeps "dev" and no ref, current.json names N; a release pin is N with ref v<N>
+  // going back (docs/specs/update-no-chore-pr.md): the config holds no version, the ref is the branch (dev: main), current.json names N
   const { ref } = read(path.join(p.wt, ".claude/settings.json")).extraKnownMarketplaces.trickster.source;
-  assert.deepEqual([ref, read(path.join(p.wt, "trickster.config.json")).trickster], dev ? [undefined, "dev"] : [`v${PIN}`, PIN]);
-  if (dev) assert.equal(read(path.join(p.state, "pkg", "current.json")).version, PIN);
+  assert.deepEqual([ref, read(path.join(p.wt, "trickster.config.json")).trickster], [dev ? "main" : "stable", undefined]);
+  assert.equal(read(path.join(p.state, "pkg", "current.json")).version, PIN);
   assert.match(run(ROOT, p.wt, ["story", "list"]).stdout, /Kept story/);
   assert.equal(fire(ROOT, p.wt, "shell-traps", bash("sleep 5")).status, 2, "N runs its own copy");
   assert.equal(commitIn(p, "back-on-n.txt").status, 0);
@@ -180,7 +180,7 @@ test("journey update: project marketplace follows the installed version and keep
   const done = update(src.dir, p, src);
   assert.equal(done.status, 0, done.stdout + done.stderr);
   const expected = structuredClone(settings);
-  expected.extraKnownMarketplaces.trickster.source = { source: "github", repo: `${owner()}/trickster`, ...(DEV_CHANNEL.channel ? {} : { ref: `v${NEXT}` }) }; // dev: no ref
+  expected.extraKnownMarketplaces.trickster.source = { source: "github", repo: `${owner()}/trickster`, ref: DEV_CHANNEL.channel ? "main" : "stable" }; // a branch, never a version
   expected.enabledPlugins["trickster@trickster"] = true;
   expected.permissions.ask = require("../../scripts/install/plugin-settings").ASK; // Claude Code asks before trickster approve
   expected.permissions.deny = require("../../scripts/install/plugin-settings").DENY; // no agent writes approvals.json
@@ -198,7 +198,7 @@ test("journey update: a config newer than the package is refused with what to up
   const again = update(ROOT, p, src);
   assert.equal(again.status, 1);
   for (const words of [/format 99/, /newer/, /update the plugin.+\/trickster:update/]) assert.match(again.stderr, words);
-  const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
+  dashboardStartOff(p.main); const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
   for (const words of [/refused/i, /format 99/]) assert.match(start.stdout, words);
   assert.equal(fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")).status, 2);
 });
@@ -232,12 +232,12 @@ test("journey update: the owner comes from the installed plugin, never the confi
   assert.doesNotMatch(hook.stderr, /mallory|not built yet/);
 });
 
-test("journey update: format 3 turns a format 2 dev config's pin into \"dev\" with its notice; a release config keeps its exact pin", (t) => {
+test("journey update: format 3 announces the \"dev\" pin of a format 2 dev config (format 15 then drops it); a release config keeps its exact pin", (t) => {
   const p = project(t, { config: minimalConfig({ version: 2, channel: "dev", branches: { base: "main" } }) });
   const done = update(ROOT, p, sourceRepo(t));
   assert.equal(done.status, 0, done.stdout + done.stderr);
   const config = read(path.join(p.wt, "trickster.config.json")), notice = 'notice: the dev channel pins "dev"; the exact version is local (.trickster/pkg/current.json)';
-  assert.deepEqual([config.version, config.trickster, done.stdout.includes(notice)], [require("../../scripts/lib/config").FORMAT, "dev", true], done.stdout);
+  assert.deepEqual([config.version, config.trickster, done.stdout.includes(notice)], [require("../../scripts/lib/config").FORMAT, undefined, true], done.stdout); // format 15 drops the "dev" pin: the version is the clone's
   assert.deepEqual(require("../../scripts/lib/migrations").MIGRATIONS.find((one) => one.to === 3)?.config({ version: 2, trickster: "0.1.3", channel: "release" }), { version: 2, trickster: "0.1.3", channel: "release" });
 });
 

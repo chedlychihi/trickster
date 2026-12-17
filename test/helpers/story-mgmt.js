@@ -8,8 +8,8 @@ const { ROOT, project, minimalConfig } = require("./project");
 const CLI = path.join(ROOT, "bin", "trickster.js");
 
 /** A project; p.run(...args) the story command (env: extra variables), p.list() the stories.json, p.facts() the facts log */
-function storyProject(t, config = {}, env = {}) {
-  const p = project(t, { config: minimalConfig(config) });
+function storyProject(t, { template, ...config } = {}, env = {}) { // template: a templateSet, the file's fixture built once (#711)
+  const p = (template || { copy: project }).copy(t, { config: minimalConfig(config) });
   const state = path.join(p.main, ".trickster");
   const run = (...args) => spawnSync(process.execPath, [CLI, "story", ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, env: { ...process.env, ...env } });
   const read = (name) => (fs.existsSync(path.join(state, name)) ? fs.readFileSync(path.join(state, name), "utf8") : "");

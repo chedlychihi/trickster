@@ -20,9 +20,9 @@ test("denyRules keeps the prefix rules and the guarded-branch pushes, and no tex
   for (const rule of TEXT_RULES) assert.ok(!rules.includes(rule), `removed: ${rule}`);
 });
 
-test("the settings deny rules are the Edit rules for approvals.json and the check profile's profile.json (#641)", () => {
+test("the settings deny rules are the Edit rules for approvals.json, the check profile's profile.json (#641) and the switches' switches.json (#749)", () => {
   const { DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
-  assert.deepEqual(DENY, ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)"]);
+  assert.deepEqual(DENY, ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)", "Edit(**/trickster/switches.json)", "Edit(**/trickster/lanes-shown.json)"]); // #972: the shown lane list
 });
 
 // #641 (docs/specs/check-profiles.md, "Owner proof", security round 2): Claude Code's Allow prompt is the owner's proof of a
@@ -34,6 +34,7 @@ test("the settings ask rules cover the verb `trickster profile` in both shells a
   const { ASK } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
   for (const rule of PROFILE_ASK) assert.ok(ASK.includes(rule), rule);
   assert.ok(ASK.includes("Bash(trickster approve:*)"), "the approve rules stay");
+  for (const shell of ["Bash", "PowerShell"]) assert.ok(ASK.includes(`${shell}(*trickster* hook lane-ok*)`), `${shell}: a hand-run lane approval hook asks (#972)`);
   assert.deepEqual(ASK.filter((rule) => /profile/.test(rule)).sort(), [...PROFILE_ASK].sort(), "one entry per shell and form, no other profile rule");
   assert.equal(ASK.some((rule) => /profile\s+(?:quick|standard|strict|--)/.test(rule)), false, "no rule names an argument");
 });
@@ -67,13 +68,34 @@ test("setup and update (prepareSettings) write the profile rules once into exist
   assert.equal(fs.readFileSync(file, "utf8"), once, "a second run adds nothing");
 });
 
+// #813 (docs/specs/work-profiles.md, value 11): a change of work profile or away asks, as profile and switch do
+const WORK_ASK = ["Bash", "PowerShell"].flatMap((shell) => [`${shell}(trickster work:*)`, `${shell}(trickster.cmd work:*)`, `${shell}(node *trickster* work*)`]);
+
+test("setup and update write the ask rules of `trickster work` once, in both shells and forms, and they match a change", (t) => {
+  const { ASK, prepareSettings } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
+  for (const rule of WORK_ASK) assert.ok(ASK.includes(rule), rule);
+  for (const shell of ["Bash", "PowerShell"]) {
+    for (const command of ["trickster work turbo", "trickster work --away off", "trickster.cmd work night", "node .trickster/pkg/v1/bin/trickster.js work --away open"]) {
+      assert.equal(denies(ASK, shell, command), true, `${shell} asks: ${command}`);
+    }
+  }
+  const top = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "trickster é ü "));
+  t.after(() => { try { fs.rmSync(top, { recursive: true, force: true, maxRetries: 3 }); } catch { /* never throws */ } });
+  fs.mkdirSync(path.join(top, ".claude"));
+  const file = path.join(top, ".claude", "settings.json");
+  fs.writeFileSync(file, JSON.stringify({ permissions: { ask: ["Bash(rm:*)"] } }));
+  prepareSettings(top)();
+  const { ask } = JSON.parse(fs.readFileSync(file, "utf8")).permissions;
+  for (const rule of ["Bash(rm:*)", ...WORK_ASK]) assert.equal(ask.filter((one) => one === rule).length, 1, rule);
+});
+
 test("the settings repair removes exactly the text rules once; the owner's rules and the kept ones stay", () => {
   const { REPAIRS } = lib("migrations");
   const repair = (settings) => REPAIRS.reduce((next, step) => step.settings ? step.settings(next) : next, structuredClone(settings));
   const own = ["Bash(curl:*)", "Bash(git * --no-verify-docs*)", "Bash(rm -rf:*)"];
   const before = { model: "x", permissions: { allow: ["Read"], ask: ["Bash(trickster approve:*)"], deny: [...own.slice(0, 1), ...TEXT_RULES, ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)", ...own.slice(1)] } };
   const after = repair(before);
-  assert.deepEqual(after.permissions.deny, [own[0], ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)", ...own.slice(1)]);
+  assert.deepEqual(after.permissions.deny, [own[0], ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)", ...own.slice(1), "Edit(**/trickster/switches.json)"]); // #749: the repair also adds the switches deny rule
   assert.deepEqual(after.permissions.allow, ["Read"]);
   assert.equal(after.model, "x");
   assert.deepEqual(repair(after), after, "a second run changes nothing");

@@ -1,6 +1,6 @@
 // `trickster update --from-chat <version>` (spec setup-install, Flow 3, "Update from chat"): what /trickster:update runs.
 // Always in the MAIN checkout (from a worktree it moves there; never installs for a worktree's path): (1) the marketplace
-// ref in .claude/settings.json moves to v<version>; (2) every install record of a worktree of this repository is
+// ref in .claude/settings.json is the branch `stable` (dev: `main`), never a version (docs/specs/update-no-chore-pr.md); (2) every install record of a worktree of this repository is
 // uninstalled from that worktree and its tracked settings restored (`claude plugin update --scope project` updates the
 // first project record, whatever folder it runs in), then `claude plugin marketplace update trickster` and `claude
 // plugin update trickster@trickster` (a worktree's record of any scope goes at its own scope); (3) only when `claude plugin list` still shows another version: marketplace remove
@@ -20,6 +20,7 @@ const { gitPaths, OWNER } = require("../../hooks/pinned");
 const { readJson } = require("../lib/artifacts");
 const { prepareSettings } = require("./plugin-settings");
 const { CONFIG_FILE } = require("../lib/config");
+const { defaultSource, tagCommit, fetchTag, differences } = require("./source");
 
 const PLUGIN = "trickster@trickster";
 const real = (dir) => { try { return fs.realpathSync.native(dir).toLowerCase(); } catch { return path.resolve(dir).toLowerCase(); } };
@@ -36,7 +37,7 @@ function worktrees(main) {
 
 const defaultClaude = () => (process.env.TRICKSTER_CLAUDE ? [process.execPath, process.env.TRICKSTER_CLAUDE] : ["claude"]);
 
-function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.homedir(), runUpdate, out = console.log }) {
+function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.homedir(), runUpdate, out = console.log, auto = false, failed = () => {} }) {
   const where = gitPaths(cwd);
   if (!where) { out(`trickster update: not in a git checkout: ${cwd}`); return 1; }
   const main = where.main;
@@ -44,8 +45,7 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
   const cli = (args, from = main) => { const done = run(command, [...prefix, ...args], from); out(`${done.ok ? "ok  " : "FAIL"} claude ${args.join(" ")}${done.ok ? "" : `: ${done.text}`}`); return done; };
   const channel = readJson(path.join(main, CONFIG_FILE), {})?.channel;
   const dev = channel === "dev", scope = dev ? "local" : "project";
-  prepareSettings(main, version, channel)();
-  out(dev ? ".claude/settings.json: the marketplace follows the dev tags (no ref)" : `.claude/settings.json: the marketplace ref is v${version}`);
+  if (!auto) { prepareSettings(main, version, channel)(); out(`.claude/settings.json: the marketplace follows the branch ${dev ? "main" : "stable"}`); } // --auto writes no committed file
   const mine = new Set(worktrees(main).map(real));
   const readRecords = () => readJson(path.join(home, ".claude", "plugins", "installed_plugins.json"), {})?.plugins?.[PLUGIN] || [];
   for (const record of readRecords().filter((one) => mine.has(real(String(one.projectPath))))) {
@@ -58,9 +58,9 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
   // trickster's own entry only: its lines up to the blank line before the next plugin
   const entry = (shown.split(PLUGIN)[1] ?? "").split(/\r?\n[ \t]*\r?\n/)[0];
   if (!new RegExp(`Version:\\s*${version.replace(/[.+]/g, "\\$&")}(?!\\S)`).test(entry)) {
-    out(`The plugin is not on ${version} yet: registering the marketplace${dev ? "" : ` at v${version}`} again.`);
+    out(`The plugin is not on ${version} yet: registering the marketplace${dev ? "" : " at the stable branch"} again.`);
     cli(["plugin", "marketplace", "remove", "trickster", "--scope", scope]); // never without --scope: that removes it from every scope
-    if (!cli(["plugin", "marketplace", "add", `${OWNER}/trickster${dev ? "" : `#v${version}`}`, "--scope", scope]).ok || !cli(["plugin", "install", PLUGIN, "--scope", scope]).ok) return 1;
+    if (!cli(["plugin", "marketplace", "add", `${OWNER}/trickster${dev ? "" : "#stable"}`, "--scope", scope]).ok || !cli(["plugin", "install", PLUGIN, "--scope", scope]).ok) return 1;
   }
   // main-checkout records read again (never the list from the start): an older one goes, never the last one on the target
   const mainRecords = () => readRecords().filter((one) => real(String(one.projectPath)) === real(main));
@@ -73,21 +73,35 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
     const settings = ".claude/settings.json", tracked = run("git", ["ls-files", "--error-unmatch", "--", settings], main).ok;
     const reset = tracked ? run("git", ["checkout", "--", settings], main) : { ok: true };
     if (!reset.ok) { out(`trickster update: could not drop the claude CLI's edits to .claude/settings.json (git checkout: ${reset.text}); fix that, then run /trickster:update again`); return 1; }
-    prepareSettings(main, version, channel)();
+    if (!auto) prepareSettings(main, version, channel)();
   }
   const left = mainRecords(), off = left.filter((one) => one.version !== version);
   for (const one of off) out(`FAIL install record ${one.scope} is on ${one.version}, not ${version}`);
   if (!off.length && !onTarget()) out(`FAIL no install record is on ${version}`);
   if (off.length || !onTarget()) return 1;
-  return (runUpdate || ((from) => defaultUpdate(from, { version, home, out })))(main);
+  return (runUpdate || ((from) => defaultUpdate(from, { version, home, out, auto, failed })))(main);
 }
 
-/** `trickster update` of the new plugin, from its own folder in Claude Code's plugin cache */
-function defaultUpdate(cwd, { version, home, out }) {
+/** The files of the plugin cache copy `dir` that differ from tag v<version>; ["?", why] when the tag cannot be read (fails closed) */
+function cacheDiffers(dir, version) {
+  const source = process.env.TRICKSTER_SOURCE || defaultSource(); // the env is a test seam, as TRICKSTER_CLAUDE
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-cache-"));
+  try { fetchTag(source, version, tagCommit(source, version), tmp); return differences(dir, tmp); } catch (error) { return ["?", error.message]; } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+
+/** `trickster update` of the new plugin, from its own folder in Claude Code's plugin cache; `failed(reason)` gets its failure line */
+function defaultUpdate(cwd, { version, home, out, auto, failed }) {
   const bin = path.join(home, ".claude", "plugins", "cache", "trickster", "trickster", version, "bin", "trickster.js");
   if (!fs.existsSync(bin)) { out(`trickster update: the plugin v${version} is not in ${path.dirname(path.dirname(bin))}: reload plugins, then run /trickster:update again`); return 1; }
+  const differ = cacheDiffers(path.dirname(path.dirname(bin)), version);
+  if (differ.length) { out(`trickster update: the plugin cache copy of v${version} ${differ[0] === "?" ? `cannot be checked against tag v${version} (${differ[1]})` : `differs from tag v${version} (${differ.slice(0, 5).join(", ")}${differ.length > 5 ? ", …" : ""})`}: reload plugins, then run /trickster:update again. Nothing changed.`); return 1; }
   // HELD: this process may hold the update lock for it (latest.js); update.js lets only its own child through
-  const ran = spawnSync(process.execPath, [bin, "update"], { cwd, stdio: "inherit", windowsHide: true, env: { ...process.env, TRICKSTER_UPDATE_HELD: String(process.pid) } });
+  const ran = spawnSync(process.execPath, [bin, "update", "--to", version, ...(auto ? ["--auto"] : [])], { cwd, stdio: ["inherit", "inherit", "pipe"], encoding: "utf8", maxBuffer: 1 << 24, windowsHide: true, env: { ...process.env, TRICKSTER_UPDATE_HELD: String(process.pid) } });
+  process.stderr.write(ran.stderr || "");
+  if (ran.status !== 0) {
+    const lines = (ran.stderr || "").trim().split(/\r?\n/); // the `cause:` line may follow the reason
+    failed(ran.error?.message || lines.findLast((line) => line.startsWith("trickster update: ")) || lines.at(-1) || `exit ${ran.status ?? ran.signal}`);
+  }
   return ran.status ?? 1;
 }
 

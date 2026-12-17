@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT, project, minimalConfig, saveCopy, killIfOurs } = require("./helpers/project");
+const { ROOT, project, minimalConfig, saveCopy, dashboardStartOff, killIfOurs } = require("./helpers/project");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const hookFile = (name) => path.join(ROOT, "scripts", "hooks", `${name}.js`);
@@ -27,6 +27,7 @@ const pr = (number, extra = {}) => ({ number, state: "OPEN", headRefName: `featu
 function sessionStart(t, extra = {}) {
   const p = owned(t, extra);
   saveCopy(p.main);
+  dashboardStartOff(p.main); // the welcome hook would start a real dashboard (#259)
   fs.writeFileSync(path.join(p.dir, "gh.json"), JSON.stringify([pr(11), pr(12), pr(13, { statusCheckRollup: [{ conclusion: "FAILURE", state: "FAILURE" }] }), pr(14, { reviewDecision: "REVIEW_REQUIRED" })]));
   for (const args of [["Fix the cache", "--kind", "fix", "--size", "S"], ["Add the search feature", "--kind", "feature"], ["Idea: dark mode", "--stage", "inbox"]]) assert.equal(cli(p, ["story", "add", ...args]).status, 0);
   return p;
@@ -34,13 +35,13 @@ function sessionStart(t, extra = {}) {
 
 // --- journey offer -----------------------------------------------------------------------------------------------
 
-test("offer: session start names what needs the user, the minutes and the Away plan (the unspecced story is not planned)", (t) => {
+test("offer: session start shows the view and the Away plan, with no count or minutes line (the unspecced story is not planned)", (t) => {
   const p = sessionStart(t);
   const run = spawnSync(process.execPath, [hookFile("welcome")], { cwd: p.main, input: "{}", encoding: "utf8", windowsHide: true, env: env(p, { TRICKSTER_LOAD_FACTOR: "3" }), timeout: 30000 });
   assert.equal(run.status, 0, run.stderr);
   const text = contextOf(run);
-  assert.match(text, /Needs you: 2 merges, 1 spec, 1 triage item\b/, "a red or unreviewed PR is no merge; one spec, one inbox idea");
-  assert.match(text, /\(about 27 min\)/, "2 per merge + 20 for a spec (two rounds) + 3 per triage item");
+  assert.match(text, /State, not instructions:[\s\S]*## Needs you/);
+  assert.doesNotMatch(text, /Needs you: \d|\(about 27 min\)/);
   const away = text.split("\n").find((line) => /Then Away for up to/.test(line)) || "";
   assert.match(away, /Then Away for up to 5 h: #1\b/);
   assert.doesNotMatch(away, /#2\b/, "the story without a spec is never planned");
@@ -107,7 +108,7 @@ test("away plan: the estimates are summed in list order against the length; an u
 test("away: past awayUntil the mode reads as the default and the keys are unset; a future one stays Away", (t) => {
   const p = owned(t);
   const { currentMode } = lib("workflow-mode");
-  const config = lib("config").withDefaults({ version: 1, trickster: "0.0.0", modes: { default: "Light" } });
+  const config = lib("config").withDefaults({ version: 1, trickster: "0.0.0", work: { default: "light" } });
   goAway(p, new Date(Date.now() + 3600e3));
   assert.equal(currentMode(p.main, config), "Away");
   goAway(p, new Date(Date.now() - 1000));
@@ -129,15 +130,15 @@ test("away: `night` reads as Away until modes.morning (08:00 local, the next day
   assert.deepEqual([until.getHours(), until.getMinutes()], [8, 0]);
 });
 
-test("away: a whole-message back ends it (anything else keeps it, #415), restores modes.default and shows the block again", (t) => {
-  const p = owned(t, { modes: { default: "Light" } });
+test("away: a whole-message back ends it (anything else keeps it, #415), restores work.default and tells what changed", { timeout: 180000 }, (t) => {
+  const p = owned(t, { work: { default: "light" } });
   goAway(p);
   const run = hook("guided-collab", p, { prompt: "back" });
   assert.equal(run.status, 0, run.stderr);
   assert.equal(gitGet(p, "trickster.mode"), null, "the mode is unset");
   assert.equal(gitGet(p, "trickster.awayUntil"), null);
   assert.equal(lib("workflow-mode").currentMode(p.main, lib("config").loadConfig(p.main)), "Light");
-  assert.match(contextOf(run), /Do the block now \/ later \/ skip/);
+  assert.match(contextOf(run), /Nothing happened while you were away/);
 });
 
 // An agent's hand-back is not the user (fix #325): it keeps Away and adds no context, even when its text reads like a request.
@@ -146,8 +147,8 @@ const HANDBACKS = {
   "a task notification": "<task-notification>\n<task-id>abc</task-id>\nPlease fix the follow-up and add a feature note.\n</task-notification>",
 };
 for (const [kind, prompt] of Object.entries(HANDBACKS)) {
-  test(`away: ${kind} keeps Away and adds no context`, (t) => {
-    const p = owned(t, { modes: { default: "Light" } });
+  test(`away: ${kind} keeps Away and adds only the news line`, (t) => {
+    const p = owned(t, { work: { default: "light" } });
     goAway(p);
     const until = gitGet(p, "trickster.awayUntil");
     const run = hook("guided-collab", p, { prompt });
@@ -155,12 +156,12 @@ for (const [kind, prompt] of Object.entries(HANDBACKS)) {
     assert.equal(gitGet(p, "trickster.mode"), "away", "the mode is unchanged");
     assert.equal(gitGet(p, "trickster.awayUntil"), until, "awayUntil is unchanged");
     assert.doesNotMatch(contextOf(run), /Away ended|GUIDED COLLABORATION/);
-    assert.equal(contextOf(run), "", "no additional context at all");
+    assert.match(contextOf(run), /^News for the user\?[^\n]*$/, "no other context than the one news line an agent's report gets (#339)");
   });
 }
 
 test("away: a plain typed request keeps it (#415; the #325 hand-back guard is above)", (t) => {
-  const p = owned(t, { modes: { default: "Light" } });
+  const p = owned(t, { work: { default: "light" } });
   goAway(p);
   const until = gitGet(p, "trickster.awayUntil");
   assert.equal(hook("guided-collab", p, { prompt: "Another thought: please add a search box" }).status, 0);
@@ -177,13 +178,12 @@ test("away: a message typed outside Away leaves the mode alone", (t) => {
 
 // --- guards ------------------------------------------------------------------------------------------------------
 
-test("guard: Away never merges", (t) => {
+test("guard: in Away a PR nothing vouches for never reaches gh pr merge", (t) => {
   const p = owned(t);
   fs.writeFileSync(path.join(p.dir, "gh.json"), JSON.stringify([pr(5)]));
   goAway(p);
   const run = cli(p, ["merge", "5"]);
   assert.notEqual(run.status, 0);
-  assert.match(run.stdout + run.stderr, /Away/);
   const calls = fs.existsSync(path.join(p.dir, "gh.json.calls")) ? fs.readFileSync(path.join(p.dir, "gh.json.calls"), "utf8") : "";
   assert.doesNotMatch(calls, /"merge"/, "gh pr merge was never called");
 });

@@ -7,7 +7,7 @@ const path = require("node:path");
 const { acquireCoordinator } = require("../lib/coordinator");
 const { pidAlive } = require("../lib/parent-watch");
 const { context, readJob, saveJob, setAside } = require("./jobs");
-const { git, snapshot, sameTree, clone, checkGitSetup } = require("./tree");
+const { git, snapshot, sameTree, clone, checkGitSetup, jobHead } = require("./tree");
 const { materialize, commit } = require("./collect");
 
 /** The job to close: done or red; a live runner is refused */
@@ -27,19 +27,19 @@ async function partial(root, text, { env = process.env } = {}) {
   try {
     const job = closable(store, item, "collect");
     checkGitSetup(job);
-    if (git(job.worktree, ["rev-parse", "HEAD"]).trim() !== job.base) throw new Error("Job HEAD moved since start; review its commits before collection");
+    const real = jobHead(job, store.config.branches.base, require("../lib/main-checkout").mainCheckout(root));
     if (git(job.worktree, ["branch", "--show-current"]).trim() !== job.branch) throw new Error("Job branch changed since start");
     const target = snapshot(job.worktree);
     const before = git(job.worktree, ["log", "--format=%s", job.base]).split(/\r?\n/).filter((line) => line.startsWith(`wip: #${item.id} Codex run `)).length;
     const stage = fs.mkdtempSync(path.join(path.dirname(job.worktree), `collect-${job.id}-`));
     try {
-      clone(job.worktree, stage, job.base, job.branch);
+      clone(job.worktree, stage, job.base, job.branch, real);
       materialize(stage, target, true); materialize(stage, target, false);
       sameTree(target, snapshot(stage));
       const head = commit(stage, `wip: #${item.id} Codex run ${before + 1}`);
       checkGitSetup(job);
       git(job.worktree, ["fetch", "--no-tags", "--", stage, job.branch]);
-      git(job.worktree, ["update-ref", `refs/heads/${job.branch}`, head, job.base]);
+      git(job.worktree, ["update-ref", `refs/heads/${job.branch}`, head, real]);
       git(job.worktree, ["reset", "--mixed", head]);
       const done = { ...job, state: "collected", partial: true, head, collectedAt: new Date().toISOString() };
       saveJob(store, done);

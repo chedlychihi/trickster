@@ -4,8 +4,8 @@
 
 - Pacing, every mode: before starting a `trickster:builder`, a `trickster:test-writer` or a Codex job, read the plan usage (the desktop app's usage tool; with no usage tool, say so once
   and go on). At or over `modes.usageCap` (% of the weekly limit, default 85) start nothing new; running agents finish; the hand-off says "paused at <n>% weekly usage".
-- Normal: 2 `trickster:builder` agents, Turbo: 3, Light: 0 (the main conversation builds); every mode 2 `trickster:test-writer` agents and 1 of every
-  other role. Never two agents on the same files. Away: one heavy job at a time (`modes.md`). A night plan starts no more check-running agents than `heavySlots` (config, default 2).
+- Normal: 2 `trickster:builder` agents, Turbo: 3, Light: 0 (the main conversation builds); every mode 2 `trickster:test-writer` agents, 2 `trickster:spec-reviewer` (the critic; a second `Pass: builder` is offered on big work) and 1 of every
+  other role. The start check (`card save`, `card brief`) refuses a story on a file another in-flight story declares (`planner.overlap`). Heavy jobs follow the profile's `heavy` knob (`modes.md`). A night plan starts no more check-running agents than `heavySlots` (config, default 2).
   A story whose card has over 4 Build items is `too big for a night`: the plan leaves it out; the split is proposed at `card save`.
 - Small changes take the tiny route at card save: docs only, or a Build expecting at most `prGate.router.tinyMaxLines`
   changed lines outside tests; a safety gate's, `runtime.protected` or risky path is never tiny (`card save` prints the route).
@@ -26,61 +26,54 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
    DONE_WITH_CONCERNS → settle each concern or hand it to the reviewer; BLOCKED with a question → answer it from the
    spec and card, then a fresh `trickster:builder` from the hand-off; BLOCKED otherwise → never the same model unchanged: more
    context, a stronger model, a split or a ruling.
-2. Save the report with `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"`, never a step; decisions
-   (`--source`) and notes use their log types.
-   Must-fix findings stay in the PR. File each other finding and `Later:` line with `story idea "<text>" --from <id>`
-   (14 days); a finding outside the story's scope is retyped by you as `story idea "follow-up of #<id>: <text>" --from <id> --probe` (never expires, rule design-probe); a report without a probe line: `story retro log <id> --signal probe-missing --subject <role> --evidence "no probe line in <role> report"` (refused within 30 s of an agent: retry after 30 s); these ideas never block an install, release or batch and do not count in the 3 improvements. Run `trickster story orchestrate`; stale and buried items
-   wait for the next sweep (`list.md`), never a question here. Apply `list.md`'s re-triage and the
-   migration's "Done when" round: the orchestrator proposes lines, 4 per question, the owner confirms or edits.
+2. Save the report with `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"`, never a step; decisions (`--source`) and notes use their log types.
+   Blocking findings (rule `review-buckets`) stay in the PR. Every low and `Later:` line is a `story log <punch> --kind note "#<id>: <text>"` on ONE punch-list story per track
+   (none yet: `story idea "Punch list: <track>" --from <id>`, then accept it; untouched for 14 days it is asked about); a finding outside the story's scope is retyped by you as `story idea "follow-up of #<id>: <text>" --from <id> --probe` (never expires, rule design-probe); a report without a probe line: `story retro log <id> --signal probe-missing --subject <role> --evidence "no probe line in <role> report"` (refused within 30 s of an agent: retry after 30 s); these ideas never block an install, release or batch and do not count in the 3 improvements. Run `trickster story orchestrate`; stale and buried items wait for the next sweep (`list.md`), never a question here. Apply `list.md`'s re-triage and the migration's "Done when" round: the orchestrator proposes lines, 4 per question, the owner confirms or edits.
 3. Built, a card job:
    - Tiny route: keep owner look/refine rounds with the same builder (message while running, else its hand-off), each
      a new commit; review once on the whole branch at the end. The orchestrate line and hand-off name the route.
-   - Before any reviewer, the builder runs `trickster check --light --story <id>` and reports `check: GREEN <sha9>`. GREEN: the reviewers
-     start (the hook refuses them otherwise). RED: failing lines go to the same builder as a fix round, not a reviewer round; 2 red in a row: BLOCKED otherwise.
+   - The builder runs `trickster check --light --story <id>` and reports `check: GREEN <sha9>`; the reviewers start beside the check on the built
+     sha (the hook asks no green at the start). An APPROVED counts only once the check at its sha is green: before that the hook logs it held,
+     and the check or the merge releases it (docs/specs/reviews-beside-check.md). On the GitHub route: build, ship (it opens the PR), then the
+     reviewers beside the run. A red check and a CHANGES on one head are one fix round: wait until the check and every started reviewer ended,
+     then send the same builder one brief with the failing lines and the findings; the new head gets one check and one review. 2 red in a row: BLOCKED.
    - Check the diff, not the report: `trickster:card-reviewer` runs `trickster story card review` and reads the diff against the
      card's Spec values. Findings go back to `trickster:builder` with card and hand-off: 2 fix rounds, each re-reviewed, then your written ruling per open finding.
-   - A screen change: the card-reviewer's "Matches the targets"; its decision lines to the owner once (multi-select),
-     then `trickster:ux-reviewer` (`ui.uxReviewer`): its picture check (CHANGES go back to the builder, one fix round), then taste ideas, then the user's look (`ui.lookStep`).
+   - After each merge, run `trickster story catch-up --merged <sha>` (the merge's sha): it merges the new base into each open story branch (its worktree), never pushes, and names a conflict. A clean catch-up: re-ship (ship finds `behind: 0`), then a delta review: `trickster:card-reviewer` with the brief's diff `git diff <new>^1 <new>` (the base merge's own diff; `<new>` is on the catch-up line), and on the risky route `trickster:security-reviewer` too: both verdicts are needed at the new sha. The approval never carries over; the new head gets a new CI run. A conflict: resume that story's builder
+     with the file names, one round, then re-ship. `merge.syncMax`, `merge.syncScope` and `merge.syncTimeoutSeconds` tune it. `merge.syncScope: "none"` skips the catch-up (it prints `skipped: syncScope none`): no open branch is touched, no CI run restarts. With `merge.behindOk: "clean"` (#866) `trickster merge` accepts a PR behind its base when git shows a clean merge and no shared path; a risky path, the CI workflow or `trickster.config.json` changed on main still forces the merge-in, and 3 behind merges in a row wait for a green main run.
+   - A screen change: after `built`, the UX round (`ux-round.md`, `ui.uxReviewer`); the card-reviewer's "Matches the targets", its decision lines to the owner once (multi-select);
+     the ux-reviewer's picture check (CHANGES: one fix round); then the user's look (`ui.lookStep`): put the pictures before the owner, run `trickster story look-shown <id>`, and the owner's whole message "Look OK" (or "Look OK #<id>") in the chat records it; the typed command is the fallback, and a push or a new ask makes an earlier Look OK old. First look (not asked with a round ahead): add the brief line `Look: first` to the first build only, when the story is not tiny, `ui.lookStep` is on and the run is attended. On `DONE_WITH_CONCERNS (first look)` (not built: no review yet) take its picture, start a fresh `trickster:builder` from the hand-off, then ask the owner one question; Away or unattended asks nothing. A change goes by message to that builder, test first (stopped: a fix brief); no answer: the build goes on; never record `look-ok`.
    - `trickster:pr-shipper` ships every built, approved branch with trickster ship outside Light; the main conversation never runs the tests, the check or the ship itself (skill `ship-a-branch`), except on the direct path.
 4. A slot is free → the pick question: each job's card (`job-card.md`), then the brief (`trickster story card brief
    <id>`). Split a job over 3 fix items, one phase, or 3 pages or screens; files disjoint. A `trickster:builder` past ~150 turns or
    40 minutes hands off; a fresh `trickster:builder` starts from its hand-off.
-5. Tell the user only what changed for them (a PR merged, a question, a decision), at most 5 lines, no opener,
-   recap or closer (the next-action line below is not one):
-   - one line per changed story, starting with a bold state (Merged, Needs you, Running, Red, Approved),
-     then at most one why-line; where the path stands ("step 3 of 5"); a table only for "where are we";
-   - an error as its cause and its fix, plainly; a time in minutes with its condition ("about 15 min if the lane is
-     green"), never "some work"; a side finding goes to the Inbox, not into the update;
-   - the last line is the one next action waiting on the user, short ("Type /reload-plugins"), or none.
-   For example:
-   - **Merged** #12 (login form): PR #40; the path moves on to #13 (password reset), step 2 of 4.
+5. Tell the user by rule `chat-messages` (`trickster rule rule:chat-messages`): only news, one sentence or a table, the question last; a failure, a warning or a question in full. The next action stays the last line.
    A blocker in a report (a needs-you line of kind `blocker`, a story put on hold) → replan (`plan.md`); Away never.
    A merge → no replan: the goal line only says the path moved on.
 
 ## Agent rules
 
-- Normal route: one `trickster:builder` writes failing tests first, then code; one `trickster:card-reviewer` reviews.
+- Normal route: one `trickster:builder` writes failing tests first, then code; one `trickster:card-reviewer` reviews. Spec order: draft, critic, Q&A; no test-writer, job card, builder or Codex job starts before the spec's `Owner:` line (`spec-ready <id>` says what is missing; stale: `--changes`, then `--still-right "<why>"` or a round). Unattended runs take the recommended answers (`--unattended`) and the return report lists those points.
   An open normal story already on the full chain finishes on it, as its agent facts record.
-- Risky chain: spec-reviewer, security-reviewer (spec pass), isolation-reviewer, test-writer, builder, card-reviewer, security-reviewer.
+- Risky chain: spec-reviewer (twice, skill `feature-build` step 3), security-reviewer (spec pass), isolation-reviewer, test-writer, builder, card-reviewer, security-reviewer.
   `trickster:security-reviewer` and `trickster:isolation-reviewer` review twice. The spec brief says "Spec pass: no build yet: read the spec and the code it names,
-  write the attack list (bypass forms, unsafe states) to `<scratchpad>/handoff/<id>-attack-list.md`, verdict line
-  with the spec commit's sha";
+  write the attack list (bypass forms, unsafe states) to `<handoff-dir>/<id>-attack-list.md`, verdict line with the spec commit's sha";
   the list goes into the spec's Test plan before the test-writer. After the build, `trickster:card-reviewer` and
   `trickster:security-reviewer` review the same diff against that list and new risks; the security-reviewer's
-  must-fix findings go to the builder as the card-reviewer's do. The isolation-reviewer checks shared state
+  blocking findings go to the builder as the card-reviewer's do. The isolation-reviewer checks shared state
   (worktrees, temp folders, ports, global git config, the user's home, other clones) in both passes; its isolation
-  list (`<id>-isolation-list.md`) goes into the Test plan too, and its must-fix findings go to the builder the same way.
+  list (`<id>-isolation-list.md`) goes into the Test plan too, and its blocking findings go to the builder the same way.
   After the build, two more `trickster:card-reviewer` start in parallel, each with one brief line, `Lens: windows-process` or
   `Lens: performance` (rule `lens-<name>` and the diff only); its verdict line ends `lens=<name>`, counted only when it equals the brief's.
 - Round cap: after 2 fix rounds the hook asks the owner (`trickster story answer <id>.<step> "more|accept|split|drop[: <reason>]"`, or the dashboard); never answer it, no fix brief before.
-- A screen change, any route: `trickster:ux-reviewer` reviews twice. Spec pass: next to `trickster:spec-reviewer`
+- A screen change, any route: `trickster:ux-reviewer` runs 3 times (`ux-round.md`). Spec pass: next to `trickster:spec-reviewer`
   (the compare-first round), it reads the spec and the targets and writes the picture list (each state and size to
-  check) into the spec's Test plan before the test-writer. After the build, its picture check (step 3) checks the
+  check) into the spec's Test plan before the test-writer; commit nothing until it stops. After the build, its picture check (step 3) checks the
   screens against that list. `trickster:screens-checker` takes the before pictures at spec time (from the same list)
   and the after pictures at the end of the build, before the ux-reviewer's picture check; it never judges.
 - Long checks: a builder names one in its hand-off; the main conversation starts `trickster:qa-runner` (failing lines only), and the builder
   never waits for it; red is a fix round. The full suite runs only in `trickster:pr-shipper`'s ship check.
-- A module worth a review (large, churned, many fixes): suggest `trickster:module-reviewer` (skill `module-review`); the owner decides; no schedule.
+- A module worth a review (large, churned, many fixes): suggest `trickster:module-reviewer` (skill `module-review`); the owner decides; no schedule. The same class of finding or fix keeps coming back: suggest `assess` once per story; never start it.
 - Tiny route: spec Q&A → builder (failing test commit, then fix commit) → card-reviewer → pr-shipper;
   skip spec-reviewer and test-writer. The full suite runs once in the ship check, `trickster check --light`.
 - Each agent works in its own worktree (skill `worktree`), writes its result to a hand-off file and returns a short

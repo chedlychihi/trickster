@@ -57,6 +57,14 @@ test("a16: migrations.js REPAIRS step 'cut steps get their whole text' leaves a 
   assertBaselined(p, before);
 });
 
+test("a16: migrations.js REPAIRS step 'hidden flag gone' (#732) leaves a baseline line; check is clean", T, (t) => {
+  const p = simplify(t);
+  p.seed([story(1, { inbox: true, hidden: true })]);
+  const before = legit(t, p, () => { for (const one of repairs()) one.state(p.state); });
+  assert.ok(!("hidden" in p.list().items[0]), "the step changed the list");
+  assertBaselined(p, before);
+});
+
 test("a17: migrate-steps (MIGRATIONS to 2) leaves a baseline line; check is clean", T, (t) => {
   const p = simplify(t);
   const item = { id: 1, title: "Old", details: "", kind: "feature", stage: "building", needs: null, agent: null, link: null, nextStep: 3, order: 1, addedAt: AT, updatedAt: AT,
@@ -126,7 +134,7 @@ test("a21: an update rolled back (backup.js restore): a baseline line (cmd updat
 });
 
 // A4 (and the files that hold the literal but are not writers of an existing list)
-const BASELINERS = ["lib/migrations.js", "story/migrate-steps.js", "story/migrate-types.js", "story/route.js", "story/migrate-workflow.js", "install/backup.js"];
+const BASELINERS = ["lib/migrations.js", "story/migrate-steps.js", "story/migrate-types.js", "story/route.js", "story/migrate-workflow.js", "story/migrate-hidden.js", "install/backup.js"];
 const OTHERS = ["story/store.js", "story/copies.js", "import/publish.js", "lib/profile.js"]; // the logged writer, the log, an import into an empty state, a reader
 const WRITES = /\b(writeJson|writeText|writeFileSync|copyFileSync|renameSync|copyTree)\b/;
 const scripts = path.join(ROOT, "scripts");

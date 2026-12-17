@@ -5,6 +5,7 @@ const path = require("node:path");
 const { OWNER } = require("../../hooks/pinned");
 const { writeJson } = require("../lib/artifacts");
 const { REPAIRS } = require("../lib/migrations");
+const { SWITCH_ASK, SWITCH_DENY } = require("../lib/switch-rules");
 const VERSION = require("../../package.json").version;
 const SETTINGS = ".claude/settings.json";
 // #383: `trickster setup` too, so only the owner widens the allow list (hook git-flags refuses it to a subagent)
@@ -14,10 +15,15 @@ const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "Powe
   "Bash(node *trickster* setup*)", "PowerShell(node *trickster* setup*)",
   // profile: the verb asks on every call (printing too); argument text is never matched, `trickster "quick"` would slip past
   "Bash(trickster profile:*)", "Bash(trickster.cmd profile:*)", "PowerShell(trickster profile:*)", "PowerShell(trickster.cmd profile:*)",
-  "Bash(node *trickster* profile*)", "PowerShell(node *trickster* profile*)"];
+  "Bash(node *trickster* profile*)", "PowerShell(node *trickster* profile*)",
+  // work (#813): the verb asks on every call, as profile does; a subagent's change is refused by the command and fact-guard
+  "Bash(trickster work:*)", "Bash(trickster.cmd work:*)", "PowerShell(trickster work:*)", "PowerShell(trickster.cmd work:*)",
+  "Bash(node *trickster* work*)", "PowerShell(node *trickster* work*)",
+  "Bash(*trickster* hook lane-ok*)", "PowerShell(*trickster* hook lane-ok*)", // #972: a hand-run lane approval hook asks
+  ...SWITCH_ASK]; // switch (#749): the same, from the one list the repair also uses
 // An agent never writes approvals or profile choices itself (file tools; git-flags guards shell write targets).
 // Edit(...) covers every file-writing tool; Claude Code never matches a Write(...) rule (REPAIRS removes the old one).
-const DENY = ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)"];
+const DENY = ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)", ...SWITCH_DENY, "Edit(**/trickster/lanes-shown.json)"];
 // #294 trickster's own allow list, written only on the owner's yes (setup, or `setup --allow` later, also after an
 // update's offer): its CLI, the tests and the git flow in both shells, the read-only PowerShell helpers. Never an arbitrary-code
 // pattern: no `node --test *` (`--import data:` runs inline code). #383: git fetch and branch only as exact commands
@@ -33,9 +39,9 @@ const ALLOW = [
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 /** Prepare without writing: malformed settings must never be replaced by defaults. On channel "dev" the marketplace
- * has no ref (docs/specs/dev-pin.md): the plugin follows the dev tags, no pin PR moves it. `allow`: the rules of ALLOW
+ * follows the branch `main`, every other one the branch `stable` (docs/specs/update-no-chore-pr.md): no PR moves it. `allow`: the rules of ALLOW
  * the owner said yes to, appended once; `save.unallowed`: the rules of ALLOW the settings do not allow yet. */
-function prepareSettings(top, version = VERSION, channel = "release", allow = []) {
+function prepareSettings(top, version = VERSION, channel = "stable", allow = []) { // `version` stays for the callers: the ref is a branch now
   const file = path.join(top, SETTINGS);
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
   let next;
@@ -52,7 +58,7 @@ function prepareSettings(top, version = VERSION, channel = "release", allow = []
     throw new Error(`${SETTINGS}: extraKnownMarketplaces.trickster and its source must be objects`);
   }
   next.extraKnownMarketplaces = { ...markets, trickster: { ...current,
-    source: { source: "github", repo: `${OWNER}/trickster`, ...(channel === "dev" ? {} : { ref: `v${version}` }) },
+    source: { source: "github", repo: `${OWNER}/trickster`, ref: channel === "dev" ? "main" : "stable" }, // a branch, never a version: no update changes this file
   } };
   next.enabledPlugins = { ...next.enabledPlugins, "trickster@trickster": true };
   // Claude Code's Allow prompt proves consent for approve, setup and profile choices, even with an allowlist.
@@ -68,7 +74,9 @@ function prepareSettings(top, version = VERSION, channel = "release", allow = []
   const had = next.permissions.deny;
   for (const step of REPAIRS) if (step.settings) next = step.settings(next);
   const save = () => {
-    if (text === null || JSON.stringify(JSON.parse(text.trimStart())) !== JSON.stringify(next)) writeJson(file, next);
+    if (text !== null && JSON.stringify(JSON.parse(text.trimStart())) === JSON.stringify(next)) return false;
+    writeJson(file, next);
+    return true;
   };
   save.removed = had.filter((rule) => !next.permissions.deny.includes(rule)); // the deny rules the repairs took out
   // the added allow rules a user ask or deny rule overrides (Claude Code: deny, then ask, beat allow)

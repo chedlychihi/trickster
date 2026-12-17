@@ -1,9 +1,8 @@
 #!/usr/bin/env node
-// Hook PreCompact (auto and manual): a checkpoint hand-off saved from the state alone, no model call, into session.json's
-// `checkpoint` field (the batch goal, the path left, the stories in progress, the running agents); the compacted session
-// gets it back through `story orchestrate` (hook welcome, source compact). It also clears the context warning's mark, so
-// the next big context warns again. `handoff.checkpoint` false turns the saving off. Never blocks: always exit 0, no
-// output; a failure is a hook-failed fact. Docs: docs/specs/session-checkpoint.md. Tests: test/session-checkpoint.test.js.
+// Hook PreCompact (auto and manual): writes <state>/status.md, the one view of `story status` (#698 part 2, value 22), from the
+// state alone, no model call; the compacted session gets the view at session start. It also clears the context warning's mark,
+// so the next big context warns again. `handoff.checkpoint` false turns the file write off. Never blocks: always exit 0, no
+// output; a failure is a hook-failed fact. Tests: test/session-checkpoint.test.js, test/status-readers.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -20,11 +19,8 @@ function main() {
     store = require("../story/store").openStore(root, { config });
     fs.rmSync(path.join(store.dir, "context-warned.json"), { force: true });
     if (!config.handoff.checkpoint) return 0;
-    const { runningAgents, checkpointText } = require("../story/checkpoint");
-    const at = new Date().toISOString();
-    const trigger = input?.trigger === "manual" ? "manual" : "auto";
-    const text = checkpointText(store.read(), runningAgents(store.dir), { trigger, at });
-    require("../story/handoffs").saveCheckpoint(store.dir, { text, at, trigger });
+    const status = require("../story/cli-status");
+    status.write(store, status.build(store, { specBudget: 0, deadline: Date.now() + status.HOOK_MS }));
   } catch (error) {
     try { store?.record({ kind: "hook-failed", by: "hook", data: { hook: HOOK, error: String(error?.message || error).slice(0, 300) } }, { reconcile: false }); } catch { /* the facts log itself is unwritable: nothing left to tell */ }
   }

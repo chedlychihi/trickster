@@ -1,0 +1,1 @@
+- #785: a status line with the running agents in columns (`trickster setup --statusline`).

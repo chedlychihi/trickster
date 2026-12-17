@@ -63,7 +63,7 @@ function buriedOf(items, now) {
 function quickWinsOf(items, triage, rehome, ctx, limit) {
   const open = items.filter(planner.isOpen);
   const waiters = (id) => open.filter((item) => (item.after || []).some((entry) => entry.id === id)).map((item) => item.id).sort((a, b) => a - b);
-  const next = items.filter((item) => item.level !== "main" && groupOf(item) === "next");
+  const next = items.filter((item) => item.level !== "main" && groupOf(item) === "next" && planner.isOpen(item)); // never a punch list (#917)
   const inbox = triage.filter((entry) => !entry.named).map((entry) => ({ item: { ...items.find((one) => one.id === entry.id), size: entry.size }, apply: entry }));
   const steps = rehome.filter((entry) => entry.stepSize).map((entry) => ({ item: { id: entry.id, title: entry.text, size: entry.stepSize }, apply: entry }));
   const all = [...next.map((item) => ({ item: { ...item, size: sizeOf(item) } })), ...inbox, ...steps].filter(({ item }) => QUICK.includes(item.size)).map(({ item, apply }) => ({
@@ -81,14 +81,20 @@ function pathOf(list, session, ctx) {
 
 /** Pure: the sweep of a list → { triage, rehome, quickWins, path, auto, counts }; ctx: { now, facts, session, config, clone, kindOf, specs }
  * (specs: specs.js's sources; without them, as on the dashboard, no Depends on order and no clashes) */
-function sweep(list, { now = Date.now(), facts = [], session = null, config, clone = null, kindOf, specs } = {}) {
+function sweep(list, { now = Date.now(), facts = [], session = null, config, clone = null, kindOf, specs, view = {} } = {}) {
   const items = list?.items || [];
   const { perSection, quickWins: most } = config.sweep;
   const ctx = { facts, now, clone, config, ...(kindOf ? { kindOf } : {}), ...(specs ? { specs } : {}) };
-  const triage = triageOf(items, { now, facts, clone });
+  const triage = []; // #713: Inbox proposals belong to the triage pass, never Quick wins.
   const { rehome, auto } = buriedOf(items, now);
   const quickWins = quickWinsOf(items, triage, rehome, ctx, most);
+  const drafts = items.flatMap((item) => {
+    const draft = require("./draft-prs").forStory(item, view);
+    return draft && (item.hold || ["dropped", "drop", "wont-do", "parked"].includes(item.resolution?.kind))
+      ? [`#${item.id}: draft PR #${draft.number} left open; close it: gh pr close ${draft.number}`] : [];
+  });
   return { triage: triage.slice(0, perSection).map(strip), rehome: rehome.slice(0, perSection).map(strip), quickWins: quickWins.slice(0, perSection),
+    ...(drafts.length ? { drafts } : {}),
     path: pathOf(list, session, ctx), auto, counts: { triage: triage.length, rehome: rehome.length, quickWins: quickWins.length } };
 }
 
@@ -100,11 +106,11 @@ const titleOf = (list, id) => planner.shortName(list.items.find((item) => item.i
 function sweepText(list, swept, planText) {
   const section = (name, count, lines) => [`${name} (${count})`, ...(lines.length ? lines.map((line) => `  ${line}`) : ["  none"])];
   return [
-    ...section("Triage", swept.counts.triage, swept.triage.map((entry) => `#${entry.id} (${titleOf(list, entry.id)}) · ${entry.ageDays} d · ${exitLine(entry)}`)),
     ...section("Re-home", swept.counts.rehome, swept.rehome.map((entry) => `#${entry.id}.${entry.step} (${titleOf(list, entry.id)}) · ${entry.ageDays} d · ${exitLine(entry)}`)),
     ...section("Quick wins", swept.counts.quickWins, swept.quickWins.map((entry) => `#${entry.id} (${planner.shortName(entry.title)}) · ${entry.size} · ${entry.minutes} min${entry.unblocks.length ? ` · unblocks ${entry.unblocks.map((id) => `#${id}`).join(", ")}` : ""}${entry.apply ? ` · ${exitLine(entry.apply)}` : ""}`)),
     ...(planText.startsWith("Path") ? [planText] : ["Path", `  ${planText}`]),
     ...section("Auto", swept.auto.length, swept.auto.map((entry) => `#${entry.id}.${entry.step} to the log: ${entry.text}`)),
+    ...(swept.drafts?.length ? section("Draft leftovers", swept.drafts.length, swept.drafts) : []),
   ].join("\n");
 }
 

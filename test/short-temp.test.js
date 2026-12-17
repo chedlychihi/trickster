@@ -57,7 +57,11 @@ test("shortTemp does nothing off win32", () => {
 
 test("CI runs Ubuntu and Windows; this repo's merge gate requires only the Ubuntu run", () => {
   const yml = fs.readFileSync(path.join(ROOT, ".github", "workflows", "trickster-ci.yml"), "utf8");
-  assert.match(yml, /os: \[ubuntu-latest, windows-latest\]/);
+  // #957: each system's job (#870) runs when the plan names it; by default a pull request runs Ubuntu only
+  const job = (name) => new RegExp(`\\n  ${name}:\\r?\\n(?:    .*\\r?\\n|\\r?\\n)+`).exec(yml)?.[0] ?? "";
+  assert.match(job("lanes-windows"), /if: .*contains\(needs\.plan\.outputs\.systems, 'windows'\)/);
+  assert.match(job("lanes-windows"), /runs-on: windows-latest/);
+  assert.match(yml, /name: check \(ubuntu-latest\)/);
   const config = JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8"));
   assert.equal(config.prGate.ci, "github");
   assert.deepEqual(config.prGate.requiredChecks, ["check (ubuntu-latest)"]);

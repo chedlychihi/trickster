@@ -1,4 +1,4 @@
-// The config's `tools` and `graph` keys (docs/specs/switch-part-c.md, Spec values 3 and 5), in config.js's schema form;
+// The config's `tools` key (docs/specs/switch-part-c.md, Spec value 3), in config.js's schema form;
 // config.js sits at its line limit, so they live here. `tools.suggested` is a list of { name, install }: `install` is
 // only ever printed, so it is one plain line (no control, line break or bidi mark) and its error never echoes it.
 // FORMAT 7 (`to: 7` in migrations.js turns plain names into objects). Tests: test/switch-part-c-tools.test.js.
@@ -13,9 +13,8 @@ const install = rule(str, (value) => value.length <= 200 && !UNSAFE.test(value),
 
 const SCHEMA = {
   tools: { type: "object", required: [], keys: { suggested: { type: "array", items: { type: "object", keys: { name, install }, required: ["name"] } } } },
-  graph: { type: "object", required: [], keys: { afterMerge: { type: "boolean" } } },
 };
-const NAMES = ["rtk", "caveman", "ponytail", "graphify", "ui-ux-pro-max", "humanizer"];
-const DEFAULTS = { tools: { suggested: NAMES.map((one) => ({ name: one })) }, graph: { afterMerge: false } };
+const NAMES = ["rtk"];
+const DEFAULTS = { tools: { suggested: NAMES.map((one) => ({ name: one })) } };
 
 module.exports = { SCHEMA, DEFAULTS };

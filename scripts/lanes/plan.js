@@ -1,6 +1,7 @@
 // Lane plan: which lanes a change needs from its changed files and the lane globs.
 const { execFileSync } = require("node:child_process");
 const { remoteBase } = require("../lib/branches");
+const { readPart } = require("./lane-parts");
 
 function glob(raw) {
   // git paths use / and no ./ prefix; a pattern written `A\**` or `./A/**` means the same files
@@ -52,9 +53,18 @@ function changedFiles(root, base) {
     .split("\0").filter(Boolean))].sort();
 }
 
+/** A lane named `T.2of5` when no lane has that very name: part 2 of lane T (a lane's own name wins) */
+function partLane(available, name) {
+  const part = readPart(name);
+  const lane = part && available.find((item) => item.name === part.lane);
+  return lane && lane.testGlob && lane.parts >= part.n && part.n > 1 ? { ...lane, name, part } : null;
+}
+
 function makePlan(config, files, { all = false, lane, light = false, configLanes = null } = {}) {
   const available = allLanes(config);
-  if (lane && !available.some((item) => item.name === lane)) throw new Error(`no lane ${lane}`);
+  const part = lane && !available.some((item) => item.name === lane) ? partLane(available, lane) : null;
+  if (lane && !part && !available.some((item) => item.name === lane)) throw new Error(`no lane ${lane}`);
+  if (part) return { lanes: [part], noCache: false };
   // The release run ("Before a release"): every lane; releaseRunsAll (default true) also bypasses the cache.
   if (all) return { lanes: available, noCache: config.releaseRunsAll !== false };
   if (lane) return { lanes: available.filter((item) => item.name === lane), noCache: false };
@@ -80,4 +90,15 @@ function makePlan(config, files, { all = false, lane, light = false, configLanes
     noCache: false, forced: [...forced], empty };
 }
 
-module.exports = { matches, allLanes, changedFiles, mergeBase, makePlan };
+// An affected-lane CI check runs every lane when no glob matches, rather than only the configured fallback.
+function checkPlan(config, files, opts) {
+  const plan = makePlan(opts.noPost ? { ...config, fallbackLane: "" } : config, files, opts);
+  if (opts.noPost && !opts.all && !opts.lane && !plan.lanes.length) {
+    const full = makePlan(config, files, { all: true });
+    return { ...full, noCache: false, forced: full.lanes.map((lane) => lane.name) };
+  }
+  if (opts.noPost && opts.all) plan.noCache = true;
+  return plan;
+}
+
+module.exports = { matches, allLanes, changedFiles, mergeBase, makePlan, checkPlan };

@@ -72,7 +72,7 @@ function warningLine(payload, root) {
     const mark = path.join(store.dir, "context-warned.json");
     const session = String(payload.session_id || "none");
     let warned = {};
-    try { warned = JSON.parse(fs.readFileSync(mark, "utf8")); } catch { warned = {}; } // none yet
+    try { warned = JSON.parse(fs.readFileSync(mark, "utf8")); } catch { warned = {}; } // best-effort marker: a lost one only repeats the context hint
     if (warned && warned[session]) return null;
     require("../lib/artifacts").writeJson(mark, { [session]: new Date().toISOString() });
     const { isLive, runningAgents } = require("../story/checkpoint");

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Hook PreToolUse (Bash / PowerShell): the four shell gates in one node start (#410, docs/specs/hook-timeouts.md): git-flags,
-// no-python, shell-traps, pr-format, in that order (pr-format last: it reads a file, the others are pure). Four starts under load
+// Hook PreToolUse (Bash / PowerShell): the shell gates in one node start (#410, docs/specs/hook-timeouts.md): git-flags,
+// no-python, shell-traps, pr-format, lost-worktree (#919), in that order (the last two read files, the others are pure). Four starts under load
 // hit the 15 s hook limit, and Claude Code then ran the action unchecked. First refusal wins (exit 2, its message on stderr only);
 // a gate that throws leaves one stderr line and the loop goes on (a crash never skips the next gate); a prompting trap's context
 // is kept and printed as one JSON object on exit 0. Never prints a permissionDecision: it only refuses or stays silent.
@@ -12,7 +12,11 @@ const GATES = [
   { name: "no-python", check: (input) => require("./no-python").gate(input) },
   { name: "shell-traps", check: (input) => require("./shell-traps").gate(input) },
   { name: "pr-format", check: (input) => require("./pr-format").gate(input) },
+  { name: "lost-worktree", check: (input) => require("./lost-worktree").gate(input) }, // #919: after the others, so their own texts come first
 ];
+
+const READ_MS = 10000;
+const NOTE = "Read behind rtk; if this is only text, run it without rtk.";
 
 // the pinned stub's own rule; a stub that cannot load counts every command as a commit (the safe side)
 const isGitWrite = (command) => { try { return require("../../hooks/pinned.js").isGitWrite(command); } catch { return true; } };
@@ -21,21 +25,42 @@ const isGitWrite = (command) => { try { return require("../../hooks/pinned.js").
 function runGates(input, gates, io) {
   const contexts = [];
   let crashed = false;
+  const crash = (what, error) => { crashed = true; io.err(`trickster shell-gates: ${what} crashed (${String(error.message).replace(/[^\x20-\x7e]/g, "?").slice(0, 200)}); the other gates still ran\n`); };
+  // #921: rtk runs the rest of its line, so every gate also judges the line read behind it (behind-rtk.js); one deadline over all readings
+  const command = input?.tool_input?.command;
+  const deadline = Date.now() + READ_MS;
+  let behind = { lines: [], unclear: false };
+  if (typeof command === "string" && /rtk/i.test(command)) {
+    try { behind = require("./behind-rtk").readings(command, { powershell: /^powershell$/i.test(String(input.tool_name)) }); } catch (error) { crash("the rtk reading", error); }
+  }
+  const refuse = (name, message, rule) => { io.err(message); io.cause?.(name, rule || message); return 2; };
+  if (behind.unclear) return refuse("rtk", `Blocked: an rtk call in this line could not be read to its end (too many rtk in a row). ${NOTE}\n`);
   for (const gate of gates) {
     let result;
-    try { result = gate.check(input); } catch (error) { crashed = true; io.err(`trickster shell-gates: ${gate.name} crashed (${error.message}); the other gates still ran\n`); continue; }
-    if (result?.code === 2) { io.err(result.message || `Blocked by ${gate.name}\n`); io.cause?.(gate.name, result.rule || result.message || `Blocked by ${gate.name}`); return 2; }
+    try { result = gate.check(input); } catch (error) { crash(gate.name, error); continue; }
+    if (result?.code === 2) return refuse(gate.name, result.message || `Blocked by ${gate.name}\n`, result.rule || result.message || `Blocked by ${gate.name}`);
     if (result?.context) contexts.push(result.context);
+    for (const line of behind.lines) {
+      if (Date.now() > deadline) return refuse("rtk", `Blocked: the line behind rtk took too long to read. ${NOTE}\n`);
+      let again;
+      try { again = gate.check({ ...input, tool_input: { ...input.tool_input, command: line } }); } catch (error) { crash(gate.name, error); continue; }
+      if (again?.code === 2) { const message = again.message || `Blocked by ${gate.name}\n`; return refuse(gate.name, `${message.endsWith("\n") ? message : `${message}\n`}${NOTE}\n`, again.rule || message); }
+    }
   }
   // a gate that did not finish checked nothing: a commit or a push is refused (like pinned.js's timeout)
-  if (crashed && isGitWrite(input?.tool_input?.command)) { io.err("Blocked: no commit or push while a safety gate crashes; try again.\n"); io.cause?.("safety gate", "no commit or push while a safety gate crashes"); return 2; }
+  if (crashed && isGitWrite(input?.tool_input?.command)) { io.err("Blocked: no commit, push or merge while a safety gate crashes; try again.\n"); io.cause?.("safety gate", "no commit, push or merge while a safety gate crashes"); return 2; }
   if (contexts.length) io.out(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: contexts.join("\n") } }));
   return 0;
 }
 
 function main() {
-  let input;
-  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
+  let input, text = "";
+  try { text = fs.readFileSync(0, "utf8"); input = JSON.parse(text || "{}"); } catch {
+    // #824: unreadable input that names a guarded command is refused (the gates could not read it)
+    if (!isGitWrite(text)) return 0;
+    process.stderr.write("Blocked: the shell-gates hook could not read its input, so a guarded command was not checked. Run the command in your own terminal (outside Claude Code), where this hook does not run.\n");
+    return 2;
+  }
   return runGates(input, GATES, { err: (text) => process.stderr.write(text), out: (text) => process.stdout.write(text),
     cause: (label, rule) => { try { require("../lib/causes").hookCause(input, `shell-gates/${label}`, rule); } catch { process.stderr.write("cause: could not save the cause record\n"); } } });
 }

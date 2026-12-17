@@ -1,0 +1,1 @@
+Check profiles part 2b (#677): on the GitHub route `check --light` runs only the test files the change reaches (`local: none` runs no lane). A narrowed run posts no status and is never reused as a lane green; CI runs every lane. The local route is unchanged.

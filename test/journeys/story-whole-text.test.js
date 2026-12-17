@@ -6,7 +6,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { storyProject } = require("../helpers/story-mgmt");
-const { steps } = require("../../scripts/dashboard/panel");
+const { sample, patch, serve, openPage, words } = require("../helpers/new-board-sample");
 
 const points = (text) => [...text].length;
 const WHOLE = [..."Ünïcode é 😀" + "😀é".repeat(1000)].slice(0, 2000).join(""); // 2000 code points, 3000+ UTF-16 units
@@ -66,10 +66,10 @@ test("the shortening of a long step never splits an emoji into a lone surrogate"
   assert.ok(!LONE.test(out), "no half emoji in the printed line");
 });
 
-test("the panel's step row shows a long step shortened with \"…\", not the whole text", () => {
-  const html = steps({ id: 1, stage: "todo", steps: [{ id: 1, type: "todo", text: WHOLE, done: false }] });
-  const shown = html.match(/<span class="step-text"[^>]*>([^<]*)<\/span>/)[1];
-  assert.ok(shown.endsWith("…"), `the row's visible text ends with "…": ${shown.slice(-20)}`);
-  assert.ok(points(shown) < 400, "the row is one short line");
-  assert.ok(!LONE.test(shown), "no half emoji");
+test("the story window shows a long step whole (#681)", { timeout: 120000 }, async (t) => {
+  const { where } = sample(t);
+  patch(where, 1, { steps: [{ id: 1, type: "todo", text: WHOLE, done: false }] });
+  const page = await openPage(t, await serve(t, where.main), "/story/1");
+  await page.until(() => page.$('[data-story-window="1"]'), 6000, "the story");
+  assert.ok(words(page.$('[data-story-window="1"]')).includes(WHOLE));
 });

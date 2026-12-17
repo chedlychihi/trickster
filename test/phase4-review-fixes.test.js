@@ -74,23 +74,25 @@ const testsWritten = (cwd, id, branch = "feature/x") => story(cwd, ["fact", Stri
 // ---------- review fixes (phase 4 review, 24-11)
 
 test("review: a plugin agent's name (trickster:builder) is its role: the gate blocks, built recorded, a bare APPROVED approves nothing", (t) => {
-  const { main } = withStories(t, ["feature"]);
+  const { main, dir } = withStories(t, ["feature"]);
   startChain(main);
+  require("./helpers/spec-ready").readySpec({ main, dir }, 1); // #857: the spec is ready, so the tests-first gate speaks
   const start = (role) => hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: role, prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } });
   const blocked = start("trickster:builder");
   assert.equal(blocked.status, 2);
   assert.match(blocked.stderr, /#1 has no tests-written fact/);
   testsWritten(main, 1);
   assert.equal(start("trickster:builder").status, 0);
+  fs.appendFileSync(path.join(main, ".trickster", "runs.jsonl"), `${JSON.stringify({ kind: "check", branch: "feature/x", sha: gitIn(main, "rev-parse", "feature/x").trim(), lanes: [], status: "green", story: "1", seconds: 1, at: new Date().toISOString() })}\n`); // #904: built needs the builder's green end check
   hook("agents-status", { hook_event_name: "SubagentStop", cwd: main, agent_type: "trickster:builder", agent_id: "b1", last_assistant_message: "DONE: built" });
   lib("ship", "status.js").save({ trust: lib("lib", "main-checkout.js").trustDir(main) }, gitIn(main, "rev-parse", "feature/x").trim(), []); // #420 Part 1: a reviewer starts on a green light check
   assert.equal(start("trickster:card-reviewer").status, 0);
   hook("agents-status", { hook_event_name: "SubagentStop", cwd: main, agent_type: "trickster:card-reviewer", agent_id: "r1", last_assistant_message: "APPROVED: spec and quality" });
   const facts = fs.readFileSync(path.join(main, ".trickster", "facts.jsonl"), "utf8");
   assert.match(facts, /"kind":"built"/);
-  // #84 Part 0 (fail closed): the bare APPROVED first line approves nothing; the stop is a CHANGES verdict fact
+  // #84 Part 0, #876: the bare APPROVED first line approves nothing; with no verdict line at all it is no CHANGES fact either
   assert.doesNotMatch(facts, /"kind":"approved"/);
-  assert.match(facts, /"kind":"verdict".*"role":"card-reviewer".*"verdict":"CHANGES"/);
+  assert.doesNotMatch(facts, /"kind":"verdict"/);
   // #276: the stop report lands in the story's log, never as a step
   const item = JSON.parse(fs.readFileSync(path.join(main, ".trickster", "stories.json"), "utf8")).items.find((one) => one.id === 1);
   assert.ok(item.log.some((entry) => entry.kind === "report" && entry.text === "builder: DONE: built"), JSON.stringify(item.log));
@@ -107,7 +109,7 @@ test("review: with a story on the list a builder start naming no story is refuse
   assert.equal(start(open.main).status, 2); // #707: with a story on the list the gate no longer depends on testsFirst
 });
 
-test("review: a lock file still empty (its writer between open and write) is held; an old empty one is removed", (t) => {
+test("review: an unreadable coordinator lock stays held even when old", (t) => {
   const { acquireCoordinator } = lib("lib", "coordinator.js");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-coord-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -118,9 +120,8 @@ test("review: a lock file still empty (its writer between open and write) is hel
   assert.deepEqual(fs.readdirSync(dir), ["coordinator.json"]);
   const old = new Date(Date.now() - 10000);
   fs.utimesSync(file, old, old);
-  const release = acquireCoordinator(file, { pid: 5, isAlive: () => true });
-  assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).pid, 5);
-  release();
+  assert.throws(() => acquireCoordinator(file, { pid: 5, isAlive: () => true }), /Another coordinator/);
+  assert.equal(fs.readFileSync(file, "utf8"), "", "age never permits taking over unreadable state");
 });
 
 test("review: pr-format: a checklist line of the template is left as is only while its box is unticked", () => {

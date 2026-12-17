@@ -147,7 +147,8 @@ New behaviour:
 - New check `scripts/checks/rule-churn.js`, run by `trickster check` and `check --light`: for the configured rule
   paths, a branch's diff against the base adds no more lines than it deletes, unless the branch or story is a retro
   (branch prefix `retro/`, or story tag `retro`). A change that replaces prose by a CLI or hook check passes when the
-  diff holds a new or changed file under `scripts/` with its test.
+  diff holds a new or changed file under `scripts/` with its test. A first install (the merge base holds no
+  `trickster.config.json`) is not checked (#772).
 - The weekly retro is the only place a rule is added: one `retro/<week>` branch, one PR.
 - Product rules in owner memory move: each becomes a rule line (counted against the net rule), a CLI or hook check, or
   is deleted. The retro lists them; the owner decides.

@@ -17,8 +17,16 @@ function currentBranch() {
   try { return git("symbolic-ref", "-q", "HEAD").replace(/^refs\/heads\//, ""); } catch { return ""; } // the full ref: --short prints "heads/x" when a tag x exists. Detached HEAD (a rebase): no branch to guard
 }
 
-/** The refusal for this hook, or null when git may go on; `input` is pre-push's stdin */
-function refusal(hook, input) {
+/** The remote at `url` was read and holds no branch (tags do not count). No URL, an error or a timeout: false */
+function noBranches(url) {
+  if (!url) return false;
+  try {
+    return !execFileSync("git", ["ls-remote", "--heads", "--", url], { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"], timeout: 20000, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } }).trim();
+  } catch { return false; } // not rethrown: the message would print a URL that can hold a token
+}
+
+/** The refusal for this hook, or null when git may go on; `input` is pre-push's stdin, `url` where git pushes */
+function refusal(hook, input, url) {
   // Name alone, before config or any other check; no environment variable can grant an exception.
   if (hook === "pre-push") {
     for (const line of input.split(/\r?\n/)) {
@@ -41,7 +49,8 @@ function refusal(hook, input) {
     for (const line of input.split(/\r?\n/)) {
       const remoteRef = line.trim().split(/\s+/)[2] || "";
       const branch = remoteRef.startsWith("refs/heads/") ? remoteRef.slice("refs/heads/".length) : "";
-      if (guarded.includes(branch)) return `Push refused: ${branch} is protected (${names}) and changes only through a pull request. Push your own branch and open a PR into ${base}.`;
+      // A new project's first push (#791): only the base branch, only while the remote has no branch.
+      if (guarded.includes(branch) && !(branch === base && noBranches(url))) return `Push refused: ${branch} is protected (${names}) and changes only through a pull request. Push your own branch and open a PR into ${base}.`;
     }
     return null;
   }
@@ -51,10 +60,10 @@ function refusal(hook, input) {
   return `Commit refused: you are on ${branch}, which is protected (${names}). Start a branch: git switch -c ${prefixes[0] || "feature"}/<name> origin/${base}, then open a PR.`;
 }
 
-function main([hook]) {
+function main([hook, , url]) {
   if (!HOOKS.includes(hook)) { process.stderr.write(`trickster git-guard: refused, not a guarded hook: ${hook || "(none)"}\n`); return 1; }
   try {
-    const reason = refusal(hook, hook === "pre-push" ? fs.readFileSync(0, "utf8") : "");
+    const reason = refusal(hook, hook === "pre-push" ? fs.readFileSync(0, "utf8") : "", url);
     if (!reason) return 0;
     process.stderr.write(`trickster: ${reason}\n`);
   } catch (error) {

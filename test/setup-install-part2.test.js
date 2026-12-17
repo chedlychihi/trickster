@@ -55,7 +55,7 @@ test("update from chat, run from a worktree: the marketplace and plugin update i
   const calls = c.entries();
   assert.deepEqual(lines(calls), UPDATE, "no remove/add/install when the version moved");
   for (const call of calls) assert.equal(real(call.cwd), real(c.p.main), `${call.args.join(" ")} ran in ${call.cwd}`);
-  assert.equal(calls[0].ref, `v${PIN}`, "the marketplace ref in the main checkout's settings moves before the first claude line");
+  assert.equal(calls[0].ref, "stable", "the marketplace ref in the main checkout's settings moves before the first claude line");
   assert.equal(c.updates.length, 1);
   assert.equal(real(c.updates[0].cwd), real(c.p.main), "trickster update runs in the main checkout");
   assert.equal(c.updates[0].after, calls.length, "trickster update runs last");
@@ -67,7 +67,7 @@ test("update from chat: when the version did not move, remove --scope project, a
   const calls = c.entries();
   assert.deepEqual(lines(calls), [...UPDATE,
     "plugin marketplace remove trickster --scope project",
-    `plugin marketplace add ${OWNER}/trickster#v${PIN} --scope project`,
+    `plugin marketplace add ${OWNER}/trickster#stable --scope project`,
     "plugin install trickster@trickster --scope project"]);
   for (const call of calls) assert.equal(real(call.cwd), real(c.p.main));
   for (const call of calls.filter((one) => one.args.includes("remove"))) assert.ok(call.args.includes("--scope") && call.args.includes("project"), "remove never runs without --scope project");
@@ -117,7 +117,7 @@ test("update from chat (#316): a main project record on an older version beside 
   assert.deepEqual(lines(calls), [...UPDATE, UNINSTALL("project")], "the older record goes after the update");
   assert.equal(real(calls[2].cwd), real(c.p.main), "uninstalled from the main checkout");
   const settings = JSON.parse(fs.readFileSync(path.join(c.p.main, ".claude", "settings.json"), "utf8"));
-  assert.equal(settings.extraKnownMarketplaces?.trickster?.source?.ref, `v${PIN}`, "the uninstall's edit of the tracked settings is undone");
+  assert.equal(settings.extraKnownMarketplaces?.trickster?.source?.ref, "stable", "the uninstall's edit of the tracked settings is undone");
   assert.equal(c.updates.length, 1);
 });
 

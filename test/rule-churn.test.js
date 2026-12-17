@@ -2,6 +2,8 @@
 // against the base adds more lines than it deletes in the configured rule paths (`rules.churn`: paths, retroBranch,
 // netMax), unless the branch is a `retro/` branch or the diff holds a new or changed file under scripts/ with its test.
 // A real git project in a temp folder (spaces, non-ASCII letters); the check is run as a person runs it.
+const fs = require("node:fs");
+const path = require("node:path");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { fixture, seed, check, put } = require("./helpers/lanes");
@@ -81,4 +83,28 @@ test("rules.churn false turns the check off", T, (t) => {
   const p = branch(t, { rules: { churn: false } }, (w) => put(w.wt, "CLAUDE.md", LINES(3, "rule")));
   const done = p.run();
   assert.equal(done.status, 0, said(done));
+});
+
+// #772: trickster's own CLAUDE.md block, added by a project's first setup PR, is not rule growth
+const SETUP = (w) => put(w.wt, "CLAUDE.md", LINES(7, "block"));
+
+test("passes the first setup's +7 in CLAUDE.md when the merge base holds no trickster.config.json", T, (t) => {
+  const p = fixture(t);
+  const config = fs.readFileSync(path.join(p.wt, "trickster.config.json"), "utf8");
+  gitIn(p.wt, "rm", "-q", "trickster.config.json");
+  gitIn(p.wt, "commit", "-qm", "before setup");
+  p.git("reset", "--hard", "feature/x"); // main = the base, with no config
+  seed(p);
+  put(p.wt, "trickster.config.json", config);
+  SETUP(p);
+  gitIn(p.wt, "add", "-A");
+  gitIn(p.wt, "commit", "-qm", "setup");
+  const done = check(p, ["--light"]);
+  assert.equal(done.status, 0, said(done));
+});
+
+test("refuses the same +7 in CLAUDE.md when the merge base holds trickster.config.json", T, (t) => {
+  const done = branch(t, {}, SETUP).run();
+  assert.notEqual(done.status, 0, said(done));
+  assert.match(said(done), /rule-churn: \+7 -0 in 1 files/);
 });

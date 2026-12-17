@@ -10,12 +10,12 @@ const { spawnSync } = require("node:child_process");
 const { ROOT, PIN, project, minimalConfig } = require("./helpers/project");
 
 const AGENTS = ["explore-cheap", "researcher", "spec-reviewer", "builder", "card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "retro", "test-writer", "tracker", "ux-reviewer", "prompt-reader", "security-reviewer", "isolation-reviewer", "qa-runner", "module-reviewer", "screens-checker"];
-const SKILLS = ["checkup", "references", "session-end", "triage", "where", "windows-shell", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "skills", "sync", "worktree", "codex", "setup", "update", "module-review", "ux-research"];
-const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "taste", "design-probe"];
+const SKILLS = ["checkup", "references", "session-end", "triage", "where", "windows-shell", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "skills", "sync", "worktree", "codex", "setup", "update", "module-review", "ux-research", "assess", "regroup"];
+const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "taste", "design-probe", "review-buckets", "chat-messages"];
 // Skills a core file may name that trickster does not ship: personal tools, suggested only (spec round 2)
 const OPTIONAL_SKILLS = ["ui-ux-pro-max", "humanizer"];
-const COMMANDS = ["--version", "references", "setup", "approve", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "shot", "traps"];
-const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import", "check", "learn"];
+const COMMANDS = ["map", "--version", "references", "setup", "approve", "lanes", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "worktree", "shot", "traps", "profile", "work", "verdict", "tests", "next", "cleanup"];
+const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import", "check", "learn", "lessons", "status", "spec-ready", "track", "look-shown"];
 
 // The first project's words and its owner's folders, spelled in pieces (test/phase1-hooks.test.js does the same)
 const FIRST_PROJECT = new RegExp([["\\bg", "ng\\b"], ["qa", "-reports"], ["pri", "sma"], ["dis", "cord"], ["gui", "ld"], ["\\bb", "ot\\b"], ["\\bw", "ow\\b"],
@@ -87,6 +87,12 @@ test("agent traps: a dead pid no process can hold; a load-timing fix covers ever
   assert.match(trap(/`load fix`/), /every test spawn of the same hook or probe \(grep the tests\)[^]*same gap elsewhere[^]*must-fix in that PR/);
 });
 
+// story #992 (owner 17-12): an agent that stops while it waits for CI wakes the main conversation with no news
+test("agent traps: wait for CI in the foreground and report once, never stop to wait", () => {
+  const trap = read("rules", "agent-traps.md").split(/\n(?=- )/).find((one) => /`waiting stop`/.test(one)) || "";
+  assert.match(trap, /gh pr checks <n> --watch[^]*foreground[^]*report once/);
+});
+
 // story #324 (owner 28-11): how stories and pull requests are named to the user
 test("the workflow block names a story #<id> (<short title>) and a pull request PR #<n>", () => {
   assert.match(read("rules", "workflow-block.md"), /`#<id> \(<short title>\)`[^\n]*`PR #<n>`/);
@@ -140,10 +146,11 @@ test("review: the builder's statuses are the hand-off's; one PR-body path; the w
   for (const file of coreFiles()) assert.doesNotMatch(fs.readFileSync(file, "utf8"), /NEEDS_CONTEXT/, `${path.relative(ROOT, file)}: not a hand-off status (${STATUSES.join(", ")})`);
   const builder = read("agents", "builder.md");
   for (const status of STATUSES) assert.match(builder, new RegExp(`(^|[^A-Z_])${status}([^A-Z_]|$)`), status);
-  assert.match(builder, /<scratchpad>\/handoff\/<id>-pr-body\.md/);
+  assert.match(builder, /<handoff-dir>\/<id>-pr-body\.md/);
   const { main } = project(t);
   const rules = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", "card", "rules", "builder"], { cwd: main, encoding: "utf8", windowsHide: true }).stdout;
-  assert.match(rules, /<scratchpad>\/handoff\/<id>-pr-body\.md/, "the card's rules name the same PR-body file as builder.md");
+  const folder = require(path.join(ROOT, "scripts", "story", "handoff-folder.js")).handoffDir(main, require(path.join(ROOT, "scripts", "lib", "config.js")).loadConfig(main));
+  assert.ok(rules.replace(/\\/g, "/").includes(`${folder.replace(/\\/g, "/")}/<id>-pr-body.md`), "the card's rules resolve the same profile PR-body folder as builder.md (#873)");
   assert.match(read("skills", "orchestrate", "job-card.md"), /git worktree add \{\{wt\}\} <branch>/);
   assert.doesNotMatch(read("skills", "hotfix", "SKILL.md"), /--base <live>`\)/, "the ship script's --base comes in phase 5");
 });

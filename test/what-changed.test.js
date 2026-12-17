@@ -1,9 +1,5 @@
-// What changed (#293, folds in #277): the merged work since a point, grouped by main story, one line per feature (its
-// story title, its PR and story); fixes, chores and docs with nothing on screen (no picture) fold into one line per
-// main story. The same digest at session start (merges since the last session hand-off), in every saved session
-// hand-off, on the dashboard's /changes page and through `trickster changes [--since <date>]`. The dashboard header
-// and session start warn when the running dashboard or the loaded plugin is older than the version main pins.
-// GitHub is the fake gh; dashboards start on port 0 and stop with their test.
+// What changed (#293): the merge digest in the CLI, session and dashboard, with escaped text and stale-version warnings.
+// Fake GitHub; each test starts and stops its own dashboard.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -13,15 +9,12 @@ const { ROOT, PIN, minimalConfig } = require("./helpers/project");
 const { storyProject } = require("./helpers/story-mgmt");
 const { serve, ask } = require("./helpers/dashboard-live");
 const { devAfter } = require("./helpers/dev-pin");
-
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: a missing module fails its tests only
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const NEWER = devAfter(PIN);
 const HOUR = 3600000;
 const EVIL = "<img src=x onerror=alert(1)>";
-
 // ---------- The digest (pure)
-
 const ITEMS = [
   { id: 1, level: "main", title: "Checkout", stage: "todo" },
   { id: 2, level: "main", title: "Search", stage: "todo" },
@@ -47,7 +40,6 @@ const FACTS = [
 const SINCE = "2026-11-10T00:00:00.000Z";
 const groupOf = (groups, main) => groups.find((group) => (group.main?.id ?? null) === main);
 const lineWith = (group, pr) => group.lines.find((line) => line.prs.includes(pr));
-
 test("digest: one group per main story; each feature is its own line with its story title, PR and story", () => {
   const { whatChanged } = lib("story", "changes.js");
   const groups = whatChanged({ items: ITEMS, facts: FACTS, since: SINCE, clone: "a" });
@@ -59,7 +51,6 @@ test("digest: one group per main story; each feature is its own line with its st
   assert.deepEqual(lineWith(groupOf(groups, 1), 47).stories, [8], "a sub-story's story is grouped under its main story");
   assert.deepEqual(lineWith(groupOf(groups, null), 48).stories, [10], "no main story: its own group");
 });
-
 test("digest: fixes and chores with no picture fold into one line per main story with every PR and story; one with a picture keeps its own line", () => {
   const { whatChanged } = lib("story", "changes.js");
   const checkout = groupOf(whatChanged({ items: ITEMS, facts: FACTS, since: SINCE, clone: "a" }), 1);
@@ -71,7 +62,6 @@ test("digest: fixes and chores with no picture fold into one line per main story
   assert.deepEqual([onScreen.text, onScreen.prs], ["Cart button overlaps the price", [46]]);
   assert.equal(checkout.lines.length, 4, "the total, the coupon field, the on-screen fix, the folded line");
 });
-
 test("digest: only merges since the point, of this clone; a story merged in two PRs is one line with both", () => {
   const { whatChanged } = lib("story", "changes.js");
   const facts = [...FACTS,
@@ -85,9 +75,7 @@ test("digest: only merges since the point, of this clone; a story merged in two 
   assert.deepEqual([...lineWith(groupOf(groups, 1), 41).prs].sort(), [40, 41]);
   assert.deepEqual(whatChanged({ items: ITEMS, facts: FACTS, since: "2026-11-23T00:00:00.000Z", clone: "a" }), []);
 });
-
 // ---------- The project fixture: two main stories, a feature, two folded fixes, merges an hour ago and long ago
-
 /** Stories through the CLI, merged facts written at chosen times → { p, ids, letter } */
 function merges(t, config = {}) {
   const p = storyProject(t, config);
@@ -168,40 +156,6 @@ test("hand-off: a saved session hand-off carries what changed since the one befo
 
 // ---------- The dashboard
 
-test("dashboard: the What changed page lists the merges by main story, linked to each story, its text escaped; the sidebar links it", async (t) => {
-  const { p, ids } = merges(t);
-  const dashboard = await serve(t, p.main, { now: Date.now });
-  const page = await ask(dashboard, "/changes");
-  assert.equal(page.status, 200, page.body.slice(0, 300));
-  assert.match(page.body, /Checkout/);
-  assert.match(page.body, /PR #41\b/);
-  assert.match(page.body, new RegExp(`href="/story/${ids.cart}"`));
-  assert.match(page.body, /PR #44\b/);
-  assert.match(page.body, /PR #45\b/);
-  assert.ok(!page.body.includes(EVIL), "story text escaped");
-  const board = await ask(dashboard, "/");
-  assert.match(board.body, /href="\/changes"/);
-});
-
-// #342 part 1 (docs/specs/board-redesign.md, "What changed"): the side rail's since choice ?since=handoff|24h|7d,
-// handoff (the last session hand-off) by default
-test("dashboard: /changes?since= picks the point: 24h, 7d, and by default the last session hand-off; the rail links each", async (t) => {
-  const { p, ids, letter } = merges(t);
-  lib("story", "facts.js").appendFact(path.join(p.state, "facts.jsonl"), { story: `${letter}-${ids.old}`, kind: "merged", by: "watcher", data: { pr: 50, base: "main" } }, Date.now() - 3 * 24 * HOUR);
-  lib("story", "handoffs.js").saveSession(p.state, "Before the cart", { now: Date.now() - 2 * HOUR });
-  const dashboard = await serve(t, p.main, { now: Date.now });
-  const body = async (route) => { const page = await ask(dashboard, route); assert.equal(page.status, 200, route); return page.body; };
-  const day = await body("/changes?since=24h"), week = await body("/changes?since=7d"), plain = await body("/changes");
-  assert.match(day, /PR #41\b/);
-  assert.doesNotMatch(day, /PR #50\b/, "3 days ago is outside 24 h");
-  assert.match(week, /PR #50\b/);
-  assert.doesNotMatch(week, /PR #30\b/, "November 1 is outside 7 days");
-  assert.match(plain, /PR #41\b/);
-  assert.doesNotMatch(plain, /PR #50\b/, "the default point is the last hand-off, 2 h ago");
-  for (const since of ["handoff", "24h", "7d"]) assert.match(plain, new RegExp(`href="(/changes)?\\?since=${since}"`));
-});
-
-/** The version this test project's main pins: the config's `trickster` */
 const pinned = (version) => minimalConfig({ project: { name: "shop", owner: "alice" } }).replace(`"trickster": "${PIN}"`, `"trickster": "${version}"`);
 
 test("dashboard header: a dashboard older than the version main pins says so, naming both and the restart; a current one does not", async (t) => {

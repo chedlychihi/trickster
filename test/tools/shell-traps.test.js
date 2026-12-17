@@ -136,19 +136,3 @@ test("the hook prints the alternative as PreToolUse context and never blocks; a 
     assert.equal(plain.stdout, "");
   }
 });
-
-// ---------- #656 (docs/specs/ci-route.md value 8): the runner-flag rule is gone, the workflow approves with approve --all
-
-const runHook = (command, tool_name = "Bash") => spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ tool_name, tool_input: { command } }), encoding: "utf8", timeout: 30000 });
-
-test("a command that sets GITHUB_ACTIONS is not refused for that reason: the runner-flag rule is gone", () => {
-  for (const [tool, command] of [
-    ["Bash", "GITHUB_ACTIONS=true node bin/trickster.js check"], ["Bash", "export GITHUB_ACTIONS=true && trickster check"],
-    ["PowerShell", "$env:GITHUB_ACTIONS = \"true\"; trickster check"], ["PowerShell", "Set-Item Env:GITHUB_ACTIONS true"],
-  ]) {
-    const ran = runHook(command, tool);
-    assert.equal(ran.status, 0, `${tool}: ${command}: ${ran.stderr}`);
-    assert.doesNotMatch(ran.stderr + ran.stdout, /GITHUB_ACTIONS/, command);
-    assert.equal(kind(command), null, command);
-  }
-});

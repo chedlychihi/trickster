@@ -3,16 +3,16 @@ const { refused } = require("./text");
 const M = require("./management");
 const { findMain } = require("./mains");
 
-function idea(list, text, { main, from, probe, by = "you", now, config } = {}) {
+function idea(list, text, { main, from, probe, short, by = "you", now, config } = {}) {
   if (main !== undefined) {
     const target = findMain(list, main);
     if (target.error) return target;
   }
-  const result = require("./stories").addStory(list, { text, stage: "inbox", ...(main !== undefined ? { parent: main, forceSplit: true } : {}) }, { by, now, config });
+  const result = require("./stories").addStory(list, { text, stage: "inbox", ...(short !== undefined ? { short } : {}), ...(main !== undefined ? { parent: main, forceSplit: true } : {}) }, { by, now, config });
   if (!result.error && from !== undefined) result.item.from = Number(from);
   if (!result.error && probe) result.item.probe = true;
-  // while a batch is open an idea is kept for after it: hidden, its expiry started by Batch done (cli-cards.js)
-  if (!result.error && list.batch) result.item.hidden = true;
+  // filed while a batch is open: no expiry until the batch ends, Batch done starts its days (cli-cards.js)
+  if (!result.error && list.batch) result.item.filedInBatch = true;
   else if (!result.error && !probe) result.item.expiresAt = new Date(Date.parse(result.item.addedAt) + (config?.findings?.inboxDays ?? 14) * 86400000).toISOString();
   return result;
 }
@@ -39,6 +39,11 @@ function triage(list, id, exit, fields = {}, { by = "you", now, agent = false, a
   if (away || (agent && exit === "decline")) return proposal(list, item, `${exit}: ${fields.reason || item.title}`, { by, now, exit });
   const data = { exit };
   if (exit === "accept") {
+    const next = { ...list.items.find((one) => one.id === item.id) };
+    const criteria = Object.fromEntries(Object.keys(require("./criteria").FIELDS).filter((key) => fields[key] !== undefined).map((key) => [key, fields[key]]));
+    const bad = require("./criteria").applyFields(next, criteria);
+    if (bad) return bad;
+    list = { ...list, items: list.items.map((one) => one.id === item.id ? next : one) };
     if ((fields.main === undefined) === (fields.story === undefined)) return refused(400, "Accept needs --main <id> or --story <id>");
     if (fields.main !== undefined) {
       const target = findMain(list, fields.main);
@@ -82,7 +87,7 @@ function triage(list, id, exit, fields = {}, { by = "you", now, agent = false, a
       data.on = target.item.id;
     }
   }
-  return M.event(list, item, "triaged", data, { by, now });
+  return M.event(list, list.items.find((one) => one.id === item.id), "triaged", data, { by, now });
 }
 
 module.exports = { idea, proposal, triage };

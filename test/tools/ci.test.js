@@ -15,28 +15,40 @@ test("the CI workflow runs trickster check on every PR, by hand and nightly, on 
   assert.match(yml, /^\s*pull_request:/m, "every PR runs CI");
   assert.match(yml, /^\s*workflow_dispatch:/m);
   assert.match(yml, /^\s*schedule:/m, "a nightly run");
-  assert.doesNotMatch(yml, /pull_request_target|^\s*push:/m, "never pull_request_target: a PR's code never gets the base's token");
-  assert.match(yml, /os:\s*\[\s*ubuntu-latest,\s*windows-latest\s*\]/);
+  assert.doesNotMatch(yml, /pull_request_target/, "never pull_request_target: a PR's code never gets the base's token");
+  assert.match(yml, /^  push:\r?\n    branches: \[main\]$/m, "a push runs only on main (#865)");
+  // #957: the plan names the systems of the event; a plan that names none keeps Windows off a pull request (#865)
+  const windowsJobs = yml.split(/\r?\n(?=  [\w-]+:\r?\n)/).filter((job) => /runs-on:\s*windows-latest/.test(job));
+  assert.ok(windowsJobs.length > 0 && windowsJobs.every((job) => /^\s*if: .*contains\(needs\.plan\.outputs\.systems, 'windows'\)/m.test(job)), "every Windows job follows the plan's systems");
+  assert.match(yml, /systems: .*github\.event_name == 'pull_request' && '\["linux"\]' \|\| '\["linux","windows"\]'/, "without a named system a pull request runs Linux only");
   assert.match(yml, /fail-fast:\s*false/, "each system reports on its own");
   assert.match(yml, /persist-credentials:\s*false/, "the checkout keeps no token for later steps");
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "README.md"), "utf8"), /runs only by hand/, "README follows the workflow");
-  assert.match(yml, /runs-on:\s*\$\{\{\s*matrix\.os\s*\}\}/);
+  assert.match(yml, /runs-on:\s*ubuntu-latest/, "both systems have a job");
   assert.match(yml, /node-version:\s*["']?22["']?/);
-  assert.match(yml, /run:\s*node \.\.\/pin\/bin\/trickster\.js check --no-post/);
+  assert.match(yml, /run:\s*node \.\.\/pin\/bin\/trickster\.js check (?:--lane \$\{\{ matrix\.lane \}\} )?--no-post/);
   assert.doesNotMatch(yml, /secrets\./, "no secrets");
   assert.match(yml, /permissions:\s*\r?\n\s*contents:\s*read/, "read-only token");
 });
 
+test("the legacy test workflow is gone: trickster-ci.yml is the only workflow that runs on pull requests", () => {
+  const dir = path.join(ROOT, ".github", "workflows");
+  assert.ok(!fs.existsSync(path.join(dir, "test.yml")), ".github/workflows/test.yml must not exist");
+  const onPr = fs.readdirSync(dir).filter((f) => /\.ya?ml$/.test(f) && /^\s*pull_request:/m.test(fs.readFileSync(path.join(dir, f), "utf8")));
+  assert.deepEqual(onPr, ["trickster-ci.yml"]);
+});
+
 test("a new run cancels the one it replaces", () => {
   const yml = fs.readFileSync(FILE, "utf8");
-  assert.match(yml, /concurrency:\s*\r?\n\s*group:.*github\.ref[\s\S]*cancel-in-progress:\s*true/);
+  assert.match(yml, /concurrency:\s*\r?\n\s*group:.*github\.ref.*github\.run_id[\s\S]*cancel-in-progress:\s*true/);
 });
 
 test("a stuck test or job cannot burn hours: a per-test timeout in npm test, a job timeout in CI", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   assert.match(pkg.scripts.test, /--test-timeout=\d+/);
   assert.match(pkg.scripts["test:tools"], /--test-timeout=300000/);
-  assert.match(fs.readFileSync(FILE, "utf8"), /timeout-minutes:\s*\d+/);
+  // one number, or one per system (#699): windows-latest && <w> || <l>
+  assert.match(fs.readFileSync(FILE, "utf8"), /timeout-minutes:\s*(\d+\s*$|\$\{\{ matrix\.os == 'windows-latest' && \d+ \|\| \d+ \}\})/m);
 });
 
 test("the temp project's cleanup never throws: a folder Windows still holds is left, later cleanups still run", (t) => {

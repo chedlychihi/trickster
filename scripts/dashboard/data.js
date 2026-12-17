@@ -1,8 +1,4 @@
-// What the dashboard's pages read, from trickster's own stores in the clone's state folder (spec "Created / changed"):
-// the stories (store.js), the facts log, the running agents (<state>/agents-active.json, the agents-status hook's),
-// the check results (<state>/checks/*.json, one per `trickster check`: { at, lanes: [{ name, status, seconds, … }] })
-// and the session's hand-off. Read at each request; a file that is missing reads as nothing. Read-only but for the
-// story changes the page's buttons make. Tests: test/phase6-dashboard.test.js.
+// Read one dashboard state from story, fact, agent, job and check records. Project-neutral; no markup.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -12,25 +8,7 @@ const { readSession } = require("../story/handoffs");
 const { readJson } = require("../lib/artifacts");
 const { agentsOf } = require("./running");
 
-const RUN_ID = /^[\w-]{1,80}$/;
-
-/** The check results newest first: [{ id, at, lanes, seconds, red }]; a file that does not parse is left out */
-function readChecks(dir) {
-  const folder = path.join(dir, "checks");
-  let names = [];
-  try { names = fs.readdirSync(folder).filter((name) => name.endsWith(".json")); } catch { return []; }
-  const runs = [];
-  for (const name of names) {
-    const id = name.slice(0, -5);
-    if (!RUN_ID.test(id)) continue;
-    const run = readJson(path.join(folder, name), null, { warn: () => {} });
-    if (!run || !Array.isArray(run.lanes)) continue;
-    const lanes = run.lanes.filter((lane) => lane && typeof lane.name === "string");
-    runs.push({ id, at: run.at || null, pid: run.pid, branch: run.branch, sha: run.sha, pr: run.pr, story: run.story, stopped: run.stopped,
-      kind: run.kind, prs: Array.isArray(run.prs) ? run.prs : undefined, steps: Array.isArray(run.steps) ? run.steps : undefined, lanes, seconds: lanes.reduce((sum, lane) => sum + (Number(lane.seconds) || 0), 0), red: lanes.some((lane) => lane.status === "red") });
-  }
-  return runs.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0) || b.id.localeCompare(a.id));
-}
+const { RUN_ID, readChecks } = require("../lib/check-runs"); // moved to lib/check-runs.js (#698)
 
 /** One signature for every store the pages read, including edits within existing result/job files. */
 function versionOf(dir) {
@@ -49,7 +27,7 @@ function versionOf(dir) {
 function readState(root, { now = Date.now() } = {}) {
   const store = openStore(root);
   const list = store.read();
-  const facts = readFacts(store.factsFile).facts;
+  const facts = list.facts || readFacts(store.factsFile).facts; // the facts this read already parsed
   const clone = store.clone();
   // Each story's fact kinds (an extension stage ends with one); a fact names a story "<clone>-<n>" or "<n>"
   const kinds = new Map();
@@ -60,7 +38,11 @@ function readState(root, { now = Date.now() } = {}) {
     if (!kinds.has(id)) kinds.set(id, new Set());
     kinds.get(id).add(fact.kind);
   }
-  const agents = agentsOf(readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} }), { now });
+  // an agent shows between its start and its stop fact, never after its story is Done (#890); a stop before its start does not hide it
+  const stoppedAfter = (agent) => facts.some((fact) => fact.kind === "agent-stopped" && fact.data?.role === agent.role && Date.parse(fact.ts) > (Date.parse(agent.since) || 0)
+    && String(fact.story ?? "").replace(/^[^-]+-/, "") === String(agent.story));
+  const agents = agentsOf(readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} }), { now })
+    .filter((agent) => list.items.find((item) => item.id === agent.story)?.stage !== "done" && !stoppedAfter(agent));
   let names = [];
   try { names = fs.readdirSync(path.join(store.dir, "codex")).filter((name) => /^\d+\.json$/.test(name)); } catch { /* Codex has no jobs yet. */ }
   const jobs = names.map((name) => readJson(path.join(store.dir, "codex", name), null, { warn: () => {} })).filter(Boolean);

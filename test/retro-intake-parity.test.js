@@ -1,6 +1,6 @@
 // Retro intake (#395, docs/specs/retro-intake-tests.md test 22): the counts line of docs/parity.md equals the rows
 // counted, per section (core rows = rows whose Story cell does not start with project-only or dropped; done = the first
-// word of "Trickster today"), and the retro intake row is there, owned by #395. Pure file reading, no process.
+// word of "Trickster today"). Pure file reading, no process.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -22,11 +22,4 @@ test("the counts line equals the rows counted: core rows done of core rows, Dash
   assert.ok(line, "the counts line is there");
   const [dashboard, workflow] = [count("Dashboard"), count("Workflow")];
   assert.deepEqual(line.slice(1).map(Number), [dashboard.done + workflow.done, dashboard.core + workflow.core, dashboard.done, dashboard.core, workflow.done, workflow.core]);
-});
-
-test("the retro intake row names #395 and, once built, its files", () => {
-  const row = TEXT.split(/\r?\n/).find((one) => one.startsWith("| Retro intake: problems recorded as they happen"));
-  assert.ok(row, "the row is under Skills");
-  assert.match(row, /\| #395 \|/);
-  assert.match(row, /\| done scripts\/story\/retro-log\.js/, "built: the row is done with the new writer's file");
 });

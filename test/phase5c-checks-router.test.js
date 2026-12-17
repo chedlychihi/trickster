@@ -7,7 +7,9 @@ const { ROOT } = require("./helpers/project");
 // ---------- the work router (#300, docs/specs/work-router.md, Test plan "Config"; replaces the light path of #76)
 
 const ROUTER_DEFAULTS = { tinyMaxLines: 20, tinyPaths: ["docs/**", "*.md"], riskyPaths: [".github/workflows/**",
-  ".githooks/**", ".husky/**", "**/hooks/**", "**/install/**", "**/*install*.*", "**/*auth*", "**/*secret*", "**/*permission*", "scripts/git-guard.js", "scripts/lib/process-start.js", "scripts/lanes/approval*.js"] };
+  ".githooks/**", ".husky/**", "**/hooks/**", "**/install/**", "**/*install*.*", "**/*auth*", "**/*secret*", "**/*permission*", "scripts/git-guard.js", "scripts/lib/process-start.js", "scripts/lanes/approval*.js",
+  "scripts/lanes/check.js", "scripts/lanes/schedule.js", "scripts/lanes/cache.js","scripts/lanes/plan.js", "scripts/lanes/import-map.js", "scripts/lib/profile.js", "scripts/lib/config-profiles.js", "scripts/lib/config-ci.js",
+  "scripts/lib/config-router.js", "scripts/lib/migrations.js", "scripts/story/route.js", "scripts/story/cards.js", "scripts/profile/**"] }; // #677 P8 joined the core list
 
 test("router config: prGate.router is false or { tinyMaxLines, tinyPaths, riskyPaths }; a bad glob or a negative number refused naming the key; the defaults", () => {
   const { validateConfig, withDefaults: defaults } = require("../scripts/lib/config");
@@ -40,5 +42,5 @@ test("router config: the `to: 5` step drops prGate.lightPath (false: nothing tin
   assert.equal(step.notice(structuredClone(base)), null, "no notice without the key");
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "scripts", "lib", "migrations.js"), "utf8"), /Optional keys[^\n]*prGate\.lightPath/, "the header's no-step example drops it");
   const routed = { ...base, prGate: { router: { tinyMaxLines: 10 } } };
-  for (const other of [...MIGRATIONS, ...REPAIRS]) if (other.config) { const out = other.config(structuredClone(routed)); delete out.prGate.profiles; /* format 9 (#641) */ assert.deepEqual(out, routed); }
+  for (const other of [...MIGRATIONS, ...REPAIRS]) if (other.config && other.to !== 15 /* #846 swaps the pin for channel and minVersion */) { const out = other.config(structuredClone(routed)); delete out.prGate.profiles; /* format 9 (#641) */ assert.deepEqual(out, routed); }
 });

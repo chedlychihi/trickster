@@ -3,13 +3,15 @@
 // start with its fix. Tests: test/what-changed.test.js.
 const { compareVersions } = require("./dev-version");
 const { mainCheckout } = require("./main-checkout");
-const { loadConfig } = require("./config");
 
 const VERSION = require("../../package.json").version;
 
 /** The version main pins, or null (no main checkout, no config, no pin) */
 function mainPin(root) {
-  try { return loadConfig(mainCheckout(root) || root)?.trickster || null; } catch { return null; }
+  try { // the raw config (migration drops the format-13 pin) exact version, else the clone's own (current.json): docs/specs/update-no-chore-pr.md
+    const main = mainCheckout(root) || root;
+    return require("../../hooks/pinned").cloneVersion(JSON.parse(require("node:fs").readFileSync(require("node:path").join(main, "trickster.config.json"), "utf8")), require("./main-checkout").stateDir(main)) || null;
+  } catch { return null; }
 }
 
 /** True when `running` sorts before `pin` (either unreadable: false) */

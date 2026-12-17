@@ -56,9 +56,12 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   if (!card || card.for === "builder" || !Cards.check(card.text, store.config).ok) throw new Error("A complete Codex or either job card is required");
   const gate = Cards.gateRefusal(store, item, { for: "codex" });
   if (gate) throw new Error(gate);
+  const never = require("./kinds").refusal(item.id, card.text, store.config, root);
+  if (never) throw new Error(never);
   const launch = executable(config.bin);
   const source = require("../lib/main-checkout").mainCheckout(root);
   const baseRoot = outside(source, config.worktreeRoot);
+  const rules = Cards.rules("codex", { root, config: store.config }); // before the job is saved: a refusal leaves no running job
   const lock = acquireCoordinator(path.join(store.dir, "codex.lock"));
   let job;
   // The lock covers choosing and saving the job only: a second run then sees it running and is refused
@@ -88,14 +91,13 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
     job = { id: item.id, branch, base, worktree, report, gitPrint: gitPrint(worktree), runnerPid: process.pid, state: "running", startedAt: new Date().toISOString() };
     saveJob(store, job); record(store, job, "codex-started");
   } finally { lock(); }
-  const rules = Cards.rules("codex", { root, config: store.config });
   const mode = currentMode(root, store.config); // read once, at job start
-  const slot = await acquireHeavy({ mode, job: "codex-run", story: item.id, heavySlots: store.config.heavySlots });
+  const slot = await acquireHeavy({ mode, job: "codex-run", story: item.id, heavySlots: store.config.heavySlots, root });
   let result;
   try {
     result = await require("../lanes/runner").attempt(job.worktree, { executable: launch.executable,
       args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text}\n\n${rules}\n`, timeoutMinutes,
-      lowerPriority: mode === "Away" && store.config.modes.awayPriority === "below-normal" },
+      lowerPriority: require("../lib/workflow-mode").profileOf(root, store.config).priority === "low" },
     { ...require("../lanes/environment").scrubEnvironment(env), TRICKSTER_HEAVY_HELD: String(process.pid) }); // its agent's check takes no second slot
   } finally { await slot.release(); }
   let reason = result.reason || result.error || (result.code !== 0 ? `exit ${result.code}` : !fs.existsSync(job.report) ? "no report" : null);

@@ -84,7 +84,7 @@ const STATES = [
 
 /** A story's group: inbox | done | needs | hold | working | waiting | next (Needs you wins, then On hold, then an agent) */
 function groupOf(item) {
-  if (["inbox", "done", "hidden"].includes(item.stage)) return item.stage;
+  if (["inbox", "done"].includes(item.stage)) return item.stage;
   if (item.needs) return "needs";
   if (item.stage === "hold") return "hold";
   if (item.agent) return "working";
@@ -117,10 +117,12 @@ function tagCounts(list) {
  * doing (its branch ahead of the base, no PR), else todo. view: { prs: { n: { state } }, branches: { b: { ahead } } }
  */
 function stageOf(item, view = {}, { merged = false } = {}) {
-  if (item.inbox) return item.hidden ? "hidden" : "inbox"; // hidden: an idea kept for after the batch (scope lock), on no board or list
+  if (item.inbox) return "inbox";
   if (item.hold) return "hold";
   const state = item.link?.pr ? view.prs?.[item.link.pr]?.state : undefined;
-  if (item.resolution || merged || state === "MERGED") return "done";
+  const reopened = item.reopenedPr && item.reopenedPr === item.link?.pr; // a reopened story (story reopen, #993) is open although its old PR stays merged
+  if (item.resolution || ((merged || state === "MERGED") && !reopened)) return "done";
+  if (require("./draft-prs").forStory(item, view)) return "building";
   if (state === "OPEN") return "merge";
   if (item.link?.branch && view.branches?.[item.link.branch]?.ahead > 0) return "doing";
   return view.stages?.[item.id] || item.legacyStage || "todo"; // the first view's rows (no gh at the migration): a story's old stage until the first tick

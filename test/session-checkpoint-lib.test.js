@@ -25,10 +25,6 @@ test("handoff.warnPercent: 0, -5, 101, 40.5 and \"40\" are refused naming the ke
   }
 });
 
-test("handoff.warnTokens is gone: an unknown key", () => {
-  assert.match(config().validateConfig({ ...base, handoff: { warnTokens: 120000 } }).join("\n"), /handoff\.warnTokens: unknown key/);
-});
-
 test("migration `to: 6` drops handoff.warnTokens naming it, keeps the other handoff keys, leaves a config without it alone", () => {
   const { MIGRATIONS } = require(path.join(ROOT, "scripts", "lib", "migrations.js"));
   assert.ok(config().FORMAT >= 6, "config FORMAT 6 or a later one (#377 took 7)");

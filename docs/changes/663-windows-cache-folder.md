@@ -1,0 +1,1 @@
+Windows (#663): the last PowerShell start of the tests that ran in the checkout (the 8.3 name in the lost-worktree helper) runs in the temp folder, as those of #776 and #788 do, so its cache folder cannot land there and stop a green run.

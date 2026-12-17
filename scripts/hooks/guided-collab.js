@@ -3,10 +3,12 @@
 // story, job card, agents); a prompt that is just "sync" runs skill sync, just "tour" gives the 5-step tour. Questions,
 // reviews and read-only asks get nothing. Never blocks: always exit 0, the context goes out as JSON. With
 // TRICKSTER_RELOAD=<version> (hooks/pinned.js: a dev clone's plugin is older than its current.json) it adds the reload
-// line once per session id (marker <state>/reload-seen.json, docs/specs/dev-pin.md). It records the payload's
+// line once per session id (marker <state>/reload-seen.json, docs/specs/dev-pin.md); with TRICKSTER_BEHIND=<version> (the
+// plugin is newer: an update stopped halfway, docs/specs/update-lock-race.md) that line instead. It records the payload's
 // transcript_path for `story learn` (docs/specs/watch-and-learn.md), and adds the context warning once the context
 // reaches handoff.warnPercent of the window (context-size.js, docs/specs/session-checkpoint.md).
-// Tests: test/phase4-tests-first.test.js, test/watch-and-learn-lib.test.js, test/session-checkpoint-warn.test.js.
+// An agent's report that arrives as a message of its own (a frame of not-the-user.js) gets one news line (#339, docs/specs/short-messages.md).
+// Tests: test/journeys/short-messages-hooks.test.js, test/phase4-tests-first.test.js, test/watch-and-learn-lib.test.js, test/session-checkpoint-warn.test.js.
 const fs = require("node:fs");
 
 const BRIEF_WORDS = /\bMission\b|Your mission|you are working on|implement the module/i;
@@ -37,7 +39,9 @@ const LEAVING_CONTEXT = [
   "Run trickster story orchestrate, say what needs them and what would run without them, then ask with the question tool: Do the block now / later / skip.",
   "After the block (merges, morning steps and looks, triage, specs), ask: Away for 1 h / 3 h / 5 h / until morning, with the plan; never merge while Away.",
 ].join(" ");
-const BACK_CONTEXT = 'Away ended: the user is back (only a whole-message "back", "stop away" or "normal mode" ends it). Show the block again as at session start: run trickster story orchestrate, say what needs them, and ask: Do the block now / later / skip.';
+const ONLY_DELTA = "Tell them only what changed while away, as one short list (below); never mention the backlog.";
+const BACK_CONTEXT = `Away ended: the user is back (only a whole-message "back", "stop away" or "normal mode" ends it). ${ONLY_DELTA}`;
+const DAY = 24 * 3600e3;
 const SYNC_CONTEXT = "The user typed the keyword sync: run skill sync now, nothing else.";
 const TOUR_CONTEXT = [
   "The user typed the keyword tour: give the 5-step tour now, one short paragraph per step, then ask if they want to try step 2:",
@@ -65,11 +69,11 @@ function recordTranscript(payload) {
   try {
     const file = require("node:path").join(require("../lib/main-checkout").stateDir(process.env.CLAUDE_PROJECT_DIR || process.cwd()), "transcript-path.json");
     let map = {};
-    try { map = JSON.parse(fs.readFileSync(file, "utf8")); } catch { map = {}; } // none yet
+    try { map = JSON.parse(fs.readFileSync(file, "utf8")); } catch { map = {}; } // best-effort transcript hint: learn can scan the session folders
     map[payload.cwd] = { session: String(payload.session_id || ""), path: payload.transcript_path, at: new Date().toISOString() };
     // the 50 newest cwds: worktrees come and go
     require("../lib/artifacts").writeJson(file, Object.fromEntries(Object.entries(map).sort((a, b) => String(b[1]?.at).localeCompare(String(a[1]?.at))).slice(0, 50)));
-  } catch { /* no state folder: learn falls back to the folders */ }
+  } catch { return; /* no state folder: learn falls back to the folders */ }
 }
 
 /** The context to add for a prompt, or null */
@@ -92,38 +96,60 @@ function endedLine() {
     // read the mode first: an Away whose time ran out unnoticed is recorded now, so this prompt clears it
     try { const config = require("../lib/config").loadConfig(root); if (config) mode.currentMode(root, config); } catch { /* an unreadable mode: the marker as it is */ }
     const at = mode.awayEndedAt(root);
+    const from = at && mode.gitConfig(root, "trickster.awayEndedFrom"); // read before the marker goes
     mode.clearEnded(root);
-    return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: the summary waited for you (the session hand-off: trickster story handoff).` : null;
+    return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: the summary waited for you. Run ${mode.statusCommand(from)} and show it. ${ONLY_DELTA}\n${delta(root, from || at - DAY)}` : null;
   } catch { return null; }
 }
 
-/** The reload line, once per session id and version (one session kept, as known-errors.js); null otherwise */
-function reloadLine(sessionId) {
-  const version = process.env.TRICKSTER_RELOAD;
-  if (!version) return null;
+/** What changed since Away started (#692); from: the stored start, or a time when none was stored */
+function delta(root, from) {
+  try {
+    const store = require("../story/store").openStore(root);
+    return require("../story/orchestrate").awayLines(store, new Date(from).toISOString(), { cwd: root }).join("\n");
+  } catch { return "What changed while away could not be read (trickster changes --since 24h)."; }
+}
+
+/** An agent's report that arrives as a message of its own gets one line, with the profile's number (#339, rule chat-messages); null: messageLines 0 or an unreadable config */
+function newsLine() {
+  try {
+    const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+    const config = require("../lib/config").loadConfig(root);
+    const lines = config && require("../lib/workflow-mode").profileOf(root, config).messageLines;
+    return Number.isInteger(lines) && lines > 0 ? `News for the user? One table or sentence, at most ${lines} lines; a failure, a warning or a question in full. No news: reply with only ".", never repeat an earlier line.` : null;
+  } catch { return null; } // never blocks the prompt, never prints the message it read
+}
+
+/** The reload line, or the unfinished update's, once per session id and version (one session kept, as known-errors.js); null otherwise */
+function pluginLine(sessionId) {
+  const { TRICKSTER_RELOAD: version, TRICKSTER_BEHIND: behind } = process.env;
+  if (!version && !behind) return null;
+  const told = version || `behind ${behind}`;
   try {
     const file = require("node:path").join(require("../lib/main-checkout").stateDir(process.env.CLAUDE_PROJECT_DIR || process.cwd()), "reload-seen.json");
     const session = String(sessionId || "none");
     let seen = {};
-    try { seen = JSON.parse(fs.readFileSync(file, "utf8")); } catch { seen = {}; } // nothing seen yet
-    if (seen[session] === version) return null;
-    fs.writeFileSync(file, JSON.stringify({ [session]: version }));
+    try { seen = JSON.parse(fs.readFileSync(file, "utf8")); } catch { seen = {}; } // best-effort marker: a lost one only repeats the reload hint
+    if (seen[session] === told) return null;
+    fs.writeFileSync(file, JSON.stringify({ [session]: told }));
   } catch { /* no state folder: say it anyway */ }
+  if (!version) return `trickster: the update to ${behind} did not finish; the hooks run ${require("../../package.json").version}. Type /trickster:update`;
   return `trickster ${version} is installed: type /reload-plugins`;
 }
 
-/** An explicit "back", "stop away" or "normal mode" ends Away; anything else keeps it (mode back to modes.default, awayUntil unset); true when it was Away */
+/** An explicit "back", "stop away" or "normal mode" ends Away; anything else keeps it (mode back to modes.default, awayUntil unset); the return's context when it was Away, else null */
 function endAway(prompt) {
   try {
     const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
     const config = require("../lib/config").loadConfig(root);
     const mode = require("../lib/workflow-mode");
-    if (!config || mode.currentMode(root, config) !== "Away") return false;
+    if (!config || mode.currentMode(root, config) !== "Away") return null;
     // only an explicit "back", "stop away" or "normal mode" ends Away (switch part D, value 5; #415)
-    if (require("../lib/away-back").stillAway(prompt)) return false;
+    if (require("../lib/away-back").stillAway(prompt)) return null;
+    const from = mode.gitConfig(root, "trickster.awayStarted"); // read before the keys go
     mode.endAway(root);
-    return true;
-  } catch { return false; } // never blocks the prompt
+    return `${BACK_CONTEXT} Run ${mode.statusCommand(from)} and show it.\n${delta(root, from || Date.now() - DAY)}`;
+  } catch { return null; } // never blocks the prompt
 }
 
 function main() {
@@ -132,7 +158,8 @@ function main() {
   recordTranscript(payload);
   // a missing or non-string prompt is no owner's prompt: it keeps Away and awayEndedAt (docs/specs/one-away-mode.md, value 5)
   const user = typeof payload?.prompt === "string" && !notTheUser(payload.prompt);
-  const additionalContext = [reloadLine(payload?.session_id), user ? endedLine() : null, user && endAway(payload?.prompt) ? BACK_CONTEXT : null, user ? promptContext(payload?.prompt) : null, user && CORRECTION.test(String(payload?.prompt || "")) ? CORRECTION_CONTEXT : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
+  const report = typeof payload?.prompt === "string" && !user; // the frame of an agent's report (the text itself is never read further)
+  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine() : null, user ? endAway(payload?.prompt) : null, user ? promptContext(payload?.prompt) : null, user && CORRECTION.test(String(payload?.prompt || "")) ? CORRECTION_CONTEXT : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
   const systemMessage = setupLines(payload);
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return 0;

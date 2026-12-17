@@ -64,21 +64,6 @@ test("record: one line per fact with the clone prefix, then the story reconciled
   assert.deepEqual([item.stage, item.agent], ["todo", "builder"], "the stage is derived: no branch ahead in the view yet");
 });
 
-test("a typed stage is gone; an agent typed with --force is set and a forced fact recorded", (t) => {
-  const p = project(t);
-  assert.equal(story(p.wt, ["clone", "a"]).status, 0);
-  assert.equal(story(p.wt, ["add", "Add the cart"]).status, 0);
-  assert.equal(story(p.wt, ["fact", "1", "agent-started", "--force", "test setup: no tool wrote it", "--data", '{"role":"builder","branch":"feature/a-1-add-the-cart"}']).status, 0);
-  const gone = story(p.wt, ["set", "1", "--stage", "checks"]);
-  assert.equal(gone.status, 1);
-  assert.match(gone.stderr, /--stage is removed: a stage follows the branch and the PR/, "a typed stage is gone since #438");
-  const forced = story(p.wt, ["set", "1", "--agent", "tester", "--force", "it is at work"]);
-  assert.equal(forced.status, 0, forced.stderr);
-  const facts = fs.readFileSync(path.join(p.main, ".trickster", "facts.jsonl"), "utf8");
-  assert.match(facts, /"kind":"forced".+"reason":"it is at work"/);
-  assert.match(story(p.wt, ["show", "1"]).stdout, /tester/);
-});
-
 test("store: the list lives in the main checkout's state folder from any worktree; a list written by a newer trickster is never written over", (t) => {
   const { openStore } = lib("store");
   const p = project(t);

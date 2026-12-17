@@ -1,7 +1,4 @@
-// The story panel's POST routes (docs/specs/dashboard-part4-routes.md): add a step, tick one, save or clear the note,
-// Edit, add a picture; and the picture GET. Every write acts as `you`; `expect` is checked inside the store lock (Edit:
-// typedSet's own check). Part 3's actions.js keeps the Answer, triage and stop routes. Tests:
-// test/dashboard-part4-actions.test.js.
+// Story writes: validate fields and expected version under the store lock; pictures stay inside the state folder.
 const fs = require("node:fs");
 const path = require("node:path");
 const { withItem } = require("../story/stories");
@@ -9,6 +6,7 @@ const { changeStep } = require("../story/steps");
 const extras = require("../story/extras");
 const { savePicture, FOLDER } = require("../story/pictures");
 const { typedSet } = require("../story/typed-set");
+const { resolve } = require("../story/resolve");
 
 const PICTURE_MAX = 14 * 1024 * 1024;
 const PICTURE_NAME = /^\d{14}-[0-9a-f]{8}\.(png|jpg|gif|webp)$/;
@@ -37,8 +35,11 @@ function changeOne(store, id, expect, now, apply) {
 function addStep(store, id, body, now) {
   const text = typeof body.text === "string" ? body.text.trim() : "";
   if (!text || [...text].length > 2000) return refused(400, "A step is 1 to 2000 characters (Unicode code points): longer words go in the story's details");
-  const result = changeOne(store, id, body.expect, now, (item, at) => (NO_STEP[item.stage] ? refused(409, `#${id} is ${NO_STEP[item.stage]}: a new step goes to the Inbox`)
-    : changeStep(item, { add: text, type: body.type || "task", serves: body.serves ?? 1 }, { now: at, by: "you", lines: item.doneWhen?.length ? item.doneWhen : store.read().items.find((one) => one.id === item.parent)?.doneWhen || [] })));
+  const result = changeOne(store, id, body.expect, now, (item, at) => {
+    if (NO_STEP[item.stage]) return refused(409, `#${id} is ${NO_STEP[item.stage]}: a new step goes to the Inbox`);
+    const changed = changeStep(item, { add: text, type: body.type || "task", serves: body.serves ?? 1 }, { now: at, by: "you", lines: item.doneWhen?.length ? item.doneWhen : store.read().items.find((one) => one.id === item.parent)?.doneWhen || [] });
+    return changed;
+  });
   return result.error ? result : { ...result, step: result.item.nextStep - 1 };
 }
 
@@ -87,9 +88,19 @@ function picture(store, id, body, now) {
   if (!data || data.length % 4 || !/^[A-Za-z0-9+/]*={0,2}$/.test(data)) return refused(400, "A picture is base64 data");
   const saved = savePicture(store.dir, { type: body.type, data: Buffer.from(data, "base64") });
   if (saved.error) return saved;
-  const result = changeOne(store, id, body.expect, now, (item) => ({ item: { ...item, pictures: [...(item.pictures || []), { path: saved.path, by: "you" }] } }));
+  const result = changeOne(store, id, body.expect, now, (item) => ({ item: { ...item, pictures: [...(item.pictures || []), { path: saved.path, by: "you", at: new Date(now).toISOString() }] } }));
   if (result.error) fs.rmSync(saved.path, { force: true });
   return result.error ? result : { ...result, picture: path.basename(saved.path) };
+}
+
+function notDoing(store, id, body, now) {
+  return store.change((list) => {
+    const item = list.items.find((one) => one.id === id);
+    if (!item) return refused(404, `No story #${id}`);
+    const old = stale(item, body.expect);
+    if (old) return old;
+    return resolve(list, id, "wont-do", { reason: "not doing (owner, at the dashboard)" }, { by: "you", now });
+  });
 }
 
 /** The panel's POST routes: a result, or null when the route is not one of them */
@@ -104,6 +115,7 @@ function panelAction(store, parts, body, now) {
   else if (verb === "note") result = note(store, id, body, now);
   else if (verb === "edit") result = edit(store, id, body, now);
   else if (verb === "pictures") result = picture(store, id, body, now);
+  else if (verb === "not-doing") result = notDoing(store, id, body, now);
   else return null;
   if (result.error) return { status: result.status, body: { error: result.error, ...(result.code ? { code: result.code } : {}) } };
   const extra = Object.fromEntries(["step", "done", "was", "before", "picture"].filter((key) => key in result).map((key) => [key, result[key]]));

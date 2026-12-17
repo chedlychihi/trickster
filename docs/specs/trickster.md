@@ -90,7 +90,8 @@ Flow:
      drops every story and fact made after the import; there is no `import --back`.
 Who can do what: the git safety hooks refuse commits and pushes on the protected branches, `--no-verify` and hooksPath
   changes, for the user and every agent alike, and fail closed: on a version mismatch or a missing package, and from
-  phase 2's git hooks on a hook crash, a commit or push on a protected branch is still refused. A card or brief is
+  phase 2's git hooks on a hook crash, a commit or push on a protected branch is still refused.
+  One exception (#791): a push to the base branch passes while the URL git pushes to has no branch at all; any other protected branch, an unreadable remote and every later push stay refused. A card or brief is
   refused without its `tests-written` fact; the merge gate refuses a PR without a green local-check status of its
   commit, and for a UI story without the user's "Look OK" step. The playbook's owner part is the owner's clone only
   (owner named in the config). Commands from the config run only after the owner's approval in that clone (Claude Code's
@@ -281,9 +282,8 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   no `npm` without it) and the names in `env.pass` (Windows re-adds its own non-secret base: `HOMEDRIVE`, `WINDIR`, ...);
   a lane also gets the Slowest line's `TRICKSTER_FILE_TIMES` and test-reporter `NODE_OPTIONS` (#379); `.env` is never
   read by trickster. Commands run through `cmd.exe /d /s /c` on Windows, so the config's quoting is cmd's. `check-secrets` covers `trickster.config.json`; the config holds names, never values.
-- CPU cap (#86, #223): when fewer than half the machine's CPUs are usable (an affinity cap, e.g. a game booster), the check
-  prints `warning: <usable> of <total> CPUs usable: ...` once before the lanes, a lane timeout's reason reads
-  `timeout (<usable> of <total> CPUs usable: a CPU affinity cap)`, on Windows each lane child runs on every CPU except 0-1 (a failed set: one warning, the lane runs on) and doctor prints `CPU cap: <usable> of <total> CPUs usable: a CPU affinity cap; check lanes run on CPUs 2-<n>`; otherwise the output is unchanged.
+- CPU cap (#86, #223, #714): `heavySlots` is the ceiling (main checkout's config); each heavy job reads the machine first and prints `machine free: ...` (all slots) or `machine under load: ...` (1 slot) when fewer than `load.minUsablePercent` (50) of the CPUs are usable or a 2 s sample is `load.maxBusyPercent` (50) busy or more ([slots-follow-machine](slots-follow-machine.md); `load.timeoutFactor` (3) is read by part 2). With under half the CPUs usable the check also prints `warning: <usable> of <total> CPUs usable; ...`, a lane timeout's reason reads
+  `timeout (machine under load)`, on Windows each lane child runs on every CPU except 0-1 (a failed set: one warning, the lane runs on) and doctor prints `machine under load: <usable> of <total> CPUs usable; check lanes run on CPUs 2-<n>`; otherwise the output is unchanged.
 - Codex: the sandbox argv of the proven Codex runner unchanged (`workspace-write`, no network, `/tmp` excluded, memories
   off); a write outside the worktree is the sandbox's refusal.
 - Faster ship (#56, part 1), for any project: (1) the check runs only the lanes whose `files` cover a changed file and
@@ -337,12 +337,12 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
 - `modes.default: "Normal"`; `modes.awayLengths: [1, 3, 5]` (hours), `modes.morning: "08:00"`, `modes.awayPriority: "below-normal"` (Away, #22).
 
 Config keys (values and an example: "## Config file"): `trickster` (version pin; `"dev"` with channel dev, [dev-pin](dev-pin.md)), `channel` (`release` default or
-`dev`: setup-install spec, "Dev channel"), `project` (name, owner, brief),
-`branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, lock, lockWaitSeconds, failCount, timeoutMinutes) +
-`fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (paths,
-protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, testsFirst, prTemplate,
+`dev`: setup-install spec, "Dev channel"), `project` (name, owner, brief, goals),
+`branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, lock, lockWaitSeconds, failCount, timeoutMinutes, junit, alone) +
+`fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (parallelLanes: [parallel-lanes](parallel-lanes.md), paths,
+protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, redLogBytes, testsFirst, prTemplate,
 requiredChecks: optional, added in phase 5b2),
-`devEnv` (start, perWorktree, worktreeRoot, linkDirs), `dashboard` (port), `codex`, `modes`, `playbook`, `tools`,
+`lint` (maxLines, specMarker: [lint-settings](lint-settings.md)), `tests` (slowFileSeconds, onFinding: [test-health](test-health.md)), `devEnv` (start, perWorktree, worktreeRoot, linkDirs), `dashboard` (port), `codex`, `modes`, `playbook`, `tools`,
 `extensions` (page, lane, agents, skills, stage, importer, override, kind, fact).
 
 ## Config file
@@ -381,7 +381,7 @@ approves its summary. Every key has a default; the values below are an example w
 
   "ui": {                             // round 6: only for an app with a UI; absent = no screenshot lane, no look step
     "screenshotLane": { "command": "npm run dev", "url": "http://localhost:3000", "pages": ["/", "/cart"] },   // trickster shot's browser; "browser": <path> names one
-    "lookStep": true,                 // the user's "Look OK" before merge
+    "lookStep": true,                 // "Look OK" before merge of a PR touching ui.files (#797)
     "uxReviewer": true                // the ux-reviewer agent; ui-ux-pro-max used only if installed
   },
 
@@ -398,7 +398,7 @@ approves its summary. Every key has a default; the values below are an example w
     "localCheck": "trickster check",  // runs the touched lanes
     "status": "local checks",         // the GitHub commit status's context name (an importing project keeps its old one)
     "testsFirst": ["feature", "fix"], // branch kinds whose card or brief needs the tests-written fact
-    "prTemplate": ".github/pull_request_template.md",
+    "prTemplate": ".github/pull_request_template.md", "profiles": { "standard": { "ci": { "parallel": false } }, "strict": { "ci": { "parallel": false } } },   // #870: parallel needs no screenshotLane
     "requiredChecks": ["ci/test"]     // optional: remote PR checks (gh pr checks) the merge gate needs green; default none
   },
 
@@ -418,7 +418,6 @@ approves its summary. Every key has a default; the values below are an example w
   "playbook": { "team": "docs/rules/team-playbook.md", "owner": "docs/rules/owner-playbook.md" },
 
   "tools": { "suggested": [{ "name": "rtk", "install": "winget install rtk-ai.rtk" }, { "name": "graphify" }] },   // { name, install? }: install only printed, read from origin/<base> (trickster tools)
-  "graph": { "afterMerge": false },  // true: `graphify update .` after trickster merge when graphify-out/graph.json exists
   "references": [],                  // picks: { name, link, areas: [<area>], researched: "YYYY-MM-DD" | null }
   "referencesRejected": [],          // { name, reason, date: "YYYY-MM-DD" }; never suggested again (case-insensitive)
   "referenceMaxAgeDays": 180,         // positive integer; research is stale after this many calendar days
@@ -505,7 +504,7 @@ Journey tests-first in a non-JS project (`test/journeys/tests-first-python.test.
   without the fact is refused.
 Journey UI look (`test/journeys/ui-look.test.js`, web-ui fixture): a UI story gets before/after screenshots from
   the installed Chrome or Edge (`trickster shot`) on the story; the ux-reviewer runs (ui-ux-pro-max used only if installed); the merge gate
-  refuses until the user's "Look OK" (a `look-ok` fact by you); a non-UI project never shows the step.
+  refuses until the user's "Look OK" (a `look-ok` fact by you; skipped only if a read diff misses the set `ui.files`, #797); no UI, no step.
 Journey safety (`test/journeys/safety.test.js`): a lane that hangs → killed with its child processes at its timeout,
   red "timeout"; a lane printing `process.env` → only the base set and `env.pass` names; a secret value in the
   config → `check-secrets` refuses the commit; the hooks with the package missing, a version mismatch or a SHA that
@@ -561,14 +560,13 @@ Test files: `test/phase1-hooks.test.js`, `test/phase2-config.test.js`, `test/pha
 
 Story branches (#408) part 1 built: setting, rule, brief opening through GitHub refs and name guard ([spec](story-branches.md)); remote refs (#389): `remoteBase(base)` names `refs/remotes/origin/<base>` for ship sync, merge-gate merges and
 audits, trains, dev releases and lane plans. `doctor` warns about tags named `<base>` or `origin/<base>`: "a tag shadows
-the base branch; delete or rename it". Spec: [remote-refs](remote-refs.md). Changelog fragments (#668): [spec](changelog-fragments.md). Picture steps (#670) built: `trickster shot --steps` and lane page steps ([spec](picture-steps.md)).
+the base branch; delete or rename it". Spec: [remote-refs](remote-refs.md). Changelog fragments (#668): [spec](changelog-fragments.md). Picture steps (#670) built: `trickster shot --steps` and lane page steps ([spec](picture-steps.md)). Look OK in chat (#962) built: the `look-ok-chat` hook and `story look-shown` ([spec](look-ok-in-chat.md)). Picture diff (#780) built: `trickster shot --diff` ([spec](dashboard-plan-build.md)).
 
 Dev pin (#220) built: `channel: "dev"` pins `"dev"` (config format 3, a migration step) and reads the clone's version
 from `<state>/pkg/current.json`; `trickster merge` updates the main checkout after the dev tag or says why not; `trickster
 update --latest` (session start, `/sync`); until `/reload-plugins` hooks run the newer copy and say so. Spec: [dev-pin](dev-pin.md).
 
-Planner (#87, #326) built: `story plan --path` prints the ranked path (ship blockers, `leverage`, unblocks, in progress,
-Next order, estimate; each spec's `Depends on`), lanes, parked, postponed, merged-not-moved and file or FORMAT Clashes; `card save` warns of overlaps;
+Planner (#87, #326) built: `story plan --path` prints the ranked path (ship blockers, in progress, unblocks, then track or gain order (#855; `leverage` only for a story without a gain), Next order, estimate; each spec's `Depends on`), lanes, parked, postponed, merged-not-moved and file or FORMAT Clashes; `card save` warns of overlaps;
 the sweep's Path question shows it (OK sets the batch); the dashboard head and Today show the Plan. Specs: [planner](planner.md), [spec-aware-planner](spec-aware-planner.md).
 
 CPU cap (#86, #223) built: a capped check warns at its start, names the cap in a lane's timeout reason, runs Windows lane
@@ -581,7 +579,7 @@ built: a risky story's `approved` fact and auto-ship wait for the card and secur
 (`scripts/hooks/agents-status.js` writes hook-only `verdict` facts on the full sha, `verdictAt` in `scripts/story/facts.js`); `ready` (`scripts/ship/merge.js`) needs the
 security APPROVED at a risky PR's head; auto-ship skips a busy or dirty worktree. Spec: [risky-approval](risky-approval.md). Orchestrator guardrails part 0 (#84) built: review-round cap and owner answer. Spec: [orchestrator-guardrails](orchestrator-guardrails.md).
 
-Watch and learn (#329) built: `trickster story learn` packs the session's prompts (`scripts/lib/transcript.js`, `scripts/story/learn.js`), agent `prompt-reader` labels them, `--apply` (`learn-apply.js`) files repeated causes as Inbox ideas and one `learned` fact; `learn.*` keys; skills `session-end` step 6 and batch.md. Spec: [watch-and-learn](watch-and-learn.md). Session checkpoint (#249) built: the prompt hook warns once at `handoff.warnPercent` of the model's window (#384: `git config trickster.compactAt` first, no warning while autocompact is on), hook `checkpoint` (PreCompact) saves a state-only checkpoint into `session.json`, orchestrate and welcome (`compact`) give it back, the hand-off gains Milestones and Next lines. Spec: [session-checkpoint](session-checkpoint.md).
+Story status (#698 part 1a) built: `trickster story status [--json] [--no-file] [--since <ISO>]` (`scripts/story/status.js`, `status-print.js`, `cli-status.js`) prints the plan as one view and writes `status.md`. Spec: [status-and-tracks](status-and-tracks.md). Watch and learn (#329) built: `trickster story learn` packs the session's prompts (`scripts/lib/transcript.js`, `scripts/story/learn.js`), agent `prompt-reader` labels them, `--apply` (`learn-apply.js`) files repeated causes as Inbox ideas and one `learned` fact; `learn.*` keys; skills `session-end` step 6 and batch.md. Spec: [watch-and-learn](watch-and-learn.md). Session checkpoint (#249) built: the prompt hook warns once at `handoff.warnPercent` of the model's window (#384: `git config trickster.compactAt` first, no warning while autocompact is on), hook `checkpoint` (PreCompact) saves a state-only checkpoint into `session.json`, orchestrate and welcome (`compact`) give it back, the hand-off gains Milestones and Next lines. Spec: [session-checkpoint](session-checkpoint.md).
 
 Story management PR 1 (#22) built: model and verbs for main stories, milestones, Inbox exits, resolutions and log,
 with the Done when gate, facts and restore. PR 2 built: the format 2 migration (`scripts/story/migrate-steps.js`, run by

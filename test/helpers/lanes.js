@@ -21,8 +21,9 @@ function fixture(t, extra = {}) {
     killIfOurs(pids, p.wt);
   });
   const lanes = ["A", "B"].map((name) => ({ name, command: command(`${name}.js`), files: [`${name}/**`], cache: true }));
-  const config = { branches: { base: "main" }, lanes, fallbackLane: "B", ...extra };
-  p = project(t, { config: minimalConfig(config) });
+  const { template, ...settings } = extra; // template: a templateSet (test/helpers/project.js), the file's fixture built once (#711)
+  const config = { branches: { base: "main" }, lanes, fallbackLane: "B", check: { replayRedOnBase: false }, ...settings }; // #837: these tests pin a red lane staying red
+  p = (template || { copy: project }).copy(t, { config: minimalConfig(config) });
   p.state = path.join(p.main, config.state?.dir || ".trickster");
   // Approvals and the lane cache live in git's common dir, a path no branch can choose or commit to.
   p.trust = path.join(p.main, ".git", "trickster");

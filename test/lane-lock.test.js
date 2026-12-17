@@ -9,7 +9,6 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { ROOT, gitIn } = require("./helpers/project");
 const { fixture, seed, count, put, command } = require("./helpers/lanes");
-
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: one missing module fails its tests only
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const LIMIT = 60000; // under load `trickster check` can take over 20 s to reach its lane
@@ -57,7 +56,7 @@ const lockFiles = (p) => {
 };
 const readLock = (p) => { const [file, ...more] = lockFiles(p); assert.ok(file && !more.length, `exactly one lock file, got ${lockFiles(p).length}`); return { file, ...JSON.parse(fs.readFileSync(file, "utf8")) }; };
 const markers = (p) => fs.readdirSync(p.dir).filter((name) => name.startsWith("started-"));
-const env = (p) => ({ ...process.env, HOME: p.home, USERPROFILE: p.home });
+const env = (p) => require("./helpers/slot-machine").freeEnv({ ...process.env, HOME: p.home, USERPROFILE: p.home }); // free fake machine (#714)
 
 /** `trickster check` in a worktree, not waited for: { out(), done (exit code), child } */
 function start(t, p, cwd) {

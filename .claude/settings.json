@@ -34,7 +34,9 @@
       "PowerShell(git * -c core.hooksPath*)",
       "PowerShell(git * -c core.hookspath*)",
       "Edit(**/trickster/approvals.json)",
-      "Edit(**/trickster/profile.json)"
+      "Edit(**/trickster/profile.json)",
+      "Edit(**/trickster/switches.json)",
+      "Edit(**/trickster/lanes-shown.json)"
     ],
     "ask": [
       "Bash(trickster approve:*)",
@@ -54,7 +56,21 @@
       "PowerShell(trickster profile:*)",
       "PowerShell(trickster.cmd profile:*)",
       "Bash(node *trickster* profile*)",
-      "PowerShell(node *trickster* profile*)"
+      "PowerShell(node *trickster* profile*)",
+      "Bash(trickster switch:*)",
+      "Bash(trickster.cmd switch:*)",
+      "Bash(node *trickster* switch*)",
+      "PowerShell(trickster switch:*)",
+      "PowerShell(trickster.cmd switch:*)",
+      "PowerShell(node *trickster* switch*)",
+      "Bash(trickster work:*)",
+      "Bash(trickster.cmd work:*)",
+      "PowerShell(trickster work:*)",
+      "PowerShell(trickster.cmd work:*)",
+      "Bash(node *trickster* work*)",
+      "PowerShell(node *trickster* work*)",
+      "Bash(*trickster* hook lane-ok*)",
+      "PowerShell(*trickster* hook lane-ok*)"
     ],
     "allow": [
       "Bash(rtk grep *)",
@@ -106,7 +122,8 @@
     "trickster": {
       "source": {
         "source": "github",
-        "repo": "chedlychihi/trickster"
+        "repo": "chedlychihi/trickster",
+        "ref": "main"
       }
     }
   }

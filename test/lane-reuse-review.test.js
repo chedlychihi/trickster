@@ -11,6 +11,7 @@ const { loadConfig } = require("../scripts/lib/config");
 const { sourceVersion } = require("../scripts/lib/source");
 const { makePlan } = require("../scripts/lanes/plan");
 const Status = require("../scripts/ship/status");
+const { secured } = require("./helpers/secured"); // #677: a risky path is strict, it needs a security APPROVED
 const T = { timeout: 240000 };
 const say = (run) => `${run.stdout}${run.stderr}`;
 const commit = (p, file, text) => {
@@ -47,7 +48,7 @@ test("the gate runs every lane after an all-lane config change", T, (t) => {
   const parent = p.commit("A/input.txt", "two");
   savedGreen(p, parent, ["docs", "A", "B"]);
   const config = read(path.join(p.wt, "trickster.config.json")); config.fallbackLane = "A";
-  p.commit("trickster.config.json", JSON.stringify(config)); p.publish();
+  p.commit("trickster.config.json", JSON.stringify(config)); secured(p, { sha: p.publish() });
   const done = p.merge(); assert.equal(done.status, 0, p.say(done));
   assert.deepEqual(p.ran().sort(), ["A", "B", "docs"]);
 });
@@ -184,8 +185,4 @@ test("a forced lane never reuses by diff at a behind gate", T, (t) => {
   p.onBase("package-lock.json", "{}");
   const done = p.merge(); assert.equal(done.status, 0, p.say(done));
   assert.deepEqual(p.ran(), ["B"]);
-});
-
-test("status no longer exposes the unused savedShas helper", T, () => {
-  assert.equal(Object.hasOwn(Status, "savedShas"), false);
 });

@@ -16,6 +16,36 @@ function playbookNotes(root, config) {
   return missing.filter((one) => one.refused || one.kind === "team" || owner).map(({ file, refused }) => (refused ? `problem: ${refused}` : `note: ${missingLine(file)}`));
 }
 
+/** The project's own stages, agents and skills the workflow map cannot say a line of (#874, docs/specs/workflow-map.md value 5), one note each: a stage needs `line`, an agent or skill a `description:` */
+function mapNotes(root, config) {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const notes = (config.extensions || []).filter((one) => one.kind === "stage" && !String(one.line ?? "").trim())
+    .map((one) => `note: stage ${one.name}: no line for the workflow map (add "line" to its entry in trickster.config.json)`);
+  const described = (file) => { try { return /^description:\s*\S/m.test(fs.readFileSync(file, "utf8").split(/\r?\n---/)[0]); } catch { return true; } }; // an unreadable file is not this note's problem
+  for (const one of (config.extensions || []).filter((entry) => ["agents", "skills"].includes(entry.kind))) {
+    const folder = path.join(root, one.dir);
+    let names = [];
+    try { names = fs.readdirSync(folder, { withFileTypes: true }); } catch { continue; }
+    for (const entry of names) {
+      const file = one.kind === "agents" ? entry.isFile() && entry.name.endsWith(".md") && path.join(folder, entry.name) : entry.isDirectory() && path.join(folder, entry.name, "SKILL.md");
+      if (file && fs.existsSync(file) && !described(file)) notes.push(`note: ${one.kind === "agents" ? "agent" : "skill"} ${entry.name.replace(/\.md$/, "")}: no description line for the workflow map (${path.relative(root, file).replace(/\\/g, "/")})`);
+    }
+  }
+  return notes;
+}
+
+/** doctor's switch lines (and the lost worktrees, #919): each switch's line once, a warning per switch left off its default over 24 h, and a problem for a table that fails its own audit */
+function switchNotes(root) {
+  const Switches = require("../lib/switches");
+  return [...Switches.SWITCHES.map((row) => Switches.switchLine(root, row.name)), ...Switches.notes(root), ...Switches.auditTable(Switches.SWITCHES).map((problem) => `problem: ${problem}`), ...require("../hooks/lost-worktree").notes(root)]; // #919: worktrees that lost their .git file (doctor's own caller stays as it is)
+}
+
+/** The active profile's message limit (#339, rule chat-messages) */
+function workNotes(root, config) {
+  try { const profile = require("../lib/workflow-mode").profileOf(root, config); return [`work: profile ${profile.name}, messageLines ${profile.messageLines}`]; } catch { return []; } // a note only
+}
+
 function run(args) {
   const root = require("../../hooks/pinned").gitPaths(process.cwd())?.top || process.cwd();
   if (args.filter((arg) => FLAGS.includes(arg)).length !== 1) throw new Error("choose one doctor check at a time");
@@ -86,7 +116,7 @@ function laneNotes(root, config) {
   // shortcut: JS/TS test names only (*.test.js, *.spec.ts, …); add other languages' patterns when a project needs them
   const files = require("../ship/context").git(root, "ls-files", "-z").split("\0")
     .filter((file) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file) && !/(^|\/)fixtures\//.test(file));
-  const commands = require("../lanes/plan").allLanes(config).map((lane) => lane.command).join("\n");
+  const commands = require("../lanes/plan").allLanes(config).map((lane) => lane.testGlob ? require("../lanes/globs").expandLane(root, lane).command : lane.command).join("\n");
   if (!files.some((file) => commands.includes(file))) return []; // lanes like `npm test` name no file: nothing to keep split
   const unnamed = files.filter((file) => !commands.includes(file));
   return unnamed.length ? [`note: test files no lane names (they run in no split lane): ${unnamed.join(", ")}`] : [];
@@ -108,4 +138,4 @@ function ciNotes(config) {
   ] : [];
 }
 
-module.exports = { FLAGS, run, playbookNotes, referenceNotes, laneNotes, tagNotes, ciNotes };
+module.exports = { FLAGS, run, playbookNotes, referenceNotes, laneNotes, tagNotes, ciNotes, switchNotes, mapNotes, workNotes };

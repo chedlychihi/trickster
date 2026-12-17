@@ -1,0 +1,1 @@
+A builder's own check can run on GitHub: `trickster work --checks github|pc|default` (default `pc`). It pushes the story branch, opens a draft PR, waits for the required checks at that commit and names the failing tests; `trickster ship` takes the draft, and automatic ship does once the story is built (#956).

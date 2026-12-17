@@ -1,8 +1,12 @@
+<!-- template: spec -->
 # Board redesign, Part 2: "Board tells the truth" (story #355, a part of #342)
 
 Part of `docs/specs/board-redesign.md` (that file is at its size limit; this one holds Part 2 and its tests).
 Decisions are the owner's, 29-11, on #342's log. Targets stay out of git (main checkout, `docs/pictures/342/truth/`):
 `truth-C2.png` (1440x900), `truth-C2-390.png` (390x844) and `group-B.png` (Group by main).
+
+Superseded for the Board's stage row by `docs/specs/dashboard-plan.md` "Board (part 2)" (#680): no stage counts strip,
+no Group by main.
 
 ## Spec values
 
@@ -26,6 +30,7 @@ Decisions are the owner's, 29-11, on #342's log. Targets stay out of git (main c
   and the time.
 
 ### Goal rail (left, replaces the sidebar on the Board; `[data-goal-rail]`)
+Removed by `docs/specs/dashboard-plan.md` "Board (part 2)" (#783): the goal is In flight's first row.
 - `[data-rail-nav]` at its top: the side nav's links as a 2-column block.
 - The goal line `[data-goal]`: the batch goal (`list.batch.goal`, else its name); "No goal set" without a batch.
 - `[data-goal-merged]`: "N of M parts merged", summed over the boxes. `[data-goal-states]` counts, over the boxes'

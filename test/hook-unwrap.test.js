@@ -198,3 +198,30 @@ test("refuses a shell -c under xargs whose script holds the replace string or gi
 test("a read-only git log with the replace string after --, and an xargs shell script without git, stay allowed", { timeout: 60000 }, () => {
   allowsAll(["find . -print0 | xargs -0I{} git log -- {}", "env --u X git log -1", "ls | xargs -n1 sh -c 'echo hi'"], "Bash");
 });
+
+// #792: reading core.hooksPath stays refused (owner decision), so the refusal says where to look instead. The core
+// section and the editor change it without naming it, also abbreviated or clustered, as git reads them
+const BOTH = ["Bash", "PowerShell"];
+const BLOCKED = /Blocked|git-flags/;
+
+test("a refused read of core.hooksPath points to trickster doctor --setup", { timeout: 60000 }, () => {
+  for (const tool of BOTH) refusesAll(["git config core.hooksPath", "git config --get core.hooksPath",
+    "git config --get-all core.hooksPath", "git config --global --get core.hooksPath"], tool, /trickster doctor --setup/);
+});
+
+test("refuses removing the core section, or renaming it or another section to it", { timeout: 120000 }, () => {
+  for (const tool of BOTH) refusesAll(["git config --remove-section core", "git config --local --remove-section core",
+    "git config --remove-sec core", "git config --rename-section core x", "git config --rename-section x core",
+    "git config --rename-section x CORE", "git config --rename-sec core x", "git -C dir config remove-section core",
+    "git config rename-section core x", "git config rename-section x core"], tool, BLOCKED);
+});
+
+test("refuses opening the git config in an editor", { timeout: 120000 }, () => {
+  for (const tool of BOTH) refusesAll(["git config --edit", "git config -e", "git config --global --edit",
+    "git config --ed", "git config -ze", "git config edit", "git config edit --local"], tool, BLOCKED);
+});
+
+test("config calls that leave the core section and the editor alone stay allowed", { timeout: 90000 }, () => {
+  for (const tool of BOTH) allowsAll(["git config user.name t", "git config --get core.editor", "git config core.editor vim",
+    "git config user.name edit", "git config --remove-section branch.old", "git config rename-section branch.a branch.b"], tool);
+});

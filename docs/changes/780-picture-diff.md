@@ -1,0 +1,1 @@
+Picture diff (#780): `trickster shot --diff <built.png> <target.png>` compares two PNGs pixel by pixel with Node's own `zlib` and prints one line per differing box (bounds, share of pixels), or "no difference". Different sizes are flagged whole; a broken or unsupported PNG is refused by name.

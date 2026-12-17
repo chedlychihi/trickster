@@ -1,4 +1,4 @@
-// Clone and story check-profile choices (#641 b1). No gate reads this state yet.
+// Clone and story check-profile choices (#641 b1) and the one rule every gate reads them by, profileAt (#677 P1).
 const fs = require("node:fs");
 const path = require("node:path");
 const { withLock, writeJson } = require("./artifacts");
@@ -26,23 +26,36 @@ function read(file, fallback) {
   }
 }
 
-function readState(trust, dir) {
+/** The knob overrides of one scope; an unknown key or value (a hand edit) counts as unset and is reported */
+function knobsOf(raw, where, warn) {
+  const out = {};
+  for (const [key, value] of Object.entries(raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {})) {
+    if (key === "proof" && require("../ship/proof").MODES.includes(value)) out.proof = value;
+    else if (key === "parallel" && typeof value === "boolean") out.parallel = value;
+    else warn(`profile.json: unknown ${where} ${key} ${JSON.stringify(value)}; counted as unset`);
+  }
+  return out;
+}
+/** The knob overrides in force: the story's over the clone's */
+const overridesOf = (state, story) => ({ ...state.knobs, ...(story != null ? state.stories[story]?.knobs : null) });
+
+function readState(trust, dir, warn = console.error) {
   const raw = read(path.join(trust, "profile.json"), {});
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("profile.json must hold an object");
   const stories = { ...raw.stories };
+  for (const [id, one] of Object.entries(stories)) if (one && one.knobs !== undefined) stories[id] = { ...one, knobs: knobsOf(one.knobs, `story ${id}`, warn) };
   if (Object.keys(stories).length) {
     const merged = mergedStories(dir);
     for (const id of Object.keys(stories)) if (merged.has(Number(id))) delete stories[id];
   }
-  return { ...(raw.clone != null ? { clone: raw.clone } : {}), stories };
+  return { ...(raw.clone != null ? { clone: raw.clone } : {}), knobs: knobsOf(raw.knobs, "clone", warn), stories };
 }
 
 const storyOf = (dir, id) => read(path.join(dir, "stories.json"), {})?.items?.find((item) => item.id === Number(id));
 
-/** An override ends on merge, including before the story list has reconciled the merge fact. */
+/** An override ends on a `merged` fact only, never on stories.json alone (#677 P7). */
 function mergedStories(dir) {
-  const items = read(path.join(dir, "stories.json"), {})?.items || [];
-  const merged = new Set(items.filter((item) => item.resolution?.merged).map((item) => item.id));
+  const merged = new Set();
   const clone = read(path.join(dir, "clone.json"), {})?.cloneId;
   const { parseRef } = require("../story/clone");
   for (const fact of require("../story/facts").readFacts(path.join(dir, "facts.jsonl")).facts) {
@@ -62,29 +75,61 @@ function current(base, state, story, warn = console.error) {
   return effective({ default: base, clone: NAMES.includes(state.clone) ? state.clone : null, story: story == null ? null : state.stories[story]?.profile });
 }
 
+/**
+ * The profile a gate applies (#677 P1 to P5): the story's choice, else the clone's, else the base's default; a risky route,
+ * a risky file in the diff, an unread diff or an unread base only raise it to strict. `config` is the base's (null: unread),
+ * `files` the diff (null: unread), `story` the story item or null. → { name, source, why, knobs, file? }
+ */
+function profileAt(ctx, { config, story = null, files }) {
+  const { DEFAULTS } = require("./config-profiles");
+  const table = config ? config.prGate.profiles : DEFAULTS;
+  const file = config && files ? require("../story/route").riskyHit(files, config, ctx.root) : null;
+  const force = !config ? "forced: base not read" : !files ? "forced: diff not read" : story?.route?.path === "risky" ? "risky route" : file ? `forced: ${file}` : null;
+  const state = readState(ctx.trust, ctx.state), chosen = current(table.default, state, story?.id);
+  const done = force && chosen.name !== "strict" ? { name: "strict", source: "forced" } : chosen;
+  const shape = require("../ship/proof").settle({ gate: config?.prGate, table, chosen: chosen.name, done: done.name, forced: !!force,
+    workflow: files?.some((one) => /^\.github\/workflows\//i.test(one)), overrides: overridesOf(state, story?.id) });
+  return { ...done, why: done.source === "forced" ? force : done.source, knobs: table[done.name], ...shape, ...(file && done.source === "forced" ? { file } : {}) };
+}
+
 /** Claude Code's Allow prompt proves owner consent. Lock and replace trust state, logging facts in the state folder. */
-function change(trust, { dir, table, name, story = null, clear = false, agent, ci, now = Date.now, warn = console.error }) {
-  if (agent && (clear || name !== "strict")) throw new Error("only the owner chooses a profile; an agent may only print or choose strict");
-  if (!clear) rank(name);
+function change(trust, { dir, table, name, story = null, clear = false, set = {}, unset = [], agent, now = Date.now, warn = console.error }) {
+  const knobs = Object.keys(set).length > 0 || unset.length > 0;
+  for (const [key, value] of Object.entries(set)) {
+    if (!(key === "proof" && require("../ship/proof").MODES.includes(value)) && !(key === "parallel" && typeof value === "boolean")) throw new Error(`unknown profile knob ${key}: ${JSON.stringify(value)}`);
+  }
+  if (unset.some((key) => !["proof", "parallel"].includes(key))) throw new Error("unknown profile knob to clear");
+  if (agent && (clear || knobs || name !== "strict")) throw new Error("only the owner chooses a profile or its proof and shape; an agent may only print or choose strict");
+  if (name != null) rank(name);
+  else if (!clear && !knobs) throw new Error("nothing to change: give a profile name, --proof, --ci-parallel or --clear");
   const base = table.default, file = path.join(trust, "profile.json");
   return withLock(file, () => {
     const at = typeof now === "function" ? now() : now;
-    const state = readState(trust, dir), from = current(base, state, story, warn);
+    const state = readState(trust, dir, warn), from = current(base, state, story, warn);
     if (story != null && !clear && mergedStories(dir).has(Number(story))) throw new Error(`story ${story} has merged; its profile override has ended`);
     const next = structuredClone(state), by = agent || "owner";
+    const scope = story != null ? { ...next.stories[story] } : { ...(next.clone != null ? { profile: next.clone } : {}), knobs: next.knobs };
+    scope.knobs = { ...scope.knobs };
+    if (clear && !unset.length) { delete scope.profile; scope.knobs = {}; }
+    else if (clear) for (const key of unset) delete scope.knobs[key];
+    else { if (name != null) scope.profile = name; Object.assign(scope.knobs, set); }
+    if (!Object.keys(scope.knobs).length) delete scope.knobs;
     if (story != null) {
-      if (clear) delete next.stories[story];
-      else next.stories[story] = { profile: name, at: new Date(at).toISOString(), by };
-    } else if (clear) delete next.clone;
-    else next.clone = name;
+      if (scope.profile == null && !scope.knobs) delete next.stories[story];
+      else next.stories[story] = { ...scope, at: new Date(at).toISOString(), by };
+    } else {
+      delete next.clone; delete next.knobs;
+      if (scope.profile != null) next.clone = scope.profile;
+      if (scope.knobs) next.knobs = scope.knobs;
+    }
     const to = current(base, next, story, warn);
-    if (table[to.name].local === "none" && ci === "local") throw new Error(`profile ${to.name} is refused with prGate.ci: "local": choose a profile with local affected or full for a real local test run`);
+    const scoped = (one) => JSON.stringify(story != null ? one.stories[story]?.knobs ?? {} : one.knobs ?? {});
     writeJson(file, next);
-    if (from.name !== to.name) require("../story/facts").appendFact(path.join(dir, "facts.jsonl"), {
-      kind: "profile-set", story, by, data: { by, from: from.name, to: to.name },
+    if (from.name !== to.name || scoped(state) !== scoped(next)) require("../story/facts").appendFact(path.join(dir, "facts.jsonl"), {
+      kind: "profile-set", story, by, data: { by, from: from.name, to: to.name, knobs: JSON.parse(scoped(next)) },
     }, at);
-    return { from, to };
+    return { from, to, kept: !clear && name != null && Object.keys(JSON.parse(scoped(next))).length > 0 };
   });
 }
 
-module.exports = { effective, stricter, readState, storyOf, current, change };
+module.exports = { profileAt, effective, stricter, readState, storyOf, current, change, overridesOf };

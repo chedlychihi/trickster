@@ -7,17 +7,21 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { gitPaths, devVersion } = require("../../hooks/pinned");
+const { gitPaths, devVersion, ownVersion } = require("../../hooks/pinned");
 const { readJson, withLock, lockFolder } = require("../lib/artifacts");
 const { pidAlive } = require("../lib/parent-watch");
 const { trustDir } = require("../lib/main-checkout");
 const { CONFIG_FILE } = require("../lib/config");
-const { newestFor } = require("../lib/dev-version");
+const { saveCause, causeTrust } = require("../lib/causes");
+const { pickUpdate, compareVersions } = require("../lib/dev-version");
 const { defaultSource, checkSource, listTags } = require("./source");
 const { updateFromChat } = require("./plugin-update");
+const { dirtyFiles } = require("./pull-first");
 
 const ANOTHER = "another trickster update is running in this clone";
+const DIRTY = "the main checkout has uncommitted changes";
 const git = (cwd, ...args) => spawnSync("git", args, { cwd, encoding: "utf8", windowsHide: true, timeout: 120000 });
+const printable = (text) => String(text).replace(/[\p{C}\p{Zl}\p{Zp}]/gu, "?").slice(0, 400); // a child's text on one line: no control or direction characters
 const lastLine = (ran) => (ran.stderr || ran.error?.message || `exit ${ran.status}`).trim().split(/\r?\n/).pop();
 
 /** fn() under the clone's update lock (held for the new plugin's update too: update.js HELD); null when another holds it */
@@ -49,9 +53,19 @@ function checkRunning(main) {
 function busyReason(main, base) {
   const branch = git(main, "branch", "--show-current").stdout?.trim();
   if (branch !== base) return `the main checkout is on ${branch || "a detached HEAD"}, not ${base}`;
-  if (git(main, "status", "--porcelain", "--untracked-files=no").stdout?.trim()) return "the main checkout has uncommitted changes";
+  if (git(main, "status", "--porcelain", "--untracked-files=no").stdout?.trim()) return DIRTY;
   if (checkRunning(main)) return "a check is running in the main checkout";
   return null;
+}
+
+/** #880 (docs/specs/pin-update-dirty.md): a dirty main checkout names its files, the rerun command and a cause record */
+function namedDirty(main, out) {
+  const files = dirtyFiles(main);
+  if (!files.length) return;
+  const shown = files.slice(0, 10).map((name) => name.replace(/[\u0000-\u001f\u007f]/g, "?")).join(", ") + (files.length > 10 ? ` and ${files.length - 10} more` : "");
+  const reason = `pin update skipped: uncommitted files in the main checkout: ${shown}; commit or stash them, then run trickster update --latest`;
+  out(reason);
+  saveCause(causeTrust(main), { command: "merge", reason, output: `${reason}\n` }, { err: () => {} });
 }
 
 /** After `trickster merge` tagged dev `version`: the main checkout pulled and moved to it, or one skip line; exit 0 */
@@ -60,12 +74,18 @@ function afterMerge(root, { version, base, out = console.log }) {
   const main = gitPaths(root)?.main;
   if (!main) return skip(`no main checkout found from ${root}`);
   const busy = busyReason(main, base);
-  if (busy) return skip(busy);
+  if (busy) { skip(busy); if (busy === DIRTY) namedDirty(main, out); return 0; }
   const ran = locked(main, () => {
     const pulled = git(main, "pull", "--ff-only", "--quiet");
     if (pulled.error || pulled.status !== 0) return skip(`git pull --ff-only failed in the main checkout (${lastLine(pulled)})`);
-    const code = updateFromChat(main, { version, out });
-    out(code === 0 ? `Updated this clone to ${version}: type /reload-plugins` : `Update of this clone to ${version} failed: run /trickster:update`);
+    const raw = readJson(path.join(main, CONFIG_FILE), null, { warn: () => {} });
+    const pin = raw && ownVersion(raw, path.join(main, raw.state?.dir ?? ".trickster"));
+    let newer;
+    try { newer = !pin || compareVersions(version, pin) > 0; } catch { newer = true; /* a pin that is no version: the update decides */ }
+    if (!newer) return skip(`trickster ${version} is not newer than this clone's pin ${pin}: the pin never moves back`);
+    let why = ""; // the last line said, or the new plugin's own reason
+    const code = updateFromChat(main, { version, out: (line) => { why = line; out(line); }, failed: (line) => { why = line; } });
+    out(code === 0 ? `Updated this clone to ${version}: type /reload-plugins` : `Update of this clone to ${version} failed (${printable(why)}): run /trickster:update`);
     return 0;
   });
   return ran === null ? skip(ANOTHER) : ran;
@@ -81,12 +101,15 @@ function main(args, { cwd = process.cwd(), out = console.log, err = (line) => pr
     const raw = readJson(path.join(where.main, CONFIG_FILE), null, { warn: () => {} });
     if (!raw) throw new Error(`no readable ${CONFIG_FILE} in ${where.main}: run /trickster:setup first`);
     const ran = locked(where.main, () => {
-      const pin = raw.trickster === "dev" ? devVersion(path.join(where.main, raw.state?.dir ?? ".trickster")) : raw.trickster;
-      const tags = listTags(checkSource(at >= 0 ? args[at + 1] : defaultSource()));
-      const newest = newestFor(raw.channel ?? "release", pin || "0.0.0", tags); // a release project never sees a dev tag
-      if (!newest) { out(`On trickster ${pin || "(none installed)"}, the newest.`); return 0; }
-      const code = updateFromChat(where.main, { version: newest, out });
-      if (code === 0) out(`Updated to ${newest}: type /reload-plugins`);
+      const state = path.join(where.main, raw.state?.dir ?? ".trickster"), current = ownVersion(raw, state);
+      if (raw.pin) { out(`Held at trickster ${raw.pin} by the config's pin: update it with /trickster:update`); return 0; }
+      let tags;
+      try { tags = listTags(checkSource(at >= 0 ? args[at + 1] : defaultSource())); } catch (error) { out(`Update skipped: ${String(error.message).trim().split("\n")[0].trim()}; run /trickster:update`); return 0; }
+      const { auto, ask } = pickUpdate(raw.channel === "dev" ? "dev" : "stable", current || "0.0.0", tags); // the policy (spec value 1)
+      if (ask) out(`needs the owner: trickster ${ask.version} is a new ${ask.why}; run /trickster:update --from-chat ${ask.version}`);
+      if (!auto) { if (!ask) out(`On trickster ${current || "(none installed)"}, the newest.`); return 0; }
+      const code = updateFromChat(where.main, { version: auto, out, auto: true });
+      if (code === 0 && devVersion(state) === auto) out(`Updated to ${auto}: type /reload-plugins`);
       return code;
     });
     if (ran === null) out(`Update skipped: ${ANOTHER}`);

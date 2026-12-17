@@ -74,7 +74,7 @@ test("every plugin hook is the thin stub running a hook the package has", () => 
   assert.deepEqual(names("PreToolUse", "Bash|PowerShell").sort(), ["fact-guard", "shell-gates"]); // #410: pr-format, no-python, shell-traps and git-flags run inside shell-gates
   assert.deepEqual(names("PreToolUse", "Agent"), ["agents-status"]); // phase 4, as the next four
   assert.deepEqual(names("SessionStart", undefined), ["welcome"]);
-  assert.deepEqual(names("UserPromptSubmit", undefined), ["guided-collab"]);
+  assert.deepEqual(names("UserPromptSubmit", undefined).sort(), ["guided-collab", "lane-ok-chat", "look-ok-chat"]); // #972: the lane approval hook joins
   assert.deepEqual(names("SubagentStart", undefined), ["agents-status"]);
   assert.deepEqual(names("SubagentStop", undefined), ["agents-status"]);
   assert.deepEqual(names("PostToolUseFailure", "Bash|PowerShell"), ["known-errors"]);
@@ -91,13 +91,7 @@ test("package.json: the trickster bin, test, prepare, tools and test:tools, no d
   assert.equal(PKG.private, true, "never a public npm package");
 });
 
-test("every command not built yet names its phase and exits 2", () => {
-  // every command is built now: story and doctor --restore phase 3, check phase 5, dashboard 6, init/update 8, import 9
-  for (const [args, phase] of []) {
-    const run = cli(args);
-    assert.equal(run.status, 2, args.join(" "));
-    assert.match(run.stdout + run.stderr, new RegExp(`not built yet \\(phase ${phase}\\)`), args.join(" "));
-  }
+test("an unknown command exits 1 and the bare CLI lists the commands", () => {
   assert.equal(cli(["nope"]).status, 1);
   assert.equal(cli(["migrate"]).status, 1, "no project-specific migrate command (import --from is the way)");
   assert.match(cli([]).stdout, /setup.+approve.+check.+story.+hook.+dashboard.+doctor.+update.+import --from <adapter>/s);
@@ -141,7 +135,7 @@ test("a copy that fails its SHA check: commit and push refused naming trickster 
   const p = project(t);
   const copy = saveCopy(p.main);
   fs.writeFileSync(path.join(copy, "scripts", "hooks", "probe.js"), PROBE); // changed after update recorded the SHA
-  for (const command of ["git commit -m x", "git -C . push origin feature/x", "cd x && git commit --amend"]) {
+  for (const command of ["git commit -m x", "git -C . push origin feature/x", "cd x && git commit --amend", "gh pr merge 5", "gh api -X PUT repos/o/r/pulls/5/merge"]) { // #824: merges too
     const run = fire(p.wt, "shell-traps", bash(command));
     assert.equal(run.status, 2, command);
     assert.match(run.stderr, /SHA/);
@@ -152,6 +146,7 @@ test("a copy that fails its SHA check: commit and push refused naming trickster 
   assert.equal(other.stdout, "", "the tampered copy never runs");
   assert.match(other.stderr, /trickster update/, "with a warning");
   assert.equal(fire(p.wt, "known-errors", bash("git commit -m x", "PostToolUseFailure")).status, 0, "a post-tool hook never blocks");
+  assert.equal(fire(p.wt, "known-errors", bash("gh pr merge 5", "PostToolUse")).status, 0, "a post-tool merge payload never blocks (#824)");
   const powershell = { hook_event_name: "PreToolUse", tool_name: "PowerShell", tool_input: { command: "git.exe commit -m x" } };
   assert.equal(fire(p.wt, "shell-traps", powershell).status, 2, "a PowerShell git.exe commit too");
 });
@@ -235,6 +230,12 @@ test("mainCheckout: the main checkout from a worktree, null outside git", (t) =>
   const same = (dir) => fs.realpathSync.native(dir).toLowerCase();
   assert.equal(same(mainCheckout(p.wt)), same(p.main));
   assert.equal(mainCheckout(p.wt, { exec: () => { throw new Error("not a git repository"); } }), null);
+});
+
+test("mainCheckout, trustDir: a git that timed out is an error, never read as not a checkout", () => {
+  const { mainCheckout, trustDir } = require("../scripts/lib/main-checkout");
+  const exec = () => { throw Object.assign(new Error("spawnSync git ETIMEDOUT"), { code: "ETIMEDOUT" }); };
+  for (const read of [mainCheckout, trustDir]) assert.throws(() => read(__dirname, { exec }), { code: "ETIMEDOUT" }, read.name);
 });
 
 test("install-hooks: sets core.hooksPath only in a git checkout with a .githooks folder; never throws", (t) => {

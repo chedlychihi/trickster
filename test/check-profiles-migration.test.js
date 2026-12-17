@@ -9,14 +9,14 @@ const TABLE = {
   default: "standard",
   quick: { local: "none", ci: { runs: ["linux"], required: ["linux"] }, review: "none" },
   standard: { local: "affected", ci: { runs: ["linux", "windows"], required: ["linux"] }, review: "one" },
-  strict: { local: "full", ci: { runs: ["linux", "windows"], required: ["linux"] }, review: "risky" },
+  strict: { local: "full", ci: { runs: ["linux", "windows"], required: ["linux", "windows"] }, review: "risky" }, // #677 C2: step 9 writes the defaults
 };
 const step9 = () => { const step = MIGRATIONS.find((one) => one.to === 9); assert.ok(step, "MIGRATIONS has no step `to: 9`"); return step; };
 const noticeOf = (raw) => (typeof step9().notice === "function" ? step9().notice(raw) : step9().notice);
 const OLD = () => ({ version: 8, trickster: "1.0.0", prGate: { requiredChecks: ["x"], ci: "local" } });
 
-test("format: the config format is 9 and MIGRATIONS has one `to: 9` step with config and a notice", () => {
-  assert.equal(FORMAT, 9);
+test("format: the config format is at least 9 and MIGRATIONS has one `to: 9` step with config and a notice", () => {
+  assert.ok(FORMAT >= 9);
   assert.equal(MIGRATIONS.filter((one) => one.to === 9).length, 1);
   assert.equal(typeof step9().config, "function");
   assert.ok(step9().notice);
