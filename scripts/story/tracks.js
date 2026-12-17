@@ -63,7 +63,6 @@ function write(store, apply) {
     if (plan.unreadable) return { ...refused(409, `plan.json does not parse: fix or delete ${file}`), stateError: plan.stateError };
     if (plan.version > 1) return refused(409, "plan.json was written by a newer trickster");
     const retired = plan.tracks.filter((track) => track.retiredAt);
-    if (plan.goal && plan.goal.batch !== list.batch?.name) plan.goal = { ...plan.goal, steps: [] }; // another batch's steps end here
     const result = apply({ ...plan, tracks: [...cleanTracks(activeOf(plan), list, localFacts(store)), ...retired] }, list);
     if (result.error) return result;
     writeJson(file, result.plan);

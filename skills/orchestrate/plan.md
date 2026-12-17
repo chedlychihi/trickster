@@ -59,4 +59,4 @@ re-home and quick wins. Change: the user's words, the plan again, the Path quest
 
 Only the batch: the apply file's batch item, or `trickster story batch set <name> <ids…> --goal "<goal>"`: accepted quick wins first in the batch's ids, then the path's ids in order. No `story set --next`, no `story move`. Parked stories keep their stage; nothing is resolved or dropped. A fresh
 session reads the batch line and resumes the path without planning again, unless the hand-off or a blocker says
-otherwise. A new `batch set` replaces the plan; `batch clear` at Batch done removes it.
+otherwise. `batch set` files a batch story in no track at the end of the track General (#981); the next steps are computed from the tracks, never typed. A new `batch set` replaces the plan; `batch clear` at Batch done removes it.

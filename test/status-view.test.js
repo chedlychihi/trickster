@@ -25,7 +25,10 @@ function model(items, { facts = [], batch = true, ...rest } = {}) {
   const list = { items, next: 99, batch: batch ? { name: "B", goal: "The goal", ids: items.map((one) => one.id) } : null };
   return status().statusModel({ list, facts, view: view(), plan: {}, checks: [], config: EXT, now: NOW, since: null, specs: new Map(), ...rest });
 }
-const states = (items, opts) => Object.fromEntries(model(items, opts).goal.steps.map((step) => [step.story, step.state]));
+const states = (items, opts) => model(items, { ...opts, withStates: true }).states;
+/** the plan with one typed step a story (#981: a list with no tracks shows no computed row) */
+const pinned = (items) => ({ goal: { batch: "B", steps: items.map((one, at) => ({ n: at + 1, text: `#${one.id} (${one.title})`, story: one.id, pr: null, state: "", done: false })) } });
+const tracked = (items) => ({ tracks: [{ id: "a", name: "a", direction: "", stories: items.map((one) => one.id), retiredAt: null }] });
 const text = (m, opts = {}) => printer().statusText(m, { max: 100000, now: NOW, ...opts });
 const section = (out, heading) => { const at = out.indexOf(heading); return at < 0 ? "" : out.slice(at).split(/\n## /)[0]; };
 const rowsOf = (out) => out.split("\n").filter((line) => /#\d+ \(/.test(line));
@@ -124,19 +127,19 @@ test("Needs you: needs, merge line, look, one proposals line a story, in that or
 test("Not verified: an old view, an unreadable view, a spec budget that ran out, and the all-read line", T, () => {
   const line = (m) => text(m).split("\n").find((one) => one.startsWith("Not verified:"));
   assert.match(line(model([item(1)], { view: view({ at: iso(NOW - 12 * 6e4) }) })), /PR and branch states are 12 min old/);
-  const unreadable = model([item(1, { stage: "doing", link: { pr: null, branch: "feature/a" } })], { view: { unreadable: true } });
-  assert.equal(unreadable.goal.steps[0].state.text, "state unknown");
+  const unreadable = model([item(1, { stage: "doing", link: { pr: null, branch: "feature/a" } })], { view: { unreadable: true }, withStates: true });
+  assert.equal(unreadable.states[1].text, "state unknown");
   assert.doesNotMatch(line(unreadable), /nothing/);
-  const budget = model([item(1)], { specs: Object.assign(new Map(), { note: "spec budget ran out" }) });
-  assert.equal(budget.goal.steps[0].state.id, "not-started");
+  const budget = model([item(1)], { specs: Object.assign(new Map(), { note: "spec budget ran out" }), withStates: true });
+  assert.equal(budget.states[1].id, "not-started");
   assert.match(line(budget), /spec presence not read for 1 stories/);
   assert.equal(line(model([item(1)])), "Not verified: nothing; every source was read.");
 });
 
 test("a story whose spec read was cut reads not started and counts as unread, never `no spec`", { timeout: 60000 }, () => {
   const specs = Object.assign(new Map([[1, { specs: [] }]]), { note: "spec budget ran out" });
-  const cut = model([item(1)], { specs });
-  assert.equal(cut.goal.steps[0].state.id, "not-started");
+  const cut = model([item(1)], { specs, withStates: true });
+  assert.equal(cut.states[1].id, "not-started");
   assert.match(cut.unverified.join("; "), /spec presence not read for 1 stories/);
 });
 
@@ -148,16 +151,18 @@ test("spec presence is read for the To do stories of the batch, the tracks and a
 
 test("a batch with a dropped story and an id no longer in the list: the dropped one counts done, the missing one is skipped", T, () => {
   const items = [item(1, { stage: "done", closedBy: { by: "wont-do" }, resolution: { kind: "wont-do" } }), item(2)];
-  const m = status().statusModel({ list: { items, next: 9, batch: { name: "B", goal: "G", ids: [1, 99, 2] } }, facts: [], view: view(), plan: {}, checks: [], now: NOW, specs: new Map() });
+  const m = status().statusModel({ list: { items, next: 9, batch: { name: "B", goal: "G", ids: [1, 99, 2] } }, facts: [], view: view(), plan: { unreadable: true }, checks: [], now: NOW, specs: new Map() }); // the batch's stories as today (#981)
   assert.deepEqual(m.goal.steps.map((step) => [step.story, step.done]), [[1, true], [2, false]]);
   assert.equal(m.goal.left, 1);
   assert.match(text(m), /## B: 1 steps left/);
 });
 
-test("the cuts of value 12: 8 steps, 8 rows, 8 needs; the 24-hour Merged line; the goal clipped to 120", T, () => {
+test("the cuts of value 12: 12 steps (#981), 8 rows, 8 needs; the 24-hour Merged line; the goal clipped to 120", T, () => {
   const open = Array.from({ length: 9 }, (_, i) => item(i + 1, { stage: "doing", needs: `n${i}` }));
-  const out = text(model([...open, merged(20, 23), merged(21, 25)]));
-  assert.equal(rowsOf(section(out, "## B:")).length, 8);
+  const many = Array.from({ length: 13 }, (_, i) => item(i + 30));
+  const out = text(model([...open, merged(20, 23), merged(21, 25)], { plan: pinned(many) }));
+  assert.equal(rowsOf(section(out, "## B:")).length, 12);
+  assert.match(section(out, "## B:"), /^\+1 more\b/m);
   assert.equal(rowsOf(section(out, "## In flight")).length, 8);
   assert.match(out, /^Merged:.*#20\b/m);
   assert.doesNotMatch(out.split("\n").find((line) => line.startsWith("Merged:")) || "", /#21\b/);
@@ -222,9 +227,11 @@ test("a title's type word (`<word>:` or `[<word>]`) is left out of the short tit
   const m = model(items);
   const out = text(m);
   for (const [id, , short] of TITLES) {
-    for (const heading of ["## B:", "## In flight", "## Needs you"]) assert.ok(section(out, heading).includes(`#${id} (${short})`), `${heading} lacks #${id} (${short})`);
+    for (const heading of ["## In flight", "## Needs you"]) assert.ok(section(out, heading).includes(`#${id} (${short})`), `${heading} lacks #${id} (${short})`);
     assert.equal(m.noTrack.rows.find((row) => row.id === id)?.title, short);
-    assert.ok(m.goal.steps.find((step) => step.story === id)?.text.includes(`(${short})`));
+    const listed = model(items, { plan: tracked(items) });
+    assert.ok(listed.goal.steps.find((step) => step.story === id)?.text.includes(`(${short})`));
+    assert.ok(section(text(listed), "## B:").includes(`#${id} (${short})`));
   }
   assert.doesNotMatch(out, /\((Feature|Fix)\)|\/Fix\//);
 });
@@ -236,7 +243,8 @@ test("a title with no type prefix is unchanged; the words are feature, fix, chor
 });
 
 test("the steps table's done line reads `<n> done`", T, () => {
-  const out = text(model([merged(1, 30), merged(2, 40), item(3)]));
+  const items = [merged(1, 30), merged(2, 40), item(3)];
+  const out = text(model(items, { plan: pinned(items) }));
   assert.match(section(out, "## B:"), /\b2 done\b/);
   assert.doesNotMatch(out, /Done: 2/);
 });

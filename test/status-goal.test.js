@@ -37,16 +37,18 @@ function project(t, items = [story(1), story(2)], prs = {}) {
   return p;
 }
 
-test("step add stores the steps and the table shows them, in order, in place of the derived ones; step clear brings those back", { timeout: 120000 }, (t) => {
+test("step add stores the steps and the table shows them, in order, above the computed ones; step clear leaves those", { timeout: 120000 }, (t) => {
   const p = project(t);
+  fs.writeFileSync(p.planFile, JSON.stringify({ version: 1, tracks: [{ id: "a", name: "a", direction: "d", stories: [1, 2], retiredAt: null }], needs: [] }));
+  const computed = p.texts(); // the tracks' rows, under the typed steps (#981)
   assert.deepEqual(p.goal().steps.map((one) => one.story), [1, 2]);
   const list = fs.readFileSync(p.listFile, "utf8");
   assert.equal(p.step("add", "Build it").trim().split("\n").length, 1);
   p.step("add", "Ship it");
   p.step("add", "Review it", "--before", p.n("Ship it"));
-  assert.deepEqual(p.texts(), ["Build it", "Review it", "Ship it"]);
+  assert.deepEqual(p.texts(), ["Build it", "Review it", "Ship it", ...computed]);
   assert.deepEqual([p.plan().goal.batch, p.plan().goal.steps.length], ["B", 3]);
-  assert.match(p.table(), /^## B: 3 steps left\nStep \| State\n--- \| ---\nBuild it \| not started\nReview it \| not started\nShip it \| not started$/m);
+  assert.match(p.table(), /^## B: 5 steps left\nStep \| State\n--- \| ---\nBuild it \| not started\nReview it \| not started\nShip it \| not started\n/m);
   assert.equal(fs.readFileSync(p.listFile, "utf8"), list, "a step write wrote the list");
   p.step("clear");
   assert.deepEqual(p.goal().steps.map((one) => one.story), [1, 2]);
@@ -107,22 +109,20 @@ test("a refused step write exits 1 and leaves plan.json and the list as they wer
   p.denied(["add", "one too many"]);
 });
 
-test("step add with no open batch is refused: No goal set", { timeout: 120000 }, (t) => {
+test("step add works with no open batch", { timeout: 120000 }, (t) => {
   const p = project(t);
   p.seed([story(1)]);
-  p.denied(["add", "Build it"], /No goal set/);
+  p.step("add", "Build it");
+  assert.deepEqual(p.texts(), ["Build it"]);
 });
 
-test("the steps of a batch that is no longer open are not printed, and the next plan write drops them", { timeout: 120000 }, (t) => {
+test("typed steps are kept and printed through a batch change and a later plan write", { timeout: 120000 }, (t) => {
   const p = project(t);
   p.step("add", "Old step");
-  assert.deepEqual(p.texts(), ["Old step"]);
   p.ok("batch", "set", "C", "1");
-  assert.deepEqual(p.goal().steps.map((one) => one.story), [1]);
-  assert.doesNotMatch(p.ok("status", "--no-file"), /Old step/);
-  assert.match(p.bytes(), /Old step/); // a read writes nothing
   p.ok("status", "need", "add", "A note");
-  assert.doesNotMatch(p.bytes(), /Old step/);
+  assert.equal(p.texts()[0], "Old step");
+  assert.match(p.bytes(), /Old step/);
 });
 
 test("step done and step drop of one step at the same moment leave it gone, the others kept and the file whole", { timeout: 120000 }, async (t) => {
@@ -160,7 +160,7 @@ test("a step's number is never reused: not after drop, clear or a new batch", { 
   assert.deepEqual(numbers(p), [4]);
   p.ok("batch", "set", "C", "1");
   p.step("add", "five");
-  assert.deepEqual(numbers(p), [5]);
+  assert.deepEqual(numbers(p), [4, 5]); // typed steps stay through a batch change (#981 value 8)
 });
 
 test("two step adds at the same moment lose neither and give two numbers", { timeout: 120000 }, async (t) => {

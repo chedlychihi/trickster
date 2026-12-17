@@ -1,6 +1,6 @@
 // The owner's goal steps (docs/specs/status-and-tracks-parts.md values 27-28): plan.json `goal: { batch, next, steps }`, the
-// verbs of `story status step` and the state of a stored step. Writes go through tracks.write, which drops another batch's
-// steps. `next` stays through drop, clear and a new batch, so a number is never reused. Tests: test/status-goal.test.js.
+// verbs of `story status step` and the state of a stored step. Writes go through tracks.write.
+// `next` stays through drop, clear and a new batch, so a number is never reused. Tests: test/status-goal.test.js.
 const { DONE_IDS } = require("./status-state");
 const { oneLine, refused } = require("./text");
 const { lineProblem } = require("./tracks");
@@ -8,8 +8,8 @@ const { lineProblem } = require("./tracks");
 const MAX = { steps: 12, text: 100, state: 40 };
 
 const stepsOf = (plan) => plan.goal?.steps || [];
-/** The stored steps of the open batch; another batch's are never shown */
-const openSteps = (plan, batch) => (!plan.unreadable && batch && plan.goal?.batch === batch.name ? stepsOf(plan) : []);
+/** The owner's typed steps: they need no batch and stay through a batch change (#981) */
+const openSteps = (plan) => (plan.unreadable ? [] : stepsOf(plan));
 const withSteps = (plan, steps) => ({ ...plan, goal: { ...plan.goal, steps } });
 
 /** One step as the view prints it, the first that holds: typed done, its story, its PR, the typed state, not started */
@@ -43,7 +43,6 @@ function onStep(plan, ref, to, said) {
 /** The verbs of `story status step`: (plan, list) → a write's result. input: { words, story, pr, before } */
 const STEPS = {
   add({ words: [typed = ""], story, pr, before }, plan, list) {
-    if (!list.batch) return refused(409, "No goal set (trickster story batch set)");
     const text = typed.trim();
     const steps = stepsOf(plan);
     const bad = lineProblem("step", text, MAX.text);
@@ -56,7 +55,7 @@ const STEPS = {
     if (at < 0) return refused(404, `No step ${before}: trickster story status --json lists them`);
     const n = Math.max(Number(plan.goal?.next) || 1, ...steps.map((one) => Number(one.n) + 1 || 1));
     const step = { n, text, story: story === undefined ? null : Number(story), pr: pr === undefined ? null : Number(pr), state: "", done: false };
-    return { plan: { ...plan, goal: { ...plan.goal, batch: list.batch.name, next: n + 1, steps: steps.toSpliced(at, 0, step) } }, said: `Step ${n} added` };
+    return { plan: { ...plan, goal: { ...plan.goal, batch: list.batch?.name, next: n + 1, steps: steps.toSpliced(at, 0, step) } }, said: `Step ${n} added` };
   },
   state({ words: [ref, typed] }, plan) {
     const state = typed?.trim();
