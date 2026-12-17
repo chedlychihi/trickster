@@ -1,7 +1,7 @@
 // Story #711 (docs/specs/fixture-once-per-file.md, value 7): a ratchet. A test file of the merge or ship lane may
 // build a full git fixture (project(...)) in at most as many places as its budget in test/helpers/fixture-budget.js;
 // the budget only shrinks. The counting is a function, so the guard is proven on small sources first.
-const test = require("node:test");
+const test = require.main === module ? require("node:test") : () => {}; // #996: the mechanical step requires this file for `mechanical` only
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -57,14 +57,18 @@ test("a budget entry of a file that is gone is stale", { timeout: 30000 }, () =>
 });
 
 test("every test file of the merge and ship lanes is within its budget, and no budget is stale", { timeout: 60000 }, () => {
-  const { violations, laneFiles, BUDGET } = load();
+  const { violations, laneFiles, BUDGET, mechanical } = load();
   const files = laneFiles(ROOT, ["merge", "ship"]);
   assert.ok(files.length > 20, `the merge and ship lanes list their test files (found ${files.length})`);
   const sources = Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(ROOT, file), "utf8")]));
   assert.deepEqual(violations(sources, BUDGET), []);
+  assert.deepEqual(mechanical(ROOT, files), []);
 });
 
 test("a builder call that names a template on its line copies one: it is no build", { timeout: 30000 }, () => {
   const { countBuilds } = load();
   assert.equal(countBuilds("const p = gating(t, { prGate, template: tpls });\nconst q = gating(t);"), 1);
 });
+
+// #996: for the mechanical step
+module.exports = { mechanical: (root, files) => require("./helpers/fixture-budget.js").mechanical(root, files) };

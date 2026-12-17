@@ -125,4 +125,14 @@ function laneFiles(root, lanes) {
   return all.filter((file) => matches(file, globs)).sort();
 }
 
-module.exports = { BUILDERS, BUDGET, countBuilds, violations, laneFiles };
+/** #996: the problems of the changed test files of the merge and ship lanes: [{ file, problem, fix }] */
+function mechanical(root, files) {
+  const lane = laneFiles(root, ["merge", "ship"]);
+  return files.filter((file) => lane.includes(file)).flatMap((file) => {
+    const found = violations({ [file]: fs.readFileSync(path.join(root, file), "utf8") }, { [file]: BUDGET[file] });
+    const stale = found.some((one) => /stale/.test(one));
+    return found.map((problem) => ({ file, problem, fix: stale ? `lower the entry of ${file} in BUDGET in test/helpers/fixture-budget.js` : `build the fixture of ${file} with projectTemplate (test/helpers/project.js)` }));
+  });
+}
+
+module.exports = { BUILDERS, BUDGET, countBuilds, violations, laneFiles, mechanical };

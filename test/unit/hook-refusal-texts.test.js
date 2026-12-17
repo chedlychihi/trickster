@@ -1,5 +1,5 @@
 // #835 (docs/specs/hook-refusal-texts.md): each hook refusal ends with one remedy that fits it; the refusal itself still happens.
-const test = require("node:test");
+const test = require.main === module ? require("node:test") : () => {}; // #996: the mechanical step requires this file for `mechanical` only
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -11,27 +11,34 @@ const { run } = require("../helpers/git-flags");
 const hooks = (name) => require(path.join(ROOT, "scripts", "hooks", name));
 const WRONG_FACT = /Report the wrong fact/i;
 
-test("fact-guard: a refusal about no fact ends with its own remedy, never the wrong-fact line", { timeout: 120000 }, () => {
-  const { refusal } = hooks("fact-guard.js");
-  const cases = [
-    ["trickster switch autoMerge on", /only the owner sets a switch.*ask the owner to run it/],
-    ["trickster profile turbo", /only the owner chooses a profile.*ask the owner to run it/],
-    ["trickster work turbo", /only the owner chooses the work profile.*ask the owner to run it/],
-    ["trickster story retro close 5", /only the main conversation does.*name the problem in your hand-off/],
-    ["trickster story restore", /only the main conversation does.*say in your hand-off what to undo, restore or reopen/],
-    ["trickster story answer 3 yes", /the owner does.*put the question in your hand-off/],
-    ["trickster story fact 1 look-ok", /never records it.*leave it to the owner/],
-    ["echo x >> hook-calls.jsonl", /the call log is the hook's.*ask the owner/],
-    ["cat dashboard.json", /start token is the owner's.*ask the owner/],
-    ["git config trickster.mode away", /git config are the owner's.*ask the owner/],
-    ["echo x > runs.jsonl", /the check's own.*run `trickster check` to record a result/],
-  ];
-  for (const [command, remedy] of cases) {
+/** #996: the refusal texts of the fact-guard hook of the project at root against the remedy each is expected to end with */
+const FACT_CASES = [
+  ["trickster switch autoMerge on", /only the owner sets a switch.*ask the owner to run it/],
+  ["trickster profile turbo", /only the owner chooses a profile.*ask the owner to run it/],
+  ["trickster work turbo", /only the owner chooses the work profile.*ask the owner to run it/],
+  ["trickster story retro close 5", /only the main conversation does.*name the problem in your hand-off/],
+  ["trickster story restore", /only the main conversation does.*say in your hand-off what to undo, restore or reopen/],
+  ["trickster story answer 3 yes", /the owner does.*put the question in your hand-off/],
+  ["trickster story fact 1 look-ok", /never records it.*leave it to the owner/],
+  ["echo x >> hook-calls.jsonl", /the call log is the hook's.*ask the owner/],
+  ["cat dashboard.json", /start token is the owner's.*ask the owner/],
+  ["git config trickster.mode away", /git config are the owner's.*ask the owner/],
+  ["echo x > runs.jsonl", /the check's own.*run `trickster check` to record a result/],
+];
+function mechanical(root, files) {
+  if (!files.some((file) => file.startsWith("scripts/hooks/"))) return [];
+  const { refusal } = require(path.join(root, "scripts", "hooks", "fact-guard.js"));
+  const file = "test/unit/hook-refusal-texts.test.js";
+  return FACT_CASES.flatMap(([command, remedy]) => {
     const why = refusal(command);
-    assert.ok(why, `still refused: ${command}`);
-    assert.match(why, remedy, command);
-    assert.doesNotMatch(why, WRONG_FACT, command);
-  }
+    if (!why) return [{ file, problem: `fact-guard no longer refuses: ${command}`, fix: `${file}: the case "${command}" (or restore the refusal)` }];
+    if (remedy.test(why) && !WRONG_FACT.test(why)) return [];
+    return [{ file, problem: `fact-guard refusal of "${command}" is now: ${why}`, fix: `${file}: change the text of "${command}" from ${remedy} to the new text` }];
+  });
+}
+
+test("fact-guard: a refusal about no fact ends with its own remedy, never the wrong-fact line", { timeout: 120000 }, () => {
+  assert.deepEqual(mechanical(ROOT, ["scripts/hooks/fact-guard.js"]), []);
 });
 
 test("fact-guard: only the forced-fact refusal tells the agent to report the wrong fact, and the hook prints it once", { timeout: 120000 }, (t) => {
@@ -104,3 +111,5 @@ test("pr-format: a template heading is printed as printable ASCII only", { timeo
   assert.equal(done.code, 2);
   assert.match(done.message, /Start from this body:\n## R\?sum\?\n<write here>\n$/);
 });
+
+module.exports = { mechanical };
