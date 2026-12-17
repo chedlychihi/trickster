@@ -11,27 +11,32 @@ refuses. The no-CLAUDECODE escape (line 95) holds only where that variable is un
 inherits it, so the owner is refused there too. The log says "an agent ran something lately", never "an agent runs this call".
 
 ## Behaviour
-1. A whole owner message (no other words) is read by a UserPromptSubmit hook `scripts/hooks/switch-chat.js`, as `lane-ok-chat.js`:
-   - `auto merge on|off` sets `autoMerge`;
-   - `night run until HH:MM` sets `nightRun` to that time; `night run off` sets it off;
-   - `switch <name> <value>` sets any row of `SWITCHES` (`scripts/lib/switches.js`), value parsed by `parseValue`;
-     `switch <name> clear` sets the default. Case ignored, one final `.` or `!` ignored.
-2. The hook calls `change` with an owner proof (`proof: "chat"`) instead of the call-log check, then prints one line:
-   `Switch autoMerge: off -> on (the session merges a green, approved PR by itself ...)` (the row's `looser` text when it
-   loosens, as `trickster switch` prints). A bad name or value says what is accepted (`parseValue` text); nothing changes.
-3. Proof is as for Look OK: a string prompt, not an agent frame (`notTheUser`), no `agent_id`, the whole message the words. An
-   agent report, loop, scheduled or hook-fed text with the words changes nothing and prints nothing.
-4. The shell verb `trickster switch <name> <value>` keeps refusing a subagent (`TRICKSTER_AGENT`, an agent-marked call) and works
-   in the owner's own terminal tab. The caller is checked at the call, not by the log: a shell with an interactive terminal
-   (stdin and stdout are a TTY) is the owner's; an agent's shell call has no terminal. No TTY and a logged agent call refuses as today.
-5. The refusal text names both ways: `type the words in chat (e.g. "auto merge on") or run it in your own terminal`.
-6. `fact-guard` refuses any shell call naming `switch-chat` (main session included); `*trickster* hook switch-chat*` joins the
-   ask rules. `switches.json` stays unwritable by agents (fact-guard, trust-guard, `SWITCH_DENY`), unchanged.
-7. The switch-set fact is written as today (`by: owner`); the hook adds `via: chat`. Not-switchable gates (`NOT_SWITCHABLE`) are never
-   accepted by `switch <name>`: unknown name, one line. Away holds nothing: a switch is the owner's call in any mode.
+1. A whole owner message (no other words) is read by a UserPromptSubmit hook `scripts/hooks/switch-chat.js`, as `lane-ok-chat.js`.
+   `auto merge on|off` is an alias of `switch autoMerge on|off` (one parser, one path); `night run until HH:MM` / `night run off`
+   set `nightRun`; `switch <name> <value>` sets any row of `SWITCHES`, value by `parseValue`; `switch <name> clear` is `--clear`.
+   HH:MM is 24 h only (no `pm`). Case ignored, one final `.` or `!` ignored. A non-row name such as `heavySlots` answers
+   `heavySlots is a config key, not a switch`; a `NOT_SWITCHABLE` gate or unknown name answers one line; nothing changes.
+2. The chat path is a separate function `changeFromChat(root, args)` in `scripts/lib/switches.js`, reached only by the hook (it
+   checks `require.main` is `switch-chat.js`); `change` gets no `proof` parameter, so an agent script requiring the module has no way in.
+3. The answer mirrors `scripts/switch/cli.js` lines 30-31: `auto merge: on`, then `looser: <text>. Restore with trickster switch autoMerge --clear`
+   (`stricter:` for a stricter row, as the verb prints). It goes to the model as `additionalContext`, which relays it to the
+   owner. A busy lock answers `Switch not set: busy. Say it again.`
+4. Proof is as for Look OK: a string prompt, not an agent frame (`notTheUser`), no `agent_id`, the whole message the words. Agent,
+   loop, scheduled or hook-fed text with the words changes nothing and prints nothing.
+5. Away: the loosening direction is held in Away (message `Nothing set: Away holds ...`, as lane approval); `auto merge off`,
+   `night run off`, `clear` and stricter rows pass. `away-merge.js:23` and the refusal text at `switches.js:136` now name chat and the owner's terminal.
+6. The shell verb refuses a subagent as today and works in the owner's own terminal tab. The TTY rule lives once in `callerAgent`:
+   `cli.js` passes `isTTY` (stdin and stdout) as an argument, never read from an env var (a test injects it). With `isTTY` and no
+   `TRICKSTER_AGENT` mark, no agent is returned, whatever the log holds; a `TRICKSTER_AGENT` mark always wins. `work`, `switch` and
+   `profile --ci` callers all gain it. Accepted limits: an agent using Start-Process, winpty, `script` or node-pty gets a terminal.
+7. The refusal text says chat is the sure way (`type "auto merge on" in chat`), with the terminal as the second way; mintty and a
+   `!` shell command do not give a TTY and stay refused.
+8. `fact-guard` refuses any shell call naming `switch-chat`; `*trickster* hook switch-chat*` joins the ask rules (a `REPAIRS` step
+   adds it to existing installs). `switches.json` stays unwritable by agents (fact-guard, trust-guard, `SWITCH_DENY`). The fact gets `via: chat`.
 
 Threat model: a sloppy or over-eager agent; classes: fed hook input, agent frame, scheduled prompt, a shell call of the hook, an
-edited `switches.json`, a pseudo-terminal made by an agent (accepted limit, below).
+edited `switches.json`, an agent script calling the library. Note, out of scope: `lanes/approval.js` `record` (lane approval) has
+the same hole, a script that requires it; file a follow-up, not here.
 
 ## Use cases
 - The owner types `auto merge on` in chat before leaving → Spec value 1
@@ -56,14 +61,16 @@ Leaving and off:
 3. Every row of `SWITCHES` is reachable by the general phrase, and no gate outside the table.
 
 ## Touches
-**Files and callers:** a new scripts/hooks/switch-chat.js, hooks/hooks.json, scripts/lib/switches.js (`change` takes the proof,
-the TTY check, the refusal text), scripts/switch/cli.js (or where the verb lives), scripts/hooks/fact-guard.js, trust-guard.js,
-scripts/install/plugin-settings.js, skills setup and update (one line on the words), docs/specs/local-gate-switch.md (Status).
-**Old tests:** test/local-gate-switch-*.test.js (the refusal text), test/phase1-hooks.test.js (the UserPromptSubmit list),
-test/setup-install-deny.test.js.
-**Lanes:** the new test joins lane `unit`; old ones select `unit` and `install`. **Build items:** 3.
-**In flight:** #972 shares hooks.json and the guards.
-**Reuse:** `look-ok-chat.js`, `lane-ok-chat.js`, `notTheUser`, `parseValue`, `change`, `switchLine`.
+**Files and callers:** a new scripts/hooks/switch-chat.js, hooks/hooks.json, scripts/lib/switches.js (`changeFromChat`, refusal text),
+scripts/story/call-log.js (`callerAgent` TTY rule; callers scripts/work/cli.js, scripts/profile/cli.js, scripts/switch/cli.js, rtk.js),
+scripts/ship/away-merge.js, scripts/hooks/fact-guard.js, trust-guard.js, scripts/install/plugin-settings.js, scripts/lib/migrations.js
+(`REPAIRS`), skills setup and update, docs/changes entry, docs/specs/local-gate-switch.md (Status).
+**Old tests:** test/phase1-hooks.test.js:77 (the UserPromptSubmit list), test/lane-approval-chat-guards.test.js:23 (the order assert),
+test/local-gate-switch-*.test.js (refusal text), test/setup-install-deny.test.js.
+**New tests:** test/journeys/switches-from-chat.test.js, switches-from-chat-guards.test.js, a hooks words test, and a shared helper.
+**Lanes:** the lane edit in `trickster.config.json` and the new tests go in the same commit; `trickster lanes --unapproved` is
+needed after that edit. **Build items:** 3.
+**Reuse:** `look-ok-chat.js`, `lane-ok-chat.js`, `notTheUser`, `parseValue`, `switchLine`, `change`'s locked writer.
 
 ## Alternatives and non-goals
 Fixing the call-log window (match a logged `switch` call): rejected, the log never held switch text and agents' shells could
@@ -78,21 +85,27 @@ Cost: one more hook on each prompt, silent unless the words match; the general p
 Changeability: the phrases are three patterns; the row list comes from the table.
 
 ## Rollout
-Next trickster version; no config or state format change (`switches.json` as today, `via` only in the fact).
+New installs get the hook and rule; existing ones through a `REPAIRS` step for the new ask rule. No state format change.
 
 ## Contract
 Chat words `auto merge on|off`, `night run until HH:MM|off`, `switch <name> <value>|clear`; the verb `trickster switch`.
 
 ## Test plan
-Journey switches-from-chat (`test/journeys/switches-from-chat.test.js`): each phrase sets and answers one line; a bad value, an
-unknown name and a not-switchable gate change nothing; agent frame, `agent_id`, extra words and a shell call of the hook change
-nothing; the verb with a logged agent call and a TTY sets, with `TRICKSTER_AGENT` or no TTY plus an agent call refuses; the
-refusal text names chat. Accepted limit (owner decision, night 17-12): a scheduled or loop prompt the payload does not mark
-counts as typed, as in look-ok-in-chat.md value 11; an agent that builds a pseudo-terminal passes the TTY check (sloppy-agent model).
+Journey switches-from-chat (`test/journeys/switches-from-chat.test.js`): each phrase sets and answers the verb's lines; alias dedupe; bad value, unknown name, `heavySlots` and a
+gate change nothing; Away holds a loosening and passes a stricter one; a busy lock says "say it again". Guards file: agent frame,
+`agent_id`, extra words, a shell call of the hook, a script requiring the module, edited `switches.json`. The verb with injected
+`isTTY` true sets despite a logged agent call; `TRICKSTER_AGENT` with a TTY, and no TTY plus an agent call, refuse; the refusal names chat.
+Accepted limit (owner decision, night 17-12): a scheduled or loop prompt the payload does not mark counts as typed, as in look-ok-in-chat.md value 11.
 
 ## Critique
-(the orchestrator's critic fills this)
-
+- 1 taken: a separate `changeFromChat`, hook-only; the `record` hole noted as out of scope.
+- 2 taken: `isTTY` passed by cli.js, injected in tests, never an env var; a mark wins; pty tools are accepted limits.
+- 3 taken: refusal says chat is the sure way; mintty and `!` shell limits named.
+- 4 taken: the TTY rule once in `callerAgent`; `work`, `switch`, `profile --ci` listed.
+- 5 taken: one answer format as `switch/cli.js`, alias dedupe, config-key answer, 24 h time, `clear`, busy text, `additionalContext`.
+- 6 taken: Away holds the loosening direction only; both texts updated.
+- 7 taken: test files, lane commit, old tests, docs/changes entry and `lanes --unapproved` named.
+- 8 taken: stale #972 line dropped; rollout names new installs and a `REPAIRS` step.
 ## Status
-Draft. Open questions with recommended answers in the hand-off. Build items: (1) `change` proof and TTY check, (2) the hook and
+Draft. Open questions with recommended answers in the hand-off. Build items: (1) `changeFromChat` and the `callerAgent` TTY rule, (2) the hook and
 its guards, (3) skills text and the old tests.
