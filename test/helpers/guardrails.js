@@ -12,8 +12,8 @@ const { put } = require("./ship");
 const FIRST_LINE = "reviewed é";
 
 /** story #1 with its hand-off; an auto-ship attempt logs a line and starts nothing */
-function rounding(t) {
-  const p = approving(t);
+function rounding(t, options) { // options: { template } as approving takes it (#966)
+  const p = approving(t, options);
   p.env.TRICKSTER_AUTO_SHIP_EXEC = path.join(p.dir, "no such node é", "node.exe");
   let count = 0;
   p.head = () => gitIn(p.wt, "rev-parse", "HEAD").trim();
