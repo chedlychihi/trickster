@@ -1,33 +1,41 @@
 <!-- template: spec v4 -->
 # Lane approval in chat (#972)
 
-Goal: the owner approves all changed lane commands with one chat reply.
+Goal: the owner reads all changed lane commands together and approves them with one chat reply.
 
 ## Root cause
-A changed command needs `trickster approve <lane>` per lane, each behind an Allow prompt
-(`scripts/lanes/approve-cli.js`). The stop text of `scripts/lanes/unapproved.js` asks for one command per lane.
+The stop text offers one `approve <lane>` per lane, so the owner cannot read all commands together and answer in
+chat. `approve --all` also approves lanes never listed.
 
 ## Behaviour
-1. `trickster approve --show` prints every unapproved command of this checkout at once (lane, command, testGlob,
-   env.pass) and saves that list in the clone's trust folder. The session puts the list in chat.
-2. A whole owner message "approve lanes" records every command of the saved list. A hook reads it, as
-   `look-ok-chat.js` does: not an agent frame, no `agent_id`, nothing else in the message.
-3. The hook answers with the lanes and commands it approved, then drops the list. With no saved list it records
-   nothing and says to show first.
-4. Only what was shown is approved: approval is keyed on the exact command, so a command changed after the list was
-   shown, or later, asks again.
-5. Away holds it as it holds `approve` today. The typed commands and `--all` stay.
+1. `trickster lanes --unapproved` (outside `approve`, so no Allow prompt) takes `laneRows` filtered by `refusal`,
+   saves command, testGlob and env.pass in `<trust>/lanes-shown.json`, and prints per lane `- <name>: <command>`
+   (testGlob and env.pass when set), then `Reply "approve lanes" within 1 hour to approve all <n> commands.` A refusal
+   no record can fix is listed as `Not approvable by reply: <name>: <why>`. A hidden-mark command saves nothing.
+2. A whole owner message `approve lanes` or `approved` records the saved list, read by a hook as in
+   `look-ok-chat.js`. It answers `Approved <n> lane commands: <name> runs <command>; ...` and drops the list.
+3. It records nothing and says so: `Nothing approved: no shown list. Run trickster lanes --unapproved first.` (only
+   for "approve lanes"; "approved" with no list is silent), `... the shown list is older than 1 hour. Show it again.`,
+   `... the shown list was replaced by another one. Show it again.` (a second show, different, still unanswered).
+4. A partial save: `Approved <k> of <n>: <name> was not saved (<reason>). Show again.`
+5. Only shown commands are approved: a command changed later asks again. Away holds the record, not the show. It
+   works from a base checkout.
+6. `fact-guard` refuses any shell call naming `lane-ok-chat`, main session included; `*trickster* hook lane-ok*`
+   joins the ask rules. The list file joins DENY, `trustFile` and trust-guard's names.
+
+Threat model: a sloppy or over-eager agent; classes: fed hook input, edited list file, agent frame, scheduled prompt,
+stale or swapped list.
 
 ## Use cases
 - A branch changes three lane commands; the owner reads them together and replies once → Spec value 1
-- An agent's report or a task notice says "approve lanes" → Spec value 2
+- An agent's report, a fed hook call or a task notice says "approved" → Spec value 2
 - A command changes after the owner's reply → Spec value 3
 
 ## User journeys
 First and daily:
 - show, the list in chat, "approve lanes", the next check runs the lanes. → test: lane-approval-chat
 Failure and recovery:
-- "approve lanes" with no list shown records nothing and says why. → test: lane-approval-chat
+- a stale, replaced or missing list records nothing and says why. → test: lane-approval-chat
 Another person or machine:
 - approvals and the list stay in each clone's trust folder. → test: lane-approval-chat
 Leaving and off:
@@ -39,19 +47,20 @@ Leaving and off:
 3. A command not in the shown list, or changed since, is not approved.
 
 ## Touches
-scripts/lanes/approve-cli.js, scripts/lanes/unapproved.js, a new scripts/hooks/lane-ok-chat.js, hooks/hooks.json,
-scripts/hooks/trust-guard.js (if the list's file is not covered), skills/ship-a-branch/SKILL.md,
-skills/setup/SKILL.md, test/, the test lane in trickster.config.json
-
-**Reuse:** `look-ok-chat.js`, `notTheUser`, `unapprovedLanes`, `record` (scripts/lanes/approval.js), `hooks/pinned.js`.
+**Files and callers:** bin/trickster.js (verb, usage), scripts/lanes/approve-cli.js, unapproved.js, a new
+scripts/hooks/lane-ok-chat.js, hooks/hooks.json, scripts/hooks/fact-guard.js, trust-guard.js,
+scripts/install/plugin-settings.js, docs/checks.md, skills ship-a-branch, setup, update.
+**Old tests:** test/phase1-hooks.test.js (the UserPromptSubmit list), test/setup-install-deny.test.js.
+**Lanes:** the new test joins lane `unit`; old ones select `unit` and `install`. **Build items:** 3.
+**In flight:** #970 shares files (docs/specs/faster-changes.md).
+**Reuse:** `look-ok-chat.js`, `notTheUser`, `laneRows`, `refusal`, `record`, `hooks/pinned.js`.
 
 ## Alternatives and non-goals
-Recording whatever is unapproved at reply time: rejected, it approves commands the owner never saw. Non-goals:
-splitting lanes, changing the Allow prompt of `approve`, agents approving anything.
+Recording whatever is unapproved at reply time: rejected, it approves unseen commands. Non-goals: splitting lanes,
+changing `approve`, agents approving anything.
 
 ## Design probe
-Uncovered: the session could relay the list wrongly in chat (the hook's answer repeats the true commands); a script
-feeding the hook a fake input, the same limit as Look OK.
+Uncovered: the session could relay the list wrongly (the hook's answer repeats the true commands).
 General form: an owner yes in chat is bound to a saved record of what was asked.
 Wins: one reply for many lanes.
 Cost: one more hook on each prompt, silent unless the words match.
@@ -61,14 +70,23 @@ Changeability: the accepted words are one pattern.
 Next trickster version; no config or state format change, the approvals file is as today.
 
 ## Contract
-`trickster approve --show`; the chat words `approve lanes`.
+`trickster lanes --unapproved`; the chat words `approve lanes`, `approved`.
 
 ## Test plan
-Journey lane-approval-chat (`test/journeys/lane-approval-chat.test.js`): show then reply approves all shown; an agent
-frame, an `agent_id`, extra words, no list and a changed command approve nothing.
+Journey lane-approval-chat (`test/journeys/lane-approval-chat.test.js`): show then each word approves all shown; agent
+frame, `agent_id`, extra words, a shell call of the hook, an edited list file, a replaced or expired list, a changed
+command, Away and a partial save. One real run checks that a scheduled or loop prompt does not count.
+
+## Critique
+- 1 taken: the shell cannot feed the hook; threat model line; scheduled prompt checked in a real run.
+- 2 taken: the show verb is outside `approve`; Away does not hold it.
+- 3 taken: the list file is named and protected.
+- 4 taken: a replaced list is marked; the list expires in 1 hour.
+- 5 taken: `laneRows` by `refusal`, saved fields and lines given.
+- 6 taken: Touches rows filled.
+- 7 taken: test lines added, open questions settled.
+- 8 taken: the root cause names `approve --all`.
 
 ## Status
-Draft. Build items: (1) `approve --show` with the saved list, (2) the hook, (3) the stop text and skills point to it.
-Open question: the words (recommended: "approve lanes" only, never a bare "ok" or "approve").
-Open question: the typed message approves after the list was only saved, not provably shown in chat; is the hook's
-repeat of the commands enough (recommended: yes).
+Draft, critic folded in. Owner: "approved" counts too (17-12).
+Build items: (1) the show verb and saved list, (2) the hook and its guards, (3) stop text and skills.

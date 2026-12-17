@@ -8,23 +8,27 @@ Goal: the next steps are never empty or stale, and the owner keeps the last word
 steps for new stories, and without a batch there is no list at all.
 
 ## Behaviour
-1. The next steps are the owner's typed steps (`story status step`), in their order, then every open story of the
-   active tracks: track order, then the track's story order. A story already pinned is not listed twice.
-2. A finished story shows ticked until it leaves the status window, as merged track rows do.
-3. A new story of a track joins at that track's end. Nothing is stored for computed steps.
-4. An open story tagged `ship-blocker` jumps above all steps, with the line `#12 (title) blocks shipping: first`.
-5. When the planner's ranking (`rankPath`) would start elsewhere, one line suggests it. The order does not change.
-6. A long list is cut with a count. Done steps fold first, as `status-print.js` does today.
+1. The list is: open `ship-blocker` stories, then the owner's typed steps in their order, then every open story of the
+   active tracks (track order, then story order). No story is listed twice.
+2. An open story of a track is not in the Inbox, on hold or done. A main story gives one row, never one per part. A
+   story waiting on an open one comes after it. A merged one shows ticked for the status window, then leaves.
+3. A new story of a track joins at that track's end. Computed steps are not stored.
+4. A blocker in no track is included. Above the table, one line each: `#12 (title) blocks shipping: first`.
+5. One suggestion line, `Suggested first: #14 (title). Order kept.`, when the first not-started step is not the first
+   not-in-progress entry of the planner's path (`rankPath`). Otherwise nothing.
+6. The status text and `/api/plan` show at most 12 open steps, then `+N more`. The band's done/all counts every step.
+7. Typed steps need no batch: `step add` works without one, and a batch change or `batch done` keeps them.
+8. The table and the dashboard's goal are printed with no batch, headed "Next steps". The dashboard looks as today.
 
 ## Use cases
 - A new story is filed in a track and shows in the next steps with no command → Spec value 1
-- The owner pins one story on top and it stays there → Spec value 2
+- The owner pins one story on top and it stays there after the batch ends → Spec value 2
 - A broken check gets a story that must go first → Spec value 3
 - The planner would order differently → Spec value 4
 
 ## User journeys
 First and daily:
-- the status lists the steps from the tracks; a merge ticks one. → test: plan-computed
+- the status lists the steps from the tracks with no batch; a merge ticks one. → test: plan-computed
 Failure and recovery:
 - plan.json does not parse; the status says so and shows the batch's stories as today. → test: plan-computed
 Another person or machine:
@@ -34,40 +38,54 @@ none: the computed list has no switch.
 
 ## Spec values
 1. The steps come from the open stories of the active tracks, in order, with no typing and no batch.
-2. Typed steps sit on top in the owner's order.
+2. Typed steps sit on top of the computed ones in the owner's order.
 3. A `ship-blocker` story is first and the status says why.
 4. A reorder is only a suggestion line; nothing is moved or written.
 
 ## Touches
-scripts/story/goal-steps.js, scripts/story/status.js, scripts/story/status-print.js, scripts/dashboard/status-band.js,
-test/
-
-**Reuse:** `openSteps` and `stepRow` (goal-steps.js), `activeOf` and `cleanTracks` (tracks.js), `rankPath` (planner.js).
+**Files and callers:** `openSteps`, `STEPS.add` (scripts/story/goal-steps.js); `write`, which drops another batch's
+steps (scripts/story/tracks.js); `statusModel`, `specStories` (status.js); status-print.js; batch done (cli);
+scripts/dashboard/status-band.js (`/api/plan`).
+**Old tests:** test/status-goal.test.js, test/status-view.test.js, test/journeys/scope-lock.test.js,
+test/journeys/workflow-map.test.js, test/dashboard/new-data-fields.test.js.
+**Lanes:** the new test joins lane `story`; the old ones select `story` and `dashboard`.
+**Build items:** 3. **In flight:** none found.
+**Reuse:** `stepRow` (goal-steps.js), `activeOf` and `cleanTracks` (tracks.js), `rankPath` (planner.js).
 
 ## Alternatives and non-goals
-Writing computed steps into plan.json: rejected, they go stale. Auto-reorder by gain: rejected by the owner.
-Non-goals: changing `story plan --path`, the batch or the track verbs; listing stories that are in no track.
+Writing computed steps into plan.json: rejected, they go stale. Auto-reorder: rejected by the owner.
+Non-goals: changing `story plan --path` or the track verbs; listing stories that are in no track, blockers aside.
 
 ## Design probe
-Uncovered: stories in no track stay in the "no track" rows; Inbox and on-hold stories are not steps.
+Uncovered: stories in no track stay in the "no track" rows.
 General form: the view derives the list; only the owner's choices are stored.
 Wins: always current, nothing to maintain.
 Cost: the status runs the ranking once for the suggestion line.
 Changeability: one function builds the rows.
 
 ## Rollout
-Next trickster version; no state change, no migration.
+Next trickster version; the plan.json format is unchanged, no migration.
 
 ## Contract
 The status model's `goal.steps`: computed rows have `n: null`; the step verbs act on numbered (typed) rows only.
 
 ## Test plan
-Journey plan-computed (`test/journeys/plan-computed.test.js`): tracks fill the steps, pins stay on top, a done story
-ticks, a new one joins at the end, a blocker jumps with its line, the suggestion changes nothing, the cut is counted.
+Journey plan-computed (`test/journeys/plan-computed.test.js`): with no batch the tracks fill the steps; main story
+once; a waiting story after its wait; blocker, pins, computed in order; untracked blocker; pins survive batch done;
+the suggestion line and its silence; 12 then "+N more"; done/all.
+
+## Critique
+- taken: the table and dashboard goal print without a batch.
+- taken: loose batch stories are appended after the track rows.
+- taken: "open story of a track" is defined.
+- taken: order is blockers, pins, computed; untracked blockers included, one line each.
+- taken: the suggestion line and its trigger are given exactly.
+- taken: cut at 12 open steps with "+N more"; the band states done/all.
+- taken: pins without a batch, with the goal-steps.js, tracks.js and batch done changes.
+- taken: the dashboard's look is unchanged, and said so.
+- taken: the old tests and the new test's lane are named.
 
 ## Status
-Draft. Build items: (1) computed rows under the pins, (2) blocker and suggestion lines, (3) count on the cut list in
-the status text and dashboard band.
-Open question: do typed steps still need a batch to be stored (recommended: no, pins survive a batch change).
-Open question: does a `ship-blocker` story outside every track still jump to the front (recommended: yes).
-Open question: the cut length (recommended: 12 open steps, then "+N more").
+Draft, critic folded in. Owner: cut at 12 (17-12).
+Build items: (1) computed rows and pins without a batch, (2) blocker and suggestion lines, (3) the cut and counts.
+Open question: a batch story in no track is listed after the track rows; dropped at batch done (recommended: yes).
