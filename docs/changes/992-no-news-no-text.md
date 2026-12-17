@@ -1,1 +1,0 @@
-- A notice with no news gets no reply text at all, instead of a "." (#992).
