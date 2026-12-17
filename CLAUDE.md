@@ -37,7 +37,7 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependen
 ## Features: spec first, tests first
 
 - A new feature or behaviour change: a spec Q&A (question tool, never a wall of text), the spec updated, then the
-  failing tests as the branch's first commit (`Tests first: …`, verified failing), then the code.
+  failing tests as the branch's first `Tests first: …` commit (verified failing; a spec commit may precede it), before any code.
 - A bug fix: a short spec, one Q&A round, then its failing regression test.
 - How we work (screens, real runs, reviews, issues, agents): the team playbook `docs/rules/team-playbook.md`; the
   owner's own workflow: `docs/rules/owner-playbook.md`.

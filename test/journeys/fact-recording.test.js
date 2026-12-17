@@ -100,3 +100,17 @@ test("a test-writer's line with failing=0 is refused and says failing=0", { time
   assert.equal(p.factsOf("tests-written").length, 0);
   assert.match(texts(p), /failing=0/);
 });
+
+test("a spec commit before the Tests first commit is fine: the fact names the Tests first commit and is recorded (#1012)", { timeout: 180000 }, (t) => {
+  const p = gating(t);
+  const [, sha] = branchOf(p, "feature/t", [["docs/specs/cart.md", "Spec: cart"], ["A/first.test.js", "Tests first: cart (failing)"]]);
+  written(p, "feature/t", `branch=feature/t commit=${sha} failing=2`);
+  assert.equal(p.factsOf("tests-written").length, 1, texts(p));
+});
+
+test("a Tests first commit after the first code commit is still refused (#1012 guard)", { timeout: 180000 }, (t) => {
+  const p = gating(t);
+  const [, sha] = branchOf(p, "feature/t", [["src/cart.js", "Cart code"], ["A/first.test.js", "Tests first: cart (failing)"]]);
+  written(p, "feature/t", `branch=feature/t commit=${sha} failing=2`);
+  assert.equal(p.factsOf("tests-written").length, 0);
+});
