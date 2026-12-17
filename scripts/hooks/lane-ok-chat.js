@@ -6,7 +6,6 @@
 // Tests: test/journeys/lane-approval-chat*.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { notTheUser } = require("../lib/not-the-user");
 
 const WORDS = /^(approve lanes|approved)$/i;
 const NO_LIST = "Nothing approved: no shown list. Run trickster lanes --unapproved first.";
@@ -51,21 +50,5 @@ function answer(top, words, now) {
   return `Approved ${total} lane commands: ${list.lanes.map((lane) => `${lane.name} runs ${lane.command}`).join("; ")}`;
 }
 
-function main() {
-  let payload;
-  try { payload = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; } // unreadable input: never block the prompt
-  if (typeof payload?.prompt !== "string" || notTheUser(payload.prompt) || payload.agent_id) return 0;
-  const words = wordsOf(payload.prompt);
-  if (!words) return 0;
-  let line = null;
-  try {
-    const { git } = require("../ship/context");
-    const top = path.resolve(git(process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd(), "rev-parse", "--show-toplevel"));
-    line = answer(top, words, new Date());
-  } catch (error) { line = `Lane approval not recorded: ${String(error.message).split("\n")[0].slice(0, 160)}`; }
-  if (line) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: line } }));
-  return 0;
-}
-
-if (require.main === module) process.exitCode = main();
+if (require.main === module) process.exitCode = require("../lib/chat-hook").chatMain(wordsOf, answer, "Lane approval not recorded");
 module.exports = { wordsOf };

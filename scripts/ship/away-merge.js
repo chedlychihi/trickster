@@ -20,7 +20,7 @@ function hold(ctx, gate, kind) {
   if (!held || !away(ctx)) return held;
   const mode = gate.config.work?.awayMerge;
   if (!["any", "train"].includes(mode) || (mode === "train" && kind === "single")) return held;
-  if (require("../lib/switches").get(ctx.root, "autoMerge").value !== "on") return `Away merges only with the autoMerge switch on (the owner's switch, set in a plain terminal). ${held}`;
+  if (require("../lib/switches").get(ctx.root, "autoMerge").value !== "on") return `Away merges only with the autoMerge switch on (the owner's switch: type "auto merge on" in chat, or run trickster switch in your own terminal). ${held}`;
   if (agent(ctx)) return "Away's merges are the main conversation's: a subagent never merges while away";
   return null;
 }

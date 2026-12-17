@@ -214,9 +214,9 @@ function main(argv) {
   if (command === "verdict") return require("../scripts/story/verdict").main(rest);
   if (command === "changelog") return require("../scripts/story/changelog").main(rest);
   if (command === "references") return require("../scripts/references/cli").main(rest);
-  if (command === "switch") return require("../scripts/switch/cli").main(rest);
-  if (command === "profile") return require("../scripts/profile/cli").main(rest);
-  if (command === "work") return require("../scripts/work/cli").main(rest);
+  const isTTY = !!(process.stdin.isTTY && process.stdout.isTTY); if (command === "switch") return require("../scripts/switch/cli").main(rest, { isTTY }); // #998: isTTY = the owner's own terminal, for the verbs that refuse an agent
+  if (command === "profile") return require("../scripts/profile/cli").main(rest, { isTTY });
+  if (command === "work") return require("../scripts/work/cli").main(rest, { isTTY });
   if (command === "codex") return require("../scripts/codex/cli").main(rest);
   if (command === "import") return require("../scripts/import/cli").main(rest);
   if (command === "check") return require("../scripts/lanes/check").main(rest);

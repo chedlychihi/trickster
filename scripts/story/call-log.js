@@ -81,7 +81,8 @@ const claimOf = (dir, call) => path.join(dir, "verdict-claims", Date.parse(call.
 const agentOf = (call) => (typeof call?.agent === "string" && call.agent ? call.agent : null);
 
 /** The agent behind this CLI call (its name), or null: the main conversation, a terminal, or no log; see the header */
-function callerAgent(dir, before = Date.now(), args = [], window = WINDOW_MS) {
+function callerAgent(dir, before = Date.now(), args = [], window = WINDOW_MS, isTTY = false) {
+  if (isTTY && !process.env.TRICKSTER_AGENT) return null; // #998: the owner's own terminal (the CLI passes stdin and stdout as TTY, never an env var); a TRICKSTER_AGENT mark always wins
   try {
     const calls = [];
     for (const line of fs.readFileSync(path.join(dir, FILE), "utf8").split("\n").filter(Boolean)) {
