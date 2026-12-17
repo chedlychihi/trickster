@@ -29,3 +29,55 @@ test("merge: only the merged PR's story is repaired; the story of a PR still ope
   assert.equal(stageOf(p, 1), "done");
   assert.equal(stageOf(p, 2), before, "PR 2 is open: its story is not moved");
 });
+
+// Decisions of 17-12 (the spec pass): the repair is scoped to the merged PR; a failed repair never fails the merge.
+const { read, put } = require("../helpers/ship");
+const { spawnSync } = require("node:child_process");
+const { CLI } = require("../helpers/story-mgmt");
+const mergedFacts = (p, id) => p.facts("merged").filter((fact) => String(fact.story).replace(/^[a-z]-/, "") === String(id));
+
+test("merge: a story whose different PR was merged by hand is left alone by the merge of PR 1 (the drift line names it)", { timeout: 180000 }, (t) => {
+  const p = train(t, [{}, {}], { template: tpls });
+  const prs = read(p.file);
+  prs.find((pr) => pr.number === 2).state = "MERGED";
+  put(p.dir, "github.json", JSON.stringify(prs));
+  const before = stageOf(p, 2);
+  const merged = p.run("merge", ["1"]);
+  assert.equal(merged.status, 0, say(merged));
+  assert.equal(stageOf(p, 1), "done");
+  assert.equal(stageOf(p, 2), before, "the repair reconciles only the merged PR's story");
+  assert.equal(mergedFacts(p, 2).length, 0, "no merged fact for PR 2");
+});
+
+test("merge: a repair that fails leaves the merge at exit 0 with the PR merged, and names the watcher command", { timeout: 180000 }, (t) => {
+  const p = train(t, [{}], { template: tpls });
+  const merged = p.run("merge", ["1"], { env: { ...p.env, FAKE_GH_AFTER_MERGE: "listdown" } });
+  assert.equal(merged.status, 0, say(merged));
+  assert.equal(p.states()[1], "MERGED");
+  assert.match(say(merged), /trickster story watch --once/, "the fix command is printed");
+});
+
+test("merge: a failed repair keeps the dev channel's steps after it (the tag is made)", { timeout: 240000 }, (t) => {
+  const p = train(t, [{}], { dev: true, template: tpls });
+  const merged = p.run("merge", ["1"], { env: { ...p.env, FAKE_GH_AFTER_MERGE: "listdown" } });
+  assert.equal(merged.status, 0, say(merged));
+  assert.match(say(merged), /Tagged v/, "the tag step ran after the failed repair");
+  assert.match(say(merged), /trickster story watch --once/);
+});
+
+test("merge: a refused merge keeps its exit code and refusal and prints no repair line", { timeout: 180000 }, (t) => {
+  const p = train(t, [{}], { template: tpls });
+  const refused = p.run("merge", ["1"], { env: { ...p.env, FAKE_GH_MERGE_REFUSE: "1" } }); // GitHub says CONFLICTING
+  assert.equal(refused.status, 1, say(refused));
+  assert.equal(p.states()[1], "OPEN");
+  assert.doesNotMatch(say(refused), /story watch --once/, "the repair runs only after the PR merged");
+});
+
+test("merge: a second repair of the same PR records no second merged fact", { timeout: 180000 }, (t) => {
+  const p = train(t, [{}], { template: tpls });
+  assert.equal(p.run("merge", ["1"]).status, 0);
+  assert.equal(mergedFacts(p, 1).length, 1, "one fact from the merge's own repair");
+  const again = spawnSync(process.execPath, [CLI, "story", "watch", "--once"], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: p.env });
+  assert.equal(again.status, 0, say(again));
+  assert.equal(mergedFacts(p, 1).length, 1, "the watcher adds none");
+});

@@ -22,10 +22,10 @@ const driftOf = (text) => text.split("\n").filter((line) => Object.values(KINDS)
 const lineOf = (lines, id) => lines.filter((line) => new RegExp(`#${id}\\b`).test(line));
 
 /** a project: `items` in stories.json, `tracks` [[name, ...ids]] as real tracks, `batch` ids (or none), `prs` merged PR numbers in view.json */
-function world(t, items, { tracks = [], batch = null, prs = {} } = {}) {
+function world(t, items, { tracks = [], batch = null, prs = {}, foreign = [] } = {}) {
   const p = storyProject(t);
   fs.mkdirSync(p.state, { recursive: true });
-  fs.writeFileSync(path.join(p.state, "stories.json"), JSON.stringify({ version: 3, next: items.length + 1, items, foreign: [], ...(batch ? { batch: { name: "Night é", goal: "Ship it", ids: batch, at: AT } } : {}) }, null, 2));
+  fs.writeFileSync(path.join(p.state, "stories.json"), JSON.stringify({ version: 3, next: items.length + 1, items, foreign, ...(batch ? { batch: { name: "Night é", goal: "Ship it", ids: batch, at: AT } } : {}) }, null, 2));
   const store = openStore(p.main);
   for (const words of tracks) {
     const done = T.write(store, (plan, list) => T.VERBS.add({ words, direction: "go", now: Date.now() }, plan, list));
@@ -39,7 +39,8 @@ function world(t, items, { tracks = [], batch = null, prs = {} } = {}) {
 function gaps(t) {
   return world(t, [item(1, "Loose idea é"), item(2, "General story"), item(3, "Built outside", { stage: "building", link: { branch: "feature/a-3-x" } }), item(4, "Clean story"),
     item(5, "Merged by hand", { stage: "merge", link: { pr: 101, branch: "feature/a-5-x" } })],
-  { tracks: [["General", 2], ["Speed", 4, 5]], batch: [4], prs: { 101: { state: "MERGED", branch: "feature/a-5-x" } } });
+  { tracks: [["General", 2], ["Speed", 4, 5]], batch: [4], prs: { 101: { state: "MERGED", branch: "feature/a-5-x" }, 202: { state: "MERGED", branch: "feature/b-7-x" } },
+    foreign: [{ ref: "b-7", title: "Other clone's story", pr: 202, branch: "feature/b-7-x" }] }); // a foreign entry (merged) is never judged: only store.read().items
 }
 
 test("drift: one line per gap, each naming its own story and its fix command; the clean story has none", { timeout: 180000 }, (t) => {
@@ -56,6 +57,8 @@ test("drift: one line per gap, each naming its own story and its fix command; th
   assert.match(merged[0], KINDS["merged, not done"]);
   assert.match(merged[0], /trickster story watch --once/, "merged, not done: the watcher");
   assert.equal(lineOf(lines, 4).length, 0, "the story in a track and in the batch is not a gap");
+  assert.doesNotMatch(merged[0], KINDS["outside the batch"], "#5 is also outside the batch [4]: merged wins, one line");
+  assert.equal(lines.filter((line) => /b-7|#7\b|Other clone/.test(line)).length, 0, "a foreign clone's story is not judged");
 });
 
 test("drift: zero lines is the normal case", { timeout: 180000 }, (t) => {
@@ -69,12 +72,15 @@ test("drift: with no batch open the work outside it still shows one drift line (
   assert.equal(lines.length, 1, lines.join("\n"));
   assert.match(lines[0], /#1\b/);
   assert.match(lines[0], KINDS["outside the batch"]);
+  assert.match(lines[0], /trickster story batch set \S.* 1\b/, "no batch open: `batch add` is refused there, so the fix opens one with `batch set <name> <id>`");
+  assert.doesNotMatch(lines[0], /batch add/);
 });
 
 test("drift: the dashboard's Needs-you strip and the status text read one source: the same ids and the same fix commands", { timeout: 180000 }, (t) => {
   const p = gaps(t), lines = driftOf(p.text());
   const rows = needsList(readState(p.main)).filter((row) => row.kind === "drift");
-  assert.deepEqual(rows.map((row) => row.id).sort(), [1, 2, 3, 5], "an id in one and not the other is a drift");
+  assert.deepEqual(rows.map((row) => row.id).sort(), [1, 2, 3, 5], "an id in one and not the other is a drift; the foreign story is on neither");
+  assert.equal(needsList(readState(p.main)).filter((row) => row.id === 5).length, 1, "merged, not done is listed once: the drift row replaces needs.js's merge row");
   for (const row of rows) {
     const found = lineOf(lines, row.id);
     assert.equal(found.length, 1);
