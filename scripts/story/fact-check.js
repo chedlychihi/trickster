@@ -11,16 +11,16 @@ function briefBranch(ctx, id, role) {
   return facts.findLast((one) => one.kind === "agent-started" && parseRef(one.story)?.id === id && one.data?.role === role && one.data?.branch)?.data.branch || null;
 }
 
-/** `tests-written`: the branch exists, the line's commit is its first own commit, that commit is a Tests first: one, failing > 0 → { why, ask } or {} */
+/** `tests-written`: the branch exists, the line's commit is its first Tests first: commit (before any code), failing > 0 → { why, ask } or {} */
 function testsProblem(ctx, { branch, commit, failing }) {
   const { headOf } = require("../hooks/review-gate");
   const { branchCommits, testsFirst } = require("../checks/feature-tests");
   const bad = (why) => ({ why, ask: `${why}; send the line again for the branch's first Tests first: commit with failing=<n> above 0, or report BLOCKED without the fact line` });
   if (!headOf(ctx, branch)) return { why: `branch ${branch} not found`, ask: null }; // gone or force-pushed: no line fixes it
   const commits = branchCommits(ctx.root, ctx.store, branch).filter((one) => !one.merge);
-  const first = commits[0];
-  if (!first || !first.hash.startsWith(commit.toLowerCase())) return bad(`commit ${commit.slice(0, 9)} is not the first commit (${(first?.hash || "none").slice(0, 9)}) of ${branch}`);
-  if (!testsFirst(commits, ctx.store.config).tests.includes(first)) return bad(`first commit "${first.subject}" is not Tests first:`);
+  const first = testsFirst(commits, ctx.store.config).tests[0]; // before any code commit; a spec or docs commit may precede it (#1012)
+  if (!first) return bad(`first commit "${commits[0]?.subject ?? "none"}" is not Tests first:`);
+  if (!first.hash.startsWith(commit.toLowerCase())) return bad(`commit ${commit.slice(0, 9)} is not the first commit (${first.hash.slice(0, 9)}) of ${branch}`);
   return failing > 0 ? {} : bad("failing=0: the tests must fail before the code exists");
 }
 
