@@ -11,100 +11,104 @@ the rest of a split spec was filed by hand as flat stories (#987, #989): the rel
 line, no parts, no target pictures. `story set <id> --parent <id>` refuses a child under a Done parent (`rules.js`). The
 model for parts exists: a main story with child stories (`links.js`, `mains.js`; the board shows "parts 32/40 merged",
 `status.js`, #404). Nothing connects a spec to it, and no command reopens a Done story (`undoStory` has no caller but
-list-notes).
+list-notes). Also: `stageOf` (`stages.js`) derives Done from the parent's own merged PR; `ruleFor` checks only a save, so
+a merge does not wait for open children, and `groupStage` has no caller.
 
 ## Behaviour
-1. `trickster story spec-ready <id> --agreed` on a spec whose `## Parts` table has 2 or more rows creates one child story
-   per row after the first, once the `Owner:` line is written. Row A is the story's own PR; rows B, C, ... are children.
+1. `trickster story spec-ready <id> --agreed` or `--unattended` on a spec whose `## Parts` table has 2 or more rows
+   creates one child story per row after the first, after the `Owner:` line is written. `--still-right` and `--changes`
+   create nothing. Row A is the story's own PR; rows B, C, ... are children.
 2. A child: title `<short parent title>, part B: <concern>`, parent = the story, a detail text with the spec path, the
    part's Touches (its own list when the row has one, else the spec's) and the spec's `Targets:` pictures.
-   A marker line `Part: <spec file> B` in the text makes a second run create nothing twice.
-3. The parent becomes a main story and stays open. The board and `story list` show "parts n/m merged" until every child
-   is Done (`groupStage`); it turns Done after the last one.
-4. A child's PR ships with `trickster ship --story <child>`; one story, one PR holds (`samePr`).
-5. `trickster ship --story <parent>` ships the parent's own PR (part A). Its merge does not close the parent while a child
-   is open (`ruleFor`: "sub-story still open"); the output says `parts 1/3 merged, open: #12, #13` and exits 0.
-6. A one-part spec, or no table: unchanged, nothing created.
-7. A spec edited after the children exist: a new row gets a child, a removed row is listed in the output and left alone.
-   Nothing is deleted.
-8. The existing split: `trickster story reopen <id> "<why>"` (new; wraps `undoStory`, which counts `reopened` for the
-   retro) opens a Done story again. Main conversation only: a subagent is refused with the #376 text. For #973 and #965:
-   reopen each, then `story set 987 --parent 973` and `story set 989 --parent 965` (a home: main conversation only,
-   `homeRefusal`), then give each child the spec path and pictures in its text. No agent may do these steps; the
-   orchestrator asks the owner, who runs or approves them.
+3. The marker is the line `Part: <spec path> B` in the child's text; a second run finds it and creates nothing. After a
+   spec rename the run matches by parent plus letter, so nothing is made twice.
+4. The write: in one atomic save the parent gets `level: "main"` and the children are added. A parent counts against the
+   cap of 7 mains only as before (it is not a new main). A parent that is itself a child is refused, nothing written:
+   `#12 is a sub-story of #5: one level only, a part spec belongs on the main story`.
+5. A parent's stage: its own until part A merges, then `groupStage` of the children (Done only when all are). One
+   function, `stageWithParts`, in the new file, used where the list is at hand; a merge records the PR on the parent
+   but no resolution while a child is open. The board shows "parts n/m merged" (`status.js`).
+6. `trickster ship --story <child>` ships a child. `ship --story <parent>` with an open child ships part A, prints
+   `parts 1/3 merged, open: #12, #13` and exits 0; the parent is not Done (Behaviour 5).
+7. A one-part spec, or no table: unchanged, nothing created. A spec edited later: a new row gets a child, a removed row
+   is listed in the output and its child left alone (the owner retires it). Nothing is deleted.
+8. `trickster story reopen <id> "<why>"` (new, in a new file `scripts/story/reopen.js`; cli.js and stories.js are at
+   256 lines and only gain one dispatch line each) opens a Done story: it wraps `undoStory` (counts `reopened` for the
+   retro), keeps the old PR link, and sets `level: "main"` when the story gets children. Main conversation only: a
+   subagent is refused with the #376 text. For #973 and #965: reopen each (both become main, old PR link kept), then
+   `story set 987 --parent 973` and `story set 989 --parent 965` (a home: main conversation only), then give each child
+   the spec path and pictures in its text. No agent does these steps; the orchestrator asks the owner.
 
 ## Use cases
-- A 3-row spec is agreed: two children appear, with their text. -> Spec value 1
-- `spec-ready --agreed` runs twice: no third child. -> Spec value 2
+- A 3-row spec is agreed: two children appear. -> Spec value 1
+- Part A merges with a child open: the parent stays open. -> Spec value 2
 
 ## User journeys
 First and daily:
-- an agreed 2-row spec: one child, "parts 0/1 merged" on the parent; the child ships, "parts 1/1". -> test: parts-as-stories
+- an agreed 2-row spec: one child, "parts 0/1 merged"; part A merges, parent shows the child's stage; the child ships,
+  parent Done. -> test: parts-as-stories
 Failure and recovery:
-- the story list cannot be written: nothing is half-created (one atomic change). -> test: parts-as-stories
-- `reopen` from a subagent: refused, nothing changed. -> test: parts-as-stories
+- the list cannot be written: nothing half-created. -> test: parts-as-stories
+- `reopen` from a subagent: refused. `ship --story <parent>` with an open child: exit 0, parts line. -> test: parts-as-stories
 Another person or machine:
-- a clone that reads the list after the pull shows the same children; no setup. -> test: parts-as-stories
+- a clone reading the list after the pull shows the same children; no setup. -> test: parts-as-stories
 Leaving and off:
-- a one-part spec creates nothing; a story with no spec is unchanged. -> test: parts-as-stories
+- a one-part spec, `--still-right`, `--changes`, a removed parent or a spec of a child: nothing created. -> test: parts-as-stories
 
 ## Spec values
-1. `--agreed` on a spec with 2 or more parts creates one child per part after the first, titled and filled as in
-   Behaviour 2, parent set.
-2. A second run, or a spec edited with the same rows, creates nothing.
-3. The parent stays open while a child is open and shows "parts n/m merged".
-4. `story reopen` exists, counts the reopening, and is refused for an agent.
+1. `--agreed` and `--unattended` on a spec with 2 or more parts create one child per part after the first, titled and
+   filled as in Behaviour 2, parent set; a second run, or the same rows, creates nothing.
+2. A parent with parts is Done only when its own PR and every child are Done, and shows "parts n/m merged".
+3. `story reopen` exists, counts the reopening, keeps the PR link and is refused for an agent.
 
 ## Touches
-scripts/story/spec-agree.js, a new scripts/story/spec-parts.js, scripts/story/ready-check.js (`partsOf` also returns the
-concern), scripts/story/cli.js, scripts/story/stories.js, scripts/ship/ (the parent's message), docs/rules/team-playbook.md,
-test/
+scripts/story/spec-agree.js, a new scripts/story/spec-parts.js, a new scripts/story/reopen.js, scripts/story/stages.js,
+scripts/story/ready-check.js (`partsOf` also returns the concern), scripts/story/cli.js (one dispatch line),
+scripts/story/stories.js (one export), scripts/ship/ (the parent's message), docs/rules/team-playbook.md, test/
 
-**Reuse:** `partsOf` (ready-check.js), `addStory` and `checkParent` (stories.js, links.js), `groupStage`, `undoStory`,
-`homeRefusal` (triage-pass.js), `shortOf`, the parts line of `status.js`, the spec reader of `spec-ready.js`.
-
-The story panel is unchanged (children and "parts n/m merged" as for #404); the child's text holds the picture paths.
+**Reuse:** `partsOf`, `addStory`, `checkParent`, `groupStage`, `undoStory`, `homeRefusal` (triage-pass.js), `shortOf`,
+the parts line of `status.js`. The story panel is unchanged (children and "parts n/m merged" as for #404).
 
 ## Alternatives and non-goals
-A new "part" concept next to child stories: rejected, one exists. Creating children when the spec is drafted: rejected, a
-spec that changes in the Q&A leaves orphans. Non-goals: a dashboard reopen button; migrating older flat stories.
+A second "part" concept, children at draft time (orphans after the Q&A): rejected. Non-goals: a dashboard reopen button.
 
 ## Design probe
-Uncovered: a parent with no PR yet; a part changed after its child started (the child keeps its text); a spec of a
-story that is itself a child (refused, one level only).
+Uncovered: a parent with no PR yet; a part changed after its child started (the child keeps its text).
 General form: a plan written in a spec becomes the stories that carry it, by one command at the agreed point.
-Wins: each part has its own text, pictures, PR and place on the board; a Done parent can no longer hide open parts.
-Cost: one new command; a reopened story counts in the retro.
-Changeability: the row-to-child mapping lives in one file.
+Wins: each part has its own text, PR and board place.
+Cost: one new command.
+Changeability: one mapping file.
 
 ## Rollout
-Next trickster version. No format change: `parent`, `level` and `details` exist. #987 and #989 are moved by hand (Behaviour 8).
+Next trickster version; no format change. #987 and #989 move by hand (Behaviour 8).
 
 ## Contract
-CLI: `trickster story reopen <id> "<why>"`. `spec-ready --agreed` prints `parts: created #12, #13` or `parts: none new`.
+CLI: `story reopen <id> "<why>"`; `spec-ready --agreed` prints `parts: created #12, #13` or `parts: none new`.
 
 ## Test plan
-Journey parts-as-stories (`test/journeys/parts-as-stories.test.js`): a 3-row spec, `--agreed`, two children with title,
-text, marker and parent; a second run; a 1-row spec; a failing write; "parts n/m merged" and the parent's Done after the
-last child; `reopen` from a subagent refused.
-Rule tests (`test/story/story-reopen.test.js`): reopen counts, refuses a not-Done story and an agent; `partsOf` concern.
+Journey parts-as-stories (`test/journeys/parts-as-stories.test.js`): a 3-row spec with both flags, children with title,
+text, marker and parent; a second run; a renamed spec; a removed row; a 1-row spec; `--still-right`; a spec on a child
+(refused text); a failing write; the stage before and after part A merges; `ship --story <parent>` with an open child
+(exit 0, parts line); reopen refused for a subagent, old PR link kept.
+Rule tests (`test/story/story-reopen.test.js`): reopen counts and refuses a not-Done story; `partsOf` concern.
 
 ## Parts
 | Part | One concern | Build items |
 |------|-------------|-------------|
 | A | `story reopen` and `partsOf` concern | 2 |
 | B | children made by `spec-ready --agreed` | 3 |
-| C | the parent's ship message and playbook text | 2 |
-
-## Open questions
-- Open question: does row A stay on the parent, or do all rows become children? (recommended: row A stays on the parent;
-  a story with its own PR keeps it, children start at B, as the title "part B" says)
-- Open question: is a parent with its own PR promoted to main on its first child, or must the owner pick? (recommended:
-  promoted automatically, not counted as a new main against the cap of 7)
-- Open question: should a removed spec row retire its child? (recommended: no, list it, the owner retires it)
+| C | the parent's stage, ship message and playbook text | 3 |
 
 ## Critique
-Not run yet: the critic reads this before the Q&A (rule `feature-spec`).
+- 1 taken: children made in `--agreed` and `--unattended` only, never `--still-right` or `--changes`.
+- 2 taken: `story reopen` in a new file; cli.js and stories.js (256 lines) get one line each.
+- 3 taken: a parent shows its own stage until part A merges, then the children's; tested.
+- 4 taken: `level: "main"` in the same atomic save as the children, refusal text for a child parent, cap 7 unchanged.
+- 5 taken: checked: `stageOf` derives Done from a merged PR and `ruleFor` runs only on saves, so a merge was not held;
+  Behaviour 5 changes the derivation; `ship --story <parent>` tested for exit 0 and the parts line.
+- 6 taken: #973 and #965 keep their old PR link and become main on reopen.
+- 7 taken: marker keyed by spec path plus letter, rename rule stated, a removed parent tested.
+Open questions taken as recommended: row A stays on the parent; auto-promotion to main; a removed row keeps its child.
 
 ## Status
-Drafted 17-12 (owner's note on #989). Next: critic, Q&A, tests first.
+Drafted 17-12 (owner's note on #989); critic's 7 findings taken. Next: Q&A, tests first.
