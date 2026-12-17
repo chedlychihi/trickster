@@ -1,4 +1,4 @@
-// `trickster check --plan [--all]` (docs/specs/parallel-ci-jobs.md, value 3): the one place the CI lane list is made.
+// `trickster check --plan [--all]` (value 3): the one place the CI lane list is made.
 // Prints `lanes=["a","b"]` (the $GITHUB_OUTPUT format); runs no lane, writes no state. It runs the cheap gates (secret
 // scan, tests-first, rule churn) as the one-job form does, so a red gate makes the plan, and with it every result job, red.
 // Refusals throw.

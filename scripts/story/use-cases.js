@@ -1,4 +1,4 @@
-// The `## Use cases` and `## User journeys` sections of a spec v4 (docs/specs/spec-use-cases.md, story #896, values 2, 3, 12).
+// The `## Use cases` and `## User journeys` sections of a spec v4 (story #896, values 2, 3, 12).
 // Pure: text in, one problem line each out; the labelled reader is probe-section.js. Tests: test/unit/spec-use-cases.test.js.
 const { readSection, bodyOf, visible } = require("./probe-section");
 

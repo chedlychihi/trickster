@@ -1,4 +1,4 @@
-// The draft read gate (docs/specs/draft-way.md, value 7, story #938): `story spec-ready --agreed|--unattended` refuses a screen story (its
+// The draft read gate (value 7, story #938): `story spec-ready --agreed|--unattended` refuses a screen story (its
 // spec has a `Targets:` line) whose pictures no ux-reviewer read. The story's newest APPROVED ux-reviewer verdict, else the spec's
 // `Draft read: ux-reviewer <dd-mm> at <sha>` line (it works on a computer that never saw the verdict), must name a commit of the
 // branch that holds every picture with the head's content (compared by blob id). `ui.uxReviewer` off: no check. A spec with an

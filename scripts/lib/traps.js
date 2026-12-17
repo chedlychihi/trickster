@@ -1,4 +1,4 @@
-// Agent-trap lines (docs/specs/switch-part-d.md, value 2): `trickster traps add "<line>"` queues one line in
+// Agent-trap lines (value 2): `trickster traps add "<line>"` queues one line in
 // <state>/traps-pending.jsonl; `trickster traps flush [--batch]` writes the queue to the config's `traps.file` under
 // "## Collected" on the branch docs/traps (its own worktree), commits, pushes it and prints the ship line. The PR and the
 // merge are `trickster ship` and the merge gate, never the flush. The state folder is writable by agents: the queue is

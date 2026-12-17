@@ -1,4 +1,4 @@
-// Shell gate lost-worktree (#919, docs/specs/own-cleanup.md value 6): a worktree that lost its `.git` file looks normal, but git there works on the
+// Shell gate lost-worktree (#919 value 6): a worktree that lost its `.git` file looks normal, but git there works on the
 // repository around it (for a worktree inside the project: the main folder). The gate refuses the git words that change a repository when the folder
 // a command works in (the session's folder, a `cd <folder> &&`, `git -C <folder>`) is such a folder, and names the repair command.
 // Cost: a line without a guarded git word is one regex test, no file read, no program; with one, the main folder's .git/worktrees/*/gitdir files

@@ -1,4 +1,4 @@
-// The board sweep (docs/specs/board-sweep.md, story #283): one pass over the list that proposes every triage exit, every
+// The board sweep (story #283): one pass over the list that proposes every triage exit, every
 // home for buried work, the quick wins and the planner's path. Pure and read-only; `trickster story sweep` prints it and
 // `story sweep apply` (sweep-apply.js) writes what the owner accepted. Tests: test/story-sweep.test.js,
 // test/journeys/sweep.test.js.

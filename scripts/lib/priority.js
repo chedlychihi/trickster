@@ -1,4 +1,4 @@
-// Process priority for agents' own work under a profile whose `priority` is low (#813, docs/specs/work-profiles.md; before: away):
+// Process priority for agents' own work under a profile whose `priority` is low (#813; before: away):
 // a child starts below normal (Windows below-normal class, nice 10 on Unix; its children inherit it), so a game or the
 // browser stays smooth. The caller decides (the profile's priority knob); check, ship and merge lanes never use it (#281).
 // Tests: test/attended-away-rules.test.js.

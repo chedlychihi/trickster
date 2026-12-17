@@ -1,4 +1,4 @@
-// `trickster changelog join [--version <heading text>]` (#668, docs/specs/changelog-fragments.md): moves the story
+// `trickster changelog join [--version <heading text>]` (#668): moves the story
 // fragments of the changelog folder into CHANGELOG.md and deletes them. Writes the working tree only: no commit, no push.
 const fs = require("node:fs");
 const path = require("node:path");

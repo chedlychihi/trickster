@@ -1,4 +1,4 @@
-// Heavy slots follow the machine (#714, docs/specs/slots-follow-machine.md): a precheck of the usable CPUs and a short
+// Heavy slots follow the machine (#714): a precheck of the usable CPUs and a short
 // load sample decides how many heavy jobs start at once. Read only: no affinity or priority of any process is ever set.
 const fs = require("node:fs");
 const os = require("node:os");

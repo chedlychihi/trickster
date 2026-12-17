@@ -1,4 +1,4 @@
-// An owner's idea that joins a story (docs/specs/idea-joins-story.md, story #946, the third trigger of #894): what counts as an idea
+// An owner's idea that joins a story (story #946, the third trigger of #894): what counts as an idea
 // (a decision entry with the mark `--idea`), the `Idea <n>:` lines of a spec's `## Critique`, and the two sentences. Pure; spec-ready.js calls it.
 // Tests: test/journeys/idea-joins-story.test.js.
 const MAX = 100;

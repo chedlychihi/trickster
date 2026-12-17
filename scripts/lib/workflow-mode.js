@@ -1,10 +1,10 @@
-// The work profile and away (#813, docs/specs/work-profiles.md; the older modes Light / Normal / Turbo / Away, Night being
+// The work profile and away (#813; the older modes Light / Normal / Turbo / Away, Night being
 // Away's old name) and the owner (spec "Who can do what": the playbook's owner part is the owner's clone only, owner named in
 // the config's `project.owner`). The profile is this clone's `git config trickster.work`, else an old `trickster.mode` value
 // (light, normal, turbo, night), else the config's `work.default`; `currentMode` still answers "Away" or the profile's old
 // name. Away is `trickster.mode=away` (an older pinned copy reads it) and ends at `trickster.awayUntil` (an
-// ISO time: past or unreadable it reads as the default and the keys are unset, docs/specs/attended-away.md); with no
-// awayUntil it is open-ended up to min(`trickster.awayStarted`, now) + 24 h (docs/specs/one-away-mode.md, value 4).
+// ISO time: past or unreadable it reads as the default and the keys are unset); with no
+// awayUntil it is open-ended up to min(`trickster.awayStarted`, now) + 24 h (value 4).
 // Tests: test/phase2-config.test.js, test/attended-away.test.js, test/attended-away-rules.test.js, test/one-away-mode.test.js.
 const { execFileSync } = require("node:child_process");
 const { MODES } = require("./config");

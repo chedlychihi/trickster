@@ -1,4 +1,4 @@
-// #996 (docs/specs/mechanical-check.md): the cheap known reds, one table of checks. A check is the `mechanical(root, files)` function
+// #996: the cheap known reds, one table of checks. A check is the `mechanical(root, files)` function
 // a source test exports; a fifth check is one entry here plus one exported function. Prints `ok` or `red` per touched check.
 const fs = require("node:fs");
 const path = require("node:path");

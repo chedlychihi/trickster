@@ -9,22 +9,22 @@
 // A step has config and notice, or settings(raw) → raw (or both): settings repairs .claude/settings.json, run wherever
 // trickster writes it (setup, update); `trickster update` names the deny rules it removed.
 const MIGRATIONS = [{
-  // Story management (#22): steps that are notes, decisions or ideas leave the steps (docs/specs/story-management.md)
+  // Story management (#22): steps that are notes, decisions or ideas leave the steps
   to: 2,
   notice: "stories sorted: each step that was not a to-do went to its story's log; nothing was deleted",
   state: (dir) => require("../story/migrate-steps").migrateState(dir),
 }, {
-  // The dev pin (#220, docs/specs/dev-pin.md): a dev-channel config pins "dev"; a release config keeps its exact pin
+  // The dev pin (#220): a dev-channel config pins "dev"; a release config keeps its exact pin
   to: 3,
   notice: (raw) => (raw.channel === "dev" ? 'the dev channel pins "dev"; the exact version is local (.trickster/pkg/current.json)' : null),
   config: (raw) => (raw.channel === "dev" ? { ...raw, trickster: "dev" } : raw),
 }, {
-  // Self-maintaining stories (#313 part 2, docs/specs/self-maintaining-stories-parts.md): typed steps and log, 10 open steps
+  // Self-maintaining stories (#313 part 2): typed steps and log, 10 open steps
   to: 4,
   notice: "stories typed: every step and log entry has a type; stories over 10 open steps were split; nothing was deleted",
   state: (dir) => require("../story/migrate-types").migrateTypesState(dir),
 }, {
-  // The work router (#300 part 1, docs/specs/work-router-parts.md "Migration: config format 5"): the tiny route
+  // The work router (#300 part 1 "Migration: config format 5"): the tiny route
   // replaces the light path; a custom light-path limit is not carried over (the default 20)
   to: 5,
   notice: (raw) => (!Object.hasOwn(raw.prGate || {}, "lightPath") ? null : raw.prGate.lightPath === false
@@ -37,7 +37,7 @@ const MIGRATIONS = [{
   },
   state: (dir) => require("../story/route").migrateLightCards(dir),
 }, {
-  // The context warning (#384, docs/specs/session-checkpoint.md): a percent of the model's window replaces a token count
+  // The context warning (#384): a percent of the model's window replaces a token count
   to: 6,
   notice: (raw) => (Object.hasOwn(raw.handoff || {}, "warnTokens") ? "handoff.warnTokens removed: the context warning is now handoff.warnPercent of the model's window (default 40)" : null),
   config: (raw) => {
@@ -46,13 +46,13 @@ const MIGRATIONS = [{
     return { ...raw, handoff };
   },
 }, {
-  // Switch part C (#377, docs/specs/switch-part-c.md Spec values 3): a suggested tool is { name, install }
+  // Switch part C (#377 Spec values 3): a suggested tool is { name, install }
   to: 7,
   notice: (raw) => ((raw.tools?.suggested || []).some((one) => typeof one === "string") ? "tools.suggested: each name became { name } (add install to print its install command)" : null),
   config: (raw) => (Array.isArray(raw.tools?.suggested)
     ? { ...raw, tools: { ...raw.tools, suggested: raw.tools.suggested.map((one) => (typeof one === "string" ? { name: one } : one)) } } : raw),
 }, {
-  // Workflow simplification (#438, docs/specs/workflow-simplify.md, workflow-simplify-part2.md): a lane listing one folder's
+  // Workflow simplification (#438, workflow-simplify-part2.md): a lane listing one folder's
   // test files becomes a testGlob lane; the state parts (one story, one PR; typed steps; findings as ideas; derived stages) run in order
   to: 8,
   notice: (raw) => {
@@ -71,28 +71,28 @@ const MIGRATIONS = [{
   config: (raw) => (Object.hasOwn(raw.prGate || {}, "profiles") ? raw
     : { ...raw, prGate: { ...raw.prGate, profiles: formatNine() } }), // the format-9 shape: step 16 fills proof and ci.parallel (a custom check or screenshot lane stays serial)
 }, {
-  // Lint settings (#760, docs/specs/lint-settings.md): the step writes no key, so both are off until the project sets them
+  // Lint settings (#760): the step writes no key, so both are off until the project sets them
   to: 10,
   notice: (raw) => (Object.hasOwn(raw, "lint") ? null
     : "the 260-line limit and the spec marker check are now off: set lint.maxLines to 260 and lint.specMarker to true to keep them"),
   config: (raw) => raw,
 }, {
-  // Setup sweep (#754, docs/specs/setup-sweep.md): project.goals is new and optional, so the step writes no key
+  // Setup sweep (#754): project.goals is new and optional, so the step writes no key
   to: 11,
   notice: (raw) => (raw.project?.goals ? null : "project.goals is new: run /trickster:setup to add your goals"),
   config: (raw) => raw,
 }, {
-  // Test health (#704, docs/specs/test-health.md): tests.* and lanes[].junit are optional, so the step writes no key
+  // Test health (#704): tests.* and lanes[].junit are optional, so the step writes no key
   to: 12,
   notice: (raw) => (raw.tests ? null : 'check now files slow and flaky test files on the story "Punch list: tests": set tests.onFinding to "report" or "off" to change that'),
   config: (raw) => raw,
 }, {
-  // Lanes side by side (#706, docs/specs/parallel-lanes.md): runtime.parallelLanes and lanes[].alone are optional, so the step writes no key
+  // Lanes side by side (#706): runtime.parallelLanes and lanes[].alone are optional, so the step writes no key
   to: 13,
   notice: (raw) => (raw.runtime?.parallelLanes === undefined ? "runtime.parallelLanes is new and off: set it to true to run independent lanes side by side (lanes[].alone keeps one by itself)" : null),
   config: (raw) => raw,
 }, {
-  // Work profiles (#813, docs/specs/work-profiles.md): modes.default becomes work.default (never night), modes.awayPriority goes (the profile's priority knob)
+  // Work profiles (#813): modes.default becomes work.default (never night), modes.awayPriority goes (the profile's priority knob)
   to: 14,
   notice: (raw) => (Object.hasOwn(raw.modes || {}, "default") || Object.hasOwn(raw.modes || {}, "awayPriority")
     ? "modes.default is now work.default and modes.awayPriority is gone (work.profiles.<name>.priority); trickster work <profile> chooses how much runs" : null),
@@ -106,7 +106,7 @@ const MIGRATIONS = [{
     return next;
   },
 }, {
-  // Updates without a chore PR (#846, docs/specs/update-no-chore-pr.md): channel and floor replace the exact pin, which
+  // Updates without a chore PR (#846): channel and floor replace the exact pin, which
   // lives in each clone's <state>/pkg/current.json; the old channel name "release" is "stable"
   to: 15,
   notice: (raw) => (raw.channel === "dev" ? "the config holds channel dev and no minVersion now; updates take no PR any more"
@@ -114,7 +114,7 @@ const MIGRATIONS = [{
   config: ({ trickster, ...raw }) => (raw.channel === "dev" ? raw
     : { ...raw, channel: "stable", ...(raw.minVersion ?? trickster ? { minVersion: raw.minVersion ?? trickster } : {}) }),
 }, require("./migrations-16").STEP, {
-  // The code graph is gone (#314, docs/specs/code-map.md, value 8): graph.afterMerge is removed; a user's graphify and its folder stay
+  // The code graph is gone (#314, value 8): graph.afterMerge is removed; a user's graphify and its folder stay
   to: 17,
   notice: (raw) => (Object.hasOwn(raw, "graph") ? "graph.afterMerge removed: no code graph is rebuilt after a merge any more (your own graphify and its graphify-out folder are untouched; 'trickster map' answers who uses a part)" : null),
   config: ({ graph, ...raw }) => raw,
@@ -155,7 +155,7 @@ function plans(raw) {
 }
 
 const REPAIRS = [{
-  // #647: a playbook path the format allowed is now refused (docs/specs/playbooks.md, value 3)
+  // #647: a playbook path the format allowed is now refused (value 3)
   notice: (raw, { root } = {}) => repairPlaybooks(raw, root).notice,
   config: (raw, { root } = {}) => repairPlaybooks(raw, root).config,
 }, {

@@ -1,4 +1,4 @@
-// Linux and Windows per check (docs/specs/ci-systems.md, #957): the one reader of which systems each check runs on
+// Linux and Windows per check (#957): the one reader of which systems each check runs on
 // (default, then the config's prGate.ciSystems, then the repository variable) and of what a merge waits for.
 const { execFileSync } = require("node:child_process");
 const { ghRun } = require("./gh");

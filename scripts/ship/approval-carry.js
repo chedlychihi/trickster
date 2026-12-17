@@ -1,4 +1,4 @@
-// #611 Part 1 (docs/specs/one-proof-per-tree.md, values 2-7): a reviewer's APPROVED at head H carries to the PR head H2 over clean
+// #611 Part 1 (values 2-7): a reviewer's APPROVED at head H carries to the PR head H2 over clean
 // merges of the base, decided by the merge gate from git alone (never by the stop hook or an agent's claim). `carryOf` is the rule
 // 2a-2e of one role; `atGate` is the one call merge.js (and so the train) makes: the switch, the facts (2f), the printed lines.
 // Fail closed: a git fact that is unreadable, a bound of 8 s that runs out or a merge-tree exit other than 0/1 is "not carried".

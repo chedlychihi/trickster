@@ -1,4 +1,4 @@
-// What changed (#293, docs/specs/board-redesign.md "What changed"): the merged work since a point, grouped by main
+// What changed (#293 "What changed"): the merged work since a point, grouped by main
 // story; a feature (or anything with a picture) is its own line with its story title, PRs and story; fixes, chores and
 // docs with nothing on screen fold into one line per main story. Read by `trickster changes [--since <date>]`, session
 // start (orchestrate), the session hand-off and the dashboard's /changes. Tests: test/what-changed.test.js.

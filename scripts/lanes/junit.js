@@ -1,4 +1,4 @@
-// #704 (docs/specs/test-health.md, value 10): the history's reader of a lane's JUnit XML report. The report path and its
+// #704 (value 10): the history's reader of a lane's JUnit XML report. The report path and its
 // text are untrusted. Tests: test/lib/test-health-junit.test.js.
 const fs = require("node:fs");
 const path = require("node:path");

@@ -1,4 +1,4 @@
-// #866: the PRs this clone merged while behind their base (docs/specs/merge-without-catch-up.md, value 5). The merge marks one, the
+// #866: the PRs this clone merged while behind their base (value 5). The merge marks one, the
 // watcher's `merged` fact then carries `behind: true`, which the streak limit of scripts/ship/behind-ok.js counts. Clone-local.
 const fs = require("node:fs");
 const path = require("node:path");

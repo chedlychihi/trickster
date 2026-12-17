@@ -1,4 +1,4 @@
-// A spec's parts become child stories (docs/specs/parts-as-stories.md, story #993): `story spec-ready <id> --agreed|--unattended` on a
+// A spec's parts become child stories (story #993): `story spec-ready <id> --agreed|--unattended` on a
 // spec whose `## Parts` table has 2+ rows files one child per row after the first (row A is the story's own PR) in one atomic save,
 // the parent made main. The marker is the line `Part: <spec path> <letter>` in the child's text; a rerun matches by parent plus
 // letter, so a renamed spec makes nothing twice. `stageWithParts`: the parent's stage once part A merged. Tests: test/journeys/parts-as-stories.test.js.

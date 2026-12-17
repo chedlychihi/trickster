@@ -108,7 +108,7 @@ function card(rest, { store, out, err, local, cwd, env }) {
       if (found.item.route?.path !== "tiny") out(`Chain: ${Cards.chainOf(store, found.item)}`);
       if (base) out(`Part base: origin/${base}`);
       if (!rest.includes("--cloud")) return 0;
-      // a cloud build (docs/specs/cloud-return.md): the Windows rules, and its session recorded for the watcher
+      // a cloud build: the Windows rules, and its session recorded for the watcher
       out(`\n${Cards.cloudRules({ root: cwd, config: store.config })}`);
       require("./cloud").recordCloud(store, found.item, branch);
       return 0;

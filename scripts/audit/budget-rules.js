@@ -1,4 +1,4 @@
-// Budgets that only go down (#661 step 1, docs/specs/structure.md value 2): one table of numbers, each counted and never
+// Budgets that only go down (#661 step 1 value 2): one table of numbers, each counted and never
 // timed, each with a ceiling in .trickster-baselines/budgets.json that a change may lower and never raise (raising one
 // needs the owner and a reason in the PR). Two kinds, in one file: `text` (the characters of every agent's and skill's
 // name and description and of the session-start text; the bytes of the installed folders, Windows line ends counted as

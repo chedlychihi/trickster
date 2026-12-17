@@ -1,4 +1,4 @@
-// `trickster agents [--session <id>] [--watch]` (#983, docs/specs/agent-pulse.md): one line per running agent and background
+// `trickster agents [--session <id>] [--watch]` (#983): one line per running agent and background
 // command. --watch waits until a local entry of the session has been quiet for the profile's `quietMinutes` and was not asked
 // yet: it prints the lines, stores `askedAt`, exits 0; exit 2 when nothing runs, 3 when the knob is 0 (off). The orchestrator
 // asks the agent and starts the watch again. Cloud entries and entries with no session are listed, never watched.

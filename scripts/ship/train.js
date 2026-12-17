@@ -1,4 +1,4 @@
-// The merge train (docs/specs/merge-train.md): `trickster merge --train [--max <n>]` takes every ready PR (all that
+// The merge train: `trickster merge --train [--max <n>]` takes every ready PR (all that
 // `merge <pr>` checks, plus the story's approved fact), builds them onto the base without a checkout (merge-tree and
 // commit-tree, held in refs/trickster-merge/<pid>), runs the merge gate once on that tip and merges each PR in order,
 // pinned to its tested head. A red tip splits in halves until the one red PR is found (a red fact, a needs-you line and
@@ -200,7 +200,7 @@ async function main(args, cwd = process.cwd()) {
   const ctx = context(cwd);
   if (auto) require("./auto-merge").enabled(ctx); // #978
   const repo = requireRepo(ctx), started = Date.now();
-  // Away may merge a train (docs/specs/merge-train.md, Flow 3); a single `merge <pr>` in Away stays refused
+  // Away may merge a train (Flow 3); a single `merge <pr>` in Away stays refused
   const lock = await mergeLock(ctx.root, "train");
   const t = { ctx, repo, red: false };
   let record = null;

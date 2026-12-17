@@ -1,4 +1,4 @@
-// The modes, work profiles, merge routes and proofs of the workflow map (docs/specs/workflow-map.md value 1): plain data.
+// The modes, work profiles, merge routes and proofs of the workflow map (value 1): plain data.
 // Ids: the lower-case names of MODES (config.js), the work profiles (config-work), the routes (config-ci plus the train), ship/proof MODES.
 const MODES = [
   { id: "light", kind: "mode", name: "Light", line: "One topic, built by the main conversation itself.", skill: "orchestrate" },

@@ -1,33 +1,29 @@
 #!/usr/bin/env node
-// Hook PreToolUse (Bash / PowerShell / Monitor; Write / Edit: the .git/config path only, #448), #313 part 3: a subagent never forces a fact. Two layers (owner 29-11):
-// 1. The call log, the boundary: every Bash, PowerShell and Monitor call of a trickster project is appended to
-//    <state>/hook-calls.jsonl with its agent (agent_type, else agent_id; null for the main conversation), the last 200
-//    kept, with the call's `story fact|set|undo|restore` text (scripts/story/call-log.js). The story CLI asks who called it:
-//    the latest call in the 30 s before its start whose text holds its own command, id, kind and flags decides; with none
-//    matching (the obfuscated forms), any agent call in the window refuses. It then refuses `story fact … --force`, `story fact … look-ok` and `story set … --force` for an agent. Nothing is
-//    rewritten: a rewritten command (`export TRICKSTER_AGENT=…; <cmd>`) broke the user's allow rules (live test).
-//    Known limits (call-log.js): with no matching call it errs toward refusing the main conversation, or another
-//    session's, for 30 s after an agent's call; an agent whose command reaches the CLI after the window passes; a main
-//    call with the same words, logged later, clears an agent's; the log file is writable by an agent's
-//    shell (a command naming it is refused here, no more). Monitor runs a shell command: its input is read from
-//    tool_input.command, and when that is absent from every string field (the field is not documented).
-// 2. The text layer, second: a command part holding `story fact` or `story set` with `--force`, `look-ok` after
-//    `fact`, `story undo` / `story restore` (#376), `story retro close` (#395), a write of tracks or plan notes (#698) or `story answer` (#84 Part 0: the owner answers a question), typed by a subagent (the input carries agent_id) is refused (exit 2). It matches words, after dropping
-//    quotes, escape characters and empty $() / ${…}; the launcher is not matched (trickster.exe, a quoted path, node
-//    bin/trickster.js). A leading echo is text, unless the part holds a backtick or a parenthesis (a subshell). Known
-//    limits: variables (T=story; trickster $T fact …), splatting and command substitution inside a word; the call log
-//    covers them. A commit message quoting the words is refused too (accepted).
-//    Switch part D (item 6): a subagent's command naming awayEndedAt, `traps flush` (or `traps $var`), .git/config, a git
-//    config of trickster.mode, awayUntil, or work (#813), `trickster work <anything>` but a bare print, or `--remove-section trickster` is refused, raw or normalised as above. Known
-//    limits: a script file, `node -e` building the words, a config key built from variables at run time (PowerShell
-//    "trickster.away$k" or ("trickster.away"+"EndedAt"), bash ${k}til), or another tool writing .git/config; `traps flush` itself also
-//    asks the call log (scripts/lib/traps.js), so a hidden flush is refused there.
-//    #448 (docs/specs/one-away-mode.md, value 4): awayStarted joins the mode keys; on Write|Edit (hooks.json) a subagent's
-//    file_path naming .git/config (or .git\config) is refused, the content is never read.
-// #420 Part 1: a subagent's write to runs.jsonl or checks.json is refused (a redirect, tee, a copy or move, a writing cmdlet, sed -i). Known limits: a
-//    variable holding the path, `node -e`, a .NET call, and the Write and Edit tools; the merge gate re-runs the base's lanes, so a forged green costs a review round.
-// #749: a call naming profile.json, approvals.json, switches.json or .git/trickster is refused unless a reader (cat, grep, Get-Content ...) starts it; known limits: a
-//    name built at run time, a script file or a variable holding the path (the sloppy-agent limit, as for runs.jsonl).
+/// Hook PreToolUse (Bash / PowerShell / Monitor; Write / Edit: the .git/config path only, #448), #313 part 3: a subagent never forces a fact. Two layers (owner 29-11):
+// 1. Call log: every Bash, PowerShell and Monitor call of a trickster project is appended to <state>/hook-calls.jsonl with
+//    its agent (agent_type, else agent_id; null for the main conversation), the last 200 kept (scripts/story/call-log.js).
+//    The story CLI asks who called it: the latest call in the 30 s before its start whose text holds its own command, id,
+//    kind and flags decides; with none matching, any agent call in the window refuses. It refuses `story fact ... --force`,
+//    `story fact ... look-ok` and `story set ... --force` for an agent. Nothing is rewritten (a rewritten command broke the
+//    user's allow rules). Limits (call-log.js): it errs toward refusing the main conversation for 30 s after an agent's
+//    call; an agent whose command reaches the CLI after the window passes; a main call with the same words, logged later,
+//    clears an agent's; the log is writable by an agent's shell (a command naming it is refused here, no more). Monitor's
+//    input is read from tool_input.command, else from every string field (the field is not documented).
+// 2. Text layer: a command part holding `story fact|set` with `--force`, `look-ok` after `fact`, `story undo|restore` (#376),
+//    `story retro close` (#395), a write of tracks or plan notes (#698) or `story answer` (#84), typed by a subagent (the
+//    input carries agent_id), is refused (exit 2). It matches words after dropping quotes, escape characters and empty
+//    $() / ${...}; the launcher is not matched. A leading echo is text, unless the part holds a backtick or a parenthesis.
+//    Limits: variables, splatting and command substitution inside a word (the call log covers them). A commit message
+//    quoting the words is refused too (accepted).
+//    Switch part D: a subagent's command naming awayEndedAt, `traps flush` (or `traps $var`), .git/config, a git config of
+//    trickster.mode, awayUntil or work (#813), `trickster work <anything>` but a bare print, or `--remove-section trickster`
+//    is refused, raw or normalised. Limits: a script file, `node -e` building the words, a key built at run time, another
+//    tool writing .git/config; `traps flush` also asks the call log (scripts/lib/traps.js).
+//    #448: awayStarted joins the mode keys; on Write|Edit a subagent's file_path naming .git/config is refused.
+// #420 Part 1: a subagent's write to runs.jsonl or checks.json is refused (redirect, tee, copy, move, writing cmdlet, sed -i).
+//    Limits: a variable holding the path, `node -e`, a .NET call, Write and Edit; the merge gate re-runs the base's lanes.
+// #749: a call naming profile.json, approvals.json, switches.json or .git/trickster is refused unless a reader (cat, grep,
+//    Get-Content ...) starts it; limits: a name built at run time, a script file or a variable (the sloppy-agent limit).
 // #957: a subagent writing a repository variable with `gh` (`variable set|delete`, an `api` write on `.../variables`) or typing `profile --ci` is refused.
 // Anything else passes and a failure never blocks. Tests: test/journeys/story-facts-by-tool.test.js.
 const fs = require("node:fs");

@@ -1,4 +1,4 @@
-// #921 (docs/specs/only-rtk.md, Spec value 7): the shell gates judge a command by its first word, so `rtk gh pr merge 1` passed. rtk runs the rest of
+// #921 (Spec value 7): the shell gates judge a command by its first word, so `rtk gh pr merge 1` passed. rtk runs the rest of
 // its line, so one place reads behind it for every gate: readings(command) gives the whole line again with each unquoted `rtk` gone.
 // Reading A: rtk and the options right after it go. Reading B: the same, and the next word with its options goes too (`proxy`, `bypass`, `run`, or
 // a word rtk gets tomorrow); a quoted text with a space that then stands first is written unquoted. No reading B for a search (grep, rg): its

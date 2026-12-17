@@ -1,4 +1,4 @@
-// Picture steps (docs/specs/picture-steps.md, #670): a click, a key or a wait run over the DevTools pipe before a picture.
+// Picture steps (#670): a click, a key or a wait run over the DevTools pipe before a picture.
 // Steps are data: the selector reaches the page only as a JSON string inside one fixed expression, never as script.
 // Tests: test/picture-steps.test.js, test/picture-steps-shot.test.js, test/journeys/picture-steps.test.js.
 const MAX_STEPS = 20;

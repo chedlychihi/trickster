@@ -1,4 +1,4 @@
-// A story's `short` title (docs/specs/new-dashboard-data.md, Spec value 3; #947): at most 60 characters, one line, plain text; an empty one removes it.
+// A story's `short` title (Spec value 3; #947): at most 60 characters, one line, plain text; an empty one removes it.
 // Every place that shows a story falls back to the title cut at a word. Tests: test/journeys/dashboard-needs.test.js.
 const { refused, clean } = require("./text");
 

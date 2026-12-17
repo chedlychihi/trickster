@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // PreToolUse (Bash / PowerShell): refuse hook skips, gh's own PR merge and trust-file writes, never message or file contents.
 // parse keeps quoted words and shell commands apart; its opt-in redirect tokens retain the operator's meaning.
-// #391 redesign (docs/specs/git-flags-nested.md): a guarded command reached through a runner is refused, never unwrapped
+// #391 redesign: a guarded command reached through a runner is refused, never unwrapped
 // (git-flags-nest.js); substitution bodies get the plain checks level by level; one time budget, over it refuses.
 // Exit 2 blocks with the flag or target on stderr; unreadable input passes, like the other plugin hooks.
 const START = performance.now(); // #391: the check's time budget counts from here, the first statement

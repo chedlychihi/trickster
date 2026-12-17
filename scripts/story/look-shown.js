@@ -1,4 +1,4 @@
-// `trickster story look-shown <id>`: the main conversation says it put the pictures before the owner (#962, docs/specs/look-ok-in-chat.md
+// `trickster story look-shown <id>`: the main conversation says it put the pictures before the owner (#962
 // value 5). The one writer of data.shownAt: one `look-asked` fact with its own clock, the story's picture labels (20 at most, 80
 // characters each; an empty list for a story with no pictures) and the head of the story's PR (never the folder it runs in: the
 // main conversation runs it from the main checkout). No PR, or a head GitHub does not answer: refused, nothing recorded. A subagent is refused.

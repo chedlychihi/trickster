@@ -1,4 +1,4 @@
-// Owner-confirmed target pictures (docs/specs/target-compare.md). No UI means these checks are off.
+// Owner-confirmed target pictures. No UI means these checks are off.
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");

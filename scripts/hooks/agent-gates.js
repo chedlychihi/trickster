@@ -1,7 +1,7 @@
-// What records a reviewer's verdict (#84 Part 0, docs/specs/orchestrator-guardrails-parts.md; #884, docs/specs/verdict-command.md):
+// What records a reviewer's verdict (#84 Part 0; #884):
 // the verdict is valid only on the branch's full head sha and with the lens its brief named; `trickster verdict` (scripts/story/verdict.js)
 // calls `judge` with `command: true` and a refused verdict writes nothing; the agent-stop hook calls it for a stop, which records no
-// verdict from text: a `verdict:` line leaves a finding telling the agent to run the command; a stop with no verdict line at all (#876, docs/specs/stop-without-verdict.md) is no report: no fact, no round,
+// verdict from text: a `verdict:` line leaves a finding telling the agent to run the command; a stop with no verdict line at all (#876) is no report: no fact, no round,
 // a "no verdict yet" note, a "No verdict" question at a role's second one; the CHANGES rounds since the story's reset (scripts/story/route.js `rounds`) past `review.fixRounds` make the
 // round-cap question (scripts/story/round-cap.js), written in the same store change as the verdict fact, so two stops at
 // once make one question; an open question holds back every approval from the hook. Only the listed reviewer roles give

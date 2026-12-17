@@ -1,4 +1,4 @@
-// Punch lists (#917, docs/specs/triage-pass.md values 9 to 11): what a punch list is, its notes (a note's number is its
+// Punch lists (#917 values 9 to 11): what a punch list is, its notes (a note's number is its
 // place among the list's `note` log entries and never changes), `story show`, `story notes --for`, and what the triage
 // pass of part 1 does with the notes (pack lines, answer lines, proof, closing). Tests: test/journeys/list-notes*.test.js.
 const { createHash } = require("node:crypto");

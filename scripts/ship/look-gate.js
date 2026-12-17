@@ -1,4 +1,4 @@
-// The merge's Look OK rule (#962, docs/specs/look-ok-in-chat.md values 6 and 7): a look-ok by "you" of any kind (chat, dashboard,
+// The merge's Look OK rule (#962 values 6 and 7): a look-ok by "you" of any kind (chat, dashboard,
 // typed, forced) counts only when it is newer than the story's newest look-asked, that ask's head is the PR head, and a chat one
 // carries that ask's head. Exempt: a standing look-ok (data.standing) and any look-ok when the story has no ask at all. Also the
 // words that say how the owner gives it (lookWay): the chat only when the pinned copy has the hook. Tests: test/look-ok-stale-merge.test.js.

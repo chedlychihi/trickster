@@ -1,12 +1,12 @@
 // `trickster update --from-chat <version>` (spec setup-install, Flow 3, "Update from chat"): what /trickster:update runs.
 // Always in the MAIN checkout (from a worktree it moves there; never installs for a worktree's path): (1) the marketplace
-// ref in .claude/settings.json is the branch `stable` (dev: `main`), never a version (docs/specs/update-no-chore-pr.md); (2) every install record of a worktree of this repository is
+// ref in .claude/settings.json is the branch `stable` (dev: `main`), never a version; (2) every install record of a worktree of this repository is
 // uninstalled from that worktree and its tracked settings restored (`claude plugin update --scope project` updates the
 // first project record, whatever folder it runs in), then `claude plugin marketplace update trickster` and `claude
 // plugin update trickster@trickster` (a worktree's record of any scope goes at its own scope); (3) only when `claude plugin list` still shows another version: marketplace remove
 // (always with --scope), add at the tag, install; (4) `trickster update` of the new plugin. A re-run starts at (1) and
 // changes nothing already done. The tests use a fake `claude` (TRICKSTER_CLAUDE names a node script run in its place):
-// the real run is the gate. Channel dev (docs/specs/dev-pin.md): no ref in (1); the fallback's remove, add (no #ref) and
+// the real run is the gate. Channel dev: no ref in (1); the fallback's remove, add (no #ref) and
 // install use --scope local; after them each main record off the target is uninstalled at its own scope (never the last
 // one on the target) and a final read of installed_plugins.json prints FAIL lines and returns 1 before runUpdate (a
 // user-scope record, no projectPath, counts as on the target and is never uninstalled); then `git checkout --

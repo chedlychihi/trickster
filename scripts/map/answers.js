@@ -1,4 +1,4 @@
-// The code map's three questions (docs/specs/code-map.md, story #314): `parts`, `uses`, `touches`, each read fresh from the files.
+// The code map's three questions (story #314): `parts`, `uses`, `touches`, each read fresh from the files.
 // ask(root, ["parts"|"uses"|"touches", ...args], { now, budgetMs }) -> { lines, data }. The text formats are in test/journeys/code-map.test.js.
 const fs = require("node:fs");
 const path = require("node:path");

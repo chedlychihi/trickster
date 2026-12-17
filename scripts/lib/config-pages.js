@@ -1,4 +1,4 @@
-// The shape of `ui.screenshotLane.pages` (docs/specs/picture-steps.md, #670): each entry a path string, or an object
+// The shape of `ui.screenshotLane.pages` (#670): each entry a path string, or an object
 // { path, name?, steps? }. Messages name the entry and the step: ui.screenshotLane.pages[2].steps[1]: unknown key "F13".
 // The origin rule stays in the lane (screenshots.js pageUrls). Tests: test/picture-steps.test.js.
 const { validateSteps } = require("./browser-steps");

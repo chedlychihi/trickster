@@ -1,4 +1,4 @@
-// The labelled-section reader (rule design-probe, docs/specs/design-probe.md #675, docs/specs/spec-use-cases.md #896): one
+// The labelled-section reader (rule design-probe #675 #896): one
 // extractor + checks for a spec section of labelled answers (heading, labels, order, once, empty, `none:` reason, limits as data).
 // The `## Design probe` section is its first user; `## User journeys` and `## Use cases` (use-cases.js) read through it too.
 // The doc lint (`doctor --audit`), the spec reader (specs.js) and `card save` (design-probe.js) share it. Pure.

@@ -1,4 +1,4 @@
-// The import map (#677 part 2a, docs/specs/gates-read-profile-parts.md A1, A2, A4, A5, A8, A9): which test files a
+// The import map (#677 part 2a A1, A2, A4, A5, A8, A9): which test files a
 // changed file reaches, by a regex scan with no parser. `only` is what a GitHub-route `check --light` runs (part 2b).
 // Comments are scanned too: a false edge only adds tests.
 const fs = require("node:fs");

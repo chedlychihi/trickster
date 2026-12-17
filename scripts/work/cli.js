@@ -1,4 +1,4 @@
-// `trickster work [<profile>] [--away <hours|HH:MM|open|off>]` (#813, docs/specs/work-profiles.md, values 6-7, 11): print or choose the
+// `trickster work [<profile>] [--away <hours|HH:MM|open|off>]` (#813, values 6-7, 11): print or choose the
 // clone's work profile and away. Only bin/trickster.js calls main; the owner's proof is Claude Code's Allow prompt on the
 // verb (as for `trickster profile`), and a subagent only prints. Every value is checked before anything is written.
 const { execFileSync } = require("node:child_process");

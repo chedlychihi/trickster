@@ -1,4 +1,4 @@
-// The suggested tools and their install commands (docs/specs/switch-part-c.md, Spec values 3). An install command is
+// The suggested tools and their install commands (Spec values 3). An install command is
 // read only from the config at origin/<base> of the main checkout (a branch or worktree cannot plant one), only ever
 // printed and never run: the owner runs installs. `trickster tools`: one line per tool, "✅ <name>" or
 // "❌ <name>: <install>". Tests: test/switch-part-c-tools.test.js.
@@ -37,7 +37,7 @@ const NOTE = "you run it; trickster never runs it";
 function toolStates(root, { env = process.env, home = env.USERPROFILE || env.HOME || os.homedir(), base } = {}) {
   const tools = suggestedTools(root, { base });
   const installed = installedTools(tools.map((one) => one.name), { home, env });
-  // rtk: the one program trickster installs itself (docs/specs/only-rtk.md): there when its file is in ~/.trickster/bin, its version from the record
+  // rtk: the one program trickster installs itself: there when its file is in ~/.trickster/bin, its version from the record
   const record = (() => { try { return readRecord(home); } catch { return null; } })();
   const own = fs.existsSync(path.join(home, ".trickster", "bin", process.platform === "win32" ? "rtk.exe" : "rtk"));
   return tools.map((one) => ({ ...one, ...(one.install ? { note: NOTE } : {}), installed: installed.includes(one.name) || (one.name === "rtk" && own),
