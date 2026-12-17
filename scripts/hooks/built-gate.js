@@ -5,7 +5,6 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { builderCheckOf } = require("../story/builder-check");
 const { parseRef } = require("../story/clone");
-const { parseReport } = require("../story/fact-lines");
 const { headOf } = require("./review-gate");
 
 /** The line a builder reports instead of an After picture (#892 value 11); the stop copies it into the story's log */
@@ -48,25 +47,29 @@ function rowsOf(state) {
  * The proof of a built claim at `commit` (the fact line's; none: the head of the story's branch) → {} (nothing asked),
  * { data } (proven; the built fact's extra fields) or { why, ask } (`ask` null: unreadable, never a reason to refuse)
  */
-function proofOf(ctx, { id, role, commit, message }) {
+function proofOf(ctx, { id, role, commit, branch: named, message }) {
   if (role !== "builder") return {};
   const cmd = `trickster check --no-post --story ${id}`;
   let sha9 = commit?.slice(0, 9) || "an unknown commit";
-  const why = () => `built: no green "${cmd}" at ${sha9}`;
+  const why = () => `built: no green "${cmd}" at ${sha9} (no green check at ${sha9})`;
   try {
     const { name, value } = builderCheckOf(ctx.root, ctx.store.config);
     // #973: only light asks no After picture; every other profile does, whatever its builderCheck
     const picturesOf = (branch) => (name === "light" ? null : picturesAsk(ctx, { id, branch, message }));
-    const branch = ctx.store.read().items.find((one) => one.id === id)?.link?.branch;
-    if (!branch) return {};
+    const linked = ctx.store.read().items.find((one) => one.id === id)?.link?.branch;
+    if (!linked) return {};
+    const branch = named || linked; // #997: the line's own branch decides; the link is the fallback
     const proven = (data) => { const pictures = picturesOf(branch); return pictures ? { why: pictures, ask: pictures } : { data }; };
-    if (value === "related") { const pictures = picturesOf(branch); return pictures ? { why: pictures, ask: pictures } : {}; }
+    if (value === "related") { // headOf refuses a malformed name before git sees it; no such branch: nothing to judge
+      const pictures = headOf(ctx, branch) ? picturesOf(branch) : null;
+      return pictures ? { why: pictures, ask: pictures } : {};
+    }
     const head = (headOf(ctx, branch) || "").toLowerCase();
+    if (!head) return { why: `built: branch ${branch} not found`, ask: null };
     const at = (commit || head).toLowerCase();
-    if (!at) return { why: why(), ask: null };
     sha9 = at.slice(0, 9);
-    if (["new", "none"].includes(value) && (!head || !head.startsWith(at)))
-      return { why: `built: commit ${sha9} is not the branch head`, ask: `Report built at the current branch head ${head.slice(0, 9)}; run ${cmd} there when builderCheck is new` };
+    if (["new", "none"].includes(value) && !head.startsWith(at))
+      return { why: `built: commit ${sha9} is not the head ${head.slice(0, 9)} of ${branch}`, ask: `Report built at the current branch head ${head.slice(0, 9)}; run ${cmd} there when builderCheck is new` };
     if (value === "none") return proven({});
     const last = rowsOf(ctx.store.dir).findLast((row) => row.kind === "check" && row.branch === branch && parseRef(row.story)?.id === id);
     // a row written under another builderCheck (the worktree's config) proves nothing; a full lanes run names none
@@ -81,15 +84,7 @@ function proofOf(ctx, { id, role, commit, message }) {
 /** A first line that says built without a fact line */
 const saysDone = (report) => /^DONE(?!_WITH_CONCERNS)/.test(report);
 
-/** Why the hand-back `message` is refused, or null: it claims built (fact line or first line DONE) with no proof */
-function refusal(ctx, { id, role, message }) {
-  const parsed = parseReport(message, role);
-  const fact = parsed.facts.find((one) => one.kind === "built");
-  if (!id || (!fact && (parsed.bad.some((one) => one.kind === "built") || !saysDone(String(message ?? "").trimStart())))) return null;
-  return proofOf(ctx, { id, role, commit: fact?.data.commit, message }).ask || null;
-}
-
 /** Would the gate ask this story for a picture (a `no picture:` line aside)? Only then the line is worth a log entry */
 const asked = (ctx, id) => { const branch = ctx.store.read().items.find((one) => one.id === id)?.link?.branch; return !!branch && !!picturesAsk(ctx, { id, branch }); };
 
-module.exports = { asked, proofOf, refusal, saysDone, noPictureOf };
+module.exports = { asked, proofOf, saysDone, noPictureOf };

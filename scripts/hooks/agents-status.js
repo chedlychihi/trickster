@@ -21,7 +21,8 @@ const lib = require("./agents-status-lib");
 const { HOOK, handoffOf, jobId, storyOfAgent, entryOf, clip, edit, failed, fact, entryFor } = lib;
 // loaded only when used: the main conversation's tool uses must not pay for it (test/unit/budgets.test.js)
 const recover = () => require("./agents-status-recover");
-const { proofOf, refusal, saysDone, noPictureOf, asked } = require("./built-gate");
+const { proofOf, saysDone, noPictureOf, asked } = require("./built-gate");
+const { refusal } = require("../story/fact-check");
 const { loadConfig } = require("../lib/config");
 const { stateDir } = require("../lib/main-checkout");
 const { openStore } = require("../story/store");
@@ -159,7 +160,7 @@ function stopped(input, ctx) {
   const parsed = parseReport(mine?.lines?.length ? mine.lines : input.last_assistant_message, role);
   const claimed = parsed.facts.find((one) => one.kind === "built");
   // read before this stop's own row: that write drops a cut-off line
-  const message = [...(mine?.lines || []), input.last_assistant_message].join("\n"), proof = claimed || saysDone(report) ? proofOf(ctx, { id, role, commit: claimed?.data.commit, message }) : {};
+  const message = [...(mine?.lines || []), input.last_assistant_message].join("\n"), proof = claimed ? require("../story/fact-check").factProblem(ctx, id, role, claimed, message) : saysDone(report) ? proofOf(ctx, { id, role, message }) : {};
   // the run log (switch part D): one row per agent's end; a failure is a hook-failed fact, never a failed stop
   try { require("../lib/agent-runs").appendAgentRun({ state: ctx.store.dir, config: ctx.store.config }, { input, mine, story: id, report, now: ctx.now }); } catch (error) { failed(ctx, error); }
   if (!id) { recover().tell(ctx, mine?.lines?.length ? mine.lines : input.last_assistant_message, role, found); return 0; }
@@ -172,7 +173,7 @@ function stopped(input, ctx) {
   const blocked = (kind) => bad.some((one) => one.kind === kind);
   for (const one of parsed.facts) {
     const refused = require("../story/facts").authorProblem({ kind: one.kind, by: role }, ctx.store.dir, id);
-    const invalid = refused || (one.kind === "tests-written" && role === "builder" ? lib.testsProblem(ctx, one.data, id) : one.kind === "built" ? proof.why : one.kind === "critiqued" ? require("../story/spec-ready").critiqueProblem(ctx.root, one.data) : null);
+    const invalid = refused || (one.kind === "tests-written" ? require("../story/fact-check").factProblem(ctx, id, role, one, message).why : one.kind === "built" ? proof.why : one.kind === "critiqued" ? require("../story/spec-ready").critiqueProblem(ctx.root, one.data) : null);
     if (invalid) bad.push({ line: `fact: ${one.kind}`, kind: one.kind, why: invalid }); else fact(ctx, id, one.kind, { agentId, ...one.data, ...(one.kind === "built" ? { ...handoffOf(id, ctx), ...proof.data } : {}) });
   }
   // no fact line of that kind (and no bad one): the first line still decides, as before the fact lines
