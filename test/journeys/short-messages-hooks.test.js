@@ -35,7 +35,7 @@ test("each frame gets the line once, with the profile's number and the words for
     assert.equal(count(context), 1, `${kind}: ${context}`);
     const line = lineOf(context);
     assert.match(line, /at most 4 lines/, kind);
-    assert.match(line, /No news: reply with only "\."/, `${kind}: a dot, never a repeated line (#990)`);
+    assert.match(line, /No news: reply with no text at all/, `${kind}: nothing, never a repeated line (#992)`);
     for (const word of [/failure/, /warning/, /question/]) assert.match(line, word, `${kind}: ${word}`);
   }
 });

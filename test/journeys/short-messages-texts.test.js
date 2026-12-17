@@ -29,7 +29,7 @@ test("rule chat-messages holds values 1 to 5: news, form, question last, words, 
   const text = flat(read(...RULE));
   assert.match(text, /news/i, "1: what is news");
   assert.match(text, /12 words/, "1: one short line where the app wants a closing line");
-  assert.match(text, /No news: only "\."/, "1: no news is a dot, never a repeated line (#990)");
+  assert.match(text, /No news: no text at all/, "1: no news is no text, never a repeated line (#992)");
   assert.match(text, /table/i, "2: a table for several things");
   assert.match(text, /Story \| What changed \| Needs you/, "2: the table's head");
   assert.match(text, /\b6 rows\b/, "2: at most 6 rows");
