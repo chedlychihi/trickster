@@ -887,7 +887,9 @@
         "test/journeys/switches-from-chat.test.js",
         "test/journeys/switches-from-chat-guards.test.js",
         "test/hooks/switch-chat-words.test.js",
-        "test/journeys/mechanical-check.test.js"
+        "test/journeys/mechanical-check.test.js",
+        "test/journeys/mechanical-edges.test.js",
+        "test/journeys/mechanical-end-check.test.js"
       ],
       "testGlob": [
         "test/agent-effort.test.js",
@@ -1015,7 +1017,9 @@
         "test/journeys/switches-from-chat.test.js",
         "test/journeys/switches-from-chat-guards.test.js",
         "test/hooks/switch-chat-words.test.js",
-        "test/journeys/mechanical-check.test.js"
+        "test/journeys/mechanical-check.test.js",
+        "test/journeys/mechanical-edges.test.js",
+        "test/journeys/mechanical-end-check.test.js"
       ]
     }
   ],

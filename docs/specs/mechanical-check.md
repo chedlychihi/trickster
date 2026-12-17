@@ -133,3 +133,5 @@ Owner: recommended answers, unattended 17-12, values 78310346, main f3365794e
 
 ## Status
 Draft 17-12, critic's findings folded in; awaiting the owner's go.
+
+Part B (#1002): tests first, see the commit "Tests first: mechanical end check, ship precheck, edge cases (#1002)".
