@@ -35,7 +35,8 @@
       "PowerShell(git * -c core.hookspath*)",
       "Edit(**/trickster/approvals.json)",
       "Edit(**/trickster/profile.json)",
-      "Edit(**/trickster/switches.json)"
+      "Edit(**/trickster/switches.json)",
+      "Edit(**/trickster/lanes-shown.json)"
     ],
     "ask": [
       "Bash(trickster approve:*)",
@@ -67,7 +68,9 @@
       "PowerShell(trickster work:*)",
       "PowerShell(trickster.cmd work:*)",
       "Bash(node *trickster* work*)",
-      "PowerShell(node *trickster* work*)"
+      "PowerShell(node *trickster* work*)",
+      "Bash(*trickster* hook lane-ok*)",
+      "PowerShell(*trickster* hook lane-ok*)"
     ],
     "allow": [
       "Bash(rtk grep *)",
