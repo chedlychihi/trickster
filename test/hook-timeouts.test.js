@@ -83,3 +83,10 @@ test("hooks.json: the SubagentStop agents-status hook (the late verdict's gh cal
   const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
   for (const hook of hooks.SubagentStop.flatMap((entry) => entry.hooks)) assert.equal(hook.timeout, 60, stubName(hook));
 });
+
+test("hooks.json: agents-status also runs on a failed shell call (#983) with the 15 s limit of its PostToolUse run, and the known-errors hook keeps 10 s", () => {
+  const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
+  const failure = hooks.PostToolUseFailure.flatMap((entry) => entry.hooks.map((hook) => ({ name: stubName(hook), timeout: hook.timeout })));
+  assert.deepEqual(failure.find((hook) => hook.name === "agents-status"), { name: "agents-status", timeout: 15 });
+  assert.equal(failure.find((hook) => hook.name === "known-errors")?.timeout, 10);
+});

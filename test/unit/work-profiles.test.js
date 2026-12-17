@@ -36,10 +36,10 @@ test("config: the four built-in profiles, work.default normal and work.awayMerge
   assert.equal(got?.default, "normal");
   assert.equal(got.awayMerge, "any");
   assert.deepEqual(got.profiles, {
-    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "new", builderCheckOn: "pc", specCases: "warn", specReady: "warn", partItems: 4, staleSpecs: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "on" },
-    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", builderCheckOn: "pc", specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "on" },
-    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", builderCheckOn: "pc", specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "on" },
-    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", builderCheckOn: "pc", specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "never", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "on" },
+    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "new", builderCheckOn: "pc", specCases: "warn", specReady: "warn", partItems: 4, staleSpecs: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "on", quietMinutes: 10 },
+    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", builderCheckOn: "pc", specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "on", quietMinutes: 10 },
+    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", builderCheckOn: "pc", specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "on", quietMinutes: 10 },
+    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", builderCheckOn: "pc", specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "never", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "on", quietMinutes: 10 },
   });
 });
 
@@ -47,7 +47,7 @@ test("config: overriding one knob of a profile keeps its other knobs and the oth
   const raw = valid({ work: { profiles: { light: { builders: 0 } } } });
   assert.deepEqual(lib("config").validateConfig(raw), []);
   const { profiles } = lib("config").withDefaults(raw).work;
-  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "new", builderCheckOn: "pc", specCases: "warn", specReady: "warn", partItems: 4, staleSpecs: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "on" }); // #857: the two new knobs, a spec miss
+  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "new", builderCheckOn: "pc", specCases: "warn", specReady: "warn", partItems: 4, staleSpecs: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "on", quietMinutes: 10 }); // #857: the two new knobs, a spec miss
   assert.equal(profiles.turbo.builders, 3);
 });
 
