@@ -6,7 +6,6 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { simplify, story, main } = require("../helpers/simplify");
 
-const T = { timeout: 180000 };
 const ago = (days) => new Date(Date.now() - days * 86400000).toISOString();
 const range = (n, from = 1) => Array.from({ length: n }, (_, i) => from + i);
 const track = (id, stories = []) => ({ id, name: id, direction: `Why ${id}`, stories, retiredAt: null });
@@ -30,7 +29,7 @@ function project(t, items, tracks = []) {
 const tableOf = (text) => text.split(/^(?=## )/m).find((part) => part.startsWith("## Next steps")) || "";
 const rows = (text) => tableOf(text).split("\n").filter((line) => /^#\d+ .*\|/.test(line)).map((line) => Number(/\d+/.exec(line)[0]));
 
-test("with no batch the active tracks fill the steps in track then story order, a main story once", T, (t) => {
+test("with no batch the active tracks fill the steps in track then story order, a main story once", { timeout: 180000 }, (t) => {
   const items = [story(1), story(2), main(3), story(4, { parent: 3 }), story(5, { parent: 3 }), story(6, { hold: { reason: "later", at: ago(1) } }), story(7, { inbox: true }), merged(8, 2), story(9)];
   const p = project(t, items, [track("beta", [3, 6, 2]), track("alpha", [7, 8, 1])]);
   const goal = p.goal();
@@ -41,7 +40,7 @@ test("with no batch the active tracks fill the steps in track then story order, 
   assert.deepEqual(rows(text), [3, 2, 1]);
 });
 
-test("a story filed into a track joins at its end with no command, and computed steps are not stored", T, (t) => {
+test("a story filed into a track joins at its end with no command, and computed steps are not stored", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1), story(2), story(3)], [track("alpha", [1]), track("beta", [2])]);
   assert.deepEqual(p.ids(), [1, 2]);
   p.ok("track", "move", "3", "alpha");
@@ -49,21 +48,21 @@ test("a story filed into a track joins at its end with no command, and computed 
   assert.equal(p.plan().goal?.steps?.length || 0, 0);
 });
 
-test("a story waiting on an open one comes after it", T, (t) => {
+test("a story waiting on an open one comes after it", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1, { after: [{ id: 3 }] }), story(2), story(3)], [track("alpha", [1, 2, 3])]);
   const ids = p.ids();
   assert.deepEqual([...ids].sort(), [1, 2, 3]);
   assert.ok(ids.indexOf(3) < ids.indexOf(1), `steps: ${ids}`);
 });
 
-test("a merged story of a track shows ticked for the status window and counts as done", T, (t) => {
+test("a merged story of a track shows ticked for the status window and counts as done", { timeout: 180000 }, (t) => {
   const p = project(t, [merged(1, 0), story(2)], [track("alpha", [1, 2])]);
   const goal = p.goal();
   assert.deepEqual(goal.steps.map((step) => [step.story, step.done]), [[1, true], [2, false]]);
   assert.equal(goal.left, 1);
 });
 
-test("blockers come first, then the typed steps in their order, then the tracks, none twice, each blocker named above the table", T, (t) => {
+test("blockers come first, then the typed steps in their order, then the tracks, none twice, each blocker named above the table", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1), story(2), story(3), blocker(4), blocker(5)], [track("alpha", [1, 2]), track("beta", [3, 4])]);
   p.ok("status", "step", "add", "Pin three", "--story", "3");
   p.ok("status", "step", "add", "Call the host");
@@ -77,7 +76,7 @@ test("blockers come first, then the typed steps in their order, then the tracks,
   for (const id of [4, 5]) assert.match(above, new RegExp(`^#${id} \\(Story ${id} é\\) blocks shipping: first$`, "m"));
 });
 
-test("typed steps need no batch and survive a batch change and batch done", T, (t) => {
+test("typed steps need no batch and survive a batch change and batch done", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1), story(2)], [track("alpha", [1, 2])]);
   p.ok("status", "step", "add", "Pinned é");
   p.ok("batch", "set", "night", "1");
@@ -89,7 +88,7 @@ test("typed steps need no batch and survive a batch change and batch done", T, (
   assert.deepEqual(p.plan().goal.steps.map((step) => step.text), ["Pinned é"]);
 });
 
-test("batch set files a story in no track at the end of the track General, created once", T, (t) => {
+test("batch set files a story in no track at the end of the track General, created once", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1), story(2), story(3)], [track("alpha", [1])]);
   p.ok("batch", "set", "night", "1", "2");
   assert.deepEqual(p.active(), [["alpha", [1]], ["General", [2]]]);
@@ -98,7 +97,7 @@ test("batch set files a story in no track at the end of the track General, creat
   assert.deepEqual(p.ids(), [1, 2, 3]);
 });
 
-test("with no room for General, batch set names the story in one line and it is listed last", T, (t) => {
+test("with no room for General, batch set names the story in one line and it is listed last", { timeout: 180000 }, (t) => {
   const tracks = range(9).map((n) => track(`t${n}`, n === 1 ? [1] : n === 8 ? [3] : []));
   const p = project(t, [story(1), story(2), story(3)], tracks);
   const done = p.run("batch", "set", "night", "2", "1");
@@ -109,7 +108,7 @@ test("with no room for General, batch set names the story in one line and it is 
   assert.equal(p.plan().tracks.length, 9);
 });
 
-test("a first not-started step that is not the planner's gives one suggestion line and moves nothing", T, (t) => {
+test("a first not-started step that is not the planner's gives one suggestion line and moves nothing", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1), story(2)], [track("alpha", [1]), track("beta", [2])]);
   assert.deepEqual(p.ids(), [1, 2]);
   assert.doesNotMatch(p.text(), /Suggested first/);
@@ -121,7 +120,7 @@ test("a first not-started step that is not the planner's gives one suggestion li
   assert.deepEqual([fs.readFileSync(p.planFile, "utf8"), fs.readFileSync(p.listFile, "utf8")], before);
 });
 
-test("the status text shows 12 open steps then +N more; --json and done/all keep every step", T, (t) => {
+test("the status text shows 12 open steps then +N more; --json and done/all keep every step", { timeout: 180000 }, (t) => {
   const p = project(t, range(15).map((id) => (id === 1 ? merged(1, 0) : story(id))), [track("alpha", range(15))]);
   const table = tableOf(p.text());
   assert.match(table, /^## Next steps: 14 steps left$/m);
@@ -131,7 +130,7 @@ test("the status text shows 12 open steps then +N more; --json and done/all keep
   assert.deepEqual([goal.steps.length, goal.left], [15, 14]);
 });
 
-test("a plan.json that does not parse is said, and the batch's stories show as today", T, (t) => {
+test("a plan.json that does not parse is said, and the batch's stories show as today", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1), story(2)]);
   p.ok("batch", "set", "night", "2");
   fs.writeFileSync(p.planFile, "{ broken");
