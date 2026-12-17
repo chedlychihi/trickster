@@ -213,3 +213,4 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   through `trickster update`.
 - The generated GitHub workflow schedules `check --all --no-post` nightly. Release refusal based on the nightly
   result remains a separate build item in the [CI route spec](specs/ci-route.md).
+- The end check (builderCheck new, touched, all, none) first runs `check --mechanical`; ship runs it only without a green row at the head.

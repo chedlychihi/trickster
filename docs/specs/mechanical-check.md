@@ -135,3 +135,5 @@ Owner: recommended answers, unattended 17-12, values 78310346, main f3365794e
 Draft 17-12, critic's findings folded in; awaiting the owner's go.
 
 Part B (#1002): tests first, see the commit "Tests first: mechanical end check, ship precheck, edge cases (#1002)".
+
+Part B built (#1002): the step runs in the end check and, without a green row at the head, in ship. It runs its checks in ONE child node with a 60 s timeout (a sync hang cannot be timed out in-process), replacing "no spawn" for the step only.

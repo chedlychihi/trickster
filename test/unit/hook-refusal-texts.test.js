@@ -25,16 +25,24 @@ const FACT_CASES = [
   ["git config trickster.mode away", /git config are the owner's.*ask the owner/],
   ["echo x > runs.jsonl", /the check's own.*run `trickster check` to record a result/],
 ];
+const OTHER_CASES = [ // [name, file, the remedy its text keeps, times it appears]
+  ["trust-guard", "scripts/hooks/trust-guard.js", "cat, head, tail, rg or ls", 1],
+  ["git-flags", "scripts/hooks/git-flags.js", "run each git command as its own call", 1],
+  ["story CLI", "scripts/story/cli.js", "the owner can run it from a terminal", 3],
+  ["pr-format", "scripts/hooks/pr-format.js", "Start from this body", 1],
+];
 function mechanical(root, files) {
-  if (!files.some((file) => file.startsWith("scripts/hooks/"))) return [];
+  if (!files.some((file) => /^scripts\/(hooks|story)\//.test(file))) return [];
+  const other = OTHER_CASES.filter(([, file, remedy, times]) => files.includes(file) && fs.readFileSync(path.join(root, file), "utf8").split(remedy).length - 1 < times)
+    .map(([name, file, remedy]) => ({ file, problem: `${name} refusal no longer holds "${remedy}" in ${file}`, fix: `test/unit/hook-refusal-texts.test.js: change the text of the ${name} case, or restore the remedy` }));
   const { refusal } = require(path.join(root, "scripts", "hooks", "fact-guard.js"));
   const file = "test/unit/hook-refusal-texts.test.js";
-  return FACT_CASES.flatMap(([command, remedy]) => {
+  return other.concat(FACT_CASES.flatMap(([command, remedy]) => {
     const why = refusal(command);
     if (!why) return [{ file, problem: `fact-guard no longer refuses: ${command}`, fix: `${file}: the case "${command}" (or restore the refusal)` }];
     if (remedy.test(why) && !WRONG_FACT.test(why)) return [];
     return [{ file, problem: `fact-guard refusal of "${command}" is now: ${why}`, fix: `${file}: change the text of "${command}" from ${remedy} to the new text` }];
-  });
+  }));
 }
 
 test("fact-guard: a refusal about no fact ends with its own remedy, never the wrong-fact line", { timeout: 120000 }, () => {

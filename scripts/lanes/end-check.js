@@ -30,6 +30,11 @@ async function staticGreen(ctx, opts) {
   undeclared.notes.forEach((line) => console.log(line));
   if (ctx.config.planner?.overlap === "warn") undeclared.lines.forEach((line) => console.error(`Warning: ${line}`));
   else problems.push(...undeclared.lines);
+  if (require("../story/builder-check").builderCheckOf(ctx.root, ctx.config).value !== "related") { // #1002: the cheap known reds, first; related asks no check
+    const mech = require("../checks/mechanical").step(ctx.root, files);
+    mech.shown.forEach((line) => console.log(`mechanical ${line}`));
+    problems.unshift(...mech.reds);
+  }
   if (problems.length) console.error(["End check red before any lane (ship or CI would refuse these):", ...problems.map((line) => `- ${line}`)].join("\n"));
   return !problems.length;
 }
