@@ -108,6 +108,7 @@ Rule tests (`test/story/story-reopen.test.js`): reopen counts and refuses a not-
 - 6 taken: #973 and #965 keep their old PR link and become main on reopen.
 - 7 taken: marker keyed by spec path plus letter, rename rule stated, a removed parent tested.
 Open questions taken as recommended: row A stays on the parent; auto-promotion to main; a removed row keeps its child.
+Owner: recommended answers, unattended 17-12, values 0f487663, main 5fc2a0bd9
 
 ## Status
 Drafted 17-12 (owner's note on #989); critic's 7 findings taken. Next: Q&A, tests first.
