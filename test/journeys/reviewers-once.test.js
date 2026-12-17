@@ -81,7 +81,44 @@ test("a later head never asks again: after the picture check APPROVED a fix comm
   p.verdict("ux-reviewer", "APPROVED");
   p.changes(["src/a.js:1 a problem"]);
   p.fix();
+  assert.equal(p.build().status, 0); // every fix round writes a new built fact: the later head still never asks again
+  assert.equal(p.factsOf("built").length, 2);
   for (const gated of GATED) assert.equal(start(p, gated).status, 0, gated[0]);
+});
+
+test("a builder that stopped with no built fact leaves the hold on: the draft read's APPROVED never lifts it", T, (t) => {
+  const p = screen(t, { draft: true, built: false });
+  p.commit("web/page.html", "<p>é</p>");
+  assert.equal(p.build({ fact: false }).status, 0);
+  assert.equal(p.factsOf("built").length, 0);
+  refused(p.start("card-reviewer"));
+});
+
+test("another story's picture check never lifts this story's hold (two stories, one clone)", T, (t) => {
+  const p = screen(t);
+  p.fact({ story: "2", kind: "built", data: { branch: "feature/y" } });
+  p.fact({ story: "2", kind: "verdict", data: { role: "ux-reviewer", verdict: "APPROVED", sha: p.head() } });
+  refused(p.start("card-reviewer"));
+  p.verdict("ux-reviewer", "APPROVED");
+  assert.equal(p.start("card-reviewer").status, 0);
+});
+
+test("a reviewer whose start was lost gets the same hold: no agent-resumed fact until the picture check has its verdict", T, (t) => {
+  const p = screen(t);
+  p.env.CLAUDE_CONFIG_DIR = path.join(p.dir, "claude é");
+  const main = path.join(p.env.CLAUDE_CONFIG_DIR, "projects", "a folder é", "session-1.jsonl");
+  // a held lost start leaves the agent listed with no story, so the second run is another agent (the same brief)
+  const use = (id) => {
+    const own = path.join(main.slice(0, -6), "subagents", `agent-${id}.jsonl`);
+    fs.mkdirSync(path.dirname(own), { recursive: true });
+    fs.writeFileSync(own, `${JSON.stringify({ isSidechain: true, type: "user", message: { role: "user", content: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } })}\n`);
+    return p.hook({ hook_event_name: "PostToolUse", session_id: "session-1", agent_id: id, agent_type: "trickster:card-reviewer", transcript_path: main, tool_name: "Bash", tool_input: { command: "git log é" } });
+  };
+  assert.equal(use("lost-1").status, 0);
+  assert.equal(p.factsOf("agent-resumed").length, 0, "held: the lost start is refused like a live one");
+  p.verdict("ux-reviewer", "APPROVED");
+  assert.equal(use("lost-2").status, 0);
+  assert.equal(p.factsOf("agent-resumed").length, 1);
 });
 
 test("the draft read's APPROVED (before the build) does not count as the picture check", T, (t) => {

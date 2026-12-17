@@ -196,7 +196,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
       if ((result || late) && !(late && !(next.steps || []).some((step) => isRoundCap(step) && step.by === "hook" && !step.done))) {
         const data = result?.data || late.data;
         const before = Facts.readFacts(ctx.store.factsFile).facts;
-        const counted = rounds([...before, ...(added ? [added] : [])].filter((one) => refs.includes(String(one.story))), next.steps, next.log);
+        const counted = rounds([...before, ...(added ? [added] : [])].filter((one) => refs.includes(String(one.story)) && !(one.kind === "verdict" && one.data?.role === "ux-reviewer" && one.data.verdict === "CHANGES")), next.steps, next.log);
         const sha = counted.rounds.findLast((one) => one.verdict === "CHANGES")?.sha;
         const counts = data.verdict === "CHANGES" || (data.verdict === "BLOCKED" && findings.length > 0);
         if (due(counted, fixRoundsOf(ctx.store.config)) && sha) {

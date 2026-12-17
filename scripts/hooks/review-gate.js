@@ -6,7 +6,7 @@ const { execFileSync } = require("node:child_process");
 const { BUILDS, readMs, ghReadMs, facts, triggered, codeAt } = require("./review-reads");
 const { settle, greenAt } = require("./review-settle");
 
-const GATED = ["card-reviewer", "security-reviewer"];
+const GATED = ["card-reviewer", "security-reviewer", "isolation-reviewer"];
 
 /** { head } of refs/heads/<branch> only (never a tag or HEAD), or null when it does not resolve */
 function headOf(ctx, branch) {
@@ -33,7 +33,8 @@ function atStart(ctx, { role, story, prompt }) {
   if (!head) return null; // no such branch: the stop's settle still judges
   const own = built || lastBranch(["agent-started"], BUILDS);
   if (own && branch !== own) return { refused: `#${story.id} brief names ${branch}, built fact says ${own}` };
-  return { head };
+  const hold = require("./picture-hold").pictureHold(ctx, { story, head, list }); // #966: the git read comes last
+  return hold ? { refused: hold } : { head };
 }
 
 module.exports = { atStart, headOf, settle, greenAt, readMs, ghReadMs };

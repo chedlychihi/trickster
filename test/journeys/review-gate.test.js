@@ -13,7 +13,7 @@ const T = { timeout: 180000 };
 const OTHER = /brief names feature\/other, built fact says feature\/x/;
 const built = (t) => { const p = gating(t); assert.equal(p.build().status, 0); assert.equal(p.factsOf("built").length, 1); return p; };
 
-test("ux-reviewer and builder starts are never gated by it", T, (t) => {
+test("ux-reviewer and builder starts are never gated by it (isolation-reviewer is: #966)", T, (t) => {
   const p = built(t);
   for (const role of ["ux-reviewer", "builder"]) assert.equal(p.start(role).status, 0, role);
 });
