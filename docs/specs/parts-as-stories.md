@@ -51,9 +51,9 @@ Failure and recovery:
 - the list cannot be written: nothing half-created. -> test: parts-as-stories
 - `reopen` from a subagent: refused. `ship --story <parent>` with an open child: exit 0, parts line. -> test: parts-as-stories
 Another person or machine:
-- a clone reading the list after the pull shows the same children; no setup. -> test: parts-as-stories
+- a clone reading the list after the pull shows the same children. -> test: parts-as-stories
 Leaving and off:
-- a one-part spec, `--still-right`, `--changes`, a removed parent or a spec of a child: nothing created. -> test: parts-as-stories
+- a one-part spec, `--still-right`, `--changes`, a removed parent: nothing created. -> test: parts-as-stories
 
 ## Spec values
 1. `--agreed` and `--unattended` on a spec with 2 or more parts create one child per part after the first, titled and
@@ -66,8 +66,8 @@ scripts/story/spec-agree.js, a new scripts/story/spec-parts.js, a new scripts/st
 scripts/story/ready-check.js (`partsOf` also returns the concern), scripts/story/cli.js (one dispatch line),
 scripts/story/stories.js (one export), scripts/ship/ (the parent's message), docs/rules/team-playbook.md, test/
 
-**Reuse:** `partsOf`, `addStory`, `checkParent`, `groupStage`, `undoStory`, `homeRefusal` (triage-pass.js), `shortOf`,
-the parts line of `status.js`. The story panel is unchanged (children and "parts n/m merged" as for #404).
+**Reuse:** `partsOf`, `addStory`, `checkParent`, `groupStage`, `undoStory`, `homeRefusal`, `shortOf`, `status.js` parts
+line. The story panel is unchanged (as for #404).
 
 ## Alternatives and non-goals
 A second "part" concept, children at draft time (orphans after the Q&A): rejected. Non-goals: a dashboard reopen button.
@@ -104,8 +104,7 @@ Rule tests (`test/story/story-reopen.test.js`): reopen counts and refuses a not-
 - 2 taken: `story reopen` in a new file; cli.js and stories.js (256 lines) get one line each.
 - 3 taken: a parent shows its own stage until part A merges, then the children's; tested.
 - 4 taken: `level: "main"` in the same atomic save as the children, refusal text for a child parent, cap 7 unchanged.
-- 5 taken: checked: `stageOf` derives Done from a merged PR and `ruleFor` runs only on saves, so a merge was not held;
-  Behaviour 5 changes the derivation; `ship --story <parent>` tested for exit 0 and the parts line.
+- 5 taken: checked: `stageOf` derives Done from a merged PR, `ruleFor` runs only on saves; Behaviour 5 fixes it, tested.
 - 6 taken: #973 and #965 keep their old PR link and become main on reopen.
 - 7 taken: marker keyed by spec path plus letter, rename rule stated, a removed parent tested.
 Open questions taken as recommended: row A stays on the parent; auto-promotion to main; a removed row keeps its child.
