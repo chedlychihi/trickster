@@ -13,18 +13,22 @@ steps for new stories, and without a batch there is no list at all.
 2. An open story of a track is not in the Inbox, on hold or done. A main story gives one row, never one per part. A
    story waiting on an open one comes after it. A merged one shows ticked for the status window, then leaves.
 3. A new story of a track joins at that track's end. Computed steps are not stored.
-4. A blocker in no track is included. Above the table, one line each: `#12 (title) blocks shipping: first`.
-5. One suggestion line, `Suggested first: #14 (title). Order kept.`, when the first not-started step is not the first
+4. A batch story in no track is filed into one. The main conversation files it into the fitting track at its spot
+   (the track verbs) before `batch set`. What `batch set` still finds in no track goes to the end of the track
+   `General`, created when missing. With no room for it, the story is named in one line and listed last.
+5. A blocker in no track is listed too. Above the table, one line each: `#12 (title) blocks shipping: first`.
+6. One suggestion line, `Suggested first: #14 (title). Order kept.`, when the first not-started step is not the first
    not-in-progress entry of the planner's path (`rankPath`). Otherwise nothing.
-6. The status text and `/api/plan` show at most 12 open steps, then `+N more`. The band's done/all counts every step.
-7. Typed steps need no batch: `step add` works without one, and a batch change or `batch done` keeps them.
-8. The table and the dashboard's goal are printed with no batch, headed "Next steps". The dashboard looks as today.
+7. The status text and `/api/plan` show at most 12 open steps, then `+N more`. The band's done/all counts every step.
+8. Typed steps need no batch: `step add` works without one, and a batch change or `batch done` keeps them.
+9. The table and the dashboard's goal are printed with no batch, headed "Next steps". The dashboard looks as today.
 
 ## Use cases
 - A new story is filed in a track and shows in the next steps with no command → Spec value 1
 - The owner pins one story on top and it stays there after the batch ends → Spec value 2
 - A broken check gets a story that must go first → Spec value 3
 - The planner would order differently → Spec value 4
+- A batch holds a story that is in no track → Spec value 5
 
 ## User journeys
 First and daily:
@@ -41,23 +45,25 @@ none: the computed list has no switch.
 2. Typed steps sit on top of the computed ones in the owner's order.
 3. A `ship-blocker` story is first and the status says why.
 4. A reorder is only a suggestion line; nothing is moved or written.
+5. A batch story in no track is filed into the fitting track at its spot, else into a general track.
 
 ## Touches
 **Files and callers:** `openSteps`, `STEPS.add` (scripts/story/goal-steps.js); `write`, which drops another batch's
-steps (scripts/story/tracks.js); `statusModel`, `specStories` (status.js); status-print.js; batch done (cli);
-scripts/dashboard/status-band.js (`/api/plan`).
-**Old tests:** test/status-goal.test.js, test/status-view.test.js, test/journeys/scope-lock.test.js,
-test/journeys/workflow-map.test.js, test/dashboard/new-data-fields.test.js.
+steps, and the track verbs (scripts/story/tracks.js); batch set and batch done (cli); `statusModel`, `specStories`
+(status.js); status-print.js; scripts/dashboard/status-band.js (`/api/plan`); skills/orchestrate.
+**Old tests:** test/status-goal.test.js, test/status-view.test.js, test/status-tracks.test.js,
+test/journeys/scope-lock.test.js, test/journeys/workflow-map.test.js, test/dashboard/new-data-fields.test.js.
 **Lanes:** the new test joins lane `story`; the old ones select `story` and `dashboard`.
 **Build items:** 3. **In flight:** none found.
 **Reuse:** `stepRow` (goal-steps.js), `activeOf` and `cleanTracks` (tracks.js), `rankPath` (planner.js).
 
 ## Alternatives and non-goals
-Writing computed steps into plan.json: rejected, they go stale. Auto-reorder: rejected by the owner.
-Non-goals: changing `story plan --path` or the track verbs; listing stories that are in no track, blockers aside.
+Writing computed steps into plan.json: rejected, they go stale. Listing untracked batch stories after the track rows:
+rejected by the owner. Auto-reorder: rejected by the owner. Non-goals: changing `story plan --path`; filing stories
+that are in no batch.
 
 ## Design probe
-Uncovered: stories in no track stay in the "no track" rows.
+Uncovered: stories in no track and no batch stay in the "no track" rows.
 General form: the view derives the list; only the owner's choices are stored.
 Wins: always current, nothing to maintain.
 Cost: the status runs the ranking once for the suggestion line.
@@ -71,12 +77,13 @@ The status model's `goal.steps`: computed rows have `n: null`; the step verbs ac
 
 ## Test plan
 Journey plan-computed (`test/journeys/plan-computed.test.js`): with no batch the tracks fill the steps; main story
-once; a waiting story after its wait; blocker, pins, computed in order; untracked blocker; pins survive batch done;
-the suggestion line and its silence; 12 then "+N more"; done/all.
+once; a waiting story after its wait; blocker, pins, computed in order; untracked blocker; batch set files an
+untracked story into General, and names it when there is no room; pins survive batch done; the suggestion line and
+its silence; 12 then "+N more"; done/all.
 
 ## Critique
 - taken: the table and dashboard goal print without a batch.
-- taken: loose batch stories are appended after the track rows.
+- declined: loose batch stories after the track rows; the owner chose filing them into a track (17-12).
 - taken: "open story of a track" is defined.
 - taken: order is blockers, pins, computed; untracked blockers included, one line each.
 - taken: the suggestion line and its trigger are given exactly.
@@ -86,6 +93,5 @@ the suggestion line and its silence; 12 then "+N more"; done/all.
 - taken: the old tests and the new test's lane are named.
 
 ## Status
-Draft, critic folded in. Owner: cut at 12 (17-12).
-Build items: (1) computed rows and pins without a batch, (2) blocker and suggestion lines, (3) the cut and counts.
-Open question: a batch story in no track is listed after the track rows; dropped at batch done (recommended: yes).
+Draft, critic folded in. Owner: cut at 12; untracked batch stories are filed into a track (17-12).
+Build items: (1) computed rows, pins without a batch and the filing, (2) blocker and suggestion lines, (3) the cut.
