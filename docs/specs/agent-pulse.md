@@ -95,4 +95,5 @@ Owner: agreed 17-12, values 4c3c7365, main c1385babd
 
 ## Status
 Draft, critic folded in. Owner: 10 minutes, a profile knob (17-12).
+Tests first: ceabe12c.
 Build items: (1) waits-on and background records, (2) the `agents` list, (3) watch, knob and skill text.
