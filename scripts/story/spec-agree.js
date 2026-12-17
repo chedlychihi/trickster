@@ -38,7 +38,7 @@ function withOwner(text, owner, header) {
   return lines.join(eol);
 }
 
-function run(rest, { store, env, out, err, local }) {
+function run(rest, { store, env, out, err, local, caller }) {
   const fail = (line) => { err(line); return 1; };
   const target = local(rest[0]);
   if (target.error) return fail(target.error);
@@ -60,7 +60,7 @@ function run(rest, { store, env, out, err, local }) {
     try { out(Stale.changes(store, item, done.spec, compared)); } catch (error) { out(`#${item.id}: git could not read the changes: ${String(error.message).split("\n")[0]}`); }
     return 0;
   }
-  if (env.TRICKSTER_AGENT) return fail(`#${item.id}: refused for a subagent: the owner's answer is the main conversation's to write down; say in your hand-off that the round is done`);
+  if (env.TRICKSTER_AGENT || caller?.()) return fail(`#${item.id}: refused for a subagent: the owner's answer is the main conversation's to write down; say in your hand-off that the round is done`);
   const reason = mode === "still-right" ? rest[rest.indexOf("--still-right") + 1] : null;
   if (mode === "still-right" && (!reason?.trim() || /^[\s]*--/.test(reason) || /[\r\n\u2028\u2029]/.test(reason))) return fail(`#${item.id}: --still-right needs a reason why, in one line`);
   const branch = item.link?.branch;
@@ -75,6 +75,8 @@ function run(rest, { store, env, out, err, local }) {
   if (unread) return fail(unread);
   const file = path.join(worktree, ...key.split("/"));
   if (git(worktree, ["status", "--porcelain", "--", key]).stdout.trim()) return fail(`#${item.id}: ${key} has other uncommitted changes in ${worktree}: commit or undo them first, then run this command again`);
+  const parts = mode === "still-right" ? { created: [], removed: [], quiet: true } : require("./spec-parts").create(store, item, done.spec); // #993: a Parts table's rows after A become children
+  if (parts.error) return fail(parts.error);
   const hash = valuesHash(text);
   const day = dayOf(store.now());
   const compared = Stale.scan(store, item, done.spec);
@@ -96,6 +98,8 @@ function run(rest, { store, env, out, err, local }) {
     const recorded = store.record({ story: String(item.id), kind: "spec-agreed", by: "claude", data: { branch, commit, spec: key, values: hash } });
     if (recorded.error) return fail(`#${item.id}: the Owner line is committed (${commit.slice(0, 9)}) but its fact was refused: ${recorded.error}`);
   }
+  if (!parts.quiet) out(parts.created.length ? `parts: created ${parts.created.map((id) => `#${id}`).join(", ")}` : "parts: none new");
+  if (parts.removed.length) out(`parts: removed from the table: ${parts.removed.join(", ")}; its child stays, retire it by hand`);
   out(`#${item.id}: ${owner} (${commit.slice(0, 9)} on ${branch})`);
   return 0;
 }

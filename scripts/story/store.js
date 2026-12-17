@@ -50,7 +50,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       const id = localIdOf(fact, seen.letter);
       if (id !== null) mine.set(id, [...(mine.get(id) || []), fact]);
     }
-    const items = list.items.map((item) => {
+    const own = list.items.map((item) => {
       const facts = mine.get(item.id) || [];
       const stage = displayOf(stageOf(item, view, { merged: item.level !== "main" && facts.some((fact) => fact.kind === "merged") }), facts);
       const closed = item.resolution ? { closedBy: item.resolution.merged ? { by: "merge", pr: item.resolution.pr } : { by: item.resolution.by, ...(item.resolution.pr ? { pr: item.resolution.pr } : {}) } } : {};
@@ -60,6 +60,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       const draftLink = !emptyPr && require("./draft-prs").forStory(item, view) ? { link: branchLink } : {};
       return { ...item, ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
     });
+    const items = own.map((item) => (item.level === "main" ? { ...item, stage: require("./spec-parts").stageWithParts(item, own) } : item)); // a parent with parts (#993)
     return Object.defineProperties({ ...list, items }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
   };
   const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, agreed, ...item }) => item) });
