@@ -28,7 +28,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
    context, a stronger model, a split or a ruling.
 2. Save the report with `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"`, never a step; decisions (`--source`) and notes use their log types.
    Blocking findings (rule `review-buckets`) stay in the PR. Every low and `Later:` line is a `story log <punch> --kind note "#<id>: <text>"` on ONE punch-list story per track
-   (none yet: `story idea "Punch list: <track>" --from <id>`, then accept it; untouched for 14 days it is asked about); a finding outside the story's scope is retyped by you as `story idea "follow-up of #<id>: <text>" --from <id> --probe` (never expires, rule design-probe); a report without a probe line: `story retro log <id> --signal probe-missing --subject <role> --evidence "no probe line in <role> report"` (refused within 30 s of an agent: retry after 30 s); these ideas never block an install, release or batch and do not count in the 3 improvements. Run `trickster story orchestrate`; stale and buried items wait for the next sweep (`list.md`), never a question here. Apply `list.md`'s re-triage and the migration's "Done when" round: the orchestrator proposes lines, 4 per question, the owner confirms or edits.
+   (none yet: `story idea "Punch list: <track>" --from <id>`, then accept it; untouched for 14 days it is asked about); a finding outside the story's scope is retyped by you as `story idea "follow-up of #<id>: <text>" --from <id> --probe` (never expires, rule design-probe); a report without a probe line: `story retro log <id> --signal probe-missing --subject <role> --evidence "no probe line in <role> report"` (refused within 30 s of an agent: retry after 30 s); these ideas never block an install, release or batch and do not count in the 3 improvements. Run `trickster story orchestrate`; stale and buried items wait for the next sweep (`list.md`). Apply `list.md`'s re-triage and the migration's "Done when" round: the orchestrator proposes lines, 4 per question, the owner confirms or edits.
 3. Built, a card job:
    - Tiny route: keep owner look/refine rounds with the same builder (message while running, else its hand-off), each
      a new commit; review once on the whole branch at the end. The orchestrate line and hand-off name the route.
@@ -77,7 +77,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 - Tiny route: spec Q&A → builder (failing test commit, then fix commit) → card-reviewer → pr-shipper;
   skip spec-reviewer and test-writer. The full suite runs once in the ship check, `trickster check --light`.
 - Each agent works in its own worktree (skill `worktree`), writes its result to a hand-off file and returns a short
-  report; long output to a file. A brief names the job, its branch and its input file, never the rules again.
-- Pulse (#983): with agents running, start `trickster agents --watch --session <your session id>` in the background. It exits 0 with the quiet agents' lines (`quietMinutes` of the profile; 0 is off, exit 3): ask each what it waits on (a message; an agent in a foreground call reads it when the call returns), then start the watch again while agents run (exit 2: none left). A second quiet spell with no answer: tell the owner. Stop nothing. `trickster agents` lists what runs.
+  report; long output to a file. A brief names the job, branch and input file, not the rules.
+- Pulse (#983): `pulse.md`.
 - Mechanical roles run on cheaper models (`model:` in the role file); a stronger one only for a new shared design.
 - A follow-up goes by message while the agent works; after it stops, a fresh `trickster:builder` starts from the hand-off.
