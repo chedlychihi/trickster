@@ -29,7 +29,7 @@ Away: no UX round before the merge; its numbers become one story `UX round: <scr
     entry (`--source "<the spec line>"`);
   - never add `later: …`, `morning: …` or `Decided: …` steps;
   - never approve a lane, restart the user's dashboard or stop a process they started; a merge, single or train, follows
-    `work.awayMerge` (`any`, `train`, `none`; the base's config): it needs an approved fact at the PR head, `trickster.autoMerge`
+    `work.awayMerge` (`any`, `train`, `none`; the base's config): it needs an approved fact at the PR head, the autoMerge switch
     on, a PR that changes neither `trickster.config.json` nor `.github/**`, and the main conversation; after away's time ran out it waits
     for the owner's next message;
   - stop at the length, an empty plan or a usage limit, with the list updated and a session hand-off saved, then run

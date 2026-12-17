@@ -205,14 +205,14 @@ test("7. `next` writes nothing and starts nothing", { timeout: 180000 }, (t) => 
 });
 
 // #874 fix round (the owner's list 1-5)
-test("8. the merge step names `trickster merge <pr>` with the story's PR, none without one; waiting-merge asks the owner's yes unless autoMerge is true", { timeout: 180000 }, (t) => {
+test("8. the merge step names `trickster merge <pr>` with the story's PR, none without one; waiting-merge asks the owner's yes unless the autoMerge switch is on", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1, { link: { pr: 101, branch: "feature/s1" } }), story(2)]);
   p.view({ prs: { 101: { state: "OPEN", branch: "feature/s1" } } });
   p.record(1, "approved");
   const lines = (id) => W.stories(p, `#${id}`)[0].lines;
   assert.ok(lines(1).includes("run: trickster merge 101"), lines(1).join("\n"));
   assert.ok(lines(1).includes("Yours: say yes to the merge"), "autoMerge is not true here");
-  p.git("config", "--local", "trickster.autoMerge", "true");
+  require("../helpers/switch").autoMergeOn(p);
   assert.ok(lines(1).includes("Yours: nothing"), "autoMerge true: nothing");
   assert.equal(lines(2).some((line) => /^run: trickster merge/.test(line)), false);
 });

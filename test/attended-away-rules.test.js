@@ -205,7 +205,7 @@ test("skills: modes.md describes Away (the former Night) with the rules of the r
   const modes = text("skills", "orchestrate", "modes.md");
   assert.match(modes, /\*\*Away\*\*/);
   assert.doesNotMatch(modes, /\*\*Night\*\*/, "Night is Away's alias, not a mode of its own");
-  for (const rule of [/trickster work/, /work\.awayMerge/, /trickster\.autoMerge/, /later: /, /morning: /, /Decided: /, /usage limit/i, /"back", "stop away" or "normal mode"/, /hand-off/i]) assert.match(modes, rule);
+  for (const rule of [/trickster work/, /work\.awayMerge/, /autoMerge/, /later: /, /morning: /, /Decided: /, /usage limit/i, /"back", "stop away" or "normal mode"/, /hand-off/i]) assert.match(modes, rule);
   for (const gone of [/one heavy job at a time/i, /below-normal/, /git config trickster\.(mode|away)/]) assert.doesNotMatch(modes, gone);
   assert.match(text("skills", "orchestrate", "notice.md"), /Away/);
 });
