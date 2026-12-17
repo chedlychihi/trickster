@@ -1,0 +1,44 @@
+// One validator for a `tests-written` or `built` fact line (#997 Part A, docs/specs/fact-recording.md): the hand-back and the stop
+// judge the same line the same way, against the branch the line names (the story's link is only the fallback), and a refusal
+// states its one cause. Tests: test/journeys/fact-recording.test.js, test/unit/builder-end-check-hook*.test.js.
+const { parseRef } = require("./clone");
+
+/** The branch of the agent's brief: its start's `branch` on the story's facts, or null */
+function briefBranch(ctx, id, role) {
+  const { facts } = require("./facts").readFacts(ctx.store.factsFile);
+  return facts.findLast((one) => one.kind === "agent-started" && parseRef(one.story)?.id === id && one.data?.role === role && one.data?.branch)?.data.branch || null;
+}
+
+/** `tests-written`: the branch exists, the line's commit is its first own commit, that commit is a Tests first: one, failing > 0 → { why, ask } or {} */
+function testsProblem(ctx, { branch, commit, failing }) {
+  const { headOf } = require("../hooks/review-gate");
+  const { branchCommits, testsFirst } = require("../checks/feature-tests");
+  const bad = (why) => ({ why, ask: `${why}; send the line again for the branch's first Tests first: commit with failing=<n> above 0` });
+  if (!headOf(ctx, branch)) return { why: `branch ${branch} not found`, ask: null }; // gone or force-pushed: no line fixes it
+  const commits = branchCommits(ctx.root, ctx.store, branch).filter((one) => !one.merge);
+  const first = commits[0];
+  if (!first || !first.hash.startsWith(commit.toLowerCase())) return bad(`commit ${commit.slice(0, 9)} is not the first commit (${(first?.hash || "none").slice(0, 9)}) of ${branch}`);
+  if (!testsFirst(commits, ctx.store.config).tests.includes(first)) return bad(`first commit "${first.subject}" is not Tests first:`);
+  return failing > 0 ? {} : bad("failing=0: the tests must fail before the code exists");
+}
+
+/**
+ * The verdict on one fact line → {} (nothing asked), { data } (proven; the fact's extra fields) or { why, ask } (`ask` null: the
+ * agent cannot fix it, never a reason to refuse the hand-back). `message` is the report (for the `no picture:` line).
+ */
+function factProblem(ctx, id, role, fact, message) {
+  const { kind, data } = fact;
+  if (!["tests-written", "built"].includes(kind) || !id) return {};
+  try {
+    const brief = briefBranch(ctx, id, role);
+    if (brief && data.branch && brief !== data.branch) {
+      const why = `${kind} names branch ${data.branch}, the brief says ${brief}`;
+      return { why, ask: `${why}; report the branch the brief names` };
+    }
+    if (kind === "built") return require("../hooks/built-gate").proofOf(ctx, { id, role, commit: data.commit, branch: data.branch, message });
+    if (require("../hooks/agents-status-lib").isTiny(ctx, id)) return {};
+    return testsProblem(ctx, data);
+  } catch (error) { return { why: `${kind} unreadable: ${error.message}`, ask: null }; }
+}
+
+module.exports = { factProblem };
