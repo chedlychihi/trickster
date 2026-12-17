@@ -355,6 +355,7 @@
         "test/story-outside-change.test.js",
         "test/story-outside-clean.test.js",
         "test/journeys/status.test.js",
+        "test/journeys/plan-computed.test.js",
         "test/journeys/workflow-map.test.js",
         "test/status-view.test.js",
         "test/status-readers.test.js",
