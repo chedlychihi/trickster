@@ -1,7 +1,5 @@
-// An agent's fact lines are never lost (#984): when its start was not recorded (the hook was
-// killed), its story comes from its own brief, the first user entry of its transcript, under the start's gates; a fact line that
-// is not recorded is queued for the main conversation. Also the start's step times when it runs slow.
-// Tests: test/journeys/facts-kept.test.js, test/facts-kept-rules.test.js.
+// A lost start (#984): the story comes from the agent's brief (first user entry of its transcript) under the start's gates;
+// unrecorded fact lines are queued for the main conversation; slow start steps are timed. Tests: test/journeys/facts-kept.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const lib = require("./agents-status-lib");
@@ -10,7 +8,7 @@ const { parseReport } = require("../story/fact-lines");
 
 const SLOW_MS = 20000;
 
-/** mark(step): once the hook runs over `limit`, its step times so far are saved after each step, so a later kill keeps them */
+/** mark(step): once the hook runs over `limit`, step times are saved after each step (a later kill keeps them) */
 function stepTimer(file, { limit = SLOW_MS, now = Date.now, from = now() } = {}) {
   const steps = [];
   let last = from;
@@ -89,7 +87,7 @@ function recover(ctx, role, brief) {
   return gate.why ? { story: null, refused: found.story.id, why: gate.why } : { story: found.story, data: briefFields(brief, found.story.id) };
 }
 
-/** The story of a stopping agent: its entry, its own facts, else its brief; the role guess only when the event names no transcript */
+/** The story of a stopping agent: its entry, its facts, else its brief (a role guess only with no transcript) */
 function identify(mine, input, ctx, role) {
   const num = (ref) => Number(String(ref ?? "").replace(/^[a-z]-/, "")) || null;
   const known = lib.jobId(mine?.job) || num(lib.ownStory(input, ctx));
@@ -100,7 +98,7 @@ function identify(mine, input, ctx, role) {
   return found.story ? { id: found.story.id, lens: found.data.lens } : { id: null, refused: found.refused, why: found.why };
 }
 
-/** A resumed agent (no start event) or one whose entry has no story: its entry made again, fact agent-resumed; on no story, listed under its role and id (#386) */
+/** A resumed agent (no start event) or one with no story: its entry made again, fact agent-resumed; no story: listed by role and id (#386) */
 function resume(input, ctx) {
   const role = input.agent_type;
   let id = Number(String(lib.ownStory(input, ctx) ?? "").replace(/^[a-z]-/, "")) || null;

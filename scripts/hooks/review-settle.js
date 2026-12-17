@@ -1,7 +1,5 @@
-// #715: an APPROVED counts only when the check at its full sha is green. `greenAt` answers
-// that question for the story's route (the base's prGate.ci: local checks.json, or the merge's own read of the PR's runs);
-// `settle` is the one writer of a non-forced `approved` fact, run at the reviewer's stop, the end of a green check and the merge.
-// Every unknown (unread file or gh, a moved head, no PR) is "not green": the approval is held, never written.
+// #715: an APPROVED counts only when the check at its full sha is green (`greenAt`: local checks.json or the PR's runs, by prGate.ci).
+// `settle` writes the non-forced `approved` fact (reviewer's stop, green check, merge); an unknown is "not green": held, never written.
 // Tests: test/journeys/review-release.test.js, review-release-github.test.js, test/review-release-merge.test.js.
 const Facts = require("../story/facts");
 const RC = require("../story/round-cap");
@@ -27,7 +25,6 @@ function githubGreen(root, store, id, sha, base, timeout) {
   if (!repo) return unread("origin is not a GitHub owner/repo URL");
   try {
     const ms = () => (typeof timeout === "function" ? timeout() : timeout);
-    // the PR is open at `sha` first; then the merge's own decision reads the head before and after its checks (one reader, no second)
     const view = require("../lib/gh").ghJson(["pr", "view", number, "--repo", repo, "--json", "headRefOid,state"], { cwd: root, timeout: ms() });
     if (view?.state !== "OPEN") return none(`PR #${number} is ${String(view?.state).toLowerCase()}`);
     if (String(view.headRefOid).toLowerCase() !== sha) return none(`PR #${number} head ${String(view.headRefOid).slice(0, 9)} is not ${sha.slice(0, 9)}`);
@@ -36,10 +33,7 @@ function githubGreen(root, store, id, sha, base, timeout) {
   } catch (error) { return error.held ? none(error.message) : unread(error.message); }
 }
 
-/**
- * Whether the check at `sha` (the full 40 characters) is green → { state: "green" } | { state: "none", reason } | { state: "unread", reason };
- * only green counts. The route is `prGate.ci` of the already fetched origin/<base> (no fetch; unreadable: local). Runs before any lock.
- */
+/** The check at the full `sha` → { state: "green" | "none" | "unread", reason }; only green counts. Route: `prGate.ci` of origin/<base> (no fetch; unreadable: local) */
 function greenAt(root, store, id, sha, { timeout = gate.budget() } = {}) {
   let base = null;
   try { base = baseGate(root, store.config.branches.base, { fetch: false, timeout }); } catch { base = null; } // an unreadable base: the local route
@@ -57,11 +51,9 @@ function open(item, list, refs, sha, carry) {
 const stands = (list, sha) => list.some((one) => one.kind === "approved" && one.via !== "forced" && String(one.data?.sha).toLowerCase() === sha);
 
 /**
- * The only writer of a non-forced `approved` fact (by: hook | check | merge) for the story at `sha`. Written when the verdicts at
- * that sha are there (card; card and security on the risky route), the check there is green (or the story is not built, or
- * opts.green: the merge's own gate passed), no round-cap question is open, the story is not Done and no approved stands for the
- * sha; the facts are read again under the store's lock. opts: { role, agentId, green, timeout }; with `role` a held approval logs
- * its line. → { written } | { stands } (one was there) | { held: reason } | { skipped } | { error }; never throws
+ * The only writer of a non-forced `approved` fact (by: hook | check | merge) at `sha`: the verdicts there (card; plus security on
+ * the risky route), a green check (or not built, or opts.green), no round-cap question, story not Done, none stands; facts read
+ * again under the lock. opts: { role, agentId, green, timeout }. → { written } | { stands } | { held: reason } | { skipped } | { error }; never throws
  */
 function settle(ctx, id, sha, by, opts = {}) {
   const { root, store } = ctx;
