@@ -12,6 +12,7 @@ const { specSources } = require("./specs");
 const { refOf, branchName } = require("./clone");
 const { extensionKinds } = require("./stages");
 const Ideas = require("./owner-ideas");
+const Ready = require("./ready-check");
 
 const SPEC_FILE = /^docs\/specs\/[^/]+\.md$/;
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
@@ -61,8 +62,9 @@ const slugOf = (item) => String(item.title || "").normalize("NFKD").toLowerCase(
 /**
  * The first missing step as a line (null: ready) → { line } | { spec } where spec = { key, ref, text, fact, critique } is the spec that passed.
  * `owner: false`: the Owner line and its hash are not asked (the command that writes it); `exempt: false`: no route, kind or work exemption.
+ * `sheet: false`: no ready check. `warnings`: its lines that do not stop (#987).
  */
-function assess(store, item, { route = item.route?.path, git, owner = true, exempt = true, stale = true } = {}) {
+function assess(store, item, { route = item.route?.path, git, owner = true, exempt = true, stale = true, sheet = true } = {}) {
   if (exempt && (route === "tiny" || !Cards.needsTests(item, store.config))) return { line: null };
   const refs = [String(item.id), refOf(item.id, store.clone())];
   const facts = Facts.readFacts(store.factsFile).facts;
@@ -79,7 +81,8 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
     const branch = found.get(item.id)?.branch || branchName(item, store.clone?.(), store.config?.branches?.prefixes, extensionKinds(store.config));
     return not(`no spec found (commit docs/specs/${slugOf(item)}.md on ${branch})${found.note ? `; ${String(found.note).split("\n")[0]}` : ""}`);
   }
-  let first = null;
+  let first = null, warnings = [];
+  const soft = modeOf(store) === "warn";
   for (const one of read) {
     const { critique, fact, key } = one;
     const critic = fact || (critique?.at && isAncestor(store.root, critique.at, one.ref)); // value 12: the section stands in for the fact in another clone
@@ -89,15 +92,20 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
     else if (count > (critique?.lines ?? 0)) problem = `${count - (critique?.lines ?? 0)} of ${count} findings have no line in "## Critique"`;
     else if (owner && !critique?.owner) problem = 'no "Owner: agreed" line (run the Q&A round)';
     else if (owner && critique.owner.hash !== valuesHash(one.text)) problem = '"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ask the critic to read the change first';
-    if (!problem) {
+    // an agreed spec is not asked again, so one agreed before the ready check passes (#987)
+    const agreed = critique?.owner?.hash === valuesHash(one.text);
+    const ready = sheet && !agreed ? Ready.check(store, { text: one.text, parts: sectionOf(one.text, "Parts"), touches: sectionOf(one.text, "Touches") ?? "", branch: one.ref.replace(/^(refs\/(heads|remotes)\/)?(origin\/)?/, "") }) : { stops: [], warns: [] };
+    warnings = [...ready.warns, ...(soft ? ready.stops : [])].map((line) => `#${item.id}: ${line}`);
+    const stops = soft ? [] : ready.stops;
+    if (!problem && !stops.length) {
       const idea = stale && owner && !worked ? ideaHold(item, critique) : null; // #946: an error here never holds a story
       const compared = stale && owner && !worked && !idea ? require("./stale-specs").scan(store, item, one, { git }) : null;
       const line = idea || compared?.line;
-      return { spec: one, ...(line ? { line, stale: true } : {}) };
+      return { spec: one, warnings, ...(line ? { line, stale: true } : {}) };
     }
-    first ||= problem;
+    first ||= [problem, ...stops].filter(Boolean);
   }
-  return { ...not(first), ...(!worked && first?.startsWith('"## Spec values"') ? { valuesChanged: true } : {}) };
+  return { line: first.map((what) => not(what).line).join("\n"), warnings, ...(!worked && first[0]?.startsWith('"## Spec values"') ? { valuesChanged: true } : {}) };
 }
 
 const ideaHold = (item, critique) => { try { return Ideas.hold(item, critique); } catch { return null; } };
@@ -115,11 +123,12 @@ function modeOf(store, knob = "specReady") {
  * never locks a story out: the work goes on and the line says what to run (value 6).
  */
 function specReady(store, item, { route, git } = {}) {
-  let line, stale;
-  try { ({ line, stale } = assess(store, item, { route, git })); } catch (error) {
+  let line, stale, warnings;
+  try { ({ line, stale, warnings = [] } = assess(store, item, { route, git })); } catch (error) {
     process.stderr.write(`warning: #${item.id}: the spec check failed (${String(error.message).split("\n")[0].slice(0, 160)}); work goes on: run trickster doctor, then trickster story spec-ready ${item.id}\n`);
     return null;
   }
+  for (const one of warnings) process.stderr.write(`warning: ${one}\n`);
   if (line && modeOf(store, stale ? "staleSpecs" : "specReady") === "warn") { process.stderr.write(`warning: ${line}\n`); return null; }
   return line ?? null;
 }

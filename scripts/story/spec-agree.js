@@ -8,15 +8,10 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { assess, valuesHash } = require("./spec-ready");
 const Stale = require("./stale-specs");
+const { worktreeOf } = require("./ready-check");
 
 const git = (cwd, args) => spawnSync("git", ["-c", "core.quotepath=off", ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 20000 });
 const dayOf = (ms) => { const at = new Date(ms); return `${String(at.getDate()).padStart(2, "0")}-${String(at.getMonth() + 1).padStart(2, "0")}`; };
-
-/** The folder of the worktree that has `branch` checked out, or null */
-function worktreeOf(root, branch) {
-  const listed = git(root, ["worktree", "list", "--porcelain"]).stdout || "";
-  return [...listed.replace(/\r/g, "").matchAll(/^worktree (.+)\n(?:HEAD .+\n)?branch refs\/heads\/(.+)$/gm)].find((one) => one[2] === branch)?.[1] ?? null;
-}
 
 /** The spec text with its Owner line set: an existing line replaced, else added at the end of `## Critique` (a section made from the fact when the critic found nothing) */
 function withOwner(text, owner, header) {
@@ -53,12 +48,13 @@ function run(rest, { store, env, out, err, local }) {
   if (modes.length > 1) return fail(`#${item.id}: --agreed or --unattended or --still-right or --changes, not together`);
   const mode = modes[0]?.slice(2);
   if (!mode) {
-    const line = assess(store, item).line;
+    const { line, warnings = [] } = assess(store, item);
+    for (const one of warnings) out(`warning: ${one}`);
     out(line || `#${item.id}: the spec is ready`);
     return line ? 1 : 0;
   }
   if (mode === "changes") {
-    const done = assess(store, item, { owner: false, exempt: false, stale: false });
+    const done = assess(store, item, { owner: false, exempt: false, stale: false, sheet: false });
     if (done.line) return fail(done.line);
     const compared = Stale.scan(store, item, done.spec);
     try { out(Stale.changes(store, item, done.spec, compared)); } catch (error) { out(`#${item.id}: git could not read the changes: ${String(error.message).split("\n")[0]}`); }
@@ -72,6 +68,7 @@ function run(rest, { store, env, out, err, local }) {
   const worktree = worktreeOf(store.root, branch);
   if (!worktree) return fail(`#${item.id}: no worktree has branch ${branch} checked out: run git worktree add <folder> ${branch}, then this command again`);
   const done = assess(store, item, { owner: mode === "still-right", exempt: false, stale: false });
+  for (const one of done.warnings || []) out(`warning: ${one}`);
   if (done.line) return fail(done.line);
   const { key, text } = done.spec;
   const unread = mode === "still-right" ? null : require("./draft-read").refusal(store, item, done.spec);

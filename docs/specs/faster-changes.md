@@ -39,6 +39,7 @@ From the security and isolation reviews (16-12); each gets a refusal test.
 - Version commit without lanes: proved by the commit's parent, not its subject; the parent's green is the workflow's own check run for all required systems, not a draft, same base; cheap gates still run; an unreadable answer runs the lanes.
 - The nightly run skips only a commit with a successful run of all lanes on the same systems.
 - An unparsable `## Parts` table fails the ready check.
+- A spec whose `Owner:` line matches its values is not checked again: one agreed before part B passes, also with a prose `## Parts` list.
 
 ## Parts
 
@@ -102,7 +103,9 @@ Rule tests: the knob schema and defaults; `tests balance` on recorded job times.
 
 ## Status
 
-Part A implemented 16-12 on `feature/a-973-faster-changes`, after failing tests in 14cdc5cc5, with the card and security review's fix round after them: the tested base is the plan step (value 2), the #957 workflow text stays accepted, the built gate refuses a row of another `builderCheck` and asks the After picture in every profile but light, collect diffs from the main checkout's base, and `new` takes a heavy slot and acts as `touched` where no `node --test` lane can take the changed test files. The first real GitHub merge proving a Version run with no lanes remains unverified. Parts B to D remain open.
+Part A implemented 16-12 on `feature/a-973-faster-changes`, after failing tests in 14cdc5cc5, with the card and security review's fix round after them: the tested base is the plan step (value 2), the #957 workflow text stays accepted, the built gate refuses a row of another `builderCheck` and asks the After picture in every profile but light, collect diffs from the main checkout's base, and `new` takes a heavy slot and acts as `touched` where no `node --test` lane can take the changed test files. The first real GitHub merge proving a Version run with no lanes remains unverified. Parts C and D remain open.
+
+Part B (#987) implemented 17-12 after failing tests in 0ff71911; the ready check is `scripts/story/ready-check.js`.
 
 ## Critique
 

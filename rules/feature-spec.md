@@ -1,8 +1,7 @@
 # Feature spec: agree on behaviour before code
 
 Every new feature or behaviour change starts with a short spec the user approves **before any code is written**.
-Most rework comes from decisions nobody made up front (who may do it, what is created when, what cleans up, which
-older feature touches the same state), not from bugs. A bug fix gets a short spec and one Q&A round.
+A bug fix gets a short spec and one Q&A round.
 
 The spec is built **with the user in a Q&A session** (Claude Code's question tool), never as a wall of text to read
 and correct. The template below is Claude's own checklist; the user sees only the questions and a short summary.
@@ -13,7 +12,7 @@ and correct. The template below is Claude's own checklist; the user sees only th
 - **Something a person uses** (an install, an update, a command, a page): the first round asks how comparable tools do
   it, and the spec follows that unless the user decides otherwise.
 - **Scope round (a Feature only)**: before its draft, one question-tool round of at most 3 questions on the goal, who it is for and what stays out of scope; what the request already answers is not asked, and with nothing left to ask there is no round. A Fix has no scope round.
-- **Order: draft, critic, Q&A**: the main conversation drafts the spec from the code, the request and the scope answers and commits it on the story's branch; the `trickster:spec-reviewer` (the critic) reads that commit, reports at most 8 findings and its stop records the `critiqued` fact; each finding gets a line in `## Critique` (`→ Spec value <n>`, `declined: <reason>` or `owner: <answer>`); then the Q&A round (one for a fix, full rounds for a feature or risky work), whose open points come from those lines. The owner's yes is written down with `trickster story spec-ready <id> --agreed`: it adds `Owner: agreed <dd-mm>, values <hash8>, main <sha9>`, commits it and records the fact. No job card, test-writer, builder or Codex job starts before it; a changed `## Spec values` asks the critic and one question, before and after. Stale (a merge since `main` touched its area: `spec-ready <id> --changes`): nothing affected → `--still-right "<why>"`, no question; else a round.
+- **Order: draft, critic, Q&A**: the main conversation drafts the spec from the code, the request and the scope answers and commits it on the story's branch; the `trickster:spec-reviewer` (the critic) reads that commit, reports at most 8 findings and its stop records the `critiqued` fact; each finding gets a line in `## Critique` (`→ Spec value <n>`, `declined: <reason>` or `owner: <answer>`); then the Q&A round (one for a fix, full rounds for a feature or risky work), whose open points come from those lines. The owner's yes is written down with `trickster story spec-ready <id> --agreed`: it adds `Owner: agreed <dd-mm>, values <hash8>, main <sha9>`, commits it and records the fact. The agreeing round shows `## Parts`, journeys, reuse and screens; `spec-ready <id>` lists what would stop a build. No job card, test-writer, builder or Codex job starts before it; a changed `## Spec values` asks the critic and one question, before and after. Stale (a merge since `main` touched its area: `spec-ready <id> --changes`): nothing affected → `--still-right "<why>"`, no question; else a round.
 - **Unattended (Away, night)**: the critic still runs, open points take the recommended option and the line reads `Owner: recommended answers, unattended <dd-mm>, values <hash8>` (`trickster story spec-ready <id> --unattended`); the return report lists those points.
 - **Draft first**: before round 1, draft `## Use cases` and `## User journeys` from the code and the request; round 1
   shows the draft and asks what is wrong or missing. The owner never writes them from scratch. A bug fix states one
@@ -96,6 +95,8 @@ Failure and recovery: <journeys, or none: <reason of at least 4 words>>
 Another person or machine: <journeys, or none: same as First and daily above>
 Leaving and off: <journeys, or none: <reason>>
 (at most 30 lines, 600 characters a label; `work.profiles.<name>.specCases` `block` | `warn`: light warns)
+
+## Parts   (`| Part | One concern | Build items |`)
 
 ## Spec values   (the user's exact values, numbered `1. `)
 
