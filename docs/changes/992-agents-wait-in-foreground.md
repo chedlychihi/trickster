@@ -1,0 +1,1 @@
+- Agents wait for CI in the foreground, so a review no longer sends notices with no news (#992).
