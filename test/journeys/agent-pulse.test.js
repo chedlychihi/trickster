@@ -135,3 +135,19 @@ test("quietMinutes 0 says the watch is off (exit 3) for a quiet agent; at the de
   const plain = world(t);
   assert.equal(plain.agents("--watch", "--session", "s1").status, 2, "default knob, nothing running");
 });
+
+test("a secret in a command never reaches the list, 'doing' or 'waits on'; a failed TaskStop ends no background command", { timeout: 120000 }, (t) => {
+  const p = world(t);
+  const a = p.agent("a1");
+  const b = p.agent("b2", "test-writer");
+  a.tool("Bash", { command: `curl -H "Authorization: Bearer ${"gh" + "p_"}abcdefghijklmnopqrstuvwxyz0123456789" x` });
+  b.starts("deploy --password hunter2zzz -u user:passw0rd");
+  a.tool("Bash", { command: "long-run", run_in_background: true }, 11, { backgroundTaskId: "bg9" });
+  b.fail("TaskStop", { task_id: "bg9" });
+  const text = linesOf(p).join("\n");
+  for (const secret of ["ghp_abcdef", "hunter2zzz", "passw0rd"]) assert.ok(!text.includes(secret), `${secret} leaked: ${text}`);
+  assert.equal(p.file("background.json").length, 1, "a failed stop leaves the row");
+  assert.ok(!JSON.stringify(p.listed()).includes("ghp_abcdef"), "agents-active.json holds no token");
+  p.conv("s1", "Bash", { command: "echo the watch is not hidden", run_in_background: true }, { backgroundTaskId: "w2" }, 0);
+  assert.equal(p.file("background.json").length, 2, "an unrelated background command is listed");
+});
