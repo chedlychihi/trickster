@@ -8,7 +8,6 @@ const fs = require("node:fs");
 const { chatProject, lines } = require("../helpers/switch-chat");
 const { entry } = require("../helpers/switch");
 
-const T = { timeout: 180000 };
 const said = (p, prompt, extra, opts) => { const done = p.say(prompt, extra, opts); assert.equal(done.status, 0, `${prompt}: ${done.stderr}`); return done.context; };
 /** the answer holds both lines of the verb for the switch at `value` */
 const answers = (context, name, value) => {
@@ -18,7 +17,7 @@ const answers = (context, name, value) => {
   else assert.ok(!/(looser|stricter):/.test(context), context);
 };
 
-test("auto merge on: the hook sets it, answers the verb's lines, the verb lists it set, the fact says chat; off restores the default", T, (t) => {
+test("auto merge on: the hook sets it, answers the verb's lines, the verb lists it set, the fact says chat; off restores the default", { timeout: 180000 }, (t) => {
   const p = chatProject(t);
   answers(said(p, "auto merge on"), "autoMerge", "on");
   assert.equal(p.saved().autoMerge.value, "on"); assert.equal(p.saved().autoMerge.by, "owner");
@@ -31,7 +30,7 @@ test("auto merge on: the hook sets it, answers the verb's lines, the verb lists 
   assert.match(p.run(["autoMerge"]).stdout, /auto merge: off/);
 });
 
-test("auto merge on is an alias of switch autoMerge on: one state, one fact, whichever way it is said", T, (t) => {
+test("auto merge on is an alias of switch autoMerge on: one state, one fact, whichever way it is said", { timeout: 180000 }, (t) => {
   const p = chatProject(t);
   said(p, "auto merge on");
   const once = fs.readFileSync(p.file, "utf8");
@@ -43,7 +42,7 @@ test("auto merge on is an alias of switch autoMerge on: one state, one fact, whi
   assert.equal(p.saved().autoMerge.value, "on");
 });
 
-test("night run until HH:MM sets nightRun, night run off clears it; a night run that is over lapses by itself", T, (t) => {
+test("night run until HH:MM sets nightRun, night run off clears it; a night run that is over lapses by itself", { timeout: 180000 }, (t) => {
   const p = chatProject(t);
   answers(said(p, "night run until 12:00"), "nightRun", "12:00");
   assert.equal(p.saved().nightRun.value, "12:00");
@@ -54,7 +53,7 @@ test("night run until HH:MM sets nightRun, night run off clears it; a night run 
   assert.match(p.run(["nightRun"]).stdout, /night run: off \(lapsed at 12:00\)/);
 });
 
-test("switch <name> <value> sets any row, a stricter row says stricter, clear restores the default and says no second line", T, (t) => {
+test("switch <name> <value> sets any row, a stricter row says stricter, clear restores the default and says no second line", { timeout: 180000 }, (t) => {
   const p = chatProject(t);
   answers(said(p, "switch behindOk off"), "behindOk", "off");
   assert.equal(p.saved().behindOk.value, "off");
@@ -65,7 +64,7 @@ test("switch <name> <value> sets any row, a stricter row says stricter, clear re
   assert.deepEqual(p.saved() || {}, {}, "every switch is back at its default");
 });
 
-test("a bad value, an unknown name, a config key and a gate answer one line and change nothing", T, (t) => {
+test("a bad value, an unknown name, a config key and a gate answer one line and change nothing", { timeout: 180000 }, (t) => {
   const p = chatProject(t);
   const one = (prompt) => { const context = said(p, prompt); assert.ok(context.trim() && !/\n/.test(context.trim()), `one line for ${prompt}: ${JSON.stringify(context)}`); return context; };
   assert.match(one("switch autoMerge maybe"), /autoMerge takes on\|off/);
@@ -76,7 +75,7 @@ test("a bad value, an unknown name, a config key and a gate answer one line and 
   p.unchanged("after every refusal");
 });
 
-test("Away holds the loosening direction only: auto merge on, night run and a looser row wait; off, clear and a stricter row pass", T, (t) => {
+test("Away holds the loosening direction only: auto merge on, night run and a looser row wait; off, clear and a stricter row pass", { timeout: 180000 }, (t) => {
   const p = chatProject(t);
   p.seed({ autoMerge: entry("on"), localGate: entry("off") });
   p.away();
@@ -102,7 +101,7 @@ test("a busy lock answers 'Switch not set: busy. Say it again.'; said again with
   answers(said(p, "auto merge on"), "autoMerge", "on");
 });
 
-test("each clone keeps its own switches; the base checkout and a worktree of one project share them", T, (t) => {
+test("each clone keeps its own switches; the base checkout and a worktree of one project share them", { timeout: 180000 }, (t) => {
   const first = chatProject(t), second = chatProject(t);
   assert.notEqual(first.main, second.main);
   answers(said(first, "auto merge on", {}, { dir: first.main }), "autoMerge", "on");
