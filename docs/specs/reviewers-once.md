@@ -89,6 +89,7 @@ allowed; a diff off the risky list routes normal.
 - 5 taken: the cheap-checks value and build item are dropped.
 - 6 taken: isolation gated, the old test and `startGates` named, test lines added.
 - 7 taken: Threat model line; open questions settled.
+Owner: agreed 17-12, values 9075f831, main c1385babd
 
 ## Status
 Draft, critic folded in. Owner: reviewers wait for the design answer when attended only; #871 is included (17-12).
