@@ -1,0 +1,1 @@
+- A notice with no news is answered with only ".": the chat no longer repeats the same waiting line (#990).
