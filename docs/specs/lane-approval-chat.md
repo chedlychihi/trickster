@@ -49,7 +49,7 @@ Leaving and off:
 ## Touches
 **Files and callers:** bin/trickster.js (verb, usage), scripts/lanes/approve-cli.js, unapproved.js, a new
 scripts/hooks/lane-ok-chat.js, hooks/hooks.json, scripts/hooks/fact-guard.js, trust-guard.js,
-scripts/install/plugin-settings.js, docs/checks.md, skills ship-a-branch, setup, update.
+scripts/install/plugin-settings.js, skills ship-a-branch, setup, update.
 **Old tests:** test/phase1-hooks.test.js (the UserPromptSubmit list), test/setup-install-deny.test.js.
 **Lanes:** the new test joins lane `unit`; old ones select `unit` and `install`. **Build items:** 3.
 **In flight:** #970 shares files (docs/specs/faster-changes.md).
