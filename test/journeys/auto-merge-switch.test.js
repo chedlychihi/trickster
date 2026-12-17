@@ -13,7 +13,6 @@ const { cli, seedState, entry } = require("../helpers/switch");
 const { read } = require("../helpers/ship");
 const { trustDir } = require("../../scripts/lib/main-checkout");
 
-const T = { timeout: 300000 };
 const RISKY = { "scripts/hooks/guard.js": "// changed\n" };
 const hhmm = (ms) => { const d = new Date(Date.now() + ms); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const HOUR = 36e5;
@@ -29,7 +28,7 @@ const open = (p, n = 1) => assert.equal(read(p.file).find((pr) => pr.number === 
 const holds = (p, run, pattern) => { assert.equal(run.status, 1, say(run)); assert.match(say(run), pattern); open(p); };
 const merges = (p, run) => { assert.equal(run.status, 0, say(run)); assert.equal(p.states()[1], "MERGED"); };
 
-test("the switches: autoMerge on|off and nightRun HH:MM|off are set by the owner, a bad value is refused, an agent cannot set either", T, (t) => {
+test("the switches: autoMerge on|off and nightRun HH:MM|off are set by the owner, a bad value is refused, an agent cannot set either", { timeout: 300000 }, (t) => {
   const p = train(t, [{}]);
   assert.equal(sw(p, "autoMerge", "on").status, 0);
   assert.equal(saved(p).autoMerge.value, "on");
@@ -48,7 +47,7 @@ test("the switches: autoMerge on|off and nightRun HH:MM|off are set by the owner
   assert.equal(saved(p).nightRun, undefined);
 });
 
-test("off (the default): --auto merges nothing and names the switch; a plain merge is as today", T, (t) => {
+test("off (the default): --auto merges nothing and names the switch; a plain merge is as today", { timeout: 300000 }, (t) => {
   const p = train(t, [{}, {}]);
   holds(p, auto(p, 1), /autoMerge/);
   const plain = p.run("merge", ["2"]);
@@ -57,7 +56,7 @@ test("off (the default): --auto merges nothing and names the switch; a plain mer
   assert.equal(p.states()[1], "OPEN");
 });
 
-test("on: --auto merges a green approved normal PR; the PR's own other gates still hold (no approved fact: refused)", T, (t) => {
+test("on: --auto merges a green approved normal PR; the PR's own other gates still hold (no approved fact: refused)", { timeout: 300000 }, (t) => {
   const p = train(t, [{ story: { approved: false } }]);
   sw(p, "autoMerge", "on");
   assert.notEqual(auto(p).status, 0, "no approved fact at the head");
@@ -66,7 +65,7 @@ test("on: --auto merges a green approved normal PR; the PR's own other gates sti
   merges(p, auto(p));
 });
 
-test("on, by day: a risky PR, green and approved, is refused by --auto; a plain merge of it is not newly refused", T, (t) => {
+test("on, by day: a risky PR, green and approved, is refused by --auto; a plain merge of it is not newly refused", { timeout: 300000 }, (t) => {
   const p = train(t, [{ files: RISKY }, { files: { "A/two.txt": "two\n" } }]);
   secure(p, 1);
   sw(p, "autoMerge", "on");
@@ -75,7 +74,7 @@ test("on, by day: a risky PR, green and approved, is refused by --auto; a plain 
   assert.equal(p.states()[1], "MERGED");
 });
 
-test("on, in a night run: --auto merges the risky PR; once the night run lapsed it is refused again", T, (t) => {
+test("on, in a night run: --auto merges the risky PR; once the night run lapsed it is refused again", { timeout: 300000 }, (t) => {
   const p = train(t, [{ files: RISKY }]);
   secure(p, 1);
   night(p, false);
@@ -84,7 +83,7 @@ test("on, in a night run: --auto merges the risky PR; once the night run lapsed 
   merges(p, auto(p));
 });
 
-test("a night run never weakens a gate: a red check, a missing approval or a missing security review is not merged", T, (t) => {
+test("a night run never weakens a gate: a red check, a missing approval or a missing security review is not merged", { timeout: 300000 }, (t) => {
   const red = train(t, [{ status: false }]);
   night(red);
   assert.notEqual(auto(red).status, 0, "no green check");
@@ -99,13 +98,13 @@ test("a night run never weakens a gate: a red check, a missing approval or a mis
   open(unreviewed);
 });
 
-test("a night run without autoMerge on merges nothing", T, (t) => {
+test("a night run without autoMerge on merges nothing", { timeout: 300000 }, (t) => {
   const p = train(t, [{}]);
   night(p, true, { autoMerge: entry("off") });
   holds(p, auto(p), /autoMerge/);
 });
 
-test("another clone has its own switches: on in one, off in the other", T, (t) => {
+test("another clone has its own switches: on in one, off in the other", { timeout: 300000 }, (t) => {
   const a = train(t, [{}]), b = train(t, [{}]);
   sw(a, "autoMerge", "on");
   holds(b, auto(b), /autoMerge/);
