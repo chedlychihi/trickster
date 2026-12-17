@@ -87,6 +87,7 @@ function refusal(command) {
     if (work && work[1].trim()) return "only the owner chooses the work profile and away: an agent may only print it; ask the owner to run it";
     if (/\bstory\s+retro\s+close\b/i.test(part)) return "a subagent never closes the retro's problems: only the main conversation does (#395); name the problem in your hand-off";
     if (/\bstory\s+(undo|restore|reopen)\b/i.test(part)) return "a subagent never undoes a move, restores the story list or reopens a story: only the main conversation does (#376); say in your hand-off what to undo, restore or reopen";
+    if (/\bstory\s+refact\b/i.test(part)) return "a subagent never runs story refact: only the main conversation records a refused fact line again; say in your hand-off that the line is true";
     if (/\bstory\s+hold\b[^\n]*\s--still-true(?:=|\s|$)/i.test(part)) return "Still true is the owner's answer to a wait, recorded by the main conversation: name the wait in your hand-off";
     if (/\bstory\s+notes\b[^\n]*\s--take(?:=|\s|$)/i.test(part)) return "Taking a punch-list note is the main conversation's: the owner picks it; name the note in your hand-off";
     if (/\bstory\s+triage\b[^\n]*\s--track(?:=|\s|$)/i.test(part)) return "Tracks and plan notes are the owner's: report it in your hand-off";

@@ -22,7 +22,6 @@ const { HOOK, handoffOf, jobId, storyOfAgent, entryOf, clip, edit, failed, fact,
 // loaded only when used: the main conversation's tool uses must not pay for it (test/unit/budgets.test.js)
 const recover = () => require("./agents-status-recover");
 const { proofOf, saysDone, noPictureOf, asked } = require("./built-gate");
-const { refusal } = require("../story/fact-check");
 const { loadConfig } = require("../lib/config");
 const { stateDir } = require("../lib/main-checkout");
 const { openStore } = require("../story/store");
@@ -105,7 +104,7 @@ function begin(input, ctx) {
 function handBack(input, ctx) {
   const mine = recover().ownEntry(edit(ctx, () => null), input, ctx);
   const { id } = recover().identify(mine, input, ctx, mine?.role || input.agent_type);
-  const why = refusal(ctx, { id, role: mine?.role || input.agent_type, message: input.tool_input?.message });
+  const why = require("./fact-refusals").judge(ctx, { id, role: mine?.role || input.agent_type, agentId: input.agent_id, message: input.tool_input?.message }); // #1001
   if (!why) return 0;
   process.stderr.write(`${why}\n`);
   refusalCause(ctx, why, id);
@@ -176,6 +175,9 @@ function stopped(input, ctx) {
     const invalid = refused || (one.kind === "tests-written" ? require("../story/fact-check").factProblem(ctx, id, role, one, message).why : one.kind === "built" ? proof.why : one.kind === "critiqued" ? require("../story/spec-ready").critiqueProblem(ctx.root, one.data) : null);
     if (invalid) bad.push({ line: `fact: ${one.kind}`, kind: one.kind, why: invalid }); else fact(ctx, id, one.kind, { agentId, ...one.data, ...(one.kind === "built" ? { ...handoffOf(id, ctx), ...proof.data } : {}) });
   }
+  const kept = require("./fact-refusals"), last = bad.findLast((one) => ["tests-written", "built"].includes(one.kind)); // #1001: the evidence for `story refact`, the refusal's note
+  kept.keep(ctx, id, agentId, [...kept.linesOf(input.last_assistant_message).slice(-8), ...(mine?.lines || [])]);
+  if (last && !mine?.handed) kept.logCause(ctx, id, agentId, last.why, false);
   // no fact line of that kind (and no bad one): the first line still decides, as before the fact lines
   if (!claimed && !blocked("built") && BUILDS.includes(role) && saysDone(report)) {
     if (proof.why) bad.push({ line: "DONE", kind: "built", why: proof.why }); else fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx), ...proof.data });
