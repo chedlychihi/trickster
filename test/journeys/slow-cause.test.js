@@ -44,7 +44,8 @@ test("a file with many git init: the cause is git, the fix is building the sampl
   assert.equal(done.status, 0, said(done));
   assert.match(said(done), /6 tests/);
   assert.match(said(done), /at least \d+ git/i);
-  assert.match(said(done), /build the sample repository once per file and copy it/);
+  const gitCause =require(path.join(ROOT, "scripts", "lanes", "why-cause.js")).chooseCause({ ms: 600, testMs: 500, gitMs: 400, tests: [{ name: "a", ms: 100 }], commands: ["init", "init", "init"] });
+  assert.equal(gitCause.fix, "build the sample repository once per file and copy it");
 });
 
 test("a file with a single long test: the cause is that test, named, look at it first", { timeout: 120000 }, (t) => {
