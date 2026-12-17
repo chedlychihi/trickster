@@ -282,6 +282,8 @@
         "test/journeys/short-messages-count.test.js",
         "test/journeys/draft-read-gate.test.js",
         "test/journeys/ready-check.test.js",
+        "test/journeys/parts-as-stories.test.js",
+        "test/journeys/parts-as-stories-ship.test.js",
         "test/story-look-shown.test.js"
       ],
       "testGlob": [
@@ -380,6 +382,8 @@
         "test/journeys/short-messages-count.test.js",
         "test/journeys/draft-read-gate.test.js",
         "test/journeys/ready-check.test.js",
+        "test/journeys/parts-as-stories.test.js",
+        "test/journeys/parts-as-stories-ship.test.js",
         "test/story-look-shown.test.js"
       ]
     },
