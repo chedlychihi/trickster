@@ -98,7 +98,7 @@ test("no batch, no needs, nothing in flight: the empty lines of the form", T, (t
   const p = project(t, []);
   const done = p.status();
   assert.equal(done.status, 0, done.stderr);
-  for (const line of ["**No plan set.**", "No goal set (trickster story batch set)", "No tracks (trickster story track add)", "- Nothing.", "Not verified: nothing; every source was read."]) assert.ok(done.stdout.includes(line), `missing: ${line}`);
+  for (const line of ["**No plan set.**", "## Next steps: 0 steps left", "No tracks (trickster story track add)", "- Nothing.", "Not verified: nothing; every source was read."]) assert.ok(done.stdout.includes(line), `missing: ${line}`);
 });
 
 test("a title, hold reason, needs, branch, batch name and goal with control, bidi, | ` < [ reach no output uncleaned", T, (t) => {

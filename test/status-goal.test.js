@@ -160,7 +160,7 @@ test("a step's number is never reused: not after drop, clear or a new batch", { 
   assert.deepEqual(numbers(p), [4]);
   p.ok("batch", "set", "C", "1");
   p.step("add", "five");
-  assert.deepEqual(numbers(p), [5]);
+  assert.deepEqual(numbers(p), [4, 5]); // typed steps stay through a batch change (#981 value 8)
 });
 
 test("two step adds at the same moment lose neither and give two numbers", { timeout: 120000 }, async (t) => {

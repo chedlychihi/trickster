@@ -10,6 +10,7 @@ const { ageMin } = require("./view");
 const { activeOf, cleanTracks } = require("./tracks");
 const { openSteps, stepRow } = require("./goal-steps");
 const { nextLine } = require("./workflow-lines");
+const { computedSteps } = require("./plan-computed");
 const { freeLines } = require("./waits");
 
 const DAY = 86400000;
@@ -22,12 +23,12 @@ const TRACK_ROWS = 8;
 /** The To do stories a row can print (the batch, its stored steps, the tracks, a listed main story's parts): their spec presence is read */
 function specStories(list, plan = {}) {
   const listed = new Set([...(list.batch?.ids || []), ...(plan.unreadable ? [] : activeOf(plan).flatMap((track) => track.stories)),
-    ...openSteps(plan, list.batch).map((step) => step.story)]);
-  return list.items.filter((item) => ["todo", "spec"].includes(item.stage) && (listed.has(item.id) || listed.has(item.parent)));
+    ...openSteps(plan).map((step) => step.story), ...(list.batch?.unfiled || [])]);
+  return list.items.filter((item) => ["todo", "spec"].includes(item.stage) && (listed.has(item.id) || listed.has(item.parent) || item.tag === "ship-blocker"));
 }
 
 /** The model: { version, at, since, phase: { name, goal }, goal: { title, left, steps }, tracks, noTrack: { rows, open, merged }, needs, unverified, file } */
-function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], specs = new Map(), config = {}, now = Date.now(), since = null, skipped = [], withStates = false }) {
+function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], specs = new Map(), config = {}, now = Date.now(), since = null, skipped = [], withStates = false, rank = {} }) {
   const stages = stagesOf(config?.extensions).stages;
   const labelOf = (id) => stages.find((stage) => stage.id === id)?.label || stageLabel(id);
   const extra = extensionKinds(config);
@@ -47,12 +48,6 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
   const states = new Map(list.items.map((item) => [item.id, stateFor(item)]));
 
   const batch = list.batch;
-  const stored = openSteps(plan, batch).map((step) => stepRow(step, { states, view }));
-  const derived = (batch?.ids || []).map((id) => list.items.find((item) => item.id === id)).filter(Boolean).map((item, at) => {
-    const state = states.get(item.id);
-    return { n: at + 1, text: nameOf(item), state: { id: state.id, text: state.text }, done: DONE_IDS.includes(state.id), story: item.id, pr: null };
-  });
-  const steps = stored.length ? stored : derived; // stored steps replace the derived ones (value 27)
   const from = since ?? now - DAY;
   const timeOf = (item) => Date.parse(item.doneAt || mergedAt.get(String(item.id)) || item.resolution?.at);
   const byId = new Map(list.items.map((item) => [item.id, item]));
@@ -66,6 +61,22 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
     const merged = `parts ${done}/${parts.length} merged`; // on the row's line too, so the `next:` tail gets less room
     return { id: item.id, title: titleOf(item), state: stateFor(first || item, `${nameOf(item)} ${merged}`), parts: merged };
   };
+  const stored = openSteps(plan).map((step) => stepRow(step, { states, view }));
+  const derived = (batch?.ids || []).map((id) => list.items.find((item) => item.id === id)).filter(Boolean).map((item, at) => {
+    const state = states.get(item.id);
+    return { n: at + 1, text: nameOf(item), state: { id: state.id, text: state.text }, done: DONE_IDS.includes(state.id), story: item.id, pr: null };
+  });
+  const shown = (item) => states.get(item.id).id === "merged" && timeOf(item) >= from;
+  const built = plan.unreadable ? { blockers: [], rows: derived } : computedSteps({ list, active, typed: stored, specs, states, rowOf, nameOf, shown, unfiled: batch?.unfiled });
+  const steps = built.rows;
+  const first = steps.find((step) => !step.done && step.story && step.state.id === "not-started");
+  const suggested = first && (() => {
+    try {
+      const path = require("./planner").rankPath(list, { facts, config, specs, tracks: active, ...rank }).path;
+      const top = path.find((one) => !IN_FLIGHT_IDS.includes(states.get(one.id)?.id));
+      return top && top.id !== first.story ? `Suggested first: ${nameOf(list.items.find((item) => item.id === top.id))}. Order kept.` : null;
+    } catch { return null; }
+  })();
   const tracks = active.map((track, at) => {
     const items = track.stories.map((id) => byId.get(id));
     const old = items.filter((item) => states.get(item.id).id === "merged" && !(timeOf(item) >= from));
@@ -101,7 +112,8 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
   return {
     version: 1, at: new Date(now).toISOString(), since: since === null ? null : new Date(since).toISOString(),
     phase: { name: batch ? oneLine(batch.name, 60) : null, goal: batch ? oneLine(batch.goal || "", GOAL_MAX) : null },
-    goal: { title: batch ? oneLine(batch.name, 60) : null, left: steps.filter((step) => !step.done).length, steps },
+    goal: { title: batch ? oneLine(batch.name, 60) : "Next steps", left: steps.filter((step) => !step.done).length, steps },
+    blockers: built.blockers.map((row) => `${row.text} blocks shipping: first`), suggested: suggested || null,
     tracks, free: freeLines(open, 5, titleOf),
     noTrack: { rows: flight.map((item) => ({ id: item.id, title: titleOf(item), state: states.get(item.id) })), open: loose.length - flight.length, merged },
     needs: [...needsLines(list, facts, { title: nameOf, clean: oneLine }), ...red, ...notes],

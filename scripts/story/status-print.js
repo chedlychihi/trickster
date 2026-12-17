@@ -1,7 +1,7 @@
 // The text of `trickster story status` (docs/specs/status-and-tracks.md value 3 and 12): the model as Markdown, the same for the
-// terminal, status.md and a hook's context. Shown: 8 steps, 8 rows a table, 8 needs; over `max` the Merged titles go first, then the
+// terminal, status.md and a hook's context. Shown: 12 steps, 8 rows a table, 8 needs; over `max` the Merged titles go first, then the
 // track tables from the last, then the In flight table becomes a count, then a hard clip on a line boundary. Tests: test/status-view.test.js.
-const SHOWN = 8;
+const SHOWN = 8, STEPS = 12; // the steps table shows 12 open steps (#981)
 const MORE = "(trickster story status --json)";
 
 const table = (head, rows) => [head, "--- | ---", ...rows.flat()];
@@ -36,12 +36,11 @@ function linesOf(model, { titles = true, full = TRACKS, count = false, withNext 
     out.push(`Merged: ${shown.join(", ")}${noTrack.merged.length > 4 ? ` +${noTrack.merged.length - 4}` : ""}`);
   }
   if (model.free?.length) out.push(...model.free);
-  if (!phase.name) out.push("", "No goal set (trickster story batch set)");
-  else {
+  {
     const open = goal.steps.filter((step) => !step.done);
-    const folded = goal.steps.length > SHOWN ? goal.steps.length - open.length : 0; // over 8 steps the done ones fold first
-    const shown = (folded ? open : goal.steps).slice(0, SHOWN);
-    out.push("", `## ${goal.title}: ${goal.left} steps left`);
+    const folded = goal.steps.length > STEPS ? goal.steps.length - open.length : 0; // over 12 steps the done ones fold first
+    const shown = (folded ? open : goal.steps).slice(0, STEPS);
+    out.push("", ...(model.blockers || []), ...(model.suggested ? [model.suggested] : []), `## ${goal.title}: ${goal.left} steps left`);
     out.push(...(shown.length ? table("Step | State", shown.map((step) => row(next, step.story, `${step.text} | ${step.state.text}`))) : ["- Nothing."]));
     if (open.length < goal.steps.length) out.push(`${goal.steps.length - open.length} done`);
     if (open.length > shown.length) out.push(`+${open.length - shown.length} more ${MORE}`);
