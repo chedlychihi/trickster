@@ -2,7 +2,7 @@
 // Each exists with its frontmatter, stays short, names no first-project word or personal path, and every trickster
 // command, rule and skill it names exists; the playbooks are the mechanism with empty content; an override of a core
 // agent or rule is listed by doctor (the Rules unit test, with the real core files).
-const test = require("node:test");
+const test = require.main === module ? require("node:test") : () => {}; // #996: the mechanical step requires this file for `mechanical` only
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -31,6 +31,14 @@ function coreFiles() {
   return files.filter((file) => file.endsWith(".md"));
 }
 
+
+/** #996: a `trickster <verb>` in a changed markdown file that COMMANDS lacks: [{ file, problem, fix }] (root: the project to read) */
+function mechanical(root, files) {
+  return files.filter((file) => file.endsWith(".md") && /^(agents|skills|rules|docs)\//.test(file) && fs.existsSync(path.join(root, file))).flatMap((file) => {
+    const verbs = new Set([...fs.readFileSync(path.join(root, file), "utf8").matchAll(/`trickster ([a-z-]+)/g)].map((hit) => hit[1]));
+    return [...verbs].filter((verb) => !COMMANDS.includes(verb)).map((verb) => ({ file, problem: `${file}: trickster ${verb} is not a known command`, fix: `add "${verb}" to COMMANDS in test/phase4b-docs.test.js` }));
+  });
+}
 
 test("the core agents: each with its name, a 'Use when' description, its tools and model; 40 lines at most", () => {
   for (const name of AGENTS) {
@@ -109,11 +117,11 @@ test("agents, skills and rules carry no first-project word and no personal path"
 test("every trickster command, story command, rule and skill the markdown names exists", () => {
   const story = [...STORY, ...require(path.join(ROOT, "scripts", "story", "cli-more.js")).COMMANDS, ...require(path.join(ROOT, "scripts", "story", "cli-cards.js")).COMMANDS, ...require(path.join(ROOT, "scripts", "story", "cli-inbox.js")).COMMANDS];
   const { resolve } = require(path.join(ROOT, "scripts", "lib", "overrides.js"));
+  assert.deepEqual(mechanical(ROOT, coreFiles().map((file) => path.relative(ROOT, file).replace(/\\/g, "/"))), []);
   for (const file of coreFiles()) {
     const where = path.relative(ROOT, file);
     const text = fs.readFileSync(file, "utf8");
     for (const [, command, sub] of text.matchAll(/`trickster ([a-z-]+)(?: ([a-z-]+))?/g)) {
-      assert.ok(COMMANDS.includes(command), `${where}: trickster ${command}`);
       if (command === "story" && sub) assert.ok(story.includes(sub), `${where}: trickster story ${sub}`);
     }
     for (const [, kind, name] of text.matchAll(/trickster rule (agent|skill|rule):([\w./-]+)/g)) assert.ok(resolve(ROOT, { extensions: [] }, kind, name), `${where}: trickster rule ${kind}:${name}`);
@@ -155,3 +163,4 @@ test("review: the builder's statuses are the hand-off's; one PR-body path; the w
   assert.doesNotMatch(read("skills", "hotfix", "SKILL.md"), /--base <live>`\)/, "the ship script's --base comes in phase 5");
 });
 
+module.exports = { mechanical };
