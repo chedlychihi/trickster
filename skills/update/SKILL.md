@@ -63,4 +63,4 @@ and existing ones are left byte for byte. New corrections go to their home under
      line names (Claude Code asks the owner once more); on no, change nothing. The update itself never writes them.
    - Run `trickster doctor --setup` and report it.
    - A lane whose command changed in the new config needs `trickster approve <lane>` again. The owner answers
-     Claude Code's Allow prompt.
+     Claude Code's Allow prompt; for several lanes run `trickster lanes --unapproved` and the owner replies `approve lanes` in chat.
