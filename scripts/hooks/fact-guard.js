@@ -152,7 +152,7 @@ function record(input) {
     if (!config) return;
     const dir = stateDir(root, { config });
     const agent = input.agent_id ? (String(input.agent_type || "").replace(/^[\w.-]+:/, "") || String(input.agent_id)) : null;
-    if (dir) logCall(dir, { agent, agentId: input.agent_id ? String(input.agent_id) : null, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input)), verdict: verdictText(commandOf(input.tool_input)) });
+    if (dir) logCall(dir, { agent, agentId: input.agent_id ? String(input.agent_id) : null, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input)), verdict: verdictText(commandOf(input.tool_input)), run: input.agent_id ? require("../story/agent-pulse").runText(commandOf(input.tool_input)) : null }); // #983: what the agent waits on
   } catch { /* a bad config or no git checkout: nothing to log */ }
 }
 

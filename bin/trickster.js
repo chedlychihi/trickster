@@ -46,6 +46,7 @@ const USAGE = `trickster ${VERSION}
   switch [<name> [<value> | --clear]]  list, print or set the clone's owner switches (the local merge gate: localGate on|off)
   profile [<name> | --clear] [--story <id>]  print or choose quick, standard, strict for this clone or story
   work [<profile>] [--away <hours|HH:MM|open|off>] [--checks github|pc|default]  work profile, away and builder's check
+  agents [--session <id>] [--watch]   the running agents and background commands; --watch waits for a quiet one (exit 0 lines, 2 none, 3 off)
   traps add "<line>" | flush [--batch]  queue an agent-trap line; flush the queue to the docs/traps branch (one docs PR a day or at Batch done)
   hook <name>                         run one hook of this package (the plugin's hooks call it)
   dashboard [--port N] [--restart]    the local dashboard on 127.0.0.1: prints its address;
@@ -207,8 +208,7 @@ function main(argv) {
   if (command === "hook") return hook(rest[0]);
   try { require("../scripts/lib/own-temp").enter(); } catch (error) { process.stderr.write(`trickster: own temp folder not used: ${error.message}\n`); } // #920: the system's, as before
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
-  if (command === "worktree") return require("../scripts/story/worktrees").main(rest);
-  if (command === "cleanup") return require("../scripts/story/cleanup").main(rest);
+  if (command === "worktree") return require("../scripts/story/worktrees").main(rest); if (command === "cleanup") return require("../scripts/story/cleanup").main(rest);
   if (command === "story") return require("../scripts/story/cli").main(rest);
   if (command === "next") return require("../scripts/story/next").main(rest);
   if (command === "verdict") return require("../scripts/story/verdict").main(rest);
@@ -229,6 +229,7 @@ function main(argv) {
   if (command === "changes") return require("../scripts/story/changes").main(rest);
   if (command === "shot") return require("../scripts/lib/browser").main(rest);
   if (command === "traps") return require("../scripts/lib/traps").main(rest);
+  if (command === "agents") return require("../scripts/story/agents-cli").main(rest);
   if (command === "rule") return rule(rest[0]);
   if (command === "dashboard") return require("../scripts/dashboard/launch").main(rest);
   if (command === "doctor" && require("../scripts/checks/doctor").FLAGS.some((flag) => rest.includes(flag))) return require("../scripts/checks/doctor").run(rest);
@@ -238,8 +239,7 @@ function main(argv) {
   if (command === "update" && rest.includes("--from-chat")) return require("../scripts/install/plugin-update").main(rest);
   if (command === "update") return require("../scripts/install/update").main(rest);
   if (command === "setup") return require("../scripts/install/setup").main(rest);
-  if (command === "tools") return require("../scripts/install/suggested").main();
-  if (command === "approve") return require("../scripts/lanes/approve-cli").main(rest);
+  if (command === "tools") return require("../scripts/install/suggested").main(); if (command === "approve") return require("../scripts/lanes/approve-cli").main(rest);
   if (command === "lanes") return require("../scripts/lanes/lanes-cli").main(rest);
   if (command === "init") { process.stderr.write("trickster init is gone: install the plugin, then type /trickster:setup in Claude Code (docs/onboarding.md)\n"); return 1; }
   if (command === "doctor" && rest.includes("--restore")) return restore(rest);

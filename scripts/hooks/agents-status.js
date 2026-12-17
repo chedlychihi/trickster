@@ -27,7 +27,6 @@ const { stateDir } = require("../lib/main-checkout");
 const { openStore } = require("../story/store");
 const { parseReport, linesOf, strayOf, findingsOf } = require("../story/fact-lines");
 
-const THROTTLE_MS = 20000;
 const BUILDS = ["builder", "codex"];
 const firstLine = (text) => clip(String(text || "").split("\n").find((line) => line.trim()) || "", 200);
 const roleOf = (name) => String(name).replace(/^[\w.-]+:/, "");
@@ -114,6 +113,7 @@ function handBack(input, ctx) {
 
 function tool(input, ctx) {
   if (!input.agent_id || !input.agent_type) return 0;
+  const background = require("../story/agent-pulse").note(ctx.store.dir, input, ctx.now); // #983: a background command's start or stop
   let missing = false;
   let retried = false;
   const update = (entries) => {
@@ -127,9 +127,10 @@ function tool(input, ctx) {
       const stray = strayOf(input.tool_input?.message)[0];
       return report ? Object.assign(mine, { report, agentId: input.agent_id, handed: true, findings: findingsOf(input.tool_input?.message) }, lines.length ? { lines } : {}, stray ? { stray: clip(stray, 300) } : {}) && entries : null;
     }
-    if (mine.doingAt && ctx.now - Date.parse(mine.doingAt) < THROTTLE_MS) return null;
+    // never throttled (#983): a later tool event is what clears "waits on"
     const args = input.tool_input || {};
-    const what = args.command || args.file_path || args.path || args.pattern || args.description || "";
+    const what = background ? "started in background" : args.command || args.file_path || args.path || args.pattern || args.description || "";
+    delete mine.askedAt;
     Object.assign(mine, { agentId: input.agent_id, doing: clip(what ? `${input.tool_name}: ${what}` : input.tool_name, 80), doingAt: new Date(ctx.now).toISOString() });
     return entries;
   };
@@ -203,7 +204,9 @@ function main() {
   // The main conversation's own tool uses (no agent_id): only the queued fact lines, no state is opened
   if (input.hook_event_name === "PostToolUse" && !input.agent_id) {
     try {
-      const queue = lib.queueOf(stateDir(root, { exec: lib.commonDir }), input.session_id);
+      const dir = stateDir(root, { exec: lib.commonDir });
+      if (/^(Bash|PowerShell|TaskStop)$/.test(input.tool_name)) require("../story/agent-pulse").note(dir, input, Number(process.env.TRICKSTER_HOOK_NOW) || Date.now()); // #983
+      const queue = lib.queueOf(dir, input.session_id);
       if (fs.existsSync(queue)) recover().deliver(queue);
     } catch { /* not a git checkout or a bad config: nothing was queued */ }
     return 0;
@@ -216,7 +219,7 @@ function main() {
   } catch { return 0; } // a bad config: doctor names it; the session is never blocked for it
   ctx.mark = recover().stepTimer(path.join(ctx.store.dir, "hook-times.jsonl"), { from: Date.now() - Math.round(process.uptime() * 1000) });
   ctx.mark("process and config");
-  const handlers = { PreToolUse: { Agent: start, SubagentHandback: handBack }[input.tool_name], PostToolUse: tool, SubagentStart: begin, SubagentStop: stop };
+  const handlers = { PreToolUse: { Agent: start, SubagentHandback: handBack }[input.tool_name], PostToolUse: tool, PostToolUseFailure: tool, SubagentStart: begin, SubagentStop: stop };
   try { return handlers[input.hook_event_name]?.(input, ctx) ?? 0; } catch (error) { failed(ctx, error); return 0; } finally {
     lib.flush(ctx);
     try { if (ctx.cause) require("../lib/causes").hookCause(input, ctx.cause.command, ctx.cause.reason, ctx.cause); } catch { process.stderr.write("cause: could not save the cause record\n"); }

@@ -1,7 +1,7 @@
 // Work profiles (#813, docs/specs/work-profiles.md): the knobs of light, normal, turbo and night, `work.default` and
 // `work.awayMerge`. Optional keys, merged down to each profile's four knobs. Tests: test/unit/work-profiles*.test.js.
 const NAMES = ["light", "normal", "turbo", "night"];
-const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "on", partItems: 4 };
+const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "on", partItems: 4, quietMinutes: 10 };
 const DEFAULTS = {
   default: "normal", awayMerge: "any",
   profiles: {
@@ -24,6 +24,7 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
   triage: { type: "enum", values: ["on", "ask", "off"] }, // #713
   messageLines: { type: "integer", min: 0, max: 30 }, // #339: the lines of a message to the user (rule chat-messages); 0: no limit, no reminder
   partItems: { type: "integer", min: 0 }, // #987: build items a spec part may have; 0: no parts check
+  quietMinutes: { type: "integer", min: 0, max: 240 }, // #983: minutes an agent or background command is quiet before the orchestrator asks; 0: off
   chatTitles, // #988: the titles line under a reply that names a story or PR bare
   waitDays: { type: "integer", min: 0, max: 90 }, // #931: a hold in words is asked again after this many days (7, 14, 28); 0 asks never
   cleanup: { type: "enum", values: ["on", "local", "off"] }, // #877: a merge removes the story's folder, local branch and GitHub branch (on), not the GitHub branch (local), nothing (off)

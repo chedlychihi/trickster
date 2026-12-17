@@ -78,5 +78,6 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
   skip spec-reviewer and test-writer. The full suite runs once in the ship check, `trickster check --light`.
 - Each agent works in its own worktree (skill `worktree`), writes its result to a hand-off file and returns a short
   report; long output to a file. A brief names the job, its branch and its input file, never the rules again.
+- Pulse (#983): with agents running, start `trickster agents --watch --session <your session id>` in the background. It exits 0 with the quiet agents' lines (`quietMinutes` of the profile; 0 is off, exit 3): ask each what it waits on (a message; an agent in a foreground call reads it when the call returns), then start the watch again while agents run (exit 2: none left). A second quiet spell with no answer: tell the owner. Stop nothing. `trickster agents` lists what runs.
 - Mechanical roles run on cheaper models (`model:` in the role file); a stronger one only for a new shared design.
 - A follow-up goes by message while the agent works; after it stops, a fresh `trickster:builder` starts from the hand-off.

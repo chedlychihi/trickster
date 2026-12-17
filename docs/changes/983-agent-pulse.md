@@ -1,0 +1,1 @@
+`trickster agents` lists each running agent with its last action, what it waits on and its running background commands; `trickster agents --watch --session <id>` exits when one has been quiet for `work.profiles.<name>.quietMinutes` (default 10, 0 is off) so the orchestrator can ask it (#983).

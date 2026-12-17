@@ -88,7 +88,7 @@ command; release automation. Open questions: none.
      and its tree equals `H^{tree}`; no later CHANGES/BLOCKED of that role at A or H; every sha `^[0-9a-f]{40}$`.
      Exit 1, 129 or a timeout = exact sha only. The card-reviewer and the green at H are still needed; merge stays
      pinned with `--match-head-commit`.
-7. **Pulse** (owner 03-12: 15 min; Running row, orchestrate, /checkup, one notice; no session-end, no planner).
+7. **Pulse** (superseded by docs/specs/agent-pulse.md, #983; was owner 03-12: 15 min; Running row, orchestrate, /checkup, one notice; no session-end, no planner).
    - `async pulse(root, { now })` (`lib/pulse.js`) → rows `{ kind, name, story, since, lastAt, stale, why }` from
      `agents-active.json`, check records (check, ship, train, merge gate), heavy-slot (`waiting`) and lane-lock
      holders of this clone's key (read only, never `reapLaneLocks`), `background.json`, and cause records (value 9).
