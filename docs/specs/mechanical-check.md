@@ -1,114 +1,127 @@
 <!-- template: spec v4 -->
-# Spec: the mechanical check, the cheap known reds in seconds (story #996)
+# Spec: the mechanical check, the cheap known reds as a step of the end check (story #996)
 
-Use case: a builder reports "built" and the owner finds the same four cheap reds again at ship or in CI.
+Use case: a builder reports "built" and the owner finds the same cheap reds again at ship or in CI.
 
 ## Problem
-Four reds recur and each costs a CI round (a push, a wait, a fix commit): a new `trickster <verb>` in a skill or doc that
-`test/phase4b-docs.test.js` `COMMANDS` lacks; a new test file in no lane's `files` or `testGlob` (`test/lane-guard.test.js`); a git
-fixture built outside `projectTemplate` or a file over 260 lines (`test/fixture-budget.test.js`, `lintFile`); a changed hook
-refusal text that `test/unit/hook-refusal-texts.test.js` still expects the old way. Each is known, each is quick to find, and none
-names its fix. This is the first part of #967 (scripts do the mechanical steps, not the agent); no other part is here.
+Four reds recur and each costs a CI round: a new `trickster <verb>` in a skill or doc that `test/phase4b-docs.test.js` `COMMANDS`
+lacks; a new test file in no lane (`test/lane-guard.test.js`); a git fixture outside `projectTemplate` (`test/fixture-budget.test.js`)
+or a file over 260 lines (`lintFile`); a changed hook refusal text a test still expects the old way
+(`test/unit/hook-refusal-texts.test.js`). None names its fix. First part of #967 (scripts do the mechanical steps); no other part here.
 
-Threat model: a sloppy agent, not a hostile one: it skips the run, runs it before its last commit, or leans on another story's run.
+Threat model: a sloppy agent: it skips the run, runs it before its last commit, or leans on another story's row. A builder that edits
+a lane list or the fixture budget only to go green is accepted: CI is the real gate; this check only moves the red earlier.
 
-## Decisions (owner, 17-12; recommended answers marked)
-One command, `trickster check --mechanical`, runs only these four and takes seconds. The builder runs it before its report. A red
-names the exact fix line (file and entry). Open, each recommended yes: the hand-back refuses a `built` report without a run at the
-branch head (value 5), `ship` runs it as a precheck (value 6), it reuses the existing test files, no second copy of the rules (value 4).
+## Decisions (owner, 17-12)
+One command, `trickster check --mechanical`, run by the builder before its report; a red names the exact fix line (file and entry).
+Four checks. Recommended and taken: the proof rides the existing end check (#904), ship reuses its row, the source tests are reused.
 
 ## Use cases
 
-- A builder wants the cheap reds before its report, not in CI → Spec value 1
-- A builder wants the red to say which line to add, and where → Spec value 3
-- The owner wants "built" to mean the mechanical run was done at this commit → Spec value 5
-- The owner wants ship to catch the same four reds when a builder skipped them → Spec value 6
-- A maintainer wants a fifth check added without new machinery → Spec value 2
+- A builder wants the cheap reds before its report, with the fix line → Spec value 1
+- A builder wants no second command to remember: the end check already runs them → Spec value 3
+- A builder adds a test file and has not tracked it yet → Spec value 4
+- The owner wants light and night work to stay light → Spec value 5
+- A project that is not trickster has none of the four tests → Spec value 7
+- The owner wants ship not to run what the builder just ran → Spec value 8
 
 ## User journeys
 
 First and daily:
-- 1. edit, commit 2. `trickster check --mechanical` green in seconds 3. report with the fact line → test: mechanical-green
+- 1. edit, commit 2. end check (its mechanical step green) 3. report with the fact line 4. built recorded → test: end-check-step
 Failure and recovery:
-- 1. a skill names `trickster agents`, `COMMANDS` lacks it 2. red: `add "agents" to COMMANDS in test/phase4b-docs.test.js` 3. add, rerun green → test: fix-line-docs
-- 1. a new test file in no lane 2. red names the file and the lane list entry to extend → test: fix-line-lanes
-- 1. a report with no run at the head 2. hand-back refused with the command → test: hand-back-needs-run
+- 1. a skill names `trickster agents`, `COMMANDS` lacks it 2. red: `add "agents" to COMMANDS in test/phase4b-docs.test.js` 3. add, rerun green → test: fix-line
+- 1. a new test file, untracked 2. refused: `git add -N <file>` first, then run again → test: untracked-tests
+- 1. only the command, `trickster check --mechanical` 2. the step alone, no lane → test: step-alone
 Another person or machine:
-- 1. a project without these four test files (not trickster itself) 2. the check skips the absent ones and says so → test: absent-files
+- 1. another project, none of the four tests 2. all skipped: not applicable, nothing asked → test: not-applicable
 Leaving and off:
-- 1. profile light, a Codex job, a story without a branch 2. no run is asked → test: no-requirement
+- 1. profile light or night (`related`), `none`, Codex 2. no proof is asked → test: no-requirement
 
 ## Spec values
 
-1. `trickster check --mechanical` (a new option of `scripts/lanes/check.js`, which is at its line limit: one call into a new
-   `scripts/checks/mechanical.js`) runs the four checks over the working tree and prints one line per check: `ok`, or `red` with its fix
-   line. Exit 1 when any is red, else 0. It starts no lane and posts nothing. `--all`, `--lane` and `--light` are refused with it;
-   `--story <id>` is allowed and names the run's story.
-2. A table maps each check to its source of truth: `docs-commands` to `test/phase4b-docs.test.js`, `lane-lists` to
-   `test/lane-guard.test.js`, `fixture-budget` to `test/fixture-budget.test.js`, `file-length` to `lintFile` over the changed files,
-   `hook-refusals` to `test/unit/hook-refusal-texts.test.js`. A new check is one entry: a test file and a function turning its
-   failure into a fix line.
-3. Every red prints the failing assertion's own message, then `fix: <file>: <what to add>`: a verb to `COMMANDS` (read from the
-   failure), the test file to the `files` of the lane whose folder or `testGlob` fits, the fixture to `projectTemplate` or the entry in
-   `test/helpers/fixture-budget.js` to lower, the file to split (its length and the limit), the old text the test expects beside the
-   new one. A red whose fix cannot be read prints `fix: see <test file>`; it is never silent.
-4. No duplicate logic: the command runs those test files only (`node --test <file>`, argument arrays, a timeout each) and reads their
-   failures; the docs, lane and budget rules stay in their tests. The file-length check calls `lintFile` as ship does. A test file
-   absent in the project is skipped with `skipped: <file> not here`, never red.
-5. A run writes a `runs.jsonl` row (`kind: "mechanical"`, `story`, `commit`, `dirty`, `green`) through `appendRun`. A builder's `built`
-   (`scripts/hooks/built-gate.js`, one more proof beside the end check of #904) is recorded only when the last such row of that story is
-   green, not dirty, at the fact line's commit (the branch head for `DONE`); else no fact and one finding `built: no green "trickster
-   check --mechanical --story <id>" at <sha9>`. The existing hand-back matcher refuses the same case, exit 2, with that command. Same
-   exceptions as #904: profile light, Codex, no branch, an unreadable log pass.
-6. `ship` runs the check as a precheck before it pushes: red stops the ship with the fix lines; green adds nothing to the PR text.
-7. Cost: a test measures the run on this repo and fails past 30 s; it never runs a lane or the whole suite.
-8. `docs/checks.md` and `agents/builder.md` name the command as the builder's step after the end check, before its report.
+1. `trickster check --mechanical` runs only the mechanical step: each check prints `ok` or `red` with its fix line. Exit 1 on a red.
+   Refused with `--all`, `--lane` and `--light`; `--story <id>` is allowed. It is an option of `check`, not a verb: no `COMMANDS` entry.
+2. Each source test exports its checking function (`test/phase4b-docs.test.js`, `test/lane-guard.test.js`,
+   `test/fixture-budget.test.js` via `test/helpers/fixture-budget.js`, `test/unit/hook-refusal-texts.test.js`), returning structured
+   problems `{ file, problem, fix }`, and its `test()` calls it. The step requires those functions: no spawn, no TAP parsing, no second
+   copy of a rule. A table maps check to function; a fifth check is one entry. A red prints `problem` then `fix: <file>: <entry>`
+   (the verb to `COMMANDS`, the file to the lane's `files`, the fixture to `projectTemplate` or the budget entry to lower, the old text
+   beside the new). The file length stays with `lintFile`, which the end check already runs: no duplicate check.
+3. The step is part of `staticGreen` in `scripts/lanes/end-check.js`, after the lint, audit and overlap checks. It adds no row kind and
+   no second proof: the #904 row (`story`, `dirty`, `unapproved`, `status: "green"` through `appendRun`) already proves it, and
+   `scripts/hooks/built-gate.js` stays unchanged. A mechanical red is a red end check, so the hand-back refuses as for any red.
+4. It runs only the checks the changed files touch (base against branch head): a doc or skill touches the docs check, a new or changed
+   test file the lane and budget checks, a hook touches the refusal check. `lane-guard` reads `git ls-files`: with a new untracked
+   test file the step refuses, naming `git add -N <file>` (intent-to-add counts as tracked), instead of passing on a partial list.
+5. Whether the proof is asked follows #904 per `builderCheck`: `new`, `touched` and `all` run the end check, so the step runs; `related`
+   (the night default) and `none` ask nothing, and `none` keeps its head-commit proof only. Light never runs it. A Codex job and a
+   story without a branch are not asked: `proofOf` returns `{}` for a role that is not `builder`, the same line as #904.
+6. Cost: no wall-time assert. The step calls the functions directly over the touched checks only; a measured median on this repo
+   plus a margin goes in `docs/checks.md` as the figure, not into a test.
+7. When none of the four test files exist (another project), every check is skipped with `not applicable`; the step is green and
+   the hand-back asks nothing for it. The row keys on the builder worktree's HEAD, as in #904.
+8. `ship` runs the step as a precheck only when no green row exists at the head (a builder that reported through the end check has
+   one); a red stops the ship with the fix lines.
 
 ## Touches
 
-**Files and callers**: new `scripts/checks/mechanical.js` (values 1-4, 7); one call in `scripts/lanes/check.js`; one proof in
-`scripts/hooks/built-gate.js`; one call in `scripts/ship/ship.js`; `scripts/lib/runs.js` (the row kind); `agents/builder.md`,
-`docs/checks.md`. **Old tests**: the four source tests stay as they are. **Lanes**: unit, story, docs.
+**Files and callers**: new `scripts/checks/mechanical.js` (table, values 1, 2, 4, 7); one call in `scripts/lanes/end-check.js`;
+`scripts/lanes/check.js` is at 260 lines: its `options` function (17 lines) moves to new `scripts/lanes/check-options.js`, which adds
+the `--mechanical` option and its refusals; one call in `scripts/ship/ship.js` (value 8); the four test files export their functions;
+`docs/checks.md` and `agents/builder.md`. **Old tests**: the four stay, each now calling its function. **Lanes**: every new test file
+needs its lane `files` or `command` edit; `test/helpers/fixture-budget.js` gets an entry for each fixture a new test builds
+(`projectTemplate` first); the new test files are tracked before the check runs.
 
 ## Alternatives and non-goals
 
-Rewrite the four rules as functions beside the tests: faster, but a second copy that drifts (value 4). Let the check write the `built`
-fact itself: declined in #904 for the same reason. Not here: the rest of #967 (titles filled by a hook, tokens per story and step),
-other known reds, fixing the red for the builder, a lane run.
+A new row kind with its own proof in `built-gate.js`: a second proof for one fact, declined. Spawning the four test files: slow,
+and TAP parsing breaks on a message change. Not here: the rest of #967, other known reds, fixing the red for the builder.
 
 ## Design probe
 
-Uncovered: a hook refusal text changed in the same branch as its test (both green, the check too); a test file renamed, so a lane
-list holds a stale entry (lane-guard says it, the fix line says remove it).
-General form: one table of known reds, each a test file plus a reader of its failure; later parts of #967 add entries or steps, not a second runner.
+Uncovered: a hook refusal text changed with its test (both green); a renamed test file leaves a stale lane entry (the fix line says remove it).
+General form: one table of known reds inside the end check; later parts of #967 add entries, not a second runner.
 Wins: four CI rounds move to the builder's last minute.
-Cost: a few node starts per run.
-Changeability: a new red is one table entry and one test.
+Cost: a few function calls per end check, only for touched checks.
+Changeability: a new red is one table entry and one exported function.
 
 ## Rollout
 
-No config format change. An older pinned copy lacks the option and the proof: a builder there is not asked for the run.
+No config format change. An older pinned copy lacks the step: a builder there is not asked for it.
 
 ## Contract
 
-New: the option `--mechanical`, the row kind `mechanical`, the finding of value 5. Kept: the plain check, `--light`, ship, the end check.
+New: the option `--mechanical`, the step in the end check, the exported functions. Kept: the end check row, the hand-back, `--light`, ship.
 
 ## Test plan
 
-Journey mechanical-green
-  A clean fixture: all four ok, exit 0, no lane started, a green row at the commit; `--all` with it is refused.
-Journey fix-line-docs
-  A skill naming a missing verb, a fixture outside `projectTemplate`, a 261-line file, a changed refusal text: exit 1, each red
-  prints the fix line with the file and the entry.
-Journey fix-line-lanes
-  A test file in no lane: exit 1, the red names the file and the lane list entry to extend.
-Journey hand-back-needs-run
-  No row, a red row, another commit, another story's row, a dirty row: the hand-back exits 2 with the command; a green row passes.
-Journey absent-files
-  A project without the four test files: skipped, exit 0.
+Journey end-check-step
+  A clean branch: the end check runs the step, the row is green, `built` is recorded. A mechanical red: the end check is red, the hand-back refuses.
+Journey fix-line
+  A missing verb, a test file in no lane, a fixture outside `projectTemplate`, a changed refusal text: each red prints its fix line with file and entry.
+Journey untracked-tests
+  A new untracked test file: refused with `git add -N <file>`; after it, the lane check sees the file.
+Journey step-alone
+  `trickster check --mechanical`: no lane started; refused with `--all`, `--lane`, `--light`.
+Journey not-applicable
+  A project without the four test files: all skipped, green, the hand-back asks nothing.
 Journey no-requirement
-  Profile light, Codex, no branch, an unreadable log: no refusal.
-Rules: the run stays under the seconds budget; ship stops on a red; the builder card names the command.
+  Light, `related`, `none`, Codex, no branch: no refusal.
+Rules: ship runs the step only without a green row at the head; only the touched checks run.
+
+## Critique
+
+Critic: spec-reviewer 17-12, 8 findings
+- "takes seconds" is a claim a test cannot hold, the 30 s assert flakes → taken: no wall-time assert, a measured figure in the docs (value 6)
+- lane-guard reads `git ls-files`, a new untracked test file passes unseen → taken: refuse naming `git add -N` (value 4)
+- a new row kind and a second proof duplicate #904 and the file-length check → taken: a step in `staticGreen`, `built-gate.js` unchanged (value 3)
+- which `builderCheck` values ask the proof, and where is Codex read → taken: stated per value (value 5)
+- spawning the test files and reading failures is fragile → taken: exported functions, structured problems (value 2)
+- all four skipped in another project: green or red, and which commit → taken: not applicable, keyed on the worktree HEAD (value 7)
+- ship runs what the builder just ran; `check.js` has no room → taken: ship only without a green row; `options` moves out (values 8, Touches)
+- Touches miss lane edits, budget entries, `status: "green"`, the refused options, the `COMMANDS` entry → taken: Touches and values 1, 3
+Owner: decisions of 17-12 folded in; editing a lane list or the budget to go green is accepted, CI is the real gate.
 
 ## Status
-Draft 17-12, awaiting the critic and the owner's Q&A on values 4, 5 and 6 (all recommended yes).
+Draft 17-12, critic's findings folded in; awaiting the owner's go.
