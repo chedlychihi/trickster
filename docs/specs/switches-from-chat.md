@@ -106,6 +106,7 @@ Accepted limit (owner decision, night 17-12): a scheduled or loop prompt the pay
 - 6 taken: Away holds the loosening direction only; both texts updated.
 - 7 taken: test files, lane commit, old tests, docs/changes entry and `lanes --unapproved` named.
 - 8 taken: stale #972 line dropped; rollout names new installs and a `REPAIRS` step.
+Owner: recommended answers, unattended 17-12, values 865163a9, main f3365794e
 ## Status
 Draft. Open questions with recommended answers in the hand-off. Build items: (1) `changeFromChat` and the `callerAgent` TTY rule, (2) the hook and
 its guards, (3) skills text and the old tests.
