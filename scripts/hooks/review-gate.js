@@ -1,5 +1,8 @@
-// A reviewer starts on a built story at once (#715), no check state read; refused: the base, a protected branch, HEAD, another branch
-// than the built fact's, a screen change before its picture check (picture-hold.js). Tests: test/journeys/review-gate.test.js.
+// A card-reviewer or security-reviewer starts on a built story at once, beside the check (#715):
+// the start reads no check state. Its refusals stay: the brief names the base, a protected branch or HEAD, or another branch than
+// the built fact's. An APPROVED counts only when the check at its sha is green: review-settle.js (`greenAt`, `settle`); the shared
+// reads (checks.json, the facts, the read bound) are in review-reads.js. Tests: test/journeys/review-gate.test.js.
+// #966: on a screen change the start also waits for the picture check (picture-hold.js).
 const { execFileSync } = require("node:child_process");
 const { BUILDS, readMs, ghReadMs, facts, triggered, codeAt, budget } = require("./review-reads");
 const { settle, greenAt } = require("./review-settle");
@@ -23,7 +26,7 @@ function atStart(ctx, { role, story, prompt }) {
   const branch = brief || built || lastBranch(["agent-started"], BUILDS);
   if (!branch) return null;
   const head = headOf(ctx, branch);
-  if (!triggered(list) && !(head && codeAt(ctx, head, read))) return null; // not built: nothing to judge
+  if (!triggered(list) && !(head && codeAt(ctx, head, read))) return null; // not built (a Tests first commit or docs only): nothing to judge
   const { base, protected: guarded = [] } = ctx.store.config.branches || {};
   // the base, a protected branch or HEAD, however spelled (case, `refs/heads/`, `heads/`)
   const plain = (name) => String(name).replace(/^(?:refs\/)?heads\//i, "").toLowerCase();
