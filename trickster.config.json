@@ -282,6 +282,7 @@
         "test/journeys/list-notes-guards.test.js",
         "test/journeys/short-messages-count.test.js",
         "test/journeys/draft-read-gate.test.js",
+        "test/journeys/ready-check.test.js",
         "test/story-look-shown.test.js"
       ],
       "testGlob": [
@@ -379,6 +380,7 @@
         "test/journeys/list-notes-guards.test.js",
         "test/journeys/short-messages-count.test.js",
         "test/journeys/draft-read-gate.test.js",
+        "test/journeys/ready-check.test.js",
         "test/story-look-shown.test.js"
       ]
     },
