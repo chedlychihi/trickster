@@ -117,7 +117,7 @@ Critic (spec-reviewer, 56448f70), 8 findings, all taken:
 - 7 taken: value 6 and the journeys carry the exemptions and the no-batch case.
 - 8 taken: Touches, Contract, a threat-model line and the missing tests added.
 Owner answers 17-12: track required at filing (refuse until placed; an agent's call files into `General`); batch proposed by script, owner chooses, outside work refused until added; exemptions: ship-blocker, hotfix, fix round of an open PR, `--outside`; scope cut to the real gaps.
-Owner: agreed 17-12, values 0af39308, main f6e083cb8
+Owner: agreed 17-12, values 96930efe, main f6e083cb8
 
 ## Status
 Spec rewritten 17-12 after the critic and the owner's second round. Next: the owner's last round (lifecycle and screens: the drift line wording and where the dashboard shows it), then `story spec-ready`.
