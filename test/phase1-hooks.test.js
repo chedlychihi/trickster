@@ -232,6 +232,12 @@ test("mainCheckout: the main checkout from a worktree, null outside git", (t) =>
   assert.equal(mainCheckout(p.wt, { exec: () => { throw new Error("not a git repository"); } }), null);
 });
 
+test("mainCheckout, trustDir: a git that timed out is an error, never read as not a checkout", () => {
+  const { mainCheckout, trustDir } = require("../scripts/lib/main-checkout");
+  const exec = () => { throw Object.assign(new Error("spawnSync git ETIMEDOUT"), { code: "ETIMEDOUT" }); };
+  for (const read of [mainCheckout, trustDir]) assert.throws(() => read(__dirname, { exec }), { code: "ETIMEDOUT" }, read.name);
+});
+
 test("install-hooks: sets core.hooksPath only in a git checkout with a .githooks folder; never throws", (t) => {
   const { installHooks } = require("../scripts/install-hooks");
   const p = project(t);
