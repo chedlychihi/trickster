@@ -64,6 +64,9 @@ answers in chat and the next turn resumes it. With no batch the check is off.
 4. The migration is idempotent; at more than 60 stories or 9 tracks it files the overflow to `unfiled`; a test covers both limits.
 5. `story batch add <id> --why` is the only way into an open batch besides `batch set`; `--outside` is the only way to start outside it.
 6. The outside-batch check applies to builder, test-writer and codex starts only; exempt: `ship-blocker` tag, `hotfix` kind, a fix round of a story with an open PR, `--outside --why`. No open batch: check off.
+5b. One shared `batchRefusal(store, item)` beside `gateRefusal` (scripts/story/cards.js) holds the check and its exemption table. It is called by `startGates` for a builder and test-writer start, and by the Codex job command (scripts/codex/jobs.js), which is how Codex builds start (there is no `codex` agent); same refusal text, same exemptions. It is not called from the recover path of a stop or resume, so a story taken out of the batch mid-run keeps its stop facts.
+5c. A subagent's shell does not set `TRICKSTER_AGENT`: `batch add` and `card brief --outside` refuse when `env.TRICKSTER_AGENT || caller()` (the call log). The fact-guard refuses both in text for a subagent (a plain `card brief` stays allowed), and call-log `storyText`/`matches` know both commands, so the main conversation's own call right after an agent shell call is not refused by the window rule.
+5d. The `--outside` note is a structured field of the story that `story log` cannot set (a free-text `story log <id> --kind note "outside the batch: x"` admits nothing), written by `card brief --outside --why` only after the brief's own refusals pass. The hook counts it only when its time is at or after the open batch's `at`, so a note of an earlier batch admits nothing. The open-PR exemption reads the clone's own non-forced `pr` fact whose branch is the story's branch, never live gh and never a bare `story set --pr`.
 7. `trickster merge` ends with `story watch --once` for its PR; the drift check never blocks.
 8. A low is filed once per file and text; a verdict without a `low:` line files nothing; a note is never filed by a subagent's own shell call (`verdict` is the only writer).
 
@@ -77,7 +80,7 @@ answers in chat and the next turn resumes it. With no batch the check is off.
 
 ## Touches
 Part A: scripts/story/cli-inbox.js (idea), cli.js (`add`), tracks.js, plan-computed.js, a new placement.js, scripts/lib/migrations.js, config format.
-Part B: scripts/story/cli-cards.js (`batch add`), scripts/hooks/agent-gates.js, the brief reader `storyIn`.
+Part B: scripts/story/cli-cards.js (`batch add`, `card brief --outside`), scripts/story/cards.js (`batchRefusal`), scripts/hooks/agents-status-recover.js (`startGates`), scripts/codex/jobs.js, scripts/hooks/fact-guard.js, scripts/story/call-log.js, the brief reader `storyIn`.
 Part C: scripts/ship/merge.js, scripts/story/status-print.js, orchestrate.js, the dashboard's status source.
 Part D: scripts/story/verdict.js, scripts/story/list-notes.js, the reviewer agents' report format, scripts/story/retro-log.js, the hand-off writer.
 
@@ -123,3 +126,5 @@ Owner: agreed 17-12, values 96930efe, main f6e083cb8
 Spec rewritten 17-12 after the critic and the owner's second round. Next: the owner's last round (lifecycle and screens: the drift line wording and where the dashboard shows it), then `story spec-ready`.
 
 Part B (#1006), decision of 17-12 (main conversation; the spec left it open): `--outside --why "<reason>"` is given to `story card brief <id>`, run by the main conversation only; it logs a note the hook reads. A subagent cannot use it. Tests first: 370ea22a2e6238770d6f9589dfdc2d38150606da
+
+Part B security spec pass (decision 17-12): Spec values 5b-5d added (shared `batchRefusal` incl. the Codex job command, call-log caller for `batch add` and `--outside`, structured `--outside` field bound to the batch, open-PR exemption from own facts); Touches of part B extended; tests: second Tests-first commit on #1006.
