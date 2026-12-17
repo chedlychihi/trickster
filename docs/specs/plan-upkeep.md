@@ -35,7 +35,8 @@ merge` the story stayed at "waiting merge" (PR 514, 17-12) until `story done` wa
 5. **Drift check.** `story status`, session start, the dashboard Needs-you strip and the night report print one line per gap of this clone's own stories: no track (`General`
    counts as placed but is listed as "in General": re-home it in triage), specced but not in the plan, worked on outside the batch, merged but
    not done. Each line names its one fix command. Zero lines is the normal case. Stories of another clone are not judged (ids are clone-local).
-6. **No tokens.** 1 to 5 are scripts and hooks. An agent turn is spent only where the owner chooses: a track the map and parent do not give,
+6. **Lows and corrections filed by script.** A reviewer's verdict line carries its lows (`low: <file>: <text>`); `trickster verdict` files each as a note on the punch-list story of the story's track (`story log <punch> --kind note "#<id>: <text>"`), one line each, no duplicates. A correction logged for the retro or a problem the merge met is a retro entry written by the script that met it. The night hand-off lists the open notes and entries by count and file; it is generated, not typed. `story notes --for` keeps offering a note at the next spec on the same file.
+7. **No tokens.** 1 to 6 are scripts and hooks. An agent turn is spent only where the owner chooses: a track the map and parent do not give,
    a batch, an `--outside` start.
 
 ## Use cases
@@ -64,6 +65,7 @@ answers in chat and the next turn resumes it. With no batch the check is off.
 5. `story batch add <id> --why` is the only way into an open batch besides `batch set`; `--outside` is the only way to start outside it.
 6. The outside-batch check applies to builder, test-writer and codex starts only; exempt: `ship-blocker` tag, `hotfix` kind, a fix round of a story with an open PR, `--outside --why`. No open batch: check off.
 7. `trickster merge` ends with `story watch --once` for its PR; the drift check never blocks.
+8. A low is filed once per file and text; a verdict without a `low:` line files nothing; a note is never filed by a subagent's own shell call (`verdict` is the only writer).
 
 ## Parts
 | Part | One concern | Build items |
@@ -71,11 +73,13 @@ answers in chat and the next turn resumes it. With no batch the check is off.
 | A | Track at filing: map, General track, migration | 4 |
 | B | Batch add and the outside-batch refusal with its exemptions | 3 |
 | C | Merge ends with the repair, and the drift lines | 3 |
+| D | Lows and corrections filed by script | 3 |
 
 ## Touches
 Part A: scripts/story/cli-inbox.js (idea), cli.js (`add`), tracks.js, plan-computed.js, a new placement.js, scripts/lib/migrations.js, config format.
 Part B: scripts/story/cli-cards.js (`batch add`), scripts/hooks/agent-gates.js, the brief reader `storyIn`.
 Part C: scripts/ship/merge.js, scripts/story/status-print.js, orchestrate.js, the dashboard's status source.
+Part D: scripts/story/verdict.js, scripts/story/list-notes.js, the reviewer agents' report format, scripts/story/retro-log.js, the hand-off writer.
 
 ## Alternatives and non-goals
 A stored step per track: no, the computed plan has it (#981). A second batch proposal: no, the planner's. Merge-sets-done as new state: no, the
@@ -95,12 +99,12 @@ Changeability: the map is config; the rules live in one placement.js and one exe
 Part A first with the migration, so B and C find every story placed. A config format change: its migrations.js step with its test, and this repo's trickster.config.json migrated in the same PR.
 
 ## Contract
-New: `--track <id|name>` on `story idea` and `story add`; `story batch add <id> --why`; `--outside --why` on a builder, test-writer or codex start;
+New: `--track <id|name>` on `story idea` and `story add`; `story batch add <id> --why`; `--outside --why` on a builder, test-writer or codex start; The `low:` line of a verdict; the hand-off's generated lists.
 config `tracks.<id>.paths` and `.words`; the drift-line texts; the refusal text with the `batch add` command; one migration step.
 
 ## Test plan
 Journeys: file as main conversation (match, tie, no match refused) and as an agent (`General`); a part inherits; the batch refusal and `batch add`; each exemption (ship-blocker, hotfix, fix round, `--outside`); no batch open; merge ends with the repair; each drift line.
-Rule tests: one store change for filing and placing (a crash between leaves nothing half placed); the migration idempotent, at 61 stories and 9 tracks; a map entry for a retired track; a foreign clone's story is not judged; an agent cannot run `batch add` or `--outside`.
+Rule tests: one store change for filing and placing (a crash between leaves nothing half placed); the migration idempotent, at 61 stories and 9 tracks; a map entry for a retired track; a foreign clone's story is not judged; an agent cannot run `batch add` or `--outside`. A verdict with two lows files two notes once; a repeat files none; a subagent cannot write a note directly; the hand-off counts match the lists.
 
 ## Critique
 Critic (spec-reviewer, 56448f70), 8 findings, all taken:
