@@ -9,7 +9,6 @@ const assert = require("node:assert/strict");
 const { gitIn } = require("../helpers/project");
 const { gating } = require("../helpers/review-gate");
 
-const T = { timeout: 180000 };
 const H = "[0-9a-f]{7,40}";
 
 /** a branch from main in the build worktree with `commits` ([file, subject]); the worktree goes back to feature/x → their shas */
@@ -35,7 +34,7 @@ function written(p, branch, line) {
   assert.equal(stop.status, 0, stop.stderr);
 }
 
-test("built is judged against the line's branch: the story linked to feature/x, the builder on feature/y with a green check there", T, (t) => {
+test("built is judged against the line's branch: the story linked to feature/x, the builder on feature/y with a green check there", { timeout: 180000 }, (t) => {
   const p = gating(t);
   const [sha] = branchOf(p, "feature/y", [["A/y.js", "Y change"]]);
   p.addRuns([p.checkRow({ branch: "feature/y", sha })]);
@@ -43,7 +42,7 @@ test("built is judged against the line's branch: the story linked to feature/x, 
   assert.equal(p.factsOf("built").length, 1, `no built fact; findings: ${texts(p)}`);
 });
 
-test("a built line naming another branch than the brief's is refused with both names", T, (t) => {
+test("a built line naming another branch than the brief's is refused with both names", { timeout: 180000 }, (t) => {
   const p = gating(t);
   const [sha] = branchOf(p, "feature/y", [["A/y.js", "Y change"]]);
   p.addRuns([p.checkRow({ branch: "feature/y", sha })]);
@@ -52,7 +51,7 @@ test("a built line naming another branch than the brief's is refused with both n
   assert.match(texts(p), /feature\/y[\s\S]*feature\/x|feature\/x[\s\S]*feature\/y/);
 });
 
-test("a built commit that is not the head of the line's branch: the cause names the commit, the head and the branch", T, (t) => {
+test("a built commit that is not the head of the line's branch: the cause names the commit, the head and the branch", { timeout: 180000 }, (t) => {
   const p = gating(t);
   const [old, head] = branchOf(p, "feature/y", [["A/y.js", "Y change"], ["A/y2.js", "Y more"]]);
   p.addRuns([p.checkRow({ branch: "feature/y", sha: old })]);
@@ -61,7 +60,7 @@ test("a built commit that is not the head of the line's branch: the cause names 
   assert.match(texts(p), new RegExp(`commit ${short(old)}\\w* is not the head ${short(head)}\\w* of feature/y`));
 });
 
-test("a built head with no green check: the cause says no green check at the commit", T, (t) => {
+test("a built head with no green check: the cause says no green check at the commit", { timeout: 180000 }, (t) => {
   const p = gating(t);
   const [sha] = branchOf(p, "feature/y", [["A/y.js", "Y change"]]);
   built(p, "feature/y", `branch=feature/y commit=${sha}`);
@@ -69,14 +68,14 @@ test("a built head with no green check: the cause says no green check at the com
   assert.match(texts(p), new RegExp(`no green check at ${short(sha)}`));
 });
 
-test("a test-writer's line naming a branch that does not exist: the cause says branch <b> not found", T, (t) => {
+test("a test-writer's line naming a branch that does not exist: the cause says branch <b> not found", { timeout: 180000 }, (t) => {
   const p = gating(t);
   written(p, "feature/gone", "branch=feature/gone commit=abc1234 failing=2");
   assert.equal(p.factsOf("tests-written").length, 0);
   assert.match(texts(p), /branch feature\/gone not found/);
 });
 
-test("a test-writer's commit that is the branch's second commit: the cause names the commit, the first one and the branch", T, (t) => {
+test("a test-writer's commit that is the branch's second commit: the cause names the commit, the first one and the branch", { timeout: 180000 }, (t) => {
   const p = gating(t);
   const [first, second] = branchOf(p, "feature/t", [["A/first.test.js", "Tests first: first (failing)"], ["A/second.test.js", "Tests first: second (failing)"]]);
   written(p, "feature/t", `branch=feature/t commit=${second} failing=2`);
@@ -84,7 +83,7 @@ test("a test-writer's commit that is the branch's second commit: the cause names
   assert.match(texts(p), new RegExp(`commit ${short(second)}\\w* is not the first commit \\(${short(first)}\\w*\\) of feature/t`));
 });
 
-test("a test-writer's first commit that is not Tests first: names its subject", T, (t) => {
+test("a test-writer's first commit that is not Tests first: names its subject", { timeout: 180000 }, (t) => {
   const p = gating(t);
   const [sha] = branchOf(p, "feature/t", [["A/first.test.js", "Add cart tests"]]);
   written(p, "feature/t", `branch=feature/t commit=${sha} failing=2`);
@@ -92,7 +91,7 @@ test("a test-writer's first commit that is not Tests first: names its subject", 
   assert.match(texts(p), /first commit "Add cart tests" is not Tests first:/);
 });
 
-test("a test-writer's line with failing=0 is refused and says failing=0", T, (t) => {
+test("a test-writer's line with failing=0 is refused and says failing=0", { timeout: 180000 }, (t) => {
   const p = gating(t);
   const [sha] = branchOf(p, "feature/t", [["A/first.test.js", "Tests first: cart (failing)"]]);
   written(p, "feature/t", `branch=feature/t commit=${sha} failing=0`);

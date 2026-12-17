@@ -2,6 +2,8 @@
 // judge the same line the same way, against the branch the line names (the story's link is only the fallback), and a refusal
 // states its one cause. Tests: test/journeys/fact-recording.test.js, test/unit/builder-end-check-hook*.test.js.
 const { parseRef } = require("./clone");
+const { parseReport } = require("./fact-lines");
+const { proofOf, saysDone } = require("../hooks/built-gate");
 
 /** The branch of the agent's brief: its start's `branch` on the story's facts, or null */
 function briefBranch(ctx, id, role) {
@@ -35,10 +37,21 @@ function factProblem(ctx, id, role, fact, message) {
       const why = `${kind} names branch ${data.branch}, the brief says ${brief}`;
       return { why, ask: `${why}; report the branch the brief names` };
     }
-    if (kind === "built") return require("../hooks/built-gate").proofOf(ctx, { id, role, commit: data.commit, branch: data.branch, message });
+    if (kind === "built") return proofOf(ctx, { id, role, commit: data.commit, branch: data.branch, message });
     if (require("../hooks/agents-status-lib").isTiny(ctx, id)) return {};
     return testsProblem(ctx, data);
   } catch (error) { return { why: `${kind} unreadable: ${error.message}`, ask: null }; }
 }
 
-module.exports = { factProblem };
+/** Why the hand-back `message` is refused, or null: a fact line that fails the validator, or a first line DONE claiming built with no proof */
+function refusal(ctx, { id, role, message }) {
+  if (!id) return null;
+  const parsed = parseReport(message, role);
+  const asks = parsed.facts.map((one) => factProblem(ctx, id, role, one, message).ask).filter(Boolean);
+  if (asks.length) return asks.join("; ");
+  const built = parsed.facts.some((one) => one.kind === "built") || parsed.bad.some((one) => one.kind === "built");
+  if (built || !saysDone(String(message ?? "").trimStart())) return null;
+  return proofOf(ctx, { id, role, message }).ask || null;
+}
+
+module.exports = { factProblem, refusal };

@@ -5,7 +5,6 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { builderCheckOf } = require("../story/builder-check");
 const { parseRef } = require("../story/clone");
-const { parseReport } = require("../story/fact-lines");
 const { headOf } = require("./review-gate");
 
 /** The line a builder reports instead of an After picture (#892 value 11); the stop copies it into the story's log */
@@ -82,18 +81,7 @@ function proofOf(ctx, { id, role, commit, branch: named, message }) {
 /** A first line that says built without a fact line */
 const saysDone = (report) => /^DONE(?!_WITH_CONCERNS)/.test(report);
 
-/** Why the hand-back `message` is refused, or null: it claims built (fact line or first line DONE) with no proof */
-function refusal(ctx, { id, role, message }) {
-  const parsed = parseReport(message, role);
-  const fact = parsed.facts.find((one) => one.kind === "built");
-  if (!id) return null;
-  const asks = parsed.facts.map((one) => require("../story/fact-check").factProblem(ctx, id, role, one, message).ask).filter(Boolean);
-  if (asks.length) return asks.join("; ");
-  if (fact || parsed.bad.some((one) => one.kind === "built") || !saysDone(String(message ?? "").trimStart())) return null;
-  return proofOf(ctx, { id, role, message }).ask || null;
-}
-
 /** Would the gate ask this story for a picture (a `no picture:` line aside)? Only then the line is worth a log entry */
 const asked = (ctx, id) => { const branch = ctx.store.read().items.find((one) => one.id === id)?.link?.branch; return !!branch && !!picturesAsk(ctx, { id, branch }); };
 
-module.exports = { asked, proofOf, refusal, saysDone, noPictureOf };
+module.exports = { asked, proofOf, saysDone, noPictureOf };

@@ -21,7 +21,8 @@ const lib = require("./agents-status-lib");
 const { HOOK, handoffOf, jobId, storyOfAgent, entryOf, clip, edit, failed, fact, entryFor } = lib;
 // loaded only when used: the main conversation's tool uses must not pay for it (test/unit/budgets.test.js)
 const recover = () => require("./agents-status-recover");
-const { proofOf, refusal, saysDone, noPictureOf, asked } = require("./built-gate");
+const { proofOf, saysDone, noPictureOf, asked } = require("./built-gate");
+const { refusal } = require("../story/fact-check");
 const { loadConfig } = require("../lib/config");
 const { stateDir } = require("../lib/main-checkout");
 const { openStore } = require("../story/store");
