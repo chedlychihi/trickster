@@ -21,7 +21,7 @@ const FACT_GUARD = path.join(path.resolve(__dirname, "..", ".."), "scripts", "ho
 const T = { timeout: 180000 };
 const STARTS = ["builder", "test-writer", "codex"];
 const CARD = (id) => `Job card on story #${id}, branch feature/x. Read it with: trickster story card show ${id}`;
-const HOTFIX = { kind: "kind", name: "hotfix", like: "fix" };
+const HOTFIX = { kind: "kind", name: "hotfix", like: "chore" }; // like chore: no spec gate (a fix needs an agreed spec on its branch); the batch check is what is tested
 
 /** a project with open docs stories #1 (in the batch "Night") and #2, #3 (outside it) */
 function world(t, { batch = true, config = {} } = {}) {
@@ -136,6 +136,7 @@ test("with no open batch the check is off: every build start passes", T, (t) => 
   for (const role of STARTS) passes(p, role, 2, "no batch");
   p.ok("batch", "set", "Night", "1");
   refuses(p, "builder", 3);
+  p.ok("done", "1"); // the batch's only story is finished, so the batch can end
   p.ok("batch", "done");
   passes(p, "builder", 3, "batch done");
 });
@@ -239,8 +240,12 @@ test("an --outside note of an earlier batch does not admit the story once a new 
   carded(p, 2);
   p.ok("card", "brief", "2", "--outside", "--why", "owner chose outside");
   passes(p, "builder", 2, "the batch it was made in");
+  const before = startedOn(p, "builder").length;
   p.ok("batch", "set", "Next", "1");
-  refuses(p, "builder", 2);
+  const held = start(p, "builder", CARD(2));
+  assert.equal(held.status, 2, held.stderr);
+  assert.match(held.stderr, /outside the open batch/);
+  assert.equal(startedOn(p, "builder").length, before, "no new agent-started fact after the new batch");
 });
 
 test("a story set to an open PR of another branch, with no pr fact of its own, is held", T, (t) => {
