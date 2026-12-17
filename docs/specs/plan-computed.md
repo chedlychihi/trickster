@@ -96,5 +96,5 @@ its silence; 12 then "+N more"; done/all.
 Owner: agreed 17-12, values f04ecf5a, main c1385babd
 
 ## Status
-Draft, critic folded in. Owner: cut at 12; untracked batch stories are filed into a track (17-12).
+Tests first: 07af7552. Draft, critic folded in. Owner: cut at 12; untracked batch stories are filed into a track (17-12).
 Build items: (1) computed rows, pins without a batch and the filing, (2) blocker and suggestion lines, (3) the cut.
