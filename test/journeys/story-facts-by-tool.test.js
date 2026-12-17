@@ -13,6 +13,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { CLI } = require("../helpers/story-mgmt");
+const { testsLine } = require("../helpers/tests-first-line");
 const { setup, hook, startAgent, stopAgent, log, guard } = require("../helpers/story-facts-setup");
 
 test("a fact typed by hand is refused naming the tool, whatever its kind; nothing written", (t) => {
@@ -59,11 +60,12 @@ test("story check and the retro list a forced fact with its reason", (t) => {
 test("the agent-stop hook records tests-written from the test-writer's fact line alone, via hook; every fact it writes has via", (t) => {
   const p = setup(t);
   assert.equal(startAgent(p, "test-writer").status, 0);
-  const report = "DONE: 3 tests, all failing for the missing cart total.\nfact: tests-written branch=feature/a-1-cart commit=abc1234 failing=3";
+  const line = testsLine(p, "feature/a-1-cart"), sha = /commit=(\w+)/.exec(line)[1];
+  const report = `DONE: 3 tests, all failing for the missing cart total.\n${line}`;
   assert.equal(stopAgent(p, "test-writer", report).status, 0);
   const written = p.facts().filter((one) => one.kind === "tests-written");
   assert.equal(written.length, 1, "one tests-written fact");
-  assert.deepEqual([written[0].via, written[0].data.branch, written[0].data.commit, Number(written[0].data.failing)], ["hook", "feature/a-1-cart", "abc1234", 3]);
+  assert.deepEqual([written[0].via, written[0].data.branch, written[0].data.commit, Number(written[0].data.failing)], ["hook", "feature/a-1-cart", sha, 3]);
   const byHook = p.facts().filter((one) => one.by === "hook");
   assert.ok(byHook.length >= 2 && byHook.every((one) => one.via === "hook"), `every hook fact carries via: ${JSON.stringify(byHook)}`);
 });
@@ -119,7 +121,7 @@ test("the fact guard hook refuses a subagent's story undo and story restore (#37
 test("a hostile fact line (constructor) writes a finding and never loses the report's real fact line", (t) => {
   const p = setup(t);
   startAgent(p, "test-writer");
-  assert.equal(stopAgent(p, "test-writer", "DONE: 3 tests.\nfact: constructor\nfact: tests-written branch=feature/a-1-cart commit=abc1234 failing=3").status, 0);
+  assert.equal(stopAgent(p, "test-writer", `DONE: 3 tests.\nfact: constructor\n${testsLine(p, "feature/a-1-cart")}`).status, 0);
   assert.equal(p.facts().filter((one) => one.kind === "tests-written").length, 1);
   assert.equal(log(p).filter((entry) => entry.type === "finding").length, 1);
   assert.equal(p.facts().filter((one) => one.kind === "hook-failed").length, 0, "the hook did not fail");

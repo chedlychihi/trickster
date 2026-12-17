@@ -2,7 +2,8 @@
 // ever reaches agents-status; the agent's own brief (the first user entry of its transcript) ties it to its story.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { LINE, CARD, world, written } = require("../helpers/facts-kept");
+const { CARD, world, written } = require("../helpers/facts-kept");
+const { testsLine } = require("../helpers/tests-first-line");
 
 test("a test-writer whose start was lost: its stop records tests-written on the story of its brief", { timeout: 60000 }, (t) => {
   const p = world(t, { kind: "feature" });
@@ -11,7 +12,7 @@ test("a test-writer whose start was lost: its stop records tests-written on the 
   // SubagentStart comes before the transcript has the brief: the agent is listed with no story
   assert.equal(agent.begin().status, 0);
   agent.brief(CARD(1));
-  const stop = agent.stop(`DONE: 3 tests failing.\nProcesses left: none\n${LINE}`);
+  const stop = agent.stop(`DONE: 3 tests failing.\nProcesses left: none\n${testsLine(p)}`);
   assert.equal(stop.status, 0, stop.stderr);
   assert.deepEqual(written(p, "tests-written"), [["1", "hook"]], stop.stdout + stop.stderr);
   assert.equal(p.factsOf("agent-stopped", 1).length, 1);

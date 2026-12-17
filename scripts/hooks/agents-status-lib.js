@@ -85,21 +85,6 @@ function flush(ctx) {
 /** The story is on the tiny route */
 const isTiny = (ctx, id) => ctx.store.read().items.find((one) => one.id === id)?.route?.path === "tiny";
 
-/** Check the builder's tests-written line against the branch's first own commit. */
-function testsProblem(ctx, data, id) {
-  if (isTiny(ctx, id)) return null;
-  let certified;
-  try {
-    const { branchCommits, testsFirst } = require("../checks/feature-tests");
-    const commits = branchCommits(ctx.root, ctx.store, data.branch).filter((one) => !one.merge);
-    const first = commits[0];
-    certified = data.failing > 0 && first?.hash.startsWith(data.commit) && testsFirst(commits, ctx.store.config).tests.includes(first);
-  } catch { certified = false; /* an unreadable branch cannot certify tests */ }
-  return certified ? null : NEEDS_TESTS;
-}
-
-const NEEDS_TESTS = "tests-written needs the branch's first Tests first: commit and failing tests";
-
 /** git's common dir read from disk: the main conversation's every tool use asks, so no program starts (test/unit/budgets.test.js) */
 function commonDir(root) {
   for (let dir = path.resolve(root); ; dir = path.dirname(dir)) {
@@ -117,4 +102,4 @@ function commonDir(root) {
 /** The fact lines waiting for a session's main conversation (agents-status-recover.js writes and hands them out) */
 const queueOf = (dir, session) => path.join(dir, `untold-facts-${/^[\w-]+$/.test(session || "") ? session : "no-session"}.jsonl`);
 
-module.exports = { commonDir, queueOf, HOOK, clip, edit, failed, fact, entryFor, entryOf, ownStory, jobId, storyOfAgent, storyId, handoffOf, problem, rounds, changesBefore, flush, testsProblem, isTiny };
+module.exports = { commonDir, queueOf, HOOK, clip, edit, failed, fact, entryFor, entryOf, ownStory, jobId, storyOfAgent, storyId, handoffOf, problem, rounds, changesBefore, flush, isTiny };
