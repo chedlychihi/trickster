@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { LINE, CARD, world, written, contextOf } = require("./helpers/facts-kept");
+const { testsLine } = require("./helpers/tests-first-line");
 
 const REPORT = (...lines) => `DONE: reported é.\nProcesses left: none\n${lines.join("\n")}`;
 /** The stop prints nothing (its context would reach the subagent); the main conversation gets the lines once */
@@ -23,7 +24,7 @@ for (const [name, claimed] of [["running", true], ["not yet claimed", false]]) {
     if (claimed) assert.equal(p.agent("test-writer", "tw-other").begin().status, 0);
     const agent = p.agent("test-writer", "tw-lost");
     agent.brief(CARD(1));
-    const stop = agent.stop(REPORT(LINE));
+    const stop = agent.stop(REPORT(testsLine(p)));
     assert.equal(stop.status, 0, stop.stderr);
     assert.deepEqual(written(p, "tests-written"), [["1", "hook"]]);
   });

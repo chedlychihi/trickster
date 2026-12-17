@@ -60,12 +60,15 @@ function proofOf(ctx, { id, role, commit, branch: named, message }) {
     if (!linked) return {};
     const branch = named || linked; // #997: the line's own branch decides; the link is the fallback
     const proven = (data) => { const pictures = picturesOf(branch); return pictures ? { why: pictures, ask: pictures } : { data }; };
-    if (value === "related") { const pictures = picturesOf(branch); return pictures ? { why: pictures, ask: pictures } : {}; }
+    if (value === "related") { // headOf refuses a malformed name before git sees it; no such branch: nothing to judge
+      const pictures = headOf(ctx, branch) ? picturesOf(branch) : null;
+      return pictures ? { why: pictures, ask: pictures } : {};
+    }
     const head = (headOf(ctx, branch) || "").toLowerCase();
     if (!head) return { why: `built: branch ${branch} not found`, ask: null };
     const at = (commit || head).toLowerCase();
     sha9 = at.slice(0, 9);
-    if (!head.startsWith(at)) // #997: a commit that is not the head proves nothing, for every value
+    if (["new", "none"].includes(value) && !head.startsWith(at))
       return { why: `built: commit ${sha9} is not the head ${head.slice(0, 9)} of ${branch}`, ask: `Report built at the current branch head ${head.slice(0, 9)}; run ${cmd} there when builderCheck is new` };
     if (value === "none") return proven({});
     const last = rowsOf(ctx.store.dir).findLast((row) => row.kind === "check" && row.branch === branch && parseRef(row.story)?.id === id);

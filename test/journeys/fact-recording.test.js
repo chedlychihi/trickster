@@ -8,6 +8,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { gitIn } = require("../helpers/project");
 const { gating } = require("../helpers/review-gate");
+const { onBase } = require("../helpers/builder-profile");
 
 const H = "[0-9a-f]{7,40}";
 
@@ -53,6 +54,7 @@ test("a built line naming another branch than the brief's is refused with both n
 
 test("a built commit that is not the head of the line's branch: the cause names the commit, the head and the branch", { timeout: 180000 }, (t) => {
   const p = gating(t);
+  onBase(p, "new"); // the head is judged under none and new; touched and all keep an older commit with a green row
   const [old, head] = branchOf(p, "feature/y", [["A/y.js", "Y change"], ["A/y2.js", "Y more"]]);
   p.addRuns([p.checkRow({ branch: "feature/y", sha: old })]);
   built(p, "feature/y", `branch=feature/y commit=${old}`);

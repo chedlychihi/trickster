@@ -15,7 +15,7 @@ function briefBranch(ctx, id, role) {
 function testsProblem(ctx, { branch, commit, failing }) {
   const { headOf } = require("../hooks/review-gate");
   const { branchCommits, testsFirst } = require("../checks/feature-tests");
-  const bad = (why) => ({ why, ask: `${why}; send the line again for the branch's first Tests first: commit with failing=<n> above 0` });
+  const bad = (why) => ({ why, ask: `${why}; send the line again for the branch's first Tests first: commit with failing=<n> above 0, or report BLOCKED without the fact line` });
   if (!headOf(ctx, branch)) return { why: `branch ${branch} not found`, ask: null }; // gone or force-pushed: no line fixes it
   const commits = branchCommits(ctx.root, ctx.store, branch).filter((one) => !one.merge);
   const first = commits[0];
@@ -32,6 +32,13 @@ function factProblem(ctx, id, role, fact, message) {
   const { kind, data } = fact;
   if (!["tests-written", "built"].includes(kind) || !id) return {};
   try {
+    // the base, a protected branch or HEAD, however spelled (the review gate's list): never a story's own branch
+    const plain = (name) => String(name).replace(/^(?:refs\/)?heads\//i, "").toLowerCase();
+    const { base, protected: guarded = [] } = ctx.store.config.branches || {};
+    if (plain(data.branch) === "head" || [base, ...guarded].some((one) => one && plain(one) === plain(data.branch))) {
+      const why = `${kind} names branch ${data.branch}, the base, a protected branch or HEAD: report the story's own branch`;
+      return { why, ask: `${why}, or report BLOCKED without the fact line` };
+    }
     const brief = briefBranch(ctx, id, role);
     if (brief && data.branch && brief !== data.branch) {
       const why = `${kind} names branch ${data.branch}, the brief says ${brief}`;
