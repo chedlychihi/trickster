@@ -66,11 +66,11 @@ answers in chat and the next turn resumes it. With no batch the check is off.
 7. `trickster merge` ends with `story watch --once` for its PR; the drift check never blocks.
 
 ## Parts
-| Part | One concern |
-| --- | --- |
-| A | Track at filing: the placing store change, the map, `General` for agents, the migration |
-| B | Batch add and the outside-batch refusal with its exemptions |
-| C | Merge ends with the repair, and the drift lines |
+| Part | One concern | Build items |
+|---|---|---|
+| A | Track at filing: the placing store change, the map, `General` for agents, the migration | 4 |
+| B | Batch add and the outside-batch refusal with its exemptions | 3 |
+| C | Merge ends with the repair, and the drift lines | 3 |
 
 ## Touches
 Part A: scripts/story/cli-inbox.js (idea), cli.js (`add`), tracks.js, plan-computed.js, a new placement.js, scripts/lib/migrations.js, config format.
@@ -104,14 +104,14 @@ Rule tests: one store change for filing and placing (a crash between leaves noth
 
 ## Critique
 Critic (spec-reviewer, 56448f70), 8 findings, all taken:
-1. Merge-sets-done mostly exists (stage derived, watcher, `orchestrate` "merged, not moved"); `catch-up` is a different command. Taken: Behaviour 4 is only the repair call at the merge's end.
-2. A stored step per track duplicates the computed plan (#981) and has no schema. Taken: Part B dropped, Behaviour 2 says the plan stays computed.
-3. A batch proposal exists (planner); `Unsorted` is `General`; `batch add` is missing; the batch lives in the story list. Taken: planner reused, `General` used, `batch add` in the Contract, journeys corrected.
-4. Agents file ideas and may not touch tracks; `story new` is `story add`; kinds missing. Taken: agent call files into `General`; command names fixed; hotfix exempt.
-5. Track limits (9 active, 60 stories), numbering shifts, retired tracks, undefined word match, no expiry. Taken: map keyed by id, overflow to `unfiled`, tie and word rules in value 3, `doctor` names stale entries; `General` is listed, never expires silently.
-6. Two writes and per-clone state. Taken: one store change; foreign stories not judged.
-7. Outside-batch holes (blocker, hotfix, fix round, no batch, unattended wait). Taken: value 6 and the journeys.
-8. Touches, Contract, threat model, tests incomplete. Taken.
+- 1 taken: Behaviour 4 is only the repair call at the merge's end; `catch-up` is another command.
+- 2 taken: no stored step table; the plan stays computed (#981).
+- 3 taken: the planner's proposal reused, `General` used, `batch add` in the Contract, journeys corrected.
+- 4 taken: an agent's call files into `General`; `story add`; hotfix exempt.
+- 5 taken: map keyed by id, overflow to `unfiled`, tie and word rules in value 3, `doctor` names stale entries.
+- 6 taken: one store change; a foreign clone's stories are not judged.
+- 7 taken: value 6 and the journeys carry the exemptions and the no-batch case.
+- 8 taken: Touches, Contract, a threat-model line and the missing tests added.
 Owner answers 17-12: track required at filing (refuse until placed; an agent's call files into `General`); batch proposed by script, owner chooses, outside work refused until added; exemptions: ship-blocker, hotfix, fix round of an open PR, `--outside`; scope cut to the real gaps.
 
 ## Status
