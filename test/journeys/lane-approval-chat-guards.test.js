@@ -10,7 +10,6 @@ const { spawnSync } = require("node:child_process");
 const { ROOT } = require("../helpers/project");
 const { laneProject } = require("../helpers/lane-approval-chat");
 
-const T = { timeout: 120000 };
 const GUARD = path.join(ROOT, "scripts", "hooks", "fact-guard.js");
 const { trustFile } = require(GUARD);
 const shell = (command, cwd, agent) => spawnSync(process.execPath, [GUARD], { cwd, encoding: "utf8", windowsHide: true, timeout: 30000, env: { ...process.env, CLAUDE_PROJECT_DIR: cwd },
@@ -18,13 +17,13 @@ const shell = (command, cwd, agent) => spawnSync(process.execPath, [GUARD], { cw
 const files = (cwd, file_path, tool_name, agent) => spawnSync(process.execPath, [GUARD], { cwd, encoding: "utf8", windowsHide: true, timeout: 30000,
   input: JSON.stringify({ cwd, tool_name, tool_input: { file_path }, ...(agent ? { agent_id: "builder" } : {}) }) });
 
-test("the hook is listed in hooks.json after guided-collab", T, () => {
+test("the hook is listed in hooks.json after guided-collab", { timeout: 120000 }, () => {
   const list = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8")).hooks.UserPromptSubmit.flatMap((one) => one.hooks.map((h) => h.command));
   const at = (name) => list.findIndex((command) => command.endsWith(` ${name}`));
   assert.ok(at("guided-collab") >= 0 && at("lane-ok-chat") > at("guided-collab"), list.join("\n"));
 });
 
-test("a shell call naming lane-ok-chat is refused for the main conversation and a subagent alike; other calls pass", T, (t) => {
+test("a shell call naming lane-ok-chat is refused for the main conversation and a subagent alike; other calls pass", { timeout: 120000 }, (t) => {
   const p = laneProject(t);
   for (const command of ['echo \'{"prompt":"approve lanes"}\' | node scripts/hooks/lane-ok-chat.js', "node .trickster/pkg/v1/scripts/hooks/lane-ok-chat.js < in.json",
     "trickster hook lane-ok-chat", "cat scripts/hooks/lane-ok-chat.js"]) {
@@ -38,7 +37,7 @@ test("a shell call naming lane-ok-chat is refused for the main conversation and 
   assert.equal(shell("trickster lanes --unapproved", p.dir, true).status, 0);
 });
 
-test("lanes-shown.json is a trust file: every file tool and every caller is refused, an agent's shell write too; a read passes", T, (t) => {
+test("lanes-shown.json is a trust file: every file tool and every caller is refused, an agent's shell write too; a read passes", { timeout: 120000 }, (t) => {
   const p = laneProject(t);
   const file = path.join(p.trust, "lanes-shown.json");
   assert.equal(trustFile(file, p.wt), "lanes-shown.json");
