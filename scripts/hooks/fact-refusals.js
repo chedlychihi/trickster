@@ -16,7 +16,7 @@ function keep(ctx, id, agentId, lines) {
     const mine = [...old.filter((row) => row.story === story), ...fresh].slice(-8);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, [...old.filter((row) => row.story !== story), ...mine].map((row) => JSON.stringify(row)).join("\n") + "\n");
-  } catch { /* evidence helps, never blocks */ }
+  } catch (error) { lib.failed(ctx, error); } // evidence helps, never blocks
 }
 
 /** A refusal note on the story's log, with a finding when the hand-back passed the line */
