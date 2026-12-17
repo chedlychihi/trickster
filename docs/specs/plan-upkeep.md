@@ -68,7 +68,7 @@ answers in chat and the next turn resumes it. With no batch the check is off.
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | Track at filing: the placing store change, the map, `General` for agents, the migration | 4 |
+| A | Track at filing: map, General track, migration | 4 |
 | B | Batch add and the outside-batch refusal with its exemptions | 3 |
 | C | Merge ends with the repair, and the drift lines | 3 |
 
