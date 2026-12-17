@@ -89,5 +89,5 @@ today; a subagent cannot set a switch.
 Owner: agreed 17-12, values 9387cf51, main c1385babd
 
 ## Status
-Draft, critic folded in.
+Draft, critic folded in. Tests first: the branch's "Tests first: auto-merge switch (#978, failing)" commit.
 Build items: (1) the two switches and the update line, (2) `--auto` for merge and train, (3) readers and texts.
