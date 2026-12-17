@@ -1,6 +1,7 @@
 <!-- template: spec v4 -->
 # The plan is always computed (#981)
 
+Targets: none (no screen change; the dashboard looks as today)
 Goal: the next steps are never empty or stale, and the owner keeps the last word on order.
 
 ## Root cause
@@ -19,7 +20,8 @@ steps for new stories, and without a batch there is no list at all.
 5. A blocker in no track is listed too. Above the table, one line each: `#12 (title) blocks shipping: first`.
 6. One suggestion line, `Suggested first: #14 (title). Order kept.`, when the first not-started step is not the first
    not-in-progress entry of the planner's path (`rankPath`). Otherwise nothing.
-7. The status text and `/api/plan` show at most 12 open steps, then `+N more`. The band's done/all counts every step.
+7. The status text shows at most 12 open steps, then `+N more`; `/api/plan` sends the full list, as today. The band's
+   done/all counts every step.
 8. Typed steps need no batch: `step add` works without one, and a batch change or `batch done` keeps them.
 9. The table and the dashboard's goal are printed with no batch, headed "Next steps". The dashboard looks as today.
 

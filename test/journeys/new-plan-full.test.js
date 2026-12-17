@@ -120,17 +120,18 @@ test("the tracks heading carries no count", { timeout: 120000 }, async (t) => {
   assert.equal(words(page.$(".plan-tracks h3")), "Tracks");
 });
 
-test("with no goal the Plan shows the tracks and their stories, and no goal, steps, start or next", { timeout: 120000 }, async (t) => {
+test("with no batch the Plan shows the tracks and the computed Next steps (#981), and no start", { timeout: 120000 }, async (t) => {
   const s = planSample(t, { goal: false });
-  const page = await board(t, await serve(t, s.where.main));
-  const head = page.$('[data-strip="plan"] summary');
-  assert.ok(!head.querySelector("[data-plan-started]"), "no start");
-  assert.ok(!head.querySelector("[data-plan-next]"), "no next");
+  const dashboard = await serve(t, s.where.main);
+  const plan = json(await ask(dashboard, "/api/plan"));
+  assert.deepEqual(plan.goal, { title: "Next steps", text: "" });
+  assert.deepEqual(plan.steps.map((step) => step.story), [s.building, s.waiting], "the open stories of the tracks, in order");
+  assert.equal(plan.startedAt, undefined, "no batch, no start");
+  const page = await board(t, dashboard);
+  assert.ok(!page.$('[data-strip="plan"] summary').querySelector("[data-plan-started]"), "no start");
   openPlan(page);
   await openTrack(page, "dashboard");
   assert.equal(trackRows(page, "dashboard").length, 3);
-  assert.ok(!page.$("[data-plan-goal]"), "no goal block");
-  assert.ok(!page.$("[data-plan-steps]"), "no steps block");
 });
 
 test("with no goal and no documents the Plan shows the tracks and says No reports yet", { timeout: 120000 }, async (t) => {

@@ -51,6 +51,9 @@ function project(t, items, config = {}, extra = {}) {
   p.env.TRICKSTER_GH = stub;
   p.seed(items, { batch: { name: "N é", goal: "g", ids: items.map((one) => one.id), at: new Date().toISOString() }, ...extra }); // a goal lists every story's state, in flight or not
   p.view({});
+  // one typed step a story: its row carries the story's state with no track (#981)
+  const steps = items.map((one, at) => ({ n: at + 1, text: `Step of #${one.id}`, story: one.id, pr: null, state: "", done: false }));
+  fs.writeFileSync(path.join(p.state, "plan.json"), JSON.stringify({ version: 1, tracks: [], needs: [], goal: { batch: "N é", steps } }));
   t.after(() => assert.equal(fs.existsSync(p.gh), false, "trickster next started gh"));
   return p;
 }

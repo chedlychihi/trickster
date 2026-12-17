@@ -25,7 +25,12 @@ function project(t, items = []) {
   p.view({});
   p.file = path.join(p.state, "status.md");
   p.status = (...args) => p.run("status", ...args);
-  p.batch = (name, goal, ids) => p.seed(p.list().items, { batch: { name, goal, ids, at: new Date().toISOString() } });
+  p.batch = (name, goal, ids) => {
+    p.seed(p.list().items, { batch: { name, goal, ids, at: new Date().toISOString() } });
+    // the goal's rows as typed steps: they print with no track (#981)
+    const steps = ids.map((id, at) => ({ n: at + 1, text: `Step of #${id}`, story: id, pr: null, state: "", done: false }));
+    fs.writeFileSync(path.join(p.state, "plan.json"), JSON.stringify({ version: 1, tracks: [], needs: [], goal: { batch: name, steps } }));
+  };
   t.after(() => assert.equal(fs.existsSync(p.gh), false, "story status started gh"));
   return p;
 }
