@@ -78,8 +78,8 @@ Leaving and off:
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | The validator: line's branch, named causes, test-writer checked (values 1, 2, 4) | 3 |
-| B | Hand-back refusal with cap, evidence file, `story refact`, log text (values 3, 5, 6, 7) | 4 |
+| A | Validator checks the line's branch and names each cause | 3 |
+| B | Hand-back refusal, evidence file and story refact | 4 |
 
 ## Touches
 Part A: scripts/hooks/built-gate.js, scripts/hooks/agents-status-lib.js, a new scripts/story/fact-check.js.
