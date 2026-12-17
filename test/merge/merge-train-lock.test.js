@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { until } = require("../helpers/ship");
+const { autoMergeOn } = require("../helpers/switch");
 const { train, say } = require("../helpers/merge-train");
 const { deadPid } = require("../helpers/merge-gate");
 
@@ -57,7 +58,7 @@ test("lock: a dead process's merge lock and private ref are cleared at the next 
 test("away with work.awayMerge train: a single merge is still refused, a train merges", TIMEOUT, (t) => {
   const p = train(t, [{}, {}], { work: { awayMerge: "train" } });
   goAway(p);
-  p.git("config", "--local", "trickster.autoMerge", "true");
+  autoMergeOn(p);
   const single = p.run("merge", ["1"]);
   assert.equal(single.status, 1);
   assert.match(say(single), /Away never merges/);

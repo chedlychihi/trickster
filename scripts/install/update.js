@@ -223,6 +223,11 @@ function update(root, options = {}) {
   }
 }
 
+/** #978: true while the old git key is still `true` (never throws) */
+function oldAutoMerge(cwd) {
+  try { return String(require("../lib/workflow-mode").gitConfig(cwd, "trickster.autoMerge")).trim().toLowerCase() === "true"; } catch { return false; }
+}
+
 /** `trickster update [--source <repository>] [--to <version>] [--auto] [--rollback]` */
 function main(args, { cwd = process.cwd(), out = console.log, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
   const at = args.indexOf("--source"), toAt = args.indexOf("--to");
@@ -230,7 +235,9 @@ function main(args, { cwd = process.cwd(), out = console.log, err = (line) => pr
   try {
     if (toAt >= 0 && !args[toAt + 1]) throw new UpdateError("--to needs a version");
     if (at >= 0 && !args[at + 1]) throw new UpdateError("--source needs a repository (a URL or a folder)");
-    return update(cwd, { source: at >= 0 ? args[at + 1] : undefined, workflow: args.includes("--workflow"), to: toAt >= 0 ? args[toAt + 1] : undefined, auto: args.includes("--auto"), rollback: args.includes("--rollback"), out: (line) => { output += `${line}\n`; out(line); } });
+    const code = update(cwd, { source: at >= 0 ? args[at + 1] : undefined, workflow: args.includes("--workflow"), to: toAt >= 0 ? args[toAt + 1] : undefined, auto: args.includes("--auto"), rollback: args.includes("--rollback"), out: (line) => { output += `${line}\n`; out(line); } });
+    if (oldAutoMerge(cwd)) out("the git key trickster.autoMerge is no longer read: run `trickster switch autoMerge on`"); // #978: no migration, the owner's switch
+    return code;
   } catch (error) {
     const reason = `trickster update: ${error.message}`;
     err(reason);

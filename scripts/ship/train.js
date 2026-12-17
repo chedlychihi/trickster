@@ -192,10 +192,13 @@ function runRecord(ctx, numbers) {
 }
 
 async function main(args, cwd = process.cwd()) {
+  const auto = args.includes("--auto");
+  args = args.filter((one) => one !== "--auto");
   const at = args.indexOf("--max");
   const max = at < 0 ? null : Number(args[at + 1]);
   if (args.length !== (at < 0 ? 0 : 2) || (at >= 0 && !(Number.isInteger(max) && max >= 1))) throw new Error("merge --train [--max <n>]: n is a whole number of at least 1");
   const ctx = context(cwd);
+  if (auto) require("./auto-merge").enabled(ctx); // #978
   const repo = requireRepo(ctx), started = Date.now();
   // Away may merge a train (docs/specs/merge-train.md, Flow 3); a single `merge <pr>` in Away stays refused
   const lock = await mergeLock(ctx.root, "train");
@@ -219,6 +222,7 @@ async function main(args, cwd = process.cwd()) {
         if (t.away) AM.screen(ctx, t.gate, pr); // a config or workflow PR waits for the owner
         if (github && GH.screen(t, pr) === false) continue; // before ready: drafts leave silently, with no approved fact
         const got = ready(ctx, t.gate, repo, pr, { approved: true });
+        if (auto) require("./auto-merge").mayMerge(ctx, t.gate, pr, got); // #978: config and workflow PRs always, a risky PR by day wait
         candidates.push({ ...pr, ...got });
       } catch (error) { console.log(`PR #${listed.number} ${github ? "left the train" : "not ready"}: ${clean(firstLine(error.message))}`); }
     }

@@ -1,6 +1,6 @@
 // Merging while away (#813, docs/specs/work-profiles.md values 8-10). `work.awayMerge` (any, train, none; read from the base's
-// config only, an unknown value counts as none) says what may merge while away. A merge also needs `trickster.autoMerge`
-// (git config, read here), the main conversation, an approved fact at the PR head (merge and train ask `ready` for it) and a
+// config only, an unknown value counts as none) says what may merge while away. A merge also needs the autoMerge switch
+// (set by the owner, #978), the main conversation, an approved fact at the PR head (merge and train ask `ready` for it) and a
 // PR that changes neither trickster.config.json nor .github/**. After away's time ran out every merge waits for the owner.
 // Tests: test/merge/away-merge.test.js.
 const WM = require("../lib/workflow-mode");
@@ -20,7 +20,7 @@ function hold(ctx, gate, kind) {
   if (!held || !away(ctx)) return held;
   const mode = gate.config.work?.awayMerge;
   if (!["any", "train"].includes(mode) || (mode === "train" && kind === "single")) return held;
-  if (String(WM.gitConfig(ctx.root, "trickster.autoMerge")).trim().toLowerCase() !== "true") return `Away merges only with trickster.autoMerge on (the owner's: git config trickster.autoMerge true). ${held}`;
+  if (require("../lib/switches").get(ctx.root, "autoMerge").value !== "on") return `Away merges only with the autoMerge switch on (the owner's switch, set in a plain terminal). ${held}`;
   if (agent(ctx)) return "Away's merges are the main conversation's: a subagent never merges while away";
   return null;
 }
@@ -48,4 +48,4 @@ function guard(ctx, gate, kind, pr) {
   return on;
 }
 
-module.exports = { early, guard, screen, hold, away };
+module.exports = { early, guard, screen, hold, away, FORBIDDEN };
