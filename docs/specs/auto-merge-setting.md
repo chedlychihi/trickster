@@ -86,6 +86,7 @@ today; a subagent cannot set a switch.
 - taken: the missing Touches rows are added.
 - taken: the test is auto-merge-switch.test.js.
 - taken: a Threat model line.
+Owner: agreed 17-12, values 9387cf51, main c1385babd
 
 ## Status
 Draft, critic folded in.
