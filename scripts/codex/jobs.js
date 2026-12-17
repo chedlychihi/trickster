@@ -54,7 +54,7 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   if (!(timeoutMinutes > 0 && timeoutMinutes <= 1440)) throw new Error("timeout-minutes must be greater than 0 and at most 1440");
   const card = Cards.readCard(store.dir, item.id);
   if (!card || card.for === "builder" || !Cards.check(card.text, store.config).ok) throw new Error("A complete Codex or either job card is required");
-  const gate = Cards.gateRefusal(store, item, { for: "codex" });
+  const gate = Cards.gateRefusal(store, item, { for: "codex" }) || Cards.batchRefusal(store, item);
   if (gate) throw new Error(gate);
   const never = require("./kinds").refusal(item.id, card.text, store.config, root);
   if (never) throw new Error(never);

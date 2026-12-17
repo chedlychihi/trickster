@@ -13,7 +13,7 @@ const CMD_MAX = 300;
 
 /** Story writes (including triage and sweep apply), quotes and escapes dropped, or null when it names none */
 function storyText(text) {
-  const parts = [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\b(?:story\s+(?:fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|sweep\s+apply)|traps\s+flush)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)work\b[^\n;&|]*/gi)].map((one) => one[0].trim().slice(0, CMD_MAX));
+  const parts = [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\b(?:story\s+(?:fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|batch\s+add|card\s+brief|sweep\s+apply)|traps\s+flush)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)work\b[^\n;&|]*/gi)].map((one) => one[0].trim().slice(0, CMD_MAX));
   return parts.length ? parts.slice(0, 4).join(" ; ") : null;
 }
 
@@ -48,6 +48,11 @@ function matches(cmd, args) {
   if (args[0] === "traps") return cmd.split(" ; ").some((part) => /^traps\s+flush\b/.test(part.trim())); // the traps CLI: ["traps", "flush"]
   const flags = args.slice(2).map(String).filter((one) => /^--[\w-]+$/.test(one) && !/^--(data|by)$/.test(one));
   return cmd.split(" ; ").some((part) => {
+    if (args[0] === "batch" && args[1] === "add" || args[0] === "card" && args[1] === "brief") {
+      const head = /^story\s+(batch\s+add|card\s+brief)\s+#?(\S+)/.exec(part.trim());
+      return head?.[1].replace(/\s+/g, " ") === `${args[0]} ${args[1]}` && head[2] === String(args[2] ?? "").replace(/^#/, "")
+        && flags.every((flag) => new RegExp(`(^|\\s)${escape(flag)}(?![\\w-])`).test(part));
+    }
     if (args[0] === "triage" && ["pack", "check", "apply", "undo"].includes(args[1]) || args[0] === "sweep" && args[1] === "apply") {
       // Compound verbs have a file instead of an id; paths may have spaces. Match that whole path, then the flags.
       const clean = (word) => String(word).replace(/["'`\\]/g, "").replace(/\s+/g, " ");

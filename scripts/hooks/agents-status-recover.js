@@ -5,7 +5,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const lib = require("./agents-status-lib");
-const { gateRefusal } = require("../story/cards");
+const { gateRefusal, batchRefusal } = require("../story/cards");
 const { parseReport } = require("../story/fact-lines");
 
 const SLOW_MS = 20000;
@@ -65,8 +65,8 @@ function briefFields(prompt, id) {
 }
 
 /** The start's gates: { why } (refused; `held`: by an in-flight cap), else { head } */
-function startGates(ctx, role, story, prompt, mark = () => {}) {
-  const refusal = ["builder", "codex", "test-writer"].includes(role) ? gateRefusal(ctx.store, story, { for: role }) : null;
+function startGates(ctx, role, story, prompt, mark = () => {}, { recovering = false } = {}) {
+  const refusal = ["builder", "codex", "test-writer"].includes(role) ? gateRefusal(ctx.store, story, { for: role }) || (!recovering && batchRefusal(ctx.store, story)) : null;
   mark("card gate");
   if (refusal) return { why: refusal };
   // a builder or test-writer start over an in-flight cap: refused, naming the cap and the stories in flight
@@ -85,7 +85,7 @@ function recover(ctx, role, brief) {
   const gates = require("./agent-gates");
   const found = gates.storyIn(brief, ctx.store.read().items, { done: gates.reviewersOf(ctx.store.config).includes(role) });
   if (!found.story) return { why: `its brief ${found.why || found.main}` };
-  const gate = startGates(ctx, role, found.story, brief);
+  const gate = startGates(ctx, role, found.story, brief, undefined, { recovering: true });
   return gate.why ? { story: null, refused: found.story.id, why: gate.why } : { story: found.story, data: briefFields(brief, found.story.id) };
 }
 
