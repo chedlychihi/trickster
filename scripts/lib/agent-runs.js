@@ -95,4 +95,4 @@ function readAgentRuns(state, now = Date.now(), limit = 50) {
     .map((row) => ({ ...row, at: new Date(Math.min(Date.parse(row.at), now)).toISOString() })).reverse().slice(0, limit);
 }
 
-module.exports = { appendAgentRun, readAgentRuns, tokensOf, sumUsage, outcomeOf, roleOk };
+module.exports = { trusted, appendAgentRun, readAgentRuns, tokensOf, sumUsage, outcomeOf, roleOk };

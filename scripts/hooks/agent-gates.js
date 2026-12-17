@@ -54,7 +54,7 @@ const fixRoundsOf = (config) => (Number.isInteger(config.review?.fixRounds) && c
 /** The head commit of the branch the story's agent was started on (the card's brief names it), or null when none is known or it does not resolve */
 function branchHead(ctx, id) {
   const { facts } = Facts.readFacts(ctx.store.factsFile);
-  const branch = facts.findLast((one) => one.kind === "agent-started" && Number(String(one.story).replace(/^[a-z]-/, "")) === id && one.data?.branch)?.data.branch;
+  const branch = facts.findLast((one) => ["agent-started", "agent-resumed"].includes(one.kind) && Number(String(one.story).replace(/^[a-z]-/, "")) === id && one.data?.branch)?.data.branch;
   if (!branch || !/^[\w./][\w./-]*$/.test(branch)) return null;
   const head = require("./review-gate").headOf(ctx, branch); // refs/heads/<branch> only: never a tag, HEAD or an alias of the base (#420)
   return head ? { branch, head } : null;
