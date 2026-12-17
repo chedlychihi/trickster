@@ -2,94 +2,117 @@
 # Tracks, plan and batch are kept by script, and no story lives outside them (#1005)
 
 Goal: the owner's model holds by itself. A track is an epic. Every story, an idea too, has a track. The plan is the goal with its
-ordered steps; every story that is specced or worked on is in it. A batch is the part of the plan one session works, attended or
-unattended. An idea is a story that has no spec yet. Nothing in this chain is kept by hand or by an agent turn: scripts place, move
-and close stories, and a check names any story that slipped out. Owner 17-12: "there should be no story with no track, worked on
-not in plan or batch, otherwise the system doesnt make sens"; "maintained fully by the orchestrator automated (mostly not with tokens)".
+ordered steps; every specced or worked-on story is in it (the plan is computed from the tracks, #981). A batch is the part of the
+plan one session works, attended or unattended. An idea is a story that has no spec yet. Nothing in this chain is kept by hand or by
+an agent turn: scripts place and close stories, and a check names any story that slipped out. Owner 17-12: "there should be no story
+with no track, worked on not in plan or batch, otherwise the system doesnt make sens"; "maintained fully by the orchestrator
+automated (mostly not with tokens)".
 
 ## Root cause
-Placement is a chat step: `story idea` takes no track, `story track move` is a main-conversation call after an owner answer, goal steps
-are typed by hand (`story status step add`), `story batch set` takes only open stories, and `trickster merge` leaves the story at "waiting
-merge" until `story done` is run. Today's workflow stories (#996-#998, #1001, #1002, #1004) sat outside the plan until the owner noticed.
+Placement is a chat step. `story idea` and `story add` take no track; `story track move` is a main-conversation call after an owner
+answer, so today's workflow stories (#996-#998, #1001, #1002, #1004) sat outside the plan until the owner noticed. The batch only changes
+through `story batch set` (open stories, replaces the whole batch) and nothing stops a builder starting outside it. After `trickster
+merge` the story stayed at "waiting merge" (PR 514, 17-12) until `story done` was run by hand: the merge does not run the repair that
+`story watch --once` already does.
 
 ## Behaviour
-1. **Track at filing.** `story idea`, `story new` and a part row take a track. A part inherits its parent's. Otherwise the files the story
-   names choose the track by the config's track map (a track lists path globs and words). With no match the call is refused and prints the
-   track list; the caller adds `--track <n|name>`. No story exists without a track. Existing stories without one are placed by a one-time
-   migration (parent's track, else the map, else the track `Unsorted`, which exists only for this and shows in the drift check).
-2. **Plan step by script.** At spec-ready the story joins the stored step of its track; a track with no step gets one named from the track, added
-   by the script. A merged story stays counted under its step. The 12-step stored limit holds: past it the script folds the oldest finished
-   steps into one `Done` line. The owner renames, merges and orders steps as today (`story status step …`).
-3. **Batch.** The script proposes the batch at session start: the next plan stories that fit the profile (length, in-flight cap, night size).
-   The owner chooses: take the proposal, continue the plan, start another plan, or name other work. Starting a builder or test-writer for a
-   story outside the open batch is refused with the one command or chat word that adds it. So work outside the plan is always a visible,
-   chosen act.
-4. **Merge and done by script.** `trickster merge` records the merged fact, sets the story done, moves its part row, clears the in-flight
-   slot and updates the goal step and track counts. `story catch-up` repairs a merge done outside it.
-5. **Drift check.** `trickster story status`, session start and the dashboard name any open story with no track, no step (when specced) or
-   outside the batch while an agent works on it. Each line says the one command that fixes it. Zero lines is the normal case.
-6. **No tokens.** All of 1 to 5 are scripts and hooks. An agent turn is spent only on a choice that needs the owner: a track no rule finds, a
-   batch choice, a renamed step.
+1. **Track at filing.** `story idea` and `story add` place the story in the same store change that creates it (no second write). The track is,
+   in order: the parent's (a part); `--track <id|name>`; the track map (value 3); else, for a call by an agent, the track `General`
+   (`plan-computed.js` already files trackless stories there, so `Unsorted` is not a second name); else, for the main conversation, the call is
+   refused and prints the track list. A story never exists without a track. A one-time migration places the open trackless stories by the
+   same order; the ones the 60-story track limit cannot take go to the existing `unfiled` overflow, never dropped.
+2. **Plan.** The plan stays computed from the tracks (#981): a story with a track is in it. No new stored step, no step table, no
+   `auto` field. The owner's typed steps stay as today.
+3. **Batch.** The proposal stays the planner's (`planner.js`, `spec-aware-planner.md`); the owner chooses (take it, continue the plan, start
+   another, or other work). New: `story batch add <id> --why "<reason>"` (main conversation) adds one open story to the open batch and logs
+   the reason. Starting a builder, test-writer or codex job for a story outside the open batch is refused with that command.
+   Exempt, never held: a story tagged `ship-blocker`; the `hotfix` kind; a fix round of a story whose PR is open; a start the owner chose with
+   `--outside --why "<reason>"` (logged). Reviews, specs and reading are never held. With no open batch the check is off and only the drift
+   line shows. `batch.newStoriesPerSession` keeps its meaning (new stories per session) and is read first.
+4. **Merge repairs at its end.** `trickster merge` runs `story watch --once` for the merged PR as its last step, so the story is done, its
+   part row moved and its slot free in the same call. A merge done on GitHub is repaired by the watcher as today; the drift check names one
+   that is not (`orchestrate`'s "merged, not moved", fix `story watch --once`).
+5. **Drift check.** `story status`, session start and the dashboard print one line per gap of this clone's own stories: no track (`General`
+   counts as placed but is listed as "in General": re-home it in triage), specced but not in the plan, worked on outside the batch, merged but
+   not done. Each line names its one fix command. Zero lines is the normal case. Stories of another clone are not judged (ids are clone-local).
+6. **No tokens.** 1 to 5 are scripts and hooks. An agent turn is spent only where the owner chooses: a track the map and parent do not give,
+   a batch, an `--outside` start.
 
 ## Use cases
-- File an idea from a hand-off: the call needs a track; the map finds one from the files it names; else the caller picks. -> Spec value 1
-- Split a story into parts: each part lands in the parent's track and step. -> Spec value 2
-- Spec-ready: the story appears under its track's step in the plan view without a command. -> Spec value 4
-- Start of an unattended night: the script proposes the batch; the owner takes it or names another; an agent for a story outside it is refused. -> Spec value 5
-- A merge: the story is done and the plan view shows it merged in the same second. -> Spec value 7
-- A new workflow story outside any track: the filing call refuses; nothing silent. -> Spec value 1
-- Work the owner wants outside the plan: one chosen command adds it to the batch and the plan, with a reason in the log. -> Spec value 6
+- A reviewer's finding becomes an idea by an agent; no track matches. It files into `General`, the drift line lists it. -> Spec value 1
+- The main conversation files an idea naming `scripts/hooks/x.js`; the map gives track 4. -> Spec value 3
+- A story is split into parts; each part lands in the parent's track. -> Spec value 2
+- The main conversation files with no map match and no `--track`: refused with the list. -> Spec value 1
+- Start of an unattended night: the planner proposes, the owner takes it; a builder for a story outside it is refused. -> Spec value 5
+- A hotfix, a ship-blocker or a fix round starts outside the batch without a question. -> Spec value 6
+- The owner adds one story to the batch mid-session with a reason. -> Spec value 5
+- `trickster merge` finishes: the story is done and the next story starts without a manual command. -> Spec value 7
+- A story is worked on in an attended session with no batch open: no refusal, one drift line. -> Spec value 6
 
 ## User journeys
-First and daily: file, spec-ready, batch proposal, build, merge, and the view moves by itself.
-Failure and recovery: a merge outside the command (a GitHub merge) leaves the story open; `story catch-up` and the drift check name it.
-Another person or machine: plan and batch state are per clone in `plan.json`; a second clone reads the same story list and sees the same drift lines.
-Leaving and off: an unattended run keeps to the chosen batch; a story outside it waits in the Needs-you list, never starts.
+First and daily: file, spec-ready, the planner's batch, build, merge; the plan view moves with no command.
+Failure and recovery: a merge made on GitHub or a crash between steps: the watcher repairs it; if not, the drift line names `story watch --once`.
+Another person or machine: plan and batch are per clone; a second clone judges only its own stories.
+Leaving and off: an unattended run keeps to the batch; a refused start waits in the Needs-you list with its `batch add` line; the owner
+answers in chat and the next turn resumes it. With no batch the check is off.
 
 ## Spec values
-1. A track is required on creation of any story; refused without it, never defaulted silently.
-2. Part inherits parent's track and step; no question.
-3. The track map is config (`tracks.<n>.paths`, `.words`), a per-project setting, not code.
-4. Goal steps stay stored in `plan.json`; the script writes only the steps it names (a step with `auto: true`), never one the owner wrote.
-5. Batch proposal is a computed list, never written until the owner answers.
-6. The in-batch check applies to builder, test-writer and card-save starts only; reading, specs and reviews are never held.
-7. Drift lines are read-only output; no check blocks on them except value 6.
+1. Filing places the story in the same store change; no story exists without a track. Order: parent, `--track`, the map, `General` (agent call) or refusal (main conversation).
+2. A part inherits its parent's track without a question.
+3. The map is config, keyed by track id (the printed number shifts when a track retires): `tracks.<id>.paths` (globs of the files a spec or idea names) and `.words` (whole words in the title). Two matches: the first track in track order wins and the output names both. A map entry for a missing or retired track is ignored and named once by `doctor`.
+4. The migration is idempotent; at more than 60 stories or 9 tracks it files the overflow to `unfiled`; a test covers both limits.
+5. `story batch add <id> --why` is the only way into an open batch besides `batch set`; `--outside` is the only way to start outside it.
+6. The outside-batch check applies to builder, test-writer and codex starts only; exempt: `ship-blocker` tag, `hotfix` kind, a fix round of a story with an open PR, `--outside --why`. No open batch: check off.
+7. `trickster merge` ends with `story watch --once` for its PR; the drift check never blocks.
 
 ## Parts
 | Part | One concern |
 | --- | --- |
-| A | Track required at filing, the map, the migration |
-| B | Plan step by script at spec-ready, the stored-step limit |
-| C | Batch proposal and the outside-batch refusal |
-| D | Merge sets done, drift check in status and dashboard |
+| A | Track at filing: the placing store change, the map, `General` for agents, the migration |
+| B | Batch add and the outside-batch refusal with its exemptions |
+| C | Merge ends with the repair, and the drift lines |
 
 ## Touches
-scripts/story/cli.js and cli-inbox.js (filing), scripts/story/tracks.js, goal-steps.js, batch code, scripts/merge (the done step),
-scripts/hooks (the outside-batch refusal), scripts/story/status.js (drift lines), trickster.config.json (track map), the migration step.
+Part A: scripts/story/cli-inbox.js (idea), cli.js (`add`), tracks.js, plan-computed.js, a new placement.js, scripts/lib/migrations.js, config format.
+Part B: scripts/story/cli-cards.js (`batch add`), scripts/hooks/agent-gates.js, the brief reader `storyIn`.
+Part C: scripts/ship/merge.js, scripts/story/status-print.js, orchestrate.js, the dashboard's status source.
 
 ## Alternatives and non-goals
-Guessing a track by model: no (a script map or a question). One flat plan without tracks: no. A hard block on drift: no, only value 6.
-Threat model: a sloppy agent, not an attacker; only the main conversation changes the map, steps and batch.
+A stored step per track: no, the computed plan has it (#981). A second batch proposal: no, the planner's. Merge-sets-done as new state: no, the
+stage is derived; only the repair call is added. Guessing a track by model: no.
+Threat model: a sloppy agent, not an attacker. Bug classes: a hotfix locked out by the batch check (exempt); an agent choosing a track (it
+cannot: `General`); a crafted brief naming a story outside the batch (the hook reads the story id it already reads; a wrong id is refused or
+exempt by the same table); a crash between filing and placing (one store change).
 
 ## Design probe
-Uncovered: a story whose files match two tracks (first track in order wins, named in the output); a track retired with open stories.
-General form: placement is derived from facts already recorded (parent, files, spec state, merge); the owner only chooses.
-Wins: the plan view is true without agent turns; no story is worked unseen.
-Cost: a filing call needs a track; one more refusal.
-Changeability: the map is config; the rules live in one `placement.js`.
+Uncovered: a story whose files match two tracks (value 3); a track retired with open stories (the map ignores it, `doctor` names it).
+General form: placement and closing are derived from facts already recorded (parent, files, PR, merge); the owner only chooses.
+Wins: the plan view is true without agent turns; work outside the plan is a visible, chosen act.
+Cost: a main-conversation filing without a match is refused once.
+Changeability: the map is config; the rules live in one placement.js and one exemption table.
 
 ## Rollout
-Part A first with the migration, so B to D find every story placed. Each part its own PR.
+Part A first with the migration, so B and C find every story placed. A config format change: its migrations.js step with its test, and this repo's trickster.config.json migrated in the same PR.
 
 ## Contract
-New flag `--track <n|name>` on `story idea` and `story new`; new config key `tracks.<n>.paths` and `.words`; a migration step for
-trackless stories; the outside-batch refusal text; drift lines in `story status`. A config or state format change: its `migrations.js` step.
+New: `--track <id|name>` on `story idea` and `story add`; `story batch add <id> --why`; `--outside --why` on a builder, test-writer or codex start;
+config `tracks.<id>.paths` and `.words`; the drift-line texts; the refusal text with the `batch add` command; one migration step.
 
 ## Test plan
-Journeys: file with and without a track; a part inherits; spec-ready adds the step; batch refusal and its adding command; merge sets done; drift lines for each gap.
-Rule tests: the map and its tie; the 12-step fold; migration idempotent; `Unsorted` only from the migration.
+Journeys: file as main conversation (match, tie, no match refused) and as an agent (`General`); a part inherits; the batch refusal and `batch add`; each exemption (ship-blocker, hotfix, fix round, `--outside`); no batch open; merge ends with the repair; each drift line.
+Rule tests: one store change for filing and placing (a crash between leaves nothing half placed); the migration idempotent, at 61 stories and 9 tracks; a map entry for a retired track; a foreign clone's story is not judged; an agent cannot run `batch add` or `--outside`.
 
 ## Critique
+Critic (spec-reviewer, 56448f70), 8 findings, all taken:
+1. Merge-sets-done mostly exists (stage derived, watcher, `orchestrate` "merged, not moved"); `catch-up` is a different command. Taken: Behaviour 4 is only the repair call at the merge's end.
+2. A stored step per track duplicates the computed plan (#981) and has no schema. Taken: Part B dropped, Behaviour 2 says the plan stays computed.
+3. A batch proposal exists (planner); `Unsorted` is `General`; `batch add` is missing; the batch lives in the story list. Taken: planner reused, `General` used, `batch add` in the Contract, journeys corrected.
+4. Agents file ideas and may not touch tracks; `story new` is `story add`; kinds missing. Taken: agent call files into `General`; command names fixed; hotfix exempt.
+5. Track limits (9 active, 60 stories), numbering shifts, retired tracks, undefined word match, no expiry. Taken: map keyed by id, overflow to `unfiled`, tie and word rules in value 3, `doctor` names stale entries; `General` is listed, never expires silently.
+6. Two writes and per-clone state. Taken: one store change; foreign stories not judged.
+7. Outside-batch holes (blocker, hotfix, fix round, no batch, unattended wait). Taken: value 6 and the journeys.
+8. Touches, Contract, threat model, tests incomplete. Taken.
+Owner answers 17-12: track required at filing (refuse until placed; an agent's call files into `General`); batch proposed by script, owner chooses, outside work refused until added; exemptions: ship-blocker, hotfix, fix round of an open PR, `--outside`; scope cut to the real gaps.
 
 ## Status
-Drafted 17-12. Owner answers so far: track required at filing, refuse until placed; plan step from the track's step, else a new one; batch proposed by script, owner chooses, outside work refused until added. Next: critic, then lifecycle and edge-case rounds.
+Spec rewritten 17-12 after the critic and the owner's second round. Next: the owner's last round (lifecycle and screens: the drift line wording and where the dashboard shows it), then `story spec-ready`.
