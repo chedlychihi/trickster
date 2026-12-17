@@ -116,7 +116,7 @@ function gateRefusal(store, item, { route = item.route?.path, for: who = "builde
   if (main) return main;
   if (who === "test-writer" || (who !== "codex" && (route === "tiny" || ((route || "normal") === "normal" && !fullChain(store, item))))
     || !needsTests(item, store.config) || testsWrittenOf(store, item.id, item.link?.branch)) return null;
-  return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's "Tests first:" commit and its fact (the agent-stop hook records it from the test-writer's report line "fact: tests-written branch=<b> commit=<sha> failing=<n>")`;
+  return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's "Tests first:" commit and its fact (the agent-stop hook records it from the test-writer's report line "fact: tests-written branch=<b> commit=<sha> failing=<n>")${require("../hooks/fact-refusals").lastRefusal(item)}`;
 }
 
 /** Why a story's kind can't change any more (it has a job card, or an agent started on it), else null: the gate reads the kind */
