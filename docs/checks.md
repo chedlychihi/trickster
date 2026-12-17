@@ -145,13 +145,6 @@ An unreadable diff, the workflow check, the secret scan, the review gate and the
   screenshots and a custom local-check. Every command is validated before any approval is saved: one refused
   command saves none. Each lane prints its usual approval line; already approved lanes are safe to repeat.
   The same guards as `approve <lane>` apply, including the owner's Allow prompt, the agent guard and the Away hold.
-- Lane approval in chat (#972, `docs/specs/lane-approval-chat.md`): `trickster lanes --unapproved` (no Allow prompt, works in
-  Away) prints every unapproved lane command together and saves exactly that list in `<git dir>/trickster/lanes-shown.json`
-  (a trust file: denied to every file tool, guarded as `approvals.json`). The owner's whole message `approve lanes` or
-  `approved` makes hook `lane-ok-chat` (UserPromptSubmit, never an agent's frame or `agent_id`) record the saved list, say what it
-  approved and drop it. A list older than 1 hour, or replaced by a different show, records nothing and says so; a command
-  changed since is not approved; Away holds the record. A shell call naming `lane-ok-chat` is refused (fact-guard), and
-  `trickster hook lane-ok*` asks. `approve <lane>` works as before.
 - `lanes[].parts` (1 to 8, needs `testGlob`, #909): CI runs the lane as jobs `T.1of5` to `T.5of5`, part i every 5th file
   from the i-th on. The lane's approval covers its parts; a part's green is never the lane's. No parts in a serial
   profile or a local check; `check --lane T.2of5` runs one.
