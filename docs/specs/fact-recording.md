@@ -126,6 +126,7 @@ an own-agent line; the log note. New tests go in their lane files and the lane c
 - 6 taken: refusals capped at 2 per agent; unfixable causes pass with a finding.
 - 7 taken: the cause goes to the log by `story log`; the text sits in a new file.
 - 8 taken: new files for verb and handler, COMMANDS entry, a threat-model line, tests in lane files.
+Owner: recommended answers, unattended 17-12, values 9df11d31, main f3365794e
 
 ## Status
 Critic taken, decisions as recommended, 17-12. Parts A (3 items) and B (4 items). Next: owner Q&A, tests first.
