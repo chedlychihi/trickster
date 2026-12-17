@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Hook UserPromptSubmit: the owner's own typed "Look OK" records the look-ok fact (#962).
+// Hook UserPromptSubmit: the owner's own typed "Look OK" records the look-ok fact (#962, docs/specs/look-ok-in-chat.md).
 // Proof only from a string prompt that is not a frame of an agent (not-the-user.js) and has no agent_id; the whole message must be
 // the words (value 3); the story is the one waiting for a look, never guessed between several (value 4); the pictures must have
 // been shown (`story look-shown`, value 5). Only the message's receipt time is kept, never its text, and the hook's line never
