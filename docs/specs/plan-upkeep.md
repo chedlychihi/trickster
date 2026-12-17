@@ -128,3 +128,5 @@ Spec rewritten 17-12 after the critic and the owner's second round. Next: the ow
 Part B (#1006), decision of 17-12 (main conversation; the spec left it open): `--outside --why "<reason>"` is given to `story card brief <id>`, run by the main conversation only; it logs a note the hook reads. A subagent cannot use it. Tests first: 370ea22a2e6238770d6f9589dfdc2d38150606da
 
 Part B security spec pass (decision 17-12): Spec values 5b-5d added (shared `batchRefusal` incl. the Codex job command, call-log caller for `batch add` and `--outside`, structured `--outside` field bound to the batch, open-PR exemption from own facts); Touches of part B extended; tests: second Tests-first commit on #1006.
+
+Part C (#1007): the drift-line wording and the dashboard strip shape were left open; tests pin the spec's own words and a Needs-you row of kind "drift". Tests first: a3f31b69
