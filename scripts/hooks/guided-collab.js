@@ -116,7 +116,7 @@ function newsLine() {
     const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
     const config = require("../lib/config").loadConfig(root);
     const lines = config && require("../lib/workflow-mode").profileOf(root, config).messageLines;
-    return Number.isInteger(lines) && lines > 0 ? `News for the user? One table or sentence, at most ${lines} lines; a failure, a warning or a question in full. No news: one short line.` : null;
+    return Number.isInteger(lines) && lines > 0 ? `News for the user? One table or sentence, at most ${lines} lines; a failure, a warning or a question in full. No news: reply with only ".", never repeat an earlier line.` : null;
   } catch { return null; } // never blocks the prompt, never prints the message it read
 }
 
