@@ -14,11 +14,17 @@ function run(rest, { store, out, err, local, caller, cwd }) {
   if (!rows.length) return fail(`no evidence for #${id}`);
   const ctx = { root: cwd, store, session: {} };
   const problems = [];
-  for (const [kind, role] of [["tests-written", "test-writer"], ["built", "builder"]]) {
-    const found = rows.map((row) => ({ row, fact: parseReport([row.line], role).facts.find((one) => one.kind === kind) })).findLast((one) => one.fact);
-    if (!found) continue;
-    const { row, fact } = found, number = Number(id);
-    if (require("./facts").readFacts(store.factsFile).facts.some((one) => one.kind === kind && one.via === "refact" && one.data?.commit === fact.data.commit)) continue; // once
+  const facts = require("./facts").readFacts(store.factsFile).facts;
+  // the author's role is the hook's own record of that agent, never the file's
+  const roleOf = (agentId) => facts.findLast((one) => ["agent-stopped", "agent-resumed"].includes(one.kind) && one.data?.agentId === agentId && String(one.story).replace(/^\w-/, "") === id)?.data.role;
+  for (const kind of ["tests-written", "built"]) {
+    const found = rows.map((row) => ({ row, role: roleOf(row.agentId), fact: parseReport([row.line], roleOf(row.agentId)).facts.find((one) => one.kind === kind) })).findLast((one) => one.fact);
+    const lone = rows.find((row) => new RegExp(`^fact:\\s*${kind}\\b`, "i").test(row.line));
+    if (!found) { if (lone) problems.push(`${kind} commit line: its author (${lone.agentId}) has no agent record that may write it`); continue; }
+    const { row, fact, role } = found, number = Number(id);
+    const barred = require("./facts").authorProblem({ kind, by: role }, store.dir, id);
+    if (barred) { problems.push(barred); continue; }
+    if (facts.some((one) => one.kind === kind && one.via === "refact" && one.data?.commit === fact.data.commit)) continue; // once
     const head = kind === "built" && require("../hooks/review-gate").headOf(ctx, fact.data.branch);
     const proof = head && !head.startsWith(fact.data.commit.toLowerCase()) ? { why: `built: ${fact.data.branch} moved since the report (head ${head.slice(0, 9)})` } : require("./fact-check").factProblem(ctx, number, role, fact, row.line);
     if (proof.why) { problems.push(proof.why); continue; }

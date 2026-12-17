@@ -291,7 +291,8 @@
         "test/journeys/fact-recording-profiles.test.js",
         "test/journeys/fact-refusals.test.js",
         "test/journeys/fact-refact.test.js",
-        "test/journeys/fact-refact-guards.test.js"
+        "test/journeys/fact-refact-guards.test.js",
+        "test/journeys/fact-refact-author.test.js"
       ],
       "testGlob": [
         "test/phase3-stories.test.js",
@@ -398,7 +399,8 @@
         "test/journeys/fact-recording-profiles.test.js",
         "test/journeys/fact-refusals.test.js",
         "test/journeys/fact-refact.test.js",
-        "test/journeys/fact-refact-guards.test.js"
+        "test/journeys/fact-refact-guards.test.js",
+        "test/journeys/fact-refact-author.test.js"
       ]
     },
     {
