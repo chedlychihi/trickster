@@ -91,6 +91,7 @@ its silence; 12 then "+N more"; done/all.
 - taken: pins without a batch, with the goal-steps.js, tracks.js and batch done changes.
 - taken: the dashboard's look is unchanged, and said so.
 - taken: the old tests and the new test's lane are named.
+Owner: agreed 17-12, values f04ecf5a, main c1385babd
 
 ## Status
 Draft, critic folded in. Owner: cut at 12; untracked batch stories are filed into a track (17-12).
