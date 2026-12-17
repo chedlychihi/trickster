@@ -54,7 +54,7 @@ function looser(table, from, to) {
   return changes;
 }
 
-function main(args, { cwd = process.cwd(), out = console.log, err = console.error, isTTY = false } = {}) {
+function main(args, { cwd = process.cwd(), out = console.log, err = console.error } = {}) {
   const started = Date.now();
   try {
     const options = parse(args);
@@ -63,7 +63,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     const { stateDir, trustDir } = require("../lib/main-checkout");
     const dir = stateDir(root, { config }), trust = trustDir(root);
     if (options.ci) { // #957: the owner's alone, refused before GitHub is asked anything
-      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, started, [], Infinity, isTTY);
+      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, started, [], Infinity, true);
       if (agent) throw new Error("only the owner chooses which systems CI runs; an agent may only print");
       if (require("../lib/workflow-mode").currentMode(root, config) === "Away") throw new Error("Away holds this change: run it when you are back");
       Ci.change(root, config, options.ci, out);

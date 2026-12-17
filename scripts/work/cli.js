@@ -43,7 +43,7 @@ function parse(args) {
 
 const when = (at) => at.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-function main(args, { cwd = process.cwd(), out = console.log, err = console.error, isTTY = false } = {}) {
+function main(args, { cwd = process.cwd(), out = console.log, err = console.error } = {}) {
   const started = Date.now();
   try {
     const options = parse(args);
@@ -52,7 +52,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     const previous = WM.checksOf(root, config);
     if (options.profile || options.away || options.checks) {
       const { stateDir } = require("../lib/main-checkout");
-      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(stateDir(root, { config }), started, ["work", ...args], undefined, isTTY);
+      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(stateDir(root, { config }), started, ["work", ...args], undefined, true);
       if (agent) throw fail("a subagent may only print: the owner chooses the profile and away");
       if (options.checks) WM.setChecks(root, options.checks);
       if (options.profile) WM.setProfile(root, options.profile);

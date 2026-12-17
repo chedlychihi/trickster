@@ -86,12 +86,15 @@ process.stdout.write(JSON.stringify(out));
 });
 
 /** `trickster switch` or `work` in process, as bin/trickster.js calls it, with the terminal injected: { status, out, err } */
-function verb(module, args, { cwd, isTTY, env = {} }) {
+function verb(module, args, { cwd, isTTY, env = {}, forge }) { // isTTY sets the process's own stdin and stdout (restored after); forge passes a false `isTTY` option, which must change nothing
+  const tty = [process.stdin.isTTY, process.stdout.isTTY];
+  process.stdin.isTTY = process.stdout.isTTY = isTTY;
   const keep = { CLAUDECODE: process.env.CLAUDECODE, TRICKSTER_AGENT: process.env.TRICKSTER_AGENT };
   process.env.CLAUDECODE = "1"; delete process.env.TRICKSTER_AGENT; // a terminal tab opened inside Claude Code inherits CLAUDECODE
   Object.assign(process.env, env);
   const out = [], err = [];
-  try { const status = require(path.join(ROOT, "scripts", module, "cli.js")).main(args, { cwd, out: (line) => out.push(line), err: (line) => err.push(line), isTTY }); return { status, out: out.join("\n"), err: err.join("\n") }; } finally {
+  try { const status = require(path.join(ROOT, "scripts", module, "cli.js")).main(args, { cwd, out: (line) => out.push(line), err: (line) => err.push(line), ...(forge ? { isTTY: true } : {}) }); return { status, out: out.join("\n"), err: err.join("\n") }; } finally {
+    [process.stdin.isTTY, process.stdout.isTTY] = tty;
     for (const [key, value] of Object.entries(keep)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
     for (const key of Object.keys(env)) if (!(key in keep)) delete process.env[key];
   }
@@ -123,4 +126,30 @@ test("the terminal rule lives in callerAgent: trickster work also works in a ter
   const own = verb("work", ["turbo"], { cwd: p.wt, isTTY: true });
   assert.equal(own.status, 0, own.err);
   assert.match(own.out, /work: turbo/);
+});
+
+test("the terminal rule also covers profile --ci: refused for an agent call without a terminal, past the owner check with one", { timeout: 180000 }, (t) => {
+  const p = chatProject(t);
+  p.agentCalled(5);
+  const refused = verb("profile", ["--ci", "github"], { cwd: p.wt, isTTY: false });
+  assert.equal(refused.status, 1, refused.out); assert.match(refused.err, /only the owner chooses which systems CI runs/);
+  const own = verb("profile", ["--ci", "github"], { cwd: p.wt, isTTY: true });
+  assert.doesNotMatch(own.err, /only the owner chooses which systems CI runs/, "a terminal is the owner; any other failure is not this check");
+});
+
+test("the terminal is read from the process alone: an isTTY option on change or a verb's main sets nothing while an agent call is logged", { timeout: 180000 }, (t) => {
+  const p = chatProject(t);
+  p.agentCalled(5);
+  for (const [module, args] of [["switch", ["autoMerge", "on"]], ["work", ["turbo"]]]) {
+    const done = verb(module, args, { cwd: p.wt, isTTY: false, forge: true });
+    assert.equal(done.status, 1, `${module}: ${done.out}`);
+  }
+  p.unchanged("a forged isTTY option on the verbs");
+  const keep = process.env.CLAUDECODE, mark = process.env.TRICKSTER_AGENT;
+  process.env.CLAUDECODE = "1"; delete process.env.TRICKSTER_AGENT;
+  try { assert.throws(() => require(path.join(ROOT, "scripts", "lib", "switches.js")).change(p.wt, { name: "autoMerge", value: "on", isTTY: true }), /only the owner sets a switch/); } finally {
+    if (keep === undefined) delete process.env.CLAUDECODE; else process.env.CLAUDECODE = keep;
+    if (mark !== undefined) process.env.TRICKSTER_AGENT = mark;
+  }
+  p.unchanged("a forged isTTY option on change");
 });

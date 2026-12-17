@@ -1,6 +1,5 @@
 // `trickster switch [<name> [<value>|--clear]]`: list, print, set or clear the clone's owner switches (#749, docs/specs/local-gate-switch.md).
-// Only bin/trickster.js calls main; the owner's proof is Claude Code's Allow prompt on the verb or their own terminal (isTTY), and
-// the chat words of hooks/switch-chat.js (#998).
+// Only bin/trickster.js calls main; the owner's proof is their own terminal or the chat words (#998).
 const { execFileSync } = require("node:child_process");
 const Switches = require("../lib/switches");
 
@@ -20,14 +19,14 @@ function parse(args) {
   try { return { row, value: Switches.parseValue(row, args[1]) }; } catch (error) { throw fail(`trickster switch: ${error.message}`); }
 }
 
-function main(args, { cwd = process.cwd(), out = console.log, err = console.error, isTTY = false } = {}) {
+function main(args, { cwd = process.cwd(), out = console.log, err = console.error } = {}) {
   try {
     const options = parse(args);
     const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim();
     const config = require("../lib/config-base").loadBaseConfig(root);
     if (!options.row) { Switches.list(root, config).forEach((line) => out(line)); return 0; }
     if (options.clear || options.value !== undefined) {
-      const { from, to, row } = Switches.change(root, { name: options.row.name, value: options.value, clear: options.clear, isTTY }); // change() checks the caller itself
+      const { from, to, row } = Switches.change(root, { name: options.row.name, value: options.value, clear: options.clear }); // change() checks the caller itself
       out(Switches.switchLine(root, row.name));
       if (to !== row.default) out(`${row.stricter ? "stricter" : "looser"}: ${row.looser}. Restore with trickster switch ${row.name} --clear`);
       return 0;

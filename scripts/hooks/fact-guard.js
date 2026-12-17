@@ -177,7 +177,7 @@ function main() {
   const command = commandOf(input.tool_input);
   // #972: the lane approval hook reads the owner's own message; a shell call naming it could feed it one, main conversation included
   const feed = /lane-ok-chat/i.test(command) ? "lane-ok-chat is run by Claude Code on the owner's own message: a shell call never runs it; the owner approves in chat (trickster lanes --unapproved, then \"approve lanes\")"
-    : /switch-chat/i.test(command) ? "switch-chat is run by Claude Code on the owner's own message: a shell call never runs it; the owner sets a switch by typing it in chat (\"auto merge on\") or in their own terminal" : null; // #998
+    : /switch-chat/i.test(command) ? "switch-chat is run by Claude Code on the owner's own message: a shell call never runs it; type \"auto merge on\" in chat" : null;
   const why = feed || (input.agent_id ? refusal(command) : null);
   if (why) {
     process.stderr.write(`Blocked: ${why}.\n`);
