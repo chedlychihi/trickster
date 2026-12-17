@@ -49,7 +49,7 @@ First and daily:
   parent Done. -> test: parts-as-stories
 Failure and recovery:
 - the list cannot be written: nothing half-created. -> test: parts-as-stories
-- `reopen` from a subagent: refused. `ship --story <parent>` with an open child: exit 0, parts line. -> test: parts-as-stories
+- `reopen` from a subagent: refused. `ship --story <parent>` with an open child: exit 0, parts line that counts part A too (1/3 for two children). -> test: parts-as-stories
 Another person or machine:
 - a clone reading the list after the pull shows the same children. -> test: parts-as-stories
 Leaving and off:

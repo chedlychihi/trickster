@@ -75,6 +75,8 @@ function run(rest, { store, env, out, err, local }) {
   if (unread) return fail(unread);
   const file = path.join(worktree, ...key.split("/"));
   if (git(worktree, ["status", "--porcelain", "--", key]).stdout.trim()) return fail(`#${item.id}: ${key} has other uncommitted changes in ${worktree}: commit or undo them first, then run this command again`);
+  const parts = mode === "still-right" ? { created: [], removed: [], quiet: true } : require("./spec-parts").create(store, item, done.spec); // #993: a Parts table's rows after A become children
+  if (parts.error) return fail(parts.error);
   const hash = valuesHash(text);
   const day = dayOf(store.now());
   const compared = Stale.scan(store, item, done.spec);
@@ -96,6 +98,8 @@ function run(rest, { store, env, out, err, local }) {
     const recorded = store.record({ story: String(item.id), kind: "spec-agreed", by: "claude", data: { branch, commit, spec: key, values: hash } });
     if (recorded.error) return fail(`#${item.id}: the Owner line is committed (${commit.slice(0, 9)}) but its fact was refused: ${recorded.error}`);
   }
+  if (!parts.quiet) out(parts.created.length ? `parts: created ${parts.created.map((id) => `#${id}`).join(", ")}` : "parts: none new");
+  if (parts.removed.length) out(`parts: removed from the table: ${parts.removed.join(", ")}; its child stays, retire it by hand`);
   out(`#${item.id}: ${owner} (${commit.slice(0, 9)} on ${branch})`);
   return 0;
 }
