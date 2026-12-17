@@ -26,7 +26,7 @@ function sessionContext({ names = [], owner = "", seen = [], workflow = "", orch
   if (goals) lines.push(`The project's goals: ${goals}`);
   let markSeen = null;
   const isOwner = Boolean(lower(owner)) && names.some((name) => lower(name) === lower(owner));
-  // after a compact the session already had its first reply: no first-run or non-owner lines (docs/specs/session-checkpoint.md)
+  // after a compact the session already had its first reply: no first-run or non-owner lines
   if (lower(owner) && !isOwner && source !== "compact") {
     lines.push("Start your first reply with these 5 lines, as written:", ...LINES.map((line) => `- ${line}`));
     if (!names.some((name) => seen.map(lower).includes(lower(name)))) { lines.push(TOUR_OFFER); markSeen = names[0] || null; }

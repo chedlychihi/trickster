@@ -1,4 +1,4 @@
-// The live pulse of agents and background commands (#983, docs/specs/agent-pulse.md): background commands kept in
+// The live pulse of agents and background commands (#983): background commands kept in
 // <state>/background.json (never in agents-active.json, so they block no ship), what an agent waits on (its latest shell
 // call in the call log with no later tool event), and the list lines. Tests: test/journeys/agent-pulse.test.js.
 const fs = require("node:fs");

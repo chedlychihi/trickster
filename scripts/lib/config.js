@@ -1,4 +1,4 @@
-// trickster.config.json (docs/specs/trickster.md, "## Config file"): read from the project root (a Windows editor's BOM
+// trickster.config.json ("## Config file"): read from the project root (a Windows editor's BOM
 // and CRLF line ends accepted), checked against the schema below (an unknown key, a bad type or a missing value is
 // refused, naming the key path), then given every default. Tests: test/phase2-config.test.js.
 const fs = require("node:fs");
@@ -75,7 +75,7 @@ const VERSION_NUMBER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const SCHEMA = obj({
   version: rule(int(1), (value) => value <= FORMAT, `config format newer than this package knows (${FORMAT}): update trickster`),
   channel: oneOf(["stable", "release", "dev"]), // "release": the old name of stable, read as stable; dev: merge tags <next>-dev.<N> (setup-install)
-  // the exact version lives in <state>/pkg/current.json (docs/specs/update-no-chore-pr.md); `trickster` is the format-13 pin until migrated
+  // the exact version lives in <state>/pkg/current.json; `trickster` is the format-13 pin until migrated
   trickster: rule(str, (value) => value === "dev" || VERSION_NUMBER.test(value), 'must be a version number like 1.0.0, or "dev"'),
   minVersion: rule(str, (value) => VERSION_NUMBER.test(value), "must be a version number like 1.0.0"),
   pin: rule(str, (value) => VERSION_NUMBER.test(value), "must be a version number like 1.0.0"),

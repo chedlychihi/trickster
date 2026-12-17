@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// `trickster hook statusline` (docs/specs/status-line.md): Claude Code's status line JSON on stdin; on stdout one line
+// `trickster hook statusline`: Claude Code's status line JSON on stdin; on stdout one line
 // about the session, then this session's running agents (<state>/agents-active.json) in columns. Not a hooks.json hook:
 // `trickster setup --statusline` writes the command into the clone's local settings. It never prints an error: what can
 // be shown is shown, exit 0. Tests: test/unit/status-line.test.js.

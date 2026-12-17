@@ -1,4 +1,4 @@
-// The shipped skills and agents that are no step of the workflow map (docs/specs/workflow-map.md value 5): `part: false` with the reason.
+// The shipped skills and agents that are no step of the workflow map (value 5): `part: false` with the reason.
 // A skill or agent a step names is not listed here; a new one without a line in either place turns test/unit/workflow-map.test.js red.
 const skill = (id, reason) => ({ id, kind: "skill", name: id, line: reason, part: false, reason });
 const agent = (id, reason) => ({ id, kind: "agent", name: id, line: reason, part: false, reason });

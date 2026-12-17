@@ -1,4 +1,4 @@
-// Replay a red lane on the merge base (docs/specs/replay-red-lane.md, #837): the lane's failed files run once on the merge
+// Replay a red lane on the merge base (#837): the lane's failed files run once on the merge
 // base in a temp worktree; the same failing files there pass the lane with a note, anything else keeps it red.
 const { withBase } = require("./base-worktree");
 const { mergeBase } = require("./plan");

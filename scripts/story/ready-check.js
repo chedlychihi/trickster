@@ -1,4 +1,4 @@
-// The ready check (docs/specs/faster-changes.md values 3 and 4, story #987): what would stop a build, listed at once for a spec
+// The ready check (values 3 and 4, story #987): what would stop a build, listed at once for a spec
 // not agreed yet: its `## Parts` sheet against `partItems`, a screen spec's confirmed Targets; lane approval and Codex as
 // warnings. spec-ready.js calls it. Tests: test/journeys/ready-check.test.js.
 const { spawnSync } = require("node:child_process");

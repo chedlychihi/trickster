@@ -1,4 +1,4 @@
-// The planner's config keys (docs/specs/spec-aware-planner.md, "Settings", story #326; docs/specs/parallel-builds.md,
+// The planner's config keys ("Settings", story #326; docs/specs/parallel-builds.md,
 // "Spec values", story #742): `planner.sharedFiles`, paths that never count as a plan-time clash or a start overlap;
 // `overlap` (refuse | warn: only the start check and the ship-time undeclared-change line), `overlapGranularity` (file | folder),
 // `requireTouches` (a card with no Touches is refused) and `groupSmall` (the refusal offers the shared branch).

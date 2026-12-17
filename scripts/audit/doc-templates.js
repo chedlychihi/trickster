@@ -12,7 +12,7 @@ const TEMPLATES = {
   "module-note": ["What it does", "Agreed values", "Settings", "Data", "Why it is so", "Tests", "Folded specs"],
   reference: ["How it was read", "What it does", "How it is built", "Worth taking"],
 };
-// The marks of a spec, built from the keys: one list for the doc lint, the Touches read and `card save` (docs/specs/design-probe.md, value 6)
+// The marks of a spec, built from the keys: one list for the doc lint, the Touches read and `card save` (value 6)
 const SPEC_MARKS = Object.keys(TEMPLATES).filter((name) => name === "spec" || name.startsWith("spec v"));
 const MARK = /^<!--\s*template:\s*([\w-]+(?: v\d+)?)\s*-->/;
 const lines = (text) => String(text).replace(/\r\n/g, "\n").split("\n");

@@ -1,4 +1,4 @@
-// `story restore [<copy>]` (docs/specs/switch-part-b.md Spec values 1-3): puts a checked copy of the list back, keeps the
+// `story restore [<copy>]` (Spec values 1-3): puts a checked copy of the list back, keeps the
 // stories the copy lacks unless a removed or merged-into fact names them, and reconciles it with the facts (facts.jsonl never
 // replaced); refused for a subagent (TRICKSTER_AGENT or the call log, call-log.js). The move log went with the stored stage
 // (workflow-simplify-part2.md Fix 7). Tests: test/story-list-safety.test.js, test/story-list-safety-fixes.test.js.

@@ -51,7 +51,7 @@ async function ship(ctx, opts) {
   let code = 1, sha = source(ctx.root).sha, lanes = [], reason;
   let said = "";
   const stop = (exit, line) => { code = exit; said = line; console.error(line); return exit; };
-  // The In flight band's steps (docs/specs/board-redesign.md): sync, then the check's lanes, then push and PR, written into the
+  // The In flight band's steps: sync, then the check's lanes, then push and PR, written into the
   // check record (check-record.js keeps ctx.steps and its writer)
   const steps = [{ name: "sync", status: "running", startedAt: new Date().toISOString() }, { name: "push", status: "waiting" }, { name: "PR", status: "waiting" }];
   const step = (name, status) => {

@@ -1,4 +1,4 @@
-// The budget counter (#661, docs/specs/structure.md value 2): `node --require` this file, with TRICKSTER_BUDGET_LOG (a
+// The budget counter (#661 value 2): `node --require` this file, with TRICKSTER_BUDGET_LOG (a
 // file) and TRICKSTER_BUDGET_ROOT (the sample project) set, and every node program started below it (NODE_OPTIONS
 // carries it down) appends to the log: "start" for each program it starts, "read <path>" for each file it reads inside
 // the root, "modules <n>" when it ends. It lives here, not in test/helpers, since `node scripts/audit/budgets.js` uses it

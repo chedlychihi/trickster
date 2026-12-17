@@ -1,4 +1,4 @@
-// #715 (docs/specs/reviews-beside-check.md): an APPROVED counts only when the check at its full sha is green. `greenAt` answers
+// #715: an APPROVED counts only when the check at its full sha is green. `greenAt` answers
 // that question for the story's route (the base's prGate.ci: local checks.json, or the merge's own read of the PR's runs);
 // `settle` is the one writer of a non-forced `approved` fact, run at the reviewer's stop, the end of a green check and the merge.
 // Every unknown (unread file or gh, a moved head, no PR) is "not green": the approval is held, never written.

@@ -1,4 +1,4 @@
-// The one proof switch (#870, docs/specs/profile-proof.md, values 2 to 4): a PR is proven by exactly one reader.
+// The one proof switch (#870, values 2 to 4): a PR is proven by exactly one reader.
 // `ci` reads the required runs, `local` one full local run of every lane, `train` the train's run on the group's tip.
 // A fourth mode adds one reader and one enum value. `settle` (pure) works out the effective proof and shape; the merge
 // path (`mergePr`, never `ready()`: the train shares that) calls `refuseByHand` and `reader`.

@@ -1,4 +1,4 @@
-// #700 (docs/specs/rerun-failed-tests.md): a red `node --test` lane's failed files, in `<trustDir>/rerun-failed.json`.
+// #700: a red `node --test` lane's failed files, in `<trustDir>/rerun-failed.json`.
 // The next check runs them first, and alone when the record is complete and nothing changed.
 const fs = require("node:fs");
 const path = require("node:path");

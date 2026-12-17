@@ -1,5 +1,5 @@
 // Parts of `trickster update` (update.js): the git hooks' copy, override warnings, staging clean-up, the clone's own version
-// file <state>/pkg/current.json `{ version, at, previous }` (docs/specs/update-no-chore-pr.md, value 4) and `--rollback`.
+// file <state>/pkg/current.json `{ version, at, previous }` (value 4) and `--rollback`.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");

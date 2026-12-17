@@ -1,4 +1,4 @@
-// The agent run log (docs/specs/switch-part-d.md, value 1): one row per agent's end in <state>/runs.jsonl (kind "agent":
+// The agent run log (value 1): one row per agent's end in <state>/runs.jsonl (kind "agent":
 // role, story, time, tokens, outcome). Display only: no gate reads it. The state folder is writable by agents, so every
 // value is validated on read and write; a bad line is skipped, never set aside. Tests: test/switch-part-d-log.test.js.
 const fs = require("node:fs");

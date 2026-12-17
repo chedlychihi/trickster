@@ -1,4 +1,4 @@
-// The Plan's document listing (docs/specs/dashboard-complete.md, value 3; #980): the report sources plus one Pictures row per story.
+// The Plan's document listing (value 3; #980): the report sources plus one Pictures row per story.
 // Built only when a section asks; a heading is read once per file time and size (4 KB). The text itself opens through reports.js.
 const fs = require("node:fs");
 const path = require("node:path");

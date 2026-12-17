@@ -6,7 +6,7 @@
 // the state; refreshes <state>/githooks/plugin.json and pinned.js; warns per override whose core file changed, never
 // editing it. A failure after the backup restores it: still on the old version. Going back (the pin PR reverted): this
 // older version finds the state migrated past what it reads and restores the backup it left. No config command runs.
-// No chore PR (docs/specs/update-no-chore-pr.md): the config holds a channel and a minVersion floor, never the exact
+// No chore PR: the config holds a channel and a minVersion floor, never the exact
 // version; <state>/pkg/current.json `{ version, at, previous }`, written last, names this clone's version on every
 // channel; the PR line prints only when the config's or the settings' bytes changed (the one migration, or a `pin`).
 // `--auto` (session start) asks the owner instead of migrating; `--rollback` puts the previous saved copy back.

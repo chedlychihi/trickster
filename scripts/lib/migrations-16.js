@@ -1,4 +1,4 @@
-// Config format 16 (#870, docs/specs/profile-proof.md, value 10): each profile names its proof and its CI shape;
+// Config format 16 (#870, value 10): each profile names its proof and its CI shape;
 // the former repo-wide shape setting (#705) moves into `ci.parallel`. Second runs change nothing.
 const { DEFAULTS, NAMES } = require("./config-profiles");
 

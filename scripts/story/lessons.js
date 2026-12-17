@@ -1,4 +1,4 @@
-// `trickster story lessons [--since <date>]` (#891, docs/specs/gate-lessons.md): the cause records of this clone, refusals that
+// `trickster story lessons [--since <date>]` (#891): the cause records of this clone, refusals that
 // repeat grouped, most frequent first. Writes nothing. Tests: test/gate-lessons.test.js.
 const { readCauses } = require("../lib/causes");
 const { sessionStart } = require("./learn");

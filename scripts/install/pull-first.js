@@ -1,4 +1,4 @@
-// #885 (docs/specs/update-pulls-first.md): synchronize a main checkout before update writes anything. Only leftovers
+// #885: synchronize a main checkout before update writes anything. Only leftovers
 // whose bytes the base already has may be reset, after their diff is saved in the clone's trust folder.
 const fs = require("node:fs");
 const path = require("node:path");

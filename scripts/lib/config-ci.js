@@ -1,6 +1,6 @@
-// prGate.ci / prGate.ciWaitMinutes (docs/specs/ci-route.md, value 1): where the merge gate's checks run, and how long
+// prGate.ci / prGate.ciWaitMinutes (value 1): where the merge gate's checks run, and how long
 // a merge waits for GitHub's. config.js spreads the keys and defaults into prGate. Tests: test/ci-route.test.js.
-// #957: which systems each check runs on (docs/specs/ci-systems.md, value 1); read by lib/ci-systems.js only
+// #957: which systems each check runs on (value 1); read by lib/ci-systems.js only
 const system = { type: "string", test: (value) => ["linux", "windows"].includes(value), says: "unknown CI system" };
 const ciSystems = { type: "object", required: [], keys: Object.fromEntries(["build", "pr", "main", "nightly", "merge"].map((key) => [key, { type: "array", items: system }])) };
 const SCHEMA = { ciSystems, ci: { type: "enum", values: ["local", "github"] }, ciWaitMinutes: { type: "integer", min: 1, max: 120 },

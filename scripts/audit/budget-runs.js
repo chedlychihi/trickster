@@ -1,4 +1,4 @@
-// The budgets by running (#661, docs/specs/structure.md value 2): `story show`, `story list`, `trickster check` with
+// The budgets by running (#661 value 2): `story show`, `story list`, `trickster check` with
 // nothing to do and the hooks hooks/hooks.json starts around one Bash command, each a child process in a fixed sample
 // project in a temp folder (never this repository, the user's home or a dashboard), with scripts/audit/budget-counter.js
 // loaded first. Counted: programs started, different files read inside the project, modules loaded. Seconds are

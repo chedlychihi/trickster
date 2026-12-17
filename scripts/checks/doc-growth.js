@@ -1,4 +1,4 @@
-// #910 (docs/specs/docs-size-check.md): a doc the branch changed may not get longer than its kind's limit; a new doc
+// #910: a doc the branch changed may not get longer than its kind's limit; a new doc
 // must lie in a known place. Old long docs stay green. Committed state only (HEAD against the merge base).
 const { docSize } = require("../audit/doc-sizes");
 const { baseRef } = require("./feature-tests");

@@ -1,4 +1,4 @@
-// `trickster ci-verdict --plan <result> --lanes <result>` (docs/specs/parallel-ci-jobs.md, value 5): the result job of a
+// `trickster ci-verdict --plan <result> --lanes <result>` (value 5): the result job of a
 // parallel CI run. A successful plan may explicitly prove a version parent instead of running lanes.
 function verdict(args) {
   const at = (flag) => (args.includes(flag) ? args[args.indexOf(flag) + 1] ?? "" : "");

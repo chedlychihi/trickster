@@ -1,4 +1,4 @@
-// Per-clone owner switches (#749, docs/specs/local-gate-switch.md): one table, one state file in the trust folder
+// Per-clone owner switches (#749): one table, one state file in the trust folder
 // (<git dir>/trickster/switches.json = { <name>: { value, at, by } }), written only by `trickster switch`. The CLI, the ask
 // rules, the guards, the doctor and every reader's printed line come from this file. Tests: test/local-gate-switch-*.test.js.
 const fs = require("node:fs");

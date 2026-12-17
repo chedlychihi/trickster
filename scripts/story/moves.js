@@ -1,4 +1,4 @@
-// A typed move of a story (docs/specs/workflow-simplify-part2.md Fix 7): the stage is derived (stageOf), so a move only sets
+// A typed move of a story (Fix 7): the stage is derived (stageOf), so a move only sets
 // or clears a flag (inbox, hold) or a resolution (done); `todo` clears all three. Pure: store.js saves.
 // Tests: test/phase3-stories.test.js, test/journeys/derived-stage.test.js.
 const { iso } = require("./text");

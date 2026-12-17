@@ -1,4 +1,4 @@
-// The dev channel's versions (docs/specs/setup-install.md, "Dev channel"): `<next>-dev.<N>`, `<next>` the patch after the
+// The dev channel's versions ("Dev channel"): `<next>-dev.<N>`, `<next>` the patch after the
 // latest release, N one past the highest v<next>-dev.* tag; semver order (0.1.3-dev.2 < 0.1.3-dev.10 < 0.1.3).
 // Tests: test/setup-install-part3.test.js.
 const TAG = /^v?(\d+)\.(\d+)\.(\d+)(?:-dev\.(\d+))?$/;

@@ -1,4 +1,4 @@
-// The steps of the workflow map (docs/specs/workflow-map.md value 1): plain data, one entry per state word of status-state.js.
+// The steps of the workflow map (value 1): plain data, one entry per state word of status-state.js.
 // A step's name, actor and command are the work that brings a story there; `after` is the step that follows; `yours` is the owner's part
 // while the story is there (null: nothing); `settings` are config keys, most important first ("<profile>" is the clone's work profile).
 // Every command, skill, agent and setting named here is checked against the code (test/unit/workflow-map.test.js).

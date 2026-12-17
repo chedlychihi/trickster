@@ -1,4 +1,4 @@
-// The live log of a check part (docs/specs/new-dashboard-data.md, Spec values 4 and 5; #947): the runner writes what a part prints to
+// The live log of a check part (Spec values 4 and 5; #947): the runner writes what a part prints to
 // <state>/checks/<id>.<n>.log while it runs. Only ever appended, so a reader's place stays right. Whole lines only, each through the secret
 // scrub first; a private key from its first to its last line (at most 100 lines) is one line "key removed"; a line without an end is
 // written after 16 KB, held back by its last 200 characters and never cut inside a word of up to 200; at most 2 MB, then one line

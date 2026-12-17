@@ -1,4 +1,4 @@
-// The setup check at session start (docs/specs/switch-part-c.md, Spec values 2). The welcome hook starts a detached
+// The setup check at session start (Spec values 2). The welcome hook starts a detached
 // runner (setup-runner.js) that runs `trickster doctor --setup --json` with its own timeout and writes
 // <state>/setup-check.json { top, lines, at }; the hook waits at most its budget and shows the lines itself, else the
 // next prompt's hook (guided-collab) shows them once, only in the same checkout. One runner per clone

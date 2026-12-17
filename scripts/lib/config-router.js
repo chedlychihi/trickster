@@ -1,4 +1,4 @@
-// prGate.router (story #300, docs/specs/work-router.md "Settings" and "Spec values" Defaults): false (every story
+// prGate.router (story #300 "Settings" and "Spec values" Defaults): false (every story
 // normal) or { tinyMaxLines, tinyPaths, riskyPaths }; config.js uses the schema and fills the defaults. A project's
 // riskyPaths add to the core ones (scripts/story/route.js reads both). Tests: test/phase5c-checks.test.js.
 const glob = { type: "string" };

@@ -115,7 +115,7 @@ function inspect(folder) {
   if (copy.problem) return { ...where, dev, pin, problem: copy.problem };
   // dev: a plugin older than current.json runs the copy until /reload-plugins; the copy says so once per session
   const reload = dev && olderThan(PLUGIN.version, pin);
-  // the mirror (docs/specs/update-lock-race.md): an update that stopped after the plugin moved; the verified copy still decides
+  // the mirror: an update that stopped after the plugin moved; the verified copy still decides
   const behind = dev && olderThan(pin, PLUGIN.version);
   if ((PLUGIN.version !== pin && !reload && !behind) || copy.version !== pin) return { ...where, dev, pin, problem: `versions differ: plugin ${PLUGIN.version}, package ${copy.version}, pin ${pin}` };
   const newer = newerThan(copy.dir, pin, raw, state);

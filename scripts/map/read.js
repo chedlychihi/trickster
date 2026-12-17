@@ -1,4 +1,4 @@
-// The code map's reading (docs/specs/code-map.md, story #314): one table of languages, one reading of the project's files at the
+// The code map's reading (story #314): one table of languages, one reading of the project's files at the
 // moment of the question. Nothing is kept, nothing is written. `scan` and `resolve` of the import map are called as they are.
 const fs = require("node:fs");
 const path = require("node:path");

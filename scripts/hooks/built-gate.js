@@ -1,4 +1,4 @@
-// A builder's `built` needs its green end check (#904, docs/specs/builder-end-check.md, values 5-7): one reading of the run log
+// A builder's `built` needs its green end check (#904, values 5-7): one reading of the run log
 // for the stop (no proof: no fact, one finding) and for the hand-back (no proof: refused with the command to run). The rows'
 // `story`, `dirty` and `unapproved` are written by scripts/lanes/end-check.js. Tests: test/unit/builder-end-check-hook.test.js.
 const fs = require("node:fs");

@@ -1,4 +1,4 @@
-// The safety step of rtk's hook (#908, docs/specs/only-rtk.md value 6). `--rtk` copies this ONE file to ~/.trickster/bin; the hook entry runs
+// The safety step of rtk's hook (#908 value 6). `--rtk` copies this ONE file to ~/.trickster/bin; the hook entry runs
 // `node '<copy>' '<rtk program>'` before every Bash command, with Claude Code's hook JSON on stdin. It asks `rtk hook claude` and prints rtk's answer
 // only when that takes away no question or refusal the user has today and adds no new one; else it prints nothing and the command runs as typed.
 // Always exit code 0, never a refusal, never longer than 5 seconds. It starts rtk (the program it was given, by full path) and, only when a

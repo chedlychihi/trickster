@@ -1,4 +1,4 @@
-// Which lanes a changed test helper reaches (#710, docs/specs/helper-lanes.md). Its own scan over the files under test/,
+// Which lanes a changed test helper reaches (#710). Its own scan over the files under test/,
 // not the import map's folder edges: a helper edit selects only the lanes whose tests load it, and when that is not
 // certain every lane the globs select runs, with the reason.
 const fs = require("node:fs");

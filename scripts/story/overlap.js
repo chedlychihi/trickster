@@ -1,4 +1,4 @@
-// The start check, the ship check and the catch-up's scope (docs/specs/parallel-builds.md, story #742). Tests: test/overlap-refuse.test.js,
+// The start check, the ship check and the catch-up's scope (story #742). Tests: test/overlap-refuse.test.js,
 // test/overlap-inflight.test.js, test/ship-undeclared-touches.test.js, test/journeys/catch-up.test.js.
 const fs = require("node:fs");
 const Cards = require("./cards");
@@ -11,7 +11,7 @@ const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 const unique = (list) => [...new Set(list)];
 const isGlob = (file) => /[*?[{]/.test(file);
 
-// The start check and the ship check (docs/specs/parallel-builds.md, "Touches semantics", story #742): one in-flight set, the
+// The start check and the ship check ("Touches semantics", story #742): one in-flight set, the
 // declared files (spec Touches, card Files) and the files the branch really changed, of every other open story with a branch
 // whose PR is not closed or merged.
 const wide = (file) => isGlob(file) && !/^[^*?[{/]+\//.test(file); // no literal first folder: `**/*.js`, `*.md`

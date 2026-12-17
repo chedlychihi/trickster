@@ -1,4 +1,4 @@
-// `lanes[].parts` (docs/specs/fast-tests.md, Spec value 1, #909): a lane's sorted test files cut into n parts, part i
+// `lanes[].parts` (Spec value 1, #909): a lane's sorted test files cut into n parts, part i
 // holding every n-th file from the i-th on. A part is named `<lane>.<i>of<n>`; one part keeps the lane's own name.
 const NAME = /^(.+)\.(\d+)of(\d+)$/;
 

@@ -1,4 +1,4 @@
-// `trickster story spec-ready <id> [--agreed | --unattended]` (docs/specs/spec-ready.md, values 6 and 17): without a flag it prints
+// `trickster story spec-ready <id> [--agreed | --unattended]` (values 6 and 17): without a flag it prints
 // whether the story's spec is ready; with one it writes the `Owner:` line into the spec, commits that one file on the story's branch,
 // in the worktree that has the branch checked out, and records the fact `spec-agreed`. It refuses, and writes nothing, when another
 // step is missing, the story has no branch or no worktree holds it, the spec file has other uncommitted changes, or a subagent asks.

@@ -1,4 +1,4 @@
-// The planner's computed part (docs/specs/planner.md, story #87): the ranked path to the goal, the parallel lanes for
+// The planner's computed part (story #87): the ranked path to the goal, the parallel lanes for
 // now, the parked stories and the postponed ones. Pure rules on a list, its facts and the session hand-off; the
 // orchestrator adds the goal and the parked reasons. Read-only. Tests: test/planner.test.js, test/journeys/planner.test.js.
 const { storyEstimate } = require("./estimates");
@@ -21,7 +21,7 @@ const EMPTY = "Nothing open: add a story or pick from the Inbox";
 const isOpen = (item) => item.level !== "main" && !["done", "inbox", "hold"].includes(item.stage) && !require("./list-notes").isPunch(item); // a punch list is in no plan (#917)
 const openOf = (list) => (list?.items || []).filter(isOpen);
 const afterIds = (item) => (item.after || []).filter((entry) => entry.id !== undefined).map((entry) => entry.id);
-// A story's waits: its after links and its spec's Depends on (docs/specs/spec-aware-planner.md), never itself
+// A story's waits: its after links and its spec's Depends on, never itself
 const waitsOf = (specs) => (item) => [...new Set([...afterIds(item), ...(specs?.get(item.id)?.depends || [])])].filter((id) => id !== item.id);
 /** The open stories that wait on `id` directly */
 const waitersOf = (open, id, waitIds = waitsOf()) => open.filter((item) => waitIds(item).includes(id)).map((item) => item.id).sort((a, b) => a - b);
@@ -222,7 +222,7 @@ function planText(list, session, ctx = {}) {
   ].join("\n");
 }
 
-// Builder slots per mode (docs/specs/switch-part-b.md Spec values 6)
+// Builder slots per mode (Spec values 6)
 const MODE_SLOTS = { Light: 0, Normal: 2, Turbo: 3, Away: 1 };
 
 /**

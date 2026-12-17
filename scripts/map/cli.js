@@ -1,4 +1,4 @@
-// `trickster map parts|uses|touches [--json]` (docs/specs/code-map.md, story #314): reads the project, writes nothing.
+// `trickster map parts|uses|touches [--json]` (story #314): reads the project, writes nothing.
 const fs = require("node:fs");
 const { execFileSync } = require("node:child_process");
 
