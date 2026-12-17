@@ -72,6 +72,14 @@ the `--mechanical` option and its refusals; one call in `scripts/ship/ship.js` (
 `docs/checks.md` and `agents/builder.md`. **Old tests**: the four stay, each now calling its function. **Lanes**: every new test file
 needs its lane `files` or `command` edit; `test/helpers/fixture-budget.js` gets an entry for each fixture a new test builds
 (`projectTemplate` first); the new test files are tracked before the check runs.
+**Build items:** 8 (4 + 4, see Parts).
+
+## Parts
+
+| Part | One concern | Build items |
+|---|---|---|
+| A | The four `mechanical(root, files)` exports, `scripts/checks/mechanical.js`, `check --mechanical`, `check-options.js` move | 4 |
+| B | The end-check step in `staticGreen`, the ship precheck, the untracked-file refusal, lane and docs housekeeping | 4 |
 
 ## Alternatives and non-goals
 
