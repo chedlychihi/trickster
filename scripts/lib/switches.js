@@ -74,7 +74,8 @@ const fileOf = (root) => { const trust = trustDir(root); return trust ? path.joi
 /** Reads the state; never throws. → { entries: { name: { value, at, by } }, why: file-level problem | null, bad: { name: problem } } */
 function readState(root) {
   const none = { entries: {}, why: null, bad: {} };
-  const file = fileOf(root);
+  let file;
+  try { file = fileOf(root); } catch (error) { return { ...none, why: clean(error.message) }; } // git timed out: defaults, and why
   if (!file) return none;
   let raw;
   try {
