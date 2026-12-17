@@ -1,4 +1,4 @@
-// The read-only fold list (#906, docs/specs/docs-structure.md, values 2, 3, 10).
+// The read-only fold list (#906, values 2, 3, 10).
 // Callers supply story state and open branches; this module neither removes specs nor starts a docs PR.
 const fs = require("node:fs");
 const path = require("node:path");

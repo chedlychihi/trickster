@@ -1,4 +1,4 @@
-// The agents band's drawing (#937, docs/specs/agents-band.md): render() turns Claude Code's agent reports into a picture (svg) for the
+// The agents band's drawing (#937): render() turns Claude Code's agent reports into a picture (svg) for the
 // apps or text for a terminal; null for nothing to show or any error. A label is <g data-agent>, a Details row <g data-row>.
 import { rowsOf, headOf, clean, cut, TONES } from "./rows.mjs";
 import { ROLE_ICONS, STATE_ICONS } from "./icons.mjs";

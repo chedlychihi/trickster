@@ -3,11 +3,11 @@
 // story, job card, agents); a prompt that is just "sync" runs skill sync, just "tour" gives the 5-step tour. Questions,
 // reviews and read-only asks get nothing. Never blocks: always exit 0, the context goes out as JSON. With
 // TRICKSTER_RELOAD=<version> (hooks/pinned.js: a dev clone's plugin is older than its current.json) it adds the reload
-// line once per session id (marker <state>/reload-seen.json, docs/specs/dev-pin.md); with TRICKSTER_BEHIND=<version> (the
-// plugin is newer: an update stopped halfway, docs/specs/update-lock-race.md) that line instead. It records the payload's
-// transcript_path for `story learn` (docs/specs/watch-and-learn.md), and adds the context warning once the context
-// reaches handoff.warnPercent of the window (context-size.js, docs/specs/session-checkpoint.md).
-// An agent's report that arrives as a message of its own (a frame of not-the-user.js) gets one news line (#339, docs/specs/short-messages.md).
+// line once per session id (marker <state>/reload-seen.json); with TRICKSTER_BEHIND=<version> (the
+// plugin is newer: an update stopped halfway) that line instead. It records the payload's
+// transcript_path for `story learn`, and adds the context warning once the context
+// reaches handoff.warnPercent of the window (context-size.js).
+// An agent's report that arrives as a message of its own (a frame of not-the-user.js) gets one news line (#339).
 // Tests: test/journeys/short-messages-hooks.test.js, test/phase4-tests-first.test.js, test/watch-and-learn-lib.test.js, test/session-checkpoint-warn.test.js.
 const fs = require("node:fs");
 
@@ -50,7 +50,7 @@ const TOUR_CONTEXT = [
   "5. The look (a project with a UI): screens come back as pictures; they say Look OK or what's off. More: /where.",
 ].join(" ");
 
-// An owner's correction (#395, docs/specs/retro-intake.md Spec values): whole English words only; the orchestrator logs it in the same turn
+// An owner's correction (#395 Spec values): whole English words only; the orchestrator logs it in the same turn
 const CORRECTION = /^\s*(?:no|nope|wrong|stop)\b|\b(?:that['’]s wrong|that is wrong|not what i asked|i said|i told you|you should have|why did you|don['’]t do that|you forgot|that['’]s not right)\b/i;
 const CORRECTION_CONTEXT = 'Owner correction? Log it now: trickster story retro log <id> --signal correction --subject <rule> --cause "<what went wrong>" --evidence "<their words>"';
 
@@ -156,7 +156,7 @@ function main() {
   let payload;
   try { payload = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; } // unreadable input: never block the prompt
   recordTranscript(payload);
-  // a missing or non-string prompt is no owner's prompt: it keeps Away and awayEndedAt (docs/specs/one-away-mode.md, value 5)
+  // a missing or non-string prompt is no owner's prompt: it keeps Away and awayEndedAt (value 5)
   const user = typeof payload?.prompt === "string" && !notTheUser(payload.prompt);
   const report = typeof payload?.prompt === "string" && !user; // the frame of an agent's report (the text itself is never read further)
   const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine() : null, user ? endAway(payload?.prompt) : null, user ? promptContext(payload?.prompt) : null, user && CORRECTION.test(String(payload?.prompt || "")) ? CORRECTION_CONTEXT : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;

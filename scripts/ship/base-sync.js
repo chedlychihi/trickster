@@ -1,4 +1,4 @@
-// `trickster story catch-up --merged <sha>` (docs/specs/parallel-builds.md, Contract 3, story #742): after a merge, brings each open story
+// `trickster story catch-up --merged <sha>` (Contract 3, story #742): after a merge, brings each open story
 // branch (in its worktree) up to the base its PR targets with syncBase(..., { abort: true }). Never pushes; a conflict is aborted and
 // named, a dirty worktree or a merge in progress is left alone. Settings: merge.syncMax, merge.syncScope, merge.syncTimeoutSeconds.
 // Tests: test/journeys/catch-up.test.js, test/journeys/catch-up-wait.test.js.

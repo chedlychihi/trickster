@@ -22,7 +22,7 @@ function main() {
   const main = common.status === 0 ? path.dirname(path.resolve(common.stdout.trim())) : dir;
   const pkg = path.join(main, config.state?.dir ?? ".trickster", "pkg");
   let pin = [config.pin, config.trickster].find((one) => /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(one));
-  // no exact version in the config (docs/specs/update-no-chore-pr.md): this clone's version is pkg/current.json's
+  // no exact version in the config: this clone's version is pkg/current.json's
   if (!pin) { try { pin = JSON.parse(fs.readFileSync(path.join(pkg, "current.json"), "utf8")).version; } catch { return fail("no version is installed in this clone: type /trickster:update in Claude Code"); } }
   const bin = path.join(pkg, `v${pin}`, "bin", "trickster.js");
   if (!fs.existsSync(bin)) return fail(`the pinned copy of trickster ${pin} is missing (${bin}): run /trickster:update in Claude Code`);

@@ -1,4 +1,4 @@
-// The download of the fixed rtk, its checksum and its unpacking (#908, docs/specs/only-rtk.md value 4, Build rules a, g, h).
+// The download of the fixed rtk, its checksum and its unpacking (#908 value 4, Build rules a, g, h).
 // Never unpacked before the SHA-256 matches; unpacked with the system's tar by its full path, in a new temp folder, taking only the
 // one program. Every failure is an Error whose message is the one line the command prints. Tests: test/journeys/rtk-setup.test.js.
 const fs = require("node:fs");

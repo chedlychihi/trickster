@@ -1,4 +1,4 @@
-// The train PR's title and body (story #757, docs/specs/github-merge-train.md "Train PR title and body").
+// The train PR's title and body (story #757 "Train PR title and body").
 const { clean } = require("./pr-checks");
 
 const line = (text) => clean(String(text ?? "").replace(/\s+/g, " "));

@@ -1,4 +1,4 @@
-// What a story's derived fields read from its facts (docs/specs/workflow-simplify-part2.md Fix 7: "the dashboard's lifecycle
+// What a story's derived fields read from its facts (Fix 7: "the dashboard's lifecycle
 // reads fact times"): `history` [{ stage, at, by, from? }] (the stages it went through, by the time of the fact that
 // started each), `agentAt` (when its working agent started) and `readyAt` (when its last wait ended, from `after`).
 // Read-only: store.js adds them on read and never saves them. Tests: test/journeys/derived-stage.test.js.

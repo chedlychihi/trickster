@@ -1,4 +1,4 @@
-// Spec ready (docs/specs/spec-ready.md, story #857): a spec counts as ready only after a critic read it, every finding has an
+// Spec ready (story #857): a spec counts as ready only after a critic read it, every finding has an
 // answer and the owner agreed. `specReady` answers for every door (card save, card brief, the start of a test-writer, a builder
 // and a Codex job, called once from cards.js gateRefusal); `notReady` is the bare answer (the command `story spec-ready`, the
 // Light check); `findSpecs` is the spec finder the Design probe's card refusal shares. Reads git, never writes.

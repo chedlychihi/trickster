@@ -1,4 +1,4 @@
-// #704 (docs/specs/test-health.md, part A): the history per test file in `<trustDir>/test-history.json`
+// #704 (part A): the history per test file in `<trustDir>/test-history.json`
 // ({ files: { <file>: { runs, lane?, unseen? } }, reported: { "<kind> <file>": iso } }), and the slow and flaky findings
 // of the files a check ran. Nothing here turns a check red: an error prints one line. Tests: test/lib/test-health*.test.js.
 const fs = require("node:fs");

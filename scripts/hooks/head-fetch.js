@@ -1,4 +1,4 @@
-// One `git fetch` of a PR head ref for the stop hook (#858, docs/specs/verdict-head-local.md), run as `node head-fetch.js <root> <spec> <ms>`.
+// One `git fetch` of a PR head ref for the stop hook (#858), run as `node head-fetch.js <root> <spec> <ms>`.
 // A hook cannot kill a git child tree from a synchronous call, which kills git and not the helper git started, so this runner owns the
 // fetch: on the bound it kills the whole tree (taskkill /T on Windows, the process group elsewhere). Exit 0: fetched; 1: git
 // failed (its stderr is passed on); 2: cut.

@@ -1,4 +1,4 @@
-// #889 (docs/specs/codex-job-kinds.md): the kind of a job (screen, prompts, risky, code) and whether the clone's work profile
+// #889: the kind of a job (screen, prompts, risky, code) and whether the clone's work profile
 // lets Codex take it (work.profiles.<name>.codexNever, codexPromptPaths).
 const Cards = require("../story/cards");
 const DEFAULT_NEVER = ["screen", "prompts", "risky"];

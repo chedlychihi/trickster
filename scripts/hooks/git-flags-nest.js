@@ -1,4 +1,4 @@
-// Hook git-flags, the nesting rule (#391 redesign, docs/specs/git-flags-nested.md): a guarded command reached through
+// Hook git-flags, the nesting rule (#391 redesign): a guarded command reached through
 // a runner (a shell, cmd, PowerShell, eval, xargs, an interpreter's -e, a remote starter, a shell inside git or a
 // script block) is refused by the trigger words of the runner's scope, never unwrapped. scan() splits a line into
 // commands and collects its substitution bodies, which the hook reads level by level with the plain checks.

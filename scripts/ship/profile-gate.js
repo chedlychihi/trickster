@@ -1,4 +1,4 @@
-// The profile a gate works out and prints (#677 P5, P9, docs/specs/gates-read-profile.md): the base's definitions
+// The profile a gate works out and prints (#677 P5, P9): the base's definitions
 // (never the branch's), a 5 second limit on reading them, one `profile:` line. merge works it out in `ready`.
 const { baseGate } = require("./context");
 const { linkedStory } = require("./story");

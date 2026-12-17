@@ -1,4 +1,4 @@
-// Living pages carry their own coverage and folded-spec history (#906, docs/specs/docs-structure.md).
+// Living pages carry their own coverage and folded-spec history (#906).
 // Tests and interface: test/{unit,journeys}/docs-structure.test.js. These reads never write.
 const fs = require("node:fs");
 const path = require("node:path");

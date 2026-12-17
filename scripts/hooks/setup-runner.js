@@ -1,4 +1,4 @@
-// The detached setup-check runner (setup-check.js starts it, docs/specs/switch-part-c.md Spec values 2; the dashboard
+// The detached setup-check runner (setup-check.js starts it Spec values 2; the dashboard
 // start: docs/specs/dashboard-session-start.md): it holds <state>/setup-check.lock with its pid and start, runs the check
 // (argument array, no shell; none in Away) and stops it by its pid at the timeout (no result then), else writes
 // <state>/setup-check.json { top, lines, at } atomically. Then it runs `ensure` (the pinned `dashboard --ensure`) the same

@@ -1,4 +1,4 @@
-// `trickster story sweep [--json]` and `story sweep apply <file.json>` (docs/specs/board-sweep.md, Flow 3 and 6-8, Spec
+// `trickster story sweep [--json]` and `story sweep apply <file.json>` (Flow 3 and 6-8, Spec
 // values "Apply file"). Apply checks the items in file order against a running list (an earlier accept counts against a
 // main story's cap), drops and names an item whose story changed since the sweep or that a rule refuses (inbox.js,
 // resolve.js), and writes the rest in one locked write with one log entry each. Refused for an agent; in Away only

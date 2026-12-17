@@ -1,4 +1,4 @@
-// Canonical GitHub workflow (one fixed text, docs/specs/update-no-chore-pr.md) and clone-local saved pins of the older
+// Canonical GitHub workflow (one fixed text) and clone-local saved pins of the older
 // exact-pin files (ci-route values 4 and 8). Never read a generator from a PR.
 const fs = require("node:fs");
 const path = require("node:path");

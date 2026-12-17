@@ -1,4 +1,4 @@
-// The context warning of hook guided-collab (docs/specs/session-checkpoint.md, Flow 1-2): the size of the main thread's
+// The context warning of hook guided-collab (Flow 1-2): the size of the main thread's
 // context from the transcript, and the one line added when it reaches the clone's `trickster.compactAt` or
 // handoff.warnPercent of the model's window (once per session id until a compact: the checkpoint hook clears the mark),
 // never while Claude Code's autocompact is on (#384). Never throws. Tests: test/session-checkpoint-warn.test.js.

@@ -1,4 +1,4 @@
-// The write log (docs/specs/story-truth-part0.md, 0a): the copies manifest also holds a baseline line after each tool
+// The write log (0a): the copies manifest also holds a baseline line after each tool
 // write of stories.json: { at, wrote: sha256 of the bytes written, facts, cmd[, outside, copy] }; `story check` compares
 // the list on disk with the newest one and prints one Needs-you line when they differ. It detects, never repairs.
 // Re-exported by copies.js. Tests: test/story-outside-change.test.js, test/story-outside-writers.test.js.

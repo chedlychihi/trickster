@@ -1,5 +1,5 @@
 // The PR's remote checks (CI) through `gh pr checks --repo`: ship and merge report them; merge refuses a required check
-// (the base's `prGate.requiredChecks`) that is not green. On the github route (docs/specs/ci-route.md) it also holds the
+// (the base's `prGate.requiredChecks`) that is not green. On the github route it also holds the
 // green rule and the one wait. Tests: test/phase5b2.test.js, test/ci-route.test.js.
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const { ghRun, ghJson } = require("../lib/gh");

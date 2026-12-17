@@ -1,4 +1,4 @@
-// `trickster verdict <APPROVED|CHANGES> --sha <40-char head> [--classes <a>;<b>] [--design-fix <file|function>]` (#884, docs/specs/verdict-command.md): a reviewer agent
+// `trickster verdict <APPROVED|CHANGES> --sha <40-char head> [--classes <a>;<b>] [--design-fix <file|function>]` (#884): a reviewer agent
 // records its own verdict. The caller is the call log's line holding this command's word and sha, else TRICKSTER_AGENT (the fact-guard
 // hook logs it with the agent's id, call-log.js `verdictCaller`); the main conversation, a terminal and an agent's other command match
 // no agent line and are refused, never given "any agent line". The role must be a reviewer; the story is the one of the agent's job

@@ -1,4 +1,4 @@
-// The work router's route rule (story #300, docs/specs/work-router.md "Spec values"): a card's ## Files and ## Build
+// The work router's route rule (story #300 "Spec values"): a card's ## Files and ## Build
 // give its story one route, first match wins: risky (LIGHT_EXCLUDED, runtime.protected, prGate.router.riskyPaths and
 // the core risky paths), tiny (every Files path in tinyPaths, or the Build at most tinyMaxLines changed lines; never a
 // CLAUDE.md or AGENTS.md), else normal. The owner's pick (triage, card save --route) is kept; below a computed risky it

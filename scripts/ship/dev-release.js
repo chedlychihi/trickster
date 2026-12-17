@@ -1,4 +1,4 @@
-// The dev channel of `trickster merge` (docs/specs/setup-install.md, Flow 5, "Dev channel"): when the base's config has
+// The dev channel of `trickster merge` (Flow 5, "Dev channel"): when the base's config has
 // `channel: "dev"` and the project publishes dev versions (`publishes`, #764; a new plugin makes its first dev tag by
 // hand), the PR's branch gets one commit "Version <next>-dev.<N>" (package.json and .claude-plugin/plugin.json,
 // made with git plumbing: no checkout, no hook, never on the base; none when the head is already "Version <v>" or both

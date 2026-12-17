@@ -1,4 +1,4 @@
-// Waits that check themselves (story #931, docs/specs/checked-waits.md). A hold names what ends it: stories (`item.after`, the
+// Waits that check themselves (story #931). A hold names what ends it: stories (`item.after`, the
 // links `story set --after` writes), pull requests, a date (`hold.until`); a wait in words only is asked again after `waitDays`.
 // Pure rules (the day, the ends, the questions, the check of a new hold, the lines) and the `hold` and `resume` commands.
 // Tests: test/unit/checked-waits.test.js, test/journeys/checked-waits.test.js, test/journeys/checked-waits-2.test.js.

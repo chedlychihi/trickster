@@ -1,4 +1,4 @@
-// `trickster story status [--json] [--no-file] [--since <ISO>]` (docs/specs/status-and-tracks.md part 1a): the plan as one view,
+// `trickster story status [--json] [--no-file] [--since <ISO>]` (part 1a): the plan as one view,
 // built from the story list, the facts, view.json and the running-check files alone (never gh, never a write to the list or the
 // facts), printed and written to <the main checkout's state folder>/status.md. Also `story track …` and
 // `story status need …` (part 1b, tracks.js) and `story status step …` (part 3, goal-steps.js). Tests:

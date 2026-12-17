@@ -1,4 +1,4 @@
-// First use (docs/specs/board-redesign.md "Waiting first use", owner 29-11): when a story merges, its job card's
+// First use ("Waiting first use", owner 29-11): when a story merges, its job card's
 // "First real run" section, or one in a spec its card names (docs/specs/*.md in the main checkout), writes
 // `first-use waiting` once, its first line as the Try text. Mark used (the dashboard) writes `first-use done`.
 // Called by store.js record() after a merged fact of this clone. Tests: test/board-redesign.test.js.

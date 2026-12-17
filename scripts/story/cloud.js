@@ -1,4 +1,4 @@
-// Cloud builds (docs/specs/cloud-return.md): `card brief <id> --cloud` records the cloud session in
+// Cloud builds: `card brief <id> --cloud` records the cloud session in
 // <state>/agents-active.json ({ role: "builder", job, since, cloud: true, branch }; the agents-status hook never claims
 // it, #386); each watcher tick fetches each cloud entry's branch and, when its newest commit is the Status update only
 // (.md files under docs/specs/, README.md, CHANGELOG.md), records `cloud-done` once per sha and takes the entry off.

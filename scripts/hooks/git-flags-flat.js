@@ -1,4 +1,4 @@
-// Hook git-flags, the substitution backstop (docs/specs/git-flags-nested.md Decision 3): a line holding $( or a backtick is
+// Hook git-flags, the substitution backstop (Decision 3): a line holding $( or a backtick is
 // read once more as ONE flat scope, with no quote, bracket, case or comment tracking, so no grammar inside a substitution
 // can hide a runner call: a runner call anywhere plus a trigger word anywhere refuses. Fails closed, with known false
 // refusals (the spec's Known limits). Heredoc bodies stay in the scope: no stripper survived review.

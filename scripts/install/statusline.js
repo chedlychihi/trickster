@@ -1,4 +1,4 @@
-// `trickster setup --statusline [--replace]` (docs/specs/status-line.md, values 5, 7, 9): writes `statusLine` into the
+// `trickster setup --statusline [--replace]` (values 5, 7, 9): writes `statusLine` into the
 // main checkout's .claude/settings.local.json, running <state>/githooks/pinned.js (made here when the git hooks were
 // declined; `trickster update` refreshes it). A status line the user already has is kept unless --replace.
 // Tests: test/install/status-line.test.js.

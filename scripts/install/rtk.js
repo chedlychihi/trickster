@@ -1,4 +1,4 @@
-// `trickster setup --rtk | --remove-rtk` (#908, docs/specs/only-rtk.md values 3 to 6 and 8, Build rules a to j): installs the one fixed rtk
+// `trickster setup --rtk | --remove-rtk` (#908 values 3 to 6 and 8, Build rules a to j): installs the one fixed rtk
 // after its checksum matches, switches its hook on only when `rtk` runs by its bare name, and leaves the PC as it was on any failure.
 // `--remove-rtk` takes back only what ~/.trickster/rtk.json names. The interface (options, record) is the comment block of
 // test/helpers/rtk-setup.js. The download and unpacking: rtk-fetch.js; the hook entry, config and record: rtk-hook.js.

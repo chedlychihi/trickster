@@ -1,4 +1,4 @@
-// Stale versions (#293, docs/specs/board-redesign.md "What changed"): a running dashboard or a loaded plugin older than
+// Stale versions (#293 "What changed"): a running dashboard or a loaded plugin older than
 // the version the main checkout pins (trickster.config.json `trickster`). Named in the dashboard header and at session
 // start with its fix. Tests: test/what-changed.test.js.
 const { compareVersions } = require("./dev-version");

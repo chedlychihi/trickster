@@ -1,4 +1,4 @@
-// The merge train on the GitHub CI route (story #702, docs/specs/github-merge-train.md): the group's tip is built without a
+// The merge train on the GitHub CI route (story #702): the group's tip is built without a
 // checkout, pushed to its own branch `trickster-train/<pid>-<8 hex>` and opened as a draft train PR; the one `trickster-ci`
 // run on that tip decides; a green train PR is merged once (one Version commit, one tag, one `merged` fact per member), a red
 // one is split in halves. The branch, PR and state file are touched only after the ownership proof (train-github-own.js).

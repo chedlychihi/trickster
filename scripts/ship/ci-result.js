@@ -1,4 +1,4 @@
-// What became of the not-required trickster-ci runs of a head (docs/specs/windows-run-result.md, values 5 to 7).
+// What became of the not-required trickster-ci runs of a head (values 5 to 7).
 // Prints only: no gate reads it, it never waits for a run and never throws. Tests: test/merge/ci-result.test.js.
 const { ghJson } = require("../lib/gh");
 const { NAMES, kindOf } = require("../lib/config-ci");

@@ -1,4 +1,4 @@
-// The model of `trickster story status` (docs/specs/status-and-tracks.md parts 1a and 1b, values 2, 5-16): one pure function from the
+// The model of `trickster story status` (parts 1a and 1b, values 2, 5-16): one pure function from the
 // story list, the facts, the view, the check files and the spec reads to the plan as data. Every text a person or an agent
 // wrote goes through `oneLine`, so the terminal, `--json`, a hook's context and status.md share it. No clock of its own: `now` is
 // passed. Tests: test/status-view.test.js, test/journeys/status.test.js.

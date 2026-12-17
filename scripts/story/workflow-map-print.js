@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Rule `workflow` as the workflow map prints it (docs/specs/workflow-map.md value 7): the happy path from a filed story to its merge, one numbered line each
+// Rule `workflow` as the workflow map prints it (value 7): the happy path from a filed story to its merge, one numbered line each
 // (each step's `line`, walked by `after` from "filed"), then the hand-out sentence. `node scripts/story/workflow-map-print.js` prints it,
 // `--write` writes rules/workflow.md whole. A test compares the file with this text (test/unit/workflow-map.test.js).
 const { ENTRIES } = require("./workflow-map");

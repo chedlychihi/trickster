@@ -1,4 +1,4 @@
-// The agents band's facts (docs/specs/agents-band.md, #937): roles, looks, times, rows. Plain data in, plain data out:
+// The agents band's facts (#937): roles, looks, times, rows. Plain data in, plain data out:
 // no file, no clock, no program; the module (register.tsx) and the drawing (draw.mjs) stand on it.
 const M = 60000;
 const SHOWN_MS = 3 * M; // failed, stopped and (after more than a minute of work) done labels stay this long

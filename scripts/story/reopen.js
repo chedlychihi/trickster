@@ -1,4 +1,4 @@
-// `story reopen <id> "<why>"` (docs/specs/parts-as-stories.md Behaviour 8, story #993): a Done story is open again,
+// `story reopen <id> "<why>"` (Behaviour 8, story #993): a Done story is open again,
 // counted for the retro (undoStory), its PR link kept; a story that has children becomes main. The main conversation only (#376).
 // Tests: test/story/story-reopen.test.js, test/journeys/parts-as-stories.test.js.
 const S = require("./stories");

@@ -1,4 +1,4 @@
-// One full run through the label trickster-full-check (docs/specs/ci-systems.md, values 4 and 5): ship after a draft, merge for
+// One full run through the label trickster-full-check (values 4 and 5): ship after a draft, merge for
 // a needed system that was skipped or never ran at the PR's head.
 const { gh, ghJson } = require("../lib/gh");
 const { readChecks, isRun, clean } = require("./pr-checks");

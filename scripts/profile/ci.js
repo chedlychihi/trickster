@@ -1,4 +1,4 @@
-// `trickster profile --ci` and profile's lines about the systems (docs/specs/ci-systems.md, values 2, 3 and 8).
+// `trickster profile --ci` and profile's lines about the systems (values 2, 3 and 8).
 const { execFileSync } = require("node:child_process");
 const CS = require("../lib/ci-systems");
 const { gh } = require("../lib/gh");

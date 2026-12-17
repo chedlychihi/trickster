@@ -1,4 +1,4 @@
-// #732 repair (docs/specs/hidden-stories-reachable.md, Contract 5): the `hidden` flag is gone. Every item loses it; an open
+// #732 repair (Contract 5): the `hidden` flag is gone. Every item loses it; an open
 // idea that had it gets `expiresAt: null` (no expiry: the expiry sweep declines by age only when expiresAt is unset or past)
 // and stays until triaged. Every other field and item is kept; a second run finds nothing and writes nothing.
 const path = require("node:path");

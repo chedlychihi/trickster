@@ -168,7 +168,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
         });
         if (frozen.error) return frozen;
       }
-      // a start the in-flight caps hold: a `capped` fact names the cap and the story stays where it is (docs/specs/self-maintaining-stories.md Flow 3)
+      // a start the in-flight caps hold: a `capped` fact names the cap and the story stays where it is (Flow 3)
       starts = own && (fact.kind === "codex-started" || (fact.kind === "agent-started" && Object.hasOwn(require("./sync").AGENT_STAGE, fact.data?.role)));
     }
     if (starts) {
@@ -182,7 +182,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       });
       if (done.error) return { status: done.status, error: done.error };
     } else Facts.appendFact(factsFile, Facts.stamp({ ...fact, story }), now());
-    // a merge whose card or spec asks for a real run waits for its first use (docs/specs/board-redesign.md, owner 29-11)
+    // a merge whose card or spec asks for a real run waits for its first use (owner 29-11)
     if (fact.kind === "merged" && story && story === refOf(parseRef(story).id, clone())) require("./first-use").afterMerge({ dir, root, factsFile, record }, parseRef(story).id, story);
     // a typed --force is a problem for the retro (#395); story undo's forced fact is not
     if (fact.via === "forced" && fact.data?.why !== "undo") require("./retro-log").forced(api, fact);

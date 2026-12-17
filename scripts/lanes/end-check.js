@@ -1,4 +1,4 @@
-// The builder's end check, `trickster check --no-post --story <id>` (also with --all; #904, docs/specs/builder-end-check.md): before a
+// The builder's end check, `trickster check --no-post --story <id>` (also with --all; #904): before a
 // lane it runs what ship and CI refuse (lint, audit, files another story declares), it leaves an unapproved lane to GitHub CI,
 // and its runs.jsonl row carries what scripts/hooks/built-gate.js reads. Tests: test/unit/builder-end-check.test.js.
 const fs = require("node:fs");

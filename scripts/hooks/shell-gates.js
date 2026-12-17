@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Hook PreToolUse (Bash / PowerShell): the shell gates in one node start (#410, docs/specs/hook-timeouts.md): git-flags,
+// Hook PreToolUse (Bash / PowerShell): the shell gates in one node start (#410): git-flags,
 // no-python, shell-traps, pr-format, lost-worktree (#919), in that order (the last two read files, the others are pure). Four starts under load
 // hit the 15 s hook limit, and Claude Code then ran the action unchecked. First refusal wins (exit 2, its message on stderr only);
 // a gate that throws leaves one stderr line and the loop goes on (a crash never skips the next gate); a prompting trap's context

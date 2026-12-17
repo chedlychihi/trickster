@@ -1,4 +1,4 @@
-// A card-reviewer or security-reviewer starts on a built story at once, beside the check (#715, docs/specs/reviews-beside-check.md):
+// A card-reviewer or security-reviewer starts on a built story at once, beside the check (#715):
 // the start reads no check state. Its refusals stay: the brief names the base, a protected branch or HEAD, or another branch than
 // the built fact's. An APPROVED counts only when the check at its sha is green: review-settle.js (`greenAt`, `settle`); the shared
 // reads (checks.json, the facts, the read bound) are in review-reads.js. Tests: test/journeys/review-gate.test.js.
