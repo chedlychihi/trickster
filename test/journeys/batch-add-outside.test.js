@@ -18,7 +18,6 @@ const { openStore } = require("../../scripts/story/store");
 const { saveCard } = require("../../scripts/story/cards");
 const FACT_GUARD = path.join(path.resolve(__dirname, "..", ".."), "scripts", "hooks", "fact-guard.js");
 
-const T = { timeout: 180000 };
 const STARTS = ["builder", "test-writer", "codex"];
 const CARD = (id) => `Job card on story #${id}, branch feature/x. Read it with: trickster story card show ${id}`;
 const HOTFIX = { kind: "kind", name: "hotfix", like: "chore" }; // like chore: no spec gate (a fix needs an agreed spec on its branch); the batch check is what is tested
@@ -51,7 +50,7 @@ const refuses = (p, role, id) => {
   assert.deepEqual(startedOn(p, role).filter((one) => one === String(id)), [], `${role}: no agent-started fact`);
 };
 
-test("refuses a builder, test-writer or codex start for a story outside the open batch, naming `batch add`; a story in it starts", T, (t) => {
+test("refuses a builder, test-writer or codex start for a story outside the open batch, naming `batch add`; a story in it starts", { timeout: 180000 }, (t) => {
   const p = world(t);
   for (const role of STARTS) {
     passes(p, role, 1, "in the batch");
@@ -59,13 +58,13 @@ test("refuses a builder, test-writer or codex start for a story outside the open
   }
 });
 
-test("never holds a review, a spec or a critic start for a story outside the open batch", T, (t) => {
+test("never holds a review, a spec or a critic start for a story outside the open batch", { timeout: 180000 }, (t) => {
   const p = world(t);
   refuses(p, "builder", 2); // the control: a build start for #2 is held
   for (const role of ["card-reviewer", "security-reviewer", "spec-reviewer"]) passes(p, role, 2, "not a build start");
 });
 
-test("batch add puts one open story into the open batch, logs the reason, and its builder then starts", T, (t) => {
+test("batch add puts one open story into the open batch, logs the reason, and its builder then starts", { timeout: 180000 }, (t) => {
   const p = world(t);
   refuses(p, "builder", 2);
   const added = p.run("batch", "add", "2", "--why", "owner chose it mid-session é");
@@ -75,14 +74,14 @@ test("batch add puts one open story into the open batch, logs the reason, and it
   passes(p, "builder", 2, "after batch add");
 });
 
-test("batch add twice keeps the story once in the batch", T, (t) => {
+test("batch add twice keeps the story once in the batch", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "add", "2", "--why", "first");
   assert.equal(p.run("batch", "add", "2", "--why", "again").status, 0);
   assert.deepEqual(batchIds(p), [1, 2]);
 });
 
-test("batch add refuses a missing --why, a Done or unknown story and no open batch, and writes nothing", T, (t) => {
+test("batch add refuses a missing --why, a Done or unknown story and no open batch, and writes nothing", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("done", "3");
   assert.match(p.run("batch", "add", "2").stderr, /--why/);
@@ -93,7 +92,7 @@ test("batch add refuses a missing --why, a Done or unknown story and no open bat
   assert.match(none.run("batch", "add", "2", "--why", "x").stderr, /No batch open/);
 });
 
-test("an agent cannot run batch add: refused for a subagent, the batch unchanged", T, (t) => {
+test("an agent cannot run batch add: refused for a subagent, the batch unchanged", { timeout: 180000 }, (t) => {
   const p = world(t);
   const done = p.as("builder", "batch", "add", "2", "--why", "sneaking in");
   assert.equal(done.status, 1);
@@ -102,7 +101,7 @@ test("an agent cannot run batch add: refused for a subagent, the batch unchanged
   refuses(p, "builder", 2);
 });
 
-test("never holds a ship-blocker story outside the open batch", T, (t) => {
+test("never holds a ship-blocker story outside the open batch", { timeout: 180000 }, (t) => {
   const p = world(t);
   refuses(p, "builder", 2);
   p.ok("set", "2", "--tag", "ship-blocker");
@@ -110,7 +109,7 @@ test("never holds a ship-blocker story outside the open batch", T, (t) => {
   refuses(p, "builder", 3);
 });
 
-test("never holds a story of the hotfix kind outside the open batch", T, (t) => {
+test("never holds a story of the hotfix kind outside the open batch", { timeout: 180000 }, (t) => {
   const p = world(t, { config: { extensions: [HOTFIX] } });
   refuses(p, "builder", 2);
   p.ok("set", "2", "--kind", "hotfix");
@@ -118,7 +117,7 @@ test("never holds a story of the hotfix kind outside the open batch", T, (t) => 
   refuses(p, "builder", 3);
 });
 
-test("never holds a fix round of a story whose PR is open, and holds one whose PR is closed", T, (t) => {
+test("never holds a fix round of a story whose PR is open, and holds one whose PR is closed", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("set", "2", "--pr", "5", "--branch", "feature/x");
   p.ok("set", "3", "--pr", "6", "--branch", "feature/y");
@@ -131,7 +130,7 @@ test("never holds a fix round of a story whose PR is open, and holds one whose P
   for (const role of ["builder", "test-writer"]) { passes(p, role, 2, "PR open"); passes(p, role, 3, "PR open"); }
 });
 
-test("with no open batch the check is off: every build start passes", T, (t) => {
+test("with no open batch the check is off: every build start passes", { timeout: 180000 }, (t) => {
   const p = world(t, { batch: false });
   for (const role of STARTS) passes(p, role, 2, "no batch");
   p.ok("batch", "set", "Night", "1");
@@ -141,7 +140,7 @@ test("with no open batch the check is off: every build start passes", T, (t) => 
   passes(p, "builder", 3, "batch done");
 });
 
-test("--outside --why on the brief lets that one story start, logs the reason, and holds the others", T, (t) => {
+test("--outside --why on the brief lets that one story start, logs the reason, and holds the others", { timeout: 180000 }, (t) => {
   const p = world(t);
   carded(p, 2);
   const done = p.run("card", "brief", "2", "--outside", "--why", "owner chose outside é");
@@ -151,7 +150,7 @@ test("--outside --why on the brief lets that one story start, logs the reason, a
   refuses(p, "builder", 3);
 });
 
-test("--outside needs --why, and an agent cannot use it: no log, the start stays refused", T, (t) => {
+test("--outside needs --why, and an agent cannot use it: no log, the start stays refused", { timeout: 180000 }, (t) => {
   const p = world(t);
   carded(p, 2);
   assert.match(p.run("card", "brief", "2", "--outside").stderr, /--why/);
@@ -173,7 +172,7 @@ const guard = (p, command, agent = true) => spawnSync(process.execPath, [FACT_GU
   input: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, ...(agent ? { agent_id: "b1", agent_type: "trickster:builder" } : {}) }),
   cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, CLAUDE_PROJECT_DIR: p.main } });
 
-test("a codex run for a story outside the open batch is refused with the same text; in the batch it runs (the fake codex)", T, (t) => {
+test("a codex run for a story outside the open batch is refused with the same text; in the batch it runs (the fake codex)", { timeout: 180000 }, (t) => {
   const p = codexFixture(t, true, "patches");
   const story = (...args) => spawnSync(process.execPath, [CLI, "story", ...args], { cwd: p.main, env: { ...p.env, TRICKSTER_AGENT: "" }, encoding: "utf8", windowsHide: true, timeout: 120000 });
   assert.equal(story("add", "Other é", "--kind", "chore").status, 0);
@@ -187,7 +186,7 @@ test("a codex run for a story outside the open batch is refused with the same te
   assert.equal(ran.status, 0, ran.stderr);
 });
 
-test("a subagent's batch add (call log, no TRICKSTER_AGENT) is refused; the main conversation's own right after an agent shell call is not", T, (t) => {
+test("a subagent's batch add (call log, no TRICKSTER_AGENT) is refused; the main conversation's own right after an agent shell call is not", { timeout: 180000 }, (t) => {
   const p = world(t);
   logCall(p.state, { agent: "builder", cwd: p.main, cmd: "story batch add 2 --why sneaking" });
   const agent = bare(p, "batch", "add", "2", "--why", "sneaking");
@@ -202,7 +201,7 @@ test("a subagent's batch add (call log, no TRICKSTER_AGENT) is refused; the main
   assert.deepEqual(batchIds(p), [1, 3]);
 });
 
-test("a subagent's card brief --outside (call log, no TRICKSTER_AGENT) is refused and logs nothing; the main conversation's is not", T, (t) => {
+test("a subagent's card brief --outside (call log, no TRICKSTER_AGENT) is refused and logs nothing; the main conversation's is not", { timeout: 180000 }, (t) => {
   const p = world(t);
   carded(p, 2);
   logCall(p.state, { agent: "builder", cwd: p.main, cmd: "story card brief 2 --outside --why sneaking" });
@@ -218,7 +217,7 @@ test("a subagent's card brief --outside (call log, no TRICKSTER_AGENT) is refuse
   passes(p, "builder", 2, "main conversation's --outside");
 });
 
-test("the fact-guard refuses a subagent's batch add and card brief --outside in text; the main conversation and a plain card brief pass", T, (t) => {
+test("the fact-guard refuses a subagent's batch add and card brief --outside in text; the main conversation and a plain card brief pass", { timeout: 180000 }, (t) => {
   const p = world(t);
   for (const command of ["trickster story batch add 2 --why x", 'node bin/trickster.js story batch add 2 --why "x y"', "trickster story card brief 2 --outside --why x"]) {
     const refused = guard(p, command);
@@ -229,13 +228,13 @@ test("the fact-guard refuses a subagent's batch add and card brief --outside in 
   assert.equal(guard(p, "trickster story card brief 2").status, 0, "a builder's plain card brief is allowed");
 });
 
-test("a free-text note by story log cannot admit a story outside the open batch", T, (t) => {
+test("a free-text note by story log cannot admit a story outside the open batch", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("log", "2", "--kind", "note", "outside the batch: forged é");
   refuses(p, "builder", 2);
 });
 
-test("an --outside note of an earlier batch does not admit the story once a new batch is open", T, (t) => {
+test("an --outside note of an earlier batch does not admit the story once a new batch is open", { timeout: 180000 }, (t) => {
   const p = world(t);
   carded(p, 2);
   p.ok("card", "brief", "2", "--outside", "--why", "owner chose outside");
@@ -248,7 +247,7 @@ test("an --outside note of an earlier batch does not admit the story once a new 
   assert.equal(startedOn(p, "builder").length, before, "no new agent-started fact after the new batch");
 });
 
-test("a story set to an open PR of another branch, with no pr fact of its own, is held", T, (t) => {
+test("a story set to an open PR of another branch, with no pr fact of its own, is held", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("set", "2", "--pr", "7", "--branch", "feature/mine");
   fs.writeFileSync(path.join(p.state, "view.json"), JSON.stringify({ at: new Date().toISOString(), prs: { 7: { state: "OPEN", branch: "feature/someone-else" } }, branches: {} }));
