@@ -82,7 +82,7 @@ test("a test-writer's commit that is the branch's second commit: the cause names
   const [first, second] = branchOf(p, "feature/t", [["A/first.test.js", "Tests first: first (failing)"], ["A/second.test.js", "Tests first: second (failing)"]]);
   written(p, "feature/t", `branch=feature/t commit=${second} failing=2`);
   assert.equal(p.factsOf("tests-written").length, 0);
-  assert.match(texts(p), new RegExp(`commit ${short(second)}\\w* is not the first Tests first: commit \\(${short(first)}\\w*\\) of feature/t`));
+  assert.match(texts(p), new RegExp(`commit ${short(second)}\\w* is not the first commit \\(${short(first)}\\w*\\) of feature/t`));
 });
 
 test("a test-writer's first commit that is not Tests first: names its subject", { timeout: 180000 }, (t) => {
@@ -110,7 +110,7 @@ test("a spec commit before the Tests first commit is fine: the fact names the Te
 
 test("a Tests first commit after the first code commit is still refused (#1012 guard)", { timeout: 180000 }, (t) => {
   const p = gating(t);
-  const [, sha] = branchOf(p, "feature/t", [["A/code.js", "Cart code"], ["A/first.test.js", "Tests first: cart (failing)"]]);
+  const [, sha] = branchOf(p, "feature/t", [["src/cart.js", "Cart code"], ["A/first.test.js", "Tests first: cart (failing)"]]);
   written(p, "feature/t", `branch=feature/t commit=${sha} failing=2`);
   assert.equal(p.factsOf("tests-written").length, 0);
 });
