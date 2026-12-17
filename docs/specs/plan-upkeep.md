@@ -32,7 +32,7 @@ merge` the story stayed at "waiting merge" (PR 514, 17-12) until `story done` wa
 4. **Merge repairs at its end.** `trickster merge` runs `story watch --once` for the merged PR as its last step, so the story is done, its
    part row moved and its slot free in the same call. A merge done on GitHub is repaired by the watcher as today; the drift check names one
    that is not (`orchestrate`'s "merged, not moved", fix `story watch --once`).
-5. **Drift check.** `story status`, session start and the dashboard print one line per gap of this clone's own stories: no track (`General`
+5. **Drift check.** `story status`, session start, the dashboard Needs-you strip and the night report print one line per gap of this clone's own stories: no track (`General`
    counts as placed but is listed as "in General": re-home it in triage), specced but not in the plan, worked on outside the batch, merged but
    not done. Each line names its one fix command. Zero lines is the normal case. Stories of another clone are not judged (ids are clone-local).
 6. **No tokens.** 1 to 5 are scripts and hooks. An agent turn is spent only where the owner chooses: a track the map and parent do not give,
