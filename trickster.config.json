@@ -248,6 +248,8 @@
         "test/journeys/brief-names-story.test.js",
         "test/journeys/batch-add-outside.test.js",
         "test/journeys/batch-start-edges.test.js",
+
+        "test/journeys/drift-lines.test.js",
         "test/journeys/facts-kept.test.js",
         "test/journeys/agent-pulse.test.js",
         "test/facts-kept-rules.test.js",
@@ -376,6 +378,8 @@
         "test/journeys/brief-names-story.test.js",
         "test/journeys/batch-add-outside.test.js",
         "test/journeys/batch-start-edges.test.js",
+
+        "test/journeys/drift-lines.test.js",
         "test/journeys/facts-kept.test.js",
         "test/journeys/agent-pulse.test.js",
         "test/facts-kept-rules.test.js",
@@ -525,6 +529,8 @@
         "test/dev-pin-merge.test.js",
         "test/merge-train.test.js",
         "test/journeys/auto-merge-switch.test.js",
+
+        "test/journeys/merge-ends-repair.test.js",
         "test/journeys/merge-train.test.js",
         "test/journeys/merge-train-2.test.js",
         "test/journeys/merge-train-split.test.js",
@@ -560,6 +566,8 @@
         "test/dev-pin-merge.test.js",
         "test/merge-train.test.js",
         "test/journeys/auto-merge-switch.test.js",
+
+        "test/journeys/merge-ends-repair.test.js",
         "test/journeys/merge-train.test.js",
         "test/journeys/merge-train-2.test.js",
         "test/journeys/merge-train-split.test.js",
