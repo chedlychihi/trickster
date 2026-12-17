@@ -12,8 +12,8 @@ const { NAMES, both } = require("./ci-clock");
 const Facts = require("../../scripts/story/facts");
 const Status = require("../../scripts/ship/status");
 
-function gating(t) {
-  const p = rounding(t);
+function gating(t, options) { // options: { template }, the file's fixture built once (#966)
+  const p = rounding(t, options);
   let count = 0;
   p.sha9 = () => p.head().slice(0, 9);
   /** a green check at `sha`, written the way `trickster check` writes it (a clean tree, no --lane) */

@@ -92,5 +92,5 @@ allowed; a diff off the risky list routes normal.
 Owner: agreed 17-12, values 9075f831, main c1385babd
 
 ## Status
-Draft, critic folded in. Owner: reviewers wait for the design answer when attended only; #871 is included (17-12).
+Draft, critic folded in. Tests first: see the branch's first test commit. Owner: reviewers wait for the design answer when attended only; #871 is included (17-12).
 Build items: (1) the picture-check verdict, (2) the start refusal, (3) the order and route texts.
