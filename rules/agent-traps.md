@@ -26,6 +26,9 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
 - `paths` (wrong): comparing paths as strings fails on an 8.3 short temp folder: compare `fs.realpathSync.native`.
 - `permission` (blocked): the permission system denied it: use the dedicated tool (Read, Grep, Edit) or a plainer
   command.
+- `waiting stop` (noise): an agent that stopped while its own background CI watch ran woke the main conversation
+  with no news: wait with `gh pr checks <n> --watch` in the foreground (a 10 min timeout, again if it ends first),
+  then report once.
 - `left running`: a report said "Processes left: none" while the agent's own background test run still ran: wait for
   or stop every background command you started before you report.
 - `kill by pattern`: stopping "your" tests by matching command lines killed other agents' runs on the same machine:

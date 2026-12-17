@@ -87,6 +87,12 @@ test("agent traps: a dead pid no process can hold; a load-timing fix covers ever
   assert.match(trap(/`load fix`/), /every test spawn of the same hook or probe \(grep the tests\)[^]*same gap elsewhere[^]*must-fix in that PR/);
 });
 
+// story #992 (owner 17-12): an agent that stops while it waits for CI wakes the main conversation with no news
+test("agent traps: wait for CI in the foreground and report once, never stop to wait", () => {
+  const trap = read("rules", "agent-traps.md").split(/\n(?=- )/).find((one) => /`waiting stop`/.test(one)) || "";
+  assert.match(trap, /gh pr checks <n> --watch[^]*foreground[^]*report once/);
+});
+
 // story #324 (owner 28-11): how stories and pull requests are named to the user
 test("the workflow block names a story #<id> (<short title>) and a pull request PR #<n>", () => {
   assert.match(read("rules", "workflow-block.md"), /`#<id> \(<short title>\)`[^\n]*`PR #<n>`/);
