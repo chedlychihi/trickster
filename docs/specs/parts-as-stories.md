@@ -67,8 +67,7 @@ The story panel is unchanged (children and "parts n/m merged" as for #404); the 
 
 ## Alternatives and non-goals
 A new "part" concept next to child stories: rejected, one exists. Creating children when the spec is drafted: rejected, a
-spec that changes in the Q&A leaves orphans; the agreed point is stable. Non-goals: a reopen button on the dashboard;
-migrating every older flat follow-up story; several PRs on one story.
+spec that changes in the Q&A leaves orphans. Non-goals: a dashboard reopen button; migrating older flat stories.
 
 ## Design probe
 Uncovered: a parent with no PR yet; a part changed after its child started (the child keeps its text); a spec of a
@@ -108,4 +107,4 @@ Rule tests (`test/story/story-reopen.test.js`): reopen counts, refuses a not-Don
 Not run yet: the critic reads this before the Q&A (rule `feature-spec`).
 
 ## Status
-Drafted 17-12 from the owner's note on #989. Next: critic, Q&A, then tests first.
+Drafted 17-12 (owner's note on #989). Next: critic, Q&A, tests first.
