@@ -50,9 +50,7 @@ none: the computed list has no switch.
 5. A batch story in no track is filed into the fitting track at its spot, else into a general track.
 
 ## Touches
-**Files and callers:** `openSteps`, `STEPS.add` (scripts/story/goal-steps.js); `write`, which drops another batch's
-steps, and the track verbs (scripts/story/tracks.js); batch set and batch done (cli); `statusModel`, `specStories`
-(status.js); status-print.js; scripts/dashboard/status-band.js (`/api/plan`); skills/orchestrate.
+**Files and callers:** `scripts/story/goal-steps.js` (`openSteps`, `STEPS.add`); `scripts/story/tracks.js` (`write`, the track verbs); `scripts/story/cli-cards.js` (batch set); `scripts/story/plan-computed.js` (new); `scripts/story/status.js` (`statusModel`, `specStories`); `scripts/story/status-print.js`; `scripts/dashboard/status-band.js` (`/api/plan`); `skills/orchestrate/plan.md`.
 **Old tests:** test/status-goal.test.js, test/status-view.test.js, test/status-tracks.test.js,
 test/journeys/scope-lock.test.js, test/journeys/workflow-map.test.js, test/dashboard/new-data-fields.test.js.
 **Lanes:** the new test joins lane `story`; the old ones select `story` and `dashboard`.
