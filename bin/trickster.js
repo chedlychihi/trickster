@@ -16,7 +16,7 @@ const USAGE = `trickster ${VERSION}
                                       --statusline [--replace] shows the running agents in Claude Code's status line;
                                       --rtk installs rtk and its hook in your home folder (on your yes), --remove-rtk undoes it
   tools                               the suggested tools: ✅ found, ❌ missing with its install command (you run it)
-  approve <lane> | --all              record the owner's approval of one lane's command or every lane in this clone
+  approve <lane> | --all              record the owner's approval of one lane's command or every lane in this clone (`lanes --unapproved` + chat reply "approve lanes")
   check [--light | --all | --lane <name>] [--no-post] [--story <id>]  gates, touched lanes and a UI story's screenshots;
                                       --all is the release run (every lane, no cache with releaseRunsAll)
   ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR; prints its checks
@@ -240,6 +240,7 @@ function main(argv) {
   if (command === "setup") return require("../scripts/install/setup").main(rest);
   if (command === "tools") return require("../scripts/install/suggested").main();
   if (command === "approve") return require("../scripts/lanes/approve-cli").main(rest);
+  if (command === "lanes") return require("../scripts/lanes/lanes-cli").main(rest);
   if (command === "init") { process.stderr.write("trickster init is gone: install the plugin, then type /trickster:setup in Claude Code (docs/onboarding.md)\n"); return 1; }
   if (command === "doctor" && rest.includes("--restore")) return restore(rest);
   if (command === "doctor" && rest.includes("--git-hooks")) return gitHooks(rest);

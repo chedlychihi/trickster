@@ -19,10 +19,11 @@ const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "Powe
   // work (#813): the verb asks on every call, as profile does; a subagent's change is refused by the command and fact-guard
   "Bash(trickster work:*)", "Bash(trickster.cmd work:*)", "PowerShell(trickster work:*)", "PowerShell(trickster.cmd work:*)",
   "Bash(node *trickster* work*)", "PowerShell(node *trickster* work*)",
+  "Bash(*trickster* hook lane-ok*)", "PowerShell(*trickster* hook lane-ok*)", // #972: a hand-run lane approval hook asks
   ...SWITCH_ASK]; // switch (#749): the same, from the one list the repair also uses
 // An agent never writes approvals or profile choices itself (file tools; git-flags guards shell write targets).
 // Edit(...) covers every file-writing tool; Claude Code never matches a Write(...) rule (REPAIRS removes the old one).
-const DENY = ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)", ...SWITCH_DENY];
+const DENY = ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)", ...SWITCH_DENY, "Edit(**/trickster/lanes-shown.json)"];
 // #294 trickster's own allow list, written only on the owner's yes (setup, or `setup --allow` later, also after an
 // update's offer): its CLI, the tests and the git flow in both shells, the read-only PowerShell helpers. Never an arbitrary-code
 // pattern: no `node --test *` (`--import data:` runs inline code). #383: git fetch and branch only as exact commands
