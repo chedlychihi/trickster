@@ -18,7 +18,7 @@ test("fact-guard: a refusal about no fact ends with its own remedy, never the wr
     ["trickster profile turbo", /only the owner chooses a profile.*ask the owner to run it/],
     ["trickster work turbo", /only the owner chooses the work profile.*ask the owner to run it/],
     ["trickster story retro close 5", /only the main conversation does.*name the problem in your hand-off/],
-    ["trickster story restore", /only the main conversation does.*say in your hand-off what to undo or restore/],
+    ["trickster story restore", /only the main conversation does.*say in your hand-off what to undo, restore or reopen/],
     ["trickster story answer 3 yes", /the owner does.*put the question in your hand-off/],
     ["trickster story fact 1 look-ok", /never records it.*leave it to the owner/],
     ["echo x >> hook-calls.jsonl", /the call log is the hook's.*ask the owner/],

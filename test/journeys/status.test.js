@@ -25,7 +25,12 @@ function project(t, items = []) {
   p.view({});
   p.file = path.join(p.state, "status.md");
   p.status = (...args) => p.run("status", ...args);
-  p.batch = (name, goal, ids) => p.seed(p.list().items, { batch: { name, goal, ids, at: new Date().toISOString() } });
+  p.batch = (name, goal, ids) => {
+    p.seed(p.list().items, { batch: { name, goal, ids, at: new Date().toISOString() } });
+    // the goal's rows as typed steps: they print with no track (#981)
+    const steps = ids.map((id, at) => ({ n: at + 1, text: `Step of #${id}`, story: id, pr: null, state: "", done: false }));
+    fs.writeFileSync(path.join(p.state, "plan.json"), JSON.stringify({ version: 1, tracks: [], needs: [], goal: { batch: name, steps } }));
+  };
   t.after(() => assert.equal(fs.existsSync(p.gh), false, "story status started gh"));
   return p;
 }
@@ -93,7 +98,7 @@ test("no batch, no needs, nothing in flight: the empty lines of the form", T, (t
   const p = project(t, []);
   const done = p.status();
   assert.equal(done.status, 0, done.stderr);
-  for (const line of ["**No plan set.**", "No goal set (trickster story batch set)", "No tracks (trickster story track add)", "- Nothing.", "Not verified: nothing; every source was read."]) assert.ok(done.stdout.includes(line), `missing: ${line}`);
+  for (const line of ["**No plan set.**", "## Next steps: 0 steps left", "No tracks (trickster story track add)", "- Nothing.", "Not verified: nothing; every source was read."]) assert.ok(done.stdout.includes(line), `missing: ${line}`);
 });
 
 test("a title, hold reason, needs, branch, batch name and goal with control, bidi, | ` < [ reach no output uncleaned", T, (t) => {

@@ -27,6 +27,8 @@ function planSample(t, { goal = true } = {}) {
   const building = 3, waiting = make("Shared structures in your projects", "Shared structures");
   patch(where, building, { short: "Temp folders", link: { branch: "feature/a-3-search", pr: 413 } });
   const many = Array.from({ length: 15 }, (_, n) => make(n ? `Filler ${n}` : LONG));
+  // parked, so the computed steps of the tracks (#981) add none to the five typed ones
+  many.forEach((id) => patch(where, id, { hold: { reason: "later", at: new Date().toISOString() } }));
   const ids = [...done, building, waiting], texts = ["First step", "Second step", "Third step", "Temp folders", "Shared structures"];
   const startedAt = ago(2 * DAY);
   if (goal) change(where, (list) => ({ ...list, batch: { name: "Round two", goal: GOAL, ids, at: startedAt } }));

@@ -201,6 +201,15 @@ function batch(rest, { store, out, err, local }) {
   });
   if (done.error) return fail(done.error);
   out(`Batch ${name}: ${ids.map((id) => `#${id}`).join(", ")}`);
+  try { // the batch is saved: filing never fails it (#981)
+    const filed = require("./plan-computed").fileBatch(store, ids);
+    if (filed.said) out(filed.said);
+    if (filed.error) out(`Batch stories not filed in a track: ${filed.error}`);
+    if (filed.unfiled.length) {
+      out(`${filed.unfiled.map((id) => `#${id}`).join(", ")} in no track (no room for track General): listed last`);
+      store.change((list) => ({ list: { ...list, batch: { ...list.batch, unfiled: filed.unfiled } } }));
+    }
+  } catch (error) { out(`Batch stories not filed in a track: ${error.message}`); }
   return 0;
 }
 

@@ -8,7 +8,7 @@ Who: a subagent (and the main conversation) that a hook or the story CLI refuses
 
 1. **fact-guard** no longer appends "Report the wrong fact in your hand-off; the main conversation repairs it" to every
    refusal. Each refusal text carries its own remedy: a switch, profile or work change: "ask the owner to run it"; retro
-   close: "name the problem in your hand-off"; undo or restore: "say in your hand-off what to undo or restore"; answer:
+   close: "name the problem in your hand-off"; undo or restore: "say in your hand-off what to undo, restore or reopen"; answer:
    "put the question in your hand-off"; `look-ok`: "leave it to the owner"; a forced fact or `set`: "report the wrong fact
    in your hand-off" (the only one that names a fact). The tracks refusal already ends with its remedy.
 2. **trust-guard** names the file that tripped it, says "ask the owner" and names the readers that pass alone
