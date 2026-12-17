@@ -111,4 +111,4 @@ Open questions taken as recommended: row A stays on the parent; auto-promotion t
 Owner: recommended answers, unattended 17-12, values 0f487663, main 5fc2a0bd9
 
 ## Status
-Drafted 17-12 (owner's note on #989); critic's 7 findings taken. Next: Q&A, tests first.
+Drafted 17-12 (owner's note on #989); critic's 7 findings taken. Tests first: db879865a.
