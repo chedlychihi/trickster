@@ -86,6 +86,7 @@ command, Away and a partial save. One real run checks that a scheduled or loop p
 - 6 taken: Touches rows filled.
 - 7 taken: test lines added, open questions settled.
 - 8 taken: the root cause names `approve --all`.
+Owner: agreed 17-12, values f7833820, main c1385babd
 
 ## Status
 Draft, critic folded in. Owner: "approved" counts too (17-12).
