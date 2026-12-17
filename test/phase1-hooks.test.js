@@ -77,7 +77,9 @@ test("every plugin hook is the thin stub running a hook the package has", () => 
   assert.deepEqual(names("UserPromptSubmit", undefined).sort(), ["guided-collab", "lane-ok-chat", "look-ok-chat"]); // #972: the lane approval hook joins
   assert.deepEqual(names("SubagentStart", undefined), ["agents-status"]);
   assert.deepEqual(names("SubagentStop", undefined), ["agents-status"]);
-  assert.deepEqual(names("PostToolUseFailure", "Bash|PowerShell"), ["known-errors"]);
+  // #983: a failed call also reaches agents-status (it clears "waits on"); its own entry or the known-errors one, whichever way hooks.json groups them
+  const failed = hooks.PostToolUseFailure.flatMap((entry) => entry.hooks.map((hook) => /pinned\.js" ([\w-]+)$/.exec(hook.command)?.[1])).sort();
+  assert.deepEqual(failed, ["agents-status", "known-errors"]);
 });
 
 test("package.json: the trickster bin, test, prepare, tools and test:tools, no dependencies, Node >= 22", () => {
