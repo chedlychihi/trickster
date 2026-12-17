@@ -1,9 +1,6 @@
 #!/usr/bin/env node
-// Hook UserPromptSubmit: the owner's own typed `approve lanes` or `approved` records the lane commands `trickster lanes --unapproved`
-// showed (#972, docs/specs/lane-approval-chat.md), as look-ok-chat.js does for Look OK. Proof only from a string prompt that is not a
-// frame of an agent (not-the-user.js) and has no agent_id; the whole message must be the words. Only the saved list is approved (never
-// what is unapproved at reply time); the list is dropped once answered. The message is never kept or echoed. Never blocks: exit 0.
-// Tests: test/journeys/lane-approval-chat*.test.js.
+// UserPromptSubmit (#972): the owner's whole message `approve lanes` or `approved` records the lanes shown by the lanes command,
+// only the saved list, dropped once answered. Tests: test/journeys/lane-approval-chat*.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 
