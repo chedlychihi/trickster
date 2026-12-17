@@ -78,8 +78,8 @@ needs its lane `files` or `command` edit; `test/helpers/fixture-budget.js` gets 
 
 | Part | One concern | Build items |
 |---|---|---|
-| A | The four `mechanical(root, files)` exports, `scripts/checks/mechanical.js`, `check --mechanical`, `check-options.js` move | 4 |
-| B | The end-check step in `staticGreen`, the ship precheck, the untracked-file refusal, lane and docs housekeeping | 4 |
+| A | Exported check functions, the mechanical step and `check --mechanical` | 4 |
+| B | End-check step, ship precheck, untracked-file refusal, lane and docs lists | 4 |
 
 ## Alternatives and non-goals
 
