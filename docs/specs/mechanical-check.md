@@ -121,7 +121,7 @@ Critic: spec-reviewer 17-12, 8 findings
 - all four skipped in another project: green or red, and which commit → taken: not applicable, keyed on the worktree HEAD (value 7)
 - ship runs what the builder just ran; `check.js` has no room → taken: ship only without a green row; `options` moves out (values 8, Touches)
 - Touches miss lane edits, budget entries, `status: "green"`, the refused options, the `COMMANDS` entry → taken: Touches and values 1, 3
-Owner: decisions of 17-12 folded in; editing a lane list or the budget to go green is accepted, CI is the real gate.
+Owner: recommended answers, unattended 17-12, values 78310346, main f3365794e
 
 ## Status
 Draft 17-12, critic's findings folded in; awaiting the owner's go.
