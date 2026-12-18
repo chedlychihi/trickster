@@ -10,7 +10,6 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, gitIn, tryGit, minimalConfig } = require("../helpers/project");
 
-const T = { timeout: 120000 };
 const slash = (file) => file.replace(/\\/g, "/");
 const put = (root, file, value) => { fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); fs.writeFileSync(path.join(root, file), value); };
 const all = (r) => `${r.stdout}${r.stderr}`;
@@ -59,7 +58,7 @@ else if (a[0] === 'pr' && a[1] === 'list') process.stdout.write('[]');
   return { dir, main, remote, env, run, detect, apply, good, git, tip, calls, status, committed };
 }
 
-test("a plain folder gets git, one commit of setup's files, a GitHub repo and, on the owner's first-push, its base", T, (t) => {
+test("a plain folder gets git, one commit of setup's files, a GitHub repo and, on the owner's first-push, its base", { timeout: 120000 }, (t) => {
   const p = folder(t);
   put(p.main, "notes.txt", "mine\n");
   assert.deepEqual([p.detect().repo.status, p.detect().repo.base], ["no-git", "main"]);
@@ -79,7 +78,7 @@ test("a plain folder gets git, one commit of setup's files, a GitHub repo and, o
   assert.deepEqual([p.status(), p.git("branch", "--show-current")], ["has-base", "main"]);
 });
 
-test("git without origin: a rerun repeats no init, commit or repo; public is asked for as public", T, (t) => {
+test("git without origin: a rerun repeats no init, commit or repo; public is asked for as public", { timeout: 120000 }, (t) => {
   const p = folder(t);
   p.good({ init: true, commit: true });
   const head = p.git("rev-parse", "HEAD");
@@ -91,7 +90,7 @@ test("git without origin: a rerun repeats no init, commit or repo; public is ask
   assert.ok(creates[0].includes("--public"));
 });
 
-test("an empty origin takes the base once; a second first-push pushes nothing", T, (t) => {
+test("an empty origin takes the base once; a second first-push pushes nothing", { timeout: 120000 }, (t) => {
   const p = folder(t); p.committed();
   assert.equal(p.status(), "empty-origin");
   assert.equal(p.run("first-push").status, 0);
@@ -102,7 +101,7 @@ test("an empty origin takes the base once; a second first-push pushes nothing", 
   assert.equal(p.status(), "has-base");
 });
 
-test("an origin that has the base is today's path: setup runs and first-push refuses", T, (t) => {
+test("an origin that has the base is today's path: setup runs and first-push refuses", { timeout: 120000 }, (t) => {
   const p = folder(t); p.committed();
   p.git("push", "-q", "origin", "HEAD:refs/heads/main");
   const before = p.tip();
@@ -112,7 +111,7 @@ test("an origin that has the base is today's path: setup runs and first-push ref
   assert.equal(p.tip(), before);
 });
 
-test("an origin with other branches only is refused, names them and gets no base", T, (t) => {
+test("an origin with other branches only is refused, names them and gets no base", { timeout: 120000 }, (t) => {
   const p = folder(t); p.committed();
   p.git("push", "-q", "origin", "HEAD:refs/heads/trunk");
   assert.equal(p.status(), "other-branches");
@@ -123,7 +122,7 @@ test("an origin with other branches only is refused, names them and gets no base
   assert.notEqual(tryGit(p.dir, "--git-dir", p.remote, "rev-parse", "--verify", "refs/heads/main").status, 0, "no base was created");
 });
 
-test("an origin with a tag and no branch counts as empty and keeps its tag", T, (t) => {
+test("an origin with a tag and no branch counts as empty and keeps its tag", { timeout: 120000 }, (t) => {
   const p = folder(t); p.committed();
   p.git("tag", "v1"); p.git("push", "-q", "origin", "v1");
   assert.equal(p.status(), "empty-origin");
@@ -132,7 +131,7 @@ test("an origin with a tag and no branch counts as empty and keeps its tag", T, 
   assert.equal(p.tip(), p.git("rev-parse", "HEAD"));
 });
 
-test("an unreadable origin stops with the command to retry, and a non-GitHub origin is named unsupported", T, (t) => {
+test("an unreadable origin stops with the command to retry, and a non-GitHub origin is named unsupported", { timeout: 120000 }, (t) => {
   const p = folder(t); p.committed();
   p.git("remote", "set-url", "origin", path.join(p.dir, "missing.git"));
   assert.equal(p.status(), "unreadable-origin");
@@ -145,7 +144,7 @@ test("an unreadable origin stops with the command to retry, and a non-GitHub ori
   assert.notEqual(p.run("first-push").status, 0);
 });
 
-test("a local path is no GitHub origin without TRICKSTER_TEST_ORIGIN, and then no push happens", T, (t) => {
+test("a local path is no GitHub origin without TRICKSTER_TEST_ORIGIN, and then no push happens", { timeout: 120000 }, (t) => {
   const p = folder(t); p.committed();
   p.env.TRICKSTER_TEST_ORIGIN = "";
   assert.equal(p.status(), "unsupported-origin");
@@ -153,7 +152,7 @@ test("a local path is no GitHub origin without TRICKSTER_TEST_ORIGIN, and then n
   assert.notEqual(tryGit(p.dir, "--git-dir", p.remote, "rev-parse", "--verify", "refs/heads/main").status, 0);
 });
 
-test("a no to every offer changes nothing and names the command to run by hand", T, (t) => {
+test("a no to every offer changes nothing and names the command to run by hand", { timeout: 120000 }, (t) => {
   const p = folder(t);
   assert.match(all(p.apply({})), /git init -b main/);
   assert.deepEqual(fs.readdirSync(p.main), []);
@@ -164,7 +163,7 @@ test("a no to every offer changes nothing and names the command to run by hand",
   assert.deepEqual(p.calls().filter((c) => c[0] === "repo"), []);
 });
 
-test("gh not logged in, or the name taken: the commands are printed and setup goes on", T, (t) => {
+test("gh not logged in, or the name taken: the commands are printed and setup goes on", { timeout: 120000 }, (t) => {
   for (const [key, why] of [["FRESH_NO_LOGIN", "not logged in"], ["FRESH_NAME_TAKEN", "name taken"]]) {
     const p = folder(t); p.env[key] = "1";
     const out = p.good({ init: true, commit: true, create: "private" });
@@ -175,7 +174,7 @@ test("gh not logged in, or the name taken: the commands are printed and setup go
   }
 });
 
-test("a rejected first push prints the remote's line and the state; the rerun goes on from there", T, (t) => {
+test("a rejected first push prints the remote's line and the state; the rerun goes on from there", { timeout: 120000 }, (t) => {
   const p = folder(t); p.committed();
   const hook = path.join(p.remote, "hooks", "pre-receive");
   fs.writeFileSync(hook, "#!/bin/sh\necho 'test rejection' >&2\nexit 1\n", { mode: 0o755 });
@@ -188,7 +187,7 @@ test("a rejected first push prints the remote's line and the state; the rerun go
   assert.equal(p.status(), "has-base");
 });
 
-test("a base created between the check and the push is refused and never overwritten", T, (t) => {
+test("a base created between the check and the push is refused and never overwritten", { timeout: 120000 }, (t) => {
   const p = folder(t); p.committed();
   const R = slash(p.remote), other = slash(path.join(p.dir, "other.txt"));
   fs.writeFileSync(path.join(p.main, ".git", "hooks", "pre-push"), `#!/bin/sh
@@ -202,7 +201,7 @@ echo "$C" > "${other}"
   assert.equal(p.tip(), fs.readFileSync(path.join(p.dir, "other.txt"), "utf8").trim(), "the remote's own base stays");
 });
 
-test("an agent's first-push is refused and pushes nothing", T, (t) => {
+test("an agent's first-push is refused and pushes nothing", { timeout: 120000 }, (t) => {
   const p = folder(t); p.committed();
   p.env.TRICKSTER_AGENT = "builder";
   const r = p.run("first-push");
@@ -213,7 +212,7 @@ test("an agent's first-push is refused and pushes nothing", T, (t) => {
   assert.equal(p.status(), "empty-origin");
 });
 
-test("a secret in a setup file stops the first commit with the hook's lines", T, (t) => {
+test("a secret in a setup file stops the first commit with the hook's lines", { timeout: 120000 }, (t) => {
   const p = folder(t);
   put(p.main, "CLAUDE.md", `# games\nkey ${"AKIA"}${"QWERTYUIOPASDFGH"}\n`);
   const r = p.apply({ init: true, commit: true });
@@ -222,7 +221,7 @@ test("a secret in a setup file stops the first commit with the hook's lines", T,
   assert.notEqual(tryGit(p.main, "rev-parse", "--verify", "HEAD").status, 0, "no commit");
 });
 
-test("git-guard allows one commit on the unborn base and refuses the next", T, (t) => {
+test("git-guard allows one commit on the unborn base and refuses the next", { timeout: 120000 }, (t) => {
   const p = folder(t);
   gitIn(p.main, "init", "-q", "-b", "main"); put(p.main, "trickster.config.json", minimalConfig()); gitIn(p.main, "add", "-A");
   const guard = () => spawnSync(process.execPath, [path.join(ROOT, "scripts", "git-guard.js"), "pre-commit"], { cwd: p.main, env: p.env, encoding: "utf8", windowsHide: true, timeout: 60000 });
