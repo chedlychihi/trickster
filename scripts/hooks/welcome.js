@@ -95,6 +95,8 @@ async function main() {
   // shortcut: built while the children run; a view slower than a probe's 4 s timeout loses that probe's answer
   const view = statusLines(root, config);
   const [user, login, orchestrate, checked] = await probes;
+  const shown = new Set(view.split("\n").map((line) => line.replace(/^- /, "")));
+  const probe = orchestrate.split("\n").filter((line) => !line.startsWith("#") || !shown.has(line)).join("\n"); // drift already in the view prints once
   const names = [user, login].filter(Boolean);
   const seenFile = path.join(dir, "seen-users.json");
   const { readJson, writeJson } = require("../lib/artifacts");
@@ -104,7 +106,7 @@ async function main() {
   try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
   const missing = playbookStatus(root, config);
   const existing = Object.fromEntries(Object.entries(config.playbook).filter(([kind]) => !missing.some((one) => one.kind === kind)));
-  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [orchestrate, view, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing, missing, overrides, source: input.source, goals: config.project.goals });
+  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [probe, view, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing, missing, overrides, source: input.source, goals: config.project.goals });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
   const systemMessage = checked.lines?.length ? checked.lines.join("\n") : null; // the user sees it; never Claude's context
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
