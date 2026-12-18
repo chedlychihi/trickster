@@ -17,7 +17,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
-const { fixture, serve, ask, json, lib, TOKEN, EVIL } = require("./dashboard-live");
+const { fixture, placeAll, serve, ask, json, lib, TOKEN, EVIL } = require("./dashboard-live");
 const { legacyMove } = require("./stage-moves");
 const { openPage } = require("./new-page");
 
@@ -35,6 +35,7 @@ function sample(t, options = {}) {
   legacyMove(where.store, look.id, "look", { branch: "feature/a-5-look", pr: 13 });
   const long = add(where, { title: "A very long technical name for a story that goes on and on and on past sixty characters", kind: "chore" });
   patch(where, 1, { short: "Cart", details: "The cart shows its total. Then more words that do not show." });
+  if (options.placed !== false) placeAll(where); // placed: false keeps the plain plan of the plan-strip tests
   return { where, ids: { question: 2, look: look.id, long: long.id } };
 }
 /** A page of the sample, with the key (or none), opened and drawn: waits for the Board's own section */

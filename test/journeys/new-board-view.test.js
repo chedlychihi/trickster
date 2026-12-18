@@ -43,7 +43,7 @@ test("a card shows the short title, the first sentence, its labels and leads to 
 });
 
 test("under the needs: one strip each for the plan, the check and the agents, with a state and a time; they open in place and stay open after a reload", { timeout: 120000 }, async (t) => {
-  const where = sample(t).where;
+  const where = sample(t, { placed: false }).where;
   running(where);
   const storage = keyed();
   const dashboard = await serve(t, where.main);
@@ -141,7 +141,7 @@ test("the filter 'Needs you' shows only the stories that wait for the owner, sta
 });
 
 test("a change to one story moves only its own card: the others, the open strips and the open row are not touched", { timeout: 120000 }, async (t) => {
-  const where = sample(t).where;
+  const where = sample(t, { placed: false }).where;
   const dashboard = await serve(t, where.main);
   const page = await board(t, dashboard);
   page.$('[data-strip="plan"] summary').click();

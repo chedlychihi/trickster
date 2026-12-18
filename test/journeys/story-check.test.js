@@ -214,9 +214,9 @@ test("two merges in a row: the first leaves its worktree and a long step, other 
   let run = p.run("merge", ["1"]);
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.ok(fs.existsSync(snapshot), "refreshed after the merge");
-  addBreak(store.file, 2); // board drift on a story this PR does not touch
-  p.commit("A/input.txt", "second change"); assert.equal(p.run("ship", p.args).status, 0);
-  run = p.run("merge", ["2"]);
+  editList(store.file, (list) => ({ ...list, items: list.items.map((one) => (one.id === 1 ? { ...one, link: null } : one)) }));
+  addBreak(store.file, 2); // #1 is repaired (one PR): the second PR is its own story; the break is drift it does not touch
+  p.commit("A/input.txt", "second change"); assert.equal(p.run("ship", p.args).status, 0); run = p.run("merge", ["2"]);
   assert.equal(run.status, 0, `the leftover worktree, the long step and the drift never block\n${run.stdout}${run.stderr}`);
 });
 
