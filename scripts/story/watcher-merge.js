@@ -1,9 +1,9 @@
 // The merge's final watcher tick: one PR, the already-open store, no global sync/view/agent work.
 const { readFacts } = require("./facts");
 
-function repair(store, number, { env, cwd, closedPrs, factsOf }) {
+function repair(store, number, { env, cwd, repo, closedPrs, factsOf }) {
   let prs;
-  try { prs = closedPrs({ env, cwd }).filter((pr) => pr.number === number && pr.state === "MERGED"); }
+  try { prs = closedPrs({ env, cwd, repo }).filter((pr) => pr.number === number && pr.state === "MERGED"); }
   catch (error) { return { error: `GitHub not read: ${error.message}` }; }
   if (!prs.length) return { error: `PR #${number} merge not observed` };
   const known = readFacts(store.factsFile).facts;

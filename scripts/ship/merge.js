@@ -212,7 +212,7 @@ async function main(args, cwd = process.cwd(), cause) {
     require("../story/worktree-do").afterMerge(ctx, [{ number: pr.number, head, from: pr.headRefOid }], gate.config); // #877: last, after the tag and the install
     lock.release(); // the watcher never holds the merge lock while it reads GitHub or repairs a story
     try {
-      const repaired = require("../story/watcher").tick(store, { cwd: ctx.root, pr: pr.number });
+      const repaired = require("../story/watcher").tick(store, { cwd: ctx.root, pr: pr.number, repo });
       if (repaired.error) throw new Error(repaired.error);
     } catch (error) { console.log(`Story repair skipped: ${error.message}; run trickster story watch --once`); }
     return 0;
