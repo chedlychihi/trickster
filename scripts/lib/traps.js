@@ -1,4 +1,4 @@
-// Agent-trap lines (docs/specs/switch-part-d.md, value 2): `trickster traps add "<line>"` queues one line in
+// Agent-trap lines (value 2): `trickster traps add "<line>"` queues one line in
 // <state>/traps-pending.jsonl; `trickster traps flush [--batch]` writes the queue to the config's `traps.file` under
 // "## Collected" on the branch docs/traps (its own worktree), commits, pushes it and prints the ship line. The PR and the
 // merge are `trickster ship` and the merge gate, never the flush. The state folder is writable by agents: the queue is
@@ -81,7 +81,7 @@ function flush(ctx, { batch = false, now = new Date() } = {}) {
     if (!rows.length) return { lines: 0, message: "Traps: nothing queued" };
     const day = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     let record = {};
-    try { record = JSON.parse(fs.readFileSync(flushed, "utf8")) || {}; } catch { record = {}; }
+    try { record = JSON.parse(fs.readFileSync(flushed, "utf8")) || {}; } catch { record = {}; } // best-effort flush hint: the remote branch is checked before any write
     if (!batch && record.day === day) return { lines: 0, message: `Traps: ${rows.length} waiting; today's flush is done (trickster traps flush --batch at Batch done)` };
     git(ctx.root, "-c", "protocol.ext.allow=never", "fetch", "-q", "origin", "--", base);
     const remote = git(ctx.root, "ls-remote", "--heads", "origin", BRANCH).split(/\s+/)[0] || "";
@@ -112,7 +112,7 @@ function flush(ctx, { batch = false, now = new Date() } = {}) {
     } finally {
       try { git(ctx.root, "worktree", "remove", "--force", dir); } catch { /* removed below */ }
       try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* left in temp */ }
-      try { git(ctx.root, "worktree", "prune"); } catch { /* none */ }
+      try { if (!require("../hooks/lost-worktree").notes(ctx.root).length) git(ctx.root, "worktree", "prune"); } catch { /* none */ } // #919: a lost worktree stays listed
     }
   }, { timeoutMs: 5000 });
 }

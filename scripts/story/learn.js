@@ -1,4 +1,4 @@
-// `trickster story learn [--transcript <path>]` (docs/specs/watch-and-learn.md): the session's prompts as windows (the
+// `trickster story learn [--transcript <path>]`: the session's prompts as windows (the
 // prompt, the 2 turns before it, the facts between), redacted and capped, printed as JSON (the "pack") and written to
 // <state>/tmp/learn-<hash>.json. It files nothing; `--apply <labels.json>` (learn-apply.js) does, after the
 // prompt-reader agent labelled the windows. Tests: test/watch-and-learn*.test.js.
@@ -90,6 +90,7 @@ function pack(rest, { store, env, out, err, cwd }) {
 }
 
 function run(rest, context) {
+  if (rest.includes("--messages")) return require("./learn-messages").run(rest, context); // counts only, also with learn off (#339)
   if (!context.store.config.learn.enabled) return 0;
   return rest.includes("--apply") ? require("./learn-apply").apply(rest, context) : pack(rest, context);
 }

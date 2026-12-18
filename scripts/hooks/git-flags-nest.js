@@ -1,4 +1,4 @@
-// Hook git-flags, the nesting rule (#391 redesign, docs/specs/git-flags-nested.md): a guarded command reached through
+// Hook git-flags, the nesting rule (#391 redesign): a guarded command reached through
 // a runner (a shell, cmd, PowerShell, eval, xargs, an interpreter's -e, a remote starter, a shell inside git or a
 // script block) is refused by the trigger words of the runner's scope, never unwrapped. scan() splits a line into
 // commands and collects its substitution bodies, which the hook reads level by level with the plain checks.
@@ -126,8 +126,8 @@ function judge(text, runner, xargs = false) {
   const one = scope.replace(/['"`^]/g, ""), two = one.replace(/\\/g, "");
   const found = (word, text, at) => ({ word, runner, plain: text.slice(at).split(/[;|&\n)]/)[0].trim().slice(0, 80) });
   for (const text of [one, two]) {
-    const at = text.search(/approvals\.json/i);
-    if (at >= 0) return found("approvals.json", text, 0);
+    const file = /(?:approvals|profile)\.json/i.exec(text);
+    if (file) return found(file[0].toLowerCase(), text, 0);
   }
   const first = tokens(one, true), second = tokens(two, false);
   const words = new Set([...first, ...second].map((token) => token.word));

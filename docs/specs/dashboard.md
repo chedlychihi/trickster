@@ -82,6 +82,7 @@ Names and values below are the dark palette of the reference. `tokens.js` export
 | Status soft / line / ink | `green-soft #13261c`, `green-line #1f4a30`, `green-ink #a7e3c4`; `yellow-soft #2a2412`, `yellow-line #5b4b19`, `yellow-ink #f5dc8f`; `red-soft #33191a`, `red-line #5e2629`, `red-ink #f6b4b4`; `accent-soft #1e2236`, `accent-line #3a4270`, `accent-ink #d6dbff` |
 | Type | `mono` = `"JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace` |
 | Space, shape | `s1 4px`, `s2 8px`, `s3 12px`, `s4 16px`, `s5 24px`, `s6 32px`; `radius 10px` |
+| New frame (`/new`, #405) | `main #111213`, `r-frame 12px`, `side-w 212px`, `head-h 56px`, `strip-h 46px`, `rail-w 46px`, `t-fast .12s`, `t-open .16s` (docs/specs/new-dashboard.md) |
 | Stage | `stage-<id>`, `stage-<id>-soft`, `stage-<id>-ink` for every core stage (next section), from `STAGE_MARKS` |
 
 Dark only: `rootCss()` sets `color-scheme:dark`; `look.css` and has no `data-theme="light"` rule and no `prefers-color-scheme: light`.
@@ -104,8 +105,8 @@ blue, Done the reference grey). Values (colour, glyph, soft, ink):
 | checks | `#e5b84a` | ◕ | `#3a3220` | `#f2d98c` |
 | look | `#f2994a` | ◉ | `#3d2a1a` | `#f8b67a` |
 | merge | `#2dd4bf` | ● | `#173532` | `#7ee8d9` |
-| hold | `#5c616b` | Ⅱ | `#1f2022` | `#7d828b` |
-| done | `#8a8f98` | ✔ | `#1f2022` | `#7d828b` |
+| hold | `#5c616b` | Ⅱ | `#1f2022` | `#8a8f98` |
+| done | `#8a8f98` | ✔ | `#1f2022` | `#8a8f98` |
 
 ### Icons
 

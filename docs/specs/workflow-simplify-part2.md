@@ -36,7 +36,7 @@ New behaviour:
   "never run `trickster check`" line becomes this rule), `skills/orchestrate/notice.md:36` (hop removed),
   `scripts/hooks/agent-gates.js:77` and `review-gate.js:77` (the refusal text says "run `trickster check --light` in the
   worktree, then the reviewers"). `agents/qa-runner.md` stays for the main conversation's long checks (heavy jobs);
-  `review-gate.js` still refuses a reviewer start with no green at the head.
+  `review-gate.js` no longer refuses a reviewer start for a missing green (docs/specs/reviews-beside-check.md, #715).
 - Order with Part 5: #438 merges first (owner 02-12). Part 5a is rebased on the new layout; its pick reads the lane's
   test files from the glob expansion and its `test/lane-pick.test.js` lives in `test/lanes/`.
 - `runs.jsonl` rows gain `red: [{ lane, test }]`.
@@ -58,6 +58,7 @@ Test plan:
 - `test/lane-glob.test.js`: tracked files only; an untracked file and a link not run; a new file runs with no edit; the
   approval holds after a file is added.
 - `test/lane-glob.test.js` also: a glob lane gets the per-file cache and the pick (the expansion reaches `testParts`).
+- `lintFile` never applies the line limit to the root `CHANGELOG.md` (append-only history, #638); a nested one keeps it.
 - `test/git-guard-lint.test.js` and the docs-lane size tests call `lintFile`; `trickster.md` at 800 lines passes, 801
   fails; a 261-line staged `.js` refused; the secret scan still runs first and refuses.
 - `test/journeys/tree-reuse.test.js`: amend then rebase: `reused (tree)` and a green at the new head; one changed byte:
@@ -184,4 +185,5 @@ Each fix lists its tests in its own "Test plan:" lines above.
 Built (story #438): Fixes 5-8. Fix 5: `testGlob` lanes, staged lint, tree reuse, `red` rows. Fix 6: the small route. Fix 7: the stage derived from
 the view and facts (`<state>/view.json`, written by `story watch` and the migration); `stage`, `stageLog`, `closedBy`, `readyAt`,
 `agentAt` and `factsDecided` read as derived fields, never saved. Fix 8: the scope lock (a hidden idea is derived stage `hidden`).
+Fix (#638): the root `CHANGELOG.md` is exempt from the `lintFile` line limit.
 Not built: the test move into `test/<lane>/` (owner 02-12: it goes to the pin chore) and the pin chore that moves this repo's config to format 8.

@@ -15,7 +15,7 @@ function docsFiles(dir) {
 }
 
 test("every file under docs/ has no first-project word and no personal path", () => {
-  for (const file of docsFiles(path.join(ROOT, "docs"))) {
+  for (const file of docsFiles(path.join(ROOT, "docs")).filter((one) => !/\.(png|jpe?g|gif)$/i.test(one))) { // a picture is bytes, not text: a word can occur in them by chance (#857, spec-ready-1.png)
     const text = fs.readFileSync(file, "utf8");
     const name = path.relative(ROOT, file);
     assert.doesNotMatch(text, FIRST_PROJECT_WORDS, name);
@@ -33,7 +33,7 @@ const sentences = (text) => text.replace(/\n(?!\s*(?:\d+\.|[-*#|]|\n))\s*/g, " "
 test("light path: no building text tells an agent to run npm test or the full trickster check; the suite runs once at ship", () => {
   for (const file of BUILDING_TEXTS) {
     for (const sentence of sentences(read(file))) {
-      const at = sentence.search(/npm test|`trickster check(?! --light)/); // the builder runs its own `check --light` since #438
+      const at = sentence.search(/npm test|`trickster check(?! --light| --no-post| --all --no-post)/); // the builder runs its own `check --light` since #438; the card's own check since #863
       if (at >= 0) assert.match(sentence.slice(0, at), /\bnever\b/i, `${file}: ${sentence}`);
     }
   }
@@ -55,10 +55,6 @@ test("tiny route: the agent, skill and rule texts the spec cites name the tiny r
   assert.match(read("skills/orchestrate/notice.md"), /prGate\.router\.tinyMaxLines/, "small changes take the tiny route at card save");
   assert.match(read("agents/card-reviewer.md"), /Route: tiny \(at most <n> lines\)/, "the reviewer reads its limit from the brief line");
   assert.match(read("agents/card-reviewer.md"), /route up: normal: <m> lines/);
-});
-
-test("tiny route: no agent, skill or rule text names the light path", () => {
-  for (const file of AGENT_TEXTS()) assert.doesNotMatch(read(file), /light[- ]path|light card|--path light|prGate\.lightPath/i, file);
 });
 
 test("#286: no agent, skill or rule text hardcodes the tiny limit (\"50 changed lines\", \"over 50\", \"20 lines\")", () => {
@@ -109,11 +105,11 @@ test("security-reviewer: a finding that weakens a safety gate is must-fix", () =
   assert.match(flat("agents/security-reviewer.md"), /weakens a safety gate[^.]*must-fix/i);
 });
 
-test("security-reviewer: report shape points to agent-reports, 8 lines, verdict line last, no processes left", () => {
+test("security-reviewer: report shape points to agent-reports, 8 lines, the verdict command, no processes left", () => {
   const text = flat("agents/security-reviewer.md");
   assert.match(text, /rule `agent-reports`/);
   assert.match(text, /8 lines/);
-  assert.match(text, /verdict: (?:APPROVED\|CHANGES\|BLOCKED|…) sha=<full 40-character head sha>[^.]*last|last[^.]*verdict: [^.]*sha=<full 40-character head sha>/i);
+  assert.match(text, /trickster verdict <APPROVED\|CHANGES> --sha <full 40-character head sha/);
   assert.match(text, /Processes left: none/);
 });
 

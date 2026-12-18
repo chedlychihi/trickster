@@ -8,6 +8,7 @@ phase5b-ship files near the 300 s per-test limit. Away's skill text allows one h
 already gives Away 2 heavy slots (`scripts/lib/heavy-slot.js` `slotsOf` tests for `"Night"`, which `currentMode` never
 returns). This spec makes the lanes run before the reviews, narrows the re-reviews, aligns Away's text with its 2 slots
 (plus a train slot and a timeout wait) and makes the 5 slowest ship-lane files faster.
+Superseded (#715): Part 1's start rule, by [reviews-beside-check.md](reviews-beside-check.md).
 
 ## Owner decisions
 

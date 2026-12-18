@@ -1,4 +1,4 @@
-// Retro intake (#395, docs/specs/retro-intake.md): every problem of a session is one `retro` log entry on the story it
+// Retro intake (#395): every problem of a session is one `retro` log entry on the story it
 // happened on (the session's retro story when none), with its signal, subject, cause and evidence; the same signal and
 // subject on the same story while open add one to its count. The one writer is `recordProblems` (never throws: a
 // failure is one stderr line, the caller's exit code and output stay as they were); `close` is the retro's, run by the
@@ -11,7 +11,7 @@ const { readSession } = require("./handoffs");
 const { scanText } = require("../checks/secrets");
 
 const SIGNALS = ["red-check", "red-ship", "merge-gate", "merge-conflict", "forced-fact", "failed-command", "fact-line", "brief-refused",
-  "blocked-tool", "review-round", "round-cap", "correction"];
+  "blocked-tool", "review-round", "round-cap", "correction", "probe-missing"];
 const CLIP = 300;
 const HOOK_LOCK_MS = 2000;
 const TITLE = "[Retro] Session problems";

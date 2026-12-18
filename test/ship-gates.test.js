@@ -9,9 +9,12 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { gating, laneOf } = require("./helpers/merge-gate");
 const { until, log, read, put } = require("./helpers/ship");
+const { templateSet } = require("./helpers/project");
 const { approving } = require("./helpers/review-hook");
 
 const SLEEP = "setTimeout(() => {}, 500);\n"; // a literal delay: test-quality finding literal-delay
+const templates = templateSet(); // the draft case takes its copy from one build (#711)
+test.after(() => { try { templates.check(); } finally { templates.dispose(); } });
 const SPEC = "<!-- template: spec -->\n## Status\nx\n"; // a spec missing its template's sections: a doc-templates finding
 const onRemote = (p, branch) => spawnSync("git", ["--git-dir", p.remote, "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`], { windowsHide: true }).status === 0;
 const created = (p) => p.calls().filter((args) => args[0] === "pr" && args[1] === "create");
@@ -141,6 +144,14 @@ test("auto-ship: two APPROVEDs in a row start one ship; the second sees the firs
   await until(() => p.watch() && fs.existsSync(path.join(p.state, "runs.jsonl")) && log(p).some((row) => row.kind === "ship"));
 });
 
+test("auto-ship: a built story with an open draft PR is shipped, not skipped (#956)", (t) => {
+  const p = approving(t, { template: templates });
+  fs.writeFileSync(p.env.FAKE_GH_FILE, JSON.stringify([{ number: 1, state: "OPEN", isDraft: true, headRefName: "feature/x", isCrossRepository: false }]));
+  p.env.TRICKSTER_AUTO_SHIP_EXEC = path.join(p.dir, "no such node", "node.exe"); // reaching the spawn is the proof
+  assert.equal(p.approve().status, 0);
+  assert.match(p.notes().join("\n"), /could not start/i);
+});
+
 // ---------- #375 (docs/specs/switch-part-a.md, Spec values 2 and 5): the heavy slot of a ship
 
 /** a Light-mode project (one heavy slot) whose feature/x is story #3, a ship blocker: first in the planner's rank */
@@ -180,4 +191,17 @@ test("Light mode (guard): the check a ship runs uses the ship's heavy slot and t
   const run = p.run("ship", [...p.args, "--story", "3"]);
   assert.equal(run.status, 0, p.say(run));
   assert.equal(created(p).length, 1);
+});
+
+// #671 (docs/specs/merge-base-holes.md): --base never narrows the secret scan below the configured base
+test("ship --base <parent>: a secret in the parent branch's commit stops the ship, nothing pushed", { timeout: 180000 }, (t) => {
+  const p = gating(t);
+  p.commit("A/secret.txt", `token = "${"ghp_" + "a".repeat(30)}"\n`, "parent work");
+  p.git("push", "-q", "origin", "feature/x:parent");
+  p.commit("A/input.txt", "two");
+  const run = p.run("ship", [...p.args, "--base", "parent"]);
+  assert.notEqual(run.status, 0, p.say(run));
+  assert.match(p.say(run), /A\/secret\.txt/);
+  assert.equal(onRemote(p, "feature/x"), false, "nothing pushed");
+  assert.equal(created(p).length, 0);
 });

@@ -1,0 +1,1 @@
+The git hooks let a new project's first push through (#791): a push to the base branch passes while the URL git pushes to has no branch at all. Any other protected branch, an unreadable remote and every later push stay refused, so no `--no-verify` is needed.

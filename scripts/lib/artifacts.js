@@ -4,6 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { pidAlive } = require("./parent-watch");
+const { takeOverStale } = require("./stale-lock");
 
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
@@ -68,14 +69,16 @@ function readJson(file, fallback = null, { warn = (line) => process.stderr.write
 
 /** The lock's holder: { pid, stale } (an unreadable lock older than 2 s is stale: its writer died mid-write) */
 function lockHolder(lock, isAlive) {
+  let text; // what was read: takeOverStale checks the file it renames still holds it
   try {
-    const { pid } = JSON.parse(fs.readFileSync(lock, "utf8"));
-    return { pid, stale: !isAlive(pid) };
+    text = fs.readFileSync(lock, "utf8");
+    const { pid } = JSON.parse(text);
+    return { pid, stale: !isAlive(pid), text };
   } catch (error) {
     if (error.code === "ENOENT") return { pid: null, stale: false }; // released meanwhile: try again
     let age = 0;
     try { age = Date.now() - fs.statSync(lock).mtimeMs; } catch { /* released meanwhile: try again */ }
-    return { pid: "unknown", stale: age > 2000 };
+    return { pid: "unknown", stale: age > 2000, text };
   }
 }
 
@@ -103,7 +106,7 @@ function withLock(file, fn, { timeoutMs = 10000, everyMs = 50, pause = sleep, is
       if (error.code !== "EEXIST") throw error;
     }
     const holder = lockHolder(lock, isAlive);
-    if (holder.stale) { fs.rmSync(lock, { force: true }); continue; }
+    if (holder.stale) { takeOverStale(lock, holder.text, io); continue; }
     if (Date.now() >= deadline) throw new Error(`${file} is locked by pid ${holder.pid} (${lock})`);
     pause(everyMs);
   }
@@ -112,13 +115,23 @@ function withLock(file, fn, { timeoutMs = 10000, everyMs = 50, pause = sleep, is
 
 /** A file or folder copied, folder by folder. Never fs.cpSync: on Node 22 under Windows it silently left files out when
  * the target path had an 8.3 short name and accents (trickster issue #11). A link (a symlink, a junction) is refused:
- * copying what it points at would bring outside files in, and a loop would never end */
-function copyTree(from, to) {
-  const stat = fs.lstatSync(from);
+ * copying what it points at would bring outside files in, and a loop would never end. `skipGone`: what vanishes from
+ * `from` while it copies (ENOENT) is left out, never an error */
+function copyTree(from, to, { skipGone = false } = {}) {
+  const read = (fn) => { try { return fn(from); } catch (error) { if (skipGone && error.code === "ENOENT") return null; throw error; } };
+  const stat = read(fs.lstatSync);
+  if (!stat) return;
   if (stat.isSymbolicLink()) throw new Error(`refused to copy a link: ${from}`);
-  if (!stat.isDirectory()) return fs.copyFileSync(from, to);
+  if (!stat.isDirectory()) {
+    try { fs.copyFileSync(from, to); } catch (error) {
+      if (!skipGone || error.code !== "ENOENT" || fs.existsSync(from)) throw error; // still there: the target is what is missing
+    }
+    return;
+  }
+  const names = read(fs.readdirSync);
+  if (!names) return;
   fs.mkdirSync(to, { recursive: true });
-  for (const name of fs.readdirSync(from)) copyTree(path.join(from, name), path.join(to, name));
+  for (const name of names) copyTree(path.join(from, name), path.join(to, name), { skipGone });
 }
 
 const pauseAsync = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -226,5 +239,5 @@ async function acquireLane(name, { onWait = console.log, root = process.cwd(), w
   }
 }
 
-module.exports = { writeJson, writeText, readJson, setAside, withLock, lockHolder, copyTree,
-  acquireLane, tryMachineLock, lockFolder, pauseAsync };
+module.exports = { writeJson, writeText, readJson, setAside, withLock, lockHolder, takeOverStale, copyTree,
+  acquireLane, tryMachineLock, removeLock, lockFolder, pauseAsync, sleep };

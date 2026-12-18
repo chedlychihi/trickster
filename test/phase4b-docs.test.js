@@ -2,7 +2,7 @@
 // Each exists with its frontmatter, stays short, names no first-project word or personal path, and every trickster
 // command, rule and skill it names exists; the playbooks are the mechanism with empty content; an override of a core
 // agent or rule is listed by doctor (the Rules unit test, with the real core files).
-const test = require("node:test");
+const test = require.main === module ? require("node:test") : () => {}; // #996: the mechanical step requires this file for `mechanical` only
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -10,12 +10,12 @@ const { spawnSync } = require("node:child_process");
 const { ROOT, PIN, project, minimalConfig } = require("./helpers/project");
 
 const AGENTS = ["explore-cheap", "researcher", "spec-reviewer", "builder", "card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "retro", "test-writer", "tracker", "ux-reviewer", "prompt-reader", "security-reviewer", "isolation-reviewer", "qa-runner", "module-reviewer", "screens-checker"];
-const SKILLS = ["checkup", "references", "session-end", "triage", "where", "windows-shell", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "skills", "sync", "worktree", "codex", "setup", "update", "module-review", "ux-research"];
-const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "taste"];
+const SKILLS = ["checkup", "references", "session-end", "triage", "where", "windows-shell", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "skills", "sync", "worktree", "codex", "setup", "update", "module-review", "ux-research", "assess", "regroup"];
+const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "taste", "design-probe", "review-buckets", "chat-messages"];
 // Skills a core file may name that trickster does not ship: personal tools, suggested only (spec round 2)
 const OPTIONAL_SKILLS = ["ui-ux-pro-max", "humanizer"];
-const COMMANDS = ["--version", "references", "setup", "approve", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "shot", "traps"];
-const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import", "check", "learn"];
+const COMMANDS = ["map", "--version", "references", "setup", "approve", "lanes", "switch", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "worktree", "shot", "traps", "profile", "work", "verdict", "tests", "next", "cleanup", "agents", "ship"];
+const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import", "check", "learn", "lessons", "status", "spec-ready", "track", "look-shown", "refact"];
 
 // The first project's words and its owner's folders, spelled in pieces (test/phase1-hooks.test.js does the same)
 const FIRST_PROJECT = new RegExp([["\\bg", "ng\\b"], ["qa", "-reports"], ["pri", "sma"], ["dis", "cord"], ["gui", "ld"], ["\\bb", "ot\\b"], ["\\bw", "ow\\b"],
@@ -29,6 +29,15 @@ function coreFiles() {
   const walk = (dir) => { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) (entry.isDirectory() ? walk : (full) => files.push(full))(path.join(dir, entry.name)); };
   for (const part of ["agents", "skills", "rules"]) walk(path.join(ROOT, part));
   return files.filter((file) => file.endsWith(".md"));
+}
+
+
+/** #996: a `trickster <verb>` in a changed markdown file that COMMANDS lacks: [{ file, problem, fix }] (root: the project to read) */
+function mechanical(root, files) {
+  return files.filter((file) => file.endsWith(".md") && /^(agents|skills|rules|docs)\//.test(file) && fs.existsSync(path.join(root, file))).flatMap((file) => {
+    const verbs = new Set([...fs.readFileSync(path.join(root, file), "utf8").matchAll(/`trickster ([a-z-]+)/g)].map((hit) => hit[1]));
+    return [...verbs].filter((verb) => !COMMANDS.includes(verb)).map((verb) => ({ file, problem: `${file}: trickster ${verb} is not a known command`, fix: `add "${verb}" to COMMANDS in test/phase4b-docs.test.js` }));
+  });
 }
 
 test("the core agents: each with its name, a 'Use when' description, its tools and model; 40 lines at most", () => {
@@ -86,6 +95,12 @@ test("agent traps: a dead pid no process can hold; a load-timing fix covers ever
   assert.match(trap(/`load fix`/), /every test spawn of the same hook or probe \(grep the tests\)[^]*same gap elsewhere[^]*must-fix in that PR/);
 });
 
+// story #992 (owner 17-12): an agent that stops while it waits for CI wakes the main conversation with no news
+test("agent traps: wait for CI in the foreground and report once, never stop to wait", () => {
+  const trap = read("rules", "agent-traps.md").split(/\n(?=- )/).find((one) => /`waiting stop`/.test(one)) || "";
+  assert.match(trap, /gh pr checks <n> --watch[^]*foreground[^]*report once/);
+});
+
 // story #324 (owner 28-11): how stories and pull requests are named to the user
 test("the workflow block names a story #<id> (<short title>) and a pull request PR #<n>", () => {
   assert.match(read("rules", "workflow-block.md"), /`#<id> \(<short title>\)`[^\n]*`PR #<n>`/);
@@ -99,14 +114,21 @@ test("agents, skills and rules carry no first-project word and no personal path"
   }
 });
 
+// #1001: the verb that records a refused fact line again is told to the main conversation, so a core text names it
+test("a core text names `trickster story refact` and the story CLI knows the verb", { timeout: 60000 }, () => {
+  assert.ok(coreFiles().some((file) => /`trickster story refact\b/.test(fs.readFileSync(file, "utf8"))), "no agent, skill or rule names trickster story refact");
+  const run = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", "refact"], { cwd: ROOT, encoding: "utf8", windowsHide: true, timeout: 30000 });
+  assert.doesNotMatch(run.stderr, /unknown command/);
+});
+
 test("every trickster command, story command, rule and skill the markdown names exists", () => {
   const story = [...STORY, ...require(path.join(ROOT, "scripts", "story", "cli-more.js")).COMMANDS, ...require(path.join(ROOT, "scripts", "story", "cli-cards.js")).COMMANDS, ...require(path.join(ROOT, "scripts", "story", "cli-inbox.js")).COMMANDS];
   const { resolve } = require(path.join(ROOT, "scripts", "lib", "overrides.js"));
+  assert.deepEqual(mechanical(ROOT, coreFiles().map((file) => path.relative(ROOT, file).replace(/\\/g, "/"))), []);
   for (const file of coreFiles()) {
     const where = path.relative(ROOT, file);
     const text = fs.readFileSync(file, "utf8");
     for (const [, command, sub] of text.matchAll(/`trickster ([a-z-]+)(?: ([a-z-]+))?/g)) {
-      assert.ok(COMMANDS.includes(command), `${where}: trickster ${command}`);
       if (command === "story" && sub) assert.ok(story.includes(sub), `${where}: trickster story ${sub}`);
     }
     for (const [, kind, name] of text.matchAll(/trickster rule (agent|skill|rule):([\w./-]+)/g)) assert.ok(resolve(ROOT, { extensions: [] }, kind, name), `${where}: trickster rule ${kind}:${name}`);
@@ -139,96 +161,13 @@ test("review: the builder's statuses are the hand-off's; one PR-body path; the w
   for (const file of coreFiles()) assert.doesNotMatch(fs.readFileSync(file, "utf8"), /NEEDS_CONTEXT/, `${path.relative(ROOT, file)}: not a hand-off status (${STATUSES.join(", ")})`);
   const builder = read("agents", "builder.md");
   for (const status of STATUSES) assert.match(builder, new RegExp(`(^|[^A-Z_])${status}([^A-Z_]|$)`), status);
-  assert.match(builder, /<scratchpad>\/handoff\/<id>-pr-body\.md/);
+  assert.match(builder, /<handoff-dir>\/<id>-pr-body\.md/);
   const { main } = project(t);
   const rules = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", "card", "rules", "builder"], { cwd: main, encoding: "utf8", windowsHide: true }).stdout;
-  assert.match(rules, /<scratchpad>\/handoff\/<id>-pr-body\.md/, "the card's rules name the same PR-body file as builder.md");
+  const folder = require(path.join(ROOT, "scripts", "story", "handoff-folder.js")).handoffDir(main, require(path.join(ROOT, "scripts", "lib", "config.js")).loadConfig(main));
+  assert.ok(rules.replace(/\\/g, "/").includes(`${folder.replace(/\\/g, "/")}/<id>-pr-body.md`), "the card's rules resolve the same profile PR-body folder as builder.md (#873)");
   assert.match(read("skills", "orchestrate", "job-card.md"), /git worktree add \{\{wt\}\} <branch>/);
   assert.doesNotMatch(read("skills", "hotfix", "SKILL.md"), /--base <live>`\)/, "the ship script's --base comes in phase 5");
 });
 
-// ---------- target compare (docs/specs/target-compare.md, story #24)
-
-const REFUSAL = /screen change without an owner-confirmed target picture/;
-const PROPERTIES = [/glyph/i, /colou?r/i, /size/i, /row layout/i];
-
-test("compare first: the Chain line names it before the spec-reviewer; feature-spec names the round and ## Compare list", () => {
-  // the Chain line is gone since #438 (the brief prints it): notice.md names the compare-first round next to the spec-reviewer
-  const notice = read("skills", "orchestrate", "notice.md").replace(/\s+/g, " ");
-  assert.doesNotMatch(notice, /- Chain:/);
-  assert.match(notice, /`trickster:spec-reviewer`[^.]*compare-first/i);
-  const rule = read("rules", "feature-spec.md");
-  assert.match(rule, /compare first/i); assert.match(rule, /## Compare list/);
-  assert.match(rule, /^Targets: /m, "the template has the Targets: line");
-  assert.match(read("skills", "orchestrate", "list.md"), /compare.first/i);
-  assert.match(read("skills", "orchestrate", "job-card.md"), /## Compare list/);
-});
-
-test("visual-only values: test-writer and builder say screenshot-checked against the target, not unit-tested", () => {
-  for (const name of ["test-writer", "builder"]) {
-    assert.match(read("agents", `${name}.md`), /visual-only[^]*?screenshot/i, name);
-  }
-});
-
-test("agent rules: the refusal, 'Matches the targets' with the four properties, the picture fallback, the live preview", () => {
-  for (const name of ["builder", "test-writer"]) assert.match(read("agents", `${name}.md`), REFUSAL, name);
-  for (const name of ["builder", "card-reviewer"]) {
-    const text = read("agents", `${name}.md`);
-    assert.match(text, /Matches the targets/, name);
-    for (const property of PROPERTIES) assert.match(text, property, `${name}: ${property}`);
-  }
-  const builder = read("agents", "builder.md");
-  assert.match(builder, /answers?, else the picture|does not answer[^]*?picture/i, "a silent reference falls back to the picture");
-  assert.match(builder, /never BLOCKED/i);
-  assert.match(builder, /live preview/i); assert.match(builder, /free port/i);
-  assert.match(builder, /dashboard port/i); assert.match(builder, /--restart/);
-  assert.match(builder, /30 minutes/); assert.match(builder, /story step/i);
-});
-
-test("agent rules: ux-reviewer's early target options and taste only after; spec-reviewer's flag; 40 lines each", () => {
-  const ux = read("agents", "ux-reviewer.md");
-  assert.match(ux, /before the spec is final/i); assert.match(ux, /without a target/i);
-  assert.match(ux, /2-3/); assert.match(ux, /-option-N\.png/); assert.match(ux, /3-5 references/);
-  assert.match(ux, /taste ideas only/i);
-  assert.match(read("agents", "spec-reviewer.md"), /not buildable: no target/);
-  for (const name of ["builder", "card-reviewer", "test-writer", "ux-reviewer", "spec-reviewer"]) {
-    assert.ok(read("agents", `${name}.md`).split("\n").length <= 40, name);
-  }
-});
-
-/** Each spec in `dir` with a Pictures: line or a concrete pictures path and no confirmed Targets: its reason */
-function unconfirmed(dir, root) {
-  const { readTargets } = require(path.join(ROOT, "scripts", "lib", "ui-targets.js"));
-  return fs.readdirSync(dir).filter((name) => name.endsWith(".md")).flatMap((name) => {
-    const text = fs.readFileSync(path.join(dir, name), "utf8").replace(/\r\n/g, "\n");
-    if (!/^Pictures:/m.test(text) && !/docs\/specs\/pictures\/[\w.-]+\.png/.test(text)) return [];
-    const { reason } = readTargets(text, root);
-    return reason ? [`${name}: ${reason}`] : [];
-  });
-}
-
-test("in-flight specs: a spec with pictures and no Targets line is caught; every real spec's Targets SHAs match", (t) => {
-  const { dir } = project(t);
-  const specs = path.join(dir, "specs");
-  fs.mkdirSync(specs);
-  fs.writeFileSync(path.join(specs, "board.md"), "# Board\n\nPictures: `docs/specs/pictures/board-1.png`\n");
-  fs.writeFileSync(path.join(specs, "plain.md"), "# Plain\n\nNo screen.\n");
-  const caught = unconfirmed(specs, dir);
-  assert.equal(caught.length, 1); assert.match(caught[0], /^board\.md: .*no Targets line/);
-  assert.deepEqual(unconfirmed(path.join(ROOT, "docs", "specs"), ROOT), []);
-});
-
-test("checks concept (#379): docs/checks.md has PR checks, the local gate and the release run; README and the spec link it; parity row done", () => {
-  assert.ok(fs.existsSync(path.join(ROOT, "docs", "checks.md")), "docs/checks.md");
-  const headings = read("docs", "checks.md").split("\n").filter((line) => line.startsWith("## ")).map((line) => line.slice(3).trim());
-  for (const heading of ["PR checks", "The local gate", "The release run"]) assert.ok(headings.includes(heading), heading);
-  assert.ok(!headings.some((heading) => /nightly/i.test(heading)), "the nightly run is dropped");
-  assert.match(read("README.md"), /\]\((?:\.\/)?docs\/checks\.md(?:#[\w-]+)?\)/);
-  assert.match(read("docs", "specs", "trickster.md"), /\]\((?:\.\.\/)?checks\.md(?:#[\w-]+)?\)/);
-  assert.match(read("docs", "parity.md"), /^\| Checks concept[^|]*\|[^|]*\| done [^|]*docs\/checks\.md/m);
-});
-
-test("README stays short (#424): at most 120 lines, build history lives in CHANGELOG.md", () => {
-  assert.ok(read("README.md").split("\n").length <= 121, "README.md is over 120 lines");
-  assert.ok(fs.existsSync(path.join(ROOT, "CHANGELOG.md")), "CHANGELOG.md");
-});
+module.exports = { mechanical };

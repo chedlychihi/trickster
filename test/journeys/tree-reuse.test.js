@@ -4,6 +4,7 @@
 // in a real git project in a temp folder (spaces, non-ASCII letters), lanes A and B approved.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
 const { fixture, seed, check, count, put } = require("../helpers/lanes");
 const { gitIn } = require("../helpers/project");
 
@@ -41,7 +42,9 @@ test("an amended commit with the same tree reuses the green, runs no lane, and g
 test("a rebase that keeps the tree reuses the green the same way", T, (t) => {
   const p = greened(t);
   const before = head(p);
-  gitIn(p.wt, "rebase", "--force-rebase", "-q", "main");
+  // a later committer date: in the commit's own second, git rebuilds the very same commit (a fast runner, #452)
+  const later = { ...process.env, GIT_COMMITTER_DATE: new Date(Date.now() + 60000).toISOString() };
+  execFileSync("git", ["-c", "core.autocrlf=false", "rebase", "--force-rebase", "-q", "main"], { cwd: p.wt, env: later, windowsHide: true, stdio: "pipe" });
   assert.notEqual(head(p), before, "the rebase made a new commit");
   const done = check(p, ["--light"]);
   assert.equal(done.status, 0, said(done));

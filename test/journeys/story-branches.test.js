@@ -12,6 +12,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { storyProject } = require("../helpers/story-mgmt");
 const { ROOT, gitIn, bareRemote } = require("../helpers/project");
+const { commitSpec } = require("../helpers/probe-spec");
 
 const T = { timeout: 120000 };
 const FAKE_GH = path.join(ROOT, "test", "helpers", "fake-gh.js");
@@ -30,6 +31,7 @@ function setup(t, { kind = "chore", size = "M" } = {}) {
   p.git("remote", "set-url", "origin", "https://github.com/acme/shop.git");
   p.ok("clone", "a");
   p.ok("add", "Redesign cart", "--kind", kind, "--size", size);
+  if (kind === "feature") commitSpec(p, 1, { branch: "feature/x" }); // the fact below names feature/x: a feature card needs its spec there (#675)
   if (kind === "feature") p.ok("fact", "1", "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch: "feature/x", commit: "abc1234", failing: 2 }));
   const card = path.join(p.dir, "card.md");
   fs.writeFileSync(card, CARD);

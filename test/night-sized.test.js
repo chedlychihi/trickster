@@ -12,7 +12,7 @@ const { ROOT, project, minimalConfig, saveCopy } = require("./helpers/project");
 const { SECTIONS } = require("../scripts/story/cards");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
-const card = (items) => SECTIONS.map((name) => `## ${name}\n${name === "Build" ? Array.from({ length: items }, (_, at) => `- build item ${at + 1}`).join("\n") : `Job ${name}`}`).join("\n\n");
+const card = (items) => SECTIONS.map((name) => `## ${name}\n${name === "Build" ? Array.from({ length: items }, (_, at) => `- build item ${at + 1}`).join("\n") : name === "Files" ? "- `src/night.js`" : `Job ${name}`}`).join("\n\n");
 
 /** a project with chore stories #1 (the card's) and #2 (specced, never carded): both are in the Away plan before any card */
 function setup(t) {

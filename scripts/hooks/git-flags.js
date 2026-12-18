@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// PreToolUse (Bash / PowerShell): refuse hook skips, gh's own PR merge and approvals-file writes, never message or file contents.
+// PreToolUse (Bash / PowerShell): refuse hook skips, gh's own PR merge and trust-file writes, never message or file contents.
 // parse keeps quoted words and shell commands apart; its opt-in redirect tokens retain the operator's meaning.
-// #391 redesign (docs/specs/git-flags-nested.md): a guarded command reached through a runner is refused, never unwrapped
+// #391 redesign: a guarded command reached through a runner is refused, never unwrapped
 // (git-flags-nest.js); substitution bodies get the plain checks level by level; one time budget, over it refuses.
 // Exit 2 blocks with the flag or target on stderr; unreadable input passes, like the other plugin hooks.
 const START = performance.now(); // #391: the check's time budget counts from here, the first statement
 const fs = require("node:fs");
 const { parse } = require("./shell-traps");
-const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, approvals, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget } = require("./git-flags-parse");
+const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget, coreConfig } = require("./git-flags-parse");
 const { ENCODED, nesting } = require("./git-flags-nest");
 const { REF_WRITE, ghRefWrite, storyPush } = require("./story-refs");
 clock.start = START;
@@ -26,6 +26,7 @@ const configEnv = (text) => /^(?:\$env:)?(GIT_CONFIG_PARAMETERS|GIT_CONFIG_COUNT
 const OPTIONAL = new Set(["untracked-files", "gpg-sign"]);
 const STASH = "git stash";
 const ESCAPED = "escaped";
+const CORE_CONFIG = "git config core";
 const output = (arg) => arg.split("=")[0] === OUTPUT;
 function setup(name, args) {
   if (/^trickster(?:\.cmd|\.ps1)?$/.test(name)) return args[0] === "setup";
@@ -55,7 +56,7 @@ function gitFlag(args) {
   }
   const sub = args[at++];
   if (/[\\`]/.test(sub || "")) return ESCAPED; // #391: odd input is refused, not guessed
-  if (sub === "config") return args.slice(at).some(hooksPath) ? "core.hooksPath" : null;
+  if (sub === "config") return args.slice(at).some(hooksPath) ? "core.hooksPath" : coreConfig(args.slice(at)) ? CORE_CONFIG : null;
   if (sub === "stash") return STASH; // every form: the stash list is shared by every worktree
   // any position, `--` included: with --no-index, `-G --` takes `--` as its value and later words are options again
   if (args.slice(at).some(output)) return OUTPUT;
@@ -117,7 +118,7 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
       const word = item.words[i];
       if (word.redirect) {
         const target = item.words[++i]?.text;
-        if (approvals(target)) return target;
+        if (trustFile(target)) return target;
       } else if (word.text !== "{" && word.text !== "}") words.push(word.text); // a script block's braces
     }
     if (words[0]?.startsWith("{")) words[0] = words[0].slice(1); // glued braces: `{gh pr merge 1}`
@@ -174,8 +175,10 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
 }
 
 const MESSAGES = {
+  "core.hooksPath": "Blocked: core.hooksPath skips git hooks: use the normal git hooks. To check that the git hooks run, run `trickster doctor --setup`.",
+  [CORE_CONFIG]: "Blocked: removing or renaming git's core section, or editing the config file, can switch the git hooks off: set one key with `git config <name> <value>`.",
   [REF_WRITE]: "Blocked: story branch refs and merges change only through trickster's merge gate; write the endpoint and GraphQL query as plain text.",
-  [TOO_COMPLEX]: "git-flags: command too complex to check; split it",
+  [TOO_COMPLEX]: "git-flags: command too complex to check within its time budget; run each git command as its own call",
   [ENCODED]: "git-flags: -EncodedCommand can't be checked; run the command as plain text",
   [UNCLEAR]: "git-flags: a wrapper option that is abbreviated or clustered can't be checked and may hide a flag that skips git hooks; write it in full",
   [ESCAPED]: "Blocked: a git subcommand or commit/push/merge flag written with an escape (\\ or `) cannot be checked and may hide one that skips git hooks: write it plainly.",
@@ -186,8 +189,17 @@ const MESSAGES = {
 };
 function message(reason) {
   if (reason.failed) return `git-flags: the check failed (${reason.failed}); split the command`;
-  if (reason.word) return `git-flags: ${reason.word} reached through ${reason.runner} can't be checked; run it as a plain command: ${reason.plain || reason.word} …`;
-  return MESSAGES[reason] || `Blocked: ${reason} skips git hooks or writes the approvals file. Use the normal git hooks and the chat approval step.`;
+  if (reason.word) return `git-flags: ${reason.word} reached through ${reason.runner} can't be checked; run it as a plain command: ${reason.plain || reason.word} …. If it is only text, write it with the Write or Edit tool, not through the shell.`;
+  return MESSAGES[reason] || `Blocked: ${reason} skips git hooks or writes a trust file. Use the normal git hooks and Claude Code's Allow prompt.`;
+}
+
+/** A saved rule never includes the nested command, a target path, or a parser exception's text. */
+function savedRule(reason) {
+  if (reason.failed) return "git-flags check failed; split the command";
+  if (reason.word) return "a guarded command reached through a runner cannot be checked; run it as a plain command";
+  if (MESSAGES[reason]) return MESSAGES[reason];
+  return ["--no-verify", "-n", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT"].includes(reason)
+    ? `${reason} skips git hooks; use the normal git hooks` : "trust-file writes require Claude Code's Allow prompt";
 }
 
 /** The first refusal of the line's readings: the nesting rule first, then the plain checks on the line and on each
@@ -225,7 +237,7 @@ function gate(input) {
   const kept = raw.replace(/\r(?!\n)/g, "\u0001").replace(blanks, "\u0001");
   const readings = shells.flatMap((powershell) => (powershell ? [spaced] : [kept, spaced]).map((command) => [command, powershell]));
   const reason = check(readings, agent);
-  return reason ? { code: 2, message: `${message(reason)}\n` } : { code: 0 };
+  return reason ? { code: 2, message: `${message(reason)}\n`, rule: savedRule(reason) } : { code: 0 };
 }
 
 function main() {

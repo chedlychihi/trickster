@@ -6,7 +6,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { readJson, writeJson, withLock } = require("../lib/artifacts");
+const { readJson, writeJson } = require("../lib/artifacts");
 const { iso } = require("./text");
 
 const STATUSES = ["DONE", "DONE_WITH_CONCERNS", "BLOCKED"];
@@ -72,18 +72,13 @@ function saveSession(stateDir, text, { now = Date.now(), changes = [] } = {}) {
 
 const readSession = (stateDir) => readJson(path.join(folderOf(stateDir), "session.json"), null);
 
-/**
- * The checkpoint (a hook's hand-off, docs/specs/session-checkpoint.md) saved into session.json's own `checkpoint` field,
- * replacing the last one; the person's text and history stay. Under the file's lock; a file that does not parse throws
- * (it is left as it is, never set aside by a hook)
- */
-function saveCheckpoint(stateDir, checkpoint) {
-  const file = path.join(folderOf(stateDir), "session.json");
-  return withLock(file, () => {
-    let before = {};
-    try { before = JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, "")); } catch (error) { if (error.code !== "ENOENT") throw error; }
-    writeJson(file, { ...before, checkpoint });
-  });
+/** Generated when printed, from the clone's own stories; session.json never holds a snapshot of the notes. */
+function punchText(list) {
+  const Notes = require("./list-notes"), counts = new Map();
+  const notes = list.items.filter(Notes.isPunch).flatMap(Notes.openNotes);
+  for (const note of notes) for (const file of new Set(note.files.length ? note.files : ["(no file)"])) counts.set(file, (counts.get(file) || 0) + 1);
+  const clean = (text) => text.replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, "");
+  return [`Open punch-list notes: ${notes.length}`, ...[...counts].sort(([a], [b]) => a.localeCompare(b)).map(([file, n]) => `  ${clean(file)}: ${n}`)].join("\n");
 }
 
-module.exports = { STATUSES, problemsOf, writeHandoff, readHandoff, saveSession, readSession, saveCheckpoint };
+module.exports = { STATUSES, problemsOf, writeHandoff, readHandoff, saveSession, readSession, punchText };

@@ -22,8 +22,8 @@ done (a feature's PR waits for that; fixes, chores and docs ship at once). Follo
 4. The PR body in the project's template (skill `pr-format`), with the Test plan's results.
 5. Push and open the PR with trickster ship (it records the PR's fact; never `story fact`); check the PR's state before
    every later push.
-6. Merge only your own green PR, and only when this clone's `git config --get trickster.autoMerge` prints `true`;
-   otherwise report it ready to merge.
+6. Merge only your own green PR, with `trickster merge <pr> --auto` (it refuses unless the owner's autoMerge switch is on, and
+   a risky PR by day: report "ready, waits for you"); a plain `trickster merge <pr>` only on the owner's yes.
 
 Hand-off and processes: rule `agent-reports`.
 

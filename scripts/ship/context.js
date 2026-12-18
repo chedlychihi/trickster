@@ -2,12 +2,15 @@
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { loadConfig, parseConfig, CONFIG_FILE } = require("../lib/config");
-const { stateDir, trustDir } = require("../lib/main-checkout");
+const { stateDir, trustDir, mainCheckout } = require("../lib/main-checkout");
 
-function git(root, ...args) {
+/** git with an optional bound in ms, or a function giving it per call (#715: a hook's reads are cut); none: unbounded */
+const gitWith = (timeout) => (root, ...args) => {
+  const ms = typeof timeout === "function" ? timeout() : timeout;
   return execFileSync("git", args, { cwd: root, encoding: "utf8", shell: false, windowsHide: true,
-    maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).trimEnd();
-}
+    maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], ...(ms ? { timeout: ms } : {}) }).trimEnd();
+};
+const git = gitWith();
 const source = (root) => ({ sha: git(root, "rev-parse", "HEAD"), dirty: git(root, "status", "--porcelain", "--untracked-files=all") });
 
 // GitHub's owner/repo of a remote URL: https://host/o/r(.git), git@host:o/r(.git), ssh://git@host(:port)/o/r(.git)
@@ -46,10 +49,12 @@ function template(root, config) {
 /**
  * The merge gate's authority: the config and PR template of origin/<base>, fetched now. The checkout merge runs in
  * may be the PR's own branch, which could weaken its gate (status, testsFirst, lookStep, template).
+ * { fetch: false } reads the ref already fetched (a stale base is fine for a route flag; a hook never fetches), { timeout } bounds each read.
  */
-function baseGate(root, base) {
+function baseGate(root, base, { fetch = true, timeout } = {}) {
+  const git = gitWith(timeout);
   try { git(root, "check-ref-format", "--branch", base); } catch { throw new Error(`invalid base branch: ${base}`); }
-  try { git(root, "fetch", "--quiet", "origin", `refs/heads/${base}:refs/remotes/origin/${base}`); } catch { throw new Error(`could not fetch origin/${base}; the merge gate reads the base's config`); }
+  if (fetch) try { git(root, "fetch", "--quiet", "origin", `refs/heads/${base}:refs/remotes/origin/${base}`); } catch { throw new Error(`could not fetch origin/${base}; the merge gate reads the base's config`); }
   const show = (file) => {
     try { return git(root, "show", `refs/remotes/origin/${base}:${file}`); } catch { return null; }
   };
@@ -59,4 +64,14 @@ function baseGate(root, base) {
   return { config, template: show(config.prGate.prTemplate.replace(/\\/g, "/").replace(/^\.\//, "")) };
 }
 
-module.exports = { git, source, context, template, baseGate, repoOf, requireRepo };
+/**
+ * The base and live names merge, the train and ship's secret scan trust (#671): origin's config of the base the main
+ * checkout names, never this checkout's and never a PR's base. Throws saying why when unreadable.
+ */
+function trustedBranches(root, options) {
+  const main = mainCheckout(root), local = main && loadConfig(main);
+  if (!local) throw new Error(`no ${CONFIG_FILE} in the main checkout: the base and live branch cannot be read`);
+  return baseGate(root, local.branches.base, options).config.branches;
+}
+
+module.exports = { git, gitWith, source, context, template, baseGate, trustedBranches, repoOf, originRepo, requireRepo };

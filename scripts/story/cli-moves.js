@@ -1,4 +1,4 @@
-// `story restore [<copy>]` (docs/specs/switch-part-b.md Spec values 1-3): puts a checked copy of the list back, keeps the
+// `story restore [<copy>]` (Spec values 1-3): puts a checked copy of the list back, keeps the
 // stories the copy lacks unless a removed or merged-into fact names them, and reconciles it with the facts (facts.jsonl never
 // replaced); refused for a subagent (TRICKSTER_AGENT or the call log, call-log.js). The move log went with the stored stage
 // (workflow-simplify-part2.md Fix 7). Tests: test/story-list-safety.test.js, test/story-list-safety-fixes.test.js.
@@ -29,6 +29,12 @@ function run(command, rest, { store, env, out, err, local, caller }) {
       out(copies.length ? copies.map(({ name, entry }) => `${name}${entry ? `  ${entry.stories ?? "?"} stories, ${entry.facts} facts` : "  (no manifest line)"}`).join("\n") : "No copies of the story list yet");
       return 0;
     }
+    if (rest[0] === "--seen") {
+      const seen = Copies.markSeen(store);
+      if (seen.error) return fail(seen.error);
+      out("Kept: the list as it is now");
+      return 0;
+    }
     const checked = Copies.checkCopy(store.dir, rest[0], S.FORMAT);
     if (checked.error) return fail(checked.error);
     // the change takes a copy of the current list first (store.js); the restored list is then reconciled with the facts
@@ -36,6 +42,8 @@ function run(command, rest, { store, env, out, err, local, caller }) {
     if (done.error) return fail(done.error);
     const reconciled = store.reconcile();
     if (reconciled.error) return fail(`Restored ${rest[0]}, not reconciled: ${reconciled.error}`);
+    const seen = Copies.markSeen(store);
+    if (seen.error) return fail(`Restored ${rest[0]}, not marked seen: ${seen.error}`);
     out(`Restored ${rest[0]}: ${done.list.items.length} stories, reconciled with the facts`);
     if (done.kept.length) out(`Kept, not in the copy: ${done.kept.map((item) => `#${item.id} ${item.title}`).join(", ")}`);
     return 0;

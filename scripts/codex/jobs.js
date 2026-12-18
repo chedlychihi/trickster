@@ -49,16 +49,19 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   if (!config.enabled) return { off: true };
   // Away's time ran out (switch part D, value 3): no new Codex job until the owner is back; the read records an unnoticed end
   currentMode(root, store.config);
-  if (require("../lib/workflow-mode").awayEndedAt(root)) throw new Error("Away's time is up: nothing new starts until the owner is back (their next message clears this)");
+  if (require("../lib/workflow-mode").awayEndedAt(root, Date.now(), { lapse: false })) throw new Error("Away's time is up: nothing new starts until the owner is back (their next message clears this)");
   const timeoutMinutes = flag ?? config.timeoutMinutes; // the --timeout-minutes flag, else config codex.timeoutMinutes, else 45
   if (!(timeoutMinutes > 0 && timeoutMinutes <= 1440)) throw new Error("timeout-minutes must be greater than 0 and at most 1440");
   const card = Cards.readCard(store.dir, item.id);
   if (!card || card.for === "builder" || !Cards.check(card.text, store.config).ok) throw new Error("A complete Codex or either job card is required");
-  const gate = Cards.gateRefusal(store, item, { for: "codex" });
+  const gate = Cards.gateRefusal(store, item, { for: "codex" }) || Cards.batchRefusal(store, item);
   if (gate) throw new Error(gate);
+  const never = require("./kinds").refusal(item.id, card.text, store.config, root);
+  if (never) throw new Error(never);
   const launch = executable(config.bin);
   const source = require("../lib/main-checkout").mainCheckout(root);
   const baseRoot = outside(source, config.worktreeRoot);
+  const rules = Cards.rules("codex", { root, config: store.config }); // before the job is saved: a refusal leaves no running job
   const lock = acquireCoordinator(path.join(store.dir, "codex.lock"));
   let job;
   // The lock covers choosing and saving the job only: a second run then sees it running and is refused
@@ -88,14 +91,13 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
     job = { id: item.id, branch, base, worktree, report, gitPrint: gitPrint(worktree), runnerPid: process.pid, state: "running", startedAt: new Date().toISOString() };
     saveJob(store, job); record(store, job, "codex-started");
   } finally { lock(); }
-  const rules = Cards.rules("codex", { root, config: store.config });
   const mode = currentMode(root, store.config); // read once, at job start
-  const slot = await acquireHeavy({ mode, job: "codex-run", story: item.id, heavySlots: store.config.heavySlots });
+  const slot = await acquireHeavy({ mode, job: "codex-run", story: item.id, heavySlots: store.config.heavySlots, root });
   let result;
   try {
     result = await require("../lanes/runner").attempt(job.worktree, { executable: launch.executable,
       args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text}\n\n${rules}\n`, timeoutMinutes,
-      lowerPriority: mode === "Away" && store.config.modes.awayPriority === "below-normal" },
+      lowerPriority: require("../lib/workflow-mode").profileOf(root, store.config).priority === "low" },
     { ...require("../lanes/environment").scrubEnvironment(env), TRICKSTER_HEAVY_HELD: String(process.pid) }); // its agent's check takes no second slot
   } finally { await slot.release(); }
   let reason = result.reason || result.error || (result.code !== 0 ? `exit ${result.code}` : !fs.existsSync(job.report) ? "no report" : null);

@@ -1,38 +1,38 @@
-// The dashboard's web server (spec "Who can do what", "Screens"): plain Node http on 127.0.0.1 only (no auth: local
-// only). Every request must name this server as its Host (127.0.0.1:<port> or localhost:<port>: a website cannot reach
-// it through DNS rebinding), a request from another page's Origin is refused, and every POST carries the token made at
-// this start (x-trickster-token) with a JSON body. 403 for each. The POSTs only add or move stories: no route approves a
-// command or changes an approval (those are typed in the user's own terminal). Pages are drawn here from the state
-// (data.js) and the page registry: the core pages and the project's extension pages. Tests: test/phase6-dashboard.test.js.
+// Loopback dashboard server. Enforce Host and Origin on every request and the clone key on every keyed write.
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { loadConfig, withDefaults } = require("../lib/config");
-const { ghAsync } = require("../lib/gh");
-const { mainCheckout } = require("../lib/main-checkout");
-const { addStory } = require("../story/stories");
+const { mainCheckout, stateDir } = require("../lib/main-checkout");
+const { logTo } = require("./crash-log");
+const { idea } = require("../story/inbox");
 const { typedSet } = require("../story/typed-set");
 const { openStore } = require("../story/store");
+const { ensureKey, writeKey, proofOf, same, createCodes, fresh, SHAPE } = require("./key");
 const { esc } = require("./html");
 const { loadRegistry } = require("./registry");
-const { readState, versionOf } = require("./data");
-const { shell, SHEETS } = require("./shell");
+const { readState } = require("./data");
+const { GAP_MS, createStateCache, versionIn } = require("./state-cache");
+const { newPage } = require("./new/page");
+const { boardExtras } = require("./new/state");
 const { createParts } = require("./parts");
 const { createEvents } = require("./events");
 const { action } = require("./actions");
 const { createPrs } = require("./prs");
 const { panelAction, bodyCap, pictureFile } = require("./actions-panel");
+const { readReport } = require("./reports");
+const { renderMarkdown } = require("./markdown");
+const { ROUTES, rightOf } = require("./routes");
+const { stateData } = require("./rows");
+const { newState } = require("./numbers");
+const { storyData } = require("./story-data");
+const { fileDiff } = require("./story-codex");
 
-const ASSETS = { ...Object.fromEntries(SHEETS.map((name) => [name, "text/css; charset=utf-8"])), "board-keys.js": "text/javascript; charset=utf-8", "board-actions.js": "text/javascript; charset=utf-8", "board-drawer.js": "text/javascript; charset=utf-8", "board-peek.js": "text/javascript; charset=utf-8", "client.js": "text/javascript; charset=utf-8", "live.js": "text/javascript; charset=utf-8",
-  "panel.js": "text/javascript; charset=utf-8", "panel-edit.js": "text/javascript; charset=utf-8" };
+const ASSETS = { "app.js": "text/javascript; charset=utf-8", "app.css": "text/css; charset=utf-8", "rows.js": "text/javascript; charset=utf-8" };
+const REDIRECTS = { "/todo": "/", "/changes": "/", "/runs": "/checks", "/sweep": "/inbox?tab=old", "/codex": "/?f=codex" };
 const BODY_MAX = 16 * 1024;
-const POST_ROUTES = ["/api/stories", "/api/stories/<id>/stage", "/api/stories/<id>/answer", "/api/inbox/<id>/triage", "/api/checks/<id>/stop",
-  "/api/stories/<id>/steps", "/api/stories/<id>/steps/<n>", "/api/stories/<id>/note", "/api/stories/<id>/edit", "/api/stories/<id>/pictures",
-  "/api/stories/<id>/subs", "/api/story/<id>/first-use", "/api/story/<id>/look"];
-
-/** This PC's GitHub login through gh's own login, or "" */
-const ghLogin = (root) => ghAsync(["api", "user", "--jq", ".login"], { cwd: root }).then((out) => (out ?? "").trim());
+const POST_ROUTES = ROUTES.filter((one) => one.method === "POST").map((one) => one.path); // the table of addresses (routes.js)
 
 const refusal = (status, message) => Object.assign(new Error(message), { status });
 
@@ -60,75 +60,148 @@ function readBody(req, max = BODY_MAX) {
   });
 }
 
-function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto.randomBytes(24).toString("hex"), user, now = Date.now, tickMs = 1000, pingMs = 15000, prsEveryMs = 60000, sha = null } = {}) {
+function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now, tickMs = 1000, pingMs = 15000, prsEveryMs = 60000, rebuildGapMs = GAP_MS, sha = null } = {}) {
   const config = loadConfig(root) || withDefaults({});
   const registry = loadRegistry(root, config);
   const listenPort = port ?? config.dashboard.port;
-  let login = user ?? "";
   let server = null;
   // The open PRs' CI state (GitHub PR read): read at start, then every 60 s only while a stream is open
   const prs = createPrs({ root, everyMs: prsEveryMs, now });
-  const read = () => Object.assign(readState(root, { now: now() }), { prs: prs.list() });
+  // One state per change (state-cache.js); a copy per request, as the query and the PR list differ. A new PR read starts a new drawn Map.
+  const cache = createStateCache({ root, now, gapMs: rebuildGapMs, build: () => readState(root, { now: now() }) });
+  const read = (options) => {
+    const entry = cache.get(options), list = prs.list();
+    if (entry.prs !== list) { entry.prs = list; entry.drawn = new Map(); }
+    return Object.assign({}, entry.state, { prs: list, drawn: entry.drawn });
+  };
   const parts = createParts({ root, config, registry });
-  const events = createEvents({ read, snapshot: parts.snapshot, boot: token, tickMs, pingMs, onOpen: prs.open, onIdle: prs.idle });
+  const dir = stateDir(root, { config });
+  let key = dir ? ensureKey(dir) : fresh(); // a folder that is no checkout: a key of this run only
+  const codes = createCodes({ now });
+  const boot = crypto.randomBytes(8).toString("hex"); // the page and the stream's id of this start: a new one tells an open page to reload
+  const log = dir ? logTo({ file: path.join(dir, "logs", "dashboard.log") }) : () => {};
+  // Read once; the tag names the version, so a browser keeps its copy until another version (or another asset) answers
+  const assets = new Map(Object.keys(ASSETS).map((name) => {
+    const body = fs.readFileSync(path.join(__dirname, ...(name === "rows.js" ? [] : ["assets"]), name), "utf8"); // rows.js is read by the server and the page
+    return [name, { body, etag: `"${require("../../package.json").version}-${crypto.createHash("sha256").update(body).digest("hex").slice(0, 16)}"` }];
+  }));
+  const events = createEvents({ read, snapshot: parts.snapshot, version: versionIn, boot, tickMs, pingMs, onOpen: prs.open, onIdle: prs.idle });
 
-  const send = (res, status, body, type = "application/json; charset=utf-8") => {
+  const send = (res, status, body, type = "application/json; charset=utf-8", headers = {}) => {
     res.writeHead(status, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY",
-      "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'" });
+      "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'", ...headers });
     res.end(typeof body === "string" ? body : JSON.stringify(body));
   };
-  const page = (res, status, title, active, body, state) => send(res, status, shell({ title, active, body, registry, state, token, user: login, version: versionOf(state.store.dir), boot: token }), "text/html; charset=utf-8");
+  const page = (res, status, title, active, body, state) => {
+    const html = newPage({ title, active, body, registry, state, boot });
+    if (status === 200 && state.pageKey) state.drawn.set(state.pageKey, html); // the next request for this page and state is served as drawn
+    send(res, status, html, "text/html; charset=utf-8");
+  };
+
+  // a page address nobody serves: a browser gets the menu and a way back, an API address stays JSON
+  const missing = (req, res, url) => /text\/html/.test(String(req.headers.accept || "")) && !url.pathname.startsWith("/api/")
+    ? page(res, 404, "Not found", "", '<section class="empty" data-not-found><b>No such page</b><p>This address shows nothing here.</p><a class="btn" href="/">Back to the Board</a></section>', read())
+    : send(res, 404, { error: "Not found" });
 
   const own = () => [`127.0.0.1:${server.address().port}`, `localhost:${server.address().port}`];
   const sameHost = (req) => own().includes(String(req.headers.host || "").toLowerCase());
   const foreignOrigin = (req) => req.headers.origin !== undefined && !own().map((one) => `http://${one}`).includes(String(req.headers.origin).toLowerCase());
   const tokenOk = (req) => {
     const given = Buffer.from(String(req.headers["x-trickster-token"] || ""));
-    const known = Buffer.from(token);
-    return given.length === known.length && crypto.timingSafeEqual(given, known);
+    return same(given, key);
   };
 
   function get(req, res, route, url) {
     const [name, id, more] = route;
-    if (name === "assets" && Object.hasOwn(ASSETS, id ?? "") && !more) return send(res, 200, fs.readFileSync(path.join(__dirname, "assets", id), "utf8"), ASSETS[id]);
-    // pid, main checkout, version, the code folder and the pinned SHA it started on: a launcher trusts (or stops) only the dashboard its own pid file names
-    if (name === "api" && id === "ping" && !more) return send(res, 200, { app: "trickster-dashboard", pid: process.pid, main: mainCheckout(root), version: require("../../package.json").version, code: path.join(__dirname, "..", ".."), sha });
+    if (name === "assets" && assets.has(id) && !more) {
+      const { body, etag } = assets.get(id), same = req.headers["if-none-match"] === etag;
+      return send(res, same ? 304 : 200, same ? "" : body, ASSETS[id], { "cache-control": "no-cache", etag });
+    }
+    const destination = REDIRECTS[`/${route.join("/")}`];
+    if (destination) return send(res, 302, "", "text/plain", { location: destination });
+    // Ping reveals identity only after proof of the clone key.
+    if (name === "api" && id === "ping" && !more) {
+      const nonce = url.searchParams.get("n");
+      if (!tokenOk(req)) return send(res, 200, nonce === null ? { app: "trickster-dashboard" } : { app: "trickster-dashboard", proof: proofOf(key, nonce) });
+      return send(res, 200, { app: "trickster-dashboard", pid: process.pid, main: mainCheckout(root), version: require("../../package.json").version, code: path.join(__dirname, "..", ".."), sha });
+    }
     if (name === "api" && id === "events" && !more) return events.subscribe(req, res);
+    if (name === "api" && id === "checks" && route.length === 5 && route[3] === "log") { const piece = require("./check-log").logPiece(dir, more, route[4], url.searchParams.get("from")); return send(res, piece.status, piece.body); } // #947: no state read
     const state = read();
     state.query = url.searchParams;
+    if (name === "api" && id === "plan" && !more) {
+      const { planData, trackStories } = require("./status-band");
+      const body = url.searchParams.has("track") ? trackStories(state, url.searchParams.get("track"), url.searchParams.get("from") ?? "0") : planData(state, { full: true });
+      return send(res, body ? 200 : 404, body || { error: "Not found" });
+    }
+    if (name === "api" && id === "codex" && route.length === 4 && route[3] === "diff") { const result = fileDiff(state, more, url.searchParams); return send(res, result.status, result.body); }
+    const story = name === "story" && route.length === 2 || name === "codex" && route.length === 3 && more === "changes";
+    if (story && (!/^[1-9]\d*$/.test(id) || !state.list.items.some((one) => String(one.id) === id))) return missing(req, res, url);
+    if (name === "runs" && route.length === 2) return state.checks.some((one) => one.id === id)
+      ? send(res, 302, "", "text/plain", { location: `/checks?run=${encodeURIComponent(id)}` }) : missing(req, res, url);
+    if (!name || name === "inbox" || name === "new" || name === "checks" || story) return send(res, 200, newPage({ state, registry, boot, inbox: name === "inbox" || id === "inbox", checks: name === "checks" || name === "new" && id === "checks" }), "text/html; charset=utf-8");
+    if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...boardExtras(state, registry, newState(state, stateData(state, new Date(now()).toISOString(), { allChecks: url.searchParams.get("checks") === "all" }))) }); // the pages' state as data, no key (a read)
+    if (name === "api" && id === "state" && more === "story" && route.length === 4) { // the long texts of one opened story
+      const item = state.list.items.find((one) => String(one.id) === route[3]);
+      return item ? send(res, 200, storyData(state, item)) : send(res, 404, { error: "Not found" });
+    }
+    if (name === "api" && id === "reports" && route.length === 2) {
+      const body = require("./documents").listDocuments(state, url.searchParams);
+      return send(res, body ? 200 : 404, body || { error: "Not found" });
+    }
+    if (name === "api" && id === "reports" && route.length === 4) {
+      const report = readReport(root, state.config, more, route[3]);
+      if (report.status !== 200 || url.searchParams.has("file")) return send(res, 404, { error: "Not found" });
+      const { name: title, at, size, text, truncated } = report;
+      // `?text`: the Plan's read-only window shows the file as written (dash-31)
+      return send(res, 200, { name: title, at, size, ...(url.searchParams.has("text") ? { text } : { html: renderMarkdown(text) }), truncated });
+    }
     if (name === "api" && id === "pictures" && route.length === 3) {
       const found = pictureFile(state.store, more);
       if (!found) return send(res, 404, { error: "Not found" });
       res.writeHead(200, { "content-type": found.type, "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff", "x-frame-options": "DENY" });
       return res.end(found.bytes);
     }
-    if (name === "api" && id === "version" && !more) return send(res, 200, { version: versionOf(state.store.dir) });
+    if (name === "api" && id === "version" && !more) return send(res, 200, { version: versionIn(state) });
     if (name === "api" && id === "part" && route.length === 3) {
       const key = more === "main" ? `main?path=${url.searchParams.get("path") || ""}` : more;
       const body = parts.drawPart(key, state, url.searchParams.get("path") || "/");
       return body === null ? send(res, 404, { error: "No such part" }) : send(res, 200, body, "text/html; charset=utf-8");
     }
+    const pageKey = `page|${url.pathname}|${url.search}`;
+    if (state.drawn.has(pageKey)) return send(res, 200, state.drawn.get(pageKey), "text/html; charset=utf-8");
+    state.pageKey = pageKey;
     let drawn;
     try { drawn = parts.drawBody(`/${route.join("/")}`, state); }
     catch (error) { return page(res, 500, "Page failed", "", `<section class="card problems"><p>The page extension failed: ${esc(String(error?.message || error).split("\n")[0])}</p></section>`, state); }
-    if (drawn) return page(res, 200, drawn.title, drawn.active, drawn.body, state);
+    if (drawn) return page(res, drawn.status || 200, drawn.title, drawn.active, drawn.body, state);
     return page(res, 404, "Not found", "", '<p class="empty">No such page.</p>', state);
   }
 
   async function post(req, res, parts) {
-    if (!tokenOk(req)) return send(res, 403, { error: "This button needs the dashboard's start token: reload the page" });
-    // Look OK feeds the merge gate. This route asks for the start token, a same-origin Origin and Sec-Fetch-Site:
-    // same-origin (what the dashboard page's own fetch sends); look() then takes only a story in Your look. A local
-    // process that forges both headers still passes: the start token is the lock. The CLI fact path is unchanged.
+    if (parts.join("/") === "api/key") { // a link's code for the key (Spec value 2): the one POST without the key
+      if (!/^application\/json\b/i.test(String(req.headers["content-type"] || ""))) return send(res, 415, { error: "A JSON body only" });
+      const given = await readBody(req, 1024);
+      return codes.use(given.code) ? send(res, 200, { key }) : send(res, 403, { error: "This link was used or is too old. Run: trickster dashboard --link" });
+    }
+    if (parts.join("/") === "api/key/code") return send(res, 200, { code: codes.mint() });
+    if (parts.join("/") === "api/key/new") { // `--new-key` writes the file first, then tells us: from now on the old key is refused, and so is every link made before
+      const next = String((await readBody(req, 1024)).key ?? "");
+      if (!SHAPE.test(next)) return send(res, 400, { error: "Not a key" });
+      key = next;
+      codes.clear();
+      return send(res, 200, { ok: true });
+    }
+    // Look answers also require same-origin browser headers; the key remains the authentication.
     if (parts[0] === "api" && ["story", "stories"].includes(parts[1]) && parts[3] === "look" && (req.headers["sec-fetch-site"] !== "same-origin" || !req.headers.origin))
       return send(res, 403, { error: `Look OK and Needs changes is the owner's: from the dashboard page only` });
     if (!/^application\/json\b/i.test(String(req.headers["content-type"] || ""))) return send(res, 415, { error: "A JSON body only" });
     const body = await readBody(req, bodyCap(parts) ?? BODY_MAX);
-    const store = readState(root, { now: now() }).store;
+    const store = openStore(root); // not a whole state read: the write drops the kept state (route)
     const acted = panelAction(store, parts, body, now()) || action(store, parts, body, now(), { ownerBar: req.headers["sec-fetch-site"] === "same-origin" && Boolean(req.headers.origin) }); // a round-cap answer is the owner's ruling: action() checks the bar under the store lock (#84 Part 0)
     if (acted) return send(res, acted.status, acted.body);
     let result = null;
-    if (parts.join("/") === "api/stories") result = store.change((list) => { const added = addStory(list, { text: String(body.text ?? ""), stage: "inbox" }, { by: "you", now: now() }); if (added.item && list.batch) added.item.hidden = true; return added; }); // an open batch keeps the idea for after it
+    if (parts.join("/") === "api/stories") result = store.change((list) => idea(list, String(body.text ?? ""), { by: "you", now: now(), config: store.config }));
     else if (parts[0] === "api" && parts[1] === "stories" && /^\d+$/.test(parts[2] || "") && parts[3] === "stage" && parts.length === 4) {
       // the same gate as `trickster story set` (a fact-decided stage refused, the story rules); no force from a page
       result = typedSet(store, parts[2], { stage: String(body.stage ?? "") }, { by: "you", agent: false, now: now(), expect: body.expect });
@@ -142,20 +215,31 @@ function createDashboard({ root, port = null, host = "127.0.0.1", token = crypto
     let parts, url;
     try { url = new URL(req.url, "http://dashboard"); parts = url.pathname.split("/").filter(Boolean).map(decodeURIComponent); } catch { return send(res, 400, { error: "Bad path" }); }
     if (!sameHost(req)) return send(res, 403, { error: "Open the dashboard at its own address (127.0.0.1 or localhost)" });
+    // the key belongs to one address (Spec value 10): localhost is sent on to 127.0.0.1, path and query kept
+    if (String(req.headers.host).toLowerCase().startsWith("localhost:")) return send(res, 307, "", "text/plain", { location: `http://127.0.0.1:${server.address().port}${req.url}` });
+    if (dir && !fs.existsSync(path.join(dir, "dashboard-key"))) try { writeKey(dir, key); } catch (error) { log(`the key file was not written again (the next request tries): ${error.message}`); } // the file was removed: the same key, so the browsers go on
     if (foreignOrigin(req)) return send(res, 403, { error: "Requests from another page are refused" });
+    if (!["GET", "HEAD", "POST"].includes(req.method)) return send(res, 405, { error: "Method not allowed" });
+    const right = rightOf(req.method, url.pathname); // the one table of addresses: none, not served; the key check reads the right from it
+    if (right === null) return req.method === "POST" ? send(res, 404, { error: "Not found" }) : missing(req, res, url);
+    if (right === "key" && !tokenOk(req)) return send(res, 403, { error: "This browser can only look. To make changes, run: trickster dashboard --link", code: "key" });
     if (req.method === "GET" || req.method === "HEAD") return get(req, res, parts, url);
-    if (req.method === "POST") return post(req, res, parts);
+    if (req.method === "POST") { cache.drop(); try { return await post(req, res, parts); } finally { cache.drop(); } } // never a kept state across a write
     return send(res, 405, { error: "Method not allowed" });
   }
 
   return {
-    token, postRoutes: POST_ROUTES, registry, streams: events.streams,
+    postRoutes: POST_ROUTES, registry, streams: events.streams,
     listen() {
       return new Promise((resolve, reject) => {
-        server = http.createServer((req, res) => route(req, res).catch((error) => { if (!res.headersSent) send(res, error.status || 500, { error: error.message }); }));
+        server = http.createServer((req, res) => {
+          const from = performance.now();
+          route(req, res).catch((error) => { if (!res.headersSent) send(res, error.status || 500, { error: error.message }); })
+            // the handler's time; the path without its query (a search is the owner's text)
+            .finally(() => log(`${req.method} ${String(req.url).split("?")[0].slice(0, 200)} ${res.statusCode} ${Math.round(performance.now() - from)} ms`));
+        });
         server.once("error", reject);
         server.listen(listenPort, host, () => {
-          if (user === undefined) ghLogin(root).then((found) => { login = found; });
           prs.start();
           resolve(`http://${host}:${server.address().port}/`);
         });

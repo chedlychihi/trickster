@@ -1,4 +1,4 @@
-// The context warning of hook guided-collab (docs/specs/session-checkpoint.md, Flow 1-2): the size of the main thread's
+// The context warning of hook guided-collab (Flow 1-2): the size of the main thread's
 // context from the transcript, and the one line added when it reaches the clone's `trickster.compactAt` or
 // handoff.warnPercent of the model's window (once per session id until a compact: the checkpoint hook clears the mark),
 // never while Claude Code's autocompact is on (#384). Never throws. Tests: test/session-checkpoint-warn.test.js.
@@ -72,7 +72,7 @@ function warningLine(payload, root) {
     const mark = path.join(store.dir, "context-warned.json");
     const session = String(payload.session_id || "none");
     let warned = {};
-    try { warned = JSON.parse(fs.readFileSync(mark, "utf8")); } catch { warned = {}; } // none yet
+    try { warned = JSON.parse(fs.readFileSync(mark, "utf8")); } catch { warned = {}; } // best-effort marker: a lost one only repeats the context hint
     if (warned && warned[session]) return null;
     require("../lib/artifacts").writeJson(mark, { [session]: new Date().toISOString() });
     const { isLive, runningAgents } = require("../story/checkpoint");

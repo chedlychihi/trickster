@@ -15,7 +15,7 @@ function home(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é heavy "));
   const saved = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
   process.env.HOME = dir; process.env.USERPROFILE = dir;
-  const held = [];
+  const held = []; require("./helpers/slot-machine").fakeOs(t, { usable: 20, total: 20, busy: 10 }); // a free machine (#714)
   t.after(async () => {
     for (const slot of held) { try { await slot.release(); } catch { /* released already */ } }
     for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
@@ -68,7 +68,7 @@ for (const mode of ["Normal", "Turbo"]) {
     const a = await h.take(mode, "codex run", 1);
     const b = await h.take(mode, "codex collect", 2);
     assert.deepEqual([...h.slots()].sort(), ["heavy-1.json", "heavy-2.json"]);
-    assert.deepEqual([a.waits, b.waits], [[], []], "neither waited");
+    assert.deepEqual([a.waits, b.waits].map((lines) => lines.filter((line) => !/^machine /.test(line))), [[], []], "neither waited");
     const waits = [];
     const third = heavy().acquireHeavy({ mode, job: "ship check", story: 3, onWait: (line) => waits.push(line) });
     t.after(async () => { try { (await third).release(); } catch { /* never got it */ } });

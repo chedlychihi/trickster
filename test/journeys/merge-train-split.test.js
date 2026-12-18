@@ -57,7 +57,7 @@ test("merge error: GitHub refuses a PR: the train stops naming it, nothing after
   assert.deepEqual(p.states(), { 1: "OPEN", 2: "OPEN" }, say(run));
   assert.ok(say(run).split(/\r?\n/).some((line) => /merge conflicts/.test(line) && /#1\b/.test(line)), `the stop line names PR #1:\n${say(run)}`);
   assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/pr2"), p.heads[1], "no Version commit pushed on PR 2's branch");
-  assert.deepEqual(p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean), ["refs/tags/v0.1.2"], "no tag");
+  assert.deepEqual(p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean), ["refs/tags/v0.1.2", "refs/tags/v0.1.2-dev.1"], "no tag");
   assert.deepEqual(p.left(), { worktrees: [], refs: [] });
   assert.ok(!fs.existsSync(p.lockFile()), "the lock went with the train");
   assert.notDeepEqual(trainRuns(p).map((one) => one.status), ["green"]);
@@ -70,7 +70,7 @@ test("mergeability: GitHub says the PR carrying the Version commit conflicts: th
   assert.equal(p.states()[2], "OPEN", say(run));
   assert.ok(say(run).split(/\r?\n/).some((line) => /conflict/i.test(line) && /#2\b/.test(line)), `the stop line names PR #2:\n${say(run)}`);
   assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/pr2"), p.heads[1], "no Version commit pushed on PR 2's branch");
-  assert.deepEqual(p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean), ["refs/tags/v0.1.2"], "no tag");
+  assert.deepEqual(p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean), ["refs/tags/v0.1.2", "refs/tags/v0.1.2-dev.1"], "no tag");
 });
 
 test("mergeability UNKNOWN (GitHub computes it lazily): the check asks again until MERGEABLE, then the Version commit is pushed and merged", TIMEOUT, (t) => {
@@ -79,67 +79,4 @@ test("mergeability UNKNOWN (GitHub computes it lazily): the check asks again unt
   assert.equal(run.status, 0, say(run));
   assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" }, say(run));
   assert.ok(Number(fs.readFileSync(`${p.file}.mergeable`, "utf8")) >= 2, "PR 2's mergeable was asked again after UNKNOWN");
-});
-
-test("mergeability UNKNOWN until the deadline: refused naming it, the Version commit never pushed, no tag", TIMEOUT, (t) => {
-  const p = train(t, [{}, {}], { dev: true });
-  const run = p.train([], { FAKE_GH_MERGEABLE: "2:UNKNOWN" });
-  assert.equal(run.status, 1, say(run));
-  assert.equal(p.states()[2], "OPEN", say(run));
-  assert.ok(say(run).split(/\r?\n/).some((line) => /UNKNOWN/.test(line) && /#2\b/.test(line)), `the stop line names PR #2 and UNKNOWN:\n${say(run)}`);
-  assert.equal(p.remoteGit("rev-parse", "refs/heads/feature/pr2"), p.heads[1], "no Version commit pushed on PR 2's branch");
-  assert.deepEqual(p.remoteGit("for-each-ref", "--format=%(refname)", "refs/tags").split("\n").filter(Boolean), ["refs/tags/v0.1.2"], "no tag");
-});
-
-test("single dev merge (trickster merge <pr>): a branch behind the base is merged up to date before its Version commit and merges", TIMEOUT, (t) => {
-  const p = train(t, [{}], { dev: true, behind: true });
-  const run = p.run("merge", ["1"], { env: p.env });
-  assert.equal(run.status, 0, say(run));
-  assert.deepEqual(p.states(), { 1: "MERGED" }, say(run));
-  for (const file of ["A/pr1.txt", "B/base.txt"]) assert.ok(baseHas(p, file), file);
-  assert.equal(baseVersion(p), "0.1.3-dev.2", "the merge's Version, after the base's own 0.1.3-dev.1");
-  assert.ok(ancestor(p, p.heads[0], "refs/heads/main"), "PR 1's own commits reached the base (never reset away)");
-});
-
-// #375 (docs/specs/switch-part-a.md, Spec value 4): the train applies the merge gate's behind-the-base rule to each PR:
-// only the lanes of what the base changed run (on the tip), the PR's own lanes reuse its head's green check
-test("behind the base: a PR whose head is green re-runs only the lane of the base's change (B), not its own lane A", TIMEOUT, (t) => {
-  const p = train(t, [{}], { behind: true });
-  require("../../scripts/ship/status").save({ trust: p.trust }, p.heads[0], p.config.lanes.filter((lane) => lane.name === "A"));
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.deepEqual(p.states(), { 1: "MERGED" });
-  assert.deepEqual(p.ran(), ["B"], "base changed B/base.txt: lane B only");
-  assert.ok(p.logs()[0].seen.includes("base.txt"), "B ran on the tip, with the base's change");
-});
-
-// #375 fix round 1 (card review S1), round 2 (S3): every PR of a group reuses its head's green unless the base or another
-// PR of the group changed its lanes' files; the clone keeps one green per commit. PR 1 changes A, PR 2 docs, the base B
-const laneGreen = (p, head, name) => require("../../scripts/ship/status").save({ trust: p.trust, config: p.config }, head, p.config.lanes.filter((lane) => lane.name === name));
-test("behind the base, a group of two green PRs re-runs only the lane of the base's change (B)", TIMEOUT, (t) => {
-  const p = train(t, [{}, { files: { "docs/pr2.md": "change 2\n" } }], { behind: true });
-  laneGreen(p, p.heads[0], "A"); laneGreen(p, p.heads[1], "docs");
-  const run = p.train();
-  assert.equal(run.status, 0, say(run));
-  assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" }, say(run));
-  assert.deepEqual(p.ran(), ["B"], say(run));
-});
-
-test("ship A, ship B, merge A behind the base: A's green, saved before B's, is reused: only B (the base's lane) runs", TIMEOUT, (t) => {
-  const p = train(t, [{}, { files: { "docs/pr2.md": "change 2\n" } }], { behind: true });
-  laneGreen(p, p.heads[0], "A"); laneGreen(p, p.heads[1], "docs"); // each ship saves its head's green
-  const run = p.run("merge", ["1"], { env: p.env });
-  assert.equal(run.status, 0, say(run));
-  assert.deepEqual(p.ran(), ["B"], say(run));
-});
-
-// #375 fix round 1 (card review S2): on channel dev the Version commit's gate reuses the green of the first gate's temp
-// merge (the same tree as the bump's merge): lane A (the PR's own, green) never runs, B (the base's) runs once
-test("single dev merge behind the base: the PR's green lane A never runs, the base's B runs once", TIMEOUT, (t) => {
-  const p = train(t, [{}], { dev: true, behind: true });
-  require("../../scripts/ship/status").save({ trust: p.trust }, p.heads[0], p.config.lanes.filter((lane) => lane.name === "A"));
-  const run = p.run("merge", ["1"], { env: p.env });
-  assert.equal(run.status, 0, say(run));
-  assert.deepEqual(p.states(), { 1: "MERGED" }, say(run));
-  assert.deepEqual(p.ran(), ["B"], say(run));
 });

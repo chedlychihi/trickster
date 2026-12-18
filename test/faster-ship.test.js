@@ -6,7 +6,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, gitIn } = require("./helpers/project");
 const lanes = require("./helpers/lanes");
-const { fixture: codexFixture } = require("./helpers/codex");
+const { fixture: codexFixture, testCommand } = require("./helpers/codex");
 const { makePlan } = require("../scripts/lanes/plan");
 
 const repoConfig = () => JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8"));
@@ -68,7 +68,7 @@ test("no file under test/ is orphaned: each belongs to a lane, and an area lane'
   for (const file of files) assert.ok(pick(config, [file]).length, `${file} runs in no lane`);
   assert.ok(config.lanes.length >= 5, "area lanes exist");
   for (const lane of config.lanes.filter((one) => one.name !== "unit"))
-    for (const ref of lane.command.match(/test\/[\w./-]+\.js/g) || []) assert.ok(fs.existsSync(path.join(ROOT, ref)), `${lane.name}: ${ref}`);
+    for (const ref of require("../scripts/lanes/globs").expandLane(ROOT, lane).command.match(/test\/[\w./-]+\.js/g) || []) assert.ok(fs.existsSync(path.join(ROOT, ref)), `${lane.name}: ${ref}`);
 });
 
 // spawnSync waits for the check's own end; the limit only guards a hang (20 s was hit with parallel suites running)
@@ -102,11 +102,11 @@ const setCommand = (dir, name, text) => {
 
 test("a codex patch that changes a lane command is not certified: check runs the lanes", (t) => {
   const p = codexFixture(t, true, "dirty");
-  const changed = `${lanes.command("test/value.test.js")} extra`;
+  const changed = `${testCommand("test/value.test.js")} extra`;
   const script = path.join(p.bin, "codex");
   fs.writeFileSync(script, fs.readFileSync(script, "utf8").replace("fs.rmSync('obsolete.txt'",
     `{const c = JSON.parse(fs.readFileSync('trickster.config.json','utf8')); c.lanes[0].command = ${JSON.stringify(changed)}; fs.writeFileSync('trickster.config.json', JSON.stringify(c));}\n fs.rmSync('obsolete.txt'`));
-  lanes.seed(p, [lanes.command("test/value.test.js"), changed]);
+  lanes.seed(p, [testCommand("test/value.test.js"), changed]);
   assert.equal(p.run(["run", "1"]).status, 0);
   const collected = p.run(["collect", "1", "--yes"]); assert.equal(collected.status, 0, collected.stderr);
   const job = JSON.parse(fs.readFileSync(path.join(p.store.dir, "codex/1.json"), "utf8"));
@@ -119,6 +119,7 @@ test("a codex patch that changes a lane command is not certified: check runs the
 
 test("a lane command edited after a green check is not reused", (t) => {
   const p = lanes.fixture(t);
+  lanes.seed(p);
   assert.equal(lanes.check(p).status, 0);
   const sha = gitIn(p.wt, "rev-parse", "HEAD").trim();
   const edited = `${lanes.command("B.js")} extra`;
@@ -129,4 +130,18 @@ test("a lane command edited after a green check is not reused", (t) => {
   const out = lanes.check(p);
   assert.equal(out.status, 0, out.stdout + out.stderr);
   assert.doesNotMatch(out.stdout, /Reused green check/);
+});
+
+test("this repo's lanes select tests by testGlob: none names a test file in its command, and a release runs all (#667 PR 1)", () => {
+  const config = repoConfig();
+  for (const lane of config.lanes) {
+    assert.ok(lane.testGlob, `${lane.name}: has a testGlob`);
+    assert.doesNotMatch(lane.command, /test\//, `${lane.name}: command is the runner only`);
+  }
+  assert.equal(config.releaseRunsAll, true);
+});
+
+test("the test-quality baseline is empty: the audit's findings are fixed, not recorded (#667 PR 1)", () => {
+  const baseline = JSON.parse(fs.readFileSync(path.join(ROOT, ".trickster-baselines", "test-quality.json"), "utf8"));
+  assert.deepEqual(baseline, {});
 });

@@ -1,4 +1,4 @@
-// The agent run log (docs/specs/switch-part-d.md, value 1): one row per agent's end in <state>/runs.jsonl (kind "agent":
+// The agent run log (value 1): one row per agent's end in <state>/runs.jsonl (kind "agent":
 // role, story, time, tokens, outcome). Display only: no gate reads it. The state folder is writable by agents, so every
 // value is validated on read and write; a bad line is skipped, never set aside. Tests: test/switch-part-d-log.test.js.
 const fs = require("node:fs");
@@ -90,9 +90,9 @@ function appendAgentRun({ state, config }, { input, mine, story, report, now = D
 }
 
 /** The agent rows that pass validation, newest first (the Runs page) */
-function readAgentRuns(state, now = Date.now()) {
+function readAgentRuns(state, now = Date.now(), limit = 50) {
   return readRows(path.join(state, "runs.jsonl")).filter((row) => row.kind === "agent" && Number.isFinite(Date.parse(row.at)))
-    .map((row) => ({ ...row, at: new Date(Math.min(Date.parse(row.at), now)).toISOString() })).reverse().slice(0, 50);
+    .map((row) => ({ ...row, at: new Date(Math.min(Date.parse(row.at), now)).toISOString() })).reverse().slice(0, limit);
 }
 
-module.exports = { appendAgentRun, readAgentRuns, tokensOf, sumUsage, outcomeOf, roleOk };
+module.exports = { trusted, appendAgentRun, readAgentRuns, tokensOf, sumUsage, outcomeOf, roleOk };

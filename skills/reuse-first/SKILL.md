@@ -14,11 +14,12 @@ Find the twin (a few minutes, before any test or code):
    no pick or only stale dates (older than `referenceMaxAgeDays`, default 180 days) means offer suggestions via
    skill `references` before the Q&A; offer research again, never refresh automatically. Patterns only: put
    `from <name>: <pattern>` in the spec's Reuse line for each pattern taken; explain any departure there.
-1. Name the concept (a confirm step, a settings tab, an import) and search it: its words, its ids, its keys. With
-   graphify installed, `graphify affected "<name>"` shows who uses a function you'd extend.
+1. Read what exists: `trickster map parts <folder>` lists the folder's parts, most used first. Judge the list yourself, then
+   search the concept's words, ids and keys. `trickster map uses <file or name>` shows who uses a part you'd extend.
 2. Look in the closest existing variant, then the project's shared code (`runtime.paths` of the config).
 3. Found: the new case is data (an argument, a table row) of that function; refactor the function first if it
-   hard-codes the old case, with its own tests. Not found: say "new: none exists" and what you searched.
+   hard-codes the old case, with its own tests. Not found: say "new: none exists" and the `map parts` folder you read.
+3b. Probe answers: rule design-probe.
 4. After building, `trickster doctor --audit` flags a near copy (a 15+ line function matching another at 85%):
    extend instead.
 

@@ -1,0 +1,203 @@
+// Split of phase4-tests-first.test.js (#634, 260-line limit): phase4-orchestration.
+// Phase 4a (docs/specs/trickster.md, Order 4): the job card and its tests-first gate (a card or brief refused without
+// the story's tests-written fact), the coordinator, the orchestration check, batch lines, the hooks agents-status,
+// guided-collab, welcome and pr-format, the audits (doc sizes, doc templates, near copies, baseline) and overrides of
+// core agents, skills and rules (Spec values, "Overrides"; the Rules unit test). Pure rules are tested on values, the
+// CLI and the hooks on a throwaway git project in a folder with spaces and non-ASCII letters.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT, PIN, project, minimalConfig, gitIn } = require("./helpers/project");
+
+const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: one missing module fails its tests only
+const CLI = path.join(ROOT, "bin", "trickster.js");
+const run = (cwd, args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", windowsHide: true, env: { ...process.env, ...env } });
+const story = (cwd, args, env) => run(cwd, ["story", ...args], env);
+const hook = (name, input, env = {}) => spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", `${name}.js`)], { input: JSON.stringify(input), cwd: input.cwd, encoding: "utf8", windowsHide: true, env: { ...process.env, CLAUDE_PROJECT_DIR: input.cwd, ...env } });
+const NOW = Date.parse("2026-11-24T10:00:00.000Z");
+const HOUR = 3600000;
+// The first project's words and its owner's folders, spelled in pieces (test/phase1-hooks.test.js does the same)
+const GNG_WORDS = new RegExp([["\\bg", "ng\\b"], ["dis", "cord"], ["\\bw", "ow\\b"], ["gui", "ld"], ["chi", "hi"], ["desk", "top[\\\\/]"], ["\\bra", "id\\b"], ["myth", "ic"]].map((parts) => parts.join("")).join("|"), "i");
+
+const CARD = `## Problem
+The cart page is missing.
+
+## Files
+- \`src/cart.js\`
+
+## Build
+- The cart total in \`src/cart.js\`
+
+## Tests
+- \`test/cart.test.js\`: the total of two items
+
+## Spec values
+- \`docs/specs/cart.md\`: "Total" in bold
+
+## Don't touch
+- \`src/core/\`
+
+## Done
+- \`test/cart.test.js\` passes
+
+## You'd accept when
+- the total shows
+`;
+
+function writeFile(dir, name, text) {
+  const file = path.join(dir, name);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text);
+  return file;
+}
+
+/** The full chain has started on every story of the project (a test-writer ran): the tests-first gate holds a card then (#438 Fix 6: the small route is the default) */
+function startChain(main) {
+  for (let id = 1; id < 20; id += 1) {
+    const done = story(main, ["fact", String(id), "agent-started", "--force", "test setup: the full chain has started", "--by", "test-writer", "--data", JSON.stringify({ role: "test-writer" })]);
+    if (done.status !== 0) break;
+  }
+}
+
+/** A project with one story of each kind given (1, 2, …) and a card file in its folder */
+function withStories(t, kinds, config) {
+  const where = project(t, config ? { config } : undefined);
+  for (const kind of kinds) assert.equal(story(where.main, ["add", `A ${kind} story`, "--kind", kind]).status, 0);
+  return { ...where, card: writeFile(where.dir, "card.md", CARD) };
+}
+const testsWritten = (cwd, id, branch = "feature/x") => story(cwd, ["fact", String(id), "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch, commit: "abc1234", failing: 3 })]);
+
+
+// ---------- the orchestration check, batch lines, the coordinator
+
+test("orchestration check: merged not moved, ready to ship, work not started, agent silent, stalled; ships first", () => {
+  const { leftOut, batchDoneRefusal } = lib("story", "orchestrate.js");
+  const iso = (ms) => new Date(ms).toISOString();
+  const stories = [
+    { id: 1, title: "merged", stage: "checks", link: { pr: 10, branch: "feature/a" }, steps: [] },
+    { id: 2, title: "built", stage: "checks", link: { branch: "feature/b" }, steps: [] },
+    { id: 3, title: "not started", stage: "todo", link: { branch: "fix/c" }, steps: [] },
+    { id: 4, title: "silent", stage: "building", agent: "builder", agentAt: iso(NOW - 5 * HOUR), steps: [] },
+    { id: 5, title: "stalled", stage: "tests", stageAt: iso(NOW - 20 * HOUR), updatedAt: iso(NOW - 20 * HOUR), steps: [] },
+    { id: 6, title: "working", stage: "building", agent: "builder", agentAt: iso(NOW - HOUR), steps: [] },
+    { id: 7, title: "waiting on the user", stage: "tests", needs: "pick one", stageAt: iso(NOW - 20 * HOUR), updatedAt: iso(NOW - 20 * HOUR), steps: [] },
+  ];
+  const found = leftOut({
+    stories, now: NOW,
+    branches: [{ name: "feature/b", ahead: 2 }, { name: "fix/c", ahead: 1 }],
+    prs: [{ number: 10, state: "MERGED", headRefName: "feature/a" }],
+    built: new Set([2]),
+  });
+  assert.deepEqual(found.map((one) => [one.kind, one.id]), [["ready-to-ship", 2], ["merged-not-moved", 1], ["agent-silent", 4], ["work-not-started", 3], ["stalled", 5]]);
+  assert.ok(found.every((one) => one.fix && !GNG_WORDS.test(one.fix)), "each line says its fix, in trickster's commands");
+  assert.match(batchDoneRefusal(found), /Batch done waits: #2/);
+  assert.equal(batchDoneRefusal(found.filter((one) => one.kind !== "ready-to-ship")), null);
+});
+
+test("batch line: the goal and the batch's next open story; nothing without a batch", () => {
+  const { batchLine } = lib("story", "orchestrate.js");
+  const list = { items: [{ id: 1, title: "done one", stage: "done" }, { id: 2, title: "the cart page with a long title past thirty", stage: "building" }], batch: { name: "24-11", goal: "Ship the cart", ids: [1, 2] } };
+  assert.equal(batchLine(list), "◆ Ship the cart · next: #2 the cart page with a long title");
+  assert.equal(batchLine({ ...list, batch: { ...list.batch, ids: [1] } }), "◆ Ship the cart");
+  assert.equal(batchLine({ items: [] }), "");
+});
+
+test("batch: set with a goal, the line printed, cleared; an unknown story refused", (t) => {
+  const { main } = withStories(t, ["docs", "fix"]);
+  const set = story(main, ["batch", "set", "24-11", "1", "2", "--goal", "Docs and the fix"]);
+  assert.equal(set.status, 0, set.stderr);
+  assert.equal(story(main, ["batch", "line"]).stdout.trim(), "◆ Docs and the fix · next: #1 A docs story");
+  assert.equal(story(main, ["batch", "set", "x", "9"]).status, 1);
+  assert.equal(story(main, ["batch", "clear"]).status, 1, "clear is Batch done now (#438 Fix 8): refused while a batch story is neither Done nor waiting on the owner");
+  for (const id of ["1", "2"]) assert.equal(story(main, ["done", id]).status, 0);
+  assert.equal(story(main, ["batch", "clear"]).status, 0);
+  assert.equal(story(main, ["batch", "line"]).stdout.trim(), "");
+});
+
+test("orchestration check CLI: runs without GitHub, says gh was not read, and passes --batch-done when nothing ships", (t) => {
+  const { main } = withStories(t, ["docs"]);
+  const fake = writeFile(path.dirname(main), "gh-down.js", "process.stderr.write('gh down'); process.exit(1);\n");
+  const done = story(main, ["orchestrate", "--batch-done"], { TRICKSTER_GH: fake });
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(done.stdout, /gh couldn't be read/);
+  assert.match(done.stdout, /Nothing left out/);
+});
+
+test("coordinator: one per clone; a second refused while the first lives, a dead one's lock removed", (t) => {
+  const { acquireCoordinator } = lib("lib", "coordinator.js");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-coord-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "coordinator.json");
+  const release = acquireCoordinator(file, { pid: 111, isAlive: () => true });
+  assert.throws(() => acquireCoordinator(file, { pid: 222, isAlive: () => true }), /Another coordinator \(pid 111\)/);
+  const second = acquireCoordinator(file, { pid: 222, isAlive: (pid) => pid !== 111 });
+  assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).pid, 222);
+  release(); // the first's release never removes another's lock
+  assert.ok(fs.existsSync(file));
+  second();
+  assert.equal(fs.existsSync(file), false);
+});
+
+// ---------- the hooks guided-collab, welcome, pr-format
+
+test("guided-collab: a pasted brief or a build request gets the spec-first context; a review or read-only ask none", () => {
+  const { promptContext } = lib("hooks", "guided-collab.js");
+  assert.match(promptContext("Please build a new feature for the cart"), /spec Q&A/);
+  assert.match(promptContext(`# Your mission\n${"Implement the module so it works. ".repeat(20)}`), /Never code from the brief/);
+  assert.equal(promptContext("review the cart feature"), null);
+  assert.equal(promptContext("This is read-only: build a feature list"), null);
+  assert.match(promptContext("sync"), /skill sync/);
+  assert.match(promptContext("  tour "), /tour/);
+  assert.equal(promptContext("what time is it"), null);
+  for (const prompt of ["sync", "tour", "build a feature"]) assert.doesNotMatch(promptContext(prompt), GNG_WORDS);
+});
+
+test("welcome: a non-owner gets the how-we-work lines once with the tour offer; the owner's playbook only on the owner's clone", () => {
+  const { sessionContext } = lib("hooks", "welcome.js");
+  const playbook = { team: "docs/rules/team-playbook.md", owner: "docs/rules/owner-playbook.md" };
+  const guest = sessionContext({ names: ["sam"], owner: "alex", seen: [], playbook });
+  assert.match(guest.additionalContext, /how we work/i);
+  assert.match(guest.additionalContext, /tour/);
+  assert.match(guest.additionalContext, /team-playbook\.md/);
+  assert.doesNotMatch(guest.additionalContext, /owner-playbook/);
+  assert.equal(guest.markSeen, "sam");
+  assert.doesNotMatch(sessionContext({ names: ["sam"], owner: "alex", seen: ["SAM"], playbook }).additionalContext, /tour/);
+  const owner = sessionContext({ names: ["Alex"], owner: "alex", playbook });
+  assert.match(owner.additionalContext, /owner-playbook\.md/);
+  assert.doesNotMatch(owner.additionalContext, /how we work/i);
+  const overrides = sessionContext({ names: ["alex"], owner: "alex", playbook, overrides: { active: [{ kind: "skill", name: "orchestrate", file: ".claude/skills/orchestrate/SKILL.md" }], refused: [{ replaces: "rule:tests-first", why: "a safety gate" }] } });
+  assert.match(overrides.additionalContext, /skill orchestrate: use \.claude\/skills\/orchestrate\/SKILL\.md, not trickster's/);
+  assert.match(overrides.additionalContext, /rule:tests-first refused: a safety gate/);
+  assert.doesNotMatch(owner.additionalContext, GNG_WORDS);
+});
+
+test("pr-format: gh pr create with the template's text left or a heading missing is refused; a filled body passes", (t) => {
+  const { main } = project(t);
+  writeFile(main, ".github/pull_request_template.md", "## What changed\n- what changed, in one line each\n\n## How it was tested\n- the commands and their counts\n");
+  const body = (text) => writeFile(main, "body.md", text);
+  const create = (command) => hook("pr-format", { hook_event_name: "PreToolUse", tool_name: "Bash", cwd: main, tool_input: { command } });
+  body("## What changed\n- what changed, in one line each\n\n## How it was tested\n- npm test: 12/12\n");
+  const left = create('gh pr create --title "Cart" --body-file body.md');
+  assert.equal(left.status, 2);
+  assert.match(left.stderr, /template text left/);
+  body("## What changed\n- the cart total\n");
+  assert.match(create('gh pr create --title "Cart" --body-file body.md').stderr, /missing "## How it was tested"/);
+  body("## What changed\n- the cart total\n\n## How it was tested\n- npm test: 12/12\n");
+  assert.equal(create('gh pr create --title "Cart" --body-file body.md').status, 0);
+  assert.equal(create("gh pr edit 4 --add-label x").status, 0, "an edit that sets no body is not checked");
+  assert.equal(create('echo "gh pr create --body x"').status, 0, "text, not a gh command");
+  const mangled = create('gh pr create --title "/cart page" --body-file body.md');
+  assert.equal(mangled.status, 2);
+  assert.match(mangled.stderr, /MSYS_NO_PATHCONV=1/);
+});
+
+test("pr-format: a project without a PR template checks nothing but the Git Bash title", (t) => {
+  const { main } = project(t);
+  writeFile(main, "body.md", "anything\n");
+  const ran = hook("pr-format", { hook_event_name: "PreToolUse", tool_name: "Bash", cwd: main, tool_input: { command: "gh pr create --title Cart --body-file body.md" } });
+  assert.equal(ran.status, 0, ran.stderr);
+});
+

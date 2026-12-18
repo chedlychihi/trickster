@@ -1,0 +1,1 @@
+Legacy workflow removed (#722): `.github/workflows/test.yml` (the by-hand Ubuntu `npm test` run, check `test (ubuntu-latest)`) is gone. The generated `trickster-ci.yml` is the only workflow on pull requests; its `check (ubuntu-latest)` is the one required run, so a PR no longer pays for a second, unrequired Ubuntu run that could still block a merge.

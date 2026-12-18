@@ -3,8 +3,7 @@
 // the reason on stderr goes back to the agent) when the body breaks the project's PR template (`prGate.prTemplate`):
 // a `## ` heading of the template missing, or a line of the template's own text left as is. Also a title or body
 // Git Bash turned into a path ("/x" → "C:/Program Files/Git/x"). The text checked: the file of --body-file / -F, else
-// the whole command. A project without a template: only the Git Bash check. The green local check before a PR and
-// the merge gate come in phase 5. Tests: test/phase4-tests-first.test.js.
+// the whole command. A project without a template: only the Git Bash check. The refusal ends with a body skeleton. Tests: test/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -93,7 +92,7 @@ function gate(input) {
   }
   const result = checkBody(body, template);
   if (result.ok) return { code: 0 };
-  return { code: 2, message: [`Blocked: this PR description doesn't follow the project's PR template (${config.prGate.prTemplate}; skill pr-format):`, ...result.errors.map((error) => `- ${error}`)].join("\n") + "\n" };
+  return { code: 2, message: [`Blocked: this PR description doesn't follow the project's PR template (${config.prGate.prTemplate}; skill pr-format):`, ...result.errors.map((error) => `- ${error}`)].join("\n") + `\nStart from this body:\n${lf(template).split("\n").filter((line) => HEADING.test(line)).map((line) => `## ${line.replace(/^#+\s+/, "").trim().replace(/[^\x20-\x7e]/g, "?").slice(0, 80)}\n<write here>`).join("\n\n")}\n` };
 }
 
 function main() {

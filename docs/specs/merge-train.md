@@ -64,7 +64,9 @@ Builds after: #278 (its `localGate {local:true}` and bump-after-green), #288 (sa
 ## Spec values
 
 - `trickster merge --train [--max <n>]`; config `merge.trainMax` (≥ 1, default 6), `merge.trainWaitMinutes` (≥ 1,
-  default 15) in the SCHEMA and DEFAULTS; no migration step (optional keys with defaults).
+  default 15) in the SCHEMA and DEFAULTS; no migration step (optional keys with defaults). On `prGate.ci: "github"`
+  (`github-merge-train.md`): `merge.trainRebuilds` (≥ 0, default 2), how many times a run rebuilds its train when the base
+  or a member moved; the CI wait is `prGate.ciWaitMinutes`.
 
 ## Who can do what
 

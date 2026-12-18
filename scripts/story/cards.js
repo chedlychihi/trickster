@@ -7,9 +7,11 @@
 const path = require("node:path");
 const fs = require("node:fs");
 const { readJson, writeJson } = require("../lib/artifacts");
-const { resolve } = require("../lib/overrides");
 const Facts = require("./facts");
 const { refOf } = require("./clone");
+// Loaded when a card is written, not by every gate reader (the module budget)
+const rules = (...args) => require("./card-rules").rules(...args);
+const cloudRules = (...args) => require("./card-rules").cloudRules(...args);
 const { childrenOf } = require("./links");
 const { KINDS, extensionKinds, likeOf } = require("./stages");
 
@@ -46,10 +48,17 @@ function sectionsOf(text) {
 
 // A file name in a card line: a backticked word with a slash or an extension (not a flag, not a URL)
 const looksLikePath = (word) => !word.startsWith("-") && (word.includes("/") || /[\w-]\.[a-z0-9]{1,6}$/i.test(word)) && !/^https?:/.test(word);
-const pathsIn = (text) => [...String(text).matchAll(/`([^`]+)`/g)]
-  .flatMap((one) => one[1].split(/\s+/))
-  .map((word) => word.replace(/^["'(]+|["'),:;]+$/g, "").replace(/\\/g, "/").replace(/^\.\//, ""))
+const cleanPath = (word) => word.replace(/^["'(]+|["'),:;]+$/g, "").replace(/\\/g, "/").replace(/^\.\//, "");
+const pathWords = (text) => String(text).split(/\s+/).map(cleanPath)
   .filter((word) => word && looksLikePath(word) && !/^[<{]/.test(word));
+const leadingPaths = (text) => [...String(text).matchAll(/^\s*[-*]\s+([^`\s]\S*)/gm)].flatMap((one) => pathWords(one[1]));
+// Gates keep every word in backticks, including command arguments; bare bullets add their leading path.
+const pathsIn = (text) => [...String(text).matchAll(/`([^`]+)`/g)].flatMap((one) => pathWords(one[1])).concat(leadingPaths(text));
+// Review names a span's first word, never a command's arguments. Bare directories count only when explicitly listed.
+const reviewPathsIn = (text, bare = false) => [
+  ...[...String(text).matchAll(/`([^`]+)`/g)].flatMap((one) => pathWords(one[1].split(/\s+/)[0])),
+  ...(bare ? leadingPaths(text).filter((file) => bare === true || (file.includes("/") && /[\w-]\.[a-z0-9]{1,6}$/i.test(file))) : []),
+];
 const bulletsOf = (body) => String(body || "").split("\n").filter((line) => /^\s*[-*]\s+/.test(line)).map((line) => line.replace(/^\s*[-*]\s+/, "").trim());
 
 /** { ok, missing, refusal? }: the sections the card lacks (no heading or no text), in order; Failure modes when needed */
@@ -64,8 +73,6 @@ function check(text, config = {}) {
   const result = { ok: missing.length === 0, missing };
   return missing.some((name) => name.startsWith("Failure modes")) ? { ...result, refusal: FAILURE_REFUSAL } : result;
 }
-
-// ---------- the tests-first gate
 
 /** Whether a story's card or brief needs its tests-written fact (its kind is one of prGate.testsFirst) */
 // a project's own kind is gated when it or the kind it behaves as (its like) is listed; a kind neither core nor
@@ -88,7 +95,7 @@ function fullChain(store, item) {
   if (item.route?.path === "tiny") return false;
   const refs = [String(item.id), refOf(item.id, store.clone())];
   return Facts.readFacts(store.factsFile).facts.some((one) => refs.includes(String(one.story))
-    && ((one.kind === "agent-started" && ["test-writer", "spec-reviewer", "security-reviewer", "isolation-reviewer"].includes(one.data?.role))
+    && ((one.kind === "agent-started" && ["test-writer", "security-reviewer", "isolation-reviewer"].includes(one.data?.role))
       || (one.kind === "tests-written" && one.by === "test-writer")));
 }
 
@@ -98,19 +105,32 @@ function chainOf(store, item) {
   return fullChain(store, item) ? "spec-reviewer, test-writer, builder, card-reviewer" : "builder, card-reviewer";
 }
 
-/** A main story takes no card or agent: name the sub-stories that can take the work instead */
-function mainStoryRefusal(items, item) {
+/** A main story takes no card or agent (a parent with parts takes part A's until its PR merges, #993): name the sub-stories that can take the work instead */
+function mainStoryRefusal(items, item, view) {
   const children = childrenOf(items, item.id);
-  return children.length ? `#${item.id} is a main story; use its sub-stories: ${children.map((one) => `#${one.id} ${one.title}`).join(", ")}` : null;
+  return children.length && !require("./spec-parts").ownCard(children, item, view) ? `#${item.id} is a main story; use its sub-stories: ${children.map((one) => `#${one.id} ${one.title}`).join(", ")}` : null;
 }
 
 /** null when the gates let the card or brief through; small-route builders write their own tests. */
 function gateRefusal(store, item, { route = item.route?.path, for: who = "builder" } = {}) {
-  const main = mainStoryRefusal(store.read().items, item);
+  const main = mainStoryRefusal(store.read().items, item, store.read().view) || require("./spec-ready").specReady(store, item, { route }); // the spec is ready first (#857)
   if (main) return main;
-  if ((who !== "codex" && (route === "tiny" || ((route || "normal") === "normal" && !fullChain(store, item))))
+  if (who === "test-writer" || (who !== "codex" && (route === "tiny" || ((route || "normal") === "normal" && !fullChain(store, item))))
     || !needsTests(item, store.config) || testsWrittenOf(store, item.id, item.link?.branch)) return null;
-  return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's "Tests first:" commit and its fact (the agent-stop hook records it from the test-writer's report line "fact: tests-written branch=<b> commit=<sha> failing=<n>")`;
+  return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's "Tests first:" commit and its fact (the agent-stop hook records it from the test-writer's report line "fact: tests-written branch=<b> commit=<sha> failing=<n>")${require("../hooks/fact-refusals").lastRefusal(item)}`;
+}
+
+/** New build starts stay in the current batch; exemptions belong to this story only. Reads local state, never gh. */
+function batchRefusal(store, item) {
+  const list = store.read(), { batch } = list;
+  if (!batch || batch.ids.includes(item.id) || item.tag === "ship-blocker" || item.kind === "hotfix") return null;
+  if (Date.parse(item.outsideBatch?.at) >= Date.parse(batch.at)) return null;
+  const refs = [String(item.id), refOf(item.id, store.clone())];
+  const pr = list.facts.findLast((one) => one.kind === "pr" && one.via !== "forced" && refs.includes(String(one.story))
+    && one.data?.pr === item.link?.pr && one.data?.branch === item.link?.branch);
+  const observed = list.view.prs?.[pr?.data?.pr];
+  if (pr && item.link?.branch && observed?.state === "OPEN" && observed.branch === item.link.branch) return null;
+  return `#${item.id} is outside the open batch: trickster story batch add ${item.id} --why "<reason>"`;
 }
 
 /** Why a story's kind can't change any more (it has a job card, or an agent started on it), else null: the gate reads the kind */
@@ -150,8 +170,6 @@ function targetComparison(text, root, config) {
   return { compare: compare.join("\n\n") };
 }
 
-// ---------- the review
-
 /** Does a card path (a file, `dir/`, `dir/**`, a `*` glob, or a short path) cover this changed file? */
 function covers(pattern, file) {
   const wanted = pattern.replace(/\\/g, "/");
@@ -169,8 +187,8 @@ function review(card, diffStat) {
   const sections = sectionsOf(card);
   const files = changedFiles(diffStat);
   const unmet = ["Build", "Tests"].flatMap((name) => bulletsOf(sections[name]))
-    .filter((bullet) => { const named = pathsIn(bullet); return named.length > 0 && !files.some((file) => named.some((one) => covers(one, file))); });
-  const allowed = ["Files", "Build", "Tests", "Done"].flatMap((name) => pathsIn(sections[name]));
+    .filter((bullet) => { const named = reviewPathsIn(`- ${bullet}`, "file"); return named.length > 0 && !files.some((file) => named.some((one) => covers(one, file))); });
+  const allowed = ["Files", "Build", "Tests", "Done"].flatMap((name) => reviewPathsIn(sections[name], name === "Files"));
   const barred = pathsIn(sections["Don't touch"]);
   const forbidden = files.filter((file) => barred.some((one) => covers(one, file)));
   const outside = files.filter((file) => !allowed.some((one) => covers(one, file)));
@@ -206,49 +224,5 @@ function testsFirst(commits) {
   return late ? { ok: false, problem: `"${late.subject}" changes code before the "Tests first:" commit` } : { ok: true };
 }
 
-// ---------- the rules part of job-card.md
 
-/**
- * The rules of job-card.md (skill orchestrate; a project's override of that skill can bring its own) for one agent:
- * lines tagged [codex] / [builder] only for that agent (an indented line follows its numbered line's tag); {{brief}}
- * the project's paragraph, {{wt}} the worktree (Codex: codex.worktreeRoot; a builder: its scratchpad), {{prbody}} and
- * {{handoff}} the files to write
- */
-function rules(who, { root, config, scratchpad } = {}) {
-  if (who === "codex") {
-    const file = resolve(root, config, "skill", "codex/codex-prompt-rules");
-    return `The project: ${config.project?.brief || config.project?.name || "This project"}\nCodex clone root: ${(config.codex?.worktreeRoot || "<home>/codex-wt").replace(/\\/g, "/")}\n\n${lf(require("node:fs").readFileSync(file, "utf8")).trim()}`;
-  }
-  const file = resolve(root, config, "skill", "orchestrate/job-card");
-  const text = lf(require("node:fs").readFileSync(file, "utf8"));
-  const part = text.slice(text.indexOf("## Rules for this job"));
-  const codexRoot = (config.codex?.worktreeRoot || "<codex worktree root>").replace(/\\/g, "/");
-  const root_ = who === "codex" ? codexRoot : (scratchpad || "<scratchpad>").replace(/\\/g, "/");
-  const wt = who === "either" ? "<worktree root>/<short-name>" : `${root_}/<short-name>`;
-  const fill = {
-    "{{brief}}": config.project?.brief || `${config.project?.name || "This project"} (no project.brief in trickster.config.json)`,
-    "{{wt}}": wt,
-    // a builder's PR body sits beside its hand-off (agents/builder.md names the same file)
-    "{{prbody}}": who === "either" ? "<worktree root>/handoff/<id>-pr-body.md" : `${root_}/handoff/<id>-pr-body.md`,
-    "{{handoff}}": `${who === "either" ? "<worktree root>" : root_}/handoff/<id>-${who === "codex" ? "codex" : "builder"}.md`,
-  };
-  let tag = null;
-  const kept = part.split("\n").flatMap((line) => {
-    const tagged = /^(\d+\.\s+)\[(codex|builder)\]\s+(.*)$/.exec(line);
-    if (tagged) { tag = tagged[2]; return who === "either" || tag === who ? [`${tagged[1]}${who === "either" ? `(${tag}) ` : ""}${tagged[3]}`] : []; }
-    if (/^\d+\./.test(line) || !line.trim()) tag = null;
-    return tag && who !== "either" && tag !== who ? [] : [line];
-  });
-  return Object.entries(fill).reduce((out, [token, value]) => out.split(token).join(value), kept.join("\n")).trim();
-}
-
-/** The `## Cloud build` part of job-card.md (a project's override brings its own), up to the next `## ` heading */
-function cloudRules({ root, config } = {}) {
-  const text = lf(fs.readFileSync(resolve(root, config, "skill", "orchestrate/job-card"), "utf8"));
-  const at = text.indexOf("## Cloud build");
-  if (at < 0) return "";
-  const end = text.indexOf("\n## ", at + 1);
-  return text.slice(at, end < 0 ? undefined : end).trim();
-}
-
-module.exports = { cloudRules, SECTIONS, FORS, FAILURE_MODES, LIGHT_EXCLUDED, sectionsOf, check, needsTests, testsWrittenOf, fullChain, chainOf, mainStoryRefusal, gateRefusal, kindFixed, readCard, saveCard, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest };
+module.exports = { cloudRules, SECTIONS, FORS, FAILURE_MODES, LIGHT_EXCLUDED, sectionsOf, check, needsTests, testsWrittenOf, fullChain, chainOf, mainStoryRefusal, gateRefusal, batchRefusal, kindFixed, readCard, saveCard, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest };

@@ -11,15 +11,15 @@ const TYPES = {
   "stage-move": { needs: ["from", "to"], also: ["why"], cli: "is written by the hook or the merge tool: move the story with trickster story set <id> --stage <stage>" },
   fact: { needs: ["kind", "via"], cli: "is written by tools and hooks: trickster story fact <id> <kind>" },
   report: { needs: ["role", "verdict"], also: ["sha"] },
-  decision: { needs: ["source"], agent: "holds the owner's words: the main conversation writes it" },
+  decision: { needs: ["source"], also: ["idea", "ideaText"], agent: "holds the owner's words: the main conversation writes it" },
   proposal: { needs: ["exit"], kind: "later" },
   "moved-in": { needs: ["from"], cli: "is written by the duplicate exit or resolve moved: trickster story resolve <id> duplicate --to <story>" },
   finding: { oneOf: ["pr", "sha"] },
-  note: {},
+  note: { also: ["from", "files", "closed"] },
   retro: { needs: ["signal", "subject", "evidence"], also: ["count", "lastAt", "closed"], cli: 'is written by tools and hooks: trickster story retro log [<id>] --signal <signal> --subject <what> --cause "<text>" --evidence "<text>"' },
   imported: { also: ["kind"], cli: "is written by the migration only" },
 };
-const OPTIONS = ["source", "verdict", "role", "sha", "pr", "exit"]; // `story log --<name> <value>`
+const OPTIONS = ["source", "verdict", "role", "sha", "pr", "exit", "from", "idea"]; // `story log --<name> <value>`
 const REPORT = /^(?:trickster:)?([a-z][\w-]*):\s*(APPROVED|CHANGES|BLOCKED|DONE)\b/;
 
 /** An agent's report line's fields ("builder: DONE: …" → { role, verdict }), else null */

@@ -46,7 +46,9 @@ test("the REPAIRS settings step drops the old Write rule only; a second run chan
   const run = (raw) => steps.reduce((next, step) => step.settings(next), structuredClone(raw));
   const raw = { permissions: { allow: ["Read"], deny: ["Bash(curl:*)", OLD, "Edit(**/trickster/approvals.json)"] }, label: "café" };
   const fixed = run(raw);
-  assert.deepEqual(fixed, { ...raw, permissions: { allow: ["Read"], deny: ["Bash(curl:*)", "Edit(**/trickster/approvals.json)"] } });
+  // #749: the same pass also gives an install with permissions the switch rules (a spec miss: this test listed the exact result)
+  const { SWITCH_ASK, SWITCH_DENY } = require("../../scripts/lib/switch-rules");
+  assert.deepEqual(fixed, { ...raw, permissions: { allow: ["Read"], deny: ["Bash(curl:*)", "Edit(**/trickster/approvals.json)", ...SWITCH_DENY], ask: SWITCH_ASK } });
   assert.deepEqual(run(fixed), fixed);
   assert.deepEqual(run({ label: "x" }), { label: "x" }, "settings without permissions kept as they are");
 });

@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, minimalConfig, DEV_CHANNEL, PIN, ROOT, gitIn, tryGit } = require("../helpers/project");
+const { project, minimalConfig, DEV_CHANNEL, PIN, ROOT, gitIn, tryGit, dashboardStartOff } = require("../helpers/project");
 const { sourceRepo, NEXT, MIGRATION, THROWING, RULE_LINE } = require("../helpers/source");
 
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
@@ -103,14 +103,14 @@ test("journey update: N to N+1 backs up, migrates config and state with a notice
   const done = update(src.dir, p, src);
   assert.equal(done.status, 0, done.stdout + done.stderr);
   const config = read(path.join(p.wt, "trickster.config.json"));
-  assert.equal(config.trickster, DEV_CHANNEL.channel ? "dev" : NEXT, "the pin moved (commit it in a PR); the dev pin stays \"dev\"");
+  assert.deepEqual([config.trickster, config.minVersion], [undefined, DEV_CHANNEL.channel ? undefined : PIN], "the exact version left the config (#846): a floor on stable, nothing on dev");
   assert.equal(config.version, require("../../scripts/lib/config").FORMAT + 1, "the fixture's N+1 is one format past this package's");
   assert.deepEqual(config.dashboard, { listenPort: 7788 }, "the renamed key migrated");
   assert.match(done.stdout, /notice: .*dashboard\.port is now dashboard\.listenPort/);
   assert.ok(fs.existsSync(path.join(p.state, "users-seen.json")), "the state migrated");
   assert.equal(fs.existsSync(path.join(p.state, "seen-users.json")), false);
   assert.equal(fs.readFileSync(path.join(p.state, "stories.json"), "utf8"), storiesBefore, "stories untouched");
-  const backups = fs.readdirSync(path.join(p.state, "backups"));
+  const backups = fs.readdirSync(path.join(p.state, "backups")).filter((name) => name !== "list"); // the list's own copies folder (#696)
   assert.equal(backups.length, 1, backups.join(", "));
   const backup = path.join(p.state, "backups", backups[0]);
   assert.equal(fs.readFileSync(path.join(backup, "trickster.config.json"), "utf8"), p.configText);
@@ -129,7 +129,7 @@ test("journey update: N to N+1 backs up, migrates config and state with a notice
   const doctor = run(copy, p.wt, ["doctor"]);
   assert.equal(doctor.status, 0, doctor.stdout + doctor.stderr);
   // plugin N, package N+1: an exact pin is refused at session start naming all three; the dev pin runs N+1 until /reload-plugins
-  const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
+  dashboardStartOff(p.main); const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
   assert.ok(DEV_CHANNEL.channel ? !/refused/i.test(start.stdout) : start.stdout.includes(`plugin ${PIN}, package ${NEXT}, pin ${NEXT}`), start.stdout);
   assert.equal(fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")).status, DEV_CHANNEL.channel ? 0 : 2);
 });
@@ -160,10 +160,10 @@ test("journey update: reverting the pin, N runs on the backup it left", async (t
   assert.match(back.stdout, /restored/i);
   assert.deepEqual(["seen-users.json", "users-seen.json"].map((name) => fs.existsSync(path.join(p.state, name))), [true, false], "the state restored");
   assert.equal(read(path.join(p.state, "format.json")).version, PIN);
-  // going back (docs/specs/dev-pin.md): dev keeps "dev" and no ref, current.json names N; a release pin is N with ref v<N>
+  // going back (docs/specs/update-no-chore-pr.md): the config holds no version, the ref is the branch (dev: main), current.json names N
   const { ref } = read(path.join(p.wt, ".claude/settings.json")).extraKnownMarketplaces.trickster.source;
-  assert.deepEqual([ref, read(path.join(p.wt, "trickster.config.json")).trickster], dev ? [undefined, "dev"] : [`v${PIN}`, PIN]);
-  if (dev) assert.equal(read(path.join(p.state, "pkg", "current.json")).version, PIN);
+  assert.deepEqual([ref, read(path.join(p.wt, "trickster.config.json")).trickster], [dev ? "main" : "stable", undefined]);
+  assert.equal(read(path.join(p.state, "pkg", "current.json")).version, PIN);
   assert.match(run(ROOT, p.wt, ["story", "list"]).stdout, /Kept story/);
   assert.equal(fire(ROOT, p.wt, "shell-traps", bash("sleep 5")).status, 2, "N runs its own copy");
   assert.equal(commitIn(p, "back-on-n.txt").status, 0);
@@ -180,7 +180,7 @@ test("journey update: project marketplace follows the installed version and keep
   const done = update(src.dir, p, src);
   assert.equal(done.status, 0, done.stdout + done.stderr);
   const expected = structuredClone(settings);
-  expected.extraKnownMarketplaces.trickster.source = { source: "github", repo: `${owner()}/trickster`, ...(DEV_CHANNEL.channel ? {} : { ref: `v${NEXT}` }) }; // dev: no ref
+  expected.extraKnownMarketplaces.trickster.source = { source: "github", repo: `${owner()}/trickster`, ref: DEV_CHANNEL.channel ? "main" : "stable" }; // a branch, never a version
   expected.enabledPlugins["trickster@trickster"] = true;
   expected.permissions.ask = require("../../scripts/install/plugin-settings").ASK; // Claude Code asks before trickster approve
   expected.permissions.deny = require("../../scripts/install/plugin-settings").DENY; // no agent writes approvals.json
@@ -198,7 +198,7 @@ test("journey update: a config newer than the package is refused with what to up
   const again = update(ROOT, p, src);
   assert.equal(again.status, 1);
   for (const words of [/format 99/, /newer/, /update the plugin.+\/trickster:update/]) assert.match(again.stderr, words);
-  const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
+  dashboardStartOff(p.main); const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
   for (const words of [/refused/i, /format 99/]) assert.match(start.stdout, words);
   assert.equal(fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")).status, 2);
 });
@@ -232,65 +232,13 @@ test("journey update: the owner comes from the installed plugin, never the confi
   assert.doesNotMatch(hook.stderr, /mallory|not built yet/);
 });
 
-test("journey update: format 3 turns a format 2 dev config's pin into \"dev\" with its notice; a release config keeps its exact pin", (t) => {
+test("journey update: format 3 announces the \"dev\" pin of a format 2 dev config (format 15 then drops it); a release config keeps its exact pin", (t) => {
   const p = project(t, { config: minimalConfig({ version: 2, channel: "dev", branches: { base: "main" } }) });
   const done = update(ROOT, p, sourceRepo(t));
   assert.equal(done.status, 0, done.stdout + done.stderr);
   const config = read(path.join(p.wt, "trickster.config.json")), notice = 'notice: the dev channel pins "dev"; the exact version is local (.trickster/pkg/current.json)';
-  assert.deepEqual([config.version, config.trickster, done.stdout.includes(notice)], [require("../../scripts/lib/config").FORMAT, "dev", true], done.stdout);
+  assert.deepEqual([config.version, config.trickster, done.stdout.includes(notice)], [require("../../scripts/lib/config").FORMAT, undefined, true], done.stdout); // format 15 drops the "dev" pin: the version is the clone's
   assert.deepEqual(require("../../scripts/lib/migrations").MIGRATIONS.find((one) => one.to === 3)?.config({ version: 2, trickster: "0.1.3", channel: "release" }), { version: 2, trickster: "0.1.3", channel: "release" });
-});
-
-// #300 work router, Part 1 (docs/specs/work-router-parts.md "Migration: config format 5"; work-router.md Test plan
-// Route journeys 8-9): MIGRATIONS `to: 5` drops prGate.lightPath (false: nothing is tiny) and moves a light card's
-// path to its story's route; a second update changes nothing.
-/** A format 4 project with prGate.lightPath set, story #1 and its saved card with path "light" (the light path's card file) */
-function lightProject(t, lightPath) {
-  const p = project(t, { config: minimalConfig({ version: 4, channel: "dev", branches: { base: "main" }, prGate: { lightPath } }) });
-  p.state = path.join(p.main, ".trickster");
-  const added = run(ROOT, p.wt, ["story", "add", "Light fix é", "--kind", "fix"]);
-  assert.equal(added.status, 0, added.stderr);
-  fs.mkdirSync(path.join(p.state, "cards"), { recursive: true });
-  const text = "## Files\n- `docs/guide.md`\n";
-  fs.writeFileSync(path.join(p.state, "cards", "1.json"), JSON.stringify({ id: 1, for: "builder", path: "light", text, at: "2026-11-27T10:00:00.000Z" }));
-  fs.writeFileSync(path.join(p.state, "format.json"), JSON.stringify({ format: 4, version: PIN }));
-  return p;
-}
-const routeOf = (p) => read(path.join(p.state, "stories.json")).items.find((item) => item.id === 1).route;
-
-test("journey update: format 5 drops prGate.lightPath naming its value, moves a light card to the tiny route; a second update changes nothing", (t) => {
-  const p = lightProject(t, { maxLines: 150 });
-  const src = sourceRepo(t); // one source for both updates: a second source tags another commit (refused as a moved tag)
-  const done = update(ROOT, p, src);
-  assert.equal(done.status, 0, done.stdout + done.stderr);
-  const config = read(path.join(p.wt, "trickster.config.json"));
-  assert.deepEqual([config.version, Object.hasOwn(config.prGate || {}, "lightPath")], [require("../../scripts/lib/config").FORMAT, false]);
-  assert.ok(done.stdout.includes('notice: prGate.lightPath {"maxLines":150} replaced by the tiny route: at most 20 changed lines (prGate.router.tinyMaxLines)'), done.stdout);
-  assert.deepEqual(routeOf(p), { path: "tiny", by: "auto", why: "light path" });
-  assert.equal(Object.hasOwn(read(path.join(p.state, "cards", "1.json")), "path"), false, "the card lost its path");
-  assert.match(run(ROOT, p.wt, ["story", "show", "1"]).stdout, /\btiny\b/);
-  const files = [path.join(p.wt, "trickster.config.json"), path.join(p.state, "stories.json"), path.join(p.state, "cards", "1.json")];
-  const before = files.map((file) => fs.readFileSync(file, "utf8"));
-  const again = update(ROOT, p, src);
-  assert.equal(again.status, 0, again.stdout + again.stderr);
-  assert.deepEqual(files.map((file) => fs.readFileSync(file, "utf8")), before, "the second update changes nothing");
-  assert.doesNotMatch(again.stdout, /prGate\.lightPath/);
-});
-
-test("journey update: format 5 turns prGate.lightPath false into nothing tiny: a docs card routes normal", (t) => {
-  const p = lightProject(t, false);
-  const done = update(ROOT, p, sourceRepo(t));
-  assert.equal(done.status, 0, done.stdout + done.stderr);
-  const config = read(path.join(p.wt, "trickster.config.json"));
-  assert.deepEqual([config.version, config.prGate.lightPath, config.prGate.router], [require("../../scripts/lib/config").FORMAT, undefined, { tinyMaxLines: 0, tinyPaths: [] }]);
-  assert.ok(done.stdout.includes("notice: prGate.lightPath false: nothing is tiny (prGate.router.tinyMaxLines 0, tinyPaths [])"), done.stdout);
-  assert.equal(run(ROOT, p.wt, ["story", "add", "Docs chore ü", "--kind", "chore"]).status, 0);
-  const card = path.join(p.dir, "docs card.md");
-  fs.writeFileSync(card, ["Files", "Build", "Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"]
-    .map((name) => `## ${name}\n- ${name === "Files" ? "`docs/guide.md`" : "the text"}\n`).join("\n"));
-  const saved = run(ROOT, p.wt, ["story", "card", "save", "2", card]);
-  assert.equal(saved.status, 0, saved.stderr);
-  assert.match(saved.stdout, /#2 route normal\b/);
 });
 
 // #64: proven by what the hooks did (their answers, the git commands and gh calls they made), never by elapsed time

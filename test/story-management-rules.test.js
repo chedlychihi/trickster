@@ -88,7 +88,7 @@ test("sync: the notes of a fact are log entries of kind report, never steps", ()
 test("config: stories.* and dashboard.wip, with their defaults; a bad value is refused", () => {
   const { withDefaults, validateConfig } = lib("lib", "config");
   const defaults = withDefaults({});
-  assert.deepEqual(defaults.stories, { staleDays: 14, caps: { mains: 7, inFlightPerMain: 2, inFlight: 4 }, doneWhenMax: 5 });
+  assert.deepEqual(defaults.stories, { staleDays: 14, caps: { mains: 7, inFlightPerMain: 2 }, doneWhenMax: 5 }); // inFlight is the work profile's stories knob (#813)
   assert.equal("wip" in defaults.dashboard, false, "absent = off");
   assert.equal(withDefaults({ stories: { caps: { inFlight: 8 } } }).stories.caps.mains, 7, "a key not given keeps its default");
   const base = { version: 1, trickster: "0.1.3" };

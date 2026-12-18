@@ -3,17 +3,21 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, project, minimalConfig } = require("./project");
-const { put, seed, command } = require("./lanes");
+const { put, seed } = require("./lanes");
+/** A `<runner> --test` lane: collect runs a job's own test files with its runner and flags (#639) */
+const testCommand = (...files) => `"${process.execPath}" --test --test-timeout=60000 ${files.join(" ")}`;
 const CARD = require("../../scripts/story/cards").SECTIONS.map((name) => `## ${name}\nJob <script>alert(1)</script>`).join("\n\n");
 
-function fixture(t, enabled = true, mode = "patches", extra = {}) {
+// #857: story 1 has a ready spec on its branch (a valid Critique section at an ancestor commit and its Owner line); ready: false leaves it out
+function fixture(t, enabled = true, mode = "patches", extra = {}, { ready = true } = {}) {
   const p = project(t, { config: minimalConfig({ branches: { base: "main" }, codex: { enabled },
-    lanes: [{ name: "unit", command: command("test/value.test.js"), files: ["test/**"] }], ...extra }) });
-  p.config = { lanes: [{ command: command("test/value.test.js") }] };
+    lanes: [{ name: "unit", command: testCommand("test/value.test.js"), files: ["test/**"] }], ...extra }) });
+  p.config = { lanes: [{ command: testCommand("test/value.test.js") }] };
   p.trust = path.join(p.main, ".git", "trickster");
   seed(p);
   put(p.main, "value.js", "module.exports = 0;\n");
   put(p.main, "obsolete.txt", "remove this file\n");
+  if (ready) put(p.main, "docs/specs/value.md", require("./spec-ready").specText(1, { at: p.git("rev-parse", "HEAD").trim().slice(0, 9) }));
   put(p.main, ".gitattributes", "value.js text eol=lf\n");
   if (extra.state) put(p.main, ".gitignore", `.trickster/\n${extra.state.dir}/\n`);
   p.git("add", "-A"); p.git("commit", "-qm", "baseline");
@@ -60,4 +64,4 @@ process.stdin.on('end', () => {
   return p;
 }
 
-module.exports = { fixture, CARD };
+module.exports = { fixture, testCommand, CARD };

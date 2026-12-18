@@ -9,7 +9,7 @@ const { ROOT, project, minimalConfig } = require("./project");
 const { legacyMove } = require("./stage-moves");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
-const TOKEN = "start-token-for-tests"; // trickster: allow-secret (a fixed test value)
+const { KEY: TOKEN, writeKey } = require("./dashboard-key"); // the clone's key (#900): every dashboard a test starts reads it from <state>/dashboard-key
 const EVIL = "<img src=x onerror=alert(1)>";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -40,13 +40,22 @@ function fixture(t, { extra = {}, bare = false } = {}) {
   fs.writeFileSync(path.join(where.main, "tools", "throws-page.js"), "module.exports = { render: () => { throw new Error('broken on render'); } };\n");
   return { ...where, store, dir: store.dir };
 }
+/** One track "Shop" and one batch hold every open story: a project with a plan and a batch has no upkeep gap, so the Needs-you list holds only what the test sets up */
+function placeAll(where) {
+  const tracks = lib("story", "tracks.js");
+  const ids = where.store.read().items.filter((one) => one.stage !== "done").map((one) => one.id);
+  const done = tracks.write(where.store, (plan, list) => tracks.VERBS.add({ words: ["Shop", ...ids], direction: "go", now: Date.now() }, plan, list));
+  assert.ok(!done.error && !done.stateError, `fixture: track Shop: ${done.error}`);
+  assert.equal(where.store.change((list) => ({ status: 200, list: { ...list, batch: { name: "Shop night", goal: "Ship it", ids, at: new Date().toISOString() } } })).status, 200, "fixture: the batch");
+}
 const withExtensions = { codex: { enabled: true }, extensions: [{ kind: "page", name: "Throws", module: "tools/throws-page.js" }] };
 
 /** A dashboard on port 0 (small tick and ping), stopped after the test; `now` is one fixed instant and `ticks.n` counts its calls */
 async function serve(t, root, options = {}) {
   const ticks = { n: 0 };
   const at = Date.now();
-  const dashboard = lib("dashboard", "server.js").createDashboard({ root, port: 0, token: TOKEN, user: "alice", tickMs: 40, pingMs: 90, now: () => { ticks.n += 1; return at; }, ...options });
+  writeKey(root);
+  const dashboard = lib("dashboard", "server.js").createDashboard({ root, port: 0, user: "alice", tickMs: 40, pingMs: 90, rebuildGapMs: 0, now: () => { ticks.n += 1; return at; }, ...options });
   await dashboard.listen();
   t.after(() => dashboard.close());
   return Object.assign(dashboard, { ticks });
@@ -131,4 +140,4 @@ function partOf(html, id) {
   return null;
 }
 
-module.exports = { lib, TOKEN, EVIL, sleep, fixture, withExtensions, serve, ask, json, move, stream, partOf, until, clock, ROOT };
+module.exports = { lib, TOKEN, EVIL, sleep, fixture, placeAll, withExtensions, serve, ask, json, move, stream, partOf, until, clock, ROOT };

@@ -133,6 +133,7 @@ function migrateTypesState(dir) {
     writeJson(file, list);
     const { appendFact } = require("./facts");
     for (const fact of facts) appendFact(factsFile, fact, Date.parse(fact.ts));
+    require("./copies").baseline(dir);
     for (const line of printed) console.log(line);
     console.log(`Stories typed: every step and log entry has a type; ${printed.length} change${printed.length === 1 ? "" : "s"} above (backup: ${path.basename(file)}.before-types.bak).`);
   });

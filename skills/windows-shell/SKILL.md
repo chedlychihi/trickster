@@ -12,8 +12,8 @@ description: "Use before running shell commands on Windows, or when a command fa
 - PowerShell: `"$var:"` in a string is a drive reference; write `"${var}:"`.
 - `node -e` in Bash: backslashes inside single quotes reach JS. Use forward slashes in paths.
 - PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`.
-- Never `python` / `python3` / `py` without a script: the REPL stays and can't be stopped (hook no-python refuses
-  it). A one-liner: `node -e`; a script: a file.
+- Python: run a module (`-m pytest`) or a script file. A REPL, stdin, heredoc or `-c` form is refused (hook
+  no-python): a REPL stays and can't be stopped. A one-liner: `node -e`.
 - No foreground `sleep`, multi-line `node -e` or heredoc script (hook shell-traps refuses them): write a .js file.
 - Compare paths by `fs.realpathSync.native`, never as strings: a temp folder can be an 8.3 short name (`RUNNER~1`).
 - Never `rm -rf` (or any recursive delete) a folder junction: it empties the real folder. Unlink it (skill `worktree`).

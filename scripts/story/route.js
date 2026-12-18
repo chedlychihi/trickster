@@ -1,4 +1,4 @@
-// The work router's route rule (story #300, docs/specs/work-router.md "Spec values"): a card's ## Files and ## Build
+// The work router's route rule (story #300 "Spec values"): a card's ## Files and ## Build
 // give its story one route, first match wins: risky (LIGHT_EXCLUDED, runtime.protected, prGate.router.riskyPaths and
 // the core risky paths), tiny (every Files path in tinyPaths, or the Build at most tinyMaxLines changed lines; never a
 // CLAUDE.md or AGENTS.md), else normal. The owner's pick (triage, card save --route) is kept; below a computed risky it
@@ -27,6 +27,19 @@ function matches(pattern, file) {
   if (!pattern.includes("*")) { const dir = pattern.replace(/\/$/, ""); return file === dir || file.startsWith(`${dir}/`); }
   const parts = pattern.split(/(\*\*\/|\*\*|\*)/).map((part) => ({ "**/": "(?:.*/)?", "**": ".*", "*": "[^/]*" })[part] ?? part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"));
   return new RegExp(`^${parts.join("")}$`).test(file);
+}
+
+/** The one risky list (#677 P3): LIGHT_EXCLUDED, runtime.protected, the core paths, the project's riskyPaths unless the router is off */
+function riskyList(config, root) {
+  const router = config.prGate?.router;
+  const project = router === false ? [] : { ...DEFAULTS, ...router }.riskyPaths;
+  return [...LIGHT_EXCLUDED, ...(config.runtime?.protected || []), ...DEFAULTS.riskyPaths, ...project].map((one) => lightFile(root, one));
+}
+
+/** The first changed file (a rename's both names are in the list) that the risky list matches, else null; the router's switch does not turn it off */
+function riskyHit(files, config = {}, root) {
+  const risky = riskyList(config, root);
+  return files.find((name) => { const file = lightFile(root, name); return risky.some((one) => matches(one, file) || matches(file, one)); }) ?? null;
 }
 
 /** The route a card's text takes under a config (its defaults filled in or not) → { path, why } */
@@ -77,6 +90,7 @@ function migrateLightCards(dir) {
     const ids = new Set(light.map((one) => Number(one.card.id)));
     if (Array.isArray(list?.items)) writeJson(file, { ...list, items: list.items.map((item) => (ids.has(item.id) && !item.route ? { ...item, route: { path: "tiny", by: "auto", why: "light path" } } : item)) });
     for (const { file: cardFile, card: { path: _, ...card } } of light) writeJson(cardFile, card);
+    require("./copies").baseline(dir);
   });
   return null;
 }
@@ -127,4 +141,4 @@ const due = (counted, fixRounds = 2) => counted.changes >= (counted.more ? 1 : f
 const NIGHT_ITEMS = 4;
 const buildItems = (text) => String(sectionsOf(text).Build || "").split("\n").filter((line) => /^\s*(?:[-*+]|\d+[.)])\s+\S/.test(line)).length;
 
-module.exports = { buildItems, NIGHT_ITEMS, rounds, due, ROUTES, RISKY_REFUSAL, lightFile, matches, routeOf, chooseRoute, migrateLightCards };
+module.exports = { buildItems, NIGHT_ITEMS, rounds, due, ROUTES, RISKY_REFUSAL, lightFile, matches, riskyHit, routeOf, chooseRoute, migrateLightCards };

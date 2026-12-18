@@ -2,10 +2,15 @@
 // package tagged at a version (the plugin that runs an update and the source it fetches), a repository of bare tags
 // (what `update --latest` lists), a temp home with the fake `claude` (TRICKSTER_CLAUDE) and the new plugin in Claude
 // Code's plugin cache: a stand-in for that plugin's `trickster update` that records its run and moves current.json.
+const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { ROOT, PIN, copyTree, gitIn } = require("./project");
+const { gating } = require("./merge-gate");
+const { put } = require("./ship");
+const { OWNER } = require(path.join(ROOT, "hooks", "pinned.js"));
+const { ASK, DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings.js"));
 
 const PARTS = ["bin", "scripts", "hooks", "agents", "skills", "rules", ".claude-plugin", "package.json"];
 const VERSION_FILES = ["package.json", path.join(".claude-plugin", "plugin.json")];
@@ -85,20 +90,26 @@ function claudeHome(t, { main, from = PIN, to, moves = true, extra = {} }) {
   fs.writeFileSync(files.updates, "");
   fs.writeFileSync(files.state, JSON.stringify({ version: from, target: to, moves }));
   // the new plugin's `trickster update` (plugin-update.js defaultUpdate runs it from the cache): recorded, current.json moved
-  const bin = path.join(home, ".claude", "plugins", "cache", "trickster", "trickster", to, "bin", "trickster.js");
-  fs.mkdirSync(path.dirname(bin), { recursive: true });
-  fs.writeFileSync(bin, `const fs = require("node:fs"), path = require("node:path");
+  // its files are the tag's own: update from chat verifies the cache copy against the tag (#872), TRICKSTER_SOURCE names it
+  const tagged = packageAt(temp(t), to);
+  fs.writeFileSync(path.join(tagged, "bin", "trickster.js"), `const fs = require("node:fs"), path = require("node:path");
 fs.appendFileSync(${JSON.stringify(files.updates)}, JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd() }) + "\\n");
 const file = path.join(process.cwd(), ".trickster", "pkg", "current.json");
 fs.mkdirSync(path.dirname(file), { recursive: true });
 fs.writeFileSync(file, JSON.stringify({ version: ${JSON.stringify(to)}, at: new Date().toISOString() }));
 `);
+  const git = initRepo(tagged);
+  git("add", "-A"); git("commit", "-q", "-m", `trickster ${to}`); git("tag", "-a", `v${to}`, "-m", `v${to}`);
+  const cache = path.join(home, ".claude", "plugins", "cache", "trickster", "trickster", to);
+  for (const part of PARTS) copyTree(path.join(tagged, part), path.join(cache, part));
   // the install record of the main checkout on the target (what the final check of update from chat reads, #316)
   fs.writeFileSync(path.join(home, ".claude", "plugins", "installed_plugins.json"), JSON.stringify({ version: 2, plugins: { "trickster@trickster": [{ scope: "project", projectPath: main, version: to }] } }));
-  const env = { HOME: home, USERPROFILE: home, TRICKSTER_LOCKS_DIR: path.join(home, ".trickster", "locks"), TRICKSTER_CLAUDE: FAKE_CLAUDE, FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state,
+  const env = { HOME: home, USERPROFILE: home, TRICKSTER_LOCKS_DIR: path.join(home, ".trickster", "locks"), TRICKSTER_CLAUDE: FAKE_CLAUDE, TRICKSTER_SOURCE: tagged, FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state,
     FAKE_CLAUDE_SETTINGS: path.join(main, ".claude", "settings.json"), ...extra };
   const lines = (file) => fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
-  return { home, env, calls: () => lines(files.log).filter((one) => one.args[1] !== "list"), updates: () => lines(files.updates) };
+  return { home, env, calls: () => lines(files.log).filter((one) => one.args[1] !== "list"), updates: () => lines(files.updates),
+    /** `bin/trickster.js` replaced in the tag and the cache copy alike (a test that runs the real CLI from the cache) */
+    setBin: (text) => { for (const dir of [tagged, cache]) fs.writeFileSync(path.join(dir, "bin", "trickster.js"), text); git("add", "-A"); git("commit", "-q", "-m", "bin"); git("tag", "-f", "-a", `v${to}`, "-m", `v${to}`); } };
 }
 
 /** A lane lock of a live check (this process) naming `main` as its worktree, in `home`'s lock folder: main is busy */
@@ -110,4 +121,36 @@ function laneLock(home, main) {
   fs.writeFileSync(file, JSON.stringify({ pid: process.pid, worktree: real, startedAt: new Date().toISOString() }));
 }
 
-module.exports = { laneLock, NEWER, devAfter, temp, packageAt, saveVersion, setCurrent, currentOf, devPackage, tagRepo, claudeHome, VERSION_FILES };
+// #733/#720: the dev merge fixture of test/dev-pin-merge.test.js, shared with test/dev-pin-rewrite.test.js
+const VERSION = "0.1.3-dev.1"; // the tag the merge makes (the fixture's base is on 0.1.2)
+const BEFORE = "0.1.2";
+// what prepareSettings writes on the dev channel (the branch main, #846), committed: an update that ends with it leaves no change
+const DEV_SETTINGS = { extraKnownMarketplaces: { trickster: { source: { source: "github", repo: `${OWNER}/trickster`, ref: "main" } } },
+  enabledPlugins: { "trickster@trickster": true }, permissions: { ask: ASK, deny: DENY } };
+
+/** A dev project with PR #1 open (as part 3's devMerge), its main checkout clean on main with current.json at 0.1.2 */
+// third argument: { gate, base } (#720: gating options, files committed on the base); any other key goes to gating (#733)
+function devMerge(t, claudeOptions = {}, { gate = {}, base = {}, ...extra } = {}) {
+  const p = gating(t, { channel: "dev", ...gate, ...extra });
+  // the fixture's git runs with core.autocrlf=false: the repository says so too, so the merge's own pull and checkout
+  // (the machine's git config, autocrlf=true on a Windows install) write the same bytes the fixture's status compares
+  p.git("config", "core.autocrlf", "false");
+  for (const file of VERSION_FILES) put(p.wt, file, `${JSON.stringify({ name: "shop", version: BEFORE }, null, 2)}\n`);
+  put(p.wt, ".claude/settings.json", `${JSON.stringify(DEV_SETTINGS, null, 2)}\n`);
+  for (const [file, text] of Object.entries(base)) put(p.wt, file, text);
+  gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "base: version files and settings");
+  p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "-u", "origin", "main");
+  p.git("tag", `v${BEFORE}`); p.git("tag", `v${BEFORE}-dev.1`); p.git("push", "-q", "origin", "--tags");
+  p.commit("A/input.txt", "two");
+  p.publish();
+  p.current = setCurrent(p.main, BEFORE);
+  p.claude = claudeHome(t, { main: p.main, from: BEFORE, to: VERSION, ...claudeOptions });
+  Object.assign(p.env, p.claude.env, { FAKE_GH_FOLLOW: "1", FAKE_GH_MERGE_BASE: "1" });
+  p.remoteGit = (...args) => gitIn(p.dir, "--git-dir", p.remote, ...args).trim();
+  p.tagAt = (tag) => { try { return p.remoteGit("rev-parse", "--verify", "--quiet", `refs/tags/${tag}^{commit}`); } catch { return null; } };
+  p.dirty = () => p.git("status", "--porcelain", "--untracked-files=no").trim();
+  assert.equal(p.dirty(), "", "the main checkout starts clean");
+  return p;
+}
+
+module.exports = { laneLock, NEWER, devAfter, temp, packageAt, saveVersion, setCurrent, currentOf, devPackage, tagRepo, claudeHome, VERSION_FILES, devMerge, VERSION, BEFORE };

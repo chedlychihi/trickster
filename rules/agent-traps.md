@@ -10,7 +10,7 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
   Write tool as a .js file and run it (hook shell-traps refuses the inline form).
 - `sleep` (blocked): a foreground sleep is refused: start the command in the background and wait for its notice, or
   poll a condition (until <check>; do sleep 2; done) with a monitor.
-- `python` (blocked): no python REPL or heredoc (hook no-python): `node -e` for a one-liner, or a script file.
+- `python` (blocked): no python REPL, stdin, heredoc or `-c` (hook no-python): `-m` or a script file; `node -e` for a one-liner.
 - `reset-hard` (prompts): `git reset --hard origin/<b>` stops on a permission prompt in auto mode: bring the branch up
   to date with `git merge origin/<b>` (hook shell-traps prints this).
 - `scratch-merge` (prompts): a scratch merge (`git merge --no-commit`) to review a branch stops on a permission prompt:
@@ -26,6 +26,9 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
 - `paths` (wrong): comparing paths as strings fails on an 8.3 short temp folder: compare `fs.realpathSync.native`.
 - `permission` (blocked): the permission system denied it: use the dedicated tool (Read, Grep, Edit) or a plainer
   command.
+- `waiting stop` (noise): an agent that stopped while its own background CI watch ran woke the main conversation
+  with no news: wait with `gh pr checks <n> --watch` in the foreground (a 10 min timeout, again if it ends first),
+  then report once.
 - `left running`: a report said "Processes left: none" while the agent's own background test run still ran: wait for
   or stop every background command you started before you report.
 - `kill by pattern`: stopping "your" tests by matching command lines killed other agents' runs on the same machine:

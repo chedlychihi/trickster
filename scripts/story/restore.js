@@ -34,7 +34,7 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
     if (fact.kind === "added") gone.delete(ref.id);
   }
   const result = store.change(() => {
-    const list = emptyList();
+    const list = { ...emptyList(), inboxRepaired: true }; // the replay applies the Inbox rule itself: no repair after it (#805)
     for (const fact of facts.filter((one) => one.kind === "added")) {
       const ref = parseRef(fact.story);
       if (!own(ref) || gone.has(ref.id) || list.items.some((item) => item.id === ref.id)) continue;

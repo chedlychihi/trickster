@@ -1,5 +1,5 @@
 // A Claude Code session transcript (one JSONL per session at <root>/projects/<folder>/<session-id>.jsonl): finding it
-// and reading its turns (docs/specs/watch-and-learn.md, "Locating the transcript", "Extraction"). Shared by
+// and reading its turns ("Locating the transcript", "Extraction"). Shared by
 // `story learn`, later #26 and #269. A line that does not parse is skipped; a missing field is no error.
 // Tests: test/watch-and-learn-lib.test.js, test/watch-and-learn.test.js.
 const fs = require("node:fs");
@@ -36,7 +36,7 @@ function locate({ flag, cwd = process.cwd(), state, since, env = process.env }) 
   if (flag) return isFile(flag) ? flag : null;
   if (state) {
     let map = {};
-    try { map = JSON.parse(fs.readFileSync(path.join(state, "transcript-path.json"), "utf8")) || {}; } catch { map = {}; } // none recorded
+    try { map = JSON.parse(fs.readFileSync(path.join(state, "transcript-path.json"), "utf8")) || {}; } catch { map = {}; } // best-effort path hint: fall back to scanning session folders
     const here = real(cwd);
     const entry = Object.entries(map).find(([key]) => real(key) === here)?.[1];
     if (entry?.path && isFile(entry.path)) return entry.path;
@@ -68,15 +68,48 @@ function* lines(file) {
 
 const SKIPPED = /^(?:<command-name>|<command-message>|<command-args>|<local-command|\[Request interrupted by user)/;
 
-/** The text the user typed in a user line, or null (a tool result, a sidechain, meta, a summary, a wrapper, an agent) */
-function userText(entry) {
+/** The text of a message line (the user's or an agent's report), or null (a tool result, a sidechain, meta, a summary, a wrapper) */
+function messageText(entry) {
   if (entry.isSidechain || entry.isMeta || entry.isCompactSummary) return null;
   const content = entry.message?.content;
   const blocks = typeof content === "string" ? [{ type: "text", text: content }] : Array.isArray(content) ? content : [];
   if (blocks.some((block) => block?.type === "tool_result")) return null;
   const text = blocks.filter((block) => block?.type === "text" && typeof block.text === "string")
     .map((block) => block.text).filter((one) => !one.trimStart().startsWith("<system-reminder>")).join("\n").trim();
-  return !text || SKIPPED.test(text) || notTheUser(text) ? null : text;
+  return !text || SKIPPED.test(text) ? null : text;
+}
+
+/** The text the user typed in a user line, or null (as messageText, and not an agent's report) */
+function userText(entry) {
+  const text = messageText(entry);
+  return text && !notTheUser(text) ? text : null;
+}
+
+/**
+ * The replies of the main conversation (#339): all its text between two messages, as { kind: "user"|"report", words },
+ * kind of the message before; an empty reply is none. Counts only: the text is not kept.
+ */
+function replies(file) {
+  const found = [];
+  let kind = null;
+  let words = 0;
+  const close = () => { if (kind && words > 0) found.push({ kind, words }); words = 0; };
+  for (const line of lines(file)) {
+    let entry;
+    try { entry = JSON.parse(line); } catch { continue; } // a torn or foreign line
+    if (entry?.type === "user") {
+      const text = messageText(entry);
+      if (text === null) continue;
+      close();
+      kind = notTheUser(text) ? "report" : "user";
+    } else if (entry?.type === "assistant" && !entry.isSidechain) {
+      const content = entry.message?.content;
+      const blocks = typeof content === "string" ? [{ type: "text", text: content }] : Array.isArray(content) ? content : [];
+      for (const block of blocks) if (block?.type === "text" && typeof block.text === "string") words += block.text.split(/\s+/).filter(Boolean).length;
+    }
+  }
+  close();
+  return found;
 }
 
 /**
@@ -104,4 +137,4 @@ function readTurns(file) {
   return turns;
 }
 
-module.exports = { folderName, locate, readTurns, userText };
+module.exports = { folderName, lines, locate, readTurns, replies, userText };

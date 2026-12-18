@@ -1,0 +1,1 @@
+Board columns (#806): every stage column shows at most five cards' height and scrolls inside, its head staying visible, its scroll kept across a live update. Done is no longer a column: it is a foldable section under the stage row, folded at first, the fold kept per browser. Spec: [dashboard-plan](../specs/dashboard-plan.md) "Board (part 2)".

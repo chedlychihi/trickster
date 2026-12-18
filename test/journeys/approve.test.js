@@ -121,3 +121,64 @@ test("approve without a config says where and what to run; an approvals.json tha
   assert.match(failed.stderr, /trickster approve: lane A was not saved in .*approvals\.json \((EISDIR|EPERM)/);
   assert.doesNotMatch(failed.stdout, /Approved in this clone/);
 });
+
+// ---------- #656 `approve --all` (docs/specs/ci-route.md value 8): the workflow approves every lane of its fresh clone
+
+test("approve --all saves every lane's approval and prints one Approved line per lane", (t) => {
+  const p = fixture(t);
+  const done = cli(p, ["approve", "--all"]);
+  assert.equal(done.status, 0, done.stderr);
+  const lines = done.stdout.trim().split(/\r?\n/);
+  assert.equal(lines.length, 2, done.stdout);
+  for (const [at, one] of p.config.lanes.entries()) {
+    assert.match(lines[at], new RegExp(`^Approved in this clone: lane ${one.name} runs `));
+    assert.ok(lines[at].includes(one.command), "the command it approved is shown");
+    assert.equal(approval().isApproved(p.trust, one.command), true, one.name);
+  }
+  const green = check(p, ["--all"]);
+  assert.equal(green.status, 0, green.stdout + green.stderr);
+});
+
+test("approve --all with one lane's command refused saves none and exits non-zero", (t) => {
+  const p = fixture(t);
+  withConfig(p, { lanes: [p.config.lanes[0], { ...lane("C"), command: "npm\ttest" }, p.config.lanes[1]] }); // a tab hides text
+  const done = cli(p, ["approve", "--all"]);
+  assert.notEqual(done.status, 0, done.stdout);
+  assert.match(done.stderr, /trickster approve: refused command/);
+  assert.equal(fs.existsSync(path.join(p.trust, "approvals.json")), false, "the lanes before the refused one are not saved either");
+  assert.doesNotMatch(done.stdout, /Approved in this clone/);
+});
+
+test("approve --all with a lane name, and approve with no argument, are usage errors that save nothing", (t) => {
+  const p = fixture(t);
+  for (const args of [["approve", "--all", "A"], ["approve", "A", "--all"], ["approve"]]) {
+    const done = cli(p, args);
+    assert.equal(done.status, 1, args.join(" "));
+    assert.match(done.stderr, /trickster approve: .*(--all|name one lane)/, args.join(" "));
+  }
+  assert.equal(fs.existsSync(path.join(p.trust, "approvals.json")), false, "nothing saved");
+});
+
+test("approve --all says already approved for lanes approved before, and exits 0", (t) => {
+  const p = fixture(t);
+  assert.equal(cli(p, ["approve", "A"]).status, 0);
+  const done = cli(p, ["approve", "--all"]);
+  assert.equal(done.status, 0, done.stderr);
+  const lines = done.stdout.trim().split(/\r?\n/);
+  assert.equal(lines.length, 2, done.stdout);
+  assert.match(lines.find((one) => /lane A /.test(one)), /already approved;/);
+  assert.doesNotMatch(lines.find((one) => /lane B /.test(one)), /already approved/);
+  const again = cli(p, ["approve", "--all"]);
+  assert.equal(again.status, 0, again.stderr);
+  assert.equal(again.stdout.match(/already approved;/g).length, 2);
+});
+
+test("approve --all is held by Away: it exits non-zero naming Away and saves nothing", (t) => {
+  const p = fixture(t);
+  p.git("config", "--local", "trickster.mode", "away");
+  p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 3600e3).toISOString());
+  const done = cli(p, ["approve", "--all"]);
+  assert.equal(done.status, 1, done.stdout);
+  assert.match(done.stdout + done.stderr, /Away/);
+  assert.equal(fs.existsSync(path.join(p.trust, "approvals.json")), false, "nothing approved");
+});

@@ -33,7 +33,7 @@ const quantile = (list, q) => list[Math.min(list.length - 1, Math.floor(q * list
 /** Pure: each of this clone's stories' phase minutes from its facts: [{ story, phase, minutes }] */
 function phaseSamples(facts, { clone = null } = {}) {
   const byStory = new Map();
-  for (const fact of facts || []) { const id = localIdOf(fact, clone); if (id !== null) byStory.set(id, [...(byStory.get(id) || []), fact]); }
+  for (const fact of facts || []) { const id = localIdOf(fact, clone); if (id !== null) (byStory.get(id) || byStory.set(id, []).get(id)).push(fact); }
   const samples = [];
   for (const [story, list] of byStory) {
     for (const [phase, [isStart, endKind]] of Object.entries(SPANS)) {
@@ -45,16 +45,31 @@ function phaseSamples(facts, { clone = null } = {}) {
   return samples;
 }
 
+const idsOf = (facts, kindName, clone) => new Set((facts || []).filter((fact) => fact.kind === kindName).map((fact) => localIdOf(fact, clone)).filter((id) => id !== null));
+// The kind-free parts of the facts (samples, built and fixes story ids), built once per facts array: a card's estimate
+// would otherwise walk every fact again. Stale when the array's length or clone differs. Kinds apply per call (kindOf).
+const memo = new WeakMap();
+function prepared(facts, clone) {
+  const keyed = facts && typeof facts === "object";
+  const hit = keyed ? memo.get(facts) : null;
+  if (hit && hit.clone === clone && hit.length === facts.length) return hit;
+  const made = { clone, length: facts?.length, samples: phaseSamples(facts, { clone }), built: idsOf(facts, "built", clone), fixes: idsOf(facts, "fixes", clone) };
+  if (keyed) memo.set(facts, made);
+  return made;
+}
+function oddsOf({ built, fixes }, kind, kindOf) {
+  const mine = [...built].filter((id) => kindOf(id) === kind);
+  const fixed = mine.filter((id) => fixes.has(id));
+  return mine.length < MIN_SAMPLES ? { odds: FEW_ODDS, n: mine.length, few: true } : { odds: fixed.length / mine.length, n: mine.length, few: false };
+}
+
 /** Pure: the share of a kind's built stories that had a fixes fact; under 5 stories: 0.3, few */
 function fixOdds(facts, kind, { clone, kindOf = () => null } = {}) {
-  const of = (kindName) => new Set((facts || []).filter((fact) => fact.kind === kindName).map((fact) => localIdOf(fact, clone)).filter((id) => id !== null && kindOf(id) === kind));
-  const built = of("built");
-  const fixed = [...of("fixes")].filter((id) => built.has(id));
-  return built.size < MIN_SAMPLES ? { odds: FEW_ODDS, n: built.size, few: true } : { odds: fixed.length / built.size, n: built.size, few: false };
+  return oddsOf(prepared(facts, clone), kind, kindOf);
 }
 
 function measured(phase, item, samples) {
-  const same = sorted(samples.filter((one) => one.phase === phase && one.kind === item.kind).map((one) => one.minutes));
+  const same = sorted(samples.filter((one) => one.phase === phase).map((one) => one.minutes)); // samples: this item's kind only
   if (same.length >= MIN_SAMPLES) return { minutes: quantile(same, 0.5), low: quantile(same, 0.25), high: quantile(same, 0.75), n: same.length, few: false };
   const base = typeof DEFAULTS[phase] === "number" ? DEFAULTS[phase] : DEFAULTS[phase][sizeOf(item)];
   const minutes = lookup(LANE_OF, phase) ? base * (lookup(MULTIPLIER, item.kind) || 1) : base;
@@ -64,9 +79,10 @@ function measured(phase, item, samples) {
 /** Pure: a story's estimate { id, title, phases: [{ phase, minutes, low, high, n, few }], total, low, high, n, few }. ctx: { facts, clone, kindOf } */
 function storyEstimate(item, ctx = {}) {
   const kindOf = ctx.kindOf || (() => null);
-  const samples = phaseSamples(ctx.facts, ctx).map((one) => ({ ...one, kind: kindOf(one.story) }));
+  const prep = prepared(ctx.facts, ctx.clone);
+  const samples = prep.samples.filter((one) => kindOf(one.story) === item.kind);
   const raw = Object.fromEntries(PHASES.filter((phase) => phase !== "fixes").map((phase) => [phase, measured(phase, item, samples)]));
-  const odds = fixOdds(ctx.facts, item.kind, { clone: ctx.clone, kindOf });
+  const odds = oddsOf(prep, item.kind, kindOf);
   const fix = (minutes) => odds.odds * minutes * 0.5;
   raw.fixes = { minutes: fix(raw.build.minutes), low: fix(raw.build.low), high: fix(raw.build.high), n: odds.n, few: odds.few };
   const phases = PHASES.map((phase) => ({ phase, ...raw[phase], minutes: Math.round(raw[phase].minutes), low: Math.round(raw[phase].low), high: Math.round(raw[phase].high) }));

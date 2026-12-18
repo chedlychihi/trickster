@@ -12,11 +12,12 @@ const { ROOT } = require("../helpers/project");
 
 const T = { timeout: 120000 };
 const SHA = "a".repeat(40);
+const { viaCommand } = require("../helpers/verdict-command");
 const HOOK = path.join(ROOT, "scripts", "hooks", "agents-status.js");
 const chore = (id, fields) => story(id, { kind: "chore", parent: 1, ...fields });
 const doing = (id, name) => chore(id, { link: { pr: null, branch: name } });
 const ahead = (...names) => Object.fromEntries(names.map((name) => [name, { head: SHA, ahead: 2 }]));
-const send = (p, input) => spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ cwd: p.main, ...input }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, ...p.env, CLAUDE_PROJECT_DIR: p.main } });
+const send = (p, raw) => { const input = viaCommand(p, raw); return spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ cwd: p.main, ...input }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, ...p.env, CLAUDE_PROJECT_DIR: p.main } }); };
 const start = (p, id, role = "builder") => send(p, { hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: `trickster:${role}`, prompt: `Job card on story #${id}, branch feature/x. Read it with: trickster story card show ${id}` } });
 
 test("two stories doing under a main hold a third builder start, naming inFlightPerMain and the two", T, (t) => {

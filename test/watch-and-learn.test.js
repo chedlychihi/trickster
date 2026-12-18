@@ -6,6 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { learnProject, conversation } = require("./helpers/learn");
+const { withoutPlatformNote } = require("./helpers/project");
 
 const TOKEN = `ghp_${"Ab1".repeat(12)}`;
 const SKIPPED = [
@@ -139,7 +140,7 @@ test("learn.enabled false: nothing printed, nothing written, exit 0", (t) => {
   const file = p.write("s.jsonl", conversation(["is it running?"]).lines);
   const done = p.learn(["--transcript", file]);
   assert.equal(done.status, 0, done.stderr);
-  assert.equal(done.stdout + done.stderr, "");
+  assert.equal(withoutPlatformNote(done.stdout + done.stderr), "");
   assert.deepEqual(p.packFiles(), []);
 });
 

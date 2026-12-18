@@ -41,6 +41,7 @@ function main() {
   const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
   if (referencePath(root, input.tool_input?.file_path, input.cwd || process.cwd())) return 0;
   process.stderr.write(`Blocked: trickster:researcher writes one file only in docs/references/<name>.md; refused ${JSON.stringify(input.tool_input?.file_path)}\n`);
+  try { require("../lib/causes").hookCause(input, "references-write", "trickster:researcher writes one file only in docs/references/<name>.md"); } catch { process.stderr.write("cause: could not save the cause record\n"); }
   return 2;
 }
 

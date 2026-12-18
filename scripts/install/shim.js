@@ -10,11 +10,16 @@ const { spawnSync } = require("node:child_process");
 
 const RUNNER = "trickster-shim.js";
 const KEY = "HKCU\\Environment";
+const MACHINE_KEY = "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment";
+// reg by its full path, in a temp folder: a reg.exe in the project folder is never run (#908, rule a)
+let fake = null; // a test's own reg (useRegProgram); nothing in the product sets it
+const useRegProgram = (file) => { fake = file; };
+const reg = (args) => spawnSync(fake || path.join(process.env.SystemRoot || "C:\\Windows", "System32", "reg.exe"), args, { encoding: "utf8", windowsHide: true, cwd: require("node:os").tmpdir() });
 
 /** The real user Path: { value, type }, null when the value is absent; any other read failure throws (a guess would wipe it) */
 const userPath = {
   get() {
-    const query = (...extra) => spawnSync("reg", ["query", KEY, ...extra], { encoding: "utf8", windowsHide: true });
+    const query = (...extra) => reg(["query", KEY, ...extra]);
     const ran = query("/v", "Path");
     const found = /^\s+Path\s+(REG_\w+)\s*(.*)$/im.exec(ran.stdout || "");
     if (ran.status === 0 && found) return { value: found[2].trim(), type: found[1] };
@@ -23,8 +28,13 @@ const userPath = {
     throw new Error(`could not read the user Path (${KEY}); it was left unchanged: ${(ran.stderr || ran.error?.message || "unreadable output").trim()}`);
   },
   set(value, type) {
-    const ran = spawnSync("reg", ["add", KEY, "/v", "Path", "/t", type, "/d", value, "/f"], { encoding: "utf8", windowsHide: true });
+    const ran = reg(["add", KEY, "/v", "Path", "/t", type, "/d", value, "/f"]);
     if (ran.status !== 0) throw new Error(`could not write the user Path: ${(ran.stderr || ran.error?.message || "").trim()}`);
+  },
+  /** The machine Path, read only: { value, type } or null */
+  getMachine() {
+    const found = /^\s+Path\s+(REG_\w+)\s*(.*)$/im.exec(reg(["query", MACHINE_KEY, "/v", "Path"]).stdout || "");
+    return found ? { value: found[2].trim(), type: found[1] } : null;
   },
 };
 
@@ -32,7 +42,7 @@ const userPath = {
 function broadcastChange() {
   const script = "Add-Type -Namespace W -Name N -MemberDefinition '[DllImport(\"user32.dll\",SetLastError=true,CharSet=CharSet.Auto)] public static extern IntPtr SendMessageTimeout(IntPtr h,uint m,UIntPtr w,string l,uint f,uint t,out UIntPtr r);'; "
     + "$r=[UIntPtr]::Zero; [void][W.N]::SendMessageTimeout([IntPtr]0xffff,0x1A,[UIntPtr]::Zero,'Environment',2,5000,[ref]$r)";
-  spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], { windowsHide: true, timeout: 20000 });
+  spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], { windowsHide: true, timeout: 20000, cwd: require("node:os").tmpdir() });
 }
 
 /** A Path entry as comparable text: %USERPROFILE% expanded, no trailing slash, any case */
@@ -43,6 +53,25 @@ function targets({ home, platform = process.platform }) {
   return { dir, file: path.join(dir, platform === "win32" ? "trickster.cmd" : "trickster") };
 }
 
+/** Adds `dir` to the user Path once (rtk's install shares this step); true when it was written */
+function addToPath(dir, { home, registry = userPath, broadcast = broadcastChange }) {
+  const value = registry.get()?.value ?? "";
+  if (value.split(";").some((entry) => entry && entryOf(entry, home) === entryOf(dir, home))) return false;
+  registry.set(!value ? dir : value.endsWith(";") ? `${value}${dir}` : `${value};${dir}`, "REG_EXPAND_SZ");
+  broadcast();
+  return true;
+}
+
+/** Takes `dir` off the user Path (other entries kept); true when it was there */
+function removeFromPath(dir, { home, registry = userPath, broadcast = broadcastChange, current = registry.get() }) {
+  const entries = current ? current.value.split(";") : [];
+  const kept = entries.filter((entry) => entryOf(entry, home) !== entryOf(dir, home));
+  if (kept.length === entries.length) return false;
+  registry.set(kept.join(";"), "REG_EXPAND_SZ");
+  broadcast();
+  return true;
+}
+
 /** Writes the shim; on Windows adds its folder to the user Path once. Returns { file, dir } */
 function installShim({ home = require("node:os").homedir(), platform = process.platform, registry = userPath, broadcast = broadcastChange } = {}) {
   const { dir, file } = targets({ home, platform });
@@ -50,12 +79,7 @@ function installShim({ home = require("node:os").homedir(), platform = process.p
   fs.copyFileSync(path.join(__dirname, "shim-run.js"), path.join(dir, RUNNER));
   if (platform === "win32") {
     fs.writeFileSync(file, `@echo off\r\nnode "%~dp0${RUNNER}" %*\r\n`);
-    const current = registry.get();
-    const value = current?.value ?? "";
-    if (!value.split(";").some((entry) => entry && entryOf(entry, home) === entryOf(dir, home))) {
-      registry.set(!value ? dir : value.endsWith(";") ? `${value}${dir}` : `${value};${dir}`, "REG_EXPAND_SZ");
-      broadcast();
-    }
+    addToPath(dir, { home, registry, broadcast });
   } else fs.writeFileSync(file, `#!/bin/sh\nexec node "$(dirname "$0")/${RUNNER}" "$@"\n`, { mode: 0o755 });
   return { file, dir };
 }
@@ -66,11 +90,9 @@ function removeShim({ home = require("node:os").homedir(), platform = process.pl
   const current = platform === "win32" ? registry.get() : null; // read first: an unreadable Path removes nothing
   for (const name of [file, path.join(dir, RUNNER)]) fs.rmSync(name, { force: true });
   try { fs.rmdirSync(dir); } catch { /* not empty or gone: left as it is */ }
-  if (platform === "win32") {
-    const entries = current ? current.value.split(";") : [];
-    const kept = entries.filter((entry) => entryOf(entry, home) !== entryOf(dir, home));
-    if (kept.length !== entries.length) { registry.set(kept.join(";"), "REG_EXPAND_SZ"); broadcast(); }
-  }
+  // rtk's hook needs the folder on the PATH: it stays while rtk is installed (a record or the program)
+  const rtk = fs.existsSync(path.join(home, ".trickster", "rtk.json")) || fs.existsSync(path.join(dir, platform === "win32" ? "rtk.exe" : "rtk"));
+  if (platform === "win32" && !rtk) removeFromPath(dir, { home, registry, broadcast, current });
   return { file, dir };
 }
 
@@ -102,4 +124,4 @@ function main(args, { out = console.log, platform = process.platform } = {}) {
   } catch (error) { out(`trickster setup: ${error.message}`); return 1; }
 }
 
-module.exports = { installShim, removeShim, refreshShim, shimNote, main };
+module.exports = { installShim, removeShim, addToPath, removeFromPath, entryOf, userPath, useRegProgram, refreshShim, shimNote, main };

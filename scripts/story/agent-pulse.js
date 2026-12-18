@@ -1,0 +1,77 @@
+// The live pulse of agents and background commands (#983): background commands kept in
+// <state>/background.json (never in agents-active.json, so they block no ship), what an agent waits on (its latest shell
+// call in the call log with no later tool event), and the list lines. Tests: test/journeys/agent-pulse.test.js.
+const fs = require("node:fs");
+const path = require("node:path");
+const { readJson, writeJson, withLock } = require("../lib/artifacts");
+
+const FILE = "background.json";
+const EXPIRE_MS = 2 * 3600000;
+const CMD_MAX = 80;
+const SHELLS = ["Bash", "PowerShell"];
+const WATCH = /^\s*(?:\S*[\\/])?trickster(?:\.\w+)?\s+agents\b.*--watch\b/; // the watch itself is never listed as a running thing
+
+/** A command as stored: secrets scrubbed, one line, cut at 80 characters */
+// the repo scrubber plus the space forms it leaves: `--password x`, `-u user:pass`
+const FLAG_SECRET = /(--?(?:password|passwd|pass|secret|token|api-?key)\s+|\s-u\s+)\S+/gi;
+const runText = (text) => require("../checks/secrets").scrub(String(text ?? "")).replace(FLAG_SECRET, "$1[redacted]").replace(/\s+/g, " ").trim().slice(0, CMD_MAX);
+
+const alive = (rows, now) => (Array.isArray(rows) ? rows : []).filter((row) => now - Date.parse(row.since || 0) < EXPIRE_MS);
+const rowsOf = (dir, now = Date.now()) => alive(readJson(path.join(dir, FILE), [], { warn: () => {} }), now);
+
+/** Rows changed under the file's lock; change(rows) → the new rows or null to leave them */
+function editRows(dir, change) {
+  const file = path.join(dir, FILE);
+  return withLock(file, () => {
+    const read = alive(readJson(file, [], { warn: () => {} }), Date.now());
+    const next = change(read);
+    if (next) writeJson(file, next);
+  });
+}
+
+/** A tool use that starts a background command (Bash with run_in_background) or stops one (TaskStop); true when one started. Never throws */
+function note(dir, input, now) {
+  try {
+    const args = input.tool_input || {};
+    if (input.hook_event_name === "PostToolUseFailure") return false; // a failed stop (any agent, any id) ends nothing
+    if (input.tool_name === "TaskStop" && args.task_id) { editRows(dir, (rows) => rows.filter((row) => row.id !== String(args.task_id))); return false; }
+    const id = input.tool_response?.backgroundTaskId;
+    if (!SHELLS.includes(input.tool_name) || !args.run_in_background || !id) return false;
+    if (!WATCH.test(args.command || "")) {
+      const row = { id: String(id), command: runText(args.command), since: new Date(now).toISOString(), ...(input.session_id ? { session_id: String(input.session_id) } : {}) };
+      editRows(dir, (rows) => [...rows.filter((one) => one.id !== row.id), row]);
+    }
+    return true;
+  } catch { return false; }
+}
+
+/** What the agent waits on: its latest logged shell call, if no tool event of it came after (equal times: the event cleared it) */
+function waitsOn(calls, entry) {
+  if (!entry.agentId) return null;
+  const call = calls.findLast((one) => one.agentId === entry.agentId && one.run);
+  return call && Date.parse(call.at) > Date.parse(entry.doingAt || entry.since || 0) ? call.run : null;
+}
+
+function callsOf(dir) {
+  try { return fs.readFileSync(path.join(dir, require("./call-log").FILE), "utf8").split("\n").filter(Boolean).map((line) => { try { return JSON.parse(line); } catch { return {}; } }); } catch { return []; }
+}
+
+const minutes = (iso, now) => Math.max(0, Math.floor((now - Date.parse(iso)) / 60000));
+const quietFor = (entry, now) => minutes(entry.doingAt || entry.since, now);
+
+/** `builder #12 · Edit: scripts/a.js 12 min ago · waits on: npm test` */
+function agentLine(entry, now, waits) {
+  const story = /^#(\d+)(?!\d)/.exec(String(entry.job ?? ""))?.[1];
+  return `${entry.role} ${story ? `#${story}` : entry.job || ""} · ${entry.doing || "started"} ${quietFor(entry, now)} min ago${waits ? ` · waits on: ${waits}` : ""}`.replace(/\s+/g, " ");
+}
+const rowLine = (row, now) => `${row.command} ${minutes(row.since, now)} min`;
+
+/** The one change to `askedAt`: entries (or rows) of `file` matched by `same` get the time */
+function markAsked(file, same, now) {
+  withLock(file, () => {
+    const read = readJson(file, [], { warn: () => {} });
+    if (Array.isArray(read) && read.some(same)) writeJson(file, read.map((one) => (same(one) ? { ...one, askedAt: new Date(now).toISOString() } : one)));
+  });
+}
+
+module.exports = { note, rowsOf, waitsOn, callsOf, agentLine, rowLine, quietFor, minutes, markAsked, runText, FILE, EXPIRE_MS };

@@ -27,6 +27,21 @@ const clip = (text, max = PRINT_CLIP) => {
 /** The fields of a stored object this code does not know, kept as they were (an older or newer writer drops nothing) */
 const extrasOf = (value, known) => Object.fromEntries(Object.entries(value && typeof value === "object" ? value : {}).filter(([key]) => !known.includes(key)));
 
+/** A story's short title (#342): the text before its first colon (when that is at most 48 characters, then clipped to 40: #698), else the first ~40
+ * characters cut on a word boundary with "…"; the full title goes in a tooltip */
+function shortTitle(title) {
+  const text = String(title ?? "").trim(), head = text.includes(":") ? text.split(":")[0].trim() : "";
+  if (head && head.length <= 48) return clip(head, 40);
+  const base = head || text;
+  if (base.length <= 40) return base;
+  const at = base.slice(0, 41).lastIndexOf(" ");
+  return `${base.slice(0, at > 12 ? at : 40).trimEnd()}…`;
+}
+
+/** Text as data on one printed line (#698): line separators, control and format (bidi) characters dropped, whitespace
+ * joined, each of | ` < > [ ] turned into "/", then clipped */
+const oneLine = (text, max = PRINT_CLIP) => clip(String(text ?? "").replace(/[\u2028\u2029]/g, "").replace(/\s/g, " ").replace(/[\p{Cc}\p{Cf}]/gu, "").replace(/[|\x60<>[\]]/g, "/"), max);
+
 const refused = (status, error) => ({ status, error });
 
-module.exports = { MAX_TITLE, MAX_STEP, MAX_DETAILS, clean, iso, titleFromText, clip, extrasOf, refused };
+module.exports = { MAX_TITLE, MAX_STEP, MAX_DETAILS, clean, iso, titleFromText, clip, oneLine, shortTitle, extrasOf, refused };

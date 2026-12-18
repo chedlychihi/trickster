@@ -13,6 +13,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { storyProject, CLI } = require("../helpers/story-mgmt");
+const Cards = require("../../scripts/story/cards");
+const { routeOf } = require("../../scripts/story/route");
 
 const T = { timeout: 120000 };
 const SECTIONS = ["Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"];
@@ -169,4 +171,48 @@ test("journey 10: refused: a tiny card --for codex, nothing saved; --for either 
   assert.equal(p.cardJson(1), null, "nothing saved");
   assert.match(saved(p.run("card", "save", "1", card, "--for", "either")), /\(for builder\)/);
   assert.equal(p.cardJson(1).for, "builder");
+});
+
+// #393: notes never hide a leading Files path; review allowances stay narrower than the safety gates.
+const withFiles = (bullets) => cardOf([]).replace("## Files\n", `## Files\n${bullets}\n`);
+test("#393: card review accepts Files paths with trailing notes and still names a real outside file", T, (t) => {
+  const p = setup(t), stat = path.join(p.dir, "diff-stat.txt");
+  for (const bullets of ["- `scripts/x.js` (new, if needed)\n- test/x.test.js: coverage",
+    "- scripts/x.js (new, if needed)\n* `test/x.test.js`: coverage"]) {
+    const card = p.card("notes", withFiles(bullets));
+    fs.writeFileSync(stat, " scripts/x.js | 2 +\n test/x.test.js | 1 +\n");
+    assert.match(saved(p.run("card", "review", card, stat)), /nothing outside the card/);
+    fs.appendFileSync(stat, " scripts/outside.js | 1 +\n");
+    const outside = p.run("card", "review", card, stat);
+    assert.equal(outside.status, 1, outside.stdout + outside.stderr);
+    assert.equal(outside.stdout.trim(), "Outside the card's files: scripts/outside.js");
+  }
+});
+
+for (const bullet of ["`scripts/ship/x.js` (new, if needed)", "scripts/ship/x.js (new, if needed)",
+  "`scripts/ship/x.js (new)`", "`node scripts/ship/x.js`", "`src/a.js scripts/ship/x.js`", "`scripts/ship/x.js src/a.js`"]) {
+  test(`#393: risky route, Failure modes and Don't touch keep reading ${bullet}`, () => {
+    const card = withFiles(`- ${bullet}`);
+    assert.equal(routeOf(card).path, "risky");
+    assert.ok(Cards.check(card, { runtime: { protected: ["scripts/ship/"] } }).missing.includes("Failure modes"));
+    const barred = card.replace("## Don't touch\n", `## Don't touch\n- ${bullet}\n`);
+    assert.deepEqual(Cards.review(barred, "scripts/ship/x.js").forbidden, ["scripts/ship/x.js"]);
+  });
+}
+
+test("#393: search commands and bare Done paths never widen review", () => {
+  const card = withFiles("- `src/x.js` (changed)\nSearch: `rg scripts/search.js`\n- Search: `node scripts/command.js`")
+    + "\n## Done\n- scripts/ stays green\n";
+  const result = Cards.review(card, "src/x.js\nscripts/evil.js\nscripts/search.js\nscripts/command.js");
+  assert.deepEqual(result.outside, ["scripts/evil.js", "scripts/search.js", "scripts/command.js"]);
+});
+
+test("#393: Build and Tests prose is never unmet; a bare file needs a slash and an extension", () => {
+  const prose = "- Node.js 22 only\n- read/write stays";
+  const card = cardOf(["src/x.js"], prose, `## Tests\n${prose}\n`);
+  assert.deepEqual(Cards.review(card, "src/x.js"), { ok: true, unmet: [], outside: [], forbidden: [] });
+  for (const section of ["Build", "Tests"]) {
+    const bullet = "src/missing.js needs coverage";
+    assert.deepEqual(Cards.review(`${card}\n## ${section}\n- ${bullet}\n`, "src/x.js").unmet, [bullet]);
+  }
 });

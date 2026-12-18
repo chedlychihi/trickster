@@ -4,11 +4,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const http = require("node:http");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { EventEmitter } = require("node:events");
 const { ROOT, project, minimalConfig } = require("./helpers/project");
+const { readKey, get, pingOf } = require("./helpers/dashboard-key");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
 const CLI = path.join(ROOT, "bin", "trickster.js");
@@ -51,53 +51,75 @@ async function until(check, what, ms = 20000) {
 const pidFile = (main) => path.join(main, ".trickster", "dashboard.json");
 const readPid = (main) => { try { return JSON.parse(fs.readFileSync(pidFile(main), "utf8")); } catch { return null; } };
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === "EPERM"; } };
+/**
+ * resolves once a dashboard started by startCli is gone: its own exit event, never its pid, which Windows may give to
+ * another process as soon as this test has reaped it (#452)
+ */
+async function gone(run, what, ms = 20000) {
+  let timer;
+  const late = new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error(`timed out waiting for ${what}`)), ms); });
+  try { await Promise.race([run.exited, late]); } finally { clearTimeout(timer); }
+}
 
-test("trickster dashboard: prints the URL and the token, writes its pid file; a second start finds it; --restart replaces it", async (t) => {
+test("a stopped dashboard counts as gone even when Windows already gave its pid to another process", async () => {
+  // the test's own pid stands for the reused one: alive, but no longer the dashboard that exited
+  const stopped = { child: { pid: process.pid }, exited: Promise.resolve(1) };
+  await gone(stopped, "the stopped dashboard gone", 1000);
+});
+
+test("trickster dashboard: prints the URL and never the key, the pid file holds no token; a second start finds it; --restart replaces it and keeps the clone's key", async (t) => {
   const p = where(t);
   const first = startCli(t, p.main, ["--port", "0"]);
   const one = await until(() => readPid(p.main), "the pid file");
   assert.equal(one.pid, first.child.pid);
-  await until(() => /http:\/\/127\.0\.0\.1:\d+\//.test(first.output()) && /token/i.test(first.output()), "the URL and token printed");
+  await until(() => /http:\/\/127\.0\.0\.1:\d+\//.test(first.output()), "the URL printed");
   assert.match(first.output(), new RegExp(`http://127\\.0\\.0\\.1:${one.port}/`));
-  assert.ok(first.output().includes(one.token), "the printed token is the pid file's");
+  const key = readKey(p.main);
+  assert.match(key, /^[0-9a-f]{48}$/, "24 random bytes as hex, in <state>/dashboard-key");
+  assert.ok(!first.output().includes(key) && !/token/i.test(first.output()), "the key and the start token are not printed");
+  assert.equal("token" in one, false, "the pid file holds no token");
   const again = startCli(t, p.main, ["--port", "0"]);
   assert.equal(await again.exited, 0);
   assert.match(again.output(), /already running/i);
+  assert.ok(!again.output().includes(key) && !/start token/i.test(again.output()), "the second start prints no key either");
   assert.equal(readPid(p.main).pid, one.pid);
   const second = startCli(t, p.main, ["--restart", "--port", "0"]);
   const two = await until(() => { const now = readPid(p.main); return now && now.pid !== one.pid ? now : null; }, "the new pid");
   assert.equal(two.pid, second.child.pid);
-  await until(() => !alive(one.pid), "the old dashboard gone");
-  assert.notEqual(two.token, one.token);
-  const ping = await new Promise((resolve, reject) => http.get({ host: "127.0.0.1", port: two.port, path: "/api/ping", headers: { host: `127.0.0.1:${two.port}` } }, (res) => resolve(res.statusCode)).on("error", reject));
-  assert.equal(ping, 200);
+  await gone(first, "the old dashboard gone");
+  assert.equal(readKey(p.main), key, "every start uses the clone's one key");
+  const ping = await get(two.port, "/api/ping");
+  assert.equal(ping.status, 200);
   second.child.kill();
   await second.exited;
 });
 
-test("ping answers the dashboard's pid and its main checkout", async (t) => {
+test("ping: the plain answer names only the app; a launcher with the key gets the pid and the main checkout after the proof", async (t) => {
   const p = where(t);
   const dashboard = lib("dashboard", "server.js").createDashboard({ root: p.main, port: 0, user: "alice" });
   await dashboard.listen(); t.after(() => dashboard.close());
-  const answer = await lib("dashboard", "launch.js").ping(dashboard.address().port);
+  const port = dashboard.address().port;
+  assert.deepEqual((await get(port, "/api/ping")).json, { app: "trickster-dashboard" });
+  const answer = await pingOf(port, p.main);
   assert.equal(answer.pid, process.pid);
   assert.equal(fs.realpathSync.native(answer.main).toLowerCase(), fs.realpathSync.native(p.main).toLowerCase());
 });
 
 test("a pid file naming a reused pid and another clone's dashboard on its port: neither trusted nor killed", async (t) => {
   const mine = where(t); const other = where(t);
-  const dashboard = lib("dashboard", "server.js").createDashboard({ root: other.main, port: 0, token: "other-clone-token", user: "bob" });
+  const dashboard = lib("dashboard", "server.js").createDashboard({ root: other.main, port: 0, user: "bob" });
   await dashboard.listen(); t.after(() => dashboard.close());
   const port = dashboard.address().port;
   // a live process that is no dashboard holds the old pid
   const bystander = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { windowsHide: true, stdio: "ignore" });
   t.after(() => { try { bystander.kill(); } catch { /* gone */ } });
   fs.mkdirSync(path.dirname(pidFile(mine.main)), { recursive: true });
-  const stale = { pid: bystander.pid, port, url: `http://127.0.0.1:${port}/`, token: "other-clone-token" };
+  const stale = { pid: bystander.pid, port, url: `http://127.0.0.1:${port}/` };
   fs.writeFileSync(pidFile(mine.main), JSON.stringify(stale));
   const start = startCli(t, mine.main, ["--port", "0"]);
   const own = await until(() => { const now = readPid(mine.main); return now && now.pid === start.child.pid ? now : null; }, "its own pid file");
-  assert.doesNotMatch(start.output(), /already running|other-clone-token/);
+  assert.doesNotMatch(start.output(), /already running/);
+  assert.ok(!start.output().includes(readKey(other.main)), "another clone's key is never printed");
   assert.notEqual(own.port, port);
   start.child.kill(); await start.exited;
   fs.writeFileSync(pidFile(mine.main), JSON.stringify(stale));

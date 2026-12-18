@@ -53,7 +53,7 @@ function main(input) {
   // read, match and write under one lock, the write atomic: two hooks at once never tear the file
   const hit = withLock(file, () => {
     let state = {};
-    try { state = JSON.parse(fs.readFileSync(file, "utf8")); } catch { state = {}; } // no state yet: nothing seen
+    try { state = JSON.parse(fs.readFileSync(file, "utf8")); } catch { state = {}; } // best-effort deduplication: a lost marker only repeats a hint
     const session = String(payload.session_id || "none");
     const seen = Array.isArray(state[session]) ? state[session].filter((one) => typeof one === "string") : [];
     const found = match(payload, entries, new Set(seen));
@@ -73,7 +73,8 @@ if (require.main === module) {
   process.stdin.on("data", (chunk) => { input += chunk; });
   process.stdin.on("end", () => {
     try { main(input); } catch { /* silent by design: unreadable input or list never blocks a command */ }
-    process.exit(0);
+    process.exitCode = 0;
+    return;
   });
 }
 module.exports = { match };

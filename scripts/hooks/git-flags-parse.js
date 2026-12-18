@@ -125,7 +125,7 @@ function rawRefusal(command, agent, powershell = false) {
   return null;
 }
 
-const approvals = (text) => /(?:^|[\\/])approvals\.json$/i.test(text || "");
+const trustFile = (text) => /(?:^|[\\/])(?:approvals|profile)\.json$/i.test(text || "");
 const CONTENT = new Set(["out-file", "set-content", "add-content", "tee", "tee-object"]);
 const COPY = new Set(["cp", "mv", "copy-item", "move-item"]);
 const REMOVE = new Set(["rm", "remove-item"]);
@@ -156,7 +156,25 @@ function writeTarget(name, args) {
     else if (REMOVE.has(name) || name === "tee") targets = positional;
     else targets = positional.slice(0, 1);
   }
-  return targets.find(approvals) || null;
+  return targets.find(trustFile) || null;
 }
 
-module.exports = { UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, approvals, program, plain, pastOptions, rawRefusal, unwrap, writeTarget };
+const CONFIG_VALUES = new Set(["-f", "--file", "--blob", "--type", "--default", "--comment"]);
+/** #792: removing or renaming git's core section, or editing the config file, changes core.hooksPath without naming it.
+ *  git takes a unique prefix of a long option (--ed, --rem) and clustered short ones (-ze). */
+function coreConfig(args) {
+  const words = [];
+  let section = false;
+  for (let at = 0; at < args.length; at += 1) {
+    const arg = args[at];
+    if (CONFIG_VALUES.has(arg)) at += 1;
+    else if (/^--ed/.test(arg) && "--edit".startsWith(arg)) return true;
+    else if (/^-[^-f]*e/.test(arg)) return true;
+    else if (/^--re[mn]/.test(arg)) section = true;
+    else if (!arg.startsWith("-")) words.push(arg);
+  }
+  if (words[0] === "edit") return true;
+  return (section || /^(?:remove|rename)-section$/.test(words[0])) && words.some((word) => /^core$/i.test(word));
+}
+
+module.exports = { coreConfig, UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, program, plain, pastOptions, rawRefusal, unwrap, writeTarget };

@@ -1,5 +1,6 @@
-// The dev channel of `trickster merge` (docs/specs/setup-install.md, Flow 5, "Dev channel"): when the base's config has
-// `channel: "dev"`, the PR's branch gets one commit "Version <next>-dev.<N>" (package.json and .claude-plugin/plugin.json,
+// The dev channel of `trickster merge` (Flow 5, "Dev channel"): when the base's config has
+// `channel: "dev"` and the project publishes dev versions (`publishes`, #764; a new plugin makes its first dev tag by
+// hand), the PR's branch gets one commit "Version <next>-dev.<N>" (package.json and .claude-plugin/plugin.json,
 // made with git plumbing: no checkout, no hook, never on the base; none when the head is already "Version <v>" or both
 // files already carry <v>), pushed only once the merge gate is green on it (#278: a red gate pushes nothing, the PR's
 // head stays as it was); the merge then certifies that head itself (the merge gate,
@@ -13,12 +14,18 @@ const { execFileSync } = require("node:child_process");
 const { git } = require("./context");
 const Status = require("./status");
 const { gh, ghJson } = require("../lib/gh");
-const { readChecks, report, refusal } = require("./pr-checks");
-const { localGate, VERSION_FILES: FILES } = require("./merge-gate");
+const { readChecks, report, refusal, waitChecks } = require("./pr-checks");
+const { localGate, versionParent, versionOnly, VERSION_FILES: FILES } = require("./merge-gate");
 const { nextDevVersion } = require("../lib/dev-version");
 const { isProtected, remoteBase } = require("../lib/branches");
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Channel "dev" only says which trickster versions a project takes: it releases only when its base has the plugin file and origin a dev tag (#764) */
+function publishes(root, config, base) {
+  return config.channel === "dev" && git(root, "ls-tree", remoteBase(base), "--", ".claude-plugin/plugin.json") !== ""
+    && /\trefs\/tags\/v\d+\.\d+\.\d+-dev\.\d+\r?$/m.test(git(root, "ls-remote", "--tags", "origin"));
+}
 
 /** The version this merge takes, from the remote's tags (GitHub's, not this clone's) */
 function nextVersion(ctx, repo) {
@@ -31,26 +38,22 @@ function upToDate(root, pr, sha, onto) {
   if (!onto) return sha;
   try { git(root, "merge-base", "--is-ancestor", onto.sha, sha); return sha; } catch { /* behind: merged below */ }
   let tree;
-  try { tree = git(root, "merge-tree", "--write-tree", sha, onto.sha).split("\n")[0]; } catch {
-    throw new Error(`PR #${pr.number}'s branch ${pr.headRefName} is behind ${onto.name} and conflicts with it: merge ${onto.name} into it, then ship again. Nothing pushed`);
+  try { tree = git(root, "merge-tree", "--write-tree", "--name-only", "--no-messages", sha, onto.sha).split("\n")[0]; } catch (error) {
+    if (error.status !== 1) throw error; // only status 1 is a conflict; a git error stays one
+    const files = String(error.stdout || "").split(/\r?\n/).slice(1).filter(Boolean);
+    throw Object.assign(new Error(`PR #${pr.number}'s branch ${pr.headRefName} is behind ${onto.name} and conflicts with it: merge ${onto.name} into it, then ship again. Nothing pushed`), { conflict: { base: onto.name.replace(/^origin\//, ""), files: files.length ? files : ["its files"] } });
   }
   return git(root, "commit-tree", tree, "-p", sha, "-p", onto.sha, "-m", `Merge ${onto.name} into ${pr.headRefName}`);
 }
 
-/** The commit "Version <version>" on the PR's head (merged up to date with `onto` first), local only (pushed after a green gate); the head itself when it is one */
-function bump(ctx, pr, version, onto) {
-  const { root } = ctx, ref = `refs/trickster-merge/${process.pid}`;
+/** The commit "Version <version>" on `parent` (git plumbing, no checkout, no hook): `parent` itself when both files already carry it; `name` says whose head it is in an error */
+function versionOn(root, parent, version, name) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-bump-"));
   const plumb = (args, input) => execFileSync("git", args, { cwd: root, input, encoding: "utf8", windowsHide: true,
     env: { ...process.env, GIT_INDEX_FILE: path.join(dir, "index") }, stdio: ["pipe", "pipe", "pipe"] }).trim();
   try {
-    try { git(root, "fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`); } catch { throw new Error(`could not fetch PR #${pr.number}'s head from origin for the version commit`); }
-    const sha = pr.headRefOid.toLowerCase();
-    if (git(root, "rev-parse", ref).toLowerCase() !== sha) throw new Error(`PR #${pr.number} head moved during the merge; run trickster merge ${pr.number} again`);
-    if (git(root, "log", "-1", "--format=%s", sha) === `Version ${version}`) return sha; // a merge that stopped after its bump
-    const parent = upToDate(root, pr, sha, onto);
     const jsons = FILES.map((file) => {
-      try { return JSON.parse(git(root, "show", `${parent}:${file}`)); } catch { throw new Error(`channel "dev" bumps ${FILES.join(" and ")}: ${file} is missing or not JSON on PR #${pr.number}'s head`); }
+      try { return JSON.parse(git(root, "show", `${parent}:${file}`)); } catch { throw new Error(`channel "dev" bumps ${FILES.join(" and ")}: ${file} is missing or not JSON on ${name}`); }
     });
     if (jsons.every((json) => json.version === version)) return parent; // the head already carries it: an empty commit would have no green status
     plumb(["read-tree", parent]);
@@ -59,10 +62,19 @@ function bump(ctx, pr, version, onto) {
       plumb(["update-index", "--add", "--cacheinfo", `100644,${blob},${file}`]);
     }
     return plumb(["commit-tree", plumb(["write-tree"]), "-p", parent, "-m", `Version ${version}`]);
-  } finally {
-    try { git(root, "update-ref", "-d", ref); } catch { /* never fetched */ }
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+/** The commit "Version <version>" on the PR's head (merged up to date with `onto` first), local only (pushed after a green gate); the head itself when it is one */
+function bump(ctx, pr, version, onto) {
+  const { root } = ctx, ref = `refs/trickster-merge/${process.pid}`;
+  try {
+    try { git(root, "fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`); } catch { throw new Error(`could not fetch PR #${pr.number}'s head from origin for the version commit`); }
+    const sha = pr.headRefOid.toLowerCase();
+    if (git(root, "rev-parse", ref).toLowerCase() !== sha) throw new Error(`PR #${pr.number} head moved during the merge; run trickster merge ${pr.number} again`);
+    if (git(root, "log", "-1", "--format=%s", sha) === `Version ${version}`) return sha; // a merge that stopped after its bump
+    return versionOn(root, upToDate(root, pr, sha, onto), version, `PR #${pr.number}'s head`);
+  } finally { try { git(root, "update-ref", "-d", ref); } catch { /* never fetched */ } }
 }
 
 /** Pushes the gated version commit to the PR's branch (a fast-forward: a head that moved since refuses it) */
@@ -96,14 +108,14 @@ async function mergeable(ctx, repo, pr) {
   }
 }
 
-/** The PR's checks once none is pending and each of `names` (required, or seen on the head before the bump) reported */
-async function settled(ctx, repo, number, names) {
-  const end = Date.now() + 30 * 60000;
+/** The PR's checks once each required name reported and none of its entries is pending; a non-required check is never waited for (#445) */
+async function settled(ctx, repo, number, required, { now = Date.now, sleep = pause, pendingOk = false } = {}) {
+  const end = now() + 30 * 60000;
   for (;;) {
     const result = readChecks(ctx, repo, number);
-    const waiting = !result.error && (result.checks.some((one) => one.bucket === "pending") || names.some((name) => !result.checks.some((one) => one.name === name)));
-    if (!waiting || Date.now() > end) return result;
-    await pause(15000);
+    const waiting = !result.error && required.some((name) => !result.checks.some((one) => one.name === name) || (!pendingOk && result.checks.some((one) => one.name === name && one.bucket === "pending")));
+    if (!waiting || now() > end) return result;
+    await sleep(15000);
   }
 }
 
@@ -118,27 +130,78 @@ function versionCommit(ctx, gate, repo, pr, onto) {
   return { head: head === pr.headRefOid.toLowerCase() ? pr.headRefOid : head, version };
 }
 
-/** The head to merge and its version: the bump commit, certified (merge gate, status posted, checks waited for) */
-async function devHead(ctx, gate, repo, pr, before) {
-  const base = pr.baseRefName || gate.config.branches.base;
-  git(ctx.root, "fetch", "--quiet", "origin", `+refs/heads/${base}:${remoteBase(base)}`);
-  const onto = { sha: git(ctx.root, "rev-parse", remoteBase(base)), name: `origin/${base}` };
-  const { head, version } = versionCommit(ctx, gate, repo, pr, onto);
-  if (head === pr.headRefOid) return { head, version };
-  await localGate(ctx, gate, { ...pr, headRefOid: head }, { local: true });
-  return { head: await publish(ctx, gate, repo, pr, { head, version, before }), version };
+/** Value 1 of docs/specs/one-check-per-merge.md: can the version commit `head` carry the PR head's green? null: no; "" case a (versionParent
+ * is the PR's head); case b (the merge-in of the judged main commit `since` and the PR's head): the line's tail */
+function carrying(root, head, pr, since) {
+  const parent = versionParent(root, head), from = pr.headRefOid.toLowerCase();
+  if (!parent || head.toLowerCase() === from) return null;
+  if (parent === from) return "";
+  const parents = git(root, "rev-list", "--parents", "-n", "1", parent).split(" ").slice(1);
+  // main's bump may change the version field only: a version file changed in another way by main is no case b (value 3)
+  return since && parents.length === 2 && parents[0] === from && parents[1] === since && versionOnly(root, from, parent, FILES) ? ", main merged in (no shared file)" : null;
 }
 
-/** Pushes the gated version commit and certifies it on GitHub (status posted, checks waited for); → head */
+/** The head to merge and its version: the bump commit, certified (merge gate, status posted, checks read). On the github route a commit that can
+ * carry (value 1) waits once on the PR's own head, then pushes and merges without a second wait → { head, version, carried } */
+async function devHead(ctx, gate, repo, pr, before, { wait = true } = {}) {
+  const base = pr.baseRefName || gate.config.branches.base, route = gate.config.prGate.ci === "github" && !gate.githubFallback;
+  const fetchBase = () => git(ctx.root, "fetch", "--quiet", "origin", `+refs/heads/${base}:${remoteBase(base)}`);
+  const build = () => {
+    fetchBase();
+    const onto = { sha: git(ctx.root, "rev-parse", remoteBase(base)), name: `origin/${base}` };
+    // #866: a head behind cleanly (merge.behindOk) gets its Version commit on itself: no merge-in, unless main bumped the version files (its bump would clash with ours)
+    const accepted = route && require("./ci-merge").acceptBehind(ctx, gate, pr);
+    const merged = accepted?.versionTouched ? { ...onto, sha: accepted.since } : onto; // case b merges the commit acceptBehind judged
+    const built = versionCommit(ctx, gate, repo, pr, accepted && !accepted.versionTouched ? null : merged);
+    return { ...built, since: merged.sha, carry: route ? carrying(ctx.root, built.head, pr, accepted?.versionTouched ? accepted.since : null) : null }; // a main commit acceptBehind did not accept is never carried
+  };
+  let built = build();
+  const required = gate.config.prGate.requiredChecks;
+  if (built.carry !== null) {
+    if (wait) await waitChecks(ctx, repo, pr, required, { minutes: gate.config.prGate.ciWaitMinutes, list: required }); // the one wait: the PR's own head, before any push
+    else { const why = refusal(readChecks(ctx, repo, pr.number), required, { anyRed: true, repo, list: required, github: repo }); if (why) throw new Error(why); }
+    built = build(); // main may have moved during the wait: judged again, once
+    fetchBase();
+    if (built.carry && git(ctx.root, "rev-parse", remoteBase(base)) !== built.since) built.carry = null; // moved a second time: the new head waits for its own checks
+  }
+  const { head, version } = built;
+  if (!route) { // the one gate of a dev merge, on the Version commit (#733)
+    try { await localGate(ctx, gate, { ...pr, headRefOid: head }, { local: head !== pr.headRefOid }); } catch (error) {
+      if (error.red && head !== pr.headRefOid) error.message += `\n(${head.slice(0, 7)} is the Version commit of PR #${pr.number} at ${pr.headRefOid.slice(0, 7)}, not pushed)`;
+      throw error;
+    }
+  }
+  if (head === pr.headRefOid) return { head, version };
+  if (built.carry === null) return { head: await publish(ctx, gate, repo, pr, { head, version, before }), version };
+  await mergeable(ctx, repo, pr);
+  if (built.carry) { // case b: the head holds main, so the later "behind" check never marks this merge (value 3)
+    try { require("../story/behind-marks").mark(ctx.state, pr.number); } catch (error) { throw new Error(`behind ${base} not accepted: the mark of this merge is not written (${String(error.message).slice(0, 120)}); nothing pushed`); }
+  }
+  push(ctx, pr, head, version);
+  await shown(ctx, repo, pr.number, head);
+  await settled(ctx, repo, pr.number, required, { pendingOk: true }); // the new head's checks need only be listed
+  console.log(`Version commit ${head.slice(0, 7)}: checks carried from ${pr.headRefOid.slice(0, 7)}, only the version number changed${built.carry}`);
+  return { head, version, carried: true };
+}
+
+/** Pushes and certifies the gated version commit; a version-only head carries its checked parent's required checks */
 async function publish(ctx, gate, repo, pr, { head, version, before }) {
   await mergeable(ctx, repo, pr);
   push(ctx, pr, head, version);
   await shown(ctx, repo, pr.number, head);
-  Status.post({ ...ctx, config: gate.config }, head);
+  if (require("./proof").byProfile(gate, gate.proof)) return head; // the full local/tip run is the only reader, unless requiredChecks is named (#870)
   const required = gate.config.prGate.requiredChecks;
-  const checks = await settled(ctx, repo, pr.number, [...new Set([...required, ...(before.checks || []).map((one) => one.name)])]);
-  report(checks);
-  const red = refusal(checks, required);
+  if (gate.config.prGate.ci === "github") {
+    if (!gate.githubFallback) await waitChecks(ctx, repo, { ...pr, headRefOid: head }, required, { minutes: gate.config.prGate.ciWaitMinutes, list: required });
+    return head;
+  }
+  Status.post({ ...ctx, config: gate.config }, head);
+  const kinds = { repo, list: required };
+  const carries = versionParent(ctx.root, head) === pr.headRefOid && !refusal(before, required, kinds);
+  // carried checks need only be listed: GitHub creates a fresh head's check runs a moment after the push
+  const checks = await settled(ctx, repo, pr.number, required, { pendingOk: carries });
+  report(checks, required, kinds);
+  const red = refusal(checks, required, { anyRed: true, parentGreen: carries ? required : [], ...kinds });
   if (red) throw new Error(`${red} (the version commit ${head.slice(0, 7)} is on ${pr.headRefName})`);
   return head;
 }
@@ -153,4 +216,4 @@ function tagMerge(ctx, repo, number, version) {
   console.log(`Tagged v${version} on ${sha.slice(0, 7)}`);
 }
 
-module.exports = { devHead, versionCommit, publish, tagMerge };
+module.exports = { publishes, settled, devHead, versionCommit, publish, tagMerge, nextVersion, versionOn };

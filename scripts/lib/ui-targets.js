@@ -1,4 +1,4 @@
-// Owner-confirmed target pictures (docs/specs/target-compare.md). No UI means these checks are off.
+// Owner-confirmed target pictures. No UI means these checks are off.
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
@@ -14,6 +14,14 @@ function isScreenChange(files, config) {
   if (!config.ui) return false;
   const patterns = config.ui.files ?? ["**/*.{html,css,scss,jsx,tsx,vue,svelte}"];
   return files.some((file) => matches(file.replace(/\\/g, "/").replace(/^(?:\.\/)+/, ""), patterns.flatMap(expand)));
+}
+
+/** #797: the base's ui.files over the PR's diff, letter case ignored as the other gate globs do; unset, empty or unread (null) asks */
+function needsLook(files, config) {
+  const patterns = config.ui.files;
+  if (!files || !patterns?.length) return true;
+  const lower = (list) => list.map((one) => one.toLowerCase());
+  return isScreenChange(lower(files), { ui: { files: lower(patterns) } });
 }
 
 /** The header's pictures in order, or a reason; hash exactly as the owner's git hash-object confirmation did. */
@@ -43,4 +51,4 @@ function readTargets(specText, root) {
   return { pictures };
 }
 
-module.exports = { isScreenChange, readTargets };
+module.exports = { isScreenChange, needsLook, readTargets };

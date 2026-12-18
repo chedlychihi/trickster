@@ -1,4 +1,4 @@
-// The dev channel's versions (docs/specs/setup-install.md, "Dev channel"): `<next>-dev.<N>`, `<next>` the patch after the
+// The dev channel's versions ("Dev channel"): `<next>-dev.<N>`, `<next>` the patch after the
 // latest release, N one past the highest v<next>-dev.* tag; semver order (0.1.3-dev.2 < 0.1.3-dev.10 < 0.1.3).
 // Tests: test/setup-install-part3.test.js.
 const TAG = /^v?(\d+)\.(\d+)\.(\d+)(?:-dev\.(\d+))?$/;
@@ -35,4 +35,15 @@ function newestFor(channel, pin, tags) {
   return newest && compareVersions(newest, pin) > 0 ? newest : null;
 }
 
-module.exports = { compareVersions, nextDevVersion, newestFor, isRelease };
+/** The update policy (docs/specs/update-no-chore-pr.md, value 1): { auto, ask } for a clone on `current`.
+ * stable: auto is the newest release of the same major above current, ask the newest release of a higher major;
+ * dev: auto is the newest dev tag above current. A dev tag is never offered to stable. */
+function pickUpdate(channel, current, tags) {
+  const newer = versions(tags).filter((one) => compareVersions(one, current) > 0).sort(compareVersions);
+  if (channel === "dev") return { auto: newer.filter((one) => !isRelease(one)).at(-1) ?? null, ask: null };
+  const releases = newer.filter(isRelease), major = parse(current)[0];
+  const higher = releases.filter((one) => parse(one)[0] > major).at(-1);
+  return { auto: releases.filter((one) => parse(one)[0] === major).at(-1) ?? null, ask: higher ? { version: higher, why: "major" } : null };
+}
+
+module.exports = { compareVersions, nextDevVersion, newestFor, isRelease, pickUpdate };

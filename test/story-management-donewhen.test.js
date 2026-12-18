@@ -45,7 +45,7 @@ test("needs-you: a story past To do without Done when is a line; with it, in To 
   assert.doesNotMatch(line(done.list.items), /done when/i, "a Done story is not asked for it");
 });
 
-test("journey: the story CLI has no --stage move out of To do, and the orchestrator line asks for an old story's Done when", (t) => {
+test("journey: the story CLI has no --stage move out of To do, and an old story in work still counts for Done when", (t) => {
   const p = storyProject(t);
   p.ok("add", "Bare story");
   p.ok("add", "Ready story", "--done-when", "It works");
@@ -57,7 +57,7 @@ test("journey: the story CLI has no --stage move out of To do, and the orchestra
   }
   p.ok("add", "Old build");
   require("./helpers/stage-moves").legacyMove(lib("story", "store").openStore(p.main), p.id("Old build"), "tests"); // a story in work: its branch is ahead
-  const out = p.run("orchestrate");
-  assert.equal(out.status, 0, out.stderr);
-  assert.match(out.stdout.split("\n").find((one) => /Needs you: /.test(one)) || "", /done when/i);
+  // #698 part 2: orchestrate no longer prints the counts line; the rule is read from its function
+  const store = lib("story", "store").openStore(p.main);
+  assert.match(lib("story", "needs-you").needsYou({ stories: store.read().items, config: store.config }).line, /done when/i);
 });

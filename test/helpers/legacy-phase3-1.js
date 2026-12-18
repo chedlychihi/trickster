@@ -94,15 +94,12 @@ test("normalize: a field this version does not know is kept; a step, a link and 
   assert.deepEqual(byId(list, 4).later, { keep: true });
   assert.equal(list.newTop, 1);
   assert.equal(byId(list, 4).nextStep, 3);
+  assert.equal("stage" in lib("steps").makeStep(1, "A step é", { now: NOW, type: "task" }), false, "a made step has no stage");
 });
 
-test("undo reopens a Done story to To do and counts it; delete leaves its sub-stories without a main story", () => {
-  const { setStory, undoStory, removeStory } = lib("stories");
-  let list = listOf({ title: "main" }, { title: "sub", parent: 1 });
-  list = ok(setStory(list, 2, { stage: "done" }, { by: "you", now: at(1) }));
-  list = ok(undoStory(list, 2, { now: at(2) }));
-  assert.deepEqual([byId(list, 2).stage, byId(list, 2).reopened], ["todo", 1]);
-  list = ok(removeStory(list, 1));
+test("delete leaves its sub-stories without a main story", () => {
+  const { removeStory } = lib("stories");
+  const list = ok(removeStory(listOf({ title: "main" }, { title: "sub", parent: 1 }), 1));
   assert.equal(byId(list, 2).parent, undefined);
 });
 
@@ -115,15 +112,12 @@ test("move: a story placed before another of its group; across groups refused", 
   assert.equal(moveStory(list, 1, 4, { now: at(2) }).status, 400);
 });
 
-test("links: a sub-story one level only, planned stories uncapped (#313 part 5: the caps count work in flight); a plain main story follows its sub-stories", () => {
-  const { checkParent, groupStage } = lib("links");
+test("links: a sub-story one level only, planned stories uncapped (#313 part 5: the caps count work in flight)", () => {
+  const { checkParent } = lib("links");
   const list = listOf({ title: "main" }, { title: "s1", parent: 1 }, { title: "s2", parent: 1 }, { title: "s3", parent: 1 }, { title: "s4", parent: 1 }, { title: "s5", parent: 1 }, { title: "s6" });
   assert.equal(checkParent(list.items, 7, 1).ok, true, "5 planned: a sixth fits, no cap on planned stories");
   assert.match(checkParent(list.items, 1, 2).error, /one level/);
   assert.match(checkParent(list.items, 7, 7).error, /own main story/);
-  assert.equal(groupStage([{ stage: "done" }, { stage: "done" }]), "done");
-  assert.equal(groupStage([{ stage: "building" }, { stage: "merge" }, { stage: "done" }]), "building");
-  assert.equal(groupStage([]), null);
 });
 
 test("waits: a story waiting for another is ready once that one is Done; a story can't wait for itself", () => {
@@ -215,14 +209,12 @@ test("pictures: a png with its signature is stored in the state folder; a text n
   assert.match(checkPicture({ type: "text/plain", size: 3 }).error, /png, jpg, gif or webp/);
 });
 
-test("the work tag: one short word set by the tracker, counted per tag over the stories and the other clone's", () => {
+test("the work tag: one short word set by the tracker", () => {
   const { setStory } = lib("stories");
-  const { tagCounts, isTag } = lib("stages");
+  const { isTag } = lib("stages");
   let list = listOf({ title: "a", tag: "research" }, { title: "b", tag: "research" }, { title: "c" });
   assert.match(setStory(list, 3, { tag: "Two Words" }, { now: NOW }).error, /A work tag is one word/);
   list = ok(setStory(list, 3, { tag: "writing" }, { now: NOW }));
-  list = { ...list, foreign: [{ ref: "b-4", title: "x", tag: "research" }] };
-  assert.deepEqual(tagCounts(list), { research: 3, writing: 1 });
   assert.equal(isTag("ui-tests"), true);
   list = ok(setStory(list, 3, { tag: "none" }, { now: NOW }));
   assert.equal(byId(list, 3).tag, undefined);

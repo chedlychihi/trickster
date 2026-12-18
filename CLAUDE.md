@@ -2,7 +2,7 @@
 
 Guidance for Claude Code when developing trickster itself. What trickster ships to other projects (`agents/`,
 `skills/`, `rules/`, `hooks/`) is product, not these rules. The design and phase plan: `docs/specs/trickster.md`; what
-is built: its `## Status` and `CHANGELOG.md`.
+is built: its `## Status`, `CHANGELOG.md` and `docs/changes/`.
 
 ## Role
 
@@ -37,17 +37,10 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependen
 ## Features: spec first, tests first
 
 - A new feature or behaviour change: a spec Q&A (question tool, never a wall of text), the spec updated, then the
-  failing tests as the branch's first commit (`Tests first: …`, verified failing), then the code.
+  failing tests as the branch's first `Tests first: …` commit (verified failing; a spec commit may precede it), before any code.
 - A bug fix: a short spec, one Q&A round, then its failing regression test.
-- Screen work: compare with the target pictures first (measured side by side), settle every difference in one Q&A
-  round, then build once. A visual-only fix (CSS, layout, colour) is checked by its screenshot against the target,
-  not by CSS unit tests; one agent builds it, one review at the end.
-- One feature in flight unless the owner accepts more (each on its own branch, no shared files); never a PR on
-  another open PR. Keep replies short.
-- A flow a person uses (install, update, the dashboard, a command) gets one real run before it counts as done. Do it
-  the way that person would: from the tag, through Claude Code, and in a fresh repo for an install. Tests through a fake
-  terminal never replace it. Reviews also check the spec against how comparable tools do it.
-- Corrections: fix the rule where it lives (this file or the spec) in the same turn.
+- How we work (screens, real runs, reviews, issues, agents): the team playbook `docs/rules/team-playbook.md`; the
+  owner's own workflow: `docs/rules/owner-playbook.md`.
 
 ## Code rules
 
@@ -63,41 +56,27 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependen
 
 ## Checks and CI minutes
 
-The repo is public (owner 02-12), so Actions minutes are free: the CI workflow runs on Ubuntu and Windows on every PR
-(and by hand). Until #445 lands, this PC's `trickster check` and the local merge gate still decide.
+GitHub CI (`trickster-ci`) runs `trickster check` on Ubuntu on every PR; a merge waits for the Ubuntu run (`prGate.requiredChecks`).
+Windows runs only on pushes to main, nightly and by hand (#865): its result is shown (dashboard, status, merge output),
+never waited for and never enforced (`docs/checks.md`).
 
-- While building (agents too): the affected test files only.
-- Before the push: `npm test` exits 0 once (the lanes are split by area, so `check --light` runs only the changed files'
-  lanes); not again per agent. Run it again with `TEMP`/`TMP` set to an 8.3 short path (e.g.
-  `C:\Users\<you>\DOWNLO~1\trk-tmp`) only for path, temp or process changes (`scripts/lib/**`, `scripts/lanes/**`, `test/helpers/**`).
-- Push once, when the required runs are green; gather fixes into one push. A flaky test is fixed, never re-run.
+- While building (agents too): the affected test files; the work profile's `builderCheck` chooses the final check. Light, normal and turbo default to `new` (branch-added or changed tests); night to `related`. `none` needs only the branch head commit. Unless the base's `prGate.ci` is `github`, `new` and `none` act as `touched`. `touched` runs `trickster check --no-post --story <id>` over selected lanes; `all` adds `--all`.
+- Before the push: `npm test` exits 0 once; until `runtime.shortTemp` is on, path, temp or process changes run it
+  again with `TEMP`/`TMP` at an 8.3 short path.
+- Push once, when the required runs are green. A flaky test is fixed, never re-run.
 - Debug from one failing test; keep what it checks; add a regression test.
 
 ## Git and review
 
 - Each change: `git fetch origin`, `git switch -c <feature|fix|chore|docs>/<name> origin/main`, commit, push, one PR.
 - Merge only after an independent review approves (an agent that did not build it, given the code, not the
-  conclusion) and the local merge gate is green. Must-fix and high findings, and any finding the change itself introduced, are fixed
-  tests-first before merging; other lows go on the story list (a step on the owning story), never a GitHub issue:
-  issues are for feedback from projects using trickster.
-- The spec's `## Status` changes in the same PR as the code; `README.md` only for what a user does, history in
-  `CHANGELOG.md`. `docs/specs/trickster.md` is at 800 lines: no net line (details in the change's own spec).
+  conclusion) and the required run (`check (ubuntu-latest)`) is green.
 - Commit or push only when asked.
 
 ## Releases
 
 - `package.json` and `.claude-plugin/plugin.json` share one version; bump both.
-- Tag `v<version>` on `main` after the merge; projects pin it (`trickster.config.json` `trickster`).
+- Release (owner's yes): `check --all` green, version commit on `stable` (never force-pushed or deleted), tag `v<version>`, `git push --atomic`, then one merge on `main` (`docs/specs/simple-install.md`).
 - A change to the config or state format adds a step in `scripts/lib/migrations.js` with its test, and migrates this
   repo's `trickster.config.json` in the same PR (else updates leave main dirty).
 - A config the format allowed that a later check refuses gets a `REPAIRS` step run by every update, with its test.
-
-## Issues
-
-- Workflow problems from projects arrive as issues labeled `feedback`: triage them at session start.
-- A missing feature of the first project the owner names is first looked up in `docs/parity.md` (its status and owning
-  story told back); not there: a new row and a story in the same turn.
-
-## Agents
-
-Custom agents only when the user asks.

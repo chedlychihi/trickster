@@ -104,7 +104,8 @@ function parse(text, { redirects = false, powershell = false } = {}) {
       add("@here", true);
       heredoc = true;
       i = found ? i + 2 + found.index + found[0].length : s.length;
-    } else if (c === "<" && s[i + 1] === "<" && s[i + 2] !== "<") {
+    } else if (s.startsWith("<<<", i)) { endWord(); words.push({ text: "<<<" }); i += 3; } // a here-string, no body follows
+    else if (c === "<" && s[i + 1] === "<") {
       const match = /^<<-?[ \t]*(?:'([^']*)'|"([^"]*)"|([^\s;&|()<>]+))/.exec(s.slice(i));
       if (match) { pending.push(match[1] ?? match[2] ?? match[3]); heredoc = true; i += match[0].length; endWord(); }
       else { add(c); i += 1; }
@@ -198,4 +199,4 @@ function main() {
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { trapFor, parse, gate };
+module.exports = { trapFor, parse, head, gate };

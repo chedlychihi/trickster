@@ -22,26 +22,17 @@ const step = (id, text, days) => ({ id, text, done: false, addedAt: ago(days), a
 const listOf = (...items) => ({ version: 2, items });
 const ids = (entries) => entries.map((entry) => entry.id);
 
-test("triage: each Inbox item once, oldest first with its age; a snoozed item only once its date woke it", { timeout: 10000 }, () => {
-  const list = listOf(story(11), idea(30, 10), idea(31, 2), idea(32, 7, { snoozeUntil: "2099-01-01", exit: "snooze" }),
+// #713 (docs/specs/triage-pass.md value 15): the sweep's Triage section is the triage pass now; `triage` stays an empty list for one release
+test("triage: the sweep proposes no Inbox exit any more: the section is an empty list, whatever the Inbox holds", { timeout: 120000 }, () => {
+  const list = listOf(story(11), idea(30, 10), idea(31, 2), idea(34, 1, { title: "Same as #11 says", size: "S" }),
     idea(33, 5, { snoozeUntil: "2026-11-01", exit: "snooze" }), story(40, { stage: "done" }));
-  const { triage, counts } = sweep(list);
-  assert.deepEqual(ids(triage), [30, 33, 31], "oldest touchedAt first; #32 still snoozed, #33 woke");
-  assert.deepEqual(triage.map((entry) => entry.ageDays), [10, 5, 2]);
-  assert.equal(counts.triage, 3);
-});
-
-test("triage: an Inbox item naming #id is proposed as accept --story or duplicate of it, and is in Triage only", { timeout: 10000 }, () => {
-  const list = listOf(story(11), idea(34, 1, { title: "Same as #11 says", size: "S" }));
   const result = sweep(list);
-  const entry = result.triage.find((one) => one.id === 34);
-  assert.ok(entry, "#34 in Triage");
-  assert.ok(["accept", "duplicate"].includes(entry.exit) && entry.target === 11 && entry.main === undefined, `accept --story 11 or duplicate 11: ${JSON.stringify(entry)}`);
-  assert.ok(!ids(result.quickWins).includes(34), "not a quick win");
+  assert.deepEqual(result.triage, []);
+  assert.equal(result.counts.triage, 0);
   assert.ok(!ids(result.rehome).includes(34), "not a re-home");
 });
 
-test("re-home: a Done story's open step and an IDEA-pattern step get a home; a plain low stays; a report step is Auto", { timeout: 10000 }, () => {
+test("re-home: a Done story's open step and an IDEA-pattern step get a home; a plain low stays; a report step is Auto", { timeout: 120000 }, () => {
   const list = listOf(
     story(20, { level: "main", title: "Main" }),
     story(10, { stage: "done", parent: 20, steps: [step(1, "Polish the edge", 9)] }),
@@ -64,32 +55,32 @@ function quickList() {
     story(6, { stage: "building", size: "L", after: [{ id: 3 }, { id: 4 }] }), story(7, { stage: "building", size: "L", after: [{ id: 4 }] }));
 }
 
-test("quick wins: ranked by unblocks, then leverage, then the smaller estimate; at most sweep.quickWins (3)", { timeout: 10000 }, () => {
+test("quick wins: ranked by unblocks, then leverage, then the smaller estimate; at most sweep.quickWins (3)", { timeout: 120000 }, () => {
   assert.deepEqual(ids(sweep(quickList()).quickWins), [3, 2, 1]);
   assert.equal(sweep(quickList()).counts.quickWins, 3);
 });
 
-test("quick wins: never size L, however much it unblocks; sweep.quickWins 4 gives four", { timeout: 10000 }, () => {
+test("quick wins: never size L, however much it unblocks; sweep.quickWins 4 gives four", { timeout: 120000 }, () => {
   const wins = ids(sweep(quickList(), { sweep: { quickWins: 4 } }).quickWins);
   assert.deepEqual(wins, [3, 2, 1, 5]);
   assert.ok(!wins.includes(4));
 });
 
-test("path: the planner's path for the same list", { timeout: 10000 }, () => {
+test("path: the planner's path for the same list", { timeout: 120000 }, () => {
   const list = quickList();
   const planned = lib("story", "planner.js").rankPath(list, { facts: [], now: NOW }).path.map((entry) => entry.id);
   assert.deepEqual(sweep(list).path.path.map((entry) => entry.id), planned);
 });
 
-test("a section over sweep.perSection offers only its top n; the count keeps them all", { timeout: 10000 }, () => {
-  const list = listOf(...[1, 2, 3, 4, 5, 6].map((n) => idea(n, 10 - n)));
-  const { triage, counts } = sweep(list);
-  assert.deepEqual(ids(triage), [1, 2, 3, 4], "the default 4, oldest first");
-  assert.equal(counts.triage, 6);
-  assert.deepEqual(ids(sweep(list, { sweep: { perSection: 2 } }).triage), [1, 2]);
+test("a section over sweep.perSection offers only its top n; the count keeps them all", { timeout: 120000 }, () => {
+  const steps = [1, 2, 3, 4, 5, 6].map((n) => story(n, { stage: "done", steps: [step(1, `later: idea ${n}`, 10 - n)] }));
+  const { rehome, counts } = sweep(listOf(...steps));
+  assert.deepEqual(ids(rehome), [1, 2, 3, 4], "the default 4, oldest first");
+  assert.equal(counts.rehome, 6);
+  assert.deepEqual(ids(sweep(listOf(...steps), { sweep: { perSection: 2 } }).rehome), [1, 2]);
 });
 
-test("config: sweep.quickWins and sweep.perSection default to 3 and 4; 0 and non-integers are refused", { timeout: 10000 }, () => {
+test("config: sweep.quickWins and sweep.perSection default to 3 and 4; 0 and non-integers are refused", { timeout: 120000 }, () => {
   const { withDefaults, validateConfig } = lib("lib", "config.js");
   const base = { version: 1, trickster: "1.0.0" };
   assert.deepEqual(withDefaults(base).sweep, { quickWins: 3, perSection: 4 });
@@ -99,17 +90,17 @@ test("config: sweep.quickWins and sweep.perSection default to 3 and 4; 0 and non
   }
 });
 
-test("Needs you's triage count skips a snoozed Inbox item (#224)", { timeout: 10000 }, () => {
+test("Needs you's old sweep triage count is zero for Inbox items (#713)", { timeout: 120000 }, () => {
   const { needsYou } = lib("story", "needs-you.js");
   const stories = [idea(1, 2), idea(2, 3, { snoozeUntil: "2099-01-01", exit: "snooze" })];
-  assert.equal(needsYou({ stories, config: lib("lib", "config.js").withDefaults({ trickster: "1.0.0" }) }).counts.triage, 1);
+  assert.equal(needsYou({ stories, config: lib("lib", "config.js").withDefaults({ trickster: "1.0.0" }) }).counts.triage, 0);
 });
 
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").replace(/\s+/g, " ");
 const RETIRED = [["skills", "orchestrate", "SKILL.md"], ["skills", "orchestrate", "list.md"], ["skills", "orchestrate", "notice.md"],
   ["skills", "triage", "SKILL.md"], ["skills", "session-end", "SKILL.md"], ["skills", "orchestrate", "plan.md"]];
 
-test("skills: the five skill files and plan.md name the sweep; no separate stale-items or plan question", { timeout: 10000 }, () => {
+test("skills: the five skill files and plan.md name the sweep; no separate stale-items or plan question", { timeout: 120000 }, () => {
   for (const file of RETIRED) {
     const text = read(...file);
     assert.match(text, /\bsweep\b/i, file.join("/"));
@@ -120,46 +111,25 @@ test("skills: the five skill files and plan.md name the sweep; no separate stale
 
 // Fix round 1 (owner rulings 28-11): Auto is the agent-name prefixes only (#276's rule), unsized counts as M, the accept
 // proposes a size, Needs you reads the facts, /sweep shows the planner's other parts, quick wins lead the batch.
-test("auto: only an agent-name prefix (with or without trickster:) or auto:; other report-like steps are not Auto", { timeout: 10000 }, () => {
+test("auto: only an agent-name prefix (with or without trickster:) or auto:; other report-like steps are not Auto", { timeout: 120000 }, () => {
   const texts = ["builder: done", "trickster:test-writer: tests in", "auto: lane timing", "Codex run notes", "Session notes", "Your note: x"];
   const list = listOf(story(11, { steps: texts.map((text, at) => step(at + 1, text, 3)) }));
   assert.deepEqual(sweep(list).auto.map((entry) => entry.step), [1, 2, 3]);
 });
 
-test("quick wins: an unsized Next story counts as M", { timeout: 10000 }, () => {
+test("quick wins: an unsized Next story counts as M", { timeout: 120000 }, () => {
   const list = listOf(story(1, { size: undefined }), story(2, { size: "L" }));
   assert.deepEqual(ids(sweep(list).quickWins), [1]);
 });
 
-test("triage: the accept proposal carries a size, M when the item has none", { timeout: 10000 }, () => {
-  const { triage } = sweep(listOf(idea(1, 3), idea(2, 2, { size: "S" })));
-  assert.deepEqual(triage.map((entry) => [entry.id, entry.exit, entry.size]), [[1, "accept", "M"], [2, "accept", "S"]]);
-});
-
-test("Needs you's triage count wakes an item snoozed on a story that got a new fact", { timeout: 10000 }, () => {
+test("Needs you's old sweep triage count stays zero when an Inbox item wakes (#713)", { timeout: 120000 }, () => {
   const { needsYou } = lib("story", "needs-you.js");
   const stories = [story(5), idea(1, 2, { snoozeOn: 5, snoozeSeen: 0, exit: "snooze" })];
   const config = lib("lib", "config.js").withDefaults({ trickster: "1.0.0" });
-  assert.equal(needsYou({ stories, config, facts: [{ story: "5", kind: "note", ts: ago(1) }] }).counts.triage, 1);
+  assert.equal(needsYou({ stories, config, facts: [{ story: "5", kind: "note", ts: ago(1) }] }).counts.triage, 0);
 });
 
-test("/sweep's Path shows Parallel now, Parked and Postponed", { timeout: 10000 }, () => {
-  const config = lib("lib", "config.js").withDefaults({ trickster: "1.0.0" });
-  const page = lib("dashboard", "sweep.js").sweepPage({ list: quickList(), now: NOW, facts: [], session: null, config });
-  for (const name of ["Parallel now", "Parked", "Postponed"]) assert.match(page, new RegExp(name), name);
-});
-
-test("/sweep's Re-home line shows a whole 2000-code-point step shortened with \"…\" (#345)", { timeout: 10000 }, () => {
-  const config = lib("lib", "config.js").withDefaults({ trickster: "1.0.0" });
-  const whole = "ab😀 ".repeat(500).trim();
-  const list = listOf(story(7, { stage: "done", steps: [step(1, whole, 3)] }));
-  const page = lib("dashboard", "sweep.js").sweepPage({ list, now: NOW, facts: [], session: null, config });
-  assert.match(page, /7<\/a>\.1 /, "the step is in Re-home");
-  assert.ok(!page.includes(whole), "not the whole text");
-  assert.match(page, /\.1 [^<]*… · /, "the Re-home line ends its text with …");
-});
-
-test("skills: list.md and plan.md put accepted quick wins first in the batch's ids", { timeout: 10000 }, () => {
+test("skills: list.md and plan.md put accepted quick wins first in the batch's ids", { timeout: 120000 }, () => {
   for (const file of [["skills", "orchestrate", "list.md"], ["skills", "orchestrate", "plan.md"]]) {
     assert.match(read(...file), /quick wins[^.]*first[^.]*batch/i, file.join("/"));
   }

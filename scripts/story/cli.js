@@ -3,20 +3,24 @@
 //   list                                  the groups (Needs you, Agents working, Next, Waiting merge, On hold), Done, the other clone's
 //   add "<title>" [fields] [--step "<text>"]… [--by you]      fields: --details --kind --stage --needs --agent --pr --branch
 //   set <id> [fields] [--force "<reason>"]                     --parent [--force-split] --after <id|PR #n>…
-//                                                              --tag --size S|M|L --about --next-up --release --title --seen
+//                                                              --tag --size S|M|L --aim ship|build|early|cheap --gain small|medium|large --about --next-up --release --title --seen
 //   show <id> [--full] | log <id> | done <id> | hold <id> "<why>" | resume <id> | restore [<copy>] (cli-moves.js)
 //   list --all (old Done too) | delete <id> | move <id> [--before <id>]
 //   step add <id> task|question "<text>" [--serves <n>] | answer <id>.<n> "<text>" | step-done <id> <n> | step-undo <id> <n>
 //   tick <id> <n> [--by <who>] | untick <id> <n> | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
 //   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… [--label "<text>" [--replace]] | merge <from> <into>
+//   refact <id>   the main conversation records the story's refused fact lines that pass now (refact.js)
 //   fact <id> <kind> [--by <actor>] [--data '<json>'] [--force "<reason>"]   an extension's fact kind, then the stories reconciled;
 //                                         a core kind comes from its tool or hook: by hand only --force from the main conversation
 //   watch [--once] | clone [<letter>] | pr-name <id> | release-import <gaps.json>
 //   estimate, plan, of, decision, decisions, round, handoff, retro: the project's memory (cli-more.js)
+//   catch-up --merged <sha>               after a merge: each open story branch merges the new base, never pushed (ship/base-sync.js)
 //   card, batch, orchestrate: the job card and its tests-first gate, the batch, the orchestrator's check (cli-cards.js)
 //   check [--new] [--json]                the list's 8 invariants, each break with its fix (check-invariants.js)
 //   sweep [--json] | sweep apply <file.json>: the board sweep and its accepted proposals (sweep.js, sweep-apply.js)
-//   learn [--transcript <path>] | learn --apply <labels.json>: the session's prompts as a pack, the labels filed (learn.js)
+//   learn [--transcript <path>] | learn --apply <labels.json> (learn.js) | lessons [--since <date>] (lessons.js): prompts as a pack; repeated refusals
+//   status [--json] [--no-file] [--since <ISO>]  the plan as one view, local data only; written to <state>/status.md (cli-status.js)
+//   track add|set|order|move|remove|retire|list, status need add|done: the view's tracks and notes (tracks.js); status step …: goal-steps.js
 // The stage is derived (stageOf: flags, resolution, PR, branch), never typed: `story hold` and `story resume` set the flag.
 // Tests: test/phase3-stories.test.js, test/journeys/two-clones.test.js.
 const fs = require("node:fs");
@@ -31,10 +35,8 @@ const { mergeStories } = extras;
 const Facts = require("./facts");
 
 const FIELDS = [["--title", "title"], ["--details", "details"], ["--kind", "kind"], ["--stage", "stage"], ["--needs", "needs"], ["--agent", "agent"], ["--pr", "pr"],
-  ["--branch", "branch"], ["--story-branch", "storyBranch"], ["--parent", "parent"], ["--tag", "tag"], ["--size", "size"], ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
-const SWITCHES = [["--force-split", "forceSplit"], ["--seen", "seen"]];
-const { typedSet, agentProposal } = require("./typed-set");
-
+  ["--short", "short"], ["--branch", "branch"], ["--story-branch", "storyBranch"], ["--parent", "parent"], ["--tag", "tag"], ...Object.keys(require("./criteria").FIELDS).map((key) => [`--${key}`, key]), ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
+const SWITCHES = [["--force-split", "forceSplit"], ["--seen", "seen"]]; const { typedSet, agentProposal } = require("./typed-set");
 function parse(args) {
   const option = (name) => { const at = args.indexOf(name); return at < 0 || args[at + 1] === undefined ? undefined : args[at + 1]; };
   const all = (name) => args.flatMap((arg, at) => (arg === name && args[at + 1] !== undefined ? [args[at + 1]] : []));
@@ -72,6 +74,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     if (error.name === "ConfigError" || /not in a git checkout|has not imported/.test(error.message)) { err(`trickster story: ${error.message}`); return 1; }
     throw error;
   }
+  require("../lib/state-read").readState(store.file, null); // refuse before commands can write pictures, facts or clone metadata
   const now = store.now;
   // who called: TRICKSTER_AGENT, else the agent of the logged call that holds this command (call-log.js)
   const caller = () => env.TRICKSTER_AGENT || require("./call-log").callerAgent(store.dir, startedAt, args);
@@ -96,11 +99,16 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (moves.COMMANDS.includes(command)) return moves.run(command, rest, { store, env, out, err, local, caller });
   if (inbox.COMMANDS.includes(command) || (command === "log" && rest.includes("--kind"))) return inbox.run(command, rest, { store, env, out, err, local, cwd, caller });
   if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local, caller });
+  if (command === "refact") return require("./refact").run(rest, { store, env, out, err, local, caller, cwd }); // #1001
+  if (command === "look-shown") return require("./look-shown").run(rest, { store, out, err, local, caller, cwd });
+  if (command === "short") return require("./short").run(rest, { store, out, err, by });
   const cards = require("./cli-cards");
-  if (cards.COMMANDS.includes(command)) return cards.run(command, rest, { store, env, out, err, local, cwd });
+  if (cards.COMMANDS.includes(command)) return cards.run(command, rest, { store, env, out, err, local, cwd, caller });
   if (command === "check") return require("./check-invariants").main(rest, { store, env, out });
-  if (command === "sweep") return require("./sweep-apply").run(rest, { store, env, out, err, cwd });
+  if (command === "sweep") return require("./sweep-apply").run(rest, { store, env, out, err, cwd, caller });
   if (command === "learn") return require("./learn").run(rest, { store, env, out, err, cwd });
+  if (command === "lessons") return require("./lessons").run(rest, { store, out, err });
+  if (["status", "track"].includes(command)) return require("./cli-status").run(command, rest, { store, env, out, err, local, caller, cwd });
   if (["step", "task"].includes(command) && (command !== "step" || rest[0] !== "add" || !["task", "question"].includes(rest[2]) || !rest[3])) return fail('Usage: story step add <id> task|question "<text>" [--serves <n>]');
   const target = local(command === "step" ? rest[1] : rest[0]);
   const needsTarget = !["list", "add", "watch", "clone", "release-import", "fact"].includes(command);
@@ -108,7 +116,6 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const id = target.id;
   if (command === "set" || command === "add") { const bad = unknownFlag(rest); if (bad) return fail(bad); }
   const change = (apply) => store.change(apply);
-
   switch (command) {
     case "check-tests": return require("../checks/feature-tests").run(cwd, store, id, { out, err });
     case "list": out(listText(store.read(), { file: store.file, all: rest.includes("--all"), config: store.config })); return 0;
@@ -126,19 +133,14 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       return told(change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step"), serves: option("--serves") }, { by, now: now(), kinds: store.kinds, config: store.config })), "Added");
     }
     case "set": {
+      if ("parent" in fields) { const refused = require("./triage-pass").homeRefusal(store, { env, cwd, caller }); if (refused) return fail(refused); } // a home: value 13, nothing else of the call is written
       if (rest.includes("--stage")) return fail("trickster story set: --stage is removed: a stage follows the branch and the PR; `story hold <id> \"<why>\"` and `story resume <id>` set the flag, `story done <id>` resolves");
-      if (rest.includes("--force") && caller()) return fail(`trickster story set: a subagent's --force is refused: only the main conversation forces a field`);
+      if (rest.includes("--force") && caller()) return fail(`trickster story set: a subagent's --force is refused: ask the main conversation to force the field (a subagent's call in the last 30 s may be the cause: the owner can run it from a terminal)`);
       // The one typed-change gate, shared with the dashboard's moves (typed-set.js)
       let result = typedSet(store, id, fields, { by, force: option("--force"), actor: env.TRICKSTER_AGENT || by, agent: Boolean(env.TRICKSTER_AGENT), now: now() });
       for (const text of all("--step")) if (!result.error) result = change((list) => S.stepStory(list, id, { add: text, type: "task", serves: option("--serves") }, { now: now(), agent: Boolean(caller()) }));
       return told(result, "Updated");
     }
-    case "hold": {
-      const why = rest.slice(1).find((arg) => !arg.startsWith("--"));
-      if (!why) return fail('Usage: trickster story hold <id> "<why>" (the one-line reason it waits)');
-      return told(change((list) => S.setStory(list, id, { stage: "hold" }, { by, now: now(), why, kinds: store.kinds, config: store.config })), "Held");
-    }
-    case "resume": return told(change((list) => S.setStory(list, id, { stage: "todo" }, { by, now: now(), kinds: store.kinds, config: store.config })), "Resumed");
     case "show": case "log": {
       const found = S.find(store.read(), id);
       if (found.error) return fail(found.error);
@@ -188,7 +190,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
         if (link) { drop(); return fail(`${file} is a link: name the file itself`); }
         const saved = pictures.savePicture(store.dir, { type: pictures.typeOfFile(file), data: fs.readFileSync(file) });
         if (saved.error) { drop(); return fail(`${file}: ${saved.error}`); }
-        stored.push({ path: saved.path, by, ...(label === undefined ? {} : { label }) });
+        stored.push({ path: saved.path, by, at: new Date(now()).toISOString(), ...(label === undefined ? {} : { label }) });
       }
       // the new copy is accepted first; the older ones with that label (this story's only) go in the same change, their files after it
       const gone = [];
@@ -221,12 +223,12 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
         return told(change((list) => agentProposal(list, target.id, data.kind || data.exit, data.reason, { by: env.TRICKSTER_AGENT, now: now() })), "Proposed on");
       }
       // #313 part 3: a core kind is written by its tool or hook; the main conversation repairs one with --force, a subagent never
-      if (rest.includes("--force") && caller()) return fail("trickster story fact: a subagent's --force is refused: only the main conversation repairs a record");
+      if (rest.includes("--force") && caller()) return fail("trickster story fact: a subagent's --force is refused: ask the main conversation to repair the record (a subagent's call in the last 30 s may be the cause: the owner can run it from a terminal)");
       if (Facts.OWNERS.includes(rest[1]) && caller()) return fail(`trickster story fact: ${rest[1]} is the owner's fact: a subagent never records it`);
       const hand = Facts.handProblem(rest[1], rest[0]);
       const force = option("--force");
       if (hand && force === undefined) return fail(`trickster story fact: ${hand}`);
-      if (hand && caller()) return fail(`trickster story fact: a subagent's --force is refused: ${hand}`);
+      if (hand && caller()) return fail(`trickster story fact: a subagent's --force is refused: ${hand}; ask the main conversation to run it (a subagent's call in the last 30 s may be the cause: the owner can run it from a terminal)`);
       if (hand && !String(force).trim()) return fail('trickster story fact: --force needs its reason: --force "<reason>"');
       const done = store.record({ story: String(rest[0] ?? "").replace(/^#/, ""), kind: rest[1], by: option("--by") || env.TRICKSTER_AGENT || "claude", ...(hand ? { via: "forced", agent: caller() || null, data: { ...data, reason: force } } : { data }) });
       if (done.error) return fail(done.error);
@@ -252,4 +254,5 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   }
 }
 
-module.exports = { main, parse };
+module.exports = { main: (args, options = {}) => require("./state-refusal").withStateErrors(() => main(args, options),
+  { root: options.cwd, err: options.err, command: `story ${args.slice(0, 2).join(" ")}` }), parse };

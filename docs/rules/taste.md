@@ -25,3 +25,4 @@ instead of what` (`over what` against a recommendation); a taste seen twice beco
 - 29-11 · target drafts · 2 good choices (#342) · over 3 options
 - 30-11 · Dashboard · desktop only: no narrow-screen drafts, shots, CSS or tests · instead of a narrow-screen layout
 - 01-12 · Dashboard look · the mock's picks are in `docs/rules/dashboard-look.md`, added to `web-design` · instead of replacing it
+- 08-12 · Dashboard Board · labels have 4 px corners, not pills; story cards keep a coloured left edge; card footer: kind and risk as icons on the time line (owner 08-12) · over the mock

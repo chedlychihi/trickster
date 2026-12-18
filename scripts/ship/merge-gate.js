@@ -2,11 +2,12 @@
 // (fetched into the private ref refs/trickster-merge/<pid>, never trusted from FETCH_HEAD) runs in a temp worktree: the
 // lanes its changed files select (docs-only PRs included; none selected: every lane) with the BASE's config, then
 // `doctor --audit` with the base's baselines. A changed file whose finding count rises over the base's blocks the merge;
-// every other finding is a note. A head changing only the version files over its one parent (the dev channel's Version
-// commit) reuses the lanes the parent's saved green check ran (same sha, command and files); only the others run. The worktree and the ref are removed on green, red and error. Tests: test/ship-merge.test.js.
+// every other finding is a note. Each approved lane reuses matching retained green evidence independently. The
+// worktree and the ref are removed on green, red and error. Tests: test/ship-merge.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { isDeepStrictEqual } = require("node:util");
 const { git } = require("./context");
 const { remoteBase } = require("../lib/branches");
 const Status = require("./status");
@@ -14,14 +15,16 @@ const { withBase } = require("../lanes/base-worktree");
 const { allLanes, makePlan, mergeBase, matches } = require("../lanes/plan");
 const { cacheFor, runCachedLane } = require("../lanes/cache");
 const { isApproved, refusal } = require("../lanes/approval");
-const { unapprovedText } = require("../lanes/unapproved");
+const { unapprovedText, configChanges } = require("../lanes/unapproved");
 const { audit } = require("../audit/run");
+const { lintFile } = require("../checks/cheap-gates");
+const { specCasesOf } = require("../lib/config-work");
 const { pidAlive } = require("../lib/parent-watch");
 
 const REFS = "refs/trickster-merge";
 const WORKTREES = { prefix: "trickster-merge-", label: "Merge gate" };
 const BASELINES = ["doc-sizes.json", "near-copies.json", "test-quality.json"];
-const VERSION_FILES = ["package.json", ".claude-plugin/plugin.json"];
+const { sourceVersion, VERSION_FILES } = require("../lib/source");
 const warn = (line) => console.log(`Merge gate: warning: ${line}`);
 const { failing } = require("../lib/failing-tests");
 // A red the gate found on the commit (a lane, or the audit): a train splits on it; any other error stops the train
@@ -46,22 +49,26 @@ function baseBaselines(root, base) {
   return dir;
 }
 
-/** The single parent of `sha` when `sha` changes nothing but the version files (the dev channel's Version commit), else null */
+/** Do `files` of `a` and `b` (commits) differ in no field but `version` (plain files, valid JSON)? Missing files or invalid JSON: false */
+function versionOnly(root, a, b, files) {
+  try {
+    const withoutVersion = (ref, file) => {
+      const json = JSON.parse(git(root, "show", `${ref}:${file}`));
+      delete json.version;
+      return json;
+    };
+    const plain = (ref, file) => git(root, "ls-tree", ref, "--", file).startsWith("100644 "); // a link with the same text is not a version file
+    return files.every((file) => plain(a, file) && plain(b, file) && isDeepStrictEqual(withoutVersion(a, file), withoutVersion(b, file)));
+  } catch { return false; } // missing files or invalid JSON never carry a parent's results
+}
+
+/** The single parent of `sha` when only version fields change in parsed version files, else null */
 function versionParent(root, sha) {
   const [, parent, other] = git(root, "rev-list", "--parents", "-n", "1", sha).split(" ");
   if (!parent || other) return null;
   const files = git(root, "diff", "--name-only", "--no-renames", "-z", parent, sha).split("\0").filter(Boolean);
-  return files.length && files.every((file) => VERSION_FILES.includes(file)) ? parent : null;
-}
-
-/** #375: `parent`, or when it has no saved green, a saved green commit with its tree (a behind PR's gated temp merge,
- *  then merged up the same way by the dev channel's bump) */
-function greenTwin(root, certified, parent) {
-  const saved = parent ? Status.savedShas(certified) : [];
-  if (!saved.length || saved.includes(parent)) return parent;
-  const tree = (sha) => { try { return git(root, "rev-parse", `${sha}^{tree}`); } catch { return null; } }; // a temp merge may be gone
-  const want = tree(parent);
-  return saved.find((sha) => want && tree(sha) === want) || parent;
+  if (!files.length || !files.every((file) => VERSION_FILES.includes(file))) return null;
+  return versionOnly(root, parent, sha, files) ? parent : null;
 }
 
 const isBehind = (root, base, sha) => { try { git(root, "merge-base", "--is-ancestor", remoteBase(base), sha); return false; } catch { return true; } };
@@ -81,7 +88,7 @@ function tempMerge(root, base, sha) {
  *  the lanes of the files the rest of `commit` changed (the base, the group's other PRs), every lane of the PR when that
  *  rest changed a PR file, and the PR lanes not green on `from`; a lane one PR reuses is reused → { gated, run, why } */
 function behindPlan(root, config, certified, commit, parts) {
-  const gated = [], why = new Map(), reused = new Set();
+  const gated = [], why = new Map(), reused = new Map();
   for (const { from, lanes, files, tip } of parts) {
     const moved = git(root, "diff", "--name-only", "--no-renames", "-z", from, commit).split("\0").filter(Boolean);
     const overlap = moved.find((file) => files.includes(file));
@@ -91,11 +98,11 @@ function behindPlan(root, config, certified, commit, parts) {
       if (!gated.some((one) => one.name === lane.name)) gated.push(lane);
       const file = overlap && lanes.some((own) => own.name === lane.name) ? overlap : touched.find((one) => one.lane.name === lane.name)?.file;
       const reason = file ? `base changed ${file}` : green.has(lane.name) ? null : `no green check on ${from.slice(0, 7)}`;
-      if (!reason) reused.add(lane.name); else if (!why.has(lane.name)) why.set(lane.name, reason);
+      if (!reason) reused.set(lane.name, from); else if (!why.has(lane.name)) why.set(lane.name, reason);
     }
   }
-  for (const name of reused) why.delete(name);
-  return { gated, run: gated.filter((lane) => why.has(lane.name)), why };
+  for (const name of reused.keys()) why.delete(name);
+  return { gated, run: gated.filter((lane) => why.has(lane.name)), why, reusedFrom: Object.fromEntries(reused) };
 }
 
 const countBy = (findings) => findings.reduce((counts, one) => counts.set(one.file, (counts.get(one.file) || 0) + 1), new Map());
@@ -115,11 +122,12 @@ function approvedHeadLanes(dir, trust, pass) {
 /** The audit rule: [{ blocked: [finding], notes: [file] }] of the head's findings against the base's, per changed file */
 async function judge(ctx, gate, { dir, base, files, baselines }) {
   const timeoutLanes = approvedHeadLanes(dir, ctx.trust, gate.config.env.pass);
-  const head = audit(dir, gate.config, { baselines, timeoutLanes }).findings;
+  const specCases = gate.config.work ? require("../lib/workflow-mode").profileOf(ctx.root, gate.config).specCases : "block"; // the clone's active profile (#896)
+  const head = audit(dir, gate.config, { baselines, timeoutLanes, specCases }).findings;
   const changed = new Set(files);
   const touched = [...new Set(head.map((one) => one.file))].filter((file) => changed.has(file));
   const before = touched.length
-    ? countBy(await withBase(ctx, base, (baseDir) => audit(baseDir, gate.config, { baselines }).findings, { ...WORKTREES, commit: git(ctx.root, "rev-parse", remoteBase(base)), config: gate.config }))
+    ? countBy(await withBase(ctx, base, (baseDir) => audit(baseDir, gate.config, { baselines, specCases }).findings, { ...WORKTREES, commit: git(ctx.root, "rev-parse", remoteBase(base)), config: gate.config }))
     : new Map();
   const now = countBy(head);
   const blockedFiles = touched.filter((file) => now.get(file) > (before.get(file) || 0));
@@ -136,7 +144,8 @@ async function auditChanged(ctx, gate, { dir, base, files }) {
 
 /** Runs the gate for `pr` (number, headRefOid, baseRefName) against the base's `gate.config`; throws where it stops the merge.
  *  `local`: headRefOid is an unpushed commit of this clone (the dev channel's version commit), gated before its push */
-async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
+async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.proof } = {}) {
+  const full = require("./proof").byProfile(gate, proof);
   const { root, trust } = ctx, sha = pr.headRefOid.toLowerCase(), base = pr.baseRefName || gate.config.branches.base;
   const ref = `${REFS}/${process.pid}`, short = sha.slice(0, 7), pass = gate.config.env.pass;
   clearStaleRefs(root);
@@ -155,44 +164,74 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
     return await withBase(ctx, base, async (dir) => {
       const filesOf = (head) => git(root, "diff", "--name-only", "--no-renames", "-z", mergeBase(root, base, head), head).split("\0").filter(Boolean);
       const expand = (lane) => require("../lanes/globs").expandLane(dir, lane);
-      const ownOf = (changed) => { const planned = makePlan(gate.config, changed).lanes; return (planned.length ? planned : allLanes(gate.config)).map(expand); }; // never zero lanes
-      const parts = froms.map((from) => ({ from, files: filesOf(from) })).map((one) => ({ ...one, lanes: ownOf(one.files), tip: isBehind(root, base, one.from) ? null : dir })); // #399: a head not behind must match the tip's lane content; a behind one is judged by the diff (#375)
+      const reach = require("../lanes/helper-reach").helperReach(dir, allLanes(gate.config)); // #710: the tree judged is the tree scanned
+      const planOf = (changed, head) => {
+        const plan = makePlan(gate.config, changed, { all: full, reach, configLanes: configChanges(root, base, undefined, head) });
+        const empty = plan.empty || !plan.lanes.length;
+        return { ...plan, lanes: (empty ? allLanes(gate.config) : plan.lanes).map(expand),
+          forced: empty ? allLanes(gate.config).map((lane) => lane.name) : plan.forced };
+      };
+      const parts = froms.map((from) => ({ from, files: filesOf(from) })).map((one) => ({ ...one, lanes: planOf(one.files, one.from).lanes, tip: isBehind(root, base, one.from) ? null : dir })); // a behind head is judged by its diff (#375)
       const files = parts.length ? [...new Set(parts.flatMap((one) => one.files))] : filesOf(sha);
       const certified = { trust, config: gate.config };
-      const behind = parts.length && behindPlan(root, gate.config, certified, commit, parts);
-      const lanes = behind ? behind.gated.map(expand) : ownOf(files);
+      const behind = !full && parts.length && behindPlan(root, gate.config, certified, commit, parts);
+      const plan = planOf(files, sha), lanes = behind ? behind.gated.map(expand) : plan.lanes;
       const shorts = froms.map((one) => one.slice(0, 7)).join(", ");
       console.log(`Merge gate: PR #${pr.number} at ${short}: lanes ${lanes.map((lane) => lane.name).join(", ")} on ${files.length} changed file${files.length === 1 ? "" : "s"}`);
+      require("../lanes/plan").reachLines(plan).forEach((line) => console.log(`Merge gate: ${line}`));
+      const refused = lanes.map((lane) => ({ name: lane.name, command: lane.command, pass: [...new Set(pass)].sort(), why: refusal(trust, lane.command, pass, dir, lane.testGlob) }))
+        .filter((row) => row.why !== null);
+      if (refused.length) throw new Error(unapprovedText(refused, root, `The base's lanes run here: approve from a checkout of ${base}, then run trickster merge ${pr.number} again. Agents never approve: report this list.`));
+      const content = sourceVersion(dir), keys = Status.keysOf(certified, lanes, dir);
+      const found = full || content.dirty ? new Map() : Status.findGreens(certified, commit, lanes, { root: dir, forced: plan.forced });
+      const reusedFrom = {};
+      if (behind) for (const name of plan.forced || []) {
+        if (found.has(name)) { behind.why.delete(name); behind.reusedFrom[name] = found.get(name).sha; }
+        else behind.why.set(name, "forced lane");
+      }
+      if (behind) for (const lane of lanes.filter((one) => !one.files?.length && !found.has(one.name)))
+        behind.why.set(lane.name, "no green check on the same tree");
       if (behind) {
         if (froms.some((one) => isBehind(root, base, one))) console.log(`Merge gate: ${shorts} ${froms.length > 1 ? "are" : "is"} behind ${base}: lanes run on the merge with ${base}`);
         for (const lane of lanes.filter((one) => behind.why.has(one.name))) console.log(`${lane.name}: ${behind.why.get(lane.name)}`);
         const kept = lanes.filter((one) => !behind.why.has(one.name)).map((one) => one.name); // #399: ship's green lanes, same content in the tip
         if (kept.length) console.log(`Merge gate: reused green ${kept.join(", ")} of ${shorts}`);
       }
-      const refused = lanes.map((lane) => ({ name: lane.name, command: lane.command, pass: [...new Set(pass)].sort(), why: refusal(trust, lane.command, pass, dir, lane.testGlob) }))
-        .filter((row) => row.why !== null);
-      if (refused.length) throw new Error(unapprovedText(refused, root, `The base's lanes run here: approve from a checkout of ${base}, then run trickster merge ${pr.number} again. Agents never approve: report this list.`));
-      if (Status.reusable(certified, commit, lanes)) console.log(`Merge gate: reused green check of ${commit.slice(0, 7)}`);
+      const reused = content.dirty ? [] : behind ? lanes.filter((lane) => !behind.why.has(lane.name)) : lanes.filter((lane) => found.has(lane.name));
+      for (const lane of reused) reusedFrom[lane.name] = behind ? behind.reusedFrom[lane.name] : found.get(lane.name).sha;
+      if (!content.dirty && found.size === lanes.length && Status.reusable(certified, commit, lanes, { root: dir })) console.log(`Merge gate: reused green check of ${commit.slice(0, 7)}`);
       else {
         const cache = cacheFor(trust, gate.config.state.retentionDays);
-        const parent = !behind && greenTwin(root, certified, versionParent(root, sha));
-        const reused = behind ? lanes.filter((lane) => !behind.why.has(lane.name)) : parent ? Status.greenLanes(certified, parent, lanes) : [];
-        if (reused.length && !behind) console.log(`Merge gate: ${short} changes only the version files: reused green ${reused.map((lane) => lane.name).join(", ")} of ${parent.slice(0, 7)}`);
+        if (reused.length && !behind) for (const from of new Set(reused.map((lane) => found.get(lane.name).sha)))
+          console.log(`Merge gate: reused green ${reused.filter((lane) => found.get(lane.name).sha === from).map((lane) => lane.name).join(", ")} of ${from}; running ${lanes.filter((lane) => !reused.includes(lane)).map((lane) => lane.name).join(", ") || "none"}`);
+        for (const lane of reused) {
+          Status.save(certified, commit, [lane], { root: dir, complete: false, keys, reusedFrom });
+        }
         for (const lane of lanes.filter((one) => !reused.includes(one))) {
           console.log(`${lane.name}: running ${lane.command}`);
-          const result = await runCachedLane(dir, lane, { trust, pass, cache, noCache: false });
+          const result = await runCachedLane(dir, lane, { trust, pass, cache, noCache: full || plan.forced?.includes(lane.name) || !lane.files?.length });
           console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""}`);
           if (result.status === "red") {
-            Status.invalidate(certified, commit);
+            Status.invalidate(certified, commit, [lane], { root: dir, keys });
             const tail = String(result.output || "").trimEnd().split(/\r?\n/).slice(-40).join("\n");
-            throw redError(`${tail ? `${tail}\n` : ""}Merge gate red: lane ${lane.name} failed on ${short}; fix it on the branch and ship again`, lane.name, failing(result.output));
+            const error = redError(`${tail ? `${tail}\n` : ""}Merge gate red: lane ${lane.name} failed on ${short}; fix it on the branch and ship again`, lane.name, failing(result.output));
+            error.red.lanes = [{ ...result, command: lane.command }];
+            throw Object.assign(error, { output: result.output });
           }
+          if (["green", "skipped"].includes(result.status) && !content.dirty && !sourceVersion(dir).dirty)
+            Status.save(certified, commit, [lane], { root: dir, complete: false, keys });
         }
-        Status.save(certified, commit, lanes);
       }
+      const after = sourceVersion(dir);
+      const unchanged = after.commit === content.commit && after.dirty === content.dirty && after.fingerprint === content.fingerprint;
+      if (!unchanged) Status.invalidate(certified, commit);
+      else if (!content.dirty) Status.save(certified, commit, lanes, { root: dir, keys, reusedFrom });
       const { blocked, notes } = await auditChanged(ctx, gate, { dir, base, files });
       if (blocked.length) throw redError(["Merge gate: doctor --audit finds new problems in files this PR changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"), "audit", blocked.map((one) => one.text));
+      const oversize = files.filter((file) => fs.existsSync(path.join(dir, file))).flatMap((file) => lintFile(file, fs.readFileSync(path.join(dir, file), "utf8"), { ...gate.config.lint, specCases: specCasesOf(gate.config.work) })); // a deleted file has nothing to lint
+      if (oversize.length) throw redError(["Merge gate: lint finds problems in files this PR changes:", ...oversize.map((line) => `- ${line}`)].join("\n"), "lint", oversize);
       if (notes.length) console.log(`Audit note (not blocking): ${notes.join(", ")}`);
+      if (full) gate.proofSha = commit; // the merged fact records the exact full run, including a temp merge
       console.log(`Merge gate green: ${lanes.map((lane) => lane.name).join(", ")}; no new audit findings in changed files`);
     }, { ...WORKTREES, commit, config: gate.config });
   } finally {
@@ -204,8 +243,8 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom } = {}) {
 async function localGate(ctx, gate, pr, options = {}) {
   const heavy = require("../lib/heavy-slot");
   if (await heavy.holdsSlot(Number(process.env.TRICKSTER_HEAVY_HELD))) return runGate(ctx, gate, pr, options);
-  const slot = await heavy.acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, gate.config), job: "merge-gate", story: pr.number, heavySlots: gate.config.heavySlots });
+  const slot = await heavy.acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, gate.config), job: "merge-gate", story: pr.number, heavySlots: gate.config.heavySlots, root: ctx.root });
   try { return await runGate(ctx, gate, pr, options); } finally { await slot.release(); }
 }
 
-module.exports = { localGate, clearStaleRefs, auditChanged, VERSION_FILES };
+module.exports = { localGate, clearStaleRefs, auditChanged, VERSION_FILES, versionParent, versionOnly };

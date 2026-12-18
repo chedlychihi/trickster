@@ -1,3 +1,4 @@
+<!-- template: spec -->
 # Dashboard plan: the keep-list (story #404)
 
 Part of `docs/specs/dashboard-plan.md`. Every dashboard feature of the 01-12 inventory (`features.md` of the sweep, ~79
@@ -124,3 +125,15 @@ The inventory read a worktree older than main; these are on main and were not in
 The inventory did not read the spec behaviour lines and test names; Sweep, Codex and Checks were sampled. Before the
 mock's last round the inventory is re-run against main (spec lines and test names included) and every new row is
 added here with its plan; a row found later stops its part until it has one.
+
+## Spec values
+
+An annex of `docs/specs/dashboard-plan.md`: the values are there.
+
+## Test plan
+
+In `docs/specs/dashboard-plan-build.md`, one list per build part.
+
+## Status
+
+As `docs/specs/dashboard-plan.md`.

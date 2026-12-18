@@ -15,16 +15,18 @@ const welcome = (cwd) => spawnSync(process.execPath, [path.join(ROOT, "scripts",
   cwd, input: "{}", encoding: "utf8", windowsHide: true, env: { ...process.env, CLAUDE_PROJECT_DIR: cwd },
 });
 
-test("welcome: a playbook file that does not exist is not named; one that exists is", (t) => {
+test("welcome: a playbook file that does not exist is named only as missing; one that exists is named to read", (t) => {
   const p = project(t, { config: minimalConfig({ project: { name: "x", owner: "t" } }) });
   const none = welcome(p.main);
   assert.equal(none.status, 0);
-  assert.doesNotMatch(none.stdout, /playbook/);
+  assert.doesNotMatch(none.stdout, /Read the team playbook|also read/);
+  assert.match(none.stdout, /Playbook missing: docs\/rules\/team-playbook\.md/);
   fs.mkdirSync(path.join(p.main, "docs", "rules"), { recursive: true });
   fs.writeFileSync(path.join(p.main, "docs", "rules", "team-playbook.md"), "# Team playbook\n");
   const team = welcome(p.main);
   assert.match(team.stdout, /team-playbook\.md/);
-  assert.doesNotMatch(team.stdout, /owner-playbook/);
+  assert.doesNotMatch(team.stdout, /also read|Playbook missing: docs\/rules\/team/);
+  assert.match(team.stdout, /Playbook missing: docs\/rules\/owner-playbook\.md/);
 });
 
 test("--help after a command prints the usage", (t) => {

@@ -109,7 +109,7 @@ Open questions: none (owner accepted every recommendation 26-11).
   `ui: obj({ screenshotLane, lookStep, uxReviewer, reference: obj({ url: httpUrl, pages: list(str) }, ["url"]), files: list(str) })`
   New rule `httpUrl` next to `httpsLink` (config.js:39): `http://` or `https://`, parses, has a hostname; loopback
   allowed but not required (a reference can be remote); message "must be an http:// or https:// URL".
-  `reference.pages`: paths on it, paired by position with `screenshotLane.pages` (default: the same paths). A bad
+  `reference.pages`: paths on it, paired by path with `screenshotLane.pages` (an entry's `path`; default: the same paths). A bad
   value is refused naming the key, as every `ui` key today.
 - Elements compared, every one in the target: each text block, glyph or icon, pill, button, row and column head.
   Properties, and nothing else:

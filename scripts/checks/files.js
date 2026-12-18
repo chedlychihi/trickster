@@ -7,14 +7,17 @@ const under = (file, folder) => {
   return file === prefix || file.startsWith(`${prefix}/`);
 };
 
-function git(root, ...args) {
+/** git with an optional bound in ms, or a function giving it per call (#715: a hook's reads are cut, never waited for); none: unbounded */
+const gitWith = (timeout) => (root, ...args) => {
   try {
-    return execFileSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true, maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
+    const ms = typeof timeout === "function" ? timeout() : timeout;
+    return execFileSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true, maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], ...(ms ? { timeout: ms } : {}) });
   } catch {
     // Git's stderr can contain source bytes; checks report the operation only.
     throw new Error(`git ${args[0]} failed while checking files`);
   }
-}
+};
+const git = gitWith();
 
 const names = (text) => text.split("\0").filter(Boolean);
 
@@ -35,4 +38,4 @@ function matches(file, pattern) {
   return new RegExp(`^${regex}$`).test(file);
 }
 
-module.exports = { slash, under, git, names, changedFiles, matches };
+module.exports = { slash, under, git, gitWith, names, changedFiles, matches };

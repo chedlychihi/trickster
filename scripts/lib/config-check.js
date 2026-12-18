@@ -15,6 +15,7 @@ module.exports = (EXTENSION) => {
       case "integer":
         if (!Number.isInteger(value) || value < spec.min || value > spec.max) return fail(spec.max === Infinity ? `must be an integer of at least ${spec.min}` : `must be an integer from ${spec.min} to ${spec.max}`);
         break;
+      case "custom": errors.push(...spec.check(value, at)); break; // a rule of its own (config-pages.js): full messages
       case "enum": if (!spec.values.includes(value)) return fail(`must be one of ${spec.values.map((item) => JSON.stringify(item)).join(", ")}`); break;
       case "array":
         if (!Array.isArray(value)) return fail("must be a list");
@@ -35,7 +36,7 @@ module.exports = (EXTENSION) => {
       }
       case "object":
         if (!isObject(value)) return fail("must be an object");
-        for (const key of Object.keys(value)) if (!Object.hasOwn(spec.keys, key)) errors.push(`${at ? `${at}.` : ""}${key}: unknown key`);
+        for (const key of Object.keys(value)) if (!Object.hasOwn(spec.keys, key)) errors.push(`${at ? `${at}.` : ""}${key}: unknown key${at === "prGate" ? " (CI and proof settings are per profile: prGate.profiles.<name>.ci.parallel, .proof)" : ""}`);
         for (const [key, child] of Object.entries(spec.keys)) {
           const where = at ? `${at}.${key}` : key;
           if (value[key] === undefined) { if (spec.required.includes(key)) errors.push(`${where}: missing`); }
@@ -45,6 +46,7 @@ module.exports = (EXTENSION) => {
       default: throw new Error(`config schema: unknown type ${spec.type}`);
     }
     if (spec.test && !spec.test(value)) fail(spec.says + (spec.showValue === false ? "" : ` (${JSON.stringify(value)})`));
+    if (!at && !errors.length && value?.ui?.screenshotLane) errors.push(...require("./config-profiles").errors(value.prGate, value));
   }
 
   return check;

@@ -14,7 +14,7 @@ const TOUCHED = ["scripts/story/retro-log.js", "scripts/story/log-types.js", "sc
   ...["writer", "close", "signals", "hooks", "run", "threats"].map((area) => `test/journeys/retro-intake-${area}.test.js`),
   "test/retro-intake-parity.test.js", "test/retro-intake-sizes.test.js"];
 const { lintFile } = require("../scripts/checks/cheap-gates");
-const problemsOf = (file) => [].concat(lintFile(file, fs.readFileSync(path.join(ROOT, file), "utf8")) || []);
+const problemsOf = (file) => [].concat(lintFile(file, fs.readFileSync(path.join(ROOT, file), "utf8"), { maxLines: 260 }) || []);
 
 test("the writer scripts/story/retro-log.js exists", () => {
   assert.ok(fs.existsSync(path.join(ROOT, "scripts", "story", "retro-log.js")));

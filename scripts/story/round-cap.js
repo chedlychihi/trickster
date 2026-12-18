@@ -1,4 +1,4 @@
-// The round-cap question (#84 Part 0, docs/specs/orchestrator-guardrails-parts.md; work-router Part 3): the question step
+// The round-cap question (#84 Part 0; work-router Part 3): the question step
 // the agent-stop hook writes after `review.fixRounds` fix rounds, and the owner's four answers to it. Only
 // `trickster story answer` (never under TRICKSTER_AGENT) and the dashboard's answer button close it; each answer resolves
 // the step first (a story with an open step can neither merge nor be resolved), then does its effects.
@@ -50,6 +50,15 @@ function ask(item, { sha, findings, fixRounds, more, now }) {
   const step = { ...makeStep(id, text, { now, type: "question" }), by: "hook", sha, findings };
   const needs = [item.needs, `${askLine(id)} ${clip(text, 160)}`].filter(Boolean).join("\n");
   return { ...item, steps: [...(item.steps || []), step], nextStep: id + 1, needs, updatedAt: at };
+}
+
+/** #876: the "No verdict" question (a reviewer role stopped twice with no verdict line), once: the item with its step, else unchanged */
+function askNoVerdict(item, { role, now }) {
+  const head = `No verdict: #${item.id} ${role} stopped twice without a verdict line`;
+  if ((item.steps || []).some((step) => step.type === "question" && !step.done && step.by === "hook" && step.text.startsWith(`No verdict: #${item.id} ${role} `))) return item;
+  const id = item.nextStep || Math.max(1, ...(item.steps || []).map((step) => step.id + 1));
+  const step = { ...makeStep(id, head, { now, type: "question" }), by: "hook" };
+  return { ...item, steps: [...(item.steps || []), step], nextStep: id + 1, needs: [item.needs, `${askLine(id)} ${clip(head, 160)}`].filter(Boolean).join("\n"), updatedAt: new Date(now).toISOString() };
 }
 
 /**
@@ -121,4 +130,4 @@ function finish(store, id, drop, { now, env = process.env } = {}) {
   return found.skipped ? { ...done, note: found.skipped } : done;
 }
 
-module.exports = { WORDS, USAGE, isRoundCap, openOf, parse, questionText, ask, answer, finish };
+module.exports = { WORDS, USAGE, isRoundCap, openOf, parse, questionText, ask, askNoVerdict, answer, finish };

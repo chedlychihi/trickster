@@ -16,7 +16,7 @@ function emptyHooks() {
   }
   return noHooks;
 }
-const safe = () => ["-c", "core.autocrlf=false", "-c", "core.fsmonitor=false", "-c", `core.hooksPath=${emptyHooks()}`, "-c", "diff.external="];
+const safe = () => ["--no-replace-objects", "-c", "core.autocrlf=false", "-c", "core.fsmonitor=false", "-c", `core.hooksPath=${emptyHooks()}`, "-c", "diff.external="];
 
 function git(root, args, options = {}) {
   return execFileSync("git", [...safe(), ...args], { cwd: root, encoding: "utf8", windowsHide: true,
@@ -47,10 +47,10 @@ function sameTree(left, right) {
   if (different.length) throw new Error(`Patches do not match the job working tree byte for byte: ${different.join(", ")}`);
 }
 
-function clone(root, target, base, branch) {
+function clone(root, target, base, branch, start = base) {
   // run from the target's parent, never inside `root`: its config is not read; a clone copies no config, info or hooks
   git(path.dirname(target), ["clone", "--no-hardlinks", "--no-checkout", "--", root, target]);
-  git(target, ["checkout", "-B", branch, base]);
+  git(target, ["checkout", "-B", branch, start]);
   for (const key of ["user.name", "user.email"]) {
     const value = git(root, ["config", "--get", key]).trim();
     if (value) git(target, ["config", key, value]);
@@ -77,8 +77,29 @@ function gitPrint(worktree) {
     if (stat.isDirectory()) { for (const name of fs.readdirSync(file).sort()) add(path.join(rel, name)); return; }
     hash.update(`${rel.replace(/\\/g, "/")}\0`).update(stat.isFile() ? fs.readFileSync(file) : `link ${fs.readlinkSync(file)}`).update("\0");
   };
-  for (const name of fs.readdirSync(dir).sort()) if (!MOVING.has(name) && !/_HEAD$/.test(name)) add(name);
+  for (const name of fs.readdirSync(dir).sort()) if (!MOVING.has(name) && !/^(COMMIT_EDITMSG|AUTO_MERGE|MERGE_\w+|\w+_HEAD)$/.test(name)) add(name);
   return hash.digest("hex");
+}
+
+/**
+ * The job clone's real head: the base itself, or a chain of merges of `<main>` (as the source repo has it) on it,
+ * each with the tree git's own merge of its parents gives. Any other commit: the refusal.
+ */
+function jobHead(job, main, source) {
+  // the trusted base shas come from the source repo: the job clone's own refs are the agent's to write
+  const trusted = [`refs/remotes/origin/${main}`, `refs/heads/${main}`].flatMap((ref) => { try { return [git(source, ["rev-parse", "--verify", `${ref}^{commit}`]).trim()]; } catch { return []; } });
+  const head = git(job.worktree, ["rev-parse", "HEAD"]).trim();
+  const hold = new Error("Job HEAD moved since start; review its commits before collection");
+  if (head === job.base) return head;
+  const rows = git(job.worktree, ["rev-list", "--first-parent", "--parents", `${job.base}..${head}`]).split(/\r?\n/).filter(Boolean).map((line) => line.split(" "));
+  const ok = (cmd) => { try { return git(job.worktree, cmd); } catch { return null; } };
+  if (rows.at(-1)?.[1] !== job.base) throw hold;
+  for (const [sha, first, second, ...more] of rows) {
+    if (!second || more.length || !trusted.some((one) => ok(["merge-base", "--is-ancestor", second, one]) !== null)) throw hold;
+    const merged = ok(["merge-tree", "--write-tree", first, second])?.split("\n")[0].trim();
+    if (!merged || merged !== git(job.worktree, ["rev-parse", `${sha}^{tree}`]).trim()) throw hold;
+  }
+  return head;
 }
 
 /** Refuses a job whose clone's git setup differs from the one recorded at `run` (it could make git run its code) */
@@ -90,7 +111,7 @@ function checkGitSetup(job) {
  * The job's diff, without running git in the job clone (its config could name filters, which no flag turns off): its
  * files as bytes (snapshot: ls-files and fs reads), laid over a fresh clone at the base, staged and diffed there.
  */
-function changes(job) {
+function readChanges(job, read) {
   checkGitSetup(job);
   const files = snapshot(job.worktree);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-changes-"));
@@ -103,10 +124,27 @@ function changes(job) {
       fs.writeFileSync(path.join(stage, name), bytes);
     }
     git(stage, ["add", "-A", "-f"]);
-    return git(stage, ["diff", "--cached", "--binary", "--no-ext-diff", "--no-textconv", job.base]) || "No changes.";
+    return read(stage);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 
-module.exports = { git, snapshot, sameTree, clone, changes, gitPrint, checkGitSetup };
+const changes = (job) => readChanges(job, (stage) => git(stage, ["diff", "--cached", "--binary", "--no-ext-diff", "--no-textconv", job.base]) || "No changes.");
+
+/** File names come from NUL-delimited numstat, never the quoted headers; both git reads use the same staged bytes. */
+function changeSet(job) {
+  return readChanges(job, (stage) => {
+    const args = ["diff", "--cached", "--no-renames", "--no-ext-diff", "--no-textconv", job.base];
+    const text = git(stage, [...args, "--binary"]);
+    const diffs = text.split(/(?=^diff --git )/m).filter(Boolean);
+    return git(stage, [...args, "--numstat", "-z"]).split("\0").filter(Boolean).map((line, at) => {
+      const [, added, removed, name] = /^(\d+|-)\t(\d+|-)\t([\s\S]*)$/.exec(line);
+      const diff = diffs[at] || "";
+      const kind = added === "-" ? "binary" : /^new file mode /m.test(diff) ? "new" : /^deleted file mode /m.test(diff) ? "deleted" : "changed";
+      return { path: name, added: added === "-" ? 0 : Number(added), removed: removed === "-" ? 0 : Number(removed), kind, diff };
+    });
+  });
+}
+
+module.exports = { git, snapshot, sameTree, clone, changes, changeSet, gitPrint, checkGitSetup, jobHead };

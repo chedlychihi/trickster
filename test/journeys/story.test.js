@@ -5,6 +5,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { shipping, read } = require("../helpers/ship");
 const { gitIn } = require("../helpers/project");
+const { commitSpec } = require("../helpers/probe-spec");
 const { openStore } = require("../../scripts/story/store");
 const { addStory, setStory, stepStory } = require("../../scripts/story/stories");
 const Facts = require("../../scripts/story/facts");
@@ -12,6 +13,7 @@ const Facts = require("../../scripts/story/facts");
 test("story: spec, failing tests fact, build, review, local status, PR, merge gate, watcher; retained facts", (t) => {
   const p = shipping(t); const store = openStore(p.wt); store.setClone("a");
   store.change((list) => addStory(list, { title: "Lane feature", kind: "feature" }));
+  require("../helpers/spec-ready").readySpec(p, 1, { branch: "feature/a-1-spec", file: "lane.md" }); // #857: the spec is ready, so the tests-first gate speaks
   store.record({ story: "a-1", kind: "agent-started", by: "test-writer", via: "hook", data: { role: "test-writer" } }); // the full chain has started: the card waits for the tests-written fact
   assert.match(p.run("story", ["card", "brief", "1"]).stderr, /tests-written/);
   gitIn(p.wt, "branch", "-m", "feature/a-1-lane");
@@ -49,10 +51,11 @@ test("story: spec, failing tests fact, build, review, local status, PR, merge ga
 test("story: merge refuses missing tests fact and UI Look OK; a missing linked story fails closed", (t) => {
   const p = shipping(t, { ui: { lookStep: true } }); const store = openStore(p.wt);
   store.change((list) => addStory(list, { title: "UI feature", kind: "feature", doneWhen: ["the UI works"] }));
+  const tests = p.commit("test/ui.test.js", "// ui\n", "Tests first: UI feature (failing)"); // merge counts tests-first again (#671)
   p.commit("A/input.txt", "implemented"); assert.equal(p.run("ship", p.args).status, 0);
   store.change((list) => setStory(list, 1, { pr: 1, branch: "feature/x" }));
   let run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /tests-written/);
-  store.record({ story: "1", kind: "tests-written", by: "test-writer", data: { commit: "abc1234", branch: "feature/x", failing: 1 } });
+  store.record({ story: "1", kind: "tests-written", by: "test-writer", data: { commit: tests, branch: "feature/x", failing: 1 } });
   run = p.run("merge", ["1"]); assert.equal(run.status, 1); assert.match(run.stderr, /Look OK/);
   store.change((list) => stepStory(list, 1, { add: "Look OK", type: "task", serves: 1, done: true }));
   run = p.run("merge", ["1"]); assert.equal(run.status, 1, "a step text is no proof of the user's look"); assert.match(run.stderr, /Look OK/);
@@ -83,6 +86,7 @@ function screenStory(t, spec, card = SCREEN_CARD) {
   put("docs/specs/board.md", spec(`Targets: \`docs/specs/pictures/board-1.png@${sha}\` (owner confirmed)`));
   fs.writeFileSync(path.join(dir, "card.md"), `${card}\n`);
   assert.equal(story("add", "Board card", "--kind", "feature").status, 0);
+  commitSpec({ dir, main }, 1, { branch: "feature/a-1-board" }); // the fact below names this branch: a feature card needs its spec there (#675)
   assert.equal(story("fact", "1", "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch: "feature/a-1-board", commit: "abc1234", failing: 2 })).status, 0);
   const saved = story("card", "save", "1", path.join(dir, "card.md")); assert.equal(saved.status, 0, saved.stderr);
   return { brief: () => story("card", "brief", "1") };
@@ -125,14 +129,15 @@ test("story: a card with no screen file whose spec has an unconfirmed Targets li
 // docs/specs/spec-aware-planner.md, Flow 7 (story #326): the card-save overlap warning, stderr only, never a refusal.
 const { specProject } = require("../helpers/planner-specs");
 
-test("card save (#326): a card's Files that another open branch also changes warn on stderr; the save still exits 0", { timeout: 120000 }, (t) => {
-  const p = specProject(t);
+test("card save (#326, #742: under planner.overlap=warn, the old default): a card's Files that another open branch also changes warn on stderr; the save still exits 0", { timeout: 120000 }, (t) => {
+  const p = specProject(t, { overlap: "warn" });
   const file = path.join(p.dir, "card é.md");
   fs.writeFileSync(file, p.cardText("rules/stories.md", "README.md"));
   const done = p.run("card", "save", "227", file);
   assert.equal(done.status, 0, done.stderr);
-  const warnings = done.stderr.split("\n").filter((line) => line.startsWith("Warning:"));
-  assert.deepEqual(warnings, ["Warning: #313 (Self-maintaining stories) on feature/a-313-part2-types also changes rules/stories.md"], "README.md is shared; #300's branch is found by name");
+  const warnings = done.stderr.split("\n").filter((line) => /declares /.test(line));
+  assert.equal(warnings.length, 1, done.stderr);
+  assert.match(warnings[0], /#313 declares rules\/stories\.md/,"README.md is shared; #300's branch is found by name");
   assert.match(done.stdout, /Card saved on #227/);
   assert.ok(fs.existsSync(path.join(p.state, "cards", "227.json")));
 });

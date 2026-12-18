@@ -32,9 +32,7 @@ test("doctor, sync and the dashboard start stay silent steps", () => {
   assert.match(flat(START), /silent/i);
 });
 
-test("the issue intake and the improvements list are no longer in Session start; Batch done holds them", () => {
-  assert.doesNotMatch(START, /gh issue list/);
-  assert.doesNotMatch(START, /improvements/i);
+test("Batch done holds the issue intake", () => {
   const batch = flat(read("skills", "orchestrate", "batch.md"));
   assert.match(batch, /Batch done.{0,1500}gh issue list|gh issue list.{0,1500}Batch done/);
   assert.match(batch, /story batch done/);

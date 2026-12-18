@@ -27,11 +27,19 @@ async function confirmed(id, yes, { err, isTTY, ask }, what = "collect") {
 }
 
 async function main(args, { root = process.cwd(), env = process.env, out = console.log, err = console.error,
-  isTTY = Boolean(process.stdin.isTTY && process.stderr.isTTY), ask = askTerminal } = {}) {
+  isTTY = Boolean(process.stdin.isTTY && process.stderr.isTTY), ask = askTerminal } = {}, cause) {
+  const writeError = err;
+  if (cause) err = (line) => { cause.reason = String(line); cause.output = `${cause.output || ""}${line}\n`; writeError(line); };
   try {
     const config = loadConfig(root) || withDefaults({});
     if (!settings(config, env).enabled) { out("Codex is off; nothing done."); return 0; }
     const [command, id, ...options] = args;
+    if (command === "kind" && id) { // #889: the planner's offer line
+      const store = require("../story/store").openStore(root), number = Number(String(id).replace(/\D/g, ""));
+      const card = require("../story/cards").readCard(store.dir, number);
+      if (!card) throw new Error(`No saved card for ${id}`);
+      out(require("./kinds").line(number, card.text, store.config, root)); return 0;
+    }
     if (!["run", "collect", "discard"].includes(command) || !id) throw new Error("Usage: trickster codex run <story> [--timeout-minutes N] | collect <story> [--partial] [--yes] | discard <story> [--yes]");
     const runOptions = options.length === 2 && options[0] === "--timeout-minutes";
     const flags = options.every((one) => one === "--yes" || (one === "--partial" && command === "collect")) ? options : null;
@@ -45,7 +53,12 @@ async function main(args, { root = process.cwd(), env = process.env, out = conso
     else if (done.state === "red") { err(`Codex red: ${done.reason}; report ${done.report}`); return 1; }
     else out(`Codex ${done.state}: #${done.id}, ${done.branch}; worktree ${done.worktree}; report ${done.report}`);
     return 0;
-  } catch (error) { err(`trickster codex: ${error.message}`); return 1; }
+  } catch (error) {
+    if (cause) Object.assign(cause, { reason: error.reason || error.message, output: error.output });
+    err(`trickster codex: ${error.message}`); return 1;
+  }
 }
 
-module.exports = { main, WARNING };
+module.exports = { main: (args, opts = {}) => ["run", "collect"].includes(args[0])
+  ? require("../lib/causes").withCause(opts.root || process.cwd(), { command: `codex ${args[0]}`, story: args[1] }, (cause) => main(args, opts, cause), { err: opts.err })
+  : main(args, opts), WARNING };

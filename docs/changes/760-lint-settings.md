@@ -1,0 +1,1 @@
+The line limit and the spec marker check are project settings (#760): `lint.maxLines` (0, the default, is off) and `lint.specMarker` (default `false`), read by the pre-commit lint and both merge routes (the gates read the base's config). Config format 10 writes no key, so an existing project gets both off and `trickster update` names the keys that restore them.

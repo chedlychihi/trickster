@@ -19,7 +19,7 @@ function commandHash(command, pass = []) {
   return hash.digest("hex");
 }
 
-// #315 (docs/specs/lane-approval-test-files.md): a `<runner> --test --test-timeout=N test/...` lane's head is approved
+// #315: a `<runner> --test --test-timeout=N test/...` lane's head is approved
 // apart from its paths, and each path must be a free path. The rule is code, never config.
 const FLAGS = / --test --test-timeout=\d+$/;
 
@@ -121,4 +121,4 @@ async function approve(dir, command, { pass = [], lane, root, testGlob, err = (l
   return false;
 }
 
-module.exports = { commandHash, isApproved, refusal, record, approve, approveLine, passNames, keys, readSaved, testParts, pathProblem };
+module.exports = { HIDING, commandHash, isApproved, refusal, record, approve, approveLine, passNames, keys, readSaved, testParts, pathProblem };

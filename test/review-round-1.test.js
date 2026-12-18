@@ -35,7 +35,7 @@ test("codex collect: a testGlob lane runs only its expanded test files", T, asyn
   const file = require.resolve("../scripts/codex/collect");
   delete require.cache[file];
   t.after(() => { runner.runLane = real; delete require.cache[file]; });
-  const { lanes } = require(file);
+  const { lanes } = require("../scripts/codex/collect");
   assert.equal(typeof lanes, "function", "collect exports lanes");
   await lanes(p.wt, { config: { lanes: [GLOB_LANE], extensions: [], env: { pass: [] } } }, { trust: p.trust });
   assert.equal(calls.length, 1);
@@ -96,11 +96,6 @@ test("migrate-workflow: a malformed stories.json fails the run and leaves no jou
   assert.throws(() => p.migrate());
   assert.equal(fs.existsSync(path.join(p.state, "workflow-migration.json")), false, "the journal is removed");
   assert.equal(fs.readFileSync(p.listFile, "utf8"), "{ not json", "the file is as it was");
-});
-
-test("the panel client keeps no Undo-last-move code: its route is gone", () => {
-  const text = fs.readFileSync(path.join(ROOT, "scripts", "dashboard", "assets", "panel.js"), "utf8");
-  assert.doesNotMatch(text, /undoMove|data-stage-undo|stageUndo/);
 });
 
 test("scripts/story/stories.js stays under 260 lines", () => {

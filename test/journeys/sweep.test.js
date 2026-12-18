@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { storyProject } = require("../helpers/story-mgmt");
-const { serve, ask, elements, text, partOf, EVIL, sleep } = require("../helpers/board3");
+
 
 const bytes = (p) => ["stories.json", "facts.jsonl"].map((name) => { const file = path.join(p.state, name); return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : ""; });
 const logs = (p, ...ids) => ids.map((id) => (p.item(id).log || []).length);
@@ -33,10 +33,14 @@ test("sweep: never writes; --json has the 4 sections, Auto and counts; its Path 
   const shown = p.ok("sweep");
   const json = JSON.parse(p.ok("sweep", "--json"));
   assert.deepEqual(bytes(p), before, "the store's bytes unchanged");
-  for (const name of ["Triage", "Re-home", "Quick wins", "Path", "Auto"]) assert.match(shown, new RegExp(name), name);
+  // #713 (triage-pass.md value 15, Contract): the Triage section is the triage pass now; --json keeps `triage` as an empty list for one release
+  for (const name of ["Re-home", "Quick wins", "Path", "Auto"]) assert.match(shown, new RegExp(name), name);
+  assert.doesNotMatch(shown, /^Triage \(/m, "no Triage section");
   assert.ok(shown.includes(p.ok("plan", "--path").trim()), `the Path section is plan --path's:\n${shown}`);
   for (const key of ["triage", "rehome", "quickWins", "path", "auto", "counts"]) assert.ok(key in json, key);
-  assert.deepEqual([json.counts.triage, json.counts.rehome], [1, 1]);
+  assert.deepEqual(json.triage, []);
+  assert.equal(json.counts.triage, 0);
+  assert.equal(json.counts.rehome, 1);
   assert.equal(typeof json.counts.quickWins, "number");
   assert.deepEqual(json.auto.map((entry) => [entry.id, entry.step]), [[3, 2]]);
 });
@@ -113,33 +117,7 @@ test("apply in Away writes `later` proposals only: nothing triaged", { timeout: 
   assert.ok(!p.facts().some((fact) => fact.kind === "triaged"), "no triaged fact");
 });
 
-test("dashboard: Needs you's Sweep row counts triage (snoozed skipped) and re-home, links /sweep, no id pill, hidden at 0; /sweep is escaped", { timeout: 120000 }, async (t) => {
-  const p = storyProject(t);
-  p.ok("idea", `${EVIL} idea`);
-  p.ok("idea", "Snoozed idea");
-  p.ok("triage", "2", "snooze", "--until", "2099-01-01");
-  p.ok("add", "Holder", "--size", "L");
-  reportStep(p, 3, "later: try a cache");
-  const dashboard = await serve(t, p.main);
-  const board = await ask(dashboard, "/");
-  const row = elements(partOf(board.body, "top-needs"), '<div\\b[^>]*class="need\\b').find((one) => /Sweep:/.test(text(one)));
-  assert.ok(row, "a Sweep row in Needs you");
-  assert.match(text(row), /Sweep: 1 triage, 1 re-home, \d+ quick wins?/);
-  assert.match(row, /href="\/sweep"/);
-  assert.doesNotMatch(row, /id-pill/);
-  const page = await ask(dashboard, "/sweep");
-  assert.equal(page.status, 200);
-  assert.ok(page.body.includes("&lt;img src=x onerror=alert(1)&gt;") && !page.body.includes(EVIL), "the idea's title, escaped");
-  p.ok("triage", "1", "decline", "--reason", "not needed");
-  p.ok("resolve", "3.1", "wont-do", "--reason", "not needed");
-  let board2 = "";
-  // the server reads the store on its own tick: poll with a deadline, never a fixed wait
-  for (const end = Date.now() + 10000; Date.now() < end; await sleep(50)) if (!/Sweep:/.test(board2 = (await ask(dashboard, "/")).body)) break;
-  assert.doesNotMatch(board2, /Sweep:/, "every count 0: the row is hidden");
-});
-
-// Fix round 1 (owner rulings 28-11). A report step is written into stories.json directly: once #276 lands, `story step`
-// refuses an agent-name prefix, and these tests stay about the sweep.
+// A report step is written into stories.json directly: `story step` refuses an agent-name prefix (#276), and these tests stay about the sweep.
 function reportStep(p, id, text) {
   const file = path.join(p.state, "stories.json");
   const list = JSON.parse(fs.readFileSync(file, "utf8"));

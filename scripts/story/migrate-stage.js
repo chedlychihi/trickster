@@ -1,4 +1,4 @@
-// Format 8, Fix 7 (docs/specs/workflow-simplify-part2.md "Migration"): `inbox` and `hold` become flags, `done` a resolution
+// Format 8, Fix 7 ("Migration"): `inbox` and `hold` become flags, `done` a resolution
 // when none exists, every other stored stage is dropped; the stage log moves to <state>/stage-log.jsonl (kept 30 days);
 // `factsDecided`, `closedBy`, `merge`, `readyAt` and `agentAt` leave the stories. The first view.json is written from gh (and
 // git), or, with no gh, from each story's old stage so no story shows `todo?` after an update.

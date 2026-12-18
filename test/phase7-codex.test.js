@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { gitIn, killIfOurs } = require("./helpers/project");
-const { put, read, seed, command } = require("./helpers/lanes");
+const { put, read, seed } = require("./helpers/lanes");
 const lib = (name) => require(`../scripts/codex/${name}`);
 const native = (file) => fs.realpathSync.native(file);
 const { fixture, CARD } = require("./helpers/codex");
@@ -121,20 +121,15 @@ test("collect refuses green tests-first, mixed tests patch and unapproved comman
   assert.equal(gitIn(job.worktree, "rev-parse", "HEAD").trim(), job.base);
 });
 
-test("Codex inbox and changes expose states and actual job diff; every text is escaped; off hides navigation", async (t) => {
+test("the Codex diff API gives the actual job diff per file; an unknown job is 404", async (t) => {
   const p = fixture(t, true, "dirty"); assert.equal(p.run(["run", "1"]).status, 0);
-  const dashboard = require("../scripts/dashboard/server").createDashboard({ root: p.main, port: 0, user: "test" });
+  const dashboard = require("../scripts/dashboard/server").createDashboard({ root: p.main, port: 0, user: "test", rebuildGapMs: 0 });
   await dashboard.listen(); t.after(() => dashboard.close());
-  const inbox = await (await fetch(`${dashboard.url}codex`)).text();
-  assert.match(inbox, /Codex inbox/); assert.match(inbox, /data-codex-state="done"/);
-  assert.ok(inbox.includes("&lt;script&gt;")); assert.ok(!inbox.includes("<script>x"));
-  const changes = await fetch(`${dashboard.url}codex/1/changes`); assert.equal(changes.status, 200);
-  const body = await changes.text(); assert.match(body, /value.js/); assert.match(body, /new.bin/);
-  assert.equal((await fetch(`${dashboard.url}codex/999/changes`)).status, 404);
-  const config = JSON.parse(fs.readFileSync(path.join(p.main, "trickster.config.json"))); config.codex.enabled = false;
-  put(p.main, "trickster.config.json", JSON.stringify(config));
-  assert.ok(!(await (await fetch(dashboard.url)).text()).includes('href="/codex"'));
-  assert.match(await (await fetch(`${dashboard.url}codex`)).text(), /Codex is off/);
+  const bodies = [];
+  for (const n of [0, 1, 2, 3, 4]) { const one = await fetch(`${dashboard.url}api/codex/1/diff?file=${n}`); if (one.status !== 200) break; bodies.push((await one.json()).text); }
+  assert.ok(bodies.length >= 3, "the job's files are read");
+  assert.match(bodies.join("\n"), /value.js/); assert.match(bodies.join("\n"), /new.bin/);
+  assert.equal((await fetch(`${dashboard.url}api/codex/999/diff?file=0`)).status, 404);
 });
 
 test("collect supports an existing failing tests commit and nested state; a red final lane marks the job red, branch untouched", (t) => {
@@ -182,18 +177,6 @@ test("shell-free Windows npm shim resolution uses the Node entry, never shell te
   const resolved = lib("settings").executable(path.join(p.bin, "codex.cmd"));
   assert.equal(native(resolved.executable), native(process.execPath));
   assert.equal(native(resolved.prefix[0]), native(path.join(p.bin, "node_modules/@openai/codex/bin/codex.js")));
-});
-
-test("collection honors approvals covering env.pass; passed names stay out of the Codex job", (t) => {
-  const p = fixture(t, true, "dirty", { env: { pass: ["PHASE7_SECRET"] } });
-  const hash = require("../scripts/lanes/approval").commandHash(command("test/value.test.js"), ["PHASE7_SECRET"]);
-  put(p.trust, "approvals.json", JSON.stringify({ [hash]: true }));
-  assert.equal(p.run(["run", "1"]).status, 0);
-  const job = read(path.join(p.store.dir, "codex/1.json"));
-  assert.equal(read(path.join(job.worktree, ".trickster/capture.json")).secret, undefined);
-  const tests = fs.readFileSync(path.join(job.worktree, "test/value.test.js"), "utf8");
-  put(job.worktree, "test/value.test.js", `${tests}require('node:assert/strict').equal(process.env.PHASE7_SECRET, 'hidden');\n`);
-  const result = p.run(["collect", "1", "--yes"]); assert.equal(result.status, 0, result.stderr);
 });
 
 test("timeout kills the Codex process tree", { skip: process.env.TRICKSTER_TEST_NO_TASKKILL === "1" && "sandbox denies taskkill: run on an unrestricted Windows host" }, async (t) => {

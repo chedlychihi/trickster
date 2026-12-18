@@ -33,13 +33,12 @@ test("welcome: every session, the owner's too, gets the workflow contract in ord
   assert.doesNotMatch(text, /how we work/i, "the owner does not get the guest lines");
 });
 
-test("welcome: the orchestrate check's output (hand-off, what is in flight) is in the context; its lock is released", (t) => {
+test("welcome: the hand-off (the view's Notes) and the orchestrate check's output are in the context; its lock is released", (t) => {
   const p = owned(t);
   const state = path.join(p.main, ".trickster");
   require("../scripts/story/handoffs").saveSession(state, "Resume the cart work at story 3.");
   const text = contextOf(welcome(p.main));
-  assert.match(text, /Hand-off/);
-  assert.match(text, /Resume the cart work at story 3/);
+  assert.match(text, /## Notes \(saved [\s\S]*Resume the cart work at story 3/);
   assert.match(text, /Nothing left out|left out/i, "the batch and left-out lines");
   assert.equal(fs.existsSync(path.join(state, "coordinator.json")), false, "the welcome leaves no coordinator lock");
 });

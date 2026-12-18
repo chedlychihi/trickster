@@ -1,0 +1,1 @@
+Setup finds a frontend one folder down (such as `web/`) when the root has no UI, with its dev command, screen files and test lanes (#793, #794). The skill also offers to create the missing GitHub repository, ends its offers in one multi-select, can move long architecture text to its own architecture file, and gives the Playwright install steps.

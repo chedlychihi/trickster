@@ -1,4 +1,4 @@
-// Copies of the story list (docs/specs/switch-part-b.md Spec values 1): inside the store's lock, before a write that
+// Copies of the story list (Spec values 1): inside the store's lock, before a write that
 // changes stories.json, the current file is copied byte for byte to <state>/backups/list/<time>.json with a manifest
 // line (time, story count, facts count, sha256); the last 50 kept, plus one daily copy (daily/<local day>.json, the
 // last 14 kept). `story restore` lists them and puts one back after checking it; facts.jsonl is never replaced.
@@ -80,4 +80,4 @@ function checkCopy(stateDir, name, format) {
   return { list };
 }
 
-module.exports = { KEEP, KEEP_DAILY, dirOf, takeCopy, listCopies, checkCopy };
+module.exports = { KEEP, KEEP_DAILY, dirOf, takeCopy, listCopies, checkCopy, ...require("./copies-log") };
