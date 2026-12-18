@@ -20,8 +20,9 @@ scripted, but every review needs a Claude agent. A story therefore still spends 
    timeout or a failed run records nothing and says why. No answer never reads as approval.
 7. Forging: the script takes no answer argument; the fact guard refuses `codex review` from any subagent (main
    conversation and terminal only), since `codex` is found on the caller's PATH.
-8. Switch: owner switch `trickster switch codexReviews card,security,isolation|off` (per clone, no PR, guarded like the
-   other switches), off by default. Checked when recording; off refuses and names the command.
+8. Profile setting `work.profiles.<name>.codexReviews`: list of roles Codex may record, empty by default. Edited like
+   `codexNever`; a clone's local edit works with no PR. Checked when recording; a role not listed refuses and names
+   the setting.
 9. A change may not review itself: refused when the diff touches `agents/`, `rules/`, `skills/`, `hooks/`,
    `scripts/{codex,hooks,story,ship,lib}/`, `.claude/`, `.trickster/`, `AGENTS.md`, `CLAUDE.md` or
    `trickster.config.json`.
@@ -44,7 +45,7 @@ an independent model. The owner chose this; it is off unless a clone turns it on
 
 ## Touches
 scripts/codex/cli.js, a new scripts/codex/review.js, scripts/codex/settings.js, scripts/story/verdict.js,
-scripts/hooks/agent-gates.js, review-gate.js, fact-guard.js, scripts/lib/facts.js, scripts/switch/,
+scripts/hooks/agent-gates.js, review-gate.js, fact-guard.js, scripts/lib/facts.js, scripts/lib/config-work.js,
 scripts/ship/merge.js, skills/codex/SKILL.md.
 
 ## Test plan
@@ -57,5 +58,5 @@ On a throwaway story: switch on, run the card role, compare with a Claude card r
 
 ## Status
 18-12: owner Q&A (all three roles, the script runs Codex and records, off by default); critic (spec-reviewer), 8
-findings, all taken. "Profile knob" became an owner switch: profiles live in the committed config, which an agent can
-edit. Next: build with tests first.
+findings taken, except the owner switch of finding 5: the owner keeps a profile setting (18-12), though an agent could
+edit it. Next: build with tests first.
