@@ -9,7 +9,9 @@ const fs = require("node:fs");
 const { readJson, writeJson } = require("../lib/artifacts");
 const Facts = require("./facts");
 const { refOf } = require("./clone");
-const { rules, cloudRules } = require("./card-rules");
+// Loaded when a card is written, not by every gate reader (the module budget)
+const rules = (...args) => require("./card-rules").rules(...args);
+const cloudRules = (...args) => require("./card-rules").cloudRules(...args);
 const { childrenOf } = require("./links");
 const { KINDS, extensionKinds, likeOf } = require("./stages");
 

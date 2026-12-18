@@ -103,7 +103,7 @@ async function main() {
   const seen = readJson(seenFile, [], { warn: () => {} });
   const overrides = require("../lib/overrides").loadOverrides(root, config);
   let workflow = "";
-  try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
+  try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8").replace(/\r\n/g, "\n"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
   const missing = playbookStatus(root, config);
   const existing = Object.fromEntries(Object.entries(config.playbook).filter(([kind]) => !missing.some((one) => one.kind === kind)));
   const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [probe, view, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing, missing, overrides, source: input.source, goals: config.project.goals });
