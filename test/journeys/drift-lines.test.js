@@ -149,3 +149,9 @@ test("drift: session start shows each gap once and the night report saves the sa
   assert.equal(p.run("status").status, 0);
   assert.deepEqual(driftOf(fs.readFileSync(path.join(p.state, "status.md"), "utf8")), driftOf(p.text()));
 });
+
+test("drift: a story with a gap and another Needs-you row shows both rows", { timeout: 120000 }, (t) => {
+  const p = world(t, [item(1, "Loose and asking", { needs: "Which colour?" })]);
+  const rows = needsList(readState(p.main)).filter((row) => row.id === 1).map((row) => row.kind).sort();
+  assert.deepEqual(rows, ["drift", "question"]);
+});
