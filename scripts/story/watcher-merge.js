@@ -1,8 +1,7 @@
 // The merge's final watcher tick: one PR, the already-open store, no global sync/view/agent work.
 const { readFacts } = require("./facts");
 
-function repair(store, number, { env, cwd }) {
-  const { closedPrs, factsOf } = require("./watcher");
+function repair(store, number, { env, cwd, closedPrs, factsOf }) {
   let prs;
   try { prs = closedPrs({ env, cwd }).filter((pr) => pr.number === number && pr.state === "MERGED"); }
   catch (error) { return { error: `GitHub not read: ${error.message}` }; }

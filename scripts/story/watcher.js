@@ -84,7 +84,7 @@ function factsOf(list, prs, known, clone, behindDir) {
 
 /** One tick: GitHub's PRs → facts (each once), the foreign stories kept, then one reconcile; GitHub unread: an error, nothing written */
 function tick(store, { env = process.env, cwd, pr } = {}) {
-  if (pr !== undefined) return require("./watcher-merge").repair(store, pr, { env, cwd });
+  if (pr !== undefined) return require("./watcher-merge").repair(store, pr, { env, cwd, closedPrs, factsOf });
   const syncFile = path.join(store.dir, "sync.json");
   const sync = readJson(syncFile, {});
   const startedAt = new Date(store.now()).toISOString();
