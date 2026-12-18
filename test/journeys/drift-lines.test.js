@@ -92,3 +92,60 @@ test("drift: a clean clone has no drift row on the dashboard", { timeout: 180000
   const p = world(t, [item(1, "Placed story")], { tracks: [["Speed", 1]], batch: [1] });
   assert.deepEqual(needsList(readState(p.main)).filter((row) => row.kind === "drift"), []);
 });
+
+test("drift: ship-blockers, hotfixes and an outside note for this batch are exempt", { timeout: 120000 }, (t) => {
+  const p = world(t, [item(1, "Blocker", { stage: "building", tag: "ship-blocker" }), item(2, "Hotfix", { stage: "building", kind: "hotfix" }),
+    item(3, "Chosen outside", { stage: "building", outsideBatch: { at: AT, why: "Owner chose it" } }), item(4, "Batch story")],
+  { tracks: [["Speed", 1, 2, 3, 4]], batch: [4] });
+  assert.deepEqual(driftOf(p.text()), []);
+  assert.deepEqual(needsList(readState(p.main)).filter((row) => row.kind === "drift"), []);
+});
+
+test("drift: a part whose parent is tracked and in the batch has no gap; main stories are skipped", { timeout: 120000 }, (t) => {
+  const p = world(t, [item(1, "Parent", { level: "main" }), item(2, "Building part", { parent: 1, stage: "building" }),
+    item(3, "Untracked main", { level: "main" })], { tracks: [["Speed", 1]], batch: [1] });
+  assert.deepEqual(driftOf(p.text()), []);
+  assert.deepEqual(needsList(readState(p.main)).filter((row) => row.kind === "drift"), []);
+});
+
+test("drift: a prior batch's outside note admits nothing and a later read sees manual placement", { timeout: 120000 }, (t) => {
+  const p = world(t, [item(1, "Old exception", { stage: "building", outsideBatch: { at: "2026-11-19T10:00:00Z", why: "Old batch" } }), item(2, "Batch story")],
+    { tracks: [["Speed", 1, 2]], batch: [2] });
+  assert.equal(needsList(readState(p.main)).filter((row) => row.kind === "drift").length, 1);
+  const store = openStore(p.main);
+  store.change((list) => ({ status: 200, list: { ...list, batch: { ...list.batch, ids: [1, 2] } } }));
+  assert.deepEqual(needsList(readState(p.main)).filter((row) => row.kind === "drift"), []);
+});
+
+test("drift: orchestrate prints the merged gap once, replacing merged-not-moved, with or without status", { timeout: 120000 }, async (t) => {
+  const p = world(t, [item(1, "Merged by hand", { stage: "merge", link: { pr: 101, branch: "feature/a-1-x" } })],
+    { tracks: [["Speed", 1]], batch: [1], prs: { 101: { state: "MERGED", branch: "feature/a-1-x" } } });
+  const file = path.join(p.dir, "github.json");
+  fs.writeFileSync(file, JSON.stringify([{ number: 101, state: "MERGED", headRefName: "feature/a-1-x", baseRefName: "main" }]));
+  const env = { ...process.env, TRICKSTER_GH: path.join(__dirname, "../helpers/fake-gh.js"), FAKE_GH_FILE: file };
+  for (const rest of [["--no-status"], []]) {
+    const lines = [];
+    const code = await require("../../scripts/story/orchestrate").main(rest, { store: openStore(p.main), env, cwd: p.wt, out: (line) => lines.push(line) });
+    assert.equal(code, 0, lines.join("\n"));
+    assert.equal(driftOf(lines.join("\n")).length, 1, "one shared drift line");
+    assert.doesNotMatch(lines.join("\n"), /\[merged-not-moved\]/);
+  }
+});
+
+test("drift: session start shows each gap once and the night report saves the same lines", { timeout: 120000 }, (t) => {
+  const p = world(t, [item(1, "Loose story")]);
+  const { saveCopy, dashboardStartOff } = require("../helpers/project");
+  saveCopy(p.main);
+  dashboardStartOff(p.main);
+  const file = path.join(p.dir, "github.json");
+  fs.writeFileSync(file, "[]");
+  const run = require("node:child_process").spawnSync(process.execPath, [path.join(__dirname, "../../scripts/hooks/welcome.js")], {
+    cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, input: JSON.stringify({ cwd: p.main, source: "startup" }),
+    env: { ...process.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_GH: path.join(__dirname, "../helpers/fake-gh.js"), FAKE_GH_FILE: file },
+  });
+  assert.equal(run.status, 0, run.stderr);
+  const context = JSON.parse(run.stdout).hookSpecificOutput.additionalContext;
+  assert.equal(lineOf(driftOf(context), 1).length, 1, "the orchestrate probe and status view share the gap");
+  assert.equal(p.run("status").status, 0);
+  assert.deepEqual(driftOf(fs.readFileSync(path.join(p.state, "status.md"), "utf8")), driftOf(p.text()));
+});
