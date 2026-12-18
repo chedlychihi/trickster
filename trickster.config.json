@@ -160,6 +160,7 @@
         "test/codex-collect-forged-base.test.js",
         "test/codex-gitprint-merge.test.js",
         "test/codex-job-kinds.test.js",
+        "test/journeys/codex-reviews.test.js",
         "test/codex/**",
         "test/gate-lessons.test.js"
       ],
@@ -176,6 +177,7 @@
         "test/codex-collect-forged-base.test.js",
         "test/codex-gitprint-merge.test.js",
         "test/codex-job-kinds.test.js",
+        "test/journeys/codex-reviews.test.js",
         "test/codex/**/*.test.js",
         "test/gate-lessons.test.js"
       ]
