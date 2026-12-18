@@ -126,12 +126,14 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
         if (id === undefined) {
           const saved = handoffs.readSession(store.dir);
           out(saved?.text ? `Hand-off (saved ${saved.at}):\n${saved.text}${saved.changes?.length ? `\n\nWhat changed since the hand-off before:\n${saved.changes.join("\n")}` : ""}` : "No hand-off saved");
+          out(handoffs.punchText(store.read()));
           return 0;
         }
         const before = handoffs.readSession(store.dir);
         const done = handoffs.saveSession(store.dir, id, { now, changes: before?.at ? require("./changes").storeLines(store, before.at) : [] });
         if (done.error) return fail(done.error);
         out("Session hand-off saved");
+        out(handoffs.punchText(store.read()));
         return 0;
       }
       return fail("Usage: trickster story handoff write <id> … | show <id> | session [\"<text>\"]");

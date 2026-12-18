@@ -38,7 +38,7 @@ const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
 const commandOf = (toolInput) => (typeof toolInput?.command === "string" ? toolInput.command : Object.values(toolInput || {}).filter((one) => typeof one === "string").join("\n"));
 
 /** The refusal for a command a subagent typed, or null */
-function refusal(command) {
+function refusal(command, { cwd = process.cwd() } = {}) {
   if (/hook-calls/i.test(String(command || ""))) return "the call log is the hook's: a subagent never writes it; ask the owner";
   // the dashboard's key opens its owner-only routes (Undo last move, Look OK): a subagent never reads or sends it, never asks for a link
   // or a new key (#376, #900); the main conversation may run `--link --print` when the owner asks
@@ -67,6 +67,8 @@ function refusal(command) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);
     if (/^\s*echo\b/.test(raw) && !/[`(]/.test(raw)) continue;
+    const note = /\bstory\s+log\s+(\S+)\b[^\n]*\s--kind\s+note(?:\s|$)/i.exec(part);
+    if (note && require("../story/list-notes").punchTarget(note[1], cwd)) return 'punch-list notes are filed by trickster verdict with --low "<file>: <text>"; a subagent never types them with story log';
     if (/\bstory\s+batch\s+add\b/i.test(part) || /\bstory\s+card\s+brief\b[^\n]*\s--outside(?:=|\s|$)/i.test(part)) return "only the main conversation chooses batch work or an outside start: report it in your hand-off";
     const profile = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+profile(?=\s|$)(.*)/i.exec(part);
     if (profile) {
@@ -150,7 +152,7 @@ function record(input) {
     if (!config) return;
     const dir = stateDir(root, { config });
     const agent = input.agent_id ? (String(input.agent_type || "").replace(/^[\w.-]+:/, "") || String(input.agent_id)) : null;
-    if (dir) logCall(dir, { agent, agentId: input.agent_id ? String(input.agent_id) : null, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input)), verdict: verdictText(commandOf(input.tool_input)), run: input.agent_id ? require("../story/agent-pulse").runText(commandOf(input.tool_input)) : null }); // #983: what the agent waits on
+    if (dir) logCall(dir, { agent, agentId: input.agent_id ? String(input.agent_id) : null, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input), (ref) => require("../story/list-notes").punchTarget(ref, root)), verdict: verdictText(commandOf(input.tool_input)), run: input.agent_id ? require("../story/agent-pulse").runText(commandOf(input.tool_input)) : null }); // #983: what the agent waits on
   } catch { /* a bad config or no git checkout: nothing to log */ }
 }
 
@@ -176,7 +178,7 @@ function main() {
   // #972: the lane approval hook reads the owner's own message; a shell call naming it could feed it one, main conversation included
   const feed = /lane-ok-chat/i.test(command) ? "lane-ok-chat is run by Claude Code on the owner's own message: a shell call never runs it; the owner approves in chat (trickster lanes --unapproved, then \"approve lanes\")"
     : /switch-chat/i.test(command) ? "switch-chat is run by Claude Code on the owner's own message: a shell call never runs it; type \"auto merge on\" in chat" : null;
-  const why = feed || (input.agent_id ? refusal(command) : null);
+  const why = feed || (input.agent_id ? refusal(command, { cwd: process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd() }) : null);
   if (why) {
     process.stderr.write(`Blocked: ${why}.\n`);
     try { require("../lib/causes").hookCause(input, "fact-guard", why); } catch { process.stderr.write("cause: could not save the cause record\n"); }
