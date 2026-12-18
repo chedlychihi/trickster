@@ -1,0 +1,1 @@
+- A reviewer's lows are filed by `trickster verdict --low "<file>: <text>"` on the punch list of the story's track, once each; subagents no longer write punch notes by hand, and the session hand-off counts the open ones per file.
