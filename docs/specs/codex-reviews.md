@@ -27,6 +27,13 @@ scripted, but every review needs a Claude agent. A story therefore still spends 
    `trickster.config.json`.
 10. The merge output says which verdicts came from Codex.
 
+## Design probe
+Uncovered: the sub-review lenses (windows-process, performance) stay with Claude
+General form: one record function for both verdict paths; any reviewer role runs through the same script
+Wins: a story needs no Claude review agent now; other projects get it with the same switch
+Cost: one Codex run per role; no extra Claude tokens
+Changeability: a new role is one entry in the review script
+
 ## Threat model
 A sloppy or injected agent: forging a verdict through a fake `codex` on PATH (value 7), steering it through files in
 the branch (values 1, 2, 9). A user at the terminal can forge; that is the owner.
