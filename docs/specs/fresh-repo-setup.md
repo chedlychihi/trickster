@@ -104,4 +104,5 @@ git-guard allows the unborn-base commit once and refuses the next.
 ## Status
 18-12: owner Q&A (setup pushes the first commit; plain folder offered init and the GitHub repo).
 19-12: spec critic (8 findings) and owner Q&A: Allow tap proof, no `dev` choice, base detected and shown, GitHub only.
+19-12: tests first: the commit "Tests first: fresh-repo setup (failing)" on this branch (journey fresh-repo-setup, ask-rule test in setup-install-deny).
 A Codex draft (9 of 12 old journeys) is kept in the session scratchpad as a starting point.
