@@ -6,38 +6,49 @@ Codex can build a story (it writes the failing tests and the code; `codex collec
 scripted, but every review needs a Claude agent. A story therefore still spends Claude usage, most on the risky route.
 
 ## Values
-1. `trickster codex review <story> [--lens card|security|isolation]` runs Codex **read-only** (`-s read-only`, no network)
-   on a clone of the story's branch head, with the reviewer agent's own text and the card as its prompt. No lens: every
-   review the story's route requires, one after the other.
-2. The script, not a person or an agent, records the verdict: it reads Codex's answer file and calls the same judge as
-   `trickster verdict` (same sha, round cap, lows and classes), marked `by: codex`.
-3. A verdict counts only for the sha the script itself checked out; a head that moved during the review records nothing.
-4. The answer is one strict block (`APPROVED` or `CHANGES`, findings, lows). Anything else, a timeout or a failed run
-   records nothing and says why. No answer never reads as approval.
-5. A fact guard: no agent's and no main conversation's shell call can write a `by: codex` verdict or hand the script an
-   answer file; the script takes no answer argument.
-6. Profile knob `work.profiles.<name>.codexReviews`: list of lenses Codex may record (`card`, `security`, `isolation`).
-   Empty by default: the command then refuses and names the knob. Per clone, no PR.
-7. A lens not in the list still needs its Claude reviewer. The merge gate shows which verdicts came from Codex.
-8. A branch that changes reviewer texts, the judge, the codex scripts or the gate config is reviewed by Claude, not
-   Codex: the script refuses (a change may not review itself).
+1. `trickster codex review <story> [--role card|security|isolation]` runs Codex **read-only** (`-s read-only`, no
+   network, `-c project_doc_max_bytes=0`) on a clone of the story's branch head with the base ref. No role: every review
+   the story's route requires, one after the other. Sub-review lenses (windows-process, performance) stay Claude.
+2. The prompt is the reviewer text from the pinned copy and the card from the story state, never text from the clone.
+3. The script pins branch and sha itself (a Codex-built story has `codex-started`, not an agent start) and records
+   through one shared record function used by `trickster verdict` too: judge, rounds, findings, lows, `by: codex`, no
+   lens suffix.
+4. It first runs the reviewer start gates (`review-gate.atStart`: not built, wrong branch, picture hold) and stops on a
+   refusal. An approval still waits for a green check (`settle`).
+5. A verdict counts only for the sha the script checked out; a head that moved during the review records nothing.
+6. The answer is one strict block (`APPROVED` or `CHANGES`, findings, lows, classes, design-fix). Anything else, a
+   timeout or a failed run records nothing and says why. No answer never reads as approval.
+7. Forging: the script takes no answer argument; the fact guard refuses `codex review` from any subagent (main
+   conversation and terminal only), since `codex` is found on the caller's PATH.
+8. Switch: owner switch `trickster switch codexReviews card,security,isolation|off` (per clone, no PR, guarded like the
+   other switches), off by default. Checked when recording; off refuses and names the command.
+9. A change may not review itself: refused when the diff touches `agents/`, `rules/`, `skills/`, `hooks/`,
+   `scripts/{codex,hooks,story,ship,lib}/`, `.claude/`, `.trickster/`, `AGENTS.md`, `CLAUDE.md` or
+   `trickster.config.json`.
+10. The merge output says which verdicts came from Codex.
+
+## Threat model
+A sloppy or injected agent: forging a verdict through a fake `codex` on PATH (value 7), steering it through files in
+the branch (values 1, 2, 9). A user at the terminal can forge; that is the owner.
 
 ## Accepted risk (owner, 18-12)
-With all three lenses on, one model family both builds and reviews risky code, so a shared blind spot is not caught by
-an independent model. The owner chose this; value 6 keeps it off unless a clone turns it on.
+With all three roles on, one model family both builds and reviews risky code, so a shared blind spot is not caught by
+an independent model. The owner chose this; it is off unless a clone turns it on.
 
 ## Touches
-scripts/codex/cli.js, a new scripts/codex/review.js, scripts/codex/settings.js, scripts/hooks/agent-gates.js (judge),
-scripts/hooks/fact-guard.js, scripts/lib/config-work.js, skills/codex/SKILL.md, the merge gate's verdict listing.
+scripts/codex/cli.js, a new scripts/codex/review.js, scripts/codex/settings.js, scripts/story/verdict.js,
+scripts/hooks/agent-gates.js, review-gate.js, fact-guard.js, scripts/lib/facts.js, scripts/switch/,
+scripts/ship/merge.js, skills/codex/SKILL.md.
 
 ## Test plan
-Journeys (fake codex script, never the real one): each lens records a verdict at the head sha; CHANGES records
-findings; lows filed; knob off refuses; garbage, empty, timeout and moved-head record nothing; a self-changing branch is
-refused; an agent's shell cannot write a codex verdict; the merge gate accepts a Codex verdict only for a listed lens.
+Journeys (fake codex script, never the real one): each role records a verdict at the head sha of a Codex-built story;
+CHANGES records findings and lows; switch off refuses; garbage, empty, timeout and moved head record nothing; a
+self-changing branch is refused; a subagent's review call is refused; a start-gate refusal records nothing.
 
 ## First real run
-On a throwaway story: `codex review` with the knob on, compare the verdict with a Claude card review of the same sha.
+On a throwaway story: switch on, run the card role, compare with a Claude card review of the same sha.
 
 ## Status
-Drafted 18-12 after the owner's Q&A: all three lenses, the script runs Codex and records, profile knob off by default.
-Next: spec-reviewer critic (after the usage reset), then tests and the build.
+18-12: owner Q&A (all three roles, the script runs Codex and records, off by default); critic (spec-reviewer), 8
+findings, all taken. "Profile knob" became an owner switch: profiles live in the committed config, which an agent can
+edit. Next: build with tests first.
