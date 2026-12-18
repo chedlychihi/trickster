@@ -228,7 +228,7 @@ test("git-guard allows one commit on the unborn base and refuses the next", T, (
   const guard = () => spawnSync(process.execPath, [path.join(ROOT, "scripts", "git-guard.js"), "pre-commit"], { cwd: p.main, env: p.env, encoding: "utf8", windowsHide: true, timeout: 60000 });
   const first = guard();
   assert.equal(first.status, 0, all(first));
-  gitIn(p.main, "commit", "-q", "-m", "first");
+  gitIn(p.main, "-c", "user.name=Setup test", "-c", "user.email=test@example.com", "commit", "-q", "-m", "first");
   const next = guard();
   assert.equal(next.status, 1);
   assert.match(all(next), /protected/);
