@@ -36,6 +36,7 @@ test("a verdict with two lows files two notes on the punch list of the story's t
   assert.deepEqual(filed.map((note) => note.files[0]).sort(), ["scripts/badge.js", "scripts/cart.js"]);
   for (const note of filed) assert.ok(note.from === 1 || note.text.includes("#1"), `names story 1: ${note.text}`);
   assert.equal(filed[0].list, filed[1].list);
+  assert.equal(punchLists(p)[0].title, "Punch list: Cart"); // the track had none: the verdict made it
   assert.ok(store(p).tracks.find((track) => track.name === "Cart").stories.includes(filed[0].list), "the punch list is in the story's track");
 });
 
@@ -47,6 +48,30 @@ test("a low already filed is not filed again by the next verdict", { timeout: 24
   assert.equal(again.status, 0, say(again));
   assert.equal(openLows(p).length, 2);
   assert.equal(punchLists(p).length, 1);
+});
+
+test("a verdict files its lows on the track's existing punch list and makes no second one", { timeout: 240000 }, (t) => {
+  const p = reviewed(t);
+  assert.equal(story(p, ["add", "Punch list: Cart"]).status, 0);
+  const [{ id }] = punchLists(p);
+  const moved = story(p, ["track", "move", String(id), "cart"]);
+  assert.equal(moved.status, 0, say(moved));
+  const done = p.say(LOWS);
+  assert.equal(done.status, 0, say(done));
+  assert.deepEqual(openLows(p).map((note) => note.list), [id, id]);
+  assert.equal(punchLists(p).length, 1);
+});
+
+test("a low matching a closed note is filed again", { timeout: 240000 }, (t) => {
+  const p = reviewed(t);
+  assert.equal(p.say(LOWS).status, 0);
+  const { list, n, files } = openLows(p)[0];
+  require("../../scripts/story/store").openStore(p.main).change((current) => Notes.close(current, list, [n], "owner", { now: Date.now() }));
+  p.fix();
+  const again = p.say(LOWS);
+  assert.equal(again.status, 0, say(again));
+  assert.equal(openLows(p).length, 2);
+  assert.equal(openLows(p).filter((note) => note.files[0] === files[0]).length, 1);
 });
 
 test("a subagent's own story log writes no punch-list note while the main conversation's does", { timeout: 120000 }, (t) => {
@@ -63,6 +88,8 @@ test("a subagent's own story log writes no punch-list note while the main conver
   const main = story(p, ["log", String(id), "--kind", "note", "scripts/cart.js: seen by the owner"]);
   assert.equal(main.status, 0, say(main));
   assert.equal(openLows(p).length, 1);
+  const other = story(p, ["log", "1", "--kind", "note", "a note on an ordinary story"], { TRICKSTER_AGENT: "card-reviewer" });
+  assert.equal(other.status, 0, say(other));
 });
 
 test("the session hand-off lists each file's open note count without it being typed", { timeout: 240000 }, (t) => {
