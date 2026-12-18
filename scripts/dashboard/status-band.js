@@ -38,7 +38,7 @@ function planData(state, { full = false } = {}) {
 function planOf(state) {
   const dir = state.store.dir, sig = require("./state-cache").filesSignature(dir), old = planKept.get(dir);
   if (old?.sig === sig) return old;
-  const model = require("../story/cli-status").build(state.store, { modelOnly: true }).model;
+  const model = require("../story/cli-status").build(state.store, { modelOnly: true, snapshot: { list: state.list, plan: state.plan, view: state.list.view, drift: state.drift } }).model;
   const { goal, tracks } = model, list = state.store.read(), items = new Map(list.items.map((item) => [item.id, item]));
   const next = goal.steps.find((step) => !step.done), story = items.get(next?.story);
   const plan = { tracks: tracks.map((track) => { const rows = [...track.rows, ...(track.later || [])], merged = track.merged?.length || 0;

@@ -9,7 +9,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { fixture, serve, ask, json, lib, TOKEN } = require("../helpers/dashboard-live");
+const { fixture, placeAll, serve, ask, json, lib, TOKEN } = require("../helpers/dashboard-live");
 const { legacyMove } = require("../helpers/stage-moves");
 const { storyProject, CLI } = require("../helpers/story-mgmt");
 
@@ -46,6 +46,7 @@ function sample(t) {
   fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify([...list, { role: "builder", job: `#${busy.id} Busy red`, since: ago(5) }]));
   record(where, "4000-idle", red("fix/a-10-idle", idle.id, 10));
   record(where, "4100-busy", red("fix/a-11-busy", busy.id, 9));
+  placeAll(where);
   return { where, ids: { blocker: blocker.id, cap: cap.id, look: look.id, prop: prop.id, both: both.id, idle: idle.id, busy: busy.id } };
 }
 

@@ -50,6 +50,7 @@ const ACTIONS = {
       headRefOid: c.inRemote("rev-parse", "refs/heads/main"), baseRefName: "main", url: "https://example.test/pr/foreign", stale: true, isCrossRepository: false });
     c.save(c.file, prs);
   },
+  listdown: (c) => fs.writeFileSync(`${c.file}.listdown`, "1"), // from now on `pr list` fails (the post-merge repair cannot read GitHub)
   snap: (c, name) => { try { fs.copyFileSync(process.env.FAKE_GH_STATE_FILE, `${c.file}.snap-${name}`); } catch { /* none yet */ } },
   hold: (c) => { // FAKE_GH_AFTER_PUSH=hold: wait (polling, 60 s at most) until <file>.release exists
     fs.writeFileSync(`${c.file}.held`, "1");

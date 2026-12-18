@@ -23,11 +23,11 @@ const MAX_PAGES = 20;
 const FIELDS = "number,state,title,headRefName,baseRefName,closedAt,mergedAt,mergeCommit";
 
 /** The closed and merged PRs since the last sync (a day's margin for clocks and time zones); none known: the last 200 */
-function closedPrs({ lastSync, before, limit = LIMIT, env, cwd }) {
+function closedPrs({ lastSync, before, limit = LIMIT, env, cwd, repo }) {
   const last = Date.parse(lastSync); // an unreadable last sync (a hand edit): as if none
   const since = Number.isFinite(last) ? new Date(last - DAY).toISOString().slice(0, 10) : null;
   const search = [since && `closed:>=${since}`, before && `closed:<=${before}`].filter(Boolean).join(" ");
-  return ghJson(["pr", "list", "--state", "closed", "--limit", String(limit), "--json", FIELDS, ...(search ? ["--search", search] : [])], { env, cwd }) || [];
+  return ghJson(["pr", "list", ...(repo ? ["--repo", repo] : []), "--state", "closed", "--limit", String(limit), "--json", FIELDS, ...(search ? ["--search", search] : [])], { env, cwd }) || [];
 }
 
 function backlogPrs(sync, { startedAt, env, cwd }) {
@@ -83,7 +83,8 @@ function factsOf(list, prs, known, clone, behindDir) {
 }
 
 /** One tick: GitHub's PRs → facts (each once), the foreign stories kept, then one reconcile; GitHub unread: an error, nothing written */
-function tick(store, { env = process.env, cwd } = {}) {
+function tick(store, { env = process.env, cwd, pr, repo } = {}) {
+  if (pr !== undefined) return require("./watcher-merge").repair(store, pr, { env, cwd, repo, closedPrs, factsOf });
   const syncFile = path.join(store.dir, "sync.json");
   const sync = readJson(syncFile, {});
   const startedAt = new Date(store.now()).toISOString();

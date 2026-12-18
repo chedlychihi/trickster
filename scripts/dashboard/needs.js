@@ -3,7 +3,7 @@ const { heldByTrain, isRunning } = require("./run-rows");
 const { mergedByPr } = require("./placement");
 const { isRoundCap } = require("../story/steps");
 
-const KINDS = ["blocker", "round cap", "question", "look", "merge", "codex", "proposal", "check"];
+const KINDS = ["blocker", "round cap", "question", "look", "merge", "codex", "proposal", "check", "drift"];
 const ANSWERS = ["more", "accept", "split", "drop"];
 const proposals = (item) => (item.log || []).filter((entry) => entry.type === "proposal" || entry.kind === "later").length;
 
@@ -31,6 +31,7 @@ function needsList(state) {
   const items = state.list.items.filter((item) => item.level !== "main" && !["done", "inbox", "hold"].includes(item.stage));
   const rows = [];
   const add = (kind, item, more) => rows.push({ kind, id: item.id, updatedAt: item.updatedAt, ...more });
+  const drift = state.drift || [], merged = new Set(drift.filter((gap) => gap.gap === "merged-not-done").map((gap) => gap.id));
   const answer = (item) => ({ address: `/api/stories/${item.id}/answer` });
   for (const item of items) {
     const held = heldByTrain(item, state);
@@ -38,7 +39,7 @@ function needsList(state) {
       const cap = (item.steps || []).some((step) => !step.done && isRoundCap(step));
       add(item.needs.startsWith("Blocker:") ? "blocker" : cap ? "round cap" : "question", item, { ...answer(item), ...(cap ? { answers: ANSWERS } : {}) });
     } else if (item.stage === "look") add("look", item, { address: `/api/story/${item.id}/look` });
-    else if ((item.stage === "merge" || mergedByPr(item, state.prs)) && !held) add("merge", item, { command: `trickster merge ${item.link?.pr || item.id}` });
+    else if ((item.stage === "merge" || mergedByPr(item, state.prs)) && !held && !merged.has(item.id)) add("merge", item, { command: `trickster merge ${item.link?.pr || item.id}` });
     else if ((state.jobs || []).some((job) => job.id === item.id && job.state === "done" && hasChanges(job))) add("codex", item, { command: `trickster codex collect ${item.id}`, address: `/codex/${item.id}/changes` });
     else if (proposals(item)) add("proposal", item, { address: `/story/${item.id}` });
   }
@@ -50,6 +51,7 @@ function needsList(state) {
     const story = state.list.items.find((item) => item.id === id);
     rows.push({ kind: "check", ...(id != null ? { id, updatedAt: story?.updatedAt } : {}), run: run.id, command: `trickster check${run.branch && run.branch !== "main" ? "" : " --all"}` });
   }
+  for (const gap of drift) add("drift", state.list.items.find((item) => item.id === gap.id), { command: gap.command });
   return rows.map((row, at) => ({ row, at })).sort((a, b) => KINDS.indexOf(a.row.kind) - KINDS.indexOf(b.row.kind) || a.at - b.at).map((one) => one.row);
 }
 
