@@ -1,0 +1,1 @@
+- Main green again: a shorter session-start text, job-card texts loaded only when a card is written, and one finding (not two) when a hand-back passes a fact line it cannot record.

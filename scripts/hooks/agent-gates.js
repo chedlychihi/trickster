@@ -138,7 +138,9 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, ag
 /** The item with one finding entry per refused line or verdict (`bad`: { line, why }) */
 function findingsFor(item, bad, now) {
   let next = item;
-  for (const one of bad) { const e = logEntry(next, "finding", clip(one.line ? `fact line not recorded: "${clip(one.line, 150)}": ${one.why}` : `verdict line not recorded: ${one.why}`, 300), { by: "hook", now, fields: { sha: /commit=([0-9a-f]{7,40})/i.exec(one.line)?.[1] || "none" } }); if (!e.error) next = e.item; }
+  // a cause the hand-back passed already stands as a finding (fact-refusals.js logCause): never a second one
+  const told = new Set(item.log?.filter((entry) => entry.type === "finding").map((entry) => entry.text));
+  for (const one of bad) if (!told.has(`fact line not recorded, the hand-back passed it: ${one.why}`.slice(0, 300))) { const e = logEntry(next, "finding", clip(one.line ? `fact line not recorded: "${clip(one.line, 150)}": ${one.why}` : `verdict line not recorded: ${one.why}`, 300), { by: "hook", now, fields: { sha: /commit=([0-9a-f]{7,40})/i.exec(one.line)?.[1] || "none" } }); if (!e.error) next = e.item; }
   return next;
 }
 
