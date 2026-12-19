@@ -130,3 +130,25 @@ test("a job that changed its own git settings is unreadable with the refusal, an
   assert.ok(answer.status >= 400, `${answer.status}`);
   assert.doesNotMatch(answer.body, /onerror/);
 });
+
+// docs/specs/story-window-look.md, values 6 and 7: what the story has, and its facts. docs.spec is the file's name only (Threat model);
+// docs.card is pinned as truthy or not (the spec names no type); a fact is { kind, by, at } and only the listed kinds are sent.
+test("the story's documents and its listed facts: spec name, branch, a PR with its GitHub address, the card; no other data", T, async (t) => {
+  const { where, dashboard } = await served(t);
+  H.github(where, "shop");
+  const before = (await full(dashboard, 1)).docs;
+  assert.ok(before, "docs is sent (not built yet)");
+  assert.deepEqual([before.spec, before.branch ?? null, before.pr ?? null, Boolean(before.card)], [null, null, null, false]);
+  card(where, 1);
+  patch(where, 1, { link: { branch: "feature/a-1-cart", pr: 535 } });
+  H.fact(where, 1, "critiqued", { ago: 7200000, data: { spec: "docs/specs/old.md" } });
+  H.fact(where, 1, "spec-agreed", { ago: 3600000, by: "you", data: { spec: "docs/specs/cart.md" } });
+  H.fact(where, 1, "agent-started", { data: { role: "builder" } });
+  H.fact(where, 1, "verdict", { data: { role: "card-reviewer", verdict: "APPROVED", sha: "a".repeat(40) } });
+  const { docs, facts } = await full(dashboard, 1);
+  assert.deepEqual([docs.spec, docs.branch, Boolean(docs.card)], ["cart.md", "feature/a-1-cart", true]);
+  assert.deepEqual([String(docs.pr.number), docs.pr.url], ["535", "https://github.com/acme/shop/pull/535"]);
+  assert.deepEqual(facts.map((one) => one.kind).sort(), ["critiqued", "spec-agreed"]);
+  for (const one of facts) assert.deepEqual(Object.keys(one).sort(), ["at", "by", "kind"]);
+  assert.equal(facts.find((one) => one.kind === "spec-agreed").by, "you");
+});
