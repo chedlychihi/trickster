@@ -25,3 +25,12 @@
 - missing team and owner playbooks, from the templates' title and headings; existing files are never changed
 - the clone letter
 - with `repo: { init, commit, create }` in the answers: `git init -b <base>`, the first commit `Set up trickster` of these files, `gh repo create` (never a push). The base is pushed only by the owner's `trickster first-push`.
+
+## Fresh repository (#697, docs/specs/fresh-repo-setup.md)
+
+Each step says one line; a failed step names its command and stops; a rerun continues. A `create` of anything but `"private"` or `"public"` is a no.
+- `no-git` (asked with step 1's summary): "Start git here (`git init -b <repo.base>`)? The base is git's default branch name, you may type another"; set `branches.base` to it.
+- Then the first commit of setup's own files (`trickster.config.json`, `.gitignore`, `.claude/settings.json`, `CLAUDE.md`, both playbooks; hooks run, a secret hit stops it), and, with no `origin`, the GitHub repository. Not logged in or the name taken: the commands are printed and setup goes on.
+- `empty-origin` (no branch; tags do not count): the owner runs `trickster first-push`. Claude Code asks them to allow it; it creates the base only and never replaces one. The clone stays on the base and the first story branches off it.
+- `has-base`: one setup branch and one PR, merged on GitHub (`trickster merge` needs a config on the base).
+- `other-branches`: name them; offer `branches.base` set to one of them, or the base created on GitHub. `unreadable-origin`: print `git ls-remote --heads origin` to retry. `unsupported-origin`: trickster supports GitHub only; go on with the rest.

@@ -233,8 +233,8 @@ const says = (...wanted) => { const text = skill(); for (const one of wanted) as
 
 // #697: the push of the base is the owner's `trickster first-push`, no longer a hand-typed git push
 test("the setup skill offers to create the missing GitHub remote and names the owner's first-push for the base", () => {
-  says(/`origin`/, /Private\b.{0,20}\bPublic\b.{0,20}\bNot now/, /gh repo create/, /never `--push`/, /Without `gh`.{0,120}prints the commands/i,
-    /`empty-origin`.{0,120}`trickster first-push`.{0,200}an agent never runs it/i);
+  says(/`origin`/, /Private\b.{0,20}\bPublic\b.{0,20}\bNot now/, /gh repo create/, /never `--push`/, /without `gh` setup prints the commands/i,
+    /`empty-origin`.{0,120}`trickster first-push`.{0,80}an agent never runs it/i);
 });
 
 test("the setup skill ends its offers in one multi-select of tools, skills, references and screen targets", () => {
