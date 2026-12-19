@@ -64,8 +64,19 @@ answers in chat and the next turn resumes it. With no batch the check is off.
 4. The migration is idempotent; at more than 60 stories or 9 tracks it files the overflow to `unfiled`; a test covers both limits.
 5. `story batch add <id> --why` is the only way into an open batch besides `batch set`; `--outside` is the only way to start outside it.
 6. The outside-batch check applies to builder, test-writer and codex starts only; exempt: `ship-blocker` tag, `hotfix` kind, a fix round of a story with an open PR, `--outside --why`. No open batch: check off.
+5b. One shared `batchRefusal(store, item)` beside `gateRefusal` (scripts/story/cards.js) holds the check and its exemption table. It is called by `startGates` for a builder and test-writer start, and by the Codex job command (scripts/codex/jobs.js), which is how Codex builds start (there is no `codex` agent); same refusal text, same exemptions. It is not called from the recover path of a stop or resume, so a story taken out of the batch mid-run keeps its stop facts.
+5c. A subagent's shell does not set `TRICKSTER_AGENT`: `batch add` and `card brief --outside` refuse when `env.TRICKSTER_AGENT || caller()` (the call log). The fact-guard refuses both in text for a subagent (a plain `card brief` stays allowed), and call-log `storyText`/`matches` know both commands, so the main conversation's own call right after an agent shell call is not refused by the window rule.
+5d. The `--outside` note is a structured field of the story that `story log` cannot set (a free-text `story log <id> --kind note "outside the batch: x"` admits nothing), written by `card brief --outside --why` only after the brief's own refusals pass. The hook counts it only when its time is at or after the open batch's `at`, so a note of an earlier batch admits nothing. The open-PR exemption reads the clone's own non-forced `pr` fact whose branch is the story's branch, never live gh and never a bare `story set --pr`.
 7. `trickster merge` ends with `story watch --once` for its PR; the drift check never blocks.
 8. A low is filed once per file and text; a verdict without a `low:` line files nothing; a note is never filed by a subagent's own shell call (`verdict` is the only writer).
+8a. A subagent's punch-list note is refused when `env.TRICKSTER_AGENT || caller()`, and the fact-guard refuses it in text. Call-log `storyText`/`matches` know `story log <id> --kind note <text>`, comparing id, kind and text, only for punch-list targets, so an agent call just before never refuses the main conversation's own punch note. Notes on other stories stay allowed.
+8b. Lows are filed only after `judge` records the verdict; a refused verdict files nothing.
+8c. `--sha` comes before any `--low`, so a low holding `|` or `&` still records the verdict (the call log's verdict text is cut at those and at 300 characters).
+8d. Every `--low` is validated before `judge`: one line, `<file>: <text>`, a repo-relative forward-slash path (not absolute, no `..`, no space), control and bidi characters stripped, length and count capped.
+8e. The note text is `<file>: <text>` with `from` the story's id. A low is not filed when the same (file, text) is an open note of any punch list.
+8f. The list, from this clone's own stories only: the lowest-id not-done story titled "Punch list: <track>" in the story's (or its parent's) track, else an open unplaced one, which is placed, else a new one; a done one is never reused. No track: General's. A full track or the 60-story limit leaves it unfiled, never a failure. The "slow and flaky" list is never a target. Find or create, dedupe and append are one `store.change`. A card ref with another clone's letter files nothing. A filing failure prints the lows and exits 0.
+8g. The hand-off's note list (file and count only) is computed at print time, never stored in `session.json`.
+8h. The reviewer agents' text no longer says the orchestrator keeps the punch list (`agents/card-reviewer.md`).
 
 ## Parts
 | Part | One concern | Build items |
@@ -77,9 +88,9 @@ answers in chat and the next turn resumes it. With no batch the check is off.
 
 ## Touches
 Part A: scripts/story/cli-inbox.js (idea), cli.js (`add`), tracks.js, plan-computed.js, a new placement.js, scripts/lib/migrations.js, config format.
-Part B: scripts/story/cli-cards.js (`batch add`), scripts/hooks/agent-gates.js, the brief reader `storyIn`.
+Part B: scripts/story/cli-cards.js (`batch add`, `card brief --outside`), scripts/story/cards.js (`batchRefusal`), scripts/hooks/agents-status-recover.js (`startGates`), scripts/codex/jobs.js, scripts/hooks/fact-guard.js, scripts/story/call-log.js, the brief reader `storyIn`.
 Part C: scripts/ship/merge.js, scripts/story/status-print.js, orchestrate.js, the dashboard's status source.
-Part D: scripts/story/verdict.js, scripts/story/list-notes.js, the reviewer agents' report format, scripts/story/retro-log.js, the hand-off writer.
+Part D: scripts/story/verdict.js, scripts/story/list-notes.js, the reviewer agents' report format, scripts/story/retro-log.js, scripts/story/call-log.js, scripts/hooks/fact-guard.js, the hand-off writer.
 
 ## Alternatives and non-goals
 A stored step per track: no, the computed plan has it (#981). A second batch proposal: no, the planner's. Merge-sets-done as new state: no, the
@@ -121,3 +132,15 @@ Owner: agreed 17-12, values 96930efe, main f6e083cb8
 
 ## Status
 Spec rewritten 17-12 after the critic and the owner's second round. Next: the owner's last round (lifecycle and screens: the drift line wording and where the dashboard shows it), then `story spec-ready`.
+
+Part B (#1006), decision of 17-12 (main conversation; the spec left it open): `--outside --why "<reason>"` is given to `story card brief <id>`, run by the main conversation only; it logs a note the hook reads. A subagent cannot use it. Tests first: 370ea22a2e6238770d6f9589dfdc2d38150606da
+
+Part B security spec pass (decision 17-12): Spec values 5b-5d added (shared `batchRefusal` incl. the Codex job command, call-log caller for `batch add` and `--outside`, structured `--outside` field bound to the batch, open-PR exemption from own facts); Touches of part B extended; tests: second Tests-first commit on #1006.
+
+Part C (#1007): the drift-line wording and the dashboard strip shape were left open; tests pin the spec's own words and a Needs-you row of kind "drift". Tests first: a3f31b69
+
+Part C (#1007), spec pass decisions of 17-12: the merge repair is scoped to the merged PR (a story whose other PR was merged by hand is left to the drift line); a failed repair leaves the merge at exit 0, keeps the tag, pin and cleanup steps, and prints `trickster story watch --once`; with no open batch the outside-batch line names `story batch set <name> <id>`, with one `story batch add <id> --why`; drift reads store.read().items only (a foreign entry is not judged) and the stored stage decides merged-not-done; merged wins over outside-batch. Tests first: a3f31b69, then the security and isolation tests.
+
+Part D (#1008), owner decisions of 18-12 (the spec left them open; all recommended answers taken): (1) lows reach the command as a repeatable `trickster verdict --low "<file>: <text>"`; (2) `story handoff session` prints the generated list of open notes; (3) the no-subagent rule covers punch-list notes only; (4) `verdict` creates "Punch list: <track>" when the story's track has none; (5) no new retro entries beyond those the scripts write today; (6) a low matching a closed note is filed again. Tests first: 26fd01acc44943b246d293686a7bc692f2e93231, then the creation and closed-note tests.
+
+Part D (#1008), spec passes of 18-12 (main conversation): values 8a-8h added, Touches extended (call-log.js, fact-guard.js); tests: a third Tests-first commit on #1008.

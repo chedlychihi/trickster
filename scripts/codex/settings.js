@@ -26,10 +26,11 @@ function executable(bin) {
     ? { executable: process.execPath, prefix: [bin] } : { executable: bin, prefix: [] };
 }
 
-function codexArgs(worktree, report) {
-  return ["exec", "-C", worktree, "-s", "workspace-write", "-c", 'approval_policy="never"',
+function codexArgs(worktree, report, { review = false } = {}) {
+  return ["exec", "-C", worktree, "-s", review ? "read-only" : "workspace-write", "-c", 'approval_policy="never"',
     "-c", "sandbox_workspace_write.network_access=false", "-c", "sandbox_workspace_write.exclude_tmpdir_env_var=true",
-    "-c", "sandbox_workspace_write.exclude_slash_tmp=true", "-c", "features.memories=false", "-o", report, "-"];
+    "-c", "sandbox_workspace_write.exclude_slash_tmp=true", "-c", "features.memories=false",
+    ...(review ? ["-c", "project_doc_max_bytes=0", "-c", 'web_search="disabled"'] : []), "-o", report, "-"];
 }
 
 module.exports = { settings, executable, codexArgs };

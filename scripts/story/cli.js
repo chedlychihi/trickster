@@ -9,6 +9,7 @@
 //   step add <id> task|question "<text>" [--serves <n>] | answer <id>.<n> "<text>" | step-done <id> <n> | step-undo <id> <n>
 //   tick <id> <n> [--by <who>] | untick <id> <n> | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
 //   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… [--label "<text>" [--replace]] | merge <from> <into>
+//   refact <id>   the main conversation records the story's refused fact lines that pass now (refact.js)
 //   fact <id> <kind> [--by <actor>] [--data '<json>'] [--force "<reason>"]   an extension's fact kind, then the stories reconciled;
 //                                         a core kind comes from its tool or hook: by hand only --force from the main conversation
 //   watch [--once] | clone [<letter>] | pr-name <id> | release-import <gaps.json>
@@ -98,10 +99,11 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (moves.COMMANDS.includes(command)) return moves.run(command, rest, { store, env, out, err, local, caller });
   if (inbox.COMMANDS.includes(command) || (command === "log" && rest.includes("--kind"))) return inbox.run(command, rest, { store, env, out, err, local, cwd, caller });
   if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local, caller });
+  if (command === "refact") return require("./refact").run(rest, { store, env, out, err, local, caller, cwd }); // #1001
   if (command === "look-shown") return require("./look-shown").run(rest, { store, out, err, local, caller, cwd });
   if (command === "short") return require("./short").run(rest, { store, out, err, by });
   const cards = require("./cli-cards");
-  if (cards.COMMANDS.includes(command)) return cards.run(command, rest, { store, env, out, err, local, cwd });
+  if (cards.COMMANDS.includes(command)) return cards.run(command, rest, { store, env, out, err, local, cwd, caller });
   if (command === "check") return require("./check-invariants").main(rest, { store, env, out });
   if (command === "sweep") return require("./sweep-apply").run(rest, { store, env, out, err, cwd, caller });
   if (command === "learn") return require("./learn").run(rest, { store, env, out, err, cwd });

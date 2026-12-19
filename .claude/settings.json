@@ -70,7 +70,9 @@
       "Bash(node *trickster* work*)",
       "PowerShell(node *trickster* work*)",
       "Bash(*trickster* hook lane-ok*)",
-      "PowerShell(*trickster* hook lane-ok*)"
+      "PowerShell(*trickster* hook lane-ok*)",
+      "Bash(*trickster* hook switch-chat*)",
+      "PowerShell(*trickster* hook switch-chat*)"
     ],
     "allow": [
       "Bash(rtk grep *)",

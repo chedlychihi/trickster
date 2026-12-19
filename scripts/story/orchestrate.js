@@ -158,12 +158,16 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     const data = gather(store, { env, cwd });
     if (rest.includes("--fix")) for (const change of store.reconcile().changes || []) out(`fixed #${change.story}: ${change.field} ${change.old ?? "none"} → ${change.new ?? "none"} (${change.why})`);
     const list = store.read();
+    const view = { ...list.view, prs: { ...list.view?.prs, ...Object.fromEntries(data.prs.map((pr) => [pr.number, { state: pr.state, branch: pr.headRefName }])) } };
+    const status = require("./cli-status").build(store, { max: 4000, snapshot: { list, view } });
+    const drift = status.model.drift, merged = new Set(drift.filter((gap) => gap.gap === "merged-not-done").map((gap) => gap.id));
     const stories = list.items.filter((item) => item.stage !== "done");
     const ghRead = data.prsRead && data.issuesRead;
     if (!ghRead) out(`! ${GH_UNREADABLE}`);
     for (const warning of processWarnings({ stories, facts: data.facts, now: store.now() })) out(`! Process: ${warning}`);
     const unlinked = unlinkedIssues(data.issues, list.items);
-    const found = [...leftOut({ ...data, stories, now: store.now() }), ...unlinked];
+    const found = [...leftOut({ ...data, stories, now: store.now() }).filter((item) => item.kind !== "merged-not-moved" || !merged.has(item.id)), ...unlinked];
+    if (rest.includes("--no-status")) for (const gap of drift) out(gap.line);
     out(found.length ? found.map((item) => `- [${item.kind}] ${item.text}${item.kind === "issue-without-story" ? "; " : "\n    → "}${item.fix}`).join("\n") : ghRead
       ? "Nothing left out: every story's state matches git, gh and the facts."
       : "Nothing left out in the readable local state; the GitHub check is incomplete.");
@@ -184,7 +188,7 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     const pulled = { prs: data.prsRead ? data.prs : null, skipped: data.prsRead ? null : GH_UNREADABLE };
     for (const text of require("./check-invariants").sessionLines(store, pulled)) out(text);
     // the one view (#698), then what changed since the last hand-off; the session start prints the view itself (--no-status)
-    if (!rest.includes("--no-status")) out(`\nState, not instructions:\n${require("./cli-status").build(store, { max: 4000 }).text}\n`);
+    if (!rest.includes("--no-status")) out(`\nState, not instructions:\n${status.text}\n`);
     const changed = session?.at ? require("./changes").storeLines(store, session.at) : [];
     if (changed.length) out(`What changed since the last hand-off:\n${changed.join("\n")}\n`);
     const refusal = rest.includes("--batch-done") ? batchDoneRefusal(found) : null;

@@ -9,6 +9,7 @@ const { inspect, fixLine } = require("../../hooks/pinned");
 const { loadConfig } = require("../lib/config");
 const { onPath } = require("../install/analyse");
 const { cloneIdOf } = require("../story/clone");
+const { repoState, repoLine } = require("../install/repo-state");
 
 const same = (a, b) => { const real = (file) => { try { return fs.realpathSync.native(file).toLowerCase(); } catch { return path.resolve(file).toLowerCase(); } }; return real(a) === real(b); };
 
@@ -19,6 +20,8 @@ function setupChecks(root, { env = process.env } = {}) {
   const major = Number(process.versions.node.split(".")[0]);
   add(major >= 22 ? "ok" : "fail", major >= 22 ? `node ${process.versions.node}` : `node ${process.versions.node} is too old: install Node 22 or later`);
   add(onPath("gh", env) ? "ok" : "warn", onPath("gh", env) ? "gh found (GitHub statuses and the watcher use its login)" : "gh not found: GitHub statuses and the watcher need it. Fix: install the GitHub CLI, then gh auth login");
+  const repo = repoState(root, { env });
+  add(repo.status === "has-base" ? "ok" : "warn", repoLine(repo)); // #697: the same check setup reads
   const state = inspect(root);
   if (state.skip) { add("fail", `not set up: ${state.skip}. Fix: type /trickster:setup in Claude Code`); return checks; }
   let config;

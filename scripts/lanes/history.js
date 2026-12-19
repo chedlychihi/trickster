@@ -68,8 +68,7 @@ function fileNotes(ctx, found) {
   const store = require("../story/store").openStore(ctx.root, { config: ctx.config });
   return store.change((list) => {
     const now = store.now();
-    const open = list.items.find((item) => item.title === TITLE && item.stage !== "done");
-    let result = open ? { list, item: open } : S.addStory(list, { title: TITLE, details: "Slow and flaky test files found by trickster check, one note per file and kind." },
+    let result = require("../story/list-notes").punchList(list, { title: TITLE, details: "Slow and flaky test files found by trickster check, one note per file and kind." },
       { by: "claude", now, kinds: store.kinds, config: store.config });
     for (const { text, file } of found) {
       if (result.error) return result;

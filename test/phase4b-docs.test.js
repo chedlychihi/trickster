@@ -14,8 +14,8 @@ const SKILLS = ["checkup", "references", "session-end", "triage", "where", "wind
 const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "taste", "design-probe", "review-buckets", "chat-messages"];
 // Skills a core file may name that trickster does not ship: personal tools, suggested only (spec round 2)
 const OPTIONAL_SKILLS = ["ui-ux-pro-max", "humanizer"];
-const COMMANDS = ["map", "--version", "references", "setup", "approve", "lanes", "switch", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "worktree", "shot", "traps", "profile", "work", "verdict", "tests", "next", "cleanup", "agents", "ship"];
-const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import", "check", "learn", "lessons", "status", "spec-ready", "track", "look-shown"];
+const COMMANDS = ["map", "--version", "references", "setup", "approve", "lanes", "switch", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "worktree", "shot", "traps", "profile", "work", "verdict", "tests", "next", "cleanup", "agents", "ship", "first-push"];
+const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import", "check", "learn", "lessons", "status", "spec-ready", "track", "look-shown", "refact"];
 
 // The first project's words and its owner's folders, spelled in pieces (test/phase1-hooks.test.js does the same)
 const FIRST_PROJECT = new RegExp([["\\bg", "ng\\b"], ["qa", "-reports"], ["pri", "sma"], ["dis", "cord"], ["gui", "ld"], ["\\bb", "ot\\b"], ["\\bw", "ow\\b"],
@@ -112,6 +112,13 @@ test("agents, skills and rules carry no first-project word and no personal path"
     assert.doesNotMatch(text, FIRST_PROJECT, path.relative(ROOT, file));
     assert.doesNotMatch(text, PERSONAL, path.relative(ROOT, file));
   }
+});
+
+// #1001: the verb that records a refused fact line again is told to the main conversation, so a core text names it
+test("a core text names `trickster story refact` and the story CLI knows the verb", { timeout: 60000 }, () => {
+  assert.ok(coreFiles().some((file) => /`trickster story refact\b/.test(fs.readFileSync(file, "utf8"))), "no agent, skill or rule names trickster story refact");
+  const run = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", "refact"], { cwd: ROOT, encoding: "utf8", windowsHide: true, timeout: 30000 });
+  assert.doesNotMatch(run.stderr, /unknown command/);
 });
 
 test("every trickster command, story command, rule and skill the markdown names exists", () => {

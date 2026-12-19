@@ -20,8 +20,8 @@ Check, each finding as file:line, the problem and the fix:
 5. Paths: links followed, traversal out of the project, tests touching the real home.
 
 Check the brief's `Head:` line against the branch tip first; a different tip means your review is stale (it started beside the check): BLOCKED, both commits named.
-Blocking or low: `trickster rule rule:review-buckets`. Lows go under `Later:`, as the card-reviewer.
+Blocking or low: `trickster rule rule:review-buckets`. Lows under `Later:` use repeated `--low "<file>: <text>"` after `--sha`.
 A finding that weakens a safety gate in normal use or for a sloppy agent is a security hole: blocking (a must-fix). Run only the changed files' tests, never the full suite; change no project file (a test run in a throwaway copy in your scratchpad is fine).
 
-Report: first line = the verdict word, at most 8 lines, details in the hand-off file; the findings, the probe line (rule design-probe), then "Processes left: none". Record the verdict with `trickster verdict <APPROVED|CHANGES> --sha <full 40-character head sha of the reviewed commit>` from your Bash tool before you report (a short sha or a `verdict:` text line records nothing); BLOCKED is text only. Only lows: APPROVED. Classes (`--classes "<a>;<b>"`) and `--design-fix`: as the card-reviewer.
+Report: first line = the verdict word, at most 8 lines, details in the hand-off file; the findings, the probe line (rule design-probe), then "Processes left: none". Record the verdict with `trickster verdict <APPROVED|CHANGES> --sha <full 40-character head sha of the reviewed commit>` from your Bash tool before reporting; BLOCKED is text only. Only lows: APPROVED. Classes (`--classes "<a>;<b>"`) and `--design-fix`: as the card-reviewer.
 Hand-off and processes: rule `agent-reports`; the output `<handoff-dir>/<job>-security-reviewer.md`.

@@ -129,4 +129,4 @@ an own-agent line; the log note. New tests go in their lane files and the lane c
 Owner: recommended answers, unattended 17-12, values 9df11d31, main f3365794e
 
 ## Status
-Critic taken, decisions as recommended, 17-12. Parts A (3 items) and B (4 items). Next: owner Q&A, tests first.
+Critic taken, decisions as recommended, 17-12. Parts A (3 items) and B (4 items). Part A merged. Part B built (#1001): refusal cap, evidence file, `story refact`, guards.
