@@ -191,4 +191,4 @@ Draft read: ux-reviewer 19-12 at 598b1f73, APPROVED, 7 fixes taken:
 - 7: every empty tile has words and a grey 0; no batch and no plan shows the Now section only → values 4-6.
 
 ## Status
-19-12: draft, critic findings taken. Target on main (PR 519). Next: #1020 merges, then spec-ready and tests first for part A.
+19-12: owner: build part A now; parts B to D are reworked after the three-feature plan (#1093). Next: tests first for part A.
