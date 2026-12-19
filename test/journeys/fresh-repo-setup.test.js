@@ -232,3 +232,25 @@ test("git-guard allows one commit on the unborn base and refuses the next", { ti
   assert.equal(next.status, 1);
   assert.match(all(next), /protected/);
 });
+
+test("an origin URL with a token is read as GitHub and the token is never printed", { timeout: 120000 }, (t) => {
+  const TOKEN = ["ghp", "tokenvaluenotreal"].join("_");
+  const p = folder(t); p.committed();
+  Object.assign(p.env, { https_proxy: "http://127.0.0.1:9", HTTPS_PROXY: "http://127.0.0.1:9" }); // no network: the read fails fast
+  p.git("remote", "set-url", "origin", `https://x-access-token:${TOKEN}@github.com/o/r.git`);
+  assert.equal(p.status(), "unreadable-origin", "a GitHub URL with userinfo is not unsupported");
+  for (const r of [p.run("doctor", "--setup"), p.run("first-push"), p.apply({})]) assert.doesNotMatch(all(r), new RegExp(TOKEN));
+  p.git("remote", "set-url", "origin", `https://x-access-token:${TOKEN}@gitlab.example/o/r.git`);
+  assert.equal(p.status(), "unsupported-origin");
+  for (const r of [p.run("doctor", "--setup"), p.run("first-push"), p.apply({})]) { assert.doesNotMatch(all(r), new RegExp(TOKEN)); }
+  assert.match(all(p.run("first-push")), /not on GitHub/);
+});
+
+test("the first commit holds only setup's files: a file staged before stays staged and out of it", { timeout: 120000 }, (t) => {
+  const p = folder(t);
+  p.good({ init: true });
+  put(p.main, "staged.txt", "mine\n"); p.git("add", "staged.txt");
+  p.good({ init: true, commit: true });
+  assert.ok(!p.git("show", "--name-only", "--format=", "HEAD").split(/\r?\n/).includes("staged.txt"));
+  assert.match(p.git("status", "--short"), /^A\s+staged\.txt/m);
+});

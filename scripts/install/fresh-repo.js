@@ -4,12 +4,12 @@
 // base is never here: it is `trickster first-push`, the owner's own verb.
 const fs = require("node:fs");
 const path = require("node:path");
-const { repoState, repoLine, defaultBase, git } = require("./repo-state");
+const { repoState, repoLine, defaultBase, redact, git } = require("./repo-state");
 const { ghRun } = require("../lib/gh");
 const { withDefaults } = require("../lib/config");
 
 const FILES = ["trickster.config.json", ".gitignore", ".claude/settings.json", "CLAUDE.md"];
-const text = (run) => `${run.stdout || ""}${run.stderr || ""}`.trim();
+const text = (run) => redact(`${run.stdout || ""}${run.stderr || ""}`.trim());
 
 /** Before setup's own writes: no git means `git init -b <base>` on the owner's yes. false: setup stops here (nothing written) */
 function before(cwd, repo, base, { out, env }) {
@@ -33,8 +33,8 @@ function after(cwd, repo, { out, err, env }) {
   const { top, base } = state;
   if (!state.commit) {
     const files = commitFiles(top, withDefaults(JSON.parse(fs.readFileSync(path.join(top, "trickster.config.json"), "utf8").trimStart())));
-    if (!repo.commit) { out(`First commit not made. Run: git add -- ${files.join(" ")} && git commit -m "Set up trickster"`); return 0; }
-    const added = git(top, ["add", "--", ...files], env), made = added.status === 0 ? git(top, ["commit", "-q", "-m", "Set up trickster"], env) : added;
+    if (!repo.commit) { out(`First commit not made. Run: git add -- ${files.join(" ")} && git commit -m "Set up trickster" -- ${files.join(" ")}`); return 0; }
+    const added = git(top, ["add", "--", ...files], env), made = added.status === 0 ? git(top, ["commit", "-q", "-m", "Set up trickster", "--", ...files], env) : added;
     if (made.status !== 0) { err(`First commit failed; nothing is committed:\n${text(made)}\nFix it, then run /trickster:setup again`); return 1; }
     out(`Committed ${files.length} files on ${base}: "Set up trickster"`);
     state = repoState(top, { env });
@@ -58,7 +58,6 @@ function after(cwd, repo, { out, err, env }) {
   return 0;
 }
 
-
 /** The answers' `repo` part around setup's own writes (`write`: setup's apply → 0 or 1) */
 function run(cwd, answers, write, io) {
   const repo = answers && typeof answers.repo === "object" && answers.repo ? answers.repo : {};
@@ -66,4 +65,7 @@ function run(cwd, answers, write, io) {
   return write() || after(cwd, repo, io);
 }
 
-module.exports = { before, after, run };
+/** What `setup --detect` prints as `repo` */
+const summary = (top, env) => { const { status, base } = repoState(top, { env }); return { status, base }; };
+
+module.exports = { before, after, run, summary };

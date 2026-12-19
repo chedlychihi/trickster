@@ -12,6 +12,9 @@ const GITHUB = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\
 // a local path is a GitHub origin only in the journeys (TRICKSTER_TEST_ORIGIN=1); it grants no gate
 const isOrigin = (url, env) => GITHUB.test(url) || (env.TRICKSTER_TEST_ORIGIN === "1" && (path.isAbsolute(url) || /^\.\.?[/\\]/.test(url)));
 
+/** A URL or text with its userinfo (a token, a password) removed: nothing printed or matched carries one */
+const redact = (text) => String(text).replace(/(\b[a-z][a-z0-9+.-]*:\/\/)[^/@\s]*@/gi, (all, scheme) => (scheme.toLowerCase() === "ssh://" ? all : scheme));
+
 /** git's init.defaultBranch, else main */
 function defaultBase(root, env = process.env) {
   return lines(git(root, ["config", "--get", "init.defaultBranch"], env))[0] || "main";
@@ -26,7 +29,7 @@ function repoState(root, { env = process.env } = {}) {
   const state = { top: top ? path.resolve(top) : path.resolve(root), base, status: "no-git", commit: false, branches: [] };
   if (!top) return state;
   state.commit = git(top, ["rev-parse", "--verify", "-q", "HEAD^{commit}"], env).status === 0;
-  const urls = lines(git(top, ["remote", "get-url", "--all", "origin"], env)), push = lines(git(top, ["remote", "get-url", "--push", "--all", "origin"], env));
+  const urls = lines(git(top, ["remote", "get-url", "--all", "origin"], env)).map(redact), push = lines(git(top, ["remote", "get-url", "--push", "--all", "origin"], env)).map(redact);
   if (!urls.length) return { ...state, status: state.commit ? "no-origin" : "no-commit" };
   if (urls.length !== 1 || push.length !== 1 || urls[0] !== push[0] || !isOrigin(urls[0], env)) return { ...state, status: "unsupported-origin", url: urls[0] };
   const remote = git(top, ["ls-remote", "--heads", "origin"], env);
@@ -50,4 +53,4 @@ function repoLine(state) {
   return `Repository ${state.status}: ${next[state.status]}`;
 }
 
-module.exports = { repoState, repoLine, defaultBase, git };
+module.exports = { repoState, repoLine, defaultBase, redact, git };
