@@ -1,85 +1,104 @@
 <!-- template: spec v4 -->
-# Agent mark: owner commands know who calls (#756 part 1)
+# No user blocked by the workflow itself (#756 parts 1 and 2)
 
-Goal: an owner-only command run by the main conversation is never refused because a subagent ran nearby.
+Goal: a ready change and an owner command go through without hand repairs, retyped phrases or repeated merge runs.
 
 ## Problem
-A trickster command cannot tell who started it, so `callerAgent` (scripts/story/call-log.js) looks for the call's own
-text in the hook's call log and else refuses when any agent call sits in the window. `switch` and `profile` use an
-endless window (any agent in the last 200 calls), `switch` text is never logged, and a shell variable in a command
-breaks the text match. During a batch the owner retypes chat phrases and pastes commands by hand (19-12: night run,
-sweep apply).
+19-12 night: PR 526 took 5 merge runs, PR 529 (a 5-line test fix) 6 refusals and two owner hand repairs; `story sweep
+apply` and a switch were refused for the main conversation while agents ran. Causes: owner verbs are matched by text
+only for a few commands and `switch`/`profile` use an endless agent window; `merge` refuses on a held lock and when
+behind main; the tests-first gate wants a `Tests first:` commit even when only tests change; `merge --auto` says
+"PR head moved during the wait" when it did not; nothing names a stale verdict until merge refuses it.
 
 ## Threat model
-A sloppy agent, not an attacker (trust model 05-12). The owner's proof stays the Allow tap (`ask` rules) and the
-owner's chat phrases. The mark proves who called, not consent. A subagent that removes its own mark
-(`unset`, `Remove-Item Env:`, `TRICKSTER_AGENT=` in its command) is refused by fact-guard before it runs. Bug classes
-tested: an agent call without the hook's mark, an agent clearing it, a main-conversation call with agents running,
-a nested shell, a command with a variable.
+A sloppy agent, not an attacker (trust model 05-12). The Allow tap stays the owner's proof; the call log tells who
+called. No gate is removed: each change keeps its refusal for the real case. Bug classes tested: an agent's owner verb
+in the window, a `$var` command, a held lock, a branch behind main with an overlapping file, a code change with no
+tests-first commit, a real head move during `--auto`.
 
 ## Behaviour
-1. The PreToolUse hook (fact-guard) rewrites every Bash and PowerShell call that carries `agent_id` so the command runs
-   with `TRICKSTER_AGENT=<agent name>` (`updatedInput`; bash `export TRICKSTER_AGENT=…;` before the command, PowerShell
-   `$env:TRICKSTER_AGENT='…';`). A main-conversation call is never rewritten.
-2. Every owner-only check reads one place: `callerOf()` = `TRICKSTER_AGENT` or null. The callers of `callerAgent`
-   (switches.js, profile/cli.js, work/cli.js, story/cli.js, traps.js, lanes-cli.js, rtk.js, away-merge.js) use it;
-   the window and text matching are removed; the call log stays for verdicts and the story-write record.
-3. A subagent command that names `TRICKSTER_AGENT` (set, unset, clear) is refused by fact-guard:
-   `an agent cannot change its own mark`.
-4. If the hook cannot rewrite (an old Claude Code without `updatedInput`): fact-guard refuses the subagent's
-   owner-only verbs by text as today and says so once at session start; nothing silently passes.
-5. Refusal texts name the cause: `refused for an agent (<name>): the owner runs this` — never "an agent call is in
-   the log".
+1. Owner verbs (`switch`, `profile`, `work`, `set`, `story sweep apply`, `story fact --force`, `traps flush`) are
+   logged by fact-guard with their text; `callerAgent` uses the 30 s window for all of them (the endless window goes).
+2. An owner verb whose text holds `$` or `$env:` is refused before the window rule: `run it with the literal value`.
+3. `trickster merge <pr>` on a held merge lock queues the PR and returns: `queued behind PR <n>`; the running merge
+   takes the queue in order after its own PR.
+4. A PR behind main on a branch trickster made: merge brings main in itself when the merge is clean, pushes, waits for
+   CI; approvals carry by the existing rule (main's files do not overlap the PR's own); a conflict stops:
+   `behind main with a conflict in <files>: the pr-shipper resolves it`.
+5. The tests-first gate passes a branch whose changed files are all test files or docs (no hand fact).
+6. `merge --auto` reads the PR head again after its wait; it refuses only when the sha changed.
+7. `trickster next` names every stale verdict: `<role> approved at <sha>, head <sha>: re-review`.
 
 ## Use cases
-- The owner's main conversation runs `trickster story sweep apply <file>` while three agents work: it applies → Spec value 1
-- A builder runs `trickster switch autoMerge on`: refused, naming it → Spec value 2
-- A reviewer runs `unset TRICKSTER_AGENT; trickster profile quick`: refused → Spec value 3
-- A command with `$s/file` from the main conversation: runs (no text match needed) → Spec value 1
+- The main conversation runs `story sweep apply` while three agents work: applies → Spec value 1
+- An agent runs `trickster switch autoMerge on`: refused, named → Spec value 1
+- `trickster profile quick` with `$p` in it: refused with the literal-value line → Spec value 2
+- Two PRs approved at once: the second merge queues, both merge → Spec value 3
+- PR behind main, clean: merged with no re-ship by an agent → Spec value 4
+- A test-only fix: merges with no hand fact → Spec value 5
+- `--auto` after a CI wait, head unchanged: merges → Spec value 6
+- A fix round moved the head: `next` names the stale security verdict → Spec value 7
 
 ## User journeys
 First and daily:
-- main conversation runs owner commands during a batch; each needs only the Allow tap. → test: agent-mark
+- an approved PR merges in one `trickster merge` run, queued or behind main. → test: merge-pipeline
 Failure and recovery:
-- an agent's owner-only call is refused with its name; the main conversation runs it. → test: agent-mark
+- a conflict or a real head move stops with a line naming what to do. → test: merge-pipeline
 Another person or machine:
-- the mark lives in one call's environment; nothing shared between clones. → test: agent-mark
+- the queue and the log live in the clone's state folder; nothing shared. → test: owner-verbs
 Leaving and off:
-- no switch: the mark is how trickster tells callers apart; an old Claude Code falls back per value 4. → test: agent-mark
+- no switch: these replace refusals; the gates' config keys stay as they are. → test: owner-verbs
 
 ## Spec values
-1. The main conversation is never refused for agents running nearby. 2. A marked agent is always refused for owner-only
-commands. 3. An agent cannot clear its mark. 4. No rewrite support: refuse by text, said once. 5. Refusals name the agent.
+1. Owner verbs logged, 30 s window. 2. `$` in an owner verb refused with a line. 3. Held lock queues. 4. Behind main
+merged in when clean. 5. Tests-or-docs branch passes tests-first. 6. `--auto` refuses only a real sha change.
+7. `next` names stale verdicts.
+
+## Parts
+| Part | One concern | Build items |
+|---|---|---|
+| 1 | Owner commands while agents run | 2 |
+| 2 | Merge pipeline without hand repairs | 5 |
 
 ## Touches
-**Files and callers:** `scripts/hooks/fact-guard.js` (rewrite and mark guard), `scripts/story/call-log.js`
-(`callerOf`, window code removed), the callers in value 2, `scripts/story/orchestrate.js` (fallback line).
-**Old tests:** test/journeys/story-facts-by-tool.test.js, switch, profile, work, traps, lanes tests (window cases
-become mark cases). **Lanes:** a guard: risky route. **Reuse:** the existing `TRICKSTER_AGENT` reads ("a mark wins").
+**Files and callers:** `scripts/hooks/fact-guard.js`, `scripts/story/call-log.js` (part 1); `scripts/ship/merge.js`
+and its lock, `scripts/checks/feature-tests.js` (tests-first), the `trickster next` command (part 2).
+**Old tests:** story-facts-by-tool, switch, profile, merge, merge-train, feature-tests. **Lanes:** a guard: risky.
+**Reuse:** the approval carry rule, the existing merge lock, `storyText`.
 
 ## Alternatives and non-goals
-Log every owner verb's text: rejected by the owner (19-12), keeps the window and the variable problem. Chat phrases per
-command: rejected, the owner retypes. Non-goals: the wider #756 audit (later parts), verdict callers (they keep the log).
+A hook mark on agent calls (TRICKSTER_AGENT via updatedInput): dropped, a rewrite broke allow rules on 29-11. Chat
+phrases per command: rejected, the owner retypes. Non-goals: the wider #756 audit of every refusal (later parts).
+
+## Critique
+- 1 taken: the agent-mark rewrite is dropped for the 29-11 finding; the log stays.
+- 2 taken: no dormant agent branches are woken; nothing sets TRICKSTER_AGENT.
+- 3 taken: callers keep `callerAgent`; only the logged verbs and the window change.
+- 4 taken: no fallback needed; the log already works on every Claude Code.
+- 5 declined: no mark to guard.
+- 6 declined: no mark in shell text.
+- 7 taken: Monitor calls are logged by fact-guard as today.
+- 8 taken: every refusal line says how to go on.
 
 ## Design probe
-Uncovered: a subagent's child process started outside a shell call (none today).
-General form: one caller mark set by the hook, read in one function.
-Wins: no retyped phrases, no pasted commands, no window.
-Cost: a hook rewrite and one function; the log matching code goes.
-Changeability: a new owner-only verb calls `callerOf()`.
+Uncovered: an owner verb reached through a script file (refused by fact-guard's runner rule today).
+General form: one log of caller texts; one merge that brings a ready PR in.
+Wins: no hand facts, no repeated merge runs, no retyped phrases.
+Cost: two small parts on existing code.
+Changeability: a new owner verb joins one list.
 
 ## Rollout
-Next trickster version; hooks update with the plugin. No state change.
+Next trickster version; no config or state format change.
 
 ## Contract
-Env value `TRICKSTER_AGENT`; refusal text `refused for an agent (<name>): the owner runs this`.
+Lines `queued behind PR <n>`, `run it with the literal value`, `<role> approved at <sha>, head <sha>: re-review`.
 
 ## Test plan
-Journey agent-mark (`test/journeys/agent-mark.test.js`), fake hook payloads with and without `agent_id`, temp state
-folders with spaces and non-ASCII letters: the hook's updatedInput carries the mark for bash and PowerShell; a
-subagent payload naming TRICKSTER_AGENT is refused; switch, profile, work, sweep apply and traps flush run for the
-main conversation with agent calls in the log and refuse with the mark; a variable in the command changes nothing;
-no-rewrite fallback refuses by text.
+Journey owner-verbs (`test/journeys/owner-verbs.test.js`): values 1-2 with fake hook payloads and a temp state folder
+(spaces, non-ASCII).
+Journey merge-pipeline (`test/journeys/merge-pipeline.test.js`): values 3-7 with the fake gh and
+a temp origin.
 
 ## Status
-19-12: owner Q&A: the hook marks subagent calls; variables need no match; part 1 of #756. Next: critic, tests first.
+19-12: owner Q&A done (lock queues; merge brings main in; tests or docs pass tests-first; --auto re-reads; next names
+stale verdicts; owner verbs logged). Next: tests first.
