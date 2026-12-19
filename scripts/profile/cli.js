@@ -77,7 +77,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     let result;
     if (options.name || options.clear || options.proof !== undefined || options.parallel !== undefined) {
       // Profile choices retain agent attribution regardless of how long a suspended call took to resume.
-      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, started, [], Infinity);
+      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, started, ["profile"]);
       if (agent && (options.proof !== undefined || options.parallel !== undefined || options.unset.length)) throw new Error("only the owner chooses a proof or the CI shape; an agent may not use --proof or --ci-parallel");
       result = Profile.change(trust, { ...options, set: knobValues(options), dir, table, agent, warn: err });
     }

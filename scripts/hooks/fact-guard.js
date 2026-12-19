@@ -179,7 +179,10 @@ function main() {
   // #972: the lane approval hook reads the owner's own message; a shell call naming it could feed it one, main conversation included
   const feed = /lane-ok-chat/i.test(command) ? "lane-ok-chat is run by Claude Code on the owner's own message: a shell call never runs it; the owner approves in chat (trickster lanes --unapproved, then \"approve lanes\")"
     : /switch-chat/i.test(command) ? "switch-chat is run by Claude Code on the owner's own message: a shell call never runs it; type \"auto merge on\" in chat" : null;
-  const why = feed || (input.agent_id ? refusal(command, { cwd: process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd() }) : null);
+  // #756: the shell fills a variable in before the CLI runs, so the CLI cannot see an owner verb's value: refused for every caller
+  const literal = /\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+(?:switch|profile|work|story\s+(?:set|sweep\s+apply|fact\b[^\n;&|]*--force)|traps\s+flush)\b[^\n;&|]*\$/i.test(command.replace(/'[^']*'/g, "''"))
+    ? "an owner command holds a variable the shell fills in later: run it with the literal value" : null;
+  const why = feed || literal || (input.agent_id ? refusal(command, { cwd: process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd() }) : null);
   if (why) {
     process.stderr.write(`Blocked: ${why}.\n`);
     try { require("../lib/causes").hookCause(input, "fact-guard", why); } catch { process.stderr.write("cause: could not save the cause record\n"); }
