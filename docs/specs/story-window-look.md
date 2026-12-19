@@ -21,12 +21,17 @@ points), this repo's dashboard, 19-12, 1440 x 900.
 - The read-only line ("This browser can only look…") sits between Life and Now, far from the controls it explains.
 
 ## Threat model
-One new read route serves a file's text to the page. Defends against a story record or fact naming a file outside `docs/specs/` (a
-hand-edited `stories.json`, a sloppy agent's fact), and against markup in a spec reaching the page as HTML. The page never sends a path:
-the server takes the name from the story's own fact, checks it with `SPEC_FILE` (exported, `scripts/story/spec-ready.js:17`), reads only
-a regular file (no link, `lstat`) under the main checkout's real `docs/specs` folder, at most 256 KB, and the page shows it as text.
-Bug classes tested: `../` in the fact, an absolute path, a link named like a spec, a folder, a file over the cap, `<script>` in the text.
-Security review: the route is a risky-route part (the security-reviewer reads it beside the card-reviewer).
+The window shows a spec's text. Defends against a story record or fact naming a file outside `docs/specs/` (a hand-edited
+`stories.json`, a sloppy agent's fact), and against markup in a spec reaching the page as HTML. No new reader and no new route: the
+server puts only the basename of the fact's spec (`SPEC_FILE` matched, `scripts/story/spec-ready.js:17`) in `docs.spec`, and the page
+reads the text through the existing `/api/reports/spec/<name>?text`, whose `readReport(root, config, "spec", name)`
+(`scripts/dashboard/reports.js:53`) refuses `\`, `/`, `:`, `..` and absolute names, lists the file in the folder first, opens it with no
+link followed, rechecks dev and inode and the real path inside the folder, and cuts at 200 KB with `truncated`. The root is the server's
+(`mainCheckout`, `server.js:126`), the same checkout `/api/reports/spec` reads. The page shows the text as a text node.
+`SPEC_FILE` alone accepts `docs/specs/..\..\x.md` and `docs/specs/a.md:b.md` (an NTFS stream); `readReport` refuses both.
+Bug classes tested: `../` and `..\` in the fact, an absolute path, an NTFS stream name, a link named like a spec, a folder, a file over
+200 KB (truncated), `<script>` in the text, a PR value that is not a number. Security review: Part D is risky-route (the
+security-reviewer reads it beside the card-reviewer).
 
 ## Use cases
 - The owner opens a story and sees at once which step it is at and who has it → Spec value 1
@@ -66,10 +71,10 @@ Leaving and off:
    each tab's count a pill (`Label`, 0 shown muted). Story opens by default; a save from Add or Edit opens tab Story, where it shows. An
    empty tab says one line: "No runs yet", "No history yet", "No spec yet".
 6. Documents: the spec path (`spec` of the story's latest `critiqued` or `spec-agreed` fact, only when `SPEC_FILE` matches), the branch,
-   the PR as `docs.pr = { number, url | null }` built by the server (url only from the repo's GitHub remote, as `status-band.js`; without
-   one, `#<n>` as text), and with a job card the command `trickster story card brief <id>` (shared `Copy`). Below, the spec's text from
-   `GET /api/state/story/<id>/spec` (Threat model) in a `pre` box that scrolls inside; a spec not in the main checkout shows its path and
-   "Not in this checkout yet".
+   the PR as `docs.pr = { number, url | null }` built by the server (url only when the number matches `/^\d+$/` and the repo's GitHub
+   remote was found, as `status-band.js`; else `#<n>` as text), and with a job card the command `trickster story card brief <id>` (shared
+   `Copy`). Below, the spec's text from `/api/reports/spec/<name>?text` (Threat model) in a `pre` box that scrolls inside, with "Cut at
+   200 KB" when `truncated`; a spec not in the main checkout (404) shows its path and "Not in this checkout yet".
 7. History: the log entries and the story's facts in one time line, newest first. Facts: an allowlist of kinds (`tests-written`,
    `built`, `approved`, `pr`, `shipped`, `look-asked`, `look-ok`, `merged`, `closed`, `hold`, `unhold`, `critiqued`, `spec-agreed`),
    the newest 50, a fact dropped when a log entry has the same kind and minute. A fact row: kind word, who, when; no other data.
@@ -85,25 +90,25 @@ Leaving and off:
 | A | Pipeline and Now line | 4 |
 | B | Section-header shape and Life wrap | 3 |
 | C | Pinned block, tabs and inside scroll | 4 |
-| D | Story data: documents, facts, spec route | 4 |
+| D | Story data: documents, facts, spec text | 4 |
 
 Build items. A: `pipelineOf(stage, life, needs, running, runs, facts)` in new `story/pipeline.js`; new `story/Pipeline.jsx`; the Now line
 replacing the Now box in `Stage.jsx`; CSS. B: new `story/Head.jsx`; every `h3` in `story/` through it; `.story-life` wraps. C: `Story.jsx`
 pinned block (Now line, answer, read-only strip) and `Tabs`; Documents and History bodies; inside scroll and empty lines; a save opens
-tab Story. D: `approved` in `story-life.js` `FACTS`; `docs` and `facts` in `scripts/dashboard/story-data.js`; the spec route in
-`routes.js` and its reader (Threat model); docs and the CHANGELOG line.
+tab Story. D: `approved` in `story-life.js` `FACTS`; `docs` (spec basename, `pr` checked) and `facts` in
+`scripts/dashboard/story-data.js`; the Documents tab reads `/api/reports/spec/<name>?text` (no new route); docs and the CHANGELOG line.
 
 ## Touches
 **Files:** `dashboard-src/story/Story.jsx`, `Stage.jsx`, `Contents.jsx`, `Runs.jsx`, `Actions.jsx`, `story.css`, new `Pipeline.jsx`,
 `pipeline.js`, `Head.jsx`; reused `dashboard-src/shared/Tabs`, `Label`, `Dot`, `Fold`, `Window`, `story/Copy`; `scripts/dashboard/story-data.js`,
-`story-life.js`, `routes.js` (READS gets `/api/state/story/<id>/spec`), `prs.js` (`githubRepo`), `scripts/story/spec-ready.js`
-(`SPEC_FILE`, reused); the built `scripts/dashboard/assets/app.js` (`npm run build` in `dashboard-src/`, never edited by hand).
+`story-life.js`, `prs.js` (`githubRepo`), `reports.js` (`readReport` and `/api/reports/spec`, reused, unchanged),
+`scripts/story/spec-ready.js` (`SPEC_FILE`, reused); the built `scripts/dashboard/assets/app.js` (`npm run build` in `dashboard-src/`, never edited by hand).
 **Old tests:** hooks kept: `[data-win-now]` (now on the Now line), `[data-win-notes]`, `[data-done-when]`, `[data-life]`,
 `[data-life-point]`, `[data-runs]`, `[data-win-history]`. Tests that must click a tab first: `test/journeys/new-story-window-codex.test.js`
 (`[data-runs]`, `[data-run=…]`: tab Runs), `test/journeys/new-story-window.test.js` (`[data-win-history]`: tab History) and their helper
 `test/helpers/new-story-window.js` (a `tab(page, name)` step); `new-story-window-review.test.js` reads `[data-win-now]` (pinned, no
 click). `test/dashboard/new-story-data.test.js` gets the new fields. **Lanes:** dashboard; unit gets `test/unit/story-pipeline-rules.test.js`
-in its `files` list. Risky route for Part D's route.
+in its `files` list. Risky route for Part D.
 
 ## Alternatives and non-goals
 Replace Life with the pipeline: the owner keeps both (19-12). Tabs for every section (Steps, Notes…): the Story tab would lose what the
@@ -116,7 +121,7 @@ Uncovered: a story moved back a stage after later facts (sent back to Spec): ste
 times stay in History and Life.
 General form: one `pipelineOf` from stage and facts; a step is one row (word, stages, fact kind).
 Wins: where the story is and what waits, on every tab; the spec without a terminal; no sideways scroll.
-Cost: three parts in `story/`, two data fields, one read route with its security review, CSS; old tests click a tab.
+Cost: three parts in `story/`, two data fields, the spec text through the reports reader (security review), CSS; old tests click a tab.
 Changeability: the step list and the stage table are one array each; #1015 moves `Pipeline` and `Head` to `shared/`.
 
 ## Rollout
@@ -125,7 +130,7 @@ One PR, parts D, A, B, C in order. No config or state format change; no migratio
 ## Contract
 Hooks kept: as in Touches. New: `[data-pipeline]`, `[data-step="<name>"][data-state="done|now|next|red"]`, `[data-now-line]`,
 `[data-pinned]`, `[data-tab="story|docs|runs|history"]`, `[data-doc="spec|branch|pr|card"]`, `[data-spec-text]`, `[data-fact="<kind>"]`,
-`[data-head]`, `[data-empty]`. Data fields `docs`, `facts`. Route `GET /api/state/story/<id>/spec` → `{ path, text }` or `{ path, missing: true }`.
+`[data-head]`, `[data-empty]`. Data fields `docs`, `facts`. No new route (`/api/reports/spec/<name>?text` reused).
 
 ## Test plan
 Journey story-window-look (`test/journeys/story-window-look.test.js`), the `new-story-window` helper (a real server, the built page, temp
@@ -134,12 +139,13 @@ Build now (blue with a running agent, amber with a needs answer); a Checks story
 a CHANGES run after a non-carried `approved` marks Review red, a carried approval does not count; a Done story is all green; a question
 answered from tab History (pinned answer); head, pipeline and tabs stay in place while a 40-line details text scrolls inside; a 7-point
 story has no sideways scroll (`scrollWidth <= clientWidth`); Documents: path, spec text, branch, PR link, card command; a spec only on a
-branch: path and "Not in this checkout yet"; no git remote: `#<n>` text; a PR value `javascript:alert(1)` never becomes a link; empty
+branch: path and "Not in this checkout yet"; no git remote: `#<n>` text; PR values `javascript:alert(1)` and `1/../../x` never become a link; empty
 tabs say their line; count 0 pills; arrow keys move between tabs; a save from Add note opens tab Story; read-only: one pinned `[data-why]`;
 200 facts give at most 50 rows, a fact matching a log entry once; a title, a fact `by` and a spec with `<b>` and `<script>` show as text;
 Esc closes from tab History.
-Spec route (`test/dashboard/story-spec-route.test.js`): the named spec's text; `../x.md`, an absolute path, a link, a folder and a 300 KB
-file refused as missing; no fact gives `spec: null`; unknown story 404.
+Spec text (`test/dashboard/story-spec-text.test.js`, through `/api/reports/spec/<name>?text` and `docs.spec`): the named spec's text;
+facts naming `docs/specs/../x.md`, `docs/specs/..\..\x.md`, `docs/specs/a.md:b.md`, an absolute path, a link and a folder give no text
+(no `docs.spec`, or a 404); a 300 KB spec comes back cut at 200 KB with `truncated`; no fact gives `spec: null`.
 Rules (`test/unit/story-pipeline-rules.test.js`): `pipelineOf` for each stage of the table, unknown stage, facts out of order, sent back
 with carried and forced approvals, a running agent, a needs answer.
 
@@ -153,8 +159,14 @@ with carried and forced approvals, a running agent, a needs answer.
 - 7 taken: the old tests that must click a tab are named in Touches; the unit lane gets the new rules file.
 - 8 taken: `Pipeline` and `Head` stay in `story/` until #1015 reuses them; the stale `titleOf` overlap line dropped → value 8.
 Owner (19-12): Life kept below the pipeline and wrapped → value 4; the Now line replaces the box → value 2; the answer pinned on every tab
-→ value 3; Documents also shows the spec text through a read-only route → value 6, Threat model.
+→ value 3; Documents also shows the spec text, read-only → value 6, Threat model.
+Security spec pass (19-12), all taken:
+- 9 taken: no new reader or route: the window reads `/api/reports/spec/<name>?text` (`readReport`, `reports.js:53`) → Threat model, value 6.
+- 10 taken: `SPEC_FILE` accepts `..\` and `a.md:b.md` (NTFS stream); `readReport` refuses both; both in the bug classes and tests.
+- 11 taken: the shared 200 KB cut with `truncated`; the 300 KB test expects the cut → value 6, Test plan.
+- 12 taken: the checkout read is the server's root (`mainCheckout`, `server.js:126`), as `/api/reports/spec` → Threat model.
+- 13 taken: `docs.pr.url` only for a `/^\d+$/` number and a found GitHub repo; `1/../../x` gives no link → value 6, Test plan.
 
 ## Status
 19-12: draft, before pictures, critic (8 findings, at 354b124e), owner Q&A answers taken. Rule `ux-references` has no section for a
-detail panel or window: skill `ux-research` first, then the ux-reviewer's target. Next: target, security spec pass on the route, spec-ready.
+detail panel or window: skill `ux-research` first, then the ux-reviewer's target. Security spec pass taken (5 changes). Next: target, spec-ready.
