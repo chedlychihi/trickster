@@ -34,7 +34,8 @@ function refuseByHand(profile) {
 const byProfile = (gate, proof) => (proof === "local" || proof === "train") && gate.config.prGate.ci === "github";
 const reader = (profile) => (profile.proof === "ci" ? "ci" : "local");
 
-/** Ready is shared with the train: it reads only CI proofs and never refuses a train proof by hand. */
+/** Ready is shared with the train: it reads only CI proofs and never refuses a train proof by hand. A red or missing proof
+ * comes back as `refusal`, for ready's one message (#1089). */
 function checks(ctx, gate, repo, pr, profile, { wait = false, fallback = false } = {}) {
   const { strictAdds, requiring } = require("../lib/config-ci");
   const CI = require("./pr-checks");
@@ -47,8 +48,7 @@ function checks(ctx, gate, repo, pr, profile, { wait = false, fallback = false }
   const required = list.filter((name) => !wait || (result.checks || []).some((one) => one.name === name && !["pending", "skipping"].includes(one.bucket))); // skipping: merge asks for a full run (#957)
   // a red run refuses here only for a workflow or config edit (as before #870); otherwise the merge's wait and final read, or the GitHub train's tip, judge it
   const red = fallback && CI.refusal(result, required, { anyRed: true, github: repo, repo, list });
-  if (red) throw new Error(require("../lib/config-ci").keyed(red, added));
-  return { checks: result, added };
+  return { checks: result, added, refusal: red || null };
 }
 
 /** Single-PR reader selection. One rule (owner 10-12): a PR that edits its own gate files or has an unread diff (route.fallback, from route.reason) is also run by
@@ -63,15 +63,14 @@ function prepare(gate, route, { profile }) {
 const readsLocalChecks = (gate) => gate.config.prGate.ci !== "github" && gate.config.prGate.requiredChecks.length > 0;
 function localChecks(ctx, gate, repo, pr, CI) {
   const statuses = require("../lib/gh").ghJson(["api", `repos/${repo}/commits/${pr.headRefOid}/statuses`, "--paginate", "--slurp"], { cwd: ctx.root }).flat();
-  if (statuses.find((one) => one.context === gate.config.prGate.status)?.state !== "success")
-    throw new Error(`PR head ${pr.headRefOid} has no green ${gate.config.prGate.status} status; run trickster check on that commit`);
+  const missing = statuses.find((one) => one.context === gate.config.prGate.status)?.state !== "success"
+    ? `PR head ${pr.headRefOid} has no green ${gate.config.prGate.status} status; run trickster check on that commit` : null;
   const list = gate.config.prGate.requiredChecks, kinds = { repo, list };
-  if (!list.length) return { checks: { checks: [] }, added: [] }; // a local proof reads no CI unless requiredChecks is named
+  if (!list.length) return { checks: { checks: [] }, added: [], refusal: missing }; // no CI unless requiredChecks is named
   const result = CI.readChecks(ctx, repo, pr.number);
   CI.report(result, list, kinds);
   const red = CI.refusal(result, require("./ci-merge").requiredFor(gate, result, false), { anyRed: true, ...kinds });
-  if (red) throw new Error(red);
-  return { checks: result, added: [] };
+  return { checks: result, added: [], refusal: [missing, red].filter(Boolean).join("; ") };
 }
 
 /** A local verdict is bound to the same head and base, even with --no-wait; with requiredChecks a new red still refuses. */

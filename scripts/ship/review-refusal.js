@@ -1,0 +1,41 @@
+// #1089 A: collect the reviews and known red checks before any CI wait. Shared by merge and its train.
+const Facts = require("../story/facts");
+const { refOf } = require("../story/clone");
+const AC = require("./approval-carry");
+const { clean, refusal } = require("./pr-checks");
+const { keyed } = require("../lib/config-ci");
+
+/** Preserve the strict gate's remedies, but name every missing reviewer in one refusal. */
+function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved) {
+  const lines = [], head = String(pr.headRefOid).toLowerCase(), sha = head.slice(0, 7);
+  const strict = (profile.knobs.review === "risky" && (story || profile.source === "forced")) || story?.route?.path === "risky";
+  const touches = unread ? `diff not read (${unread})` : profile.file ? `touches ${profile.file} (strict)` : `is strict (${profile.why})`;
+  if (!story) {
+    if (strict) lines.push(`PR #${pr.number} ${touches}: its security review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}, then the security-reviewer`);
+    return lines;
+  }
+  const refs = [String(story.id), refOf(story.id, store.clone())], list = Facts.readFacts(store.factsFile).facts;
+  const has = (role) => Facts.verdictAt(list, refs, `${role}-reviewer`, head) === "APPROVED" || carry?.roles[role];
+  if (strict) for (const role of story.route?.path === "risky" ? AC.RISKY_ROLES : ["security"]) {
+    if (has(role)) continue;
+    if (role !== "security" || profile.why === "risky route") lines.push(`risky route needs the ${role}-reviewer's APPROVED at ${sha}${role === "security" ? AC.behind(store, story) : ""}`);
+    else lines.push(`#${story.id} ${touches}: ${unread ? "run merge again; if it stays unread, " : ""}run the security-reviewer on PR head ${sha}${AC.behind(store, story)}, then merge again`);
+  }
+  let stale = false;
+  if (!has("card")) try { AC.staleRefusal(ctx, gate, store, story, pr, { approved, carry, unread: Boolean(unread) }); } catch (error) { stale = true; lines.push(error.message); }
+  // Keep the existing approved-fact / owner-accept contract for older stories with no card verdict history.
+  const reviewed = story.route?.path === "risky" || list.some((one) => refs.includes(String(one.story)) && one.kind === "verdict" && one.data?.role === "card-reviewer");
+  const accepted = list.some((one) => refs.includes(String(one.story)) && one.kind === "approved" && (one.via === "forced" || String(one.data?.sha).toLowerCase() === head));
+  if (!stale && reviewed && !has("card") && !accepted && !AC.approvedAt(ctx, gate, store, story, pr, { unread: Boolean(unread) }).counts) lines.push(`PR #${pr.number}: #${story.id} needs the card-reviewer's APPROVED at ${sha}`);
+  for (const one of AC.openChanges(list, refs, ctx.root, head)) lines.push(`open CHANGES: ${one.data.role} at ${String(one.data.sha).slice(0, 7)}${one.data.why ? ` (${one.data.why})` : ""}`);
+  return lines;
+}
+
+/** Pending checks never hide a red sibling, and optional checks never enter this refusal. No polling here. */
+function reds(checks, list, repo, github) {
+  const red = (checks.checks || []).filter((one) => list.includes(one.name) && one.bucket === "fail");
+  return red.length ? refusal({ checks: red }, [...new Set(red.map((one) => one.name))], { repo, list, github }) : null;
+}
+
+const refuse = (lines, added = []) => { if (lines.filter(Boolean).length) throw new Error(keyed([...new Set(lines.filter(Boolean).map(clean))].join("; "), added)); };
+module.exports = { reviews, reds, refuse };
