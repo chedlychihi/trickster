@@ -8,7 +8,7 @@ const path = require("node:path");
 const doc = (...file) => fs.readFileSync(path.join(__dirname, "..", ...file), "utf8").replace(/\s+/g, " ");
 const flat = (name) => doc("agents", `${name}.md`);
 
-for (const name of ["card-reviewer", "security-reviewer", "isolation-reviewer"]) {
+for (const name of ["card-reviewer", "security-reviewer"]) {
   test(`${name}: reads the two buckets from rule review-buckets; only lows is APPROVED`, { timeout: 10000 }, () => {
     const text = flat(name);
     assert.match(text, /`trickster rule rule:review-buckets`/);
@@ -50,7 +50,7 @@ test("team playbook: blocking findings are fixed before merging; lows, introduce
 });
 
 test("the buckets are defined once: no file keeps its own list or the older bucket words", { timeout: 10000 }, () => {
-  const users = [["agents", "card-reviewer.md"], ["agents", "security-reviewer.md"], ["agents", "isolation-reviewer.md"],
+  const users = [["agents", "card-reviewer.md"], ["agents", "security-reviewer.md"],
     ["skills", "orchestrate", "notice.md"], ["docs", "rules", "team-playbook.md"], ["docs", "specs", "loosen-reviewers.md"]];
   for (const file of users) {
     assert.doesNotMatch(doc(...file), /every other finding|each other finding|other findings go|high finding|low or medium|must-fix and high|test that proves nothing/i, file.join("/"));

@@ -8,7 +8,7 @@ const path = require("node:path");
 const { intake } = require("../helpers/retro-intake");
 const { rounding } = require("../helpers/guardrails");
 
-const REVIEWERS = ["card-reviewer", "security-reviewer", "ux-reviewer", "isolation-reviewer"];
+const REVIEWERS = ["card-reviewer", "security-reviewer", "ux-reviewer"];
 const OTHERS = ["spec-reviewer", "test-writer", "builder", "codex"];
 const ROLES = [...REVIEWERS, ...OTHERS];
 const CARD = (id, branch = "feature/x") => `Job card on story #${id}, branch ${branch}. Read it with: trickster story card show ${id}`;

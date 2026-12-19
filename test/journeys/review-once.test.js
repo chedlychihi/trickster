@@ -10,7 +10,7 @@ const { put, read } = require("../helpers/ship");
 // the git fixture built once per file and copied per test (#711)
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
-const roles = ["card-reviewer", "security-reviewer", "isolation-reviewer"]; // Part B is separate.
+const roles = ["card-reviewer", "security-reviewer"]; // #1092: isolation is part of the security review
 function risky(t, extra = {}) {
   const make = extra.prGate?.ci === "github" ? gtrain : train;
   const p = make(t, [{ story: { approved: false } }], { ...extra, template: tpls });
@@ -55,6 +55,7 @@ for (const command of ["merge", "train"]) test(`review-once: ${command} gives ev
   const refusal = command === "train" ? done.stdout.split(/\r?\n/).find((line) => /PR #1 left the train/.test(line)) : done.stderr;
   for (const word of [...roles, "ux-reviewer", "CHANGES", "check (ubuntu-latest)", "lint", head.slice(0, 7)]) assert.ok(refusal?.includes(word), `${word}: ${say(done)}`);
   assert.ok(!refusal.includes("optional-check"), refusal);
+  assert.ok(!refusal.includes("isolation-reviewer"), refusal);
   assert.equal(p.calls().filter((args) => args[0] === "pr" && args[1] === "checks").length, 1, "no polling or extra wait");
   assert.equal(p.states()[1], "OPEN");
   assert.equal(p.calls().some((args) => args[1] === "merge"), false);
@@ -67,19 +68,35 @@ test("review-once: test change keeps security, card must approve the new head", 
   assert.notEqual(refused.status, 0, say(refused));
   assert.match(refused.stderr, /card-reviewer/);
   assert.doesNotMatch(refused.stderr, /security-reviewer/);
-  // Isolation's existing strict carry stays out of Part A: supply its fresh verdict too.
-  for (const role of ["card-reviewer", "isolation-reviewer"]) p.fact(1, "verdict", "hook", { role, verdict: "APPROVED", sha: head });
+  p.fact(1, "verdict", "hook", { role: "card-reviewer", verdict: "APPROVED", sha: head });
   const done = p.run("merge", ["1"]);
   assert.equal(done.status, 0, say(done));
   assert.equal(p.states()[1], "MERGED");
 });
 
-test("review-once: old isolation CHANGES survives a changelog commit", { timeout: 300000 }, (t) => {
+test("review-once: old isolation CHANGES survives a changelog commit until the security-reviewer approves the head", { timeout: 300000 }, (t) => {
   const p = risky(t);
   p.fact(1, "verdict", "hook", { role: "isolation-reviewer", verdict: "CHANGES", sha: p.heads[0] });
-  move(p, { "CHANGELOG.md": "release note\n" });
+  const head = move(p, { "CHANGELOG.md": "release note\n" });
   const done = p.run("merge", ["1"]);
   assert.notEqual(done.status, 0, say(done));
   assert.match(done.stderr, /isolation-reviewer.*CHANGES|CHANGES.*isolation-reviewer/);
+  assert.equal(p.states()[1], "OPEN");
+  p.fact(1, "verdict", "hook", { role: "security-reviewer", verdict: "APPROVED", sha: head });
+  const merged = p.run("merge", ["1"]);
+  assert.equal(merged.status, 0, say(merged));
+  assert.equal(p.states()[1], "MERGED");
+});
+
+test("review-once: a security APPROVED at a commit already in the base never carries over a test-only build", { timeout: 300000 }, (t) => {
+  // the PR's whole diff is tests: nothing else would void the spec-pass approval
+  const p = train(t, [{ files: { "test/spec.test.js": "// tests first\n" }, story: { approved: false } }], { template: tpls });
+  routeOf(p, 1, "risky");
+  p.fact(1, "verdict", "hook", { role: "security-reviewer", verdict: "APPROVED", sha: p.base }); // the spec pass
+  const head = move(p, { "test/plain.test.js": "// build\n" });
+  p.fact(1, "verdict", "hook", { role: "card-reviewer", verdict: "APPROVED", sha: head });
+  const done = p.run("merge", ["1"]);
+  assert.notEqual(done.status, 0, say(done));
+  assert.match(done.stderr, /security-reviewer/);
   assert.equal(p.states()[1], "OPEN");
 });

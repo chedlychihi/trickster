@@ -118,7 +118,6 @@ function riskyTrain(t) {
   const p = reviewing(train(t, [{}, {}]));
   routeOf(p, 1, "risky");
   p.security = (verdict) => p.review("security-reviewer", { story: 1, branch: "feature/pr1", verdict, sha: p.heads[0] });
-  p.isolation = (verdict) => p.review("isolation-reviewer", { story: 1, branch: "feature/pr1", verdict, sha: p.heads[0] }); // #878: the risky route's second merge role
   p.refusal = () => `PR #1 not ready: risky route needs the security-reviewer's APPROVED at ${p.heads[0].slice(0, 7)}`;
   return p;
 }
@@ -133,7 +132,7 @@ test("train: a risky PR without the security-reviewer's APPROVED at its head is 
 
 test("train: the security-reviewer's APPROVED at the risky PR's head makes it ready: both merge", TRAIN, (t) => {
   const p = riskyTrain(t);
-  p.security("APPROVED"); p.isolation("APPROVED");
+  p.security("APPROVED");
   const run = p.train();
   assert.equal(run.status, 0, say(run));
   assert.ok(!run.stdout.includes("not ready"), say(run));
@@ -143,7 +142,7 @@ test("train: the security-reviewer's APPROVED at the risky PR's head makes it re
 test("merge <pr>: a risky PR whose security-reviewer's latest verdict at its head is CHANGES is refused, never merged; APPROVED after it merges", TRAIN, (t) => {
   const p = riskyTrain(t);
   p.security("APPROVED");
-  p.security("CHANGES"); p.isolation("APPROVED");
+  p.security("CHANGES");
   const refused = p.run("merge", ["1"]);
   assert.equal(refused.status, 1, say(refused));
   assert.ok(say(refused).includes("risky route needs the security-reviewer's APPROVED at"), say(refused));
@@ -247,8 +246,8 @@ test("risky: a security APPROVED on the head's first 7 characters records no ver
 
 // ---------- card review at 848d2a2: the reviewers' verdict line asks for the full head sha the hook records
 
-test("the card, security and isolation reviewers' verdict command asks for the full 40-character head sha", () => {
-  for (const name of ["card-reviewer", "security-reviewer", "isolation-reviewer"]) {
+test("the card and security reviewers' verdict command asks for the full 40-character head sha", () => {
+  for (const name of ["card-reviewer", "security-reviewer"]) {
     const text = fs.readFileSync(path.join(__dirname, "..", "..", "agents", `${name}.md`), "utf8");
     assert.ok(text.includes("`trickster verdict <APPROVED|CHANGES> --sha <full 40-character head sha"), name);
   }

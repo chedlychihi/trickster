@@ -46,7 +46,7 @@ test("hand-off folder: the job card names the hand-off and PR body files in the 
   assert.ok(slashes(card(moved(where.config, current, "out/reports"))).includes(`${custom}/<id>-builder.md`), "the setting moves it");
 });
 
-const NAMING = ["agents/builder.md", "agents/card-reviewer.md", "agents/isolation-reviewer.md", "agents/module-reviewer.md", "agents/qa-runner.md",
+const NAMING = ["agents/builder.md", "agents/card-reviewer.md", "agents/module-reviewer.md", "agents/qa-runner.md",
   "agents/screens-checker.md", "agents/security-reviewer.md", "agents/spec-reviewer.md", "agents/ux-reviewer.md", "skills/orchestrate/notice.md", "rules/agent-reports.md"];
 const filesUnder = (dir) => fs.readdirSync(path.join(ROOT, dir), { recursive: true }).filter((name) => name.endsWith(".md")).map((name) => path.join(dir, name));
 
