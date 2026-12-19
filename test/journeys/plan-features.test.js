@@ -162,6 +162,23 @@ test("a picked feature with only an Inbox find and a dropped part is still worke
   assert.notEqual(p.item(3).stage, "done");
 });
 
+test("an agent cannot add work to the plan through the Inbox, and an Inbox find under a feature cannot start", { timeout: 180000 }, (t) => {
+  const p = world(t);
+  p.ok("batch", "set", "Night", "1");
+  p.ok("idea", "Loose find é", "--from", "5", "--track", "general");
+  p.ok("idea", "Child find é", "--main", "1", "--track", "general");
+  const id = (title) => openStore(p.main).read().items.find((one) => one.title === title).id;
+  const env = { ...process.env, ...p.env, TRICKSTER_AGENT: "builder" };
+  for (const find of [id("Loose find é"), id("Child find é")]) {
+    const done = spawnSync(process.execPath, [CLI, "story", "triage", String(find), "accept", "--main", "1", "--why", "sneak"], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env });
+    assert.equal(done.status, 1, done.stdout + done.stderr);
+    assert.match(done.stderr, /only the main conversation/);
+    assert.equal(p.item(find).inbox, true);
+    assert.equal(p.start(find).status, 2);
+  }
+  assert.deepEqual(changesOf(p.list().batch, "joined"), []);
+});
+
 test("a sweep apply batch entry never overwrites an open plan", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "set", "Night", "1", "2");

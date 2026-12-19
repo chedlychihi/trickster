@@ -69,7 +69,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
   const read = () => { const seen = look(); return observed(floored(normalize(readState(file, null), { kinds }), seen), seen); };
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
-  function change(apply, { lockMs, only, placement, why } = {}) {
+  function change(apply, { lockMs, only, placement, why, agent } = {}) {
     try {
       return withLock(file, () => {
         const raw = readState(file, null);
@@ -108,7 +108,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
           result.item = applied.list.items.find((item) => item.id === result.item?.id);
         }
         if (!result.restoring) {
-          const joined = require("./batch").recordJoins(before, result.list, { why: why ?? result.why, now: now() });
+          const joined = require("./batch").recordJoins(before, result.list, { why: why ?? result.why, now: now(), agent });
           if (joined.error) return joined;
           result.list = joined.list;
         }

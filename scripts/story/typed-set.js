@@ -67,7 +67,7 @@ function typedSet(store, id, fields, { by = "claude", force, actor = by, now = s
     // stamp only when the setting is typed or frozen: any other edit (and its Undo) leaves the item as it was
     if (frozen || "storyBranch" in fields) changed.item.storyBranchRule = frozen || Branch.ruleOf(store, changed.item);
     return changed;
-  }, { why });
+  }, { why, agent });
   if (!result.error && (forcedKeys.length || moved)) {
     const recorded = store.record({ story: String(id), kind: "forced", by: actor, via: "forced", agent: agent ? actor : null, data: { fields: forced, reason: force } });
     if (recorded.error) return { status: 409, error: recorded.error };

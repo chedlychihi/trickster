@@ -130,7 +130,8 @@ function batchRefusal(store, item) {
     && one.data?.pr === item.link?.pr && one.data?.branch === item.link?.branch);
   const observed = list.view.prs?.[pr?.data?.pr];
   if (pr && item.link?.branch && observed?.state === "OPEN" && observed.branch === item.link.branch) return null;
-  return `#${item.id} is outside the open batch: trickster story batch add ${item.parent ?? item.id} --why "<reason>"`;
+  const how = item.inbox && item.parent ? `triage ${item.id} accept --main ${item.parent}` : `batch add ${item.parent ?? item.id}`;
+  return `#${item.id} is outside the open batch: trickster story ${how} --why "<reason>"`;
 }
 
 /** Why a story's kind can't change any more (it has a job card, or an agent started on it), else null: the gate reads the kind */
