@@ -112,3 +112,4 @@
 .strips:has(.doc-table) .plan-now{background:var(--panel)}
 .strips:has(.doc-table) .plan-now~.plan-panel{margin-top:0}
 .plan-now .story-holder[data-tone=blue]{color:var(--stage-building-ink)}
+.fold[data-strip] .plan-now h3 span{margin-left:0}
