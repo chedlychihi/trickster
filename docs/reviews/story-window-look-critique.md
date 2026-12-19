@@ -1,4 +1,3 @@
-<!-- template: spec -->
 # Critique: story window look (#1020)
 
 - 1 taken: the stage decides `now` and facts only add times; the stage-to-step table and "not recorded" for fact-less earlier steps → value 1.

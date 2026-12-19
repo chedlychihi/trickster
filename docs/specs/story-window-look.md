@@ -176,7 +176,7 @@ Rules (`test/unit/story-pipeline-rules.test.js`): `pipelineOf` for each stage of
 with carried and forced approvals, a running agent, a needs answer; `holderOf` for an agent, Codex, a needs answer, done and nobody.
 
 ## Critique
-Every finding was answered before the owner agreed: `docs/specs/story-window-look-critique.md`.
+Every finding was answered before the owner agreed: `docs/reviews/story-window-look-critique.md`.
 
 ## Status
 19-12: draft, before pictures, critic (8 findings, at 354b124e), owner Q&A answers, security spec pass (5 changes), ux-references section
