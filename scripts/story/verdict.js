@@ -6,7 +6,6 @@
 // hook's old ones: agent-gates.js `judge` with `command: true`, one writer. A repeat class (one of an earlier round) needs --design-fix naming a file or function, else refused with no fact. Known limit (sloppy-agent model): a forged TRICKSTER_AGENT with its call hidden from the log.
 // Tests: test/journeys/verdict-command.test.js.
 const path = require("node:path");
-const { classesOf, designFix } = require("./fact-lines");
 
 const FLAGS = ["--sha", "--classes", "--design-fix", "--low"];
 
@@ -48,36 +47,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (parsed?.clone && parsed.clone !== store.clone()) return fail(`${ref} is another clone's story: record its verdict in that clone`);
   const id = parsed?.id || null;
   if (!id) return fail(`no job card found for ${role}${agentId ? ` (${agentId})` : ""}: the verdict belongs to the story of its card`);
-  const lib = require("../hooks/agents-status-lib");
-  const classes = classesOf(given.classes);
-  const said = { verdict: value, sha: given.sha, ...(gates.briefLens(ctx, id, role, mine) ? { lens: gates.briefLens(ctx, id, role, mine) } : {}), ...(classes.length ? { classes } : {}) };
-  // A retry can recover lows after the verdict was saved. Its own identical verdict is no new repeated class;
-  // judge still checks the live head and lens. A new head, role, verdict or class list gets the normal guard.
-  const refs = [String(id), require("./clone").refOf(id, store.clone())];
-  const replay = checked.lows.length && require("./facts").readFacts(store.factsFile).facts.some((fact) => fact.kind === "verdict" && refs.includes(String(fact.story))
-    && fact.data?.role === (said.lens ? `${role}/${said.lens}` : role) && (fact.data.agentId || null) === agentId && fact.data.verdict === value
-    && String(fact.data.sha).toLowerCase() === said.sha.toLowerCase() && JSON.stringify(fact.data.classes || []) === JSON.stringify(classes));
-  const before = value === "CHANGES" ? lib.changesBefore(ctx, id, role) : 0;
-  let failed = null;
-  require("../hooks/review-reads").anchorAt(Date.now()); // the stop's budget for the live head read (#858), now the command's
-  const done = gates.judge(ctx, { fact: () => {}, note: (text) => { // an auto-ship line (or its skip) goes on the story's log, as the stop hook's note did
-      if (!text) return;
-      out(text);
-      store.change((list) => require("./stories").withItem(list, String(id), (item) => require("./management").logReport(item, String(text).replace(/\s+/g, " ").trim().slice(0, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
-    }, failed: (error) => { failed = error; } },
-    { id, role, agentId, report: "", mine, input: {}, parsed: { facts: [], verdict: said }, bad: [], command: true, fixed: designFix(`Design fix: ${given["design-fix"] || ""}`) || replay });
-  if (done?.refused) return fail(`refused, no verdict recorded: ${done.refused}`);
-  if (failed) return fail(`not recorded: ${failed}`);
-  if (value === "CHANGES") lib.rounds(ctx, id, role, said.sha, before);
-  lib.flush(ctx);
-  out(`verdict recorded: ${role}${said.lens ? `/${said.lens}` : ""} ${value} on #${id} at ${said.sha.slice(0, 9)}`);
-  if (checked.lows.length) {
-    try {
-      const filed = lowNotes.fileLows(store, id, checked.lows);
-      if (filed.error) throw new Error(filed.error);
-    } catch (error) { err(`warning: verdict kept; --low filing failed (${error.message}):\n${checked.lows.join("\n")}`); }
-  }
-  return 0;
+  const said = { verdict: value, sha: given.sha, ...(gates.briefLens(ctx, id, role, mine) ? { lens: gates.briefLens(ctx, id, role, mine) } : {}), classes: given.classes };
+  return require("./verdict-record").record(ctx, { id, role, agentId, mine, said, lows: checked.lows, fix: given["design-fix"] || "" }, { out, err });
 }
 
 module.exports = { main };

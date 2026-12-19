@@ -20,7 +20,7 @@ function validate(lows) {
   return { lows: clean };
 }
 
-function fileLows(store, id, lows) {
+function fileLows(store, id, lows, { by = "claude" } = {}) {
   if (!lows.length) return {};
   return store.change((list) => {
     // Read the current text, not a saved hash or the original verdict: a manual edit keeps its note number.
@@ -46,7 +46,7 @@ function fileLows(store, id, lows) {
     if (result.error) return result;
     for (const text of missing) {
       result = S.withItem(result.list, result.item.id, (item) => require("./management").logEntry(item, "note", text,
-        { now, fields: { files: [text.slice(0, text.indexOf(": "))], from: id } }), { now });
+        { by, now, fields: { files: [text.slice(0, text.indexOf(": "))], from: id } }), { now });
       if (result.error) return result;
     }
     // Like tracks.write, plan.json is written while holding the story lock. A crash before the list save leaves

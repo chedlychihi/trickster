@@ -6,7 +6,7 @@ const { context, baseGate, trustedBranches, requireRepo, git } = require("./cont
 const { linkedStory } = require("./story");
 const { needsTests } = require("../story/cards");
 const { checkBody } = require("../hooks/pr-format");
-const { readFacts } = require("../story/facts");
+const { readFacts, codexVerdicts } = require("../story/facts");
 const { refOf } = require("../story/clone");
 const { gh, ghJson } = require("../lib/gh");
 const { tryMachineLock } = require("../lib/artifacts");
@@ -108,6 +108,7 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
   const look = story && gate.config.ui?.lookStep && needsLook(files, gate.config) ? require("./look-gate").lookRefusal(store, story, pr) : null; // #962: the stale rule and the chat way
   if (look) throw new Error(look);
   const carry = AC.atGate(ctx, gate, store, story, pr); // #611: an approval carried over a clean merge of the base
+  if (story) { const line = codexVerdicts(store, story, pr.headRefOid, carry); if (line) console.log(line); }
   if ((profile.knobs.review === "risky" && (story || profile.source === "forced")) || story?.route?.path === "risky") securityAt(pr, story, store, profile, unread, carry, () => story && AC.securityCarried(ctx, gate, store, story, pr));
   // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
   // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0); #702: `stands` counts the head only
@@ -240,4 +241,4 @@ function released(ctx, repo, pr, version) {
   }
 }
 
-module.exports = { main: (args, cwd = process.cwd()) => require("../lib/causes").withCause(cwd, { command: "merge" }, (cause) => main(args, cwd, cause)), ready, mergeLock, mergePr, released, hasFact, PR_FIELDS };
+module.exports = { main: (args, cwd = process.cwd()) => require("../lib/causes").withCause(cwd, { command: "merge" }, (cause) => main(args, cwd, cause)), ready, mergeLock, mergePr, released, hasFact, codexVerdicts, PR_FIELDS };

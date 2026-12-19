@@ -34,6 +34,12 @@ async function main(args, { root = process.cwd(), env = process.env, out = conso
     const config = loadConfig(root) || withDefaults({});
     if (!settings(config, env).enabled) { out("Codex is off; nothing done."); return 0; }
     const [command, id, ...options] = args;
+    if (command === "review") {
+      if (!id || (options.length && !(options.length === 2 && options[0] === "--role"))) throw new Error("Usage: trickster codex review <story> [--role card|security|isolation] (no answer argument)");
+      const done = await require("./review").review(root, id, { env, role: options[1], out, err });
+      if (done.off) out("Codex is off; nothing done.");
+      return 0;
+    }
     if (command === "kind" && id) { // #889: the planner's offer line
       const store = require("../story/store").openStore(root), number = Number(String(id).replace(/\D/g, ""));
       const card = require("../story/cards").readCard(store.dir, number);
