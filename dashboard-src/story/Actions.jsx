@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Button } from "../shared/Button.jsx";
 import { kindOf } from "../shared/kinds";
+import { Head } from "./Head.jsx";
 
 const MOVES = [["inbox", "Inbox"], ["todo", "To do"], ["spec", "Spec"], ["tests", "Tests"], ["building", "Building"], ["hold", "On hold"]];
 const BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -41,7 +42,7 @@ function Form({ kind, row, data, send, close, saved, off, onDirty, draftHint }) 
     } catch (reason) { setError(reason.message); } finally { setBusy(false); }
   };
   return <form class="story-form" data-form={kind} ref={form} onSubmit={submit} onInput={() => onDirty(true)} onChange={() => onDirty(true)} onKeyDown={(event) => { if (event.ctrlKey && event.key === "Enter") submit(event); }}>
-    <h3>{kind === "edit" ? `Edit story #${row.id}` : `Add ${kind}`}</h3>
+    <Head title={kind === "edit" ? `Edit story #${row.id}` : `Add ${kind}`} />
     {kind === "edit" ? <><label>Title<input data-field="title" maxLength={120} required /></label><label>Details<textarea data-field="details" maxLength={60000} rows={6} /></label><label>Done when, one per line<textarea data-field="doneWhen" rows={4} /></label><div class="story-edit-fields"><label>Kind<select data-field="kind">{[...new Set(["feature", "fix", "chore", "docs", row.kind])].map((name) => <option key={name} value={name}>{name}</option>)}</select></label><label>Bigger story<input data-field="milestone" /></label></div></>
       : kind === "picture" ? <label>Picture<input ref={file} data-field="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" /></label>
         : <label>{kind === "note" ? "Note" : "Step"}<textarea data-field="text" maxLength={2000} rows={4} required /></label>}

@@ -2,7 +2,7 @@
 import { useState } from "preact/hooks";
 import { Button } from "../shared/Button.jsx";
 export const WARNING = "Collect runs the job's code on this PC with no sandbox. Read the changes first.";
-export function Copy({ text, prompt = false, hint }) {
+export function Copy({ text, prompt = false, hint, plain }) {
   const [result, setResult] = useState("");
   const copy = async () => {
     try { await navigator.clipboard.writeText(text); setResult("Copied"); }
@@ -10,6 +10,6 @@ export function Copy({ text, prompt = false, hint }) {
   };
   return <div class="story-copy" data-prompt={prompt ? "" : undefined}>
     <pre data-prompt-text={prompt ? "" : undefined} data-command={prompt ? undefined : ""} tabindex="0">{text}</pre>
-    <div><Button small kind="primary" control={prompt ? "copy-prompt" : "copy-command"} onClick={copy}>{result === "Copied" ? result : prompt ? "Copy prompt" : "Copy command"}</Button><span class="hint" role="status">{result === "Copied" ? hint : result || hint}</span></div>
+    <div><Button small kind={plain ? undefined : "primary"} control={prompt ? "copy-prompt" : "copy-command"} onClick={copy}>{result === "Copied" ? result : prompt ? "Copy prompt" : "Copy command"}</Button><span class="hint" role="status">{result === "Copied" ? hint : result || hint}</span></div>
   </div>;
 }

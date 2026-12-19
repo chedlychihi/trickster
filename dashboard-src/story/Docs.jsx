@@ -23,14 +23,14 @@ function SpecText({ name }) {
 export function Docs({ id, docs = {} }) {
   const count = docRows(docs);
   const card = `trickster story card brief ${id}`;
-  return <>
+  return <div class="story-panel">
     <section class="story-card"><Head title="Documents" count={count} />
       {!count && <p class="hint" data-empty>No spec yet</p>}
       {docs.spec && <div class="story-doc" data-doc="spec"><span>Spec</span><code>docs/specs/{docs.spec}</code></div>}
       {docs.branch && <div class="story-doc" data-doc="branch"><span>Branch</span><code>{docs.branch}</code></div>}
       {docs.pr && <div class="story-doc" data-doc="pr"><span>PR</span>{docs.pr.url ? <a class="lk" href={docs.pr.url} target="_blank" rel="noopener">#{docs.pr.number}</a> : <code>#{String(docs.pr.number)}</code>}</div>}
-      {docs.card && <div class="story-doc" data-doc="card"><span>Job card</span><Copy text={card} /></div>}
+      {docs.card && <div class="story-doc" data-doc="card"><span>Job card</span><Copy text={card} plain /></div>}
     </section>
     {docs.spec && <SpecText name={docs.spec} />}
-  </>;
+  </div>;
 }

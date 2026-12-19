@@ -4,6 +4,7 @@ import { time } from "./Runs.jsx";
 import { kindOf } from "../shared/kinds";
 import { Head } from "./Head.jsx";
 import { Label } from "../shared/Label.jsx";
+import { Icon } from "../shared/Icon.jsx";
 
 const LIFE = {
   written: ["Written", "muted", "M4 16l1-4 8-8 3 3-8 8z"], agreed: ["Agreed", "accent", "M5 10.5l3.5 3.5 6.5-7"],
@@ -27,8 +28,8 @@ export function Life({ life = {}, data }) {
 }
 export function WhatChanged({ row, data }) {
   const pr = data.resolution?.kind === "done" ? data.resolution.pr || (data.life?.merged ? row.link?.pr : null) : null;
-  return <section class="story-card story-changed" data-what-changed><Head icon="check" title="What changed" count={1} />
-    <div class="story-change">{pr && <b>PR #{pr}</b>}<span>{data.resolution?.reason || data.title || "The story is finished"}</span>{pr && <Label tone="green">Merged</Label>}</div>
+  return <section class="story-card story-changed" data-what-changed><Head icon="done" boxed="green" title="What changed" action={<b class="story-changed-count">1</b>} />
+    <div class="story-change"><Icon name="done" size={16} />{pr && <b>PR #{pr}</b>}<span>{data.resolution?.reason || data.title || "The story is finished"}</span>{pr && <Label tone="green">Merged</Label>}</div>
   </section>;
 }
 export function Contents({ row, data, checks, off, send }) {
@@ -37,8 +38,8 @@ export function Contents({ row, data, checks, off, send }) {
     return { text, done: (row.stage === "done" && data.resolution?.kind === "done") || (steps.length > 0 && steps.every((step) => step.done)) };
   });
   return <>
-    {criteria.length > 0 && <section class="story-card" data-done-when><Head icon="check" title="Done when" count={`${criteria.filter((one) => one.done).length} of ${criteria.length}`} /><div class="story-box">{criteria.map((one, n) => <label class="story-criterion" key={n}><input type="checkbox" checked={one.done} disabled aria-label={one.text} title="Finish the steps for this line." /><span>{one.text}</span></label>)}</div></section>}
-    {(data.steps || []).length > 0 && <Fold name={`story:${row.id}:steps`} open summary={<Head icon="dots" title="Steps" count={`${data.steps.filter((step) => step.done).length} of ${data.steps.length}`} />}>
+    {criteria.length > 0 && <section class="story-card" data-done-when><Head icon="target" title="Done when" count={`${criteria.filter((one) => one.done).length} of ${criteria.length}`} /><div class="story-box">{criteria.map((one, n) => <label class="story-criterion" key={n}><input type="checkbox" checked={one.done} disabled aria-label={one.text} title="Finish the steps for this line." /><span>{one.text}</span></label>)}</div></section>}
+    {(data.steps || []).length > 0 && <Fold name={`story:${row.id}:steps`} open summary={<Head icon="list" title="Steps" count={`${data.steps.filter((step) => step.done).length} of ${data.steps.length}`} />}>
       <div class="story-box">{data.steps.map((step) => <label data-step={step.id} key={step.id} class="story-step"><input type="checkbox" data-control="step-tick" aria-label={step.text} checked={step.done} disabled={off} onChange={(event) => { const box = event.currentTarget; send(`steps/${step.id}`, { done: box.checked }).catch(() => { box.checked = step.done; }); }} /><span>{step.text}{step.answer && <small>{step.answer}</small>}</span></label>)}</div>
     </Fold>}
     {checks.length > 0 && <Fold name={`story:${row.id}:checks`} summary={<Head icon="check" title="Last check" count={checks[0].running ? "running" : checks[0].lanes.some((lane) => lane.status === "red") ? "failed" : "passed"} />}><div class="story-box">{checks[0].lanes.map((lane) => <p key={lane.name}>{lane.name} · {lane.status}{lane.line ? `: ${lane.line}` : ""}</p>)}<a class="lk" href={`/runs/${encodeURIComponent(checks[0].id)}`}>Open the check</a></div></Fold>}
