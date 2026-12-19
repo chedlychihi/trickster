@@ -10,13 +10,11 @@ const lines = (text) => Array.from({ length: 20 }, (_, at) => `${text} ${at + 1}
 const manifest = (extra = {}) => `${JSON.stringify({ name: "shop", version: "1.0.0", ...extra }, null, 2)}\n`;
 
 /** origin (bare), a clone `work` on feature/x: the base has docs, a shared file and the two version files; the PR (head H) adds src/pr.txt and edits src/f.txt line 1 */
-const tempDir = () => fs.mkdtempSync(path.join(os.tmpdir(), "trickster carry é ü "));
-const remove = (dir) => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } };
 
 /** `from`: a template() of this file, copied instead of built */
 function repo(t, from) {
-  const dir = tempDir();
-  t.after(() => remove(dir));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster carry é ü "));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
   const origin = path.join(dir, "origin é.git"), work = path.join(dir, "work tree");
   const git = (...args) => gitIn(work, ...args).trim();
   const put = (file, text) => { fs.mkdirSync(path.dirname(path.join(work, file)), { recursive: true }); fs.writeFileSync(path.join(work, file), text); };
