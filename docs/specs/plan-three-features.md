@@ -115,6 +115,7 @@ Old tests to re-read: batch-add-outside, batch-start-edges, scope-lock, plan-com
 - 6 taken: Touches, Contract and Test plan completed
 - 7 taken: plan stays per clone; migration step
 - 8 taken: numbers corrected; probe has a fate
+Owner: agreed 19-12, values a5f13c8e, main ae68aec9a
 
 ## Status
 Draft from the owner's answers (19-12). Critic taken, owner answers in. Next: "build it".
