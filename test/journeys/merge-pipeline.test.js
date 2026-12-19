@@ -145,3 +145,12 @@ test("4. a protected branch of the PR is never pushed to: the old behind-main re
   refused(p, p.merge(FOLLOW), /behind main: merge it in, CI runs again/);
   assert.equal(remoteOf(p, "rev-parse", "refs/heads/feature/x"), p.sha, "the PR branch is as it was");
 });
+
+test("7. plain `next` (no story) names the stale verdict of every story in flight too", { timeout: 240000 }, (t) => {
+  const p = train(t, [{}], { template: tpls });
+  const head = p.heads[0];
+  p.fact(1, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.base });
+  const run = p.run("next", []);
+  assert.equal(run.status, 0, say(run));
+  assert.match(run.stdout, new RegExp(`security(?:-reviewer)? approved at ${p.base.slice(0, 7)}[0-9a-f]*, head ${head.slice(0, 7)}[0-9a-f]*: re-review`), run.stdout);
+});

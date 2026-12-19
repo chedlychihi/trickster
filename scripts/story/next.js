@@ -55,8 +55,9 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
     const own = (store.config.extensions || []).find((one) => one.kind === "stage" && `ext-${slug(one.name)}` === item.stage);
     const story = { id: item.id, title: oneLine(item.title, 60), state, route: item.route?.path, asks: Boolean(item.needs), pr: item.link?.pr, autoMerge: switchOn && (night || item.route?.path !== "risky"), round: state.id === "building" ? rounds(item.id) : 0 };
     const lines = linesFor(story, { config: store.config, profile, used, stage: state.id === "stage" ? { name: oneLine(own?.name ?? item.stage, 40), line: own?.line && oneLine(own.line, 120) } : undefined });
-    if (words.length) lines.push(...staleVerdicts(store, item, facts));
-    return { id: item.id, state: state.id, line: nextLine(story), lines, head: `#${item.id} (${story.title}) ${nextLine(story) || state.text}` };
+    const stale = staleVerdicts(store, item, facts);
+    lines.push(...stale);
+    return { id: item.id, state: state.id, line: nextLine(story), lines, head: [`#${item.id} (${story.title}) ${nextLine(story) || state.text}`, ...stale.map((line) => `  ${line}`)].join("\n") };
   });
   if (args.includes("--json")) out(JSON.stringify({ version: 1, stories: stories.map(({ head, ...rest }) => rest) }, null, 2));
   else if (words.length) out(stories[0].lines.join("\n"));
