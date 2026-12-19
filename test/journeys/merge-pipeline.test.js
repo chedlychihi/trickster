@@ -1,0 +1,115 @@
+// #756 parts 1 and 2 (docs/specs/agent-mark.md, Spec values 3-7; Test plan "Journey merge-pipeline"): a ready PR goes through one
+// `trickster merge` run, queued or behind main, and a stale verdict is named before merge refuses it. The fake gh, a temp origin
+// (bare remote) and the merge gate's fixtures (test/helpers/merge-train.js for the local route and the dev channel,
+// test/helpers/ci-hosted.js for the github route); temp folders with spaces and non-ASCII letters; every child is stopped.
+// Choices of these tests (the spec leaves them):
+// - value 3: the second `merge` of a held lock exits 0 and prints `queued behind PR 1`; the running merge merges the queue
+//   (both PRs MERGED) before it returns; the lock is held by a real `merge 1` kept in its gate by the lane file `hold`.
+// - value 4: on the github route with merge.behindOk off, the merge brings main in, pushes the PR branch and merges the new head
+//   (the `--match-head-commit` of gh is not the old head, and holds main's commit); a conflict names the files and pushes nothing.
+// - value 5: tests plus docs files (no code, no `Tests first:` commit, no tests-written fact) pass the tests-first gate of a feature story.
+// - value 6: the dev channel's Version commit moves the head by the merge's own hand: `--auto` merges; a head moved by someone else refuses.
+// - value 7: `next <story>` reads the story branch's head from the local git (no gh) and prints the line for a verdict at an older sha.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { templateSet, gitIn } = require("../helpers/project");
+const { train, say } = require("../helpers/merge-train");
+const { hosted, refused, merged } = require("../helpers/ci-hosted");
+const { both } = require("../helpers/ci-clock");
+const { until } = require("../helpers/ship");
+const { seedState, entry } = require("../helpers/switch");
+const { trustDir } = require("../../scripts/lib/main-checkout");
+
+const tpls = templateSet();
+test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
+const T = { timeout: 240000 };
+const FOLLOW = { FAKE_GH_FOLLOW: "1" }; // as on GitHub: a push to the PR branch moves the PR head
+const remoteOf = (p, ...args) => gitIn(p.dir, "--git-dir", p.remote, ...args).trim();
+const lines = (text) => Array.from({ length: 20 }, (_, at) => `${text} ${at + 1}`).join("\n") + "\n";
+const autoOn = (p) => seedState(trustDir(p.main), { autoMerge: entry("on") });
+
+test("3. a merge on a held lock queues the PR and returns; the running merge merges it after its own PR, in order", T, async (t) => {
+  const p = train(t, [{ files: { "A/pr1.txt": "one\n", hold: "1\n" } }, {}], { template: tpls });
+  const common = path.join(p.main, ".git");
+  const first = p.start("merge", ["1"]);
+  await until(() => fs.existsSync(path.join(common, "lane-held")));
+  const queued = p.run("merge", ["2"]);
+  fs.writeFileSync(path.join(common, "lane-release"), "");
+  const ended = await first.done;
+  assert.equal(queued.status, 0, say(queued));
+  assert.match(queued.stdout, /queued behind PR 1\b/);
+  assert.equal(ended.code, 0, ended.output);
+  assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" });
+  const order = p.calls().filter((args) => args[0] === "pr" && args[1] === "merge").map((args) => args[2]);
+  assert.deepEqual(order, ["1", "2"], "the queue goes in order, after the running PR");
+});
+
+test("4. a PR behind main with a clean merge is brought up to main by the merge itself, pushed, and merged at the new head", T, (t) => {
+  const p = hosted(t, { config: { template: tpls } });
+  p.onBase("B/base.txt", "moved");
+  const base = remoteOf(p, "rev-parse", "refs/heads/main");
+  const run = p.merge(FOLLOW);
+  merged(p, run);
+  const call = p.calls().find((args) => args[1] === "merge");
+  const head = call[call.indexOf("--match-head-commit") + 1];
+  assert.notEqual(head, p.sha, "the merge pins the new head, not the old one");
+  assert.doesNotThrow(() => remoteOf(p, "merge-base", "--is-ancestor", base, head), "main's commit is in the merged head");
+  assert.doesNotThrow(() => remoteOf(p, "merge-base", "--is-ancestor", p.sha, head), "the PR's own commit is in it too");
+});
+
+test("4. a PR behind main with a conflict stops naming the files and the pr-shipper, and pushes nothing", T, (t) => {
+  const p = hosted(t, { config: { template: tpls }, base: { "A/shared.txt": lines("line") }, files: { "A/shared.txt": lines("line").replace("line 1\n", "line 1 by the PR\n") } });
+  p.onBase("A/shared.txt", lines("line").replace("line 1\n", "line 1 by main\n"));
+  refused(p, p.merge(FOLLOW), /behind main with a conflict in A[\\/]shared\.txt: the pr-shipper resolves it/);
+  assert.equal(remoteOf(p, "rev-parse", "refs/heads/feature/x"), p.sha, "the PR branch is as it was");
+});
+
+test("5. a branch of tests and docs files passes the tests-first gate with no Tests first commit and no hand fact", T, (t) => {
+  const p = hosted(t, { config: { template: tpls }, files: { "test/cart.test.js": "// a test\n", "docs/cart.md": "# Cart\n" } });
+  const added = p.run("story", ["add", "Cart é", "--kind", "feature", "--branch", "feature/x"], { env: p.env });
+  assert.equal(added.status, 0, say(added));
+  merged(p, p.merge());
+});
+
+test("5. a branch with a code file still needs its Tests first commit", T, (t) => {
+  const p = hosted(t, { config: { template: tpls }, files: { "test/cart.test.js": "// a test\n", "src/cart.js": "module.exports = 1;\n" } });
+  const added = p.run("story", ["add", "Cart é", "--kind", "feature", "--branch", "feature/x"], { env: p.env });
+  assert.equal(added.status, 0, say(added));
+  refused(p, p.merge(), /tests-written|Tests first/);
+});
+
+test("6. `merge --auto` merges when the merge's own Version commit moved the head; the head it certified is what merges", T, (t) => {
+  const p = train(t, [{}], { dev: true, template: tpls });
+  autoOn(p);
+  const run = p.run("merge", ["1", "--auto"]);
+  assert.equal(run.status, 0, say(run));
+  assert.doesNotMatch(say(run), /head moved/);
+  assert.equal(p.states()[1], "MERGED");
+});
+
+test("6. `merge --auto` refuses a head someone else moved during the wait", T, (t) => {
+  const p = hosted(t, { config: { template: tpls }, checks: both("pending"), on: (n, tools) => { if (n === 1) tools.moveHead(); } });
+  autoOn(p);
+  assert.equal(p.run("story", ["add", "Cart é", "--kind", "chore", "--branch", "feature/x"]).status, 0);
+  fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: 1, kind: "approved", by: "reviewer", data: { sha: p.sha } })}\n`);
+  refused(p, p.run("merge", ["1", "--auto"], { env: { ...p.env } }), /PR head moved during the wait; run merge again/);
+});
+
+test("7. `next` names a stale verdict: the role, the sha it approved, the head, and re-review", T, (t) => {
+  const p = train(t, [{}], { template: tpls });
+  const head = p.heads[0];
+  p.fact(1, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.base });
+  const run = p.run("next", ["1"]);
+  assert.equal(run.status, 0, say(run));
+  assert.match(run.stdout, new RegExp(`security(?:-reviewer)? approved at ${p.base.slice(0, 7)}[0-9a-f]*, head ${head.slice(0, 7)}[0-9a-f]*: re-review`), run.stdout);
+});
+
+test("7. `next` says nothing of re-review when the verdict is at the head", T, (t) => {
+  const p = train(t, [{}], { template: tpls });
+  p.fact(1, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.heads[0] });
+  const run = p.run("next", ["1"]);
+  assert.equal(run.status, 0, say(run));
+  assert.doesNotMatch(run.stdout, /re-review/);
+});
