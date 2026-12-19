@@ -3,6 +3,7 @@
 // wins; a merged fact writes the story's resolution (its Done). The stage is never decided here: it is derived (stageOf,
 // workflow-simplify-part2.md Fix 7). A forced fact (a typed --force with its reason) sets its fields. Pure: store.js reads
 // the facts and saves the list. Tests: test/phase3-stories.test.js, test/journeys/two-clones.test.js.
+const { theme } = require("./mains");
 const { parseRef } = require("./clone");
 const { stageOf } = require("./stages");
 const { setTask } = require("./extras");
@@ -82,7 +83,7 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     const text = `PR #${target.pr ?? item.link?.pr} ignored: #${item.id} is linked to PR #${item.link?.pr}`;
     return { item: require("./management").logEntry(item, "note", text, { by: fact.by, now }).item, changes: [], notes: [] };
   }
-  if (fact.kind === "merged" && item.level === "main") return { item, changes: [], notes: [] };
+  if (fact.kind === "merged" && theme(item) && !(item.feature && item.link)) return { item, changes: [], notes: [] };
   if (isWork(fact) || fact.kind === "spec-agreed") item = outOfInbox(item); // the owner's yes to a spec is its triage (#857)
   const why = `${fact.kind} ${fact.ts || ""}`.trim();
   const changes = [];
@@ -144,7 +145,7 @@ function repairInbox(list, facts, { now = Date.now(), clone = null, view = {} } 
     if (!item.inbox || item.resolution) return item;
     const seen = facts.filter((fact) => localIdOf(fact, clone) === item.id).slice(0, item.factsSeen || 0);
     const parked = seen.findLastIndex((fact) => fact.kind === "resolved" && fact.data?.kind === "parked" && fact.data.step === undefined);
-    const work = seen.slice(parked + 1).filter((fact) => isWork(fact) && !(fact.kind === "merged" && item.level === "main") && !(isMove(item, fact) || samePr(item, factTarget(item, fact), view)));
+    const work = seen.slice(parked + 1).filter((fact) => isWork(fact) && !(fact.kind === "merged" && theme(item)) && !(isMove(item, fact) || samePr(item, factTarget(item, fact), view)));
     if (!work.length) return item;
     const merge = work.findLast((fact) => fact.kind === "merged");
     if (!merge) return outOfInbox(item);

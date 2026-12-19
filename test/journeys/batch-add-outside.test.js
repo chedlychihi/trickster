@@ -217,15 +217,16 @@ test("a subagent's card brief --outside (call log, no TRICKSTER_AGENT) is refuse
   passes(p, "builder", 2, "main conversation's --outside");
 });
 
-test("the fact-guard refuses a subagent's batch add and card brief --outside in text; the main conversation and a plain card brief pass", { timeout: 180000 }, (t) => {
+test("the fact-guard refuses a subagent's plan changes and card brief --outside in text; the main conversation and a plain card brief pass", { timeout: 180000 }, (t) => {
   const p = world(t);
-  for (const command of ["trickster story batch add 2 --why x", 'node bin/trickster.js story batch add 2 --why "x y"', "trickster story card brief 2 --outside --why x"]) {
+  for (const command of ["trickster story batch add 2 --why x", 'node bin/trickster.js story batch add 2 --why "x y"', "trickster story batch set Night 1", "trickster story batch remove 2 --why x", "trickster story batch order 2 1", "trickster story batch done", "trickster story batch clear", "trickster story card brief 2 --outside --why x"]) {
     const refused = guard(p, command);
     assert.equal(refused.status, 2, `${command}: ${refused.stderr}`);
     assert.match(refused.stderr, /^Blocked:/m);
     assert.equal(guard(p, command, false).status, 0, `${command}: the main conversation`);
   }
   assert.equal(guard(p, "trickster story card brief 2").status, 0, "a builder's plain card brief is allowed");
+  assert.equal(guard(p, "trickster story batch show").status, 0, "a builder may read the plan");
 });
 
 test("a free-text note by story log cannot admit a story outside the open batch", { timeout: 180000 }, (t) => {
@@ -240,7 +241,9 @@ test("an --outside note of an earlier batch does not admit the story once a new 
   p.ok("card", "brief", "2", "--outside", "--why", "owner chose outside");
   passes(p, "builder", 2, "the batch it was made in");
   const before = startedOn(p, "builder").length;
-  p.ok("batch", "set", "Next", "1");
+  p.ok("done", "1");
+  p.ok("batch", "done");
+  p.ok("batch", "set", "Next", "3");
   const held = start(p, "builder", CARD(2));
   assert.equal(held.status, 2, held.stderr);
   assert.match(held.stderr, /outside the open batch/);

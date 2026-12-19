@@ -80,7 +80,8 @@ test("typed steps need no batch and survive a batch change and batch done", { ti
   const p = project(t, [story(1), story(2)], [track("alpha", [1, 2])]);
   p.ok("status", "step", "add", "Pinned é");
   p.ok("batch", "set", "night", "1");
-  p.ok("batch", "set", "other", "2");
+  p.ok("batch", "add", "2", "--why", "owner");
+  p.ok("batch", "remove", "1", "--why", "owner");
   p.patch(2, merged(2, 0));
   p.ok("batch", "done");
   p.ok("status", "need", "add", "A note"); // any plan write keeps them
@@ -92,6 +93,8 @@ test("batch set files a story in no track at the end of the track General, creat
   const p = project(t, [story(1), story(2), story(3)], [track("alpha", [1])]);
   p.ok("batch", "set", "night", "1", "2");
   assert.deepEqual(p.active(), [["alpha", [1]], ["General", [2]]]);
+  for (const id of [1, 2]) p.patch(id, { needs: "owner é" }); // an open plan refuses set (#1093): close it first
+  p.ok("batch", "done");
   p.ok("batch", "set", "next", "3", "2");
   assert.deepEqual(p.active(), [["alpha", [1]], ["General", [2, 3]]]);
   assert.deepEqual(p.ids(), [1, 2, 3]);

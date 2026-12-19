@@ -108,7 +108,7 @@ function chainOf(store, item) {
 /** A main story takes no card or agent (a parent with parts takes part A's until its PR merges, #993): name the sub-stories that can take the work instead */
 function mainStoryRefusal(items, item, view) {
   const children = childrenOf(items, item.id);
-  return children.length && !require("./spec-parts").ownCard(children, item, view) ? `#${item.id} is a main story; use its sub-stories: ${children.map((one) => `#${one.id} ${one.title}`).join(", ")}` : null;
+  return children.length && !item.leaf && !require("./spec-parts").ownCard(children, item, view) ? `#${item.id} is a main story; use its sub-stories: ${children.map((one) => `#${one.id} ${one.title}`).join(", ")}` : null;
 }
 
 /** null when the gates let the card or brief through; small-route builders write their own tests. */
@@ -123,14 +123,15 @@ function gateRefusal(store, item, { route = item.route?.path, for: who = "builde
 /** New build starts stay in the current batch; exemptions belong to this story only. Reads local state, never gh. */
 function batchRefusal(store, item) {
   const list = store.read(), { batch } = list;
-  if (!batch || batch.ids.includes(item.id) || item.tag === "ship-blocker" || item.kind === "hotfix") return null;
+  if (!batch || require("./batch").planned(batch, item) || item.tag === "ship-blocker" || item.kind === "hotfix") return null;
   if (Date.parse(item.outsideBatch?.at) >= Date.parse(batch.at)) return null;
   const refs = [String(item.id), refOf(item.id, store.clone())];
   const pr = list.facts.findLast((one) => one.kind === "pr" && one.via !== "forced" && refs.includes(String(one.story))
     && one.data?.pr === item.link?.pr && one.data?.branch === item.link?.branch);
   const observed = list.view.prs?.[pr?.data?.pr];
   if (pr && item.link?.branch && observed?.state === "OPEN" && observed.branch === item.link.branch) return null;
-  return `#${item.id} is outside the open batch: trickster story batch add ${item.id} --why "<reason>"`;
+  const how = item.inbox && item.parent ? `triage ${item.id} accept --main ${item.parent}` : `batch add ${item.parent ?? item.id}`;
+  return `#${item.id} is outside the open batch: trickster story ${how} --why "<reason>"`;
 }
 
 /** Why a story's kind can't change any more (it has a job card, or an agent started on it), else null: the gate reads the kind */

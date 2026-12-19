@@ -119,7 +119,7 @@ test("step add works with no open batch", { timeout: 120000 }, (t) => {
 test("typed steps are kept and printed through a batch change and a later plan write", { timeout: 120000 }, (t) => {
   const p = project(t);
   p.step("add", "Old step");
-  p.ok("batch", "set", "C", "1");
+  p.ok("batch", "add", "1", "--why", "owner");
   p.ok("status", "need", "add", "A note");
   assert.equal(p.texts()[0], "Old step");
   assert.match(p.bytes(), /Old step/);
@@ -158,7 +158,7 @@ test("a step's number is never reused: not after drop, clear or a new batch", { 
   p.step("clear");
   p.step("add", "four");
   assert.deepEqual(numbers(p), [4]);
-  p.ok("batch", "set", "C", "1");
+  p.ok("batch", "add", "1", "--why", "owner");
   p.step("add", "five");
   assert.deepEqual(numbers(p), [4, 5]); // typed steps stay through a batch change (#981 value 8)
 });

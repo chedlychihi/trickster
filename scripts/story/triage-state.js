@@ -11,6 +11,7 @@ const P = require("./triage-proofs");
 const { resolve } = require("./resolve");
 const { readFacts } = require("./facts");
 const { applyFacts } = require("./sync");
+const { recordJoins } = require("./batch");
 
 const fileOf = (store) => path.join(store.dir, "triage-pass.json");
 const load = (store) => {
@@ -93,8 +94,10 @@ function write(store, entries, expected, proofs) {
       if (next.error) { dropped.push(`#${id}: ${next.error}`); continue; }
       const facts = next.facts || [];
       next.list = facts.length ? applyFacts(next.list, [...known, ...events, ...facts], { now, clone: options.clone }).list : next.list;
+      const joined = recordJoins(running, next.list, { why: entry.reason || entry.evidence, now });
+      if (joined.error) { dropped.push(`#${id}: ${joined.error}`); continue; }
       events.push(...facts);
-      running = next.list;
+      running = joined.list;
       plan = next.plan || plan;
       if (entry.exit === "accept" && entry.track !== undefined) {
         // Same move and failure behavior as #855: a failed track fill does not undo the accepted story.

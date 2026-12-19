@@ -12,6 +12,7 @@ const { readSession } = require("./handoffs");
 const { applyFacts } = require("./sync");
 const { planText } = require("./planner");
 const S = require("./stories");
+const { openPlan, recordJoins } = require("./batch");
 const { movedText } = require("./migrate-steps");
 const { sweep, sweepText, buriedOf, exitLine } = require("./sweep");
 
@@ -68,9 +69,11 @@ function applyAll(list, plan, { known, now, clone, config, by, away }) {
   for (const entry of [...plan.items, ...auto]) {
     if (entry?.kind === "batch") {
       const ids = Array.isArray(entry.ids) ? entry.ids : [];
-      const absent = ids.filter((id) => !running.items.some((item) => item.id === id && item.stage !== "done"));
-      if (away || !ids.length || absent.length) { dropped.push(`batch: ${away ? "not set in Away" : `no open story ${absent.map((id) => `#${id}`).join(", ") || "named"}`}`); continue; }
-      running = { ...running, batch: { name: "sweep", goal: typeof plan.goal === "string" && plan.goal.trim() ? plan.goal : null, ids, at: new Date(now).toISOString() } };
+      if (away || !ids.length) { dropped.push(`batch: ${away ? "not set in Away" : "no open story named"}`); continue; }
+      const opened = openPlan(running, { name: "sweep", goal: typeof plan.goal === "string" && plan.goal.trim() ? plan.goal : null, ids }, { now, by });
+      if (opened.error) { dropped.push(`batch: ${opened.error}`); continue; }
+      running = opened.list;
+      events.push(...opened.facts);
       applied.push(`batch: ${ids.map((id) => `#${id}`).join(", ")}`);
       continue;
     }
@@ -80,7 +83,10 @@ function applyAll(list, plan, { known, now, clone, config, by, away }) {
     const result = one(running, entry, options);
     if (result.error) { dropped.push(`#${id}: ${result.error}`); continue; }
     const facts = result.facts || [];
-    running = facts.length ? applyFacts(result.list, [...known, ...events, ...facts], { now, clone }).list : result.list;
+    const after = facts.length ? applyFacts(result.list, [...known, ...events, ...facts], { now, clone }).list : result.list;
+    const joined = recordJoins(running, after, { why: entry.reason, now });
+    if (joined.error) { dropped.push(`#${id}: ${joined.error}`); continue; }
+    running = joined.list;
     events.push(...facts);
     if (!away && entry.kind === "triage" && entry.exit === "accept" && entry.track !== undefined) fills.push({ id, track: entry.track });
     if (entry.kind === "auto") { applied.push(`#${id}.${entry.step}: to the log as a report`); continue; }

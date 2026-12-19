@@ -58,7 +58,7 @@ test("apply: an accept with Done when, a re-home to a new idea, a decline and th
     { kind: "triage", id: 2, exit: "accept", main: 1, doneWhen: ["Totals add up"] },
     { kind: "triage", id: 3, exit: "decline", reason: "not needed" },
     { kind: "rehome", id: 4, step: 1, exit: "moved" },
-    { kind: "batch", ids: [2, 5] }]);
+    { kind: "batch", ids: [1, 5] }]); // a plan takes top-level stories: #2 is a part of #1 (#1093)
   p.ok("sweep", "apply", file);
   assert.deepEqual([p.item(2).stage, p.item(2).parent, p.item(2).doneWhen], ["todo", 1, ["Totals add up"]]);
   assert.deepEqual([p.item(3).stage, p.item(3).resolution?.kind], ["done", "wont-do"]);
@@ -66,7 +66,7 @@ test("apply: an accept with Done when, a re-home to a new idea, a decline and th
   assert.ok(made, "the step's new Inbox item");
   const moved = p.item(4).steps.find((one) => one.id === 1);
   assert.deepEqual([moved.resolution?.kind, moved.resolution?.to], ["moved", made.id]);
-  assert.deepEqual([p.list().batch?.ids, p.list().batch?.goal], [[2, 5], "Clean board Ã©"]);
+  assert.deepEqual([p.list().batch?.ids, p.list().batch?.goal], [[1, 5], "Clean board Ã©"]);
   assert.deepEqual(logs(p, 2, 3, 4), before.map((n) => n + 1), "one log entry per applied item");
 });
 

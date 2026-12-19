@@ -18,10 +18,11 @@ const held = (result, id) => {
   assert.match(result.stderr, new RegExp(`outside the open batch.*trickster story batch add ${id} --why`, "s"));
 };
 
-test("a listed child starts when its parent is outside the batch, even when the brief mentions the parent", { timeout: 120000 }, (t) => {
+test("a child listed in an old batch starts when its parent is outside it, even when the brief mentions the parent", { timeout: 120000 }, (t) => {
   const p = world(t, { n: 2 });
   p.ok("set", "2", "--parent", "1");
-  p.ok("batch", "set", "Child", "2");
+  const saved = path.join(p.state, "stories.json"); // a sub-story is no feature (#1093): an old batch listed one
+  fs.writeFileSync(saved, JSON.stringify({ ...JSON.parse(fs.readFileSync(saved, "utf8")), batch: { name: "Child", goal: null, ids: [2], at: new Date().toISOString() } }));
   for (const role of ["builder", "test-writer", "codex"]) {
     const result = p.start(role, `${CARD(2)}\nParent story #1.`);
     assert.equal(result.status, 0, result.stderr);
@@ -30,12 +31,13 @@ test("a listed child starts when its parent is outside the batch, even when the 
   assert.equal(p.factsOf("agent-started", 1).length, 0);
 });
 
-test("a parent's batch membership and ship-blocker tag never admit its unlisted child", { timeout: 120000 }, (t) => {
+test("a planned feature admits its unlisted part", { timeout: 120000 }, (t) => {
   const p = world(t, { n: 2 });
   p.ok("set", "2", "--parent", "1");
-  p.ok("set", "1", "--tag", "ship-blocker");
   p.ok("batch", "set", "Parent", "1");
-  held(p.start("builder", `${CARD(2)}\nParent story #1.`), 2);
+  const result = p.start("builder", `${CARD(2)}\nParent story #1.`);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(p.factsOf("agent-started", 2).length, 1);
 });
 
 test("a resumed builder start is held after a manual edit removes its story from the batch", { timeout: 120000 }, (t) => {
@@ -54,7 +56,8 @@ test("recovering a lost test-writer start keeps its stop facts after a different
   p.ok("batch", "set", "First", "1");
   const agent = p.agent("test-writer", "tw-lost");
   agent.brief(CARD(1));
-  p.ok("batch", "set", "Next", "2");
+  p.ok("batch", "add", "2", "--why", "owner");
+  p.ok("batch", "remove", "1", "--why", "owner");
   const result = agent.stop(`DONE: tests written.\nProcesses left: none\n${testsLine(p)}`);
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(written(p, "tests-written"), [["1", "hook"]]);

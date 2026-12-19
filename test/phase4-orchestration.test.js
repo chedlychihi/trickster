@@ -107,10 +107,10 @@ test("batch line: the goal and the batch's next open story; nothing without a ba
 
 test("batch: set with a goal, the line printed, cleared; an unknown story refused", (t) => {
   const { main } = withStories(t, ["docs", "fix"]);
+  assert.equal(story(main, ["batch", "set", "x", "9"]).status, 1);
   const set = story(main, ["batch", "set", "24-11", "1", "2", "--goal", "Docs and the fix"]);
   assert.equal(set.status, 0, set.stderr);
   assert.equal(story(main, ["batch", "line"]).stdout.trim(), "◆ Docs and the fix · next: #1 A docs story");
-  assert.equal(story(main, ["batch", "set", "x", "9"]).status, 1);
   assert.equal(story(main, ["batch", "clear"]).status, 1, "clear is Batch done now (#438 Fix 8): refused while a batch story is neither Done nor waiting on the owner");
   for (const id of ["1", "2"]) assert.equal(story(main, ["done", id]).status, 0);
   assert.equal(story(main, ["batch", "clear"]).status, 0);

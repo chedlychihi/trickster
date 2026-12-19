@@ -1,6 +1,7 @@
 // The next steps are computed (#981): open ship-blockers, the owner's typed steps, then every open
 // story of the active tracks; a story once. Nothing computed is stored. `fileBatch` files a batch story in no track into General.
 // Tests: test/journeys/plan-computed.test.js.
+const { theme } = require("./mains");
 const { DONE_IDS } = require("./status-state");
 
 const SKIPPED = ["inbox", "hold"];
@@ -14,7 +15,7 @@ function computedSteps({ list, active, typed, specs, states, rowOf, nameOf, show
     const row = rowOf(item);
     return { n: null, text: `${nameOf(item)}${row.parts ? ` ${row.parts}` : ""}`, state: { id: row.state.id, text: row.state.text }, done: DONE_IDS.includes(row.state.id), story: item.id, pr: null };
   };
-  const blockers = list.items.filter((item) => item.tag === "ship-blocker" && item.level !== "main" && live(item) && item.stage !== "done");
+  const blockers = list.items.filter((item) => item.tag === "ship-blocker" && !theme(item) && live(item) && item.stage !== "done");
   const seen = new Set([...blockers.map((item) => item.id), ...typed.map((row) => row.story).filter(Boolean)]);
   const own = typed.filter((row) => !blockers.some((item) => item.id === row.story));
   const wanted = [...active.flatMap((track) => track.stories), ...unfiled].flatMap((id) => {
