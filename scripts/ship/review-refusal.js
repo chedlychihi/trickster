@@ -16,9 +16,8 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved) 
   }
   const refs = [String(story.id), refOf(story.id, store.clone())], list = Facts.readFacts(store.factsFile).facts;
   const has = (role) => Facts.verdictAt(list, refs, `${role}-reviewer`, head) === "APPROVED" || carry?.roles[role];
-  if (strict) for (const role of story.route?.path === "risky" ? AC.RISKY_ROLES : ["security"]) {
-    if (has(role)) continue;
-    if (role !== "security" || profile.why === "risky route") lines.push(`risky route needs the ${role}-reviewer's APPROVED at ${sha}${role === "security" ? AC.behind(store, story) : ""}`);
+  if (strict && !has("security")) {
+    if (profile.why === "risky route") lines.push(`risky route needs the security-reviewer's APPROVED at ${sha}${AC.behind(store, story)}`);
     else lines.push(`#${story.id} ${touches}: ${unread ? "run merge again; if it stays unread, " : ""}run the security-reviewer on PR head ${sha}${AC.behind(store, story)}, then merge again`);
   }
   let stale = false;
@@ -27,7 +26,7 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved) 
   const reviewed = story.route?.path === "risky" || list.some((one) => refs.includes(String(one.story)) && one.kind === "verdict" && one.data?.role === "card-reviewer");
   const accepted = list.some((one) => refs.includes(String(one.story)) && one.kind === "approved" && (one.via === "forced" || String(one.data?.sha).toLowerCase() === head));
   if (!stale && reviewed && !has("card") && !accepted && !AC.approvedAt(ctx, gate, store, story, pr, { unread: Boolean(unread) }).counts) lines.push(`PR #${pr.number}: #${story.id} needs the card-reviewer's APPROVED at ${sha}`);
-  for (const one of AC.openChanges(list, refs, ctx.root, head)) lines.push(`open CHANGES: ${one.data.role} at ${String(one.data.sha).slice(0, 7)}${one.data.why ? ` (${one.data.why})` : ""}`);
+  for (const one of AC.openChanges(list, refs, ctx.root, head)) lines.push(`open CHANGES: ${one.data.role} at ${String(one.data.sha).slice(0, 7)}${one.data.why ? ` (${one.data.why})` : ""}${one.data.role.startsWith("isolation-reviewer") ? `: only the security-reviewer's APPROVED at ${sha} answers it` : ""}`);
   return lines;
 }
 

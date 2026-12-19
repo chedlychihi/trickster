@@ -15,7 +15,7 @@ const { riskyHit } = require("../story/route");
 
 const SHA = /^[0-9a-f]{40}$/;
 // #878: the roles whose APPROVED at the PR head the merge gate (merge.js, so the train) walks on the risky route, next to the card-reviewer; one list, one carry rule
-const RISKY_ROLES = ["security", "isolation"];
+const RISKY_ROLES = ["security"];
 const MAX_CHAIN = 32;
 // a stalled fetch ends itself inside the 8 s bound (spawnSync kills git, not always its git-remote-https child)
 const FETCH = ["-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=6", "fetch", "--quiet", "origin"];
@@ -67,7 +67,7 @@ function pathsOf(root, x, tip) {
 }
 
 /**
- * The carry of `role` ("card" | "security" | "isolation") from its approved head verdictShas[role] to `headSha`, rules 2a-2e (3 is 2d for every path).
+ * The carry of `role` ("card" | "security") from its approved head verdictShas[role] to `headSha`, rules 2a-2e (3 is 2d for every path).
  * → { carried: true, from, files, base, chain, why } | { carried: false, rule: "2a".."2e", why }; never throws
  */
 function carryOf(ctx, { root = ctx?.root, config = ctx?.config || {}, base, headSha, pr, role, verdictShas, local = false }) {
@@ -83,6 +83,7 @@ function carryOf(ctx, { root = ctx?.root, config = ctx?.config || {}, base, head
     }
     const tip = must(root, ["rev-parse", remoteBase(base)], "2a", `${base} is unreadable`);
     if (!ancestor(root, from, head)) no("2a", `${from.slice(0, 9)} is not an ancestor of the PR head (a rebase or a forced push)`);
+    if (ancestor(root, from, tip)) no("2e", `${from.slice(0, 9)} is already in ${base}: an approval of the base, not of this PR`);
     // Walk first parents: clean base merges, version commits and ordinary edits judged by their net PR delta below.
     const merges = [], chain = []; let edited = false;
     for (let at = 0, cur = head; cur !== from; at += 1) {
@@ -114,7 +115,7 @@ function carryOf(ctx, { root = ctx?.root, config = ctx?.config || {}, base, head
   } finally { run(root, "update-ref", "-d", ref); }
 }
 
-/** Per role the latest APPROVED verdict sha that is an ancestor of `head`, else null → { card, security, isolation }; `refs` are the story's refs */
+/** Per role the latest APPROVED verdict sha that is an ancestor of `head`, else null → { card, security }; `refs` are the story's refs */
 function approvedShas(facts, refs, head, { root }) {
   const seen = new Map();
   const behind = (sha) => { if (!seen.has(sha)) seen.set(sha, SHA.test(sha) && run(root, "merge-base", "--is-ancestor", sha, head).status === 0); return seen.get(sha); };
@@ -135,7 +136,7 @@ function endedBy(story, list, refs, role, shas) {
 
 /**
  * The gate's one call (merge.js `ready`, so the train too): for each required role of the story with no verdict at the PR head, the
- * carry from its approved head. Prints the switch line, one line per role and returns { roles: { card?: from, security?: from, isolation?: from }, fact, lines }
+ * carry from its approved head. Prints the switch line, one line per role and returns { roles: { card?: from, security?: from }, fact, lines }
  * (opts.carry of `settle`) or null; never throws. Rule 2f lives here: no later non-APPROVED verdict, no round-cap question, not Done.
  */
 function atGate(ctx, gate, store, story, pr, { local = false, unread = false, quiet = false } = {}) {
@@ -222,11 +223,14 @@ function atHead(ctx, store, story, headRefOid) {
 /**
  * Every unanswered CHANGES, optional reviewers and older heads included. Answered by a later verdict of that role: APPROVED or
  * CHANGES at its sha, or APPROVED at a descendant or the head (a lens's also by its reviewer's); or by the owner's forced accept.
+ * #1092: the removed isolation-reviewer's CHANGES has one successor: a later security-reviewer APPROVED at the head (or the accept).
  */
 function openChanges(list, refs, root, head) {
   const mine = list.filter((one) => refs.includes(String(one.story)));
   return mine.filter((one, at) => one.kind === "verdict" && one.data?.verdict === "CHANGES" && !mine.slice(at + 1).some((later) => {
     if (later.kind === "approved") return later.via === "forced"; // a round-cap accept or split
+    if (one.data.role.split("/")[0] === "isolation-reviewer") return later.kind === "verdict" && later.data?.role === "security-reviewer"
+      && later.data.verdict === "APPROVED" && String(later.data.sha).toLowerCase() === String(head).toLowerCase();
     if (later.kind !== "verdict" || ![one.data.role, String(one.data.role).split("/")[0]].includes(later.data?.role)) return false;
     const from = String(one.data.sha).toLowerCase(), to = String(later.data.sha).toLowerCase();
     if (from === to) return ["APPROVED", "CHANGES"].includes(later.data.verdict);

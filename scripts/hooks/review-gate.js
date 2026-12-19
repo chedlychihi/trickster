@@ -7,7 +7,7 @@ const { execFileSync } = require("node:child_process");
 const { BUILDS, readMs, ghReadMs, facts, triggered, codeAt, budget } = require("./review-reads");
 const { settle, greenAt } = require("./review-settle");
 
-const GATED = ["card-reviewer", "security-reviewer", "isolation-reviewer"];
+const GATED = ["card-reviewer", "security-reviewer"];
 
 /** { head } of refs/heads/<branch> only (never a tag or HEAD), or null when it does not resolve */
 function headOf(ctx, branch) {

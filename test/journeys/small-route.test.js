@@ -56,12 +56,13 @@ test("a risky story keeps the gate and the full chain: no brief before tests-wri
 });
 
 test("a normal story whose only full-chain fact is an old isolation-reviewer start keeps the test-writer in its chain", () => {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "trickster chain é ")), "facts.jsonl");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster chain é "));
+  const file = path.join(dir, "facts.jsonl");
   try {
     fs.writeFileSync(file, `${JSON.stringify({ story: "1", kind: "agent-started", by: "hook", via: "hook", data: { role: "isolation-reviewer" } })}\n`);
     const chain = require("../../scripts/story/cards").chainOf({ factsFile: file, clone: () => null }, { id: 1 });
     assert.equal(chain, "spec-reviewer, test-writer, builder, card-reviewer");
-  } finally { try { fs.rmSync(path.dirname(file), { recursive: true, force: true }); } catch { /* left in temp */ } }
+  } finally { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* left in temp */ } }
 });
 
 test("a normal-route builder whose first commit is `Tests first:` records tests-written at its stop", T, (t) => {
