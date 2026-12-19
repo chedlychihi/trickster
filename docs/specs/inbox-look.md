@@ -174,6 +174,7 @@ Critic at dc5f657f, 8 findings:
 Draft read: ux-reviewer 19-12 at f2d3c787, approved with 5 fixes, all taken: side bar no target; long words break in the clamp and the
 tooltips stay (value 1); the date never "Invalid Date" (value 3); the keep-list (value 9) and Looks like hidden when empty (value 6);
 `dashboard-look.md` in Touches and part D.
+Owner: agreed 19-12, values e8ec5195, main 220c13354
 
 ## Status
 19-12: draft, before pictures taken; critic's 8 findings answered (7 taken, 1 owner question). Owner Q&A 19-12: age chip amber from
