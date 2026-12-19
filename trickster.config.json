@@ -533,6 +533,7 @@
         "test/dev-pin-merge.test.js",
         "test/merge-train.test.js",
         "test/journeys/auto-merge-switch.test.js",
+        "test/journeys/night-run.test.js",
 
         "test/journeys/merge-ends-repair.test.js",
         "test/journeys/merge-train.test.js",
@@ -570,6 +571,7 @@
         "test/dev-pin-merge.test.js",
         "test/merge-train.test.js",
         "test/journeys/auto-merge-switch.test.js",
+        "test/journeys/night-run.test.js",
 
         "test/journeys/merge-ends-repair.test.js",
         "test/journeys/merge-train.test.js",
@@ -741,6 +743,7 @@
         "test/screen-targets-lib.test.js",
         "test/cause-records.test.js",
         "test/one-away-mode.test.js",
+        "test/night-run-rules.test.js",
         "test/story-outside-writers.test.js",
         "test/slots-follow-machine.test.js",
         "test/slots-follow-machine-units.test.js",
@@ -776,6 +779,7 @@
         "test/screen-targets-lib.test.js",
         "test/cause-records.test.js",
         "test/one-away-mode.test.js",
+        "test/night-run-rules.test.js",
         "test/story-outside-writers.test.js",
         "test/red-evidence.test.js",
         "test/red-evidence-security.test.js",
