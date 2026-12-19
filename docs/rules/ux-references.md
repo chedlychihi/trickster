@@ -4,6 +4,18 @@ What good tools already do, one line per pattern, researched once per kind with 
 `trickster:ux-reviewer` and the spec Q&A. The owner's taste (`docs/rules/taste.md`) wins over a pattern. A project adds its own
 kinds (a profile card, a post) in an override of this rule (`trickster doctor` lists it).
 
+## This dashboard: how a screen is drawn (owner 19-12)
+
+A dashboard draft never starts from a blank page. In order:
+
+1. Read `docs/rules/dashboard-look.md` (pages, panel style, components and patterns) and `docs/rules/taste.md`.
+2. Look at today's screen (before pictures). What it shows stays unless the spec or the owner drops it.
+3. Copy the `.html` of the nearest confirmed drawing in `docs/specs/pictures/` (`dash-35.html` for panels, or a later
+   confirmed one for the same page) and change it. Build only from the listed components and patterns.
+4. A chip, badge or bar shows only data that exists today, or the spec says which new data it needs.
+5. A new element is added to the component list in the same PR.
+6. Compare the drawing side by side with `dash-35.png` and today's screen before showing it to the owner.
+
 ## Line
 
 `- pattern · tool · link · YYYY-MM-DD · where it is used`; a pick against it ends the line with `not used: <why>`.
