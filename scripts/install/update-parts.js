@@ -8,6 +8,7 @@ const { CONFIG_FILE, withDefaults, isInside } = require("../lib/config");
 const { compareVersions } = require("../lib/dev-version");
 const { readJson, writeJson } = require("../lib/artifacts");
 const { loadOverrides, coreFile } = require("../lib/overrides");
+const { reloadNeeded } = require("../lib/reload-needed");
 
 const CURRENT = "current.json"; // in <state>/pkg: the version this clone runs
 class UpdateError extends Error {}
@@ -69,7 +70,8 @@ function rollbackNow(root, { out = console.log } = {}) {
   if (copy.problem || copy.version !== now.previous) throw new UpdateError(`the previous copy ${now.previous} cannot be used: ${copy.problem || `it holds version ${copy.version}`}. Nothing changed.`);
   writeJson(file, { version: now.previous, at: new Date().toISOString(), previous: now.version });
   refreshGitHooks(state, copy.dir);
-  out(`Rolled back to ${now.previous}: type /reload-plugins`);
+  const { needed, area } = reloadNeeded(state, now.version, now.previous);
+  out(`Rolled back to ${now.previous}: ${needed ? `type /reload-plugins (${area} changed)` : "no reload needed for this update"}`);
   return 0;
 }
 

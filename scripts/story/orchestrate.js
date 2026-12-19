@@ -107,7 +107,7 @@ async function staleLines(store, cwd, env) {
   const record = require("../lib/artifacts").readJson(path.join(store.dir, "dashboard.json"), null, { warn: () => {} });
   const answer = record?.port && require("../lib/parent-watch").pidAlive(record.pid) ? await require("../dashboard/launch").ping(record.port, 20000, require("../dashboard/key").readKey(store.dir)) : null; // its pid is alive: wait for the answer, a loaded machine answers late
   const pin = stale.mainPin(cwd);
-  return [answer ? stale.dashboardLine(answer.version, pin) : "", stale.pluginLine(env?.TRICKSTER_RELOAD)].filter(Boolean);
+  return [answer ? stale.dashboardLine(answer.version, pin) : "", stale.pluginLine(store.dir, env?.TRICKSTER_LOADED, env?.TRICKSTER_RELOAD)].filter(Boolean);
 }
 
 /** What changed since `from` (iso), for the return from Away (#692): merges, PRs now waiting, new questions and

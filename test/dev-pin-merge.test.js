@@ -27,7 +27,7 @@ const merging = (t, claude = {}, options = {}) => devMerge(t, claude, { template
 const SKIP = (reason) => `Update skipped: ${reason}; run /trickster:update`;
 const nonEmpty = (text) => text.split(/\r?\n/).filter((line) => line.trim());
 
-test("dev merge, main checkout clean on main: merged and tagged, then pulled, the plugin moved, current.json moved, /reload-plugins last", (t) => {
+test("dev merge, main checkout clean on main: merged and tagged, then pulled, the plugin moved, current.json moved, /reload-plugins last", { timeout: 240000 }, (t) => {
   const p = merging(t);
   const run = p.merge();
   assert.equal(run.status, 0, p.say(run));
@@ -39,12 +39,12 @@ test("dev merge, main checkout clean on main: merged and tagged, then pulled, th
   for (const call of p.claude.calls()) assert.equal(fs.realpathSync.native(call.cwd).toLowerCase(), fs.realpathSync.native(p.main).toLowerCase());
   assert.equal(p.claude.updates().length, 1, "the new plugin's update ran once");
   assert.equal(currentOf(p.main).version, VERSION);
-  assert.equal(nonEmpty(run.stdout).at(-1), `Updated this clone to ${VERSION}: type /reload-plugins`);
+  assert.equal(nonEmpty(run.stdout).at(-1), `Updated this clone to ${VERSION}: type /reload-plugins (unknown changed)`);
 });
 
 // #389 (docs/specs/remote-refs.md): the Version commit goes onto origin's main, never onto a tag named origin/main (here a
 // commit conflicting with the PR's A/input.txt): the PR is up to date with the branch, so it merges and is tagged
-test("dev merge: a tag named origin/main is not the base the Version commit merges onto: merged and tagged", (t) => {
+test("dev merge: a tag named origin/main is not the base the Version commit merges onto: merged and tagged", { timeout: 240000 }, (t) => {
   const p = merging(t);
   p.git("checkout", "-q", "--detach");
   put(p.main, "A/input.txt", "from the tag\n"); p.git("add", "-A"); p.git("commit", "-qm", "the tag's commit");
@@ -60,7 +60,7 @@ const BUSY = [
   ["a live lane lock naming it", "a check is running in the main checkout", (p) => laneLock(p.claude.home, p.main)],
 ];
 for (const [what, reason, make] of BUSY) {
-  test(`dev merge, main checkout busy (${what}): merged and tagged, the update skipped with its reason`, (t) => {
+  test(`dev merge, main checkout busy (${what}): merged and tagged, the update skipped with its reason`, { timeout: 240000 }, (t) => {
     const p = merging(t);
     make(p);
     const head = p.git("rev-parse", "HEAD").trim();
@@ -76,7 +76,7 @@ for (const [what, reason, make] of BUSY) {
   });
 }
 
-test("dev merge: an untracked file alone does not make the main checkout busy", (t) => {
+test("dev merge: an untracked file alone does not make the main checkout busy", { timeout: 240000 }, (t) => {
   const p = merging(t);
   put(p.main, "notes é.txt", "mine");
   const run = p.merge();
@@ -86,7 +86,7 @@ test("dev merge: an untracked file alone does not make the main checkout busy", 
 });
 
 // #265: PR #108's head carried the version one commit below its tip; the merge pushed an empty "Version" commit
-test("dev merge: a head whose version files already carry the version, under a later commit, merges as is with no new commit", (t) => {
+test("dev merge: a head whose version files already carry the version, under a later commit, merges as is with no new commit", { timeout: 240000 }, (t) => {
   const p = merging(t);
   for (const file of VERSION_FILES) put(p.wt, file, `${JSON.stringify({ name: "shop", version: VERSION }, null, 2)}\n`);
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", `Version ${VERSION}`);
@@ -99,7 +99,7 @@ test("dev merge: a head whose version files already carry the version, under a l
   assert.equal(p.tagAt(`v${VERSION}`), head);
 });
 
-test("dev merge: a head where only package.json carries the version still gets the Version commit", (t) => {
+test("dev merge: a head where only package.json carries the version still gets the Version commit", { timeout: 240000 }, (t) => {
   const p = merging(t);
   put(p.wt, "package.json", `${JSON.stringify({ name: "shop", version: VERSION }, null, 2)}\n`);
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "package.json alone at the version");
@@ -112,7 +112,7 @@ test("dev merge: a head where only package.json carries the version still gets t
   for (const file of ["package.json", ".claude-plugin/plugin.json"]) assert.equal(JSON.parse(p.remoteGit("show", `${tip}:${file}`)).version, VERSION, file);
 });
 
-test("dev merge: the CLI fallback (local scope, no #ref) edits the settings, the main checkout is left clean", (t) => {
+test("dev merge: the CLI fallback (local scope, no #ref) edits the settings, the main checkout is left clean", { timeout: 240000 }, (t) => {
   const p = merging(t, { moves: false, extra: { FAKE_CLAUDE_DIRTY: "1" } });
   const run = p.merge();
   assert.equal(run.status, 0, p.say(run));
@@ -141,7 +141,7 @@ test("dev merge on the github route: the update leaves the fixed workflow alone,
   p.claude.setBin(`Promise.resolve(require(${JSON.stringify(path.join(ROOT, "bin", "trickster.js"))}).main(["update", "--source", ${JSON.stringify(source)}])).then((code) => { process.exitCode = code; });\n`);
   const run = p.merge();
   assert.equal(run.status, 0, p.say(run));
-  assert.equal(nonEmpty(run.stdout).at(-1), `Updated this clone to ${VERSION}: type /reload-plugins`, p.say(run));
+  assert.equal(nonEmpty(run.stdout).at(-1), `Updated this clone to ${VERSION}: type /reload-plugins (unknown changed)`, p.say(run));
   assert.equal(fs.readFileSync(path.join(p.main, FLOW), "utf8"), flow, "the workflow still names the saved pin");
   assert.equal(p.dirty(), "", "the main checkout is clean: the next merge's update is not skipped");
 });
@@ -178,7 +178,7 @@ test("race: two updates at once in one clone run the claude steps once; the othe
   fs.writeFileSync(release, "go");
   const done = await first;
   assert.equal(done.code, 0, done.output);
-  assert.equal(nonEmpty(done.output).at(-1), `Updated to ${NEWER}: type /reload-plugins`);
+  assert.equal(nonEmpty(done.output).at(-1), `Updated to ${NEWER}: type /reload-plugins (unknown changed)`);
   assert.equal(claude.calls().filter((one) => one.args.join(" ") === "plugin marketplace update trickster").length, 1, "the claude steps ran once");
   assert.equal(currentOf(p.main).version, NEWER);
 });
@@ -191,7 +191,7 @@ const pushedNothing = (p) => {
   assert.equal(p.remoteGit("tag", "--list", "v0.1.3*"), "", "no tag");
 };
 
-test("dev merge, local route: a lane the Version commit cannot reuse (it reads the version files) runs once, in one gate", (t) => {
+test("dev merge, local route: a lane the Version commit cannot reuse (it reads the version files) runs once, in one gate", { timeout: 240000 }, (t) => {
   const p = merging(t, {}, { lanes: [laneOf("A", "A", ["A/**"]), laneOf("V", "A", ["A/**", "package.json"]), laneOf("B", "B", ["B/**"])] });
   const run = p.merge();
   assert.equal(run.status, 0, p.say(run));
@@ -200,7 +200,7 @@ test("dev merge, local route: a lane the Version commit cannot reuse (it reads t
   assert.equal(p.tagAt(`v${VERSION}`), read(p.file)[0].mergeCommit.oid);
 });
 
-test("dev merge, red gate: nothing pushed, no tag, the red record names the PR", (t) => {
+test("dev merge, red gate: nothing pushed, no tag, the red record names the PR", { timeout: 240000 }, (t) => {
   const p = merging(t);
   p.onBase("B/old.txt", "BROKEN"); gitIn(p.wt, "merge", "-q", "--no-edit", "main"); p.prHead = p.publish();
   const run = p.merge();
@@ -212,7 +212,7 @@ test("dev merge, red gate: nothing pushed, no tag, the red record names the PR",
   assert.ok(retro(p).some((entry) => entry.signal === "merge-gate" && entry.subject === "PR #1"), JSON.stringify(retro(p)));
 });
 
-test("dev merge, behind the base: brought up to date, one gate on the Version commit, merged and tagged", (t) => {
+test("dev merge, behind the base: brought up to date, one gate on the Version commit, merged and tagged", { timeout: 240000 }, (t) => {
   const p = merging(t);
   p.prHead = p.remoteGit("rev-parse", "refs/heads/feature/x");
   p.onBase("B/base.txt", "base\n");
@@ -225,7 +225,7 @@ test("dev merge, behind the base: brought up to date, one gate on the Version co
   assert.equal(p.tagAt(`v${VERSION}`), read(p.file)[0].mergeCommit.oid);
 });
 
-test("dev merge, behind the base with a conflict: refused, nothing pushed, the merge-conflict record kept (guard)", (t) => {
+test("dev merge, behind the base with a conflict: refused, nothing pushed, the merge-conflict record kept (guard)", { timeout: 240000 }, (t) => {
   const p = merging(t);
   p.prHead = p.remoteGit("rev-parse", "refs/heads/feature/x");
   p.onBase("A/input.txt", "from the base\n");
@@ -237,7 +237,7 @@ test("dev merge, behind the base with a conflict: refused, nothing pushed, the m
   assert.ok(retro(p).some((entry) => entry.signal === "merge-conflict" && /A\/input\.txt/.test(entry.evidence)), JSON.stringify(retro(p)));
 });
 
-test("dev merge, a retry whose head already is the Version commit: gated once, merged, tagged (guard)", (t) => {
+test("dev merge, a retry whose head already is the Version commit: gated once, merged, tagged (guard)", { timeout: 240000 }, (t) => {
   const p = merging(t);
   for (const file of VERSION_FILES) put(p.wt, file, `${JSON.stringify({ name: "shop", version: VERSION }, null, 2)}\n`);
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", `Version ${VERSION}`);
