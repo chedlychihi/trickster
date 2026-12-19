@@ -72,8 +72,8 @@ test("clean: the PR's own config cannot switch it on: the base's config judges",
   p.commit("trickster.config.json", `${JSON.stringify({ ...config, merge: { behindOk: "clean" } }, null, 2)}\n`);
   p.sha = p.open();
   p.onBase("B/base.txt", "moved");
-  const run = p.merge();
-  refused(p, run, /behind main: merge it in, CI runs again|touches trickster\.config\.json \(strict\)/);
+  const run = p.merge({ FAKE_GH_FOLLOW: "1" }); // #756 value 4 (a spec miss of its Touches): off in the base, a behind PR is merged up by the merge, never "accepted"
+  assert.match(p.say(run), /merged it in|touches trickster\.config\.json \(strict\)/);
   assert.doesNotMatch(p.say(run), /accepted/);
 });
 
