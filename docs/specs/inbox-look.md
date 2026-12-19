@@ -1,112 +1,145 @@
 <!-- template: spec v4 -->
 # Inbox page look (#1017)
 
-Goal: the Inbox reads at a glance: whole titles, what kind each idea is and how old it is, a header that stays, and an idea pane whose
-actions look like actions. Dashboard track. A change inside one existing page: the short UX way (draw, critique, improve); the target
-comes from the `trickster:ux-reviewer` (rule `ux-references`, sections List and Dashboard page) before any test or build.
+Goal: the Inbox reads at a glance: whole titles, what kind each idea is and how old it is, count pills on the tabs, and an idea pane
+whose actions look like actions. Dashboard track. A change inside one existing page: the short UX way (draw, critique, improve); the
+target comes from the `trickster:ux-reviewer` (rule `ux-references`, sections List and Dashboard page) before any test or build.
 Not included: what the keys write (`docs/specs/new-dashboard.md` value 7 stays), the Board's own drawer, a new filter.
+Threat model: UI only, escaping only; no new write path (the card's Same as writes the existing triage address).
 
 ## Problem
-Before pictures: `docs/pictures/1017/before-inbox-1440.png`, `before-inbox-old-1440.png` (this repo's dashboard, 19-12, 100 ideas).
-- Titles end mid-word ("a Codex job is Light's secon…"): the row is one `nowrap` line with a CSS ellipsis, and `titleOf` cuts a
-  `short` title at 60 characters with `slice`, not at a word (`dashboard-src/shared/title.js`). The idea pane's heading is cut too.
+Before pictures: `docs/pictures/1017/before-inbox-1440.png`, `before-inbox-old-1440.png` (this repo's dashboard, 19-12, 100 ideas,
+a read-only browser).
+- Titles end mid-word ("a Codex job is Light's secon…"): the row is one `nowrap` line with a CSS ellipsis (`inbox.css:20`), and the
+  idea pane's heading the same. `short` is already at most 60 characters (`scripts/story/short.js`) and `cutTitle` cuts at a word.
 - Every row's second line says "Your idea": `sourceName` reads `row.by`, and stories filed by hooks and scripts carry `by: "you"`
   (113 Inbox rows here: 109 `you`, 4 `claude`). The line tells nothing; the kind (`feature`, `fix`, `docs`, `chore`, `other`) is not shown.
 - The date ("19 Dec") repeats on every row; age, what matters for sorting, has to be worked out.
 - The tab counts are plain numbers in the tabs; nothing marks how many wait.
-- The four actions read as greyed text boxes; "Looks like #910 …" lines are long links with no way to act on them in place.
+- The four actions read as greyed boxes in the pictures: that is the read-only state (no key). With a key they are plain buttons with
+  no lead action; "Looks like #910 …" lines are long links with no way to act on them in place.
 
 ## Use cases
 - The owner sorts 20 new ideas in one sitting and must see each one's whole subject → Spec value 1
 - The owner picks the fixes first → Spec value 2
 - The owner spots what has waited longest → Spec value 3
-- The owner scrolls far down the list and still switches tab → Spec value 4
+- The owner sees how many ideas wait in each tab → Spec value 4
 - An idea is the same as a story it is shown next to → Spec value 6
 - Sorting by source (yours, an agent's, the audit's) → Not included
 
 ## User journeys
 First and daily:
-- open `/inbox`: each row has its kind icon, a two-line title cut at a word, an age pill; the tabs carry count pills. → test: inbox-look
+- open `/inbox`: each row has its kind icon, a two-line title, an age pill; the tabs carry count pills. → test: inbox-look
 - open an idea: the whole title, four buttons with their keys, similar stories as small cards; "Same as" on a card sorts it. → test: inbox-look
 Failure and recovery:
 - read-only browser (no key): the buttons and "Same as" are off and the one `[data-why]` line says why. → test: inbox-look
-- a kind the page does not know draws the idea icon, never an error. → test: inbox-look
+- a kind the page does not know, or none, draws the idea icon; a bad `addedAt` shows no age pill. → test: inbox-look
 Another person or machine:
-- a project with other kinds in `kinds` config sees its own word with the idea icon. → test: inbox-look
+- a project with other kinds in its config sees its own word with the idea icon. → test: inbox-look
 Leaving and off:
-- the list scrolled to its end: the header and tabs stay in place. → test: inbox-look
+- Undo after a card's Same as brings the idea back. → test: inbox-look
 
 ## Spec values
-1. Titles: a row shows `titleOf(row)` on up to two lines (CSS line clamp), never a CSS ellipsis mid-word. `titleOf` cuts a long
-   `short` at a word too (through `cutTitle`), for every page. The idea pane's heading shows the whole `row.title`, wrapped.
-2. Kind icon: each row starts with one icon per kind: idea (`other`), feature, fix, docs, chore, retro (title starting `[Retro]` or
-   `Weekly retro`, the two titles trickster files). A kind not in the list draws the idea icon. The icon is `aria-hidden`; the kind word
-   is in the row's second line.
-3. Second line: `<kind word> · #<id>`; the source is added only when it is not the owner's ("found while working", "from the audit").
-   The date gives way to an age pill (`Label`): `today`, `<n>d`, `<n>w`; tone `amber` from 7 days; the full date is its `title`.
-4. Pinned header: the tools row (tabs, Filter) stays at the top of the list; only the rows scroll. Tab counts are pills (`Label`),
-   the New pill `accent` when above 0, the others `muted`.
-5. Actions: the four controls stay `Button`s with their `controls.json` rows; To do is `primary`, the others `plain`, each with its key
-   in a `kbd` at its right end; Same as… shows `aria-pressed` while its picker is open. Off states stay as today.
-6. Similar stories: at most 3 small cards under the actions, each the story's kind icon, `#id`, `cutTitle` title (a link to
-   `/story/<id>`), the reason in muted text and a small "Same as" button (new control `idea-same-card`, needs the key) that writes
-   the same `duplicate` triage as key 3's picker.
+1. Titles: a row shows `titleOf(row)` (unchanged) on up to two lines with a CSS line clamp (class `inbox-clamp`), never a `nowrap`
+   ellipsis. The idea pane's heading shows the whole `row.title`, wrapped.
+2. Kind icon: each row starts with `ideaKind(row)`'s icon, from one map in `inbox/data.js`:
+
+   | Kind | Icon |
+   |---|---|
+   | `other` (idea) | `spark` (sprite) |
+   | `fix` | `wrench` (sprite) |
+   | `docs` | `file` (sprite) |
+   | `chore` | `dots` (sprite) |
+   | `feature` | drawn in `Icon.jsx` `OWN` |
+   | retro: title starting `[Retro]` or `Weekly retro` | drawn in `Icon.jsx` `OWN` |
+   | anything else (`list`, `session-problems`, a project's kind, none) | `spark` (the map's fallback) |
+
+   An icon, not the `kinds.json` kind chip: a fixed-width mark keeps the titles aligned and the row short; the word is on line two.
+   The icon is `aria-hidden`; the row's icon carries `[data-kind="<kind>"]`.
+3. Second line: `<kind word> · #<id>`, then the source only when `by` is neither `you` nor `owner` ("found while working", "from the
+   audit"). The Old tab keeps ". Home: …" and the "small, can go at once" chip on that line. The Filter's "Your ideas" reads
+   "Yours or unknown". The date gives way to an age pill (`Label`, `[data-age]`): `ageOf(row, state.now)` from `addedAt || touchedAt`:
+   `today` under 24 h, `<n>d` under 14 days, `<n>w` from 14 days; an invalid or future time shows no pill. Tone `amber` from 7 days
+   (owner question), else `muted`; the full date is its `title`. The idea pane's meta line reads `#id · kind · age`.
+4. Count pills: the tab counts become `Label`s (`[data-tab-count]` kept), New `accent` when above 0, the others `muted`. The tools row
+   already stays while the rows scroll (`inbox.css:5,17`); unchanged.
+5. Actions (a design choice): To do is the `primary` `Button`, the others `plain`, each with its key in a `kbd` at its right end. Same
+   as… shows `aria-pressed` while its picker is open: `Button` gains a `pressed` prop (it passes no aria state today). Off states stay.
+6. Similar stories: the `similar` list as small cards (`[data-similar="<id>"]` with `[data-why-similar]` kept, plus
+   `[data-similar-card]`): the story's kind icon, `#id`, `titleOf` title (a link to `/story/<id>`), the reason muted, and a small "Same
+   as" button, control `idea-same-card` (`POST /api/inbox/<id>/triage`, key), writing the same `duplicate` triage as key 3's picker.
+   It is off while a write for this idea is pending. The cards hide while the picker is open.
 7. Every text a row or card shows is a JSX text node (escaped); no new `dangerouslySetInnerHTML`; no first-project words; each file under
    260 lines.
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | Row: title, kind, age | 4 |
-| B | Header: pinned tools, count pills | 2 |
+| A | Row: clamp, kind, age | 4 |
+| B | Tab count pills | 1 |
 | C | Idea pane: heading, buttons, similar cards | 4 |
 | D | Words and docs | 2 |
 
-Build items. A: `titleOf` word cut (`shared/title.js`); `kindOf(row)` and `ageOf(at, now)` in `inbox/data.js`; two drawn icons
-(feature, retro) in `shared/Icon.jsx` `OWN`; the row in `inbox/List.jsx` with its CSS. B: tab pills in `List.jsx`; the sticky tools row
-in `inbox.css` (`.inbox-rows` already scrolls inside). C: the whole heading in `Detail.jsx`; `primary` To do and `kbd` hints; the
-similar cards; the `idea-same-card` row in `shared/controls.json`. D: `new-dashboard.md` value 7 note; the CHANGELOG line.
+Build items. A: `ideaKind` and `ageOf` in `inbox/data.js`; two drawn icons (feature, retro) in `shared/Icon.jsx` `OWN`; the row and the
+Filter word in `inbox/List.jsx`; the clamp in `inbox.css`. B: tab pills in `List.jsx`. C: the whole heading and meta line in
+`Detail.jsx`; `primary` To do, `kbd` hints and `Button`'s `pressed`; the similar cards; the `idea-same-card` row in
+`shared/controls.json`. D: `new-dashboard.md` value 7 note; the CHANGELOG line.
 
 ## Touches
-**Files:** `dashboard-src/inbox/List.jsx`, `Detail.jsx`, `data.js`, `inbox.css`; `dashboard-src/shared/title.js`, `Icon.jsx`,
-`controls.json`; the built `scripts/dashboard/assets/app.js` (`npm run build` in `dashboard-src/`, never edited by hand). **Callers of `titleOf`/`cutTitle`:**
-every new page (Board cards, story window, Checks) gets the word cut; `scripts/story/short.js` is the rule it matches (Part A of #965).
-**Old tests:** `test/journeys/new-inbox.test.js` (hooks `[data-idea]`, `[data-similar]`, `[data-why-similar]` kept),
-`test/journeys/new-inbox-edges.test.js`, `test/unit/dashboard-build-rules.test.js` (controls.json rows). **Lanes:** dashboard; normal route.
+**Files:** `dashboard-src/inbox/List.jsx`, `Detail.jsx`, `data.js`, `inbox.css`; `dashboard-src/shared/Icon.jsx`, `Button.jsx`
+(`pressed`), `controls.json`; the built `scripts/dashboard/assets/app.js` (`npm run build` in `dashboard-src/`, never edited by hand).
+**Old tests:** `test/journeys/new-inbox.test.js` (hooks `[data-idea]`, `[data-similar]`, `[data-why-similar]`, `[data-tab-count]`,
+`[data-inbox-filter="mine"]` kept), `test/journeys/new-inbox-edges.test.js`, `test/unit/dashboard-build-rules.test.js` (controls.json
+rows). **Lanes:** dashboard; normal route.
 
 ## Alternatives and non-goals
-Fix `by` where hooks file ideas, so the source line tells the truth: a separate fix (owner question 2), not a look change. A kind chip
-(coloured word) instead of an icon: wider rows, the story asks for icons. One line titles with a tooltip: the problem itself. A list
-virtualiser for 100+ rows: not needed, Show more stays. Non-goals: new kinds, triage rules, the Board's Inbox drawer.
+Fix `by` where hooks and scripts file ideas, so the source tells the truth: out of scope, a non-goal here. A word cut in `titleOf`: not
+needed, `short` is capped and `cutTitle` already cuts at a word. The kind chip instead of an icon: value 2. One-line titles with a
+tooltip: the problem itself. A list virtualiser: not needed, Show more stays. Non-goals: new kinds, triage rules, the Board's drawer.
 
 ## Design probe
-Uncovered: a kind added by a project's config has no icon (value 2: idea icon, its own word); titles in other scripts than Latin cut
-at a space they may lack (`cutTitle` falls back to a hard cut).
+Uncovered: a project's own kind has no icon (value 2: the idea icon, its own word); titles in scripts without spaces clamp by the
+browser, not cut by us.
 General form: one kind-to-icon map and one age rule in `data.js`; a new kind is one row.
 Wins: the list is read without opening each idea; the similar story is acted on in place.
-Cost: two drawn icons, one control row, CSS; no server or data change.
-Changeability: the map, the 7-day amber threshold (a constant beside `DAY`).
+Cost: two drawn icons, one control row, one `Button` prop, CSS; no server or data change.
+Changeability: the map, the amber threshold (a constant beside `DAY`).
 
 ## Rollout
 One PR, parts A to D in order. No config or state format change; no migration.
 
 ## Contract
 Hooks kept: every `data-` name in `new-inbox.test.js`'s header. New: `[data-kind="<kind>"]` on a row's icon, `[data-age]` on the age pill,
-`[data-tab-count]` stays on the pill, `[data-similar-card="<id>"]`, control `idea-same-card`.
+`[data-similar-card]`, class `inbox-clamp`, control `idea-same-card`, `Button`'s `pressed`.
 
 ## Test plan
-Journey inbox-look (`test/journeys/inbox-look.test.js`), the `new-board-sample` helper (a real server, the built page, temp folders with
-spaces and non-ASCII letters): a 90-character title cut at a word on two lines, its whole text in the pane heading; rows of kind
-`feature`, `fix`, `other` and a `[Retro]` title draw their icons; the age pill reads `today`, `3d`, `3w` and is `amber` from 7 days;
-a hook-filed row shows no "Your idea"; tab pills count; the tools row sits outside the scrolling `.inbox-rows` box; a row of an unknown kind (`spike`) draws the idea icon and
-its own word;
-a similar card's Same as writes one `duplicate` triage and Undo takes it back; read-only: buttons and cards off, one `[data-why]`;
-a title with `<b>` shows as text.
-Rules (`test/unit/inbox-look-rules.test.js`): `titleOf` word cut for a long `short`, for a word longer than 60; `kindOf` for each kind,
-an unknown kind and both retro titles; `ageOf` at 0, 6, 7, 13 and 14 days.
+Journey inbox-look (`test/journeys/inbox-look.test.js`), the `new-board-sample` helper (a real server, the page built by `npm run build`
+in `dashboard-src/` before the test, temp folders with spaces and non-ASCII letters); it reads hooks only:
+- a 90-character title: the row's title has class `inbox-clamp`, the pane heading holds the full text; an RTL title and a CJK title
+  with no spaces render whole;
+- rows of kind `feature`, `fix`, `other`, `list`, an empty kind and a `[Retro]` title carry `[data-kind]` per the map; the same in
+  the Old tab, with ". Home: …" and the quick-win chip kept;
+- `[data-age]` reads `today`, `3d`, `3w`, its tone `amber` from 7 days; an invalid `addedAt` has no `[data-age]`;
+- a `by: "you"` row has no source words; a `claude` row says "found while working"; Filter "Yours or unknown" and search still filter;
+- tab pills count; keys 1 to 4 still sort; Same as… has `aria-pressed="true"` with its picker open and the cards hidden;
+- a card's Same as writes one `duplicate` triage, is off while it is pending, and Undo takes it back;
+- read-only: buttons and cards off, one `[data-why]`; a title with `<b>` shows as text.
+Rules (`test/unit/inbox-look-rules.test.js`): `ideaKind` for each kind, an unknown kind, none and both retro titles; `ageOf` at
+0 h, 23 h, 6, 7, 13 and 14 days, an invalid and a future time, `touchedAt` when `addedAt` is missing.
 
 ## Critique
-(the critic's findings go here, each taken, declined with its reason, or an owner question)
+Critic at dc5f657f, 8 findings:
+- 1 taken: no `titleOf` change; the cause is the `nowrap` ellipsis (value 1, Touches, rules test).
+- 2 taken: the pinned tools row already holds; value 4 is the count pills only.
+- 3 taken: greyed buttons are the read-only state (Problem); primary and `kbd` are a design choice; `Button.jsx` gains `pressed`.
+- 4 taken: icon table with its fallback, `ideaKind`, why an icon, `ageOf` defined, `list` and `session-problems` draw the idea icon.
+- 5 taken: no source for `you`/`owner`, Filter "Yours or unknown", pane meta `#id · kind · age`; the `by` fix is a non-goal.
+- 6 taken: Old tab line kept, clamp proved by class, cards hide with the picker and keep `[data-similar]`, off while pending, no cap,
+  `idea-same-card` has the `<id>` address.
+- 7 taken: tests read hooks only; search, filter, Old tab, keys, Undo, empty kind, invalid `addedAt`, RTL and CJK added; build
+  before the test; threat model line.
+- 8 owner question: the amber threshold (7 days).
 
 ## Status
-19-12: draft, before pictures taken. Next: critic, ux-reviewer target, owner Q&A.
+19-12: draft, before pictures taken; critic's 8 findings answered (7 taken, 1 owner question). Next: ux-reviewer target, owner Q&A
+(amber threshold, retro by title match).
