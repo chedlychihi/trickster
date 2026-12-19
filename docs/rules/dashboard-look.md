@@ -61,3 +61,15 @@ Drawn in `dash-35.html`, no shared component yet (the first story that builds on
 
 Patterns: a page is bordered panels, each with a section header; long bodies scroll inside their panel; rows are one
 line with a hairline between them; green done, blue in work, amber waits on the owner, red failed or drift.
+## This dashboard: how a screen is drawn (owner 19-12)
+
+A dashboard draft never starts from a blank page. In order:
+
+1. Read `docs/rules/dashboard-look.md` (pages, panel style, components and patterns) and `docs/rules/taste.md`.
+2. Look at today's screen (before pictures). What it shows stays unless the spec or the owner drops it.
+3. Copy the `.html` of the nearest confirmed drawing in `docs/specs/pictures/` (`dash-35.html` for panels, or a later
+   confirmed one for the same page) and change it. Build only from the listed components and patterns.
+4. A chip, badge or bar shows only data that exists today, or the spec says which new data it needs.
+5. A new element is added to the component list in the same PR.
+6. Compare the drawing side by side with `dash-35.png` and today's screen before showing it to the owner.
+
