@@ -96,7 +96,7 @@
 .doc-picture img{max-width:100%}
 .doc-picture figcaption{color:var(--muted);font-size:var(--fs-6)}
 /* Now (dash-35): the stories in flight, full width at the top of the panel; past 5 rows it scrolls inside. */
-.plan-now{margin:-6px -16px 0 -44px;padding:12px 20px 6px;border-bottom:1px solid var(--line)}
+.plan-now{margin:-6px -16px 0 -44px;padding:12px 20px 6px;border-block:1px solid var(--line)}
 .fold[data-strip] .plan-now h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:var(--fs-8);color:var(--text)}
 .plan-now-table{max-height:210px;overflow:auto}
 .plan-now-row{display:grid;grid-template-columns:52px minmax(0,1fr) 267px 129px 56px;column-gap:12px;align-items:center;height:36px;border-bottom:1px solid var(--line)}
@@ -109,3 +109,6 @@
 .plan-now-row>a{color:var(--text);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plan-now-row>a:hover{color:var(--accent-ink)}
 .plan-now-row>a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.strips:has(.doc-table) .plan-now{background:var(--panel)}
+.strips:has(.doc-table) .plan-now~.plan-panel{margin-top:0}
+.plan-now .story-holder[data-tone=blue]{color:var(--stage-building-ink)}
