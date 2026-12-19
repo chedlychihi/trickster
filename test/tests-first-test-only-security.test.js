@@ -16,11 +16,11 @@ const code = { hash: "c", subject: "Build x", files: ["src/x.js"], added: ["src/
 const onBranch = (extra = {}) => feature({ branch: "fix/this", commits: [...history, testsFirst, code], ...extra });
 
 // ---------- #353 security round 1
-test("feature tests: a docs/ file with a code extension is code even with no runtime config; a test plus docs mix is refused; only first-parent commits and at least one own commit count", () => {
+test("feature tests: a docs/ file with a code extension is code even with no runtime config; a test plus docs mix passes (#756 value 5, a spec miss of its Touches); only first-parent commits and at least one own commit count", () => {
   const docs = { hash: "d", subject: "Spec", files: ["docs/specs/x.md"], added: ["docs/specs/x.md"] };
   const one = (file) => ({ hash: "g", subject: "Add", files: [file], added: [file] });
   for (const file of ["docs/conf.py", "docs/site/app.js", "docs/x.sh"]) assert.ok(checkFeatureTests(feature({ commits: [docs, one(file)] })).length, file);
-  assert.ok(checkFeatureTests(feature({ commits: [testsFirst, docs] })).length, "test files plus docs files: neither rule alone covers it");
+  assert.deepEqual(checkFeatureTests(feature({ commits: [testsFirst, docs] })), [], "test files plus docs files pass (#756 value 5)");
   assert.ok(checkFeatureTests(feature({ commits: [{ hash: "m", subject: "Merge main", files: ["docs/base.md"], merge: true, own: [] }] })).length, "a branch of syncs only has no own commit");
   assert.deepEqual(checkFeatureTests(feature({ commits: [docs, one("docs/notes.md")] })), [], "plain docs files pass");
 });
