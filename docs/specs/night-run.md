@@ -114,6 +114,7 @@ Idea 3: typed auto merge and night run pass in Away, only those rows → Spec va
 Idea 4: the start is the owner's act only → Spec value 4
 Idea 5: risky merge in a night only from the main conversation → Spec value 5
 Idea 6: a night respects work.awayMerge → Spec value 6
+Owner: agreed 19-12, values 7afbfc50, main 3518b4432
 
 ## Status
 Owner answers in (19-12, 04:25), ready for spec-ready. Rewritten 19-12 after the Q&A of 04:15 (story #1072); spec only, no code or tests.
