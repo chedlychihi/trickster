@@ -66,11 +66,13 @@ const stands = (list, sha) => list.some((one) => one.kind === "approved" && one.
 function settle(ctx, id, sha, by, opts = {}) {
   const { root, store } = ctx;
   sha = String(sha).toLowerCase();
-  const carry = by === "merge" ? opts.carry : null; // #611: only the merge gate carries an approval; the hook's and the check's are ignored
   try {
+    const AC = require("../ship/approval-carry"), story = store.read().items.find((one) => one.id === id);
+    const carry = by === "merge" ? opts.carry : AC.atHead(ctx, store, story, sha); // verify git; a hook/check supplied carry is ignored
     const refs = [String(id), refOf(id, store.clone())];
     const facts = () => gate.facts({ store }, id);
-    if (!FULL.test(sha) || !open(store.read().items.find((one) => one.id === id), facts(), refs, sha, carry)) return { skipped: true };
+    const ready = (item) => open(item, facts(), refs, sha, carry) && !AC.openChanges(facts(), refs, root, sha).length;
+    if (!FULL.test(sha) || !ready(story)) return { skipped: true };
     if (stands(facts(), sha)) return { stands: true };
     const timeout = opts.timeout || gate.budget(); // codeAt and greenAt share it
     let held = null;
@@ -83,7 +85,7 @@ function settle(ctx, id, sha, by, opts = {}) {
     let wrote = false;
     const done = store.change((list) => {
       const item = list.items.find((one) => one.id === id);
-      if (!open(item, facts(), refs, sha, carry) || stands(facts(), sha)) return { status: 200 };
+      if (!ready(item) || stands(facts(), sha)) return { status: 200 };
       const fact = held ? [] : [{ story: String(id), kind: "approved", by, ts: new Date(ctx.now).toISOString(), data: { sha, ...(carry ? { carried: carry.fact } : {}), ...(opts.agentId ? { agentId: opts.agentId } : {}) } }];
       wrote = !held;
       if (!shown) return { status: 200, list, facts: fact };

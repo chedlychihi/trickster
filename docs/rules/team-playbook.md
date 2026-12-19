@@ -55,9 +55,9 @@ rest. Owner-only workflow: the owner playbook.
 - A changed spec carries every section `doctor --audit` asks for (Touches, Rollout, Contract, Design probe); run `trickster doctor --audit` before reporting.
 - A problem is fixed at its root in the product; a red is read from its saved cause, never by re-running; never cut a background run's output.
 - Each red also fixes the plan-time step that would have caught it (card line, rule, trap, earlier check) and is logged with `trickster story retro log` the same turn.
-- An open PR's new head goes out with `trickster ship`, never `git push`. CI green first, then the reviews. A new head needs fresh
-  approvals, except a head that only merged the base cleanly with the PR's own files unchanged: the merge gate carries the
-  approval then (`approval carried from ...`; switch `approvalCarry`, spec `one-proof-per-tree.md`).
+- An open PR's new head goes out with `trickster ship`, never `git push`. CI green first, then the reviews. An approval stays
+  until its subject changes (`approval carried from ...`; switch `approvalCarry`, table in spec `path-by-risk.md`): a
+  changelog commit keeps both, a test, CSS or picture change keeps security's, any other change voids both.
 - Several ready PRs: one `trickster merge --train`. A lone one: merge, wait for CI once, merge again.
 
 ## Releases

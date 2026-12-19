@@ -1,0 +1,1 @@
+An approval now stays until what its reviewer checked changes: a changelog commit keeps the card and security approvals, a test, CSS or picture change keeps security's. The merge and the train refuse once, naming every missing reviewer, open CHANGES and red required check (#1089, part A).

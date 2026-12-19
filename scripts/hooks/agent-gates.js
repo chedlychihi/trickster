@@ -223,8 +223,12 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
   // #715: an APPROVED counts once the check at its sha is green: settle (review-settle.js) writes the approved fact, or logs it held
   // (a Done story's reviewer counts rounds and approves nothing; an open round-cap question holds every approval: both in settle)
   const approving = result?.valid ? result : null;
-  if (!approving?.valid || approving.said.verdict !== "APPROVED" || approving.said.lens || !["card-reviewer", "security-reviewer"].includes(role)) return;
-  const settled = require("./review-gate").settle({ root: ctx.root, store: ctx.store, now: ctx.now }, id, approving.data.sha, "hook", { role, agentId });
+  const passed = reviewer && approving?.said.verdict === "APPROVED" && !approving.said.lens;
+  const worked = !command && ["builder", "test-writer"].includes(role); // #1089: after a changelog commit no reviewer runs again
+  if (!passed && !worked) return;
+  const head = passed ? approving.data.sha : branchHead(ctx, id)?.head;
+  if (!head) return;
+  const settled = require("./review-gate").settle({ root: ctx.root, store: ctx.store, now: ctx.now }, id, head, "hook", { role: passed ? role : undefined, agentId });
   if (settled.written || settled.stands) {
     const line = require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id, command && String(mine?.role).replace(/^[\w.-]+:/, "") === role ? agentId : null);
     if (line) io.note(line);
