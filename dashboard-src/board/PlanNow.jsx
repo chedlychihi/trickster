@@ -29,27 +29,29 @@ export function nowRows(meta, columns, hold) {
   }).sort((a, b) => a.rank - b.rank || String(b.row.updatedAt || "").localeCompare(String(a.row.updatedAt || "")));
 }
 
-function since(iso) {
-  const gone = Date.now() - Date.parse(iso);
+/** Counted on the page's clock, which moves by the minute: a redraw alone never changes the words */
+function since(iso, clock) {
+  const gone = clock - Date.parse(iso);
   if (!Number.isFinite(gone)) return "–";
+  if (gone < 60000) return "just now";
   return gone < DAY ? span(gone) : plural(Math.floor(gone / DAY), "day");
 }
 
-function Row({ item: { row, stage, needs, runs } }) {
+function Row({ item: { row, stage, needs, runs }, clock }) {
   const holder = holderOf(stage, needs, runs);
   return <div class="plan-now-row" data-now-row={row.id}>
     <span class="plan-now-id">#{row.id} </span>
     <a href={`/story/${row.id}`} title={row.title}>{titleOf(row)}</a>
     <Pipeline steps={pipelineOf(stage, {}, needs, runs.length > 0, runs, [])} />
     <span class="story-holder" data-holder data-tone={holder.tone}>{holder.word}</span>
-    <time>{since(runs[0]?.at || row.updatedAt)}</time>
+    <time>{since(runs[0]?.at || row.updatedAt, clock)}</time>
   </div>;
 }
 
-export const PlanNow = ({ rows }) => <section class="plan-now" data-now>
+export const PlanNow = ({ rows, clock }) => <section class="plan-now" data-now>
   <Head icon="activity" title="Now" count={`${rows.length} in flight`} />
   <div class="plan-now-table">
     <div class="plan-now-row plan-now-cols"><span>Story</span><div>{NAMES.map((name) => <span key={name}>{name}</span>)}</div><span>Who has it</span><span>Time</span></div>
-    {rows.map((item) => <Row key={item.row.id} item={item} />)}
+    {rows.map((item) => <Row key={item.row.id} item={item} clock={clock} />)}
   </div>
 </section>;

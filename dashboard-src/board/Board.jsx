@@ -56,7 +56,7 @@ export function Board({ state, store, queue, seen, windowId }) {
       {state.ready && <>
         <Needs items={items} queue={queue} off={off} why={why} open={open} windowId={windowId} />
         <div class="strips">
-          <PlanStrip plan={meta.plan} now={now} />
+          <PlanStrip plan={meta.plan} now={now} clock={state.now} />
           <ChecksStrip checks={meta.checks || []} rows={state.rows} store={store} off={off} />
           <AgentsStrip agents={meta.agents || []} rows={state.rows} codex={items.filter((item) => item.need.kind === "codex").length} ready={columns.find((column) => column.id === "todo")?.rows.filter((row) => row.agreed).length} />
         </div>
