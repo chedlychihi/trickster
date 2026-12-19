@@ -21,7 +21,8 @@ test("this repo's trickster.config.json is at the newest config format, or up to
   const root = path.join(__dirname, "..");
   const config = JSON.parse(fs.readFileSync(path.join(root, "trickster.config.json"), "utf8"));
   const newest = newestOf(MIGRATIONS);
-  assert.ok(allowed(root, newest).includes(config.version), `config is at ${config.version}: run the new migration step in the same PR, or move it in the pin chore after the release`);
+  const stateOnly = config.version > newest && MIGRATIONS.some((one) => one.to === config.version); // a later state-only step: update still writes its number (#1088)
+  assert.ok(stateOnly || allowed(root, newest).includes(config.version), `config is at ${config.version}: run the new migration step in the same PR, or move it in the pin chore after the release`);
 });
 
 test("the window is closed once the pinned copy knows the newest format: one behind fails", { timeout: 20000 }, (t) => {
