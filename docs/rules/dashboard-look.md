@@ -12,9 +12,9 @@ one source; no value here repeats a token. Dark only, desktop 1440 px only. The 
   stage is a slim rail. A card holds the story number, short title, first sentence, labels, a small step bar with
   "n of m" where a story has steps, and its age; it keeps a coloured left edge. The To do column has small heads (Next
   in the plan, a track, Other).
-- Inbox: the list of ideas beside the selected one (redo: `docs/specs/inbox-look.md`).
+- Inbox: the list of ideas beside the selected one (redo: #1017).
 - Checks: `dashboard-src/checks/` (redo: #1018).
-- Story: a window over the page (redo: `docs/specs/story-window-look.md`).
+- Story: a window over the page (redo: #1020).
 
 ## States
 
