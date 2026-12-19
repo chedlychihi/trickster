@@ -48,13 +48,17 @@ function place(plan, list, ids, { config = {}, agent = true, track, overflow = f
       target = matched[0];
       if (matched.length > 1) lines.push(`Matched tracks ${trackList(matched)}; chose ${target.id} (track order)`);
     }
+    let fallback = false;
     if (!target) {
       if (!agent && !overflow) {
         if (!active.length) return; // projects without tracks keep their existing filing behavior
         error = refused(409, `Choose --track <id|name> before filing. Active tracks: ${trackList(active)}`);
         return;
       }
+      fallback = true;
       target = active.find((one) => one.id === "general");
+      // Closed stories never fill the catch-all: a merged story leaves it when room is needed.
+      if (target && target.stories.length >= T.MAX.stories) target.stories = target.stories.filter((one) => !(byId.has(one) && closed(byId.get(one))));
       if (!target && active.length < T.MAX.tracks) {
         target = { id: "general", name: "General", direction: "Stories with no other track", stories: [], retiredAt: null };
         active.push(target);
@@ -62,6 +66,8 @@ function place(plan, list, ids, { config = {}, agent = true, track, overflow = f
     }
     if (!target || target.stories.length >= T.MAX.stories) {
       if (overflow) { unfiled.push(id); return; }
+      // A full catch-all never loses a finding: the story is saved without a track.
+      if (fallback) { unfiled.push(id); lines.push(target ? `#${id} saved without a track: ${target.name} holds ${T.MAX.stories} open stories` : `#${id} saved without a track: ${T.MAX.tracks} tracks are active`); return; }
       error = refused(409, target ? `Track ${target.name} holds ${T.MAX.stories} stories: remove one first` : `${T.MAX.tracks} tracks are active: retire one first`);
       return;
     }

@@ -749,6 +749,7 @@
         "test/one-away-mode.test.js",
         "test/night-run-rules.test.js",
         "test/story-outside-writers.test.js",
+        "test/story-general-full.test.js",
         "test/slots-follow-machine.test.js",
         "test/slots-follow-machine-units.test.js",
         "test/red-evidence.test.js",
