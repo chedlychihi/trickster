@@ -59,7 +59,7 @@ export function PlanStrip({ plan, now = [], clock }) {
       <Bar segments={segmentsOf(plan.done, plan.all, left > 0)} label={`Plan: ${plan.done} of ${plan.all} steps done`} />
       <span class="said"><b>{plan.done} of {plan.all} steps done</b>{started && <span data-plan-started title={started.exact}>started {started.relative}</span>}</span>
       {plan.next ? <span class="plan-next" data-plan-next>Next: <b>{plan.next.short}</b> <StoryNumber id={plan.next.id} /></span> : <span class="when">{left > 0 ? `${left} left` : "All done"}</span>}
-      </> : <><span class="lead">No plan chosen yet</span><span class="said">{now.length} in flight</span></>}
+      </> : <><span class="lead">No plan chosen yet</span>{now.length > 0 && <span class="said">{now.length} in flight</span>}</>}
     </summary>
     <div class="fold-body">
       {now.length > 0 && <PlanNow rows={now} clock={clock} />}

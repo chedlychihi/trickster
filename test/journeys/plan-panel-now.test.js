@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { placeAll } = require("../helpers/dashboard-live");
 const { fixture, board, openPage, serve, stateOf, words, keyed, patch, add, ago, legacyMove, EVIL } = require("../helpers/new-board-sample");
-const { openPlan } = require("../helpers/new-plan-sample");
+const { openPlan, writePlan, track } = require("../helpers/new-plan-sample");
 const { fact } = require("../helpers/new-story-window");
 const { deadPid } = require("../helpers/new-api-sample");
 
@@ -164,14 +164,27 @@ test("an open Now section follows the rows live, keeps them on a lost connection
   const where = bare(t);
   const tests = make(where, "Tests story", "tests");
   placeAll(where);
-  const { page } = await opened(t, where);
+  const { dashboard, page } = await opened(t, where);
+  const { port } = dashboard.address();
   assert.equal(bar(page, tests), at(1));
   legacyMove(where.store, tests, "building");
   await page.untilAdvancing(() => bar(page, tests) === at(2), 40, "the bar to move to Build");
-  page.es[0].req.destroy();
-  await page.until(() => true);
+  await dashboard.close();
+  await page.untilAdvancing(() => page.$("[data-lost]"), 40, "the lost connection to show");
   assert.deepEqual(rowsIn(page).sort(), [3, 4, tests].sort(), "the last rows stay");
+  await serve(t, where.main, { port });
   for (const id of [3, 4, tests]) legacyMove(where.store, id, "done");
   await page.untilAdvancing(() => !page.$("[data-now]"), 40, "the Now section to go");
   assert.ok(page.$('[data-strip="plan"] summary'), "the panel stays");
+});
+
+test("a plan row with tracks, no batch and nothing in flight says no count", { timeout: 120000 }, async (t) => {
+  const where = bare(t);
+  for (const id of [3, 4]) legacyMove(where.store, id, "done");
+  writePlan(where, { tracks: [track("shop", "Shop", [])] });
+  const page = await board(t, await serve(t, where.main));
+  await page.until(() => page.$('[data-strip="plan"] summary'), 6000, "the Plan row");
+  const summary = words(page.$('[data-strip="plan"] summary'));
+  assert.match(summary, /No plan chosen yet/);
+  assert.doesNotMatch(summary, /in flight/);
 });
