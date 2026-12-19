@@ -6,70 +6,75 @@ Goal: the owner reads a title, not a number to look up.
 ## Root cause
 | Where | Today |
 |---|---|
-| rule `chat-messages` point 4 | tells the model `#12 (login form)`: number first |
+| rules `chat-messages` point 4 and `workflow-block` | tell the model `#12 (login form)`: number first |
 | titles line (`chat-titles` hook, #988) | adds titles under a reply, so bare numbers stay in the text |
-| command output, dashboard texts | built from `#id (title)` or `#id` alone in many files, no shared form |
+| command output and hook messages | about 150 files each build their own `#id` text |
 
 ## Behaviour
 ### 1. One form
 | Case | Form | Example |
 |---|---|---|
 | prose: replies, questions, recap box | title alone | Plan panel redo |
-| the reader may type the number, or two titles in the text look alike | title, then number | Plan panel redo (#1015) |
-| command output, dashboard texts | title, then number (their readers type it) | Plan panel redo (#1015) |
-| a PR | what it does, then number when needed | start page (PR 34) |
+| the reader may type the number, or two titles look alike | title, then number | Plan panel redo (#1015) |
+| command output, hook messages | title, then number | Plan panel redo (#1015) |
+| a PR | title, then the PR number | Plan panel redo (PR 519) |
 | a command to copy | unchanged | `trickster story show 1015` |
 
-- Title = the story's short title (`shortOf`). A PR takes its story's short title.
-- Never a number first, never a bare number.
+### 2. Renamed where text leaves trickster
+- One function, `renamed(text, items)` in `scripts/story/short.js`, turns a printed line into the form above.
+- Applied to: the output and errors of `trickster story` (all but `--json`), and hook messages shown to a person.
+- The printing files do not change.
+- `#12`, `#12 (login form)` and `story #12` all become the form; a line that already has it stays.
+- Unknown number or unreadable list: the line stays as it was.
+- Never renamed: code spans, commands, URLs, `--json`, stored texts, card briefs, agent job names, PR titles, commit and branch names, and lines a hook reads back (`fact:`, `Round cap:`, verdict lines).
 
-### 2. Who follows it
-| Part | Change |
-|---|---|
-| chat | rule `chat-messages` point 4 and its example; the titles line counts `title (#12)` as named |
-| command output and hook messages | one function builds the name; every place uses it |
-| dashboard | the same function's browser copy |
+### 3. Chat
+- Rules `chat-messages` and `workflow-block` give the form table. `trickster update` rewrites an installed block as today.
+- The titles line counts `title (#12)` as named only when that story's title stands right before the number.
 
 ## Use cases
 - A reply reports a merge. → Spec value 1
 - `story status` lists stories. → Spec value 2
 - A script reads `--json` output. → Spec value 3
+- A hook reads a printed job name back. → Spec value 3
 
 ## User journeys
 First and daily:
 - status and a chat reply name stories by title. → test: title-first
 Failure and recovery:
-- no title known: the number alone (`#12`), nothing fails. → test: title-first
+- no story known for a number: the line stays, nothing fails. → test: title-first
 Another person or machine:
 - each clone reads its own story list. → test: title-first
 Leaving and off:
 - knob `chatTitles` off: the titles line is off; the form stays. → test: title-first
 
 ## Spec values
-1. The rule's text gives the form table of Behaviour 1.
-2. Command output and dashboard texts show `title (#id)`; a PR shows `title (PR n)`.
-3. `--json` output, facts, the story list, commit and branch names, and copied commands do not change.
-4. A story without a title shows `#id`.
+1. The rules' text gives the form table.
+2. `story` output and hook messages show `title (#id)`; a PR shows `title (PR n)`.
+3. `--json`, stored texts, job names, lines a hook reads back and copied commands do not change.
 
 ## Touches
-rules/chat-messages.md, scripts/story/short.js (the function), scripts/hooks/chat-titles.js, the printing files under
-scripts/ and hooks/, dashboard-src/, test/
+rules/chat-messages.md, rules/workflow-block.md, skills/orchestrate/list.md, docs/specs/status-and-tracks.md, scripts/story/short.js, scripts/story/cli.js, the hook message output (bin/trickster.js), scripts/hooks/chat-titles.js, test/phase4b-docs.test.js, test/journeys/title-first.test.js, the test lane in trickster.config.json
 
-**Reuse:** `shortOf`, `cutTitle` (dashboard-src/shared).
+**Reuse:** `shortOf`, the mention pattern of `chat-titles.js`.
 
 ## Alternatives and non-goals
 | Dropped | Why |
 |---|---|
-| Rewrite replies with a hook | owner rejected rewrites in #988 |
+| Edit every printing file | about 500 lines; one rename does it |
+| Rewrite chat replies with a hook | owner rejected rewrites (#988) |
 | Always add the number in chat | owner: only when useful |
 
-Non-goals: agent reports and hand-offs between agents; old stored texts.
+Non-goals: agent reports, old stored texts, the dashboard (follow-up story with a target picture).
+
+## Threat model
+A sloppy rename could break a gate that reads text back. It defends by renaming only what is shown to a person, never stored or parsed text.
 
 ## Design probe
-Uncovered: the model may still write a number first; the titles line catches a bare one only.
-General form: one naming function for every text a person reads.
-Wins: readable messages; one place to change the form.
-Cost: many printing files; old tests asserting `#id (title)` change.
+Uncovered: the dashboard; the model may still write a number first.
+General form: one rename at the exit, not one form in every file.
+Wins: about 6 files; one place to change the form.
+Cost: one list read per printed command; old tests that assert `#id` in `story` output change.
 Changeability: the form lives in one function.
 
 ## Rollout
@@ -79,14 +84,24 @@ Next trickster version; no key, no migration.
 No new command or key.
 
 ## Test plan
-Journey title-first (`test/journeys/title-first.test.js`): status, next and a refusal show `title (#id)`; a story without a title shows `#id`; `--json` unchanged; rule text holds the table.
+Journey title-first (`test/journeys/title-first.test.js`, dashboard lane): status, next and a refusal show `title (#id)`; `title (#id)` is not doubled; `see (#12)` still gets the titles line; an unknown number stays; `--json`, a card brief, a `fact:` line and a command are unchanged; the rules hold the table.
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | the function, the rule, the titles line | 3 |
-| B | command output and hook messages | 4 |
-| C | dashboard texts | 2 |
+| A | rename function, story output, hook messages | 3 |
+| B | rules and titles line | 3 |
+
+## Critique
+| Finding | Taken |
+|---|---|
+| 1 workflow-block orders the old form | yes: Behaviour 3, Touches |
+| 2 code reads printed forms back | yes: never-renamed list, Threat model |
+| 3 150 files | yes: one rename at the exit (owner) |
+| 4 "story list does not change" unclear | yes: stored texts, not command output |
+| 5 dashboard has no target | yes: follow-up story |
+| 6 function and "named" test unsettled | yes: `renamed`, Behaviour 3 |
+| 7 journey and lane missing | yes: Test plan |
 
 ## Status
-Draft from the owner's Q&A (19-12). Next: critic.
+Critic taken; owner chose one rename at the output (19-12). Next: owner's yes to build.
