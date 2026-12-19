@@ -138,8 +138,8 @@ function requireOwner(root, { agent, args = ["switch"], refusal = REFUSED } = {}
   if (agent) throw new Error(refusal);
   return dir;
 }
-function change(root, { name, value, clear = false, agent, now = Date.now }) {
-  const dir = requireOwner(root, { agent }); // shared with clone settings; module callers are checked too
+function change(root, { name, value, clear = false, agent, now = Date.now, args = ["switch", name, clear ? "--clear" : String(value)] }) { // args: the typed words, as the hook logged them (#756)
+  const dir = requireOwner(root, { agent, args }); // shared with clone settings; module callers are checked too
   return write(root, dir, { name, value, clear, now });
 }
 
