@@ -237,3 +237,5 @@ Part 3 (story #449) built: `modes.usageCap` (default 85, 50-100, an optional key
 `expiresAt` and reason; the retro counts both.
 #701: dashboard ensure starts a missing dashboard during Away and preserves any running SHA; failures and the
 post-expiry refusal give a terminal reason line. The ensure CLI test row covers the run; no live-dashboard run.
+
+> Note (#1072, docs/specs/night-run.md): a night is a kind of Away with a longer timer (knob until, 12:00) and a weekly cap; the start asks "auto merge on?"; the typed autoMerge and nightRun words pass in Away; this spec's older text on night, 08:00 and holding every switch in Away is replaced by that spec.

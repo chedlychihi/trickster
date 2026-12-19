@@ -143,8 +143,8 @@ test("old trickster.mode values are read only while trickster.work is unset", { 
   assert.equal(get(p, "trickster.mode"), "away", "an old night is still away");
 });
 
-test("work night turns away on until modes.morning", { timeout: 120000 }, (t) => {
-  const p = owned(t, { modes: { morning: "07:30" } });
+test("work night turns away on until the night knob until (#1072; was modes.morning)", { timeout: 120000 }, (t) => {
+  const p = owned(t, { work: { profiles: { night: { until: "07:30" } } } });
   ok(p, "night");
   assert.equal(get(p, "trickster.work"), "night");
   assert.equal(get(p, "trickster.mode"), "away");

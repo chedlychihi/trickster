@@ -58,6 +58,8 @@ const trySet = (root, key, value, settings) => { try { setKey(root, key, value, 
 const endAway = (root, settings = settingsOf(root)) => {
   unset(root, "trickster.mode", settings); unset(root, "trickster.awayUntil", settings); unset(root, "trickster.awayStarted", settings);
   if (settings.read("trickster.work").trim().toLowerCase() === "night") unset(root, "trickster.work", settings); // night is away: back returns to work.default
+  unset(root, "trickster.awayCap", settings); // a night's cap and the answers bound to its end lapse with it (#1072)
+  try { require("./switches").dropUntil(root); } catch { /* an unreadable switches.json: its readers say so; an expired entry reads as the default anyway */ }
 };
 
 /** The profile name of this clone: trickster.work, else an old trickster.mode value, else work.default */
@@ -109,7 +111,7 @@ function awayEnd(root, configured, config, now, settings) {
   const until = Date.parse(rawUntil);
   if (Number.isFinite(until)) return until;
   if (configured.trim().toLowerCase() === "night" || settings.read("trickster.work").trim().toLowerCase() === "night") { // night: away until the next morning
-    const morning = nextMorning(config.modes.morning, new Date(now)).getTime();
+    const morning = nextMorning(config.work?.profiles?.night?.until || "12:00", new Date(now)).getTime(); // the night knob `until`, not modes.morning (#1072)
     setKey(root, "trickster.awayUntil", new Date(morning).toISOString(), settings);
     return morning;
   }
@@ -149,6 +151,9 @@ function awayEndsAt(root, settings = settingsOf(root)) {
   const started = Date.parse(settings.read("trickster.awayStarted"));
   return Number.isFinite(started) ? new Date(Math.min(started, Date.now()) + DAY) : null;
 }
+
+/** The night's weekly usage cap (percent) from this Away's record, else null: the orchestrator reads it, else modes.usageCap */
+const awayCap = (root, settings = settingsOf(root)) => (named(settings.read("trickster.mode")) === "Away" && Number(settings.read("trickster.awayCap"))) || null;
 
 const WHAT = { merge: "Away never merges: only you merge", approve: "Away never approves a lane: only you approve", restart: "Away never restarts your dashboard: it keeps running", switch: "Away never loosens a switch: only you do" };
 const ENDED = { merge: "merging", approve: "approving a lane", restart: "restarting the dashboard", switch: "setting a looser switch" };
@@ -201,6 +206,12 @@ function startAway(root, { until } = {}) {
   setKey(root, "trickster.mode", "away");
 }
 
+/** Changes the end and/or the weekly cap of the Away that is on; never touches its start */
+function tuneAway(root, { until, cap }) {
+  if (until) setKey(root, "trickster.awayUntil", until.toISOString());
+  if (cap) setKey(root, "trickster.awayCap", String(cap));
+}
+
 /** The command that shows what happened since `from` (an Away's start, #698 value 25); unreadable: the plain view */
 const statusCommand = (from) => (Number.isFinite(Date.parse(from)) ? `trickster story status --since ${new Date(Date.parse(from)).toISOString()}` : "trickster story status (it shows the last 24 hours)");
 
@@ -213,4 +224,4 @@ function isOwner({ config, user = "" }) {
 /** The playbook's owner file on the owner's clone, else null */
 const ownerPlaybook = ({ config, user }) => (isOwner({ config, user }) ? config.playbook.owner : null);
 
-module.exports = { checksSetting, checksOf, setChecks, settingsOf, PROFILES, profileName, profileOf, setProfile, startAway, statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };
+module.exports = { tuneAway, awayCap, checksSetting, checksOf, setChecks, settingsOf, PROFILES, profileName, profileOf, setProfile, startAway, statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };
