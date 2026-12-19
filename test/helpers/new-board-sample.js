@@ -24,7 +24,7 @@ const { openPage } = require("./new-page");
 const ago = (ms) => new Date(Date.now() - ms).toISOString();
 const keyed = () => new Map([["trickster-key", TOKEN]]); // a browser that holds the dashboard's key
 const patch = (where, id, fields) => assert.equal(where.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) } })).status, 200);
-const add = (where, fields) => where.store.change((list) => lib("story", "stories.js").addStory(list, { doneWhen: ["x"], ...fields }, { by: "you" })).item;
+const add = (where, fields, track) => where.store.change((list) => lib("story", "stories.js").addStory(list, { doneWhen: ["x"], ...fields }, { by: "you" }), { placement: { agent: false, track } }).item; // an owner filing: no tracks yet, so no General
 
 /** Two things wait (the question of 2 and the look of 5); cards: 1 and 2 in To do, 3 in Building, 5 in Your look, 6 (a long title) in To do; 4 is Done */
 function sample(t, options = {}) {

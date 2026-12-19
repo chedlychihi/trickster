@@ -22,7 +22,8 @@ function setup(t, { batch = false } = {}) {
   fs.writeFileSync(p.env.GIT_CONFIG_GLOBAL, "");
   p.ok("add", "Batch story é", "--done-when", "it works");
   if (batch) p.ok("batch", "set", "night", "2");
-  p.probe = (text = TEXT) => { p.ok("idea", text, "--from", "2", "--probe"); return p.id(text); };
+  p.track = batch ? ["--track", "general"] : []; // the batch makes the General track an owner must name
+  p.probe = (text = TEXT) => { p.ok("idea", text, "--from", "2", "--probe", ...p.track); return p.id(text); };
   return p;
 }
 
@@ -37,7 +38,7 @@ test("idea --probe: stores from and probe, sets no expiry", T, (t) => {
 
 test("idea --probe: a plain from idea still gets its 14 days and no probe flag", T, (t) => {
   const p = setup(t);
-  p.ok("idea", "A plain finding ü", "--from", "2");
+  p.ok("idea", "A plain finding ü", "--from", "2", ...p.track);
   const idea = p.byTitle("A plain finding ü");
   assert.ok(Math.abs(Date.parse(idea.expiresAt) - (Date.now() + 14 * DAY)) < DAY, String(idea.expiresAt));
   assert.notEqual(idea.probe, true);
@@ -59,7 +60,7 @@ test("idea --probe: in a batch the idea is a plain Inbox idea (#732: no hidden f
 test("idea --probe: Batch done shows it and keeps probe with no expiry, a plain from idea gets its 14 days then", T, (t) => {
   const p = setup(t, { batch: true });
   const probe = p.probe();
-  p.ok("idea", "A plain finding ü", "--from", "2");
+  p.ok("idea", "A plain finding ü", "--from", "2", ...p.track);
   p.ok("done", "2");
   p.ok("batch", "done");
   const kept = p.item(probe);
@@ -80,7 +81,7 @@ test("idea --probe: snooze and a decline keep the probe flag", T, (t) => {
 test("sweep: a 30-day-old probe idea stays in the Inbox, a plain from idea past its 14 days is declined", T, (t) => {
   const p = setup(t);
   const probe = p.probe();
-  p.ok("idea", "A plain finding ü", "--from", "2");
+  p.ok("idea", "A plain finding ü", "--from", "2", ...p.track);
   const plain = p.id("A plain finding ü");
   const old = new Date(Date.now() - 30 * DAY).toISOString();
   p.patch(probe, { addedAt: old, touchedAt: old, updatedAt: old });

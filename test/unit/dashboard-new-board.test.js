@@ -35,7 +35,7 @@ const ARRANGE = {
   },
   async "round-cap"(t) {
     const { where } = sample(t);
-    const cap = add(where, { title: "Capped thing", kind: "feature" });
+    const cap = add(where, { title: "Capped thing", kind: "feature" }, "shop");
     patch(where, cap.id, { needs: "Answer step 1: Round cap: still CHANGES after 2 fix rounds", steps: [{ id: 1, type: "question", text: `Round cap: #${cap.id} still CHANGES after 2 fix rounds. Open findings: a`, done: false, answer: null, by: "hook", at: ago(30 * 60000) }], nextStep: 2 });
     const page = await board(t, await serve(t, where.main));
     return { page, click: () => openRow(page, cap.id).querySelector('[data-control="round-cap"][data-answer="more"]').click() };

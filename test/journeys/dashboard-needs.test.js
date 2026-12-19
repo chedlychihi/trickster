@@ -15,7 +15,7 @@ const { storyProject, CLI } = require("../helpers/story-mgmt");
 
 const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
 const patch = (where, id, fields) => assert.equal(where.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) } })).status, 200);
-const add = (where, fields) => where.store.change((list) => lib("story", "stories.js").addStory(list, { doneWhen: ["x"], ...fields }, { by: "you" })).item;
+const add = (where, fields, track) => where.store.change((list) => lib("story", "stories.js").addStory(list, { doneWhen: ["x"], ...fields }, { by: "you" }), { placement: { agent: false, track } }).item; // an owner filing: no tracks yet, so no General
 const record = (where, name, body) => { fs.mkdirSync(path.join(where.dir, "checks"), { recursive: true }); fs.writeFileSync(path.join(where.dir, "checks", `${name}.json`), JSON.stringify(body)); };
 const red = (branch, story, minutes) => ({ at: ago(minutes), pid: 1, branch, sha: "e".repeat(40), story, lanes: [{ name: "unit", status: "red", seconds: 3 }] });
 const state = async (dashboard) => json(await ask(dashboard, "/api/state"));
@@ -173,7 +173,7 @@ test("an older version reads and writes a list with short and keeps the field; t
 
 test("a story whose look was asked is a look row, not a question, though the fact also sets its needs (#941)", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
-  const asked = add(where, { title: "Asked look", kind: "feature" });
+  const asked = add(where, { title: "Asked look", kind: "feature" }, "shop");
   legacyMove(where.store, asked.id, "look", { branch: "feature/a-12-asked", pr: 15 });
   patch(where, asked.id, { needs: 'your look: PR #15, then a "Look OK" step' }); // what the look-asked fact writes (story/sync.js)
   const row = rowsOf(await state(await serve(t, where.main))).find((one) => one.id === asked.id);
