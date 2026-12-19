@@ -6,15 +6,15 @@ const { part, shown, click, words, type, key, story, patch } = H;
 const served = async (t) => { const { where } = H.sample(t); return { where, dashboard: await H.serve(t, where.main) }; };
 const step = (where) => assert.equal(where.store.change((list) => H.lib("story", "stories.js").stepStory(list, "1", { add: "Keep the sum", type: "task", serves: 1 }, { by: "you" })).status, 200);
 
-test("the head has the Board's number pill, agent, kind icon and risky chip; Now has a live dot and elapsed time", { timeout: 120000 }, async (t) => {
+test("the head has the Board's number pill, agent, kind icon and risky chip; Now says who has it and since when", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   patch(where, 3, { route: { path: "risky" }, tag: "Dashboard" });
   const page = await H.windowOf(t, dashboard, 3);
   await shown(page, "[data-win-title]");
   assert.equal(words(part(page, ".story-head .pill")), "#3");
-  assert.match(words(part(page, ".story-head")), /Dashboard.*Building.*builder.*feature.*risky/);
+  for (const chip of [/Dashboard/, /Building/, /builder/, /feature/, /risky/]) assert.match(words(part(page, ".story-head")), chip);
   assert.ok(part(page, '.story-head use[href="#ico-spark"]'));
-  assert.ok(part(page, '[data-win-now] .dot'));
+  assert.match(words(part(page, '[data-win-now] [data-holder]')), /builder/);
   assert.ok(words(part(page, '[data-win-now] time')));
 });
 
@@ -66,9 +66,11 @@ test("unrecorded token totals are a dash, while a recorded zero is zero", { time
   const { where, dashboard } = await served(t);
   H.runRow(where, "builder", "one");
   const page = await H.windowOf(t, dashboard, 1);
+  await H.tab(page, "runs");
   assert.equal(words(await shown(page, '.run-total')), "– tokens written");
   H.runRow(where, "reviewer", "two", { tokens: { input: 0, output: 0 } });
   const zero = await H.windowOf(t, dashboard, 1);
+  await H.tab(zero, "runs");
   assert.equal(words(await shown(zero, '.run-total')), "0 tokens written");
 });
 
@@ -118,17 +120,17 @@ test("pictures have one viewer with arrows and thumbnails; a completed story has
   const page = await H.windowOf(t, dashboard, 5);
   await shown(page, '[data-picture] img');
   assert.equal(H.win(page).querySelectorAll('[data-picture]').length, 1);
-  assert.match(words(part(page, '[data-pictures] h3')), /1 of 2/);
+  assert.match(words(part(page, '[data-pictures] [data-head]')), /1 of 2/);
   assert.equal(words(part(page, '[data-control="look-ok"]')), "Yes, build it");
   assert.equal(words(part(page, '[data-control="look-changes"]')), "Change something");
   await click(page, '[aria-label="Next picture"]');
-  assert.match(words(part(page, '[data-pictures] h3')), /2 of 2/);
+  assert.match(words(part(page, '[data-pictures] [data-head]')), /2 of 2/);
   assert.equal(part(page, '[data-picture] img').getAttribute("alt"), "Picture 2");
   const done = await H.windowOf(t, dashboard, 4);
   await shown(done, '[data-win-title]');
   assert.equal(part(done, '[data-control="edit"]'), null);
   assert.equal(part(done, '.story-foot'), null);
-  assert.match(words(part(done, '[data-win-now]')), /What changed/);
+  assert.match(words(await shown(done, '[data-what-changed]')), /What changed/);
 });
 
 test("Edit includes the drawing's supported fields and saves them through Edit", { timeout: 120000 }, async (t) => {
@@ -152,8 +154,8 @@ test("a linked PR alone is no evidence that a closed story merged", { timeout: 1
   const { where, dashboard } = await served(t);
   patch(where, 4, { resolution: { kind: "wont-do", reason: "No longer needed", by: "you", at: H.ago(1000) } });
   const page = await H.windowOf(t, dashboard, 4);
-  assert.match(words(await shown(page, '[data-win-now]')), /No longer needed/);
-  assert.doesNotMatch(words(part(page, '[data-win-now]')), /Merged/);
+  assert.match(words(await shown(page, '[data-what-changed]')), /No longer needed/);
+  assert.doesNotMatch(words(part(page, '[data-what-changed]')), /Merged/);
 });
 
 test("Done when shows completion from its linked steps and marks a finished story's criteria", { timeout: 120000 }, async (t) => {
@@ -162,7 +164,7 @@ test("Done when shows completion from its linked steps and marks a finished stor
   patch(where, 1, { doneWhen: ["Keep the sum", "Keep tax apart"], steps: story(where, 1).steps.map((one) => ({ ...one, done: true })) });
   const page = await H.windowOf(t, dashboard, 1);
   const criteria = await shown(page, '[data-done-when]');
-  assert.match(words(criteria.querySelector('h3')), /1 of 2/);
+  assert.match(words(criteria.querySelector('[data-head]')), /1 of 2/);
   const boxes = criteria.querySelectorAll('input[type="checkbox"]');
   assert.equal(boxes.length, 2);
   assert.equal(boxes[0].checked, true);

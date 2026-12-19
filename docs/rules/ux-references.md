@@ -47,3 +47,7 @@ An entry older than 6 months is researched again when its kind is next needed.
 - high-density table and saved views (table, board, roadmap) · GitHub Projects · https://docs.github.com/en/issues/planning-and-tracking-with-projects/customizing-views-in-your-project · 2026-12-10 · switchable band layouts
 - group by a field with sums in the group header · GitHub Projects · https://docs.github.com/en/issues/planning-and-tracking-with-projects/customizing-views-in-your-project · 2026-12-10 · tracks as groups with done/total
 - roadmap with start and target dates, milestone markers, zoom · GitHub Projects · https://docs.github.com/en/issues/planning-and-tracking-with-projects/customizing-views-in-your-project/customizing-the-roadmap-layout · 2026-12-10 · plan progress and next items
+
+## Detail panel
+
+A window or side panel on one item. Its picks: `docs/rules/ux-references-detail.md`.

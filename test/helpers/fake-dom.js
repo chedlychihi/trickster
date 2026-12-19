@@ -53,6 +53,12 @@ class Node {
   before(...nodes) { if (!this.parentNode) return; /* a node with no parent: no-op, as in a browser (Svelte 5 builds new each-items at such an anchor) */ for (const n of nodes) this.parentNode.insertBefore(typeof n === "string" ? this.ownerDocument.createTextNode(n) : n, this); }
   after(...nodes) { if (!this.parentNode) return; const next = this.nextSibling; for (const n of nodes) this.parentNode.insertBefore(typeof n === "string" ? this.ownerDocument.createTextNode(n) : n, next); }
   replaceWith(...nodes) { this.before(...nodes); this.remove(); }
+  /** 2: `other` comes before this node in the document, 4: after it */
+  compareDocumentPosition(other) {
+    const path = (node) => { const out = []; for (let n = node; n.parentNode; n = n.parentNode) out.unshift(n.parentNode.kids.indexOf(n)); return out; };
+    const a = path(this), b = path(other), at = a.findIndex((index, depth) => index !== b[depth]);
+    return other === this ? 0 : (at < 0 ? b.length > a.length : b[at] > a[at]) ? 4 : 2;
+  }
   contains(node) { for (let n = node; n; n = n.parentNode) if (n === this) return true; return false; }
   hasChildNodes() { return this.kids.length > 0; }
   get textContent() { return this.nodeType === 3 || this.nodeType === 8 ? this.data : this.kids.filter((k) => k.nodeType !== 8).map((k) => k.textContent).join(""); }
