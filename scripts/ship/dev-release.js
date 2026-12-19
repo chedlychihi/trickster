@@ -216,4 +216,4 @@ function tagMerge(ctx, repo, number, version) {
   console.log(`Tagged v${version} on ${sha.slice(0, 7)}`);
 }
 
-module.exports = { publishes, settled, devHead, versionCommit, publish, tagMerge, nextVersion, versionOn };
+module.exports = { upToDate, publishes, settled, devHead, versionCommit, publish, tagMerge, nextVersion, versionOn };

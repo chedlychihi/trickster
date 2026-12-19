@@ -26,7 +26,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     const config = require("../lib/config-base").loadBaseConfig(root);
     if (!options.row) { Switches.list(root, config).forEach((line) => out(line)); return 0; }
     if (options.clear || options.value !== undefined) {
-      const { from, to, row } = Switches.change(root, { name: options.row.name, value: options.value, clear: options.clear }); // change() checks the caller itself
+      const { from, to, row } = Switches.change(root, { name: options.row.name, value: options.value, clear: options.clear, args: ["switch", ...args] }); // change() checks the caller itself
       out(Switches.switchLine(root, row.name));
       if (to !== row.default) out(`${row.stricter ? "stricter" : "looser"}: ${row.looser}. Restore with trickster switch ${row.name} --clear`);
       return 0;

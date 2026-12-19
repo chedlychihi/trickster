@@ -212,6 +212,7 @@
         "test/journeys/checked-waits-2.test.js",
         "test/journeys/story-facts-by-tool.test.js",
         "test/journeys/story-facts-by-tool-guard.test.js",
+        "test/journeys/owner-verbs.test.js",
         "test/journeys/story-facts-by-tool-calls.test.js",
         "test/story-fact-lines.test.js",
         "test/journeys/story-facts-by-check.test.js",
@@ -326,6 +327,7 @@
         "test/journeys/story-types.test.js",
         "test/journeys/story-facts-by-tool.test.js",
         "test/journeys/story-facts-by-tool-guard.test.js",
+        "test/journeys/owner-verbs.test.js",
         "test/journeys/story-facts-by-tool-calls.test.js",
         "test/story-fact-lines.test.js",
         "test/journeys/story-facts-by-check.test.js",
@@ -535,6 +537,7 @@
         "test/dev-pin-merge.test.js",
         "test/merge-train.test.js",
         "test/journeys/auto-merge-switch.test.js",
+        "test/journeys/merge-pipeline.test.js",
         "test/journeys/night-run.test.js",
 
         "test/journeys/merge-ends-repair.test.js",
@@ -573,6 +576,7 @@
         "test/dev-pin-merge.test.js",
         "test/merge-train.test.js",
         "test/journeys/auto-merge-switch.test.js",
+        "test/journeys/merge-pipeline.test.js",
         "test/journeys/night-run.test.js",
 
         "test/journeys/merge-ends-repair.test.js",

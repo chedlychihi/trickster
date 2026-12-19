@@ -63,7 +63,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     const { stateDir, trustDir } = require("../lib/main-checkout");
     const dir = stateDir(root, { config }), trust = trustDir(root);
     if (options.ci) { // #957: the owner's alone, refused before GitHub is asked anything
-      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, started, [], Infinity, true);
+      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, started, ["profile", ...args], undefined, true);
       if (agent) throw new Error("only the owner chooses which systems CI runs; an agent may only print");
       if (require("../lib/workflow-mode").currentMode(root, config) === "Away") throw new Error("Away holds this change: run it when you are back");
       Ci.change(root, config, options.ci, out);
@@ -77,7 +77,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     let result;
     if (options.name || options.clear || options.proof !== undefined || options.parallel !== undefined) {
       // Profile choices retain agent attribution regardless of how long a suspended call took to resume.
-      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, started, [], Infinity);
+      const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, started, ["profile", ...args]);
       if (agent && (options.proof !== undefined || options.parallel !== undefined || options.unset.length)) throw new Error("only the owner chooses a proof or the CI shape; an agent may not use --proof or --ci-parallel");
       result = Profile.change(trust, { ...options, set: knobValues(options), dir, table, agent, warn: err });
     }
