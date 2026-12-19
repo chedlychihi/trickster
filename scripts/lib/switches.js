@@ -38,7 +38,7 @@ const SWITCHES = [{
   name: "nightRun", type: "time", default: "off", owner: true, awayOk: true,
   reader: ["scripts/ship/auto-merge.js"],
   line: (value) => `night run: ${value === "off" ? "off" : `until ${value}`}`,
-  looser: "until that time, --auto also merges a green, approved risky PR; the work mode stays Normal",
+  looser: "until that time, --auto also merges a green, approved risky PR; the owner's phrase \"night run until <time>\" also starts a night (Away, profile night); set with the switch verb it changes no mode",
 }];
 /** Gates no row may take (the secret scan, protected branches, --no-verify and hook bypass, the pinned-copy SHA, tests first) */
 const NOT_SWITCHABLE = ["secretScan", "protectedBranches", "noVerify", "hookBypass", "pinSha", "testsFirst"];
@@ -99,7 +99,7 @@ function readState(root) {
   for (const row of SWITCHES) {
     if (!Object.hasOwn(raw, row.name)) continue;
     const entry = raw[row.name];
-    if (entry && typeof entry === "object" && valid(row, entry.value)) { if (!(Date.parse(entry.until) <= Date.now())) state.entries[row.name] = entry; } // an answer past its `until` reads as the default (#1072)
+    if (entry && typeof entry === "object" && valid(row, entry.value)) { if (entry.until === undefined || Date.parse(entry.until) > Date.now()) state.entries[row.name] = entry; } // an answer past its `until`, or with an unreadable one, reads as the default (#1072)
     else state.bad[row.name] = `${row.name} holds a wrong value`;
   }
   return state;

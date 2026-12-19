@@ -212,3 +212,16 @@ test("words: modes.md asks \"auto merge on?\" and names the flags; night is a ki
   assert.doesNotMatch(modes, /until `modes\.morning`\)/, "night ends at the knob until");
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "scripts", "hooks", "guided-collab.js"), "utf8"), /never merge while Away/i);
 });
+
+test("the night run words are true: no reply says the work mode stays Normal; an unreadable `until` reads as the default", { timeout: 240000 }, (t) => {
+  const p = chatProject(t);
+  const said = p.say("night run until 12:00").context;
+  assert.doesNotMatch(said, /stays Normal/, "a night is Away on profile night");
+  assert.match(said, /profile night/);
+  assert.doesNotMatch(lib("switches").SWITCHES.find((row) => row.name === "nightRun").looser, /stays Normal/);
+  const { get } = lib("switches");
+  for (const until of ["soon", "", null, 12]) {
+    p.seed({ autoMerge: { ...entry("on"), until } });
+    assert.equal(get(p.main, "autoMerge").value, "off", `until ${JSON.stringify(until)} reads as off`);
+  }
+});
