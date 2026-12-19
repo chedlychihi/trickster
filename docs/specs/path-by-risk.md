@@ -134,3 +134,4 @@ Owner: agreed 19-12, values e203669d, main c2a464dcf
 
 ## Status
 Agreed by the owner 19-12 ("lets go"). Next: tests first by Codex.
+Part A tests first: 65a978864829e904c52eec5eda546c588f95cb41.
