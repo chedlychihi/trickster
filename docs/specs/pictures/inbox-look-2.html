@@ -1,0 +1,85 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Inbox target</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:900px}
+body{background:#0e0e0f;color:#e4e4e6;font:13px/1.35 "Segoe UI",Inter,system-ui,sans-serif;width:1440px;overflow:hidden}
+.app{display:grid;grid-template-columns:212px 1fr;height:900px;padding:8px}
+.side{padding:14px 12px;position:relative}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;margin-bottom:22px}
+.brand i{width:10px;height:10px;border-radius:3px;background:#7c6cf0;display:block}
+.nav{display:flex;justify-content:space-between;padding:9px 10px;border-radius:8px;color:#9a9a9f}
+.nav.on{background:#1f1f21;color:#e4e4e6}.nav b{font-weight:400;color:#9a9a9f}.nav b.o{color:#f08a3c}
+.owner{position:absolute;left:22px;bottom:14px;color:#9a9a9f;font-size:12px;line-height:1.6}
+.main{border:1px solid #232325;border-radius:14px;background:#111112;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:14px;padding:0 24px;height:56px;border-bottom:1px solid #232325;flex:none}
+.top h1{font-size:16px;font-weight:600}.top .m{color:#8a8a8f}.sp{flex:1}
+.search{width:260px;border:1px solid #2c2c2f;border-radius:8px;padding:7px 12px;color:#8a8a8f;display:flex}.search u{margin-left:auto;text-decoration:none;font:11px monospace;border:1px solid #2c2c2f;border-radius:4px;padding:0 5px}
+.idea{background:#3b4fd8;color:#dfe5ff;border-radius:8px;padding:7px 14px}
+.inbox{display:grid;grid-template-columns:392px 1fr;flex:1;min-height:0}
+.list{border-right:1px solid #232325;display:flex;flex-direction:column;min-height:0}
+.tools{height:60px;padding:14px 16px 14px 24px;display:flex;gap:12px;align-items:center;flex:none;border-bottom:1px solid #232325}
+.tabs{display:flex;padding:3px;border:1px solid #2c2c2f;border-radius:10px;gap:2px}
+.tabs span{height:28px;padding:0 10px;border-radius:7px;color:#8a8a8f;display:flex;align-items:center;gap:7px}
+.tabs span.on{background:#1f1f21;color:#e4e4e6}
+.pill{font-size:12px;border-radius:4px;padding:0 6px;line-height:17px;background:#222225;color:#8a8a8f;font-variant-numeric:tabular-nums}
+.pill.ac{background:#252a5e;color:#aab4ff}
+.filter{margin-left:auto;border:1px solid #2c2c2f;border-radius:8px;height:32px;padding:0 12px;display:flex;align-items:center;background:#18181a}
+.rows{overflow:hidden;flex:1;padding:6px 12px 0 14px;position:relative}
+.rows:after{content:"";position:absolute;right:3px;top:10px;width:4px;height:150px;border-radius:2px;background:#2e2e31}
+.row{display:grid;grid-template-columns:28px 1fr auto;gap:10px;padding:9px 10px;border-radius:10px;align-items:start}
+.row.sel{background:#1f1f21}
+.ki{width:28px;height:28px;border-radius:8px;background:#18181a;border:1px solid #232325;color:#9a9a9f;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.row.sel .ki{border-color:#35353a;color:#e4e4e6}
+.rt b{font-weight:550;font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.35}
+.rt p{color:#8a8a8f;font-size:12px;margin-top:2px}
+.age{font-size:12px;border-radius:4px;padding:0 6px;line-height:17px;background:#222225;color:#9a9a9f;margin-top:2px;white-space:nowrap}
+.age.amber{background:#3a2e12;color:#e2b04a}
+.qw{font-style:normal;font-size:12px;background:#14301f;color:#5fd08a;border-radius:4px;padding:0 6px;margin-left:4px}
+.more{text-align:center;color:#8a8a8f;padding:12px;border-top:1px solid #232325;margin:8px 14px 0}
+.detail{padding:24px 28px;display:flex;flex-direction:column;gap:22px;min-width:0}
+h2{font-size:20px;font-weight:650;line-height:1.35;letter-spacing:-.01em;max-width:640px;overflow-wrap:anywhere}
+.meta{display:flex;gap:10px;align-items:center;color:#8a8a8f;font-size:12px;margin-top:8px}
+.kind{display:inline-flex;gap:6px;align-items:center;color:#c8c8cc}
+.body{font-size:14px;line-height:1.6;max-width:640px;color:#d4d4d8}
+h3{font-size:13px;font-weight:600;margin-bottom:10px}h3 span{color:#8a8a8f;font-size:12px;font-weight:400;margin-left:10px}
+.keys{display:grid;grid-template-columns:1.9fr 1fr 1fr 1fr;gap:8px}
+.btn{height:38px;border-radius:8px;border:1px solid #2c2c2f;background:#18181a;display:flex;align-items:center;gap:8px;padding:0 12px;white-space:nowrap}
+.btn small{color:#8a8a8f;font-size:12px}
+.btn kbd{margin-left:auto;font:11px monospace;border:1px solid #35353a;border-radius:4px;padding:0 5px;color:#9a9a9f}
+.btn.pr{background:#3b4fd8;border-color:#3b4fd8;color:#fff;font-weight:600}.btn.pr small{color:#cdd5ff;font-weight:400}.btn.pr kbd{color:#fff;border-color:#8c9cf0}
+.btn.off{color:#6a6a70;background:#151516;border-style:dashed}.btn.off small,.btn.off kbd{color:#55555a;border-color:#2c2c2f}
+.sim h3{margin-bottom:8px}
+.card{display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;border:1px solid #232325;background:#131314;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card .ki{margin:0}
+.card a{color:#aab4ff;font-weight:550;text-decoration:none;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.card a i{font-style:normal;color:#8a8a8f;font-weight:400;margin-right:6px}
+.card p{color:#8a8a8f;font-size:12px;margin-top:1px}
+.sb{height:32px;border:1px solid #2c2c2f;border-radius:8px;background:#18181a;padding:0 12px;display:flex;align-items:center;white-space:nowrap}
+.sb.off{color:#6a6a70;border-style:dashed;background:#151516}
+.home{display:flex;align-items:center;padding:12px;border-radius:10px;background:#131314;border:1px solid #232325}.home span{margin-left:auto;color:#8a8a8f}
+.foot{border-top:1px solid #232325;padding:10px 24px;color:#9a9a9f;font-size:12px;flex:none;display:flex;gap:8px;align-items:center}
+.why{color:#e2b04a}
+.note{position:absolute;right:30px;top:76px;color:#6a6a70;font-size:11px}
+</style></head><body><div class="app">
+<div class="side"><div class="brand"><i></i>trickster</div><div class="nav">Board <b class="o">71</b></div><div class="nav on">Inbox <b>100</b></div><div class="nav">Checks <b></b></div><div class="owner">Owner sample<br>trickster 0.1.4</div></div>
+<div class="main"><div class="top"><h1>Inbox</h1><span class="m">100 to sort</span><span class="sp"></span><div class="search">Search ideas<u>/</u></div><div class="idea">+ Idea</div></div>
+<div class="inbox"><section class="list"><div class="tools"><div class="tabs"><span>New <i class="pill ac" style="font-style:normal">100</i></span><span>Later <i class="pill" style="font-style:normal">0</i></span><span class="on">Old <i class="pill" style="font-style:normal">4</i></span></div><div class="filter">Filter</div></div>
+<div class="rows"><div class="row sel"><span class="ki" data-kind="fix"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-8 8l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 8-8z"/></svg></span>
+  <div class="rt"><b>Pasted_stack_trace_with_one_very_long_unbroken_path_that_must_wrap_at_the_pane_edge_and_not_run_out</b><p>Fix &middot; #1012 &middot; <span title="">Home Scripts and hooks quality</span> <i class="qw">small, can go at once</i></p></div>
+  <span class="age amber">3w</span></div><div class="row"><span class="ki" data-kind="spike"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 21h4"/></svg></span>
+  <div class="rt"><b>Try a virtual list for the Board when 400 stories are open</b><p>spike &middot; #0988 &middot; <span title="">Home None</span></p></div>
+  <span class="age amber">5w</span></div><div class="row"><span class="ki" data-kind="docs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h6"/></svg></span>
+  <div class="rt"><b>Rewrite the install page for a first-time reader</b><p>Docs &middot; #0950 &middot; <span title="">Home Agents and skills</span> <i class="qw">small, can go at once</i></p></div>
+  <span class="age amber">6w</span></div><div class="row"><span class="ki" data-kind="chore"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+  <div class="rt"><b>Rename the three old test helpers to the new names</b><p>Chore &middot; #0907 &middot; <span title="">Home Speed-up and Windows CI</span></p></div>
+  <span class="age amber">8w</span></div></div></section>
+<article class="detail"><div><h2>Pasted_stack_trace_with_one_very_long_unbroken_path_that_must_wrap_at_the_pane_edge_and_not_run_out</h2>
+  <div class="meta"><span class="kind"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-8 8l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 8-8z"/></svg> Fix</span><span>&middot;</span><span>#1012</span><span>&middot;</span><span>from the audit</span><span>&middot;</span><span class="age amber" style="margin:0">3w</span><span>19 Nov 2026</span></div></div>
+  <p class="body">The whole title is the heading, wrapped at the pane edge: a word longer than the pane breaks anywhere. The detail text is shown only when it says more than the title.</p>
+  <div><h3>What happens with it? <span>press 1 to 4, or J and K for the next and the last one</span></h3><div class="keys">
+  <div class="btn pr off" style="background:#232649;border-color:#2c2f60;color:#8a8fc8">To do <small style="color:#6c70a0">under Scripts and hooks quality</small><kbd style="color:#6c70a0;border-color:#3a3d70">1</kbd></div>
+  <div class="btn off">Not doing<kbd>2</kbd></div><div class="btn off">Same as&hellip;<kbd>3</kbd></div><div class="btn off">Later<kbd>4</kbd></div></div>
+  <p class="why" style="margin-top:8px;font-size:12px;color:#9a9a9f">Read-only: this browser can only look. To make changes, run: trickster dashboard --link</p></div>
+  <div class="sim"><h3>Looks like <span>2 stories</span></h3>
+  <div class="card"><span class="ki"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5l-5.3 2.9 1.2-6L3.4 9.3l6-.7z"/></svg></span><div><a><i>#0912</i>Board cards: keep a pinned story in view</a><p>same words in the title: pin, board, story</p></div><span class="sb off">Same as</span></div><div class="card"><span class="ki"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-8 8l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 8-8z"/></svg></span><div><a><i>#0862</i>Story sorting keeps the last position</a><p>same words in the title: story, sort, list</p></div><span class="sb off">Same as</span></div></div>
+  <div class="home">Add to a bigger story <span>Scripts and hooks quality &nbsp;&rsaquo;</span></div></article></div>
+<div class="foot">Read-only state, Old tab: three buttons and cards are off, one line says why. Sample data.</div></div></div></body></html>
