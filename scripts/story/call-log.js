@@ -87,6 +87,7 @@ const agentOf = (call) => (typeof call?.agent === "string" && call.agent ? call.
 /** The agent behind this CLI call (its name), or null: the main conversation, a terminal, or no log; see the header */
 function callerAgent(dir, before = Date.now(), args = [], window = WINDOW_MS, terminal = false) {
   if (terminal && process.stdin.isTTY && process.stdout.isTTY && !process.env.TRICKSTER_AGENT) return null; // #998: the owner's own terminal, read here only (the verbs pass true); a mark wins
+  if (args[0] === "switch" || args[0] === "profile") window = WINDOW_MS; // #756: an owner verb never has the endless window
   try {
     const calls = [];
     for (const line of fs.readFileSync(path.join(dir, FILE), "utf8").split("\n").filter(Boolean)) {

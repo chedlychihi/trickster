@@ -24,13 +24,12 @@ const { trustDir } = require("../../scripts/lib/main-checkout");
 
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
-const T = { timeout: 240000 };
 const FOLLOW = { FAKE_GH_FOLLOW: "1" }; // as on GitHub: a push to the PR branch moves the PR head
 const remoteOf = (p, ...args) => gitIn(p.dir, "--git-dir", p.remote, ...args).trim();
 const lines = (text) => Array.from({ length: 20 }, (_, at) => `${text} ${at + 1}`).join("\n") + "\n";
 const autoOn = (p) => seedState(trustDir(p.main), { autoMerge: entry("on") });
 
-test("3. a merge on a held lock queues the PR and returns; the running merge merges it after its own PR, in order", T, async (t) => {
+test("3. a merge on a held lock queues the PR and returns; the running merge merges it after its own PR, in order", { timeout: 240000 }, async (t) => {
   const p = train(t, [{ files: { "A/pr1.txt": "one\n", hold: "1\n" } }, {}], { template: tpls });
   const common = path.join(p.main, ".git");
   const first = p.start("merge", ["1"]);
@@ -46,7 +45,7 @@ test("3. a merge on a held lock queues the PR and returns; the running merge mer
   assert.deepEqual(order, ["1", "2"], "the queue goes in order, after the running PR");
 });
 
-test("4. a PR behind main with a clean merge is brought up to main by the merge itself, pushed, and merged at the new head", T, (t) => {
+test("4. a PR behind main with a clean merge is brought up to main by the merge itself, pushed, and merged at the new head", { timeout: 240000 }, (t) => {
   const p = hosted(t, { config: { template: tpls } });
   p.onBase("B/base.txt", "moved");
   const base = remoteOf(p, "rev-parse", "refs/heads/main");
@@ -59,28 +58,28 @@ test("4. a PR behind main with a clean merge is brought up to main by the merge 
   assert.doesNotThrow(() => remoteOf(p, "merge-base", "--is-ancestor", p.sha, head), "the PR's own commit is in it too");
 });
 
-test("4. a PR behind main with a conflict stops naming the files and the pr-shipper, and pushes nothing", T, (t) => {
+test("4. a PR behind main with a conflict stops naming the files and the pr-shipper, and pushes nothing", { timeout: 240000 }, (t) => {
   const p = hosted(t, { config: { template: tpls }, base: { "A/shared.txt": lines("line") }, files: { "A/shared.txt": lines("line").replace("line 1\n", "line 1 by the PR\n") } });
   p.onBase("A/shared.txt", lines("line").replace("line 1\n", "line 1 by main\n"));
   refused(p, p.merge(FOLLOW), /behind main with a conflict in A[\\/]shared\.txt: the pr-shipper resolves it/);
   assert.equal(remoteOf(p, "rev-parse", "refs/heads/feature/x"), p.sha, "the PR branch is as it was");
 });
 
-test("5. a branch of tests and docs files passes the tests-first gate with no Tests first commit and no hand fact", T, (t) => {
+test("5. a branch of tests and docs files passes the tests-first gate with no Tests first commit and no hand fact", { timeout: 240000 }, (t) => {
   const p = hosted(t, { config: { template: tpls }, files: { "test/cart.test.js": "// a test\n", "docs/cart.md": "# Cart\n" } });
   const added = p.run("story", ["add", "Cart é", "--kind", "feature", "--branch", "feature/x"], { env: p.env });
   assert.equal(added.status, 0, say(added));
   merged(p, p.merge());
 });
 
-test("5. a branch with a code file still needs its Tests first commit", T, (t) => {
+test("5. a branch with a code file still needs its Tests first commit", { timeout: 240000 }, (t) => {
   const p = hosted(t, { config: { template: tpls }, files: { "test/cart.test.js": "// a test\n", "src/cart.js": "module.exports = 1;\n" } });
   const added = p.run("story", ["add", "Cart é", "--kind", "feature", "--branch", "feature/x"], { env: p.env });
   assert.equal(added.status, 0, say(added));
   refused(p, p.merge(), /tests-written|Tests first/);
 });
 
-test("6. `merge --auto` merges when the merge's own Version commit moved the head; the head it certified is what merges", T, (t) => {
+test("6. `merge --auto` merges when the merge's own Version commit moved the head; the head it certified is what merges", { timeout: 240000 }, (t) => {
   const p = train(t, [{}], { dev: true, template: tpls });
   autoOn(p);
   const run = p.run("merge", ["1", "--auto"]);
@@ -89,7 +88,7 @@ test("6. `merge --auto` merges when the merge's own Version commit moved the hea
   assert.equal(p.states()[1], "MERGED");
 });
 
-test("6. `merge --auto` refuses a head someone else moved during the wait", T, (t) => {
+test("6. `merge --auto` refuses a head someone else moved during the wait", { timeout: 240000 }, (t) => {
   const p = hosted(t, { config: { template: tpls }, checks: both("pending"), on: (n, tools) => { if (n === 1) tools.moveHead(); } });
   autoOn(p);
   assert.equal(p.run("story", ["add", "Cart é", "--kind", "chore", "--branch", "feature/x"]).status, 0);
@@ -97,7 +96,7 @@ test("6. `merge --auto` refuses a head someone else moved during the wait", T, (
   refused(p, p.run("merge", ["1", "--auto"], { env: { ...p.env } }), /PR head moved during the wait; run merge again/);
 });
 
-test("7. `next` names a stale verdict: the role, the sha it approved, the head, and re-review", T, (t) => {
+test("7. `next` names a stale verdict: the role, the sha it approved, the head, and re-review", { timeout: 240000 }, (t) => {
   const p = train(t, [{}], { template: tpls });
   const head = p.heads[0];
   p.fact(1, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.base });
@@ -106,7 +105,7 @@ test("7. `next` names a stale verdict: the role, the sha it approved, the head, 
   assert.match(run.stdout, new RegExp(`security(?:-reviewer)? approved at ${p.base.slice(0, 7)}[0-9a-f]*, head ${head.slice(0, 7)}[0-9a-f]*: re-review`), run.stdout);
 });
 
-test("7. `next` says nothing of re-review when the verdict is at the head", T, (t) => {
+test("7. `next` says nothing of re-review when the verdict is at the head", { timeout: 240000 }, (t) => {
   const p = train(t, [{}], { template: tpls });
   p.fact(1, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.heads[0] });
   const run = p.run("next", ["1"]);
