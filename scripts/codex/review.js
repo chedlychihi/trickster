@@ -119,7 +119,11 @@ async function review(root, text, { env = process.env, role, out = console.log, 
         said: { verdict: answer.verdict, sha: pin.head, ...(answer.classes.length ? { classes: answer.classes } : {}) },
         findings: answer.findings, lows: answer.lows, fix: answer["design-fix"] || "", codex: { ...pin, validate } }, { out, err });
       if (status) throw new Error(`Codex ${name} verdict refused`);
-    } finally { out(`Codex ${name} review evidence: ${dir}`); }
+    } finally {
+      // Processes of a timed-out or failed run may lock the clone; the folder never outlives the run.
+      try { require("./sweep").sweep(worktree); } catch {}
+      try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch {}
+    }
   }
   return { reviewed: true };
 }

@@ -37,5 +37,5 @@ the normal gates; approval waits for a green check. Merge output names the verdi
 The answer must be exactly one JSON object with `verdict` (`APPROVED` or `CHANGES`), `findings` (file:line strings),
 `lows` (file: text strings), `classes` (short names), and `design-fix` (a file/function string or null).
 CHANGES needs findings; APPROVED has none. Empty, malformed, contradictory, failed or timed-out answers record
-nothing, as do a moved head or a disabled role. Clones and answer files stay under `codex.worktreeRoot` for inspection.
+nothing, as do a moved head or a disabled role. The review clone and answer file are removed after every run.
 Retry the command after a failure: roles already recorded at the same sha are kept and skipped.

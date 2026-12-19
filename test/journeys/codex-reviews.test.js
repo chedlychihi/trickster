@@ -26,6 +26,7 @@ function fixture(t, { roles = ROLES, risky = false, built = true } = {}) {
   p.store.record({ story: 1, kind: "codex-started", by: "codex", data: { branch: "feature/x" } });
   if (built) p.store.record({ story: 1, kind: "built", by: "codex", data: { branch: "feature/x", commit: p.head() } });
   p.facts = (kind = "verdict") => Facts.readFacts(p.store.factsFile).facts.filter((one) => one.kind === kind);
+  p.leftovers = () => { const root = path.resolve(p.main, "../reviews"); return fs.existsSync(root) ? fs.readdirSync(root).filter((x) => x.startsWith("review-")) : []; };
   p.capture = path.join(p.dir, "capture.jsonl");
   p.bin = path.join(p.dir, "fake bin");
   p.fake = (text = answer(), action = "") => {
@@ -66,11 +67,12 @@ for (const role of ROLES) test(`${role} records at a Codex-built head, read-only
   assert.equal(p.facts("agent-started").length, 0);
   const [call] = p.calls(); assert.equal(p.calls().length, 1);
   assert.equal(call.head, p.head()); assert.equal(call.base, p.git("rev-parse", "main").trim());
-  assert.notEqual(fs.realpathSync.native(call.cwd), fs.realpathSync.native(p.wt));
+  assert.match(call.cwd, /review-1-/); assert.notEqual(path.resolve(call.cwd).toLowerCase(), path.resolve(p.wt).toLowerCase()); // the folder is deleted after the run
   assert.ok(call.args.includes("read-only")); assert.ok(call.args.includes("project_doc_max_bytes=0"));
   assert.ok(call.args.includes("sandbox_workspace_write.network_access=false"));
   assert.match(call.input, new RegExp(`PINNED ${role} REVIEW`)); assert.match(call.input, /SAVED CARD FROM STATE/);
   assert.equal(p.facts("approved").length, 0, "approval waits for a check");
+  assert.deepEqual(p.leftovers(), [], "the review folder is gone after APPROVED");
 });
 
 test("no role runs the route's roles sequentially; retries skip recorded roles and recover after a failed run", { timeout: 120000 }, (t) => {
@@ -119,6 +121,7 @@ for (const text of ["", "APPROVED", "garbage", `${answer()}\n${answer()}`, `expl
 test("a failed run and a timeout record nothing, even with a valid answer file", { timeout: 120000 }, (t) => {
   const p = fixture(t); p.fake(answer(), "process.exitCode = 7;");
   assert.notEqual(p.run("--role", "card").status, 0); assert.equal(p.facts().length, 0);
+  assert.deepEqual(p.leftovers(), [], "the review folder is gone after a failed run");
   const killer = path.join(p.dir, "fake-kill.js");
   fs.writeFileSync(killer, "exports.waitMs = 1000; exports.kill = pid => { try { process.kill(pid); } catch {} return [pid]; };\n");
   p.env.TRICKSTER_TREE_KILL = killer;
@@ -127,6 +130,7 @@ test("a failed run and a timeout record nothing, even with a valid answer file",
   p.fake(answer(), "setTimeout(() => {}, 3000);");
   const done = p.run("--role", "card"); assert.notEqual(done.status, 0); assert.match(say(done), /timeout/i);
   assert.equal(p.facts().length, 0);
+  assert.deepEqual(p.leftovers(), [], "the review folder is gone after a timeout");
 });
 
 test("a head moved during the run, or a role disabled mid-run, records nothing", { timeout: 120000 }, (t) => {
