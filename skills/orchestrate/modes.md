@@ -16,7 +16,7 @@ Away: no UX round before the merge; its numbers become one story `UX round: <scr
 - **Turbo** (`turbo`): 3 builders, every slot proposed at once (still the user's pick), up to 8 stories in flight; the main conversation reads
   reports only.
 - **Away**: the user is gone, gaming or asleep. It is a switch, not a pace: the profile decides how much runs.
-  Night is a kind of Away (#1072): the same holds, profile `night`, a longer timer (`work.profiles.night.until`, default 12:00) and a weekly usage cap.
+  A night is a way into Away, a kind of Away (#1072): the same holds, profile `night`, a longer timer (`work.profiles.night.until`, default 12:00) and a weekly usage cap.
   Starting Away or a night asks two things once: "auto merge on?" and the weekly cap (default `work.profiles.night.weeklyCap`, else the day's pace line).
   Set the answers only after the owner's yes: `trickster work night [HH:MM] --auto-merge on|off --cap <pct>` (also `work --away <t> --auto-merge on|off`).
   The answers lapse with that Away or night; the owner's typed "auto merge on|off" and "night run until <time>" pass in Away and a typed "auto merge on" stays. The owner's words:
