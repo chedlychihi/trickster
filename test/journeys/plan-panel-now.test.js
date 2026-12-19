@@ -12,7 +12,7 @@ const { openPlan } = require("../helpers/new-plan-sample");
 const { fact } = require("../helpers/new-story-window");
 const { deadPid } = require("../helpers/new-api-sample");
 
-const MIN = 60000, T = { timeout: 120000 };
+const MIN = 60000;
 const NAMES = ["spec", "tests", "build", "review", "ship", "merge"];
 
 /** The fixture without its red check and its own Codex job: 3 is in Building with a builder (10 min), 4 waits to merge, 1 and 2 are in To do */
@@ -74,7 +74,7 @@ async function opened(t, where, options) {
   return { dashboard, page };
 }
 
-test("the Now section lists each story in flight once, running first, then waiting for you, then the rest, newest first", T, async (t) => {
+test("the Now section lists each story in flight once, running first, then waiting for you, then the rest, newest first", { timeout: 120000 }, async (t) => {
   const s = await sample(t);
   const { dashboard, page } = await opened(t, s.where);
   const { status } = await stateOf(dashboard);
@@ -89,7 +89,7 @@ test("the Now section lists each story in flight once, running first, then waiti
   assert.ok(page.$("[data-now]").compareDocumentPosition(page.$("[data-plan-goal]")) & 4, "Now stands above Goal");
 });
 
-test("each Now row's bars show its stage's step, coloured by who has it, and Ship is never current", T, async (t) => {
+test("each Now row's bars show its stage's step, coloured by who has it, and Ship is never current", { timeout: 120000 }, async (t) => {
   const s = await sample(t);
   const { page } = await opened(t, s.where);
   const want = { spec: [0, "grey"], tests: [1, "grey"], building: [2, "blue"], checks: [3, "grey"], look: [3, "amber"], merge: [5, "amber"],
@@ -107,7 +107,7 @@ test("each Now row's bars show its stage's step, coloured by who has it, and Shi
   });
 });
 
-test("Who has it names the running role or Codex, else 'Waits: you' or 'Nobody', and Time counts from the job or the last change", T, async (t) => {
+test("Who has it names the running role or Codex, else 'Waits: you' or 'Nobody', and Time counts from the job or the last change", { timeout: 120000 }, async (t) => {
   const s = await sample(t);
   const { page } = await opened(t, s.where);
   assert.deepEqual(holder(page, s.id.building), ["builder", "blue"], "a running agent wins over a needs answer");
@@ -120,7 +120,7 @@ test("Who has it names the running role or Codex, else 'Waits: you' or 'Nobody',
   assert.match(time(page, s.id.look), /^6 h \d+ min$/, "since the story's last change");
 });
 
-test("a Now row shows its number and short title as a link to the story, the full title on hover, markup as text", T, async (t) => {
+test("a Now row shows its number and short title as a link to the story, the full title on hover, markup as text", { timeout: 120000 }, async (t) => {
   const s = await sample(t);
   patch(s.where, s.id.tests, { title: `${EVIL} full title`, short: EVIL });
   const { page } = await opened(t, s.where);
@@ -132,14 +132,14 @@ test("a Now row shows its number and short title as a link to the story, the ful
   assert.equal(page.$("[data-now] img"), null, "a title never becomes an element");
 });
 
-test("the state read lists the Codex jobs whose runner is alive, not one with a dead runner", T, async (t) => {
+test("the state read lists the Codex jobs whose runner is alive, not one with a dead runner", { timeout: 120000 }, async (t) => {
   const s = await sample(t);
   const { codex } = await stateOf(await serve(t, s.where.main));
   assert.deepEqual(codex, [{ story: s.id.codex, since: s.since }]);
 });
 
 for (const [name, answer] of [["fails", () => { const failed = Promise.reject(new TypeError("fetch failed")); failed.catch(() => {}); return failed; }], ["is slow", () => new Promise(() => {})]]) {
-  test(`the Now rows still show when the Plan read ${name}`, T, async (t) => {
+  test(`the Now rows still show when the Plan read ${name}`, { timeout: 120000 }, async (t) => {
     const s = await sample(t);
     const { page } = await opened(t, s.where, { hold: { "/api/plan": answer() } });
     assert.deepEqual(rowsIn(page), s.rows);
@@ -147,7 +147,7 @@ for (const [name, answer] of [["fails", () => { const failed = Promise.reject(ne
   });
 }
 
-test("a project with no batch and no track but stories in flight opens a no-plan row that holds the Now section only", T, async (t) => {
+test("a project with no batch and no track but stories in flight opens a no-plan row that holds the Now section only", { timeout: 120000 }, async (t) => {
   const where = bare(t);
   const { page } = await opened(t, where);
   const summary = words(page.$('[data-strip="plan"] summary'));
@@ -160,7 +160,7 @@ test("a project with no batch and no track but stories in flight opens a no-plan
   for (const gone of ["[data-plan-goal]", ".plan-tracks", "[data-docs]"]) assert.equal(page.$(gone), null, gone);
 });
 
-test("an open Now section follows the rows live, keeps them on a lost connection and goes when nothing is in flight", T, async (t) => {
+test("an open Now section follows the rows live, keeps them on a lost connection and goes when nothing is in flight", { timeout: 120000 }, async (t) => {
   const where = bare(t);
   const tests = make(where, "Tests story", "tests");
   placeAll(where);
