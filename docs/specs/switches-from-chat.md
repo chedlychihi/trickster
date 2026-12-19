@@ -111,3 +111,5 @@ Owner: recommended answers, unattended 17-12, values 865163a9, main f3365794e
 Draft. Open questions with recommended answers in the hand-off. Build items: (1) `changeFromChat` and the `callerAgent` TTY rule, (2) the hook and
 its guards, (3) skills text and the old tests.
 Tests first: commit "Tests first: owner switches from chat (#998) (failing)" (21 failing).
+
+> Note (#1072, docs/specs/night-run.md): a night is a kind of Away with a longer timer (knob until, 12:00) and a weekly cap; the start asks "auto merge on?"; the typed autoMerge and nightRun words pass in Away; this spec's older text on night, 08:00 and holding every switch in Away is replaced by that spec.

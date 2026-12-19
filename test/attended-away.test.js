@@ -117,17 +117,18 @@ test("away: past awayUntil the mode reads as the default and the keys are unset;
   assert.equal(gitGet(p, "trickster.awayUntil"), null);
 });
 
-test("away: `night` reads as Away until modes.morning (08:00 local, the next day)", (t) => {
+test("away: `night` reads as Away until the night knob `until` (12:00 local, the next day; #1072 value 7)", (t) => {
   const p = owned(t);
   const { currentMode, setMode } = lib("workflow-mode");
   const config = lib("config").withDefaults({ version: 1, trickster: "0.0.0" });
   p.git("config", "--local", "trickster.mode", "night");
   assert.equal(currentMode(p.main, config), "Away");
+  const end = new Date(gitGet(p, "trickster.awayUntil"));
+  assert.deepEqual([end.getHours(), end.getMinutes()], [12, 0], "a hand-set night ends at the knob until, not modes.morning 08:00");
   setMode(p.main, "night");
   assert.equal(gitGet(p, "trickster.mode"), "away");
   const until = new Date(gitGet(p, "trickster.awayUntil"));
-  assert.ok(until > new Date() && until - Date.now() <= 24 * 3600e3 + 60e3, `awayUntil ${until.toISOString()} is the next 08:00`);
-  assert.deepEqual([until.getHours(), until.getMinutes()], [8, 0]);
+  assert.ok(until > new Date() && until - Date.now() <= 24 * 3600e3 + 60e3, `awayUntil ${until.toISOString()} is within the next 24 h`);
 });
 
 test("away: a whole-message back ends it (anything else keeps it, #415), restores work.default and tells what changed", { timeout: 180000 }, (t) => {

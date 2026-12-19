@@ -11,11 +11,11 @@ const after = (p, prompt) => { p.seed({}); const done = p.say(prompt); assert.eq
 
 test("the whole message is the words: any case, trimmed, one final dot or bang", { timeout: 240000 }, (t) => {
   const p = chatProject(t);
-  const cases = [["auto merge on", "autoMerge", "on"], ["Auto Merge On", "autoMerge", "on"], ["AUTO MERGE ON", "autoMerge", "on"], ["  auto merge on  ", "autoMerge", "on"],
+  const cases = [["switch localGate off", "localGate", "off"], ["switch behindOk off.", "behindOk", "off"], // before the night phrases: a night is Away and holds a looser row (#1072)
+    ["auto merge on", "autoMerge", "on"], ["Auto Merge On", "autoMerge", "on"], ["AUTO MERGE ON", "autoMerge", "on"], ["  auto merge on  ", "autoMerge", "on"],
     ["auto merge on\n", "autoMerge", "on"], ["auto merge on.", "autoMerge", "on"], ["auto merge on!", "autoMerge", "on"], ["switch autoMerge on", "autoMerge", "on"],
     ["SWITCH autoMerge ON.", "autoMerge", "on"], ["night run until 12:00", "nightRun", "12:00"], ["Night Run Until 06:30!", "nightRun", "06:30"],
-    ["night run until 00:00", "nightRun", "00:00"], ["night run until 23:59", "nightRun", "23:59"], ["switch nightRun 12:00", "nightRun", "12:00"],
-    ["switch localGate off", "localGate", "off"], ["switch behindOk off.", "behindOk", "off"]];
+    ["night run until 00:00", "nightRun", "00:00"], ["night run until 23:59", "nightRun", "23:59"], ["switch nightRun 12:00", "nightRun", "12:00"],];
   for (const [text, name, value] of cases) assert.equal(after(p, text).state?.[name]?.value, value, JSON.stringify(text));
 });
 
