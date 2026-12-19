@@ -203,4 +203,4 @@ Owner: agreed 19-12, values 55a6bb1d, main 220c13354
 
 ## Status
 19-12: draft, before pictures, critic (8 findings, at 354b124e), owner Q&A answers, security spec pass (5 changes), ux-references section
-Detail panel and the target (owner confirmed "Yes, build it" at 7465bedd) taken; draft read approved with fixes, taken. Next: spec-ready, then the tests-first commit.
+Detail panel and the target (owner confirmed "Yes, build it" at 7465bedd) taken; draft read approved with fixes, taken. Spec agreed; tests first: 23857106. Next: the build.
