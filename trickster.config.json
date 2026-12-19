@@ -1,5 +1,5 @@
 {
-  "version": 17,
+  "version": 18,
   "channel": "dev",
   "project": {
     "name": "trickster main",
@@ -252,7 +252,6 @@
         "test/journeys/brief-names-story.test.js",
         "test/journeys/batch-add-outside.test.js",
         "test/journeys/batch-start-edges.test.js",
-
         "test/journeys/drift-lines.test.js",
         "test/journeys/facts-kept.test.js",
         "test/journeys/agent-pulse.test.js",
@@ -384,7 +383,6 @@
         "test/journeys/brief-names-story.test.js",
         "test/journeys/batch-add-outside.test.js",
         "test/journeys/batch-start-edges.test.js",
-
         "test/journeys/drift-lines.test.js",
         "test/journeys/facts-kept.test.js",
         "test/journeys/agent-pulse.test.js",
@@ -537,7 +535,6 @@
         "test/journeys/auto-merge-switch.test.js",
         "test/journeys/merge-pipeline.test.js",
         "test/journeys/night-run.test.js",
-
         "test/journeys/merge-ends-repair.test.js",
         "test/journeys/merge-train.test.js",
         "test/journeys/merge-train-2.test.js",
@@ -576,7 +573,6 @@
         "test/journeys/auto-merge-switch.test.js",
         "test/journeys/merge-pipeline.test.js",
         "test/journeys/night-run.test.js",
-
         "test/journeys/merge-ends-repair.test.js",
         "test/journeys/merge-train.test.js",
         "test/journeys/merge-train-2.test.js",
