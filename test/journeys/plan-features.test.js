@@ -14,7 +14,6 @@ const { logCall } = require("../../scripts/story/call-log");
 const { MIGRATIONS } = require("../../scripts/lib/migrations");
 const { FORMAT } = require("../../scripts/lib/config");
 
-const T = { timeout: 180000 };
 
 /** features #1-#4; #1 has the parts #5 #6 #7; #8 stands alone */
 function world(t, config = {}) {
@@ -38,14 +37,14 @@ function world(t, config = {}) {
 const dated = (change) => assert.ok(Number.isFinite(Date.parse(change.at)), `dated: ${JSON.stringify(change)}`);
 const threeNamed = (text) => { for (const id of [1, 2, 3]) assert.match(text, new RegExp(`#${id}\\b`)); assert.match(text, /which/i); };
 
-test("refuses a fourth feature, naming the three and asking which one goes out", T, (t) => {
+test("refuses a fourth feature, naming the three and asking which one goes out", { timeout: 180000 }, (t) => {
   const p = world(t);
   threeNamed(p.refused(["batch", "set", "Night", "1", "2", "3", "4"], /which/i));
   p.ok("batch", "set", "Night", "1", "2", "3");
   threeNamed(p.refused(["batch", "add", "4", "--why", "owner asked é"], /which/i));
 });
 
-test("a picked feature becomes a main story outside the main-story cap; a sub-story is no feature", T, (t) => {
+test("a picked feature becomes a main story outside the main-story cap; a sub-story is no feature", { timeout: 180000 }, (t) => {
   const p = world(t, { stories: { caps: { mains: 1 } } });
   p.refused(["batch", "set", "Night", "5"], /#5\b/);
   p.ok("batch", "set", "Night", "3", "1", "2");
@@ -53,7 +52,7 @@ test("a picked feature becomes a main story outside the main-story cap; a sub-st
   assert.deepEqual([1, 2, 3].map((id) => p.item(id).level), ["main", "main", "main"]);
 });
 
-test("a part of a planned feature can start; a story outside the plan is refused", T, (t) => {
+test("a part of a planned feature can start; a story outside the plan is refused", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "set", "Night", "1", "2");
   const part = p.start(5);
@@ -63,7 +62,7 @@ test("a part of a planned feature can start; a story outside the plan is refused
   assert.match(outside.stderr, /outside the open batch.*batch add 8 --why/s);
 });
 
-test("a feature finishes when its parts are merged or dropped, and batch done keeps the plan and its changes", T, (t) => {
+test("a feature finishes when its parts are merged or dropped, and batch done keeps the plan and its changes", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "set", "Night", "1", "2");
   p.ok("batch", "remove", "2", "--why", "later é");
@@ -79,7 +78,7 @@ test("a feature finishes when its parts are merged or dropped, and batch done ke
   assert.deepEqual(changesOf(lastBatch, "removed").map((one) => [one.id, one.why]), [[2, "later é"]]);
 });
 
-test("an open plan refuses `batch set`; remove needs a why and lists the story; order only reorders", T, (t) => {
+test("an open plan refuses `batch set`; remove needs a why and lists the story; order only reorders", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "set", "Night", "1", "2", "3");
   p.refused(["batch", "set", "Other", "4"], /batch add|batch remove/);
@@ -96,7 +95,7 @@ test("an open plan refuses `batch set`; remove needs a why and lists the story; 
   p.refused(["batch", "order", "3", "1", "4"], /#4\b/);
 });
 
-test("a blocker joins a full plan and its join is kept with date and why", T, (t) => {
+test("a blocker joins a full plan and its join is kept with date and why", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "set", "Night", "1", "2", "3");
   p.ok("set", "8", "--tag", "ship-blocker");
@@ -106,7 +105,7 @@ test("a blocker joins a full plan and its join is kept with date and why", T, (t
   dated(join);
 });
 
-test("a new child of a planned feature is refused without a why and recorded with it; an Inbox find is not counted", T, (t) => {
+test("a new child of a planned feature is refused without a why and recorded with it; an Inbox find is not counted", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "set", "Night", "1", "2");
   p.ok("set", "4", "--parent", "3"); // #3 is not planned: no why
@@ -123,7 +122,7 @@ test("a new child of a planned feature is refused without a why and recorded wit
   dated(join);
 });
 
-test("an agent cannot set, remove, order or end the plan", T, (t) => {
+test("an agent cannot set, remove, order or end the plan", { timeout: 180000 }, (t) => {
   const p = world(t);
   const env = { ...process.env, ...p.env };
   delete env.TRICKSTER_AGENT;
@@ -148,7 +147,7 @@ test("an agent cannot set, remove, order or end the plan", T, (t) => {
   refused({}, "batch", "remove", "2", "--why", "sneaking");
 });
 
-test("a sweep apply batch entry never overwrites an open plan", T, (t) => {
+test("a sweep apply batch entry never overwrites an open plan", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "set", "Night", "1", "2");
   const before = JSON.stringify(p.list().batch);
@@ -158,7 +157,7 @@ test("a sweep apply batch entry never overwrites an open plan", T, (t) => {
   assert.equal(JSON.stringify(p.list().batch), before);
 });
 
-test("the format 19 step keeps an old batch of five stories as it is, and a second run changes nothing", T, (t) => {
+test("the format 19 step keeps an old batch of five stories as it is, and a second run changes nothing", { timeout: 180000 }, (t) => {
   const p = simplify(t);
   for (let at = 2; at <= 5; at += 1) p.ok("add", `Old ${at} é`);
   const list = JSON.parse(fs.readFileSync(p.listFile, "utf8"));
