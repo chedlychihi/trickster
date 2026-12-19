@@ -15,7 +15,6 @@ const { ROOT, PIN } = require("./helpers/project");
 const { chatProject } = require("./helpers/switch-chat");
 const { cli, entry } = require("./helpers/switch");
 
-const T = { timeout: 240000 };
 const DAY = 24 * 3600e3;
 const lib = (name) => require(path.join(ROOT, "scripts", "lib", name));
 const work = (p, args, env = {}) => cli(["work", ...args], p.wt, { TRICKSTER_AGENT: "", ...env });
@@ -34,7 +33,7 @@ const firstAfter = (iso, hh, mm, from = Date.now()) => {
 };
 const night = (p, ...extra) => ok(p, "night", ...extra);
 
-test("knobs: an old config without until and weeklyCap loads; until is HH:MM, weeklyCap 50-100; the night defaults carry both (value 8)", T, () => {
+test("knobs: an old config without until and weeklyCap loads; until is HH:MM, weeklyCap 50-100; the night defaults carry both (value 8)", { timeout: 240000 }, () => {
   const { validateConfig, withDefaults, FORMAT } = lib("config");
   const raw = (night) => ({ version: FORMAT, trickster: PIN, work: { profiles: { night } } });
   assert.deepEqual(validateConfig(raw({ builders: 2 })), [], "no migration, no repair: an absent key is valid");
@@ -49,7 +48,7 @@ test("knobs: an old config without until and weeklyCap loads; until is HH:MM, we
   assert.equal(withDefaults(raw({ until: "06:30" })).work.profiles.light.until, undefined, "only night carries them");
 });
 
-test("work night: Away on, profile night, ends at the first knob `until` (12:00, not modes.morning 08:00), prints the end; a typed time wins", T, (t) => {
+test("work night: Away on, profile night, ends at the first knob `until` (12:00, not modes.morning 08:00), prints the end; a typed time wins", { timeout: 240000 }, (t) => {
   const p = chatProject(t);
   assert.match(night(p), /night run: until 12:00/);
   assert.deepEqual([key(p, "trickster.mode"), key(p, "trickster.work")], ["away", "night"]);
@@ -62,7 +61,7 @@ test("work night: Away on, profile night, ends at the first knob `until` (12:00,
   firstAfter(key(own, "trickster.awayUntil"), 6, 30);
 });
 
-test("a night's end is at most 24 h away: 23:59 and a time equal to now both end within the next 24 h", T, (t) => {
+test("a night's end is at most 24 h away: 23:59 and a time equal to now both end within the next 24 h", { timeout: 240000 }, (t) => {
   const p = chatProject(t);
   const clock = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
   for (const time of ["23:59", clock(Date.now())]) {
@@ -73,7 +72,7 @@ test("a night's end is at most 24 h away: 23:59 and a time equal to now both end
   }
 });
 
-test("the start answers: --auto-merge on --cap 85 stores the answer with the Away's end, the cap with the record and the night run entry", T, (t) => {
+test("the start answers: --auto-merge on --cap 85 stores the answer with the Away's end, the cap with the record and the night run entry", { timeout: 240000 }, (t) => {
   const p = chatProject(t);
   night(p, "--auto-merge", "on", "--cap", "85");
   const end = Date.parse(key(p, "trickster.awayUntil"));
@@ -95,7 +94,7 @@ test("the start answers: --auto-merge on --cap 85 stores the answer with the Awa
   assert.equal(key(no, "trickster.awayCap"), "70");
 });
 
-test("a bad answer starts nothing: auto merge maybe, a cap under 50 or over 100 or not a number", T, (t) => {
+test("a bad answer starts nothing: auto merge maybe, a cap under 50 or over 100 or not a number", { timeout: 240000 }, (t) => {
   const control = chatProject(t);
   night(control, "--auto-merge", "on", "--cap", "85"); // the flags exist: a refusal below is of the value, not of an unknown flag
   const p = chatProject(t);
@@ -109,7 +108,7 @@ test("a bad answer starts nothing: auto merge maybe, a cap under 50 or over 100 
   p.unchanged("a refused start");
 });
 
-test("an answer past its `until` reads as the default in every reader; before it, as the answer (value 2)", T, (t) => {
+test("an answer past its `until` reads as the default in every reader; before it, as the answer (value 2)", { timeout: 240000 }, (t) => {
   const p = chatProject(t);
   const { get, switchLine } = lib("switches");
   const AM = require(path.join(ROOT, "scripts", "ship", "auto-merge"));
@@ -123,7 +122,7 @@ test("an answer past its `until` reads as the default in every reader; before it
   assert.throws(() => AM.enabled({ root: p.main }), /autoMerge is off/, "--auto");
 });
 
-test("the end of Away, by the CLI, by `back` or by its time, removes every until entry, the cap and the night profile; a typed answer stays", T, (t) => {
+test("the end of Away, by the CLI, by `back` or by its time, removes every until entry, the cap and the night profile; a typed answer stays", { timeout: 240000 }, (t) => {
   const p = chatProject(t);
   const gone = (why) => {
     assert.deepEqual([p.saved()?.autoMerge, p.saved()?.nightRun], [undefined, undefined], `${why}: entries`);
@@ -146,7 +145,7 @@ test("the end of Away, by the CLI, by `back` or by its time, removes every until
   assert.equal(typed.saved().autoMerge.value, "on", "a typed auto merge on stays until the owner types off");
 });
 
-test("typed in Away: auto merge on passes, a looser row is held, lane approval and dashboard restart stay held; restart keeps it all (value 3)", T, (t) => {
+test("typed in Away: auto merge on passes, a looser row is held, lane approval and dashboard restart stay held; restart keeps it all (value 3)", { timeout: 240000 }, (t) => {
   const p = chatProject(t);
   night(p, "--auto-merge", "off", "--cap", "85");
   assert.match(p.say("auto merge on").context, /auto merge: on/);
@@ -158,7 +157,7 @@ test("typed in Away: auto merge on passes, a looser row is held, lane approval a
   assert.equal(p.saved().autoMerge.value, "on");
 });
 
-test("the phrase \"night run until T\" starts a night, or turns plain Away into one; it asks auto merge on?", T, (t) => {
+test("the phrase \"night run until T\" starts a night, or turns plain Away into one; it asks auto merge on?", { timeout: 240000 }, (t) => {
   const p = chatProject(t);
   const said = p.say("night run until 12:00").context;
   assert.match(said, /auto merge on\?/i, "the answer holds the question");
@@ -175,7 +174,7 @@ test("the phrase \"night run until T\" starts a night, or turns plain Away into 
   assert.equal(key(agent, "trickster.mode"), null, "a subagent's message starts nothing");
 });
 
-test("an agent cannot start a night, answer its question or set a switch: by env or by the call log; nothing is written", T, (t) => {
+test("an agent cannot start a night, answer its question or set a switch: by env or by the call log; nothing is written", { timeout: 240000 }, (t) => {
   const p = chatProject(t);
   p.agentCalled(5);
   for (const [args, env] of [[["night"], { CLAUDECODE: "1" }], [["night", "--auto-merge", "on", "--cap", "85"], { CLAUDECODE: "1" }], [["night", "--auto-merge", "on"], { TRICKSTER_AGENT: "builder" }], [["--away", "3", "--auto-merge", "on"], { TRICKSTER_AGENT: "builder" }]]) {
@@ -189,14 +188,14 @@ test("an agent cannot start a night, answer its question or set a switch: by env
   p.unchanged("an agent's attempts");
 });
 
-test("work stays ask-listed on every call: no new rule is added for --auto-merge (value 4)", T, () => {
+test("work stays ask-listed on every call: no new rule is added for --auto-merge (value 4)", { timeout: 240000 }, () => {
   const { ASK } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
   const own = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude", "settings.json"), "utf8")).permissions.ask;
   for (const rule of ["Bash(trickster work:*)", "PowerShell(trickster work:*)", "Bash(node *trickster* work*)"]) assert.ok(ASK.includes(rule) && own.includes(rule), rule);
   assert.ok(![...ASK, ...own].some((rule) => /auto-merge/.test(rule)), "no flag-specific rule");
 });
 
-test("two clones are independent: a night and its answer in one leave the other alone", T, (t) => {
+test("two clones are independent: a night and its answer in one leave the other alone", { timeout: 240000 }, (t) => {
   const a = chatProject(t), b = chatProject(t);
   night(a, "--auto-merge", "on", "--cap", "85");
   assert.match(ok(b), /away: off/);

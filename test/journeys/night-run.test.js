@@ -13,7 +13,6 @@ const { templateSet, ROOT } = require("../helpers/project");
 const { cli, seedState, entry } = require("../helpers/switch");
 const { trustDir } = require("../../scripts/lib/main-checkout");
 
-const T = { timeout: 300000 };
 const RISKY = { "scripts/hooks/guard.js": "// changed\n" };
 const CONFIG = { "trickster.config.json": "{}\n" };
 const SUBAGENT = { TRICKSTER_AGENT: "builder" };
@@ -30,7 +29,7 @@ const secure = (p, n) => p.fact(n, "verdict", "security-reviewer", { role: "secu
 const holds = (p, n, run, pattern) => { assert.equal(run.status, 1, say(run)); assert.match(say(run), pattern); assert.equal(p.states()[n], "OPEN", `PR ${n} stays open`); };
 const merges = (p, n, run) => { assert.equal(run.status, 0, say(run)); assert.equal(p.states()[n], "MERGED", `PR ${n} merged`); };
 
-test("issue 533: the owner's night with auto merge on merges green approved PRs, a risky one too, from the main conversation only; config waits; the end removes the answer", T, (t) => {
+test("issue 533: the owner's night with auto merge on merges green approved PRs, a risky one too, from the main conversation only; config waits; the end removes the answer", { timeout: 300000 }, (t) => {
   const p = train(t, [{ files: RISKY }, {}, { files: CONFIG }, {}], { template: tpls });
   secure(p, 1); secure(p, 3);
   startNight(p);
@@ -42,7 +41,7 @@ test("issue 533: the owner's night with auto merge on merges green approved PRs,
   holds(p, 4, auto(p, 4), /autoMerge/); // the answer lapsed with its night
 });
 
-test("a night answered no merges nothing; the owner's typed auto merge on passes in Away, merges, and stays after the night", T, (t) => {
+test("a night answered no merges nothing; the owner's typed auto merge on passes in Away, merges, and stays after the night", { timeout: 300000 }, (t) => {
   const p = train(t, [{}, {}], { template: tpls });
   startNight(p, "off");
   holds(p, 1, auto(p, 1), /autoMerge/);
@@ -54,7 +53,7 @@ test("a night answered no merges nothing; the owner's typed auto merge on passes
   merges(p, 2, auto(p, 2)); // typed: no end, no lapse (C6 stays for what the owner typed)
 });
 
-test("a night's nightRun entry lapses with the night: after it, a risky PR waits again", T, (t) => {
+test("a night's nightRun entry lapses with the night: after it, a risky PR waits again", { timeout: 300000 }, (t) => {
   const p = train(t, [{ files: RISKY }], { template: tpls });
   secure(p, 1);
   owner(p, "switch", "autoMerge", "on");
@@ -63,7 +62,7 @@ test("a night's nightRun entry lapses with the night: after it, a risky PR waits
   holds(p, 1, auto(p, 1), /risky/i);
 });
 
-test("plain Away, not a night: with autoMerge typed on a risky PR waits and a normal one merges (today's rule stays)", T, (t) => {
+test("plain Away, not a night: with autoMerge typed on a risky PR waits and a normal one merges (today's rule stays)", { timeout: 300000 }, (t) => {
   const p = train(t, [{ files: RISKY }, {}], { template: tpls });
   secure(p, 1);
   p.git("config", "--local", "trickster.mode", "away");
@@ -73,13 +72,13 @@ test("plain Away, not a night: with autoMerge typed on a risky PR waits and a no
   merges(p, 2, auto(p, 2));
 });
 
-test("work.awayMerge none: a night's --auto and the train wait; train: --auto of one PR waits, the train merges", T, (t) => {
-  const none = train(t, [{}, {}], { work: { awayMerge: "none" } });
+test("work.awayMerge none: a night's --auto and the train wait; train: --auto of one PR waits, the train merges", { timeout: 300000 }, (t) => {
+  const none = train(t, [{}, {}], { work: { awayMerge: "none" }, template: tpls });
   startNight(none);
   holds(none, 1, auto(none, 1), /Away/);
   none.train();
   assert.deepEqual(none.states(), { 1: "OPEN", 2: "OPEN" });
-  const only = train(t, [{}, {}], { work: { awayMerge: "train" } });
+  const only = train(t, [{}, {}], { work: { awayMerge: "train" }, template: tpls });
   startNight(only);
   holds(only, 1, auto(only, 1), /Away/);
   const run = only.train();
@@ -87,7 +86,7 @@ test("work.awayMerge none: a night's --auto and the train wait; train: --auto of
   assert.deepEqual(only.states(), { 1: "MERGED", 2: "MERGED" });
 });
 
-test("a night never weakens a gate: red, unapproved and unreviewed risky PRs are not merged by --auto", T, (t) => {
+test("a night never weakens a gate: red, unapproved and unreviewed risky PRs are not merged by --auto", { timeout: 300000 }, (t) => {
   const p = train(t, [{ status: false }, { story: { approved: false } }, { files: RISKY }], { template: tpls });
   startNight(p);
   for (const n of [1, 2, 3]) { assert.notEqual(auto(p, n).status, 0, `PR ${n}`); assert.equal(p.states()[n], "OPEN", `PR ${n}`); }
