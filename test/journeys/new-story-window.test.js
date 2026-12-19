@@ -71,7 +71,8 @@ test("the window shows done-when lines, steps, notes, history and the life's poi
   assert.match(words(await shown(page, "[data-done-when]")), /x/);
   assert.match(words(await shown(page, '[data-step="1"]')), /Write the sum/);
   assert.match(words(part(page, "[data-win-notes]")), /Keep the tax apart/);
-  assert.ok(part(page, "[data-win-history]"));
+  await H.tab(page, "history");
+  assert.ok(await shown(page, "[data-win-history]"));
   assert.ok(part(page, '[data-life-point="written"]'), "written");
   assert.ok(part(page, '[data-life-point="tests"]'), "tests");
   assert.ok(!part(page, '[data-life-point="merged"]'), "what is not known is no point");
