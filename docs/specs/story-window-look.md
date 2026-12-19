@@ -63,24 +63,28 @@ Leaving and off:
    The stage decides `now`: spec→Spec, tests→Tests, building→Build, checks and look→Review, merge→Merge; inbox, todo and hold have no
    `now` step; done makes every step done. Steps before `now` are done (green); facts only add their times (`spec-agreed`,
    `tests-written`, `built`, `approved`, `pr`, `merged`), shown on hover (`title`: word and time, or "not recorded"). `now` is blue when
-   an agent or Codex job runs, amber when the story needs the owner, else grey; later steps grey. Sent back: the latest CHANGES run is
-   later than the latest `approved` fact that is not carried or forced; Review is then red.
-2. Who has it is one tag: the agent's role or "Codex" (blue), "Waits: you" (amber) when the story needs the owner, "Done" (green) on a
-   Done story, else "Nobody"; Time is since when (the running agent's or job's start, else the latest life point; a Done story the merge
+   an agent or Codex job runs, else amber when the story needs the owner, else grey (a running agent or job wins over a needs answer);
+   later steps grey. Sent back: the latest CHANGES run is later than the latest `approved` fact that is not carried or forced; Review is
+   then red. This rule wins over target 1, which draws Review grey on a sent-back story.
+2. Who has it is one tag: the agent's role or "Codex" (blue) while one runs, else "Waits: you" (amber) when the story needs the owner,
+   "Done" (green) on a Done story, else "Nobody"; Time is since when (the running agent's or job's start, else the latest life point; a Done story the merge
    time). Under the row, two lines from today's `NOW` table (`Stage.jsx`): You (bold) and Next. The card replaces the Now box.
 3. When the story needs the owner (a question, blocker, round cap, Look OK, merge or proposal: today's `NeedRow` in the window), an amber
    "Needs you" card sits pinned under the Now card on every tab (target 1): warning icon, "Needs you", the kind in muted words ("question
    from the builder"), the count on the right, then the `NeedRow` controls. At most 25% of the window high, scrolling inside past that.
+   A queued answer's status line with Undo (today's `story-box` under the head) moves into this card.
 4. The window is 720 px wide (from 560), full height on the right. Its head is one line: the `#id` chip, the short title (`data-win-title`,
-   the full title in its `title`), stage and kind chips, Edit and Close. Head, Now card, Needs you card, the read-only strip and the tab
-   row stay pinned; only the tab body scrolls. The details text shows at most 8 lines and scrolls inside its box; History scrolls inside a
+   the full title in its `title`), stage and kind chips, and today's tag, agent and risky chips when set, then Edit and Close. Head, Now
+   card, Needs you card, the read-only strip and the tab row stay pinned at the top, the Add and Move to footer at the bottom; only the
+   tab body scrolls. The details text shows at most 8 lines and scrolls inside its box; History scrolls inside a
    box of at most 60% of the window height. "Life of the story" keeps today's display in tab Story below the details (points, times, the
    detail line); at 720 px its 7 points at most fit, and the window never scrolls sideways.
 5. Tabs (shared `Tabs`, arrow keys): Story, Documents, Runs, History. Story has no count; the others a count pill (`Label`, 0 shown
    muted). Story opens by default; a save from Add or Edit opens tab Story, where it shows. Story holds, in order: on a Done story the
    green "What changed" card (target 3: check icon, "What changed", the count, one row per change: the resolution reason or the merged
-   PR's title with a green "Merged" pill), then Details, Life, the start prompt, Codex, pictures, Done when, Steps and Notes. Done when
-   and Steps rows show a tick when done, an empty circle when not: no other state, no badge. An empty tab says one line: "No runs yet",
+   PR's title with a green "Merged" pill), then Details, Life, the start prompt, Codex, pictures, Done when, Steps, the "Last check" fold
+   (kept as today) and Notes. Done when and Steps rows show a tick when done, an empty circle when not: no other state, no badge (the
+   target's "Done" badges are dropped too). An empty tab says one line: "No runs yet",
    "No history yet", "No spec yet".
 6. Documents (target 2): a `Head` "Documents" with its count, rows Spec (the path from the story's latest `critiqued` or `spec-agreed`
    fact, only when `SPEC_FILE` matches), Branch, PR as `docs.pr = { number, url | null }` built by the server (url only when the number
@@ -128,9 +132,10 @@ empty lines; a save opens tab Story. D: `approved` in `story-life.js` `FACTS`; `
 ## Alternatives and non-goals
 Replace Life with the pipeline: the owner keeps both (19-12). Tabs for every section (Steps, Notes…): the Story tab would lose what the
 owner acts on. Facts decide `now`: a project that skips a fact would show the wrong step; the stage decides. The spec's markdown as HTML:
-a renderer and an injection surface, not asked. A remembered tab per story: not asked. A "Building" or "Waiting" badge on Done when and
-Steps rows, and chips (a version, a story id) on Steps, as the target draws them: no data says which line is being built, so a row is done
-or not done only. Non-goals: new stages, a width setting (720 px fixed, narrower screens as today), what any control writes, the Board's
+a renderer and an injection surface, not asked. A remembered tab per story: not asked. The "Done", "Building" and "Waiting" badges on Done
+when and Steps rows, and chips (a version, a story id) on Steps, as the target draws them: no data says which line is being built, so a
+row is done or not done only. Kept as today, though the target does not draw them: the "Last check" fold (tab Story), the tag, agent and
+risky head chips, the queued-answer status with Undo (in the Needs you card), the pinned Add and Move to footer. Non-goals: new stages, a width setting (720 px fixed, narrower screens as today), what any control writes, the Board's
 own Now strip.
 
 ## Design probe
@@ -154,12 +159,12 @@ Hooks kept: as in Touches. New: `[data-pipeline]`, `[data-step="<name>"][data-st
 Journey story-window-look (`test/journeys/story-window-look.test.js`), the `new-story-window` helper (a real server, the built page, temp
 folders with spaces and non-ASCII letters): the window is 720 px wide; a Building story with `spec-agreed` and `tests-written` facts:
 Spec and Tests done with their times in `title`, Build now (blue and the agent's role in Who has it with a running agent; amber and
-"Waits: you" with a needs answer), Time since the agent's start, You and Next lines; a Checks story with no facts: three green "not
+"Waits: you" with a needs answer; blue and the role when both), Time since the agent's start, You and Next lines; a Checks story with no facts: three green "not
 recorded", Review now; a CHANGES run after a non-carried `approved` marks Review red, a carried approval does not count; a Done story:
 all green, "Done" and the merge time, the What changed card first in tab Story with the PR's "Merged" pill; a question answered from tab
 History (the pinned Needs you card), the card at most 25% of the window high with a long question; head, Now card and tabs stay in place
 while a 40-line details text scrolls inside; a 7-point story shows Life as today with no sideways scroll (`scrollWidth <= clientWidth`);
-Done when and Steps rows have a tick or an empty circle and no badge; tab Story has no count, the others a pill (0 muted); Documents:
+Done when and Steps rows have a tick or an empty circle and no badge; the Last check fold, the risky chip and a queued answer with Undo still show; tab Story has no count, the others a pill (0 muted); Documents:
 path, spec text, branch, PR link, card command; a spec only on a branch: path and "Not in this checkout yet"; no git remote: `#<n>` text;
 PR values `javascript:alert(1)` and `1/../../x` never become a link; empty tabs say their line; arrow keys move between tabs; a save from
 Add note opens tab Story; read-only: one pinned `[data-why]`; 200 facts give at most 50 rows, a fact matching a log entry once; a title,
@@ -190,8 +195,11 @@ Security spec pass (19-12), all taken:
 Target (owner confirmed 19-12, 7465bedd), taken: 720 px window → value 4; one Now card with pipeline, Who has it, Time, You and Next,
 step times on hover → values 1-2; amber Needs you card capped at 25% → value 3; no count on tab Story, the green What changed card on a
 Done story → value 5; Life with today's display → value 4; the header shape on every card → value 8. Declined from the drawing: the
-Building and Waiting badges on Done when and Steps rows and the chips on Steps (no data) → Alternatives and non-goals.
+Done, Building and Waiting badges on Done when and Steps rows and the chips on Steps (no data) → Alternatives and non-goals.
+Draft read: ux-reviewer 19-12 at 6242e0ad, APPROVED with fixes, taken: a running agent or job wins the Build bar and Who has it, else
+amber → values 1-2; sent back marks Review red though target 1 draws it grey → value 1; the keep-list (Last check fold, tag, agent and
+risky chips, queued-answer status with Undo, pinned footer) → values 3-5, Alternatives and non-goals.
 
 ## Status
 19-12: draft, before pictures, critic (8 findings, at 354b124e), owner Q&A answers, security spec pass (5 changes), ux-references section
-Detail panel and the target (owner confirmed "Yes, build it" at 7465bedd) taken. Next: spec-ready, then the tests-first commit.
+Detail panel and the target (owner confirmed "Yes, build it" at 7465bedd) taken; draft read approved with fixes, taken. Next: spec-ready, then the tests-first commit.
