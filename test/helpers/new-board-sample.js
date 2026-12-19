@@ -24,16 +24,17 @@ const { openPage } = require("./new-page");
 const ago = (ms) => new Date(Date.now() - ms).toISOString();
 const keyed = () => new Map([["trickster-key", TOKEN]]); // a browser that holds the dashboard's key
 const patch = (where, id, fields) => assert.equal(where.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) } })).status, 200);
-const add = (where, fields, track) => where.store.change((list) => lib("story", "stories.js").addStory(list, { doneWhen: ["x"], ...fields }, { by: "you" }), { placement: { agent: false, track } }).item; // an owner filing: no tracks yet, so no General
+// `track`: an owner filing into that track; `unplaced`: an owner filing while no track is active. Neither: an agent filing (General)
+const add = (where, fields, track, unplaced) => where.store.change((list) => lib("story", "stories.js").addStory(list, { doneWhen: ["x"], ...fields }, { by: "you" }), track || unplaced ? { placement: { agent: false, track } } : {}).item;
 
 /** Two things wait (the question of 2 and the look of 5); cards: 1 and 2 in To do, 3 in Building, 5 in Your look, 6 (a long title) in To do; 4 is Done */
 function sample(t, options = {}) {
   const where = fixture(t, options);
   fs.rmSync(path.join(where.dir, "checks"), { recursive: true, force: true }); // no red check row
   legacyMove(where.store, 4, "done");
-  const look = add(where, { title: "Look thing", kind: "feature" });
+  const look = add(where, { title: "Look thing", kind: "feature" }, undefined, true);
   legacyMove(where.store, look.id, "look", { branch: "feature/a-5-look", pr: 13 });
-  const long = add(where, { title: "A very long technical name for a story that goes on and on and on past sixty characters", kind: "chore" });
+  const long = add(where, { title: "A very long technical name for a story that goes on and on and on past sixty characters", kind: "chore" }, undefined, true);
   patch(where, 1, { short: "Cart", details: "The cart shows its total. Then more words that do not show." });
   if (options.placed !== false) placeAll(where); // placed: false keeps the plain plan of the plan-strip tests
   return { where, ids: { question: 2, look: look.id, long: long.id } };

@@ -10,7 +10,7 @@ const GOAL = "Safer guards and clearer docs <img src=x onerror=alert(1)>";
 const LONG = "A very long technical name for a story that goes on and on and on past sixty characters";
 const DAY = 86400000;
 
-const change = (where, apply) => assert.equal(where.store.change((list) => ({ status: 200, list: apply(list) })).status, 200);
+const change = (where, apply) => assert.equal(where.store.change((list) => ({ status: 200, list: apply(list) }), { placement: { agent: false } }).status, 200); // bulk owner filings while no track is active: no General, which holds 60
 const writePlan = (where, plan) => fs.writeFileSync(path.join(where.dir, "plan.json"), JSON.stringify({ version: 1, tracks: [], needs: [], ...plan }));
 const track = (id, name, stories) => ({ id, name, direction: `Why ${name}`, stories, retiredAt: null });
 
