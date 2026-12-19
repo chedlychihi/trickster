@@ -113,6 +113,18 @@ Journey review-once (`test/journeys/review-once.test.js`, fake gh): one refusal 
 | hand-resolved merge of the base | nothing stays |
 | `codexReviews` with `isolation` | repaired |
 
+Part B, spec-pass findings:
+
+| Id | Must be tested |
+|---|---|
+| A1 | a security APPROVED at a commit already in the base never carries |
+| A2-A4 | an old isolation CHANGES is answered only by a security APPROVED recorded after it at the head, or the owner's forced accept; not by a descendant, carry, lens role, date cut-off or later isolation APPROVED |
+| A5-A7 | risky roles are security (plus card); isolation gate tests move to security; old isolation facts still read, the repair never rewrites facts |
+| U1-U3 | the security-reviewer text takes all six isolation checks; Codex reads that same file |
+| F1 | a running isolation-reviewer's CHANGES is still recorded after the update |
+| F2 | `isolation` in `codexReviews` is dropped at config read |
+| F3 | `isolation` in clone settings is dropped at read and repaired by the update step |
+
 One week after release: repeat runs after approval, against 469 of 1431.
 
 ## Critique
