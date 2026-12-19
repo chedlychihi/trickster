@@ -4,7 +4,6 @@ import { time } from "./Runs.jsx";
 import { kindOf } from "../shared/kinds";
 import { Head } from "./Head.jsx";
 import { Label } from "../shared/Label.jsx";
-import { Icon } from "../shared/Icon.jsx";
 
 const LIFE = {
   written: ["Written", "muted", "M4 16l1-4 8-8 3 3-8 8z"], agreed: ["Agreed", "accent", "M5 10.5l3.5 3.5 6.5-7"],
@@ -29,7 +28,7 @@ export function Life({ life = {}, data }) {
 export function WhatChanged({ row, data }) {
   const pr = data.resolution?.kind === "done" ? data.resolution.pr || (data.life?.merged ? row.link?.pr : null) : null;
   return <section class="story-card story-changed" data-what-changed><Head icon="done" boxed="green" title="What changed" action={<b class="story-changed-count">1</b>} />
-    <div class="story-change"><Icon name="done" size={16} />{pr && <b>PR #{pr}</b>}<span>{data.resolution?.reason || data.title || "The story is finished"}</span>{pr && <Label tone="green">Merged</Label>}</div>
+    <div class="story-change"><i aria-hidden="true">✓</i>{pr && <b>PR #{pr}</b>}<span>{data.resolution?.reason || data.title || "The story is finished"}</span>{pr && <Label tone="green">Merged</Label>}</div>
   </section>;
 }
 export function Contents({ row, data, checks, off, send }) {
