@@ -11,7 +11,7 @@ const DEFAULTS = {
     night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never", uxFindings: { big: 10, small: 5 } },
   },
 };
-for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, { builderCheckOn: "pc" });
+for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, { builderCheckOn: "pc", codexReviews: [] });
 // #910, #906: `docs: { growth, sizes, fold }` (sizes in KB); read through docsOf, so no profile table changes
 const DOC_SIZES = { spec: 15, rule: 6, skill: 6, agent: 6, doc: 15 };
 const DOC_KINDS = Object.keys(DOC_SIZES);
@@ -35,6 +35,7 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
     fold: { type: "enum", values: ["on", "ask", "off"] }, // #906
     sizes: { type: "object", required: [], keys: Object.fromEntries(DOC_KINDS.map((kind) => [kind, { type: "integer", min: 1, max: 1000 }])) } } },
   codexNever: { type: "array", items: { type: "enum", values: ["screen", "prompts", "risky"] } }, codexPromptPaths: { type: "array", items: { type: "string" } }, // #889
+  codexReviews: { type: "array", items: { type: "enum", values: ["card", "security", "isolation"] } }, // #1025: local, off by default
   handoffDir: { type: "string", test: (value) => require("../story/handoff-folder").validFolder(value), says: "must be a relative path inside the repository" },
 } }; // #863, #873
 const SCHEMA = { type: "object", required: [], keys: {

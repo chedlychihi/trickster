@@ -19,6 +19,8 @@ const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "Powe
   // work (#813): the verb asks on every call, as profile does; a subagent's change is refused by the command and fact-guard
   "Bash(trickster work:*)", "Bash(trickster.cmd work:*)", "PowerShell(trickster work:*)", "PowerShell(trickster.cmd work:*)",
   "Bash(node *trickster* work*)", "PowerShell(node *trickster* work*)",
+  // first-push (#697): the owner's Allow tap is the proof of the one push of a new project's base
+  ...["Bash", "PowerShell"].flatMap((shell) => [`${shell}(trickster first-push:*)`, `${shell}(trickster.cmd first-push:*)`, `${shell}(node *trickster* first-push*)`]),
   "Bash(*trickster* hook lane-ok*)", "PowerShell(*trickster* hook lane-ok*)", // #972: a hand-run lane approval hook asks
   ...SWITCH_ASK]; // switch (#749): the same, from the one list the repair also uses
 // An agent never writes approvals or profile choices itself (file tools; git-flags guards shell write targets).

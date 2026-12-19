@@ -16,7 +16,7 @@ const USAGE = `trickster ${VERSION}
                                       --statusline [--replace] shows the running agents in Claude Code's status line;
                                       --rtk installs rtk and its hook in your home folder (on your yes), --remove-rtk undoes it
   tools                               the suggested tools: ✅ found, ❌ missing with its install command (you run it)
-  approve <lane> | --all              record the owner's approval of one lane's command or every lane in this clone
+  approve <lane> | --all            record the owner's approval of one lane's command or every lane in this clone
   lanes --unapproved                  show the unapproved lane commands (main conversation); the owner's chat reply "approve lanes" approves them
   check [--light | --all | --lane <name>] [--no-post] [--story <id>]  gates, touched lanes and a UI story's screenshots;
                                       --all is the release run (every lane, no cache with releaseRunsAll)
@@ -97,7 +97,6 @@ function hook(name) {
   if (ran.output?.[3]?.length) process.stderr.write(ran.output[3]);
   return ran.status ?? 1;
 }
-
 /** This clone's state, one line each; exit 1 when a hook would refuse commits */
 function doctor() {
   const { inspect, fixLine } = require("../hooks/pinned.js");
@@ -215,6 +214,7 @@ function main(argv) {
   if (command === "changelog") return require("../scripts/story/changelog").main(rest);
   if (command === "references") return require("../scripts/references/cli").main(rest);
   if (command === "switch") return require("../scripts/switch/cli").main(rest);
+  if (command === "first-push") return require("../scripts/install/first-push").main(rest);
   if (command === "profile") return require("../scripts/profile/cli").main(rest);
   if (command === "work") return require("../scripts/work/cli").main(rest);
   if (command === "codex") return require("../scripts/codex/cli").main(rest);
