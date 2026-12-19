@@ -36,7 +36,9 @@
       "Edit(**/trickster/approvals.json)",
       "Edit(**/trickster/profile.json)",
       "Edit(**/trickster/switches.json)",
-      "Edit(**/trickster/lanes-shown.json)"
+      "Edit(**/trickster/lanes-shown.json)",
+      "Edit(.git/trickster/settings.json)",
+      "Edit(**/trickster/settings.json)"
     ],
     "ask": [
       "Bash(trickster approve:*)",
@@ -78,7 +80,19 @@
       "Bash(node *trickster* first-push*)",
       "PowerShell(trickster first-push:*)",
       "PowerShell(trickster.cmd first-push:*)",
-      "PowerShell(node *trickster* first-push*)"
+      "PowerShell(node *trickster* first-push*)",
+      "Bash(trickster set:*)",
+      "Bash(trickster.cmd set:*)",
+      "Bash(node *trickster* set*)",
+      "Bash(trickster unset:*)",
+      "Bash(trickster.cmd unset:*)",
+      "Bash(node *trickster* unset*)",
+      "PowerShell(trickster set:*)",
+      "PowerShell(trickster.cmd set:*)",
+      "PowerShell(node *trickster* set*)",
+      "PowerShell(trickster unset:*)",
+      "PowerShell(trickster.cmd unset:*)",
+      "PowerShell(node *trickster* unset*)"
     ],
     "allow": [
       "Bash(rtk grep *)",

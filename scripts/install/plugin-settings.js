@@ -22,11 +22,10 @@ const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "Powe
   // first-push (#697): the owner's Allow tap is the proof of the one push of a new project's base
   ...["Bash", "PowerShell"].flatMap((shell) => [`${shell}(trickster first-push:*)`, `${shell}(trickster.cmd first-push:*)`, `${shell}(node *trickster* first-push*)`]),
   "Bash(*trickster* hook lane-ok*)", "PowerShell(*trickster* hook lane-ok*)", // #972: a hand-run lane approval hook asks
-  ...["Bash", "PowerShell"].flatMap((shell) => ["set", "unset"].flatMap((verb) => [`${shell}(trickster ${verb}:*)`, `${shell}(trickster.cmd ${verb}:*)`, `${shell}(node *trickster* ${verb}*)`])),
   ...SWITCH_ASK]; // switch (#749): the same, from the one list the repair also uses
 // An agent never writes approvals or profile choices itself (file tools; git-flags guards shell write targets).
 // Edit(...) covers every file-writing tool; Claude Code never matches a Write(...) rule (REPAIRS removes the old one).
-const DENY = ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)", ...SWITCH_DENY, "Edit(**/trickster/lanes-shown.json)", "Edit(.git/trickster/settings.json)", "Edit(**/trickster/settings.json)"];
+const DENY = ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)", ...SWITCH_DENY, "Edit(**/trickster/lanes-shown.json)"];
 // #294 trickster's own allow list, written only on the owner's yes (setup, or `setup --allow` later, also after an
 // update's offer): its CLI, the tests and the git flow in both shells, the read-only PowerShell helpers. Never an arbitrary-code
 // pattern: no `node --test *` (`--import data:` runs inline code). #383: git fetch and branch only as exact commands

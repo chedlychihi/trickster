@@ -76,3 +76,21 @@ test("the settings rules: ask on `trickster set` in both shells and forms, deny 
   assert.ok(DENY.includes("Edit(.git/trickster/settings.json)"));
   assert.ok(!ASK.some((rule) => /trickster settings/.test(rule)), "printing the settings asks nothing");
 });
+
+test("the settings rules come from the shared switch-rules list, which the update repair reads, and sit in this repo's .claude/settings.json", { timeout: 20000 }, () => {
+  const { SWITCH_ASK, SWITCH_DENY } = require("../scripts/lib/switch-rules");
+  for (const rule of ["Bash(trickster set:*)", "PowerShell(trickster.cmd unset:*)", "Bash(node *trickster* set*)"]) assert.ok(SWITCH_ASK.includes(rule), rule);
+  for (const rule of ["Edit(.git/trickster/settings.json)", "Edit(**/trickster/settings.json)"]) assert.ok(SWITCH_DENY.includes(rule), rule);
+  for (const rule of SWITCH_ASK) assert.ok(ASK.includes(rule), rule);
+  for (const rule of SWITCH_DENY) assert.ok(DENY.includes(rule), rule);
+  const repo = JSON.parse(require("node:fs").readFileSync(require("node:path").join(__dirname, "..", ".claude", "settings.json"), "utf8"));
+  for (const rule of SWITCH_ASK) assert.ok(repo.permissions.ask.includes(rule), `.claude/settings.json asks: ${rule}`);
+  for (const rule of SWITCH_DENY) assert.ok(repo.permissions.deny.includes(rule), `.claude/settings.json denies: ${rule}`);
+});
+
+test("trust-guard refuses a shell redirect into the clone settings file, and lets a read pass", { timeout: 20000 }, () => {
+  const call = require("../scripts/hooks/trust-guard").refusal;
+  assert.ok(call("echo x > /main/.git/trickster/settings.json"), "redirect into the layer");
+  assert.ok(call("echo x > C:/main/trickster/settings.json"), "redirect into a trickster/settings.json path");
+  assert.ok(!call("cat /main/.git/trickster/settings.json"), "a read passes");
+});

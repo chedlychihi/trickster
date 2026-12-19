@@ -22,7 +22,7 @@ test("denyRules keeps the prefix rules and the guarded-branch pushes, and no tex
 
 test("the settings deny rules are the Edit rules for approvals.json, the check profile's profile.json (#641) and the switches' switches.json (#749)", () => {
   const { DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
-  assert.deepEqual(DENY, ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)", "Edit(**/trickster/switches.json)", "Edit(**/trickster/lanes-shown.json)", "Edit(.git/trickster/settings.json)", "Edit(**/trickster/settings.json)"]); // #972: the shown lane list; #631: the clone settings layer
+  assert.deepEqual(DENY, ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)", "Edit(**/trickster/switches.json)", "Edit(.git/trickster/settings.json)", "Edit(**/trickster/settings.json)", "Edit(**/trickster/lanes-shown.json)"]); // #972: the shown lane list; #631: the clone settings layer
 });
 
 // #641 (docs/specs/check-profiles.md, "Owner proof", security round 2): Claude Code's Allow prompt is the owner's proof of a
@@ -95,7 +95,7 @@ test("the settings repair removes exactly the text rules once; the owner's rules
   const own = ["Bash(curl:*)", "Bash(git * --no-verify-docs*)", "Bash(rm -rf:*)"];
   const before = { model: "x", permissions: { allow: ["Read"], ask: ["Bash(trickster approve:*)"], deny: [...own.slice(0, 1), ...TEXT_RULES, ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)", ...own.slice(1)] } };
   const after = repair(before);
-  assert.deepEqual(after.permissions.deny, [own[0], ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)", ...own.slice(1), "Edit(**/trickster/switches.json)"]); // #749: the repair also adds the switches deny rule
+  assert.deepEqual(after.permissions.deny, [own[0], ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)", ...own.slice(1), "Edit(**/trickster/switches.json)", "Edit(.git/trickster/settings.json)", "Edit(**/trickster/settings.json)"]); // #749, #631: the repair also adds the switches and clone settings deny rules
   assert.deepEqual(after.permissions.allow, ["Read"]);
   assert.equal(after.model, "x");
   assert.deepEqual(repair(after), after, "a second run changes nothing");
