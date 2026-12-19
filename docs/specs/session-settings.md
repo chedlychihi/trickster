@@ -68,7 +68,7 @@ non-gate keys only; agents refused. 4. `settings`, start and doctor show each ef
 `scripts/lib/settings.js` (registry, read, write), `bin/trickster.js` (`set`, `settings`), `scripts/lib/workflow-mode.js`
 (`setChecks`), `scripts/lib/config-work.js` (`builderCheckOnSet`), `scripts/lib/switches.js` (agent check, lock),
 `scripts/lib/switch-rules.js` and `scripts/install/plugin-settings.js` (ask `trickster set:*`, deny
-`Edit(**/.git/trickster/settings.json)`), `scripts/hooks/fact-guard.js` (file list and builderCheckOn pattern),
+`Edit(.git/trickster/settings.json)`), `scripts/hooks/fact-guard.js` (file list and builderCheckOn pattern),
 `scripts/hooks/trust-guard.js` (covers `.git/trickster`, checked), `scripts/install/update-parts.js` (REPAIRS),
 `scripts/story/orchestrate.js`, `scripts/checks/setup.js`; docs `docs/specs/trickster.md`, README, skill orchestrate.
 **Old tests:** `trickster work --checks`, plugin-settings, fact-guard, config tests. **Lanes:** a config read and a

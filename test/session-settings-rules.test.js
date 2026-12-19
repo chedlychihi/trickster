@@ -73,6 +73,6 @@ test("apply marks a clone's builderCheckOn as set for its profile", () => {
 
 test("the settings rules: ask on `trickster set` in both shells and forms, deny Edit of the layer file", () => {
   for (const shell of ["Bash", "PowerShell"]) for (const form of ["trickster", "trickster.cmd"]) assert.ok(ASK.includes(`${shell}(${form} set:*)`), `${shell}(${form} set:*)`);
-  assert.ok(DENY.includes("Edit(**/.git/trickster/settings.json)"));
+  assert.ok(DENY.includes("Edit(.git/trickster/settings.json)"));
   assert.ok(!ASK.some((rule) => /trickster settings/.test(rule)), "printing the settings asks nothing");
 });
