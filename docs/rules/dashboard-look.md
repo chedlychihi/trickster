@@ -61,3 +61,7 @@ Needs rows, then three strips (Plan, Checks, Agents) that open in place, then on
 ## New frame (`/new`, #405)
 
 Sidebar 212 px, header 56 px, the page in a 12 px rounded panel; loading is grey blocks of the page's layout without motion; a lost connection is a red line in the header, never a shift. Values come from `docs/specs/pictures/new-dashboard.html`, by name from `tokens.js`.
+
+## Panel style (owner 19-12)
+
+Every new or redrawn page and window uses the Plan panel draft, `docs/specs/pictures/dash-35.png` and `dash-35.html`: section headers with icon, title, count chip and an action at the right; bordered cards, with a tinted icon tile and a big count where something waits; dense rows with status circles and chips; a story's progress is the Now row's segmented bar and "who has it" chip. A chip or badge shows only data that exists. What a screen shows today stays unless the owner says to drop it.
