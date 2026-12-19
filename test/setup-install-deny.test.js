@@ -22,7 +22,7 @@ test("denyRules keeps the prefix rules and the guarded-branch pushes, and no tex
 
 test("the settings deny rules are the Edit rules for approvals.json, the check profile's profile.json (#641) and the switches' switches.json (#749)", () => {
   const { DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
-  assert.deepEqual(DENY, ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)", "Edit(**/trickster/switches.json)", "Edit(**/trickster/lanes-shown.json)"]); // #972: the shown lane list
+  assert.deepEqual(DENY, ["Edit(**/trickster/approvals.json)", "Edit(**/trickster/profile.json)", "Edit(**/trickster/switches.json)", "Edit(**/trickster/lanes-shown.json)", "Edit(.git/trickster/settings.json)", "Edit(**/trickster/settings.json)"]); // #972: the shown lane list; #631: the clone settings layer
 });
 
 // #641 (docs/specs/check-profiles.md, "Owner proof", security round 2): Claude Code's Allow prompt is the owner's proof of a
