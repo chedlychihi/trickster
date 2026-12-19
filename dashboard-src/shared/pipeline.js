@@ -1,7 +1,9 @@
-// The story window's pipeline rules (docs/specs/story-window-look.md, values 1 and 2): the stage decides `now`, facts only add times.
+// The pipeline rules of the story window and the Plan's Now section (docs/specs/story-window-look.md, values 1 and 2): the stage decides `now`, facts only add times.
 const STEPS = [["Spec", ["spec-agreed"]], ["Tests", ["tests-written"]], ["Build", ["built"]], ["Review", ["approved"]], ["Ship", ["pr"]], ["Merge", ["merged"]]];
 const NOW = new Map([["spec", 0], ["tests", 1], ["building", 2], ["checks", 3], ["look", 3], ["merge", 5], ["done", 6]]);
 const LIFE = { Spec: "agreed", Tests: "tests", Build: "built", Ship: "pr", Merge: "merged" };
+/** The needs kinds that mean the story waits for the owner; a drift, codex or check row does not */
+export const WAITS = ["question", "blocker", "round cap", "look", "merge", "proposal"];
 const running = (runs) => runs.find((run) => run.outcome === "running");
 
 export function pipelineOf(stage, life, needs, isRunning, runs, facts) {
