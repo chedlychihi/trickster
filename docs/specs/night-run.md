@@ -117,4 +117,4 @@ Idea 6: a night respects work.awayMerge → Spec value 6
 Owner: agreed 19-12, values 7afbfc50, main 3518b4432
 
 ## Status
-Owner answers in (19-12, 04:25), ready for spec-ready. Rewritten 19-12 after the Q&A of 04:15 (story #1072); spec only, no code or tests.
+tests first: 2b18637f. Owner answers in (19-12, 04:25), ready for spec-ready. Rewritten 19-12 after the Q&A of 04:15 (story #1072); spec only, no code or tests.
