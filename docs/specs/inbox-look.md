@@ -51,7 +51,7 @@ Leaving and off:
    | `docs` | `file` (sprite) |
    | `chore` | `dots` (sprite) |
    | `feature` | drawn in `Icon.jsx` `OWN` |
-   | retro: title starting `[Retro]` or `Weekly retro` | drawn in `Icon.jsx` `OWN` |
+   | retro: title starting `[Retro]` or `Weekly retro` (by title, owner 19-12; no new kind) | drawn in `Icon.jsx` `OWN` |
    | anything else (`list`, `session-problems`, a project's kind, none) | `spark` (the map's fallback) |
 
    An icon, not the `kinds.json` kind chip: a fixed-width mark keeps the titles aligned and the row short; the word is on line two.
@@ -60,7 +60,7 @@ Leaving and off:
    audit"). The Old tab keeps ". Home: …" and the "small, can go at once" chip on that line. The Filter's "Your ideas" reads
    "Yours or unknown". The date gives way to an age pill (`Label`, `[data-age]`): `ageOf(row, state.now)` from `addedAt || touchedAt`:
    `today` under 24 h, `<n>d` under 14 days, `<n>w` from 14 days; an invalid or future time shows no pill. Tone `amber` from 7 days
-   (owner question), else `muted`; the full date is its `title`. The idea pane's meta line reads `#id · kind · age`.
+   (owner, 19-12), else `muted`; the full date is its `title`. The idea pane's meta line reads `#id · kind · age`.
 4. Count pills: the tab counts become `Label`s (`[data-tab-count]` kept), New `accent` when above 0, the others `muted`. The tools row
    already stays while the rows scroll (`inbox.css:5,17`); unchanged.
 5. Actions (a design choice): To do is the `primary` `Button`, the others `plain`, each with its key in a `kbd` at its right end. Same
@@ -138,8 +138,9 @@ Critic at dc5f657f, 8 findings:
   `idea-same-card` has the `<id>` address.
 - 7 taken: tests read hooks only; search, filter, Old tab, keys, Undo, empty kind, invalid `addedAt`, RTL and CJK added; build
   before the test; threat model line.
-- 8 owner question: the amber threshold (7 days).
+- 8 decided by the owner (19-12): amber from 7 days.
 
 ## Status
-19-12: draft, before pictures taken; critic's 8 findings answered (7 taken, 1 owner question). Next: ux-reviewer target, owner Q&A
-(amber threshold, retro by title match).
+19-12: draft, before pictures taken; critic's 8 findings answered (7 taken, 1 owner question).
+Target pictures `docs/specs/pictures/inbox-look-1.png`, `-2.png` (ux-reviewer, 11499b2e). Owner Q&A 19-12: age pill amber from
+7 days; retro rows by title (`[Retro]…`, `Weekly retro`). Next: spec-ready, tests first.
