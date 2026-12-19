@@ -21,7 +21,7 @@ reads the text through the existing `/api/reports/spec/<name>?text`, whose `read
 (`scripts/dashboard/reports.js:53`) refuses `\`, `/`, `:`, `..` and absolute names, lists the file in the folder first, opens it with no
 link followed, rechecks dev and inode and the real path inside the folder, and cuts at 200 KB with `truncated`. The root is the server's
 (`mainCheckout`, `server.js:126`), the same checkout `/api/reports/spec` reads. The page shows the text as a text node.
-`SPEC_FILE` alone accepts `docs/specs/..\..\x.md` and `docs/specs/a.md:b.md` (an NTFS stream); `readReport` refuses both.
+`SPEC_FILE` alone accepts a spec name that climbs out with backslashes and a spec name with a colon stream (an NTFS stream); `readReport` refuses both.
 Bug classes tested: `../` and `..\` in the fact, an absolute path, an NTFS stream name, a link named like a spec, a folder, a file over
 200 KB (truncated), `<script>` in the text, a PR value that is not a number. Security review: Part D is risky-route (the
 security-reviewer reads it beside the card-reviewer).
