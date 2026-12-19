@@ -106,4 +106,4 @@ Journey title-first (`test/journeys/title-first.test.js`, dashboard lane): statu
 Owner: agreed 19-12, values 4dbdf63c, main f6172be2
 
 ## Status
-Critic taken; owner chose one rename at the output (19-12). Next: owner's yes to build.
+Critic taken; owner chose one rename at the output (19-12). Tests first written, failing. Next: build.

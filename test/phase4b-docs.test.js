@@ -101,9 +101,14 @@ test("agent traps: wait for CI in the foreground and report once, never stop to 
   assert.match(trap, /gh pr checks <n> --watch[^]*foreground[^]*report once/);
 });
 
-// story #324 (owner 28-11): how stories and pull requests are named to the user
-test("the workflow block names a story #<id> (<short title>) and a pull request PR #<n>", () => {
-  assert.match(read("rules", "workflow-block.md"), /`#<id> \(<short title>\)`[^\n]*`PR #<n>`/);
+// story #324, then #1090 (docs/specs/title-first.md, Behaviour 3): how stories and pull requests are named to the user
+test("the workflow block and the chat messages rule give the form table, title first", () => {
+  for (const name of ["workflow-block", "chat-messages"]) {
+    const text = read("rules", `${name}.md`);
+    assert.match(text, /^\|.*\(#(<\w+>|\d+)\).*\|$/m, `${name}: a table row shows the title, then the story number`);
+    assert.match(text, /^\|.*\(PR (<\w+>|\d+)\).*\|$/m, `${name}: a table row shows the title, then the PR number`);
+    assert.doesNotMatch(text, /#(<id>|\d+) \([<a-z]/, `${name}: no number-first form`);
+  }
 });
 
 test("agents, skills and rules carry no first-project word and no personal path", () => {
