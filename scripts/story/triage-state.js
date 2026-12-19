@@ -115,7 +115,7 @@ function write(store, entries, expected, proofs) {
   }));
   if (done.error) return done;
   // store.change returns the final, bare list after replay: snapshot that exact result, without another unlocked read.
-  for (const [id, entry] of Object.entries(journal)) entry.after = P.stamp(done.list.items.find((one) => one.id === (entry.made ?? Number(id))), finalPlan); // a made story: undo takes it back only unchanged
+  for (const [id, entry] of Object.entries(journal)) entry.after = P.stamp(done.list.items.find((one) => one.id === (entry.made ?? Number(id))), done.placementPlan || finalPlan); // the filing's track is part of the undo stamp
   return { applied, dropped, journal };
 }
 

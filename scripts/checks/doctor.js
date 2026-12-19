@@ -22,6 +22,13 @@ function mapNotes(root, config) {
   const path = require("node:path");
   const notes = (config.extensions || []).filter((one) => one.kind === "stage" && !String(one.line ?? "").trim())
     .map((one) => `note: stage ${one.name}: no line for the workflow map (add "line" to its entry in trickster.config.json)`);
+  if (Object.keys(config.tracks || {}).length) {
+    const dir = require("../lib/main-checkout").stateDir(root, { config });
+    const plan = dir && require("../story/tracks").readPlan(dir);
+    if (plan && !plan.unreadable) for (const id of Object.keys(config.tracks)) {
+      if (!require("../story/tracks").activeOf(plan).some((one) => one.id === id)) notes.push(`note: tracks.${id}: missing or retired track; map entry ignored`);
+    }
+  }
   const described = (file) => { try { return /^description:\s*\S/m.test(fs.readFileSync(file, "utf8").split(/\r?\n---/)[0]); } catch { return true; } }; // an unreadable file is not this note's problem
   for (const one of (config.extensions || []).filter((entry) => ["agents", "skills"].includes(entry.kind))) {
     const folder = path.join(root, one.dir);

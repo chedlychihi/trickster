@@ -67,7 +67,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
   const read = () => { const seen = look(); return observed(floored(normalize(readState(file, null), { kinds }), seen), seen); };
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
-  function change(apply, { lockMs, only } = {}) {
+  function change(apply, { lockMs, only, placement } = {}) {
     try {
       return withLock(file, () => {
         const raw = readState(file, null);
@@ -76,7 +76,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
         const loaded = floored(normalize(raw, { kinds }), seen);
         // the one-time Inbox repair (sync.js), saved only with a write that saves the list
         const before = observed(loaded.inboxRepaired ? loaded : repairInbox(loaded, seen.facts, { now: now(), clone: seen.letter, view: require("./view").readView(dir) }), seen);
-        const result = apply(before);
+        let result = apply(before);
         if (!result?.list) return result;
         const known = new Set(before.items.map((item) => item.id));
         const kept = new Set(result.list.items.map((item) => item.id));
@@ -105,12 +105,11 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
           result.list = { ...applied.list, items: items.filter(Boolean) };
           result.item = applied.list.items.find((item) => item.id === result.item?.id);
         }
-        // The line first: a crash after it loses no story (doctor --restore reads it; its own rebuild adds none)
-        for (const fact of [...added, ...events]) Facts.appendFact(factsFile, fact, Date.parse(fact.ts) || now());
-        // A story deleted or merged into another leaves its fact, so a restore never brings it back
-        for (const item of result.restoring ? [] : before.items.filter((one) => !kept.has(one.id))) {
-          const into = result.removed?.id === item.id && result.item ? { into: refOf(result.item.id, clone()) } : null;
-          Facts.appendFact(factsFile, Facts.stamp({ story: refOf(item.id, clone()), kind: into ? "merged-into" : "removed", by: "claude", data: into || {} }), now());
+        const filingIds = only ? [] : [...new Set([...(result.restoring ? [] : result.list.items.filter((item) => !known.has(item.id)).map((item) => item.id)), ...(result.placement?.ids || [])])];
+        const filingResult = result, filingOptions = { config: settings, ...placement, ...result.placement };
+        if (filingIds.length) {
+          result = require("./placement").prepare(dir, result, filingIds, filingOptions);
+          if (result.error) return result;
         }
         result.list = { ...result.list, next: Math.max(result.list.next, before.next) };
         // a copy of the list this write replaces (copies.js); an unchanged write takes none; a copy that fails never fails the write
@@ -121,7 +120,20 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
         let copy = null;
         let outside = false;
         try { outside = Copies.differs(dir); copy = Copies.takeCopy(dir, file, `${JSON.stringify(result.list, null, 2)}\n`, { now: now(), factsFile }); } catch (error) { process.stderr.write(`trickster: no copy of the story list taken: ${error.message}\n`); }
+        if (filingIds.length) { // Re-read and place again just before committing: a changed plan never uses the earlier choice.
+          result = require("./placement").prepare(dir, filingResult, filingIds, filingOptions);
+          if (result.error) return result;
+          result.list = bare({ ...result.list, next: Math.max(result.list.next, before.next) });
+        }
+        // Facts first: a crash after a line loses no story; the list commits each story together with its placement.
+        for (const fact of [...added, ...events]) Facts.appendFact(factsFile, fact, Date.parse(fact.ts) || now());
+        // A deleted or merged story leaves its fact, so a restore never brings it back.
+        for (const item of result.restoring ? [] : before.items.filter((one) => !kept.has(one.id))) {
+          const into = result.removed?.id === item.id && result.item ? { into: refOf(result.item.id, clone()) } : null;
+          Facts.appendFact(factsFile, Facts.stamp({ story: refOf(item.id, clone()), kind: into ? "merged-into" : "removed", by: "claude", data: into || {} }), now());
+        }
         writeJson(file, result.list);
+        if (result.list.trackPlacement) require("./placement").project(dir, result.list.trackPlacement);
         Copies.baseline(dir, undefined, outside && copy ? { outside: true, copy } : {});
         return result;
       }, lockMs ? { timeoutMs: lockMs } : {});
