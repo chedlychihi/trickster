@@ -58,34 +58,42 @@ Leaving and off:
    killed runner does not leave a blue row.
 4. Columns (part B), as dash-35: left Goal, "Steps" (pill "n left"), "Latest"; right "Tracks" (pill count). Every section has the one
    header shape (icon, title, count pill, action at the right), "All reports" and a track's "Notes and specs" too. The two columns have
-   one fixed height and each scrolls inside, headers staying. A step's title takes the free width and wraps as one block. A step of a
+   one fixed height and each scrolls inside, headers staying. "Latest" is pinned at the foot of the left column; only the steps scroll. A step's title takes the free width and wraps as one block;
+   its PR shows as the number only, without today's title in brackets. A step of a
    main story with parts adds "m of n merged · now #id" from the parts' stages. Everything the panel shows today stays (row, Next, goal,
    steps and Show, PR links, Latest, tracks and their stories, Show more, documents, loading and failure lines).
-   With no steps (`plan.all` is 0) but a story in flight, the Plan row reads "Plan · No plan chosen yet · n in flight": no bar, never
-   "0 of 0 steps done" or "All done".
+   With no steps (`plan.all` is 0) the Plan row still opens when a story is in flight or there is any gap; it reads "Plan · No plan
+   chosen yet", then "n in flight" and the "n gaps" chip when above 0: no bar, never "0 of 0 steps done" or "All done". A project with
+   no batch, no track, no step and no gap shows the Now section only.
 5. Tiles (part C), a footer row; each tile shows at most 5 rows and scrolls inside past that.
    - Drift rows leave the Needs block: its list and count, the menu badge, the card edge and the "Needs you" filter no longer count kind
      `drift`. The tiles own them, and the closed Plan row shows a chip "n gaps" when there is any, so nothing goes unseen.
-   - "Needs you" (amber): one row "n ideas without a home" (drift `no-track`, `general` on Inbox stories) linking to the Inbox, then one
+   - n is the number of stories with a gap (one `drift` row each); it equals the two tiles' counts added. "No home" counts `no-track`
+     and `general` stories, "Drift" counts `outside-batch` and `merged-not-done` stories: stories, never the tile's rows.
+   - An empty tile stays, its count 0 in grey, with words: "Every story has a home", "No drift".
+   - "No home" (amber; the drawing's "Needs you"): one row "n ideas without a home" (drift `no-track`, `general` on Inbox stories) linking to the Inbox, then one
      row per other homeless story with the command `trickster story track move <id> <track>` and Copy. Proposals stay in the Needs block.
    - "Drift" (red): `outside-batch`: a row per story, title, "worked on outside the open batch", the command with Copy.
-     `merged-not-done`: one row "n merged, not done" with `trickster story watch --once` (it repairs all). No gap says "No drift".
+     `merged-not-done`: one row "n merged, not done" with `trickster story watch --once` (it repairs all).
      A command with `<…>` words is copied as written, with the line "Replace the <…> words before running".
    - New data: a `drift` row of `needsList` also carries `gap`.
 6. Tiles (part D). "Detours" (violet): stories added to the open batch after it started, each with the reason from its log note
    "added to the batch: <why>". "Done this session" (green): stories with `resolution.kind` "done" whose `doneAt` is after the batch's
    start, newest first (dropped and moved stories never show); "n merged" counts those with a PR, each with its PR link; no version tags.
-   A session here is the open batch; with no batch both tiles are left out.
-   New data on `/api/plan`: `detours: [{ id, short, why, at }]`, `done: [{ id, short, pr, prUrl, at }]`, at most 12 each.
+   A session here is the open batch; with no batch both tiles are left out. An empty one stays, count 0 in grey: "No detours",
+   "Nothing finished yet".
+   New data on `/api/plan`: `detours: [{ id, short, why, at }]`, `done: [{ id, short, pr, prUrl, at }]`, at most 12 each, and the totals
+   `detoursTotal`, `doneTotal` and `merged`: the tile counts and "n merged" come from these, not from the 12 rows.
 7. Every text is a JSX text node; no `dangerouslySetInnerHTML`; no first-project words; each file under 260 lines.
 
 ## Compare list
 - Now "Who has it" text: today none, target "Codex build", "Waits: ship", "Waits: builder" → role or "Codex", "Waits: you", "Nobody" (recommended, owner away 19-12)
 - Now Ship step: today none, target current on one row → never current (recommended, owner away 19-12)
 - Plan header "Report now": today none, target button → left out, not built yet (recommended, owner away 19-12)
-- Needs you tile rows: today in the Needs block, target proposals and homeless stories → homeless stories only, proposals stay in the Needs block (recommended, owner away 19-12)
+- Needs you tile title and rows: today in the Needs block, target "Needs you" with proposals and homeless stories → titled "No home", homeless stories only, proposals stay in the Needs block (recommended, owner away 19-12)
 - Needs block drift rows: today shown, target tiles → tiles and a "n gaps" chip on the Plan row (recommended, owner away 19-12)
 - Done tile version pills: today none, target "dev.339" → PR link, no tags (recommended, owner away 19-12)
+- Step PR text: today "PR 519 (short title)", target number only → number only (UX draft read 19-12)
 - Steps story chips: today one a step, target several on some → one a step, plus part progress (recommended, owner away 19-12)
 - "New" tags and the "Sample data" note: today none, target drawn → not built, they mark the drawing (recommended, owner away 19-12)
 
@@ -98,14 +106,14 @@ only). No new route, no write and no new file reader; a command is shown and cop
 |---|---|---|
 | A | The Now section | 4 |
 | B | Section headers and the two columns | 4 |
-| C | Drift out of Needs, Needs you and Drift tiles | 4 |
+| C | Drift out of Needs, No home and Drift tiles | 4 |
 | D | Detours and Done tiles | 3 |
 
 Build items. A: `codex` in the state data (live runners); move #1020's `story/pipeline.js`, `story/Head.jsx`, the bar markup of
 `story/Now.jsx` (as `Pipeline.jsx`) and their CSS to `dashboard-src/shared/`, names and rules unchanged, the story window importing them;
 new `board/PlanNow.jsx`; `PlanStrip` opens when a story is in flight, plan or not, with the no-plan row. B: headers through `Head`; two
 columns with inside scroll; the step row's width; part progress. C: `gap` on drift rows; drift out of the Needs block and counts, the gaps
-chip; the Needs you tile; the Drift tile. D: `detours` and `done` in `planData`; the Detours tile; the Done tile. Each part also updates
+chip; the No home tile; the Drift tile. D: `detours` and `done` in `planData`; the Detours tile; the Done tile. Each part also updates
 `docs/rules/dashboard-look.md` and `CHANGELOG.md`.
 
 ## Touches
@@ -139,7 +147,7 @@ One PR per part, A first. No config or state format change; no migration.
 
 ## Contract
 Hooks kept: every `data-` hook of the Plan tests and of #1020. New: `[data-now]`, `[data-now-row="<id>"]`, `[data-gaps]`,
-`[data-tile="needs|drift|detours|done"]`. Reused from #1020: `[data-pipeline]`, `[data-step="<name>"][data-state="done|now|next"]` with
+`[data-tile="home|drift|detours|done"]`. Reused from #1020: `[data-pipeline]`, `[data-step="<name>"][data-state="done|now|next"]` with
 `data-tone`, `[data-holder]`, `[data-head]`.
 
 ## Test plan
@@ -152,7 +160,7 @@ live row change moves the bar.
 Journey plan-panel-columns (`test/journeys/plan-panel-columns.test.js`): the header shape, both columns scroll inside one height, a long
 title without a short one keeps the width, part progress, the keep list of value 4.
 Journey plan-panel-tiles (`test/journeys/plan-panel-tiles.test.js`): drift gone from the Needs block, its count, the badge and the filter,
-the gaps chip; each tile's rows from real records, 5 rows then scroll, empty states, the copied commands; a wont-do and a moved story are
+the gaps chip equal to the two counts, a gap alone opens the Plan row; totals past 12; each tile's rows from real records, 5 rows then scroll, empty states, the copied commands; a wont-do and a moved story are
 not in Done; no batch leaves Detours and Done out, at most 12.
 After pictures of the built panel beside `dash-35.png` for each part.
 
@@ -172,6 +180,15 @@ Spec critic 19-12 at dfe0e257, 8 findings, all taken (recommended answers, owner
 - 6 taken: `codex` lists only jobs with a live runner → value 3.
 - 7 taken: built after #1020, its `pipelineOf`, `holderOf` and `Head` moved to `shared/`; the three differences written → values 1-2.
 - 8 taken: the two test edits named; no-plan row, gap words and commands fixed; `## Compare list` added → values 4-5, Touches.
+
+Draft read: ux-reviewer 19-12 at 598b1f73, APPROVED, 7 fixes taken:
+- 1: any gap makes the Plan row open → value 4.
+- 2: the tile is titled "No home" → value 5.
+- 3: `/api/plan` also sends the done, detours and merged totals → value 6.
+- 4: "n gaps" defined as stories with a gap, equal to the two tile counts → value 5.
+- 5: a step's PR shows its number only, no bracket → value 4.
+- 6: "Latest" pinned at the column foot, only the steps scroll → value 4.
+- 7: every empty tile has words and a grey 0; no batch and no plan shows the Now section only → values 4-6.
 
 ## Status
 19-12: draft, critic findings taken. Target on main (PR 519). Next: #1020 merges, then spec-ready and tests first for part A.
