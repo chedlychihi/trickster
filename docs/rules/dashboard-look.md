@@ -65,3 +65,38 @@ Sidebar 212 px, header 56 px, the page in a 12 px rounded panel; loading is grey
 ## Panel style (owner 19-12)
 
 Every new or redrawn page and window uses the Plan panel draft, `docs/specs/pictures/dash-35.png` and `dash-35.html`: section headers with icon, title, count chip and an action at the right; bordered cards, with a tinted icon tile and a big count where something waits; dense rows with status circles and chips; a story's progress is the Now row's segmented bar and "who has it" chip. A chip or badge shows only data that exists. What a screen shows today stays unless the owner says to drop it.
+
+## Components and patterns (owner 19-12)
+
+Every drawing and build uses these first. A new element is added here in the same PR. Paths are under `dashboard-src/`.
+Colours, sizes and radii are token names from `scripts/dashboard/tokens.js`; kinds and tones are `scripts/dashboard/ui/kinds.json`.
+
+| Element | Looks like | Use for | Code |
+| --- | --- | --- | --- |
+| Frame | head (title, count, search, `+ Idea`) over the page's rounded panel | every page | `shared/Frame.jsx` |
+| Window | panel over a scrim, focus held, Esc closes | a story, a log, a document | `shared/Window.jsx` |
+| Button | plain or `primary`; `red` tone for stop; off without the key | every control; a write has a row in `controls.json` | `shared/Button.jsx` |
+| Label (chip) | small box, 4 px corners, one tone | kind, stage, tag, who, age; only real data | `shared/Label.jsx` |
+| Dot | status dot | a run or connection state | `shared/Dot.jsx` |
+| Bar | row of segments, one per part | progress of a plan, check or story | `shared/Bar.jsx` |
+| Tabs | row of buttons, arrow keys move | views of one thing | `shared/Tabs.jsx` |
+| Fold | `<details>` that stays open across reloads | detail that is closed by default | `shared/Fold.jsx` |
+| Strip | one line: chevron, name, Bar, sentence, time; opens in place | a board summary | `shared/Strip.jsx` |
+| Toast | what was done, with Undo | after a write | `shared/Toast.jsx` |
+| Lost, Skeleton | red line; grey layout blocks | lost connection; loading | `shared/Lost.jsx`, `shared/Skeleton.jsx` |
+| Icon, Glyph | sprite icon; stage circle that fills | kinds and actions; a stage | `shared/Icon.jsx` |
+| Story number | `#id` link with a copy button | every story mention in a panel | `board/PlanSteps.jsx` |
+| Step row | stage glyph, title, number, PR, state chip at the right | steps and lists of stories | `board/PlanSteps.jsx` |
+| Needs row | question with its answer in place | something waits on the owner | `board/NeedRow.jsx` |
+
+Drawn in `dash-35.html`, no shared component yet (the first story that builds one puts it in `shared/`):
+
+| Element | Looks like | Use for |
+| --- | --- | --- |
+| Section header | icon, title, count chip; one action at the right | the top of every section |
+| Now row | stage names over segmented bars, "who has it" chip, time | where a story is |
+| Tile | bordered card, tinted icon box, title, big count at the right | a group that waits or changed (Needs you amber, Drift red, Done green) |
+| Track row | chevron, name, segments, "n of m done"; opens to two columns | progress of a group |
+
+Patterns: a page is bordered panels, each with a section header; long bodies scroll inside their panel; rows are one
+line with a hairline between them; green done, blue in work, amber waits on the owner, red failed or drift.
