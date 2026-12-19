@@ -107,3 +107,5 @@ a temp origin.
 ## Status
 19-12: owner Q&A done (lock queues; merge brings main in; tests or docs pass tests-first; --auto re-reads; next names
 stale verdicts; owner verbs logged). Next: tests first.
+
+19-12: tests first: 31cb1371
