@@ -10,3 +10,7 @@ General form: the migration writes the config for every project.
 Wins: the main checkout is clean again.
 Cost: one small PR.
 Changeability: the next format step overwrites the number.
+
+## Touches
+
+- trickster.config.json
