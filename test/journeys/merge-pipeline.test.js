@@ -154,3 +154,14 @@ test("7. plain `next` (no story) names the stale verdict of every story in fligh
   assert.equal(run.status, 0, say(run));
   assert.match(run.stdout, new RegExp(`security(?:-reviewer)? approved at ${p.base.slice(0, 7)}[0-9a-f]*, head ${head.slice(0, 7)}[0-9a-f]*: re-review`), run.stdout);
 });
+
+test("3. adding to the queue leaves no half-written entry: a take sees whole entries only, and no temp file stays", { timeout: 240000 }, (t) => {
+  const p = train(t, [{}], { template: tpls });
+  const Queue = require("../../scripts/ship/merge-queue");
+  Queue.add(p.main, ["7", "--auto"], "agent-x");
+  const dir = path.join(path.resolve(p.main, gitIn(p.main, "rev-parse", "--git-common-dir").trim()), "trickster", "merge-queue");
+  assert.deepEqual(fs.readdirSync(dir).filter((name) => !/^\d+-7\.json$/.test(name)), [], "only the finished entry is in the folder");
+  fs.writeFileSync(path.join(dir, "new.1.2.tmp"), "{");
+  assert.deepEqual(Queue.take(p.main), { args: ["7", "--auto"], by: "agent-x" });
+  assert.equal(Queue.take(p.main), null, "a stray temp file is never taken");
+});

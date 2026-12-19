@@ -14,7 +14,10 @@ const has = (root, pr) => entries(dirOf(root)).some((name) => name.endsWith(`-${
 function add(root, args, by = null) {
   const dir = dirOf(root);
   fs.mkdirSync(dir, { recursive: true });
-  if (!has(root, args[0])) fs.writeFileSync(path.join(dir, `${String(Date.now()).padStart(15, "0")}-${args[0]}.json`), JSON.stringify({ args, by }), { flag: "wx" });
+  if (has(root, args[0])) return;
+  const tmp = path.join(dir, `new.${process.pid}.${Date.now()}.tmp`); // written whole, then renamed in: a take never sees half an entry
+  fs.writeFileSync(tmp, JSON.stringify({ args, by }));
+  fs.renameSync(tmp, path.join(dir, `${String(Date.now()).padStart(15, "0")}-${args[0]}.json`));
 }
 
 /** The first queued { args, by }, taken out, or null */
