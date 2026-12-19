@@ -5,4 +5,8 @@ Commit `trickster.config.json` as the format 18 migration (#1005) wrote it: the 
 
 ## Design probe
 
-None needed: a version bump written by the migration, no design.
+- Uncovered: nothing, no behaviour changes.
+- General form: the migration writes the config for every project.
+- Wins: the main checkout is clean again.
+- Cost: one small PR.
+- Changeability: the next format step overwrites the number.
