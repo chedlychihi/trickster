@@ -24,7 +24,11 @@ const dashboardFix = "trickster dashboard --restart";
 /** The session-start line for a running dashboard older than main's pin, or "" */
 const dashboardLine = (running, pin) => (older(running, pin) ? `! The running dashboard is ${running}, main pins ${pin}: ${dashboardFix}` : "");
 
-/** The session-start line for a loaded plugin older than main's (TRICKSTER_RELOAD: the newer version the pinned hook saw), or "" */
-const pluginLine = (reload) => (reload ? `! The loaded plugin is older than ${reload}: type /reload-plugins` : "");
+/** #337: a loaded plugin needs a reload only when its saved copy differs from TRICKSTER_RELOAD in a watched area. */
+function pluginLine(stateDir, loaded, reload) {
+  if (!reload) return "";
+  const { needed, area } = require("./reload-needed").reloadNeeded(stateDir, loaded, reload);
+  return needed ? `! The loaded plugin is older than ${reload}: type /reload-plugins (${area} changed)` : "";
+}
 
 module.exports = { VERSION, mainPin, older, dashboardFix, dashboardLine, pluginLine };
