@@ -8,7 +8,7 @@ const DEFAULTS = {
     light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "new", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 } },
     normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 } },
     turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 } },
-    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never", uxFindings: { big: 10, small: 5 } },
+    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never", uxFindings: { big: 10, small: 5 }, until: "12:00", weeklyCap: 85 },
   },
 };
 for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, { builderCheckOn: "pc", codexReviews: [] });
@@ -18,8 +18,10 @@ const DOC_KINDS = Object.keys(DOC_SIZES);
 const heavy = { type: "custom", check: (value, at) => (value === "heavySlots" || (Number.isInteger(value) && value >= 1 && value <= 8) ? [] : [`${at}: must be "heavySlots" or an integer from 1 to 8 (${JSON.stringify(value)})`]) };
 const lessonMin = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 2 && value <= 20) ? [] : [`${at}: lessonMin must be 0 (off) or an integer from 2 to 20 (${JSON.stringify(value)})`]) }; // #891
 const chatTitles = { type: "custom", check: (value, at) => (value === "on" || value === "off" ? [] : [`${at}: must be "on" or "off" (${JSON.stringify(value)})`]) }; // #988
+const until = { type: "custom", check: (value, at) => (typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? [] : [`${at}: must be HH:MM, 24 h (${JSON.stringify(value)})`]) }; // #1072: a night's end
 const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8 }, heavy, priority: { type: "enum", values: ["low", "normal"] }, stories: { type: "integer", min: 1, max: 20 }, builderCheck: { type: "enum", values: ["new", "none", "related", "touched", "all"] }, specCases: { type: "enum", values: ["block", "warn"] }, // #896
   builderCheckOn: { type: "enum", values: ["pc", "github"] },
+  until, weeklyCap: { type: "integer", min: 50, max: 100 }, // #1072: the night profile's end (HH:MM) and the weekly usage cap offered at its start
   planOrder: { type: "enum", values: ["track", "gain"] }, prepareMinutes: { type: "integer", min: 0, max: 1440 }, // #855
   triage: { type: "enum", values: ["on", "ask", "off"] }, // #713
   messageLines: { type: "integer", min: 0, max: 30 }, // #339: the lines of a message to the user (rule chat-messages); 0: no limit, no reminder

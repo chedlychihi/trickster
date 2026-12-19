@@ -8,7 +8,7 @@ const { trustDir } = require("./main-checkout");
 
 const ROOT = path.join(__dirname, "..", "..");
 const DAY_WARN_HOURS = 24;
-/** A row (silent: why its reader prints nothing; doctor prints it): name, type (onoff | number with min, max), default (the safe value), owner (always true), reader (files that print the line), line(value), looser, stricter (true: turning it off adds rules, the notice says so) */
+/** A row (awayOk: the typed word passes in Away, #1072; every other loosening is held; silent: why its reader prints nothing; doctor prints it): name, type (onoff | number with min, max), default (the safe value), owner (always true), reader (files that print the line), line(value), looser, stricter (true: turning it off adds rules, the notice says so) */
 const SWITCHES = [{
   name: "localGate", type: "onoff", default: "on", owner: true,
   reader: ["scripts/ship/merge.js", "scripts/ship/ci-merge.js"],
@@ -30,15 +30,15 @@ const SWITCHES = [{
   line: (value) => `dashboard start: ${value}`,
   looser: "a session start no longer starts the dashboard",
 }, {
-  name: "autoMerge", type: "onoff", default: "off", owner: true,
+  name: "autoMerge", type: "onoff", default: "off", owner: true, awayOk: true,
   reader: ["scripts/ship/auto-merge.js"],
   line: (value) => `auto merge: ${value}`,
   looser: "the session merges a green, approved PR by itself with trickster merge <pr> --auto; a risky PR still waits by day",
 }, {
-  name: "nightRun", type: "time", default: "off", owner: true,
+  name: "nightRun", type: "time", default: "off", owner: true, awayOk: true,
   reader: ["scripts/ship/auto-merge.js"],
   line: (value) => `night run: ${value === "off" ? "off" : `until ${value}`}`,
-  looser: "until that time, --auto also merges a green, approved risky PR; the work mode stays Normal",
+  looser: "until that time, --auto also merges a green, approved risky PR; the owner's phrase \"night run until <time>\" also starts a night (Away, profile night); set with the switch verb it changes no mode",
 }];
 /** Gates no row may take (the secret scan, protected branches, --no-verify and hook bypass, the pinned-copy SHA, tests first) */
 const NOT_SWITCHABLE = ["secretScan", "protectedBranches", "noVerify", "hookBypass", "pinSha", "testsFirst"];
@@ -99,7 +99,7 @@ function readState(root) {
   for (const row of SWITCHES) {
     if (!Object.hasOwn(raw, row.name)) continue;
     const entry = raw[row.name];
-    if (entry && typeof entry === "object" && valid(row, entry.value)) state.entries[row.name] = entry;
+    if (entry && typeof entry === "object" && valid(row, entry.value)) { if (entry.until === undefined || Date.parse(entry.until) > Date.now()) state.entries[row.name] = entry; } // an answer past its `until`, or with an unreadable one, reads as the default (#1072)
     else state.bad[row.name] = `${row.name} holds a wrong value`;
   }
   return state;
@@ -132,11 +132,14 @@ function list(root, config) {
 const REFUSED = "only the owner sets a switch: an agent may only print it (the check reads the project's hook call log, its last 200 calls, and inside Claude Code refuses while an agent call is in it; a plain terminal is the owner). Owner: type \"auto merge on\" in chat, or run trickster switch in your own terminal";
 
 /** Sets or clears one switch under the lock; refused for an agent. Writes the switch-set fact. → { from, to, row } */
-function change(root, { name, value, clear = false, agent, now = Date.now }) {
-  // the check lives here: a script that requires this module is refused too
+function requireOwner(root, { agent, args = ["switch"], refusal = REFUSED } = {}) {
   const dir = stateOf(root);
-  agent = agent || process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, Date.now(), ["switch"], Infinity, true);
-  if (agent) throw new Error(REFUSED);
+  agent = agent || process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, Date.now(), args, Infinity, true);
+  if (agent) throw new Error(refusal);
+  return dir;
+}
+function change(root, { name, value, clear = false, agent, now = Date.now }) {
+  const dir = requireOwner(root, { agent }); // shared with clone settings; module callers are checked too
   return write(root, dir, { name, value, clear, now });
 }
 
@@ -147,7 +150,7 @@ function changeFromChat(root, { name, value, clear }) {
   return write(root, stateOf(root), { name, value, clear, via: "chat", wait: 3000 });
 }
 
-function write(root, dir, { name, value, clear, now = Date.now, via, wait }) {
+function write(root, dir, { name, value, clear, now = Date.now, via, wait, until }) {
   const row = SWITCHES.find((one) => one.name === name);
   const file = fileOf(root);
   if (!file) throw new Error("not in a git checkout");
@@ -159,15 +162,29 @@ function write(root, dir, { name, value, clear, now = Date.now, via, wait }) {
     if (!state || typeof state !== "object" || Array.isArray(state)) throw new Error("switches.json must hold an object");
     const from = valid(row, state[name]?.value) ? state[name].value : row.default;
     const to = clear ? row.default : value;
-    if (from === to && row.type !== "time") return { from, to, row }; // a time is set again to start a new night run
+    if (from === to && row.type !== "time" && !(until || state[name]?.until) || (until && from === to && to !== row.default && !state[name]?.until)) return { from, to, row }; // a time is set again to start a new night run
     const at = typeof now === "function" ? now() : now;
     const next = { ...state };
     if (to === row.default) delete next[name];
-    else next[name] = { value: to, at: new Date(at).toISOString(), by: "owner" };
+    else next[name] = { value: to, at: new Date(at).toISOString(), by: "owner", ...(until ? { until } : {}) };
     writeJson(file, next);
     require("../story/facts").appendFact(path.join(dir, "facts.jsonl"), { kind: "switch-set", story: null, by: "owner", data: { by: "owner", name, from, to, ...(via ? { via } : {}) } }, at);
     return { from, to, row };
   }, wait ? { timeoutMs: wait } : undefined);
+}
+
+/** The start's answer of an Away or night (`work --auto-merge`, the night phrase): the owner's own act, checked by the caller; `until` = the Away's end ISO */
+const setAnswer = (root, { name, value, until }) => write(root, stateOf(root), { name, value, until, via: "start" });
+
+/** Away ended: every entry bound to its end goes (a typed one has no `until` and stays) */
+function dropUntil(root) {
+  const file = fileOf(root);
+  if (!file || !fs.existsSync(file)) return;
+  withLock(file, () => {
+    let state; try { state = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")); } catch { return; }
+    const next = Object.fromEntries(Object.entries(state).filter(([, entry]) => !entry?.until));
+    if (Object.keys(next).length !== Object.keys(state).length) writeJson(file, next);
+  });
 }
 
 /** Is the night run on at `now`? It ends at the first HH:MM after the moment it was set (the entry's `at`) */
@@ -200,4 +217,4 @@ function lastChange(dir) {
   } catch { return null; }
 }
 
-module.exports = { nightOn, lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, changeFromChat, notes };
+module.exports = { requireOwner, setAnswer, dropUntil, nightOn, lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, changeFromChat, notes };

@@ -75,18 +75,19 @@ test("a bad value, an unknown name, a config key and a gate answer one line and 
   p.unchanged("after every refusal");
 });
 
-test("Away holds the loosening direction only: auto merge on, night run and a looser row wait; off, clear and a stricter row pass", { timeout: 180000 }, (t) => {
+test("Away holds the loosening direction only (#1072 value 3): a looser row waits; auto merge on, off, clear and a stricter row pass", { timeout: 180000 }, (t) => {
   const p = chatProject(t);
   p.seed({ autoMerge: entry("on"), localGate: entry("off") });
   p.away();
-  for (const prompt of ["switch dashboardStart off", "night run until 12:00"]) { assert.match(said(p, prompt), /^Nothing set: .*Away/, prompt); }
-  assert.equal(p.saved().dashboardStart, undefined); assert.equal(p.saved().nightRun, undefined);
+  for (const prompt of ["switch dashboardStart off", "switch localGate off"]) { assert.match(said(p, prompt), /^Nothing set: .*Away/, prompt); }
+  assert.equal(p.saved().dashboardStart, undefined);
   answers(said(p, "switch behindOk off"), "behindOk", "off");
   answers(said(p, "auto merge off"), "autoMerge", "off");
   answers(said(p, "switch localGate clear"), "localGate", "on");
   assert.equal(p.saved().behindOk.value, "off"); assert.equal(p.saved().autoMerge, undefined); assert.equal(p.saved().localGate, undefined);
-  assert.match(said(p, "auto merge on"), /^Nothing set: .*Away/);
-  assert.equal(p.saved().autoMerge, undefined, "Away holds the owner's loosening");
+  answers(said(p, "auto merge on"), "autoMerge", "on");
+  assert.equal(p.saved().autoMerge.value, "on", "the owner's typed auto merge on passes in Away (issue 533)");
+  assert.equal(p.saved().autoMerge.until, undefined, "a typed one has no end: it stays after Away");
 });
 
 test("a busy lock answers 'Switch not set: busy. Say it again.'; said again with the lock gone it is set", { timeout: 240000 }, (t) => {

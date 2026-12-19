@@ -132,7 +132,7 @@ test("value 7: a hand-set `night` keeps its meaning; an old modes.default Away o
   set(p, "trickster.mode", "night");
   assert.equal(mode().currentMode(p.main, config(p)), "Away");
   const until = new Date(get(p, "trickster.awayUntil"));
-  assert.deepEqual([until.getHours(), until.getMinutes()], [8, 0], "until the next morning");
+  assert.deepEqual([until.getHours(), until.getMinutes()], [12, 0], "until the night's end: the knob work.profiles.night.until, 12:00 (#1072 value 7), no longer modes.morning");
   for (const word of ["Away", "Night"]) assert.equal(lib("config").parseConfig(JSON.stringify({ version: 11, trickster: "0.0.0", modes: { default: word } })).work?.default, "normal", word);
 });
 

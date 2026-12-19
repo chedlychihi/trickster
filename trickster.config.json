@@ -533,6 +533,7 @@
         "test/dev-pin-merge.test.js",
         "test/merge-train.test.js",
         "test/journeys/auto-merge-switch.test.js",
+        "test/journeys/night-run.test.js",
 
         "test/journeys/merge-ends-repair.test.js",
         "test/journeys/merge-train.test.js",
@@ -570,6 +571,7 @@
         "test/dev-pin-merge.test.js",
         "test/merge-train.test.js",
         "test/journeys/auto-merge-switch.test.js",
+        "test/journeys/night-run.test.js",
 
         "test/journeys/merge-ends-repair.test.js",
         "test/journeys/merge-train.test.js",
@@ -741,6 +743,7 @@
         "test/screen-targets-lib.test.js",
         "test/cause-records.test.js",
         "test/one-away-mode.test.js",
+        "test/night-run-rules.test.js",
         "test/story-outside-writers.test.js",
         "test/slots-follow-machine.test.js",
         "test/slots-follow-machine-units.test.js",
@@ -776,13 +779,19 @@
         "test/screen-targets-lib.test.js",
         "test/cause-records.test.js",
         "test/one-away-mode.test.js",
+        "test/night-run-rules.test.js",
         "test/story-outside-writers.test.js",
         "test/red-evidence.test.js",
         "test/red-evidence-security.test.js",
         "test/red-evidence-stopped.test.js",
         "test/journeys/own-temp.test.js",
         "test/journeys/own-temp-background.test.js",
-        "test/lib/**/*.test.js"
+        "test/lib/**/*.test.js",
+        "test/session-settings-rules.test.js",
+        "test/journeys/session-settings.test.js",
+        "test/journeys/session-settings-readers.test.js",
+        "test/journeys/session-settings-commands.test.js",
+        "test/journeys/session-settings-guards.test.js"
       ]
     },
     {

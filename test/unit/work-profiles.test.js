@@ -35,7 +35,11 @@ test("config: the four built-in profiles, work.default normal and work.awayMerge
   const { work: got } = lib("config").withDefaults(valid());
   assert.equal(got?.default, "normal");
   assert.equal(got.awayMerge, "any");
-  assert.deepEqual(got.profiles, {
+  // #1072 value 8: the night profile also carries its end (until) and cap (weeklyCap); their rules are in test/night-run-rules.test.js
+  const { until, weeklyCap, ...nightKnobs } = got.profiles.night;
+  assert.equal(until, "12:00");
+  assert.ok(Number.isInteger(weeklyCap) && weeklyCap >= 50 && weeklyCap <= 100, `weeklyCap ${weeklyCap}`);
+  assert.deepEqual({ ...got.profiles, night: nightKnobs }, {
     light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "warn", specReady: "warn", partItems: 4, staleSpecs: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "on", quietMinutes: 10 },
     normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "on", quietMinutes: 10 },
     turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "on", quietMinutes: 10 },
@@ -139,8 +143,8 @@ test("old trickster.mode values are read only while trickster.work is unset", { 
   assert.equal(get(p, "trickster.mode"), "away", "an old night is still away");
 });
 
-test("work night turns away on until modes.morning", { timeout: 120000 }, (t) => {
-  const p = owned(t, { modes: { morning: "07:30" } });
+test("work night turns away on until the night knob until (#1072; was modes.morning)", { timeout: 120000 }, (t) => {
+  const p = owned(t, { work: { profiles: { night: { until: "07:30" } } } });
   ok(p, "night");
   assert.equal(get(p, "trickster.work"), "night");
   assert.equal(get(p, "trickster.mode"), "away");

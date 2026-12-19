@@ -16,13 +16,16 @@ Away: no UX round before the merge; its numbers become one story `UX round: <scr
 - **Turbo** (`turbo`): 3 builders, every slot proposed at once (still the user's pick), up to 8 stories in flight; the main conversation reads
   reports only.
 - **Away**: the user is gone, gaming or asleep. It is a switch, not a pace: the profile decides how much runs.
-  Night is not a mode: night is a way into Away (`trickster work night` turns away on until `modes.morning`). The owner's words:
+  A night is a way into Away, a kind of Away (#1072): the same holds, profile `night`, a longer timer (`work.profiles.night.until`, default 12:00) and a weekly usage cap.
+  Starting Away or a night asks two things once: "auto merge on?" and the weekly cap (default `work.profiles.night.weeklyCap`, else the day's pace line).
+  Set the answers only after the owner's yes: `trickster work night [HH:MM] --auto-merge on|off --cap <pct>` (also `work --away <t> --auto-merge on|off`).
+  The answers lapse with that Away or night; the owner's typed "auto merge on|off" and "night run until <time>" pass in Away and a typed "auto merge on" stays. The owner's words:
   - "I'm gaming, keep working": `trickster work light`; away stays off.
   - "away until 12": `trickster work --away 12:00` (the profile stays); "away for 3 hours": `--away 3`.
   - "away", "brb" or "continue until I'm back": `trickster work --away open`: open-ended, at most 24 h; no block, no new plan; the
     current plan and slots go on (with no plan in flight, ask for one first and start nothing). More than 24 h is refused.
   - "night" or "until morning": the attended block first (`SKILL.md`), then a plan agreed with a length (`modes.awayLengths`, or until
-    `modes.morning`): stories in order with estimates that fit, every spec Q&A done; `trickster work night`.
+    the night's `until`, 12:00): stories in order with estimates that fit, every spec Q&A done; `trickster work night`, asking "auto merge on?" and the cap first.
   Then unattended, either way:
   - proposals and new questions are `proposal` log entries (kind `later`; `story log <id> --kind proposal --exit <exit> "<text>"`), on
     the Inbox item when no story is in play; a choice the spec covers takes the recommended option as a `decision` log
@@ -30,9 +33,9 @@ Away: no UX round before the merge; its numbers become one story `UX round: <scr
   - never add `later: …`, `morning: …` or `Decided: …` steps;
   - never approve a lane, restart the user's dashboard or stop a process they started; a merge, single or train, follows
     `work.awayMerge` (`any`, `train`, `none`; the base's config): it needs an approved fact at the PR head, the autoMerge switch
-    on, a PR that changes neither `trickster.config.json` nor `.github/**`, and the main conversation; after away's time ran out it waits
+    on (the start's answer or the owner's typed word; a night also merges a risky PR, from the main conversation only), a PR that changes neither `trickster.config.json` nor `.github/**`, and the main conversation; after away's time ran out it waits
     for the owner's next message;
-  - stop at the length, an empty plan or a usage limit, with the list updated and a session hand-off saved, then run
+  - stop at the length, an empty plan or a usage limit (a night's cap: `trickster.awayCap`, shown by `notice.md`), with the list updated and a session hand-off saved, then run
     `trickster story status`: that output and `status.md` are the night report, no other report file is written; away
     stays until the user ends it;
   - only a whole-message "back", "stop away" or "normal mode" ends Away (the keys unset; from `night` the profile returns to
