@@ -30,9 +30,10 @@ function apiSample(t, { config = {}, withRuns = true } = {}) {
   const { mainStory } = lib("story", "mains.js");
   const store = openStore(where.main);
   const cfg = store.config;
+  const NOPLACE = { placement: { agent: false } }; // no tracks yet: filings stay unplaced, as these screens expect
   const ok = (result) => { if (!result || result.error) throw new Error(`fixture: ${result?.error}`); return result; };
-  const main = (title) => ok(store.change((list) => mainStory(list, "add", [title], { config: cfg, by: "you" }))).item.id;
-  const add = (fields, by = "claude") => ok(store.change((list) => addStory(list, { doneWhen: ["x"], ...fields }, { by, config: cfg }))).item.id;
+  const main = (title) => ok(store.change((list) => mainStory(list, "add", [title], { config: cfg, by: "you" }), NOPLACE)).item.id;
+  const add = (fields, by = "claude") => ok(store.change((list) => addStory(list, { doneWhen: ["x"], ...fields }, { by, config: cfg }), NOPLACE)).item.id;
   const move = (id, stage, fields = {}) => legacyMove(store, id, stage, fields); // the old stage moves, as the derived-stage model records them
   const patch = (id, fields) => ok(store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) }, item: list.items.find((one) => one.id === id) })));
   main("Checkout"); main("Search"); main("Legacy");

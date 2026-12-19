@@ -12,7 +12,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
   const fail = (message) => { err(message); return 1; };
   const options = { by: env.TRICKSTER_AGENT || option("--by") || "you", now: store.now(), config: store.config, agent: Boolean(env.TRICKSTER_AGENT) };
   const mutate = (apply) => {
-    const result = store.change(apply);
+    const result = store.change(apply, { placement: { agent: Boolean(env.TRICKSTER_AGENT || caller?.()), track: option("--track") } });
     if (result.error) return fail(result.error);
     const verb = command === "done" ? "Done" : command;
     out(`${verb} #${result.item.id}: ${result.item.title}${result.warning ? `; ${result.warning}` : ""}`);
@@ -40,7 +40,8 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     return mutate((list) => require("./mains").mainStory(list, verb, args, options));
   }
   if (command === "idea") {
-    if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: story idea "<text>" [--main <id>]');
+    if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: story idea "<text>" [--main <id>] [--track <id|name>]');
+    if (rest.includes("--track") && !option("--track")) return fail("--track needs an active track id or name");
     const ref = option("--main") === undefined ? {} : id(option("--main"));
     if (ref.error) return fail(ref.error);
     if (rest.includes("--probe") && option("--from") === undefined) return fail("--probe needs --from <id>");

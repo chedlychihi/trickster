@@ -87,7 +87,7 @@ answers in chat and the next turn resumes it. With no batch the check is off.
 | D | Lows and corrections filed by script | 3 |
 
 ## Touches
-Part A: scripts/story/cli-inbox.js (idea), cli.js (`add`), tracks.js, plan-computed.js, a new placement.js, scripts/lib/migrations.js, config format.
+Part A: scripts/story/cli-inbox.js (idea), cli.js (`add`), tracks.js, plan-computed.js, a new placement.js, scripts/lib/migrations.js, scripts/checks/doctor.js (the placement line), config format.
 Part B: scripts/story/cli-cards.js (`batch add`, `card brief --outside`), scripts/story/cards.js (`batchRefusal`), scripts/hooks/agents-status-recover.js (`startGates`), scripts/codex/jobs.js, scripts/hooks/fact-guard.js, scripts/story/call-log.js, the brief reader `storyIn`.
 Part C: scripts/ship/merge.js, scripts/story/status-print.js, orchestrate.js, the dashboard's status source.
 Part D: scripts/story/verdict.js, scripts/story/list-notes.js, the reviewer agents' report format, scripts/story/retro-log.js, scripts/story/call-log.js, scripts/hooks/fact-guard.js, the hand-off writer.
@@ -144,3 +144,5 @@ Part C (#1007), spec pass decisions of 17-12: the merge repair is scoped to the 
 Part D (#1008), owner decisions of 18-12 (the spec left them open; all recommended answers taken): (1) lows reach the command as a repeatable `trickster verdict --low "<file>: <text>"`; (2) `story handoff session` prints the generated list of open notes; (3) the no-subagent rule covers punch-list notes only; (4) `verdict` creates "Punch list: <track>" when the story's track has none; (5) no new retro entries beyond those the scripts write today; (6) a low matching a closed note is filed again. Tests first: 26fd01acc44943b246d293686a7bc692f2e93231, then the creation and closed-note tests.
 
 Part D (#1008), spec passes of 18-12 (main conversation): values 8a-8h added, Touches extended (call-log.js, fact-guard.js); tests: a third Tests-first commit on #1008.
+
+Part A (#1005): placement at filing, the map and the format 18 migration. Tests first: 8c55a95b68f68625c5a82504560551f22c3e5fca
