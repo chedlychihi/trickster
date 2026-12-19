@@ -1,42 +1,49 @@
 // #756 value 3: `trickster merge <pr>` on a held merge lock queues the PR and returns; the running merge takes the queue in
-// order after its own PR (and after a refusal). One JSON line of arguments per entry in <git common dir>/trickster/merge-queue
-// (this clone only). Tests: test/journeys/merge-pipeline.test.js.
+// order after its own PR (and after a refusal). One file per entry in <git common dir>/trickster/merge-queue/ (this clone only):
+// `<time>-<pr>.json` = { args, by }, `by` the agent that asked (null: the main conversation), so the queued run is judged as its
+// caller, never as the main conversation. A file is taken by renaming it (two runs never take the same). Tests: merge-pipeline.
 const fs = require("node:fs");
 const path = require("node:path");
 const { git, context } = require("./context");
 
-const fileOf = (root) => path.join(path.resolve(root, git(root, "rev-parse", "--git-common-dir")), "trickster", "merge-queue");
+const dirOf = (root) => path.join(path.resolve(root, git(root, "rev-parse", "--git-common-dir")), "trickster", "merge-queue");
+const entries = (dir) => { try { return fs.readdirSync(dir).filter((name) => /^\d+-\d+\.json$/.test(name)).sort(); } catch { return []; } };
+const has = (root, pr) => entries(dirOf(root)).some((name) => name.endsWith(`-${pr}.json`));
 
-/** The PR's merge arguments are queued once (a PR already queued is not added again) */
-function add(root, args) {
-  const file = fileOf(root);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const held = fs.existsSync(file) ? fs.readFileSync(file, "utf8").split("\n").filter(Boolean) : [];
-  if (!held.some((one) => JSON.parse(one)[0] === args[0])) fs.appendFileSync(file, `${JSON.stringify(args)}\n`);
+/** The PR's merge arguments are queued once, with the agent that asked */
+function add(root, args, by = null) {
+  const dir = dirOf(root);
+  fs.mkdirSync(dir, { recursive: true });
+  if (!has(root, args[0])) fs.writeFileSync(path.join(dir, `${String(Date.now()).padStart(15, "0")}-${args[0]}.json`), JSON.stringify({ args, by }), { flag: "wx" });
 }
 
-/** The first queued arguments, taken out, or null */
+/** The first queued { args, by }, taken out, or null */
 function take(root) {
-  const file = fileOf(root);
-  try {
-    const [first, ...rest] = fs.readFileSync(file, "utf8").split("\n").filter(Boolean);
-    if (!first) return null;
-    if (rest.length) fs.writeFileSync(file, `${rest.join("\n")}\n`); else fs.unlinkSync(file);
-    return JSON.parse(first);
-  } catch { return null; }
+  const dir = dirOf(root);
+  for (const name of entries(dir)) {
+    const mine = path.join(dir, `${name}.${process.pid}.taken`);
+    try { fs.renameSync(path.join(dir, name), mine); } catch { continue; } // another run took it
+    try { return JSON.parse(fs.readFileSync(mine, "utf8")); } catch { return null; } finally { fs.rmSync(mine, { force: true }); }
+  }
+  return null;
 }
 
 /**
  * Runs `main(args, cwd, cause)`; when it ran the merge itself (not queued, not a train) the queued merges follow, each its own
- * `again(args)` (own lock, gate and refusal). → main's exit code, else the first failing queued one; main's refusal is thrown after the queue
+ * `again(args)` (own lock, gate and refusal), run as the agent that queued it. A merge that queues itself again ends the loop.
+ * → main's exit code, else the first failing queued one; main's refusal is thrown after the queue
  */
 async function around(args, cwd, cause, main, again) {
   let code = 0, failure = null;
   try { code = await main(args, cwd, cause); } catch (error) { failure = error; }
   if (cause.queued === undefined && args[0] !== "--train") {
-    const root = context(cwd).root;
+    const root = context(cwd).root, mark = process.env.TRICKSTER_AGENT;
     for (let next = take(root); next; next = take(root)) {
-      try { const got = await again(next); if (got && !code) code = got; } catch (error) { console.error(`queued merge ${next[0]}: ${error.message}`); code = code || 1; }
+      if (next.by) process.env.TRICKSTER_AGENT = next.by; else delete process.env.TRICKSTER_AGENT;
+      try { const got = await again(next.args); if (got && !code) code = got; } catch (error) { console.error(`queued merge ${next.args[0]}: ${error.message}`); code = code || 1; } finally {
+        if (mark === undefined) delete process.env.TRICKSTER_AGENT; else process.env.TRICKSTER_AGENT = mark;
+      }
+      if (has(root, next.args[0])) break; // it queued itself again: the lock is held by someone else
     }
   }
   if (failure) throw failure;

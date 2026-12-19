@@ -44,6 +44,7 @@ const USAGE = `trickster ${VERSION}
   changelog join [--version <heading>]  move the story fragments (docs/changes) into CHANGELOG.md; commit it yourself
   references [<command>]            picked references: add, reject, list [--area <name> | --story <id>], researched, drop
   switch [<name> [<value> | --clear]]  list, print or set the clone's owner switches (the local merge gate: localGate on|off)
+  set <key> <value> | set --unset <key> | set --reset | unset <key> | settings [--json]  clone workflow settings
   profile [<name> | --clear] [--story <id>]  print or choose quick, standard, strict for this clone or story
   work [<profile>] [--away <hours|HH:MM|open|off>] [--checks github|pc|default]  work profile, away and builder's check
   agents [--session <id>] [--watch]   the running agents and background commands; --watch waits for a quiet one (exit 0 lines, 2 none, 3 off)
@@ -213,7 +214,7 @@ function main(argv) {
   if (command === "verdict") return require("../scripts/story/verdict").main(rest);
   if (command === "changelog") return require("../scripts/story/changelog").main(rest);
   if (command === "references") return require("../scripts/references/cli").main(rest);
-  if (command === "switch") return require("../scripts/switch/cli").main(rest);
+  if (["set", "settings", "unset"].includes(command)) return require("../scripts/settings/cli").main(command, rest); if (command === "switch") return require("../scripts/switch/cli").main(rest);
   if (command === "first-push") return require("../scripts/install/first-push").main(rest);
   if (command === "profile") return require("../scripts/profile/cli").main(rest);
   if (command === "work") return require("../scripts/work/cli").main(rest);
@@ -256,5 +257,4 @@ if (require.main === module) {
     process.exitCode ||= 1;
   });
 }
-
 module.exports = { main };

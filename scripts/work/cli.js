@@ -48,14 +48,14 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
   try {
     const options = parse(args);
     const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim();
-    const config = require("../lib/config").loadConfig(root) || require("../lib/config").withDefaults({});
+    let config = require("../lib/config").loadConfig(root) || require("../lib/config").withDefaults({});
     const previous = WM.checksOf(root, config);
     if (options.profile || options.away || options.checks) {
       const { stateDir } = require("../lib/main-checkout");
       const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(stateDir(root, { config }), started, ["work", ...args], undefined, true);
       if (agent) throw fail("a subagent may only print: the owner chooses the profile and away");
-      if (options.checks) WM.setChecks(root, options.checks);
       if (options.profile) WM.setProfile(root, options.profile);
+      if (options.checks) { WM.setChecks(root, options.checks, { args: ["work", ...args] }); config = require("../lib/config").loadConfig(root) || config; }
       let away = options.away;
       if (options.profile === "night" && !away) away = { until: WM.nextMorning(config.modes.morning) };
       if (away?.off) WM.endAway(root);

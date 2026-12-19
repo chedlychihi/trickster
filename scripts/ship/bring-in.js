@@ -3,16 +3,20 @@
 // nothing; a fork's PR and a base with `merge.behindOk: clean` on are left as they are. Tests: test/journeys/merge-pipeline.test.js.
 const { git } = require("./context");
 const { ghJson } = require("../lib/gh");
-const { remoteBase } = require("../lib/branches");
+const { remoteBase, isProtected } = require("../lib/branches");
 
 const ok = (root, ...args) => { try { git(root, ...args); return true; } catch { return false; } };
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** → the PR as GitHub shows it after the push (or `pr` itself when it is not behind) */
-/** `fields`: the --json fields of a PR read (merge.js PR_FIELDS) */
-async function bringIn(ctx, gate, repo, pr, fields) {
+/**
+ * → the PR as GitHub shows it after the push (or `pr` itself when it is not behind, or not ours to push to: a fork, a protected
+ * branch, a branch no story of this clone made; the old "behind main" refusal stands for those). `fields`: the --json fields of a PR
+ * read (merge.js PR_FIELDS). `gates`: runs the merge's gates at the old head once the PR is known behind and clean, before the push
+ */
+async function bringIn(ctx, gate, repo, pr, fields, gates) {
   const base = pr.baseRefName || gate.config.branches.base, ref = `refs/trickster-merge/behind-${process.pid}`;
-  if (pr.isCrossRepository !== false || require("./behind-ok").enabled(ctx.root, gate.config)) return pr; // a fork's PR; `merge.behindOk: clean` keeps its own accept-or-refuse (#866)
+  if (pr.isCrossRepository !== false || isProtected(gate.config, pr.headRefName) || require("./behind-ok").enabled(ctx.root, gate.config)) return pr; // `merge.behindOk: clean` keeps its own accept-or-refuse (#866)
+  if (!require("./story").linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName }).story) return pr;
   let merge;
   try {
     git(ctx.root, "fetch", "--quiet", "origin", `refs/heads/${base}:${remoteBase(base)}`, `+refs/pull/${pr.number}/head:${ref}`);
@@ -24,6 +28,7 @@ async function bringIn(ctx, gate, repo, pr, fields) {
     if (error.conflict) throw new Error(`behind ${base} with a conflict in ${error.conflict.files.join(", ")}: the pr-shipper resolves it`);
     throw error;
   } finally { ok(ctx.root, "update-ref", "-d", ref); }
+  await gates();
   git(ctx.root, "push", "--quiet", "origin", `${merge}:refs/heads/${pr.headRefName}`); // a fast-forward: a head that moved since refuses it
   console.log(`behind ${base}: merged it in (${merge.slice(0, 7)}), CI runs again`);
   for (let tries = 0; tries < 30; tries += 1) {

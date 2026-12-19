@@ -150,7 +150,7 @@ async function main(args, cwd = process.cwd(), cause) {
   let lock;
   try { lock = await mergeLock(ctx.root, `#${args[0]}`); } catch (error) { // #756: a held lock queues this merge; the running one takes it
     if (!error.holder) throw error;
-    require("./merge-queue").add(ctx.root, [...args, ...(auto ? ["--auto"] : []), ...(wait ? [] : ["--no-wait"])]);
+    require("./merge-queue").add(ctx.root, [...args, ...(auto ? ["--auto"] : []), ...(wait ? [] : ["--no-wait"])], AM.agent(ctx)); // the queued run is judged as this caller
     console.log(`queued behind PR ${String(error.holder.prs || "?").replace(/^#/, "")}`);
     cause.queued = true;
     return 0;
@@ -166,7 +166,7 @@ async function main(args, cwd = process.cwd(), cause) {
     let gate = baseGate(ctx.root, base);
     const away = AM.guard(ctx, gate, "single", pr); // away: work.awayMerge of the base, autoMerge, the main conversation, no config or workflow change; away's time up holds
     const github = gate.config.prGate.ci === "github";
-    if (github && !publishes(ctx.root, gate.config, base)) cause.head = (pr = await require("./bring-in").bringIn(ctx, gate, repo, pr, PR_FIELDS)).headRefOid; // #756: behind the base, cleanly: merged in and pushed here
+    if (github && !publishes(ctx.root, gate.config, base)) cause.head = (pr = await require("./bring-in").bringIn(ctx, gate, repo, pr, PR_FIELDS, () => ready(ctx, CS.atMerge(ctx.root, repo, gate, base), repo, pr, { wait, approved: away || auto }))).headRefOid; // #756: behind, cleanly, our own branch: the gates at the old head, then merged in and pushed
     const judged = git(ctx.root, "rev-parse", remoteBase(base)); // as baseGate fetched it, before any gate runs
     const route = github ? CI.route(ctx, gate, pr) : { fallback: false };
     console.log(route.line || switchLine(ctx.root, "localGate"));

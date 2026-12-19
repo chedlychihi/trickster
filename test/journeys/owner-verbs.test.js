@@ -98,3 +98,15 @@ test("2. the same verbs with literal values, and other commands holding a variab
     assert.equal(run.status, 0, `${command}: ${said(run)}`);
   }
 });
+
+test("1. fix round: a hidden call in the window is no owner's verb: only the logged words clear an agent's call", { timeout: 120000 }, (t) => {
+  const p = mine(t);
+  assert.equal(guard(p, "trickster switch autoMerge on").status, 0); // the owner's own, logged
+  loggedCmd(p, "builder", IN_WINDOW, null);
+  const run = inside(p, ["switch", "autoMerge", "off"]); // other words (a script or node -e): no logged match
+  assert.equal(run.status, 1, said(run));
+  assert.equal(switched(p), undefined);
+  const same = inside(p, ["switch", "autoMerge", "on"]); // the words the owner's call logged
+  assert.equal(same.status, 0, said(same));
+  assert.equal(switched(p), "on");
+});

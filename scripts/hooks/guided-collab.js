@@ -2,8 +2,8 @@
 // Hook UserPromptSubmit: a brief or a feature/fix request goes to feature-build and orchestrate (spec, tests first,
 // story, job card, agents); a prompt that is just "sync" runs skill sync, just "tour" gives the 5-step tour. Questions,
 // reviews and read-only asks get nothing. Never blocks: always exit 0, the context goes out as JSON. With
-// TRICKSTER_RELOAD=<version> (hooks/pinned.js: a dev clone's plugin is older than its current.json) it adds the reload
-// line once per session id (marker <state>/reload-seen.json); with TRICKSTER_BEHIND=<version> (the
+// TRICKSTER_RELOAD=<version> and TRICKSTER_LOADED (hooks/pinned.js), it compares the saved copies and adds a needed reload
+// line once per session id and loaded/pin pair (marker <state>/reload-seen.json); with TRICKSTER_BEHIND=<version> (the
 // plugin is newer: an update stopped halfway) that line instead. It records the payload's
 // transcript_path for `story learn`, and adds the context warning once the context
 // reaches handoff.warnPercent of the window (context-size.js).
@@ -120,13 +120,17 @@ function newsLine() {
   } catch { return null; } // never blocks the prompt, never prints the message it read
 }
 
-/** The reload line, or the unfinished update's, once per session id and version (one session kept, as known-errors.js); null otherwise */
+/** The reload line (#337), or the unfinished update's, once per session id and loaded/pin pair; null otherwise. */
 function pluginLine(sessionId) {
-  const { TRICKSTER_RELOAD: version, TRICKSTER_BEHIND: behind } = process.env;
+  const { TRICKSTER_RELOAD: version, TRICKSTER_LOADED: loaded, TRICKSTER_BEHIND: behind } = process.env;
   if (!version && !behind) return null;
-  const told = version || `behind ${behind}`;
+  let state;
+  try { state = require("../lib/main-checkout").stateDir(process.env.CLAUDE_PROJECT_DIR || process.cwd()); } catch { /* unreadable state: unknown */ }
+  const reload = version ? require("../lib/reload-needed").reloadNeeded(state, loaded, version) : null;
+  if (reload && !reload.needed) return null;
+  const told = version ? `${loaded || "unknown"}:${version}` : `behind ${behind}`;
   try {
-    const file = require("node:path").join(require("../lib/main-checkout").stateDir(process.env.CLAUDE_PROJECT_DIR || process.cwd()), "reload-seen.json");
+    const file = require("node:path").join(state, "reload-seen.json");
     const session = String(sessionId || "none");
     let seen = {};
     try { seen = JSON.parse(fs.readFileSync(file, "utf8")); } catch { seen = {}; } // best-effort marker: a lost one only repeats the reload hint
@@ -134,7 +138,7 @@ function pluginLine(sessionId) {
     fs.writeFileSync(file, JSON.stringify({ [session]: told }));
   } catch { /* no state folder: say it anyway */ }
   if (!version) return `trickster: the update to ${behind} did not finish; the hooks run ${require("../../package.json").version}. Type /trickster:update`;
-  return `trickster ${version} is installed: type /reload-plugins`;
+  return `trickster ${version} is installed: type /reload-plugins (${reload.area} changed)`;
 }
 
 /** An explicit "back", "stop away" or "normal mode" ends Away; anything else keeps it (mode back to modes.default, awayUntil unset); the return's context when it was Away, else null */

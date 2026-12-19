@@ -112,3 +112,36 @@ test("7. `next` says nothing of re-review when the verdict is at the head", { ti
   assert.equal(run.status, 0, say(run));
   assert.doesNotMatch(run.stdout, /re-review/);
 });
+
+// Fix round (security review of #756): a queued merge is judged as the caller that queued it; bring-in never pushes to a branch it must not.
+test("3. a queued merge keeps its caller: the queued run is an agent's, never the main conversation's, and the mark is restored", { timeout: 240000 }, async (t) => {
+  const p = train(t, [{}], { template: tpls });
+  const Queue = require("../../scripts/ship/merge-queue");
+  Queue.add(p.main, ["7"], "builder");
+  Queue.add(p.main, ["8"]);
+  Queue.add(p.main, ["7"], "other"); // a PR already queued is not added twice
+  const seen = [];
+  const before = process.env.TRICKSTER_AGENT;
+  const code = await Queue.around(["1"], p.main, {}, async () => 0, async (args) => { seen.push([args[0], process.env.TRICKSTER_AGENT]); return 0; });
+  assert.equal(code, 0);
+  assert.deepEqual(seen, [["7", "builder"], ["8", undefined]]);
+  assert.equal(process.env.TRICKSTER_AGENT, before);
+});
+
+test("3. a queued merge that queues itself again ends the loop and stays queued", { timeout: 240000 }, async (t) => {
+  const p = train(t, [{}], { template: tpls });
+  const Queue = require("../../scripts/ship/merge-queue");
+  Queue.add(p.main, ["5"]);
+  let runs = 0;
+  await Queue.around(["1"], p.main, {}, async () => 0, async (args) => { runs += 1; Queue.add(p.main, args); return 0; });
+  assert.equal(runs, 1);
+  assert.deepEqual(Queue.take(p.main).args, ["5"], "it stays queued for the next run");
+  assert.equal(Queue.take(p.main), null);
+});
+
+test("4. a protected branch of the PR is never pushed to: the old behind-main refusal stands, nothing is pushed", { timeout: 240000 }, (t) => {
+  const p = hosted(t, { config: { template: tpls, branches: { base: "main", live: "main", protected: ["feature/x"] } } });
+  p.onBase("B/base.txt", "moved");
+  refused(p, p.merge(FOLLOW), /behind main: merge it in, CI runs again/);
+  assert.equal(remoteOf(p, "rev-parse", "refs/heads/feature/x"), p.sha, "the PR branch is as it was");
+});

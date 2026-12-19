@@ -637,6 +637,7 @@
         "test/git-flags-nested.test.js",
         "test/phase8-update-safety.test.js",
         "test/journeys/update.test.js",
+        "test/journeys/reload-when-needed.test.js",
         "test/journeys/update-format5.test.js",
         "test/journeys/update-settings.test.js",
         "test/journeys/update-plugin.test.js",
@@ -685,6 +686,7 @@
         "test/hook-timeouts-attacks.test.js",
         "test/phase8-update-safety.test.js",
         "test/journeys/update.test.js",
+        "test/journeys/reload-when-needed.test.js",
         "test/journeys/update-format5.test.js",
         "test/journeys/update-settings.test.js",
         "test/journeys/allow-later.test.js",
@@ -784,7 +786,12 @@
         "test/red-evidence-stopped.test.js",
         "test/journeys/own-temp.test.js",
         "test/journeys/own-temp-background.test.js",
-        "test/lib/**/*.test.js"
+        "test/lib/**/*.test.js",
+        "test/session-settings-rules.test.js",
+        "test/journeys/session-settings.test.js",
+        "test/journeys/session-settings-readers.test.js",
+        "test/journeys/session-settings-commands.test.js",
+        "test/journeys/session-settings-guards.test.js"
       ]
     },
     {

@@ -17,6 +17,7 @@ const { pickUpdate, compareVersions } = require("../lib/dev-version");
 const { defaultSource, checkSource, listTags } = require("./source");
 const { updateFromChat } = require("./plugin-update");
 const { dirtyFiles } = require("./pull-first");
+const { reloadNeeded } = require("../lib/reload-needed");
 
 const ANOTHER = "another trickster update is running in this clone";
 const DIRTY = "the main checkout has uncommitted changes";
@@ -79,13 +80,17 @@ function afterMerge(root, { version, base, out = console.log }) {
     const pulled = git(main, "pull", "--ff-only", "--quiet");
     if (pulled.error || pulled.status !== 0) return skip(`git pull --ff-only failed in the main checkout (${lastLine(pulled)})`);
     const raw = readJson(path.join(main, CONFIG_FILE), null, { warn: () => {} });
-    const pin = raw && ownVersion(raw, path.join(main, raw.state?.dir ?? ".trickster"));
+    const state = path.join(main, raw?.state?.dir ?? ".trickster");
+    const pin = raw && ownVersion(raw, state);
     let newer;
     try { newer = !pin || compareVersions(version, pin) > 0; } catch { newer = true; /* a pin that is no version: the update decides */ }
     if (!newer) return skip(`trickster ${version} is not newer than this clone's pin ${pin}: the pin never moves back`);
     let why = ""; // the last line said, or the new plugin's own reason
     const code = updateFromChat(main, { version, out: (line) => { why = line; out(line); }, failed: (line) => { why = line; } });
-    out(code === 0 ? `Updated this clone to ${version}: type /reload-plugins` : `Update of this clone to ${version} failed (${printable(why)}): run /trickster:update`);
+    if (code === 0) {
+      const { needed, area } = reloadNeeded(state, pin, version);
+      out(`Updated this clone to ${version}: ${needed ? `type /reload-plugins (${area} changed)` : "no reload needed for this update"}`);
+    } else out(`Update of this clone to ${version} failed (${printable(why)}): run /trickster:update`);
     return 0;
   });
   return ran === null ? skip(ANOTHER) : ran;
@@ -109,7 +114,10 @@ function main(args, { cwd = process.cwd(), out = console.log, err = (line) => pr
       if (ask) out(`needs the owner: trickster ${ask.version} is a new ${ask.why}; run /trickster:update --from-chat ${ask.version}`);
       if (!auto) { if (!ask) out(`On trickster ${current || "(none installed)"}, the newest.`); return 0; }
       const code = updateFromChat(where.main, { version: auto, out, auto: true });
-      if (code === 0 && devVersion(state) === auto) out(`Updated to ${auto}: type /reload-plugins`);
+      if (code === 0 && devVersion(state) === auto) {
+        const { needed, area } = reloadNeeded(state, current, auto);
+        out(`Updated to ${auto}: ${needed ? `type /reload-plugins (${area} changed)` : "no reload needed for this update"}`);
+      }
       return code;
     });
     if (ran === null) out(`Update skipped: ${ANOTHER}`);
