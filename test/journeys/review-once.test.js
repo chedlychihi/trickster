@@ -1,17 +1,19 @@
 // #1089 Part A: a temp project, fake gh, real commits; never a real merge.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { gitIn } = require("../helpers/project");
+const { gitIn, templateSet } = require("../helpers/project");
 const { train, say } = require("../helpers/merge-train");
 const { gtrain } = require("../helpers/github-train");
 const { routeOf } = require("../helpers/review-hook");
 const { put, read } = require("../helpers/ship");
 
-const T = { timeout: 300000 };
+// the git fixture built once per file and copied per test (#711)
+const tpls = templateSet();
+test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 const roles = ["card-reviewer", "security-reviewer", "isolation-reviewer"]; // Part B is separate.
-function project(t, extra = {}) {
+function risky(t, extra = {}) {
   const make = extra.prGate?.ci === "github" ? gtrain : train;
-  const p = make(t, [{ story: { approved: false } }], extra);
+  const p = make(t, [{ story: { approved: false } }], { ...extra, template: tpls });
   routeOf(p, 1, "risky");
   for (const role of roles) p.fact(1, "verdict", "hook", { role, verdict: "APPROVED", sha: p.heads[0] });
   return p;
@@ -28,8 +30,8 @@ function move(p, files) {
   return head;
 }
 
-for (const command of ["merge", "train"]) test(`review-once: changelog keeps approvals in ${command}`, T, (t) => {
-  const p = project(t);
+for (const command of ["merge", "train"]) test(`review-once: changelog keeps approvals in ${command}`, { timeout: 300000 }, (t) => {
+  const p = risky(t);
   const head = move(p, { "CHANGELOG.md": "release note\n", "docs/changes/1089.md": "change\n" });
   const done = command === "train" ? p.train() : p.run("merge", ["1"]);
   assert.equal(done.status, 0, say(done));
@@ -39,9 +41,9 @@ for (const command of ["merge", "train"]) test(`review-once: changelog keeps app
   for (const role of ["card", "security"]) assert.equal(fact.data.carried.roles[role], p.heads[0]);
 });
 
-for (const command of ["merge", "train"]) test(`review-once: ${command} gives every missing role, open CHANGES and already red required check`, T, (t) => {
+for (const command of ["merge", "train"]) test(`review-once: ${command} gives every missing role, open CHANGES and already red required check`, { timeout: 300000 }, (t) => {
   const required = ["check (ubuntu-latest)", "lint", "pending-check"];
-  const p = project(t, { prGate: { ci: "github", requiredChecks: required } });
+  const p = risky(t, { prGate: { ci: "github", requiredChecks: required } });
   p.fact(1, "verdict", "hook", { role: "security-reviewer", verdict: "CHANGES", sha: p.heads[0] });
   p.fact(1, "verdict", "hook", { role: "ux-reviewer", verdict: "CHANGES", sha: p.heads[0] });
   const head = move(p, { "A/code.js": "module.exports = 2;\n" });
@@ -58,8 +60,8 @@ for (const command of ["merge", "train"]) test(`review-once: ${command} gives ev
   assert.equal(p.calls().some((args) => args[1] === "merge"), false);
 });
 
-test("review-once: test change keeps security, card must approve the new head", T, (t) => {
-  const p = project(t);
+test("review-once: test change keeps security, card must approve the new head", { timeout: 300000 }, (t) => {
+  const p = risky(t);
   const head = move(p, { "test/plain.test.js": "// fixed test\n" });
   const refused = p.run("merge", ["1"]);
   assert.notEqual(refused.status, 0, say(refused));
@@ -72,8 +74,8 @@ test("review-once: test change keeps security, card must approve the new head", 
   assert.equal(p.states()[1], "MERGED");
 });
 
-test("review-once: old isolation CHANGES survives a changelog commit", T, (t) => {
-  const p = project(t);
+test("review-once: old isolation CHANGES survives a changelog commit", { timeout: 300000 }, (t) => {
+  const p = risky(t);
   p.fact(1, "verdict", "hook", { role: "isolation-reviewer", verdict: "CHANGES", sha: p.heads[0] });
   move(p, { "CHANGELOG.md": "release note\n" });
   const done = p.run("merge", ["1"]);
