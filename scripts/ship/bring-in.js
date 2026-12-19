@@ -10,13 +10,13 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * → the PR as GitHub shows it after the push (or `pr` itself when it is not behind, or not ours to push to: a fork, a protected
- * branch, a branch no story of this clone made; the old "behind main" refusal stands for those). `fields`: the --json fields of a PR
+ * branch, a branch outside the config's work-branch prefixes; the old "behind main" refusal stands for those). `fields`: the --json fields of a PR
  * read (merge.js PR_FIELDS). `gates`: runs the merge's gates at the old head once the PR is known behind and clean, before the push
  */
 async function bringIn(ctx, gate, repo, pr, fields, gates) {
   const base = pr.baseRefName || gate.config.branches.base, ref = `refs/trickster-merge/behind-${process.pid}`;
   if (pr.isCrossRepository !== false || isProtected(gate.config, pr.headRefName) || require("./behind-ok").enabled(ctx.root, gate.config)) return pr; // `merge.behindOk: clean` keeps its own accept-or-refuse (#866)
-  if (!require("./story").linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName }).story) return pr;
+  if (!(gate.config.branches.prefixes || []).some((one) => pr.headRefName.startsWith(`${one}/`))) return pr; // a work branch of this project's own prefixes only
   let merge;
   try {
     git(ctx.root, "fetch", "--quiet", "origin", `refs/heads/${base}:${remoteBase(base)}`, `+refs/pull/${pr.number}/head:${ref}`);
