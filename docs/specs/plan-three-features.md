@@ -21,8 +21,8 @@ Goal: the owner sees what was promised, what is done of it and what changed, and
 | Parts inside | a part spec under a feature adds flat parts under it; no nesting |
 | Finish | planner order: ship blocker, in progress, feature position, then as today |
 | Joins | every new child of a planned feature is recorded with date and why, from any command; no why: refused (spec parts: the spec is the why) |
-| Blocker | tag `ship-blocker` or kind `hotfix`; in Away it waits under Needs you and only its fix starts |
-| Who changes | main conversation only; `set`, `add`, `remove`, `order`, `done` refused from an agent; removing, reordering and owner joins need a question-tool yes |
+| Blocker | tag `ship-blocker` or kind `hotfix`; part B: in Away it waits under Needs you and only its fix starts |
+| Who changes | main conversation only; `set`, `add`, `remove`, `order`, `done` refused from an agent; part B: removing, reordering and owner joins need a question-tool yes (owner 19-12) |
 | Open plan | `batch set` is refused; changes go through `add`, `remove --why`, `order`; `batch done` keeps the closed plan and its changes |
 | New finds | go to the Inbox, not counted; the weekly review keeps or drops them |
 | Today's stories | left as they are |

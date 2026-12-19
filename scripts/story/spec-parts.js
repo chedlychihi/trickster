@@ -14,7 +14,7 @@ function stageWithParts(item, items) {
   const own = item.stage;
   const reopened = item.reopenedPr && item.reopenedPr === item.link?.pr; // part A merged, the story opened again
   if (item.level !== "main" || (own !== "done" && !reopened) || (item.resolution && !item.resolution.merged)) return own;
-  return Links.groupStage(Links.childrenOf(items, item.id)) || own;
+  return Links.groupStage(Links.childrenOf(items, item.id).filter((one) => !(item.feature && one.inbox))) || own;
 }
 
 /** Whether a parent with parts takes its own card, brief and agent: it has a part child and its own PR (part A) is not merged */

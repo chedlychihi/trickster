@@ -50,7 +50,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       const id = localIdOf(fact, seen.letter);
       if (id !== null) mine.set(id, [...(mine.get(id) || []), fact]);
     }
-    const parents = new Set(list.items.map((item) => item.parent));
+    const parents = new Set(list.items.filter(require("./mains").part).map((item) => item.parent));
     const own = list.items.map(({ leaf: _, ...item }) => {
       const leaf = Boolean(item.feature) && !parents.has(item.id);
       const facts = mine.get(item.id) || [];
@@ -62,7 +62,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       const draftLink = !emptyPr && require("./draft-prs").forStory(item, view) ? { link: branchLink } : {};
       return { ...item, ...(leaf ? { leaf } : {}), ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
     });
-    const items = own.map((item) => (item.level === "main" ? { ...item, stage: require("./spec-parts").stageWithParts(item, own) } : item)); // a parent with parts (#993)
+    const items = own.map((item) => (item.level === "main" && !item.leaf ? { ...item, stage: require("./spec-parts").stageWithParts(item, own) } : item)); // a parent with parts (#993)
     return Object.defineProperties({ ...list, items }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
   };
   const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, agreed, leaf, ...item }) => item) });

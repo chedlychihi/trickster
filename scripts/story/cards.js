@@ -108,7 +108,7 @@ function chainOf(store, item) {
 /** A main story takes no card or agent (a parent with parts takes part A's until its PR merges, #993): name the sub-stories that can take the work instead */
 function mainStoryRefusal(items, item, view) {
   const children = childrenOf(items, item.id);
-  return children.length && !require("./spec-parts").ownCard(children, item, view) ? `#${item.id} is a main story; use its sub-stories: ${children.map((one) => `#${one.id} ${one.title}`).join(", ")}` : null;
+  return children.length && !item.leaf && !require("./spec-parts").ownCard(children, item, view) ? `#${item.id} is a main story; use its sub-stories: ${children.map((one) => `#${one.id} ${one.title}`).join(", ")}` : null;
 }
 
 /** null when the gates let the card or brief through; small-route builders write their own tests. */

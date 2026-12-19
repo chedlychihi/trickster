@@ -147,6 +147,21 @@ test("an agent cannot set, remove, order or end the plan", { timeout: 180000 }, 
   refused({}, "batch", "remove", "2", "--why", "sneaking");
 });
 
+test("a picked feature with only an Inbox find and a dropped part is still worked, and its own merge counts", { timeout: 180000 }, (t) => {
+  const p = world(t);
+  p.ok("batch", "set", "Night", "2", "3");
+  p.ok("idea", "A find é", "--main", "2", "--track", "general");
+  p.ok("set", "8", "--parent", "2", "--why", "owner é");
+  p.ok("drop", "8", "--reason", "not needed é");
+  openStore(p.main).record({ story: "2", kind: "merged", by: "watcher", via: "tool", data: { pr: 9 } });
+  assert.equal(p.item(2).stage, "done");
+  p.ok("set", "4", "--parent", "3", "--why", "open part é");
+  p.ok("set", "3", "--branch", "feature/own");
+  openStore(p.main).record({ story: "3", kind: "merged", by: "watcher", via: "tool", data: { pr: 10, branch: "feature/own" } });
+  assert.equal(p.item(3).resolution?.kind, "done", "the feature's own PR is recorded while a part is open");
+  assert.notEqual(p.item(3).stage, "done");
+});
+
 test("a sweep apply batch entry never overwrites an open plan", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "set", "Night", "1", "2");

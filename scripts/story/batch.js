@@ -3,6 +3,7 @@
 // Tests: test/journeys/plan-features.test.js.
 const { event, logEntry } = require("./management");
 const { withItem } = require("./stories");
+const { part } = require("./mains");
 
 const MAX_FEATURES = 3;
 const CHANGING = ["set", "add", "remove", "order", "done", "clear"];
@@ -29,8 +30,8 @@ function openPlan(list, { name, goal, ids }, { now, by } = {}) {
   const picked = [...new Set(ids)].map((id) => list.items.find((item) => item.id === id && item.stage !== "done") || { id, absent: true });
   const absent = picked.filter((item) => item.absent);
   if (absent.length) return { status: 404, error: `No open story ${hashes(absent.map((item) => item.id))}` };
-  const part = picked.find((item) => item.parent && !blocker(item));
-  if (part) return { status: 400, error: `#${part.id} is a part of #${part.parent}: a plan takes features (top-level stories)` };
+  const sub = picked.find((item) => item.parent && !blocker(item));
+  if (sub) return { status: 400, error: `#${sub.id} is a part of #${sub.parent}: a plan takes features (top-level stories)` };
   const features = picked.filter((item) => !blocker(item));
   if (features.length > MAX_FEATURES) return { status: 409, error: full(features) };
   let next = { ...list, batch: { name, goal: goal || null, ids: picked.map((item) => item.id), at: new Date(now).toISOString() } };
@@ -103,7 +104,7 @@ function recordJoins(before, list, { why, now }) {
 const stillWorking = (item) => item.stage !== "done" && !item.needs && !["merge", "look"].includes(item.stage);
 /** The parts a plan counts: the planned features' sub-stories (never Inbox finds), and each listed story with its own PR or no sub-story */
 const counted = (list) => list.items.filter((item) => !item.inbox && planned(list.batch, item)
-  && (!list.batch.ids.includes(item.id) || item.link || !list.items.some((other) => other.parent === item.id && !other.inbox)));
+  && (!list.batch.ids.includes(item.id) || item.link || !list.items.some((other) => other.parent === item.id && part(other))));
 
 /** `story batch done` (`clear` is its alias): refused while a planned part is still being worked; the ideas filed during it get their 14 days now */
 function batchDone(store, { out, err, verb }) {

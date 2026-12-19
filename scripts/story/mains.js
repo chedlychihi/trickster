@@ -3,6 +3,8 @@ const { MAX_TITLE, clean, refused } = require("./text");
 const { event } = require("./management");
 /** A main story that only groups; a picked feature with no sub-story (`leaf`, set on read) is worked like any story */
 const theme = (item) => item.level === "main" && !item.leaf;
+/** A sub-story that counts as a part: no Inbox find, none dropped (wont-do, duplicate, moved) */
+const part = (item) => !item.inbox && !(item.resolution && item.resolution.kind !== "done");
 const active = (item) => item.level === "main" && item.stage !== "done";
 const openFor = (list, id) => list.items.filter((item) => item.parent === Number(id) && !["done", "inbox"].includes(item.stage));
 const { IN_FLIGHT } = require("./stages");
@@ -68,4 +70,4 @@ function mainStory(list, verb, args, { config = {}, by = "you", now } = {}) {
   return event(list, found.item, "main-retired", {}, { by, now });
 }
 
-module.exports = { active, theme, openFor, inFlight, capOf, storyCap, heldBy, findMain, mainStory };
+module.exports = { active, theme, part, openFor, inFlight, capOf, storyCap, heldBy, findMain, mainStory };
