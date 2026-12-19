@@ -9,7 +9,6 @@ const H = require("../helpers/new-story-window");
 const { readView, writeView } = require("../../scripts/story/view");
 
 const { sample, serve, story, patch, fact, runRow, card, windowOf, win, part, shown, click, key, sent, type, tab, words, legacyMove, ago } = H;
-const T = { timeout: 120000 };
 const served = async (t) => { const { where } = sample(t); return { where, dashboard: await serve(t, where.main) }; };
 const all = (page, selector) => [...(win(page)?.querySelectorAll(selector) ?? [])];
 const NAMES = ["spec", "tests", "build", "review", "ship", "merge"];
@@ -33,7 +32,7 @@ const spec = (where, name, text) => {
   fs.writeFileSync(path.join(where.main, "docs", "specs", name), text);
 };
 
-test("a Building story pins the pipeline, who has it, since when, and what comes next", T, async (t) => {
+test("a Building story pins the pipeline, who has it, since when, and what comes next", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   fact(where, 3, "spec-agreed", { ago: 7200000, data: { spec: "docs/specs/search.md" } });
   fact(where, 3, "tests-written", { ago: 3600000 });
@@ -57,7 +56,7 @@ test("a Building story pins the pipeline, who has it, since when, and what comes
   assert.equal(part(page, "[data-needs-card]"), null, "nothing waits: no card");
 });
 
-test("who has it is amber 'Waits: you' with only a question, and stays the running agent's with both", T, async (t) => {
+test("who has it is amber 'Waits: you' with only a question, and stays the running agent's with both", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   legacyMove(where.store, 1, "building", { branch: "feature/a-1-cart" });
   patch(where, 1, { needs: "Which tax?" });
@@ -70,7 +69,7 @@ test("who has it is amber 'Waits: you' with only a question, and stays the runni
   assert.deepEqual(holder(both), ["builder", "blue"]);
 });
 
-test("a Checks story with no facts shows three earlier steps done, not recorded; a send-back turns Review red until a real approval", T, async (t) => {
+test("a Checks story with no facts shows three earlier steps done, not recorded; a send-back turns Review red until a real approval", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   writeView(where.store.dir, { ...readView(where.store.dir), at: ago(0), stages: { 1: "checks" } }); // Checks with not one fact
   const first = await steps(await windowOf(t, dashboard, 1));
@@ -87,7 +86,7 @@ test("a Checks story with no facts shows three earlier steps done, not recorded;
   assert.equal(await review(), "now");
 });
 
-test("a Done story is all green with its merge time, and 'What changed' comes first in tab Story", T, async (t) => {
+test("a Done story is all green with its merge time, and 'What changed' comes first in tab Story", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   const done = halfPast(3600000), merged = Date.now() - done, when = done.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   patch(where, 4, { link: { branch: "docs/a-4-notes", pr: 535 }, resolution: { kind: "done", pr: 535, by: "you", at: done.toISOString() } });
@@ -104,7 +103,7 @@ test("a Done story is all green with its merge time, and 'What changed' comes fi
   assert.equal(all(page, "[data-done-when] label .chip").length, 0, "a row has no badge");
 });
 
-test("a question is answered from tab History, in the pinned 'Needs you' card, with Undo there", T, async (t) => {
+test("a question is answered from tab History, in the pinned 'Needs you' card, with Undo there", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   patch(where, 2, { needs: "Should a night run keep the owner steps parked? ".repeat(20).trim() });
   const page = await windowOf(t, dashboard, 2);
@@ -126,7 +125,7 @@ test("a question is answered from tab History, in the pinned 'Needs you' card, w
   assert.equal(selected(page), "history");
 });
 
-test("the tabs count what they hold, move by arrow keys, and an empty one says its line", T, async (t) => {
+test("the tabs count what they hold, move by arrow keys, and an empty one says its line", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   patch(where, 1, { log: [] });
   const page = await windowOf(t, dashboard, 1);
@@ -142,7 +141,7 @@ test("the tabs count what they hold, move by arrow keys, and an empty one says i
   await page.until(() => selected(page) === "runs", 6000, "back to Runs");
 });
 
-test("tab Story keeps what it showed; saving a note from another tab opens it; Escape closes and a reopened story starts there", T, async (t) => {
+test("tab Story keeps what it showed; saving a note from another tab opens it; Escape closes and a reopened story starts there", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   patch(where, 1, { route: { path: "risky" } });
   fs.mkdirSync(path.join(where.dir, "checks"), { recursive: true });
@@ -166,7 +165,7 @@ test("tab Story keeps what it showed; saving a note from another tab opens it; E
   assert.equal(selected(page), "story");
 });
 
-test("Documents shows the spec and its text, the branch, a PR link and the job card command; markup stays text", T, async (t) => {
+test("Documents shows the spec and its text, the branch, a PR link and the job card command; markup stays text", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   H.github(where, "shop");
   spec(where, "cart.md", "# Cart spec\n<b>bold</b> <script>alert(1)</script>\n");
@@ -186,7 +185,7 @@ test("Documents shows the spec and its text, the branch, a PR link and the job c
   assert.match(part(page, "[data-win-title]").getAttribute("title"), /<script>/);
 });
 
-test("a spec only on a branch says so; without a GitHub remote, or with a PR that is no number, the PR is text", T, async (t) => {
+test("a spec only on a branch says so; without a GitHub remote, or with a PR that is no number, the PR is text", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   fact(where, 1, "critiqued", { data: { spec: "docs/specs/branch-only.md" } });
   patch(where, 1, { link: { branch: "feature/a-1-cart", pr: 535 } });
@@ -207,7 +206,7 @@ test("a spec only on a branch says so; without a GitHub remote, or with a PR tha
   }
 });
 
-test("History is one line of log and listed facts, newest first: at most 50 facts, one already logged only once", T, async (t) => {
+test("History is one line of log and listed facts, newest first: at most 50 facts, one already logged only once", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   for (let n = 200; n > 0; n -= 1) fact(where, 1, "built", { ago: 600000 + n * 60000 });
   const asked = halfPast(120000), at = asked.toISOString();
@@ -227,7 +226,7 @@ test("History is one line of log and listed facts, newest first: at most 50 fact
   assert.match(words(part(page, "[data-win-history]")), /Asked for a <b>look<\/b>/);
 });
 
-test("a browser that can only look says so once, in the pinned block", T, async (t) => {
+test("a browser that can only look says so once, in the pinned block", { timeout: 120000 }, async (t) => {
   const { dashboard } = await served(t);
   const { at } = await H.opened(t, dashboard);
   const page = await H.board(t, dashboard, { address: at(2), key: false });
