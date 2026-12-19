@@ -125,6 +125,22 @@ function denies(rules, shell, command) {
   });
 }
 
+// #697 (docs/specs/fresh-repo-setup.md, value 4): the owner's Allow tap is the proof of `trickster first-push`, as for `approve`
+test("the settings ask rules cover the verb `trickster first-push` in both shells and forms, and update writes them once", (t) => {
+  const { ASK, prepareSettings } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
+  const rules = ["Bash", "PowerShell"].flatMap((shell) => [`${shell}(trickster first-push:*)`, `${shell}(trickster.cmd first-push:*)`, `${shell}(node *trickster* first-push*)`]);
+  for (const rule of rules) assert.ok(ASK.includes(rule), rule);
+  for (const shell of ["Bash", "PowerShell"]) for (const command of ["trickster first-push", "trickster.cmd first-push", "node .trickster/pkg/v1/bin/trickster.js first-push"]) assert.equal(denies(ASK, shell, command), true, `${shell} asks: ${command}`);
+  const top = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "trickster é ü "));
+  t.after(() => { try { fs.rmSync(top, { recursive: true, force: true, maxRetries: 3 }); } catch { /* never throws */ } });
+  fs.mkdirSync(path.join(top, ".claude"));
+  const file = path.join(top, ".claude", "settings.json");
+  fs.writeFileSync(file, JSON.stringify({ permissions: { ask: ["Bash(trickster approve:*)"] } }));
+  prepareSettings(top)(); prepareSettings(top)();
+  const { ask } = JSON.parse(fs.readFileSync(file, "utf8")).permissions;
+  for (const rule of rules) assert.equal(ask.filter((one) => one === rule).length, 1, rule);
+});
+
 test("no pin loaded (the hook skipped): git commit -n and --no-verify are still refused by the kept prefix rules", () => {
   const rules = lib("settings-deny").denyRules(lib("config").withDefaults({ version: 1, trickster: "0.1.3", project: { name: "x" }, branches: { base: "main", live: "main" } }));
   for (const shell of ["Bash", "PowerShell"]) {

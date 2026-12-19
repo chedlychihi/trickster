@@ -16,14 +16,15 @@ function headOf(ctx, branch) {
 }
 
 /** The start of a reviewer: null (not gated or nothing to judge), { head } (allowed on that head) or { refused } (the refusal text) */
-function atStart(ctx, { role, story, prompt }) {
+function atStart(ctx, { role, story, prompt, requireBuilt = false }) {
   if (!GATED.includes(role)) return null;
   const list = facts(ctx, story.id), read = budget(); // one read budget for every git read
+  if (requireBuilt && !list.some((one) => one.kind === "built")) return { refused: `#${story.id} is not built: collect or build it before a Codex review` };
   const card = /card on story #(\d+), branch ([\w./-]*[\w-])/i.exec(prompt);
   const brief = card && Number(card[1]) === story.id ? card[2] : null;
-  const lastBranch = (kinds, roles) => list.findLast((one) => kinds.includes(one.kind) && (!roles || roles.includes(one.data?.role)) && one.data?.branch)?.data.branch || null;
+  const lastBranch = (kinds, roles) => list.findLast((one) => kinds.includes(one.kind) && (!roles || roles.includes(one.kind === "codex-started" ? "codex" : one.data?.role)) && one.data?.branch)?.data.branch || null;
   const built = lastBranch(["built"]);
-  const branch = brief || built || lastBranch(["agent-started"], BUILDS);
+  const branch = brief || built || lastBranch(["agent-started", "codex-started"], BUILDS);
   if (!branch) return null;
   const head = headOf(ctx, branch);
   if (!triggered(list) && !(head && codeAt(ctx, head, read))) return null; // not built (a Tests first commit or docs only): nothing to judge
@@ -32,7 +33,7 @@ function atStart(ctx, { role, story, prompt }) {
   const plain = (name) => String(name).replace(/^(?:refs\/)?heads\//i, "").toLowerCase();
   if (plain(branch) === "head" || [base, ...guarded].some((one) => one && plain(one) === plain(branch))) return { refused: `#${story.id} brief names ${branch}, the base, a protected branch or HEAD: the reviewers start on the story's own branch` };
   if (!head) return null; // no such branch: the stop's settle still judges
-  const own = built || lastBranch(["agent-started"], BUILDS);
+  const own = built || lastBranch(["agent-started", "codex-started"], BUILDS);
   if (own && branch !== own) return { refused: `#${story.id} brief names ${branch}, built fact says ${own}` };
   const hold = require("./picture-hold").pictureHold(ctx, { story, head, list }, read); // #966
   return hold ? { refused: hold } : { head };

@@ -1,0 +1,1 @@
+- The `## Status` of `docs/specs/trickster.md` moved whole to `docs/specs/trickster-status.md` (#297), so the spec has room again under its 800-line limit; the spec keeps a one-line pointer.

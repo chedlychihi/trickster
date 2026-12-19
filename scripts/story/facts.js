@@ -66,7 +66,7 @@ function problemOf(fact, extra = []) {
 // The tool that writes each core kind (#313 part 3): a fact typed by hand names it; the rest say "a tool or hook"
 const WRITERS = { merged: "trickster merge (or the merge watcher)", shipped: "trickster ship", approved: "the agent-stop hook, a green check or the merge (the reviewer's report ends with `verdict: APPROVED sha=<sha>`; #715)",
   "tests-written": "the agent-stop hook (the test-writer's report ends with `fact: tests-written branch=<b> commit=<sha> failing=<n>`)",
-  verdict: "the agent-stop hook (a reviewer's report ends with `verdict: <verdict> sha=<sha>`)",
+  verdict: "trickster verdict (a reviewer agent) or trickster codex review (the script's own answer)",
   built: "the agent-stop hook or trickster codex collect (the builder's report ends with `fact: built branch=<b> commit=<sha>`)", hold: "the hook or tool that holds the story", "cloud-done": "the watcher (trickster story watch)",
   critiqued: "the agent-stop hook (the spec-reviewer's report ends with `fact: critiqued branch=<b> commit=<sha> spec=<path> findings=<n>`)", "spec-agreed": "trickster story spec-ready <id> --agreed (the main conversation, after the Q&A round)" };
 const isCore = (kind) => [...KINDS, ...STORYLESS].includes(kind);
@@ -92,6 +92,19 @@ function authorProblem(fact, stateDir, id) {
 /** The latest verdict `role` gave the story (`refs`: its exact refs, as merge.js hasFact) on commit `sha` (the full sha, never a prefix) from the hook's verdict facts, else null (#392) */
 const verdictAt = (facts, refs, role, sha) => (/^[0-9a-f]{40,64}$/i.test(String(sha)) && facts.findLast((one) => one.kind === "verdict" && refs.includes(String(one.story))
   && one.data?.role === role && String(one.data.sha).toLowerCase() === String(sha).toLowerCase())?.data.verdict) || null;
+
+/** Provenance of the latest verdict per role at the merge's head; superseded verdicts never get attributed. */
+function codexVerdicts(store, story, sha, carry) {
+  const refs = [String(story.id), require("./clone").refOf(story.id, store.clone())];
+  const list = readFacts(store.factsFile).facts.filter((one) => one.kind === "verdict" && refs.includes(String(one.story)));
+  const latest = new Map(list.filter((one) => String(one.data?.sha).toLowerCase() === String(sha).toLowerCase()).map((one) => [one.data.role, one]));
+  for (const [role, from] of Object.entries(carry?.roles || {})) {
+    const name = `${role}-reviewer`, fact = list.findLast((one) => one.data?.role === name && String(one.data.sha).toLowerCase() === String(from).toLowerCase());
+    if (fact && !latest.has(name)) latest.set(name, fact);
+  }
+  const roles = [...latest.values()].filter((one) => one.by === "codex").map((one) => `${one.data.role} ${one.data.verdict}${String(one.data.sha).toLowerCase() === String(sha).toLowerCase() ? "" : " (carried)"}`);
+  return roles.length ? `Codex verdicts: ${roles.join(", ")}` : "";
+}
 
 /** A forced fact sets only a stage (one of the stages), an agent (a role, or none) or a PR (its number, or none) */
 function forcedProblem(fields) {
@@ -136,4 +149,4 @@ function readFacts(file) {
   return { facts, warnings };
 }
 
-module.exports = { isCore, handProblem, OWNERS, stamp, KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, authorProblem, verdictAt, appendFact, readFacts };
+module.exports = { isCore, handProblem, OWNERS, stamp, KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, authorProblem, verdictAt, codexVerdicts, appendFact, readFacts };
