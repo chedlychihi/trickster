@@ -64,10 +64,10 @@ None. Answered 19-12 04:25: (1) the cap is asked at the start with auto merge, d
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | Night as Away: knobs `until`, `weeklyCap`, the end and cap reads, schema | 4 |
-| B | The start question, `until`-bound autoMerge and nightRun entries, `--auto-merge`, lapse in `endAway` | 4 |
-| C | `awayOk` exemption, risky merge in a night, readers, `awayMerge` for a night | 4 |
-| D | Words and docs, superseded notes | 2 |
+| A | Night as Away with its end and cap | 4 |
+| B | Start question and auto merge lapse | 4 |
+| C | Typed switches and merges in a night | 4 |
+| D | Words and docs | 2 |
 
 ## Touches
 Part A: `scripts/lib/config-work.js` (knobs, DEFAULTS), `scripts/lib/workflow-mode.js` (`awayEnd`, `endAway`, `currentMode`), `scripts/work/cli.js`, the usage-cap reader (`modes.usageCap` users).
