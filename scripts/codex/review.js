@@ -121,8 +121,8 @@ async function review(root, text, { env = process.env, role, out = console.log, 
       if (status) throw new Error(`Codex ${name} verdict refused`);
     } finally {
       // Processes of a timed-out or failed run may lock the clone; the folder never outlives the run.
-      try { require("./sweep").sweep(worktree); } catch {}
-      try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch {}
+      try { require("./sweep").sweep(worktree); } catch (error) { err(`Codex ${name} review: sweep failed: ${error.message}`); }
+      try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch (error) { err(`Codex ${name} review folder not removed: ${error.message}`); }
     }
   }
   return { reviewed: true };
