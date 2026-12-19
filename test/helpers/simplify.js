@@ -82,4 +82,7 @@ function migrating(t, items, { facts = [], prs = [], extra = {} } = {}) {
   return p;
 }
 
-module.exports = { simplify, migrating, story, main, AT, ROOT, CLI };
+/** The plan's change list of one type (docs/specs/plan-three-features.md): batch.changes = [{ type: "joined"|"removed", id, why, at }] */
+const changesOf = (batch, type) => (batch?.changes || []).filter((one) => one.type === type);
+
+module.exports = { simplify, migrating, story, main, changesOf, AT, ROOT, CLI };

@@ -8,6 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { inbox, story } = require("../helpers/inbox-work");
 const { readySpec, critic } = require("../helpers/spec-ready");
+const { changesOf } = require("../helpers/simplify");
 
 const TABLE = (rows) => ["| Part | One concern | Build items |", "|------|-------------|-------------|", ...rows.map(([part, concern]) => `| ${part} | ${concern} | 2 |`)].join("\n");
 const THREE = [["A", "Reopen"], ["B", "Children made"], ["C", "Parent stage"]];
@@ -38,6 +39,16 @@ test("parts-as-stories: --agreed on a 3-row spec makes children for B and C with
   assert.match(b.details, /src\/cart\.js/, "the spec's Touches");
   assert.equal(p.item(1).level, "main");
   assert.equal(p.items().length, 3, "no child for part A");
+});
+
+test("parts-as-stories: parts of a planned feature are recorded as joins, the spec as their why", { timeout: 300000 }, (t) => {
+  const p = board(t);
+  const planned = p.cli(["batch", "set", "Night", "1"]);
+  assert.equal(planned.status, 0, say(planned));
+  assert.equal(p.agreed("--agreed").status, 0);
+  const joins = changesOf(p.saved().batch, "joined");
+  assert.deepEqual(joins.map((one) => one.id), [2, 3]);
+  for (const join of joins) assert.ok(join.why.includes(SPEC) && Number.isFinite(Date.parse(join.at)), JSON.stringify(join));
 });
 
 test("parts-as-stories: --unattended makes them too; a second run, or the same rows, makes nothing", { timeout: 300000 }, (t) => {

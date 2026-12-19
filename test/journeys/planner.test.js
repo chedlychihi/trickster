@@ -42,8 +42,9 @@ test("plan --path: path with estimates and unblocks, parallel, parked in that or
   assert.match(parked, /#8 \(/);
   for (const id of ids) assert.doesNotMatch(parked, new RegExp(`#${id} \\(`));
   assert.equal(p.list().batch, undefined, "the command never writes");
-  p.ok("batch", "set", "Plan", ...ids.map(String), "--goal", "Base é first");
-  assert.match(p.ok("batch", "show"), new RegExp(`Batch Plan: Base é first \\(${ids.map((id) => `#${id}`).join(", ")}\\)`));
+  const picked = ids.slice(0, 3); // a plan holds at most 3 features (#1093)
+  p.ok("batch", "set", "Plan", ...picked.map(String), "--goal", "Base é first");
+  assert.match(p.ok("batch", "show"), new RegExp(`Batch Plan: Base é first \\(${picked.map((id) => `#${id}`).join(", ")}\\)`));
   assert.match(p.ok("batch", "line"), /Base é first · next: #4/);
 });
 
