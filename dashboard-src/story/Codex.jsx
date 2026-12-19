@@ -3,6 +3,7 @@ import { Button } from "../shared/Button.jsx";
 import { keepFold } from "../shared/keep.js";
 import { Copy, WARNING } from "./Copy.jsx";
 import { ago } from "../board/words.js";
+import { Head } from "./Head.jsx";
 
 function File({ file, n, id }) {
   const [text, setText] = useState(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);
@@ -25,8 +26,8 @@ export function Codex({ job, id, reload, now }) {
   const [all, setAll] = useState(false);
   if (!job) return null;
   const files = job.files || [], count = (key) => files.reduce((sum, one) => sum + one[key], 0);
-  return <section data-codex={job.state}>
-    <h3>Codex job {job.state === "done" && files.length > 0 && <><span>{files.length} files</span><span class="plus">+{count("added")}</span><span class="minus">−{count("removed")}</span><a class="lk" href={`/codex/${id}/changes`} target="_blank" rel="noopener">Full change ↗</a></>}</h3>
+  return <section class="story-card" data-codex={job.state}>
+    <Head icon="agent" title="Codex job">{job.state === "done" && files.length > 0 && <><span>{files.length} files</span><span class="plus">+{count("added")}</span><span class="minus">−{count("removed")}</span><a class="lk" href={`/codex/${id}/changes`} target="_blank" rel="noopener">Full change ↗</a></>}</Head>
     {job.state === "running" && <div class="story-box"><p>Codex is changing the code. Its changes show here when it finishes.</p><time>Started {ago(job.startedAt, now)}</time></div>}
     {job.state === "done" && (files.length ? <><div class="story-files">{(all ? files : files.slice(0, 6)).map((file, n) => <File key={`${job.finishedAt}:${n}`} file={file} n={n} id={id} />)}{files.length > 6 && <button class="morefiles" type="button" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show ${files.length - 6} more files`}</button>}</div><Copy text={`trickster codex collect ${id}`} hint={WARNING} /></> : <div class="story-box">Codex finished and changed no file.</div>)}
     {job.state === "red" && <><p class="err">{job.reason}</p><Copy text={`trickster codex run ${id}`} hint="Runs the job again. It replaces this change." /></>}

@@ -19,9 +19,11 @@ const emptyPlan = () => ({ version: 1, tracks: [], needs: [] });
 const activeOf = (plan) => (plan.tracks || []).filter((track) => !track.retiredAt);
 
 /** The plan; a missing file is an empty one, any other trouble { unreadable: true } (never moved aside) */
-function readPlan(dir) {
+function readPlan(dir, { plan: supplied } = {}) {
   try {
-    const plan = { ...emptyPlan(), ...readState(fileOf(dir), {}) };
+    const raw = { ...emptyPlan(), ...(supplied || readState(fileOf(dir), {})) };
+    const receipt = readState(path.join(dir, "stories.json"), null)?.trackPlacement;
+    const plan = receipt ? require("./placement").recover(raw, receipt) : raw;
     const sound = Array.isArray(plan.tracks) && plan.tracks.every((one) => typeof one?.id === "string" && Array.isArray(one.stories))
       && Array.isArray(plan.needs) && plan.needs.every((one) => one && typeof one === "object")
       && (plan.declined === undefined || (Array.isArray(plan.declined) && plan.declined.every((one) => typeof one?.name === "string" && typeof one.at === "string")))
@@ -241,4 +243,4 @@ const NEEDS = {
   },
 };
 
-module.exports = { readPlan, localFacts, activeOf, cleanTracks, looseText, doneLines, fillAccepted, write, lineProblem, VERBS, NEEDS };
+module.exports = { MAX, readPlan, localFacts, activeOf, cleanTracks, looseText, doneLines, fillAccepted, write, lineProblem, VERBS, NEEDS };

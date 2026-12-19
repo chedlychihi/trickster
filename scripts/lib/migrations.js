@@ -118,6 +118,10 @@ const MIGRATIONS = [{
   to: 17,
   notice: (raw) => (Object.hasOwn(raw, "graph") ? "graph.afterMerge removed: no code graph is rebuilt after a merge any more (your own graphify and its graphify-out folder are untouched; 'trickster map' answers who uses a part)" : null),
   config: ({ graph, ...raw }) => raw,
+}, {
+  to: 18,
+  notice: "open trackless stories placed by parent, map or General; overflow stays unfiled",
+  state: (dir) => require("../story/placement-migration").migrate(dir),
 }];
 
 const formatNine = () => { const table = structuredClone(require("./config-profiles").DEFAULTS); for (const one of Object.values(table)) if (one?.ci) { delete one.proof; delete one.ci.parallel; } return table; };

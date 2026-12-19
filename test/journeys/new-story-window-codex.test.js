@@ -110,6 +110,7 @@ test("agent runs: one row for each agent, a resumed one with its latest numbers,
   runRow(where, "builder", "b1", { ago: 60000, seconds: 900, tokens: { input: 200000, output: 19000, cacheRead: 5000000, cacheWrite: 12000 }, outcome: "CHANGES" });
   runRow(where, "card-reviewer", "c1", { outcome: "BLOCKED" });
   const page = await windowOf(t, dashboard, 1);
+  await H.tab(page, "runs");
   await shown(page, "[data-runs]");
   const builders = part(page, "[data-runs]").querySelectorAll('[data-run="builder"]');
   assert.equal(builders.length, 1);
@@ -121,6 +122,7 @@ test("agent runs: one row for each agent, a resumed one with its latest numbers,
   assert.equal(words(reviewer.querySelector("[data-run-read]")), "–");
   assert.equal(words(reviewer.querySelector("[data-run-written]")), "–");
   const none = await windowOf(t, dashboard, 6);
-  await shown(none, "[data-win-title]");
+  await H.tab(none, "runs");
+  assert.match(words(await shown(none, "[data-empty]")), /No runs yet/);
   assert.equal(part(none, "[data-runs]"), null, "no rows: no section");
 });

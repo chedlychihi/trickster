@@ -13,8 +13,9 @@ const CMD_MAX = 300;
 
 /** Story writes (including triage and sweep apply), quotes and escapes dropped, or null when it names none */
 function storyText(text, punch = () => true) {
+  const filing = /\bstory\s+(?:add|idea|main\s+add)\b/i.test(text) ? require("./placement").filingText(text) : [];
   const parts = [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\b(?:story\s+(?:log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|batch\s+add|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile)\b[^\n;&|]*/gi)]
-    .map((one) => one[0].trim()).filter((part) => !/^story\s+log\b/i.test(part) || /\s--kind\s+note(?:\s|$)/i.test(part) && punch(/^story\s+log\s+(\S+)/i.exec(part)?.[1]))
+    .concat(filing).map((one) => one[0].trim()).filter((part) => !/^story\s+log\b/i.test(part) || /\s--kind\s+note(?:\s|$)/i.test(part) && punch(/^story\s+log\s+(\S+)/i.exec(part)?.[1]))
     .map((part) => part.slice(0, CMD_MAX));
   return parts.length ? parts.slice(0, 4).join(" ; ") : null;
 }
@@ -46,6 +47,7 @@ const escape = (word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  */
 function matches(cmd, args) {
   if (typeof cmd !== "string" || !args.length) return false;
+  if (["add", "idea", "main"].includes(args[0])) return require("./placement").matchesCall(cmd, args);
   if (["clone-set", "clone-unset"].includes(args[0])) { // distinct from story set's positional matching below
     const clean = (text) => text.replace(/["'`\\]/g, "").trim().split(/\s+/).join(" ");
     return cmd.split(" ; ").some((part) => clean(part) === clean([args[0].slice(6), ...args.slice(1)].join(" ")));

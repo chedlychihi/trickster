@@ -1,7 +1,7 @@
 // `trickster story …`: the story list from the command line (the main checkout's <state>/stories.json, from any
 // worktree). One line per change; a refusal on stderr with exit 1.
 //   list                                  the groups (Needs you, Agents working, Next, Waiting merge, On hold), Done, the other clone's
-//   add "<title>" [fields] [--step "<text>"]… [--by you]      fields: --details --kind --stage --needs --agent --pr --branch
+//   add "<title>" [fields] [--track <id|name>] [--step "<text>"]… [--by you]      fields: --details --kind --stage --needs --agent --pr --branch
 //   set <id> [fields] [--force "<reason>"]                     --parent [--force-split] --after <id|PR #n>…
 //                                                              --tag --size S|M|L --aim ship|build|early|cheap --gain small|medium|large --about --next-up --release --title --seen
 //   show <id> [--full] | log <id> | done <id> | hold <id> "<why>" | resume <id> | restore [<copy>] (cli-moves.js)
@@ -52,10 +52,11 @@ const VALUE_FLAGS = [...FIELDS.map(([flag]) => flag), "--after", "--done-when", 
 const UNSET = { "--untag": "--tag none", "--unparent": "--parent none", "--unrelease": "--release none" };
 
 /** The refusal for the first flag `add`/`set` doesn't know (#407), naming the close match; null when all are known */
-function unknownFlag(args) {
-  const known = [...VALUE_FLAGS, ...SWITCHES.map(([flag]) => flag)];
+function unknownFlag(args, adding = false) {
+  const values = adding ? [...VALUE_FLAGS, "--track"] : VALUE_FLAGS;
+  const known = [...values, ...SWITCHES.map(([flag]) => flag)];
   for (let at = 1; at < args.length; at++) {
-    if (VALUE_FLAGS.includes(args[at])) { at++; continue; }
+    if (values.includes(args[at])) { at++; continue; }
     if (!args[at].startsWith("--") || known.includes(args[at])) continue;
     const name = args[at].slice(2);
     const close = UNSET[args[at]] || known.find((flag) => name.length >= 3 && (flag.includes(name) || name.includes(flag.slice(2))));
@@ -114,7 +115,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const needsTarget = !["list", "add", "watch", "clone", "release-import", "fact"].includes(command);
   if (needsTarget && target.error) return fail(target.error);
   const id = target.id;
-  if (command === "set" || command === "add") { const bad = unknownFlag(rest); if (bad) return fail(bad); }
+  if (command === "set" || command === "add") { const bad = unknownFlag(rest, command === "add"); if (bad) return fail(bad); }
   const change = (apply) => store.change(apply);
   switch (command) {
     case "check-tests": return require("../checks/feature-tests").run(cwd, store, id, { out, err });
@@ -128,9 +129,10 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     }
     case "add": {
       if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: trickster story add "<title>" [--details …] [--kind …] [--step "…"]…');
+      if (rest.includes("--track") && !option("--track")) return fail("--track needs an active track id or name");
       if (store.read().batch) return fail("Batch open: new work goes through story idea");
       if (all("--step").length && caller()) return fail('Agents add ideas, not steps: story idea "<text>" --from <id>');
-      return told(change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step"), serves: option("--serves") }, { by, now: now(), kinds: store.kinds, config: store.config })), "Added");
+      return told(store.change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step"), serves: option("--serves") }, { by, now: now(), kinds: store.kinds, config: store.config }), { placement: { agent: Boolean(caller()), track: option("--track") } }), "Added");
     }
     case "set": {
       if ("parent" in fields) { const refused = require("./triage-pass").homeRefusal(store, { env, cwd, caller }); if (refused) return fail(refused); } // a home: value 13, nothing else of the call is written

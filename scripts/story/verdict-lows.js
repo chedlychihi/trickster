@@ -49,14 +49,7 @@ function fileLows(store, id, lows, { by = "claude" } = {}) {
         { by, now, fields: { files: [text.slice(0, text.indexOf(": "))], from: id } }), { now });
       if (result.error) return result;
     }
-    // Like tracks.write, plan.json is written while holding the story lock. A crash before the list save leaves
-    // a dangling placement, cleaned by the next lookup. A full track keeps every note on an unplaced story.
-    if (track && track.stories.length < 60 && !track.stories.includes(result.item.id)) {
-      const placed = { ...track, stories: [...track.stories, result.item.id] };
-      const tracks = madeTrack ? [...plan.tracks, placed] : plan.tracks.map((one) => one.id === track.id && !one.retiredAt ? placed : one);
-      require("../lib/artifacts").writeJson(path.join(store.dir, "plan.json"), { ...plan, tracks });
-    }
-    return result;
+    return require("./placement").punch(result, track, madeTrack);
   });
 }
 

@@ -5,6 +5,10 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
+Story window (#1020): the window is 720 px wide with a one-line head, a pinned Now card (spec to merge, who has it, since when),
+the answer pinned on every tab, and tabs Story, Documents (with the spec's text), Runs and History. Spec:
+`docs/specs/story-window-look.md`.
+
 Profile proof (#870): format 16 adds `proof` (ci, local or train) and `ci.parallel` per profile. All profiles default to CI;
 quick defaults to serial, standard and strict to parallel. Owner overrides use `trickster profile --proof` and
 `--ci-parallel`; forced strict raises proof without changing shape. Merge reads one proof, records it, and local proof

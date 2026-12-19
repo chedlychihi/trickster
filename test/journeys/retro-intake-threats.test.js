@@ -132,6 +132,8 @@ test("the story window shows an entry's cause, evidence and subject escaped, nev
   const page = await openPage(t, await serve(t, where.main), "/story/1");
   await page.until(() => page.$('[data-story-window="1"]'), 6000, "the story");
   const window = page.$('[data-story-window="1"]');
+  window.querySelector('[data-tab="history"]').click();
+  await page.until(() => words(window).includes(evil("CAUSE")), 6000, "the History tab");
   assert.equal(window.querySelector("img"), null);
   for (const name of ["CAUSE", "SUBJECT", "EVIDENCE"]) assert.ok(words(window).includes(evil(name)), name);
 });

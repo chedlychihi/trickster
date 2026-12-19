@@ -13,6 +13,7 @@
 //   prompt     [data-prompt] > [data-prompt-text], [data-control="copy-prompt"]
 //   codex      [data-codex="running|done|red|collected|unreadable"]; [data-file="<n>"] a <details> per file (n = its place in the data, from 0),
 //              opening it reads the diff into [data-diff]; [data-command] the command, [data-control="copy-command"], [data-control="codex-retry"]
+//   tabs       [data-tab="story|docs|runs|history"] (docs/specs/story-window-look.md): tab(page, name) clicks one; Runs and History sit in their tabs
 //   runs       [data-runs] > [data-run="<role>"] with data-outcome, [data-run-read], [data-run-written]
 const fs = require("node:fs");
 const path = require("node:path");
@@ -76,6 +77,17 @@ async function shown(page, selector, what = selector) {
 }
 const click = async (page, selector) => (await shown(page, selector)).click();
 const key = (page, el, name) => { const event = new (page.doc.defaultView.KeyboardEvent)("keydown", { bubbles: true, cancelable: true }); event.key = name; el.dispatchEvent(event); };
+/** Opens a tab of the window (story-window-look) */
+async function tab(page, name) { (await shown(page, `[data-tab="${name}"]`, `tab ${name}`)).click(); }
+/** One fact line of story `id`, `ago` ms old */
+const fact = (where, id, kind, { ago = 60000, by = "hook", via = "hook", data = {} } = {}) =>
+  lib("story", "facts.js").appendFact(where.store.factsFile, { story: String(id), kind, by, via, data }, Date.now() - ago);
+/** The project's origin on GitHub, with the fake gh in gh's place: the dashboard reads open PRs, never from the real GitHub */
+function github(where, repo) {
+  process.env.TRICKSTER_GH = path.join(__dirname, "fake-gh.js");
+  process.env.FAKE_GH_FILE = path.join(where.dir, "gh.json");
+  require("node:child_process").execFileSync("git", ["remote", "add", "origin", `https://github.com/acme/${repo}.git`], { cwd: where.main, windowsHide: true });
+}
 /** Past the 8 s of Undo, then the write to `address` */
 async function sent(page, address) {
   await page.advance(8500);
@@ -84,4 +96,4 @@ async function sent(page, address) {
   return page.writes(address)[0];
 }
 
-module.exports = { ...S, full, story, card, runRow, codexJob, opened, windowOf, win, part, shown, click, key, sent, words };
+module.exports = { ...S, full, story, card, runRow, codexJob, opened, windowOf, win, part, shown, click, key, sent, words, tab, fact, github };

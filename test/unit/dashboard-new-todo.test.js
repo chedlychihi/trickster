@@ -8,10 +8,10 @@ const { serve, stateOf, add, legacyMove, lib } = require("../helpers/new-board-s
 /** The fixture project with a track "Late" holding eight new To do stories; the four loose To do stories of the fixture stay without a track */
 function project(t) {
   const where = statusProject(t);
-  const late = Array.from({ length: 8 }, (_, at) => add(where, { title: `Late ${at + 1}`, kind: "chore" }).id);
   const tracks = lib("story", "tracks.js");
-  const done = tracks.write(where.store, (plan, list) => tracks.VERBS.add({ words: ["Late", ...late], direction: "go", now: Date.now() }, plan, list));
+  const done = tracks.write(where.store, (plan, list) => tracks.VERBS.add({ words: ["Late"], direction: "go", now: Date.now() }, plan, list));
   assert.ok(!done.error && !done.stateError, `fixture: the track: ${done.error}`);
+  const late = Array.from({ length: 8 }, (_, at) => add(where, { title: `Late ${at + 1}`, kind: "chore" }, "late").id);
   return { where, late };
 }
 const groups = (todo) => todo.map((one) => one.group).filter((group, at, all) => all.indexOf(group) === at);

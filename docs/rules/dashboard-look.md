@@ -49,13 +49,13 @@ Colours, sizes and radii are token names from `scripts/dashboard/tokens.js`; kin
 | Story number | `#id` link with a copy button | every story mention in a panel | `board/PlanSteps.jsx` |
 | Step row | stage glyph, title, number, PR, state chip at the right | steps and lists of stories | `board/PlanSteps.jsx` |
 | Needs row | question with its answer in place | something waits on the owner | `board/NeedRow.jsx` |
+| Section header | icon, title, count chip; one action at the right | the top of every section or card | `story/Head.jsx` |
+| Now card | stage names over segmented bars, "who has it" chip, time | where a story is | `story/Now.jsx`, rules in `story/pipeline.js` |
 
 Drawn in `dash-35.html`, no shared component yet (the first story that builds one puts it in `shared/`):
 
 | Element | Looks like | Use for |
 | --- | --- | --- |
-| Section header | icon, title, count chip; one action at the right | the top of every section |
-| Now row | stage names over segmented bars, "who has it" chip, time | where a story is |
 | Tile | bordered card, tinted icon box, title, big count at the right | a group that waits or changed (Needs you amber, Drift red, Done green) |
 | Track row | chevron, name, segments, "n of m done"; opens to two columns | progress of a group |
 
