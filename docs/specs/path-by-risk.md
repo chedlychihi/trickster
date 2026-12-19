@@ -24,26 +24,29 @@ Also: `merge` names one missing item at a time.
 | security | can it be abused, can two sessions or clones collide | risky route and risky files |
 
 ### 2. An approval stays until its subject changes
-| Files changed since the approved head | card approval | security approval |
-|---|---|---|
-| `docs/changes/**`, `CHANGELOG.md` | stays | stays |
-| `test/**` | runs again | stays |
-| `*.css`, pictures | runs again | stays |
-| anything else, any other `*.md`, a risky file | runs again | runs again |
+What counts as changed is the PR's own diff since the approved head; a merge of the base keeps today's clean-merge proof (a hand-resolved merge voids).
 
-- One rule for `merge`, the merge train and the ship check.
+| A changed file is, first match | card approval | security approval |
+|---|---|---|
+| on the risky list | runs again | runs again |
+| `docs/changes/**`, `CHANGELOG.md` | stays | stays |
+| under `test/**`, or `*.css`, or a picture under `docs/pictures/**` | runs again | stays |
+| anything else (also any other `*.md`, and `scripts/**` whatever its name) | runs again | runs again |
+
+- One rule for `merge`, the merge train, the ship check and auto-ship after an agent stops.
 - An unread diff or base: nothing stays.
 
 ### 3. Isolation is part of the security review
 - The security-reviewer takes over the isolation checks (shared state, temp folders, parallel clones).
-- The isolation-reviewer is removed; its old verdicts stay readable.
-- An isolation CHANGES at the current head, recorded before the update, still blocks.
+- The isolation-reviewer is removed everywhere: agent file, route chain, gates, Codex review kinds, texts, tests.
+- Its old verdicts stay readable. An isolation CHANGES not answered before the update blocks until a security APPROVED at the head.
+- An update step drops `isolation` from `codexReviews` in config and clone settings.
 
 ### Also
 | Case | New |
 |---|---|
-| Refusal | names every missing role and every red required check already known |
-| Diff of CSS and pictures only | the orchestrator starts the card-reviewer alone |
+| Refusal | one message: every missing role at the head, every open CHANGES, every required check already red |
+| Story not on the risky route, diff without a risky file | no security review is started |
 
 - `skills/orchestrate/notice.md` "never carries over" is changed to the table of rule 2.
 - Threat model: a sloppy agent.
@@ -71,7 +74,7 @@ Leaving and off:
 4. The risky route needs the security-reviewer and the card-reviewer, no isolation-reviewer.
 
 ## Touches
-scripts/ship/merge.js, scripts/ship/approval-carry.js, scripts/ship/train.js, scripts/story/cards.js, agents/security-reviewer.md, agents/isolation-reviewer.md, skills/orchestrate/notice.md, test/
+scripts/ship/merge.js, scripts/ship/approval-carry.js, scripts/ship/train.js, scripts/story/cards.js, scripts/hooks/agent-gates.js, scripts/lib/config-work.js, scripts/lib/migrations.js, scripts/codex/, agents/security-reviewer.md, agents/isolation-reviewer.md, skills/orchestrate/notice.md, test/
 
 ## Alternatives and non-goals
 | Dropped | Why |
@@ -86,12 +89,12 @@ The writing format of specs, cards and docs is its own story (#1091).
 ## Design probe
 Uncovered: a looks change in JSX stays on today's path.
 General form: an approval lives as long as what its reviewer checked.
-Wins: about a third of review runs are repeats after approval.
+Wins: at most a third of review runs, the repeats after approval.
 Cost: one delta read at merge; one longer security brief.
 Changeability: a new harmless path is one row of the carry rule.
 
 ## Rollout
-Next trickster version; no config key and no state change.
+Next trickster version; one repair step for `codexReviews`, no new key.
 
 ## Contract
 No new command or file; the refusal text lists every missing item.
@@ -105,7 +108,10 @@ Journey review-once (`test/journeys/review-once.test.js`, fake gh): one refusal 
 | `CLAUDE.md` or an agent text | both void |
 | unread base | nothing stays |
 | risky route | no isolation-reviewer asked |
-| old isolation CHANGES at head | still blocks |
+| old isolation CHANGES, then a changelog commit | still blocks |
+| a risky file named like a test or a `.css` | both void |
+| hand-resolved merge of the base | nothing stays |
+| `codexReviews` with `isolation` | repaired |
 
 One week after release: repeat runs after approval, against 469 of 1431.
 
@@ -121,5 +127,7 @@ One week after release: repeat runs after approval, against 469 of 1431.
 | 7 | Touches, sections, tests incomplete | taken |
 | 8 | no baseline number | taken |
 
+Second round (dda7c9c3): all 8 taken: the isolation CHANGES survives new commits, the PR's own diff and merge proof, auto-ship, precedence, the removal list and repair step, the CSS row folded into "not risky", the refusal's contents, abuse tests.
+
 ## Status
-Draft with the owner's three rules (19-12). Next: critic on this draft, then the owner's "build it".
+Agreed by the owner 19-12 ("lets go"). Next: tests first by Codex.
