@@ -2,7 +2,10 @@
 const { readCard } = require("../story/cards");
 const { allAgentRuns } = require("./numbers");
 const { codexOf } = require("./story-codex");
-const { lifeOf } = require("./story-life");
+const { lifeOf, factsOf } = require("./story-life");
+const { githubRepo } = require("./prs");
+const { SPEC_FILE } = require("../story/spec-ready");
+const HISTORY = new Set(["tests-written", "built", "approved", "pr", "shipped", "look-asked", "look-ok", "merged", "closed", "hold", "unhold", "critiqued", "spec-agreed"]);
 const outcome = (value) => ["DONE", "DONE_WITH_CONCERNS", "APPROVED", "ended"].includes(value) ? "done" : value === "CHANGES" ? "changes" : value === "BLOCKED" ? "blocked" : "done";
 const elapsed = (at, now) => Number.isFinite(Date.parse(at)) ? Math.max(0, Math.round((now - Date.parse(at)) / 1000)) : null;
 const count = (n) => Number.isFinite(n) && n >= 0 ? n : null;
@@ -35,9 +38,25 @@ function runsOf(state, item, job) {
   return rows.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
+// The spec goes out as a bare file name the reports reader takes; a PR gets an address only for a number on a GitHub project.
+function docsOf(state, item, facts) {
+  const spec = String(facts.filter((one) => ["critiqued", "spec-agreed"].includes(one.kind) && one.data?.spec).sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts)).at(-1)?.data.spec ?? "");
+  const number = item.link?.pr ?? null, repo = number !== null && /^\d+$/.test(String(number)) ? githubRepo(state.store.root, { fresh: true }) : null;
+  return { spec: SPEC_FILE.test(spec) && !/[\\:]/.test(spec) ? spec.slice("docs/specs/".length) : null, branch: item.link?.branch ?? null,
+    pr: number === null ? null : { number, url: repo ? `https://github.com/${repo}/pull/${number}` : null }, card: Boolean(readCard(state.store.dir, item.id)) };
+}
+const minute = (kind, at) => `${kind} ${Math.floor(Date.parse(at) / 60000)}`;
+function historyOf(item, facts) {
+  const logged = new Set((item.log || []).map((one) => minute(one.kind, one.at)));
+  return facts.filter((one) => HISTORY.has(one.kind) && !logged.has(minute(one.kind, one.ts))).sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts)).slice(0, 50)
+    .map((one) => ({ kind: one.kind, by: one.by, at: one.ts }));
+}
+
 function storyData(state, item) {
+  const facts = factsOf(state, item);
   const job = state.jobs.find((one) => one.id === item.id && Number.isFinite(Date.parse(one.startedAt)));
   return { id: item.id, title: item.title, life: lifeOf(state, item), details: item.details, doneWhen: item.doneWhen, steps: item.steps, log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom,
-    prompt: promptOf(state, item, job), runs: runsOf(state, item, job), codex: codexOf(job) };
+    prompt: promptOf(state, item, job), runs: runsOf(state, item, job), codex: codexOf(job),
+    docs: docsOf(state, item, facts), facts: historyOf(item, facts) };
 }
 module.exports = { storyData, promptOf, runsOf };

@@ -4,12 +4,14 @@ export function Tabs({ tabs, value, onChange, label }) {
     const next = { ArrowRight: at + 1, ArrowLeft: at - 1 }[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    onChange(tabs[(next + tabs.length) % tabs.length].id);
+    const to = (next + tabs.length) % tabs.length;
+    event.currentTarget.parentElement?.children[to]?.focus?.();
+    onChange(tabs[to].id);
   };
   return (
     <div class="tabs" role="tablist" aria-label={label}>
       {tabs.map((tab, at) => (
-        <button key={tab.id} type="button" role="tab" aria-selected={tab.id === value} tabindex={tab.id === value ? 0 : -1} onClick={() => onChange(tab.id)} onKeyDown={(event) => move(event, at)}>{tab.label}</button>
+        <button key={tab.id} type="button" role="tab" data-tab={tab.id} aria-selected={tab.id === value} tabindex={tab.id === value ? 0 : -1} onClick={() => onChange(tab.id)} onKeyDown={(event) => move(event, at)}>{tab.label}</button>
       ))}
     </div>
   );

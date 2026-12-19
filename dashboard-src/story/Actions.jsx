@@ -12,7 +12,7 @@ function base64(bytes) {
   }
   return out.join("");
 }
-function Form({ kind, row, data, send, close, off, onDirty, draftHint }) {
+function Form({ kind, row, data, send, close, saved, off, onDirty, draftHint }) {
   const form = useRef(null), file = useRef(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
   useLayoutEffect(() => {
     // Initialize once: a live story refresh must leave what is being typed alone.
@@ -37,7 +37,7 @@ function Form({ kind, row, data, send, close, off, onDirty, draftHint }) {
         if (chosen.size > 10 * 1024 * 1024) throw new Error("A picture is at most 10 MB.");
         fields = { type: chosen.type, data: base64(new Uint8Array(await chosen.arrayBuffer())) };
       }
-      await send(verb, fields); close();
+      await send(verb, fields); saved?.(); close();
     } catch (reason) { setError(reason.message); } finally { setBusy(false); }
   };
   return <form class="story-form" data-form={kind} ref={form} onSubmit={submit} onInput={() => onDirty(true)} onChange={() => onDirty(true)} onKeyDown={(event) => { if (event.ctrlKey && event.key === "Enter") submit(event); }}>
@@ -50,7 +50,7 @@ function Form({ kind, row, data, send, close, off, onDirty, draftHint }) {
     <div class="btns"><button type="button" class="btn" onClick={close}>Cancel</button><button type="submit" class="btn" data-kind="primary" data-submit disabled={busy || off} onClick={submit}>{kind === "edit" ? "Save" : "Add"}</button></div>
   </form>;
 }
-export function Actions({ row, data, queue, send, off, open, setOpen, closeForm, onDirty, draftHint }) {
+export function Actions({ row, data, queue, send, off, open, setOpen, closeForm, onSaved, onDirty, draftHint }) {
   const held = (said, verb, body) => { queue.add({ id: row.id, said, address: `/api/stories/${row.id}/${verb}`, body: { ...body, expect: row.updatedAt } }); setOpen(""); };
   const pending = ["held", "sending"].includes(queue.get(row.id)?.state);
   const openSteps = (data.steps || []).filter((step) => !step.done);
@@ -68,6 +68,6 @@ export function Actions({ row, data, queue, send, off, open, setOpen, closeForm,
       </div>
     </footer>
     {open === "confirm" && <div class="story-confirm-scrim"><div class="story-confirm" data-confirm-dialog role="dialog" aria-modal="true" aria-label={`Close #${row.id} as not doing?`}><h3>Close #{row.id} as not doing?</h3><p>The story closes. Its work stays saved, and you can bring it back.</p>{openSteps.length > 0 && <p class="err">#{row.id} has {openSteps.length} open steps: resolve each with trickster story resolve {row.id}.&lt;step&gt; &lt;kind&gt; before closing.</p>}{running && <p class="err">Stop the running agent or job before closing this story.</p>}<div class="btns"><button type="button" class="btn" data-cancel onClick={() => setOpen("")}>Keep it as it is</button><button type="button" class="btn" data-tone={kindOf("button", "tones", "red")} data-confirm ref={(el) => el?.toggleAttribute("disabled", cannotClose)} onClick={() => !cannotClose && held("Not doing", "not-doing", {})}>Close as not doing</button></div></div></div>}
-    {["note", "step", "picture", "edit"].includes(open) && <div class="story-action"><Form key={open} kind={open} row={row} data={data} send={send} close={closeForm} off={off} onDirty={onDirty} draftHint={draftHint} /></div>}
+    {["note", "step", "picture", "edit"].includes(open) && <div class="story-action"><Form key={open} kind={open} row={row} data={data} send={send} close={closeForm} saved={onSaved} off={off} onDirty={onDirty} draftHint={draftHint} /></div>}
   </>;
 }
