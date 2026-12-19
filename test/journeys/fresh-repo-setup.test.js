@@ -223,7 +223,7 @@ test("a secret in a setup file stops the first commit with the hook's lines", { 
 
 test("git-guard allows one commit on the unborn base and refuses the next", { timeout: 120000 }, (t) => {
   const p = folder(t);
-  gitIn(p.main, "init", "-q", "-b", "main"); put(p.main, "trickster.config.json", minimalConfig()); gitIn(p.main, "add", "-A");
+  gitIn(p.main, "init", "-q", "-b", "main"); put(p.main, "trickster.config.json", minimalConfig({ branches: { base: "main", live: "main" } })); gitIn(p.main, "add", "-A");
   const guard = () => spawnSync(process.execPath, [path.join(ROOT, "scripts", "git-guard.js"), "pre-commit"], { cwd: p.main, env: p.env, encoding: "utf8", windowsHide: true, timeout: 60000 });
   const first = guard();
   assert.equal(first.status, 0, all(first));
