@@ -92,4 +92,4 @@ Journey path-by-risk (`test/journeys/path-by-risk.test.js`, fake gh): the rows b
 | 8 | no baseline number | taken |
 
 ## Status
-Draft, critiqued (3bc0294). Next: the owner's Q&A.
+Draft, critiqued (3bc0294). Answered 19-12: security and isolation approvals stay over test-only deltas; looks only = CSS and pictures; the owner wants to go further (open: review rounds, spec for small changes, reviewer count, local test run).
