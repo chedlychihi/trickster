@@ -22,6 +22,7 @@ const { profileAt } = require("../lib/profile");
 const { lineOf } = require("./profile-gate");
 const { requiring, keyed, strictAdds } = require("../lib/config-ci"); const CS = require("../lib/ci-systems"), Full = require("./full-check"); const AC = require("./approval-carry"); // #611
 const { needsLook } = require("../lib/ui-targets"); const AM = require("./away-merge"); // #813
+const Refusal = require("./review-refusal");
 
 const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft,labels";
 
@@ -76,22 +77,7 @@ function testsFirstAtHead(ctx, gate, store, story, pr) {
   if (problems.length) throw new Error(`#${story.id}${problems.includes("missing tests-written fact") ? " has no tests-written fact" : ""}: ${problems.join("; ")}`);
 }
 
-/** P6: the security-reviewer's latest verdict at the PR head is APPROVED (none blocks as CHANGES does); the refusal names the command that fixes it */
-function securityAt(pr, story, store, { file, why }, unread, carry, held) {
-  const touches = unread ? `diff not read (${unread})` : file ? `touches ${file} (strict)` : `is strict (${why})`, sha = String(pr.headRefOid).slice(0, 7);
-  if (!story) throw new Error(`PR #${pr.number} ${touches}: its security review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}, then the security-reviewer`);
-  const { verdictAt, readFacts } = require("../story/facts");
-  const facts = readFacts(store.factsFile).facts, refs = refsOf(store, story);
-  const has = (role) => verdictAt(facts, refs, `${role}-reviewer`, pr.headRefOid) === "APPROVED" || carry?.roles[role];
-  // #878: the route decides the roles (a PR strict only for a file it touches needs the security-reviewer alone)
-  const missing = (story.route?.path === "risky" ? AC.RISKY_ROLES : ["security"]).find((role) => !has(role) && !(role === "security" && held?.()));
-  if (!missing) return;
-  if (missing !== "security") throw new Error(`risky route needs the ${missing}-reviewer's APPROVED at ${sha}`);
-  if (unread) throw new Error(`#${story.id} ${touches}: run merge again; if it stays unread, run the security-reviewer on PR head ${sha}`);
-  throw new Error(why === "risky route" ? `risky route needs the security-reviewer's APPROVED at ${sha}${AC.behind(store, story)}` : `#${story.id} ${touches}: run the security-reviewer on PR head ${sha}${AC.behind(store, story)}, then merge again`);
-}
-
-/** Every check `merge <pr>` makes before its gate (and a train's ready rule: `approved` too); throws the first refusal */
+/** Every check before the gate (the train's ready rule too); one refusal collects the known blockers. */
 function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show = false, wait = false } = {}) {
   openHead(pr);
   if (/^trickster-train\//i.test(String(pr.headRefName))) throw new Error(`PR #${pr.number} is a merge train's own PR (${clean(pr.headRefName)}): the train merges it, never merge it by hand`);
@@ -101,21 +87,24 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
   try { files = CI.diffOf(ctx, gate, pr); } catch (error) { unread = clean((String(error.stderr || "").trim() || error.message).split(/\r?\n/)[0]); /* unread diff: strict, forced */ }
   const profile = profileAt(ctx, { config: gate.config, story, files });
   if (show) console.log(lineOf(profile, gate.config.prGate.prRuns));
-  const { checks, added } = require("./proof").checks(ctx, gate, repo, pr, profile, { wait, fallback });
+  const problems = [], collect = (run) => { try { run(); } catch (error) { problems.push(error.message); } };
+  let checks = { checks: [] }, added = [];
+  collect(() => { const got = require("./proof").checks(ctx, gate, repo, pr, profile, { wait, fallback }); ({ checks, added } = got); problems.push(got.refusal); });
   const format = checkBody(pr.body, gate.template);
-  if (!format.ok) throw new Error(format.errors.join("\n"));
-  if (story && needsTests(story, gate.config)) testsFirstAtHead(ctx, gate, store, story, pr);
+  if (!format.ok) problems.push(format.errors.join("; "));
+  if (story && needsTests(story, gate.config)) collect(() => testsFirstAtHead(ctx, gate, store, story, pr));
   const look = story && gate.config.ui?.lookStep && needsLook(files, gate.config) ? require("./look-gate").lookRefusal(store, story, pr) : null; // #962: the stale rule and the chat way
-  if (look) throw new Error(look);
-  const carry = AC.atGate(ctx, gate, store, story, pr); // #611: an approval carried over a clean merge of the base
+  if (look) problems.push(look);
+  const carry = AC.atGate(ctx, gate, store, story, pr, { unread: Boolean(unread) });
   if (story) { const line = codexVerdicts(store, story, pr.headRefOid, carry); if (line) console.log(line); }
-  if ((profile.knobs.review === "risky" && (story || profile.source === "forced")) || story?.route?.path === "risky") securityAt(pr, story, store, profile, unread, carry, () => story && AC.securityCarried(ctx, gate, store, story, pr));
+  problems.push(...Refusal.reviews(ctx, gate, store, story, pr, profile, unread, carry, approved));
+  if (problems.some(Boolean)) problems.push(Refusal.reds(checks, requiring(gate, added).config.prGate.requiredChecks, repo, gate.config.prGate.ci === "github" && repo)); // a red check alone keeps its own reader: the merge's wait, the train's tip
+  Refusal.refuse(problems, added); // before settling an approval or starting the existing CI wait
   // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
   // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0); #702: `stands` counts the head only
   const standing = () => Boolean(story) && stands(readFacts(store.factsFile).facts.filter((one) => refsOf(store, story).includes(String(one.story))), String(pr.headRefOid).toLowerCase());
   if (approved && story && !standing()) settleAtHead(ctx, store, story, pr, carry);
-  if (story && !(approved && standing())) AC.staleRefusal(ctx, gate, store, story, pr, { approved, carry }); // #730: refuses an approval left behind
-  if (approved && !standing() && !(story && AC.approvedAt(ctx, gate, store, story, pr).counts)) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
+  if (approved && !standing() && !(story && AC.approvedAt(ctx, gate, store, story, pr, { unread: Boolean(unread) }).counts)) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
   return { story, store, checks, added, carry, profile };
 }
 
