@@ -189,6 +189,7 @@ Draft read: ux-reviewer 19-12 at 598b1f73, APPROVED, 7 fixes taken:
 - 5: a step's PR shows its number only, no bracket → value 4.
 - 6: "Latest" pinned at the column foot, only the steps scroll → value 4.
 - 7: every empty tile has words and a grey 0; no batch and no plan shows the Now section only → values 4-6.
+Owner: agreed 19-12, values 04130c5d, main ae68aec9a
 
 ## Status
 19-12: owner: build part A now; parts B to D are reworked after the three-feature plan (#1093). Next: tests first for part A.
