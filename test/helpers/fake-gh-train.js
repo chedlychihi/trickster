@@ -6,13 +6,14 @@
 //     PR <id> (the run id of every link is the PR number), or a wrong sha with A/ci-badsha.
 //   FAKE_GH_AFTER_PUSH / FAKE_GH_AFTER_READY / FAKE_GH_AFTER_CHECKS (the first checks read, before the train is built) = action[,action]: run before the train PR is created (after the push), and at the end
 //     of `pr ready` (the open window); FAKE_GH_AFTER_MERGE: right after `pr merge` merged; `_N`: how many times (default 1). Actions: base (another merge lands on main), member:<n>
-//     (feature/pr<n> is pushed), merged:<n> / closed:<n> (by hand), trainpush (a commit on the train branch), snap:<name> (FAKE_GH_STATE_FILE copied to <file>.snap-<name>), hold (until <file>.release), foreignpr (an open PR
+//     (a code commit on feature/pr<n>), merged:<n> / closed:<n> (by hand), trainpush (a commit on the train branch), snap:<name> (FAKE_GH_STATE_FILE copied to <file>.snap-<name>), hold (until <file>.release), foreignpr (an open PR
 //     of that branch by someone else), checks:red|cancel|winred (the train PR's checks turn).
 //   FAKE_GH_AFTER_REREAD = the same actions, run at the first `pr view <member> --json state,headRefOid` (the re-read after the CI wait:
 //     after certify, before `pr ready`); more actions: retarget:<branch> (the train PR's base becomes <branch>), checks:pending (a rerun).
 //   FAKE_GH_CREATE_HEAD=other: the train PR is created with a head that is not the pushed tip.
 //   FAKE_GH_MERGE_FAIL_AFTER=1: `pr merge` merges, then exits 1; FAKE_GH_UNREADABLE=1: a merged train PR cannot be viewed.
 const fs = require("node:fs");
+const { execFileSync } = require("node:child_process");
 
 const NAMES = ["check (ubuntu-latest)", "check (windows-latest)"];
 const isTrain = (pr) => String(pr.headRefName).startsWith("trickster-train/");
@@ -35,11 +36,19 @@ function runView(c) {
 
 const trainBranch = (c) => (c.inRemote("for-each-ref", "--sort=-creatordate", "--format=%(refname)", "refs/heads/trickster-train/") || "").split("\n")[0];
 const push = (c, ref, tree) => { const head = c.inRemote("rev-parse", ref); c.remoteGit(["update-ref", ref, c.remoteGit(["commit-tree", `${tree || head}^{tree}`, "-p", head, "-m", "pushed meanwhile"]), head]); };
+/** `ref`'s tree plus a code file (an empty or harmless commit keeps an approval, #1089) → the tree */
+function withCode(c, ref, name) {
+  const env = { ...process.env, GIT_INDEX_FILE: `${c.file}.member-index` };
+  const git = (argv, input) => execFileSync("git", ["--git-dir", c.remote, ...argv], { encoding: "utf8", windowsHide: true, env, input }).trim();
+  git(["read-tree", ref]);
+  git(["update-index", "--add", "--cacheinfo", `100644,${git(["hash-object", "-w", "--stdin"], "module.exports = 1;\n")},${name}`]);
+  return git(["write-tree"]);
+}
 const retarget = (c, base) => { const prs = c.load(c.file, []); prs.filter(isTrain).at(-1).baseRefName = base; c.save(c.file, prs); };
 const setState = (state) => (c, n) => { const prs = c.load(c.file, []); const pr = prs.find((one) => String(one.number) === n); pr.state = state; c.save(c.file, prs); };
 const ACTIONS = {
   base: (c) => c.foreignCommit("main"),
-  member: (c, n) => { push(c, `refs/heads/feature/pr${n}`); c.remoteGit(["update-ref", `refs/pull/${n}/head`, c.inRemote("rev-parse", `refs/heads/feature/pr${n}`)]); },
+  member: (c, n) => { const ref = `refs/heads/feature/pr${n}`; push(c, ref, withCode(c, ref, `A/pushed-${n}.js`)); c.remoteGit(["update-ref", `refs/pull/${n}/head`, c.inRemote("rev-parse", `refs/heads/feature/pr${n}`)]); },
   merged: setState("MERGED"),
   closed: setState("CLOSED"),
   retarget,
