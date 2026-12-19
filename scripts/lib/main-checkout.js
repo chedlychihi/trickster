@@ -53,4 +53,63 @@ function trustDir(root, { exec = gitCommonDir } = {}) {
   }
 }
 
-module.exports = { mainCheckout, gitCommonDir, stateDir, trustDir, STATE_DIR };
+// Settings discovery reads .git and commondir directly. Empty clones need no settings registry and start no Git process.
+const cloneSettings = (() => {
+  const folders = new Map(), states = new Map();
+  const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+  const clean = (text) => String(text).replace(/[\x00-\x1f\x7f-\x9f\s]+/g, " ").trim();
+  function fileOf(root) {
+    let folder;
+    try { folder = fs.realpathSync.native(root); } catch { return null; } // no such folder: no clone layer
+    if (folders.has(folder)) return folders.get(folder);
+    let file = null;
+    try {
+      for (let dir = folder; ; dir = path.dirname(dir)) {
+        const dot = path.join(dir, ".git"), stat = fs.statSync(dot, { throwIfNoEntry: false });
+        if (stat) {
+          const git = stat.isDirectory() ? dot : path.resolve(dir, /^gitdir:\s*(.+)$/mi.exec(fs.readFileSync(dot, "utf8"))[1].trim());
+          const link = path.join(git, "commondir");
+          const common = fs.realpathSync.native(fs.existsSync(link) ? path.resolve(git, fs.readFileSync(link, "utf8").trim()) : git);
+          file = path.join(trustDir(root, { exec: () => common }), "settings.json");
+          break;
+        }
+        if (path.dirname(dir) === dir) break;
+      }
+    } catch { file = null; } // an unreadable .git means no clone layer
+    folders.set(folder, file);
+    return file;
+  }
+  function readFile(file) {
+    try {
+      if (!fs.lstatSync(file).isFile()) throw new Error("must be a regular file, never a link");
+      const raw = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+      if (!object(raw)) throw new Error("must hold an object");
+      return { entries: raw, why: null };
+    } catch (error) {
+      return { entries: {}, why: error.code === "ENOENT" ? null : `settings.json: ${clean(error.message)}` };
+    }
+  }
+  function readState(root) {
+    const file = fileOf(root);
+    if (!file) return { entries: {}, why: null };
+    if (!states.has(file)) states.set(file, readFile(file));
+    return states.get(file);
+  }
+  function update(root, change, { reset = false } = {}) {
+    const file = fileOf(root);
+    if (!file) throw new Error("not in a git checkout");
+    const { withLock, writeJson } = require("./artifacts");
+    return withLock(path.join(path.dirname(file), "switches.json"), () => {
+      const state = readFile(file);
+      if (state.why && !reset) throw new Error(`${state.why}; use trickster set --reset to clear it`);
+      const entries = reset ? {} : state.entries;
+      change(entries);
+      writeJson(file, entries);
+      states.set(file, { entries, why: null });
+      return entries;
+    });
+  }
+  return { readState, update, object };
+})();
+
+module.exports = { mainCheckout, gitCommonDir, stateDir, trustDir, STATE_DIR, cloneSettings };

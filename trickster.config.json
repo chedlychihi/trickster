@@ -782,7 +782,12 @@
         "test/red-evidence-stopped.test.js",
         "test/journeys/own-temp.test.js",
         "test/journeys/own-temp-background.test.js",
-        "test/lib/**/*.test.js"
+        "test/lib/**/*.test.js",
+        "test/session-settings-rules.test.js",
+        "test/journeys/session-settings.test.js",
+        "test/journeys/session-settings-readers.test.js",
+        "test/journeys/session-settings-commands.test.js",
+        "test/journeys/session-settings-guards.test.js"
       ]
     },
     {

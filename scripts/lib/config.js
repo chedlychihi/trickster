@@ -239,7 +239,8 @@ function loadConfig(root) {
   const folder = config.changelog.fragments && real(path.join(root, config.changelog.fragments)), top = real(root);
   const relative = folder && path.relative(top, folder);
   if (folder && (path.isAbsolute(relative) || relative.split(path.sep)[0] === "..")) throw new ConfigError(`${CONFIG_FILE}: changelog.fragments: leads outside the repository`); // a link out
-  return config;
+  const entries = require("./main-checkout").cloneSettings.readState(root).entries;
+  return Object.keys(entries).length ? require("./settings").apply(config, entries) : config;
 }
 
 /** A config file's text, validated, with its defaults; a ConfigError naming `where` when invalid */
@@ -252,4 +253,4 @@ function parseConfig(text, where = CONFIG_FILE) {
   return withDefaults(raw);
 }
 
-module.exports = { CONFIG_FILE, FORMAT, MODES, ConfigError, validateConfig, withDefaults, loadConfig, parseConfig, isInside };
+module.exports = { CONFIG_FILE, FORMAT, MODES, SCHEMA, ConfigError, validateConfig, withDefaults, loadConfig, parseConfig, isInside };

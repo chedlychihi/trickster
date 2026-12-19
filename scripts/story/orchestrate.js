@@ -154,6 +154,7 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
   try { release = acquireCoordinator(path.join(store.dir, "coordinator.json")); } catch (error) { out(error.message); return 1; }
   try {
     const session = require("./handoffs").readSession(store.dir);
+    for (const text of require("../lib/settings").notes(cwd)) out(text);
     for (const text of await staleLines(store, cwd, env)) out(text);
     const data = gather(store, { env, cwd });
     if (rest.includes("--fix")) for (const change of store.reconcile().changes || []) out(`fixed #${change.story}: ${change.field} ${change.old ?? "none"} → ${change.new ?? "none"} (${change.why})`);
