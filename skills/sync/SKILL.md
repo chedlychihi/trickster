@@ -19,7 +19,8 @@ Bring this clone up to date and tell the user what changed in the rules. Never f
    project's. Every project (the config holds `channel` and `minVersion`; the clone's version is
    `.trickster/pkg/current.json`): run `trickster update --latest` without asking. A `stable` project takes the newest
    release of its major, a `dev` project the newest dev tag, or it says `On trickster <version>, the newest.`; after a
-   move its last line is `Updated to <version>: type /reload-plugins`: pass it on. No PR: nothing committed changes.
+   move, pass on its last line: `Updated to <version>: type /reload-plugins (<area> changed)` or
+   `Updated to <version>: no reload needed for this update`. Ask for a reload only when printed. No PR: nothing committed changes.
    `needs the owner: …` (a new major, or a config or state format migration): tell the owner, who runs
    /trickster:update. `Update skipped: …` means another update runs, or the source is unreachable. A project with a
    `pin` in its config stays on it (its update is a PR).

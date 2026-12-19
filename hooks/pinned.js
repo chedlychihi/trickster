@@ -193,7 +193,7 @@ function main(argv) {
     process.stderr.write(message);
     return 0;
   }
-  const env = { ...process.env, ...(state.reload ? { TRICKSTER_RELOAD: state.reload } : {}), ...(state.behind ? { TRICKSTER_BEHIND: state.behind } : {}) };
+  const env = { ...process.env, TRICKSTER_LOADED: PLUGIN.version, ...(state.reload ? { TRICKSTER_RELOAD: state.reload } : {}), ...(state.behind ? { TRICKSTER_BEHIND: state.behind } : {}) };
   const budget = Math.max(1000, HOOK_MS - (Date.now() - START)); // #824: inspect() used part of the stub's limit
   const ran = spawnSync(process.execPath, [path.join(state.dir, "bin", "trickster.js"), "hook", name], { input, stdio: ["pipe", "inherit", "pipe"], encoding: "utf8", maxBuffer: 1 << 24, env, windowsHide: true, timeout: budget, killSignal: "SIGKILL" });
   // the child's stderr is held: a finished hook's text passes through, a crashed one's becomes the one line below
