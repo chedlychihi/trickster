@@ -97,21 +97,23 @@ Part A first (defaults, no migration), then B, C, D. Rule check: a new optional 
 Journeys: phrase starts a night, question, yes: a green risky PR merges from the main conversation; the end removes the answer; no: nothing merges, typed "auto merge on" passes in Away and stays. Rule tests: a subagent cannot start or set; every other switch still held in Away; `awayMerge: none` and `train`; cap at 85 stops new jobs; 23:59 and equal-time ends within 24 h; an old config loads without the knobs; "back" removes `until` entries; restart mid-run keeps it; two clones independent; config and `.github` PRs wait; each reader (merge, train, next, workflow map) agrees on the switch value.
 
 ## Critique
-Critic (critiqued at a718c992) found 11 points; I have the coordinator's list of them, not the critic's text, so these are the named ones:
-- taken: readers `next.js:39` and `workflow-map-steps.js:37` in Touches with a grep of every autoMerge/nightRun reader -> Part C Touches.
-- taken: the "Away today: risky cannot merge" row corrected (`auto-merge.js:20` only checks `nightOn`) -> table.
-- taken: the past-time rule: `nightOn` rolls to the next day; a 24 h maximum and a test -> value 1.
-- taken: `endAway` and `awayEnd` night couplings (`workflow-mode.js:60`, `:111`) -> value 7.
-- taken: the knob schema, and no migration or REPAIRS step -> value 8.
-- taken: two clones, restart mid-run -> User journeys, Test plan.
-- taken: a store for the start answer, simplest: one entry field `until` -> value 2.
-Idea 1: night stays Away with a weekly cap and a longer timer -> Spec values 1, 7.
-Idea 2: starting asks "auto merge on?", lapses with the run -> Spec value 2.
-Idea 3: typed "auto merge on|off" and "night run until" pass in Away, only those rows -> Spec value 3.
-Idea 4: the start is the owner's act only; an agent cannot -> Spec value 4.
-Idea 5: risky merge in a night only from the main conversation -> Spec value 5.
-Idea 6: a night respects `work.awayMerge` -> Spec value 6.
-The other critic points are unread by me: the main conversation checks them against the critic's report.
+- 1 taken: the start is the owner's act only (phrase or Allow tap on `work night --auto-merge`), callerAgent named → value 4.
+- 2 taken: no new store: the start answer is a field `until` on the autoMerge entry, the cap on the Away record → value 2.
+- 3 taken: readers `next.js:39`, `workflow-map-steps.js:37` and every autoMerge/nightRun reader in Touches.
+- 4 taken: the "Away today: risky cannot merge" row corrected (`auto-merge.js:20` checks only nightOn) → value 5.
+- 5 taken: a night respects `work.awayMerge` (none waits, train by train) → value 6.
+- 6 taken: only autoMerge and nightRun are exempt from the Away loosen hold (per-row flag) → value 3.
+- 7 taken: the past-time rule (nightOn rolls to the next day), a 24 h maximum, a test → value 1.
+- 8 taken: the endAway and awayEnd night couplings (`workflow-mode.js:60`, `:111`) follow the night knobs → value 7.
+- 9 taken: risky PRs merge in a night only from the main conversation → value 5.
+- 10 taken: night keeps its profile knobs; new knob keys in the schema, no migration or REPAIRS step → value 8.
+- 11 declined: no split; the owner chose to build it all at once (19-12).
+Idea 1: night stays Away with a weekly cap and a longer timer → Spec value 1
+Idea 2: starting asks auto merge on, lapses with the run → Spec value 2
+Idea 3: typed auto merge and night run pass in Away, only those rows → Spec value 3
+Idea 4: the start is the owner's act only → Spec value 4
+Idea 5: risky merge in a night only from the main conversation → Spec value 5
+Idea 6: a night respects work.awayMerge → Spec value 6
 
 ## Status
 Owner answers in (19-12, 04:25), ready for spec-ready. Rewritten 19-12 after the Q&A of 04:15 (story #1072); spec only, no code or tests.
