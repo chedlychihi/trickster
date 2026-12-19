@@ -80,6 +80,7 @@ phrases per command: rejected, the owner retypes. Non-goals: the wider #756 audi
 - 6 declined: no mark in shell text.
 - 7 taken: Monitor calls are logged by fact-guard as today.
 - 8 taken: every refusal line says how to go on.
+Owner: agreed 19-12, values e657ea7e, main d7a087ff6
 
 ## Design probe
 Uncovered: an owner verb reached through a script file (refused by fact-guard's runner rule today).
