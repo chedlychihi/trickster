@@ -98,7 +98,7 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
   const carry = AC.atGate(ctx, gate, store, story, pr, { unread: Boolean(unread) });
   if (story) { const line = codexVerdicts(store, story, pr.headRefOid, carry); if (line) console.log(line); }
   problems.push(...Refusal.reviews(ctx, gate, store, story, pr, profile, unread, carry, approved));
-  problems.push(Refusal.reds(checks, requiring(gate, added).config.prGate.requiredChecks, repo, gate.config.prGate.ci === "github" && repo));
+  if (problems.some(Boolean)) problems.push(Refusal.reds(checks, requiring(gate, added).config.prGate.requiredChecks, repo, gate.config.prGate.ci === "github" && repo)); // a red check alone keeps its own reader: the merge's wait, the train's tip
   Refusal.refuse(problems, added); // before settling an approval or starting the existing CI wait
   // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
   // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0); #702: `stands` counts the head only

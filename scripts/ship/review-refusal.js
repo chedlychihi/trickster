@@ -31,7 +31,7 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved) 
   return lines;
 }
 
-/** Pending checks never hide a red sibling, and optional checks never enter this refusal. No polling here. */
+/** Added to a refusal that has another reason; pending never hides a red sibling, optional checks never enter. No polling here. */
 function reds(checks, list, repo, github) {
   const red = (checks.checks || []).filter((one) => list.includes(one.name) && one.bucket === "fail");
   return red.length ? refusal({ checks: red }, [...new Set(red.map((one) => one.name))], { repo, list, github }) : null;
