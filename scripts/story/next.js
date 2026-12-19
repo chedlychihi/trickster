@@ -8,6 +8,21 @@ const { slug } = require("./stages");
 const { IN_FLIGHT_IDS } = require("./status-state");
 const { linesFor, nextLine } = require("./workflow-lines");
 
+/** #756 value 7: the roles whose latest APPROVED stands at an older sha than the story branch's local head: "<role> approved at <sha>, head <sha>: re-review" */
+function staleVerdicts(store, item, facts) {
+  const branch = item.link?.branch;
+  if (!branch) return [];
+  let head = null;
+  for (const ref of [`refs/heads/${branch}`, `refs/remotes/origin/${branch}`]) {
+    try { head = require("node:child_process").execFileSync("git", ["rev-parse", "--verify", "--quiet", ref], { cwd: store.root, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); break; } catch { /* no such ref */ }
+  }
+  if (!head) return [];
+  const latest = new Map();
+  for (const fact of facts) if (fact.kind === "verdict" && String(fact.story) === String(item.id) && fact.data?.role) latest.set(fact.data.role, fact.data);
+  return [...latest].filter(([, data]) => data.verdict === "APPROVED" && data.sha && String(data.sha).toLowerCase() !== head.toLowerCase())
+    .map(([role, data]) => `${role} approved at ${String(data.sha).slice(0, 7)}, head ${head.slice(0, 7)}: re-review`);
+}
+
 const USAGE = "trickster next [<story> | #<story> | <clone>-<story>] [--json]";
 
 function main(args, cwd = process.cwd(), { out = console.log, err = console.error } = {}) {
@@ -42,6 +57,7 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
     const own = (store.config.extensions || []).find((one) => one.kind === "stage" && `ext-${slug(one.name)}` === item.stage);
     const story = { id: item.id, title: oneLine(item.title, 60), state, route: item.route?.path, asks: Boolean(item.needs), pr: item.link?.pr, autoMerge: switchOn && (night || item.route?.path !== "risky"), round: state.id === "building" ? rounds(item.id) : 0 };
     const lines = linesFor(story, { config: store.config, profile, used, stage: state.id === "stage" ? { name: oneLine(own?.name ?? item.stage, 40), line: own?.line && oneLine(own.line, 120) } : undefined });
+    if (words.length) lines.push(...staleVerdicts(store, item, facts));
     return { id: item.id, state: state.id, line: nextLine(story), lines, head: `#${item.id} (${story.title}) ${nextLine(story) || state.text}` };
   });
   if (args.includes("--json")) out(JSON.stringify({ version: 1, stories: stories.map(({ head, ...rest }) => rest) }, null, 2));
