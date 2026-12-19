@@ -199,6 +199,7 @@ Done, Building and Waiting badges on Done when and Steps rows and the chips on S
 Draft read: ux-reviewer 19-12 at 6242e0ad, APPROVED with fixes, taken: a running agent or job wins the Build bar and Who has it, else
 amber → values 1-2; sent back marks Review red though target 1 draws it grey → value 1; the keep-list (Last check fold, tag, agent and
 risky chips, queued-answer status with Undo, pinned footer) → values 3-5, Alternatives and non-goals.
+Owner: agreed 19-12, values 55a6bb1d, main 220c13354
 
 ## Status
 19-12: draft, before pictures, critic (8 findings, at 354b124e), owner Q&A answers, security spec pass (5 changes), ux-references section
