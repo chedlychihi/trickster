@@ -5,7 +5,8 @@ Goal: the Inbox reads at a glance: whole titles, what kind each idea is and how 
 whose actions look like actions, in the dashboard's panel style (`docs/rules/dashboard-look.md`, "Panel style" and the components
 list). Dashboard track. A change inside one existing page: the short UX way (draw, critique, improve); targets by the
 `trickster:ux-reviewer`, redrawn in the panel style, confirmed by the owner 19-12 without "Life of the story".
-Not included: what the keys write (`docs/specs/new-dashboard.md` value 7 stays), the Board's own drawer, a new filter.
+Not included: what the keys write (`docs/specs/new-dashboard.md` value 7 stays), the Board's own drawer, a new filter; the side bar
+stays as built (icons, accent dot, amber Board count) and is no target.
 Threat model: UI only, escaping only; no new write path (a row's Same as writes the existing triage address).
 Targets: `docs/specs/pictures/inbox-look-1.png@61fd9c9`, `-2.png@67cf715` (owner confirmed)
 Pictures: -1 the New tab with an idea open and three similar stories, -2 the Old tab in a read-only browser.
@@ -45,7 +46,8 @@ Leaving and off:
 
 ## Spec values
 1. Titles: a row shows `titleOf(row)` (unchanged) on up to two lines with a CSS line clamp (class `inbox-clamp`), never a `nowrap`
-   ellipsis. The idea pane's heading shows the whole `row.title`, wrapped; a word longer than the pane breaks anywhere.
+   ellipsis; a word longer than the row breaks anywhere inside the clamp. Today's `title` tooltips stay on the row title and the Home
+   chips. The idea pane's heading shows the whole `row.title`, wrapped; a word longer than the pane breaks anywhere.
 2. Kind icon: each row starts with `ideaKind(row)`'s icon in a small bordered tile (the selected row's tile tinted), from one map in
    `inbox/data.js`:
 
@@ -64,6 +66,7 @@ Leaving and off:
 3. Second line: `<kind word> · #<id> · <source>`, the source always shown ("Your idea", "Found while working", "From the audit", as
    `sourceName` today). The Old tab adds the home as a chip ("Home: <title>" or "Home: None") and the "small, can go at once" green
    chip, wrapping under the line. At the row's right: an age chip (`Label`, `[data-age]`) over the date (`dayOf`, muted).
+   The date is from `addedAt || touchedAt` too; an unreadable one shows no date, never "Invalid Date" (row and pane head).
    `ageOf(row, state.now)` from `addedAt || touchedAt`: `today` under 24 h, `<n>d` under 14 days, `<n>w` from 14 days; an invalid or
    future time shows no chip. Tone `amber` from 7 days (owner, 19-12), else `muted`. The Filter keeps its words.
 4. List panel: a bordered panel with a section header (tinted inbox icon tile, the tab's title "Ideas to sort", "Ideas for later" or
@@ -81,11 +84,14 @@ Leaving and off:
    `dashboard-look.md` lists it: the story's stage circle (`Glyph`), the story number chip, the `titleOf` title (a link to
    `/story/<id>`), the reason muted under it; at the right a stage chip (`Label` tone `stage-<stage>`, the Board's stage word) and a
    small (32px high) "Same as" button, control `idea-same-card` (`POST /api/inbox/<id>/triage`, key), writing the same `duplicate`
-   triage as key 3's picker. It is off while a write for this idea is pending. The rows hide while the picker is open.
+   triage as key 3's picker. It is off while a write for this idea is pending. The rows hide while the picker is open; the whole
+   Looks like section hides when the list is empty.
 7. Every text a row or panel shows is a JSX text node (escaped); no new `dangerouslySetInnerHTML`; no first-project words; each file
    under 260 lines.
 8. Pane body: the body (`details`, else `about`) shows only when it differs from the title (trimmed, a trailing "…" or "..."
    ignored); else the "No more detail was written down yet." line.
+9. Kept, inside the panels: the loading skeleton, the empty and no-match texts, the held ghost row, the failure line, the read-only
+   and lost-connection lines, the Undo toast, the Same as picker and the bigger-story list; each keeps its behaviour and hooks.
 
 ## Parts
 | Part | One concern | Build items |
@@ -93,18 +99,18 @@ Leaving and off:
 | A | Row: tile, clamp, lines, age | 4 |
 | B | List panel: header, tabs, foot | 3 |
 | C | Idea pane: head, sections, buttons, Looks like | 4 |
-| D | Words and docs | 2 |
+| D | Words and docs | 3 |
 
 Build items. A: `ideaKind` and `ageOf` in `inbox/data.js`; four kind drawings (bulb, star, checked box, circular arrow) in
 `shared/Icon.jsx` `OWN`; the row in `inbox/List.jsx`; its CSS in `inbox.css` (tile, clamp, chips). B: the panel's section header with
 the tab title and big count; tab count chips; the "Show more" foot. C: the head line, heading, Old chips and body rule (value 8) in
 `Detail.jsx`; section headers with their icons (inbox, target circle, link, flag in `OWN`); `primary` To do, `kbd` hints and `Button`'s
-`pressed`; the Looks like rows and the `idea-same-card` row in `shared/controls.json`. D: `new-dashboard.md` value 7 note; the
-CHANGELOG line.
+`pressed`; the Looks like rows and the `idea-same-card` row in `shared/controls.json`. D: `new-dashboard.md` value 7 note;
+`docs/rules/dashboard-look.md` (the kind tile, the age chip and the section header, where they now live in code); the CHANGELOG line.
 
 ## Touches
 **Files:** `dashboard-src/inbox/List.jsx`, `Detail.jsx`, `data.js`, `inbox.css`; `dashboard-src/shared/Icon.jsx`, `Button.jsx`
-(`pressed`), `controls.json`; the built `scripts/dashboard/assets/app.js` (`npm run build` in `dashboard-src/`, never edited by hand).
+(`pressed`), `controls.json`; `docs/rules/dashboard-look.md` (components list); the built `scripts/dashboard/assets/app.js` (`npm run build` in `dashboard-src/`, never edited by hand).
 Reuse: `Label`, `Icon`/`Glyph`, `Button`, `titleOf`/`cutTitle`, `sourceName`, `dayOf`; the step row and section header of
 `dashboard-look.md`. **Old tests:** `test/journeys/new-inbox.test.js` (hooks `[data-idea]`, `[data-similar]`, `[data-why-similar]`,
 `[data-tab-count]`, `[data-inbox-filter="mine"]` kept), `test/journeys/new-inbox-edges.test.js`, `test/unit/dashboard-build-rules.test.js`
@@ -144,7 +150,11 @@ in `dashboard-src/` before the test, temp folders with spaces and non-ASCII lett
   picker open and the Looks like rows hidden;
 - a Looks like row shows its stage chip; its Same as writes one `duplicate` triage, is off while it is pending, and Undo takes it back;
 - read-only (the Old tab): buttons and every Same as off, one `[data-why]`; a title with `<b>` shows as text;
-- an idea whose `about` equals its title (with a trailing "…") shows the no-detail line, one with other `details` shows them.
+- an idea whose `about` equals its title (with a trailing "…") shows the no-detail line, one with other `details` shows them;
+- a row title of one 120-letter word stays inside the clamp; the row title and Home chips keep their `title`; an unreadable
+  `addedAt` and `touchedAt` show no date and no "Invalid Date" anywhere; an idea with no similar stories has no Looks like section;
+- kept inside the panels: the skeleton while loading, the empty and no-match texts, a held ghost row, a refusal's `[data-reason]`,
+  the read-only `[data-why]`, the Undo toast, the Same as picker and the bigger-story list.
 Rules (`test/unit/inbox-look-rules.test.js`): `ideaKind` for each kind, an unknown kind, none and both retro titles; `ageOf` at
 0 h, 23 h, 6, 7, 13 and 14 days, an invalid and a future time, `touchedAt` when `addedAt` is missing.
 
@@ -161,6 +171,9 @@ Critic at dc5f657f, 8 findings:
 - 7 taken: tests read hooks only; search, filter, Old tab, keys, Undo, empty kind, invalid `addedAt`, RTL and CJK added; build
   before the test; threat model line.
 - 8 decided by the owner (19-12): amber from 7 days.
+Draft read: ux-reviewer 19-12 at f2d3c787, approved with 5 fixes, all taken: side bar no target; long words break in the clamp and the
+tooltips stay (value 1); the date never "Invalid Date" (value 3); the keep-list (value 9) and Looks like hidden when empty (value 6);
+`dashboard-look.md` in Touches and part D.
 
 ## Status
 19-12: draft, before pictures taken; critic's 8 findings answered (7 taken, 1 owner question). Owner Q&A 19-12: age chip amber from
