@@ -12,10 +12,8 @@ const { linesFor, nextLine } = require("./workflow-lines");
 function staleVerdicts(store, item, facts) {
   const branch = item.link?.branch;
   if (!branch) return [];
-  let head = null;
-  for (const ref of [`refs/heads/${branch}`, `refs/remotes/origin/${branch}`]) {
-    try { head = require("node:child_process").execFileSync("git", ["rev-parse", "--verify", "--quiet", ref], { cwd: store.root, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); break; } catch { /* no such ref */ }
-  }
+  const read = (ref) => require("node:child_process").spawnSync("git", ["rev-parse", "--verify", "--quiet", ref], { cwd: store.root, encoding: "utf8", windowsHide: true }).stdout.trim();
+  const head = read(`refs/heads/${branch}`) || read(`refs/remotes/origin/${branch}`);
   if (!head) return [];
   const latest = new Map();
   for (const fact of facts) if (fact.kind === "verdict" && String(fact.story) === String(item.id) && fact.data?.role) latest.set(fact.data.role, fact.data);

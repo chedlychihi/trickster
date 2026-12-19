@@ -82,11 +82,10 @@ test("merge on github refuses what is not green, each with its line", slow, asyn
   });
 });
 
-test("merge on github: a conflicting PR is refused first, and a behind one before any wait", slow, (t) => {
+// #756 value 4 (a spec miss of its Touches): a clean behind PR is brought up to main by the merge (test/journeys/merge-pipeline.test.js)
+test("merge on github: a conflicting PR is refused first, before any wait", slow, (t) => {
   const p = hosted(t, { checks: both("pending") });
   refused(p, p.merge({ FAKE_GH_MERGE_REFUSE: "1" }), /conflict/i);
-  p.onBase("B/base.txt", "moved");
-  refused(p, p.merge(), /behind main: merge it in, CI runs again/);
   assert.equal(p.waits(), 0);
   assert.deepEqual(p.ran(), []);
 });

@@ -42,11 +42,12 @@ test("clean: an overlapping path (a clean merge) is refused with today's text, n
   refused(p, p.merge(), BEHIND);
 });
 
-test("off (the default) refuses a disjoint behind PR as today, and says nothing of acceptance", { timeout: 240000 }, (t) => {
+// #756 value 4 (a spec miss of its Touches): off, a clean behind PR is no longer refused: the merge brings main in itself
+test("off (the default) brings a disjoint behind PR up to main itself, and says nothing of acceptance", { timeout: 240000 }, (t) => {
   const p = hosted(t, { config: { template: tpls } });
   p.onBase("B/base.txt", "moved");
-  const run = p.merge();
-  refused(p, run, BEHIND);
+  const run = p.merge({ FAKE_GH_FOLLOW: "1" });
+  merged(p, run);
   assert.doesNotMatch(p.say(run), /accepted/);
 });
 
