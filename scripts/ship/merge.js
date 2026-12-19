@@ -159,6 +159,7 @@ async function main(args, cwd = process.cwd(), cause) {
   try {
     let pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", PR_FIELDS], { cwd: ctx.root });
     Object.assign(cause, { pr: pr.number, head: pr.headRefOid });
+    if (cause.fromQueue && pr.state === "MERGED") { console.log(`queued merge ${pr.number}: already merged`); return 0; } // the train that held the lock had it
     openHead(pr);
     const trusted = trustedBranches(ctx.root), base = pr.baseRefName || trusted.base, into = [...new Set([trusted.base, trusted.live])];
     if (!into.includes(base)) throw new Error(`PR #${pr.number} goes into ${clean(base)}: merge takes a PR into ${into.join(" or ")} only (branches.base and branches.live of origin's config); retarget it to ${trusted.base} on GitHub`);
@@ -249,4 +250,4 @@ function released(ctx, repo, pr, version) {
   }
 }
 
-module.exports = { main: (args, cwd = process.cwd()) => require("../lib/causes").withCause(cwd, { command: "merge" }, (cause) => require("./merge-queue").around(args, cwd, cause, main, (more) => module.exports.main(more, cwd))), ready, mergeLock, mergePr, released, hasFact, codexVerdicts, PR_FIELDS };
+module.exports = { main: (args, cwd = process.cwd(), from = {}) => require("../lib/causes").withCause(cwd, { command: "merge", ...from }, (cause) => require("./merge-queue").around(args, cwd, cause, main, (more) => module.exports.main(more, cwd, { fromQueue: true }))), ready, mergeLock, mergePr, released, hasFact, codexVerdicts, PR_FIELDS };

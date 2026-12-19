@@ -32,14 +32,14 @@ function take(root) {
 }
 
 /**
- * Runs `main(args, cwd, cause)`; when it ran the merge itself (not queued, not a train) the queued merges follow, each its own
+ * Runs `main(args, cwd, cause)`; when it ran the merge itself (a single merge or a train; not queued, not refused by the lock) the queued merges follow, each its own
  * `again(args)` (own lock, gate and refusal), run as the agent that queued it. A merge that queues itself again ends the loop.
  * → main's exit code, else the first failing queued one; main's refusal is thrown after the queue
  */
 async function around(args, cwd, cause, main, again) {
   let code = 0, failure = null;
   try { code = await main(args, cwd, cause); } catch (error) { failure = error; }
-  if (cause.queued === undefined && args[0] !== "--train") {
+  if (cause.queued === undefined && !failure?.holder) { // a train takes the queue too; a run refused by a held lock takes nothing
     const root = context(cwd).root, mark = process.env.TRICKSTER_AGENT;
     for (let next = take(root); next; next = take(root)) {
       if (next.by) process.env.TRICKSTER_AGENT = next.by; else delete process.env.TRICKSTER_AGENT;
