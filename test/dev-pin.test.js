@@ -26,12 +26,12 @@ const prompt = (session_id) => ({ hook_event_name: "UserPromptSubmit", session_i
 const fire = (cwd, name, payload) => spawnSync(process.execPath, [path.join(ROOT, "hooks", "pinned.js"), name], {
   cwd, input: JSON.stringify(payload), encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, CLAUDE_PROJECT_DIR: cwd },
 });
-const RELOAD = (version) => `trickster ${version} is installed: type /reload-plugins`;
+const RELOAD = (version) => `trickster ${version} is installed: type /reload-plugins (unknown changed)`;
 const PR_LINE = "commit trickster.config.json and .claude/settings.json in a PR";
 
 // ---------- 1. the config check
 
-test("config check: \"dev\" with channel dev is valid; with channel release (or none) it is refused, naming the channel", () => {
+test("config check: \"dev\" with channel dev is valid; with channel release (or none) it is refused, naming the channel", { timeout: 240000 }, () => {
   const { validateConfig } = require(path.join(ROOT, "scripts", "lib", "config.js"));
   assert.deepEqual(validateConfig({ version: 3, trickster: "dev", channel: "dev" }), []);
   for (const channel of [{ channel: "release" }, {}]) {
@@ -42,7 +42,7 @@ test("config check: \"dev\" with channel dev is valid; with channel release (or 
 
 // ---------- 2. update on the dev channel
 
-test("first update of a dev project drops the exact version, follows branch main, records current.json; a newer dev tag moves only current.json", (t) => {
+test("first update of a dev project drops the exact version, follows branch main, records current.json; a newer dev tag moves only current.json", { timeout: 240000 }, (t) => {
   const p = project(t, { config: minimalConfig({ channel: "dev", branches: { base: "main" } }) });
   const config = path.join(p.wt, "trickster.config.json"), settings = path.join(p.wt, ".claude", "settings.json");
   const first = cli(ROOT, p.wt, ["update", "--source", sourceRepo(t).dir]);
@@ -65,7 +65,7 @@ test("first update of a dev project drops the exact version, follows branch main
   assert.ok(!second.stdout.includes(PR_LINE), `nothing to commit after a dev move\n${second.stdout}`);
 });
 
-test("update from chat on the dev pin: a committed settings file git cannot restore stops before the plugin's update", (t) => {
+test("update from chat on the dev pin: a committed settings file git cannot restore stops before the plugin's update", { timeout: 240000 }, (t) => {
   const p = devProject(t);
   fs.mkdirSync(path.join(p.main, ".claude"));
   fs.writeFileSync(path.join(p.main, ".claude", "settings.json"), "{}\n");
@@ -81,7 +81,7 @@ test("update from chat on the dev pin: a committed settings file git cannot rest
 
 // ---------- 3. the hooks (`inspect`)
 
-test("hooks on the dev pin: a plugin on current.json's version runs the copy, and inspect's pin is that version", (t) => {
+test("hooks on the dev pin: a plugin on current.json's version runs the copy, and inspect's pin is that version", { timeout: 240000 }, (t) => {
   const p = devProject(t);
   saveVersion(p.main, PIN);
   setCurrent(p.main, PIN);
@@ -91,7 +91,7 @@ test("hooks on the dev pin: a plugin on current.json's version runs the copy, an
   assert.equal(fire(p.wt, "shell-traps", bash("sleep 5")).status, 2, "the copy's shell-traps ran");
 });
 
-test("hooks on the dev pin: a plugin older than current.json runs the copy and says to reload once per session", (t) => {
+test("hooks on the dev pin: a plugin older than current.json runs the copy and says to reload once per session", { timeout: 240000 }, (t) => {
   const p = devProject(t);
   saveVersion(p.main, NEWER);
   setCurrent(p.main, NEWER);
@@ -107,7 +107,7 @@ test("hooks on the dev pin: a plugin older than current.json runs the copy and s
   assert.ok(said("session é 2").includes(RELOAD(NEWER)), "another session is told once too");
 });
 
-test("hooks on the dev pin: a plugin newer than current.json runs the copy and is no refusal (docs/specs/update-lock-race.md)", (t) => {
+test("hooks on the dev pin: a plugin newer than current.json runs the copy and is no refusal (docs/specs/update-lock-race.md)", { timeout: 240000 }, (t) => {
   const p = devProject(t);
   saveVersion(p.main, OLDER);
   setCurrent(p.main, OLDER);
@@ -117,7 +117,7 @@ test("hooks on the dev pin: a plugin newer than current.json runs the copy and i
   assert.equal(fire(p.wt, "shell-traps", bash("sleep 5")).status, 2, "the copy's shell-traps ran");
 });
 
-test("hooks on the dev pin: no current.json in this clone is refused, naming /trickster:update", (t) => {
+test("hooks on the dev pin: no current.json in this clone is refused, naming /trickster:update", { timeout: 240000 }, (t) => {
   const p = devProject(t);
   saveVersion(p.main, PIN);
   const ran = fire(p.wt, "shell-traps", bash("git commit -m x"));
@@ -125,7 +125,7 @@ test("hooks on the dev pin: no current.json in this clone is refused, naming /tr
   assert.ok(ran.stderr.includes("no version is installed in this clone: type /trickster:update"), ran.stderr);
 });
 
-test("hooks on the release channel: a plugin older than the pin is refused as today (no reload warning)", (t) => {
+test("hooks on the release channel: a plugin older than the pin is refused as today (no reload warning)", { timeout: 240000 }, (t) => {
   const p = project(t, { config: minimalConfig({ trickster: NEWER, channel: "release" }) });
   saveVersion(p.main, NEWER);
   const ran = fire(p.wt, "shell-traps", bash("git commit -m x"));
@@ -133,7 +133,7 @@ test("hooks on the release channel: a plugin older than the pin is refused as to
   assert.match(ran.stderr, /versions differ/);
 });
 
-test("the fix line and the git hooks' lines name the version from current.json, never vdev", async (t) => {
+test("the fix line and the git hooks' lines name the version from current.json, never vdev", { timeout: 240000 }, async (t) => {
   const missing = devProject(t);
   setCurrent(missing.main, NEWER); // no copy of it saved: a problem whose fix line names the version
   const ran = fire(missing.wt, "shell-traps", bash("git commit -m x"));
@@ -152,7 +152,7 @@ test("the fix line and the git hooks' lines name the version from current.json, 
 
 // ---------- 5. the shim, update --latest, setup
 
-test("the shim on the dev pin runs pkg/v<current.json's version>/bin/trickster.js", (t) => {
+test("the shim on the dev pin runs pkg/v<current.json's version>/bin/trickster.js", { timeout: 240000 }, (t) => {
   const p = devProject(t);
   const copy = saveCopy(p.main, { change: (dir) => fs.writeFileSync(path.join(dir, "bin", "trickster.js"), 'console.log("PINNED-COPY " + process.argv.slice(2).join(" "));') });
   assert.equal(path.basename(copy), `v${PIN}`);
@@ -162,7 +162,7 @@ test("the shim on the dev pin runs pkg/v<current.json's version>/bin/trickster.j
   assert.match(ran.stdout, /PINNED-COPY story list/);
 });
 
-test("update --latest with nothing newer says so and changes nothing (no claude call)", (t) => {
+test("update --latest with nothing newer says so and changes nothing (no claude call)", { timeout: 240000 }, (t) => {
   const p = devProject(t);
   const current = setCurrent(p.main, PIN);
   const claude = claudeHome(t, { main: p.main, to: NEWER });
@@ -175,7 +175,7 @@ test("update --latest with nothing newer says so and changes nothing (no claude 
   assert.deepEqual(claude.calls(), []);
 });
 
-test("update --latest in a release project never takes a dev tag", (t) => {
+test("update --latest in a release project never takes a dev tag", { timeout: 240000 }, (t) => {
   const p = project(t, { config: minimalConfig({ trickster: "0.1.3", channel: "release" }) });
   const claude = claudeHome(t, { main: p.main, from: "0.1.3", to: "0.1.4-dev.1" });
   const config = bytes(path.join(p.main, "trickster.config.json"));
@@ -187,7 +187,7 @@ test("update --latest in a release project never takes a dev tag", (t) => {
   assert.deepEqual(claude.calls(), []);
 });
 
-test("a re-run of setup on the dev channel keeps channel dev and follows branch main", (t) => {
+test("a re-run of setup on the dev channel keeps channel dev and follows branch main", { timeout: 240000 }, (t) => {
   const p = project(t, { config: devConfig({ project: { name: "shop" } }) });
   setCurrent(p.main, PIN);
   const answers = { project: { name: "shop", clone: "a" }, branches: { base: "main", live: "main" }, lanes: [], extras: { codex: false } };

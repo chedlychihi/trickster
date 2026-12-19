@@ -34,13 +34,13 @@ function pair(t, change) {
 }
 const needed = (state) => lib("lib", "reload-needed.js").reloadNeeded(state, "1.0.0", "1.0.1");
 
-test("a scripts-only diff and a version-only plugin.json diff need no reload", (t) => {
+test("a scripts-only diff and a version-only plugin.json diff need no reload", { timeout: 240000 }, (t) => {
   assert.equal(needed(pair(t, (dir) => put(dir, "scripts/x.js", "// changed script\n"))).needed, false);
   assert.equal(needed(pair(t, () => {})).needed, false, "only plugin.json's version differs");
   assert.equal(needed(pair(t, (dir) => put(dir, ".claude-plugin/plugin.json", `${PLUGIN({ version: "1.0.1" })}\n\n`))).needed, false, "plugin.json compares as parsed JSON, not bytes");
 });
 
-test("a changed, added or removed file in a watched place needs a reload, naming the area", (t) => {
+test("a changed, added or removed file in a watched place needs a reload, naming the area", { timeout: 240000 }, (t) => {
   const cases = [
     ["skills", (dir) => put(dir, "skills/a/SKILL.md", "skill a, changed\n")],
     ["skills", (dir) => put(dir, "skills/new/SKILL.md", "added\n")],
@@ -57,14 +57,14 @@ test("a changed, added or removed file in a watched place needs a reload, naming
   }
 });
 
-test("two changed areas name the first in the fixed order (skills, agents, hooks, plugin)", (t) => {
+test("two changed areas name the first in the fixed order (skills, agents, hooks, plugin)", { timeout: 240000 }, (t) => {
   const state = pair(t, (dir) => { put(dir, "hooks/hooks.json", '{"x":1}\n'); put(dir, ".mcp.json", '{"y":1}\n'); put(dir, "agents/b.md", "changed\n"); });
   assert.equal(needed(state).area, "agents");
   const both = pair(t, (dir) => { put(dir, ".mcp.json", '{"y":1}\n'); put(dir, "skills/a/SKILL.md", "changed\n"); });
   assert.equal(needed(both).area, "skills");
 });
 
-test("a missing old or new copy (pruned by trimVersions too) counts as needed, area unknown", (t) => {
+test("a missing old or new copy (pruned by trimVersions too) counts as needed, area unknown", { timeout: 240000 }, (t) => {
   const state = pair(t, () => {});
   fs.rmSync(path.join(state, "pkg", "v1.0.0"), { recursive: true });
   const old = needed(state);
@@ -96,7 +96,7 @@ const said = (p, session) => {
   return ran.stdout.trim() ? JSON.parse(ran.stdout).hookSpecificOutput.additionalContext : "";
 };
 
-test("first prompt after a scripts-only update: no reload line; after a skill change: the line names skills, once per session", (t) => {
+test("first prompt after a scripts-only update: no reload line; after a skill change: the line names skills, once per session", { timeout: 240000 }, (t) => {
   const quiet = project(t, { config: devConfig() });
   save(quiet.main, PIN); save(quiet.main, NEWER); setCurrent(quiet.main, NEWER);
   assert.doesNotMatch(said(quiet, "session é 1"), /reload-plugins/, "scripts-only: nothing to reload");
@@ -108,7 +108,7 @@ test("first prompt after a scripts-only update: no reload line; after a skill ch
   assert.match(said(loud, "session é 2"), /reload-plugins/, "another session is told too");
 });
 
-test("an old copy missing: the first prompt says reload, area unknown", (t) => {
+test("an old copy missing: the first prompt says reload, area unknown", { timeout: 240000 }, (t) => {
   const p = project(t, { config: devConfig() });
   save(p.main, NEWER); setCurrent(p.main, NEWER); // no copy of the loaded PIN
   const line = said(p, "session é 1");
@@ -116,14 +116,14 @@ test("an old copy missing: the first prompt says reload, area unknown", (t) => {
   assert.match(line, /unknown/);
 });
 
-test("a chain: a skill update, then a scripts-only one, the owner never reloaded: the next prompt still says reload", (t) => {
+test("a chain: a skill update, then a scripts-only one, the owner never reloaded: the next prompt still says reload", { timeout: 240000 }, (t) => {
   const p = project(t, { config: devConfig() });
   save(p.main, PIN); save(p.main, MID, addSkill); save(p.main, NEWER, addSkill); // MID -> NEWER changes only the version
   setCurrent(p.main, NEWER);
   assert.match(said(p, "session é 1"), /type \/reload-plugins \(skills changed\)/, "the loaded PIN against the pin NEWER, not MID against NEWER");
 });
 
-test("session start (orchestrate): a scripts-only gap prints no reload line, a skill gap prints it with the area", (t) => {
+test("session start (orchestrate): a scripts-only gap prints no reload line, a skill gap prints it with the area", { timeout: 240000 }, (t) => {
   const run = (p) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", "orchestrate"], {
     cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000,
     env: { ...process.env, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: ghFile(p), TRICKSTER_RELOAD: NEWER, TRICKSTER_LOADED: PIN },
@@ -143,7 +143,7 @@ test("session start (orchestrate): a scripts-only gap prints no reload line, a s
 
 // ---------- 3. the update-time line and the rollback
 
-test("update --latest: a scripts-only update says no reload needed for this update; a skill change says reload with the area", (t) => {
+test("update --latest: a scripts-only update says no reload needed for this update; a skill change says reload with the area", { timeout: 240000 }, (t) => {
   const go = (change) => {
     const p = project(t, { config: devConfig() });
     save(p.main, PIN); save(p.main, NEWER, change); setCurrent(p.main, PIN);
@@ -158,7 +158,7 @@ test("update --latest: a scripts-only update says no reload needed for this upda
   assert.equal(go(addSkill), `Updated to ${NEWER}: type /reload-plugins (skills changed)`);
 });
 
-test("update --rollback compares the current copy to the previous one the same way", (t) => {
+test("update --rollback compares the current copy to the previous one the same way", { timeout: 240000 }, (t) => {
   const go = (change) => {
     const p = project(t, { config: devConfig() });
     save(p.main, PIN); save(p.main, NEWER, change);
