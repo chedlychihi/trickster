@@ -45,8 +45,8 @@ an independent model. The owner chose this; it is off unless a clone turns it on
 
 ## Touches
 scripts/codex/cli.js, a new scripts/codex/review.js, scripts/codex/settings.js, scripts/story/verdict.js,
-scripts/hooks/agent-gates.js, review-gate.js, fact-guard.js, scripts/lib/facts.js, scripts/lib/config-work.js,
-scripts/ship/merge.js, skills/codex/SKILL.md.
+scripts/hooks/agent-gates.js, review-gate.js, fact-guard.js, scripts/story/facts.js, call-log.js, verdict-lows.js, a
+new scripts/story/verdict-record.js, scripts/lib/config-work.js, scripts/ship/merge.js, skills/codex/SKILL.md.
 
 ## Test plan
 Journeys (fake codex script, never the real one): each role records a verdict at the head sha of a Codex-built story;
