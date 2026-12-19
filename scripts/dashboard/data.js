@@ -27,6 +27,8 @@ function versionOf(dir) {
 function readState(root, { now = Date.now() } = {}) {
   const store = openStore(root);
   const list = store.read();
+  const plan = require("../story/tracks").readPlan(store.dir);
+  const drift = require("../story/drift").storyDrift({ list, plan });
   const facts = list.facts || readFacts(store.factsFile).facts; // the facts this read already parsed
   const clone = store.clone();
   // Each story's fact kinds (an extension stage ends with one); a fact names a story "<clone>-<n>" or "<n>"
@@ -51,7 +53,7 @@ function readState(root, { now = Date.now() } = {}) {
     const card = readJson(path.join(store.dir, "cards", name), null, { warn: () => {} });
     return card && { ...card, story: Number(name.slice(0, -5)) };
   }).filter(Boolean); } catch { /* No Codex cards. */ }
-  return { root, store, config: store.config, list, facts, kinds, agents, jobs, codexCards: cards, checks: readChecks(store.dir), agentRuns: require("../lib/agent-runs").readAgentRuns(store.dir, now), session: readSession(store.dir), now };
+  return { root, store, config: store.config, list, plan, drift, facts, kinds, agents, jobs, codexCards: cards, checks: readChecks(store.dir), agentRuns: require("../lib/agent-runs").readAgentRuns(store.dir, now), session: readSession(store.dir), now };
 }
 
 module.exports = { readState, readChecks, versionOf, RUN_ID };

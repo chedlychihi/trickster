@@ -28,7 +28,7 @@ function specStories(list, plan = {}) {
 }
 
 /** The model: { version, at, since, phase: { name, goal }, goal: { title, left, steps }, tracks, noTrack: { rows, open, merged }, needs, unverified, file } */
-function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], specs = new Map(), config = {}, now = Date.now(), since = null, skipped = [], withStates = false, rank = {} }) {
+function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], specs = new Map(), config = {}, now = Date.now(), since = null, skipped = [], withStates = false, rank = {}, drift }) {
   const stages = stagesOf(config?.extensions).stages;
   const labelOf = (id) => stages.find((stage) => stage.id === id)?.label || stageLabel(id);
   const extra = extensionKinds(config);
@@ -114,7 +114,7 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
     phase: { name: batch ? oneLine(batch.name, 60) : null, goal: batch ? oneLine(batch.goal || "", GOAL_MAX) : null },
     goal: { title: batch ? oneLine(batch.name, 60) : "Next steps", left: steps.filter((step) => !step.done).length, steps },
     blockers: built.blockers.map((row) => `${row.text} blocks shipping: first`), suggested: suggested || null,
-    tracks, free: freeLines(open, 5, titleOf),
+    tracks, free: freeLines(open, 5, titleOf), drift: drift ?? require("./drift").storyDrift({ list, plan, view }),
     noTrack: { rows: flight.map((item) => ({ id: item.id, title: titleOf(item), state: states.get(item.id) })), open: loose.length - flight.length, merged },
     needs: [...needsLines(list, facts, { title: nameOf, clean: oneLine }), ...red, ...notes],
     unverified, file: null,

@@ -67,7 +67,8 @@ function write(store, apply) {
     if (result.error) return result;
     writeJson(file, result.plan);
     let next = null;
-    for (const [id, text] of result.noted || []) next = S.withItem(next?.list || list, id, (item) => logEntry(item, "note", text, { now: store.now() }), { now: store.now() });
+    // Placement is metadata: on a punch list it must never become one of the numbered findings.
+    for (const [id, text] of result.noted || []) next = S.withItem(next?.list || list, id, (item) => require("./list-notes").isPunch(item) ? { item } : logEntry(item, "note", text, { now: store.now() }), { now: store.now() });
     if (next?.error) return next;
     return { status: 200, said: result.said, ...(next ? { list: next.list } : {}) };
   });

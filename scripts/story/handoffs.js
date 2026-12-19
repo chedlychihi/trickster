@@ -72,4 +72,13 @@ function saveSession(stateDir, text, { now = Date.now(), changes = [] } = {}) {
 
 const readSession = (stateDir) => readJson(path.join(folderOf(stateDir), "session.json"), null);
 
-module.exports = { STATUSES, problemsOf, writeHandoff, readHandoff, saveSession, readSession };
+/** Generated when printed, from the clone's own stories; session.json never holds a snapshot of the notes. */
+function punchText(list) {
+  const Notes = require("./list-notes"), counts = new Map();
+  const notes = list.items.filter(Notes.isPunch).flatMap(Notes.openNotes);
+  for (const note of notes) for (const file of new Set(note.files.length ? note.files : ["(no file)"])) counts.set(file, (counts.get(file) || 0) + 1);
+  const clean = (text) => text.replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, "");
+  return [`Open punch-list notes: ${notes.length}`, ...[...counts].sort(([a], [b]) => a.localeCompare(b)).map(([file, n]) => `  ${clean(file)}: ${n}`)].join("\n");
+}
+
+module.exports = { STATUSES, problemsOf, writeHandoff, readHandoff, saveSession, readSession, punchText };

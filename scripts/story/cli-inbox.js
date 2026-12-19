@@ -85,6 +85,8 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     return 0;
   }
   if (command === "log") {
+    if (option("--kind") === "note" && require("./list-notes").isPunch(S.find(store.read(), target.id).item) && (env.TRICKSTER_AGENT || caller?.()))
+      return fail('A subagent files punch-list notes only with trickster verdict <APPROVED|CHANGES> --sha <head> --low "<file>: <text>"');
     const flags = ["--kind", "--by", ...OPTIONS.map((name) => `--${name}`)];
     const words = rest.slice(1).filter((arg, index, args) => !flags.includes(arg) && (index === 0 || !flags.includes(args[index - 1])));
     const typed = Object.fromEntries(OPTIONS.map((name) => [name, option(`--${name}`)]).filter(([, value]) => value !== undefined));

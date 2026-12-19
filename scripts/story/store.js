@@ -67,7 +67,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
   const read = () => { const seen = look(); return observed(floored(normalize(readState(file, null), { kinds }), seen), seen); };
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
-  function change(apply, { lockMs } = {}) {
+  function change(apply, { lockMs, only } = {}) {
     try {
       return withLock(file, () => {
         const raw = readState(file, null);
@@ -114,6 +114,8 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
         }
         result.list = { ...result.list, next: Math.max(result.list.next, before.next) };
         // a copy of the list this write replaces (copies.js); an unchanged write takes none; a copy that fails never fails the write
+        // A merge repair owns only its story, including when unrelated inbox/hold repairs are pending.
+        if (only) result.list = { ...loaded, items: loaded.items.map((item) => only.includes(item.id) ? result.list.items.find((one) => one.id === item.id) || item : item) };
         result.list = bare(result.list);
         const Copies = require("./copies");
         let copy = null;
@@ -130,13 +132,14 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
   }
 
   /** The list reconciled from the facts; a move a story rule refuses is left unapplied, its rule on the story's needs */
-  function reconcile() {
+  function reconcile({ only } = {}) {
     const { facts, warnings } = Facts.readFacts(factsFile);
+    const letter = clone();
     const done = change((list) => {
-      const applied = applyFacts(list, facts, { now: now(), clone: clone(), view: list.view });
+      const applied = applyFacts(list, only ? facts.filter((fact) => only.includes(localIdOf(fact, letter))) : facts, { now: now(), clone: letter, view: list.view });
       if (!applied.touched.length) return { status: 200, list, changes: [], unchanged: true };
-      return { status: 200, list: applied.list, changes: applied.changes, refusals: [] };
-    });
+      return { status: 200, list: applied.list, changes: applied.changes.filter((change) => !only || only.includes(change.story)), refusals: [] };
+    }, { only });
     return { ...done, warnings };
   }
 
@@ -165,7 +168,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
           const item = list.items.find((one) => one.id === ref.id);
           const rule = require("./branch-setting").ruleOf(api, item);
           return { list: { ...list, items: list.items.map((one) => one.id === ref.id ? { ...one, storyBranchRule: rule } : one) } };
-        });
+        }, { only: [ref.id] });
         if (frozen.error) return frozen;
       }
       // a start the in-flight caps hold: a `capped` fact names the cap and the story stays where it is (Flow 3)

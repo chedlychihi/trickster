@@ -135,7 +135,7 @@ function topOf(root) {
 
 /** { configured, answers, found, hooks }: what setup proposes (the current config first); throws on invalid settings */
 function detect(root, { env = process.env, home = os.homedir() } = {}) {
-  const top = topOf(root);
+  const top = gitPaths(root)?.top || path.resolve(root); // no git yet (#697): the folder itself, its state is "no-git"
   const configFile = path.join(top, CONFIG_FILE);
   const configured = fs.existsSync(configFile);
   const current = configured ? readJson(configFile, {}, { warn: () => {} }) || {} : {};
@@ -152,7 +152,7 @@ function detect(root, { env = process.env, home = os.homedir() } = {}) {
   // a teammate: the config is committed and this clone never ran setup (no clone letter)
   const teammate = configured && !cloneIdOf(stateDir(top, { config: known }));
   const profiles = Object.fromEntries(PROFILES.map((name) => [name, profileLine(name, known)]));
-  return { configured, teammate, answers, allow: settings.unallowed, found: { version: VERSION, languages: facts.languages, codexFound: facts.codex, suggestedTools: facts.tools.missing, profiles, sweep: sweep(top) }, hooks: ownHooks(top, path.join(top, known.state.dir, "githooks")) };
+  return { configured, teammate, repo: require("./fresh-repo").summary(top, env), answers, allow: settings.unallowed, found: { version: VERSION, languages: facts.languages, codexFound: facts.codex, suggestedTools: facts.tools.missing, profiles, sweep: sweep(top) }, hooks: ownHooks(top, path.join(top, known.state.dir, "githooks")) };
 }
 
 /** The answers' own shape (the config check below covers the rest) */
@@ -250,7 +250,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = (line) => pr
     if (args.length === 2 && args[0] === "--answers") {
       let answers;
       try { answers = JSON.parse(fs.readFileSync(args[1], "utf8").replace(/^﻿/, "")); } catch (error) { err(`trickster setup: the answers file ${args[1]} is not readable JSON (${error.message})`); return 1; }
-      return apply(cwd, answers, { out, err });
+      return require("./fresh-repo").run(cwd, answers, () => apply(cwd, answers, { out, err }), { out, err, env: process.env });
     }
   } catch (error) { err(`trickster setup: ${error.message}`); return 1; }
   err("trickster setup --detect | --answers <file> | --allow | --statusline [--replace] | --shim | --remove-shim (type /trickster:setup in Claude Code)");

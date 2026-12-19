@@ -25,6 +25,23 @@ function notesOf(item) {
   });
 }
 const openNotes = (item) => notesOf(item).filter((note) => !note.closed);
+/** The shared finder, called under the store lock: lowest open id in the track, else unplaced, else a new accepted story. */
+function punchList(list, fields, options, { track, tracks = [], skip = () => false } = {}) {
+  const placed = new Set(tracks.flatMap((one) => one.stories));
+  const open = list.items.filter((item) => item.title === fields.title && item.stage !== "done" && !skip(item)).sort((a, b) => a.id - b.id);
+  const item = (track && open.find((one) => track.stories.includes(one.id))) || open.find((one) => !placed.has(one.id));
+  return item ? { list, item } : S.addStory(list, fields, options);
+}
+
+/** A shell note's target, resolved only for note commands; foreign refs never name a local punch list. */
+function punchTarget(ref, cwd) {
+  const parsed = require("./clone").parseRef(String(ref).replace(/^#/, ""));
+  if (!parsed) return false;
+  try {
+    const store = require("./store").openStore(cwd);
+    return (!parsed.clone || parsed.clone === store.clone()) && isPunch(S.find(store.read(), parsed.id).item);
+  } catch { return false; }
+}
 const bodyOf = (note) => (note.files.length && note.text.startsWith(`${note.files[0]}: `) ? note.text.slice(note.files[0].length + 2) : note.text);
 const days = (note, now) => Math.max(0, Math.floor((now - Date.parse(note.at)) / DAY));
 
@@ -183,4 +200,4 @@ function undo(list, entry, stampOf, now) {
   return { list: S.withItem(current, entry.list, reopen, { now }).list, restored: `#${entry.list} notes ${entry.notes.join(", ")}` };
 }
 
-module.exports = { isPunch, notesOf, openNotes, showText, filed, related, close, run, dueNotes, packLines, packed, validate, prove, labelOf, apply, undo };
+module.exports = { isPunch, notesOf, openNotes, punchList, punchTarget, showText, filed, related, close, run, dueNotes, packLines, packed, validate, prove, labelOf, apply, undo };

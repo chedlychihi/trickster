@@ -21,6 +21,7 @@ if (file) fs.appendFileSync(`${file}.calls`, `${JSON.stringify(args)}\n`); // a 
 if (process.env.FAKE_GH_DOWN) { process.stderr.write("fake gh: could not connect\n"); process.exit(1); }
 if (args[0] === "auth" && args[1] === "status") return;
 if (args[0] !== "pr" || args[1] !== "list") { other(); return; }
+if (fs.existsSync(`${file}.listdown`)) { process.stderr.write("fake gh: HTTP 502\n"); process.exitCode = 1; return; } // FAKE_GH_AFTER_MERGE=listdown
 const prs = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : [];
 // FAKE_GH_RACE: the first pr list shows nothing (the PR appears between list and create)
 if (process.env.FAKE_GH_RACE && !fs.existsSync(`${file}.raced`)) { fs.writeFileSync(`${file}.raced`, "1"); process.stdout.write("[]"); return; }

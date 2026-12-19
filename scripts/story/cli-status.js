@@ -38,23 +38,23 @@ function awaySince(store) {
 }
 
 /** { model, text }: the view every reader prints. A read not started by `deadline` is skipped and named in Not verified */
-function build(store, { since = null, specBudget = SPEC_BUDGET_MS, deadline = Infinity, max = Infinity, modelOnly = false } = {}) {
+function build(store, { since = null, specBudget = SPEC_BUDGET_MS, deadline = Infinity, max = Infinity, modelOnly = false, snapshot = {} } = {}) {
   const skipped = [];
   const timed = (name, read, empty) => {
     if (Date.now() < deadline) return read();
     skipped.push(`${name} not read`);
     return empty;
   };
-  const list = store.read();
+  const list = snapshot.list || store.read();
   const facts = timed("facts", () => T.localFacts(store), []);
-  const plan = timed("plan.json", () => T.readPlan(store.dir), {});
-  const view = timed("PR and branch states", () => readView(store.dir), {});
+  const plan = snapshot.plan || timed("plan.json", () => T.readPlan(store.dir), {});
+  const view = snapshot.view || timed("PR and branch states", () => readView(store.dir), {});
   const checks = Date.now() < deadline ? readChecks(store.dir) : null; // never throws; null is named by the model
   // Spec presence (rows 16-17) only for the To do stories that print a row
   const todo = specStories(list, plan);
   const specs = todo.length ? require("./specs").specSources(store, todo, { budgetMs: Math.max(0, Math.min(specBudget, deadline - Date.now())) }) : new Map();
   const notes = timed("session hand-off", () => notesOf(store.dir, skipped), "");
-  const model = statusModel({ list, facts, view, plan, checks, specs, config: store.config, now: store.now(), since: since ?? awaySince(store), skipped, withStates: modelOnly });
+  const model = statusModel({ list, facts, view, plan, checks, specs, config: store.config, now: store.now(), since: since ?? awaySince(store), skipped, withStates: modelOnly, drift: snapshot.drift });
   if (modelOnly) return { model }; // the dashboard draws its own text: no print, no switch-line read
   // the switch lines and the Notes end the text, so the file and the print stay one text (test/journeys/status.test.js)
   const text = [statusText(model, { max }), timed("triage", () => require("./triage-pass").statusLine(store, list, plan), ""), switchLine(store.root, "localGate"), lastChange(store.dir), notes].filter(Boolean).join("\n");

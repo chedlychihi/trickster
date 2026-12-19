@@ -160,6 +160,7 @@
         "test/codex-collect-forged-base.test.js",
         "test/codex-gitprint-merge.test.js",
         "test/codex-job-kinds.test.js",
+        "test/journeys/codex-reviews.test.js",
         "test/codex/**",
         "test/gate-lessons.test.js"
       ],
@@ -176,6 +177,7 @@
         "test/codex-collect-forged-base.test.js",
         "test/codex-gitprint-merge.test.js",
         "test/codex-job-kinds.test.js",
+        "test/journeys/codex-reviews.test.js",
         "test/codex/**/*.test.js",
         "test/gate-lessons.test.js"
       ]
@@ -232,6 +234,7 @@
         "test/journeys/guardrails-answers.test.js",
         "test/journeys/guardrails-threats.test.js",
         "test/journeys/verdict-command.test.js",
+        "test/journeys/verdict-lows.test.js",
         "test/journeys/guardrails-counting.test.js",
         "test/journeys/review-gate.test.js",
         "test/journeys/reviewers-once.test.js",
@@ -248,6 +251,8 @@
         "test/journeys/brief-names-story.test.js",
         "test/journeys/batch-add-outside.test.js",
         "test/journeys/batch-start-edges.test.js",
+
+        "test/journeys/drift-lines.test.js",
         "test/journeys/facts-kept.test.js",
         "test/journeys/agent-pulse.test.js",
         "test/facts-kept-rules.test.js",
@@ -339,6 +344,7 @@
         "test/journeys/guardrails-answers.test.js",
         "test/journeys/guardrails-threats.test.js",
         "test/journeys/verdict-command.test.js",
+        "test/journeys/verdict-lows.test.js",
         "test/journeys/guardrails-counting.test.js",
         "test/journeys/retro-intake-writer.test.js",
         "test/journeys/retro-intake-close.test.js",
@@ -376,6 +382,8 @@
         "test/journeys/brief-names-story.test.js",
         "test/journeys/batch-add-outside.test.js",
         "test/journeys/batch-start-edges.test.js",
+
+        "test/journeys/drift-lines.test.js",
         "test/journeys/facts-kept.test.js",
         "test/journeys/agent-pulse.test.js",
         "test/facts-kept-rules.test.js",
@@ -525,6 +533,8 @@
         "test/dev-pin-merge.test.js",
         "test/merge-train.test.js",
         "test/journeys/auto-merge-switch.test.js",
+
+        "test/journeys/merge-ends-repair.test.js",
         "test/journeys/merge-train.test.js",
         "test/journeys/merge-train-2.test.js",
         "test/journeys/merge-train-split.test.js",
@@ -560,6 +570,8 @@
         "test/dev-pin-merge.test.js",
         "test/merge-train.test.js",
         "test/journeys/auto-merge-switch.test.js",
+
+        "test/journeys/merge-ends-repair.test.js",
         "test/journeys/merge-train.test.js",
         "test/journeys/merge-train-2.test.js",
         "test/journeys/merge-train-split.test.js",
@@ -625,6 +637,7 @@
         "test/journeys/update-settings.test.js",
         "test/journeys/update-plugin.test.js",
         "test/journeys/setup.test.js",
+        "test/journeys/fresh-repo-setup.test.js",
         "test/journeys/rtk-setup.test.js",
         "test/journeys/rtk-setup-2.test.js",
         "test/journeys/rtk-setup-3.test.js",
@@ -673,6 +686,7 @@
         "test/journeys/allow-later.test.js",
         "test/journeys/update-plugin.test.js",
         "test/journeys/setup.test.js",
+        "test/journeys/fresh-repo-setup.test.js",
         "test/journeys/rtk-setup.test.js",
         "test/journeys/rtk-setup-2.test.js",
         "test/journeys/rtk-setup-3.test.js",

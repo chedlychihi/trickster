@@ -1,0 +1,1 @@
+- Setup now works on a plain folder: it offers git init, the first commit of its files and the GitHub repository, one yes each; `trickster first-push` (the owner's Allow tap, never an agent) pushes the base to an empty origin. Doctor shows the same repository state.
