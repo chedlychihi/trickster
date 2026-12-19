@@ -14,3 +14,4 @@ Changeability: the next format step overwrites the number.
 ## Touches
 
 - trickster.config.json
+- test/dev-config-format.test.js (accepts the number a later state-only step writes)
