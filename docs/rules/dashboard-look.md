@@ -1,66 +1,27 @@
-# Dashboard look: the mock's deltas (story #404)
+# Dashboard look (story #404)
 
-This file adds to rule `web-design` for the dashboard; it never replaces it.
+This file adds to rule `web-design` for the dashboard; it never replaces it. It describes the dashboard as built and the
+look new work follows. Colours, type, spacing, radius and motion come by name from `scripts/dashboard/tokens.js`, the
+one source; no value here repeats a token. Dark only, desktop 1440 px only. The mock of 01-12
+(`docs/specs/pictures/dashboard-plan-mock.html`) is history: where it differs from this file, this file holds.
 
-Deltas only for this repo's dashboard, drawn in `docs/specs/pictures/dashboard-plan-1.png` and the shots numbered up to 16 and the mock
-`dashboard-plan-mock.html` (owner confirmed 01-12). Colours, type, spacing, radius and motion come by name from
-`scripts/dashboard/tokens.js`, the one source; no value here repeats a token. Dark only, desktop 1440 px only.
+## Pages
 
-## Frame
-
-- Sidebar 212 px; header 56 px: title and counts, "needs you" pill, search 300 px, `+ Idea`, connection dot.
-- The whole board scrolls as one page; the columns share the width equally (min 200 px). An empty stage is a slim
-  78 px box (glyph, name, 0), never a full column.
-
-## Card
-
-- Top line: id pill with the stage glyph, and the main story's short name when there is one.
-- Title at most 2 lines, then a 2-line description, a sub-story bar when it has sub-stories, and at the bottom the
-  status chips and the time. The status line is coloured chips, not words.
-
-## In flight
-
-- Two panels stacked under a goal row: Agents, then Running checks; each has its own design for what it shows.
-- Agents: rows of 50 px, 2 lines (icon, id chip and title; role, tool and step), "Working" and the elapsed time at the
-  right. Step text is the registry's, as it is.
-- Running checks: folded to its header line by default (chevron, status chip, story id, title, "n of m lanes
-  passed", total time, Stop). Open: lane rail 230 px (rows 26 px) and the log beside it. A failed check opens by
-  default with the red lane selected.
-- Stop is alone and swaps in place to "Stop it / Keep running"; nothing else moves.
-- Recent runs: a folded row with its count and a pass/fail summary; open, one line of 32 px per run (status icon,
-  branch, story, lanes passed or the failed lane, duration, when).
-- Idle: one calm line per panel ("No agent is running."); no per-job pipelines here (the peek keeps its stepper).
-
-## Peek
-
-- A 540 px panel that slides over the board, with a 55% scrim; the board stays where it was.
-- Order: id and Edit / Copy link / close, kind and risk, title, the 9-step stepper (leading Inbox; the time under each
-  reached step), the since line, what waits for you, details, done when, steps, move to stage, sub-stories and
-  pictures, hand-off card, history.
-- Triage (an Inbox story) puts the Accept / Duplicate / Decline / Snooze bar right under the stepper.
-
-## Edit
-
-- A centred 676 px modal. A hint stands beside each label; details 82 px, done when 64 px, inputs 30 px; the
-  fields in rows of three; Cancel (Esc) on the left, `Ctrl Enter` and Save at the right.
+- Frame: menu (Board, Inbox, Checks) beside a header and one rounded panel (`shared/Frame.jsx`).
+- Board: Needs rows, then three strips (Plan, Checks, Agents) that open in place, then one column per stage; an empty
+  stage is a slim rail. A card holds the story number, short title, first sentence, labels, a small step bar with
+  "n of m" where a story has steps, and its age; it keeps a coloured left edge. The To do column has small heads (Next
+  in the plan, a track, Other).
+- Inbox: the list of ideas beside the selected one (redo: `docs/specs/inbox-look.md`).
+- Checks: `dashboard-src/checks/` (redo: #1018).
+- Story: a window over the page (redo: `docs/specs/story-window-look.md`).
 
 ## States
 
-- Loading: the title shows at once, then skeleton lines, and a "Loading the rest of ..." line.
-- Error: a red box naming the story, saying nothing was changed, with Retry and Copy link.
-- Connection lost: a red pill in the header and a red dot; the data stays.
-- Empty board: the In flight panels with zero lines, then one centred card with the stage glyphs and `+ Idea`.
-- Image modal: a title ("#id picture n of m"), Previous / Next / close, Esc closes.
-- Needs you: a popover under the header pill with the question, an answer box, Open and Answer; the same box sits
-  in the peek. (Mock states: the board has no story that needs an answer today.)
-
-## New Board (`/new`, #939)
-
-Needs rows, then three strips (Plan, Checks, Agents) that open in place, then one column per stage; empty stages are one 46 px rail. A card holds the pill, the short title, the first sentence, labels, a small step bar with "n of m" where a story has steps, and its age. The To do column has small heads (Next in the plan, a track, Other). Loading is the three strips and grey cards, no Done strip.
-
-## New frame (`/new`, #405)
-
-Sidebar 212 px, header 56 px, the page in a 12 px rounded panel; loading is grey blocks of the page's layout without motion; a lost connection is a red line in the header, never a shift. Values come from `docs/specs/pictures/new-dashboard.html`, by name from `tokens.js`.
+- Loading: grey blocks of the page's layout, without motion (`shared/Skeleton.jsx`).
+- Connection lost: a red line in the header with "Retry in n s" and Try now; the data stays, writes are off
+  (`shared/Lost.jsx`).
+- A browser that can only look says why in one line, once per page.
 
 ## Panel style (owner 19-12)
 
