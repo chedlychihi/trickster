@@ -1,16 +1,19 @@
 // #1089 A: check settlement and agent stop use the merge gate's verified subject rule.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { gitIn } = require("../helpers/project");
+const { gitIn, templateSet } = require("../helpers/project");
 const { train } = require("../helpers/merge-train");
 const { routeOf, reviewing } = require("../helpers/review-hook");
 const { put } = require("../helpers/ship");
 const { openStore } = require("../../scripts/story/store");
 const { settle } = require("../../scripts/hooks/review-settle");
 const T = { timeout: 300000 };
+// the git fixture built once per file and copied per test (#711)
+const tpls = templateSet();
+test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
 function project(t, file) {
-  const p = train(t, [{ story: { approved: false } }]);
+  const p = train(t, [{ story: { approved: false } }], { template: tpls });
   routeOf(p, 1, "risky");
   for (const role of ["card-reviewer", "security-reviewer", "isolation-reviewer"]) p.fact(1, "verdict", "hook", { role, verdict: "APPROVED", sha: p.heads[0] });
   gitIn(p.wt, "checkout", "-q", "feature/pr1");
