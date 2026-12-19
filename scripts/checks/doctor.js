@@ -43,7 +43,7 @@ function switchNotes(root) {
 
 /** The active profile's message limit (#339, rule chat-messages) */
 function workNotes(root, config) {
-  try { const profile = require("../lib/workflow-mode").profileOf(root, config); return [`work: profile ${profile.name}, messageLines ${profile.messageLines}`]; } catch { return []; } // a note only
+  try { const profile = require("../lib/workflow-mode").profileOf(root, config); return [`work: profile ${profile.name}, messageLines ${profile.messageLines}`, ...require("../lib/settings").notes(root)]; } catch { return []; } // a note only
 }
 
 function run(args) {

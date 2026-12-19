@@ -80,13 +80,12 @@ function checksOf(root, config, { ci, settings = settingsOf(root) } = {}) {
   const name = profileName(root, config, settings), work = config.work;
   const profile = work?.builderCheckOnSet?.includes(name) || !work?.builderCheckOnSet ? work?.profiles?.[name]?.builderCheckOn : undefined;
   if (ci === undefined) { try { ci = require("./config-base").loadBaseConfig(root).prGate.ci; } catch { ci = null; } }
-  return { ...checksSetting({ profile, clone: settings.read("trickster.builderCheckOn"), ci }), name };
+  const clone = work?.builderCheckOnClone?.includes(name) ? profile : settings.read("trickster.builderCheckOn"); // loadConfig alone applies the layer
+  return { ...checksSetting({ profile, clone, ci }), name };
 }
-function setChecks(root, value) {
+function setChecks(root, value, { args = ["work", "--checks", value] } = {}) {
   if (!["pc", "github", "default"].includes(value)) throw new Error("--checks: choose github, pc or default");
-  if (value !== "default") return setKey(root, "trickster.builderCheckOn", value);
-  // Only an absent value is a successful no-op; a locked config must be reported.
-  if (settingsOf(root).present("trickster.builderCheckOn")) git(root, "config", "--local", "--unset", "trickster.builderCheckOn");
+  require("./settings").change(root, { key: "work.builderCheckOn", value, clear: value === "default", args });
 }
 
 /** When Away's time ran out (docs/specs/switch-part-d.md, value 3): its end, recorded once; a failed write keeps Away for the next read */

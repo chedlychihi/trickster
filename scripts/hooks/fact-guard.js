@@ -82,6 +82,7 @@ function refusal(command, { cwd = process.cwd() } = {}) {
       if (words.some((one) => /^--ci(?:=|$)/.test(one))) return "only the owner chooses which systems CI runs: an agent may only print; ask the owner to run it";
       if (words.includes("--clear") || (choice && choice !== "strict")) return "only the owner chooses a profile: an agent may only print or choose strict; ask the owner to run it";
     }
+    if (/trickster(?:\.(?:exe|cmd|ps1|js))?\s+(?:set|unset)(?=\s|$)/i.test(part)) return "only the owner changes clone settings: an agent may only print them; ask the owner to run it";
     const sw = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+switch(?=\s|$)(.*)/i.exec(part);
     if (sw) { // printing (no value) passes; a value or --clear sets
       const words = sw[1].trim().split(/\s+/).filter(Boolean);
@@ -141,7 +142,7 @@ function trustFile(file, cwd, real = fs.realpathSync.native) {
     // the typed name, and the file's real name when it exists (an 8.3 short name, a case alias); a stream path throws: the typed name stays
     const names = [clean(path.basename(full))];
     try { names.push(clean(path.basename(real(full)))); } catch { /* not an existing file */ }
-    return names.find((name) => /^(profile|approvals|switches|lanes-shown)\.json$/.test(name)) || null;
+    return names.find((name) => /^(profile|approvals|switches|lanes-shown|settings)\.json$/.test(name)) || null;
   } catch { return null; }
 }
 

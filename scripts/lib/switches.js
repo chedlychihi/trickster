@@ -132,11 +132,14 @@ function list(root, config) {
 const REFUSED = "only the owner sets a switch: an agent may only print it (the check reads the project's hook call log, its last 200 calls, and inside Claude Code refuses while an agent call is in it; a plain terminal is the owner). Owner: type \"auto merge on\" in chat, or run trickster switch in your own terminal";
 
 /** Sets or clears one switch under the lock; refused for an agent. Writes the switch-set fact. → { from, to, row } */
-function change(root, { name, value, clear = false, agent, now = Date.now }) {
-  // the check lives here: a script that requires this module is refused too
+function requireOwner(root, { agent, args = ["switch"], refusal = REFUSED } = {}) {
   const dir = stateOf(root);
-  agent = agent || process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, Date.now(), ["switch"], Infinity, true);
-  if (agent) throw new Error(REFUSED);
+  agent = agent || process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(dir, Date.now(), args, Infinity, true);
+  if (agent) throw new Error(refusal);
+  return dir;
+}
+function change(root, { name, value, clear = false, agent, now = Date.now }) {
+  const dir = requireOwner(root, { agent }); // shared with clone settings; module callers are checked too
   return write(root, dir, { name, value, clear, now });
 }
 
@@ -214,4 +217,4 @@ function lastChange(dir) {
   } catch { return null; }
 }
 
-module.exports = { setAnswer, dropUntil, nightOn, lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, changeFromChat, notes };
+module.exports = { requireOwner, setAnswer, dropUntil, nightOn, lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, changeFromChat, notes };
