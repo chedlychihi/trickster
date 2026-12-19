@@ -58,7 +58,8 @@ merged in when clean. 5. Tests-or-docs branch passes tests-first. 6. `--auto` re
 | Part | One concern | Build items |
 |---|---|---|
 | 1 | Owner commands while agents run | 2 |
-| 2 | Merge pipeline without hand repairs | 5 |
+| 2 | Merge runs through: queue, main brought in, --auto re-read | 3 |
+| 3 | Gates name the real case: tests or docs pass tests-first, stale verdicts named | 2 |
 
 ## Touches
 **Files and callers:** `scripts/hooks/fact-guard.js`, `scripts/story/call-log.js` (part 1); `scripts/ship/merge.js`
@@ -100,5 +101,6 @@ Journey merge-pipeline (`test/journeys/merge-pipeline.test.js`): values 3-7 with
 a temp origin.
 
 ## Status
+Owner: agreed 19-12 (Q&A in chat).
 19-12: owner Q&A done (lock queues; merge brings main in; tests or docs pass tests-first; --auto re-reads; next names
 stale verdicts; owner verbs logged). Next: tests first.
