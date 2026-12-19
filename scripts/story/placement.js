@@ -89,11 +89,13 @@ function prepare(dir, result, ids, options) {
   const before = rawPlan(dir), current = T.readPlan(dir, { plan: before });
   const placed = place(current, result.list, ids, options);
   if (placed.error) return placed;
-  if (same(before, placed.plan)) return { ...result, placementPlan: placed.plan };
+  const warning = [result.warning, placed.said].filter(Boolean).join("\n") || undefined;
+  // A story saved without a track leaves the plan as it was, and is still said.
+  if (same(before, placed.plan)) return { ...result, placementPlan: placed.plan, ...(warning && { warning }) };
   // The revision survives a hand edit that removes a newly created General track, so it cannot resurrect it.
   const plan = { ...placed.plan, placementRevision: (current.placementRevision || 0) + 1 };
   return { ...result, placementPlan: plan, list: { ...result.list, trackPlacement: { before, plan } },
-    warning: [result.warning, placed.said].filter(Boolean).join("\n") };
+    warning };
 }
 
 /** A compatibility projection only: the story and its placement were committed together in stories.json.

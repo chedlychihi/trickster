@@ -760,6 +760,7 @@
         "test/lib/**"
       ],
       "testGlob": [
+        "test/story-general-full.test.js",
         "test/phase2-config.test.js",
         "test/phase2-runtime.test.js",
         "test/phase2-git-hooks.test.js",
