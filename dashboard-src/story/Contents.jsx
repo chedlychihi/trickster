@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import { Fold } from "../shared/Fold.jsx";
 import { time } from "./Runs.jsx";
 import { kindOf } from "../shared/kinds";
-import { Head } from "./Head.jsx";
+import { Head } from "../shared/Head.jsx";
 import { Label } from "../shared/Label.jsx";
 
 const LIFE = {

@@ -3,7 +3,7 @@ import { Button } from "../shared/Button.jsx";
 import { keepFold } from "../shared/keep.js";
 import { Copy, WARNING } from "./Copy.jsx";
 import { ago } from "../board/words.js";
-import { Head } from "./Head.jsx";
+import { Head } from "../shared/Head.jsx";
 
 function File({ file, n, id }) {
   const [text, setText] = useState(null), [error, setError] = useState(""), [busy, setBusy] = useState(false);

@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { span } from "../board/words.js";
 import { Dot } from "../shared/Dot.jsx";
-import { Head } from "./Head.jsx";
+import { Head } from "../shared/Head.jsx";
 export const time = (at) => Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "–";
 const tokens = (n) => n == null ? "–" : n >= 1000000 ? `${Number((n / 1000000).toFixed(1))}M` : n >= 1000 ? `${Number((n / 1000).toFixed(1))}k` : String(n);
 export function Runs({ rows = [] }) {

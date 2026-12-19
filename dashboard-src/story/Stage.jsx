@@ -2,7 +2,7 @@
 import { Copy } from "./Copy.jsx";
 import { Codex } from "./Codex.jsx";
 import { Pictures } from "./Pictures.jsx";
-import { Head } from "./Head.jsx";
+import { Head } from "../shared/Head.jsx";
 
 const NOW = {
   inbox: ["Waits in the Inbox", "You choose where it goes", "Move it when you are ready"],

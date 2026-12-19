@@ -8,7 +8,8 @@ import { useQueue } from "../board/queue.js";
 import { STAGE_WORDS, titleOf } from "../board/words.js";
 import { Stage } from "./Stage.jsx";
 import { NowCard } from "./Now.jsx";
-import { Head } from "./Head.jsx";
+import { WAITS } from "../shared/pipeline.js";
+import { Head } from "../shared/Head.jsx";
 import { Docs, docRows } from "./Docs.jsx";
 import { NeedRow } from "../board/NeedRow.jsx";
 import { Tabs } from "../shared/Tabs.jsx";
@@ -43,7 +44,7 @@ export function Story({ id, state, store, queue, onClose }) {
     catch (reason) { setError(reason.message); throw reason; }
   };
   const placed = state.meta.placed?.[id], stage = placed && placed[0] === row?.stage ? placed[1] || row?.stage : row?.stage;
-  const entry = queue.get(id), need = (state.meta.status?.needsList || []).find((one) => one.id === id && ["question", "blocker", "round cap", "look", "merge", "proposal"].includes(one.kind)), answer = Boolean(need);
+  const entry = queue.get(id), need = (state.meta.status?.needsList || []).find((one) => one.id === id && WAITS.includes(one.kind)), answer = Boolean(need);
   const checks = (state.meta.checks || []).filter((run) => run.story === id || (row?.link?.branch && run.branch === row.link.branch));
   const short = titleOf(row), title = data?.title || row?.title;
   const agent = state.meta.agents?.find((one) => one.story === id)?.role || row?.agent;

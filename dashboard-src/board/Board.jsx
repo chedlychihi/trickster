@@ -10,6 +10,7 @@ import { useRoute } from "./route.js";
 import { Needs } from "./Needs.jsx";
 import { AgentsStrip } from "./Strips.jsx";
 import { PlanStrip } from "./PlanStrip.jsx";
+import { nowRows } from "./PlanNow.jsx";
 import { ChecksStrip } from "./ChecksStrip.jsx";
 import { Search, FilterRow } from "./Tools.jsx";
 import { Columns, Hold } from "./Columns.jsx";
@@ -27,9 +28,10 @@ export function Board({ state, store, queue, seen, windowId }) {
   const meta = state.meta, doneRef = useRef(null), lostBefore = useRef(false), frozen = useRef(null);
   const data = useMemo(() => {
     const rows = rowsOf(state), facts = factsOf(meta, rows);
-    return { rows, facts, ...columnsOf(meta, rows), items: needsOf(meta, state) };
+    const drawn = columnsOf(meta, rows);
+    return { rows, facts, ...drawn, items: needsOf(meta, state), now: nowRows(meta, drawn.columns, drawn.hold) };
   }, [state.rows, meta]);
-  const { rows, facts, columns, hold, done, items } = data;
+  const { rows, facts, columns, hold, done, items, now } = data;
   const lost = Boolean(state.age), off = lost || !keyOf();
   const why = keyOf() ? "" : LOOK;
   const answered = (item) => ["held", "sending", "sent"].includes(queue.get(item.need.id)?.state); // its line is folded: it no longer waits
@@ -54,7 +56,7 @@ export function Board({ state, store, queue, seen, windowId }) {
       {state.ready && <>
         <Needs items={items} queue={queue} off={off} why={why} open={open} windowId={windowId} />
         <div class="strips">
-          <PlanStrip plan={meta.plan} />
+          <PlanStrip plan={meta.plan} now={now} clock={state.now} />
           <ChecksStrip checks={meta.checks || []} rows={state.rows} store={store} off={off} />
           <AgentsStrip agents={meta.agents || []} rows={state.rows} codex={items.filter((item) => item.need.kind === "codex").length} ready={columns.find((column) => column.id === "todo")?.rows.filter((row) => row.agreed).length} />
         </div>
