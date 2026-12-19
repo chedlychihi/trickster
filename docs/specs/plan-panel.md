@@ -192,4 +192,4 @@ Draft read: ux-reviewer 19-12 at 598b1f73, APPROVED, 7 fixes taken:
 Owner: agreed 19-12, values 04130c5d, main ae68aec9a
 
 ## Status
-19-12: owner: build part A now; parts B to D are reworked after the three-feature plan (#1093). Next: tests first for part A.
+19-12: owner: build part A now; parts B to D are reworked after the three-feature plan (#1093). Tests first: the commit "Tests first: the Now section (failing)".

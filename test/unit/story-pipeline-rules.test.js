@@ -1,6 +1,6 @@
 // Rules of the story window's pipeline (docs/specs/story-window-look.md, values 1, 2 and 7, Test plan "Rules").
 // Names and shapes the spec leaves open, pinned here:
-//   dashboard-src/story/pipeline.js exports
+//   dashboard-src/shared/pipeline.js exports
 //   pipelineOf(stage, life, needs, running, runs, facts) -> six { name, state: "done|now|next|red", at?, tone? } in pipeline order; `needs` and
 //   `running` are booleans, `runs` and `facts` the story data's rows; `at` is the step's fact time; `tone` (blue|amber|grey) is the `now` step's.
 //   holderOf(stage, needs, runs) -> { word, tone } with tone blue|amber|green (Nobody: not pinned).
@@ -15,10 +15,10 @@ const { pathToFileURL } = require("node:url");
 const { ROOT } = require("../helpers/project");
 const { lifeOf } = require("../../scripts/dashboard/story-life");
 
-const FILE = path.join(ROOT, "dashboard-src", "story", "pipeline.js");
+const FILE = path.join(ROOT, "dashboard-src", "shared", "pipeline.js");
 const T = { timeout: 60000 };
 const rules = async () => {
-  assert.ok(fs.existsSync(FILE), "dashboard-src/story/pipeline.js (pipelineOf, holderOf) is not built yet");
+  assert.ok(fs.existsSync(FILE), "dashboard-src/shared/pipeline.js (pipelineOf, holderOf) is not built yet");
   return import(pathToFileURL(FILE).href);
 };
 const at = (minute) => new Date(Date.UTC(2026, 0, 1, 10, minute)).toISOString();
