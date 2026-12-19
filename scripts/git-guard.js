@@ -17,6 +17,8 @@ function currentBranch() {
   try { return git("symbolic-ref", "-q", "HEAD").replace(/^refs\/heads\//, ""); } catch { return ""; } // the full ref: --short prints "heads/x" when a tag x exists. Detached HEAD (a rebase): no branch to guard
 }
 
+const hasCommit = () => { try { git("rev-parse", "--verify", "-q", "HEAD^{commit}"); return true; } catch { return false; } };
+
 /** The remote at `url` was read and holds no branch (tags do not count). No URL, an error or a timeout: false */
 function noBranches(url) {
   if (!url) return false;
@@ -55,7 +57,9 @@ function refusal(hook, input, url) {
     return null;
   }
   const branch = currentBranch();
-  if (!guarded.includes(branch)) return hook === "pre-commit" ? require("./checks/staged-lint").stagedLint(top) : null;
+  // #697: setup's first commit, on the base while no commit exists yet (every later commit there is refused)
+  const unborn = hook === "pre-commit" && branch === base && !hasCommit();
+  if (!guarded.includes(branch) || unborn) return hook === "pre-commit" ? require("./checks/staged-lint").stagedLint(top) : null;
   if (hook === "pre-merge-commit") return `Merge refused: you are on ${branch}, which is protected (${names}). Merge through a pull request instead.`;
   return `Commit refused: you are on ${branch}, which is protected (${names}). Start a branch: git switch -c ${prefixes[0] || "feature"}/<name> origin/${base}, then open a PR.`;
 }

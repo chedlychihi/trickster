@@ -231,10 +231,10 @@ function skill() {
 }
 const says = (...wanted) => { const text = skill(); for (const one of wanted) assert.match(text, one); };
 
-test("the setup skill offers to create the missing GitHub remote and says to push the base branch first", () => {
-  says(/`origin`/, /Private\b.{0,20}\bPublic\b.{0,20}\bNot now/, /gh repo create "<folder name>" --private\|--public --source \. --remote origin/,
-    /only (on|after) (that|the) (answer|yes)/i, /commit.{0,80}push the base branch first.{0,120}branch/i, /without `gh`.{0,120}push/i,
-    /the owner runs `git push origin HEAD:<base>` in their own terminal/i);
+// #697: the push of the base is the owner's `trickster first-push`, no longer a hand-typed git push
+test("the setup skill offers to create the missing GitHub remote and names the owner's first-push for the base", () => {
+  says(/`origin`/, /Private\b.{0,20}\bPublic\b.{0,20}\bNot now/, /gh repo create/, /never `--push`/, /without `gh` setup prints the commands/i,
+    /`empty-origin`.{0,120}`trickster first-push`.{0,80}an agent never runs it/i);
 });
 
 test("the setup skill ends its offers in one multi-select of tools, skills, references and screen targets", () => {

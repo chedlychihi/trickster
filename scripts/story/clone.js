@@ -10,7 +10,8 @@ const CLONE_FILE = "clone.json";
 const isClone = (value) => typeof value === "string" && /^[a-z]$/.test(value);
 
 /** This clone's letter, null when none is set yet */
-const cloneIdOf = (stateDir) => { const value = readJson(path.join(stateDir, CLONE_FILE), {})?.cloneId; return isClone(value) ? value : null; };
+// a missing state folder (no git yet, #697) has no clone letter
+const cloneIdOf = (stateDir) => { const value = stateDir && readJson(path.join(stateDir, CLONE_FILE), {})?.cloneId; return isClone(value) ? value : null; };
 
 /** Sets the letter once; another letter than the one set is refused (the refs in the facts and PRs would break) */
 function setCloneId(stateDir, letter) {
