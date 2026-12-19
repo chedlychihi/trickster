@@ -58,8 +58,8 @@ merged in when clean. 5. Tests-or-docs branch passes tests-first. 6. `--auto` re
 | Part | One concern | Build items |
 |---|---|---|
 | 1 | Owner commands while agents run | 2 |
-| 2 | Merge runs through: queue, main brought in, --auto re-read | 3 |
-| 3 | Gates name the real case: tests or docs pass tests-first, stale verdicts named | 2 |
+| 2 | Merge runs through | 3 |
+| 3 | Gates name the real case | 2 |
 
 ## Touches
 **Files and callers:** `scripts/hooks/fact-guard.js`, `scripts/story/call-log.js` (part 1); `scripts/ship/merge.js`
