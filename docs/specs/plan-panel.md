@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# Plan panel redo (#1015)
+# Plan panel redo (#1096, from #1015)
 
 Targets: `docs/specs/pictures/dash-35.png@d8058d7` (owner confirmed); source `docs/specs/pictures/dash-35.html`
 
