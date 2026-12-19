@@ -9,11 +9,10 @@ const { settingsProject, entry } = require("../helpers/session-settings");
 const { cli, ghEnv } = require("../helpers/switch");
 const { saveCopy } = require("../helpers/project");
 
-const T = { timeout: 180000 };
 const COMMITTED = { heavySlots: 2, work: { profiles: { normal: { codexNever: ["screen"], stories: 5 } } } };
 const NEVER = "work.profiles.normal.codexNever", STORIES = "work.profiles.normal.stories";
 
-test("loadConfig applies the layer in every worktree; loadBaseConfig reads the committed values only", T, (t) => {
+test("loadConfig applies the layer in every worktree; loadBaseConfig reads the committed values only", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED);
   p.seed({ [NEVER]: entry([]), [STORIES]: entry(4), heavySlots: entry(3) });
   for (const cwd of [p.wt, p.main]) {
@@ -23,13 +22,13 @@ test("loadConfig applies the layer in every worktree; loadBaseConfig reads the c
   }
 });
 
-test("a list in the layer replaces the committed list, never merges", T, (t) => {
+test("a list in the layer replaces the committed list, never merges", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED);
   p.seed({ [NEVER]: entry(["risky"]) });
   assert.deepEqual(p.read().local.codexNever, ["risky"]);
 });
 
-test("a hand-edited file: an entry without `by` is read and shown hand-edited; a gate key, an unknown key and a bad value are ignored and named", T, (t) => {
+test("a hand-edited file: an entry without `by` is read and shown hand-edited; a gate key, an unknown key and a bad value are ignored and named", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED);
   p.seed({ [STORIES]: { value: 4, at: "2026-12-01T10:00:00.000Z" }, "prGate.ci": entry("github"), "bogus.thing": entry(1), "work.profiles.normal.builders": entry(99), heavySlots: entry(3) });
   const read = p.read();
@@ -42,7 +41,7 @@ test("a hand-edited file: an entry without `by` is read and shown hand-edited; a
   assert.doesNotMatch(shown.stdout, /^work\.profiles\.normal\.builders 99 /m);
 });
 
-test("doctor lists each override with the team value and names an ignored key, exit stays 0", T, (t) => {
+test("doctor lists each override with the team value and names an ignored key, exit stays 0", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED);
   saveCopy(p.main);
   p.seed({ [STORIES]: entry(4), "prGate.ci": entry("github") });
@@ -52,7 +51,7 @@ test("doctor lists each override with the team value and names an ignored key, e
   assert.match(done.stdout, /prGate\.ci/, "the ignored key is named");
 });
 
-test("a corrupt file reads as no overlay, never a failed start; doctor names the file", T, (t) => {
+test("a corrupt file reads as no overlay, never a failed start; doctor names the file", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED);
   saveCopy(p.main);
   p.seed({ [STORIES]: entry(4) });
@@ -68,18 +67,19 @@ test("a corrupt file reads as no overlay, never a failed start; doctor names the
   assert.equal(p.settings().status, 0);
 });
 
-test("an unreadable .git reads as no overlay, never a failed start", T, (t) => {
+test("an unreadable .git reads as no overlay, never a failed start", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED);
   p.seed({ [STORIES]: entry(4) });
   assert.equal(p.read().local.stories, 4, "the layer works first");
   const link = path.join(p.wt, ".git");
+  fs.rmSync(link); // git hides .git on Windows: a hidden file cannot be overwritten
   fs.writeFileSync(link, "gitdir: " + path.join(p.dir, "nowhere") + "\n");
   const read = p.read();
   assert.equal(read.local.error, undefined, "no failure");
   assert.equal(read.local.stories, 5);
 });
 
-test("loadConfig reads the layer once per process and starts no process for it", T, (t) => {
+test("loadConfig reads the layer once per process and starts no process for it", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED);
   p.seed({ [STORIES]: entry(4) });
   const script = path.join(p.dir, "budget.js");

@@ -9,12 +9,11 @@ const { CLI } = require("../helpers/story-mgmt");
 const { gitIn } = require("../helpers/project");
 const { settingsProject } = require("../helpers/session-settings");
 
-const T = { timeout: 180000 };
 const COMMITTED = { heavySlots: 2, work: { profiles: { normal: { codexNever: ["screen"], stories: 5 }, turbo: { stories: 7 } } } };
 const out = (done) => `${done.stdout}${done.stderr}`;
 const NEVER = "work.profiles.normal.codexNever";
 
-test("set writes one owner entry in the trust folder; every worktree reads it, the branch and the config stay untouched", T, (t) => {
+test("set writes one owner entry in the trust folder; every worktree reads it, the branch and the config stay untouched", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED);
   const config = fs.readFileSync(path.join(p.main, "trickster.config.json"), "utf8");
   const done = p.set([NEVER, "[]"]);
@@ -29,14 +28,14 @@ test("set writes one owner entry in the trust folder; every worktree reads it, t
   assert.equal(gitIn(p.main, "status", "--porcelain").trim(), "", "nothing reaches the branch");
 });
 
-test("another clone keeps the committed values", T, (t) => {
+test("another clone keeps the committed values", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED), other = settingsProject(t, COMMITTED);
   assert.equal(p.set([NEVER, "[]"]).status, 0);
   assert.deepEqual(other.read().local.codexNever, ["screen"]);
   assert.equal(other.saved(), null);
 });
 
-test("set parses a value as JSON, else a bare word; work.<knob> means the clone's current profile", T, (t) => {
+test("set parses a value as JSON, else a bare word; work.<knob> means the clone's current profile", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED);
   gitIn(p.main, "config", "trickster.work", "turbo");
   for (const args of [["work.stories", "4"], ["heavySlots", "3"], ["work.profiles.normal.priority", "low"], ["work.profiles.normal.codexReviews", '["card"]']]) {
@@ -51,7 +50,7 @@ test("set parses a value as JSON, else a bare word; work.<knob> means the clone'
   assert.deepEqual(saved["work.profiles.normal.codexReviews"].value, ["card"]);
 });
 
-test("set refuses a key that is not tunable with its reason, and writes nothing", T, (t) => {
+test("set refuses a key that is not tunable with its reason, and writes nothing", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED);
   const refused = [["prGate.requiredChecks", /gate/i], ["branches.protected", /safety/i], ["version", /format/i], ["bogus.thing", /unknown/i],
     ["work.awayMerge", /./], ["work.profiles.normal.nope", /./], ["work.profiles.nobody.stories", /./]];
@@ -64,7 +63,7 @@ test("set refuses a key that is not tunable with its reason, and writes nothing"
   assert.equal(p.saved(), null);
 });
 
-test("set refuses a bad value with the key's own message, and writes nothing", T, (t) => {
+test("set refuses a bad value with the key's own message, and writes nothing", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED);
   for (const [key, value] of [["work.profiles.normal.stories", "99"], ["heavySlots", "99"], [NEVER, '["bogus"]'], ["work.profiles.normal.priority", "loud"]]) {
     const done = p.set([key, value]);
@@ -74,7 +73,7 @@ test("set refuses a bad value with the key's own message, and writes nothing", T
   assert.equal(p.saved(), null);
 });
 
-test("an agent's set, unset and reset are refused and the file stays as it was", T, (t) => {
+test("an agent's set, unset and reset are refused and the file stays as it was", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED);
   assert.equal(p.set([NEVER, "[]"]).status, 0);
   const before = fs.readFileSync(p.file, "utf8");
@@ -86,7 +85,7 @@ test("an agent's set, unset and reset are refused and the file stays as it was",
   assert.equal(fs.readFileSync(p.file, "utf8"), before);
 });
 
-test("settings prints every tunable key with its effective value and source; a clone entry adds its date", T, (t) => {
+test("settings prints every tunable key with its effective value and source; a clone entry adds its date", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED);
   assert.equal(p.set(["work.profiles.normal.stories", "4"]).status, 0);
   const done = p.settings();
@@ -101,7 +100,7 @@ test("settings prints every tunable key with its effective value and source; a c
   assert.ok(JSON.stringify(JSON.parse(json.stdout)).includes("work.profiles.normal.stories"));
 });
 
-test("--unset removes one entry, --reset all; the team values come back", T, (t) => {
+test("--unset removes one entry, --reset all; the team values come back", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED);
   for (const [key, value] of [[NEVER, "[]"], ["work.profiles.normal.stories", "4"], ["heavySlots", "3"]]) assert.equal(p.set([key, value]).status, 0);
   assert.equal(p.set(["--unset", NEVER]).status, 0);
@@ -114,7 +113,7 @@ test("--unset removes one entry, --reset all; the team values come back", T, (t)
   assert.doesNotMatch(p.settings().stdout, /\(clone\)/);
 });
 
-test("two sets racing leave valid JSON holding both entries", T, async (t) => {
+test("two sets racing leave valid JSON holding both entries", { timeout: 180000 }, async (t) => {
   const p = settingsProject(t, COMMITTED);
   assert.equal(p.set([NEVER, "[]"]).status, 0); // the folder and the first read exist
   const run = (args) => new Promise((resolve, reject) => {
@@ -128,7 +127,7 @@ test("two sets racing leave valid JSON holding both entries", T, async (t) => {
   assert.deepEqual(Object.keys(p.saved()).sort(), [NEVER, "heavySlots", "work.profiles.normal.stories", "work.profiles.turbo.stories"].sort());
 });
 
-test("work --checks writes through the layer: git config stays empty, the profile counts as set, the print says clone", T, (t) => {
+test("work --checks writes through the layer: git config stays empty, the profile counts as set, the print says clone", { timeout: 180000 }, (t) => {
   const p = settingsProject(t, COMMITTED);
   const work = (...args) => require("node:child_process").spawnSync(process.execPath, [CLI, "work", ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000,
     env: { ...process.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_AGENT: "", CLAUDECODE: "" } });

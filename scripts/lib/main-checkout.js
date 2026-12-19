@@ -60,7 +60,7 @@ const cloneSettings = (() => {
   const clean = (text) => String(text).replace(/[\x00-\x1f\x7f-\x9f\s]+/g, " ").trim();
   function fileOf(root) {
     let folder;
-    try { folder = fs.realpathSync.native(root); } catch { return null; }
+    try { folder = fs.realpathSync.native(root); } catch { return null; } // no such folder: no clone layer
     if (folders.has(folder)) return folders.get(folder);
     let file = null;
     try {
@@ -75,7 +75,7 @@ const cloneSettings = (() => {
         }
         if (path.dirname(dir) === dir) break;
       }
-    } catch { /* an unreadable .git means no clone layer */ }
+    } catch { file = null; } // an unreadable .git means no clone layer
     folders.set(folder, file);
     return file;
   }

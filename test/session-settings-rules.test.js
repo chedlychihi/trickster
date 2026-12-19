@@ -12,13 +12,13 @@ const { ASK, DENY } = require("../scripts/install/plugin-settings");
 const load = () => require("../scripts/lib/settings");
 const config = (extra = {}) => parseConfig(minimalConfig({ heavySlots: 2, work: { profiles: { normal: { codexNever: ["screen"], stories: 5 } } }, ...extra }));
 
-test("parseValue reads JSON first, else the bare word as a string", () => {
+test("parseValue reads JSON first, else the bare word as a string", { timeout: 20000 }, () => {
   const { parseValue } = load();
   assert.deepEqual([parseValue("60"), parseValue("true"), parseValue("[]"), parseValue('"60"'), parseValue("risky"), parseValue('["risky"]')], [60, true, [], "60", "risky", ["risky"]]);
   assert.equal(parseValue("fast and loose"), "fast and loose");
 });
 
-test("resolve names every profile knob and heavySlots, and work.<knob> means the current profile", () => {
+test("resolve names every profile knob and heavySlots, and work.<knob> means the current profile", { timeout: 20000 }, () => {
   const { resolve } = load();
   for (const profile of ["light", "normal", "turbo", "night"]) for (const knob of ["codexNever", "stories", "builderCheckOn", "codexReviews"]) {
     assert.deepEqual(resolve(`work.profiles.${profile}.${knob}`), { key: `work.profiles.${profile}.${knob}` });
@@ -28,7 +28,7 @@ test("resolve names every profile knob and heavySlots, and work.<knob> means the
   assert.deepEqual(resolve("work.stories", { profile: "night" }), { key: "work.profiles.night.stories" });
 });
 
-test("resolve refuses a key no knob row names, with the reason in the line", () => {
+test("resolve refuses a key no knob row names, with the reason in the line", { timeout: 20000 }, () => {
   const { resolve } = load();
   for (const [key, reason] of [["prGate.requiredChecks", /gate/i], ["prGate.ci", /gate/i], ["branches.protected", /safety/i], ["version", /format/i], ["bogus.thing", /unknown/i],
     ["work.profiles.normal.nope", /unknown/i], ["work.profiles.nobody.stories", /unknown/i], ["work.default", /./], ["work.awayMerge", /./], ["lanes", /./]]) {
@@ -39,7 +39,7 @@ test("resolve refuses a key no knob row names, with the reason in the line", () 
   }
 });
 
-test("apply puts the clone entry over the committed value, a list replaces, and the input stays", () => {
+test("apply puts the clone entry over the committed value, a list replaces, and the input stays", { timeout: 20000 }, () => {
   const { apply } = load();
   const base = config();
   const next = apply(base, { "work.profiles.normal.codexNever": entry(["risky"]), "work.profiles.normal.stories": entry(4), heavySlots: entry(3) });
@@ -50,13 +50,13 @@ test("apply puts the clone entry over the committed value, a list replaces, and 
   assert.equal(next.work.profiles.normal.builders, base.work.profiles.normal.builders, "an untouched knob keeps its value");
 });
 
-test("apply without an entry leaves the committed value, and a built-in default stays a default", () => {
+test("apply without an entry leaves the committed value, and a built-in default stays a default", { timeout: 20000 }, () => {
   const { apply } = load();
   const next = apply(config(), {});
   assert.deepEqual([next.work.profiles.normal.codexNever, next.work.profiles.turbo.stories], [["screen"], 8]);
 });
 
-test("apply ignores an entry for a key that is not tunable and one with a bad value", () => {
+test("apply ignores an entry for a key that is not tunable and one with a bad value", { timeout: 20000 }, () => {
   const { apply } = load();
   const next = apply(config(), { "prGate.ci": entry("github"), "bogus.thing": entry(1), "work.profiles.normal.stories": entry(99), "work.profiles.normal.builders": entry("two") });
   assert.equal(next.prGate.ci, config().prGate.ci);
@@ -64,14 +64,14 @@ test("apply ignores an entry for a key that is not tunable and one with a bad va
   assert.equal(next.work.profiles.normal.builders, config().work.profiles.normal.builders);
 });
 
-test("apply marks a clone's builderCheckOn as set for its profile", () => {
+test("apply marks a clone's builderCheckOn as set for its profile", { timeout: 20000 }, () => {
   const { apply } = load();
   const next = apply(config(), { "work.profiles.turbo.builderCheckOn": entry("github") });
   assert.equal(next.work.profiles.turbo.builderCheckOn, "github");
   assert.deepEqual(next.work.builderCheckOnSet, ["turbo"]);
 });
 
-test("the settings rules: ask on `trickster set` in both shells and forms, deny Edit of the layer file", () => {
+test("the settings rules: ask on `trickster set` in both shells and forms, deny Edit of the layer file", { timeout: 20000 }, () => {
   for (const shell of ["Bash", "PowerShell"]) for (const form of ["trickster", "trickster.cmd"]) assert.ok(ASK.includes(`${shell}(${form} set:*)`), `${shell}(${form} set:*)`);
   assert.ok(DENY.includes("Edit(.git/trickster/settings.json)"));
   assert.ok(!ASK.some((rule) => /trickster settings/.test(rule)), "printing the settings asks nothing");
