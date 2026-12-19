@@ -103,5 +103,7 @@ Journey title-first (`test/journeys/title-first.test.js`, dashboard lane): statu
 | 6 function and "named" test unsettled | yes: `renamed`, Behaviour 3 |
 | 7 journey and lane missing | yes: Test plan |
 
+Owner: agreed 19-12, values 4dbdf63c, main f6172be2
+
 ## Status
 Critic taken; owner chose one rename at the output (19-12). Next: owner's yes to build.
