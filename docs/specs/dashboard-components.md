@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Dashboard components: one set of reusable parts before any new dashboard part (#365, parts 3-10: #406)
+# Outdated 19-12, see docs/rules/dashboard-look.md: Dashboard components, one set of reusable parts before any new dashboard part (#365, parts 3-10: #406)
 
 Feature (refactor). Owner 30-11: every dashboard change is rebuilt many times because elements are copied, not
 reused. The read-only audit (01-12, at 095e9f1) was redone against main efe9883 for the file list, the repeated
