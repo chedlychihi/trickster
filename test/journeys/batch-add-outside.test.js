@@ -175,7 +175,7 @@ const guard = (p, command, agent = true) => spawnSync(process.execPath, [FACT_GU
 test("a codex run for a story outside the open batch is refused with the same text; in the batch it runs (the fake codex)", { timeout: 180000 }, (t) => {
   const p = codexFixture(t, true, "patches");
   const story = (...args) => spawnSync(process.execPath, [CLI, "story", ...args], { cwd: p.main, env: { ...p.env, TRICKSTER_AGENT: "" }, encoding: "utf8", windowsHide: true, timeout: 120000 });
-  assert.equal(story("add", "Other é", "--kind", "chore").status, 0);
+  assert.equal(story("add", "Other é", "--kind", "chore", "--track", "general").status, 0);
   assert.equal(story("batch", "set", "Night", "2").status, 0);
   const held = p.run(["run", "1"]);
   assert.notEqual(held.status, 0, held.stdout);

@@ -158,9 +158,10 @@ test("a change to one story moves only its own card: the others, the open strips
 
 test("the To do column stands in the order of work: what the plan does next with its place, then each track under its name, then Other; a search keeps the order and drops empty groups", { timeout: 120000 }, async (t) => {
   const where = statusProject(t);
-  const late = Array.from({ length: 8 }, (_, at) => add(where, { title: `Late ${at + 1}`, kind: "chore" }).id);
+  const late = [];
   const tracks = lib("story", "tracks.js");
-  assert.ok(!tracks.write(where.store, (plan, list) => tracks.VERBS.add({ words: ["Late", ...late], direction: "go", now: Date.now() }, plan, list)).error, "fixture: the track");
+  assert.ok(!tracks.write(where.store, (plan, list) => tracks.VERBS.add({ words: ["Late"], direction: "go", now: Date.now() }, plan, list)).error, "fixture: the track");
+  for (let at = 1; at <= 8; at++) late.push(add(where, { title: `Late ${at}`, kind: "chore" }, "late").id);
   const dashboard = await serve(t, where.main);
   const page = await board(t, dashboard);
   const column = '[data-column="todo"]';
