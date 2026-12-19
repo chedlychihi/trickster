@@ -27,8 +27,9 @@ const LOWS = ["scripts/cart.js: total is not rounded", "scripts/badge.js: stale 
 const story = (p, args, env = {}) => p.run("story", args, { cwd: p.main, env: { ...p.env, ...env } });
 
 /** a gating project whose story 1 is in the track Cart (tracked: false, in none), with a started card-reviewer; p.say(lows) records an APPROVED */
-function reviewed(t, { tracked = true } = {}) {
+function reviewed(t, { tracked = true, before = [] } = {}) {
   const p = gating(t);
+  for (const title of before) assert.equal(story(p, ["add", title]).status, 0); // filed while the project has no track: no home yet
   if (tracked) {
     const added = story(p, ["track", "add", "Cart", "1", "--direction", "go"]);
     assert.equal(added.status, 0, say(added));
@@ -62,8 +63,7 @@ test("a low already filed is not filed again by the next verdict", { timeout: 24
 });
 
 test("a verdict files its lows on the track's existing punch list and makes no second one", { timeout: 240000 }, (t) => {
-  const p = reviewed(t);
-  assert.equal(story(p, ["add", "Punch list: Cart"]).status, 0);
+  const p = reviewed(t, { before: ["Punch list: Cart"] });
   const [{ id }] = punchLists(p);
   const moved = story(p, ["track", "move", String(id), "cart"]);
   assert.equal(moved.status, 0, say(moved));
@@ -147,8 +147,7 @@ test("control and bidi characters are stripped from a filed low", { timeout: 240
 });
 
 test("a low already open on another punch list is not filed again", { timeout: 240000 }, (t) => {
-  const p = reviewed(t);
-  assert.equal(story(p, ["add", "Punch list: Other"]).status, 0);
+  const p = reviewed(t, { before: ["Punch list: Other"] });
   const [other] = byTitle(p, "Punch list: Other");
   assert.equal(story(p, ["log", String(other), "--kind", "note", LOWS[0]]).status, 0);
   assert.equal(p.say(LOWS).status, 0);
@@ -156,8 +155,7 @@ test("a low already open on another punch list is not filed again", { timeout: 2
 });
 
 test("an unplaced open punch list of the track is placed in it and takes the lows", { timeout: 240000 }, (t) => {
-  const p = reviewed(t);
-  assert.equal(story(p, ["add", "Punch list: Cart"]).status, 0);
+  const p = reviewed(t, { before: ["Punch list: Cart"] });
   const [id] = byTitle(p, "Punch list: Cart");
   assert.equal(p.say(LOWS).status, 0);
   assert.deepEqual(openLows(p).map((note) => note.list), [id, id]);
@@ -165,8 +163,7 @@ test("an unplaced open punch list of the track is placed in it and takes the low
 });
 
 test("of two punch lists of a track the lowest id takes the lows, and a done one never does", { timeout: 240000 }, (t) => {
-  const p = reviewed(t);
-  for (let n = 0; n < 3; n += 1) assert.equal(story(p, ["add", "Punch list: Cart"]).status, 0);
+  const p = reviewed(t, { before: Array(3).fill("Punch list: Cart") });
   const [gone, low, high] = byTitle(p, "Punch list: Cart").sort((a, b) => a - b);
   for (const id of [high, low, gone]) assert.equal(story(p, ["track", "move", String(id), "cart"]).status, 0);
   open(p).change((list) => Stories.doneStory(list, gone, { by: "you", now: Date.now() }));

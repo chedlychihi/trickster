@@ -86,8 +86,9 @@ test("unreadable plan refuses decline and keep and cannot lose an accept", { tim
 });
 
 test("sweep saves criteria with the accept and leaves an invalid proposal entirely in the Inbox", { timeout: 120000 }, (t) => {
-  const p = accepting(t, [track("good", [])]);
-  p.ok("idea", "Invalid gain");
+  const p = accepting(t, []);
+  p.ok("idea", "Invalid gain"); // filed before the track exists, so it has no home
+  writePlan(p, [track("good", [])]);
   const file = path.join(p.dir, "apply é.json");
   fs.writeFileSync(file, JSON.stringify({ items: [
     { kind: "triage", id: 3, exit: "accept", main: 2, aim: "early", gain: "medium", size: "S", track: "good", updatedAt: p.item(3).updatedAt },

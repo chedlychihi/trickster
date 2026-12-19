@@ -91,12 +91,13 @@ test("merge: the part row moves and its builder slot is free in the same call", 
   ] } }));
   assert.ok(!changed.error, changed.error);
   const T = require("../../scripts/story/tracks");
-  assert.ok(!T.write(store, (plan, list) => T.VERBS.add({ words: ["Speed", 3], direction: "Ship", now: Date.now() }, plan, list)).error);
+  assert.ok(!T.write(store, (plan, list) => T.VERBS.add({ words: ["Speed"], direction: "Ship", now: Date.now() }, plan, list)).error);
+  assert.ok(!T.write(store, (plan, list) => T.VERBS.move({ words: ["3", "speed"] }, plan, list)).error); // the store filed #3 in General: move it
   assert.equal(require("../../scripts/story/mains").inFlight(store.read()).length, 1);
   const merged = p.run("merge", ["1"]);
   assert.equal(merged.status, 0, say(merged));
   assert.equal(store.read().items.find((item) => item.id === 1).agent, null);
   assert.equal(require("../../scripts/story/mains").inFlight(store.read()).length, 0, "the slot is free");
   const model = require("../../scripts/story/cli-status").build(store, { modelOnly: true }).model;
-  assert.equal(model.tracks[0].rows.find((row) => row.id === 3).parts, "parts 1/2 merged");
+  assert.equal(model.tracks.flatMap((track) => track.rows).find((row) => row.id === 3).parts, "parts 1/2 merged");
 });
