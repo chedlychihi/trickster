@@ -108,3 +108,5 @@ the `Night` default repaired to `Normal` (Away is never a default; fix round c35
 Codex spawn priority (no Codex spawn exists in `scripts/codex/`), "needs re-spec" areas in the spec count (no data source
 yet). Part of area #22 (Orchestrate & stories); README and `docs/specs/trickster.md` Status name Away.
 Fix #325: tests first e9ac41b, built 28-11.
+
+> Note (#1072, docs/specs/night-run.md): a night is a kind of Away with a longer timer (knob until, 12:00) and a weekly cap; the start asks "auto merge on?"; the typed autoMerge and nightRun words pass in Away; this spec's older text on night, 08:00 and holding every switch in Away is replaced by that spec.

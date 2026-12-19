@@ -62,10 +62,14 @@ test("a leading line break in the work profile is trimmed as today", { timeout: 
 
 test("the main folder of a git folder is asked once per process and folder", { timeout: 120000 }, () => {
   const { gitCommonDir, mainCheckout } = lib("main-checkout");
-  const { value, starts } = counted(() => [gitCommonDir(repo), gitCommonDir(repo), String(mainCheckout(repo))]);
-  assert.equal(fs.realpathSync.native(value[0].trim()), fs.realpathSync.native(path.join(repo, ".git")));
+  // its own fresh repo: the earlier tests end Away (endAway reads the switches file), which warms the memo of `repo` (#1072)
+  const fresh = path.join(dir, "fresh repo");
+  fs.mkdirSync(fresh);
+  gitIn(fresh, "init", "-q", "-b", "main");
+  const { value, starts } = counted(() => [gitCommonDir(fresh), gitCommonDir(fresh), String(mainCheckout(fresh))]);
+  assert.equal(fs.realpathSync.native(value[0].trim()), fs.realpathSync.native(path.join(fresh, ".git")));
   assert.equal(value[1], value[0]);
-  assert.equal(fs.realpathSync.native(value[2]), fs.realpathSync.native(repo));
+  assert.equal(fs.realpathSync.native(value[2]), fs.realpathSync.native(fresh));
   assert.equal(starts.length, 1, starts.map((a) => a.join(" ")).join(" | "));
 });
 

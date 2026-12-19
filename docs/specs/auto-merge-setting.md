@@ -91,3 +91,5 @@ Owner: agreed 17-12, values 9387cf51, main c1385babd
 ## Status
 Draft, critic folded in. Tests first: the branch's "Tests first: auto-merge switch (#978, failing)" commit.
 Build items: (1) the two switches and the update line, (2) `--auto` for merge and train, (3) readers and texts.
+
+> Note (#1072, docs/specs/night-run.md): a night is a kind of Away with a longer timer (knob until, 12:00) and a weekly cap; the start asks "auto merge on?"; the typed autoMerge and nightRun words pass in Away; this spec's older text on night, 08:00 and holding every switch in Away is replaced by that spec.
