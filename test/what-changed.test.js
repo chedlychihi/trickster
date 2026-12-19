@@ -40,7 +40,7 @@ const FACTS = [
 const SINCE = "2026-11-10T00:00:00.000Z";
 const groupOf = (groups, main) => groups.find((group) => (group.main?.id ?? null) === main);
 const lineWith = (group, pr) => group.lines.find((line) => line.prs.includes(pr));
-test("digest: one group per main story; each feature is its own line with its story title, PR and story", () => {
+test("digest: one group per main story; each feature is its own line with its story title, PR and story", { timeout: 240000 }, () => {
   const { whatChanged } = lib("story", "changes.js");
   const groups = whatChanged({ items: ITEMS, facts: FACTS, since: SINCE, clone: "a" });
   assert.deepEqual(groups.map((group) => group.main?.id ?? null).sort(), [1, 2, null].sort());
@@ -51,7 +51,7 @@ test("digest: one group per main story; each feature is its own line with its st
   assert.deepEqual(lineWith(groupOf(groups, 1), 47).stories, [8], "a sub-story's story is grouped under its main story");
   assert.deepEqual(lineWith(groupOf(groups, null), 48).stories, [10], "no main story: its own group");
 });
-test("digest: fixes and chores with no picture fold into one line per main story with every PR and story; one with a picture keeps its own line", () => {
+test("digest: fixes and chores with no picture fold into one line per main story with every PR and story; one with a picture keeps its own line", { timeout: 240000 }, () => {
   const { whatChanged } = lib("story", "changes.js");
   const checkout = groupOf(whatChanged({ items: ITEMS, facts: FACTS, since: SINCE, clone: "a" }), 1);
   const folded = lineWith(checkout, 44);
@@ -62,7 +62,7 @@ test("digest: fixes and chores with no picture fold into one line per main story
   assert.deepEqual([onScreen.text, onScreen.prs], ["Cart button overlaps the price", [46]]);
   assert.equal(checkout.lines.length, 4, "the total, the coupon field, the on-screen fix, the folded line");
 });
-test("digest: only merges since the point, of this clone; a story merged in two PRs is one line with both", () => {
+test("digest: only merges since the point, of this clone; a story merged in two PRs is one line with both", { timeout: 240000 }, () => {
   const { whatChanged } = lib("story", "changes.js");
   const facts = [...FACTS,
     merged("a-3", 40, "2026-11-19T10:00:00.000Z"), // a first part of #3
@@ -101,7 +101,7 @@ function merges(t, config = {}) {
 const trickster = (p, args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, TRICKSTER_RELOAD: undefined, ...env } });
 const lineOf = (text, pattern) => text.split(/\r?\n/).find((line) => pattern.test(line));
 
-test("trickster changes --since: the merges after that date by main story; the folded fixes on one line; older ones left out", (t) => {
+test("trickster changes --since: the merges after that date by main story; the folded fixes on one line; older ones left out", { timeout: 240000 }, (t) => {
   const { p, ids } = merges(t);
   const done = trickster(p, ["changes", "--since", "2026-11-10"]);
   assert.equal(done.status, 0, done.stderr);
@@ -113,7 +113,7 @@ test("trickster changes --since: the merges after that date by main story; the f
   assert.doesNotMatch(done.stdout, /PR #30\b|Old export/);
 });
 
-test("trickster changes --since: a date it cannot read is refused, naming --since", (t) => {
+test("trickster changes --since: a date it cannot read is refused, naming --since", { timeout: 240000 }, (t) => {
   const { p } = merges(t);
   const done = trickster(p, ["changes", "--since", "last tuesday"]);
   assert.notEqual(done.status, 0);
@@ -130,7 +130,7 @@ const ghEnv = (p) => {
   return { TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: file };
 };
 
-test("session start: orchestrate prints what changed since the last session hand-off, by main story", (t) => {
+test("session start: orchestrate prints what changed since the last session hand-off, by main story", { timeout: 240000 }, (t) => {
   const { p, ids } = merges(t);
   lib("story", "handoffs.js").saveSession(p.state, "Resume the cart", { now: Date.now() - 2 * HOUR });
   const done = trickster(p, ["story", "orchestrate"], ghEnv(p));
@@ -142,7 +142,7 @@ test("session start: orchestrate prints what changed since the last session hand
   assert.doesNotMatch(done.stdout, /PR #30\b/, "merged before the last session");
 });
 
-test("hand-off: a saved session hand-off carries what changed since the one before", (t) => {
+test("hand-off: a saved session hand-off carries what changed since the one before", { timeout: 240000 }, (t) => {
   const { p, ids } = merges(t);
   lib("story", "handoffs.js").saveSession(p.state, "First", { now: Date.now() - 2 * HOUR });
   p.ok("handoff", "session", "Second: the coupons next");
@@ -158,7 +158,7 @@ test("hand-off: a saved session hand-off carries what changed since the one befo
 
 const pinned = (version) => minimalConfig({ project: { name: "shop", owner: "alice" } }).replace(`"trickster": "${PIN}"`, `"trickster": "${version}"`);
 
-test("dashboard header: a dashboard older than the version main pins says so, naming both and the restart; a current one does not", async (t) => {
+test("dashboard header: a dashboard older than the version main pins says so, naming both and the restart; a current one does not", { timeout: 240000 }, async (t) => {
   const stale = storyProject(t);
   fs.writeFileSync(path.join(stale.main, "trickster.config.json"), pinned(NEWER));
   const old = await serve(t, stale.main);
@@ -179,7 +179,7 @@ const orchestrate = (t, p, env) => new Promise((resolve) => {
   t.after(() => { try { child.kill("SIGKILL"); } catch { /* gone */ } });
 });
 
-test("session start: a running dashboard older than main's version is named with the restart; a current one is not", async (t) => {
+test("session start: a running dashboard older than main's version is named with the restart; a current one is not", { timeout: 240000 }, async (t) => {
   const p = storyProject(t);
   fs.writeFileSync(path.join(p.main, "trickster.config.json"), pinned(NEWER));
   const dashboard = await serve(t, p.main);
@@ -197,7 +197,7 @@ test("session start: a running dashboard older than main's version is named with
   assert.doesNotMatch(current.stdout, /dashboard --restart/);
 });
 
-test("session start: a running dashboard that answers its ping slowly (a loaded machine, past 1.5 s) is still named when older", async (t) => {
+test("session start: a running dashboard that answers its ping slowly (a loaded machine, past 1.5 s) is still named when older", { timeout: 240000 }, async (t) => {
   const p = storyProject(t);
   fs.writeFileSync(path.join(p.main, "trickster.config.json"), pinned(NEWER));
   const http = require("node:http"), SLOW_PING = 2500; // longer than the probe's old 1.5 s
@@ -213,12 +213,12 @@ test("session start: a running dashboard that answers its ping slowly (a loaded 
   assert.ok(line.includes(PIN) && line.includes(NEWER), done.stdout);
 });
 
-test("session start: a loaded plugin older than main's version (the pinned hook's TRICKSTER_RELOAD) is named with /reload-plugins", (t) => {
+test("session start: a loaded plugin older than main's version (the pinned hook's TRICKSTER_RELOAD) is named with /reload-plugins", { timeout: 240000 }, (t) => {
   const p = storyProject(t);
   const env = ghEnv(p);
-  const stale = trickster(p, ["story", "orchestrate"], { ...env, TRICKSTER_RELOAD: NEWER });
+  const stale = trickster(p, ["story", "orchestrate"], { ...env, TRICKSTER_RELOAD: NEWER, TRICKSTER_LOADED: PIN });
   assert.equal(stale.status, 0, stale.stderr);
-  assert.match(lineOf(stale.stdout, /reload-plugins/) || "", new RegExp(NEWER.replace(/\./g, "\\.")));
+  assert.equal(lineOf(stale.stdout, /reload-plugins/), `! The loaded plugin is older than ${NEWER}: type /reload-plugins (unknown changed)`);
   const current = trickster(p, ["story", "orchestrate"], env);
   assert.doesNotMatch(current.stdout, /reload-plugins/);
 });
