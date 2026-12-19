@@ -43,7 +43,7 @@ async function mergeLock(root, prs) {
   for (;;) {
     const got = await tryMachineLock(file, { prs });
     if (got.again) continue;
-    if (got.holder) throw new Error(`a merge is running (PR ${got.holder.prs || "?"}; pid ${got.holder.pid}); wait for it, then run this again`);
+    if (got.holder) throw Object.assign(new Error(`a merge is running (PR ${got.holder.prs || "?"}; pid ${got.holder.pid}); wait for it, then run this again`), { holder: got.holder });
     let text = fs.readFileSync(file, "utf8");
     return {
       release: () => { try { if (fs.readFileSync(file, "utf8") === text) fs.unlinkSync(file); } catch (error) {
@@ -147,11 +147,19 @@ async function main(args, cwd = process.cwd(), cause) {
   if (auto) require("./auto-merge").enabled(ctx); // #978: the owner's switch, before any repository work
   AM.early(ctx); // away's time up
   const repo = requireRepo(ctx);
-  const lock = await mergeLock(ctx.root, `#${args[0]}`);
+  let lock;
+  try { lock = await mergeLock(ctx.root, `#${args[0]}`); } catch (error) { // #756: a held lock queues this merge; the running one takes it
+    if (!error.holder) throw error;
+    require("./merge-queue").add(ctx.root, [...args, ...(auto ? ["--auto"] : []), ...(wait ? [] : ["--no-wait"])], AM.agent(ctx)); // the queued run is judged as this caller
+    console.log(`queued behind PR ${String(error.holder.prs || "?").replace(/^#/, "")}`);
+    cause.queued = true;
+    return 0;
+  }
   let added = [];
   try {
-    const pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", PR_FIELDS], { cwd: ctx.root });
+    let pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", PR_FIELDS], { cwd: ctx.root });
     Object.assign(cause, { pr: pr.number, head: pr.headRefOid });
+    if (cause.fromQueue && pr.state === "MERGED") { console.log(`queued merge ${pr.number}: already merged`); return 0; } // the train that held the lock had it
     openHead(pr);
     const trusted = trustedBranches(ctx.root), base = pr.baseRefName || trusted.base, into = [...new Set([trusted.base, trusted.live])];
     if (!into.includes(base)) throw new Error(`PR #${pr.number} goes into ${clean(base)}: merge takes a PR into ${into.join(" or ")} only (branches.base and branches.live of origin's config); retarget it to ${trusted.base} on GitHub`);
@@ -159,6 +167,7 @@ async function main(args, cwd = process.cwd(), cause) {
     let gate = baseGate(ctx.root, base);
     const away = AM.guard(ctx, gate, "single", pr); // away: work.awayMerge of the base, autoMerge, the main conversation, no config or workflow change; away's time up holds
     const github = gate.config.prGate.ci === "github";
+    if (github && !publishes(ctx.root, gate.config, base)) cause.head = (pr = await require("./bring-in").bringIn(ctx, gate, repo, pr, PR_FIELDS, () => ready(ctx, CS.atMerge(ctx.root, repo, gate, base), repo, pr, { wait, approved: away || auto }))).headRefOid; // #756: behind, cleanly, our own branch: the gates at the old head, then merged in and pushed
     const judged = git(ctx.root, "rev-parse", remoteBase(base)); // as baseGate fetched it, before any gate runs
     const route = github ? CI.route(ctx, gate, pr) : { fallback: false };
     console.log(route.line || switchLine(ctx.root, "localGate"));
@@ -205,7 +214,7 @@ async function main(args, cwd = process.cwd(), cause) {
     } else require("./proof").finalLocal(ctx, gate, repo, pr, head, judged, checks);
     if (story) settleAtHead(ctx, store, story, pr, got.carry); // for the record: nothing reads it here
     require("./proof").mark(ctx, pr.number, gate.proof, gate.proofSha || head);
-    if (auto) require("./auto-merge").mayMerge(ctx, gate, pr, got); // #978: the night run may have lapsed during the CI wait
+    if (auto) require("./auto-merge").mayMerge(ctx, gate, { ...pr, headRefOid: head }, got); // #978: the night run may have lapsed during the CI wait; #756: at the head certified (the merge's own Version commit moves it), a head someone else moved still refuses
     mergePr(ctx, repo, pr, head); CI.recordMerge(ctx, repo, pr); // #866
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);
@@ -241,4 +250,4 @@ function released(ctx, repo, pr, version) {
   }
 }
 
-module.exports = { main: (args, cwd = process.cwd()) => require("../lib/causes").withCause(cwd, { command: "merge" }, (cause) => main(args, cwd, cause)), ready, mergeLock, mergePr, released, hasFact, codexVerdicts, PR_FIELDS };
+module.exports = { main: (args, cwd = process.cwd(), from = {}) => require("../lib/causes").withCause(cwd, { command: "merge", ...from }, (cause) => require("./merge-queue").around(args, cwd, cause, main, (more) => module.exports.main(more, cwd, { fromQueue: true }))), ready, mergeLock, mergePr, released, hasFact, codexVerdicts, PR_FIELDS };

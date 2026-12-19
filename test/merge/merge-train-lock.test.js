@@ -22,11 +22,12 @@ test("lock: a second train or a single merge while a train runs is refused; the 
   assert.equal(second.status, 1, say(second));
   assert.match(say(second), RUNNING);
   const single = p.run("merge", ["2"]);
-  assert.equal(single.status, 1, say(single));
-  assert.match(say(single), RUNNING);
+  assert.equal(single.status, 0, say(single)); // #756 value 3: a single merge on a held lock queues and returns
+  assert.match(say(single), /queued behind PR 1/);
   fs.writeFileSync(path.join(common, "lane-release"), "go");
   const done = await first.done;
   assert.equal(done.code, 0, done.output);
+  assert.match(done.output, /queued merge 2: already merged/, "the train takes the queue");
   assert.deepEqual(p.states(), { 1: "MERGED", 2: "MERGED" });
   assert.doesNotMatch(say(p.train()), RUNNING, "the finished train left no lock");
 });

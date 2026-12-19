@@ -48,4 +48,4 @@ function guard(ctx, gate, kind, pr) {
   return on;
 }
 
-module.exports = { early, guard, screen, hold, away, agent, FORBIDDEN };
+module.exports = { agent, early, guard, screen, hold, away, FORBIDDEN };

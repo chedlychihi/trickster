@@ -59,8 +59,11 @@ const docsOnly = (commits, config = {}, net) => commits.some((one) => !one.merge
   && commits.every((one) => !(one.links || []).length && (one.merge ? one.own || [] : one.files).every((file) => isDocsFile(file, config)))
   && (!net || net.every((file) => isDocsFile(file, config)));
 
-/** The one exemption from tests-first: a test-only or a docs-only branch, own commits and net diff alike */
-const exempt = (commits, config, net) => testOnly(commits, config, net) || docsOnly(commits, config, net);
+/** #756: the one exemption from tests-first: every file of the branch (own commits and net diff) is a test file or a document, never a link */
+const exempt = (commits, config = {}, net) => {
+  const plain = (file) => isTestFile(file, { runtime: config.runtime }) || isDocsFile(file, config);
+  return commits.some((one) => !one.merge) && commits.every((one) => !(one.links || []).length && (one.merge ? one.own || [] : one.files).every(plain)) && (!net || net.every(plain));
+};
 
 // Commits are the branch's own (first-parent), oldest first: { hash, subject, files, added?, merge? }. `added` lists
 // the added or modified files (default: files); a merge brings the base's work in, so it is never "first code".
