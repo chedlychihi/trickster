@@ -74,9 +74,9 @@ test("a subagent's choice but strict, or --clear, is refused and saves nothing; 
   assert.equal(p.saved()?.clone, "strict");
 });
 
-test("an agent whose last logged call is older than 30 s is still an agent: a choice but strict is refused", T, (t) => {
+test("an agent whose last logged call is within 30 s is an agent (#756 value 1: the window is 30 s for every owner verb): a choice but strict is refused", T, (t) => {
   const p = profileProject(t);
-  p.agentCalled(300);
+  p.agentCalled(5);
   const done = p.run(["standard"]);
   assert.notEqual(done.status, 0);
   assert.match(done.stderr, /agent/i);

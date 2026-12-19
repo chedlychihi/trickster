@@ -4,6 +4,8 @@ What good tools already do, one line per pattern, researched once per kind with 
 `trickster:ux-reviewer` and the spec Q&A. The owner's taste (`docs/rules/taste.md`) wins over a pattern. A project adds its own
 kinds (a profile card, a post) in an override of this rule (`trickster doctor` lists it).
 
+**This dashboard:** a draft never starts blank; follow "how a screen is drawn" in `docs/rules/dashboard-look.md`.
+
 ## Line
 
 `- pattern · tool · link · YYYY-MM-DD · where it is used`; a pick against it ends the line with `not used: <why>`.
