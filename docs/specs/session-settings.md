@@ -105,6 +105,6 @@ Rules (`test/session-settings-rules.test.js`): registry lookup and reasons, `wor
 precedence, list replace, value parse (`60`, `true`, `[]`, `"60"`, a bare word).
 
 ## Status
-03-12: first spec (session layer). 05-12: parked after GNG. 19-12: owner Q&A: full layer, owner-only (Allow tap),
+03-12: first spec (session layer). 05-12: parked until the first project install. 19-12: owner Q&A: full layer, owner-only (Allow tap),
 codexNever first. Critic (8 findings) and owner Q&A: gate-read keys dropped, session scope a later part.
 Tests first: f9d1ad30
