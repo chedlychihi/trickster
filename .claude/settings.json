@@ -72,7 +72,13 @@
       "Bash(*trickster* hook lane-ok*)",
       "PowerShell(*trickster* hook lane-ok*)",
       "Bash(*trickster* hook switch-chat*)",
-      "PowerShell(*trickster* hook switch-chat*)"
+      "PowerShell(*trickster* hook switch-chat*)",
+      "Bash(trickster first-push:*)",
+      "Bash(trickster.cmd first-push:*)",
+      "Bash(node *trickster* first-push*)",
+      "PowerShell(trickster first-push:*)",
+      "PowerShell(trickster.cmd first-push:*)",
+      "PowerShell(node *trickster* first-push*)"
     ],
     "allow": [
       "Bash(rtk grep *)",
