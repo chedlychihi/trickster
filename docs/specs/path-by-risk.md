@@ -116,18 +116,20 @@ Journey review-once (`test/journeys/review-once.test.js`, fake gh): one refusal 
 One week after release: repeat runs after approval, against 469 of 1431.
 
 ## Critique
-| # | Finding (first draft, 3bc0294) | Outcome |
-|---|---|---|
-| 1 | config-only path is near useless | taken: cut |
-| 2 | `*.md` carry opens a gate | taken: narrowed |
-| 3 | carry over deleted tests | taken for card; owner: security stays |
-| 4 | looks rule drops the picture hold, counts built JS | taken: CSS and pictures only, holds stay |
-| 5 | carry rules and callers unsaid | taken |
-| 6 | "all refusals" undefined | taken |
-| 7 | Touches, sections, tests incomplete | taken |
-| 8 | no baseline number | taken |
+- 1 taken: an isolation CHANGES blocks until a security APPROVED, whatever commits follow.
+- 2 taken: the PR's own diff; the clean-merge proof stays.
+- 3 taken: auto-ship reads the same rule.
+- 4 taken: first match wins, the risky list first.
+- 5 taken: the removal list and a repair step.
+- 6 taken: the CSS row is now "not risky: no security review is started".
+- 7 taken: the refusal's contents are listed.
+- 8 taken: abuse tests; the saving is an upper bound.
 
-Second round (dda7c9c3): all 8 taken: the isolation CHANGES survives new commits, the PR's own diff and merge proof, auto-ship, precedence, the removal list and repair step, the CSS row folded into "not risky", the refusal's contents, abuse tests.
+## Parts
+| Part | One concern | Build items |
+|---|---|---|
+| A | approvals stay until their subject changes, one refusal | 4 |
+| B | isolation folded into the security review | 4 |
 
 ## Status
 Agreed by the owner 19-12 ("lets go"). Next: tests first by Codex.
