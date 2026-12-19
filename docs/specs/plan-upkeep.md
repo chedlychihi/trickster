@@ -87,7 +87,7 @@ answers in chat and the next turn resumes it. With no batch the check is off.
 | D | Lows and corrections filed by script | 3 |
 
 ## Touches
-Part A: scripts/story/cli-inbox.js (idea), cli.js (`add`), tracks.js, plan-computed.js, a new placement.js, scripts/lib/migrations.js, config format.
+Part A: scripts/story/cli-inbox.js (idea), cli.js (`add`), tracks.js, plan-computed.js, a new placement.js, scripts/lib/migrations.js, scripts/checks/doctor.js (the placement line), config format.
 Part B: scripts/story/cli-cards.js (`batch add`, `card brief --outside`), scripts/story/cards.js (`batchRefusal`), scripts/hooks/agents-status-recover.js (`startGates`), scripts/codex/jobs.js, scripts/hooks/fact-guard.js, scripts/story/call-log.js, the brief reader `storyIn`.
 Part C: scripts/ship/merge.js, scripts/story/status-print.js, orchestrate.js, the dashboard's status source.
 Part D: scripts/story/verdict.js, scripts/story/list-notes.js, the reviewer agents' report format, scripts/story/retro-log.js, scripts/story/call-log.js, scripts/hooks/fact-guard.js, the hand-off writer.
