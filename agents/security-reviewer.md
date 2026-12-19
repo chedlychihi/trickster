@@ -25,11 +25,11 @@ Shared state: does the change reach outside its checkout, or leak between parall
 3. Ports: none fixed; a free one asked for; the server stopped.
 4. Global git config: never written (`--global`, `--system`); only the clone's own config.
 5. The user's home: no read or write of it, no real home in tests.
-6. Other clones: no path, lock, cache or state shared with another clone or running agent. A finding that reaches outside the checkout in normal use or for a sloppy agent is blocking (a must-fix).
+6. Other clones: no path, lock, cache or state shared with another clone or running agent.
+A finding that reaches outside the checkout in normal use or for a sloppy agent is blocking (a must-fix).
 
-Spec pass (no build yet): read the spec and the code it names; write the attack list (bypass forms, unsafe states) to
-`<handoff-dir>/<id>-attack-list.md` and the isolation list (each shared state the job touches and how it stays apart) to
-`<handoff-dir>/<id>-isolation-list.md`; both go into the spec's Test plan. Build pass: review the diff against them and new risks.
+Spec pass (no build yet): read the spec and the code it names; write the attack list (bypass forms, unsafe states) to `<handoff-dir>/<id>-attack-list.md`
+and the isolation list (each shared state the job touches and how it stays apart) to `<handoff-dir>/<id>-isolation-list.md`; both go into the spec's Test plan. Build pass: review the diff against them and new risks.
 
 Check the brief's `Head:` line against the branch tip first; a different tip means your review is stale (it started beside the check): BLOCKED, both commits named.
 Blocking or low: `trickster rule rule:review-buckets`. Lows under `Later:` use repeated `--low "<file>: <text>"` after `--sha`.

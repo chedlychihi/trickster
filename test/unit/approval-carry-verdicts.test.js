@@ -60,6 +60,8 @@ test("an isolation CHANGES is not answered by another role, a lens, another sha 
     verdict("security-reviewer", "APPROVED", OLD), verdict("security-reviewer", "CHANGES", "c".repeat(40))]) {
     assert.ok(open(later) >= 1, JSON.stringify(later.data));
   }
+  const left = require("../../scripts/ship/approval-carry").openChanges([verdict("isolation-reviewer", "CHANGES", OLD), verdict("security-reviewer", "CHANGES", "c".repeat(40))], ["1"], __dirname, HEAD);
+  assert.ok(left.some((one) => one.data.role === "isolation-reviewer"), "a security CHANGES leaves the isolation one open");
   const { openChanges } = require("../../scripts/ship/approval-carry");
   assert.equal(openChanges([verdict("security-reviewer", "APPROVED", HEAD), verdict("isolation-reviewer", "CHANGES", OLD)], ["1"], __dirname, HEAD).length, 1);
 });

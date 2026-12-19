@@ -15,7 +15,7 @@ export const TONES = {
 const ROLES = {
   builder: ["blue", "tool", "Builder"], researcher: ["blue", "find", "Researcher"], "test-writer": ["cyan", "test", "Test writer"],
   "spec-reviewer": ["cyan", "eye", "Spec critic"], "module-reviewer": ["cyan", "eye", "Module reviewer"], "screens-checker": ["pink", "screen", "Screens checker"],
-  "ux-reviewer": ["pink", "screen", "UX reviewer"], "security-reviewer": ["red", "shield", "Security reviewer"], "isolation-reviewer": ["orange", "shield", "Isolation reviewer"],
+  "ux-reviewer": ["pink", "screen", "UX reviewer"], "security-reviewer": ["red", "shield", "Security reviewer"],
   retro: ["orange", "loop", "Retro"], "pr-shipper": ["green", "ship", "Shipper"], "ci-fixer": ["yellow", "tool", "Check fixer"], tracker: ["yellow", "list", "Tracker"],
   "qa-runner": ["yellow", "test", "Test runner"], "card-reviewer": ["purple", "eye", "Card reviewer"], "docs-checker": ["purple", "doc", "Docs checker"],
   "explore-cheap": ["gray", "find", "Explorer"], "prompt-reader": ["gray", "doc", "Prompt reader"], task: ["gray", "run", "Background task"],
