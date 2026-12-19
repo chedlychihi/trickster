@@ -80,6 +80,9 @@ phrases per command: rejected, the owner retypes. Non-goals: the wider #756 audi
 - 6 declined: no mark in shell text.
 - 7 taken: Monitor calls are logged by fact-guard as today.
 - 8 taken: every refusal line says how to go on.
+Idea 1: → Spec value 1: owner verbs logged, the endless window goes.
+Idea 2: → Spec values 3-7: the pipeline round.
+Idea 3: → Spec values 1-7: the owner answers of 19-12 02:45.
 Owner: agreed 19-12, values e657ea7e, main d7a087ff6
 
 ## Design probe
