@@ -101,6 +101,5 @@ Journey merge-pipeline (`test/journeys/merge-pipeline.test.js`): values 3-7 with
 a temp origin.
 
 ## Status
-Owner: agreed 19-12 (Q&A in chat).
 19-12: owner Q&A done (lock queues; merge brings main in; tests or docs pass tests-first; --auto re-reads; next names
 stale verdicts; owner verbs logged). Next: tests first.
