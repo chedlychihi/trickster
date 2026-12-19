@@ -124,6 +124,7 @@ One week after release: repeat runs after approval, against 469 of 1431.
 - 6 taken: the CSS row is now "not risky: no security review is started".
 - 7 taken: the refusal's contents are listed.
 - 8 taken: abuse tests; the saving is an upper bound.
+Owner: agreed 19-12, values e203669d, main c2a464dcf
 
 ## Parts
 | Part | One concern | Build items |
