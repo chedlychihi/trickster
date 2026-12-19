@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Button } from "../shared/Button.jsx";
 import { kindOf } from "../shared/kinds";
-import { Head } from "./Head.jsx";
+import { Head } from "../shared/Head.jsx";
 
 const MOVES = [["inbox", "Inbox"], ["todo", "To do"], ["spec", "Spec"], ["tests", "Tests"], ["building", "Building"], ["hold", "On hold"]];
 const BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";

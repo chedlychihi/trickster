@@ -3,6 +3,7 @@
 import "./style.css";
 import "./board/board.css";
 import "./board/cards.css";
+import "./shared/story-parts.css";
 import "./story/story.css";
 import "./inbox/inbox.css";
 import "./checks/checks.css";

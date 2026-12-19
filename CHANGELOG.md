@@ -5,6 +5,9 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
+Plan panel, Now (#1096, part A): the Board's Plan panel starts with each story in flight, its step (spec to merge), who has it
+and since when; it opens for a story in flight with or without a plan. Spec: `docs/specs/plan-panel.md`.
+
 Story window (#1020): the window is 720 px wide with a one-line head, a pinned Now card (spec to merge, who has it, since when),
 the answer pinned on every tab, and tabs Story, Documents (with the spec's text), Runs and History. Spec:
 `docs/specs/story-window-look.md`.

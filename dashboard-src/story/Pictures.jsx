@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { Head } from "./Head.jsx";
+import { Head } from "../shared/Head.jsx";
 
 const source = (picture) => `/api/pictures/${encodeURIComponent(picture.name)}`;
 export function Pictures({ pictures = [] }) {
