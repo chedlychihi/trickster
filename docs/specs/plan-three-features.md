@@ -66,8 +66,8 @@ Leaving and off:
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | The plan holds features: membership, batch verbs, joins and removals recorded, migration | 3 |
-| B | The plan is shown and followed: status table, planner order, skill texts | 3 |
+| A | The plan holds features | 3 |
+| B | The plan is shown | 3 |
 
 ## Touches
 scripts/story/ (cards.js, cli-cards.js, planner.js, plan-computed.js, inbox.js, mains.js, links.js, status.js, status-print.js, cli-status.js, orchestrate.js, drift.js), scripts/dashboard/new/state.js, scripts/dashboard/status-band.js, skills/orchestrate/ (plan.md, list.md, batch.md), skills/checkup, skills/session-end, scripts/lib/migrations.js, test/
