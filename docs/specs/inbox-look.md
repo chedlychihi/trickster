@@ -179,4 +179,4 @@ Owner: agreed 19-12, values e8ec5195, main 220c13354
 ## Status
 19-12: draft, before pictures taken; critic's 8 findings answered (7 taken, 1 owner question). Owner Q&A 19-12: age chip amber from
 7 days; retro rows by title (`[Retro]…`, `Weekly retro`). First target (11499b2e) rejected; redrawn in the panel style, confirmed
-without "Life of the story" at 94aa552a; the spec values follow those pictures. Next: spec-ready, tests first.
+without "Life of the story" at 94aa552a; the spec values follow those pictures. 19-12 tests first: this commit.
