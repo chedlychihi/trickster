@@ -18,7 +18,7 @@ function applyFields(item, fields, config = {}) {
 }
 
 function doneWhenGate(item, previous, stage) {
-  if (previous.stage === "todo" && !["todo", "inbox", "done", "hold"].includes(stage) && item.level !== "main" && !item.doneWhen?.length) {
+  if (previous.stage === "todo" && !["todo", "inbox", "done", "hold"].includes(stage) && (item.level !== "main" || item.leaf) && !item.doneWhen?.length) {
     return refused(400, `#${item.id} needs Done when before leaving To do: trickster story set ${item.id} --done-when "…"`);
   }
   return null;

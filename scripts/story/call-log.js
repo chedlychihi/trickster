@@ -14,7 +14,7 @@ const CMD_MAX = 300;
 /** Story writes (including triage and sweep apply), quotes and escapes dropped, or null when it names none */
 function storyText(text, punch = () => true) {
   const filing = /\bstory\s+(?:add|idea|main\s+add)\b/i.test(text) ? require("./placement").filingText(text) : [];
-  const parts = [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\b(?:story\s+(?:log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|batch\s+add|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile)\b[^\n;&|]*/gi)]
+  const parts = [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\b(?:story\s+(?:log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile)\b[^\n;&|]*/gi)]
     .concat(filing).map((one) => one[0].trim()).filter((part) => !/^story\s+log\b/i.test(part) || /\s--kind\s+note(?:\s|$)/i.test(part) && punch(/^story\s+log\s+(\S+)/i.exec(part)?.[1]))
     .map((part) => part.slice(0, CMD_MAX));
   return parts.length ? parts.slice(0, 4).join(" ; ") : null;
@@ -67,9 +67,9 @@ function matches(cmd, args) {
       return head?.[1] === String(args[1]).replace(/^#/, "") && args[args.indexOf("--kind") + 1] === "note"
         && clean(head?.[2]) === clean(args.slice(2).join(" ")); // keep flag-like words in the note's own text
     }
-    if (args[0] === "batch" && args[1] === "add" || args[0] === "card" && args[1] === "brief") {
-      const head = /^story\s+(batch\s+add|card\s+brief)\s+#?(\S+)/.exec(part.trim());
-      return head?.[1].replace(/\s+/g, " ") === `${args[0]} ${args[1]}` && head[2] === String(args[2] ?? "").replace(/^#/, "")
+    if (args[0] === "batch" || args[0] === "card" && args[1] === "brief") {
+      const head = /^story\s+(batch\s+(?:set|add|remove|order|done|clear)|card\s+brief)(?:\s+#?(\S+))?/.exec(part.trim());
+      return head?.[1].replace(/\s+/g, " ") === `${args[0]} ${args[1]}` && (head[2] ?? "") === String(args[2] ?? "").replace(/^#/, "").split(/\s+/)[0]
         && flags.every((flag) => new RegExp(`(^|\\s)${escape(flag)}(?![\\w-])`).test(part));
     }
     if (args[0] === "triage" && ["pack", "check", "apply", "undo"].includes(args[1]) || args[0] === "sweep" && args[1] === "apply") {

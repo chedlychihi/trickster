@@ -10,7 +10,7 @@ const { ghJson } = require("../lib/gh");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { localIdOf } = require("./sync");
 const { noTick } = require("./steps");
-const { inFlight, capOf, active } = require("./mains");
+const { inFlight, capOf, active, theme } = require("./mains");
 
 const MAX_OPEN = 10;
 const CUT_AT = 120; // the old step limit: a text stored at it with its whole text in details was cut
@@ -44,9 +44,9 @@ function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clo
   };
   for (const item of items) {
     const done = item.stage === "done";
-    if (!done && item.level !== "main" && isMerged(item)) add(1, item, `PR #${item.link.pr} merged, story still ${item.stage}`, "trickster story orchestrate --fix");
+    if (!done && !theme(item) && isMerged(item)) add(1, item, `PR #${item.link.pr} merged, story still ${item.stage}`, "trickster story orchestrate --fix");
     const record = has(item.id, "pr") && has(item.id, "merged");
-    if (done && item.level !== "main" && !record && !item.resolution && !has(item.id, "resolved")) add(2, item, "Done without a merge record (pr and merged facts) or a resolution", `trickster story fact ${item.id} merged --data '{"pr":<n>}', or trickster story resolve ${item.id} done --reason "<why no PR>"`);
+    if (done && !theme(item) && !record && !item.resolution && !has(item.id, "resolved")) add(2, item, "Done without a merge record (pr and merged facts) or a resolution", `trickster story fact ${item.id} merged --data '{"pr":<n>}', or trickster story resolve ${item.id} done --reason "<why no PR>"`);
     if (item.needs && (done || isMerged(item))) add(3, item, `needs-you line left after ${done ? "Done" : "the merge"}: ${String(item.needs).slice(0, 60)}`, `trickster story set ${item.id} --needs ""`);
     const open = (item.steps || []).filter((step) => !step.done && !noTick(step));
     if (open.length > MAX_OPEN) add(4, item, `${open.length} open steps (at most ${MAX_OPEN})`, `trickster story resolve ${item.id}.<step> parked --to <story>, or split the story`);
@@ -126,7 +126,7 @@ function main(rest, { store, env, out }) {
   for (const one of shown) out(lineOf(one));
   if (result.skipped) out(`invariant 8 skipped: gh did not answer (${result.skipped})`);
   // the #313 split promotes a story to main over the mains cap (owner 28-11): a Needs-you item, never a refusal
-  const mains = store.read().items.filter(active).length;
+  const mains = store.read().items.filter((item) => active(item) && !item.feature).length;
   const most = store.config.stories?.caps?.mains ?? 7;
   if (mains > most) out(`Needs you: ${mains}/${most} active main stories (stories.caps.mains): merge or retire one (trickster story main merge|retire <id>)`);
   if (outside) out(outside);

@@ -47,7 +47,7 @@ function create(store, item, { key, text }) {
     }
     const parent = next.items.find((one) => one.id === item.id);
     return created.length && parent.level !== "main" ? event(next, parent, "main-added", { title: parent.title }, { by: "claude", now: store.now() }) : { status: 200, list: next };
-  });
+  }, { why: `spec ${key}` });
   if (done.error) return { error: `#${item.id}: the parts were not made, the list is as it was: ${done.error}` };
   return { created, removed: letters().filter((letter) => letter && !rows.some((row) => row.part === letter)) };
 }

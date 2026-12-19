@@ -23,7 +23,7 @@ function samePr(item, proposed, view = {}) {
 const movableLink = (item, { onRemote }) => Boolean(item.link?.branch) && !item.link.pr && onRemote(item.link.branch) === false;
 
 function openMainLines(list, item) {
-  if (item.level !== "main") return [];
+  if (item.level !== "main" || item.feature) return []; // a picked feature: its Done when is its own (#1093)
   return (item.doneWhen || []).filter((line, at) => !list.items.some((child) => child.parent === item.id && child.moves === at + 1 && (child.stage === "done" || child.resolution?.kind === "done")));
 }
 

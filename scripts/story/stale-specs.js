@@ -1,4 +1,5 @@
 // #894: compare the agreed spec's portable pin with first-parent merges on the base. Git failures never close a door.
+const { theme } = require("./mains");
 const path = require("node:path");
 const { runGit, filesIn } = require("./specs");
 const { covers } = require("./cards");
@@ -110,7 +111,7 @@ function changes(store, item, spec, result) {
 /** Agreed open stories without tests. Recomputed on each plan, including after merges of an unattended run. */
 function pending(store, items) {
   if (!store) return [];
-  return items.filter((one) => one.level !== "main" && !["done", "inbox", "hold"].includes(one.stage)).flatMap((item) => {
+  return items.filter((one) => !theme(one) && !["done", "inbox", "hold"].includes(one.stage)).flatMap((item) => {
     try { const done = require("./spec-ready").assess(store, item); return done.stale || done.valuesChanged ? [{ item, line: done.line }] : []; } catch { return []; }
   });
 }

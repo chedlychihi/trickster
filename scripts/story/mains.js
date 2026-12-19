@@ -1,11 +1,13 @@
 // Main stories are explicit themes. Caps count work in flight (Tests, Build, Checks), never planned stories (#313 part 5).
 const { MAX_TITLE, clean, refused } = require("./text");
 const { event } = require("./management");
+/** A main story that only groups; a picked feature with no sub-story (`leaf`, set on read) is worked like any story */
+const theme = (item) => item.level === "main" && !item.leaf;
 const active = (item) => item.level === "main" && item.stage !== "done";
 const openFor = (list, id) => list.items.filter((item) => item.parent === Number(id) && !["done", "inbox"].includes(item.stage));
 const { IN_FLIGHT } = require("./stages");
 /** The stories in flight (under main `id`, or all of them), `except` left out */
-const inFlight = (list, id, except) => list.items.filter((item) => item.level !== "main" && (IN_FLIGHT.includes(item.stage) || item.agent) && item.stage !== "done" && item.id !== except && (id === undefined || item.parent === Number(id)));
+const inFlight = (list, id, except) => list.items.filter((item) => !theme(item) && (IN_FLIGHT.includes(item.stage) || item.agent) && item.stage !== "done" && item.id !== except && (id === undefined || item.parent === Number(id)));
 const capOf = (config, key) => config?.stories?.caps?.[key] ?? { inFlightPerMain: 2 }[key];
 
 /** The overall cap of stories in flight (#813 value 13): { cap, profile, knob } from, first that applies, (a) the active profile's `stories` set in
@@ -22,7 +24,7 @@ function storyCap(config, root) {
 
 /** The cap a start of `item` would break: { cap, reason } naming inFlightPerMain or inFlight and the stories in flight, else null (a story already in flight is no new start) */
 function heldBy(list, item, config, root) {
-  if (!item || IN_FLIGHT.includes(item.stage) || item.level === "main") return null;
+  if (!item || IN_FLIGHT.includes(item.stage) || theme(item)) return null;
   const ids = (stories) => stories.map((one) => `#${one.id}`).join(", ");
   const mine = item.parent ? inFlight(list, item.parent, item.id) : [];
   if (item.parent && mine.length >= capOf(config, "inFlightPerMain")) return { cap: "inFlightPerMain", reason: `#${item.parent}: ${mine.length}/${capOf(config, "inFlightPerMain")} in flight (${ids(mine)})` };
@@ -40,7 +42,7 @@ function mainStory(list, verb, args, { config = {}, by = "you", now } = {}) {
   const S = require("./stories");
   if (verb === "add") {
     const cap = config.stories?.caps?.mains ?? 7;
-    if (list.items.filter(active).length >= cap) return refused(409, `${cap}/${cap} main stories: merge or retire one first`);
+    if (list.items.filter((item) => active(item) && !item.feature).length >= cap) return refused(409, `${cap}/${cap} main stories: merge or retire one first`);
     const added = S.addStory(list, { title: args[0] }, { by: "you", now, config });
     if (added.error) return added;
     return event(added.list, added.item, "main-added", { title: added.item.title }, { by, now });
@@ -66,4 +68,4 @@ function mainStory(list, verb, args, { config = {}, by = "you", now } = {}) {
   return event(list, found.item, "main-retired", {}, { by, now });
 }
 
-module.exports = { active, openFor, inFlight, capOf, storyCap, heldBy, findMain, mainStory };
+module.exports = { active, theme, openFor, inFlight, capOf, storyCap, heldBy, findMain, mainStory };

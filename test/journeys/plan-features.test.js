@@ -148,6 +148,16 @@ test("an agent cannot set, remove, order or end the plan", T, (t) => {
   refused({}, "batch", "remove", "2", "--why", "sneaking");
 });
 
+test("a sweep apply batch entry never overwrites an open plan", T, (t) => {
+  const p = world(t);
+  p.ok("batch", "set", "Night", "1", "2");
+  const before = JSON.stringify(p.list().batch);
+  const file = require("node:path").join(p.dir, "sweep é.json");
+  fs.writeFileSync(file, JSON.stringify({ items: [{ kind: "batch", ids: [3] }] }));
+  assert.match(p.ok("sweep", "apply", file), /Dropped batch: A plan is open/);
+  assert.equal(JSON.stringify(p.list().batch), before);
+});
+
 test("the format 19 step keeps an old batch of five stories as it is, and a second run changes nothing", T, (t) => {
   const p = simplify(t);
   for (let at = 2; at <= 5; at += 1) p.ok("add", `Old ${at} é`);

@@ -2,7 +2,7 @@
 //   card save <id> <card.md> [--for builder|codex|either] [--route tiny|normal|risky] | card show <id> | card brief <id> [--cloud] [--outside --why "<reason>"]
 //   card check <card.md> | card review <card.md> <diff-stat.txt> [--base <ref> --branch <b>]
 //   card rules builder|codex|either [--scratchpad <dir>]
-//   batch set <name> <id>… [--goal "<goal>"] | batch add <id> --why "<reason>" | batch line | batch show | batch clear
+//   batch …                                   the plan (batch.js)
 //   orchestrate [--fix] [--batch-done]        the left-out stories (orchestrate.js)
 // Small-route builders write tests first; risky and already started full chains keep the test-writer's fact gate.
 // Tests: test/phase4-tests-first.test.js.
@@ -14,7 +14,6 @@ const { withLock } = require("../lib/artifacts");
 const { find, withItem } = require("./stories");
 const Route = require("./route");
 const { branchName } = require("./clone");
-const { batchLine } = require("./orchestrate");
 const Branch = require("./branch-setting");
 const { hasSpecStage, extensionKinds } = require("./stages");
 const { logEntry } = require("./management");
@@ -160,91 +159,9 @@ function startRefused(store, id, files, { env, err }) {
   return check.refuse.length > 0;
 }
 
-/** A story the batch waits for: not Done and not waiting on the owner (a needs line, a PR open or in your look) */
-const stillWorking = (item) => item && item.stage !== "done" && !item.needs && !["merge", "look"].includes(item.stage);
-
-/** `story batch done` (`clear` is its alias): refused while a batch story is still being worked; the ideas filed during it get their 14 days now */
-function batchDone(store, { out, err, verb }) {
-  const list = store.read();
-  if (!list.batch) { err("No batch open"); return 1; }
-  const open = list.batch.ids.map((id) => list.items.find((item) => item.id === id)).filter(stillWorking);
-  if (open.length) { err(`Batch done waits: ${open.map((item) => `#${item.id}`).join(", ")} neither Done nor waiting on you (trickster story ${verb} again after it)`); return 1; }
-  const days = store.config.findings?.inboxDays ?? 14, at = new Date(store.now()).toISOString();
-  const waiting = (item) => item.filedInBatch && item.stage === "inbox";
-  const shown = list.items.filter(waiting).length;
-  const done = store.change((current) => {
-    const { batch: _, ...rest } = current;
-    const items = current.items.map(({ filedInBatch, ...item }) => (waiting({ ...item, filedInBatch }) ? { ...item, ...(item.probe ? {} : { expiresAt: new Date(store.now() + days * 86400000).toISOString() }), touchedAt: at } : item));
-    return { list: { ...rest, lastBatch: { at: list.batch.at }, items } }; // the start of the batch it closes: the notes older than it are due (#917)
-  });
-  if (done.error) { err(done.error); return 1; }
-  out(`Batch ${list.batch.name} done: ${shown} idea${shown === 1 ? "" : "s"} filed during it start${shown === 1 ? "s" : ""} the ${days} days now`);
-  try { // the batch is saved: reading the tracks never fails the command
-    const tracks = require("./tracks"), plan = tracks.readPlan(store.dir);
-    if (plan.unreadable) out("plan.json does not parse: done tracks not read");
-    else { const current = store.read(), facts = tracks.localFacts(store); tracks.doneLines(plan, current, facts).forEach((line) => out(line)); }
-  } catch { out("done tracks not read"); }
-  require("./cleanup").atBatchDone(store.root, out); // the sweep: value 4 of docs/specs/own-cleanup.md; never fails Batch done
-  try { const triage = require("./triage-pass").batchLine(store); if (triage) out(triage); } catch (error) { out(`triage not read: ${error.message}`); } // the batch is saved: a line never fails it
-  try { Promise.resolve(require("../lanes/why").startBatch(store.root)).catch(() => undefined); } catch { return 0; /* diagnostics never fail Batch done */ }
-  return 0;
-}
-
-function batch(rest, { store, out, err, local, env, caller }) {
-  const fail = (line) => { err(line); return 1; };
-  const [sub, name] = rest;
-  if (sub === "line") { const line = batchLine(store.read()); if (line) out(line); return 0; }
-  if (sub === "show") { const saved = store.read().batch; out(saved ? `Batch ${saved.name}${saved.goal ? `: ${saved.goal}` : ""} (${saved.ids.map((id) => `#${id}`).join(", ")})` : "No batch"); return 0; }
-  if (sub === "done" || sub === "clear") return batchDone(store, { out, err, verb: sub });
-  if (sub === "add") {
-    if (env?.TRICKSTER_AGENT || caller?.()) return fail("batch add: only the main conversation adds work to the open batch");
-    const why = rest[rest.indexOf("--why") + 1]?.trim();
-    if (!rest.includes("--why") || !why || why.startsWith("--")) return fail('batch add needs --why "<reason>"');
-    const ref = local(name);
-    if (ref.error) return fail(ref.error);
-    const id = Number(ref.id), now = store.now();
-    const done = store.change((list) => {
-      if (!list.batch) return { error: "No batch open" };
-      if (!list.items.some((item) => item.id === id && item.stage !== "done")) return { error: `No open story #${id}` };
-      const noted = withItem(list, id, (item) => logEntry(item, "note", `added to the batch: ${why}`, { now }), { now });
-      return noted.error ? noted : { ...noted, list: { ...noted.list, batch: { ...list.batch, ids: [...new Set([...list.batch.ids, id])] } } };
-    });
-    if (done.error) return fail(done.error);
-    out(`Added #${id} to the open batch`);
-    return 0;
-  }
-  if (sub !== "set" || !name) return fail('Usage: trickster story batch set <name> <id>… [--goal "<goal>"] | line | show | clear');
-  const goalAt = rest.indexOf("--goal");
-  const refs = rest.slice(2, goalAt < 0 ? undefined : goalAt);
-  if (!refs.length) return fail("A batch names its stories: trickster story batch set <name> <id>…");
-  const ids = [];
-  for (const ref of refs) {
-    const parsed = local(ref);
-    if (parsed.error) return fail(parsed.error);
-    ids.push(Number(parsed.id));
-  }
-  const done = store.change((list) => {
-    const absent = ids.filter((id) => !list.items.some((item) => item.id === id && item.stage !== "done"));
-    if (absent.length) return { status: 404, error: `No open story ${absent.map((id) => `#${id}`).join(", ")}` };
-    return { list: { ...list, batch: { name, goal: goalAt < 0 ? null : rest[goalAt + 1] || null, ids, at: new Date(store.now()).toISOString() } } };
-  });
-  if (done.error) return fail(done.error);
-  out(`Batch ${name}: ${ids.map((id) => `#${id}`).join(", ")}`);
-  try { // the batch is saved: filing never fails it (#981)
-    const filed = require("./plan-computed").fileBatch(store, ids);
-    if (filed.said) out(filed.said);
-    if (filed.error) out(`Batch stories not filed in a track: ${filed.error}`);
-    if (filed.unfiled.length) {
-      out(`${filed.unfiled.map((id) => `#${id}`).join(", ")} in no track (no room for track General): listed last`);
-      store.change((list) => ({ list: { ...list, batch: { ...list.batch, unfiled: filed.unfiled } } }));
-    }
-  } catch (error) { out(`Batch stories not filed in a track: ${error.message}`); }
-  return 0;
-}
-
 function run(command, rest, context) {
   if (command === "card") return card(rest, context);
-  if (command === "batch") return batch(rest, context);
+  if (command === "batch") return require("./batch").run(rest, context);
   return require("./orchestrate").main(rest, context);
 }
 

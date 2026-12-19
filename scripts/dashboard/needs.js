@@ -1,4 +1,5 @@
 // The one needs list for /api/state: exclude held work, keep every owner answer and finished Codex change.
+const { theme } = require("../story/mains");
 const { heldByTrain, isRunning } = require("./run-rows");
 const { mergedByPr } = require("./placement");
 const { isRoundCap } = require("../story/steps");
@@ -28,7 +29,7 @@ function redChecks(state) {
 
 /** [{ kind, id?, run?, updatedAt?, address?, command?, answers? }] */
 function needsList(state) {
-  const items = state.list.items.filter((item) => item.level !== "main" && !["done", "inbox", "hold"].includes(item.stage));
+  const items = state.list.items.filter((item) => !theme(item) && !["done", "inbox", "hold"].includes(item.stage));
   const rows = [];
   const add = (kind, item, more) => rows.push({ kind, id: item.id, updatedAt: item.updatedAt, ...more });
   const drift = state.drift || [], merged = new Set(drift.filter((gap) => gap.gap === "merged-not-done").map((gap) => gap.id));

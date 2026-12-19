@@ -50,24 +50,26 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       const id = localIdOf(fact, seen.letter);
       if (id !== null) mine.set(id, [...(mine.get(id) || []), fact]);
     }
-    const own = list.items.map((item) => {
+    const parents = new Set(list.items.map((item) => item.parent));
+    const own = list.items.map(({ leaf: _, ...item }) => {
+      const leaf = Boolean(item.feature) && !parents.has(item.id);
       const facts = mine.get(item.id) || [];
-      const stage = displayOf(stageOf(item, view, { merged: item.level !== "main" && facts.some((fact) => fact.kind === "merged") }), facts);
+      const stage = displayOf(stageOf(item, view, { merged: (item.level !== "main" || leaf) && facts.some((fact) => fact.kind === "merged") }), facts);
       const closed = item.resolution ? { closedBy: item.resolution.merged ? { by: "merge", pr: item.resolution.pr } : { by: item.resolution.by, ...(item.resolution.pr ? { pr: item.resolution.pr } : {}) } } : {};
       const agreed = !item.resolution && !item.link?.pr && facts.some((fact) => fact.kind === "spec-agreed") && !facts.some(isWork); // value 18: agreed until work begins
       // A draft is only an observation. Do not expose an empty shipped-PR field for it.
       const { pr: emptyPr, ...branchLink } = item.link || {};
       const draftLink = !emptyPr && require("./draft-prs").forStory(item, view) ? { link: branchLink } : {};
-      return { ...item, ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
+      return { ...item, ...(leaf ? { leaf } : {}), ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
     });
     const items = own.map((item) => (item.level === "main" ? { ...item, stage: require("./spec-parts").stageWithParts(item, own) } : item)); // a parent with parts (#993)
     return Object.defineProperties({ ...list, items }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
   };
-  const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, agreed, ...item }) => item) });
+  const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, agreed, leaf, ...item }) => item) });
   const read = () => { const seen = look(); return observed(floored(normalize(readState(file, null), { kinds }), seen), seen); };
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
-  function change(apply, { lockMs, only, placement } = {}) {
+  function change(apply, { lockMs, only, placement, why } = {}) {
     try {
       return withLock(file, () => {
         const raw = readState(file, null);
@@ -104,6 +106,11 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
           }
           result.list = { ...applied.list, items: items.filter(Boolean) };
           result.item = applied.list.items.find((item) => item.id === result.item?.id);
+        }
+        if (!result.restoring) {
+          const joined = require("./batch").recordJoins(before, result.list, { why: why ?? result.why, now: now() });
+          if (joined.error) return joined;
+          result.list = joined.list;
         }
         const filingIds = only ? [] : [...new Set([...(result.restoring ? [] : result.list.items.filter((item) => !known.has(item.id)).map((item) => item.id)), ...(result.placement?.ids || [])])];
         const filingResult = result, filingOptions = { config: settings, ...placement, ...result.placement };

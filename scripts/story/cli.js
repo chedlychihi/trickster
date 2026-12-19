@@ -2,7 +2,7 @@
 // worktree). One line per change; a refusal on stderr with exit 1.
 //   list                                  the groups (Needs you, Agents working, Next, Waiting merge, On hold), Done, the other clone's
 //   add "<title>" [fields] [--track <id|name>] [--step "<text>"]… [--by you]      fields: --details --kind --stage --needs --agent --pr --branch
-//   set <id> [fields] [--force "<reason>"]                     --parent [--force-split] --after <id|PR #n>…
+//   set <id> [fields] [--force "<reason>"]                     --parent [--force-split] [--why "<reason>"] --after <id|PR #n>…
 //                                                              --tag --size S|M|L --aim ship|build|early|cheap --gain small|medium|large --about --next-up --release --title --seen
 //   show <id> [--full] | log <id> | done <id> | hold <id> "<why>" | resume <id> | restore [<copy>] (cli-moves.js)
 //   list --all (old Done too) | delete <id> | move <id> [--before <id>]
@@ -53,7 +53,7 @@ const UNSET = { "--untag": "--tag none", "--unparent": "--parent none", "--unrel
 
 /** The refusal for the first flag `add`/`set` doesn't know (#407), naming the close match; null when all are known */
 function unknownFlag(args, adding = false) {
-  const values = adding ? [...VALUE_FLAGS, "--track"] : VALUE_FLAGS;
+  const values = [...VALUE_FLAGS, adding ? "--track" : "--why"];
   const known = [...values, ...SWITCHES.map(([flag]) => flag)];
   for (let at = 1; at < args.length; at++) {
     if (values.includes(args[at])) { at++; continue; }
@@ -139,7 +139,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       if (rest.includes("--stage")) return fail("trickster story set: --stage is removed: a stage follows the branch and the PR; `story hold <id> \"<why>\"` and `story resume <id>` set the flag, `story done <id>` resolves");
       if (rest.includes("--force") && caller()) return fail(`trickster story set: a subagent's --force is refused: ask the main conversation to force the field (a subagent's call in the last 30 s may be the cause: the owner can run it from a terminal)`);
       // The one typed-change gate, shared with the dashboard's moves (typed-set.js)
-      let result = typedSet(store, id, fields, { by, force: option("--force"), actor: env.TRICKSTER_AGENT || by, agent: Boolean(env.TRICKSTER_AGENT), now: now() });
+      let result = typedSet(store, id, fields, { by, force: option("--force"), actor: env.TRICKSTER_AGENT || by, agent: Boolean(env.TRICKSTER_AGENT), now: now(), why: option("--why") });
       for (const text of all("--step")) if (!result.error) result = change((list) => S.stepStory(list, id, { add: text, type: "task", serves: option("--serves") }, { now: now(), agent: Boolean(caller()) }));
       return told(result, "Updated");
     }

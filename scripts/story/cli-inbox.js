@@ -12,7 +12,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
   const fail = (message) => { err(message); return 1; };
   const options = { by: env.TRICKSTER_AGENT || option("--by") || "you", now: store.now(), config: store.config, agent: Boolean(env.TRICKSTER_AGENT) };
   const mutate = (apply) => {
-    const result = store.change(apply, { placement: { agent: Boolean(env.TRICKSTER_AGENT || caller?.()), track: option("--track") } });
+    const result = store.change(apply, { why: option("--why"), placement: { agent: Boolean(env.TRICKSTER_AGENT || caller?.()), track: option("--track") } });
     if (result.error) return fail(result.error);
     const verb = command === "done" ? "Done" : command;
     out(`${verb} #${result.item.id}: ${result.item.title}${result.warning ? `; ${result.warning}` : ""}`);

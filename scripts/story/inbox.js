@@ -1,7 +1,7 @@
 // Ideas leave the Inbox by exactly one recorded exit. Proposals never decide an agent's decline.
 const { refused } = require("./text");
 const M = require("./management");
-const { findMain } = require("./mains");
+const { findMain, theme } = require("./mains");
 
 function idea(list, text, { main, from, probe, short, by = "you", now, config } = {}) {
   if (main !== undefined) {
@@ -58,7 +58,7 @@ function triage(list, id, exit, fields = {}, { by = "you", now, agent = false, a
       if (fields.moves !== undefined) return refused(400, "--moves goes with --main");
       const target = S.find(list, fields.story);
       if (target.error) return target;
-      if (target.item.id === item.id || target.item.stage === "done" || target.item.level === "main") return refused(400, "Accept as a step needs another open story");
+      if (target.item.id === item.id || target.item.stage === "done" || theme(target.item)) return refused(400, "Accept as a step needs another open story");
       const step = require("./steps").changeStep(target.item, { add: item.details || item.title, type: "task", serves: fields.serves || 1 }, { by, now, lines: target.item.doneWhen?.length ? target.item.doneWhen : list.items.find((one) => one.id === target.item.parent)?.doneWhen || [] });
       if (step.error) return step;
       data.serves = step.item.steps.at(-1).serves;
