@@ -9,7 +9,6 @@ const { projectTemplate } = require("../helpers/project");
 const { MIGRATIONS } = require("../../scripts/lib/migrations");
 const { FORMAT } = require("../../scripts/lib/config");
 
-const SLOW = { timeout: 180000 };
 const base = projectTemplate();
 test.after(() => { try { base.check(); } finally { base.dispose(); } });
 
@@ -30,7 +29,7 @@ function updated(t) {
   return p;
 }
 
-test("the update drops stories.caps.mains from the config, once, and keeps the other caps", () => {
+test("the update drops stories.caps.mains from the config, once, and keeps the other caps", { timeout: 180000 }, () => {
   assert.ok(FORMAT >= 20, "a new config format");
   const run = (raw) => steps().filter((one) => one.config).reduce((next, step) => step.config(next), structuredClone(raw));
   const once = run({ version: 19, trickster: "0.1.4", stories: { staleDays: 9, caps: { mains: 3, inFlightPerMain: 1 } } });
@@ -38,7 +37,7 @@ test("the update drops stories.caps.mains from the config, once, and keeps the o
   assert.deepEqual(run(once), once);
 });
 
-test("after the update today's mains and the open plan are kept, and upkeep only lists what it would close", SLOW, (t) => {
+test("after the update today's mains and the open plan are kept, and upkeep only lists what it would close", { timeout: 180000 }, (t) => {
   const p = updated(t);
   assert.deepEqual(p.closed(), [false, false], "the update itself closes nothing");
   p.ok("watch", "--once");
@@ -51,7 +50,7 @@ test("after the update today's mains and the open plan are kept, and upkeep only
   assert.deepEqual([2, 4].map((id) => p.item(id).level), ["main", "main"]);
 });
 
-test("a subagent is refused the yes", SLOW, (t) => {
+test("a subagent is refused the yes", { timeout: 180000 }, (t) => {
   const p = updated(t);
   const done = p.as("builder", "upkeep", "--yes");
   assert.equal(done.status, 1, done.stdout + done.stderr);
@@ -59,7 +58,7 @@ test("a subagent is refused the yes", SLOW, (t) => {
   assert.deepEqual(p.closed(), [false, false]);
 });
 
-test("the yes closes what was listed, and later mains close by themselves", SLOW, (t) => {
+test("the yes closes what was listed, and later mains close by themselves", { timeout: 180000 }, (t) => {
   const p = updated(t);
   p.ok("upkeep", "--yes");
   assert.deepEqual(p.closed(), [true, false]);

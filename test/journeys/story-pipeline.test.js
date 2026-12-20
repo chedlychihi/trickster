@@ -10,7 +10,6 @@ const { openStore } = require("../../scripts/story/store");
 const watcher = require("../../scripts/story/watcher");
 const { FORMAT, validateConfig, withDefaults } = require("../../scripts/lib/config");
 
-const SLOW = { timeout: 180000 };
 const base = projectTemplate();
 test.after(() => { try { base.check(); } finally { base.dispose(); } });
 
@@ -28,7 +27,7 @@ function pipeline(t, config) {
   return p;
 }
 
-test("a story is a main story from its first part, added or attached", SLOW, (t) => {
+test("a story is a main story from its first part, added or attached", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const added = p.add("Cart é");
   p.part(added, "Totals é");
@@ -38,14 +37,14 @@ test("a story is a main story from its first part, added or attached", SLOW, (t)
   assert.equal(p.item(attached).level, "main", "story set --parent");
 });
 
-test("no limit refuses a main story, and stories.caps.mains is gone", SLOW, (t) => {
+test("no limit refuses a main story, and stories.caps.mains is gone", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   for (let at = 1; at <= 8; at += 1) p.ok("main", "add", `Theme ${at} é`);
   assert.equal(p.derived().filter((one) => one.level === "main").length, 8);
   assert.equal(withDefaults({}).stories.caps.mains, undefined);
 });
 
-test("a wrong attach is undone with --parent none, and the record keeps both", SLOW, (t) => {
+test("a wrong attach is undone with --parent none, and the record keeps both", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const cart = p.add("Cart é"), idea = p.add("Search é");
   const before = p.recorded(idea);
@@ -60,7 +59,7 @@ test("a wrong attach is undone with --parent none, and the record keeps both", S
   p.takesCard(cart);
 });
 
-test("attaching to a part sets the part's parent: one level only", SLOW, (t) => {
+test("attaching to a part sets the part's parent: one level only", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const cart = p.add("Cart é"), part = p.part(cart, "Totals é"), idea = p.add("Rounding é");
   p.ok("set", String(idea), "--parent", String(part));
@@ -68,7 +67,7 @@ test("attaching to a part sets the part's parent: one level only", SLOW, (t) => 
   assert.equal(p.item(part).parent, cart, "the part stays a part");
 });
 
-test("a story with its own branch gets a part and still takes its card", SLOW, (t) => {
+test("a story with its own branch gets a part and still takes its card", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const own = p.add("Cart é");
   p.ok("set", String(own), "--branch", "feature/own");
@@ -77,7 +76,7 @@ test("a story with its own branch gets a part and still takes its card", SLOW, (
   p.takesCard(own);
 });
 
-test("a story with an agreed spec gets a part and still takes its card", SLOW, (t) => {
+test("a story with an agreed spec gets a part and still takes its card", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const own = p.add("Cart é");
   p.record(own, "spec-agreed", { branch: "feature/own", commit: "abc1234", spec: "docs/specs/cart.md", values: "1234abcd" });
@@ -86,7 +85,7 @@ test("a story with an agreed spec gets a part and still takes its card", SLOW, (
   p.takesCard(own);
 });
 
-test("its own merge counts as its first part: it closes only when that and every part is done", SLOW, (t) => {
+test("its own merge counts as its first part: it closes only when that and every part is done", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const own = p.add("Cart é");
   p.ok("set", String(own), "--branch", "feature/own");
@@ -101,7 +100,7 @@ test("its own merge counts as its first part: it closes only when that and every
   assert.equal(p.stage(own), "done");
 });
 
-test("parts done do not close a story whose own branch is not merged", SLOW, (t) => {
+test("parts done do not close a story whose own branch is not merged", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const own = p.add("Cart é");
   p.ok("set", String(own), "--branch", "feature/own");
@@ -113,7 +112,7 @@ test("parts done do not close a story whose own branch is not merged", SLOW, (t)
   assert.notEqual(p.stage(own), "done");
 });
 
-test("a main closes by itself once its parts are all done or dropped, not before", SLOW, (t) => {
+test("a main closes by itself once its parts are all done or dropped, not before", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const cart = p.add("Cart é"), first = p.part(cart, "Totals é"), second = p.part(cart, "Coupons é");
   const login = p.add("Login é"), only = p.part(login, "Reset é");
@@ -126,7 +125,7 @@ test("a main closes by itself once its parts are all done or dropped, not before
   assert.deepEqual([p.stage(cart), p.stage(login)], ["done", "done"]);
 });
 
-test("the merge's story repair closes the main of its last part", SLOW, (t) => {
+test("the merge's story repair closes the main of its last part", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const cart = p.add("Cart é"), part = p.part(cart, "Totals é");
   p.ok("set", String(part), "--branch", "feature/totals");
@@ -138,7 +137,7 @@ test("the merge's story repair closes the main of its last part", SLOW, (t) => {
   assert.equal(p.stage(cart), "done");
 });
 
-test("an Inbox part keeps its main open", SLOW, (t) => {
+test("an Inbox part keeps its main open", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const cart = p.add("Cart é"), part = p.part(cart, "Totals é");
   p.ok("idea", "Rounding é", "--main", String(cart));
@@ -147,7 +146,7 @@ test("an Inbox part keeps its main open", SLOW, (t) => {
   assert.notEqual(p.stage(cart), "done");
 });
 
-test("an open Done-when line holds a main until a part meets it", SLOW, (t) => {
+test("an open Done-when line holds a main until a part meets it", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const held = p.theme("Cart é", "--done-when", "totals show é");
   p.ok("done", String(p.part(held, "Totals é")));
@@ -164,7 +163,7 @@ test("an open Done-when line holds a main until a part meets it", SLOW, (t) => {
   assert.equal(p.stage(held), "done", "every line met");
 });
 
-test("a picked feature closes the same way, and its open Done-when line holds it too", SLOW, (t) => {
+test("a picked feature closes the same way, and its open Done-when line holds it too", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const free = p.add("Cart é"), held = p.add("Login é", "--done-when", "reset works é");
   const parts = [p.part(free, "Totals é"), p.part(held, "Reset é")];
@@ -175,7 +174,7 @@ test("a picked feature closes the same way, and its open Done-when line holds it
   assert.notEqual(p.stage(held), "done");
 });
 
-test("a wrong close is undone with story reopen: upkeep leaves it open and the record keeps both", SLOW, (t) => {
+test("a wrong close is undone with story reopen: upkeep leaves it open and the record keeps both", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const cart = p.add("Cart é"), part = p.part(cart, "Totals é");
   p.ok("done", String(part));
@@ -201,7 +200,7 @@ function taken(p, ...args) {
 }
 const stories = (p, count) => Array.from({ length: count }, (_, at) => String(p.add(`Feature ${at + 1} é`)));
 
-test("a plan over the default size of 3 warns and is taken, by set and by add", SLOW, (t) => {
+test("a plan over the default size of 3 warns and is taken, by set and by add", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const ids = stories(p, 5);
   assert.equal(taken(p, "set", "Night", ...ids.slice(0, 4)), true);
@@ -210,7 +209,7 @@ test("a plan over the default size of 3 warns and is taken, by set and by add", 
   assert.equal(p.list().batch.ids.length, 5);
 });
 
-test("finished stories and blockers do not count against the plan size", SLOW, (t) => {
+test("finished stories and blockers do not count against the plan size", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const ids = stories(p, 6);
   assert.equal(taken(p, "set", "Night", ...ids.slice(0, 3)), false);
@@ -221,7 +220,7 @@ test("finished stories and blockers do not count against the plan size", SLOW, (
   assert.equal(taken(p, "add", ids[5], "--why", "more é"), true);
 });
 
-test("the active profile's planSize sets the size: a plan of 6 over 5 warns and is taken", SLOW, (t) => {
+test("the active profile's planSize sets the size: a plan of 6 over 5 warns and is taken", { timeout: 180000 }, (t) => {
   const p = pipeline(t, { work: { default: "turbo", profiles: { turbo: { planSize: 5 } } } });
   const ids = stories(p, 6);
   assert.equal(taken(p, "set", "Night", ...ids.slice(0, 5)), false);
@@ -229,7 +228,7 @@ test("the active profile's planSize sets the size: a plan of 6 over 5 warns and 
   assert.equal(p.list().batch.ids.length, 6);
 });
 
-test("planSize is 3 to 5 in every work profile, default 3", () => {
+test("planSize is 3 to 5 in every work profile, default 3", { timeout: 180000 }, () => {
   const errors = (planSize) => validateConfig({ version: FORMAT, trickster: "0.1.4", work: { profiles: { light: { planSize } } } });
   for (const good of [3, 4, 5]) assert.deepEqual(errors(good), [], `planSize ${good}`);
   for (const bad of [2, 6, "3"]) assert.ok(errors(bad).length > 0, `planSize ${JSON.stringify(bad)} is refused`);
