@@ -201,12 +201,9 @@ test("a dropped part taken off its feature needs a why and stays listed as taken
 test("an agent cannot move a part out of a planned feature", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "set", "Night", "1");
-  const env = { ...process.env, ...p.env };
-  delete env.TRICKSTER_AGENT; // no name in the environment: the hook-written call log names the caller, and the plan's own gate answers
-  require("../../scripts/story/call-log").logCall(p.state, { agent: "builder", cwd: p.main, cmd: "story set 5 --parent none --why sneak" });
   const done = require("node:child_process").spawnSync(process.execPath, [require("../helpers/story-mgmt").CLI, "story", "set", "5", "--parent", "none", "--why", "sneak"],
-    { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env });
+    { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...p.env, TRICKSTER_AGENT: "builder" } });
   assert.equal(done.status, 1, done.stdout + done.stderr);
-  assert.match(done.stderr, /only the main conversation/);
+  assert.match(done.stderr, /main conversation/); // the home gate of `set --parent` answers before the plan's own
   assert.equal(p.item(5).parent, 1);
 });

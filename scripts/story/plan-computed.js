@@ -38,22 +38,25 @@ function computedSteps({ list, active, typed, specs, states, rowOf, nameOf, show
 /** The plan's feature table and what changed in it; null with no plan (no batch, or an old one). Context: states, mergedAt (id → ts), nameOf, clean */
 function planView(list, { states, mergedAt, nameOf, clean }) {
   const B = require("./batch"), features = B.featuresOf(list);
-  if (!features.length) return null;
+  const changes = list.batch?.changes || [];
+  // no plan: no batch, or an old one (a listed story that is no main story); a plan whose features all left still lists them
+  const old = (list.batch?.ids || []).some((id) => list.items.some((item) => item.id === id && item.level !== "main" && !B.blocker(item)));
+  if (!features.length && (old || !changes.length)) return null;
   const byId = new Map(list.items.map((item) => [item.id, item]));
-  const changes = list.batch.changes || [];
   const inside = (item) => features.some((one) => one.id === item.id || one.id === item.parent);
   const dropped = list.items.filter((item) => !item.inbox && !part(item) && inside(item)); // a dropped feature too
   const counted = B.counted(list).filter(part);
   const rows = features.map((feature, at) => {
     const parts = counted.filter((item) => item.id === feature.id || item.parent === feature.id);
-    const joined = new Set(changes.filter((one) => one.type === "joined" && byId.get(one.id)?.parent === feature.id).map((one) => one.id));
+    const left = changes.filter((one) => one.type === "left" && one.from === feature.id && one.id !== feature.id && byId.get(one.id)?.parent !== feature.id).map((one) => one.id);
+    const joined = new Set(changes.filter((one) => one.type === "joined" && (byId.get(one.id)?.parent === feature.id || left.includes(one.id))).map((one) => one.id));
     const gone = new Set([...dropped.filter((item) => item.id === feature.id || item.parent === feature.id).map((item) => item.id),
-      ...changes.filter((one) => one.type === "left" && one.from === feature.id && byId.get(one.id)?.parent !== feature.id).map((one) => one.id)]);
+      ...left]);
     return { n: at + 1, id: feature.id, text: nameOf(feature), total: parts.length, added: joined.size,
       done: parts.filter((item) => states.get(item.id).id === "merged" || mergedAt.has(String(item.id))).length,
       out: gone.size };
   });
-  const line = ({ type, id, from, at, why }) => `${type === "joined" ? "Added" : "Taken out"}: ${byId.has(id) ? nameOf(byId.get(id)) : `#${id}`}${from ? ` from #${from}` : ""} ${String(at).slice(0, 10)}: ${clean(why, 80)}`;
+  const line = ({ type, id, from, title, at, why }) => `${type === "joined" ? "Added" : "Taken out"}: ${byId.has(id) || title ? nameOf(byId.get(id) || { id, title }) : `#${id}`}${from && from !== id ? ` from #${from}` : ""} ${String(at).slice(0, 10)}: ${clean(why, 80)}`;
   const lines = [...changes, ...dropped.map(({ id, resolution: r }) => ({ id, at: r.at, why: r.reason || `${r.kind}${r.to ? ` to #${r.to}` : ""}` }))]
     .sort((a, b) => String(a.at).localeCompare(String(b.at))).map(line); // by date: the view keeps the last ones
   const blockers = list.items.filter((item) => B.blocker(item) && !theme(item) && !SKIPPED.includes(item.stage) && item.stage !== "done" && !inside(item));

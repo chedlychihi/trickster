@@ -87,7 +87,8 @@ function order(list, ids) {
 /**
  * Every new child of a planned feature, from any command, is a recorded join: `before` → `list` under the store's lock. A new parent
  * needs `why`; a child that only leaves the Inbox (work started on it) is recorded without one. An Inbox find is no join.
- * A part moved out of a planned feature is a departure, kept the same way with the feature it left (`from`).
+ * A departure is kept the same way with the feature it left (`from`): the plan held a listed story or a sub-story of a listed feature
+ * (a dropped one too) before the write and no longer does after it, whether moved or deleted.
  */
 function recordJoins(before, list, { why, now, agent }) {
   const { batch } = list;
@@ -96,13 +97,18 @@ function recordJoins(before, list, { why, now, agent }) {
   const known = new Set((batch.changes || []).slice(before.batch?.changes?.length || 0).filter((one) => one.type === "joined").map((one) => one.id));
   let next = batch;
   const reason = String(why || "").trim();
-  const planned = (items, id) => batch.ids.includes(id) && items.some((one) => one.id === id && one.level === "main");
-  for (const item of list.items) {
-    const prior = old.get(item.id);
-    if (!prior || prior.parent === item.parent || prior.inbox || !require("./mains").part(prior) || !planned(before.items, prior.parent)) continue;
-    if (agent) return { status: 403, error: `#${item.id} would leave #${prior.parent}, a planned feature: only the main conversation takes work out of the plan` };
-    if (!reason) return { status: 400, error: `#${item.id} would leave #${prior.parent}, a planned feature: say why (--why "<reason>")` };
-    next = { ...next, changes: [...(next.changes || []), { type: "left", id: item.id, from: prior.parent, why: reason, at: new Date(now).toISOString() }] };
+  const kept = new Map(list.items.map((item) => [item.id, item]));
+  const wasFeature = (id) => batch.ids.includes(id) && old.get(id)?.level === "main";
+  for (const prior of before.items) {
+    const listed = batch.ids.includes(prior.id), inside = wasFeature(prior.parent);
+    if (prior.inbox || !(listed || inside)) continue;
+    const item = kept.get(prior.id), from = inside ? prior.parent : prior.id;
+    if (item && !item.inbox && (listed || item.parent === prior.parent)) continue;
+    const left = `#${prior.id} would leave ${inside ? `#${from}, a planned feature` : "the plan"}`;
+    if (agent) return { status: 403, error: `${left}: only the main conversation takes work out of the plan` };
+    if (!reason) return { status: 400, error: `${left}: say why (--why "<reason>")` };
+    next = { ...next, ids: next.ids.filter((id) => id !== prior.id || item),
+      changes: [...(next.changes || []), { type: "left", id: prior.id, from, title: prior.title, why: reason, at: new Date(now).toISOString() }] };
   }
   for (const item of list.items) {
     if (!batch.ids.includes(item.parent) || item.inbox || known.has(item.id) || !list.items.some((one) => one.id === item.parent && one.level === "main")) continue;
