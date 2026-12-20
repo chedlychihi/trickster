@@ -39,7 +39,7 @@ test("rule chat-messages holds values 1 to 5: news, form, question last, words, 
   assert.match(text, /\blast\b/i, "3: stands last");
   assert.match(text, /commit/i, "4: no commit numbers");
   assert.match(text, /file names/i, "4: no file names");
-  assert.match(text, /#12 \(login form\)/, "4: a story as #id (title)");
+  assert.match(text, /login form \(#12\)/, "4: a story as title (#id)");
 });
 
 test("rule chat-messages names the exceptions: explain, a warning, a yes before the irreversible, a failure, Away's report, the hand-off", { timeout: 120000 }, () => {

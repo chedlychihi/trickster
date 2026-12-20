@@ -33,7 +33,7 @@ test("parts-as-stories: --agreed on a 3-row spec makes children for B and C with
   const p = board(t);
   const done = p.agreed("--agreed");
   assert.equal(done.status, 0, say(done));
-  assert.match(done.stdout, /parts: created #2, #3/);
+  assert.match(done.stdout, /parts: created [^\n]*\(#2\), [^\n]*\(#3\)/);
   const [b, c] = [p.child("B"), p.child("C")];
   assert.deepEqual([b.id, b.title, c.id, c.title], [2, "Cart totals, part B: Children made", 3, "Cart totals, part C: Parent stage"]);
   assert.match(b.details, /src\/cart\.js/, "the spec's Touches");
@@ -53,7 +53,7 @@ test("parts-as-stories: parts of a planned feature are recorded as joins, the sp
 
 test("parts-as-stories: --unattended makes them too; a second run, or the same rows, makes nothing", { timeout: 300000 }, (t) => {
   const p = board(t);
-  assert.match(p.agreed("--unattended").stdout, /parts: created #2, #3/);
+  assert.match(p.agreed("--unattended").stdout, /parts: created [^\n]*\(#2\), [^\n]*\(#3\)/);
   const again = p.agreed("--agreed");
   assert.equal(again.status, 0, say(again));
   assert.match(again.stdout, /parts: none new/);
@@ -62,7 +62,7 @@ test("parts-as-stories: --unattended makes them too; a second run, or the same r
 
 test("parts-as-stories: a renamed spec finds its children by parent plus letter and makes none twice", { timeout: 300000 }, (t) => {
   const p = board(t);
-  assert.match(p.agreed("--agreed").stdout, /parts: created #2, #3/);
+  assert.match(p.agreed("--agreed").stdout, /parts: created [^\n]*\(#2\), [^\n]*\(#3\)/);
   p.git("-C", p.wt, "mv", SPEC, "docs/specs/renamed-1.md");
   p.git("-C", p.wt, "commit", "-qm", "rename the spec");
   const again = p.agreed("--agreed");
@@ -73,13 +73,13 @@ test("parts-as-stories: a renamed spec finds its children by parent plus letter 
 
 test("parts-as-stories: a row added later gets a child; a removed row is listed and its child left alone", { timeout: 300000 }, (t) => {
   const p = board(t);
-  assert.match(p.agreed("--agreed").stdout, /parts: created #2, #3/);
+  assert.match(p.agreed("--agreed").stdout, /parts: created [^\n]*\(#2\), [^\n]*\(#3\)/);
   const file = path.join(p.wt, ...SPEC.split("/"));
   fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/^\| C \|.*\n/m, "").replace(/^(\| B \|.*)$/m, "$1\n| D | A later concern | 2 |"));
   p.git("-C", p.wt, "commit", "-qam", "row C out, row D in");
   const again = p.agreed("--agreed");
   assert.equal(again.status, 0, say(again));
-  assert.match(again.stdout, /parts: created #4/);
+  assert.match(again.stdout, /parts: created [^\n]*\(#4\)/);
   assert.match(again.stdout, /removed[^\n]*\bC\b/i, "the removed row is listed");
   assert.ok(p.child("C"), "its child stays");
   assert.equal(p.items().length, 4, "nothing deleted");
@@ -103,7 +103,7 @@ test("parts-as-stories: a spec on a sub-story is refused with its text and nothi
   const before = [p.head(), p.raw()];
   const done = p.agreed("--agreed");
   assert.notEqual(done.status, 0, say(done));
-  assert.match(say(done), /#1 is a sub-story of #5: one level only, a part spec belongs on the main story/);
+  assert.match(say(done), /\(#1\) is a sub-story of [^\n]*\(#5\): one level only, a part spec belongs on the main story/);
   assert.deepEqual([p.head(), p.raw()], before, "no Owner line, no child, no level change");
 });
 

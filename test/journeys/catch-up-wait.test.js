@@ -38,7 +38,7 @@ test("row 11: syncMax=1 syncs the oldest branch and names the other", T, (t) => 
   assert.equal(isIn(p.trees[one], sha), true, "oldest first");
   assert.equal(p.head(two), before);
   assert.match(run.stdout, /#2/, "the rest are named");
-  assert.doesNotMatch(run.stdout, /#2 updated/);
+  assert.doesNotMatch(run.stdout, /\(#2\) updated/);
 });
 
 test("row 11: the default scope (touching) skips a branch with no file in common with the merge", T, (t) => {

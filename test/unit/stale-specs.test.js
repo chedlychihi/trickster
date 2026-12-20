@@ -20,7 +20,7 @@ test("stale-warn: warn prints the stale line and the card save and brief go on",
   const card = cardFile(p);
   const saved = p.cli(["card", "save", "1", card]);
   assert.equal(saved.status, 0, saved.stderr);
-  assert.match(saved.stderr, /warning: #1: the spec is stale/);
+  assert.match(saved.stderr, /warning: [^\n]*\(#1\): the spec is stale/);
   assert.equal(p.cli(["card", "brief", "1"]).status, 0);
 });
 
@@ -63,7 +63,7 @@ test("rules: a merge of a story of the same track counts, whatever it changed", 
   const p = scene(t, { stories: [story(7, { kind: "fix" })] });
   fs.writeFileSync(path.join(p.state, "plan.json"), JSON.stringify({ version: 1, tracks: [{ id: "cart", name: "Cart", direction: "one cart", stories: [1, 7] }], needs: [] }));
   land(p, { id: 7, pr: 50, files: { "lib/elsewhere/z.js": "z" } });
-  assert.match(ready(p).text, /#7 \(/);
+  assert.match(ready(p).text, /\(#7\) \(/);
 });
 
 test("rules: a story with a tests-written fact is not asked", { timeout: 120000 }, (t) => {

@@ -56,7 +56,7 @@ test("orchestrate prints the left-out line for a marked story and the Away line 
   assert.equal(p.save(5).status, 0);
   const out = p.cli("story", "orchestrate");
   assert.equal(out.status, 0, out.stderr);
-  assert.match(out.stdout, /^#1 left out: too big for a night$/m);
+  assert.match(out.stdout, /^[^\n]*\(#1\) left out: too big for a night$/m);
   const away = out.stdout.split(/\r?\n/).find((line) => /Then Away for up to/.test(line)) || "";
   assert.match(away, /#2\b/);
   assert.doesNotMatch(away, /#1\b/);

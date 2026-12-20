@@ -121,7 +121,7 @@ test("the old form `story step <id> <text>` is refused with the new usage; nothi
 
 test("a task without --serves is refused listing the story's lines; --serves 9 on a 2-line story is refused the same way", (t) => {
   const p = setup(t);
-  const lines = /A task serves a Done-when line: --serves <1-n> \(#1 has: .*the cart totals.*the cart ships/;
+  const lines = /A task serves a Done-when line: --serves <1-n> \([^\n]*\(#1\) has: .*the cart totals.*the cart ships/;
   refusedBy(p, () => p.run("step", "add", "1", "task", "Write the page"), [lines]);
   refusedBy(p, () => p.run("step", "add", "1", "task", "Write the page", "--serves", "9"), [lines]);
   refusedBy(p, () => p.run("step", "add", "1", "task", "Write the page", "--serves", "0"), [lines]);

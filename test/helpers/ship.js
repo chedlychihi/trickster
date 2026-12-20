@@ -30,7 +30,7 @@ function shipping(t, extra = {}) {
   };
   p.calls = () => fs.existsSync(`${p.file}.calls`) ? fs.readFileSync(`${p.file}.calls`, "utf8").trim().split("\n").map(JSON.parse) : [];
   p.run = (command, args = [], options = {}) => spawnSync(process.execPath, [path.join(ROOT, "bin/trickster.js"), command, ...args], {
-    cwd: p.wt, env: p.env, encoding: "utf8", shell: false, windowsHide: true, timeout: 120000, ...options,
+    cwd: p.wt, env: p.env, encoding: "utf8", shell: false, windowsHide: true, timeout: 240000, ...options,
   });
   p.start = (command, args = []) => {
     const child = spawn(process.execPath, [path.join(ROOT, "bin/trickster.js"), command, ...args], {

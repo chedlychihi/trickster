@@ -21,6 +21,7 @@ function scene(p, { fact = 2, lines = 2, owner = "agreed" } = {}) {
   return readySpec(p, 1, { at: draft.sha.slice(0, 9), count: lines, findings: Array.from({ length: lines }, (_, at) => `finding ${at + 1} → Spec value 1`), owner });
 }
 const said = (p) => { const done = p.run("spec-ready", "1"); return `${done.stdout}${done.stderr}`; };
+const shown = (line) => new RegExp(line.source.replace("#1", "Cart é \\(#1\\)"), line.flags);
 
 test("ready-fix: a Fix with a critiqued, answered, agreed spec passes the test-writer, the card save, the brief and the builder", { timeout: 240000 }, (t) => {
   const p = withStory(t);
@@ -62,9 +63,9 @@ for (const [name, setup, line, repair] of STEPS) {
     const p = withStory(t);
     setup(p);
     const door = doors(p, p.card);
-    for (const [at, ask] of Object.entries(door)) { const answer = ask(); assert.equal(answer.blocked, true, `${at}: not refused`); assert.match(answer.text, line, at); }
+    for (const [at, ask] of Object.entries(door)) { const answer = ask(); assert.equal(answer.blocked, true, `${at}: not refused`); assert.match(answer.text, at.startsWith("card ") ? shown(line) : line, at); }
     assert.equal(p.run("card", "show", "1").status, 1, "nothing was saved by the refused card save");
-    assert.match(said(p), line, "trickster story spec-ready prints the same line");
+    assert.match(said(p), shown(line), "trickster story spec-ready names the title first");
     repair(p);
     assert.doesNotMatch(said(p), /not ready/);
     assert.equal(door["test-writer start"]().blocked, false, "ready again: the test-writer starts");
@@ -84,7 +85,7 @@ test("ready-warn: specReady warn prints the same line with warning: in front and
   const p = withStory(t, "fix", { work: { profiles: { normal: { specReady: "warn" } } } });
   const saved = p.run("card", "save", "1", p.card);
   assert.equal(saved.status, 0, saved.stderr);
-  assert.match(saved.stderr, /warning: #1: the spec is not ready: no spec found/);
+  assert.match(saved.stderr, /warning: [^\n]*\(#1\): the spec is not ready: no spec found/);
   assert.equal(p.run("card", "brief", "1").status, 0);
   const answer = start(p, "test-writer"); // last: its start puts the story on the full chain, where card save and brief wait for tests-written (as in ready-fix)
   assert.equal(answer.blocked, false, answer.text);

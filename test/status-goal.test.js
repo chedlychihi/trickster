@@ -101,7 +101,7 @@ test("a refused step write exits 1 and leaves plan.json and the list as they wer
   p.step("add", "Tied", "--story", "1");
   const free = p.n("x".repeat(100));
   const tied = p.n("Tied");
-  p.denied(["state", tied, "typed"], new RegExp(`step ${tied} follows #1`));
+  p.denied(["state", tied, "typed"], new RegExp(`step ${tied} follows [^\\n]*\\(#1\\)`));
   p.denied(["state", free, "y".repeat(41)]);
   p.step("state", free, "y".repeat(40));
   for (const verb of [["state", "99", "x"], ["done", "99"], ["drop", "99"]]) p.denied(verb);

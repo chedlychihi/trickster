@@ -16,7 +16,7 @@ function pair(t, extra, ...files) {
   p.story();
   return p;
 }
-const REFUSED = (file) => new RegExp(`refused: #1 declares ${file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}; put #2 on its branch: trickster story set 2 --parent 1`);
+const REFUSED = (file) => new RegExp(`refused: [^\\n]*\\(#1\\) declares ${file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}; put [^\\n]*\\(#2\\) on its branch: trickster story set 2 --parent 1`);
 
 test("row 1: card save of a story whose file another story declares is refused (exit 1) naming story, file and --parent", { timeout: 120000 }, (t) => {
   const p = pair(t, {}, "src/shared-é.js", "src/own.js");
@@ -45,7 +45,7 @@ test("row 2: planner.overlap=warn prints the same pair as a warning line and exi
   const p = pair(t, { planner: { overlap: "warn" } }, "src/a.js");
   const run = p.save(2, "src/a.js");
   assert.equal(run.status, 0, p.say(run));
-  assert.match(run.stderr, /#1 declares src\/a\.js; put #2 on its branch: trickster story set 2 --parent 1/);
+  assert.match(run.stderr, /[^\n]*\(#1\) declares src\/a\.js; put [^\n]*\(#2\) on its branch: trickster story set 2 --parent 1/);
   assert.doesNotMatch(run.stderr, /^refused:/m);
 });
 
@@ -53,7 +53,7 @@ test("row 3: overlapGranularity=folder clashes two different files of one folder
   const p = pair(t, { planner: { overlapGranularity: "folder" } }, "src/a.js");
   const run = p.save(2, "src/b.js");
   assert.equal(run.status, 1, p.say(run));
-  assert.match(run.stderr, /refused: #1 declares /);
+  assert.match(run.stderr, /refused: [^\n]*\(#1\) declares /);
 });
 
 test("row 3 (guard, passes today): granularity file (default) does not clash two files of one folder", { timeout: 120000 }, (t) => {
@@ -69,14 +69,14 @@ test("row 3: under folder a root file clashes only with itself (key unknown toda
   p.story(); // story 3 starts on the same root file
   const same = p.save(3, "notes.txt");
   assert.equal(same.status, 1, p.say(same));
-  assert.match(same.stderr, /refused: #1 declares notes\.txt/);
+  assert.match(same.stderr, /refused: [^\n]*\(#1\) declares notes\.txt/);
 });
 
 test("row 13: planner.groupSmall=false refuses without the --parent offer (key unknown today)", { timeout: 120000 }, (t) => {
   const p = pair(t, { planner: { groupSmall: false } }, "src/a.js");
   const run = p.save(2, "src/a.js");
   assert.equal(run.status, 1, p.say(run));
-  assert.match(run.stderr, /refused: #1 declares src\/a\.js/);
+  assert.match(run.stderr, /refused: [^\n]*\(#1\) declares src\/a\.js/);
   assert.doesNotMatch(run.stderr, /--parent/);
 });
 
@@ -103,7 +103,7 @@ test("row 7 (guard, passes today): a path under the other card's Don't touch hea
   assert.equal(run.status, 0, p.say(run));
   assert.doesNotMatch(p.say(run), /refused/);
   p.story();
-  assert.match(p.save(3, "src/own.js").stderr, /refused: #1 declares src\/own\.js/, "its Files still count");
+  assert.match(p.save(3, "src/own.js").stderr, /refused: [^\n]*\(#1\) declares src\/own\.js/, "its Files still count");
 });
 
 test("row 8: a spec Touches line saying the change stays out of a file does not declare it; the other lines do", { timeout: 120000 }, (t) => {
@@ -116,7 +116,7 @@ test("row 8: a spec Touches line saying the change stays out of a file does not 
   p.story();
   const held = p.save(3, "src/b.js");
   assert.equal(held.status, 1, p.say(held));
-  assert.match(held.stderr, /refused: #1 declares src\/b\.js/);
+  assert.match(held.stderr, /refused: [^\n]*\(#1\) declares src\/b\.js/);
 });
 
 test("row 9 (guard, passes today): a Touches line that does not say stays out still declares its file", { timeout: 120000 }, (t) => {
@@ -125,5 +125,5 @@ test("row 9 (guard, passes today): a Touches line that does not say stays out st
   p.story();
   const run = p.save(2, "src/a.js");
   assert.equal(run.status, 1, p.say(run));
-  assert.match(run.stderr, /refused: #1 declares src\/a\.js/);
+  assert.match(run.stderr, /refused: [^\n]*\(#1\) declares src\/a\.js/);
 });

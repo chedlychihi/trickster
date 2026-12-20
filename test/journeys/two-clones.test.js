@@ -54,8 +54,8 @@ const merged = (number, title, branch, mergedAt = new Date().toISOString()) => (
 
 test("1. both clones add a story offline: no collision; clone a's PR title, branch and facts carry a-<n>; the config holds no clone id", (t) => {
   const { a, b } = clones(t);
-  assert.match(a.run("add", "Add the cart page", "--kind", "feature"), /Added #1/);
-  assert.match(b.run("add", "Fix the login"), /Added #1/);
+  assert.match(a.run("add", "Add the cart page", "--kind", "feature"), /Added .* \(#1\)/);
+  assert.match(b.run("add", "Fix the login"), /Added .* \(#1\)/);
   assert.deepEqual(a.run("pr-name", "1").trim().split("\n"), ["feature/a-1-add-the-cart-page", "a-1: Add the cart page"]);
   assert.deepEqual(b.run("pr-name", "1").trim().split("\n"), ["fix/b-1-fix-the-login", "b-1: Fix the login"]);
   a.run("fact", "1", "agent-started", "--force", "test setup: no tool wrote it", "--data", '{"role":"builder","branch":"feature/a-1-add-the-cart-page"}');

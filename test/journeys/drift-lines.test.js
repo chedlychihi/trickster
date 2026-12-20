@@ -147,7 +147,8 @@ test("drift: session start shows each gap once and the night report saves the sa
   const context = JSON.parse(run.stdout).hookSpecificOutput.additionalContext;
   assert.equal(lineOf(driftOf(context), 1).length, 1, "the orchestrate probe and status view share the gap");
   assert.equal(p.run("status").status, 0);
-  assert.deepEqual(driftOf(fs.readFileSync(path.join(p.state, "status.md"), "utf8")), driftOf(p.text()));
+  const stored = fs.readFileSync(path.join(p.state, "status.md"), "utf8"); // stored by number, printed title first
+  assert.deepEqual(driftOf(require("../../scripts/story/short").renamed(stored, [item(1, "Loose story")])), driftOf(p.text()));
 });
 
 test("drift: a story with a gap and another Needs-you row shows both rows", { timeout: 120000 }, (t) => {

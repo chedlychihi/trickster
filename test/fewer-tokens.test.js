@@ -20,6 +20,9 @@ const ALLOW = [
   { sentence: "the main conversation hands out work and reviews; it doesn't build, except a direct-path change (skill orchestrate)",
     files: ["rules/workflow.md", "rules/workflow-block.md"],
     reason: "the block is the part `CLAUDE.md` carries; it must read the same as the rule" },
+  { sentence: "| case | form | example | |---|---|---| | replies, questions, recaps | title alone | login form | | command output, hook messages, or a number that helps | title, then number | login form (#12) | | a pr | title, then pr number | start page (pr 34) | | a command to copy | unchanged | trickster story show 12 |",
+    files: ["rules/chat-messages.md", "rules/workflow-block.md"],
+    reason: "the form table of title first (#1090): the block `CLAUDE.md` carries must read the same as the rule" },
 ];
 const REPORT_EXEMPT = { "explore-cheap.md": "read-only (Read, Grep, Glob; no hand-off file): keeps its file:line list at 30 lines at most" };
 

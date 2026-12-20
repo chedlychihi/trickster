@@ -45,8 +45,8 @@ const section = (text, heading) => {
   assert.ok(found, `no ${heading} in:\n${text}`);
   return found;
 };
-const rows = (part) => part.split("\n").filter((line) => /^#\d+ .*\|/.test(line));
-const rowIds = (part) => rows(part).map((line) => line.split(" ")[0]);
+const rows = (part) => part.split("\n").filter((line) => /\(#\d+\).*\|/.test(line));
+const rowIds = (part) => rows(part).map((line) => /#\d+/.exec(line)[0]);
 
 test("track add stores the track, notes each story once and moves them from In flight into the track's table; track list prints it", { timeout: 120000 }, (t) => {
   const p = project(t, [shipped(1), shipped(2), shipped(3)]);
@@ -59,7 +59,7 @@ test("track add stores the track, notes each story once and moves them from In f
   assert.match(part, /^One cheap truthful gate$/m);
   assert.match(part, /^Story \| State$/m);
   assert.deepEqual(rowIds(part), ["#2", "#1"]);
-  assert.doesNotMatch(section(text, "## In flight"), /#[12] /);
+  assert.doesNotMatch(section(text, "## In flight"), /\(#[12]\)/);
   assert.doesNotMatch(text, /No tracks/);
   const listed = p.ok("track", "list");
   assert.match(listed, /^## Track 1: One Gate$/m);
@@ -195,8 +195,8 @@ test("a main story in a track is one row counting its merged parts, with its fir
   const p = project(t, [main(10), mergedStory(1, 3, { parent: 10 }), shipped(2, { parent: 10 }), story(3, { parent: 10 })], [track("alpha", [10, 3])]);
   const found = rows(section(p.status(), "## Track 1: alpha"));
   assert.equal(found.length, 2);
-  assert.equal(found[0], "#10 (Main 10 ü) parts 1/3 merged | shipped, PR #102 open");
-  assert.match(found[1], /^#3 /);
+  assert.equal(found[0], "Main 10 ü (#10) parts 1/3 merged | shipped, Story 2 é (PR 102) open");
+  assert.match(found[1], /^Story 3 é \(#3\) /);
 });
 
 test("a story merged over 24 hours ago folds into `Merged: <n>`; --since before the merge gives its row back", { timeout: 120000 }, (t) => {
@@ -214,8 +214,8 @@ test("a track shows 8 rows, in-flight ones kept, and a Later line; a seventh tra
   const text = p.status();
   const part = section(text, "## Track 1: alpha");
   assert.equal(rows(part).length, 8);
-  assert.ok(rows(part).some((line) => line.startsWith("#60 ")), "the in-flight story is folded away");
-  assert.match(part, /^Later: (#\d+ \([^)]*\), ){3}#\d+ \([^)]*\) \+48$/m);
+  assert.ok(rows(part).some((line) => line.startsWith("Story 60 é (#60)")), "the in-flight story is folded away");
+  assert.match(part, /^Later: ([^,]+ \(#\d+\), ){3}[^,]+ \(#\d+\) \+48$/m);
   assert.match(text, /^Track 7: seventh, 2 open$/m);
   assert.doesNotMatch(text, /^## Track 7/m);
   const { tracks } = JSON.parse(p.ok("status", "--json"));
@@ -228,7 +228,7 @@ test("notes print last in Needs you, cleaned and naming their story; need done t
   p.ok("status", "need", "add", `Pick a|b${String.fromCharCode(0x202e)} way`);
   p.ok("status", "need", "add", "Merge by hand", "--story", "2");
   const needs = () => section(p.status(), "## Needs you").split("\n").filter((line) => line.startsWith("- "));
-  assert.match(needs().join("\n"), /^- .*Answer the question\n- .*Pick a\/b way\n- .*#2 \(Story 2 é\).*Merge by hand$/);
+  assert.match(needs().join("\n"), /^- .*Answer the question\n- .*Pick a\/b way\n- .*Story 2 é \(#2\).*Merge by hand$/);
   p.ok("status", "need", "done", String(p.plan().needs[0].n));
   assert.equal(needs().length, 2);
   assert.doesNotMatch(needs().join("\n"), /Pick/);

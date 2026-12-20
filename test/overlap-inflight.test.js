@@ -19,7 +19,7 @@ test("row 4: a story whose PR is open blocks a start on its file", T, (t) => {
   p.story();
   const run = p.save(2, "src/a.js");
   assert.equal(run.status, 1, p.say(run));
-  assert.match(run.stderr, /refused: #1 declares src\/a\.js/);
+  assert.match(run.stderr, /refused: [^\n]*\(#1\) declares src\/a\.js/);
 });
 
 for (const state of ["CLOSED", "MERGED"]) {
@@ -42,7 +42,7 @@ test("row 4: a group whose part 1 merged leaves part 1 out, the later part still
   assert.equal(free.status, 0, p.say(free));
   const blocked = p.save(4, "src/two.js");
   assert.equal(blocked.status, 1, p.say(blocked));
-  assert.match(blocked.stderr, /refused: #2 declares src\/two\.js/);
+  assert.match(blocked.stderr, /refused: [^\n]*\(#2\) declares src\/two\.js/);
 });
 
 test("row 5: a glob another story declares (scripts/**) clashes with a file under it", T, (t) => {
@@ -51,7 +51,7 @@ test("row 5: a glob another story declares (scripts/**) clashes with a file unde
   p.story();
   const run = p.save(2, "scripts/a.js");
   assert.equal(run.status, 1, p.say(run));
-  assert.match(run.stderr, /refused: #1 declares /);
+  assert.match(run.stderr, /refused: [^\n]*\(#1\) declares /);
 });
 
 test("row 5: a pattern with no literal first folder (**/*.md) is refused as too wide, even alone", T, (t) => {
@@ -59,7 +59,7 @@ test("row 5: a pattern with no literal first folder (**/*.md) is refused as too 
   p.story();
   const run = p.save(1, "**/*.md"); // the spec names **/*.js; that one makes a risky card today (a different refusal), **/*.md is the same shape
   assert.equal(run.status, 1, p.say(run));
-  assert.ok(run.stderr.includes('refused: "**/*.md" in #1 is too wide; name folders or files'), run.stderr);
+  assert.match(run.stderr, /refused: "\*\*\/\*\.md" in .*\(#1\) is too wide; name folders or files/);
 });
 
 test("row 6: a card with no Touches and no Files is refused with the Contract 1 message", T, (t) => {
@@ -69,7 +69,7 @@ test("row 6: a card with no Touches and no Files is refused with the Contract 1 
   fs.writeFileSync(file, NO_FILES);
   const run = p.run("story", ["card", "save", "1", file]);
   assert.equal(run.status, 1, p.say(run));
-  assert.match(run.stderr, /refused: #1 declares no Touches; add a "Touches: <files>" line to its spec or card Files, then run again/);
+  assert.match(run.stderr, /refused: [^\n]*\(#1\) declares no Touches; add a "Touches: <files>" line to its spec or card Files, then run again/);
 });
 
 test("row 6: requireTouches=false starts it (key unknown today)", T, (t) => {
@@ -87,7 +87,7 @@ test("row 6: once its branch has commits, a second story on one of its changed f
   p.story();
   const run = p.save(2, "src/changed-é.js");
   assert.equal(run.status, 1, p.say(run));
-  assert.match(run.stderr, /refused: #1 declares src\/changed-é.js/);
+  assert.match(run.stderr, /refused: [^\n]*\(#1\) declares src\/changed-é.js/);
 });
 
 test("row 8: two starts at once on one file under the lock: exactly one starts", T, async (t) => {
@@ -109,7 +109,7 @@ test("row 14: plan --path prints 'N open stories declare no Touches: #a, #b' on 
   for (let again = 0; again < 2; again += 1) {
     const run = p.run("story", ["plan", "--path"]);
     assert.equal(run.status, 0, p.say(run));
-    assert.match(run.stdout, /2 open stories declare no Touches: #1, #2/);
+    assert.match(run.stdout, /2 open stories declare no Touches: .*\(#1\), .*\(#2\)/);
   }
 });
 

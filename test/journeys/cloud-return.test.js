@@ -82,7 +82,7 @@ test("3. the watcher records cloud-done once, on the Status push only, prints it
   const sha = p.cloudPush(branch, ["docs/specs/thing é.md", "README.md"], "Status: built");
   const second = ok(p.run("watch", "--once"));
   assert.deepEqual(p.cloudDone().map((fact) => [fact.data.branch, fact.data.sha, fact.by]), [[branch, sha, "watcher"]]);
-  assert.match(second, new RegExp(`cloud build #1 done: branch ${branch.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")} at ${sha.slice(0, 7)}`));
+  assert.match(second, new RegExp(`cloud build [^\\n]*\\(#1\\) done: branch ${branch.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")} at ${sha.slice(0, 7)}`));
   assert.deepEqual(p.agents().filter((one) => one.cloud), [], "the cloud entry is taken off");
   assert.match(JSON.stringify(p.item(1)), /Cloud build done/);
 

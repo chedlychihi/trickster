@@ -61,7 +61,7 @@ test("story check lists a forced fact made by an agent as a break of invariant 6
   fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: "1", kind: "approved", by: "builder", via: "forced", agent: "builder", data: { reason: "I forced it" } })}\n`);
   const done = p.run("check");
   assert.equal(done.status, 1, done.stdout + done.stderr);
-  assert.match(done.stdout, /\[6\] #1 .*builder/);
+  assert.match(done.stdout, /\[6\] [^\n]*\(#1\).*builder/);
 });
 
 test("the text guard still refuses an echo that runs a command in parentheses, a lone CR, story set --force and escape characters", { timeout: 120000 }, (t) => {

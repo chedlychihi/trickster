@@ -5,6 +5,9 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
+Title first (#1090): story command output and refusals name stories as `title (#id)` and PRs as `title (PR n)`;
+chat rules use titles first, and the titles hook recognises a title immediately before its number. Stored and parsed text stays unchanged.
+
 Isolation is part of the security review (#1089 part B, #1092): the isolation-reviewer is removed and the risky route needs
 the card- and security-reviewer. An old open isolation CHANGES blocks until a security APPROVED at the PR head; `update`
 drops `isolation` from `codexReviews`. After the plugin update run `trickster update` in each clone. Spec:

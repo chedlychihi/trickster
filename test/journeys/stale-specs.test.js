@@ -41,7 +41,7 @@ test("stale-held: a merge that changes a named file holds every door with its st
   assert.match(door.text, /#1: the spec is stale/);
   const brief = p.cli(["card", "brief", "1"]);
   assert.notEqual(brief.status, 0);
-  assert.match(brief.stderr, /#1: the spec is stale/);
+  assert.match(brief.stderr, /[^\n]*\(#1\): the spec is stale/);
   const changes = ready(p, ["--changes"]);
   assert.equal(changes.status, 0, changes.text);
   assert.match(changes.stdout, /#7\b/);
@@ -104,7 +104,7 @@ test("stale-unknown: a pin that is no commit here, fetched or not, holds the sta
   p.spec = p.again({ text });
   const done = ready(p);
   assert.equal(done.status, 1, done.text);
-  assert.match(done.text, /#1: the spec is stale/);
+  assert.match(done.text, /[^\n]*\(#1\): the spec is stale/);
   assert.match(done.text, /whole spec/i);
   assert.equal(writer(p).blocked, true);
 });
@@ -114,5 +114,5 @@ test("stale-away: story plan --path lists the agreed stories without tests that 
   assert.equal(ready(p, ["--agreed"]).status, 0);
   assert.doesNotMatch(p.cli(["plan", "--path"]).stdout, /Stale:/, "fresh: no line");
   land(p, { id: 7, pr: 50, files: { "src/cart.js": "cart changed 50" } });
-  assert.match(p.cli(["plan", "--path"]).stdout, /^Stale: #1 \(/m);
+  assert.match(p.cli(["plan", "--path"]).stdout, /^Stale: .*\(#1\)/m);
 });

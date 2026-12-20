@@ -127,7 +127,7 @@ test("take: two stories that take the same note at once leave it taken by exactl
   assert.deepEqual([a.status, b.status].sort(), [0, 1], `one wins: ${a.err}${b.err}`);
   const winner = a.status === 0 ? 20 : 21;
   assert.equal(notesOf(p, 50)[0].closed, `taken by #${winner}`);
-  assert.match(a.status === 0 ? b.err : a.err, new RegExp(`taken by #${winner}`), "the loser is told who took it");
+  assert.match(a.status === 0 ? b.err : a.err, new RegExp(`taken by .*\\(#${winner}\\)`), "the loser is told who took it");
 });
 
 test("the last open note taken closes the punch list: it is Done", { timeout: 120000 }, (t) => {

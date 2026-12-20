@@ -64,7 +64,7 @@ function pile(t, items, { tracks = [track("alpha")], files = ["src/cart.js", "sr
 }
 
 /** The numbered list of a printed text: [{ n, id, text }] */
-const listed = (text) => [...String(text).matchAll(/^\s*(\d+)\.\s+#(\d+)\b(.*)$/gm)].map((one) => ({ n: Number(one[1]), id: Number(one[2]), text: one[3] }));
+const listed = (text) => [...String(text).matchAll(/^\s*(\d+)\.\s+.*?\(#(\d+)\)(.*)$/gm)].map((one) => ({ n: Number(one[1]), id: Number(one[2]), text: one[3] }));
 const ids = (text) => listed(text).map((one) => one.id);
 
 module.exports = { pile, track, fresh, due, open, main, listed, ids, ago, DAY, PAST };

@@ -27,7 +27,7 @@ function project(t, items, tracks = []) {
 }
 /** the part under "## Next steps" and the story numbers of its table */
 const tableOf = (text) => text.split(/^(?=## )/m).find((part) => part.startsWith("## Next steps")) || "";
-const rows = (text) => tableOf(text).split("\n").filter((line) => /^#\d+ .*\|/.test(line)).map((line) => Number(/\d+/.exec(line)[0]));
+const rows = (text) => tableOf(text).split("\n").filter((line) => /\(#\d+\).*\|/.test(line)).map((line) => Number(/#(\d+)/.exec(line)[1]));
 
 test("with no batch the active tracks fill the steps in track then story order, a main story once", { timeout: 180000 }, (t) => {
   const items = [story(1), story(2), main(3), story(4, { parent: 3 }), story(5, { parent: 3 }), story(6, { hold: { reason: "later", at: ago(1) } }), story(7, { inbox: true }), merged(8, 2), story(9)];
@@ -73,7 +73,7 @@ test("blockers come first, then the typed steps in their order, then the tracks,
   assert.deepEqual(steps.slice(5).map((step) => step.story), [1]);
   const text = p.text();
   const above = text.slice(0, text.indexOf("## Next steps"));
-  for (const id of [4, 5]) assert.match(above, new RegExp(`^#${id} \\(Story ${id} é\\) blocks shipping: first$`, "m"));
+  for (const id of [4, 5]) assert.match(above, new RegExp(`^Story ${id} é \\(#${id}\\) blocks shipping: first$`, "m"));
 });
 
 test("typed steps need no batch and survive a batch change and batch done", { timeout: 180000 }, (t) => {
@@ -118,7 +118,7 @@ test("a first not-started step that is not the planner's gives one suggestion li
   p.ok("status", "step", "add", "Two first", "--story", "2");
   const before = [fs.readFileSync(p.planFile, "utf8"), fs.readFileSync(p.listFile, "utf8")];
   const text = p.text();
-  assert.deepEqual(text.match(/^Suggested first:.*$/gm), ["Suggested first: #1 (Story 1 é). Order kept."]);
+  assert.deepEqual(text.match(/^Suggested first:.*$/gm), ["Suggested first: Story 1 é (#1). Order kept."]);
   assert.equal(p.goal().steps[0].story, 2);
   assert.deepEqual([fs.readFileSync(p.planFile, "utf8"), fs.readFileSync(p.listFile, "utf8")], before);
 });

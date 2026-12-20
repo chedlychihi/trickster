@@ -23,8 +23,8 @@ test("row 10: a clean and a conflicting branch: new head and a line for the firs
   const sha = p.land({ "A/c.txt": "theirs\n" });
   const run = p.catchUp(sha);
   assert.equal(run.status, 0, p.say(run));
-  assert.match(run.stdout, new RegExp(`#${one} updated ${before[0].slice(0, 9)}\\.\\.[0-9a-f]{9}`));
-  assert.match(run.stdout, /#2 conflict: A\/c\.txt/);
+  assert.match(run.stdout, new RegExp(`[^\\n]*\\(#${one}\\) updated ${before[0].slice(0, 9)}\\.\\.[0-9a-f]{9}`));
+  assert.match(run.stdout, /[^\n]*\(#2\) conflict: A\/c\.txt/);
   assert.match(run.stdout, /base moved: 1 branch(es)? updated, 1 conflict/);
   assert.equal(isIn(p.trees[one], sha), true, "the clean branch holds the merged commit");
   assert.equal(p.head(two), before[1], "the conflicting branch keeps its head");
@@ -52,8 +52,8 @@ test("row 10: a merge in progress and a closed PR are skipped with their lines, 
   gitIn(p.trees[busy], "merge", "--no-commit", "--no-ff", "side");
   const before = [p.head(busy), p.head(closed)];
   const run = p.catchUp(p.land({ "A/c.txt": "theirs\n" }));
-  assert.match(run.stdout, /#1 skipped: merge in progress/);
-  assert.match(run.stdout, /#2 skipped: PR closed/);
+  assert.match(run.stdout, /[^\n]*\(#1\) skipped: merge in progress/);
+  assert.match(run.stdout, /[^\n]*\(#2\) skipped: PR closed/);
   assert.deepEqual([p.head(busy), p.head(closed)], before);
 });
 
@@ -77,7 +77,7 @@ test("row 10 and 16: a branch with no worktree prints '#<id> skipped: no worktre
   const fine = p.story(clean(2));
   const sha = p.land({ "A/c.txt": "theirs\n" });
   const run = p.catchUp(sha);
-  assert.match(run.stdout, /#1 skipped: no worktree/);
+  assert.match(run.stdout, /[^\n]*\(#1\) skipped: no worktree/);
   assert.equal(isIn(p.trees[fine], sha), true);
 });
 
@@ -87,7 +87,7 @@ test("row 15: a Part story's PR targets its parent's story branch: catch-up read
   const sha = p.land({ "A/c.txt": "from the parent branch\n" }, "story/a-9-parent");
   const run = p.catchUp(sha);
   assert.equal(run.status, 0, p.say(run));
-  assert.match(run.stdout, /#1 updated /);
+  assert.match(run.stdout, /[^\n]*\(#1\) updated /);
   assert.equal(isIn(p.trees[part], sha), true, "merged from origin/story/a-9-parent, not origin/main");
   const listed = p.calls().filter((args) => args[0] === "pr" && args[1] === "list");
   assert.ok(listed.some((args) => /baseRefName/.test(args.join(" ")) && /state/.test(args.join(" "))), "the base and the state come from one pr list");

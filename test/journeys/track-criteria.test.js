@@ -44,7 +44,7 @@ test("track-accept: an accept with aim, gain and track saves the fields, puts th
   const p = accepting(t);
   const done = p.run(...ACCEPT, "--aim", "ship", "--gain", "medium", "--track", "one-gate");
   assert.equal(done.status, 0, said(done));
-  assert.match(done.stdout, /#3 added to track One Gate/);
+  assert.match(done.stdout, /[^\n]*\(#3\) added to track One Gate/);
   assert.equal(done.stdout.split("\n").filter((line) => /added to track/.test(line)).length, 1);
   assert.deepEqual([p.item(3).aim, p.item(3).gain], ["ship", "medium"]);
   assert.deepEqual(p.plan().tracks[0].stories, [3]);
@@ -55,7 +55,7 @@ test("track-accept: the plan shows the accepted story with its because", { timeo
   p.ok(...ACCEPT, "--aim", "ship", "--gain", "medium", "--track", "one-gate");
   const text = p.ok("plan", "--path");
   assert.match(text, /^Path \(by track\)$/m);
-  assert.match(text, /^\s+\d+\. #3 .*because ship, medium gain for \d+ min$/m);
+  assert.match(text, /^\s+\d+\. [^\n]*\(#3\) .*because ship, medium gain for \d+ min$/m);
 });
 
 test("track-accept: an unknown aim or gain is refused naming the values, nothing saved", { timeout: 120000 }, (t) => {
@@ -95,7 +95,7 @@ test("track-accept: the sweep's apply file takes aim, gain and track with an acc
   fs.writeFileSync(file, JSON.stringify({ sweepAt: new Date().toISOString(), goal: "g", items: [{ kind: "triage", id: 3, exit: "accept", main: 2, aim: "early", gain: "large", track: "one-gate", updatedAt: p.item(3).updatedAt }] }));
   const done = p.run("sweep", "apply", file);
   assert.equal(done.status, 0, said(done));
-  assert.match(said(done), /#3 added to track One Gate/);
+  assert.match(said(done), /[^\n]*\(#3\) added to track One Gate/);
   assert.deepEqual([p.item(3).aim, p.item(3).gain], ["early", "large"]);
   assert.deepEqual(p.plan().tracks[0].stories, [3]);
 });
@@ -132,7 +132,7 @@ test("track-batch-done: `track loose` lists the open accepted stories in no trac
     [track("one-gate", [7], { name: "One Gate" })]);
   const before = p.bytes();
   const text = p.ok("track", "loose");
-  const line = (id) => text.split("\n").find((one) => new RegExp(`^\\s*#${id}\\b`).test(one)) || "";
+  const line = (id) => text.split("\n").find((one) => new RegExp(`^\\s*.*\\(#${id}\\)`).test(one)) || "";
   assert.match(line(3), /ship/);
   assert.match(line(3), /large/);
   assert.match(line(3), /\bS\b/);
@@ -184,7 +184,7 @@ test("track-unreadable: a plan.json that does not parse: the plan prints in scor
   p.seed([story(1, { gain: "small" }), story(2, { gain: "large" })]);
   fs.writeFileSync(p.planFile, "{ not json é");
   const text = p.ok("plan", "--path");
-  const order = [...text.matchAll(/^\s+\d+\. #(\d+) /gm)].map((found) => Number(found[1]));
+  const order = [...text.matchAll(/^\s+\d+\. .*?\(#(\d+)\)/gm)].map((found) => Number(found[1]));
   assert.deepEqual(order.slice(0, 2), [2, 1], "score order");
   assert.match(text, /plan\.json[^\n]*track order|track order[^\n]*plan\.json/i);
   assert.equal(p.bytes(), "{ not json é");
@@ -235,7 +235,7 @@ test("prepared: plan --path prints `Prepared: <n> of <m> min` and the first 3 st
   const at = lines.findIndex((line) => /^Prepared: \d+ of 180 min/.test(line));
   assert.ok(at >= 0, `no Prepared line in:\n${text}`);
   const block = [lines[at], ...lines.slice(at + 1).filter((line, i, rest) => rest.slice(0, i + 1).every((one) => /^\s/.test(one)))].join("\n");
-  const pathIds = [...text.matchAll(/^\s+\d+\. #(\d+) /gm)].map((found) => found[1]);
+  const pathIds = [...text.matchAll(/^\s+\d+\. .*?\(#(\d+)\)/gm)].map((found) => found[1]);
   const named = [...block.matchAll(/#(\d+)/g)].map((found) => found[1]);
   assert.deepEqual(named, pathIds.slice(0, 3));
 });
