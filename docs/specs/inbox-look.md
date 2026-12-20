@@ -104,14 +104,14 @@ Leaving and off:
 Build items. A: `ideaKind` and `ageOf` in `inbox/data.js`; four kind drawings (bulb, star, checked box, circular arrow) in
 `shared/Icon.jsx` `OWN`; the row in `inbox/List.jsx`; its CSS in `inbox.css` (tile, clamp, chips). B: the panel's section header with
 the tab title and big count; tab count chips; the "Show more" foot. C: the head line, heading, Old chips and body rule (value 8) in
-`Detail.jsx`; section headers with their icons (inbox, target circle, link, flag in `OWN`); `primary` To do, `kbd` hints and `Button`'s
+`Detail.jsx`; section headers use `shared/Head.jsx` (do not edit it), laid out by `inbox.css`, the big amber count in `action` with `boxed="amber"`; new icons only `inbox`, `link`, `flag`; `primary` To do, `kbd` hints and `Button`'s
 `pressed`; the Looks like rows and the `idea-same-card` row in `shared/controls.json`. D: `new-dashboard.md` value 7 note;
 `docs/rules/dashboard-look.md` (the kind tile, the age chip and the section header, where they now live in code); the CHANGELOG line.
 
 ## Touches
 **Files:** `dashboard-src/inbox/List.jsx`, `Detail.jsx`, `data.js`, `inbox.css`; `dashboard-src/shared/Icon.jsx`, `Button.jsx`
 (`pressed`), `controls.json`; `docs/rules/dashboard-look.md` (components list); the built `scripts/dashboard/assets/app.js` (`npm run build` in `dashboard-src/`, never edited by hand).
-Reuse: `Label`, `Icon`/`Glyph`, `Button`, `titleOf`/`cutTitle`, `sourceName`, `dayOf`; the step row and section header of
+Reuse: `shared/Head.jsx`, `Label`, `Icon`/`Glyph`, `Button`, `titleOf`/`cutTitle`, `sourceName`, `dayOf`; the step row and section header of
 `dashboard-look.md`. **Old tests:** `test/journeys/new-inbox.test.js` (hooks `[data-idea]`, `[data-similar]`, `[data-why-similar]`,
 `[data-tab-count]`, `[data-inbox-filter="mine"]` kept), `test/journeys/new-inbox-edges.test.js`, `test/unit/dashboard-build-rules.test.js`
 (controls.json rows). **Lanes:** dashboard; normal route.
