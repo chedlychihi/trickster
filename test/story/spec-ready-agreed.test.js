@@ -43,7 +43,7 @@ test("ready-on-board: --agreed with a step missing writes nothing: no file chang
   const before = p.git("-C", p.wt, "rev-parse", "HEAD").trim();
   const done = p.agreed(1, "--agreed");
   assert.notEqual(done.status, 0, done.stdout);
-  assert.match(`${done.stdout}${done.stderr}`, /#1: the spec is not ready: no critique/);
+  assert.match(`${done.stdout}${done.stderr}`, /[^\n]*\(#1\): the spec is not ready: no critique/);
   assert.equal(p.git("-C", p.wt, "rev-parse", "HEAD").trim(), before, "no commit");
   assert.equal(kinds(p, "spec-agreed").length, 0, "no fact");
   assert.doesNotMatch(fs.readFileSync(p.spec(1, p.wt), "utf8"), /^Owner:/m);
@@ -105,15 +105,15 @@ test("ready-on-board: --agreed refuses with nothing written for no branch, no wo
   p.until(1, "feature/x");
   const none = p.agreed(3, "--agreed");
   assert.notEqual(none.status, 0, "no branch");
-  assert.match(`${none.stdout}${none.stderr}`, /#3: .*branch/i);
+  assert.match(`${none.stdout}${none.stderr}`, /[^\n]*\(#3\): .*branch/i);
   p.git("worktree", "remove", "--force", p.other);
   const gone = p.agreed(2, "--agreed");
   assert.notEqual(gone.status, 0, "no worktree holds feature/y");
-  assert.match(`${gone.stdout}${gone.stderr}`, /#2: .*worktree/i);
+  assert.match(`${gone.stdout}${gone.stderr}`, /[^\n]*\(#2\): .*worktree/i);
   fs.appendFileSync(p.spec(1, p.wt), "\nA stray edit.\n");
   const dirty = p.agreed(1, "--agreed");
   assert.notEqual(dirty.status, 0, "other uncommitted changes in that file");
-  assert.match(`${dirty.stdout}${dirty.stderr}`, /#1: .*(uncommitted|changes)/i);
+  assert.match(`${dirty.stdout}${dirty.stderr}`, /[^\n]*\(#1\): .*(uncommitted|changes)/i);
   fs.writeFileSync(p.spec(1, p.wt), fs.readFileSync(p.spec(1, p.wt), "utf8").replace("\nA stray edit.\n", ""));
   const agent = p.cli(["spec-ready", "1", "--agreed"], { TRICKSTER_AGENT: "builder" });
   assert.notEqual(agent.status, 0, "a subagent");

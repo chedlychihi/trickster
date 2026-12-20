@@ -106,4 +106,6 @@ Journey title-first (`test/journeys/title-first.test.js`, dashboard lane): statu
 Owner: agreed 19-12, values 4dbdf63c, main f6172be2
 
 ## Status
-Critic taken; owner chose one rename at the output (19-12). Tests first written, failing. Next: build.
+Built: one display rename at the story CLI boundary; JSON, cards, PR names, stored text and parsed hook lines stay unchanged.
+The titles hook recognises the matching title immediately before its number. Other system messages carry setup notices only;
+their relay stays unchanged. The journey was already registered in the dashboard lane by the tests-first commit.

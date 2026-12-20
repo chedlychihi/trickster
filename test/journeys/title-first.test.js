@@ -4,6 +4,7 @@
 // The stories have no `short` title, so the title to print is not in question.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT } = require("../helpers/project");
@@ -74,4 +75,27 @@ test("with chatTitles off there is no titles line and status still shows the for
   const p = sample(t, { work: { profiles: { normal: { chatTitles: "off" } } } });
   assert.deepEqual(reply(p, "see (#2)"), {});
   assert.match(story(p, "status", "--no-file").stdout, /A new start page \(#2\)/);
+});
+
+test("add, list and show print a title once and renaming never reaches stored bytes", T, (t) => {
+  const p = sample(t);
+  const added = story(p, "add", "A third story", "--kind", "chore", "--track", "general");
+  assert.equal(added.status, 0, added.stderr);
+  assert.equal(added.stdout.trim().split("\n")[0], "Added A third story (#3)");
+  assert.match(added.stdout, /A third story \(#3\) filed in track General/);
+  for (const args of [["list"], ["show", "3"], ["log", "3"]]) {
+    const done = story(p, ...args);
+    assert.equal(done.status, 0, done.stderr);
+    const row = done.stdout.split("\n").find((line) => line.includes("(#3)"));
+    assert.ok(row, done.stdout);
+    assert.equal(row.split("A third story").length - 1, 1, row);
+  }
+  story(p, "set", "1", "--details", "see #2; run `story show #2`");
+  const before = fs.readFileSync(p.store.file);
+  const json = story(p, "status", "--json", "--no-file", "--since", "2026-01-01").stdout;
+  assert.match(story(p, "show", "1").stdout, /see A new start page \(#2\); run `story show #2`/);
+  assert.match(story(p, "status").stdout, /People can sign in \(#1\)/);
+  assert.deepEqual(fs.readFileSync(p.store.file), before);
+  assert.equal(story(p, "status", "--json", "--no-file", "--since", "2026-01-01").stdout.replace(/"at": "[^"]*"/, '"at": "time"'), json.replace(/"at": "[^"]*"/, '"at": "time"'));
+  assert.doesNotMatch(fs.readFileSync(path.join(p.store.dir, "status.md"), "utf8"), /People can sign in \(#1\)/);
 });

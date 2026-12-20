@@ -106,7 +106,7 @@ test("tests first: a card or a brief for a feature story is refused without its 
   assert.equal(story(main, ["card", "show", "1"]).status, 1, "no card was saved");
   const brief = story(main, ["card", "brief", "1"]);
   assert.equal(brief.status, 1);
-  assert.match(brief.stderr, /#1 has no tests-written fact/);
+  assert.match(brief.stderr, /[^\n]*\(#1\) has no tests-written fact/);
   assert.equal(testsWritten(main, 1).status, 0);
   commitSpec({ dir, main }, 1, { branch: "feature/x" }); // the fact names feature/x: the card's spec is read there (#675)
   assert.equal(story(main, ["card", "save", "1", card]).status, 0);

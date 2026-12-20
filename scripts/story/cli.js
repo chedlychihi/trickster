@@ -2,25 +2,13 @@
 // worktree). One line per change; a refusal on stderr with exit 1.
 //   list                                  the groups (Needs you, Agents working, Next, Waiting merge, On hold), Done, the other clone's
 //   add "<title>" [fields] [--track <id|name>] [--step "<text>"]… [--by you]      fields: --details --kind --stage --needs --agent --pr --branch
-//   set <id> [fields] [--force "<reason>"]                     --parent [--force-split] [--why "<reason>"] --after <id|PR #n>…
-//                                                              --tag --size S|M|L --aim ship|build|early|cheap --gain small|medium|large --about --next-up --release --title --seen
-//   show <id> [--full] | log <id> | done <id> | hold <id> "<why>" | resume <id> | restore [<copy>] (cli-moves.js)
-//   list --all (old Done too) | delete <id> | move <id> [--before <id>]
-//   step add <id> task|question "<text>" [--serves <n>] | answer <id>.<n> "<text>" | step-done <id> <n> | step-undo <id> <n>
-//   tick <id> <n> [--by <who>] | untick <id> <n> | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
-//   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… [--label "<text>" [--replace]] | merge <from> <into>
-//   refact <id>   the main conversation records the story's refused fact lines that pass now (refact.js)
-//   fact <id> <kind> [--by <actor>] [--data '<json>'] [--force "<reason>"]   an extension's fact kind, then the stories reconciled;
-//                                         a core kind comes from its tool or hook: by hand only --force from the main conversation
-//   watch [--once] | clone [<letter>] | pr-name <id> | release-import <gaps.json>
-//   estimate, plan, of, decision, decisions, round, handoff, retro: the project's memory (cli-more.js)
+//   set, show, log, done, hold, resume, restore, delete, move, step, tick, note, picture, merge: the story and its steps
+//   fact, refact, watch, clone, pr-name, release-import: facts and links; cli-more.js: the project's memory
 //   catch-up --merged <sha>               after a merge: each open story branch merges the new base, never pushed (ship/base-sync.js)
 //   card, batch, orchestrate: the job card and its tests-first gate, the batch, the orchestrator's check (cli-cards.js)
 //   check [--new] [--json]                the list's 8 invariants, each break with its fix (check-invariants.js)
 //   sweep [--json] | sweep apply <file.json>: the board sweep and its accepted proposals (sweep.js, sweep-apply.js)
-//   learn [--transcript <path>] | learn --apply <labels.json> (learn.js) | lessons [--since <date>] (lessons.js): prompts as a pack; repeated refusals
-//   status [--json] [--no-file] [--since <ISO>]  the plan as one view, local data only; written to <state>/status.md (cli-status.js)
-//   track add|set|order|move|remove|retire|list, status need add|done: the view's tracks and notes (tracks.js); status step …: goal-steps.js
+//   learn, lessons: prompts and repeated refusals; status, track: the local plan view and its notes (cli-status.js)
 // The stage is derived (stageOf: flags, resolution, PR, branch), never typed: `story hold` and `story resume` set the flag.
 // Tests: test/phase3-stories.test.js, test/journeys/two-clones.test.js.
 const fs = require("node:fs");
@@ -75,7 +63,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     if (error.name === "ConfigError" || /not in a git checkout|has not imported/.test(error.message)) { err(`trickster story: ${error.message}`); return 1; }
     throw error;
   }
-  require("../lib/state-read").readState(store.file, null); // refuse before commands can write pictures, facts or clone metadata
+  const before = require("../lib/state-read").readState(store.file, null); // refuse before any write
+  return require("./short").printed(({ out, err }) => {
   const now = store.now;
   // who called: TRICKSTER_AGENT, else the agent of the logged call that holds this command (call-log.js)
   const caller = () => env.TRICKSTER_AGENT || require("./call-log").callerAgent(store.dir, startedAt, args);
@@ -254,6 +243,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     }
     default: return fail(`trickster story: unknown command ${command} (list, add, set, show, done, fact, watch, …: see scripts/story/cli.js)`);
   }
+  }, { store, before, command, args: rest, out, err });
 }
 
 module.exports = { main: (args, options = {}) => require("./state-refusal").withStateErrors(() => main(args, options),

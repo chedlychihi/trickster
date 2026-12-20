@@ -33,7 +33,8 @@ function setup(t, config = {}, cardOptions = {}) {
 const saved = (done) => { assert.equal(done.status, 0, done.stdout + done.stderr); return done; };
 const refusedAs = (p, id, done, line) => {
   assert.equal(done.status, 1, done.stdout);
-  assert.ok(done.stderr.includes(line), done.stderr);
+  const expected = line.replace(`#${id}`, `${p.item(id).title} (#${id})`);
+  assert.ok(done.stderr.includes(expected), done.stderr);
   assert.equal(p.cardJson(id), false, "a refused card writes no file");
   assert.ok(!p.item(id).route, "a refused card writes no route");
 };
@@ -89,7 +90,7 @@ test("card save: a spec of another story whose heading says builds on #<id> does
   commitSpec(p, id, { file: "other.md", text: specText(other, { mark: "spec v3", section: sectionOf(), heading: `Other: a change (story #${other}, builds on #${id})` }) });
   const done = p.save(id);
   assert.equal(done.status, 1, done.stdout);
-  assert.match(done.stderr, new RegExp(`card refused: #${id}: no spec found`));
+  assert.match(done.stderr, new RegExp(`card refused: [^\\n]*\\(#${id}\\): no spec found`));
 });
 
 test("card save: a spec of another story that builds on this one is not read when this story's own spec is valid", T, (t) => {
@@ -119,7 +120,7 @@ test("card save: a Fix and a Chore card save with no spec at all", T, (t) => {
 test("card save: a tiny-route card of a feature story saves with a spec lacking the section", T, (t) => {
   const p = setup(t, {}, { files: ["docs/guide.md"] });
   const id = p.story("Guide é", { specs: [{ options: { mark: "spec v4" } }] });
-  assert.match(saved(p.save(id)).stdout, new RegExp(`#${id} route tiny`));
+  assert.match(saved(p.save(id)).stdout, new RegExp(`[^\\n]*\\(#${id}\\) route tiny`));
 });
 
 test("card save: designProbe.kinds false turns the refusal off, even for a risky card", T, (t) => {

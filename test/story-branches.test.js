@@ -111,7 +111,7 @@ test("switch: refused once a part has merged, naming the PR; the setting stays a
   p.merged(5);
   const done = p.run("set", "1", "--story-branch", "off");
   assert.equal(done.status, 1, done.stdout);
-  assert.ok(done.stderr.includes("#1's first part merged (PR #5); the story branch setting is fixed now"), done.stderr);
+  assert.ok(done.stderr.includes("Redesign cart (#1)'s first part merged (PR #5); the story branch setting is fixed now"), done.stderr);
   assert.equal(p.item(1).storyBranch, "on");
 });
 

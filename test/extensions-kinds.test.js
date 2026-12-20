@@ -55,7 +55,7 @@ test("config: a stage's endsWith is a core fact kind or a fact extension", () =>
 
 test("story add/set: an extension kind is accepted and kept; an unknown kind is refused as before", (t) => {
   const p = setup(t);
-  assert.match(p.ok("add", "Draw the shop page", "--kind", "screens"), /Added #1/);
+  assert.match(p.ok("add", "Draw the shop page", "--kind", "screens"), /Added Draw the shop page \(#1\)/);
   assert.match(p.ok("show", "1"), /Screens/);
   p.ok("add", "Another page");
   p.ok("set", "2", "--kind", "screens");

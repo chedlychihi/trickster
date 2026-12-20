@@ -62,5 +62,5 @@ test("journey update: format 5 turns prGate.lightPath false into nothing tiny: a
     .map((name) => `## ${name}\n- ${name === "Files" ? "`docs/guide.md`" : "the text"}\n`).join("\n"));
   const saved = run(ROOT, p.wt, ["story", "card", "save", "2", card]);
   assert.equal(saved.status, 0, saved.stderr);
-  assert.match(saved.stdout, /#2 route normal\b/);
+  assert.match(saved.stdout, /[^\n]*\(#2\) route normal\b/);
 });

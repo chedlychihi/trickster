@@ -85,7 +85,7 @@ test("batch add refuses a missing --why, a Done or unknown story and no open bat
   const p = world(t);
   p.ok("done", "3");
   assert.match(p.run("batch", "add", "2").stderr, /--why/);
-  assert.match(p.run("batch", "add", "3", "--why", "x").stderr, /No open story #3/);
+  assert.match(p.run("batch", "add", "3", "--why", "x").stderr, /No open .*\(#3\)/);
   assert.match(p.run("batch", "add", "99", "--why", "x").stderr, /No open story #99/);
   assert.deepEqual(batchIds(p), [1]);
   const none = world(t, { batch: false });

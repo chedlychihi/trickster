@@ -16,7 +16,7 @@ const branch = (name, ahead) => ({ [name]: { head: SHA, ahead } });
 const pr = (number, state, name) => ({ [number]: { state, branch: name } });
 
 /** The stage word `story show <id>` prints after the title */
-const shown = (p, id) => /^#\d+ .*? {2}· ([^·]+?) {2}·/.exec(p.show(id).split("\n")[0])?.[1] ?? p.show(id).split("\n")[0];
+const shown = (p, id) => /^.*? \(#\d+\) {2}· ([^·]+?) {2}·/.exec(p.show(id).split("\n")[0])?.[1] ?? p.show(id).split("\n")[0];
 const fresh = (view) => ({ at: new Date().toISOString(), ...view });
 
 test("a story with no branch and no PR is To do", T, (t) => {

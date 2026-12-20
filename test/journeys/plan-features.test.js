@@ -206,5 +206,5 @@ test("the format 19 step keeps an old batch of five stories as it is, and a seco
   assert.deepEqual(after.items.map((one) => one.level), list.items.map((one) => one.level), "today's stories are left as they are");
   step.state(p.state);
   assert.equal(fs.readFileSync(p.listFile, "utf8"), once);
-  assert.match(p.ok("batch", "show"), /#1, #2, #3, #4, #5/);
+  assert.match(p.ok("batch", "show"), /\(#1\), .*\(#2\), .*\(#3\), .*\(#4\), .*\(#5\)/);
 });

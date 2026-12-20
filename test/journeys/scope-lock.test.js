@@ -119,7 +119,7 @@ test("the batch's own views list `batch.ids` only; an idea filed in it is no goa
   assert.deepEqual(model.goal.steps.map((step) => step.story), [2]);
   assert.equal(total(model), open + 1, "counted in the open number");
   assert.doesNotMatch(p.ok("batch", "show"), /Rename the badge|#3\b/);
-  assert.doesNotMatch(p.ok("plan", "--path"), new RegExp(`#${p.id("Rename the badge ü")} \\(`));
+  assert.doesNotMatch(p.ok("plan", "--path"), new RegExp(`\\(#${p.id("Rename the badge ü")}\\)`));
 });
 
 test("an idea filed in a batch and triaged away is not counted or restamped by Batch done, and loses its flag", T, (t) => {

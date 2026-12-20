@@ -38,3 +38,22 @@ test("lines a hook reads back are never renamed", () => {
   same("fact: tests-written branch=feature/a-12 commit=abc1234 failing=2 (#12)");
   same("Round cap: #12 build or drop?");
 });
+
+test("titles already after a number move once, including list kinds and full titles", { timeout: 120000 }, () => {
+  for (const line of ["#12 login form", "#12: login form", "#12 (login form)"])
+    assert.equal(renamed(line, ITEMS), "login form (#12)");
+  assert.equal(renamed("  1. #12   [Fix] login form  · ready", ITEMS), "  1. [Fix] login form (#12)  · ready");
+  assert.equal(renamed("#14 A new start page  · To do", ITEMS), "start page (#14)  · To do");
+  same("login form (#12): ready");
+  same("login form (#12) is live; start page (PR 34) is merged");
+});
+
+test("protected text stays byte for byte beside renamed prose", { timeout: 120000 }, () => {
+  for (const line of ["```sh\n#12\n```", "~~~\nPR #34\n~~~", "``#12``", "trickster story show #12", "story show #12",
+    "APPROVED: #12", "CHANGES: #12", "Verdict: APPROVED #12", "Job card on story #12, branch feature/x."])
+    same(line);
+  assert.equal(renamed("see #12; run trickster story show #12", ITEMS), "see login form (#12); run trickster story show #12");
+  assert.equal(renamed("#12\nfact: built #12\nRound cap: #14\n#14", ITEMS), "login form (#12)\nfact: built #12\nRound cap: #14\nstart page (#14)");
+  same("#120 #12suffix a#12 &#12; #12-branch");
+  assert.equal(renamed("see #12", null), "see #12");
+});

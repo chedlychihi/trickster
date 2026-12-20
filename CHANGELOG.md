@@ -5,6 +5,9 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
+Title first (#1090): story command output and refusals name stories as `title (#id)` and PRs as `title (PR n)`;
+chat rules use titles first, and the titles hook recognises a title immediately before its number. Stored and parsed text stays unchanged.
+
 Plan panel, Now (#1096, part A): the Board's Plan panel starts with each story in flight, its step (spec to merge), who has it
 and since when; it opens for a story in flight with or without a plan. Spec: `docs/specs/plan-panel.md`.
 

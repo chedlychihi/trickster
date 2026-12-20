@@ -24,7 +24,7 @@ test("idea-joins-story: no spec: the answer gives the idea's number and says dra
   const p = inbox(t, [story(1, { kind: "fix", link: { branch: "feature/x" } })]);
   const done = mark(p, "show the cart total");
   assert.equal(done.status, 0, done.text);
-  assert.match(done.text, /idea 1 on #1/);
+  assert.match(done.text, /idea 1 on .*\(#1\)/);
   assert.match(done.text, /draft/i);
   const note = mark(p, "show the cart total", { kind: "note" });
   assert.notEqual(note.status, 0, note.text);
@@ -36,7 +36,7 @@ test("idea-joins-story: the short form of the skills, without a text of its own,
   const p = inbox(t, [story(1, { kind: "fix", link: { branch: "feature/x" } })]);
   const done = p.cli(["log", "1", "--kind", "decision", "--source", SAID, "--idea", "show the cart total"]);
   assert.equal(done.status, 0, `${done.stdout}${done.stderr}`);
-  assert.match(done.stdout, /idea 1 on #1/);
+  assert.match(done.stdout, /idea 1 on .*\(#1\)/);
   assert.equal(logOf(p).at(-1).text, "show the cart total");
 });
 
@@ -45,13 +45,13 @@ test("idea-joins-story: an agreed spec and an idea: the answer names the line, t
   assert.equal(ready(p).status, 0, "the agreed spec is ready first");
   const done = mark(p, "show the cart total");
   assert.equal(done.status, 0, done.text);
-  assert.match(done.text, /idea 1 on #1/);
+  assert.match(done.text, /idea 1 on .*\(#1\)/);
   assert.match(done.text, /Idea 1:/);
   assert.match(done.text, /Spec value/);
   assert.match(done.text, /declined/);
   const held = ready(p);
   assert.equal(held.status, 1, held.text);
-  assert.match(held.text, /#1: the spec is stale: idea 1 of the owner has no answer \("show the cart total"\)/);
+  assert.match(held.text, /[^\n]*\(#1\): the spec is stale: idea 1 of the owner has no answer \("show the cart total"\)/);
   assert.match(held.text, /Idea 1: declined/);
   const door = writer(p);
   assert.equal(door.blocked, true, "a test-writer is held");
@@ -84,8 +84,8 @@ test("idea-joins-story: a decision without the mark holds nothing; two ideas, on
   assert.equal(plain.status, 0, plain.stderr);
   assert.doesNotMatch(plain.stdout, /idea \d/i);
   assert.equal(ready(p).status, 0, "no idea, nothing held");
-  assert.match(mark(p, "first idea").text, /idea 1 on #1/);
-  assert.match(mark(p, "second idea").text, /idea 2 on #1/);
+  assert.match(mark(p, "first idea").text, /idea 1 on .*\(#1\)/);
+  assert.match(mark(p, "second idea").text, /idea 2 on .*\(#1\)/);
   answer(p, "Idea 1: first idea → Spec value 1");
   const held = ready(p);
   assert.equal(held.status, 1, held.text);
@@ -127,7 +127,7 @@ test("idea-joins-story: staleSpecs warn warns and the card saves; tests written:
   assert.equal(mark(p, "an idea").status, 0);
   const saved = p.cli(["card", "save", "1", cardFile(p)]);
   assert.equal(saved.status, 0, saved.stderr);
-  assert.match(saved.stderr, /warning: #1: the spec is stale: idea 1/);
+  assert.match(saved.stderr, /warning: [^\n]*\(#1\): the spec is stale: idea 1/);
   const w = scene(t);
   assert.equal(mark(w, "an idea").status, 0);
   w.record(1, "tests-written", { branch: "feature/x", commit: "abc1234", failing: 2 });

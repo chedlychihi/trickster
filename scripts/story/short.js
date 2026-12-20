@@ -1,6 +1,6 @@
 // A story's `short` title (Spec value 3; #947): at most 60 characters, one line, plain text; an empty one removes it.
 // Every place that shows a story falls back to the title cut at a word. Tests: test/journeys/dashboard-needs.test.js.
-const { refused, clean } = require("./text");
+const { refused, clean, shortTitle, oneLine } = require("./text");
 
 const MAX_SHORT = 60;
 
@@ -26,7 +26,98 @@ function cutTitle(title) {
 /** What a list shows for a story: its short, else the cut title */
 const shortOf = (item) => (typeof item.short === "string" && item.short ? item.short.slice(0, MAX_SHORT) : cutTitle(item.title));
 
-module.exports = { applyShort, cutTitle, shortOf, MAX_SHORT };
+// Text consumed by tools keeps its spelling. Only mentions outside these spans are presentation.
+const SKIPPED = /(```|~~~)[\s\S]*?(\1|(?![\s\S]))|(`+)[^\n]*?\3|\[[^\]\n]*\]\([^)\n]*\)|(?:https?:\/\/|www\.)\S+|\b(?:trickster(?:\.js)?|(?:git|gh|node|npm|npx)[ \t]+|story[ \t]+(?:show|log|set|add|hold|resume|done|card|fact|track|status|pr-name))\b[^\r\n]*|^[ \t]*(?:fact:|Round cap:|Verdict:|APPROVED\b|CHANGES\b|NOT_APPROVED\b|Job card on story\b)[^\r\n]*/gim;
+const MENTION = /(?:\bstory[ \t]+)?(?:\b([Pp][Rr])[sS]?[ \t]*#?|(?<![\w&])#)(\d+)(?![\w-])/g;
+const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Rename only a printed copy; unknown stories or an unreadable list leave the text alone. */
+function renamed(text, items) {
+  if (typeof text !== "string" || !Array.isArray(items) || !items.length) return text;
+  const stories = new Map(), prs = new Map();
+  for (const item of items) {
+    if (!item || typeof item.title !== "string") continue;
+    stories.set(Number(item.id), item);
+    if (item.link?.pr) prs.set(Number(item.link.pr), item);
+  }
+  const protectedSpans = [...text.matchAll(SKIPPED)].map((hit) => [hit.index, hit.index + hit[0].length]);
+  const mentions = [...text.matchAll(MENTION)], labels = new Map();
+  const labelOf = (item) => {
+    if (!labels.has(item)) {
+      const title = oneLine(shortOf(item), MAX_SHORT);
+      const titles = [...new Set([item.title, shortOf(item), title, shortTitle(item.title), oneLine(shortTitle(item.title), 40)])].filter(Boolean).sort((a, b) => b.length - a.length);
+      const names = titles.map(escaped).join("|");
+      labels.set(item, { title, named: new RegExp(`(?:^|[^\\p{L}\\p{N}_])((?:${names})[*_]*[ \\t]+\\()$`, "u"),
+        old: new RegExp(`^(?:[ \\t]*\\((?:${names})\\)|(?::[ \\t]*|[ \\t]+)(\\[[^\\]\\r\\n]+\\][ \\t]+)?(?:${names})(?![\\p{L}\\p{N}_]))`, "u") });
+    }
+    return labels.get(item);
+  };
+  // Protect a named title as a whole, including any number that is literally part of that title.
+  for (const hit of mentions) {
+    const item = (hit[1] ? prs : stories).get(Number(hit[2]));
+    if (!item) continue;
+    const named = labelOf(item).named.exec(text.slice(0, hit.index));
+    if (named && /^[*_]*\)/.test(text.slice(hit.index + hit[0].length))) protectedSpans.push([hit.index - named[1].length, hit.index + hit[0].length]);
+  }
+  let result = "", end = 0;
+  for (const hit of mentions) {
+    const [mention, pr, number] = hit, at = hit.index;
+    if (at < end || protectedSpans.some(([from, to]) => at >= from && at < to)) continue;
+    const item = (pr ? prs : stories).get(Number(number));
+    if (!item) continue;
+    const { title, old: oldTitle } = labelOf(item);
+    if (!title) continue;
+    const old = oldTitle.exec(text.slice(at + mention.length));
+    result += text.slice(end, at) + (old?.[1] || "") + `${title} (${pr ? "PR " : "#"}${number})`;
+    end = at + mention.length + (old?.[0].length || 0);
+  }
+  return result + text.slice(end);
+}
+
+/** The story command's presentation boundary, including warnings that write directly to a stream. */
+function printed(run, { store, before, command, args, out, err }) {
+  const json = args.includes("--json");
+  const rawOutput = json || command === "pr-name" || (command === "card" && ["show", "brief", "rules"].includes(args[0])) ||
+    (command === "handoff" && args[0] === "show") || (command === "short" && args[0] === "--list");
+  let items;
+  const name = (text, raw) => {
+    if (raw) return text;
+    if (!items) {
+      items = []; // a diagnostic while reading the list must not recurse
+      try { items = [...(before?.items || []), ...store.read().items]; } catch { /* unreadable: unchanged */ }
+    }
+    return renamed(text, items);
+  };
+  const change = store.change;
+  store.change = function (...args) {
+    const result = change.apply(this, args);
+    if (items) items = [...new Map([...items, ...(result?.list?.items || []), ...[result?.item, result?.removed].filter(Boolean)].map((item) => [item.id, item])).values()];
+    return result;
+  };
+  const writes = [process.stdout.write, process.stderr.write];
+  let presenting = false;
+  for (const [at, stream] of [process.stdout, process.stderr].entries()) {
+    stream.write = function (chunk, encoding, callback) {
+      const raw = presenting || (at === 0 ? rawOutput : json);
+      const text = raw ? chunk : name(Buffer.isBuffer(chunk) ? chunk.toString(typeof encoding === "string" ? encoding : "utf8") : chunk, false);
+      return writes[at].call(this, text, encoding, callback);
+    };
+  }
+  const restore = () => { [process.stdout.write, process.stderr.write] = writes; store.change = change; };
+  const tell = (write, raw) => (text) => {
+    const shown = name(text, raw);
+    presenting = true;
+    try { return write(shown); } finally { presenting = false; }
+  };
+  try {
+    const result = run({ out: tell(out, rawOutput), err: tell(err, json) });
+    if (result?.then) return result.finally(restore);
+    restore();
+    return result;
+  } catch (error) { restore(); throw error; }
+}
+
+module.exports = { applyShort, cutTitle, shortOf, renamed, printed, MAX_SHORT };
 
 /** Validate the entire batch before returning a changed list; an unchanged batch has no list to save. */
 function setBatch(list, entries) {

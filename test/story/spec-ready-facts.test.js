@@ -48,8 +48,9 @@ test("ready-changed-values: after the Owner line a changed Spec value refuses ev
   const line = /#1: the spec is not ready: "## Spec values" changed since the owner agreed \(ask once, before and after, then write the new Owner line\)/;
   const changed = `${VALUES}\n3. A third value.`;
   readySpec(p, 1, { at: first.at, values: changed, hash: hash8(VALUES) });
-  for (const [name, ask] of Object.entries(doors(p, p.card))) { const answer = ask(); assert.equal(answer.blocked, true, name); assert.match(answer.text, line, name); }
-  assert.match(said(p), line);
+  const shown = new RegExp(line.source.replace("#1", "Cart é \\(#1\\)"));
+  for (const [name, ask] of Object.entries(doors(p, p.card))) { const answer = ask(); assert.equal(answer.blocked, true, name); assert.match(answer.text, name.startsWith("card ") ? shown : line, name); }
+  assert.match(said(p), shown);
   readySpec(p, 1, { at: first.at, values: changed });
   assert.doesNotMatch(said(p), /not ready/, "the new hash passes, no new critic needed");
   readySpec(p, 1, { at: first.at, values: changed, parts: { Touches: "- `src/other.js`", Status: "Changed after the yes." } });
@@ -77,7 +78,7 @@ test("rules: the tiny route, Docs and Chore need no spec, where a Fix with none 
   for (const id of [2, 3]) { const saved = p.run("card", "save", String(id), cardFile(p, `c${id}`, { files: [`docs/n${id}.md`] })); assert.equal(saved.status, 0, `#${id}: ${saved.stderr}`); }
   const saved = p.run("card", "save", "4", tiny);
   assert.equal(saved.status, 0, saved.stderr);
-  assert.match(saved.stdout, /#4 route tiny/);
+  assert.match(saved.stdout, /[^\n]*\(#4\) route tiny/);
 });
 
 test("rules: a story with a tests-written or a built fact passes while its spec has no Critique section", { timeout: 300000 }, (t) => {

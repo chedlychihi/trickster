@@ -44,7 +44,7 @@ test("journey 1: a docs-only card routes tiny; story show has it; its brief need
   const p = setup(t);
   p.ok("add", "Docs fix é", "--kind", "fix");
   const out = saved(p.run("card", "save", "1", p.card("docs", cardOf(["docs/guide.md"]))));
-  assert.match(out, /#1 route tiny: docs only/);
+  assert.match(out, /[^\n]*\(#1\) route tiny: docs only/);
   assert.deepEqual([p.item(1).route?.path, p.item(1).route?.why], ["tiny", "docs only"]);
   assert.match(p.ok("show", "1"), /\btiny\b/);
   assert.match(saved(p.run("card", "brief", "1")).trim(), /^Job card on story #1, branch \S+\. Read it with: trickster story card show 1$/);
@@ -56,7 +56,7 @@ test("journey 2: a card touching a safety gate's file with ## First real run rou
   const p = setup(t);
   p.ok("add", "Ship change ü", "--kind", "chore");
   const out = saved(p.run("card", "save", "1", p.card("risky", cardOf(["scripts/ship/x.js"], "- The change", FIRST_RUN))));
-  assert.match(out, /#1 route risky: scripts\/ship\/x\.js/);
+  assert.match(out, /[^\n]*\(#1\) route risky: scripts\/ship\/x\.js/);
   assert.equal(p.item(1).route?.path, "risky");
 });
 
@@ -83,7 +83,7 @@ test("journey 4: the Build's 12 and 20 changed lines route tiny, 21 normal; conf
     const id = at + 1;
     p.ok("add", `Chore ${id} é`, "--kind", "chore");
     const out = saved(p.run("card", "save", String(id), p.card(`card-${id}`, cardOf(files, build))));
-    assert.match(out, new RegExp(`#${id} route ${want}\\b`), `${files} ${build}`);
+    assert.match(out, new RegExp(`[^\\n]*\\(#${id}\\) route ${want}\\b`), `${files} ${build}`);
     assert.equal(p.item(id).route?.path, want, `#${id}`);
   });
 });
@@ -96,7 +96,7 @@ test("journey 5: an owner's triage pick is kept by card save; routing a risky ca
   p.ok("triage", String(idea), "accept", "--main", String(main), "--route", "normal");
   assert.deepEqual([p.item(idea).route?.path, p.item(idea).route?.by], ["normal", "owner"], "the triage pick stored by owner");
   p.testsWritten(idea);
-  assert.match(saved(p.run("card", "save", String(idea), p.card("docs", cardOf(["docs/guide.md"])))), new RegExp(`#${idea} route normal\\b`));
+  assert.match(saved(p.run("card", "save", String(idea), p.card("docs", cardOf(["docs/guide.md"])))), new RegExp(`[^\\n]*\\(#${idea}\\) route normal\\b`));
   assert.deepEqual([p.item(idea).route?.path, p.item(idea).route?.by], ["normal", "owner"], "card save keeps the owner's pick");
 
   p.ok("add", "Ship change ü", "--kind", "chore");
@@ -104,7 +104,7 @@ test("journey 5: an owner's triage pick is kept by card save; routing a risky ca
   const card = p.card("risky", cardOf(["scripts/ship/x.js"], "- The change", FIRST_RUN));
   const down = p.run("card", "save", String(risky), card, "--route", "tiny");
   assert.equal(down.status, 1, down.stdout);
-  assert.ok(down.stderr.includes(`#${risky} is risky (scripts/ship/x.js): record the owner's decision first (trickster story log ${risky} --kind decision)`), down.stderr);
+  assert.ok(down.stderr.includes(`Ship change ü (#${risky}) is risky (scripts/ship/x.js): record the owner's decision first (trickster story log ${risky} --kind decision)`), down.stderr);
   assert.equal(p.cardJson(risky), null, "nothing saved");
   p.ok("log", String(risky), "--kind", "decision", "--source", "owner 28-11 22:00", "Owner: tiny is fine é");
   saved(p.run("card", "save", String(risky), card, "--route", "tiny"));
@@ -131,7 +131,7 @@ test("journey 6b: refused: triage --route from an agent, on a non-accept exit, o
   p.ok("idea", "Docs idea ü");
   const [main, idea] = [String(p.id("Area é")), String(p.id("Docs idea ü"))];
   const tries = [
-    [p.as("builder", "triage", idea, "accept", "--main", main, "--route", "tiny"), `#${idea}: only the main conversation picks a route (--route)`],
+    [p.as("builder", "triage", idea, "accept", "--main", main, "--route", "tiny"), `Docs idea ü (#${idea}): only the main conversation picks a route (--route)`],
     [p.run("triage", idea, "snooze", "--until", "2099-01-01", "--route", "tiny"), "--route tiny|normal|risky goes with accept"],
     [p.run("triage", idea, "accept", "--main", main, "--route", "fast"), "--route tiny|normal|risky goes with accept"],
   ];
@@ -146,8 +146,8 @@ test("journey 7: prGate.router false routes every card normal, a risky path's to
   const p = setup(t, { prGate: { router: false } });
   p.ok("add", "Docs chore é", "--kind", "chore");
   p.ok("add", "Ship change ü", "--kind", "chore");
-  assert.match(saved(p.run("card", "save", "1", p.card("docs", cardOf(["docs/guide.md"])))), /#1 route normal\b/);
-  assert.match(saved(p.run("card", "save", "2", p.card("risky", cardOf(["scripts/ship/x.js"])))), /#2 route normal\b/);
+  assert.match(saved(p.run("card", "save", "1", p.card("docs", cardOf(["docs/guide.md"])))), /[^\n]*\(#1\) route normal\b/);
+  assert.match(saved(p.run("card", "save", "2", p.card("risky", cardOf(["scripts/ship/x.js"])))), /[^\n]*\(#2\) route normal\b/);
   assert.deepEqual([p.item(1).route?.path, p.item(2).route?.path], ["normal", "normal"]);
 });
 
@@ -167,7 +167,7 @@ test("journey 10: refused: a tiny card --for codex, nothing saved; --for either 
   const card = p.card("docs", cardOf(["docs/guide.md"]));
   const codex = p.run("card", "save", "1", card, "--for", "codex");
   assert.equal(codex.status, 1, codex.stdout);
-  assert.ok(codex.stderr.includes("#1 is on the tiny route: its builder writes the test; save it --for builder, or --route normal for Codex"), codex.stderr);
+  assert.ok(codex.stderr.includes("Docs fix é (#1) is on the tiny route: its builder writes the test; save it --for builder, or --route normal for Codex"), codex.stderr);
   assert.equal(p.cardJson(1), null, "nothing saved");
   assert.match(saved(p.run("card", "save", "1", card, "--for", "either")), /\(for builder\)/);
   assert.equal(p.cardJson(1).for, "builder");

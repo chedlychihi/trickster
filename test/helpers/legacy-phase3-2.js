@@ -84,7 +84,7 @@ test("CLI: add, list, show, step, task, tick, note, done; stories.json in the ma
   const p = project(t);
   const run = (...args) => { const done = story(p.wt, args); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
   run("clone", "a");
-  assert.match(run("add", "Fix the login", "--details", "It fails on Safari", "--step", "find it", "--done-when", "it works", "--tag", "auth"), /Added #1: Fix the login/);
+  assert.match(run("add", "Fix the login", "--details", "It fails on Safari", "--step", "find it", "--done-when", "it works", "--tag", "auth"), /Added Fix the login \(#1\)/);
   run("add", "Write the README", "--needs", "which sections?");
   run("step", "add", "1", "task", "found it in the session code", "--serves", "1");
   run("step-done", "1", "1");
@@ -92,14 +92,14 @@ test("CLI: add, list, show, step, task, tick, note, done; stories.json in the ma
   run("tick", "1", "3", "--by", "builder"); // task is an alias of step now: the to-do is step 3 (story management, spec "Steps")
   run("note", "1", "Keep the old cookie");
   const list = run("list");
-  assert.match(list, /Needs you \(1\):[\s\S]*#2 .*Write the README.*needs you: which sections\?/);
-  assert.match(list, /Next \(1\):[\s\S]*#1 .*\[Fix\] Fix the login.*2\/3.*tag: auth/);
+  assert.match(list, /Needs you \(1\):[\s\S]*Write the README \(#2\).*needs you: which sections\?/);
+  assert.match(list, /Next \(1\):[\s\S]*\[Fix\] Fix the login \(#1\).*2\/3.*tag: auth/);
   const shown = run("show", "1");
   assert.match(shown, /\[x\] 1\. find it/);
   assert.match(shown, /^ +\[x\] 3\. add the regression test \(builder\)/m);
   assert.match(shown, /your note: Keep the old cookie/);
   run("step-done", "1", "2");
-  assert.match(run("done", "1"), /Done #1/);
+  assert.match(run("done", "1"), /Done Fix the login \(#1\)/);
   assert.match(run("list"), /Done \(1\):[\s\S]*#1/);
   assert.match(run("pr-name", "2"), /^docs\/a-2-write-the-readme\na-2: Write the README$/m);
   assert.ok(fs.existsSync(path.join(p.main, ".trickster", "stories.json")));
@@ -120,8 +120,8 @@ test("CLI: a picture added from a file; the stage log printed; a merge of two st
   run("picture", "1", picture);
   assert.match(run("show", "1"), /pictures: .+\.png/);
   assert.match(run("log", "1"), /To do/); // no stage log since #438: the log shows the stages the facts took the story through
-  assert.match(run("merge", "2", "1"), /Merged #2 into #1/);
-  assert.doesNotMatch(run("list"), /#2 /);
+  assert.match(run("merge", "2", "1"), /Merged Second \(#2\) into First \(#1\)/);
+  assert.doesNotMatch(run("list"), /\(#2\)/);
 });
 
 test("race: two processes adding a story at the same time both keep theirs, with unique ids", async (t) => {

@@ -228,7 +228,7 @@ test("session start (story orchestrate, run by the welcome hook) saves the snaps
   assert.ok(fs.existsSync(snapshot), "the session start saved the snapshot");
   const out = lines(run.stdout);
   assert.ok(out.some((line) => /Needs you/.test(line) && /\b7\b/.test(line) && /trickster story check/.test(line)), `the count and the command under Needs you\n${run.stdout}`);
-  assert.deepEqual(out.filter((line) => /^- \[\d\] #\d+/.test(line)), [], "not every break line");
+  assert.deepEqual(out.filter((line) => /^- \[\d\] .*\(#\d+\)/.test(line)), [], "not every break line");
   assert.equal(p.check(["--new"]).status, 0, "the saved snapshot holds today's breaks");
   run = checked(t, CLEAN).story(["orchestrate"]);
   assert.equal(run.status, 0, run.stdout + run.stderr);
