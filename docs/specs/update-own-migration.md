@@ -26,6 +26,11 @@ the migrated files may stay uncommitted without ever blocking anything.
 6. This repo: its committed config moves to version 20 in the PR that fixes this, and a test pins `trickster.config.json`'s `version` equals `FORMAT` (a guard for the "Releases" rule, not new).
 7. Out of scope, a later story: updates that change nothing tracked (rules to a local settings file, read-time config upgrade). The second critic found it needs the rules in every worktree, pure read-time steps, and a new rules check.
 
+## Parts
+| Part | One concern | Build items |
+|---|---|---|
+| A | the update's own writes never block (records, both gates, restore before the pull, the `FORMAT` guard) | 2 |
+
 ## Spec values
 1. Records: the sha256 of each file `update` wrote, in the state folder; the record goes when the file equals HEAD.
 2. The message line: text of Decision 4, no cause record.
@@ -46,8 +51,17 @@ the migrated files may stay uncommitted without ever blocking anything.
 `test/dev-pin-merge.test.js` BUSY rows and `test/unit/pin-update-dirty.test.js` keep passing.
 
 ## Critique
-- Round 1 (7 findings), all taken: the second gate `pullFirst` (Decision 2); an ignored file equal to upstream is restored before the pull (3); the recorded sha256 replaces recomputing `MIGRATIONS` (1-2); every file the update writes gets a record (1); the `FORMAT` test (6); test gaps (Test plan 1-8); line cites.
-- Round 2 (8 findings) was on the "nothing tracked" design the owner replaced; it is kept for the later story (7). Test plan 4, 7 and 9 take its test gaps (backup restores both files, repeated `--auto`, release channel).
+Round 1 (7 findings, on the fingerprint design) was all taken: the second gate `pullFirst` (Decision 2); an ignored file equal to upstream is
+restored before the pull (3); the recorded sha256 replaces recomputing `MIGRATIONS` (1-2); every file the update writes gets a record (1); the
+`FORMAT` test (6); test gaps (Test plan 1-8); line cites. Round 2 (8 findings) was on the "nothing tracked" design; the owner chose this one:
+- 1 declined: rules in an untracked local file reaching worktrees; belongs to the later story (Decision 7), this design leaves rules tracked
+- 2 declined: `--auto` and old notices with a format number that never rises; here the number still rises, repeated `--auto` is Test plan 7
+- 3 declined: read-time upgrade equal to the write; this design writes as today (Decision 7, later story)
+- 4 declined: the rules reader list and a new rules check; later story (Decision 7)
+- 5 declined: splitting `prepareSettings` into tracked and local; later story (Decision 7); the backup covering both files is Test plan 4
+- 6 declined: gitignoring `.claude/settings.local.json`; later story (Decision 7)
+- 7 declined: Claude Code's merge of the two settings files; later story (Decision 7)
+- 8 taken: Test plan 4, 7 and 9 and the `FORMAT` guard note (Decision 6)
 
 ## Reuse
 `busyReason` / `namedDirty` / `dirtyFiles` (`latest.js`, `pull-first.js`), `equalsBase` and the diff backup of `pull-first.js`, the `committed` list and `backup.js` of the update.
