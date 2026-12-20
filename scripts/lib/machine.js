@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
-const { lockFolder } = require("./artifacts");
+const { lockFolder, removeLock } = require("./artifacts");
 const { pidAlive } = require("./parent-watch");
 const { mainCheckout } = require("./main-checkout");
 const starts = require("./process-start"); // through the module: a test stubs processStart
@@ -30,26 +30,28 @@ function settings(root, heavySlots = 2) {
 }
 
 /** The heavy slots held now: pid alive and its start the one saved in the slot (an unanswered start query counts as live).
- * `onLive(row)` runs when a start query is still unanswered after 2 s (it can take long under load, #281). */
-async function liveHolders(folder = lockFolder(), onLive) {
+ * `onLive(row)` runs when a start query is still unanswered after 2 s (it can take long under load, #281).
+ * A slot whose pid runs another start is removed. `query: false`: only kept answers, an unasked holder counts as live. */
+async function liveHolders(folder = lockFolder(), onLive, { query = true } = {}) {
   let names;
   try { names = fs.readdirSync(folder).filter((name) => /^heavy-[1-8]\.json$/.test(name)).sort(); } catch { return []; }
   const rows = [];
   for (const name of names) {
-    let row;
-    try { row = JSON.parse(fs.readFileSync(path.join(folder, name), "utf8")); } catch { continue; }
+    let row, text;
+    try { text = fs.readFileSync(path.join(folder, name), "utf8"); row = JSON.parse(text); } catch { continue; }
     if (!isInt(row?.pid) || row.pid <= 0 || !pidAlive(row.pid)) continue;
-    if (row.start) {
+    const stored = row.start ?? row.processStart; // `processStart`: a slot of an older version
+    if (stored) {
       const id = `${row.pid}:${row.startedAt}`, known = asked.get(id);
-      let ok = known && Date.now() - known.at < 10000 ? known.ok : undefined;
+      let ok = known && (!query || Date.now() - known.at < 10000) ? known.ok : query ? undefined : true;
       if (ok === undefined) {
         const timer = onLive && setTimeout(() => onLive(row), 2000); // a query that stays unanswered must not hide the holder
         const start = row.pid === process.pid ? await starts.ownStart() : await starts.processStart(row.pid).catch(() => null);
         clearTimeout(timer);
-        ok = !start || starts.sameStart(start, row.start);
+        ok = !start || starts.sameStart(start, stored);
         asked.set(id, { at: Date.now(), ok });
       }
-      if (!ok) continue;
+      if (!ok) { await removeLock(path.join(folder, name), text); continue; }
     }
     rows.push(row);
   }

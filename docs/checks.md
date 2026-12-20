@@ -76,7 +76,7 @@ limits its own session (the clone and all its worktrees): Light runs one heavy j
 session's job when the machine has room. Under load the total remains one. Checking the session and taking the slot
 happen under one shared lock. Checks, ships, merge gates and Codex collection join one queue by request time;
 ship rank rearranges only that clone's places. A waiter whose session is already at its limit is passed by, and dead
-or unreadable wait rows are skipped. A waiting check prints the same line as the other jobs:
+or unreadable wait rows are skipped, as is a row without a heartbeat for 60 s. A waiting check prints the same line as the other jobs:
 `waiting for a heavy-job slot: 2nd of 3, held by check #1092 for 12 min`.
 A Codex run holds no heavy slot, and its nested checks take none. At most one Codex run per project runs at a time;
 `codex collect` still takes a heavy slot because it runs the job's tests here. Spec: `docs/specs/heavy-slot-sharing.md`.

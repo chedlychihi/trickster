@@ -13,6 +13,8 @@ const cloneKey = (dir) => { try { return fs.realpathSync.native(dir); } catch { 
 let lastAt = 0;
 const dead = new Set(), asked = new Map(); // row ids whose pid runs another start (never turns back); row id -> last query
 const ASK_EVERY = 10000; // a live row's start is asked again at most this often (a PowerShell spawn on Windows)
+const BEAT = 5000, SILENT = 60000; // a waiter rewrites `seenAt` this often; a row silent this long holds nothing
+const beating = (row) => Date.now() - (row.seenAt ?? row.at) < SILENT; // a pid alone lies: Windows reuses it (#1107)
 
 // Request order across projects. Rank rearranges only the places already belonging to one clone.
 function ordered(rows, savePositions, folder) {
@@ -48,21 +50,35 @@ function waitRows(folder) {
     try {
       const row = readState(path.join(folder, name), null);
       return row && typeof row.id === "string" && name === `heavy-wait-${row.id}.json` && Number.isFinite(row.at) && Number.isInteger(row.pid) && row.pid > 0
-        && pidAlive(row.pid) && !dead.has(row.id) ? [row] : [];
+        && pidAlive(row.pid) && beating(row) && !dead.has(row.id) ? [row] : [];
     } catch { return []; } // a crashed writer or manual edit never blocks the queue
   });
 }
 
-/** All live waiters, or one clone's ships for ship --queue. Reused PIDs are checked again every 10 s. */
-async function waiting(clone, folder = lockFolder(), savePositions = false) {
+/** Removes what ended jobs left: wait rows no longer live, Codex markers of a dead pid. Under the admission lock only. */
+function reap(folder) {
+  const live = new Set(waitRows(folder).map((row) => `heavy-wait-${row.id}.json`));
+  for (const name of fs.readdirSync(folder).filter((one) => /^(?:heavy-wait|codex-run)-.+\.json$/.test(one) && !live.has(one))) {
+    try {
+      const file = path.join(folder, name), row = readState(file, null);
+      if (Number.isInteger(row?.pid) && (name.startsWith("heavy-wait-") || !pidAlive(row.pid))) fs.rmSync(file, { force: true });
+    } catch { continue; } // unreadable or held by a scanner: left for a later pass
+  }
+}
+
+/** All live waiters, or one clone's ships for ship --queue. Reused PIDs are checked again every 10 s; `query: false`
+ * (under the admission lock) asks none. */
+async function waiting(clone, folder = lockFolder(), savePositions = false, query = true) {
   const key = clone ? cloneKey(clone) : null;
   const rows = waitRows(folder).filter((row) => !key || (row.clone === key && (!row.job || row.job === "ship-check")));
-  for (const row of rows) { // a matched row is asked again: its process may end and Windows give the pid to another
-    if (!row.start || dead.has(row.id) || Date.now() - (asked.get(row.id) ?? -Infinity) < ASK_EVERY) continue;
+  // a matched row is asked again: its process may end and Windows give the pid to another. All at once: one query's
+  // time, so a waiter's own heartbeat never waits for a row each
+  await Promise.all((query ? rows : []).map(async (row) => {
+    if (!row.start || dead.has(row.id) || Date.now() - (asked.get(row.id) ?? -Infinity) < ASK_EVERY) return;
     asked.set(row.id, Date.now());
     const start = row.pid === process.pid ? await starts.ownStart() : await starts.processStart(row.pid).catch(() => null);
     if (start && !starts.sameStart(start, row.start)) dead.add(row.id); // a failed query: the row counts as live
-  }
+  }));
   return ordered(rows.filter((row) => !dead.has(row.id) && pidAlive(row.pid)), savePositions, folder);
 }
 
@@ -81,7 +97,7 @@ async function acquireHeavy({ mode, job, story, clone, branch, rank, heavySlots,
   const me = randomUUID(), mine = path.join(folder, `heavy-wait-${me}.json`);
   const row = { id: me, pid: process.pid, start: await starts.ownStart(), session, limit,
     clone: cloneKey(clone || trustDir(root || process.cwd()) || sessionRoot), branch, job, story,
-    rank: Number.isFinite(rank) ? rank : null, at: lastAt };
+    rank: Number.isFinite(rank) ? rank : null, at: lastAt, seenAt: lastAt };
   writeJson(mine, row);
   let nextNotice = 0;
   const say = (line) => { if (Date.now() >= nextNotice) { onWait(line); nextNotice = Date.now() + 60000; } };
@@ -114,17 +130,21 @@ async function acquireHeavy({ mode, job, story, clone, branch, rank, heavySlots,
         verdict = next;
         row.count = verdict.count;
       }
-      const admission = await tryMachineLock(path.join(folder, "heavy-queue.json"), { job: "heavy admission" });
+      // Start queries (seconds each on a loaded PC) run here; under the admission lock only their kept answers are read
+      await liveHolders(folder, notice);
+      await waiting(null, folder);
+      const admission = await tryMachineLock(path.join(folder, "heavy-queue.json"), { job: "heavy admission" }, undefined, { pidOnly: true, maxAge: SILENT });
       if (admission.again) continue;
       if (admission.release) try {
         const saved = readState(mine, null);
-        if (!saved || saved.count !== row.count) writeJson(mine, { ...(saved || row), count: row.count });
-        const queue = await waiting(null, folder, true);
-        const live = await liveHolders(folder, notice);
+        if (!saved || saved.count !== row.count || Date.now() - saved.seenAt >= BEAT) writeJson(mine, { ...(saved || row), count: row.count, seenAt: Date.now() });
+        reap(folder);
+        const queue = await waiting(null, folder, true, false);
+        const live = await liveHolders(folder, null, { query: false });
         const first = queue.find((one) => eligible(one, live, verdict.count));
         if (first?.id === me && eligible(row, live, verdict.count)) {
           for (let n = 1; n <= verdict.count; n += 1) {
-            const result = await tryMachineLock(path.join(folder, `heavy-${n}.json`), { job, story, session }, notice);
+            const result = await tryMachineLock(path.join(folder, `heavy-${n}.json`), { job, story, session }, undefined, { pidOnly: true });
             if (result.release) {
               fs.rmSync(mine, { force: true });
               return { release: result.release };
@@ -134,7 +154,6 @@ async function acquireHeavy({ mode, job, story, clone, branch, rank, heavySlots,
         }
         notice(null, live);
       } finally { await admission.release(); }
-      else notice();
       await pauseAsync(40);
     }
   } finally { if (mine) fs.rmSync(mine, { force: true }); }

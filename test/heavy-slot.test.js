@@ -247,7 +247,7 @@ test("one clone: a waiting row that matched, whose pid then runs another process
   const idle = idleChild(t);
   fs.mkdirSync(h.locks, { recursive: true });
   const row = path.join(h.locks, "heavy-wait-reused.json");
-  fs.writeFileSync(row, JSON.stringify({ id: "reused", pid: idle.pid, start: "S1", clone: path.resolve(CLONE), branch: "feature/killed", story: 1, rank: 1, at: 0 }));
+  fs.writeFileSync(row, JSON.stringify({ id: "reused", pid: idle.pid, start: "S1", clone: path.resolve(CLONE), branch: "feature/killed", story: 1, rank: 1, at: 0, seenAt: Date.now() }));
   const lines = []; let got = false;
   const pending = heavy().acquireHeavy({ mode: "Light", job: "ship-check", story: 2, clone: CLONE, branch: "feature/next", rank: 2, onWait: (line) => lines.push(line) })
     .then((slot) => { got = true; return slot; });

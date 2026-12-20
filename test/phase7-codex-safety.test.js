@@ -128,7 +128,7 @@ test("run replaces a red job or one whose runner died, keeping the old clone and
   assert.equal(reports.length, 1);
   assert.equal(fs.readFileSync(path.join(p.store.dir, "codex", reports[0]), "utf8"), "old report");
   const file = path.join(p.store.dir, "codex/1.json");
-  fs.writeFileSync(file, JSON.stringify({ ...second, state: "running", runnerPid: process.pid }));
+  fs.writeFileSync(file, JSON.stringify({ ...second, state: "running", runnerPid: process.pid, runnerStart: undefined }));
   assert.match(p.run(["run", "1"]).stderr, /already has a Codex job|running/i, "a live runner's job is kept");
   fs.writeFileSync(file, JSON.stringify({ ...second, state: "running", runnerPid: 2 ** 22 + 4321 }));
   assert.equal(p.run(["run", "1"]).status, 1, "a dead runner's job is replaced (red again: the fake fails)");

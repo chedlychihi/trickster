@@ -1,7 +1,8 @@
 // Codex job records: read, write and list the jobs of a project under its state folder.
 const fs = require("node:fs");
 const path = require("node:path");
-const { readJson, writeJson, tryMachineLock, lockFolder } = require("../lib/artifacts");
+const { readJson, writeJson, lockFolder } = require("../lib/artifacts");
+const starts = require("../lib/process-start");
 const { randomUUID } = require("node:crypto");
 const { acquireCoordinator } = require("../lib/coordinator");
 const { pidAlive } = require("../lib/parent-watch");
@@ -67,10 +68,13 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   // The lock covers choosing and saving the job only: a second run then sees it running and is refused
   try {
     const old = readJob(store, item.id);
-    if (old && !replaceable(old)) throw new Error("This story already has a Codex job; collect and review it before creating another story");
+    if (old && !(await replaceable(old))) throw new Error("This story already has a Codex job; collect and review it before creating another story");
     const folder = path.join(store.dir, "codex");
-    const running = (fs.existsSync(folder) ? fs.readdirSync(folder) : []).filter((name) => /^\d+\.json$/.test(name))
-      .map((name) => readJson(path.join(folder, name), null)).find((one) => one?.state === "running" && Number.isInteger(one.runnerPid) && one.runnerPid > 0 && pidAlive(one.runnerPid));
+    let running;
+    for (const name of fs.existsSync(folder) ? fs.readdirSync(folder).filter((one) => /^\d+\.json$/.test(one)) : []) {
+      const one = readJson(path.join(folder, name), null);
+      if (one?.state === "running" && await runs(one)) { running = one; break; }
+    }
     if (running) throw new Error(`This project already has a running Codex job (#${running.id}); wait for it to finish`);
     const branch = item.link?.branch || Cards.testsWrittenOf(store, item.id)?.data.branch || branchName(item, store.clone(), store.config.branches.prefixes, store.kinds);
     if (store.config.branches.protected.includes(branch)) throw new Error(`Codex cannot use protected branch ${branch}`);
@@ -92,18 +96,19 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
     }
     const report = path.join(store.dir, "codex", `${item.id}-report.md`);
     // the clone's own git setup, as made here: the Changes view and collect refuse a job that changed it
-    job = { id: item.id, branch, base, worktree, report, gitPrint: gitPrint(worktree), runnerPid: process.pid, state: "running", startedAt: new Date().toISOString() };
+    job = { id: item.id, branch, base, worktree, report, gitPrint: gitPrint(worktree), runnerPid: process.pid, runnerStart: await starts.ownStart(), state: "running", startedAt: new Date().toISOString() };
     saveJob(store, job); record(store, job, "codex-started");
   } finally { lock(); }
   // This live runner marker lets its agent's checks skip admission; it consumes no heavy-job slot.
-  const marker = await tryMachineLock(path.join(lockFolder(), `codex-run-${randomUUID()}.json`), { job: "codex-run", story: item.id });
+  const marker = path.join(lockFolder(), `codex-run-${randomUUID()}.json`);
+  writeJson(marker, { pid: process.pid, job: "codex-run", story: item.id, start: job.runnerStart });
   let result;
   try {
     result = await require("../lanes/runner").attempt(job.worktree, { executable: launch.executable,
       args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text}\n\n${rules}\n`, timeoutMinutes,
       lowerPriority: require("../lib/workflow-mode").profileOf(root, store.config).priority === "low" },
     { ...require("../lanes/environment").scrubEnvironment(env), TRICKSTER_HEAVY_HELD: String(process.pid) });
-  } finally { await marker.release(); }
+  } finally { fs.rmSync(marker, { force: true }); }
   let reason = result.reason || result.error || (result.code !== 0 ? `exit ${result.code}` : !fs.existsSync(job.report) ? "no report" : null);
   // A red or timed-out attempt may leave processes (test servers) that lock the clone; a failed sweep never turns it green
   if (reason) try { require("./sweep").sweep(job.worktree); } catch (error) { reason += ` (sweep failed: ${error.message})`; }
@@ -113,8 +118,16 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   return done;
 }
 
+/** The job's own runner lives: its pid, with the saved start when both can be read (Windows reuses pids) */
+async function runs({ runnerPid: pid, runnerStart }) {
+  if (!Number.isInteger(pid) || pid <= 0 || !pidAlive(pid)) return false;
+  if (!runnerStart) return true;
+  const start = pid === process.pid ? await starts.ownStart() : await starts.processStart(pid).catch(() => null);
+  return !start || starts.sameStart(start, runnerStart);
+}
+
 /** A red or collected job, or a running one whose runner died, may be replaced; live running and done jobs may not */
-const replaceable = (job) => job.state === "red" || job.state === "collected" || (job.state === "running" && !pidAlive(job.runnerPid));
+const replaceable = async (job) => job.state === "red" || job.state === "collected" || (job.state === "running" && !(await runs(job)));
 
 /** The replaced job kept for review: its clone, report, log and record renamed with one suffix */
 function setAside(store, job) {

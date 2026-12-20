@@ -34,6 +34,7 @@ Goal: a check or ship in one project does not wait 40 minutes on another session
 - One queue across all clones and projects, by request time; inside one clone, ship rank reorders that clone's own places.
 - A waiter that cannot start (Light, already holding) is passed by.
 - A dead waiter or an unreadable wait file is skipped, never first.
+- A waiter refreshes `seenAt` in its row every 5 s; a row silent for 60 s is skipped and removed, whatever its pid answers.
 
 ## Use cases
 - A Codex run is long and another project ships. → Spec value 1
