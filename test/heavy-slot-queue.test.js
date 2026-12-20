@@ -19,7 +19,12 @@ async function until(check, what, ms = 20000) {
 function setup(t) {
   const all = [], asked = [];
   t.after(async () => { // before the folder's own cleanup: registered first
-    for (const one of all) { await until(() => one.slot, "the slot at cleanup"); await one.slot.release(); }
+    // never throws: a failed case still has live holders, so their rows are dropped until every ask ends
+    const end = Date.now() + 20000;
+    while (all.some((one) => !one.done) && Date.now() < end) {
+      try { for (const name of fs.readdirSync(f.dir)) if (/^heavy-.+\.json$/.test(name)) fs.rmSync(path.join(f.dir, name), { force: true }); } catch {}
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
   });
   const f = sm.locks(t); sm.fakeOs(t, { usable: 20, total: 20, busy: 10 }); f.put();
   t.mock.method(console, "log", () => {});
