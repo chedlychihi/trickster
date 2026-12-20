@@ -114,6 +114,7 @@ Journey story-pipeline (`test/journeys/story-pipeline.test.js`): a temp project:
 - 6 taken: R8, Reuse
 - 7 taken: R4, R11; owner: list, then ask
 - 8 taken: Parts, Reuse, Who can do what, Settings, Touches, Rollout
+Owner: agreed 20-12, values 2389339c, main 8814d23a0
 
 ## Status
 Agreed in Q&A, 20-12, critic done. Next: owner's build yes, then tests. Related: #693, #976, #1086, #967, #1115.
