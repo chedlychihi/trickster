@@ -200,11 +200,11 @@ test("the cap lifts while waiting: the waiter prints the free line once and take
   assert.equal(job.lines.filter((line) => /^machine free: 20 of 20 CPUs usable, 10% busy, 3 slots$/.test(line)).length, 1, job.lines.join("\n"));
 });
 
-test("Light mode on a free machine with ceiling 5 stays at 1 slot", { timeout: 60000 }, async (t) => {
+test("Light mode on a free machine takes a slot beside another session's holder", { timeout: 60000 }, async (t) => {
   const f = sm.locks(t); sm.fakeOs(t, { usable: 20, total: 20, busy: 10 });
   f.put(); f.holder(2);
   const job = ask(t, f, { mode: "Light", heavySlots: 5 });
   const one = job.run();
   await waited(job, one);
-  assert.equal(one.got, false, "Light: one slot, a live holder fills it");
+  assert.equal(one.got, true, "the holder is another session's: its job does not stop this one");
 });

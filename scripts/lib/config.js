@@ -85,7 +85,7 @@ const SCHEMA = obj({
   fallbackLane: str,
   releaseRunsAll: bool,
   agentsBand: bool, // #937: the band above the message box (hooks/band), top level; not under ui, which turns the picture gates on
-  heavySlots: int(1, 8), // the most heavy jobs at once (1 in Light mode or under load), #438 Fix 9a
+  heavySlots: int(1, 8), // the most heavy jobs at once (1 total under load; Light limits its own session to 1)
   load: obj({ minUsablePercent: int(0, 100), maxBusyPercent: int(1, 100), timeoutFactor: int(1, 10) }), // #714: when the machine counts as loaded
   env: obj({ pass: list(rule(str, (value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), "must be an environment variable name")) }),
   ui: obj({ screenshotLane: obj({ command: str, url: str, pages: { type: "custom", check: require("./config-pages").errors } }, ["command", "url"]), lookStep: bool, uxReviewer: bool, browser: str,

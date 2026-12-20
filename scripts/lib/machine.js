@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
-const { lockFolder } = require("./artifacts");
+const { lockFolder, removeLock } = require("./artifacts");
 const { pidAlive } = require("./parent-watch");
 const { mainCheckout } = require("./main-checkout");
 const starts = require("./process-start"); // through the module: a test stubs processStart
@@ -15,8 +15,8 @@ const noun = (n) => `${n} slot${n === 1 ? "" : "s"}`;
 const inflight = new Map(); // sample file -> the sample being taken now: two jobs of this process share one
 const asked = new Map(); // `pid:startedAt` -> { at, ok }: a holder's start is queried at most every 10 s (a PowerShell spawn on Windows)
 
-/** The ceiling and the load keys, from the main checkout's config; `heavySlots` when it cannot be read. The ceiling is the active work profile's
- * `heavy` knob when it is a number (#813), else `heavySlots`. */
+/** The machine ceiling and load keys, from the main checkout's config; `heavySlots` when it cannot be read.
+ * A numeric work-profile `heavy` knob limits this session, independently of the machine ceiling. */
 function settings(root, heavySlots = 2) {
   const { loadConfig, withDefaults } = require("./config");
   const fallback = { ceiling: heavySlots, load: withDefaults({}).load };
@@ -25,31 +25,33 @@ function settings(root, heavySlots = 2) {
     const config = main ? loadConfig(main) : null;
     if (!config) return fallback;
     const heavy = require("./workflow-mode").profileOf(root, config).heavy;
-    return { ceiling: Number.isInteger(heavy) ? heavy : config.heavySlots, load: config.load };
+    return { ceiling: config.heavySlots, sessionLimit: Number.isInteger(heavy) ? heavy : null, load: config.load };
   } catch { return fallback; }
 }
 
 /** The heavy slots held now: pid alive and its start the one saved in the slot (an unanswered start query counts as live).
- * `onLive(row)` runs when a start query is still unanswered after 2 s (it can take long under load, #281). */
-async function liveHolders(folder = lockFolder(), onLive) {
+ * `onLive(row)` runs when a start query is still unanswered after 2 s (it can take long under load, #281).
+ * A slot whose pid runs another start is removed. `query: false`: only kept answers, an unasked holder counts as live. */
+async function liveHolders(folder = lockFolder(), onLive, { query = true } = {}) {
   let names;
   try { names = fs.readdirSync(folder).filter((name) => /^heavy-[1-8]\.json$/.test(name)).sort(); } catch { return []; }
   const rows = [];
   for (const name of names) {
-    let row;
-    try { row = JSON.parse(fs.readFileSync(path.join(folder, name), "utf8")); } catch { continue; }
+    let row, text;
+    try { text = fs.readFileSync(path.join(folder, name), "utf8"); row = JSON.parse(text); } catch { continue; }
     if (!isInt(row?.pid) || row.pid <= 0 || !pidAlive(row.pid)) continue;
-    if (row.start) {
+    const stored = row.start ?? row.processStart; // `processStart`: a slot of an older version
+    if (stored) {
       const id = `${row.pid}:${row.startedAt}`, known = asked.get(id);
-      let ok = known && Date.now() - known.at < 10000 ? known.ok : undefined;
+      let ok = known && (!query || Date.now() - known.at < 10000) ? known.ok : query ? undefined : true;
       if (ok === undefined) {
         const timer = onLive && setTimeout(() => onLive(row), 2000); // a query that stays unanswered must not hide the holder
         const start = row.pid === process.pid ? await starts.ownStart() : await starts.processStart(row.pid).catch(() => null);
         clearTimeout(timer);
-        ok = !start || starts.sameStart(start, row.start);
+        ok = !start || starts.sameStart(start, stored);
         asked.set(id, { at: Date.now(), ok });
       }
-      if (!ok) continue;
+      if (!ok) { await removeLock(path.join(folder, name), text); continue; }
     }
     rows.push(row);
   }
@@ -98,9 +100,9 @@ function sample(file, read, wait, usable, total) {
 
 /** The verdict now: { free, count, usable, total, busy, line }. Free: usable CPUs >= load.minUsablePercent AND busy < load.maxBusyPercent;
  * anything unreadable is under load (1 slot): it costs time, never a red. `read` returns { usable, cpus }; `wait` is the sample's ms. */
-async function machine(root, { read = () => ({ usable: os.availableParallelism(), cpus: os.cpus() }), wait, heavySlots, mode, settings: given, onLive } = {}) {
+async function machine(root, { read = () => ({ usable: os.availableParallelism(), cpus: os.cpus() }), wait, heavySlots, settings: given, onLive } = {}) {
   const { ceiling, load } = given ?? settings(root, heavySlots);
-  const top = mode === "Light" ? 1 : ceiling;
+  const top = ceiling;
   const folder = lockFolder(), file = path.join(folder, "machine.json");
   const ms = wait ?? (process.env.TRICKSTER_SAMPLE_MS === undefined ? 2000 : Number(process.env.TRICKSTER_SAMPLE_MS) || 0);
   const under = (line, usable = null, total = null, busy = null) => ({ free: false, count: 1, usable, total, busy, line: `machine under load: ${line}, 1 slot` });
