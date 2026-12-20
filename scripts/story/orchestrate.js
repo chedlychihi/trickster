@@ -174,7 +174,7 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
       ? "Nothing left out: every story's state matches git, gh and the facts."
       : "Nothing left out in the readable local state; the GitHub check is incomplete.");
     const kindOf = (id) => list.items.find((item) => item.id === id)?.kind || null;
-    const away = awayPlan({ stories: list.items, config: store.config, ctx: { store, facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
+    const away = awayPlan({ stories: list.items, batch: list.batch, config: store.config, ctx: { store, facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
     if (away.line) out(away.line);
     for (const item of list.items.filter((one) => one.stage !== "done" && one.route?.tooBig)) out(`#${item.id} left out: too big for a night`);
     // a free builder slot with a ready story (#376); the running builders from the agents-status hook's list

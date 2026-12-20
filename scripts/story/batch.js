@@ -13,6 +13,11 @@ const USAGE = 'Usage: trickster story batch set <name> <id>… [--goal "<goal>"]
 const blocker = (item) => item.tag === "ship-blocker" || item.kind === "hotfix";
 /** In the plan: the story's own id or its main story is listed */
 const planned = (batch, item) => Boolean(batch?.ids?.includes(item.id) || (!item.inbox && batch?.ids?.includes(item.parent)));
+/** The plan's features in the owner's order, a gone id skipped; [] for an old batch (a picked story that is no main story), which reads as before */
+function featuresOf(list) {
+  const picked = (list.batch?.ids || []).map((id) => list.items.find((item) => item.id === id)).filter((item) => item && (item.level === "main" || !blocker(item)));
+  return picked.every((item) => item.level === "main") ? picked : [];
+}
 const hashes = (ids) => ids.map((id) => `#${id}`).join(", ");
 const changed = (batch, type, id, why, now) => [...(batch.changes || []), { type, id, why, at: new Date(now).toISOString() }];
 const full = (items) => `A plan holds at most ${MAX_FEATURES} features: ${items.slice(0, MAX_FEATURES).map((item) => `#${item.id} ${item.title}`).join(", ")}. Which one goes out? (trickster story batch remove <id> --why "<reason>")`;
@@ -82,6 +87,8 @@ function order(list, ids) {
 /**
  * Every new child of a planned feature, from any command, is a recorded join: `before` → `list` under the store's lock. A new parent
  * needs `why`; a child that only leaves the Inbox (work started on it) is recorded without one. An Inbox find is no join.
+ * A departure is kept the same way with the feature it left (`from`): the plan held a listed story or a sub-story of a listed feature
+ * (a dropped one too) before the write and no longer does after it, whether moved or deleted.
  */
 function recordJoins(before, list, { why, now, agent }) {
   const { batch } = list;
@@ -89,12 +96,25 @@ function recordJoins(before, list, { why, now, agent }) {
   const old = new Map(before.items.map((item) => [item.id, item]));
   const known = new Set((batch.changes || []).slice(before.batch?.changes?.length || 0).filter((one) => one.type === "joined").map((one) => one.id));
   let next = batch;
+  const reason = String(why || "").trim();
+  const kept = new Map(list.items.map((item) => [item.id, item]));
+  const wasFeature = (id) => batch.ids.includes(id) && old.get(id)?.level === "main";
+  for (const prior of before.items) {
+    const listed = batch.ids.includes(prior.id), inside = wasFeature(prior.parent);
+    if (prior.inbox || !(listed || inside)) continue;
+    const item = kept.get(prior.id), from = inside ? prior.parent : prior.id;
+    if (item && !item.inbox && (listed || item.parent === prior.parent)) continue;
+    const left = `#${prior.id} would leave ${inside ? `#${from}, a planned feature` : "the plan"}`;
+    if (agent) return { status: 403, error: `${left}: only the main conversation takes work out of the plan` };
+    if (!reason) return { status: 400, error: `${left}: say why (--why "<reason>")` };
+    next = { ...next, ids: next.ids.filter((id) => id !== prior.id || item),
+      changes: [...(next.changes || []), { type: "left", id: prior.id, from, title: prior.title, why: reason, at: new Date(now).toISOString() }] };
+  }
   for (const item of list.items) {
     if (!batch.ids.includes(item.parent) || item.inbox || known.has(item.id) || !list.items.some((one) => one.id === item.parent && one.level === "main")) continue;
     const was = old.get(item.id), moved = !was || was.parent !== item.parent;
     if (!moved && (!was.inbox || item.resolution)) continue;
     if (agent) return { status: 403, error: `#${item.id} would join #${item.parent}, a planned feature: only the main conversation adds work to the plan` };
-    const reason = String(why || "").trim();
     if (moved && !reason) return { status: 400, error: `#${item.id} would join #${item.parent}, a planned feature: say why (--why "<reason>")` };
     next = { ...next, changes: changed(next, "joined", item.id, reason || "taken out of the Inbox", now) };
   }
@@ -176,4 +196,4 @@ function run(rest, { store, out, err, local, env, caller }) {
   return 0;
 }
 
-module.exports = { MAX_FEATURES, blocker, planned, openPlan, recordJoins, run };
+module.exports = { MAX_FEATURES, blocker, planned, featuresOf, counted, openPlan, recordJoins, run };

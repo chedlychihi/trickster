@@ -1,12 +1,12 @@
 // docs/specs/plan-three-features.md part A (#1093), journey plan-features: the plan is the open batch of at most 3 features,
 // its parts are in it through their main story, `batch add | remove | order` change it in the open, joins and removals are
-// kept with date and why, `batch done` keeps the closed plan, and the format 19 step leaves an old batch as it is.
+// kept with date and why, part B shows the feature table and plans by feature position, `batch done` keeps the closed plan, and the format 19 step leaves an old batch as it is.
 // The story CLI and the real agents-status hook in a throwaway project. Shape of the change list: helpers/simplify.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
-const { intake } = require("../helpers/retro-intake");
+const { world, dated, shownPlan, merge, threeNamed } = require("../helpers/plan-world");
 const { CLI } = require("../helpers/story-mgmt");
 const { changesOf, simplify } = require("../helpers/simplify");
 const { openStore } = require("../../scripts/story/store");
@@ -14,28 +14,6 @@ const { logCall } = require("../../scripts/story/call-log");
 const { MIGRATIONS } = require("../../scripts/lib/migrations");
 const { FORMAT } = require("../../scripts/lib/config");
 
-
-/** features #1-#4; #1 has the parts #5 #6 #7; #8 stands alone */
-function world(t, config = {}) {
-  const p = intake(t, { story: false, config });
-  for (let at = 1; at <= 4; at += 1) p.ok("add", `Feature ${at} é`, "--kind", "docs");
-  for (let at = 5; at <= 7; at += 1) p.ok("add", `Part ${at} ü`, "--kind", "docs", "--parent", "1");
-  p.ok("add", "Loose é", "--kind", "docs");
-  p.ids = () => p.list().batch?.ids;
-  p.item = (id) => openStore(p.main).read().items.find((one) => one.id === id);
-  p.refused = (args, pattern) => {
-    const before = JSON.stringify(p.list());
-    const done = p.run(...args);
-    assert.equal(done.status, 1, `${args.join(" ")}: ${done.stdout}${done.stderr}`);
-    assert.match(done.stderr, pattern, args.join(" "));
-    assert.equal(JSON.stringify(p.list()), before, `${args.join(" ")}: a refusal writes nothing`);
-    return done.stderr;
-  };
-  p.start = (id) => p.hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "builder", description: "job é", prompt: `Job card on story #${id}, branch feature/x.` } });
-  return p;
-}
-const dated = (change) => assert.ok(Number.isFinite(Date.parse(change.at)), `dated: ${JSON.stringify(change)}`);
-const threeNamed = (text) => { for (const id of [1, 2, 3]) assert.match(text, new RegExp(`#${id}\\b`)); assert.match(text, /which/i); };
 
 test("refuses a fourth feature, naming the three and asking which one goes out", { timeout: 180000 }, (t) => {
   const p = world(t);
@@ -198,6 +176,61 @@ test("a sweep apply batch entry never overwrites an open plan", { timeout: 18000
   assert.equal(JSON.stringify(p.list().batch), before);
 });
 
+test("status shows each feature's parts done, added and taken out in place of the typed steps", { timeout: 180000 }, (t) => {
+  const p = world(t);
+  p.ok("status", "step", "add", "Typed step é");
+  p.ok("set", "4", "--parent", "3");
+  p.ok("set", "3", "--branch", "feature/own");
+  p.ok("batch", "set", "Night", "1", "2", "3");
+  p.ok("done", "5");
+  p.ok("drop", "6", "--reason", "not needed é");
+  merge(p, 7, 9); // another clone's merge
+  p.ok("set", "8", "--parent", "1", "--why", "review found it é");
+  p.ok("done", "2");
+  openStore(p.main).record({ story: "3", kind: "merged", by: "watcher", via: "tool", data: { pr: 10, branch: "feature/own" } });
+  const plan = shownPlan(p);
+  assert.deepEqual([1, 2, 3].map((id) => [plan.row(id)[0], ...plan.row(id).slice(2)]),
+    [["1", "2 of 3", "1", "1"], ["2", "1 of 1", "0", "0"], ["3", "1 of 2", "0", "0"]], plan.text);
+  assert.match(plan.row(1)[1], /Feature 1 é/);
+  assert.doesNotMatch(plan.text, /Typed step é|Step \| State/);
+});
+
+test("status lists what was taken out and joined with date and why, a blocker above the table, and no Inbox find", { timeout: 180000 }, (t) => {
+  const p = world(t);
+  p.ok("add", "Red main é", "--kind", "docs");
+  p.ok("set", "9", "--tag", "ship-blocker");
+  p.ok("batch", "set", "Night", "1", "2");
+  p.ok("batch", "remove", "2", "--why", "later é");
+  p.ok("set", "8", "--parent", "1", "--why", "review found it é");
+  p.ok("drop", "6", "--reason", "not needed é");
+  p.ok("batch", "add", "9", "--why", "main is red é");
+  p.ok("idea", "A low find é", "--from", "5", "--track", "general");
+  const plan = shownPlan(p);
+  for (const [id, why] of [[2, "later é"], [8, "review found it é"], [6, "not needed é"]]) {
+    const line = plan.lines.find((one) => new RegExp(`#${id}\\b`).test(one) && one.includes(why));
+    assert.match(line || "", /\d{4}-\d{2}-\d{2}|\b\d{1,2}[-./]\d{1,2}\b/, `#${id} with its date and why:\n${plan.text}`);
+  }
+  assert.equal(plan.row(1)[2], "0 of 3", "#5 #7 #8; not the dropped #6, not the find");
+  assert.equal(plan.row(9).length, 0, "a blocker is no feature row");
+  const above = plan.lines.findIndex((line) => /#9\b.*blocks shipping/.test(line));
+  assert.ok(above >= 0 && above < plan.head, plan.text);
+});
+
+test("the planner offers the first feature's parts first, in the owner's order", { timeout: 180000 }, (t) => {
+  const p = world(t);
+  p.ok("set", "8", "--parent", "2");
+  p.ok("batch", "set", "Night", "2", "1");
+  const first = () => { // of the parts #5 (feature 1) and #8 (feature 2), which the path names first
+    const path = p.ok("plan", "--path").split("Parallel now")[0];
+    const at = [5, 8].map((id) => path.search(new RegExp(`#${id}\\b`)));
+    assert.ok(at.every((one) => one >= 0), path);
+    return at[0] < at[1] ? 5 : 8;
+  };
+  assert.equal(first(), 8);
+  p.ok("batch", "order", "1", "2");
+  assert.equal(first(), 5);
+});
+
 test("the format 19 step keeps an old batch of five stories as it is, and a second run changes nothing", { timeout: 180000 }, (t) => {
   const p = simplify(t);
   for (let at = 2; at <= 5; at += 1) p.ok("add", `Old ${at} é`);
@@ -216,4 +249,9 @@ test("the format 19 step keeps an old batch of five stories as it is, and a seco
   step.state(p.state);
   assert.equal(fs.readFileSync(p.listFile, "utf8"), once);
   assert.match(p.ok("batch", "show"), /\(#1\), .*\(#2\), .*\(#3\), .*\(#4\), .*\(#5\)/);
+  // an old batch names stories, not features: status keeps the typed steps and no feature table (Rollout)
+  p.ok("status", "step", "add", "Typed step é");
+  const shown = p.ok("status", "--no-file");
+  assert.match(shown, /Typed step é/);
+  assert.doesNotMatch(shown, /Taken out/);
 });

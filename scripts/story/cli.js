@@ -5,10 +5,10 @@
 //   set <id> [fields] [--force "<reason>"]                     --parent [--force-split] [--why "<reason>"] --after <id|PR #n>…
 //                                                              --tag --size S|M|L --aim ship|build|early|cheap --gain small|medium|large --about --next-up --release --title --seen
 //   show <id> [--full] | log <id> | done <id> | hold <id> "<why>" | resume <id> | restore [<copy>] (cli-moves.js)
-//   list --all (old Done too) | delete <id> | move <id> [--before <id>]
+//   list --all (old Done too) | delete <id> [--why "<reason>"] | move <id> [--before <id>]
 //   step add <id> task|question "<text>" [--serves <n>] | answer <id>.<n> "<text>" | step-done <id> <n> | step-undo <id> <n>
 //   tick <id> <n> [--by <who>] | untick <id> <n> | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
-//   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… [--label "<text>" [--replace]] | merge <from> <into>
+//   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… [--label "<text>" [--replace]] | merge <from> <into> [--why "<reason>"]
 //   refact <id>   the main conversation records the story's refused fact lines that pass now (refact.js)
 //   fact <id> <kind> [--by <actor>] [--data '<json>'] [--force "<reason>"]   an extension's fact kind, then the stories reconciled;
 //                                         a core kind comes from its tool or hook: by hand only --force from the main conversation
@@ -152,7 +152,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     }
     case "delete": {
       if (env.TRICKSTER_AGENT) return told(change((list) => agentProposal(list, id, "Drop", option("--reason"), { by: env.TRICKSTER_AGENT, now: now() })), "Proposed drop of");
-      const result = change((list) => S.removeStory(list, id));
+      const result = store.change((list) => S.removeStory(list, id), { why: option("--why") });
       const code = told(result, "Deleted");
       if (result.unlinked?.length) out(`  its sub-stories stay, without a main story: ${result.unlinked.map((one) => `#${one}`).join(", ")}`);
       return code;
@@ -206,12 +206,12 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     case "merge": {
       const into = local(rest[1]);
       if (into.error) return fail(into.error);
-      const result = change((list) => {
+      const result = store.change((list) => {
         const a = S.find(list, id);
         const b = S.find(list, into.id);
         if (!a.item || !b.item) return a.item ? b : a;
         return mergeStories(list, { from: a.item, into: b.item }, now());
-      });
+      }, { why: option("--why"), agent: Boolean(env.TRICKSTER_AGENT) });
       return told(result, result.removed ? `Merged #${result.removed.id} into` : "Merged");
     }
     case "fact": {

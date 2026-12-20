@@ -10,7 +10,7 @@ const { ageMin } = require("./view");
 const { activeOf, cleanTracks } = require("./tracks");
 const { openSteps, stepRow } = require("./goal-steps");
 const { nextLine } = require("./workflow-lines");
-const { computedSteps } = require("./plan-computed");
+const { computedSteps, planView } = require("./plan-computed");
 const { freeLines } = require("./waits");
 
 const DAY = 86400000;
@@ -69,8 +69,9 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
   const shown = (item) => states.get(item.id).id === "merged" && timeOf(item) >= from;
   const built = plan.unreadable ? { blockers: [], rows: derived } : computedSteps({ list, active, typed: stored, specs, states, rowOf, nameOf, shown, unfiled: batch?.unfiled });
   const steps = built.rows;
+  const planned = planView(list, { states, mergedAt, nameOf, clean: oneLine });
   const first = steps.find((step) => !step.done && step.story && step.state.id === "not-started");
-  const suggested = first && (() => {
+  const suggested = !planned && first && (() => {
     try {
       const path = require("./planner").rankPath(list, { facts, config, specs, tracks: active, ...rank }).path;
       const top = path.find((one) => !IN_FLIGHT_IDS.includes(states.get(one.id)?.id));
@@ -113,7 +114,8 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
     version: 1, at: new Date(now).toISOString(), since: since === null ? null : new Date(since).toISOString(),
     phase: { name: batch ? oneLine(batch.name, 60) : null, goal: batch ? oneLine(batch.goal || "", GOAL_MAX) : null },
     goal: { title: batch ? oneLine(batch.name, 60) : "Next steps", left: steps.filter((step) => !step.done).length, steps },
-    blockers: built.blockers.map((row) => `${row.text} blocks shipping: first`), suggested: suggested || null,
+    blockers: (planned ? planned.blockers : built.blockers.map((row) => row.text)).map((name) => `${name} blocks shipping: first`), suggested: suggested || null,
+    plan: planned && { rows: planned.rows, lines: planned.lines },
     tracks, free: freeLines(open, 5, titleOf), drift: drift ?? require("./drift").storyDrift({ list, plan, view }),
     noTrack: { rows: flight.map((item) => ({ id: item.id, title: titleOf(item), state: states.get(item.id) })), open: loose.length - flight.length, merged },
     needs: [...needsLines(list, facts, { title: nameOf, clean: oneLine }), ...red, ...notes],

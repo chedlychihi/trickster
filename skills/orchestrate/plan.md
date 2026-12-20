@@ -20,7 +20,7 @@ now, the parked stories, then any `Merged, not moved` story, any postponed story
 never writes. It reads each open story's spec (from its branch, else the base branch) and saved card: a line starting
 `Depends on #N` ranks the story after #N as an `after` link does; two path stories that change the same file or
 claim the same config FORMAT print a Clashes line (`planner.sharedFiles` never clash). The ranking: a
-`ship-blocker` tag first, then a story in progress, then one others wait on (most first), then the rest by the profile's `planOrder`:
+`ship-blocker` tag first (with a plan open, a `hotfix` too), then a story in progress, then the plan's features in the owner's order, then one others wait on (most first), then the rest by the profile's `planOrder`:
 `track` (default: track order, inside a track the score) or `gain` (the score over all tracks). The score is gain (small 1, medium 3, large 6)
 over the estimate in minutes, never under 10; a story without a gain follows the scored ones, `leverage` work (the dev and release flow,
 workflow speed, checks, review quality) first among them, then the Next order, then the smaller estimate. A story never precedes a story its
