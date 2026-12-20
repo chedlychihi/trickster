@@ -74,7 +74,7 @@ test("a row's title is clamped, never cut by one line, and the pane's heading ho
     const line = row(page, ids[name]).querySelector("[data-title]");
     assert.ok(line.classList.contains("inbox-clamp"), `${name}: the row's title is clamped`);
     assert.equal(line.getAttribute("title"), title, `${name}: the tooltip stays`);
-    if (title.length <= 60) assert.equal(words(line), title, `${name} renders whole`);
+    assert.equal(words(line), title, `${name}: the row holds the whole title, only the two-line clamp cuts it`);
     await openIdea(page, ids[name]);
     assert.equal(heading(page), title, `${name}: the heading is the whole title`);
   }

@@ -45,7 +45,7 @@ Leaving and off:
 - Undo after a row's Same as brings the idea back. → test: inbox-look
 
 ## Spec values
-1. Titles: a row shows `titleOf(row)` (unchanged) on up to two lines with a CSS line clamp (class `inbox-clamp`), never a `nowrap`
+1. Titles: a row shows the whole `row.title` (owner 20-12; no 60-character cut) on up to two lines with a CSS line clamp (class `inbox-clamp`), never a `nowrap`
    ellipsis; a word longer than the row breaks anywhere inside the clamp. Today's `title` tooltips stay on the row title and the Home
    chips. The idea pane's heading shows the whole `row.title`, wrapped; a word longer than the pane breaks anywhere.
 2. Kind icon: each row starts with `ideaKind(row)`'s icon in a small bordered tile (the selected row's tile tinted), from one map in
@@ -160,7 +160,7 @@ Rules (`test/unit/inbox-look-rules.test.js`): `ideaKind` for each kind, an unkno
 
 ## Critique
 Critic at dc5f657f, 8 findings:
-- 1 taken: no `titleOf` change; the cause is the `nowrap` ellipsis (value 1, Touches, rules test).
+- 1 taken: no `titleOf` change; the cause is the `nowrap` ellipsis (value 1, Touches, rules test). Changed by the owner 20-12: the row drops `titleOf` (value 1).
 - 2 taken: the pinned tools row already holds; value 4 is the list panel and its count chips.
 - 3 taken: greyed buttons are the read-only state (Problem); primary and `kbd` are a design choice; `Button.jsx` gains `pressed`.
 - 4 taken: icon table with its fallback, `ideaKind`, why an icon, `ageOf` defined, `list` and `session-problems` draw the idea icon.
