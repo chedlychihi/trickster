@@ -14,6 +14,13 @@ Goal: the pipeline stops needing hand repairs that a night run cannot do.
 | a reviewer's verdict was refused as "main conversation" | a call is matched to its agent by a call-log line, kept for a window and cleaned after 10 minutes; a first or resumed call may have no line | `scripts/story/verdict.js:36-46`, `scripts/story/call-log.js:117-135` |
 | Codex's commits sat only in the job clone | `collect` does `update-ref` on the job clone's branch and `reset --mixed`, and never touches the story's branch | `scripts/codex/collect.js:207-209` |
 
+## Parts
+| Part | One concern | Build items |
+|---|---|---|
+| A | builders follow the checks switch, the story's own spec | 2 |
+| B | a part's tests-first fact | 1 |
+| C | hand-offs that arrive (verdict caller, Codex collect) | 1 |
+
 ## Use cases
 - The owner sets builders to CI once and every builder card and brief follows → Spec value 1
 - A part's spec is agreed on its own file, never on its parent's → Spec value 2
@@ -88,15 +95,13 @@ No file or API shape changes. `trickster work` prints the value in use and its s
 Journey workflow-gaps (`test/journeys/workflow-gaps.test.js`): one test per rule R1-R5 with its failure path, on temp projects and fake agents; ids: story 11, part 12, parent 10, branch `feature/a-gaps`; R1 sets `prGate.ci: github`.
 
 ## Critique
-| # | Finding | Result |
-|---|---|---|
-| 1 | gap 1 cause unproven, R1 mostly built | taken: R1 rewritten around the readers, reproduce first; Touches fixed to `scripts/work/cli.js` |
-| 2 | R3 contradicts the merge gate; the failure is in `refact` | taken: R3 covers gate and refact; tests-only commit that fails |
-| 3 | R4 weakens the caller check | taken: no start-fact fallback; fix the call-log line; Threat model added |
-| 4 | R2 cause unproven, wording not buildable | taken: ordering by `source.ids[0]`, a draft with no critic fact included |
-| 5 | R5 under-specified | taken: `merge --ff-only`, refusals, no push |
-| 6 | journeys do not cover the gaps | taken: one journey per gap and the failure paths, ids given, `prGate.ci` set |
-| 7 | no Threat model line | taken |
+- 1 taken: R1 rewritten around the readers, reproduce first; Touches fixed to `scripts/work/cli.js`
+- 2 taken: R3 covers gate and refact; tests-only commit that fails
+- 3 taken: R4 no start-fact fallback; fix the call-log line; Threat model added
+- 4 taken: R2 ordering by `source.ids[0]`, a draft with no critic fact included
+- 5 taken: R5 `merge --ff-only`, refusals, no push
+- 6 taken: one journey per gap and the failure paths, ids given, `prGate.ci` set
+- 7 taken: Threat model line
 
 ## Status
 Draft, 20-12, critique applied. Next: owner agreement (unattended: recommended answers), tests first.
