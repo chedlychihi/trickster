@@ -146,13 +146,27 @@ test("coordinator: one per clone; a second refused while the first lives, a dead
 test("guided-collab: a pasted brief or a build request gets the spec-first context; a review or read-only ask none", () => {
   const { promptContext } = lib("hooks", "guided-collab.js");
   assert.match(promptContext("Please build a new feature for the cart"), /spec Q&A/);
-  assert.match(promptContext(`# Your mission\n${"Implement the module so it works. ".repeat(20)}`), /Never code from the brief/);
+  assert.match(promptContext(`# Your mission\n${"Implement the module so it works. ".repeat(12)}`), /Never code from the brief/);
   assert.equal(promptContext("review the cart feature"), null);
   assert.equal(promptContext("This is read-only: build a feature list"), null);
   assert.match(promptContext("sync"), /skill sync/);
   assert.match(promptContext("  tour "), /tour/);
   assert.equal(promptContext("what time is it"), null);
   for (const prompt of ["sync", "tour", "build a feature"]) assert.doesNotMatch(promptContext(prompt), GNG_WORDS);
+});
+
+test("guided-collab: an idea or a wish gets the play-back line, before the build request (#1104)", () => {
+  const { promptContext } = lib("hooks", "guided-collab.js");
+  const idea = /play it back as a table/;
+  const long = "the board should show what is stuck and why ".repeat(15);
+  for (const prompt of ["new idea : show the age of a card", "idea: a dark mode", "I have an idea", "what if we add dark mode?", "I wish the board loaded faster", "it would be nice to add a feature for tags", "we should show the age", "ok.\nwhat if we drop it", long])
+    assert.match(promptContext(prompt), idea, prompt);
+  assert.doesNotMatch(promptContext("idea: add a new feature"), /spec Q&A/, "the idea line replaces the build line");
+  for (const prompt of ["fix this", "build it", "file it", "continue", "we should be good, merge it", "build a feature", `fix this: ${long}`, `review this ${long}`])
+    assert.doesNotMatch(promptContext(prompt) || "", idea, prompt);
+  const both = promptContext("what if we add tags? good night");
+  assert.match(both, idea);
+  assert.match(both, /user is leaving/);
 });
 
 test("welcome: a non-owner gets the how-we-work lines once with the tour offer; the owner's playbook only on the owner's clone", () => {

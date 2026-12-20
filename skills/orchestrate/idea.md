@@ -1,0 +1,10 @@
+# An idea or wish
+
+This wins over "file it at once" and "a small one is done at once". A plain command ("fix this", "build it", "file it",
+"continue") is not an idea.
+
+1. Record it the same turn (`story idea`; joining a story: log it on that story, `list.md`). Recording is not agreeing.
+2. Play it back as a table: what I understood, where it goes, what is open. Then ask with the question tool.
+3. The last question: **spec now** (ranks into the current batch, or a new one) or **save** (Inbox), each with its
+   reason; the recommended one follows the batch and the story's rank.
+4. No answer, "no, that's not it", Away or night: nothing is specced, changed or built; a "no" gets a new play-back.

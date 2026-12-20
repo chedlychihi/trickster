@@ -41,7 +41,7 @@ apply --auto` does the Auto moves alone. Away: `later` proposals only. A new ite
    Three or more open stories on one screen, page or module, or a planned redesign: offer skill `regroup`, once per area.
 4. Its card only after the spec is agreed and the test-writer's `tests-written` fact (`job-card.md`).
 
-An owner's idea joining a story: `story log <id> --kind decision --source "<words>" --idea "<text>"`; worth a spec if it changes what the user gets or sees, who it is for or a Spec value (doubt: yes); Away too.
+An idea joining a story, after `idea.md`: `story log <id> --kind decision --source "<words>" --idea "<text>"`; worth a spec if it changes what the user gets or sees, who it is for or a Spec value (doubt: yes); Away: mark only.
 No spec: draft it now. Spec, nothing built: change it, critic, one round. Tests or a build running: stop at a commit, spec first. Merged or closed: new story `--from`.
 Answer in `## Critique`: `Idea <n>: → Spec value <n>` | `declined: <why>`.
 

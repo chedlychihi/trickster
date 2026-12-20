@@ -18,6 +18,7 @@ running one at any SHA; say its one address or reason line). Then `trickster sto
 (the saved hand-off under Notes); tell it in at most 12 lines, with no plan line of your own. Ask **one** question (question tool, at most 3 options):
 "Continue the batch, start a new batch, or look at the Inbox?", then go on the answer (`list.md`, the sweep; `plan.md`). Issue intake and the noted
 rules wait for Batch done (`batch.md`); an idea during a batch goes to the Inbox at once, its 14 days start at Batch done.
+**An idea or wish is discussed first** (`idea.md`): recording it is not agreeing.
 
 ## The state is the story list
 
