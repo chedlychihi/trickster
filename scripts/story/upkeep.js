@@ -79,19 +79,6 @@ function askFirst(dir) {
   return "stories: finished main stories close by themselves after one yes (trickster story upkeep lists them)";
 }
 
-// the format 20 step (lib/migrations.js): the main-story cap goes, and this clone's first close asks
-const STEP = {
-  to: 20,
-  notice: (raw) => (Object.hasOwn(raw.stories?.caps || {}, "mains") ? "stories.caps.mains removed: a story with parts is a main story, with no limit" : null),
-  config: (raw) => {
-    if (!Object.hasOwn(raw.stories?.caps || {}, "mains")) return raw;
-    const { mains, ...caps } = raw.stories.caps;
-    const { caps: old, ...stories } = raw.stories;
-    return { ...raw, stories: Object.keys(caps).length ? { ...stories, caps } : stories };
-  },
-  state: askFirst,
-};
-
 function run(rest, { store, env, out, err, caller }) {
   if (!rest.includes("--yes")) {
     const found = closable(store.read());
@@ -108,4 +95,4 @@ function run(rest, { store, env, out, err, caller }) {
   return 0;
 }
 
-module.exports = { promoteParents, closable, pass, run, STEP };
+module.exports = { promoteParents, closable, pass, run, askFirst };
