@@ -234,3 +234,27 @@ test("planSize is 3 to 5 in every work profile, default 3", { timeout: 180000 },
   for (const bad of [2, 6, "3"]) assert.ok(errors(bad).length > 0, `planSize ${JSON.stringify(bad)} is refused`);
   assert.deepEqual(Object.values(withDefaults({}).work.profiles).map((one) => one.planSize), [3, 3, 3, 3]);
 });
+
+test("a subagent's watch tick closes nothing: seen only through the call log", { timeout: 180000 }, (t) => {
+  const p = pipeline(t);
+  const cart = p.add("Cart é");
+  p.ok("done", String(p.part(cart, "Totals é")));
+  fs.rmSync(path.join(p.state, "upkeep.json"), { force: true });
+  fs.appendFileSync(path.join(p.state, "hook-calls.jsonl"), `${JSON.stringify({ at: new Date().toISOString(), cmd: "trickster story watch --once", agent: "tracker", agentId: "x1" })}\n`);
+  const run = require("node:child_process").spawnSync(process.execPath, [path.join(__dirname, "../../bin/trickster.js"),"story", "watch", "--once"], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...p.env, TRICKSTER_AGENT: "" } });
+  assert.equal(run.status, 0, run.stderr);
+  assert.notEqual(p.stage(cart), "done", "a subagent closes no main story");
+  p.watch();
+  assert.equal(p.stage(cart), "done", "the main conversation's tick still closes it");
+});
+
+test("a parked part does not close its main story: only done or dropped parts do", { timeout: 180000 }, (t) => {
+  const p = pipeline(t);
+  const cart = p.add("Cart é");
+  const part = p.part(cart, "Totals é");
+  p.ok("resolve", String(part), "parked", "--until", "2099-01-01", "--reason", "later é");
+  assert.equal(p.item(part).resolution?.kind, "parked");
+  assert.match(p.ok("upkeep").stdout, /nothing to close/, "a parked part is not finished");
+  p.ok("done", String(p.part(cart, "Reset é")));
+  assert.match(p.ok("upkeep").stdout, /nothing to close/, "one done part and one parked: the main waits");
+});
