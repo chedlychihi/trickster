@@ -102,6 +102,7 @@ Journey workflow-gaps (`test/journeys/workflow-gaps.test.js`): one test per rule
 - 5 taken: R5 `merge --ff-only`, refusals, no push
 - 6 taken: one journey per gap and the failure paths, ids given, `prGate.ci` set
 - 7 taken: Threat model line
+Owner: agreed 20-12, values a4647ce7, main 8814d23a0
 
 ## Status
 Draft, 20-12, critique applied. Next: owner agreement (unattended: recommended answers), tests first.
