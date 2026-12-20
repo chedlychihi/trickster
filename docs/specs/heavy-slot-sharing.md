@@ -12,7 +12,8 @@ Goal: a check or ship in one project does not wait 40 minutes on another session
 
 ## Behaviour
 ### 1. Codex
-- A Codex run takes no heavy slot. Tests it runs inside its own job are not counted.
+- A Codex run takes no heavy slot. Its job still gets the held marker, so a check inside it takes no slot and is not counted.
+- At most one Codex run per project at a time. This settles #1078.
 - `codex collect` keeps its slot: it runs the job's tests here.
 
 ### 2. Light mode limits its own session
@@ -23,12 +24,16 @@ Goal: a check or ship in one project does not wait 40 minutes on another session
 | machine under load | 1 slot in total | unchanged |
 | Normal session beside a Light one | may take another slot | unchanged |
 
-- A session is its clone and worktree.
+- A session is its clone (all its worktrees).
+- A Light session starts when it holds no slot and live holders are below `heavySlots`; the `heavy` knob is its own limit (1).
+- "Holds none" is checked and the slot taken under one lock.
 
 ### 3. Waiting line
 `waiting for a heavy-job slot: 2nd of 3, held by check #1092 for 12 min`
-- One queue across all clones and projects: ship rank inside a clone as today, then request time.
-- A waiter whose process is gone is skipped.
+- Every waiting job (check, ship, merge, collect) writes a wait row; `check` prints this same line.
+- One queue across all clones and projects, by request time; inside one clone, ship rank reorders that clone's own places.
+- A waiter that cannot start (Light, already holding) is passed by.
+- A dead waiter or an unreadable wait file is skipped, never first.
 
 ## Use cases
 - A Codex run is long and another project ships. → Spec value 1
@@ -51,7 +56,7 @@ Leaving and off:
 3. The wait line gives place, queue length, holder and how long it has held.
 
 ## Touches
-scripts/codex/jobs.js, scripts/lib/heavy-slot.js, scripts/lib/machine.js, docs/checks.md, test/heavy-slot.test.js, test/journeys/heavy-slot-sharing.test.js, the test lane in trickster.config.json
+scripts/codex/jobs.js, scripts/lib/heavy-slot.js, scripts/lib/machine.js, scripts/lanes/check.js, the other `acquireHeavy` callers, docs/checks.md, test/heavy-slot.test.js, test/codex-heavy-timeout.test.js, test/slots-follow-machine.test.js, test/journeys/heavy-slot-sharing.test.js, the test lane in trickster.config.json
 
 **Reuse:** the slot and wait rows of `heavy-slot.js`, `pidAlive`, `process-start`.
 
@@ -78,5 +83,23 @@ No new command or key; slot and wait files gain a session field, old rows withou
 ## Test plan
 Journey heavy-slot-sharing (`test/journeys/heavy-slot-sharing.test.js`, temp lock folder, fake codex): a running Codex job leaves the slot free; a Light session takes a second slot beside another session's job and not beside its own; under load one in total; the wait line shows place, length, holder and minutes across two clones; a dead waiter is skipped.
 
+## Parts
+| Part | One concern | Build items |
+|---|---|---|
+| A | Codex takes no slot, one run per project; Light limits itself | 3 |
+| B | one queue and the wait line | 3 |
+
+## Critique
+| Finding | Taken |
+|---|---|
+| 1 inner tests | yes: not counted (owner) |
+| 2 two Light jobs race | yes: one lock |
+| 3 global queue can lock all | yes: pass by, skip unreadable |
+| 4 only ship writes wait rows | yes: Behaviour 3 |
+| 5 session per worktree | yes: the clone |
+| 6 Light total unnamed | yes: Behaviour 2 |
+| 7 #1078 and Codex limit | yes: one per project (owner) |
+| 8 Touches | yes |
+
 ## Status
-Draft from the owner's Q&A (20-12). Next: critic.
+Critic taken, owner answered (20-12). Next: owner's yes to build.
