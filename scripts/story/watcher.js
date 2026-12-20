@@ -13,7 +13,7 @@ const { readJson, writeJson, tryMachineLock, pauseAsync } = require("../lib/arti
 const { pidAlive, exitWithParent, PARENT_ENV } = require("../lib/parent-watch");
 const { processStart, sameStart } = require("../lib/process-start");
 const { ghJson } = require("../lib/gh");
-const { refIn, refOf, titleWithoutRef } = require("./clone");
+const { refIn, refOf, parseRef, titleWithoutRef } = require("./clone");
 const Facts = require("./facts");
 
 const TICK_MS = 60000;
@@ -56,19 +56,24 @@ function backlogPrs(sync, { startedAt, env, cwd }) {
 
 /**
  * Pure: the facts and foreign stories the PRs add → { facts: [{ story, kind, by, data }], foreign: [...] }. A merge
- * matches this clone's story by its ref, else by its link (number or branch), never an Inbox idea's link: a link typed on
- * an idea is no work and must not close it (#805). A close only by the story's own PR.
+ * matches a non-Inbox story's own PR and branch first, then its ref or link. Ambiguous open PR links are skipped.
+ * An Inbox idea's link is no work (#805). A close only by the story's own PR; linkedOnly repairs old missed merges.
  */
-function factsOf(list, prs, known, clone, behindDir) {
-  const seen = new Set(known.filter((fact) => ["merged", "closed"].includes(fact.kind)).map((fact) => `${fact.story}:${fact.kind}:${fact.data?.pr}`));
+function factsOf(list, prs, known, clone, behindDir, { linkedOnly = false } = {}) {
+  const seen = new Set(known.filter((fact) => ["merged", "closed"].includes(fact.kind)).map((fact) => `${/^\d+$/.test(fact.story) ? refOf(Number(fact.story), clone) : fact.story}:${fact.kind}:${fact.data?.pr}`));
   const facts = [];
   const foreign = [];
   for (const pr of prs.filter((one) => ["MERGED", "CLOSED"].includes(one.state))) {
     const kind = pr.state === "MERGED" ? "merged" : "closed";
+    const open = list.items.filter((item) => !item.inbox && !item.resolution && item.link?.pr === pr.number);
+    if (kind === "merged" && open.length > 1) continue;
     const ref = refIn({ title: pr.title, branch: pr.headRefName });
     const linked = list.items.find((item) => !item.inbox && (item.link?.pr === pr.number || (kind === "merged" && pr.headRefName && item.link?.branch === pr.headRefName)));
+    const exact = kind === "merged" && list.items.find((item) => !item.inbox && item.link?.pr === pr.number && pr.headRefName && item.link.branch === pr.headRefName);
     // A lettered ref is this clone's only when the letters match: a clone with no letter yet owns none (b-1 is never #1)
-    const own = ref && ref.clone === clone ? list.items.find((item) => item.id === ref.id) : linked;
+    const own = linkedOnly ? open[0] : exact || (ref && ref.clone === clone ? list.items.find((item) => item.id === ref.id) : linked);
+    if (own?.reopenedPr === pr.number) continue;
+    if (linkedOnly && (!own || own.hold || require("./mains").theme(own) || !Number.isFinite(Date.parse(pr.mergedAt)))) continue;
     const story = own ? refOf(own.id, clone) : ref && ref.clone !== clone && kind === "merged" ? `${ref.clone}-${ref.id}` : null;
     if (!story || (kind === "closed" && own?.link?.pr !== pr.number)) continue;
     // The foreign story is kept even when its fact was seen before (a tick whose save was refused tries again)
@@ -82,6 +87,26 @@ function factsOf(list, prs, known, clone, behindDir) {
   return { facts, foreign };
 }
 
+/** Re-read links and known facts, choose owners and append while holding the store lock, also for simultaneous ticks. */
+function recordPrs(store, prs, options) {
+  const saved = store.change((list) => {
+    const found = factsOf(list, prs, Facts.readFacts(store.factsFile).facts, store.clone(), store.dir, options);
+    if (!found.facts.length && !found.foreign.length) return { status: 200, found };
+    let items = list.items;
+    for (const { own, ...fact } of found.facts) {
+      if (own && fact.kind === "merged") items = items.map((item) => item.id === parseRef(fact.story).id
+        ? { ...item, storyBranchRule: require("./branch-setting").ruleOf(store, item) } : item);
+      Facts.appendFact(store.factsFile, Facts.stamp(fact), store.now());
+    }
+    const refs = new Set(list.foreign.map((one) => one.ref));
+    return { status: 200, found, list: { ...list, items, foreign: [...list.foreign, ...found.foreign.filter((one) => !refs.has(one.ref))] } };
+  });
+  if (!saved.error) for (const fact of saved.found.facts.filter((one) => one.own && one.kind === "merged")) {
+    require("./first-use").afterMerge(store, parseRef(fact.story).id, fact.story);
+  }
+  return saved;
+}
+
 /** One tick: GitHub's PRs → facts (each once), the foreign stories kept, then one reconcile; GitHub unread: an error, nothing written */
 function tick(store, { env = process.env, cwd, pr, repo } = {}) {
   if (pr !== undefined) return require("./watcher-merge").repair(store, pr, { env, cwd, repo, closedPrs, factsOf });
@@ -93,33 +118,34 @@ function tick(store, { env = process.env, cwd, pr, repo } = {}) {
   // facts not applied yet and the one-time repair first: a worked story is out of the Inbox before the link match
   const ready = store.reconcile();
   if (ready.error) return { status: ready.status, error: `Stories not reconciled: ${ready.error}` };
-  const found = factsOf(store.read(), read.prs, Facts.readFacts(store.factsFile).facts, store.clone(), store.dir);
-  for (const { own, ...fact } of found.facts) {
-    const recorded = store.record(fact, { foreign: !own, reconcile: false });
-    if (recorded.error) return { status: recorded.status, error: `PR #${fact.data.pr} not recorded: ${recorded.error}` };
-  }
-  if (found.foreign.length) {
-    const kept = store.change((list) => {
-      const refs = new Set(list.foreign.map((one) => one.ref));
-      return { status: 200, list: { ...list, foreign: [...list.foreign, ...found.foreign.filter((one) => !refs.has(one.ref))] } };
-    });
-    if (kept.error) return { status: kept.status, error: `The other clone's stories not saved: ${kept.error}` };
-  }
+  const saved = recordPrs(store, read.prs);
+  if (saved.error) return { status: saved.status, error: `PRs not recorded: ${saved.error}` };
+  const found = saved.found;
   const agents = staleAgents(store, sync.agentsSeen);
   for (const item of agents.stale) store.record({ story: String(item.id), kind: "agent-stopped", by: "watcher", via: "watcher", data: { role: item.agent } }, { reconcile: false });
   const cloud = require("./cloud").cloudReturns(store, { cwd }); // docs/specs/cloud-return.md
-  const done = store.reconcile();
+  let done = store.reconcile();
   if (done.error) return { status: done.status, error: `Stories not reconciled: ${done.error}` };
   // the view the stages derive from (stageOf); gh unread: the last view stays and shows its age
   const View = require("./view");
   const seen = View.observe({ root: store.root, items: store.read().items, base: store.config.branches?.base, env, now: store.now() });
-  if (seen) View.writeView(store.dir, seen);
+  let recovered = 0;
+  if (seen) {
+    View.writeView(store.dir, seen);
+    const prs = Object.entries(seen.prs).filter(([, one]) => one.state === "MERGED")
+      .map(([number, one]) => ({ ...one, number: Number(number), headRefName: one.branch }));
+    const repaired = recordPrs(store, prs, { linkedOnly: true });
+    if (repaired.error) return { status: repaired.status, error: `Merged PRs not recovered: ${repaired.error}` };
+    recovered = repaired.found.facts.length;
+    if (recovered) done = store.reconcile();
+    if (done.error) return { status: done.status, error: `Stories not reconciled: ${done.error}` };
+  }
   const next = { ...sync, lastSync: read.lastSync, agentsSeen: agents.seen };
   if (!Object.keys(agents.seen).length) delete next.agentsSeen; // sync.json unchanged when no agent is watched
   if (read.backlog) next.backlog = read.backlog;
   else delete next.backlog;
   writeJson(syncFile, next);
-  return { status: 200, recorded: found.facts.length, foreign: found.foreign.length, refusals: done.refusals || [], cloud,
+  return { status: 200, recorded: found.facts.length + recovered, foreign: found.foreign.length, refusals: done.refusals || [], cloud,
     ...(read.warning ? { warning: read.warning } : {}) };
 }
 

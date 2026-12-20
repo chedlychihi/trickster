@@ -1,4 +1,4 @@
-// The observed world a story's stage derives from: <state>/view.json { at, prs: { n: { state, branch } }, branches: { b:
+// The observed world a story's stage derives from: <state>/view.json { at, prs: { n: { state, branch, mergedAt, baseRefName } }, branches: { b:
 // { head, ahead } } }, written by `story watch` and the format-8 migration. Reads never repair or write an unreadable file:
 // a missing one is an empty view, an unreadable one `{ unreadable: true }` (stages show `?`). Tests: test/journeys/derived-stage.test.js.
 const fs = require("node:fs");
@@ -50,9 +50,9 @@ function readRefs(root, upstream) {
  */
 function observe({ root, items, base = "main", env = process.env, now = Date.now() }) {
   let list;
-  try { list = ghJson(["pr", "list", "--state", "all", "--limit", "500", "--json", "number,state,headRefName,isDraft"], { env, cwd: root }); } catch { return null; }
+  try { list = ghJson(["pr", "list", "--state", "all", "--limit", "500", "--json", "number,state,headRefName,isDraft,mergedAt,baseRefName"], { env, cwd: root }); } catch { return null; }
   if (!Array.isArray(list)) return null;
-  const prs = Object.fromEntries(list.map((pr) => [pr.number, { state: pr.state, branch: pr.headRefName, ...(pr.isDraft ? { draft: true } : {}) }]));
+  const prs = Object.fromEntries(list.map((pr) => [pr.number, { state: pr.state, branch: pr.headRefName, mergedAt: pr.mergedAt || null, baseRefName: pr.baseRefName || null, ...(pr.isDraft ? { draft: true } : {}) }]));
   const branches = {};
   const has = (ref) => git(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
   const upstream = [base, `origin/${base}`].find(has) || base;
