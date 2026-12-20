@@ -125,4 +125,5 @@ Owner: agreed 19-12, values a5f13c8e, main ae68aec9a
 ## Status
 Draft from the owner's answers (19-12). Critic taken, owner answers in. Next: "build it".
 tests first: c00c07e9 (part A)
+tests first: 122f9ff8 (part B)
 Part A built (scripts/story/batch.js). Planner order by feature position and the status table are part B.
