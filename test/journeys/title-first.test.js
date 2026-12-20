@@ -11,7 +11,6 @@ const { ROOT } = require("../helpers/project");
 const { titlesProject, reply } = require("../helpers/chat-titles");
 const { saveCard } = require("../../scripts/story/cards");
 
-const T = { timeout: 120000 };
 const STORIES = [{ title: "People can sign in" }, { title: "A new start page", pr: 34 }];
 const sample = (t, extra = {}) => titlesProject(t, { stories: STORIES, ...extra });
 
@@ -22,7 +21,7 @@ function story(p, ...args) {
   return spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", ...args], { cwd: p.main, env, encoding: "utf8", windowsHide: true, timeout: 60000 });
 }
 
-test("status names each story by title, then number", T, (t) => {
+test("status names each story by title, then number", { timeout: 120000 }, (t) => {
   const done = story(sample(t), "status", "--no-file");
   assert.equal(done.status, 0, done.stderr);
   assert.match(done.stdout, /People can sign in \(#1\) \| not started/);
@@ -31,7 +30,7 @@ test("status names each story by title, then number", T, (t) => {
   assert.match(done.stdout, /trickster story track move 1 <track>/); // a command to copy is unchanged
 });
 
-test("a refusal names both its stories by title, then number", T, (t) => {
+test("a refusal names both its stories by title, then number", { timeout: 120000 }, (t) => {
   const p = sample(t);
   assert.equal(story(p, "hold", "2", "later").status, 0);
   const done = story(p, "move", "1", "--before", "2");
@@ -40,14 +39,14 @@ test("a refusal names both its stories by title, then number", T, (t) => {
   assert.match(done.stderr, /move People can sign in \(#1\) within its own/);
 });
 
-test("a PR in `story list` is the title, then the PR number", T, (t) => {
+test("a PR in `story list` is the title, then the PR number", { timeout: 120000 }, (t) => {
   const done = story(sample(t), "list");
   assert.equal(done.status, 0, done.stderr);
   assert.match(done.stdout, /A new start page \(PR 34\)/);
   assert.doesNotMatch(done.stdout, /PR #34/);
 });
 
-test("--json, a card brief and a PR's branch and title stay while status is renamed", T, (t) => {
+test("--json, a card brief and a PR's branch and title stay while status is renamed", { timeout: 120000 }, (t) => {
   const p = sample(t);
   saveCard(p.store.dir, 1, "# Card\n\n## Files\n- `src/a.js`\n", { for: "builder" });
   const json = story(p, "status", "--json", "--no-file");
@@ -63,7 +62,7 @@ test("--json, a card brief and a PR's branch and title stay while status is rena
   assert.match(story(p, "status", "--no-file").stdout, /People can sign in \(#1\)/);
 });
 
-test("the titles line leaves out `title (#id)` and `title (PR n)`, not a number after other words", T, (t) => {
+test("the titles line leaves out `title (#id)` and `title (PR n)`, not a number after other words", { timeout: 120000 }, (t) => {
   const p = sample(t);
   assert.deepEqual(reply(p, "People can sign in (#1) is live, A new start page (PR 34) is merged."), {});
   assert.deepEqual(reply(p, "People can sign in (#1) is live; see (#2)."), { systemMessage: "#2 A new start page" });
@@ -71,13 +70,13 @@ test("the titles line leaves out `title (#id)` and `title (PR n)`, not a number 
   assert.deepEqual(reply(p, "People can sign in (#2) is live."), { systemMessage: "#2 A new start page" });
 });
 
-test("with chatTitles off there is no titles line and status still shows the form", T, (t) => {
+test("with chatTitles off there is no titles line and status still shows the form", { timeout: 120000 }, (t) => {
   const p = sample(t, { work: { profiles: { normal: { chatTitles: "off" } } } });
   assert.deepEqual(reply(p, "see (#2)"), {});
   assert.match(story(p, "status", "--no-file").stdout, /A new start page \(#2\)/);
 });
 
-test("add, list and show print a title once and renaming never reaches stored bytes", T, (t) => {
+test("add, list and show print a title once and renaming never reaches stored bytes", { timeout: 120000 }, (t) => {
   const p = sample(t);
   const added = story(p, "add", "A third story", "--kind", "chore", "--track", "general");
   assert.equal(added.status, 0, added.stderr);

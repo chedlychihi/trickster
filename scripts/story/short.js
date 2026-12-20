@@ -84,7 +84,7 @@ function printed(run, { store, before, command, args, out, err }) {
     if (raw) return text;
     if (!items) {
       items = []; // a diagnostic while reading the list must not recurse
-      try { items = [...(before?.items || []), ...store.read().items]; } catch { /* unreadable: unchanged */ }
+      try { items = [...(before?.items || []), ...store.read().items]; } catch { items = []; /* unreadable: unchanged */ }
     }
     return renamed(text, items);
   };

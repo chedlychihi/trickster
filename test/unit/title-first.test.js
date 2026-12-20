@@ -7,39 +7,39 @@ const { renamed, printed } = require("../../scripts/story/short");
 const ITEMS = [{ id: 12, title: "login form" }, { id: 14, title: "A new start page", short: "start page", link: { pr: 34 } }];
 const same = (line) => assert.equal(renamed(line, ITEMS), line);
 
-test("`#12`, `#12 (login form)` and `story #12` become the title, then the number", () => {
+test("`#12`, `#12 (login form)` and `story #12` become the title, then the number", { timeout: 120000 }, () => {
   for (const line of ["see #12 now", "see #12 (login form) now", "see story #12 now"]) assert.equal(renamed(line, ITEMS), "see login form (#12) now", line);
 });
 
-test("a story is named by its short title, and a PR by the title and the PR number", () => {
+test("a story is named by its short title, and a PR by the title and the PR number", { timeout: 120000 }, () => {
   assert.equal(renamed("#14 waits for PR #34", ITEMS), "start page (#14) waits for start page (PR 34)");
   assert.equal(renamed("PR 34 is merged", ITEMS), "start page (PR 34) is merged");
 });
 
-test("a line that already has the form stays, once", () => {
+test("a line that already has the form stays, once", { timeout: 120000 }, () => {
   assert.equal(typeof renamed, "function");
   same("login form (#12) is live; start page (PR 34) is merged");
   assert.equal(renamed("login form (#12) blocks #14", ITEMS), "login form (#12) blocks start page (#14)");
 });
 
-test("an unknown number and an empty list leave the line as it was", () => {
+test("an unknown number and an empty list leave the line as it was", { timeout: 120000 }, () => {
   assert.equal(renamed("#99, PR #77 and #12", ITEMS), "#99, PR #77 and login form (#12)");
   assert.equal(renamed("see #12", []), "see #12");
 });
 
-test("code spans, commands and URLs are never renamed", () => {
+test("code spans, commands and URLs are never renamed", { timeout: 120000 }, () => {
   assert.equal(renamed("#12: run `story show #12` or `trickster story log #12`", ITEMS), "login form (#12): run `story show #12` or `trickster story log #12`");
   same("https://example.com/page#12 and www.example.com/#14");
   same("trickster story show 12");
 });
 
-test("lines a hook reads back are never renamed", () => {
+test("lines a hook reads back are never renamed", { timeout: 120000 }, () => {
   assert.equal(typeof renamed, "function");
   same("fact: tests-written branch=feature/a-12 commit=abc1234 failing=2 (#12)");
   same("Round cap: #12 build or drop?");
 });
 
-test("titles already after a number move once, including list kinds and full titles", { timeout: 120000 }, () => {
+test("titles already after a number move once, including list kinds and full titles", { timeout: 120000 }, { timeout: 120000 }, () => {
   for (const line of ["#12 login form", "#12: login form", "#12 (login form)"])
     assert.equal(renamed(line, ITEMS), "login form (#12)");
   assert.equal(renamed("  1. #12   [Fix] login form  · ready", ITEMS), "  1. [Fix] login form (#12)  · ready");
@@ -48,7 +48,7 @@ test("titles already after a number move once, including list kinds and full tit
   same("login form (#12) is live; start page (PR 34) is merged");
 });
 
-test("protected text stays byte for byte beside renamed prose", { timeout: 120000 }, () => {
+test("protected text stays byte for byte beside renamed prose", { timeout: 120000 }, { timeout: 120000 }, () => {
   for (const line of ["```sh\n#12\n```", "~~~\nPR #34\n~~~", "``#12``", "trickster story show #12", "story show #12",
     "APPROVED: #12", "CHANGES: #12", "Verdict: APPROVED #12", "Job card on story #12, branch feature/x."])
     same(line);
@@ -58,7 +58,7 @@ test("protected text stays byte for byte beside renamed prose", { timeout: 12000
   assert.equal(renamed("see #12", null), "see #12");
 });
 
-test("`story learn` prints its JSON pack as it is, without --json", () => {
+test("`story learn` prints its JSON pack as it is, without --json", { timeout: 120000 }, () => {
   const got = [], line = JSON.stringify({ text: "see #12" });
   printed(({ out }) => out(line), { store: { read: () => ({ items: ITEMS }) }, command: "learn", args: [], out: (text) => got.push(text), err: assert.fail });
   assert.deepEqual(got, [line]);
