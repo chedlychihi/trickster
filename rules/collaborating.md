@@ -8,13 +8,14 @@ own story list; merged PRs keep the two in step (`trickster story watch`).
 | You type | Claude does |
 |---|---|
 | The idea, in a few words (no brief) | Reads the code, asks the spec questions (short rounds, one drawing for screens), writes the spec with a Test plan |
+| An idea or a wish ("what if …", a long message still being thought through) | Plays it back as a table, asks, and you pick **spec now** or **save**; nothing is agreed, specced or built before your answer. It is recorded in the Inbox the same turn |
 | "build it" | Tests first (they fail), then the code until they pass, then the docs |
 | "ship it" | The local check, then the PR into the base branch (skill `ship-a-branch`) |
 | A bug | Starts from a failing regression test, then fixes |
 | `sync` | Brings your clone onto the latest base branch and lists the rule changes (skill `sync`) |
 | `tour` | A 5-step tour of how we work |
 
-A pasted brief is treated as answers to the questions, never coded from and never committed (hook guided-collab).
+A pasted brief (a long one is first discussed as an idea) is treated as answers to the questions, never coded from and never committed (hook guided-collab).
 
 ## Never
 
