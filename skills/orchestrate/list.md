@@ -23,7 +23,7 @@ is `{ "kind": "batch", "ids": [...] }`, accepted quick wins first in the batch's
 apply --auto` does the Auto moves alone. Away: `later` proposals only. A new item between sweeps:
 1. Inbox first: each idea, review follow-up, agent finding or unlinked issue is an Inbox item (`story idea`, which prints the tracks), never a
    step. Split mixed ideas, keep the user's words; propose a rewrite, never change them silently. Place it the same turn, unasked
-   (`story track move <id> <track>` or `story set <id> --parent <main id>`), say `#<id> (<title>): placed in <home>`; no home fits: leave it.
+   (`story track move <id> <track>` or `story set <id> --parent <main id>`), say `<title>: placed in <home>`; no home fits: leave it.
    It stays in the Inbox: a home is never an acceptance, and the plan, quick wins and night runs ignore it.
 2. Use `story triage`: accept under a main story, or as a step on an open story whose "Done when" it fits; duplicate
    joins the target's log as `moved-in`; decline resolves `wont-do` with the user's reason; snooze until a date or a

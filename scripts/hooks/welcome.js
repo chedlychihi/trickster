@@ -54,6 +54,13 @@ function statusLines(root, config) {
   } catch { return "Story status not read (trickster story status)."; }
 }
 
+/** The probe's lines without the drift the view already holds; the probe names a story title first, the view by number */
+function unseen(orchestrate, view, items) {
+  const { renamed } = require("../story/short");
+  const shown = new Set(view.split("\n").map((line) => line.replace(/^- /, "")).flatMap((line) => [line, renamed(line, items)]));
+  return orchestrate.split("\n").filter((line) => !/#\d/.test(line) || !shown.has(line)).join("\n");
+}
+
 /** The welcome's worst case (the hook's limit is 15 s): the probes, orchestrate, the view and the setup check run side by side,
  * so the slowest of them, plus the setup budget again as margin for the setup lock and its runner's start */
 const worstCaseMs = (env = process.env) => Math.max(PROBE_MS, orchestrateTimeout(env), SETUP_BUDGET_MS) + SETUP_BUDGET_MS;
@@ -95,8 +102,9 @@ async function main() {
   // shortcut: built while the children run; a view slower than a probe's 4 s timeout loses that probe's answer
   const view = statusLines(root, config);
   const [user, login, orchestrate, checked] = await probes;
-  const shown = new Set(view.split("\n").map((line) => line.replace(/^- /, "")));
-  const probe = orchestrate.split("\n").filter((line) => !line.startsWith("#") || !shown.has(line)).join("\n"); // drift already in the view prints once
+  let items;
+  try { items = require("../story/store").openStore(root, { config }).read().items; } catch { items = []; /* unreadable: compared by number */ }
+  const probe = unseen(orchestrate, view, items); // drift already in the view prints once
   const names = [user, login].filter(Boolean);
   const seenFile = path.join(dir, "seen-users.json");
   const { readJson, writeJson } = require("../lib/artifacts");
@@ -113,4 +121,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(() => { /* a session start is never blocked by the welcome */ }).finally(() => { process.exitCode = 0; });
-module.exports = { sessionContext, orchestrateTimeout, worstCaseMs };
+module.exports = { sessionContext, unseen, orchestrateTimeout, worstCaseMs };

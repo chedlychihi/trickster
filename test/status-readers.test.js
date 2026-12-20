@@ -128,13 +128,13 @@ test("an agent with fresh news prints `, <role> working`, after 2 quiet hours `,
   p.view({ branches: ahead([1, 2, 3]) });
   for (const [id, hours] of [[1, 0], [2, 2.5], [3, 0]]) p.at(hours, id, "agent-started", { role: "builder" }); // agentAt is read from this fact
   const out = p.status();
-  const row = (id) => out.split("\n").find((line) => line.startsWith(`#${id} (`)) || "";
+  const row = (id) => out.split("\n").find((line) => line.includes(`(#${id})`)) || "";
   assert.match(row(1), /, builder working$/, out);
   assert.match(row(2), /, silent 2 h$/);
   assert.match(row(3), /, needs you$/);
 });
 
-test("an open step of a story in work prints as `; next: <30 characters>` and the line stays under 118", { timeout: 180000 }, (t) => {
+test("an open step of a story in work prints as `; next: <30 characters>` and the displayed line stays under 138", { timeout: 180000 }, (t) => {
   const long = "wire the reader into the session start hook before anything else";
   const p = project(t, [branched(1, { title: "A very long story title that gets clipped at forty", agent: "builder", steps: [step(long)] }), branched(2, { steps: [step("tail me")] }),
     story(3, { link: { pr: 103, branch: "feature/s3" }, steps: [step("no tail when shipped")] })]);
@@ -143,10 +143,10 @@ test("an open step of a story in work prints as `; next: <30 characters>` and th
   p.at(0, 1, "red");
   p.at(0, 2, "red");
   const out = p.status();
-  const row = (id) => out.split("\n").find((line) => line.startsWith(`#${id} (`)) || "";
+  const row = (id) => out.split("\n").find((line) => line.includes(`(#${id})`)) || "";
   assert.match(row(2), /\| check red; next: tail me$/, out);
   assert.match(row(1), /check red, builder working; next: wire/);
-  assert.ok(row(1).length < 118, `${row(1).length}: ${row(1)}`);
+  assert.ok(row(1).length < 138, `${row(1).length}: ${row(1)}`); // CLI titles can be 60 characters (#1090), rather than the stored view's 40
   assert.ok(row(1).split("; next: ")[1].length <= 30, row(1));
   assert.doesNotMatch(row(3), /next:/, "row 8 has no tail");
 });
@@ -181,9 +181,9 @@ test("the return from Away names `story status --since <start>`; that view holds
   assert.ok(context.includes(`trickster story status --since ${started}`), context);
   const out = p.status("--since", started);
   assert.match(out, /^Merged:.*#1\b/m);
-  assert.match(out, /^- #2 \([^)]*\): check red since \d\d:\d\d$/m);
-  assert.match(out, /^- #3 \([^)]*\): 1 proposal/m);
-  assert.doesNotMatch(out, /#4 \([^)]*\): check red since/);
+  assert.match(out, /^- [^\n]*\(#2\): check red since \d\d:\d\d$/m);
+  assert.match(out, /^- [^\n]*\(#3\): 1 proposal/m);
+  assert.doesNotMatch(out, /\(#4\): check red since/);
   assert.doesNotMatch(`${context}\n${out}`, /(?<!to )triage(?! waits)|about \d+ min|\bblock\b|open stories/i);
 });
 
@@ -221,7 +221,7 @@ test("while Away is on, `story status` with no --since starts its window at Away
   p.config("awayUntil", new Date(Date.now() + H).toISOString());
   const out = p.status();
   assert.match(out, /^Merged:.*#1\b/m);
-  assert.match(out, /^- #2 \([^)]*\): check red since /m);
+  assert.match(out, /^- [^\n]*\(#2\): check red since /m);
 });
 
 test("session start's view stays within 4000 characters with 1000 stories and long needs", { timeout: 180000 }, (t) => {

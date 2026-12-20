@@ -19,7 +19,7 @@ const clear = (text) => !/\bwaits?\b/.test((/Needs you:[^\n]*/.exec(text) || [""
 
 test("a hold after a story ends by itself when that story is done: free, the log, the mark and the status line", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
-  assert.match(p.okAt(DAY0, "hold", "2", "needs the first", "--after", "1"), /Ends when #1 is done/);
+  assert.match(p.okAt(DAY0, "hold", "2", "needs the first", "--after", "1"), /Ends when [^\n]*\(#1\) is done/);
   assert.ok(p.heldAt(DAY0, 2));
   p.finish(plus(DAY0, 1), 1);
   const item = p.at(plus(DAY0, 1), 2);
@@ -27,7 +27,7 @@ test("a hold after a story ends by itself when that story is done: free, the log
   assert.equal(item.freed.why, "#1 is done");
   assert.match(JSON.stringify(item.log), /free again: #1 is done/);
   assert.match(JSON.stringify(item.log), /trickster/);
-  assert.match(p.okAt(plus(DAY0, 1), "status"), /Free again: #2 \(Story 2 é\): #1 is done/);
+  assert.match(p.okAt(plus(DAY0, 1), "status"), /Free again: Story 2 é \(#2\): Story 1 é \(#1\) is done/);
 });
 
 test("a hold after two stories stays until both are done", { timeout: 120000 }, (t) => {
@@ -92,7 +92,7 @@ test("a reason that names an open story with no end given is refused and nothing
   const before = p.bytes();
   const done = p.go(DAY0, "hold", "2", "waits for #1 to land");
   assert.equal(done.status, 1, done.stdout + done.stderr);
-  assert.ok(done.stderr.includes("the reason names #1: add --after 1, or --words when that is not the wait"), done.stderr);
+  assert.ok(done.stderr.includes("the reason names Story 1 é (#1): add --after 1, or --words when that is not the wait"), done.stderr);
   assert.deepEqual(p.bytes(), before);
   p.okAt(DAY0, "hold", "2", "waits for #1 to land", "--words");
   assert.ok(p.heldAt(DAY0, 2));
@@ -120,7 +120,7 @@ for (const [name, args, pattern] of REFUSED) {
 test("a held story held again takes the new end only", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
   p.okAt(DAY0, "hold", "3", "needs the first", "--after", "1");
-  assert.match(p.okAt(DAY0, "hold", "3", "needs the second now", "--after", "2"), /Ends when #2 is done/);
+  assert.match(p.okAt(DAY0, "hold", "3", "needs the second now", "--after", "2"), /Ends when [^\n]*\(#2\) is done/);
   assert.deepEqual(p.at(DAY0, 3).after.map((entry) => entry.id), [2]);
   assert.equal(p.at(DAY0, 3).hold.reason, "needs the second now");
   p.finish(plus(DAY0, 1), 1);

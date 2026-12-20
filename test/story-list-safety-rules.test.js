@@ -128,7 +128,7 @@ const mode = (p, name) => {
 const idleLines = (p) => {
   const ran = p.run("orchestrate");
   assert.equal(ran.status, 0, ran.stderr);
-  return ran.stdout.split("\n").filter((line) => /Idle slot: #\d+ is ready/.test(line));
+  return ran.stdout.split("\n").filter((line) => /Idle slot: .*\(#\d+\) is ready/.test(line));
 };
 
 test("idle slot: story orchestrate prints one line per free builder slot with a ready story, by mode (Light 0, Normal 2, Turbo 3, Away 1)", { timeout: 180000 }, (t) => {
@@ -138,7 +138,7 @@ test("idle slot: story orchestrate prints one line per free builder slot with a 
     assert.equal(idleLines(p).length, n, `${name}: ${n} lines`);
   }
   mode(p, "normal");
-  assert.match(idleLines(p)[0], /Idle slot: #1 is ready/, "the first ready story on the path first");
+  assert.match(idleLines(p)[0], /Idle slot: .*\(#1\) is ready/, "the first ready story on the path first");
 });
 
 test("idle slot: no ready story, no line", { timeout: 180000 }, (t) => {

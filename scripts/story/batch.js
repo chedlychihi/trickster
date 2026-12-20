@@ -52,7 +52,7 @@ function add(list, id, why, { now }) {
   const inside = planned(batch, item);
   if (!inside && !blocker(item)) {
     if (item.parent) return { error: `#${id} is a part of #${item.parent}: add its feature (trickster story batch add ${item.parent} --why "<reason>")` };
-    const features = batch.ids.map((one) => list.items.find((other) => other.id === one)).filter((one) => one && !blocker(one));
+    const features = batch.ids.map((one) => list.items.find((other) => other.id === one)).filter((one) => one && one.stage !== "done" && !blocker(one));
     if (features.length >= MAX_FEATURES) return { error: full(features) };
   }
   const noted = withItem(list, id, (one) => logEntry(one, "note", `added to the batch: ${why}`, { now }), { now });

@@ -58,7 +58,7 @@ Leaving and off:
 
 ## Spec values
 1. A plan line counts every story under its feature, done over all.
-2. A plan holds at most 3 features.
+2. A plan holds at most 3 unfinished features (a Done one frees its slot, #1105).
 3. A join carries its date and why, and is marked in the view.
 4. A story that leaves the plan stays listed with its date and why.
 5. A find filed during a plan is an Inbox item, not a plan line.

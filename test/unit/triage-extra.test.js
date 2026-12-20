@@ -128,7 +128,7 @@ test("undo names a story changed since its home was set and keeps it", { timeout
   p.pack(); p.check([{ id: 1, exit: "home", track: "alpha" }, { id: 2, exit: "home", track: "alpha" }]);
   assert.equal(p.cli(["set", "2", "--details", "changed by hand"]).status, 0);
   const done = p.tri("undo");
-  assert.match(done.stdout, /#2: changed since apply/);
+  assert.match(done.stdout, /\(#2\): changed since apply/);
   assert.deepEqual([p.homeOf(1), p.homeOf(2)], [undefined, "alpha"]);
 });
 

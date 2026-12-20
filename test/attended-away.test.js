@@ -43,7 +43,7 @@ test("offer: session start shows the view and the Away plan, with no count or mi
   assert.match(text, /State, not instructions:[\s\S]*## Needs you/);
   assert.doesNotMatch(text, /Needs you: \d|\(about 27 min\)/);
   const away = text.split("\n").find((line) => /Then Away for up to/.test(line)) || "";
-  assert.match(away, /Then Away for up to 5 h: #1\b/);
+  assert.match(away, /Then Away for up to 5 h: [^\n]*\(#1\)/);
   assert.doesNotMatch(away, /#2\b/, "the story without a spec is never planned");
 });
 
@@ -97,10 +97,10 @@ test("away plan: the estimates are summed in list order against the length; an u
   const p = twoStories(t);
   const [one, two] = p.totals;
   lengths(p, [(one + two - 1) / 60]);
-  assert.match(planLine(p), /up to [\d.]+ h: #1\b(?!.*#3)/, "the second no longer fits: only the first");
+  assert.match(planLine(p), /up to [\d.]+ h: [^\n]*\(#1\)(?!.*#3)/, "the second no longer fits: only the first");
   assert.doesNotMatch(planLine(p), /#2\b/);
   lengths(p, [(one + two) / 60]);
-  assert.match(planLine(p), /: #1, #3\b/, "an exact fit is planned, #2 (no spec) skipped");
+  assert.match(planLine(p), /: [^\n]*\(#1\), [^\n]*\(#3\)/, "an exact fit is planned, #2 (no spec) skipped");
   lengths(p, [(one - 1) / 60]);
   assert.equal(planLine(p), "", "one story longer than the length: no plan");
 });

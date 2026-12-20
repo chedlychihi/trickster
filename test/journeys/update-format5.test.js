@@ -56,11 +56,11 @@ test("journey update: format 5 turns prGate.lightPath false into nothing tiny: a
   const config = read(path.join(p.wt, "trickster.config.json"));
   assert.deepEqual([config.version, config.prGate.lightPath, config.prGate.router], [require("../../scripts/lib/config").FORMAT, undefined, { tinyMaxLines: 0, tinyPaths: [] }]);
   assert.ok(done.stdout.includes("notice: prGate.lightPath false: nothing is tiny (prGate.router.tinyMaxLines 0, tinyPaths [])"), done.stdout);
-  assert.equal(run(ROOT, p.wt, ["story", "add", "Docs chore ü", "--kind", "chore"]).status, 0);
+  assert.equal(run(ROOT, p.wt, ["story", "add", "Docs chore ü", "--kind", "chore", "--track", "general"]).status, 0);
   const card = path.join(p.dir, "docs card.md");
   fs.writeFileSync(card, ["Files", "Build", "Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"]
     .map((name) => `## ${name}\n- ${name === "Files" ? "`docs/guide.md`" : "the text"}\n`).join("\n"));
   const saved = run(ROOT, p.wt, ["story", "card", "save", "2", card]);
   assert.equal(saved.status, 0, saved.stderr);
-  assert.match(saved.stdout, /#2 route normal\b/);
+  assert.match(saved.stdout, /[^\n]*\(#2\) route normal\b/);
 });

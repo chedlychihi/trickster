@@ -39,7 +39,7 @@ test("reopen: a story that is not Done is refused and nothing changes", { timeou
   const before = fs.readFileSync(path.join(p.state, "stories.json"), "utf8");
   const done = p.run("reopen", "2", "why");
   assert.notEqual(done.status, 0);
-  assert.match(done.stderr, /#2 is not Done/);
+  assert.match(done.stderr, /[^\n]*\(#2\) is not Done/);
   assert.equal(fs.readFileSync(path.join(p.state, "stories.json"), "utf8"), before);
 });
 

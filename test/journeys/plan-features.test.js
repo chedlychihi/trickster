@@ -62,6 +62,15 @@ test("a part of a planned feature can start; a story outside the plan is refused
   assert.match(outside.stderr, /outside the open batch.*batch add 8 --why/s);
 });
 
+test("a finished feature frees its slot; the refusal names only unfinished ones (#1105)", { timeout: 180000 }, (t) => {
+  const p = world(t);
+  p.ok("batch", "set", "Night", "1", "2", "3");
+  p.ok("done", "2");
+  p.ok("batch", "add", "4", "--why", "next é");
+  const refused = p.refused(["batch", "add", "8", "--why", "too many é"], /which/i);
+  assert.doesNotMatch(refused, /#2\b/);
+});
+
 test("a feature finishes when its parts are merged or dropped, and batch done keeps the plan and its changes", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "set", "Night", "1", "2");
@@ -206,5 +215,5 @@ test("the format 19 step keeps an old batch of five stories as it is, and a seco
   assert.deepEqual(after.items.map((one) => one.level), list.items.map((one) => one.level), "today's stories are left as they are");
   step.state(p.state);
   assert.equal(fs.readFileSync(p.listFile, "utf8"), once);
-  assert.match(p.ok("batch", "show"), /#1, #2, #3, #4, #5/);
+  assert.match(p.ok("batch", "show"), /\(#1\), .*\(#2\), .*\(#3\), .*\(#4\), .*\(#5\)/);
 });

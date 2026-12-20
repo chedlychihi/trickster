@@ -10,7 +10,7 @@ const { storyProject } = require("../helpers/story-mgmt");
 const T = { timeout: 120000 };
 // The text of one part: from its heading to the next one (or the end)
 const partOf = (output, name, next) => { const at = output.indexOf(name); assert.ok(at >= 0, `"${name}" in:\n${output}`); const end = next ? output.indexOf(next, at) : -1; return output.slice(at, end < 0 ? undefined : end); };
-const pathIds = (output) => [...partOf(output, "Path", "Parallel now").matchAll(/#(\d+) \(/g)].map((found) => Number(found[1]));
+const pathIds = (output) => [...partOf(output, "Path", "Parallel now").matchAll(/^\s+\d+\. .*?\(#(\d+)\)/gm)].map((found) => Number(found[1]));
 
 function eight(p) {
   p.ok("add", "Base é work", "--kind", "feature");
@@ -33,19 +33,19 @@ test("plan --path: path with estimates and unblocks, parallel, parked in that or
   const output = p.ok("plan", "--path");
   const at = ["Path", "Parallel now", "Parked"].map((name) => output.indexOf(name));
   assert.ok(at.every((index) => index >= 0) && at[0] < at[1] && at[1] < at[2], `the parts in order:\n${output}`);
-  assert.match(output, /#1 \([^)]*\) · \d+ min · unblocks #2, #3/);
+  assert.match(output, /Base é work \(#1\) · \d+ min · unblocks Wait one \(#2\), Wait two \(#3\)/);
   const ids = pathIds(output);
   assert.equal(ids.length, 7, `6 stories and the in-progress #4:\n${output}`);
   assert.deepEqual(ids.slice(0, 2), [4, 1], "in progress first, then unblocks most");
   assert.match(partOf(output, "Parallel now", "Parked"), /#4\b/, "the spec Q&A is the user's lane");
   const parked = partOf(output, "Parked");
-  assert.match(parked, /#8 \(/);
-  for (const id of ids) assert.doesNotMatch(parked, new RegExp(`#${id} \\(`));
+  assert.match(parked, /Eight \(#8\)/);
+  for (const id of ids) assert.doesNotMatch(parked, new RegExp(`^ {2}.*\\(#${id}\\)`, "m"));
   assert.equal(p.list().batch, undefined, "the command never writes");
   const picked = ids.slice(0, 3); // a plan holds at most 3 features (#1093)
   p.ok("batch", "set", "Plan", ...picked.map(String), "--goal", "Base é first");
-  assert.match(p.ok("batch", "show"), new RegExp(`Batch Plan: Base é first \\(${picked.map((id) => `#${id}`).join(", ")}\\)`));
-  assert.match(p.ok("batch", "line"), /Base é first · next: #4/);
+  assert.match(p.ok("batch", "show"), new RegExp(`Batch Plan: Base é first \\(${picked.map((id) => `[^\\n]*\\(#${id}\\)`).join(", ")}\\)`));
+  assert.match(p.ok("batch", "line"), /Base é first · next: .*\(#4\)/);
 });
 
 test("plan --path: a leverage Todo story prints below a feature that others wait on", T, (t) => {
@@ -61,7 +61,7 @@ test("plan --path: two hand-offs naming an unstarted story give its postponed li
   eight(p);
   p.ok("handoff", "session", "Next: #7 (Seven), then the rest");
   p.ok("handoff", "session", "Still next: #7 (Seven)");
-  assert.match(p.ok("plan", "--path"), /#7 \([^)]*\): postponed 2 times/);
+  assert.match(p.ok("plan", "--path"), /\(#7\): postponed 2 times/);
 });
 
 // The spec-aware planner (docs/specs/spec-aware-planner.md, Test plan "Journeys", story #326): helpers/planner-specs.js
@@ -83,9 +83,9 @@ test("plan --path (#326): Depends on and the branch found by name order #313 bef
   const ids = pathIds(output);
   assert.ok(ids.includes(313) && ids.includes(300) && ids.indexOf(313) < ids.indexOf(300), `#313 before #300 (#300's branch docs/a-300-work-router found by its name):\n${output}`);
   const clashes = lines(output, "Clashes").join("\n");
-  assert.match(clashes, /^ {2}#300 \(Work router\) and #313 \(Self-maintaining stories\) both claim config FORMAT 4$/m);
-  assert.match(clashes, /^ {2}#227 \(Rules sweep\) and #313 \(Self-maintaining stories\) both change rules\/stories\.md$/m);
-  assert.match(clashes, /^ {2}#227 \(Rules sweep\) and #250 \(Ghost branch\) both change scripts\/story\/cards\.js$/m, "#227 and #250 specs read from main (#250's link.branch does not exist)");
+  assert.match(clashes, /^ {2}Work router: the next job \(#300\) and Self-maintaining stories: the parts \(#313\) both claim config FORMAT 4$/m);
+  assert.match(clashes, /^ {2}Rules sweep: wording \(#227\) and Self-maintaining stories: the parts \(#313\) both change rules\/stories\.md$/m);
+  assert.match(clashes, /^ {2}Rules sweep: wording \(#227\) and Ghost branch: a missing one \(#250\) both change scripts\/story\/cards\.js$/m, "#227 and #250 specs read from main (#250's link.branch does not exist)");
   assert.doesNotMatch(clashes, /README\.md/, "planner.sharedFiles default");
 });
 

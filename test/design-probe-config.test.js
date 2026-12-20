@@ -41,7 +41,7 @@ test("card save: a project kind that behaves like feature gets the probe", T, (t
   const id = p.feature("Spike é", "spike");
   const done = p.run("card", "save", String(id), p.card);
   assert.equal(done.status, 1, done.stdout);
-  assert.match(done.stderr, new RegExp(`card refused: #${id}: spec docs/specs/probe-fixture\\.md has no "## Design probe" section`));
+  assert.match(done.stderr, new RegExp(`card refused: [^\\n]*\\(#${id}\\): spec docs/specs/probe-fixture\\.md has no "## Design probe" section`));
 });
 
 test("card save: kinds without feature leave a normal feature card alone, a risky one is still checked", T, (t) => {

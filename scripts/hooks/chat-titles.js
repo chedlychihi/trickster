@@ -12,11 +12,17 @@ const MENTION = /(?:\b(PR)s?\s*#?|(?<![\w&])#)(\d+)(?![\w-])([*_]*\s*\()?/gi;
 /** The titles line for the known numbers `text` names bare, else "" */
 function titlesLine(text, items, shortOf) {
   const found = new Map();
-  for (const [, pr, number, titled] of text.replace(SKIPPED, " ").matchAll(MENTION)) {
+  const prose = text.replace(SKIPPED, " ");
+  for (const hit of prose.matchAll(MENTION)) {
+    const [, pr, number, titled] = hit;
     if (titled) continue;
     const id = Number(number);
     const item = items.find((one) => (pr ? Number(one.link?.pr) === id : one.id === id));
-    if (item) found.set(pr ? `PR ${id}` : `#${id}`, shortOf(item).replace(/[\x00-\x1f\x7f]/g, " "));
+    if (!item) continue;
+    const titles = [shortOf(item), item.title].filter(Boolean).map((title) => title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const named = new RegExp(`(?:^|[^\\p{L}\\p{N}_])(?:${titles.join("|")})[*_]*\\s+\\($`, "u");
+    if (named.test(prose.slice(0, hit.index)) && /^[*_]*\)/.test(prose.slice(hit.index + hit[0].length))) continue;
+    found.set(pr ? `PR ${id}` : `#${id}`, shortOf(item).replace(/[\x00-\x1f\x7f]/g, " "));
   }
   return [...found].map(([mention, title]) => `${mention} ${title}`).join(" · ");
 }

@@ -65,7 +65,7 @@ test("retro report: exactly 5 findings with evidence and the 5 sections; the tre
   assert.match(run("retro", "report", "--findings", findings, "--date", "2026-11-24"), /Retro 2026-11-24: 5 findings/);
   const report = path.join(p.main, ".trickster", "retros", "2026-11-24.json");
   assert.match(run("retro", "page", "--report", report), /Report page -> .+retro-2026-11-24\.html/);
-  assert.match(run("retro", "pick", "--report", report, "--ids", "f1,f3"), /Story #1: Do thing 1\nStory #2: Do thing 3/);
+  assert.match(run("retro", "pick", "--report", report, "--ids", "f1,f3"), /Story Do thing 1 \(#1\)\nStory Do thing 3 \(#2\)/);
   assert.match(run("show", "2"), /Retro 2026-11-24: Finding <3>/);
 });
 
@@ -73,9 +73,9 @@ test("CLI: estimate and plan, the story of a branch, a decision, a round, a hand
   const p = project(t);
   const run = (...args) => { const done = story(p.wt, args); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
   run("add", "Fix the login", "--size", "S", "--branch", "fix/1-fix-the-login");
-  assert.match(run("estimate", "1"), /#1 Fix the login: .+= 38 min/);
-  assert.match(run("plan", "60"), /#1 Fix the login/);
-  assert.match(run("of", "--branch", "fix/1-fix-the-login"), /^#1 Fix the login/);
+  assert.match(run("estimate", "1"), /Fix the login \(#1\): .+= 38 min/);
+  assert.match(run("plan", "60"), /Fix the login \(#1\)/);
+  assert.match(run("of", "--branch", "fix/1-fix-the-login"), /^Fix the login \(#1\)/);
   assert.equal(story(p.wt, ["of", "--branch", "main"]).status, 1);
   assert.match(run("decision", "add", "Keep the cookie", "--why", "old browsers", "--path", "src/session.js"), /Decision 1: Keep the cookie/);
   assert.match(run("decisions", "--path", "src/session.js"), /Keep the cookie/);
@@ -85,10 +85,10 @@ test("CLI: estimate and plan, the story of a branch, a decision, a round, a hand
   assert.match(run("round", "previous", "login"), /Round 1 \(login, review\)[\s\S]*F1 P2 open: no test for expiry/);
   const body = path.join(p.dir, "body.md");
   fs.writeFileSync(body, "x");
-  assert.match(run("handoff", "write", "1", "--status", "DONE", "--branch", "feature/x", "--worktree", p.wt, "--pr-body", body, "--tests", "2/2"), /#1 hand-off saved/);
+  assert.match(run("handoff", "write", "1", "--status", "DONE", "--branch", "feature/x", "--worktree", p.wt, "--pr-body", body, "--tests", "2/2"), /Fix the login \(#1\) hand-off saved/);
   assert.match(run("handoff", "show", "1"), /"tests": "2\/2"/);
   assert.match(run("handoff", "session", "Next: #1's review"), /Session hand-off saved/);
-  assert.match(run("handoff", "session"), /Next: #1's review/);
+  assert.match(run("handoff", "session"), /Next: Fix the login \(#1\)'s review/);
 });
 
 test("review 1: a corrupt list is refused; after explicit deletion, a new story never reuses an id its facts name", (t) => {
@@ -98,14 +98,14 @@ test("review 1: a corrupt list is refused; after explicit deletion, a new story 
   run("add", "First");
   run("add", "Second");
   fs.rmSync(path.join(p.main, ".trickster", "stories.json"));
-  assert.match(run("add", "Third"), /Added #3: Third/);
+  assert.match(run("add", "Third"), /Added Third \(#3\)/);
   fs.writeFileSync(path.join(p.main, ".trickster", "stories.json"), "{ torn");
   const again = story(p.wt, ["add", "Fourth"]);
   assert.equal(again.status, 1, again.stderr);
   assert.match(again.stderr.trimEnd().split(/\r?\n/).pop(), /^cause: /);
   assert.equal(fs.readFileSync(path.join(p.main, ".trickster", "stories.json"), "utf8"), "{ torn");
   fs.rmSync(path.join(p.main, ".trickster", "stories.json"));
-  assert.match(run("add", "Fourth"), /Added #4: Fourth/);
+  assert.match(run("add", "Fourth"), /Added Fourth \(#4\)/);
 });
 
 test("review 2: a torn last line of the facts log never swallows the next fact", (t) => {

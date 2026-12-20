@@ -13,7 +13,7 @@ const { parallel } = require("../helpers/parallel-builds");
 const asked = (text) => /Needs you:[^\n]*\b1 wait\b/.test(text);
 
 for (const [name, cause, make] of [
-  ["dropped as won't do", /#1 was dropped/, (p) => p.finish(plus(DAY0, 1), 1, "wont-do")],
+  ["dropped as won't do", /Story 1 é \(#1\) was dropped/, (p) => p.finish(plus(DAY0, 1), 1, "wont-do")],
   ["closed without a merge", /PR 77 was closed/, (p) => p.view({ 77: { state: "CLOSED", branch: "feature/x" } })],
   ["deleted", /#1 is gone/, (p) => p.okAt(plus(DAY0, 1), "delete", "1")],
 ]) {
@@ -83,7 +83,7 @@ test("holds from before, with no stored day, are asked in one round at the first
   p.okAt(DAY0, "restore", "--seen"); // the edit is an outside change: accepted, so the session start reads the list
   const text = p.asks(DAY0);
   assert.match(text, /Needs you:[^\n]*\b2 waits\b/);
-  assert.match(text, /#1 is done since 12-12/);
+  assert.match(text, /[^\n]*\(#1\) is done since 12-12/);
   assert.ok(text.indexOf("waits for #1") < text.indexOf("words one"), "the done story's wait first");
 });
 
@@ -120,21 +120,21 @@ test("a story freed with an old branch of spec and tests only does not block ano
   assert.equal(own.status, 0, p.say(own));
   const blocked = p.save(4, "src/c.js");
   assert.equal(blocked.status, 1, p.say(blocked));
-  assert.match(blocked.stderr, /refused: #1 declares src\/c\.js/);
+  assert.match(blocked.stderr, /refused: [^\n]*\(#1\) declares src\/c\.js/);
 });
 
 test("a story freed with code on its branch claims at once", { timeout: 120000 }, (t) => {
   const p = freed(t, { changed: { ...SPEC_AND_TESTS, "src/b.js": "code\n" } });
   const run = p.save(3, "src/b.js");
   assert.equal(run.status, 1, p.say(run));
-  assert.match(run.stderr, /refused: #1 declares src\/b\.js/);
+  assert.match(run.stderr, /refused: [^\n]*\(#1\) declares src\/b\.js/);
 });
 
 test("a story freed with an open pull request claims at once", { timeout: 120000 }, (t) => {
   const p = freed(t, { changed: SPEC_AND_TESTS, pr: true });
   const run = p.save(3, "src/b.js");
   assert.equal(run.status, 1, p.say(run));
-  assert.match(run.stderr, /refused: #1 declares src\/b\.js/);
+  assert.match(run.stderr, /refused: [^\n]*\(#1\) declares src\/b\.js/);
 });
 
 test("a story freed with an old branch of spec and tests claims at once when GitHub cannot be read", { timeout: 120000 }, (t) => {
@@ -142,7 +142,7 @@ test("a story freed with an old branch of spec and tests claims at once when Git
   p.env.FAKE_GH_DOWN = "1"; // the fake gh fails: pull requests unread, not none
   const run = p.save(3, "src/b.js");
   assert.equal(run.status, 1, p.say(run));
-  assert.match(run.stderr, /refused: #1 declares src\/b\.js/);
+  assert.match(run.stderr, /refused: [^\n]*\(#1\) declares src\/b\.js/);
 });
 
 test("hook: fact-guard refuses a subagent's story hold --still-true in any flag order; a plain hold and the main conversation pass", { timeout: 120000 }, (t) => {
@@ -183,7 +183,7 @@ test("catch-up: a freed spec-and-tests branch is no claim when GitHub was read w
   const p = freedForCatchUp(t);
   const run = p.catchUp(p.land({ "A/c.txt": "theirs\n" }));
   assert.equal(run.status, 0, p.say(run));
-  assert.match(run.stdout, /#1 skipped: no file in common with the merge/);
+  assert.match(run.stdout, /[^\n]*\(#1\) skipped: no file in common with the merge/);
 });
 
 test("catch-up: with GitHub down the same branch still claims its files", { timeout: 120000 }, (t) => {
@@ -211,7 +211,7 @@ test("Waits to ask shows 5, then +<n> more", { timeout: 120000 }, (t) => {
   for (let id = 1; id <= 7; id += 1) p.okAt(DAY0, "hold", String(id), `words ${id}`);
   const text = p.asks(plus(DAY0, 7));
   assert.match(text, /Needs you:[^\n]*\b7 waits\b/);
-  assert.equal((text.match(/^ {2}#\d+ Story/gm) || []).length, 5);
+  assert.equal((text.match(/^ {2}Story .*\(#\d+\)/gm) || []).length, 5);
   assert.match(text, /^ {2}\+2 more/m);
 });
 

@@ -41,6 +41,6 @@ const ready = (p, args = [], env = {}) => { const done = p.cli(["spec-ready", "1
 const snap = (p) => [p.git("-C", p.wt, "rev-parse", "HEAD").trim(), fs.readFileSync(path.join(p.wt, ...SPEC.split("/")), "utf8"), p.facts()];
 const specFile = (p) => fs.readFileSync(path.join(p.wt, ...SPEC.split("/")), "utf8");
 
-const STALE = /#1: the spec is stale: (\d+) merges since \d\d-\d\d touch its area: /;
+const STALE = /\(#1\): the spec is stale: (\d+) merges since \d\d-\d\d touch its area: /;
 
 module.exports = { scene, land, ready, snap, specFile, hash8, VALUES, FILES, SPEC, STALE };

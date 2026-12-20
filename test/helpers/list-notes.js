@@ -37,7 +37,7 @@ function specOf(p, id, files) {
 const notesOf = (p, id) => (p.item(id).log || []).filter((entry) => entry.type === "note").map((entry, at) => ({ n: at + 1, text: entry.text, closed: entry.closed?.by, from: entry.from, files: entry.files }));
 const openOf = (p, id) => notesOf(p, id).filter((one) => !one.closed).map((one) => one.n);
 /** The lines `story notes --for` prints: [{ k, list, n, text }] (`<k>. #<list> note <n>: <text>`) */
-const offered = (text) => [...String(text).matchAll(/^\s*(\d+)\.\s+#(\d+)\s+note\s+(\d+):\s*(.*)$/gm)].map((one) => ({ k: Number(one[1]), list: Number(one[2]), n: Number(one[3]), text: one[4] }));
+const offered = (text) => [...String(text).matchAll(/^\s*(\d+)\.\s+.*?\(#(\d+)\)\s+note\s+(\d+):\s*(.*)$/gm)].map((one) => ({ k: Number(one[1]), list: Number(one[2]), n: Number(one[3]), text: one[4] }));
 /** A punch list's notes shaped as the agent's fix group: { id, exit: "fix", notes: [n...], title, doneWhen } */
 const group = (id, notes, extra = {}) => ({ id, exit: "fix", notes, title: `Fix the ${notes.length} leftovers`, doneWhen: ["the leftovers are gone"], ...extra });
 

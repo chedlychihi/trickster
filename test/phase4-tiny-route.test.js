@@ -95,11 +95,11 @@ test("tiny route: a fix whose card routes tiny is saved; its card, brief and bui
   startChain(main);
   const plain = story(main, ["card", "save", "1", card]);
   assert.equal(plain.status, 1, "a normal card: the tests-first gate as today");
-  assert.match(plain.stderr, /#1 has no tests-written fact/);
-  assert.match(story(main, ["card", "brief", "1"]).stderr, /#1 has no tests-written fact/);
+  assert.match(plain.stderr, /[^\n]*\(#1\) has no tests-written fact/);
+  assert.match(story(main, ["card", "brief", "1"]).stderr, /[^\n]*\(#1\) has no tests-written fact/);
   const saved = story(main, ["card", "save", "1", writeFile(dir, "tiny.md", TINY_CARD)]);
   assert.equal(saved.status, 0, saved.stderr);
-  assert.match(saved.stdout, /#1 route tiny: 5 lines/);
+  assert.match(saved.stdout, /[^\n]*\(#1\) route tiny: 5 lines/);
   const brief = story(main, ["card", "brief", "1"]);
   assert.equal(brief.status, 0, brief.stderr);
   assert.match(brief.stdout.trim(), /^Job card on story #1, branch \S+\. Read it with: trickster story card show 1$/);
@@ -116,7 +116,7 @@ test("tiny route: a safety gate's file or a runtime.protected path routes risky 
   for (const [id, file] of [[1, gate], [2, guarded]]) {
     const saved = story(main, ["card", "save", String(id), file]);
     assert.equal(saved.status, 1, `#${id}: ${saved.stdout}`);
-    assert.match(saved.stderr, new RegExp(`#${id} has no tests-written fact`), `#${id}: risky is never tiny`);
+    assert.match(saved.stderr, new RegExp(`[^\\n]*\\(#${id}\\) has no tests-written fact`), `#${id}: risky is never tiny`);
     assert.equal(story(main, ["card", "show", String(id)]).status, 1, `#${id}: nothing saved`);
   }
 });
@@ -133,12 +133,12 @@ test("tiny route: a visual-only fix (Files only .css and .png) over tinyMaxLines
     .replace("- The cart total in `src/cart.js`", "- The total's colour in `web/cart.css` (about 40 changed lines)"));
   const saved = story(main, ["card", "save", "1", visual]);
   assert.equal(saved.status, 1, saved.stdout);
-  assert.match(saved.stderr, /#1 has no tests-written fact/);
+  assert.match(saved.stderr, /[^\n]*\(#1\) has no tests-written fact/);
   assert.equal(story(main, ["card", "show", "1"]).status, 1, "nothing saved");
   assert.equal(testsWritten(main, 1).status, 0);
   const after = story(main, ["card", "save", "1", visual]);
   assert.equal(after.status, 0, after.stderr);
-  assert.match(after.stdout, /#1 route normal\b/);
+  assert.match(after.stdout, /[^\n]*\(#1\) route normal\b/);
 });
 
 test("tiny route order: the builder's Tests first commit, its fact and the fix pass check-tests and the merge gate", (t) => {
@@ -177,8 +177,8 @@ test("tests first: a fact written for another branch never opens this branch's c
   assert.equal(testsWritten(main, 1, "fix/old").status, 0);
   const saved = story(main, ["card", "save", "1", card]);
   assert.equal(saved.status, 1, "a fact of fix/old does not open the card of fix/new");
-  assert.match(saved.stderr, /#1 has no tests-written fact/);
-  assert.match(story(main, ["card", "brief", "1"]).stderr, /#1 has no tests-written fact/);
+  assert.match(saved.stderr, /[^\n]*\(#1\) has no tests-written fact/);
+  assert.match(story(main, ["card", "brief", "1"]).stderr, /[^\n]*\(#1\) has no tests-written fact/);
   assert.equal(testsWritten(main, 1, "fix/new").status, 0);
   assert.equal(story(main, ["card", "save", "1", card]).status, 0);
   assert.equal(testsWritten(main, 1, "fix/old").status, 0, "a newer fact of the old branch");
