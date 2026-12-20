@@ -9,7 +9,7 @@ Goal: two faults of the new Board, seen by the owner on 20-12.
 | no column scroll | the new Board (#943) did not carry over #806: a column's cards scroll inside | `dashboard-src/board/cards.css` |
 | To do and Plan differ | `Next in the plan` takes the running batch, else the planner's path; the panel lists goal steps and track stories | `scripts/dashboard/new/state.js` `todoOrder` |
 
-Targets: `docs/specs/pictures/board-scroll-plan-1.png@92bab8a`, `-2.png@92bab8a` (owner confirmed)
+Targets: `docs/specs/pictures/board-scroll-plan-1.png@0f7c37f`, `-2.png@58f5e2b` (owner confirmed)
 
 Compare list: the To do list scrolls inside its column; every full column does the same with its own scrollbar; the header stays above the list; a short column and a rail do not move; cards are not squeezed.
 
