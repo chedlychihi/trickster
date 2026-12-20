@@ -19,6 +19,7 @@ Goal: the owner reads a title, not a number to look up.
 | command output, hook messages | title, then number | Plan panel redo (#1015) |
 | a PR | title, then the PR number | Plan panel redo (PR 519) |
 | a command to copy | unchanged | `trickster story show 1015` |
+| a title that holds `(#n)` itself | number, then title | #1015 Follow-up (#998) |
 
 ### 2. Renamed where text leaves trickster
 - One function, `renamed(text, items)` in `scripts/story/short.js`, turns a printed line into the form above.

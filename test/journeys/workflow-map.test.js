@@ -188,7 +188,7 @@ test("6. status, the command and the story panel say the same next step; no line
   const dashboard = await h.serve(t, where.main);
   const one = W.stories(where, `#${h.PANEL}`)[0];
   const out = require("node:child_process").spawnSync(process.execPath, [W.CLI, "story", "status", "--no-file"], { cwd: where.main, encoding: "utf8", windowsHide: true, timeout: 90000 }).stdout;
-  const rows = out.split("\n"), at = rows.findIndex((line) => line.includes("(Panel story)"));
+  const rows = out.split("\n"), at = rows.findIndex((line) => line.includes("Panel story (#"));
   assert.ok(at >= 0, "the story is in the status text");
   assert.equal(rows[at + 1].trim(), one.line, "status: the line right after the story's row");
   assert.ok(!one.line.includes("Panel story") && !one.lines.slice(1).join("\n").includes("Panel story"), "the title is in the first line only");

@@ -71,10 +71,10 @@ test("journey: closing a story with an open step is refused naming it; resolve t
   p.ok("add", "Other story", "--done-when", "it works");
   p.ok("step", "add", "1", "task", "wire the form", "--serves", "1");
   p.ok("step", "add", "1", "task", "write the tests", "--serves", "1");
-  refused(p.run("resolve", "1", "done", "--pr", "9"), /#1 has 2 open steps \(.+\): resolve each with trickster story resolve 1\./);
+  refused(p.run("resolve", "1", "done", "--pr", "9"), /\(#1\) has 2 open steps \(.+\): resolve each with trickster story resolve 1\./);
   p.ok("resolve", "1.1", "moved", "--to", "2");
   assert.deepEqual([p.item(1).steps[0].resolution.kind, p.item(1).steps[0].resolution.to], ["moved", 2]);
-  refused(p.run("resolve", "1", "done", "--pr", "9"), /#1 has 1 open step/);
+  refused(p.run("resolve", "1", "done", "--pr", "9"), /\(#1\) has 1 open step/);
   refused(p.run("resolve", "1.2", "wont-do"), /reason/i);
   p.ok("resolve", "1.2", "wont-do", "--reason", "the form does it");
   refused(p.run("resolve", "1", "done", "--pr", "9"), /merge/i);

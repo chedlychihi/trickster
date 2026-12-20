@@ -9,17 +9,14 @@ Every message to the user: the result first, short, in their language. `messageL
 5. Never shortened, as long as needed, in the same plain words: an answer to "explain" or "why"; a warning about safety or lost data; a yes asked before something that cannot be undone; a failure or a stopped job; the Away return report and the session hand-off (their own rules).
 
 Example, news after a report: "Nothing new for you; two stories are being built."
-
 | Case | Form | Example |
-| --- | --- | --- |
-| Prose: replies, questions, recaps | title alone | login form |
-| The number helps the reader act or tell titles apart | title, then number | login form (#12) |
-| Command output and hook messages | title, then number | login form (#12) |
+|---|---|---|
+| Replies, questions, recaps | title alone | login form |
+| Command output, hook messages, or a number that helps | title, then number | login form (#12) |
 | A PR | title, then PR number | start page (PR 34) |
 | A command to copy | unchanged | `trickster story show 12` |
 
 Example, several stories:
-
 | Story | What changed | Needs you |
 | --- | --- | --- |
 | login form | live: people can sign in | no |

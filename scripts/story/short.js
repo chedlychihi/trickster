@@ -27,8 +27,10 @@ function cutTitle(title) {
 const shortOf = (item) => (typeof item.short === "string" && item.short ? item.short.slice(0, MAX_SHORT) : cutTitle(item.title));
 
 // Text consumed by tools keeps its spelling. Only mentions outside these spans are presentation.
-const SKIPPED = /(```|~~~)[\s\S]*?(\1|(?![\s\S]))|(`+)[^\n]*?\3|\[[^\]\n]*\]\([^)\n]*\)|(?:https?:\/\/|www\.)\S+|\b(?:trickster(?:\.js)?|(?:git|gh|node|npm|npx)[ \t]+|story[ \t]+(?:show|log|set|add|hold|resume|done|card|fact|track|status|pr-name))\b[^\r\n]*|^[ \t]*(?:fact:|Round cap:|Verdict:|APPROVED\b|CHANGES\b|NOT_APPROVED\b|Job card on story\b)[^\r\n]*/gim;
+// A command name followed by words and ": " is a message's own prefix, not a command.
+const SKIPPED = /(```|~~~)[\s\S]*?(\1|(?![\s\S]))|(`+)[^\n]*?\3|\[[^\]\n]*\]\([^)\n]*\)|(?:https?:\/\/|www\.)\S+|\b(?:trickster(?:\.js)?\b|(?:git|gh|node|npm|npx)(?=[ \t])|story[ \t]+(?:show|log|set|add|hold|resume|done|card|fact|track|status|pr-name)\b)(?!(?:[ \t]+[\w-]+){0,3}:(?:\s|$))[^\r\n]*|^[ \t]*(?:fact:|Round cap:|Verdict:|APPROVED\b|CHANGES\b|NOT_APPROVED\b|Job card on story\b)[^\r\n]*/gim;
 const MENTION = /(?:\bstory[ \t]+)?(?:\b([Pp][Rr])[sS]?[ \t]*#?|(?<![\w&])#)(\d+)(?![\w-])/g;
+const OWN_NUMBER = /\((?:#|PR )\d+\)/;
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Rename only a printed copy; unknown stories or an unreadable list leave the text alone. */
@@ -48,10 +50,15 @@ function renamed(text, items) {
       const titles = [...new Set([item.title, shortOf(item), title, shortTitle(item.title), oneLine(shortTitle(item.title), 40)])].filter(Boolean).sort((a, b) => b.length - a.length);
       const names = titles.map(escaped).join("|");
       labels.set(item, { title, named: new RegExp(`(?:^|[^\\p{L}\\p{N}_])((?:${names})[*_]*[ \\t]+\\()$`, "u"),
-        old: new RegExp(`^(?:[ \\t]*\\((?:${names})\\)|(?::[ \\t]*|[ \\t]+)(\\[[^\\]\\r\\n]+\\][ \\t]+)?(?:${names})(?![\\p{L}\\p{N}_]))`, "u") });
+        old: new RegExp(`^(?:[ \\t]*\\((?:${names})\\)|(?::[ \\t]*|[ \\t]+)(\\[[^\\]\\r\\n]+\\][ \\t]+)?(${names})(?![\\p{L}\\p{N}_]))`, "u") });
     }
     return labels.get(item);
   };
+  // A title that holds a mention of its own is never rewritten inside.
+  for (const item of stories.values()) {
+    if (!OWN_NUMBER.test(item.title)) continue;
+    for (let at = text.indexOf(item.title); at >= 0; at = text.indexOf(item.title, at + 1)) protectedSpans.push([at, at + item.title.length]);
+  }
   // Protect a named title as a whole, including any number that is literally part of that title.
   for (const hit of mentions) {
     const item = (hit[1] ? prs : stories).get(Number(hit[2]));
@@ -65,10 +72,13 @@ function renamed(text, items) {
     if (at < end || protectedSpans.some(([from, to]) => at >= from && at < to)) continue;
     const item = (pr ? prs : stories).get(Number(number));
     if (!item) continue;
-    const { title, old: oldTitle } = labelOf(item);
-    if (!title) continue;
+    const { title: safe, old: oldTitle } = labelOf(item);
     const old = oldTitle.exec(text.slice(at + mention.length));
-    result += text.slice(end, at) + (old?.[1] || "") + `${title} (${pr ? "PR " : "#"}${number})`;
+    // a title the line already printed keeps its characters; one added here is made safe
+    const title = old?.[2] === shortOf(item) ? old[2] : safe;
+    if (!title) continue;
+    const id = `${pr ? "PR " : "#"}${number}`; // a title with a number of its own comes second, so it never reads as the id
+    result += text.slice(end, at) + (old?.[1] || "") + (OWN_NUMBER.test(title) ? `${id} ${title}` : `${title} (${id})`);
     end = at + mention.length + (old?.[0].length || 0);
   }
   return result + text.slice(end);

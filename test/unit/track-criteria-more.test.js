@@ -73,7 +73,7 @@ test("accept survives a full track; invalid criteria refuse the entire accept", 
 test("a loose title with markup prints as text", { timeout: 120000 }, (t) => {
   const p = simplify(t), title = '<img src=x onerror="bad()"> & <b>story</b>';
   p.seed([stored(7, { title, aim: "cheap", gain: "small", size: "M" })]);
-  assert.match(p.ok("track", "loose"), new RegExp(`#7 ${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+  assert.match(p.ok("track", "loose"), new RegExp(`${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\(#7\\)`));
 });
 
 test("unreadable plan refuses decline and keep and cannot lose an accept", { timeout: 120000 }, (t) => {
@@ -94,7 +94,7 @@ test("sweep saves criteria with the accept and leaves an invalid proposal entire
     { kind: "triage", id: 3, exit: "accept", main: 2, aim: "early", gain: "medium", size: "S", track: "good", updatedAt: p.item(3).updatedAt },
     { kind: "triage", id: 4, exit: "accept", main: 2, aim: "cheap", gain: "huge", track: "good", updatedAt: p.item(4).updatedAt },
   ] }));
-  assert.match(p.ok("sweep", "apply", file), /#3 added to track good/);
+  assert.match(p.ok("sweep", "apply", file), /\(#3\) added to track good/);
   assert.deepEqual([p.item(3).aim, p.item(3).gain, p.item(3).size], ["early", "medium", "S"]);
   assert.equal(p.item(4).stage, "inbox");
   assert.equal(p.item(4).aim, undefined);

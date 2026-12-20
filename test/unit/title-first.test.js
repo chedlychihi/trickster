@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { renamed, printed } = require("../../scripts/story/short");
+const { unseen } = require("../../scripts/hooks/welcome");
 
 const ITEMS = [{ id: 12, title: "login form" }, { id: 14, title: "A new start page", short: "start page", link: { pr: 34 } }];
 const same = (line) => assert.equal(renamed(line, ITEMS), line);
@@ -39,7 +40,7 @@ test("lines a hook reads back are never renamed", { timeout: 120000 }, () => {
   same("Round cap: #12 build or drop?");
 });
 
-test("titles already after a number move once, including list kinds and full titles", { timeout: 120000 }, { timeout: 120000 }, () => {
+test("titles already after a number move once, including list kinds and full titles", { timeout: 120000 }, () => {
   for (const line of ["#12 login form", "#12: login form", "#12 (login form)"])
     assert.equal(renamed(line, ITEMS), "login form (#12)");
   assert.equal(renamed("  1. #12   [Fix] login form  · ready", ITEMS), "  1. [Fix] login form (#12)  · ready");
@@ -48,7 +49,7 @@ test("titles already after a number move once, including list kinds and full tit
   same("login form (#12) is live; start page (PR 34) is merged");
 });
 
-test("protected text stays byte for byte beside renamed prose", { timeout: 120000 }, { timeout: 120000 }, () => {
+test("protected text stays byte for byte beside renamed prose", { timeout: 120000 }, () => {
   for (const line of ["```sh\n#12\n```", "~~~\nPR #34\n~~~", "``#12``", "trickster story show #12", "story show #12",
     "APPROVED: #12", "CHANGES: #12", "Verdict: APPROVED #12", "Job card on story #12, branch feature/x."])
     same(line);
@@ -62,4 +63,21 @@ test("`story learn` prints its JSON pack as it is, without --json", { timeout: 1
   const got = [], line = JSON.stringify({ text: "see #12" });
   printed(({ out }) => out(line), { store: { read: () => ({ items: ITEMS }) }, command: "learn", args: [], out: (text) => got.push(text), err: assert.fail });
   assert.deepEqual(got, [line]);
+});
+
+test("a story command's refusal is renamed, a command line inside it is not", { timeout: 120000 }, () => {
+  assert.equal(renamed("trickster story set: #12 is done", ITEMS), "trickster story set: login form (#12) is done");
+  assert.equal(renamed("trickster: #12 is unreadable", ITEMS), "trickster: login form (#12) is unreadable");
+  assert.equal(renamed("story done: #12 waits; run trickster story show #12", ITEMS), "story done: login form (#12) waits; run trickster story show #12");
+});
+
+test("a title holding `(#n)` is printed number first and its own number is never renamed", { timeout: 120000 }, () => {
+  const items = [...ITEMS, { id: 20, title: "follow-up (#12)" }];
+  assert.equal(renamed("see #20", items), "see #20 follow-up (#12)");
+  assert.equal(renamed("#20 follow-up (#12)  · To do", items), "#20 follow-up (#12)  · To do");
+  assert.equal(renamed("Added: follow-up (#12)", items), "Added: follow-up (#12)");
+});
+
+test("a drift line the view holds by number is not printed again by title", { timeout: 120000 }, () => {
+  assert.equal(unseen("login form (#12) drifted\nother line", "- #12 drifted\n- other line", ITEMS), "other line");
 });

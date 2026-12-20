@@ -7,9 +7,8 @@ The main conversation hands out work and reviews; it doesn't build, except a dir
 Name stories and PRs by their title first:
 
 | Case | Form | Example |
-| --- | --- | --- |
-| Prose: replies, questions, recaps | title alone | login form |
-| The number helps the reader act or tell titles apart | title, then number | login form (#12) |
-| Command output and hook messages | title, then number | login form (#12) |
+|---|---|---|
+| Replies, questions, recaps | title alone | login form |
+| Command output, hook messages, or a number that helps | title, then number | login form (#12) |
 | A PR | title, then PR number | start page (PR 34) |
 | A command to copy | unchanged | `trickster story show 12` |
