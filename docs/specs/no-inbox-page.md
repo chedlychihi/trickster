@@ -83,4 +83,15 @@ Journey no-inbox-page (`test/journeys/no-inbox-page.test.js`): a started server 
 - 6 taken: journeys, docs, Parts, Reuse
 
 ## Status
-Draft, 20-12, critic done. Owner 20-12: no separate page; ideas are cards in To do, sorted in chat. Open: the target picture.
+Agreed 20-12: critic done, the owner confirmed the target picture. Not built.
+
+## Targets
+Targets: docs/specs/pictures/no-inbox-page-1.png (owner 20-12)
+
+| Region | Target |
+|---|---|
+| Menu | Board and Checks only, no Inbox entry or count |
+| To do head | no "Old ideas" link; the count includes the ideas |
+| Ideas group | after the accepted stories, under "New ideas", at most 3 before "Show more" |
+| Idea card | dotted inbox glyph, number, "idea" chip top right, title, first sentence, kind icon and age; grey edge, no buttons |
+| Rest | unchanged |
