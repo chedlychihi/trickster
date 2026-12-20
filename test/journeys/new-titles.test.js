@@ -88,13 +88,14 @@ test("a list with no short titles still reads cleanly, including repeated long d
   assert.ok(!home.$('[data-card="6"] [data-card-about]'), "a long title repeated in clipped details has no second line");
 });
 
-test("a story with no short title shows its title cut at a word, and the full title on hover, on every screen", { timeout: 120000 }, async (t) => {
+test("a story with no short title shows its title cut at a word (the Inbox row whole), and the full title on hover", { timeout: 120000 }, async (t) => {
   const { dashboard } = await project(t);
   const found = await screens(t, dashboard);
   for (const [screen, el] of Object.entries(found)) {
     assert.ok(el, `${screen}: the title element is there (hook not built yet)`);
-    assert.equal(words(el), cutTitle(FULL[screen]), `${screen}: the title cut at a word`);
-    assert.ok(words(el).length <= 60, `${screen}: at most 60 characters`);
+    // the Inbox row takes two lines and only its CSS clamp cuts (inbox-look value 1, owner 20-12)
+    const want = screen === "idea" ? FULL[screen] : cutTitle(FULL[screen]);
+    assert.equal(words(el), want, `${screen}: the title as this screen shows it`);
     assert.equal(el.getAttribute("title"), FULL[screen], `${screen}: the full title on hover`);
   }
 });

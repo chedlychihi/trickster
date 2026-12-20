@@ -19,7 +19,7 @@ const PATHS = {
 };
 const LINE = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 // Shared glyphs are drawn once per page.
-const SPRITED = Object.freeze(["agent", "check", "x", "clock", "risk", "spark", "wrench", "file", "dots"]);
+const SPRITED = Object.freeze(["agent", "check", "x", "clock", "risk", "spark", "wrench", "file", "dots", "inbox"]);
 const iconSprite = () => `<svg data-icon-sprite width="0" height="0" style="position:absolute" aria-hidden="true">${SPRITED.map((name) => `<symbol id="ico-${name}" ${LINE}>${PATHS[name]}</symbol>`).join("")}${glyphSymbols()}</svg>`;
 /** An inline menu icon; unknown names are empty. */
 function icon(name, size = 16) {
