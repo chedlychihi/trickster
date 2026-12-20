@@ -47,7 +47,8 @@ test("watcher backlog: 450 PRs sharing a closure timestamp are recorded once acr
   assert.equal(JSON.parse(fs.readFileSync(sync, "utf8")).lastSync, new Date(NOW).toISOString());
 });
 
-for (const method of ["record", "change", "reconcile"]) {
+// merged and closed facts are appended inside `change` (#1111), so a refused write is a refused change
+for (const method of ["change", "reconcile"]) {
   test(`watcher backlog: a refused ${method} leaves lastSync untouched and retries without duplicate facts`, (t) => {
     const p = project(t);
     const store = lib("store").openStore(p.wt, { now: () => NOW });
@@ -58,7 +59,7 @@ for (const method of ["record", "change", "reconcile"]) {
     const prs = backlogPrs(450);
     const env = fakeGh(p.dir, prs);
     let calls = 0;
-    const refused = { ...store, [method]: (...args) => ++calls === (method === "record" ? 201 : 1) ? { status: 423, error: "refused test write" } : store[method](...args) };
+    const refused = { ...store, [method]: (...args) => ++calls === 1 ? { status: 423, error: "refused test write" } : store[method](...args) };
     const done = lib("watcher").tick(refused, { env });
     assert.equal(done.status, 423);
     assert.match(done.error, /refused test write/);
