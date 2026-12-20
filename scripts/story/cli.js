@@ -17,6 +17,7 @@
 //   card, batch, orchestrate: the job card and its tests-first gate, the batch, the orchestrator's check (cli-cards.js)
 //   check [--new] [--json]                the list's 8 invariants, each break with its fix (check-invariants.js)
 //   sweep [--json] | sweep apply <file.json>: the board sweep and its accepted proposals (sweep.js, sweep-apply.js)
+//   next-list                             the shared next 6 To do stories, in order (next-list.js)
 //   learn [--transcript <path>] | learn --apply <labels.json> (learn.js) | lessons [--since <date>] (lessons.js): prompts as a pack; repeated refusals
 //   status [--json] [--no-file] [--since <ISO>]  the plan as one view, local data only; written to <state>/status.md (cli-status.js)
 //   track add|set|order|move|remove|retire|list, status need add|done: the view's tracks and notes (tracks.js); status step …: goal-steps.js
@@ -31,7 +32,6 @@ const pictures = require("./pictures");
 const { noTick } = require("./steps");
 const { mergeStories } = extras;
 const Facts = require("./facts");
-
 const FIELDS = [["--title", "title"], ["--details", "details"], ["--kind", "kind"], ["--stage", "stage"], ["--needs", "needs"], ["--agent", "agent"], ["--pr", "pr"],
   ["--short", "short"], ["--branch", "branch"], ["--story-branch", "storyBranch"], ["--parent", "parent"], ["--tag", "tag"], ...Object.keys(require("./criteria").FIELDS).map((key) => [`--${key}`, key]), ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
 const SWITCHES = [["--force-split", "forceSplit"], ["--seen", "seen"]]; const { typedSet, agentProposal } = require("./typed-set");
@@ -48,7 +48,6 @@ function parse(args) {
 
 const VALUE_FLAGS = [...FIELDS.map(([flag]) => flag), "--after", "--done-when", "--step", "--serves", "--by", "--force"];
 const UNSET = { "--untag": "--tag none", "--unparent": "--parent none", "--unrelease": "--release none" };
-
 /** The refusal for the first flag `add`/`set` doesn't know (#407), naming the close match; null when all are known */
 function unknownFlag(args, adding = false) {
   const values = [...VALUE_FLAGS, adding ? "--track" : "--why"];
@@ -73,6 +72,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     if (error.name === "ConfigError" || /not in a git checkout|has not imported/.test(error.message)) { err(`trickster story: ${error.message}`); return 1; }
     throw error;
   }
+  if (command === "next-list") return require("./next-list").run(rest, { store, out, err }); // preserve the numbered output before presentation
   const before = require("../lib/state-read").readState(store.file, null); // refuse before any write
   return require("./short").printed(({ out, err }) => {
   const now = store.now;
@@ -255,6 +255,5 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   }
   }, { store, before, command, args: rest, out, err });
 }
-
 module.exports = { main: (args, options = {}) => require("./state-refusal").withStateErrors(() => main(args, options),
   { root: options.cwd, err: options.err, command: `story ${args.slice(0, 2).join(" ")}` }), parse };
