@@ -68,5 +68,5 @@ Owner: agreed 21-12, values 5aee0341, main ba8428591
 `busyReason` / `namedDirty` / `dirtyFiles` (`latest.js`, `pull-first.js`), `equalsBase` and the diff backup of `pull-first.js`, the `committed` list and `backup.js` of the update.
 
 ## Status
-Rewritten 21-12 on the owner's route ("never block, no PR"). Route: normal (the gates are install code, `latest.js`/`pull-first.js`; the
+tests first: 36aa38295. Rewritten 21-12 on the owner's route ("never block, no PR"). Route: normal (the gates are install code, `latest.js`/`pull-first.js`; the
 security-reviewer reads them at the build). Next: the owner's agreement, tests first, then the build.
