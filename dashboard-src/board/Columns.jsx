@@ -27,12 +27,14 @@ function Column({ column, facts, now, held, group, allRows }) {
   return (
     <section class="col" data-column={id}>
       <header class="ch" data-column-head><Glyph stage={id} /><b>{stageWord(column)}</b><span>{filled(column)}{limit ? ` of ${limit}` : null}</span></header>
+      <div class="list" data-card-list>
         {filled(column) === 0 && held && <div class="nothing">Nothing here now.</div>}
         {cards}
         {group !== "big" && rows.length > shown && <button type="button" class="more" onClick={() => setShown(shown + STEP)}>Show more {rows.length - shown}</button>}
         {ideas.length > 0 && <h4 class="gh" data-group="ideas">New ideas</h4>}
         {ideas.slice(0, shownIdeas).map((row) => <Card key={row.id} row={row} facts={facts} column={id} edge="none" now={now} place={0} />)}
         {ideas.length > shownIdeas && <button type="button" class="more" onClick={() => setShownIdeas(shownIdeas + STEP)}>Show more {ideas.length - shownIdeas}</button>}
+      </div>
     </section>
   );
 }

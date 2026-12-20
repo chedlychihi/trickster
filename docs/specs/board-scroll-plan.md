@@ -95,5 +95,5 @@ Journey board-scroll-plan (`test/journeys/board-scroll-plan.test.js`), cases 1-4
 | 8 | filter scroll claim unsupported | taken: claim dropped |
 
 ## Status
-Draft, 20-12, critique applied. Next: target for step 1, owner's yes; step 2 after #1117.
+Step 1 implemented, 20-12; journey tests pass, picture comparison pending (Chrome cannot start in the sandbox). Step 2 waits for #1117.
 Step 1 tests first: the commit "Tests first: board columns scroll (failing)".
