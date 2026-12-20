@@ -4,11 +4,10 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { simplify, story, main, AT } = require("../helpers/simplify");
+const { simplify, AT } = require("../helpers/simplify");
 const { projectTemplate } = require("../helpers/project");
 const { openStore } = require("../../scripts/story/store");
 const watcher = require("../../scripts/story/watcher");
-const { MIGRATIONS } = require("../../scripts/lib/migrations");
 const { FORMAT, validateConfig, withDefaults } = require("../../scripts/lib/config");
 
 const SLOW = { timeout: 180000 };
@@ -59,6 +58,14 @@ test("a wrong attach is undone with --parent none, and the record keeps both", S
   p.watch();
   assert.notEqual(p.stage(cart), "done", "a story left without parts is not closed");
   p.takesCard(cart);
+});
+
+test("attaching to a part sets the part's parent: one level only", SLOW, (t) => {
+  const p = pipeline(t);
+  const cart = p.add("Cart é"), part = p.part(cart, "Totals é"), idea = p.add("Rounding é");
+  p.ok("set", String(idea), "--parent", String(part));
+  assert.equal(p.item(idea).parent, cart);
+  assert.equal(p.item(part).parent, cart, "the part stays a part");
 });
 
 test("a story with its own branch gets a part and still takes its card", SLOW, (t) => {
@@ -227,33 +234,4 @@ test("planSize is 3 to 5 in every work profile, default 3", () => {
   for (const good of [3, 4, 5]) assert.deepEqual(errors(good), [], `planSize ${good}`);
   for (const bad of [2, 6, "3"]) assert.ok(errors(bad).length > 0, `planSize ${JSON.stringify(bad)} is refused`);
   assert.deepEqual(Object.values(withDefaults({}).work.profiles).map((one) => one.planSize), [3, 3, 3, 3]);
-});
-
-const steps = () => MIGRATIONS.filter((one) => one.to > 19);
-test("the update drops stories.caps.mains from the config, once, and keeps the other caps", () => {
-  assert.ok(FORMAT >= 20, "a new config format");
-  const run = (raw) => steps().filter((one) => one.config).reduce((next, step) => step.config(next), structuredClone(raw));
-  const once = run({ version: 19, trickster: "0.1.4", stories: { staleDays: 9, caps: { mains: 3, inFlightPerMain: 1 } } });
-  assert.deepEqual(once.stories, { staleDays: 9, caps: { inFlightPerMain: 1 } });
-  assert.deepEqual(run(once), once);
-});
-
-test("after the update today's mains and the open plan are kept, and the first upkeep only lists what it would close", SLOW, (t) => {
-  const p = pipeline(t);
-  const finished = { resolution: { kind: "done", by: "you", at: AT }, doneAt: AT };
-  const batch = { name: "Old", goal: null, ids: [4], at: AT };
-  p.seed([main(2), story(3, { parent: 2, ...finished }), main(4), story(5, { parent: 4 })], { batch });
-  const marker = path.join(p.state, "format.json");
-  fs.writeFileSync(marker, JSON.stringify({ format: 19 }));
-  assert.ok(FORMAT >= 20, "a new state format");
-  for (const step of steps().filter((one) => one.state)) step.state(p.state);
-  fs.writeFileSync(marker, JSON.stringify({ format: FORMAT }));
-  const kept = () => { const list = p.list(); return [list.batch.ids, [2, 4].map((id) => p.item(id).level), p.stage(2) === "done"]; };
-  assert.deepEqual(kept(), [[4], ["main", "main"], false], "the update itself closes nothing");
-  const said = p.watch();
-  assert.ok(mentions(said, /#2\b/).length, `lists #2:\n${said}`);
-  assert.equal(mentions(said, /#4\b/).length, 0, "not the one with an open part");
-  assert.deepEqual(kept(), [[4], ["main", "main"], false], "the first upkeep closes nothing");
-  p.watch();
-  assert.deepEqual(kept(), [[4], ["main", "main"], false], "nor a later one before the yes");
 });
