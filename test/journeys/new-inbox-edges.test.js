@@ -31,6 +31,9 @@ test("the state adds proposed home, quick win and similar stories without changi
 test("Show more reveals the remaining ideas, and Later has no active key 4", { timeout: 120000 }, async (t) => {
   const { where, ids, page } = await sample(t, 35);
   assert.equal(page.$$("[data-idea]").length, 20);
+  const more = page.$('[aria-label="Ideas"] [data-inbox-more]');
+  assert.equal(words(more.querySelector("span")), "15");
+  assert.ok(!more.closest(".inbox-rows"), "Show more is the panel's foot, not a row of the scrolling list");
   page.$("[data-inbox-more]").click();
   assert.equal(page.$$("[data-idea]").length, 35);
   patch(where, ids[0], { snoozeUntil: "2099-01-01" });

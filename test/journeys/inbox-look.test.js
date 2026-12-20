@@ -136,6 +136,11 @@ test("the list panel's header counts the tab, the tabs carry count chips, and wh
   await page.until(() => page.$("[data-idea-detail]"), 6000, "the Inbox");
   const counted = (id, title) => {
     const n = words(tab(page, id).querySelector("[data-tab-count]"));
+    const head = page.$('[aria-label="Ideas"] [data-head]');
+    assert.ok(head, `${id}: the list panel has the shared section header`);
+    assert.ok(head.querySelector('[data-boxed="amber"] svg'), `${id}: its icon tile is tinted`);
+    assert.equal(words(head.querySelector("b")), title);
+    assert.equal(words(head.querySelector(".story-h-go")), n, `${id}: the count stands at the right`);
     assert.match(words(page.$("[data-inbox]")), new RegExp(`${title}\\s*${n}(?!\\d)`), `the header of ${id}`);
     for (const one of ["new", "later", "old"]) assert.equal(chip(tab(page, one).querySelector("[data-tab-count]"))?.getAttribute("data-tone"), one === id ? "accent" : "muted", `the chip of ${one}`);
   };
