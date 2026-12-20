@@ -207,3 +207,13 @@ test("an agent cannot move a part out of a planned feature", { timeout: 180000 }
   assert.match(done.stderr, /main conversation/); // the home gate of `set --parent` answers before the plan's own
   assert.equal(p.item(5).parent, 1);
 });
+
+test("merging a planned part away needs a why and stays listed as taken out", { timeout: 180000 }, (t) => {
+  const p = world(t);
+  p.ok("batch", "set", "Night", "1");
+  p.refused(["merge", "5", "8"], /say why/);
+  p.ok("merge", "5", "8", "--why", "same work é");
+  const plan = shownPlan(p);
+  assert.deepEqual(plan.row(1).slice(2), ["0 of 2", "0", "1"], plan.text);
+  assert.match(plan.text, taken(5, "same work é"));
+});
