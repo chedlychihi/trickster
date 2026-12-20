@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Hook UserPromptSubmit: a brief or a feature/fix request goes to feature-build and orchestrate (spec, tests first,
-// story, job card, agents); a prompt that is just "sync" runs skill sync, just "tour" gives the 5-step tour. Questions,
+// story, job card, agents); an idea or wish gets the play-back line (#1104);
+// a prompt that is just "sync" runs skill sync, just "tour" gives the 5-step tour. Questions,
 // reviews and read-only asks get nothing. Never blocks: always exit 0, the context goes out as JSON. With
 // TRICKSTER_RELOAD=<version> and TRICKSTER_LOADED (hooks/pinned.js), it compares the saved copies and adds a needed reload
 // line once per session id and loaded/pin pair (marker <state>/reload-seen.json); with TRICKSTER_BEHIND=<version> (the
@@ -32,6 +33,11 @@ const QA_CONTEXT = [
   "Use skill orchestrate for the story on the story list, the job card and the agents.",
   "The main conversation hands out work and reviews; it doesn't build.",
 ].join(" ");
+// An idea or a wish is discussed first (#1104): a line that opens like one, or a long message that is no plain command
+const IDEA = /(?:^|[.!?])[ \t]*(?:new idea\b|idea[ \t]*:|i have an idea\b|what if\b|i wish\b|it would be nice\b|we should (?!be\b|not be\b)\w+)/im;
+const PLAIN_COMMAND = /^\s*(?:please\s+)?(?:fix|build|file|continue|ship|merge|run)\b/i;
+const LONG_MESSAGE = 600;
+const IDEA_CONTEXT = "An idea or wish: play it back as a table, ask with the question tool, and confirm spec now or save. Nothing is agreed, specced or built before the answer.";
 // Whole phrases only (single words like gn or afk never count); a question about Away or its mode is no goodbye
 const LEAVING = /\b(?:i['’]?m afk|i am afk|going afk|going gaming|going to bed|good night|call it a day|done for today|see you tomorrow|how long should i wait)\b/i;
 const LEAVING_CONTEXT = [
@@ -81,8 +87,11 @@ function promptContext(prompt) {
   const text = String(prompt || "").replace(/\r\n/g, "\n");
   if (/^\s*sync\s*$/i.test(text)) return SYNC_CONTEXT;
   if (/^\s*tour\s*$/i.test(text)) return TOUR_CONTEXT;
-  if (LEAVING.test(text) && !(/\b(?:away|mode)\b/i.test(text) && (text.includes("?") || INFORMATION_REQUEST.test(text)))) return LEAVING_CONTEXT;
-  if (REVIEW_REQUEST.test(text) || READ_ONLY_REQUEST.test(text) || DECLINED_REQUEST.test(text)) return null;
+  const skipped = REVIEW_REQUEST.test(text) || READ_ONLY_REQUEST.test(text) || DECLINED_REQUEST.test(text);
+  const idea = !skipped && (IDEA.test(text) || (text.length > LONG_MESSAGE && !PLAIN_COMMAND.test(text)));
+  if (LEAVING.test(text) && !(/\b(?:away|mode)\b/i.test(text) && (text.includes("?") || INFORMATION_REQUEST.test(text)))) return idea ? `${LEAVING_CONTEXT}\n${IDEA_CONTEXT}` : LEAVING_CONTEXT;
+  if (skipped) return null;
+  if (idea) return IDEA_CONTEXT;
   const request = looksLikeBrief(text) || BUILD_REQUEST.test(text) || CHANGE_REQUEST.test(text);
   if (INFORMATION_REQUEST.test(text)) return null;
   return request ? QA_CONTEXT : null;

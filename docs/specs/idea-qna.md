@@ -90,4 +90,4 @@ Journey idea-qna (`test/journeys/idea-qna.test.js`, part B)
 - 8 taken: template v4, real test files
 
 ## Status
-Draft, 20-12, critic done. Not confirmed by the owner: the trigger list, 600 characters, two parts.
+Critic done. Owner 20-12: build part A, with the recommended answers. Part B not built.

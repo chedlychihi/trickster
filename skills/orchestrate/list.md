@@ -41,7 +41,17 @@ apply --auto` does the Auto moves alone. Away: `later` proposals only. A new ite
    Three or more open stories on one screen, page or module, or a planned redesign: offer skill `regroup`, once per area.
 4. Its card only after the spec is agreed and the test-writer's `tests-written` fact (`job-card.md`).
 
-An owner's idea joining a story: `story log <id> --kind decision --source "<words>" --idea "<text>"`; worth a spec if it changes what the user gets or sees, who it is for or a Spec value (doubt: yes); Away too.
+## An idea or wish
+
+This wins over "file it at once" and "a small one is done at once". A plain command ("fix this", "build it", "file it",
+"continue") is not an idea.
+1. Record it the same turn (`story idea`; joining a story: `story log … --idea`). Recording is not agreeing.
+2. Play it back as a table: what I understood, where it goes, what is open. Then ask with the question tool.
+3. The last question: **spec now** (ranks into the current batch, or a new one) or **save** (Inbox), each with its
+   reason; the recommended one follows the batch and the story's rank.
+4. No answer, "no, that's not it", Away or night: nothing is specced, changed or built; a "no" gets a new play-back.
+
+An owner's idea joining a story (its spec changes only after the yes): `story log <id> --kind decision --source "<words>" --idea "<text>"`; worth a spec if it changes what the user gets or sees, who it is for or a Spec value (doubt: yes); Away too.
 No spec: draft it now. Spec, nothing built: change it, critic, one round. Tests or a build running: stop at a commit, spec first. Merged or closed: new story `--from`.
 Answer in `## Critique`: `Idea <n>: → Spec value <n>` | `declined: <why>`.
 
