@@ -8,7 +8,7 @@
 //   Board card   [data-card="<id>"] [data-card-title] (existing), [data-card-about] the second line (none when the details only repeat the title)
 //   needs row    [data-need="<id>"] [data-title]               (new)
 //   Done list    [data-done-item="<id>"] [data-done-title] (existing), its second line is the <p> after it
-//   Inbox list   [data-idea="<id>"] [data-title]               (new)
+//   idea card    [data-card="<id>"] [data-card-title]
 //   story window [data-story-window="<id>"] [data-title]       (new: the heading shows the short title; the window's old `data-win-title`
 //                test in new-story-window.test.js ("the full title, not the card's short one") is rewritten by the builder, the full title
 //                stays on hover)
@@ -51,9 +51,7 @@ async function screens(t, dashboard) {
   home.$('[data-done] [data-done-range="all"]')?.click();
   await home.until(() => home.$('[data-done-item="7"]'), 6000, "the finished story in the Done list");
   found.done = home.$('[data-done-item="7"] [data-done-title]');
-  const inbox = await openPage(t, dashboard, "/inbox", { storage: keyed() });
-  await inbox.until(() => inbox.$("[data-inbox]") && inbox.$('[data-idea="8"]'), 6000, "the Inbox with the idea");
-  found.idea = inbox.$('[data-idea="8"] [data-title]');
+  found.idea = home.$('[data-card="8"] [data-card-title]');
   const win = await windowOf(t, dashboard, 6);
   found.window = win.$("[data-story-window] [data-title]");
   const checks = await openPage(t, dashboard, "/checks", { storage: keyed() });
@@ -63,7 +61,7 @@ async function screens(t, dashboard) {
 }
 const FULL = { card: LONG, need: LONG, done: LONG_DONE, idea: LONG_IDEA, window: LONG, run: LONG };
 
-test("a story with a short title shows it on the card, the needs row, the Done list, the Inbox, the story window and the Checks list", { timeout: 120000 }, async (t) => {
+test("a story with a short title shows it on the card, the needs row, the Done list, an idea's card, the story window and the Checks list", { timeout: 120000 }, async (t) => {
   const { dashboard } = await project(t, { short: true });
   const found = await screens(t, dashboard);
   const expected = { card: SHORT[6], need: SHORT[6], done: SHORT[7], idea: SHORT[8], window: SHORT[6], run: SHORT[6] };
@@ -88,13 +86,12 @@ test("a list with no short titles still reads cleanly, including repeated long d
   assert.ok(!home.$('[data-card="6"] [data-card-about]'), "a long title repeated in clipped details has no second line");
 });
 
-test("a story with no short title shows its title cut at a word (the Inbox row whole), and the full title on hover", { timeout: 120000 }, async (t) => {
+test("a story with no short title shows its title cut at a word, and the full title on hover", { timeout: 120000 }, async (t) => {
   const { dashboard } = await project(t);
   const found = await screens(t, dashboard);
   for (const [screen, el] of Object.entries(found)) {
     assert.ok(el, `${screen}: the title element is there (hook not built yet)`);
-    // the Inbox row takes two lines and only its CSS clamp cuts (inbox-look value 1, owner 20-12)
-    const want = screen === "idea" ? FULL[screen] : cutTitle(FULL[screen]);
+    const want = cutTitle(FULL[screen]);
     assert.equal(words(el), want, `${screen}: the title as this screen shows it`);
     assert.equal(el.getAttribute("title"), FULL[screen], `${screen}: the full title on hover`);
   }

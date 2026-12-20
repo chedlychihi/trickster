@@ -5,7 +5,7 @@ import { Pictures } from "./Pictures.jsx";
 import { Head } from "../shared/Head.jsx";
 
 const NOW = {
-  inbox: ["Waits in the Inbox", "You choose where it goes", "Move it when you are ready"],
+  inbox: ["A new idea", "Ideas are sorted in chat", "Say in chat what to do with it"],
   todo: ["Waits in To do", "A spec, then the tests and the build", "Copy the prompt to start it"],
   spec: ["The spec is being written", "Tests come next, written to fail first", "Answer when a question comes"],
   tests: ["Tests are being written", "Then a builder starts", "Nothing to do"],

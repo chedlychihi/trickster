@@ -1,5 +1,5 @@
 // Journey new-finish, part 7 of docs/specs/new-dashboard.md (#943, values 13 and 14, Contract): the old page addresses lead to the new place
-// (/todo and /changes to the Board, /runs to Checks, /sweep to the Inbox's Old, /codex to the Board filtered on Codex), Checks has the address
+// (/todo and /changes to the Board, /runs to Checks, /sweep to the Board, /codex to the Board filtered on Codex), Checks has the address
 // /checks (and /new/checks still works), /old and the old pages and their code are gone, "Group by" is on the Board, and the rule that no old
 // file is deleted that a page still imports. A real server; the built file in a page without a browser (test/helpers/new-page.js).
 //
@@ -10,7 +10,6 @@
 //            holds [data-big-group="<main story id>"] heads (the main story's short title) and [data-big-group="none"] for the stories with no
 //            bigger story; a head is followed by its cards (siblings) up to the next head
 //   Checks   /checks: [data-checks]; the menu item [data-menu-item="checks"] leads to /checks (aria-current="page")
-//   Inbox    /inbox?tab=old opens the Old tab: [data-inbox-tab="old"] aria-pressed="true"
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -50,7 +49,7 @@ async function lead(dashboard, route) {
   }
   assert.fail(`${route} redirects without end`);
 }
-/** An old idea (20 days in the Inbox) in the sample, for the Old tab */
+/** An old idea (20 days in the Inbox) in the sample */
 function oldIdea(where) {
   const made = where.store.change((list) => lib("story", "inbox.js").idea(list, "Dates read the same everywhere", { config: where.store.config, now: Date.now() })).item;
   const at = ago(20 * DAY);
@@ -86,17 +85,15 @@ test("/runs leads to Checks at /checks, which opens on its runs; /new/checks kee
   assert.match(old.body, PAGE);
 });
 
-test("/sweep leads to the Inbox's Old tab, which holds what waits over 14 days", { timeout: 120000 }, async (t) => {
+test("/sweep leads to the Board, which holds what waited long as an idea card", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   const old = oldIdea(where);
   const dashboard = await serve(t, where.main);
   const end = await lead(dashboard, "/sweep");
-  assert.equal(end.at, "/inbox?tab=old");
+  assert.equal(end.at, "/");
   assert.equal(end.status, 200);
-  const page = await openPage(t, dashboard, end.at, { storage: keyed() });
-  await page.until(() => page.$("[data-inbox]"), 6000, "the Inbox");
-  assert.equal(page.$('[data-inbox-tab="old"]').getAttribute("aria-pressed"), "true", "opened on Old");
-  assert.deepEqual(page.$$("[data-idea]").map((el) => Number(el.getAttribute("data-idea"))), [old]);
+  const page = await board(t, dashboard, { address: end.at });
+  await page.until(() => page.$(`[data-card="${old}"]`), 6000, "the old idea's card");
 });
 
 test("/codex leads to the Board filtered on Codex, which shows only the stories whose job waits to be collected", { timeout: 120000 }, async (t) => {
@@ -119,7 +116,7 @@ test("an address that writes, /story/<id> and /codex/<id>/changes are still serv
   assert.equal((await ask(dashboard, "/story/1")).status, 200);
   assert.equal((await ask(dashboard, "/api/state")).status, 200);
   assert.equal(lib("dashboard", "routes.js").rightOf("GET", "/codex/1/changes"), "read");
-  assert.equal(lib("dashboard", "routes.js").rightOf("POST", "/api/inbox/1/triage"), "key");
+  assert.equal(lib("dashboard", "routes.js").rightOf("POST", "/api/stories"), "key");
 });
 
 test("/old is gone: no address, no page", { timeout: 120000 }, async (t) => {

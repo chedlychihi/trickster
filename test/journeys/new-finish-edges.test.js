@@ -92,7 +92,7 @@ test("an unknown page that accepts HTML is a 404 page with the menu and a way ba
   assert.equal(html.status, 404);
   assert.match(html.type, /text\/html/);
   assert.match(html.body, /Back to the Board/);
-  assert.match(html.body, /href="\/inbox"/, "the menu is on it");
+  assert.match(html.body, /href="\/checks"/, "the menu is on it");
   const json = await ask(dashboard, "/api/nothing", { headers: { accept: "text/html" } });
   assert.equal(json.status, 404);
   assert.match(json.type, /json/);

@@ -156,7 +156,7 @@ test("a change to one story moves only its own card: the others, the open strips
   assert.equal(open.hasAttribute("open"), true, "and it stayed open");
 });
 
-test("the To do column stands in the order of work: what the plan does next with its place, then each track under its name, then Other; a search keeps the order and drops empty groups", { timeout: 120000 }, async (t) => {
+test("the To do column stands in the order of work: what the plan does next with its place, then each track under its name, then Other, then the new ideas; a search keeps the order and drops empty groups", { timeout: 120000 }, async (t) => {
   const where = statusProject(t);
   const late = [];
   const tracks = lib("story", "tracks.js");
@@ -167,8 +167,9 @@ test("the To do column stands in the order of work: what the plan does next with
   const column = '[data-column="todo"]';
   while (page.$(`${column} .more`)) page.$(`${column} .more`).click(); // the column draws five first, the rest on a click
   const todo = (await stateOf(dashboard)).plan.todo;
-  assert.deepEqual(ids(page, `${column} [data-card]`), todo.map((one) => one.id), "the order is the server's");
-  assert.deepEqual(page.$$(`${column} [data-group]`).map((el) => words(el)), ["Next in the plan", "Speed", "Late", "Other"]);
+  const shown = ids(page, `${column} [data-card]`);
+  assert.deepEqual(shown.slice(0, todo.length), todo.map((one) => one.id), "the order is the server's");
+  assert.deepEqual(page.$$(`${column} [data-group]`).map((el) => words(el)), ["Next in the plan", "Speed", "Late", "Other", "New ideas"]);
   assert.deepEqual(page.$$(`${column} [data-card-place]`).map((el) => words(el)), ["1", "2", "3", "4", "5", "6"], "the place of the next ones, as a small number");
   const every = page.$$(`${column} [data-card]`).length;
   const filtered = await board(t, dashboard, { address: "/new?f=needs" });

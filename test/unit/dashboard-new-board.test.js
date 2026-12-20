@@ -16,7 +16,12 @@ const REQUIRED = { retry: ["GET", "/api/state", false], answer: ["POST", "/api/s
 const sent = (page, row) => page.requests.filter((one) => one.method === row.method && new RegExp(`^${row.address.replace(/<[a-z]+>/g, "[^/?]+")}$`).test(one.path));
 const ARRANGE = {
   ...storyControls,
-  ...require("../helpers/inbox-controls"),
+  async idea(t) {
+    const page = await board(t, await serve(t, sample(t).where.main));
+    page.$('[data-control="idea"]').click();
+    type(page, page.$('[data-idea-window] [data-field="text"]'), "A new idea from the control");
+    return { page, click: () => page.$("[data-idea-window] [data-submit]").click() };
+  },
   ...require("../helpers/checks-controls"),
   async retry(t) { // the connection is gone: "Try now" asks for the state again
     const { where } = sample(t);

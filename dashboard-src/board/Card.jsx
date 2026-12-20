@@ -25,7 +25,7 @@ function CardView({ row, facts, column, edge, now, place }) {
   const labels = labelsOf(row, facts, column), about = aboutOf(row);
   return (
     <a class="card" data-card={row.id} data-edge={edge} href={`/story/${row.id}`}>
-      <div class="top"><span class="pill" style={{ "--c": `var(--stage-${row.stage}, var(--accent))` }}><Glyph stage={row.stage} />#{row.id}</span>{row.tag ? <span class="chip">{row.tag}</span> : null}{place ? <span class="place" data-card-place title="Place in the plan">{place}</span> : null}</div>
+      <div class="top"><span class="pill" style={{ "--c": `var(--stage-${row.stage}, var(--accent))` }}><Glyph stage={row.stage} />#{row.id}</span>{row.stage === "inbox" ? <span class="chip">idea</span> : row.tag ? <span class="chip">{row.tag}</span> : null}{place ? <span class="place" data-card-place title="Place in the plan">{place}</span> : null}</div>
       <div class="ti" data-card-title title={row.title}>{titleOf(row)}</div>
       {about ? <div class="ds" data-card-about>{about}</div> : null}
       {labels.length > 0 && <div class="lb" data-card-labels>{labels}</div>}
