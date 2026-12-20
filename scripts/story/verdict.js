@@ -36,7 +36,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (!agent) return fail("only a reviewer agent records a verdict (this call is the main conversation's or a terminal's); a reviewer runs it from its own Bash tool");
   const gates = require("../hooks/agent-gates");
   const role = String(agent).replace(/^[\w.-]+:/, "");
-  if (!gates.reviewersOf(store.config).includes(role)) return fail(`a ${role} is not a reviewer: only ${gates.reviewersOf(store.config).join(", ")} record a verdict`);
+  // #1092: an isolation-reviewer still at work over the update keeps its CHANGES (record only: openChanges blocks on it)
+  if (!gates.reviewersOf(store.config).includes(role) && !(role === "isolation-reviewer" && value === "CHANGES")) return fail(`a ${role} is not a reviewer: only ${gates.reviewersOf(store.config).join(", ")} record a verdict`);
   const agentId = logged?.agentId || null;
   const status = require("../hooks/agents-status");
   const ctx = { root: store.root, store, now: Number(env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json") };

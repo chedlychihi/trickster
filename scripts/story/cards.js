@@ -89,7 +89,7 @@ function testsWrittenOf(store, id, branch) {
   return Facts.readFacts(store.factsFile).facts.filter((one) => one.kind === "tests-written" && refs.includes(String(one.story)) && (!branch || one.data?.branch === branch)).at(-1) || null;
 }
 
-/** An open normal story that already started the full chain finishes on that chain. */
+/** An open normal story that already started the full chain finishes on that chain (old facts keep the removed isolation-reviewer). */
 function fullChain(store, item) {
   if (item.route?.path === "risky") return true;
   if (item.route?.path === "tiny") return false;
@@ -101,7 +101,7 @@ function fullChain(store, item) {
 
 /** Brief roles for the chosen route, preserving an already started normal chain. */
 function chainOf(store, item) {
-  if (item.route?.path === "risky") return "security-reviewer, isolation-reviewer, test-writer, builder, card-reviewer, security-reviewer";
+  if (item.route?.path === "risky") return "security-reviewer, test-writer, builder, card-reviewer, security-reviewer";
   return fullChain(store, item) ? "spec-reviewer, test-writer, builder, card-reviewer" : "builder, card-reviewer";
 }
 

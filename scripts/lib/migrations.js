@@ -254,6 +254,6 @@ const REPAIRS = [{
 }, {
   // #732: the `hidden` flag is gone; the ideas an open batch hid are plain Inbox ideas with no expiry
   state: (dir) => require("../story/migrate-hidden").freeHidden(dir),
-}, require("./migrations-16").REPAIR];
+}, require("./migrations-16").REPAIR, require("./config-work").REPAIR_ISOLATION];
 
 module.exports = { MIGRATIONS, REPAIRS };

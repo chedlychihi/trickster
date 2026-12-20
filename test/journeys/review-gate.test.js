@@ -13,18 +13,16 @@ const T = { timeout: 180000 };
 const OTHER = /brief names feature\/other, built fact says feature\/x/;
 const built = (t) => { const p = gating(t); assert.equal(p.build().status, 0); assert.equal(p.factsOf("built").length, 1); return p; };
 
-test("ux-reviewer and builder starts are never gated by it (isolation-reviewer is: #966)", T, (t) => {
+test("ux-reviewer and builder starts are never gated by it", T, (t) => {
   const p = built(t);
   for (const role of ["ux-reviewer", "builder"]) assert.equal(p.start(role).status, 0, role);
 });
 
-test("isolation-reviewer is gated like the card-reviewer: a brief naming another branch than the built fact's is refused (#966)", T, (t) => {
+test("the isolation-reviewer's start gate is gone: a brief naming another branch is not refused (#1092)", T, (t) => {
   const p = built(t);
-  assert.equal(p.start("isolation-reviewer").status, 0);
   p.branch("feature/other");
   const run = p.start("isolation-reviewer", { branch: "feature/other" });
-  assert.equal(run.status, 2, run.stderr);
-  assert.match(run.stderr, OTHER);
+  assert.equal(run.status, 0, run.stderr);
 });
 
 test("a tag named like the branch never stands for it: the head recorded is the branch's", T, (t) => {

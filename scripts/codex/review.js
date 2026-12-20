@@ -12,7 +12,7 @@ const { loadConfig } = require("../lib/config");
 const { profileOf } = require("../lib/workflow-mode");
 const { designFix } = require("../story/fact-lines");
 
-const ROLES = { card: "card-reviewer", security: "security-reviewer", isolation: "isolation-reviewer" };
+const ROLES = { card: "card-reviewer", security: "security-reviewer" };
 const SELF = /^(?:(?:agents|rules|skills|hooks|\.claude|\.trickster)(?:\/|$)|scripts\/(?:codex|hooks|story|ship|lib)(?:\/|$)|(?:AGENTS\.md|CLAUDE\.md|trickster\.config\.json)$)/i;
 const SHAPE = '{"verdict":"APPROVED","findings":[],"lows":[],"classes":[],"design-fix":null}';
 
@@ -61,7 +61,7 @@ function pinnedReviewers(store, roles) {
 }
 
 async function review(root, text, { env = process.env, role, out = console.log, err = console.error } = {}) {
-  if (role !== undefined && !Object.hasOwn(ROLES, role)) throw new Error("role must be card, security or isolation (sub-review lenses stay Claude)");
+  if (role !== undefined && !Object.hasOwn(ROLES, role)) throw new Error("role must be card or security (sub-review lenses stay Claude)");
   // The clone's own settings and state, never those of the disposable review clone.
   root = mainCheckout(root) || root;
   const { store, config, item } = context(root, text, env);

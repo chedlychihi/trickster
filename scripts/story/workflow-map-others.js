@@ -26,7 +26,6 @@ module.exports = { OTHERS: [
   agent("ci-fixer", "fixes a red PR on the main conversation's word"),
   agent("docs-checker", "the docs check of skill docs-check"),
   agent("explore-cheap", "a read-only search helper"),
-  agent("isolation-reviewer", "a second reviewer of a risky route, inside the review step"),
   agent("module-reviewer", "the module review of skill module-review"),
   agent("prompt-reader", "labels the learn pack at session end"),
   agent("qa-runner", "runs one long check and reports its failures"),

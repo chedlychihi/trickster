@@ -195,3 +195,14 @@ test("classes none is no class: two APPROVED rounds with --classes none record b
   assert.equal(second.status, 0, say(second));
   assert.deepEqual(p.verdicts().map((one) => [one.data.verdict, one.data.classes]), [["APPROVED", undefined], ["APPROVED", undefined]]);
 });
+
+// #1092 F1: the removed isolation-reviewer, still at work over the update, keeps its CHANGES and nothing else
+test("an isolation-reviewer's CHANGES is still recorded; its APPROVED is refused", { timeout: 120000 }, (t) => {
+  const p = gating(t);
+  const who = begin(p, "isolation-reviewer", "iso-1");
+  const approved = verdict(p, who, ["APPROVED", "--sha", p.head()]);
+  assert.notEqual(approved.status, 0, say(approved));
+  const done = verdict(p, who, ["CHANGES", "--sha", p.head()]);
+  assert.equal(done.status, 0, say(done));
+  assert.deepEqual(p.verdicts().map((one) => [one.data.role, one.data.verdict, one.data.sha]), [["isolation-reviewer", "CHANGES", p.head()]]);
+});

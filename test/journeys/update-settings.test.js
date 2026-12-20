@@ -181,3 +181,37 @@ for (const existed of [true, false]) {
     assert.equal(recoverRunning(p.state, p.config, () => {}), false);
   });
 }
+
+// #1092 (docs/specs/path-by-risk.md, part B): the update step drops `isolation` from codexReviews in the config and the clone's settings.
+const KEY = "work.profiles.normal.codexReviews";
+function listing(t) {
+  const p = fixture(t, false);
+  const raw = JSON.parse(fs.readFileSync(p.config, "utf8"));
+  fs.writeFileSync(p.config, JSON.stringify({ ...raw, work: { profiles: { normal: { codexReviews: ["card", "isolation"] } } } }));
+  p.clone = path.join(p.main, ".git", "trickster", "settings.json");
+  fs.mkdirSync(path.dirname(p.clone), { recursive: true });
+  p.entries = { [KEY]: { value: ["isolation"], at: "2026-12-01T00:00:00.000Z", by: "owner" }, heavySlots: { value: 2, at: "2026-12-02T00:00:00.000Z", by: "owner" } };
+  fs.writeFileSync(p.clone, JSON.stringify(p.entries));
+  p.facts = path.join(p.state, "facts.jsonl");
+  fs.writeFileSync(p.facts, `${JSON.stringify({ story: "1", kind: "verdict", by: "hook", via: "hook", data: { role: "isolation-reviewer", verdict: "CHANGES", sha: "a".repeat(40) } })}\n`);
+  p.factBytes = fs.readFileSync(p.facts);
+  return p;
+}
+
+test("update drops isolation from the config's and the clone's codexReviews and leaves the facts byte for byte", { timeout: 300000 }, (t) => {
+  const p = listing(t), src = sourceRepo(t);
+  const ran = cli(p, ["update", "--source", src.dir]);
+  assert.equal(ran.status, 0, ran.stdout + ran.stderr);
+  assert.deepEqual(JSON.parse(fs.readFileSync(p.config, "utf8")).work.profiles.normal.codexReviews, ["card"]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(p.clone, "utf8")), { ...p.entries, [KEY]: { ...p.entries[KEY], value: [] } });
+  assert.deepEqual(fs.readFileSync(p.facts), p.factBytes);
+});
+
+test("update leaves an unreadable clone settings file as it is, says so and goes on", { timeout: 300000 }, (t) => {
+  const p = listing(t), src = sourceRepo(t);
+  fs.writeFileSync(p.clone, "{not json é");
+  const ran = cli(p, ["update", "--source", src.dir]);
+  assert.equal(ran.status, 0, ran.stdout + ran.stderr);
+  assert.equal(fs.readFileSync(p.clone, "utf8"), "{not json é");
+  assert.match(ran.stdout, /^notice: .*settings\.json/m);
+});

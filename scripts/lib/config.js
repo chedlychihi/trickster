@@ -130,6 +130,7 @@ const check = require("./config-check")(EXTENSION);
 
 /** Every problem of a parsed config, as "<key path>: <problem>"; [] when it is valid */
 function validateConfig(raw) {
+  raw = Work.dropIsolation(raw);
   const errors = [];
   check(SCHEMA, raw, "", errors);
   if (raw.trickster === "dev" && raw.channel !== "dev") errors.push('trickster: "trickster": "dev" needs "channel": "dev"');
@@ -251,7 +252,7 @@ function parseConfig(text, where = CONFIG_FILE) {
   if (isObject(raw)) for (const step of require("./migrations").MIGRATIONS.filter((one) => one.to >= 5 && one.to > (raw.version ?? 1) && one.config).sort((a, b) => a.to - b.to)) raw = step.config(raw, { glob: false }); // an older file before its update (#300 on)
   const errors = validateConfig(raw);
   if (errors.length) throw new ConfigError(`${where}: ${errors.join("; ")}`, errors);
-  return withDefaults(raw);
+  return withDefaults(Work.dropIsolation(raw));
 }
 
 module.exports = { CONFIG_FILE, FORMAT, MODES, SCHEMA, ConfigError, validateConfig, withDefaults, loadConfig, parseConfig, isInside };

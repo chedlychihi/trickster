@@ -1,5 +1,5 @@
 "use strict";
-// #380 (docs/specs/switch-part-f.md): isolation-reviewer, qa-runner, module-reviewer, screens-checker, ux-research, routes.
+// #380 (docs/specs/switch-part-f.md): qa-runner, module-reviewer, screens-checker, ux-research, routes.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -9,7 +9,7 @@ const { ROOT } = require("./helpers/project");
 const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8").replace(/\r\n?/g, "\n");
 const flat = (file) => read(file).replace(/\s+/g, " ");
 const front = (file) => Object.fromEntries((/^---\n([\s\S]*?)\n---/.exec(read(file))?.[1] || "").split("\n").map((l) => /^(\w+):\s*(.*)$/.exec(l)).filter(Boolean).map((m) => [m[1], m[2].trim()]));
-const NEW_AGENTS = ["isolation-reviewer", "qa-runner", "module-reviewer", "screens-checker"];
+const NEW_AGENTS = ["qa-runner", "module-reviewer", "screens-checker"];
 
 test("the new agents exist with a Use-when description, tools, a model, an effort below high; 40 lines at most", () => {
   for (const name of NEW_AGENTS) {
@@ -24,19 +24,18 @@ test("the new agents exist with a Use-when description, tools, a model, an effor
   }
 });
 
-test("isolation-reviewer: read-only like the card-reviewer, six shared-state groups, two passes, must-fix outside the checkout", () => {
-  const head = front("agents/isolation-reviewer.md");
-  assert.equal(head.tools, front("agents/card-reviewer.md").tools);
-  const text = flat("agents/isolation-reviewer.md");
+test("security-reviewer takes the isolation checks: six shared-state groups, both spec-pass lists, must-fix outside the checkout (#1092)", () => {
+  const text = flat("agents/security-reviewer.md");
   for (const g of [/worktrees/i, /temp folders/i, /ports/i, /global git config/i, /user's home/i, /other clones/i]) assert.match(text, g, String(g));
   assert.match(text, /spec pass/i);
+  assert.match(text, /attack-list\.md/);
   assert.match(text, /isolation-list\.md/);
   assert.match(text, /outside (its|the) checkout[^.]*must-fix|must-fix[^.]*outside (its|the) checkout/i);
-  assert.match(text, /parallel agents/i);
-  assert.match(text, /rule `agent-reports`/);
-  assert.match(text, /Processes left: none/);
-  assert.match(text, /trickster verdict <APPROVED\|CHANGES> --sha <full 40-character head sha/);
-  assert.match(text, /file:line/);
+});
+
+test("the isolation-reviewer is gone: no agent file, no Codex skill role (#1092)", () => {
+  assert.equal(fs.existsSync(path.join(ROOT, "agents/isolation-reviewer.md")), false);
+  assert.doesNotMatch(flat("skills/codex/SKILL.md"), /isolation/i);
 });
 
 test("qa-runner: haiku low, failing lines only (30), a log file, counts, changes no file, approves nothing", () => {
@@ -119,9 +118,10 @@ test("skill ux-research runs in the main conversation: the owner picks 2-3 produ
   assert.match(skill, /start(s)? the `trickster:ux-reviewer` again/i);
 });
 
-test("notice.md routes: isolation-reviewer on the risky route, screens-checker on a screen change", () => {
+test("notice.md routes: no isolation-reviewer on the risky route, screens-checker on a screen change", () => {
   const notice = flat("skills/orchestrate/notice.md");
-  assert.match(notice, /risky chain:[^.]*isolation-reviewer/i);
+  assert.match(notice, /risky chain:[^.]*security-reviewer/i);
+  assert.doesNotMatch(notice, /isolation-reviewer/i);
   assert.match(notice, /`?trickster:screens-checker`?[^.]*spec time|spec time[^.]*`?trickster:screens-checker`?/i);
   assert.match(notice, /screens-checker[^.]*(after|end)/i);
 });

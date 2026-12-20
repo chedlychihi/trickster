@@ -37,7 +37,7 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
     fold: { type: "enum", values: ["on", "ask", "off"] }, // #906
     sizes: { type: "object", required: [], keys: Object.fromEntries(DOC_KINDS.map((kind) => [kind, { type: "integer", min: 1, max: 1000 }])) } } },
   codexNever: { type: "array", items: { type: "enum", values: ["screen", "prompts", "risky"] } }, codexPromptPaths: { type: "array", items: { type: "string" } }, // #889
-  codexReviews: { type: "array", items: { type: "enum", values: ["card", "security", "isolation"] } }, // #1025: local, off by default
+  codexReviews: { type: "array", items: { type: "enum", values: ["card", "security"] } }, // #1025: local, off by default
   handoffDir: { type: "string", test: (value) => require("../story/handoff-folder").validFolder(value), says: "must be a relative path inside the repository" },
 } }; // #863, #873
 const SCHEMA = { type: "object", required: [], keys: {
@@ -45,6 +45,34 @@ const SCHEMA = { type: "object", required: [], keys: {
   awayMerge: { type: "string" }, // any | train | none; an unknown value holds as none (read where merges decide)
   profiles: { type: "object", required: [], keys: Object.fromEntries(NAMES.map((name) => [name, knobs])) },
 } };
+
+/** #1092: the removed `isolation` Codex kind is dropped wherever an old list is read; an emptied list stays empty */
+const dropKind = (list) => (Array.isArray(list) && list.includes("isolation") ? list.filter((one) => one !== "isolation") : list);
+/** A config's raw value without it, the same object when there is nothing to drop */
+function dropIsolation(raw) {
+  const profiles = raw?.work?.profiles;
+  if (!Object.values(profiles || {}).some((one) => dropKind(one?.codexReviews) !== one?.codexReviews)) return raw;
+  const next = structuredClone(raw);
+  for (const one of Object.values(next.work.profiles)) if (one?.codexReviews) one.codexReviews = dropKind(one.codexReviews);
+  return next;
+}
+
+/** REPAIRS step (migrations.js): the Codex kind goes from the config and the clone's settings; facts are never rewritten */
+const REPAIR_ISOLATION = {
+  notice: (raw) => (dropIsolation(raw) === raw ? null : "removed isolation from codexReviews: the security-reviewer makes the isolation checks now"),
+  config: (raw) => dropIsolation(raw),
+  state: (dir) => {
+    const Store = require("./main-checkout").cloneSettings;
+    const listed = (entries) => Object.entries(entries).filter(([key, entry]) => key.endsWith(".codexReviews") && dropKind(entry?.value) !== entry?.value);
+    const state = Store.readState(dir);
+    if (state.why) return `${state.why}: left as it is (isolation in codexReviews is ignored)`;
+    if (!listed(state.entries).length) return null;
+    try {
+      Store.update(dir, (entries) => { for (const [, entry] of listed(entries)) entry.value = dropKind(entry.value); });
+    } catch (error) { return `settings.json not repaired (${error.message}): isolation in codexReviews is ignored`; }
+    return "removed isolation from this clone's codexReviews settings (settings.json)";
+  },
+};
 
 /** The table with every default; `storiesSet` names the profiles whose `stories` the file sets (the cap's precedence, value 13) */
 function withDefaults(raw = {}) {
@@ -66,4 +94,4 @@ const docsOf = (work) => {
   return { growth: own?.growth ?? "block", sizes: { ...DOC_SIZES, ...own?.sizes }, fold: own?.fold ?? "on" };
 };
 
-module.exports = { NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf };
+module.exports = { NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropIsolation, REPAIR_ISOLATION };

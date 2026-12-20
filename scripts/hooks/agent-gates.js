@@ -20,7 +20,7 @@ const { refOf } = require("../story/clone");
 /** One spelling of a folder (8.3 short names, case, links): the root and git's state dir may differ (#452) */
 const real = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
 
-const CORE = ["card-reviewer", "security-reviewer", "ux-reviewer", "isolation-reviewer"];
+const CORE = ["card-reviewer", "security-reviewer", "ux-reviewer"];
 const WHY = "no valid verdict line";
 const NOT_RECORDED = "verdict not recorded: run trickster verdict <APPROVED|CHANGES> --sha <head> (the full 40-character sha; a verdict: text line records nothing)";
 const clip = (text, max) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, max);
