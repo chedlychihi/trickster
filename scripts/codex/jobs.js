@@ -107,7 +107,7 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
     result = await require("../lanes/runner").attempt(job.worktree, { executable: launch.executable,
       args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text}\n\n${rules}\n`, timeoutMinutes,
       lowerPriority: require("../lib/workflow-mode").profileOf(root, store.config).priority === "low" },
-    { ...require("../lanes/environment").scrubEnvironment(env), TRICKSTER_HEAVY_HELD: String(process.pid) });
+    { ...require("../lanes/environment").scrubEnvironment(env), TRICKSTER_HEAVY_HELD: String(process.pid), TRICKSTER_AGENT: "codex" });
   } finally { fs.rmSync(marker, { force: true }); }
   let reason = result.reason || result.error || (result.code !== 0 ? `exit ${result.code}` : !fs.existsSync(job.report) ? "no report" : null);
   // A red or timed-out attempt may leave processes (test servers) that lock the clone; a failed sweep never turns it green
