@@ -81,4 +81,4 @@ Journey story-agent-guard (`test/journeys/story-agent-guard.test.js`): the hook 
 - 8 taken: Threat model
 
 ## Status
-Agreed, 20-12, critic done. Owner 20-12: block agents only. Not built.
+Agreed, 20-12, critic done. Owner 20-12: block agents only. Not built. Tests first: 33d02c34.
