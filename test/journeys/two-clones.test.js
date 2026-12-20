@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const { ROOT, minimalConfig, gitIn } = require("../helpers/project");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
@@ -17,7 +17,7 @@ const DAY = 86400000;
 /** One fake remote (a bare repository) and two clones of it, a and b; GitHub's PRs in prs.json */
 function clones(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster clones é "));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
   const remote = path.join(dir, "remote.git");
   gitIn(dir, "init", "-q", "--bare", "-b", "main", remote);
   const seed = path.join(dir, "seed");
@@ -47,10 +47,114 @@ function clones(t) {
   };
   const setPrs = (list) => fs.writeFileSync(prs, JSON.stringify(list));
   const calls = () => fs.readFileSync(`${prs}.calls`, "utf8").trim().split("\n").map((line) => JSON.parse(line));
-  return { dir, a: clone("a"), b: clone("b"), setPrs, calls };
+  return { dir, a: clone("a"), b: clone("b"), setPrs, calls, env };
 }
 
 const merged = (number, title, branch, mergedAt = new Date().toISOString()) => ({ number, state: "MERGED", title, headRefName: branch, baseRefName: "main", mergedAt, mergeCommit: { oid: String(number).repeat(40).slice(0, 40) } });
+
+const Watcher = require("../../scripts/story/watcher");
+const View = require("../../scripts/story/view");
+const Facts = require("../../scripts/story/facts");
+const MERGED_AT = "2026-01-02T12:00:00.000Z";
+function missed(t, rows = [{}], { branch = "fix/a-99-old", at = MERGED_AT } = {}) {
+  const p = clones(t), store = require("../../scripts/story/store").openStore(p.a.main);
+  const pr = merged(90, "Merged work", branch, at);
+  const saved = store.change((list) => ({ status: 200, list: { ...list, inboxRepaired: true,
+    items: rows.map((row, i) => ({ id: i + 1, title: `Work ${i + 1}`, link: { pr: 90, branch }, ...row })) } }));
+  assert.equal(saved.error, undefined);
+  fs.writeFileSync(p.a.state("sync.json"), JSON.stringify({ lastSync: new Date().toISOString() }));
+  p.setPrs([pr]);
+  return { ...p, store, pr, tick: () => Watcher.tick(store, { env: { ...process.env, ...p.env } }) };
+}
+
+test("a matching non-Inbox PR and branch link wins over the branch's other story ref", { timeout: 120000 }, () => {
+  const pr = merged(90, "Merged work", "fix/a-1-old");
+  const items = [{ id: 1 }, { id: 2, link: { pr: 90, branch: pr.headRefName } }];
+  const found = Watcher.factsOf({ items }, [pr], [], "a");
+  assert.deepEqual(found.facts.map((fact) => [fact.story, fact.data.pr]), [["a-2", 90]]);
+  assert.deepEqual(found.foreign, []);
+});
+
+test("a full fresh tick repairs an old missed merge under the lock, dated by mergedAt, once", { timeout: 120000 }, (t) => {
+  const p = missed(t), append = Facts.appendFact;
+  t.mock.method(Facts, "appendFact", (file, fact, now) => {
+    if (fact.kind === "merged") assert.ok(fs.existsSync(`${p.store.file}.lock`), "merge append holds the store lock");
+    return append(file, fact, now);
+  });
+  assert.equal(p.tick().recorded, 1);
+  const fact = p.a.facts().find((one) => one.kind === "merged"), item = p.a.stories().items[0];
+  assert.deepEqual([fact.story, fact.data.pr, fact.data.at, fact.data.base], ["a-1", 90, MERGED_AT, "main"]);
+  assert.deepEqual([item.stage, item.doneAt, item.resolution.at], ["done", MERGED_AT, MERGED_AT]);
+  const view = View.readView(p.store.dir);
+  assert.deepEqual([view.prs[90].mergedAt, view.prs[90].baseRefName], [MERGED_AT, "main"]);
+  const fields = p.calls().find((call) => call.includes("all"));
+  assert.match(fields[fields.indexOf("--json") + 1], /mergedAt/);
+  assert.match(fields[fields.indexOf("--json") + 1], /baseRefName/);
+  assert.equal(p.tick().recorded, 0);
+  assert.equal(p.a.facts().filter((one) => one.kind === "merged").length, 1);
+});
+
+for (const [label, row] of Object.entries({ Inbox: { inbox: true }, held: { hold: { reason: "wait" } },
+  "theme main": { level: "main" }, "reopened on this PR": { reopenedPr: 90 },
+  resolved: { resolution: { kind: "wont-do", by: "you", at: MERGED_AT } } })) {
+  test(`old-merge recovery skips a story that is ${label}`, { timeout: 120000 }, (t) => {
+    const p = missed(t, [row]);
+    assert.equal(p.tick().status, 200);
+    assert.equal(p.a.facts().filter((one) => one.kind === "merged").length, 0);
+    assert.deepEqual(p.a.stories().items[0].resolution, row.resolution);
+    if (row.reopenedPr) assert.notEqual(p.a.stories().items[0].stage, "done");
+  });
+}
+
+test("a saved merged view cannot repair a story when observation fails or now says OPEN", { timeout: 120000 }, (t) => {
+  const p = missed(t), view = { at: MERGED_AT, prs: { 90: { state: "MERGED", mergedAt: MERGED_AT } } };
+  View.writeView(p.store.dir, view);
+  const observe = t.mock.method(View, "observe", () => null);
+  assert.equal(p.tick().status, 200);
+  assert.deepEqual(View.readView(p.store.dir), view);
+  assert.equal(p.a.facts().filter((one) => one.kind === "merged").length, 0);
+  observe.mock.restore();
+  p.setPrs([{ ...p.pr, state: "OPEN", mergedAt: null }]);
+  assert.equal(p.tick().status, 200);
+  assert.equal(p.a.facts().filter((one) => one.kind === "merged").length, 0);
+  assert.equal(p.a.stories().items[0].resolution, undefined);
+});
+
+for (const [label, at] of [["incremental", new Date().toISOString()], ["historical", MERGED_AT]]) {
+  test(`two open stories linking one ${label} PR get no merged fact`, { timeout: 120000 }, (t) => {
+    const p = missed(t, [{}, {}], { branch: "fix/a-1-old", at });
+    assert.equal(p.tick().status, 200);
+    assert.deepEqual(p.a.facts().filter((one) => one.kind === "merged"), []);
+    assert.ok(p.a.stories().items.every((item) => !item.resolution));
+  });
+}
+
+test("a tick interrupted after the merge append resumes without duplicating that fact", { timeout: 120000 }, (t) => {
+  const p = missed(t), append = Facts.appendFact;
+  const fault = t.mock.method(Facts, "appendFact", (...args) => {
+    append(...args);
+    if (args[1].kind === "merged") throw new Error("interrupted after append");
+  });
+  assert.throws(p.tick, /interrupted after append/);
+  fault.mock.restore();
+  assert.equal(p.tick().status, 200);
+  assert.equal(p.a.facts().filter((one) => one.kind === "merged").length, 1);
+  assert.equal(p.a.stories().items[0].stage, "done");
+});
+
+test("two simultaneous ticks recover a missed merge only once", { timeout: 120000 }, async (t) => {
+  const p = missed(t);
+  const run = () => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [CLI, "story", "watch", "--once"], { cwd: p.a.main, windowsHide: true,
+      env: { ...process.env, ...p.env }, stdio: "ignore" });
+    t.after(() => { if (child.exitCode === null) child.kill(); });
+    child.once("error", reject);
+    child.once("exit", (code) => code === 0 ? resolve() : reject(new Error(`watch exited ${code}`)));
+  });
+  await Promise.all([run(), run()]);
+  assert.equal(p.a.facts().filter((one) => one.kind === "merged").length, 1);
+  assert.equal(p.a.stories().items[0].stage, "done");
+});
 
 test("1. both clones add a story offline: no collision; clone a's PR title, branch and facts carry a-<n>; the config holds no clone id", (t) => {
   const { a, b } = clones(t);
