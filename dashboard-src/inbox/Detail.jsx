@@ -37,7 +37,8 @@ export function Detail({ row, tab, home, homes, chooseHome, askHome, same, setSa
     </div>
     {!same && similar.length > 0 && <div class="inbox-part"><Head icon="link" title="Looks like" count={similar.length} />
       {similar.map((one) => {
-        const other = state.rows[one.id], stage = other.hold ? "hold" : other.stage;
+        // "doing" is what the state says when no fact names a word: it has no tone or glyph of its own, and Label throws on an unknown tone
+        const other = state.rows[one.id], stage = other.hold ? "hold" : other.stage === "doing" ? "building" : other.stage;
         return <div class="inbox-like" data-similar={one.id} key={one.id}>
           <Glyph stage={stage} />
           <div><Label>#{one.id}</Label> <a href={`/story/${one.id}`} title={other.title}>{titleOf(other)}</a><p data-why-similar>{one.reason}</p></div>

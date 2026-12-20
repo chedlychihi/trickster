@@ -38,8 +38,9 @@ function sample(t) {
   idea("old", "Search page dates drift", 21.5, { kind: "fix", parent: main, size: "S" });
   return { where, ids };
 }
-async function start(t, { storage = keyed(), hold } = {}) {
+async function start(t, { storage = keyed(), hold, before } = {}) {
   const { where, ids } = sample(t);
+  before?.(where);
   const dashboard = await serve(t, where.main);
   const page = await openPage(t, dashboard, "/inbox", { storage, hold });
   if (!hold) await page.until(() => page.$("[data-idea-detail]") && page.pending() === 0, 6000, "the Inbox with an idea open");
@@ -127,13 +128,8 @@ test("a row and the pane head show the idea's age, amber from 7 days, and never 
   age("old", "3w", "amber");
 });
 
-test("the list panel's header counts the tab, the tabs carry count chips, and what was there before stays", { timeout: 120000 }, async (t) => {
-  let let_go;
-  const state = new Promise((resolve) => { let_go = resolve; });
-  const { ids, page } = await start(t, { hold: { "/api/state": state } });
-  await page.until(() => page.$("[data-skeleton]"), 6000, "the skeleton while loading");
-  let_go();
-  await page.until(() => page.$("[data-idea-detail]"), 6000, "the Inbox");
+test("the list panel's header counts the tab and the tabs carry count chips", { timeout: 120000 }, async (t) => {
+  const { page } = await start(t);
   const counted = (id, title) => {
     const n = words(tab(page, id).querySelector("[data-tab-count]"));
     const head = page.$('[aria-label="Ideas"] [data-head]');
@@ -146,12 +142,21 @@ test("the list panel's header counts the tab, the tabs carry count chips, and wh
     for (const one of ["new", "later", "old"]) assert.equal(chip(tab(page, one).querySelector("[data-tab-count]"))?.getAttribute("data-tone"), one === id ? "accent" : "muted", `the chip of ${one}`);
   };
   counted("new", "Ideas to sort");
-  press(page, "4");
-  assert.equal(page.$$(".inbox-ghost").length, 1, "the held ghost row stays");
   tab(page, "later").click();
   counted("later", "Ideas for later");
   tab(page, "old").click();
   counted("old", "Old ideas");
+});
+
+test("the skeleton, the held ghost row and the no-match text stay", { timeout: 120000 }, async (t) => {
+  let let_go;
+  const state = new Promise((resolve) => { let_go = resolve; });
+  const { page } = await start(t, { hold: { "/api/state": state } });
+  await page.until(() => page.$("[data-skeleton]"), 6000, "the skeleton while loading");
+  let_go();
+  await page.until(() => page.$("[data-idea-detail]"), 6000, "the Inbox");
+  press(page, "4");
+  assert.equal(page.$$(".inbox-ghost").length, 1, "the held ghost row stays");
   type(page, page.$("input[data-search]"), "nothing like this");
   assert.match(words(page.$("[data-inbox-empty]")), /No idea matches/);
 });
@@ -195,6 +200,19 @@ test("a Looks like row shows the story's stage, and its Same as sends one duplic
   await page.advance(8500);
   await page.until(() => page.writes().length === 1 && page.pending() === 0, 6000, "the write");
   assert.deepEqual([page.writes()[0].path, page.writes()[0].body], [`/api/inbox/${ids.slow}/triage`, { exit: "duplicate", to: 3, expect }]);
+});
+
+test("a similar story in the stage doing is shown as Building", { timeout: 120000 }, async (t) => {
+  const before = (where) => { // a branch ahead with no PR and no fact that names a word: the state says "doing"
+    patch(where, 4, { title: "Search page filters", short: undefined, resolution: undefined, doneAt: undefined, stage: undefined, link: { branch: "feature/a-4-filters" } });
+    lib("story", "view.js").writeView(where.store.dir, { at: new Date().toISOString(), branches: { "feature/a-4-filters": { head: "a".repeat(40), ahead: 2 } } });
+  };
+  const { ids, page } = await start(t, { before });
+  await openIdea(page, ids.slow);
+  const similar = page.$('[data-similar="4"]');
+  assert.ok(similar, "the pane draws the similar story");
+  assert.equal(words(similar.querySelector('[data-tone="stage-building"]')), "Building");
+  assert.match(similar.innerHTML, /#glyph-building/);
 });
 
 test("a Looks like row's Same as is off while a write for its idea waits", { timeout: 120000 }, async (t) => {
