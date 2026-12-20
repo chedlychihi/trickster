@@ -90,16 +90,14 @@ Journey heavy-slot-sharing (`test/journeys/heavy-slot-sharing.test.js`, temp loc
 | B | one queue and the wait line | 3 |
 
 ## Critique
-| Finding | Taken |
-|---|---|
-| 1 inner tests | yes: not counted (owner) |
-| 2 two Light jobs race | yes: one lock |
-| 3 global queue can lock all | yes: pass by, skip unreadable |
-| 4 only ship writes wait rows | yes: Behaviour 3 |
-| 5 session per worktree | yes: the clone |
-| 6 Light total unnamed | yes: Behaviour 2 |
-| 7 #1078 and Codex limit | yes: one per project (owner) |
-| 8 Touches | yes |
+- 1 taken: inner tests. not counted (owner)
+- 2 taken: two Light jobs race. one lock
+- 3 taken: global queue can lock all. pass by, skip unreadable
+- 4 taken: only ship writes wait rows. Behaviour 3
+- 5 taken: session per worktree. the clone
+- 6 taken: Light total unnamed. Behaviour 2
+- 7 taken: #1078 and Codex limit. one per project (owner)
+- 8 taken: Touches. 
 
 Owner: agreed 20-12 ("Build it")
 
