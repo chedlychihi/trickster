@@ -211,7 +211,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
         const b = S.find(list, into.id);
         if (!a.item || !b.item) return a.item ? b : a;
         return mergeStories(list, { from: a.item, into: b.item }, now());
-      }, { why: option("--why") });
+      }, { why: option("--why"), agent: Boolean(env.TRICKSTER_AGENT) });
       return told(result, result.removed ? `Merged #${result.removed.id} into` : "Merged");
     }
     case "fact": {
