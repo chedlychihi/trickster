@@ -1,6 +1,8 @@
 <!-- template: spec v4 -->
 # Inbox page look (#1017)
 
+**Replaced** by `docs/specs/no-inbox-page.md` (#1021): the Inbox page is gone.
+
 Goal: the Inbox reads at a glance: whole titles, what kind each idea is and how old it is, count chips on the tabs, and an idea pane
 whose actions look like actions, in the dashboard's panel style (`docs/rules/dashboard-look.md`, "Panel style" and the components
 list). Dashboard track. A change inside one existing page: the short UX way (draw, critique, improve); targets by the

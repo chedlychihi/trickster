@@ -18,13 +18,16 @@ export function aboutOf(row) {
 }
 
 /** The columns in order, each with its stories; the stories on hold and the finished ones apart */
-export function columnsOf(meta, rows) {
+export function columnsOf(meta, rows, now = Date.now()) {
   const placed = meta.placed || {};
   const columns = (meta.columns || CORE.map((id) => ({ id }))).map((one) => ({ ...one, rows: [] }));
   const at = new Map(columns.map((one) => [one.id, one]));
-  const hold = [], done = [];
+  const hold = [], done = [], ideas = [];
   for (const row of rows) {
-    if (row.stage === "inbox") continue;
+    if (row.stage === "inbox") { // a new idea: in To do, left out while it sleeps
+      if (row.level !== "main" && !row.snoozeOn && !(Date.parse(row.snoozeUntil) > now)) ideas.push(row);
+      continue;
+    }
     const mark = placed[row.id], column = mark && mark[0] === row.stage ? mark[1] : row.stage; // a mark of another stage is out of date
     if (at.has(column)) at.get(column).rows.push(row);
     else if (row.stage === "done") done.push(row);
@@ -38,6 +41,7 @@ export function columnsOf(meta, rows) {
     todo.places = new Map(todo.rows.filter((row) => todo.groups.get(row.id) === "next").map((row, place) => [row.id, place + 1])); // the place in the plan stays when a filter hides others
     todo.names = new Map((meta.plan.tracks || []).map((track) => [String(track.id), track.name]));
   }
+  if (todo) todo.ideas = ideas.sort((a, b) => (Date.parse(b.addedAt) || 0) - (Date.parse(a.addedAt) || 0) || a.id - b.id); // newest first
   return { columns, hold: hold.sort(byOrder), done };
 }
 

@@ -28,7 +28,7 @@ export function Board({ state, store, queue, seen, windowId }) {
   const meta = state.meta, doneRef = useRef(null), lostBefore = useRef(false), frozen = useRef(null);
   const data = useMemo(() => {
     const rows = rowsOf(state), facts = factsOf(meta, rows);
-    const drawn = columnsOf(meta, rows);
+    const drawn = columnsOf(meta, rows, state.now);
     return { rows, facts, ...drawn, items: needsOf(meta, state), now: nowRows(meta, drawn.columns, drawn.hold) };
   }, [state.rows, meta]);
   const { rows, facts, columns, hold, done, items, now } = data;
@@ -42,10 +42,10 @@ export function Board({ state, store, queue, seen, windowId }) {
   useEffect(() => { seen.touch(); }, [state.now]);
   useEffect(() => { if (lostBefore.current && !lost) setBack(true); lostBefore.current = lost; }, [lost]);
   const busy = queue.all().some((entry) => entry.state !== "failed"); // while an answer waits the columns stay (value 3)
-  if (busy && !frozen.current) frozen.current = new Set(columns.filter((column) => column.rows.length).map((column) => column.id));
+  if (busy && !frozen.current) frozen.current = new Set(columns.filter((column) => column.rows.length || column.ideas?.length).map((column) => column.id));
   if (!busy) frozen.current = null;
 
-  const kept = route.f ? columns.map((column) => ({ ...column, rows: column.rows.filter((row) => ON[route.f](row, facts)) })) : columns;
+  const kept = route.f ? columns.map((column) => ({ ...column, rows: column.rows.filter((row) => ON[route.f](row, facts)), ideas: column.ideas?.filter((row) => ON[route.f](row, facts)) })) : columns;
   const counts = Object.fromEntries(FILTERS.map(([id]) => [id, rows.filter((row) => row.stage !== "done" && row.stage !== "inbox" && ON[id](row, facts)).length]));
   const jump = () => { setRange("since"); doneRef.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   return (

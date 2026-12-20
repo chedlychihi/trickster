@@ -83,10 +83,10 @@ Journey no-inbox-page (`test/journeys/no-inbox-page.test.js`): a started server 
 - 6 taken: journeys, docs, Parts, Reuse
 
 ## Status
-Agreed 20-12: critic done, the owner confirmed the target picture. Not built. tests first: 65c62980
+Agreed 20-12: critic done, the owner confirmed the target picture. Built. tests first: 65c62980
 
 ## Targets
-Targets: docs/specs/pictures/no-inbox-page-1.png (owner 20-12)
+Targets: `docs/specs/pictures/no-inbox-page-1.png@661eedb` (owner confirmed 20-12)
 
 | Region | Target |
 |---|---|

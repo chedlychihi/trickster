@@ -92,7 +92,6 @@ test("5. The Move form posts a flag move; a stage that follows the branch is ref
   assert.equal(where.item(PANEL).stage, "building", "untouched");
   ok(await send(4, "stage", { stage: "inbox" }));
   assert.equal(where.item(4).stage, "inbox");
-  ok(await post(dashboard, "/api/inbox/24/triage", { exit: "accept", main: 2, expect: where.item(24).updatedAt }));
 });
 
 test("6. Each Undo posts its inverse (the stage move has none now) with the answer's updatedAt and the story ends as before the action", { timeout: 120000 }, async (t) => {

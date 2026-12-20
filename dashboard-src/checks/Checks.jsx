@@ -21,9 +21,9 @@ export function Checks({ state, store }) {
   }, []);
   const visible = runs.filter((one) => (tab !== "failed" || resultOf(one) === "failed") && `${nameOf(one, state.rows)} ${one.branch || ""} ${one.id} #${one.story || ""}`.toLowerCase().includes(query.toLowerCase()));
   const running = runs.filter((one) => one.running).length;
-  return <Frame inbox state={state} store={store} title="Checks" sub={running > 0 && <span class="sub">{running} running</span>}
+  return <Frame flush state={state} store={store} title="Checks" sub={running > 0 && <span class="sub">{running} running</span>}
     lostNote={state.age ? "Stop waits until the connection is back" : undefined}
-    tools={<label class="inbox-search"><span class="vh">Search checks</span><input data-search placeholder="Search checks" value={query} onInput={(event) => setQuery(event.currentTarget.value)} /><kbd>/</kbd></label>}
+    tools={<label class="head-search"><span class="vh">Search checks</span><input data-search placeholder="Search checks" value={query} onInput={(event) => setQuery(event.currentTarget.value)} /><kbd>/</kbd></label>}
     loading={<div class="checks-loading" data-skeleton><i class="sk" /><i class="sk" /></div>}>
     <div class="checks" data-checks>
       <List runs={visible} rows={state.rows} selected={run?.id} select={(next) => { setId(next); setOften(false); }} {...{ tab, setTab, often, setOften }} now={state.now} />

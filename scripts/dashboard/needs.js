@@ -52,7 +52,10 @@ function needsList(state) {
     const story = state.list.items.find((item) => item.id === id);
     rows.push({ kind: "check", ...(id != null ? { id, updatedAt: story?.updatedAt } : {}), run: run.id, command: `trickster check${run.branch && run.branch !== "main" ? "" : " --all"}` });
   }
-  for (const gap of drift) add("drift", state.list.items.find((item) => item.id === gap.id), { command: gap.command });
+  for (const gap of drift) { // a new idea has no track yet: it waits in To do, not in Needs you (#1021)
+    const item = state.list.items.find((one) => one.id === gap.id);
+    if (item.stage !== "inbox") add("drift", item, { command: gap.command });
+  }
   return rows.map((row, at) => ({ row, at })).sort((a, b) => KINDS.indexOf(a.row.kind) - KINDS.indexOf(b.row.kind) || a.at - b.at).map((one) => one.row);
 }
 

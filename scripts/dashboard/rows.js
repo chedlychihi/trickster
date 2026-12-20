@@ -44,11 +44,7 @@
     if (row.pictures) row.pictures = [].concat(item.pictures).filter((one) => typeof one?.path === "string").map(pictureOf);
     return row;
   }
-  const rowsOf = (state) => {
-    let inbox = state.drawn?.get("inbox-fields");
-    if (!inbox) { inbox = require("./inbox-data").inboxFields(state); state.drawn?.set("inbox-fields", inbox); }
-    return state.list.items.map((item) => ({ ...rowOf(item), ...inbox[item.id] })).sort((a, b) => a.id - b.id);
-  };
+  const rowsOf = (state) => state.list.items.map(rowOf).sort((a, b) => a.id - b.id);
 
   /** The data of GET /api/state (the server adds boot and seq) */
   function stateData(state, at, { allChecks = false } = {}) {

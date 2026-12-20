@@ -30,7 +30,7 @@ const { storyData } = require("./story-data");
 const { fileDiff } = require("./story-codex");
 
 const ASSETS = { "app.js": "text/javascript; charset=utf-8", "app.css": "text/css; charset=utf-8", "rows.js": "text/javascript; charset=utf-8" };
-const REDIRECTS = { "/todo": "/", "/changes": "/", "/runs": "/checks", "/sweep": "/inbox?tab=old", "/codex": "/?f=codex" };
+const REDIRECTS = { "/todo": "/", "/changes": "/", "/runs": "/checks", "/sweep": "/", "/inbox": "/", "/new/inbox": "/", "/codex": "/?f=codex" };
 const BODY_MAX = 16 * 1024;
 const POST_ROUTES = ROUTES.filter((one) => one.method === "POST").map((one) => one.path); // the table of addresses (routes.js)
 
@@ -139,7 +139,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
     if (story && (!/^[1-9]\d*$/.test(id) || !state.list.items.some((one) => String(one.id) === id))) return missing(req, res, url);
     if (name === "runs" && route.length === 2) return state.checks.some((one) => one.id === id)
       ? send(res, 302, "", "text/plain", { location: `/checks?run=${encodeURIComponent(id)}` }) : missing(req, res, url);
-    if (!name || name === "inbox" || name === "new" || name === "checks" || story) return send(res, 200, newPage({ state, registry, boot, inbox: name === "inbox" || id === "inbox", checks: name === "checks" || name === "new" && id === "checks" }), "text/html; charset=utf-8");
+    if (!name || name === "new" || name === "checks" || story) return send(res, 200, newPage({ state, registry, boot, checks: name === "checks" || name === "new" && id === "checks" }), "text/html; charset=utf-8");
     if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...boardExtras(state, registry, newState(state, stateData(state, new Date(now()).toISOString(), { allChecks: url.searchParams.get("checks") === "all" }))) }); // the pages' state as data, no key (a read)
     if (name === "api" && id === "state" && more === "story" && route.length === 4) { // the long texts of one opened story
       const item = state.list.items.find((one) => String(one.id) === route[3]);

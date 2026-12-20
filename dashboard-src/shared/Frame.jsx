@@ -7,10 +7,10 @@ import { Lost } from "./Lost.jsx";
 import { Skeleton } from "./Skeleton.jsx";
 import { Idea } from "../inbox/Idea.jsx";
 
-export function Frame({ state, store, title, sub, jump, tools, lostNote, children, inbox = false, loading }) {
+export function Frame({ state, store, title, sub, jump, tools, lostNote, children, flush = false, loading }) {
   const mode = state.age ? "lost" : !state.ready ? "loading" : "ready";
   return (
-    <div class={inbox ? "frame inbox-frame" : "frame"} data-frame data-state={mode}>
+    <div class={flush ? "frame flush-frame" : "frame"} data-frame data-state={mode}>
       <header class="head">
         <h1>{title}</h1>
         {sub}

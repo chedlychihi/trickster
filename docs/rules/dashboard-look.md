@@ -7,12 +7,11 @@ one source; no value here repeats a token. Dark only, desktop 1440 px only. The 
 
 ## Pages
 
-- Frame: menu (Board, Inbox, Checks) beside a header and one rounded panel (`shared/Frame.jsx`).
+- Frame: menu (Board, Checks) beside a header and one rounded panel (`shared/Frame.jsx`).
 - Board: Needs rows, then three strips (Plan, Checks, Agents) that open in place, then one column per stage; an empty
   stage is a slim rail. A card holds the story number, short title, first sentence, labels, a small step bar with
   "n of m" where a story has steps, and its age; it keeps a coloured left edge. The To do column has small heads (Next
-  in the plan, a track, Other).
-- Inbox: the list of ideas beside the selected one (redo: #1017).
+  in the plan, a track, Other), then "New ideas": cards marked "idea", with no edge colour and their own "Show more" after 3.
 - Checks: `dashboard-src/checks/` (redo: #1018).
 - Story: a window over the page (redo: #1020).
 
@@ -51,8 +50,6 @@ Colours, sizes and radii are token names from `scripts/dashboard/tokens.js`; kin
 | Needs row | question with its answer in place | something waits on the owner | `board/NeedRow.jsx` |
 | Section header | icon, title, count chip; one action at the right | the top of every section or card | `shared/Head.jsx` |
 | Now card | stage names over segmented bars, "who has it" chip, time | where a story is | `story/Now.jsx`, bars `shared/Pipeline.jsx`, rules in `shared/pipeline.js` |
-| Kind tile | small bordered tile with the kind's drawing (bulb, star, wrench, page, checked box, circular arrow), tinted on the selected row | an idea row's kind | `ideaKind` in `inbox/data.js`, drawings in `shared/Icon.jsx` |
-| Age chip | chip over the date, amber from 7 days | how long an idea waits | `ageOf` in `inbox/data.js`, `shared/Label.jsx` |
 | Now table | one row a story: number, title, segmented bars, "who has it" chip, time; 5 rows, then scroll | every story in flight | `board/PlanNow.jsx` |
 
 Drawn in `dash-35.html`, no shared component yet (the first story that builds one puts it in `shared/`):

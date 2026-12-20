@@ -10,12 +10,13 @@ import { edgeOf } from "./data.js";
 import { bigGroups } from "./groups.js";
 import { stageWord, titleOf } from "./words.js";
 
-const FIRST = 5, STEP = 20;
+const FIRST = 5, FIRST_IDEAS = 3, STEP = 20;
+const filled = (column) => column.rows.length + (column.ideas?.length || 0);
 
 function Column({ column, facts, now, held, group, allRows }) {
-  const [shown, setShown] = useState(FIRST), [folded, setFolded] = useState(() => new Set());
+  const [shown, setShown] = useState(FIRST), [shownIdeas, setShownIdeas] = useState(FIRST_IDEAS), [folded, setFolded] = useState(() => new Set());
   const fold = (key) => setFolded((was) => { const next = new Set(was); if (!next.delete(key)) next.add(key); return next; });
-  const { rows, limit } = column, id = column.id;
+  const { rows, limit, ideas = [] } = column, id = column.id;
   const draw = (row) => <Card key={row.id} row={row} facts={facts} column={id} edge={edgeOf(row, facts, id)} now={now} place={column.places?.get(row.id) || 0} />;
   const cards = group === "big" ? bigGroups(rows, allRows).flatMap((one) => [
     <h4 key={`big:${one.id}`} class="gh gh-big"><button type="button" class="gt" data-group-toggle={one.id} aria-expanded={!folded.has(one.id)} aria-label={`${folded.has(one.id) ? "Open" : "Fold"} ${one.title}`} onClick={() => fold(one.id)}>{folded.has(one.id) ? "▸" : "▾"}</button><span class="gn" data-big-group={one.id} title={one.fullTitle}>{one.title}</span><span class="n" data-group-count={one.id}>{one.cards.length} {one.cards.length === 1 ? "story" : "stories"}</span></h4>, ...(folded.has(one.id) ? [] : one.cards.map(draw)),
@@ -25,11 +26,13 @@ function Column({ column, facts, now, held, group, allRows }) {
   });
   return (
     <section class="col" data-column={id}>
-      <header class="ch" data-column-head><Glyph stage={id} /><b>{stageWord(column)}</b><span>{rows.length}{limit ? ` of ${limit}` : null}</span>
-        {id === "todo" && <a class="mb" href="/inbox?tab=old">Old ideas</a>}</header>
-        {rows.length === 0 && held && <div class="nothing">Nothing here now.</div>}
+      <header class="ch" data-column-head><Glyph stage={id} /><b>{stageWord(column)}</b><span>{filled(column)}{limit ? ` of ${limit}` : null}</span></header>
+        {filled(column) === 0 && held && <div class="nothing">Nothing here now.</div>}
         {cards}
         {group !== "big" && rows.length > shown && <button type="button" class="more" onClick={() => setShown(shown + STEP)}>Show more {rows.length - shown}</button>}
+        {ideas.length > 0 && <h4 class="gh" data-group="ideas">New ideas</h4>}
+        {ideas.slice(0, shownIdeas).map((row) => <Card key={row.id} row={row} facts={facts} column={id} edge="none" now={now} place={0} />)}
+        {ideas.length > shownIdeas && <button type="button" class="more" onClick={() => setShownIdeas(shownIdeas + STEP)}>Show more {ideas.length - shownIdeas}</button>}
     </section>
   );
 }
@@ -38,7 +41,7 @@ function Column({ column, facts, now, held, group, allRows }) {
 function layout(columns, frozen) {
   const out = [];
   for (const column of columns) {
-    if (column.rows.length || frozen?.has(column.id)) out.push({ column });
+    if (filled(column) || frozen?.has(column.id)) out.push({ column });
     else if (out.at(-1)?.rail) out.at(-1).rail.push(column);
     else out.push({ rail: [column] });
   }
@@ -46,7 +49,7 @@ function layout(columns, frozen) {
 }
 
 export function Columns({ columns, rows, group, facts, now, frozen, filter, onClear }) {
-  const all = columns.reduce((sum, column) => sum + column.rows.length, 0);
+  const all = columns.reduce((sum, column) => sum + filled(column), 0);
   if (!all && filter) return <div class="cols" data-columns data-empty="true"><div class="empty"><b>No story matches {filter}</b><p>Nothing on the Board fits this filter.</p><button type="button" class="btn" data-filter="clear" onClick={onClear}>Show every story</button></div></div>;
   return (
     <div class="cols" data-columns>

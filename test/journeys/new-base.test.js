@@ -8,7 +8,7 @@
 //    data-project="<project.name>"> and scripts: /assets/rows.js and /assets/app.js (and /assets/key.js); no <form>, no key, no inline script.
 //    The finished files are scripts/dashboard/assets/app.js and app.css, built from dashboard-src/ (value 1).
 //  The frame's menu is in the served page itself (scripts/dashboard/new/), so it is there before any script runs: <nav data-menu> with
-//    <a data-menu-item="<id>" href>. Board, Inbox, Checks and project pages stand flat; no old-page fold.
+//    <a data-menu-item="<id>" href>. Board, Checks and project pages stand flat; no old-page fold.
 //    [data-main] (where a page will be drawn) and [data-age] (empty while live, "as of HH:MM" by rows.js stateAge, as the trial's).
 //    Lost (the age is not empty): a [data-lost] with role="alert", a <time datetime="<ISO time of the last message>"> and the control
 //    <button data-control="retry">; the element is absent otherwise. The menu and [data-main] are not touched when it comes or goes.
@@ -21,7 +21,7 @@ const { openPage, servedPage } = require("../helpers/new-page");
 const { Document } = require("../helpers/fake-dom");
 const { controls } = require("../helpers/new-sources");
 
-const FLAT = { board: "/", inbox: "/inbox", checks: "/checks" };
+const FLAT = { board: "/", checks: "/checks" };
 const OWN = { "x/throws": "/x/throws" };
 const age = (page) => page.$("[data-age]")?.textContent.trim() ?? "";
 const frame = (page) => page.$("#app [data-frame]");
@@ -77,7 +77,7 @@ test("the served menu has the three new pages and project pages flat, with no ol
   assert.doesNotMatch((await ask(dashboard, "/new")).body, /\/trial\//);
 });
 
-test("a project without extensions has only Board, Inbox and Checks in its menu", { timeout: 120000 }, async (t) => {
+test("a project without extensions has only Board and Checks in its menu", { timeout: 120000 }, async (t) => {
   const dashboard = await serve(t, fixture(t).main);
   assert.deepEqual(items(parsed((await ask(dashboard, "/new")).body)), FLAT);
   assert.match((await ask(dashboard, "/")).body, /<div[^>]*\sid="app"[^>]*\sdata-project=/);
