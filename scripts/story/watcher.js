@@ -73,7 +73,7 @@ function factsOf(list, prs, known, clone, behindDir, { linkedOnly = false } = {}
     // A lettered ref is this clone's only when the letters match: a clone with no letter yet owns none (b-1 is never #1)
     const own = linkedOnly ? open[0] : exact || (ref && ref.clone === clone ? list.items.find((item) => item.id === ref.id) : linked);
     if (own?.reopenedPr === pr.number) continue;
-    if (linkedOnly && (!own || own.hold || require("./mains").theme(own) || !Number.isFinite(Date.parse(pr.mergedAt)))) continue;
+    if (linkedOnly && (!own || own.link.branch !== pr.headRefName || own.hold || require("./mains").theme(own) || !Number.isFinite(Date.parse(pr.mergedAt)))) continue;
     const story = own ? refOf(own.id, clone) : ref && ref.clone !== clone && kind === "merged" ? `${ref.clone}-${ref.id}` : null;
     if (!story || (kind === "closed" && own?.link?.pr !== pr.number)) continue;
     // The foreign story is kept even when its fact was seen before (a tick whose save was refused tries again)
