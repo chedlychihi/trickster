@@ -63,7 +63,7 @@ changes as `profile-set` facts, including knob overrides. Gates read the base's 
 
 ## Per-clone switches
 
-Owner switches and heavy-job slots: [switches.md](switches.md).
+Owner switches and heavy-job slots: [features/switches.md](features/switches.md).
 
 ## PR checks
 
