@@ -100,7 +100,7 @@ Changeability: the plan size is a setting.
 Parts A, B, C, one PR each. Part A has the migration step that drops `stories.caps.mains` and migrates this repo's config in the same PR; an older pinned version reads the migrated config, since the key is optional.
 
 ## Contract
-`story idea` without `--why` exits 1 and names it. `story next-list` prints one line per story: place, number, title. Upkeep prints one line per action.
+`story idea` without `--why` exits 1 and names it. `story next-list` prints one line per story: place, number, title. Upkeep prints one line per action. After the update, `trickster story upkeep` lists the mains it would close and `trickster story upkeep --yes` (main conversation only) closes them; from then on they close by themselves. `story set <id> --parent <n>` where #n is a part sets #n's parent.
 
 ## Test plan
 Journey story-pipeline (`test/journeys/story-pipeline.test.js`): a temp project: parts make a main; a branch story keeps its card; last part closes it; an open line holds it; a plan of 6 warns and is taken; the next list equal in `/api/state` and `story next-list`; an idea without `--why` refused; the first run lists and closes nothing.
