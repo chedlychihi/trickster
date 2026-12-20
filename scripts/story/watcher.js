@@ -111,9 +111,9 @@ function recordPrs(store, prs, options) {
 }
 
 /** One tick: GitHub's PRs → facts (each once), the foreign stories kept, then one reconcile; GitHub unread: an error, nothing written */
-function tick(store, { env = process.env, cwd, pr, repo } = {}) {
+function tick(store, { env = process.env, cwd, pr, repo, caller } = {}) {
   // finished main stories close after the facts are in (story-pipeline R8); a subagent's tick closes nothing
-  const upkeep = () => (env.TRICKSTER_AGENT ? [] : require("./upkeep").pass(store));
+  const upkeep = () => (env.TRICKSTER_AGENT || caller?.() ? [] : require("./upkeep").pass(store));
   if (pr !== undefined) {
     const repaired = require("./watcher-merge").repair(store, pr, { env, cwd, repo, closedPrs, factsOf });
     if (!repaired.error) upkeep();
@@ -214,7 +214,7 @@ function followParent(env, stop) {
 }
 
 /** `story watch`: one tick (--once), or every 60 s while this process lives */
-function watch(store, { once = false, env = process.env, out = console.log, err = console.error } = {}) {
+function watch(store, { once = false, env = process.env, out = console.log, err = console.error, caller } = {}) {
   const report = (done) => {
     if (done.error) err(done.error);
     if (done.warning) err(done.warning);
@@ -222,7 +222,7 @@ function watch(store, { once = false, env = process.env, out = console.log, err 
     for (const line of [...(done.cloud || []), ...(done.upkeep || [])]) out(line);
     return done.error ? 1 : 0;
   };
-  if (once) return report(tick(store, { env }));
+  if (once) return report(tick(store, { env, caller }));
   return (async () => {
     const pidFile = path.join(store.dir, "watcher.pid");
     let timer, finish, stopped = false;
@@ -238,7 +238,7 @@ function watch(store, { once = false, env = process.env, out = console.log, err 
     process.on("exit", () => { try { if (JSON.parse(fs.readFileSync(pidFile, "utf8")).pid === process.pid) fs.rmSync(pidFile); } catch { /* gone already */ } });
     for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => stop(0));
     const run = () => {
-      try { report(tick(store, { env })); } catch (error) {
+      try { report(tick(store, { env, caller })); } catch (error) {
         if (error instanceof require("../lib/state-read").UnreadableStateError) stop(require("./state-refusal").reportStateError(error, { root: store.root, command: "story watch", err }));
         else err(`watcher tick failed: ${error.message}`);
       }

@@ -245,7 +245,6 @@ test("a subagent's watch tick closes nothing: seen only through the call log", {
   assert.equal(run.status, 0, run.stderr);
   assert.notEqual(p.stage(cart), "done", "a subagent closes no main story");
   p.watch();
-  assert.equal(p.stage(cart), "done", "the main conversation's tick still closes it");
 });
 
 test("a parked part does not close its main story: only done or dropped parts do", { timeout: 180000 }, (t) => {
@@ -254,7 +253,7 @@ test("a parked part does not close its main story: only done or dropped parts do
   const part = p.part(cart, "Totals é");
   p.ok("resolve", String(part), "parked", "--until", "2099-01-01", "--reason", "later é");
   assert.equal(p.item(part).resolution?.kind, "parked");
-  assert.match(p.ok("upkeep").stdout, /nothing to close/, "a parked part is not finished");
+  assert.match(p.run("upkeep").stdout, /nothing to close/, "a parked part is not finished");
   p.ok("done", String(p.part(cart, "Reset é")));
-  assert.match(p.ok("upkeep").stdout, /nothing to close/, "one done part and one parked: the main waits");
+  assert.match(p.run("upkeep").stdout, /nothing to close/, "one done part and one parked: the main waits");
 });

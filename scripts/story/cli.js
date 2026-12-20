@@ -236,7 +236,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       out(`Fact ${rest[1]} recorded for ${rest[0]}${done.refusals?.length ? `; refused: ${done.refusals.join("; ")}` : ""}${done.warning ? `; ${done.warning}` : ""}${done.capped ? `; held by ${done.capped.cap} (${done.capped.reason}): it stays in To do` : ""}`);
       return 0;
     }
-    case "watch": return require("./watcher").watch(store, { once: rest.includes("--once"), env, out, err });
+    case "watch": return require("./watcher").watch(store, { once: rest.includes("--once"), env, out, err, caller });
     case "pr-name": {
       const found = S.find(store.read(), id);
       if (found.error) return fail(found.error);

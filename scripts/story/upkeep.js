@@ -30,7 +30,7 @@ function closable(list) {
   return list.items.filter((item) => {
     if (item.level !== "main" || item.stage === "done" || item.resolution || item.inbox || item.hold || ownWork(item)) return false;
     const parts = list.items.filter((one) => one.parent === item.id);
-    if (!parts.length || !parts.every((one) => one.stage === "done" || one.resolution)) return false;
+    if (!parts.length || !parts.every((one) => one.resolution?.kind !== "parked" && (one.stage === "done" || one.resolution))) return false;
     // a reopened story stays open until a part is finished after the reopen
     if (item.reopenedAt && !parts.some((one) => Date.parse(one.doneAt || one.resolution?.at) > Date.parse(item.reopenedAt))) return false;
     return !openLines(list, item).length && !openSteps(item);
