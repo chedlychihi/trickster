@@ -6,7 +6,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
-const { world, dated, shownPlan, merge, threeNamed } = require("../helpers/plan-world");
+const { world, dated, shownPlan, merge } = require("../helpers/plan-world");
 const { CLI } = require("../helpers/story-mgmt");
 const { changesOf, simplify } = require("../helpers/simplify");
 const { openStore } = require("../../scripts/story/store");
@@ -15,15 +15,14 @@ const { MIGRATIONS } = require("../../scripts/lib/migrations");
 const { FORMAT } = require("../../scripts/lib/config");
 
 
-test("refuses a fourth feature, naming the three and asking which one goes out", { timeout: 180000 }, (t) => {
+test("a fourth feature is taken over the default plan size (story-pipeline R4)", { timeout: 180000 }, (t) => {
   const p = world(t);
-  threeNamed(p.refused(["batch", "set", "Night", "1", "2", "3", "4"], /which/i));
-  p.ok("batch", "set", "Night", "1", "2", "3");
-  threeNamed(p.refused(["batch", "add", "4", "--why", "owner asked é"], /which/i));
+  p.ok("batch", "set", "Night", "1", "2", "3", "4");
+  assert.deepEqual(p.ids(), [1, 2, 3, 4]);
 });
 
-test("a picked feature becomes a main story outside the main-story cap; a sub-story is no feature", { timeout: 180000 }, (t) => {
-  const p = world(t, { stories: { caps: { mains: 1 } } });
+test("a picked feature becomes a main story; a sub-story is no feature", { timeout: 180000 }, (t) => {
+  const p = world(t);
   p.refused(["batch", "set", "Night", "5"], /#5\b/);
   p.ok("batch", "set", "Night", "3", "1", "2");
   assert.deepEqual(p.ids(), [3, 1, 2], "the owner's order");
@@ -40,13 +39,13 @@ test("a part of a planned feature can start; a story outside the plan is refused
   assert.match(outside.stderr, /outside the open batch.*batch add 8 --why/s);
 });
 
-test("a finished feature frees its slot; the refusal names only unfinished ones (#1105)", { timeout: 180000 }, (t) => {
+test("a finished feature frees its place in the plan (#1105)", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "set", "Night", "1", "2", "3");
   p.ok("done", "2");
-  p.ok("batch", "add", "4", "--why", "next é");
-  const refused = p.refused(["batch", "add", "8", "--why", "too many é"], /which/i);
-  assert.doesNotMatch(refused, /#2\b/);
+  const added = p.run("batch", "add", "4", "--why", "next é");
+  assert.equal(added.status, 0, added.stderr);
+  assert.doesNotMatch(added.stdout + added.stderr, /planSize|plan size/i);
 });
 
 test("a feature finishes when its parts are merged or dropped, and batch done keeps the plan and its changes", { timeout: 180000 }, (t) => {

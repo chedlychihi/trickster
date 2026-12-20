@@ -14,11 +14,12 @@ function stageWithParts(item, items) {
   const own = item.stage;
   const reopened = item.reopenedPr && item.reopenedPr === item.link?.pr; // part A merged, the story opened again
   if (item.level !== "main" || (own !== "done" && !reopened) || (item.resolution && !item.resolution.merged)) return own;
-  return Links.groupStage(Links.childrenOf(items, item.id).filter((one) => !(item.feature && one.inbox))) || own;
+  // an Inbox part keeps it open (story-pipeline R3), without showing the parent as an Inbox idea
+  return Links.groupStage(Links.childrenOf(items, item.id).map((one) => (one.stage === "inbox" ? { ...one, stage: one.resolution ? "done" : "todo" } : one))) || own;
 }
 
-/** Whether a parent with parts takes its own card, brief and agent: it has a part child and its own PR (part A) is not merged */
-const ownCard = (children, item, view) => children.some((one) => letterOf(one)) && !item.resolution && view?.prs?.[item.link?.pr]?.state !== "MERGED";
+/** Whether a parent takes its own card, brief and agent: it has work of its own or a part child, and its PR (part A) is not merged */
+const ownCard = (children, item, view) => (require("./mains").ownWork(item) || children.some((one) => letterOf(one))) && !item.resolution && view?.prs?.[item.link?.pr]?.state !== "MERGED";
 
 /** What `ship --story <parent>` says once part A is out: `parts 1/3 merged, open: #2, #3` (part A counts, as shipped), or null without an open child */
 function shipLine(items, id) {

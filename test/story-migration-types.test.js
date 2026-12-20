@@ -211,19 +211,19 @@ test("migration: invariants 4 and 5 are clean on the migrated real-shaped list, 
   }
 });
 
-test("migration: at 7/7 mains the split still happens and story check lists one Needs-you item", (t) => {
+test("migration: with seven mains already the split still happens and story check asks nothing about their number (story-pipeline R1)", (t) => {
   const mains = Array.from({ length: 7 }, (_, at) => item(at + 1, `Outcome ${at + 1}`, { level: "main", doneWhen: [`outcome ${at + 1} holds`] }));
   const big = item(8, "Eleven open steps", withSteps(Array.from({ length: 11 }, (_, at) => step(at + 1, `Task ${at + 1}`))));
   const p = fixture(t, { version: 2, next: 9, foreign: [], items: [...mains, big] });
   p.migrate();
-  assert.equal(p.item(8).level, "main", "promoted over the cap");
+  assert.equal(p.item(8).level, "main", "promoted");
   assert.equal(p.list().items.filter((one) => one.parent === 8).length, 1, "with its child");
   assert.equal(p.list().items.filter((one) => one.level === "main" && one.stage !== "done").length, 8);
   const run = spawnSync(process.execPath, [CLI, "story", "check"], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000,
     env: { ...process.env, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: path.join(p.dir, "gh prs.json") } });
   const needs = run.stdout.split(/\r?\n/).filter((line) => /needs you/i.test(line));
-  assert.equal(needs.length, 1, run.stdout + run.stderr);
-  assert.match(needs[0], /main/i);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.deepEqual(needs.filter((line) => /main stories|caps\.mains/i.test(line)), [], run.stdout);
 });
 
 test("migration: a rerun changes no byte of the list or the facts", (t) => {

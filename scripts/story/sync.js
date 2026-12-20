@@ -83,7 +83,7 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     const text = `PR #${target.pr ?? item.link?.pr} ignored: #${item.id} is linked to PR #${item.link?.pr}`;
     return { item: require("./management").logEntry(item, "note", text, { by: fact.by, now }).item, changes: [], notes: [] };
   }
-  if (fact.kind === "merged" && theme(item) && !(item.feature && item.link)) return { item, changes: [], notes: [] };
+  if (fact.kind === "merged" && theme(item)) return { item, changes: [], notes: [] };
   if (isWork(fact) || fact.kind === "spec-agreed") item = outOfInbox(item); // the owner's yes to a spec is its triage (#857)
   const why = `${fact.kind} ${fact.ts || ""}`.trim();
   const changes = [];
