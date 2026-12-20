@@ -118,3 +118,4 @@ Owner: agreed 20-12, values 2389339c, main 8814d23a0
 
 ## Status
 Agreed in Q&A, 20-12, critic done. Next: owner's build yes, then tests. Related: #693, #976, #1086, #967, #1115.
+Part A: tests first in commit `Tests first: main stories by themselves and plan size (failing)`, `test/journeys/story-pipeline.test.js`.

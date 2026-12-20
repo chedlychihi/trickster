@@ -37,6 +37,5 @@ const shownPlan = (p) => {
   return { lines, head, rows, row, text: lines.join("\n") };
 };
 const merge = (p, id, pr) => openStore(p.main).record({ story: String(id), kind: "merged", by: "watcher", via: "tool", data: { pr } });
-const threeNamed = (text) => { for (const id of [1, 2, 3]) assert.match(text, new RegExp(`#${id}\\b`)); assert.match(text, /which/i); };
 
-module.exports = { world, dated, shownPlan, merge, threeNamed };
+module.exports = { world, dated, shownPlan, merge };
