@@ -164,3 +164,49 @@ test("a part moved out of a planned feature needs a why and stays listed as take
   assert.deepEqual(plan.row(1).slice(2), ["0 of 1", "0", "2"], plan.text);
   for (const [id, why] of [[5, "not this one é"], [6, "belongs there é"]]) assert.match(plan.text, new RegExp(`Taken out: [^\\n]*#${id}\\b.*\\d{4}-\\d{2}-\\d{2}: ${why}`));
 });
+
+const taken = (id, why) => new RegExp(`Taken out: [^\\n]*#${id}\\b.*\\d{4}-\\d{2}-\\d{2}: ${why}`);
+
+test("deleting a planned part needs a why and stays listed as taken out", { timeout: 180000 }, (t) => {
+  const p = world(t);
+  p.ok("batch", "set", "Night", "1", "2");
+  p.refused(["delete", "5"], /say why/);
+  p.ok("delete", "5", "--why", "twice é");
+  const plan = shownPlan(p);
+  assert.deepEqual(plan.row(1).slice(2), ["0 of 2", "0", "1"], plan.text);
+  assert.match(plan.text, taken(5, "twice é"));
+});
+
+test("a planned feature with parts is deleted with a why and stays listed with its parts", { timeout: 180000 }, (t) => {
+  const p = world(t);
+  p.ok("batch", "set", "Night", "1");
+  p.refused(["delete", "1"], /say why/);
+  p.ok("delete", "1", "--why", "gone é");
+  const shown = p.ok("status", "--no-file");
+  for (const id of [1, 5, 6, 7]) assert.match(shown, taken(id, "gone é"));
+  assert.deepEqual(p.ids(), []);
+});
+
+test("a dropped part taken off its feature needs a why and stays listed as taken out", { timeout: 180000 }, (t) => {
+  const p = world(t);
+  p.ok("batch", "set", "Night", "1", "2");
+  p.ok("drop", "6", "--reason", "x é");
+  p.refused(["set", "6", "--parent", "none"], /say why/);
+  p.ok("set", "6", "--parent", "none", "--why", "detached é");
+  const plan = shownPlan(p);
+  assert.deepEqual(plan.row(1).slice(2), ["0 of 2", "0", "1"], plan.text);
+  assert.match(plan.text, taken(6, "detached é"));
+});
+
+test("an agent cannot move a part out of a planned feature", { timeout: 180000 }, (t) => {
+  const p = world(t);
+  p.ok("batch", "set", "Night", "1");
+  const env = { ...process.env, ...p.env };
+  delete env.TRICKSTER_AGENT; // no name in the environment: the hook-written call log names the caller, and the plan's own gate answers
+  require("../../scripts/story/call-log").logCall(p.state, { agent: "builder", cwd: p.main, cmd: "story set 5 --parent none --why sneak" });
+  const done = require("node:child_process").spawnSync(process.execPath, [require("../helpers/story-mgmt").CLI, "story", "set", "5", "--parent", "none", "--why", "sneak"],
+    { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env });
+  assert.equal(done.status, 1, done.stdout + done.stderr);
+  assert.match(done.stderr, /only the main conversation/);
+  assert.equal(p.item(5).parent, 1);
+});
