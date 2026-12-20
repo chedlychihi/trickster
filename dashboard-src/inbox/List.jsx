@@ -1,6 +1,7 @@
-import { dayOf, sourceName, titleOf, tabOf, sourceOf } from "./data.js";
+import { ageOf, dayOf, ideaKind, sourceName, titleOf, tabOf, sourceOf } from "./data.js";
 import { Label } from "../shared/Label.jsx";
 import { Head } from "../shared/Head.jsx";
+import { Icon } from "../shared/Icon.jsx";
 
 export function List({ all, rows, counts, tab, setTab, selected, select, filter, setFilter, order, setOrder, limit, more, now, homes, queue }) {
   const tabs = [["new", "New"], ["later", "Later"], ["old", "Old"]];
@@ -13,11 +14,16 @@ export function List({ all, rows, counts, tab, setTab, selected, select, filter,
         <h4>Order</h4>{[["new", "Newest first"], ["old", "Oldest first"]].map(([id, label]) => <button type="button" role="menuitemradio" aria-checked={order === id} data-inbox-order={id} onClick={() => setOrder(id)}><span>{order === id ? "✓" : ""}</span>{label}</button>)}
       </div></details>
     </div>
-    <div class="inbox-rows">{rows.slice(0, limit).map((row) => <button type="button" class="inbox-row" data-idea={row.id} aria-current={row.id === selected ? "true" : undefined} onClick={() => select(row.id)} key={row.id}>
-      <b data-title title={row.title}>{titleOf(row)}</b><time>{dayOf(row.addedAt)}</time>
-      <p>{sourceName(row)}{tab === "old" && homes[row.proposedHome] ? <span title={homes[row.proposedHome].title}>. Home: {titleOf(homes[row.proposedHome])}</span> : ""}</p>
-      {tab === "old" && row.quickWin && <Label tone="green"><span data-quick>small, can go at once</span></Label>}
-    </button>)}
+    <div class="inbox-rows">{rows.slice(0, limit).map((row) => {
+      const kind = ideaKind(row), age = ageOf(row, now), date = dayOf(row.addedAt || row.touchedAt);
+      return <button type="button" class="inbox-row" data-idea={row.id} aria-current={row.id === selected ? "true" : undefined} onClick={() => select(row.id)} key={row.id}>
+        <span class="inbox-tile" data-kind={kind.icon === "retro" ? "retro" : row.kind || "other"} aria-hidden="true"><Icon name={kind.icon} size={14} /></span>
+        <span class="inbox-text"><b class="inbox-clamp" data-title title={row.title}>{titleOf(row)}</b><p>{`${kind.word} · #${row.id} · ${sourceName(row)}`}</p>
+          {tab === "old" && <span class="inbox-chips"><Label><span title={homes[row.proposedHome]?.title}>Home: {titleOf(homes[row.proposedHome]) || "None"}</span></Label>{row.quickWin && <Label tone="green"><span data-quick>small, can go at once</span></Label>}</span>}
+        </span>
+        <span class="inbox-side">{age && <Label tone={age.tone}><span data-age>{age.text}</span></Label>}{date && <time>{date}</time>}</span>
+      </button>;
+    })}
       {!rows.length && <p class="inbox-note">No idea here.</p>}
       {queue.all().filter((entry) => entry.inbox && entry.state === "held" && entry.tab === tab).map((entry) => <div class="inbox-ghost" aria-hidden="true" key={`held-${entry.id}`} />)}
     </div>
