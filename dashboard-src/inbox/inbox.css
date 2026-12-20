@@ -1,7 +1,7 @@
 /* Inbox, pictures 24–27: fixed list rail, independent scrolling, one idea at the right. Tokens are shared with the Board. */
 .inbox-frame>.main{padding:0;gap:0;overflow:hidden}
 .inbox{display:grid;grid-template-columns:436px minmax(0,1fr);flex:1;min-height:0}
-.inbox-list{margin:0 0 12px 16px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.inbox-list{margin:12px 0 12px 16px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;min-height:0}
 .inbox-list>.story-h{display:flex;align-items:center;gap:12px;flex:none;height:47px;margin:0;padding:0 14px;border-bottom:1px solid var(--line);font-size:var(--fs-8)}
 .inbox-count{font-style:normal;font-size:var(--fs-13);font-weight:650;color:var(--amber)}
 .inbox-tools{height:49px;padding:0 14px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex:none}
@@ -19,9 +19,9 @@
 .inbox-menu button>span{width:12px;color:var(--accent);flex:none}
 .inbox-menu em{font-style:normal;color:var(--muted);margin-left:auto}
 .inbox-rows{flex:1;overflow:auto;min-height:0;padding:3px 8px}
-.inbox-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;width:100%;padding:9px 6px;border-radius:var(--r-7);min-height:56px;border-bottom:1px solid var(--line);text-align:left}
-.inbox-row:hover{background:var(--card)}
-.inbox-row[aria-current=true]{background:var(--card-h)}
+.inbox-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;width:100%;padding:9px 6px;min-height:56px;border-bottom:1px solid var(--line);text-align:left}
+.inbox-row:hover{background:var(--card);border-radius:var(--r-7);border-bottom-color:transparent}
+.inbox-row[aria-current=true]{background:var(--card-h);border-radius:var(--r-7);border-bottom-color:transparent}
 .inbox-tile{display:flex;width:28px;height:28px;flex:none;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:var(--r-7);color:var(--muted)}
 .inbox-row[aria-current=true] .inbox-tile{color:var(--accent-ink);background:var(--accent-soft);border-color:var(--accent-line)}
 .inbox-text{min-width:0}
@@ -35,7 +35,7 @@
 .inbox-more{flex:none;width:100%;height:37px;text-align:center;color:var(--muted);border-top:1px solid var(--line)}
 .inbox-more:hover{color:var(--text)}
 .inbox-more span{margin-left:6px}
-.inbox-detail{margin:0 16px 12px 10px;border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;min-width:0;overflow:auto}
+.inbox-detail{margin:12px 16px 12px 10px;border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;min-width:0;overflow:auto}
 .inbox-part{flex:none;padding:12px 18px;border-bottom:1px solid var(--line)}
 .inbox-detail h2{margin:12px 0 0;font-size:var(--fs-14);font-weight:650;line-height:1.35;letter-spacing:-.01em;overflow-wrap:anywhere}
 .inbox-meta{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:var(--fs-7)}
@@ -67,7 +67,7 @@
 .inbox-home .chev svg{transition:transform var(--t-fast)}
 .inbox-home[open] .chev svg{transform:rotate(90deg)}
 .inbox-home .inbox-pick{border:0;max-height:none;overflow:visible}
-.inbox-empty{align-self:start;margin:40px;text-align:center;color:var(--muted)}
+.inbox-empty{margin:12px 16px 12px 10px;padding:40px;border:1px solid var(--line);border-radius:var(--radius);text-align:center;color:var(--muted)}
 .inbox-empty b{font-size:var(--fs-12);color:var(--text);font-weight:600}
 .inbox-note{padding:12px;color:var(--muted)}
 .inbox-search{display:flex;gap:8px;align-items:center;height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:var(--r-6)}
