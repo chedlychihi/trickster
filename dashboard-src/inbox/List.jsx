@@ -18,7 +18,7 @@ export function List({ all, rows, counts, tab, setTab, selected, select, filter,
       const kind = ideaKind(row), age = ageOf(row, now), date = dayOf(row.addedAt || row.touchedAt);
       return <button type="button" class="inbox-row" data-idea={row.id} aria-current={row.id === selected ? "true" : undefined} onClick={() => select(row.id)} key={row.id}>
         <span class="inbox-tile" data-kind={kind.icon === "retro" ? "retro" : row.kind || "other"} aria-hidden="true"><Icon name={kind.icon} size={14} /></span>
-        <span class="inbox-text"><b class="inbox-clamp" data-title title={row.title}>{row.title}</b>
+        <span class="inbox-text"><b class="inbox-clamp" data-title title={row.title}>{row.short || row.title}</b>
           <span class="inbox-line"><p>{`${kind.word} · #${row.id} · ${sourceName(row)}`}</p>{tab === "old" && <><Label><span title={homes[row.proposedHome]?.title}>Home: {titleOf(homes[row.proposedHome]) || "None"}</span></Label>{row.quickWin && <Label tone="green"><span data-quick>small, can go at once</span></Label>}</>}</span>
         </span>
         <span class="inbox-side">{age && <Label tone={age.tone}><span data-age>{age.text}</span></Label>}{date && <time>{date}</time>}</span>
