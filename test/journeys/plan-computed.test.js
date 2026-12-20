@@ -141,3 +141,26 @@ test("a plan.json that does not parse is said, and the batch's stories show as t
   assert.deepEqual(model.goal.steps.map((step) => step.story), [2]);
   assert.match(model.unverified.join("; "), /plan\.json/);
 });
+
+// the plan's departures (docs/specs/plan-three-features.md, value 4, #1095)
+const { world, shownPlan } = require("../helpers/plan-world");
+
+test("a dropped planned feature with no parts is listed as taken out with date and why, and counted", { timeout: 180000 }, (t) => {
+  const p = world(t);
+  p.ok("batch", "set", "Night", "1", "2");
+  p.ok("drop", "2", "--reason", "gone é");
+  const plan = shownPlan(p);
+  assert.deepEqual(plan.row(2).slice(2), ["0 of 0", "0", "1"], plan.text);
+  assert.match(plan.text, /Taken out: #2\b.*\d{4}-\d{2}-\d{2}: gone é/);
+});
+
+test("a part moved out of a planned feature needs a why and stays listed as taken out", { timeout: 180000 }, (t) => {
+  const p = world(t);
+  p.ok("batch", "set", "Night", "1", "2");
+  p.refused(["set", "5", "--parent", "none"], /say why/);
+  p.ok("set", "5", "--parent", "none", "--why", "not this one é");
+  p.ok("set", "6", "--parent", "3", "--why", "belongs there é");
+  const plan = shownPlan(p);
+  assert.deepEqual(plan.row(1).slice(2), ["0 of 1", "0", "2"], plan.text);
+  for (const [id, why] of [[5, "not this one é"], [6, "belongs there é"]]) assert.match(plan.text, new RegExp(`Taken out: #${id}\\b.*\\d{4}-\\d{2}-\\d{2}: ${why}`));
+});
