@@ -23,7 +23,7 @@ Goal: the owner talks about work; stories, plan and next stay clean by themselve
 First and daily:
 - an idea with the same goal as an open story becomes its part; one line says so. → test: story-pipeline
 - a story given its first part is a main story, with no command and no limit. → test: story-pipeline
-- To do and the Plan panel name the same stories in the same order as `trickster story next-list`. → test: story-pipeline
+- `trickster story next-list` names blockers, the plan's stories in order, then the planner's path. → test: story-pipeline
 Failure and recovery:
 - a wrong attach is undone with `story set <id> --parent none`, a wrong close with `story reopen <id>`; the record keeps both. → test: story-pipeline
 - a story with its own branch gets a part; it still takes its card and its merge. → test: story-pipeline
@@ -39,7 +39,7 @@ Leaving and off:
 | R2 | A story with its own branch, PR or agreed spec keeps taking its card and merge as its own first part; it closes only when that and every part is done. One level of parts: a match that is a part attaches to its parent |
 | R3 | A main whose parts are all done or dropped closes by itself; an Inbox part keeps it open. With open Done-when lines the orchestrator checks each against what was built, closes if all hold, and asks only about one that does not. A picked feature is treated the same |
 | R4 | The plan holds top-level stories, main or single. `work.profiles.<name>.planSize` is 3 to 5 (default 3); unfinished stories count, blockers and hotfixes stay beside; over the size warns and is taken |
-| R5 | One function gives the next list: blockers, then the plan's stories in order with their open parts, then the planner's path. `trickster story next-list` prints it; the board and the Plan panel read it. A typed goal step naming no story shows under the Plan panel's goal as a note |
+| R5 | One function gives the next list: blockers, then the plan's stories in order with their open parts, then the planner's path. `trickster story next-list` prints it; the board and the Plan panel read the same function, built with #1115 (the screen story). A typed goal step naming no story is never in it |
 | R6 | `trickster story idea` (command line only) needs `--why "<what and why>"`; it prints at most 3 open stories with close words, then files. The dashboard, round cap, sweep and learn filers are unchanged |
 | R7 | For a same-goal match the orchestrator attaches (`story set <id> --parent <n>`, any open story) and says so in one line; attaching inside a planned story is not a plan change |
 | R8 | The merge's story repair and `story watch` close finished mains; `drift` lists stories with no description, and the orchestrator writes them. Duplicates are matched at filing, not later |
@@ -53,11 +53,11 @@ Leaving and off:
 3. Nothing finished stays open.
 
 ## Parts
-| Part | Build items |
-|---|---|
-| A | 1, 2 |
-| B | 3 |
-| C | 4, 5 |
+| Part | One concern | Build items |
+|---|---|---|
+| A | main stories and plan size | 2 |
+| B | one next list | 1 |
+| C | intake and upkeep | 2 |
 
 ## Who can do what
 | Who | What |
@@ -76,7 +76,7 @@ Leaving and off:
 | What | Files |
 |---|---|
 | Main stories | `mains.js`, `stories.js`, `links.js`, `spec-parts.js`, `cards.js`, `sync.js`, `check-invariants.js`, `watcher.js` |
-| Plan and next | `batch.js`, `planner.js`, `goal-steps.js`, `scripts/dashboard/new/state.js`, `plan-computed.js` |
+| Plan and next | `batch.js`, `planner.js`, `goal-steps.js` |
 | Intake and upkeep | `cli-inbox.js`, `inbox.js`, `drift.js` |
 | Settings | work profiles, `scripts/lib/config.js`, `scripts/lib/migrations.js` |
 | Words | `skills/orchestrate/SKILL.md`, `list.md`, `plan.md`, `skills/session-end/SKILL.md` |
@@ -110,7 +110,7 @@ Journey story-pipeline (`test/journeys/story-pipeline.test.js`): a temp project:
 - 2 taken: R3; owner: the orchestrator checks the lines
 - 3 taken: R7, R2; owner: attaching in a planned story is not a plan change
 - 4 taken: R6
-- 5 taken: R5. Targets: no new screen, the board and Plan panel show a new order only
+- 5 taken: R5; the screens that read the list move to #1115, so this spec changes no screen
 - 6 taken: R8, Reuse
 - 7 taken: R4, R11; owner: list, then ask
 - 8 taken: Parts, Reuse, Who can do what, Settings, Touches, Rollout
