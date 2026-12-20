@@ -15,8 +15,8 @@ const noun = (n) => `${n} slot${n === 1 ? "" : "s"}`;
 const inflight = new Map(); // sample file -> the sample being taken now: two jobs of this process share one
 const asked = new Map(); // `pid:startedAt` -> { at, ok }: a holder's start is queried at most every 10 s (a PowerShell spawn on Windows)
 
-/** The ceiling and the load keys, from the main checkout's config; `heavySlots` when it cannot be read. The ceiling is the active work profile's
- * `heavy` knob when it is a number (#813), else `heavySlots`. */
+/** The machine ceiling and load keys, from the main checkout's config; `heavySlots` when it cannot be read.
+ * A numeric work-profile `heavy` knob limits this session, independently of the machine ceiling. */
 function settings(root, heavySlots = 2) {
   const { loadConfig, withDefaults } = require("./config");
   const fallback = { ceiling: heavySlots, load: withDefaults({}).load };
@@ -25,7 +25,7 @@ function settings(root, heavySlots = 2) {
     const config = main ? loadConfig(main) : null;
     if (!config) return fallback;
     const heavy = require("./workflow-mode").profileOf(root, config).heavy;
-    return { ceiling: Number.isInteger(heavy) ? heavy : config.heavySlots, load: config.load };
+    return { ceiling: config.heavySlots, sessionLimit: Number.isInteger(heavy) ? heavy : null, load: config.load };
   } catch { return fallback; }
 }
 
@@ -98,9 +98,9 @@ function sample(file, read, wait, usable, total) {
 
 /** The verdict now: { free, count, usable, total, busy, line }. Free: usable CPUs >= load.minUsablePercent AND busy < load.maxBusyPercent;
  * anything unreadable is under load (1 slot): it costs time, never a red. `read` returns { usable, cpus }; `wait` is the sample's ms. */
-async function machine(root, { read = () => ({ usable: os.availableParallelism(), cpus: os.cpus() }), wait, heavySlots, mode, settings: given, onLive } = {}) {
+async function machine(root, { read = () => ({ usable: os.availableParallelism(), cpus: os.cpus() }), wait, heavySlots, settings: given, onLive } = {}) {
   const { ceiling, load } = given ?? settings(root, heavySlots);
-  const top = mode === "Light" ? 1 : ceiling;
+  const top = ceiling;
   const folder = lockFolder(), file = path.join(folder, "machine.json");
   const ms = wait ?? (process.env.TRICKSTER_SAMPLE_MS === undefined ? 2000 : Number(process.env.TRICKSTER_SAMPLE_MS) || 0);
   const under = (line, usable = null, total = null, busy = null) => ({ free: false, count: 1, usable, total, busy, line: `machine under load: ${line}, 1 slot` });

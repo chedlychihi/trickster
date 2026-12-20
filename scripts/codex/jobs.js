@@ -1,7 +1,8 @@
 // Codex job records: read, write and list the jobs of a project under its state folder.
 const fs = require("node:fs");
 const path = require("node:path");
-const { readJson, writeJson } = require("../lib/artifacts");
+const { readJson, writeJson, tryMachineLock, lockFolder } = require("../lib/artifacts");
+const { randomUUID } = require("node:crypto");
 const { acquireCoordinator } = require("../lib/coordinator");
 const { pidAlive } = require("../lib/parent-watch");
 const { openStore } = require("../story/store");
@@ -9,7 +10,6 @@ const { parseRef, branchName } = require("../story/clone");
 const Cards = require("../story/cards");
 const { settings, executable, codexArgs } = require("./settings");
 const { git, clone, gitPrint } = require("./tree");
-const { acquireHeavy } = require("../lib/heavy-slot");
 const { currentMode } = require("../lib/workflow-mode");
 
 const jobFile = (store, id) => path.join(store.dir, "codex", `${id}.json`);
@@ -68,6 +68,10 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   try {
     const old = readJob(store, item.id);
     if (old && !replaceable(old)) throw new Error("This story already has a Codex job; collect and review it before creating another story");
+    const folder = path.join(store.dir, "codex");
+    const running = (fs.existsSync(folder) ? fs.readdirSync(folder) : []).filter((name) => /^\d+\.json$/.test(name))
+      .map((name) => readJson(path.join(folder, name), null)).find((one) => one?.state === "running" && Number.isInteger(one.runnerPid) && one.runnerPid > 0 && pidAlive(one.runnerPid));
+    if (running) throw new Error(`This project already has a running Codex job (#${running.id}); wait for it to finish`);
     const branch = item.link?.branch || Cards.testsWrittenOf(store, item.id)?.data.branch || branchName(item, store.clone(), store.config.branches.prefixes, store.kinds);
     if (store.config.branches.protected.includes(branch)) throw new Error(`Codex cannot use protected branch ${branch}`);
     // no local story branch: start from origin/<base>; clone() creates the branch in the clone
@@ -91,15 +95,15 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
     job = { id: item.id, branch, base, worktree, report, gitPrint: gitPrint(worktree), runnerPid: process.pid, state: "running", startedAt: new Date().toISOString() };
     saveJob(store, job); record(store, job, "codex-started");
   } finally { lock(); }
-  const mode = currentMode(root, store.config); // read once, at job start
-  const slot = await acquireHeavy({ mode, job: "codex-run", story: item.id, heavySlots: store.config.heavySlots, root });
+  // This live runner marker lets its agent's checks skip admission; it consumes no heavy-job slot.
+  const marker = await tryMachineLock(path.join(lockFolder(), `codex-run-${randomUUID()}.json`), { job: "codex-run", story: item.id });
   let result;
   try {
     result = await require("../lanes/runner").attempt(job.worktree, { executable: launch.executable,
       args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text}\n\n${rules}\n`, timeoutMinutes,
       lowerPriority: require("../lib/workflow-mode").profileOf(root, store.config).priority === "low" },
-    { ...require("../lanes/environment").scrubEnvironment(env), TRICKSTER_HEAVY_HELD: String(process.pid) }); // its agent's check takes no second slot
-  } finally { await slot.release(); }
+    { ...require("../lanes/environment").scrubEnvironment(env), TRICKSTER_HEAVY_HELD: String(process.pid) });
+  } finally { await marker.release(); }
   let reason = result.reason || result.error || (result.code !== 0 ? `exit ${result.code}` : !fs.existsSync(job.report) ? "no report" : null);
   // A red or timed-out attempt may leave processes (test servers) that lock the clone; a failed sweep never turns it green
   if (reason) try { require("./sweep").sweep(job.worktree); } catch (error) { reason += ` (sweep failed: ${error.message})`; }

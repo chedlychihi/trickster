@@ -207,7 +207,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
   }
 }
 
-// #375: a check run on its own takes a heavy slot like ship and Codex; ship's own check (runCheck) runs inside ship's slot
+// A standalone check takes a heavy slot; ship's own check (runCheck) runs inside ship's slot.
 async function standalone(ctx, opts) {
   const inSlot = (work) => withSlot(ctx, opts, work);
   const github = await require("./end-check").githubCheck(ctx, opts, inSlot);
@@ -216,14 +216,9 @@ async function standalone(ctx, opts) {
 
 async function withSlot(ctx, opts, work) {
   const { acquireHeavy, holdsSlot } = require("../lib/heavy-slot");
-  // started under a slot holder (ship's custom localCheck, a Codex agent) that holds a slot of this lock folder: its slot
-  // covers this check, never a wait on it; a marker naming any other process is ignored
+  // A verified heavy holder or Codex runner covers this check; an unrelated live PID grants no exemption.
   if (await holdsSlot(Number(process.env.TRICKSTER_HEAVY_HELD))) return work();
-  const { lockFolder } = require("../lib/artifacts");
-  let said = false;
-  const inUse = () => { try { return require("node:fs").readdirSync(lockFolder()).filter((name) => /^heavy-\d+\.json$/.test(name)).length; } catch { return 0; } };
-  const slot = await acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, ctx.config), job: "check", story: opts.story ?? "-", heavySlots: ctx.config.heavySlots, root: ctx.root,
-    onWait: () => { if (!said) { said = true; console.log(`Waiting for a heavy slot (${inUse()} in use)`); } } });
+  const slot = await acquireHeavy({ mode: require("../lib/workflow-mode").currentMode(ctx.root, ctx.config), job: "check", story: opts.story ?? "-", heavySlots: ctx.config.heavySlots, root: ctx.root });
   try { return await work(); } finally { await slot.release(); }
 }
 
