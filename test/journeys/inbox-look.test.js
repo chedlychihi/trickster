@@ -139,6 +139,7 @@ test("the list panel's header counts the tab, the tabs carry count chips, and wh
     const head = page.$('[aria-label="Ideas"] [data-head]');
     assert.ok(head, `${id}: the list panel has the shared section header`);
     assert.ok(head.querySelector('[data-boxed="amber"] svg'), `${id}: its icon tile is tinted`);
+    assert.ok(page.$("symbol#ico-inbox"), `${id}: the page holds the drawing the tile points at`);
     assert.equal(words(head.querySelector("b")), title);
     assert.equal(words(head.querySelector(".story-h-go")), n, `${id}: the count stands at the right`);
     assert.match(words(page.$("[data-inbox]")), new RegExp(`${title}\\s*${n}(?!\\d)`), `the header of ${id}`);
