@@ -12,7 +12,7 @@ Goal: the owner talks about work; stories, plan and next stay clean by themselve
 | the plan holds 3 at most, refusing | `scripts/story/batch.js` `MAX_FEATURES` |
 | next is worked out in several places (batch, planner path, typed goal steps) | `planner.js`, `dashboard/new/state.js`, `goal-steps.js` |
 | filing matches nothing and needs no description | `scripts/story/inbox.js` |
-| cleanup runs only when a sweep is asked for, and never merges | `scripts/story/sweep.js` |
+| nothing closes finished main stories; cleanup only on a sweep | `scripts/story/sweep.js`, `drift.js` |
 
 ## Use cases
 - The owner states an idea; it lands on the right story or a new one, described → Spec value 1
@@ -23,43 +23,66 @@ Goal: the owner talks about work; stories, plan and next stay clean by themselve
 First and daily:
 - an idea with the same goal as an open story becomes its part; one line says so. → test: story-pipeline
 - a story given its first part is a main story, with no command and no limit. → test: story-pipeline
-- To do, the Plan panel and `trickster next` name the same stories in the same order. → test: story-pipeline
+- To do and the Plan panel name the same stories in the same order as `trickster story next-list`. → test: story-pipeline
 Failure and recovery:
-- a wrong attach or close is undone with one command; the record keeps both. → test: story-pipeline
-- the last part is done but a Done-when line of the main is open: the main stays and needs the owner. → test: story-pipeline
+- a wrong attach is undone with `story set <id> --parent none`, a wrong close with `story reopen <id>`; the record keeps both. → test: story-pipeline
+- a story with its own branch gets a part; it still takes its card and its merge. → test: story-pipeline
 Another person or machine:
-- a project with today's main stories and an open plan keeps both after the update. → test: story-pipeline
+- a project with today's main stories and an open plan keeps both after the update, and the first upkeep only lists what it would close. → test: story-pipeline
 Leaving and off:
 - an unattended run changes no plan; its proposal waits. → test: story-pipeline
 
 ## Behaviour
 | Rule | What |
 |---|---|
-| R1 | A story with parts is a main story: giving a story its first part makes it one. No limit refuses it; `stories.caps.mains` is no longer read |
-| R2 | A main story whose parts are all done and whose Done-when lines are met is closed by the script; an open line makes it a needs-you |
-| R3 | The plan holds top-level stories, main or single. Its size is `work.profiles.<name>.planSize` (default 3, 3 to 5 suggested): a bigger plan warns and is taken |
-| R4 | One next list: the plan's stories in order (a main's parts in its place), then the planner's path. The board, the Plan panel and `trickster next` read it. A typed goal step naming no story is a note, never in the list |
-| R5 | `story idea` prints the closest open stories before filing, and refuses an idea with no description (what and why) |
-| R6 | The orchestrator attaches an idea with the same goal as a part by itself and says so in one line; a different goal is a new story |
-| R7 | After each merge a script closes what the merge finished, closes finished mains and lists likely duplicates and stories with no description; the orchestrator settles the list in that turn |
-| R8 | The owner is asked only for a plan change (add, remove, order) and before a story is dropped |
-| R9 | A track is an area label: it groups and counts, and never changes the plan's order |
+| R1 | A story with parts is a main story: the first part makes it one; no limit refuses it; `stories.caps.mains` is dropped |
+| R2 | A story with its own branch, PR or agreed spec keeps taking its card and merge as its own first part; it closes only when that and every part is done. One level of parts: a match that is a part attaches to its parent |
+| R3 | A main whose parts are all done or dropped closes by itself; an Inbox part keeps it open. With open Done-when lines the orchestrator checks each against what was built, closes if all hold, and asks only about one that does not. A picked feature is treated the same |
+| R4 | The plan holds top-level stories, main or single. `work.profiles.<name>.planSize` is 3 to 5 (default 3); unfinished stories count, blockers and hotfixes stay beside; over the size warns and is taken |
+| R5 | One function gives the next list: blockers, then the plan's stories in order with their open parts, then the planner's path. `trickster story next-list` prints it; the board and the Plan panel read it. A typed goal step naming no story shows under the Plan panel's goal as a note |
+| R6 | `trickster story idea` (command line only) needs `--why "<what and why>"`; it prints at most 3 open stories with close words, then files. The dashboard, round cap, sweep and learn filers are unchanged |
+| R7 | For a same-goal match the orchestrator attaches (`story set <id> --parent <n>`, any open story) and says so in one line; attaching inside a planned story is not a plan change |
+| R8 | The merge's story repair and `story watch` close finished mains; `drift` lists stories with no description, and the orchestrator writes them. Duplicates are matched at filing, not later |
+| R9 | The owner is asked only for a plan change (add, remove, order) and before a story is dropped |
+| R10 | A track is an area label: it groups and counts, and never changes the plan's order |
+| R11 | The first run after the update lists the mains it would close and waits for one yes; later runs close by themselves |
 
 ## Spec values
 1. No story is filed twice or without saying what and why.
 2. One order of work on every screen and command.
 3. Nothing finished stays open.
 
+## Parts
+| Part | Build items |
+|---|---|
+| A | 1, 2 |
+| B | 3 |
+| C | 4, 5 |
+
+## Who can do what
+| Who | What |
+|---|---|
+| Owner | plan changes, drops, the first-run yes |
+| Orchestrator | file, attach, undo, close by the rules |
+| Agents | propose only; a subagent closes and merges nothing |
+
+## Settings
+`work.profiles.<name>.planSize`, per clone, no PR.
+
+## Reuse
+`batch.js` promote and feature flag, `drift.js`, the watcher tick after `trickster merge`, `planner.rankPath`, `reopen.js`.
+
 ## Touches
 | What | Files |
 |---|---|
-| Main stories | `scripts/story/mains.js`, `stories.js`, `check-invariants.js` |
-| Plan and next | `scripts/story/batch.js`, `planner.js`, `scripts/dashboard/new/state.js`, `plan-computed.js` |
-| Intake | `scripts/story/inbox.js` |
-| Upkeep | new `scripts/story/upkeep.js`, called where `catch-up --merged` runs |
-| Settings | `scripts/lib` work profiles (`planSize`), `scripts/lib/migrations.js` |
-| Words | `skills/orchestrate/SKILL.md`, `list.md`, `plan.md` |
+| Main stories | `mains.js`, `stories.js`, `links.js`, `spec-parts.js`, `cards.js`, `sync.js`, `check-invariants.js`, `watcher.js` |
+| Plan and next | `batch.js`, `planner.js`, `goal-steps.js`, `scripts/dashboard/new/state.js`, `plan-computed.js` |
+| Intake and upkeep | `cli-inbox.js`, `inbox.js`, `drift.js` |
+| Settings | work profiles, `scripts/lib/config.js`, `scripts/lib/migrations.js` |
+| Words | `skills/orchestrate/SKILL.md`, `list.md`, `plan.md`, `skills/session-end/SKILL.md` |
 | Tests | `test/journeys/story-pipeline.test.js` and its lane |
+| Old tests | `story-management-mains`, `story-management-rules`, `story-migration-parts`, `story-caps`, `journeys/plan-features` |
+| In flight | #1115 (To do order, ships first), plan panel parts #1097 to #1099 (wait) |
 
 ## Alternatives and non-goals
 Not chosen by the owner: tracks removed; asking on every new story.
@@ -71,18 +94,26 @@ Uncovered: whether two goals are the same is the orchestrator's judgment, not a 
 General form: any project's story list.
 Wins: the list stays clean without the owner.
 Cost: a wrong attach must be undone.
-Changeability: the plan size is a setting; the upkeep list is one file.
+Changeability: the plan size is a setting.
 
 ## Rollout
-Parts in order: 1 and 2, then 3, then 4 and 5; one PR each. A migration step drops `stories.caps.mains` and migrates this repo's config in the same PR.
+Parts A, B, C, one PR each. Part A has the migration step that drops `stories.caps.mains` and migrates this repo's config in the same PR; an older pinned version reads the migrated config, since the key is optional.
 
 ## Contract
-`story idea` without a description exits 1 and names what is missing. Upkeep prints one line per action and nothing when there is none.
+`story idea` without `--why` exits 1 and names it. `story next-list` prints one line per story: place, number, title. Upkeep prints one line per action.
 
 ## Test plan
-Journey story-pipeline (`test/journeys/story-pipeline.test.js`): a temp project: parts make a main; last part closes it; an open line holds it; a plan of 6 warns and is taken; the next list equal in `/api/state` and `trickster next`; an idea without description refused; upkeep after a merge fact.
+Journey story-pipeline (`test/journeys/story-pipeline.test.js`): a temp project: parts make a main; a branch story keeps its card; last part closes it; an open line holds it; a plan of 6 warns and is taken; the next list equal in `/api/state` and `story next-list`; an idea without `--why` refused; the first run lists and closes nothing.
 
 ## Critique
+- 1 taken: R2
+- 2 taken: R3; owner: the orchestrator checks the lines
+- 3 taken: R7, R2; owner: attaching in a planned story is not a plan change
+- 4 taken: R6
+- 5 taken: R5. Targets: no new screen, the board and Plan panel show a new order only
+- 6 taken: R8, Reuse
+- 7 taken: R4, R11; owner: list, then ask
+- 8 taken: Parts, Reuse, Who can do what, Settings, Touches, Rollout
 
 ## Status
-Draft, 20-12. Next: critic, Q&A. Related: #693, #976, #1086, #967, #1115.
+Agreed in Q&A, 20-12, critic done. Next: owner's build yes, then tests. Related: #693, #976, #1086, #967, #1115.
