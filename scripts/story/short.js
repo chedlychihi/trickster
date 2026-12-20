@@ -77,7 +77,7 @@ function renamed(text, items) {
 /** The story command's presentation boundary, including warnings that write directly to a stream. */
 function printed(run, { store, before, command, args, out, err }) {
   const json = args.includes("--json");
-  const rawOutput = json || command === "pr-name" || (command === "card" && ["show", "brief", "rules"].includes(args[0])) ||
+  const rawOutput = json || command === "pr-name" || (command === "learn" && !args.includes("--apply")) || (command === "card" && ["show", "brief", "rules"].includes(args[0])) ||
     (command === "handoff" && args[0] === "show") || (command === "short" && args[0] === "--list");
   let items;
   const name = (text, raw) => {

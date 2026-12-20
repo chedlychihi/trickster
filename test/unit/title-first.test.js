@@ -2,7 +2,7 @@
 // numbers into "title (#id)" and "title (PR n)", and leaves code, URLs, unknown numbers and lines a hook reads back.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { renamed } = require("../../scripts/story/short");
+const { renamed, printed } = require("../../scripts/story/short");
 
 const ITEMS = [{ id: 12, title: "login form" }, { id: 14, title: "A new start page", short: "start page", link: { pr: 34 } }];
 const same = (line) => assert.equal(renamed(line, ITEMS), line);
@@ -56,4 +56,10 @@ test("protected text stays byte for byte beside renamed prose", { timeout: 12000
   assert.equal(renamed("#12\nfact: built #12\nRound cap: #14\n#14", ITEMS), "login form (#12)\nfact: built #12\nRound cap: #14\nstart page (#14)");
   same("#120 #12suffix a#12 &#12; #12-branch");
   assert.equal(renamed("see #12", null), "see #12");
+});
+
+test("`story learn` prints its JSON pack as it is, without --json", () => {
+  const got = [], line = JSON.stringify({ text: "see #12" });
+  printed(({ out }) => out(line), { store: { read: () => ({ items: ITEMS }) }, command: "learn", args: [], out: (text) => got.push(text), err: assert.fail });
+  assert.deepEqual(got, [line]);
 });
