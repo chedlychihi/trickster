@@ -12,7 +12,7 @@ const AGENTS = [...CORE_AGENTS, "general-purpose"];
 const DECISION = /^(?:Decided|Owner|SPEC|Spec Q&A|Playbook:)/;
 const REPORT = new RegExp(`^(?:(?:${AGENTS.join("|")}):|auto:|Codex|Your note|cause |Session |Reference )`);
 // A new step refused as a report, and a merge's open step moved to the log (#276, owner 28-11): an agent-name prefix only
-const AGENT_REPORT = new RegExp(`^(?:(?:trickster:)?(?:${CORE_AGENTS.join("|")}):|auto:)`);
+const AGENT_REPORT = new RegExp(`^(?:(?:trickster:)?(?:${[...CORE_AGENTS, "isolation-reviewer"].join("|")}):|auto:)`);
 const IDEA = /^(?:morning:|later:|Queued|Parked)/i;
 const movedText = (step) => [String(step.text).trim(), step.details].filter(Boolean).join("\n");
 

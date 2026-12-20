@@ -18,7 +18,7 @@ const { routeOf: saveRoute } = require("../helpers/review-hook");
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 const ASKS = /picture check[\s\S]*ux-reviewer|ux-reviewer[\s\S]*picture check/i;
-const GATED = [["card-reviewer", {}], ["card-reviewer (lens)", { lens: "performance" }], ["security-reviewer", {}], ["isolation-reviewer", {}]];
+const GATED = [["card-reviewer", {}], ["card-reviewer (lens)", { lens: "performance" }], ["security-reviewer", {}]];
 const start = (p, [name, options]) => p.start(name.split(" ")[0], options);
 
 /**
@@ -58,7 +58,7 @@ for (const gated of GATED) {
   });
 }
 
-test("the picture check's APPROVED at the built head lets card, lens card, security and isolation start", { timeout: 180000 }, (t) => {
+test("the picture check's APPROVED at the built head lets card, lens card and security start", { timeout: 180000 }, (t) => {
   const p = screen(t);
   p.verdict("ux-reviewer", "APPROVED");
   for (const gated of GATED) assert.equal(start(p, gated).status, 0, gated[0]);
@@ -149,9 +149,9 @@ for (const [why, options] of Object.entries(OFF)) {
   });
 }
 
-test("the spec pass is not held: security-reviewer and isolation-reviewer start on a spec-only branch with no build", { timeout: 180000 }, (t) => {
+test("the spec pass is not held: security-reviewer starts on a spec-only branch with no build", { timeout: 180000 }, (t) => {
   const p = screen(t, { built: false });
-  for (const role of ["security-reviewer", "isolation-reviewer"]) assert.equal(p.start(role).status, 0, role);
+  assert.equal(p.start("security-reviewer").status, 0);
 });
 
 test("the picture check itself, the builder and a fix start are never held", { timeout: 180000 }, (t) => {

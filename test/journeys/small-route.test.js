@@ -5,6 +5,7 @@
 // Choices of these tests (not fixed by the spec): the brief a builder gets (`story card brief <id>`) carries one line
 // `Chain: <roles, comma separated>`; the tests-written line a normal-route builder reports sits with its built line.
 const test = require("node:test");
+const os = require("node:os");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -51,7 +52,17 @@ test("a risky story keeps the gate and the full chain: no brief before tests-wri
   assert.equal(saved.status, 0, saved.stdout + saved.stderr);
   const brief = p.story("card", "brief", "1");
   assert.equal(brief.status, 0, brief.stdout + brief.stderr);
-  assert.match(brief.stdout, /^Chain: .*security-reviewer.*isolation-reviewer.*test-writer.*builder.*card-reviewer.*security-reviewer$/m);
+  assert.match(brief.stdout, /^Chain: security-reviewer, test-writer, builder, card-reviewer, security-reviewer$/m);
+});
+
+test("a normal story whose only full-chain fact is an old isolation-reviewer start keeps the test-writer in its chain", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster chain é "));
+  const file = path.join(dir, "facts.jsonl");
+  try {
+    fs.writeFileSync(file, `${JSON.stringify({ story: "1", kind: "agent-started", by: "hook", via: "hook", data: { role: "isolation-reviewer" } })}\n`);
+    const chain = require("../../scripts/story/cards").chainOf({ factsFile: file, clone: () => null }, { id: 1 });
+    assert.equal(chain, "spec-reviewer, test-writer, builder, card-reviewer");
+  } finally { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* left in temp */ } }
 });
 
 test("a normal-route builder whose first commit is `Tests first:` records tests-written at its stop", T, (t) => {

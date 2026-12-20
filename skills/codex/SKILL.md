@@ -20,11 +20,11 @@ The sandbox settings and patch contract are in [codex-prompt-rules.md](codex-pro
 ## Codex reviews
 
 The main conversation or the owner at a terminal can run `trickster codex review <story>` after collection/build.
-It reviews the branch head once per required role: card on normal/tiny routes; card, security and isolation on risky.
-Use `--role card|security|isolation` for one role. Sub-review lenses (windows-process, performance) stay Claude.
+It reviews the branch head once per required role: card on normal/tiny routes; card and security on risky.
+Use `--role card|security` for one role. Sub-review lenses (windows-process, performance) stay Claude.
 No reviewer agent is needed for these verdicts. A subagent cannot run this command or supply an answer to it.
 
-Set `work.profiles.<name>.codexReviews` to the allowed roles, for example `["card", "security", "isolation"]`.
+Set `work.profiles.<name>.codexReviews` to the allowed roles, for example `["card", "security"]`.
 It defaults to `[]` for every profile; a clone's local config edit works like `codexNever`. The script checks the
 effective profile again when recording. With every role on, one model family builds and reviews: the owner accepts
 the risk of a shared blind spot. A branch touching reviewer, prompt or gate code cannot review itself.

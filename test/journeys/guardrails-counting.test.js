@@ -33,7 +33,7 @@ test("verdicts of reviewers on a branch that does not resolve are refused (#884:
   assert.equal(p.questions().length, 0);
 });
 
-for (const role of ["ux-reviewer", "isolation-reviewer"]) {
+for (const role of ["ux-reviewer"]) {
   test(`${role}: its CHANGES on three heads ask, and a malformed verdict text line records nothing (#884)`, T, (t) => {
     const p = rounding(t);
     p.changes(["src/a.js:1 one"], role);

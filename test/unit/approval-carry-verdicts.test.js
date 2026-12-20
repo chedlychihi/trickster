@@ -13,7 +13,7 @@ test("approvedShas returns the latest APPROVED verdict that is an ancestor of th
   r.onMain("main moves", { "src/app.js": "// app, moved\n" });
   const second = r.mergeIn();
   const facts = [verdict("card-reviewer", "APPROVED", r.H), verdict("card-reviewer", "APPROVED", second), verdict("security-reviewer", "APPROVED", r.H)];
-  assert.deepEqual(shas(r, facts, second), { card: second, security: r.H, isolation: null });
+  assert.deepEqual(shas(r, facts, second), { card: second, security: r.H });
 });
 
 test("approvedShas gives null for a role with no APPROVED ancestor: a CHANGES, a verdict of another story or of a head not behind it", T, (t) => {
@@ -21,7 +21,7 @@ test("approvedShas gives null for a role with no APPROVED ancestor: a CHANGES, a
   r.git("switch", "-q", "-c", "side", "main"); r.put("src/side.txt", "side\n"); const side = r.commit("side work");
   r.git("switch", "-q", "feature/x");
   const facts = [verdict("card-reviewer", "CHANGES", r.H), verdict("security-reviewer", "APPROVED", side), verdict("card-reviewer", "APPROVED", r.H, "2")];
-  assert.deepEqual(shas(r, facts, r.H), { card: null, security: null, isolation: null });
+  assert.deepEqual(shas(r, facts, r.H), { card: null, security: null });
 });
 
 test("an APPROVED overturned by a CHANGES at the same H is not H: no carry over a clean merge-in (2e)", T, (t) => {
@@ -30,15 +30,44 @@ test("an APPROVED overturned by a CHANGES at the same H is not H: no carry over 
   const second = r.mergeIn(); r.publish(second);
   const facts = [verdict("card-reviewer", "APPROVED", r.H), verdict("card-reviewer", "CHANGES", r.H)];
   const got = shas(r, facts, second);
-  assert.deepEqual(got, { card: null, security: null, isolation: null });
+  assert.deepEqual(got, { card: null, security: null });
   r.refused(r.carry(second, { verdictShas: got }), "2e");
 });
 
 test("an APPROVED then a CHANGES at H, with H the PR head: nothing to carry, the carry refuses (2e)", T, (t) => {
   const r = repo(t);
   const facts = [verdict("card-reviewer", "APPROVED", r.H), verdict("card-reviewer", "CHANGES", r.H)];
-  assert.deepEqual(shas(r, facts, r.H), { card: null, security: null, isolation: null });
+  assert.deepEqual(shas(r, facts, r.H), { card: null, security: null });
   r.refused(r.carry(r.H, { verdictShas: { card: r.H } }), "2e");
+});
+
+// ---------- #1092: an old isolation CHANGES has one successor
+
+const HEAD = "b".repeat(40), OLD = "a".repeat(40);
+const open = (...later) => require("../../scripts/ship/approval-carry")
+  .openChanges([verdict("isolation-reviewer", "CHANGES", OLD), ...later], ["1"], __dirname, HEAD).length;
+
+test("an isolation CHANGES is answered by a security APPROVED recorded after it at the PR head", () => {
+  assert.equal(open(verdict("security-reviewer", "APPROVED", HEAD)), 0);
+});
+
+test("an isolation CHANGES is not answered by a later isolation APPROVED at the head", () => {
+  assert.equal(open(verdict("isolation-reviewer", "APPROVED", HEAD)), 1);
+});
+
+test("an isolation CHANGES is not answered by another role, a lens, another sha or an earlier approval", () => {
+  for (const later of [verdict("card-reviewer", "APPROVED", HEAD), verdict("security-reviewer/performance", "APPROVED", HEAD),
+    verdict("security-reviewer", "APPROVED", OLD), verdict("security-reviewer", "CHANGES", "c".repeat(40))]) {
+    assert.ok(open(later) >= 1, JSON.stringify(later.data));
+  }
+  const left = require("../../scripts/ship/approval-carry").openChanges([verdict("isolation-reviewer", "CHANGES", OLD), verdict("security-reviewer", "CHANGES", "c".repeat(40))], ["1"], __dirname, HEAD);
+  assert.ok(left.some((one) => one.data.role === "isolation-reviewer"), "a security CHANGES leaves the isolation one open");
+  const { openChanges } = require("../../scripts/ship/approval-carry");
+  assert.equal(openChanges([verdict("security-reviewer", "APPROVED", HEAD), verdict("isolation-reviewer", "CHANGES", OLD)], ["1"], __dirname, HEAD).length, 1);
+});
+
+test("an isolation CHANGES is answered by the owner's forced accept", () => {
+  assert.equal(open({ story: "1", kind: "approved", by: "owner", via: "forced", data: {} }), 0);
 });
 
 // ---------- the switch row

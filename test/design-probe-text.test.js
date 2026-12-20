@@ -12,7 +12,7 @@ const { LABELS } = require("./helpers/probe-spec");
 
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").replace(/\r\n/g, "\n");
 const POINTERS = ["rules/feature-spec.md", "rules/doc-templates.md", "skills/reuse-first/SKILL.md", "skills/feature-build/SKILL.md", "agents/spec-reviewer.md",
-  "agents/card-reviewer.md", "agents/security-reviewer.md", "agents/isolation-reviewer.md", "agents/builder.md", "agents/test-writer.md",
+  "agents/card-reviewer.md", "agents/security-reviewer.md", "agents/builder.md", "agents/test-writer.md",
   "skills/orchestrate/job-card.md", "skills/orchestrate/notice.md", "skills/references/SKILL.md"];
 /** the index of each label as a `Label:` line start in `text`, from `from`; throws a readable error for one missing */
 const labelsAt = (text, from = 0) => LABELS.map((label) => { const at = text.indexOf(`\n${label}:`, from); assert.ok(at >= 0, `${label}: not found after ${from}`); return at; });

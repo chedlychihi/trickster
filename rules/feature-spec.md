@@ -43,7 +43,7 @@ and correct. The template below is Claude's own checklist; the user sees only th
    A screen change: compare first, today's screen measured side by side against every target; EVERY difference in
    one Q&A round (take target, keep today's, or a value); answers in `## Compare list`, one line per element/property.
 2. **Critic and checklist** (below) on the spec: the critic always runs, the refinement readers are an offer (skill `feature-build` step 3); risky routes keep
-   the security and isolation spec reviews.
+   the security spec review.
 3. **Tests first**: before any feature code the Test plan becomes failing journeys and rule tests, the branch's
    **first commit** ("Tests first: <feature> (failing)"). They fail because the feature is missing, never a typo.
    On the normal route the builder writes the failing tests first; risky routes keep `trickster:test-writer`.

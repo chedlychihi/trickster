@@ -37,8 +37,9 @@ function errors(key, value) {
 
 function inspect(entries) {
   const good = {}, bad = [];
-  for (const [key, entry] of Object.entries(Store.object(entries) ? entries : {})) {
+  for (let [key, entry] of Object.entries(Store.object(entries) ? entries : {})) {
     const found = resolve(key);
+    if (key.endsWith(".codexReviews") && Store.object(entry) && Object.hasOwn(entry, "value")) entry = { ...entry, value: Work.dropKind(entry.value) };
     // Files always hold full keys, never aliases whose meaning could change with the active profile.
     const problems = found.refusal ? [found.refusal] : found.key !== key ? [`${key}: must name the full profile key`]
       : !Store.object(entry) || !Object.hasOwn(entry, "value") ? [`${key}: missing value`] : errors(key, entry.value);

@@ -8,7 +8,7 @@ const { ROOT, project, minimalConfig, saveCopy, gitIn } = require("../helpers/pr
 const { put } = require("../helpers/lanes");
 const Facts = require("../../scripts/story/facts");
 const CLI = path.join(ROOT, "bin/trickster.js");
-const ROLES = ["card", "security", "isolation"];
+const ROLES = ["card", "security"];
 const answer = (verdict = "APPROVED", extra = {}) => JSON.stringify({ verdict, findings: [], lows: [], classes: [], "design-fix": null, ...extra });
 const say = (run) => `${run.stdout || ""}\n${run.stderr || ""}${run.out || ""}`;
 
@@ -108,6 +108,26 @@ test("profile roles default empty, validate strictly, use the local profile, and
   assert.notEqual(done.status, 0); assert.match(say(done), /work\.profiles\.normal\.codexReviews/);
   assert.equal(p.calls().length, 0); assert.equal(p.facts().length, 0);
   p.setting(["card"]); assert.equal(p.run("--role", "card").status, 0);
+});
+
+test("isolation is no Codex role: --role isolation is refused and an old list entry adds no run", { timeout: 120000 }, (t) => {
+  const p = fixture(t, { risky: true, roles: ["card", "security", "isolation"] });
+  const refused = p.run("--role", "isolation");
+  assert.notEqual(refused.status, 0, say(refused)); assert.match(say(refused), /role must be card or security/);
+  assert.equal(p.calls().length, 0);
+  const done = p.run(); assert.equal(done.status, 0, say(done));
+  assert.deepEqual(p.facts().map(x => x.data.role), ["card-reviewer", "security-reviewer"]);
+});
+
+test("a config that still lists isolation loads with it dropped, from the file and from the clone's setting", () => {
+  const { parseConfig, withDefaults } = require("../../scripts/lib/config");
+  const Settings = require("../../scripts/lib/settings");
+  const read = (codexReviews) => parseConfig(minimalConfig({ work: { profiles: { normal: { codexReviews } } } })).work.profiles.normal.codexReviews;
+  assert.deepEqual(read(["card", "isolation"]), ["card"]);
+  const team = withDefaults(JSON.parse(minimalConfig({ work: { profiles: { normal: { codexReviews: ["card", "security"] } } } })));
+  const own = (value) => Settings.apply(team, { "work.profiles.normal.codexReviews": { value } }).work.profiles.normal.codexReviews;
+  assert.deepEqual(own(["card", "isolation"]), ["card"]);
+  assert.deepEqual(own(["isolation"]), [], "an emptied list stays empty, never the team's wider list");
 });
 
 for (const text of ["", "APPROVED", "garbage", `${answer()}\n${answer()}`, `explanation\n${answer()}`,
