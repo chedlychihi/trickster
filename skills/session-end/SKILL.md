@@ -16,7 +16,7 @@ Leave the story list as the whole state: the next session runs `orchestrate` and
    Resolve each open step before its story with `story resolve <id>[.<step>] done|moved|duplicate|wont-do|parked`;
    the user confirms `wont-do` and drops. Old Inbox items and buried steps wait for the next session's sweep
    (`story sweep`); nothing closes on its own.
-3. **Next ranked.** The confirmed plan's path left (skill `orchestrate`, `plan.md`) saved as the batch when none is open (at most 3 features), in order:
+3. **Next ranked.** The confirmed plan's path left (skill `orchestrate`, `plan.md`) saved as the batch when none is open (`planSize` features of the work profile, default 3), in order:
    `trickster story batch set "<date> next" <ids…> --goal "<goal>"`.
 4. **Cleanup.** The session's problems are already on their stories (retro log entries: a red check, a forced fact,
    a refused brief, each recorded by its tool or hook). Check only the conversation-only ones (an owner correction, a

@@ -1,15 +1,14 @@
-// The plan is the open batch (docs/specs/plan-three-features.md, #1093): at most 3 features in the owner's order, their parts in it through
+// The plan is the open batch (docs/specs/plan-three-features.md, #1093): the owner's features in order (planSize of the work profile, over it warns), their parts in it through
 // the main story, every join and removal kept in batch.changes [{ type, id, why, at }]. `story batch set|add|remove|order|done|line|show`.
 // Tests: test/journeys/plan-features.test.js.
 const { event, logEntry } = require("./management");
 const { withItem } = require("./stories");
 const { part } = require("./mains");
 
-const MAX_FEATURES = 3;
 const CHANGING = ["set", "add", "remove", "order", "done", "clear"];
 const USAGE = 'Usage: trickster story batch set <name> <id>… [--goal "<goal>"] | add <id> --why "<reason>" | remove <id> --why "<reason>" | order <id>… | done | line | show';
 
-/** A blocker joins beside the three */
+/** A blocker joins beside the features */
 const blocker = (item) => item.tag === "ship-blocker" || item.kind === "hotfix";
 /** In the plan: the story's own id or its main story is listed */
 const planned = (batch, item) => Boolean(batch?.ids?.includes(item.id) || (!item.inbox && batch?.ids?.includes(item.parent)));
@@ -20,7 +19,9 @@ function featuresOf(list) {
 }
 const hashes = (ids) => ids.map((id) => `#${id}`).join(", ");
 const changed = (batch, type, id, why, now) => [...(batch.changes || []), { type, id, why, at: new Date(now).toISOString() }];
-const full = (items) => `A plan holds at most ${MAX_FEATURES} features: ${items.slice(0, MAX_FEATURES).map((item) => `#${item.id} ${item.title}`).join(", ")}. Which one goes out? (trickster story batch remove <id> --why "<reason>")`;
+/** The warning for a plan of `count` unfinished features over the profile's size; the plan is taken (story-pipeline R4) */
+const over = (count, size) => (count > size ? { warning: `Plan size: ${count} unfinished features, over planSize ${size} of the work profile` } : {});
+const sizeOf = (store) => require("../lib/workflow-mode").profileOf(store.root, store.config).planSize;
 
 /** `item` as a picked feature: a main story outside the main-story cap → { list, facts } */
 function promote(list, item, { now, by = "you" }) {
@@ -30,7 +31,7 @@ function promote(list, item, { now, by = "you" }) {
 }
 
 /** A new plan over `ids` → { status, list, facts } or { error } */
-function openPlan(list, { name, goal, ids }, { now, by } = {}) {
+function openPlan(list, { name, goal, ids }, { now, by, size = 3 } = {}) {
   if (list.batch) return { status: 409, error: 'A plan is open: change it with trickster story batch add <id> --why "<reason>", batch remove <id> --why "<reason>" or batch order <id>…; batch done ends it' };
   const picked = [...new Set(ids)].map((id) => list.items.find((item) => item.id === id && item.stage !== "done") || { id, absent: true });
   const absent = picked.filter((item) => item.absent);
@@ -38,7 +39,6 @@ function openPlan(list, { name, goal, ids }, { now, by } = {}) {
   const sub = picked.find((item) => item.parent && !blocker(item));
   if (sub) return { status: 400, error: `#${sub.id} is a part of #${sub.parent}: a plan takes features (top-level stories)` };
   const features = picked.filter((item) => !blocker(item));
-  if (features.length > MAX_FEATURES) return { status: 409, error: full(features) };
   let next = { ...list, batch: { name, goal: goal || null, ids: picked.map((item) => item.id), at: new Date(now).toISOString() } };
   const facts = [];
   for (const item of features) {
@@ -46,24 +46,25 @@ function openPlan(list, { name, goal, ids }, { now, by } = {}) {
     next = made.list;
     facts.push(...made.facts);
   }
-  return { status: 200, list: next, facts };
+  return { status: 200, list: next, facts, ...over(features.length, size) };
 }
 
-function add(list, id, why, { now }) {
+function add(list, id, why, { now, size }) {
   const { batch } = list;
   if (!batch) return { error: "No batch open" };
   const item = list.items.find((one) => one.id === id && one.stage !== "done");
   if (!item) return { error: `No open story #${id}` };
   const inside = planned(batch, item);
+  let warned = {};
   if (!inside && !blocker(item)) {
     if (item.parent) return { error: `#${id} is a part of #${item.parent}: add its feature (trickster story batch add ${item.parent} --why "<reason>")` };
     const features = batch.ids.map((one) => list.items.find((other) => other.id === one)).filter((one) => one && one.stage !== "done" && !blocker(one));
-    if (features.length >= MAX_FEATURES) return { error: full(features) };
+    warned = over(features.length + 1, size);
   }
   const noted = withItem(list, id, (one) => logEntry(one, "note", `added to the batch: ${why}`, { now }), { now });
   if (noted.error || inside) return noted;
   const next = { ...noted.list, batch: { ...batch, ids: [...batch.ids, id], changes: changed(batch, "joined", id, why, now) } };
-  return blocker(item) ? { ...noted, list: next } : { ...noted, ...promote(next, noted.item, { now }) };
+  return blocker(item) ? { ...noted, list: next } : { ...noted, ...promote(next, noted.item, { now }), ...warned };
 }
 
 function remove(list, id, why, { now }) {
@@ -175,9 +176,10 @@ function run(rest, { store, out, err, local, env, caller }) {
     ids.push(Number(parsed.id));
   }
   const now = store.now();
-  const done = store.change((list) => (sub === "set" ? openPlan(list, { name, goal: goalAt < 0 ? null : rest[goalAt + 1], ids }, { now })
-    : sub === "add" ? add(list, ids[0], why, { now }) : sub === "remove" ? remove(list, ids[0], why, { now }) : order(list, ids)));
+  const done = store.change((list) => (sub === "set" ? openPlan(list, { name, goal: goalAt < 0 ? null : rest[goalAt + 1], ids }, { now, size: sizeOf(store) })
+    : sub === "add" ? add(list, ids[0], why, { now, size: sizeOf(store) }) : sub === "remove" ? remove(list, ids[0], why, { now }) : order(list, ids)));
   if (done.error) return fail(done.error);
+  if (done.warning) out(done.warning);
   if (sub === "add") out(`Added #${ids[0]} to the open batch`);
   else if (sub === "remove") out(`Took #${ids[0]} out of the open batch`);
   else if (sub === "order") out(`Batch order: ${hashes(ids)}`);
@@ -196,4 +198,4 @@ function run(rest, { store, out, err, local, env, caller }) {
   return 0;
 }
 
-module.exports = { MAX_FEATURES, blocker, planned, featuresOf, counted, openPlan, recordJoins, run };
+module.exports = { blocker, planned, featuresOf, counted, openPlan, recordJoins, run };

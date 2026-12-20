@@ -13,7 +13,7 @@
 //   fact <id> <kind> [--by <actor>] [--data '<json>'] [--force "<reason>"]   an extension's fact kind, then the stories reconciled;
 //                                         a core kind comes from its tool or hook: by hand only --force from the main conversation
 //   watch [--once] | clone [<letter>] | pr-name <id> | release-import <gaps.json> | estimate, plan, of, decision, decisions, round, handoff, retro: the project's memory (cli-more.js)
-//   catch-up --merged <sha>               after a merge: each open story branch merges the new base, never pushed (ship/base-sync.js)
+//   upkeep [--yes]; catch-up --merged <sha> after a merge: each open story branch merges the new base, never pushed (ship/base-sync.js)
 //   card, batch, orchestrate: the job card and its tests-first gate, the batch, the orchestrator's check (cli-cards.js)
 //   check [--new] [--json]                the list's 8 invariants, each break with its fix (check-invariants.js)
 //   sweep [--json] | sweep apply <file.json>: the board sweep and its accepted proposals (sweep.js, sweep-apply.js)
@@ -100,7 +100,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (inbox.COMMANDS.includes(command) || (command === "log" && rest.includes("--kind"))) return inbox.run(command, rest, { store, env, out, err, local, cwd, caller });
   if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local, caller });
   if (command === "refact") return require("./refact").run(rest, { store, env, out, err, local, caller, cwd }); // #1001
-  if (command === "look-shown") return require("./look-shown").run(rest, { store, out, err, local, caller, cwd });
+  if (command === "upkeep") return require("./upkeep").run(rest, { store, env, out, err, caller }); if (command === "look-shown") return require("./look-shown").run(rest, { store, out, err, local, caller, cwd });
   if (command === "short") return require("./short").run(rest, { store, out, err, by });
   const cards = require("./cli-cards");
   if (cards.COMMANDS.includes(command)) return cards.run(command, rest, { store, env, out, err, local, cwd, caller });

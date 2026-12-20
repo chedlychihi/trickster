@@ -122,7 +122,7 @@ const MIGRATIONS = [{
   to: 18,
   notice: "open trackless stories placed by parent, map or General; overflow stays unfiled",
   state: (dir) => require("../story/placement-migration").migrate(dir),
-}, { to: 19, notice: "the plan is the open batch of at most 3 features: a second one is refused while it is open", state: () => null }];
+}, { to: 19, notice: "the plan is the open batch of at most 3 features: a second one is refused while it is open", state: () => null }, require("../story/upkeep").STEP];
 
 const formatNine = () => { const table = structuredClone(require("./config-profiles").DEFAULTS); for (const one of Object.values(table)) if (one?.ci) { delete one.proof; delete one.ci.parallel; } return table; };
 const lanesOf = (raw) => (Array.isArray(raw.lanes) ? raw.lanes.filter((lane) => typeof lane?.command === "string" && Array.isArray(lane.files) && !lane.testGlob) : []);

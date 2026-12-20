@@ -22,9 +22,12 @@ function samePr(item, proposed, view = {}) {
 /** True when the link is a branch with no PR and origin lacks it (onRemote: true, false, or null when unknown): it may move with a reason (#887) */
 const movableLink = (item, { onRemote }) => Boolean(item.link?.branch) && !item.link.pr && onRemote(item.link.branch) === false;
 
-function openMainLines(list, item) {
-  if (item.level !== "main" || item.feature) return []; // a picked feature: its Done when is its own (#1093)
-  return (item.doneWhen || []).filter((line, at) => !list.items.some((child) => child.parent === item.id && child.moves === at + 1 && (child.stage === "done" || child.resolution?.kind === "done")));
+/** A typed Done never waits on a picked feature's lines (#1093); closing by itself does (openLines, story-pipeline R3) */
+const openMainLines = (list, item) => (item.level !== "main" || item.feature ? [] : openLines(list, item));
+
+/** The lines no done part meets: a part meets a line it moves, or one it carries word for word */
+function openLines(list, item) {
+  return (item.doneWhen || []).filter((line, at) => !list.items.some((child) => child.parent === item.id && (child.moves === at + 1 || child.doneWhen?.includes(line)) && (child.stage === "done" || child.resolution?.kind === "done")));
 }
 
 /** The stories whose parent is `id`, by order then number */
@@ -61,11 +64,13 @@ function checkParent(items, id, parent) {
 }
 
 /** A parent as given ("none", null, "" clear it): { parent } or a refusal */
-function parentFrom(items, id, value, options) {
+function parentFrom(items, id, value) {
   if (value === null || value === undefined || value === "" || value === "none") return { parent: null };
   if (!/^#?\d+$/.test(String(value).trim())) return { status: 400, error: `A main story is its number, not "${value}"` };
-  const parent = Number(String(value).trim().replace("#", ""));
-  const checked = checkParent(items, id, parent, options);
+  const named = Number(String(value).trim().replace("#", ""));
+  const up = items.find((item) => item.id === named)?.parent; // one level: a part's parent (story-pipeline R2), unless that is this story: a loop
+  const parent = up && up !== id ? up : named;
+  const checked = checkParent(items, id, parent);
   return checked.ok ? { parent } : checked;
 }
 
@@ -145,4 +150,4 @@ function markMerged(list, prs, now) {
   return { list: changed ? { ...list, items } : list, changed };
 }
 
-module.exports = { samePr, movableLink, openMainLines, loopFrom, childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };
+module.exports = { samePr, movableLink, openMainLines, openLines, loopFrom, childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };

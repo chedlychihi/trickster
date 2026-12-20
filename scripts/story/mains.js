@@ -1,8 +1,10 @@
 // Main stories are explicit themes. Caps count work in flight (Tests, Build, Checks), never planned stories (#313 part 5).
 const { MAX_TITLE, clean, refused } = require("./text");
 const { event } = require("./management");
-/** A main story that only groups; a picked feature with no sub-story (`leaf`, set on read) is worked like any story */
-const theme = (item) => item.level === "main" && !item.leaf;
+/** A story with work of its own, its own first part (story-pipeline R2): a branch, a PR or an agreed spec (`specOwn`, set on read) */
+const ownWork = (item) => Boolean(item.link?.branch || item.link?.pr || item.specOwn);
+/** A main story that only groups; one with work of its own, or a picked feature with no sub-story (`leaf`, set on read), is worked like any story */
+const theme = (item) => item.level === "main" && !item.leaf && !ownWork(item);
 /** A sub-story that counts as a part: no Inbox find, none dropped (wont-do, duplicate, moved) */
 const part = (item) => !item.inbox && !(item.resolution && item.resolution.kind !== "done");
 const active = (item) => item.level === "main" && item.stage !== "done";
@@ -43,8 +45,6 @@ function findMain(list, id) {
 function mainStory(list, verb, args, { config = {}, by = "you", now } = {}) {
   const S = require("./stories");
   if (verb === "add") {
-    const cap = config.stories?.caps?.mains ?? 7;
-    if (list.items.filter((item) => active(item) && !item.feature).length >= cap) return refused(409, `${cap}/${cap} main stories: merge or retire one first`);
     const added = S.addStory(list, { title: args[0] }, { by: "you", now, config });
     if (added.error) return added;
     return event(added.list, added.item, "main-added", { title: added.item.title }, { by, now });
@@ -70,4 +70,4 @@ function mainStory(list, verb, args, { config = {}, by = "you", now } = {}) {
   return event(list, found.item, "main-retired", {}, { by, now });
 }
 
-module.exports = { active, theme, part, openFor, inFlight, capOf, storyCap, heldBy, findMain, mainStory };
+module.exports = { active, ownWork, theme, part, openFor, inFlight, capOf, storyCap, heldBy, findMain, mainStory };

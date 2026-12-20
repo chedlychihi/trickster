@@ -182,6 +182,9 @@ function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kin
   let item = { ...previous, updatedAt: iso(now) };
   const bad = applyFields(list, item, fields, kinds, config, move);
   if (bad) return bad;
+  if ("parent" in fields && item.parent !== previous.parent) { // an attach and its undo stay on the record (story-pipeline R7)
+    item = management.logEntry(item, "note", item.parent ? `attached to #${item.parent}` : `detached from #${previous.parent}`, { by, now }).item;
+  }
   const stage = fields.stage;
   if (stage !== undefined) {
     const open = stage === "done" ? links.openMainLines(list, item) : [];

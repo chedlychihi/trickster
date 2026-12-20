@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
-const FORMAT = 19; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
+const FORMAT = 20; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
 const MODES = ["Light", "Normal", "Turbo", "Away"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
@@ -101,7 +101,7 @@ const SCHEMA = obj({
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
   dashboard: obj({ port: int(1, 65535), wip: { type: "map", values: int(1, 99) },
     stageHints: { type: "map", values: rule(str, (value) => value.length <= 120, "must be at most 120 characters") } }),
-  stories: obj({ staleDays: int(1), doneDays: int(1), caps: obj({ mains: int(1), inFlightPerMain: int(1), inFlight: int(1), openPerMain: int(1) }), doneWhenMax: int(1, 5) }), knownErrors: KnownErrors.SCHEMA, traps: obj({ file: str }), sweep: obj({ quickWins: int(1), perSection: int(1) }),
+  stories: obj({ staleDays: int(1), doneDays: int(1), caps: obj({ mains: int(1), /* dropped in format 20, still read */ inFlightPerMain: int(1), inFlight: int(1), openPerMain: int(1) }), doneWhenMax: int(1, 5) }), knownErrors: KnownErrors.SCHEMA, traps: obj({ file: str }), sweep: obj({ quickWins: int(1), perSection: int(1) }),
   tracks: { type: "map", values: obj({ paths: list(str), words: list(str) }) },
   codex: obj({ enabled: oneOf(["auto", true, false]), worktreeRoot: str, timeoutMinutes: rule({ type: "number" }, (value) => Number.isFinite(value) && value > 0 && value <= 1440, "must be minutes above 0, at most 1440") }),
   modes: obj({ default: oneOf([...MODES, "Night"]), awayLengths: rule(list({ type: "number" }), (value) => value.length > 0 && value.every((hours) => hours > 0), "must be a list of hours above 0"),
@@ -199,7 +199,7 @@ const DEFAULTS = {
   prGate: { localCheck: "trickster check", status: "local checks", redLogBytes: 65536, testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [], router: Router.DEFAULTS, profiles: Profiles.DEFAULTS, ...CI.DEFAULTS },
   devEnv: { start: null, perWorktree: null, worktreeRoot: ".claude/worktrees", linkDirs: [] },
   dashboard: { port: 7777 },
-  stories: { staleDays: 14, caps: { mains: 7, inFlightPerMain: 2 }, doneWhenMax: 5 }, sweep: { quickWins: 3, perSection: 4 },
+  stories: { staleDays: 14, caps: { inFlightPerMain: 2 }, doneWhenMax: 5 }, sweep: { quickWins: 3, perSection: 4 },
   codex: { enabled: "auto", worktreeRoot: null },
   modes: { awayLengths: [1, 3, 5], morning: "08:00", usageCap: 85 }, work: Work.DEFAULTS,
   playbook: { team: "docs/rules/team-playbook.md", owner: "docs/rules/owner-playbook.md" },
