@@ -53,6 +53,12 @@ test("rank: a story never precedes a story its after names, a ship-blocker neith
   before(ids(listOf(story(1, { tag: "ship-blocker", ...waits(2) }), story(2), story(3, waits(1)), story(4, waits(1)))), 2, 1);
 });
 
+test("rank: ship-blocker, in progress, then the plan's feature position, then as today", { timeout: 120000 }, () => {
+  const list = listOf(story(1, { level: "main" }), story(2, { level: "main" }), story(3, { parent: 1 }), story(4, { parent: 2 }), story(5), story(6, waits(5)), story(7, waits(5)), story(8, { parent: 1, stage: "building" }), story(9, { tag: "ship-blocker" }));
+  list.batch = { ids: [2, 1] };
+  assert.deepEqual(ids(list).slice(0, 5), [9, 8, 4, 3, 5]);
+});
+
 test("rank: an after cycle is reported, never looped", { timeout: 120000 }, () => {
   const done = ranked(listOf(story(1, waits(2)), story(2, waits(1)), story(3)));
   assert.ok(done.cycles.some((cycle) => [...cycle].sort().join() === "1,2"), JSON.stringify(done.cycles));

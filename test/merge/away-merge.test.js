@@ -72,6 +72,22 @@ test("away, any (the default): merge <pr> needs trickster.autoMerge, an approval
   merges(p, 1);
 });
 
+test("away: a ship-blocker's fix waits for the owner under Needs you; another PR merges; back, they merge", T, (t) => {
+  const p = train(t, [{}, {}]);
+  assert.equal(p.run("story", ["set", "1", "--tag", "ship-blocker"]).status, 0);
+  assert.equal(p.run("story", ["set", "1", "--pr", "1"]).status, 0); // as ship links it
+  put(p.state, "view.json", JSON.stringify({ at: new Date().toISOString(), prs: { 1: { state: "OPEN", branch: "feature/pr1" } }, branches: {} }));
+  goAway(p);
+  autoMerge(p);
+  assert.match(held(p, 1, "a ship-blocker's fix"), /blocker/i);
+  const run = p.train();
+  assert.deepEqual(p.states(), { 1: "OPEN", 2: "MERGED" }, say(run));
+  const needs = p.run("story", ["status", "--no-file"]).stdout.split("## Needs you")[1] || "";
+  assert.match(needs, /\(#1\): merge /); // title first: "merge <title> (PR 1)"
+  comeBack(p);
+  merges(p, 1);
+});
+
 test("away, any: a PR changing .github/** or trickster.config.json is held; another PR merges; back, the held ones merge", T, (t) => {
   const p = train(t, [{ files: { ".github/workflows/own.yml": "name: own\n" } }, {}, {}]);
   const config = JSON.parse(fs.readFileSync(path.join(p.main, "trickster.config.json"), "utf8"));
