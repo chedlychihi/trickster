@@ -1,63 +1,86 @@
 <!-- template: spec v4 -->
-# No separate Inbox page (#1021)
+# No separate Inbox page: ideas are cards in To do (#1021)
 
-Goal: the dashboard has the Board and Checks. New ideas are sorted in chat.
+Goal: the dashboard has the Board and Checks. New ideas show on the Board and are sorted in chat.
 
 ## Root cause
 | Cause | Where |
 |---|---|
-| a page was built for a step the owner does in chat | `dashboard-src/inbox/`, `scripts/dashboard/new/page.js` |
+| ideas live on their own page, so the Board does not show them | `dashboard-src/inbox/`, `dashboard-src/board/data.js` (`stage === "inbox"` skipped) |
 
 ## Use cases
-- The owner opens the dashboard → Spec value 1
+- The owner looks at the Board and sees what is waiting, ideas included → Spec value 1
 - The owner opens an old Inbox bookmark → Spec value 2
 - The owner writes a new idea on the Board → Spec value 3
 
 ## User journeys
 First and daily:
-- open the dashboard: the menu has Board and Checks, no Inbox, no "Old ideas" link. → test: no-inbox-page
+- open the Board: To do holds accepted stories not yet specced and, after them, new ideas marked "idea"; the menu has Board and Checks. → test: no-inbox-page
 Failure and recovery:
-- `/inbox`, `/sweep` or `#inbox` opens the Board, never an error page. → test: no-inbox-page
+- `/inbox`, `/new/inbox` or `/sweep` opens the Board, never an error page. → test: no-inbox-page
 Another person or machine:
-- a clone on the older version keeps its page until it updates; no stored data changes. → test: no-inbox-page
+- a clone with an older page sees the same story list, nothing is rewritten. → test: no-inbox-page
 Leaving and off:
-- ideas filed while away stay in the Inbox list and are brought up in chat as today. → test: no-inbox-page
+- ideas filed while away are cards at return and are brought up in chat. → test: no-inbox-page
 
 ## Behaviour
 | Rule | What |
 |---|---|
-| R1 | The menu, the Board and every page have no Inbox entry, count or link |
-| R2 | `/inbox`, `/new/inbox`, `/sweep` and `#inbox` lead to the Board |
-| R3 | The page's write route `/api/inbox/<id>/triage` is gone |
-| R4 | The header's "new idea" button stays |
-| R5 | The story list's Inbox stage and `trickster story triage` do not change |
+| R1 | No Inbox page, menu entry, count or "Old ideas" link |
+| R2 | A new idea (stage Inbox) is a card in To do, after the accepted stories, marked "idea". A snoozed idea is not shown until its date |
+| R3 | An idea card opens the story window like any card; it has no accept or decline buttons, and its sentence says ideas are sorted in chat |
+| R4 | To do's count includes the ideas; the filter counts and "Needs you" do not change |
+| R5 | `/inbox` and `/new/inbox` stay readable and redirect to `/`; `/sweep` redirects to `/`; `/#inbox` loads the Board |
+| R6 | The write route `/api/inbox/<id>/triage` is gone |
+| R7 | The header's "new idea" button stays; its sentence says the idea appears in To do |
+| R8 | The stage name, the story list and `trickster story triage` do not change; Checks looks the same |
 
 ## Spec values
-1. No separate Inbox page: the Board only.
-2. Old addresses still land somewhere useful.
+1. The Board shows ideas and unspecced stories together, in To do.
+2. Old addresses still land on the Board.
 3. Writing a new idea from the dashboard still works.
 
+## Parts
+| Part | What |
+|---|---|
+| A | all of it, one PR |
+
+Reuse: `Idea.jsx` and the Board's card and label; `held`, the frame, search and idea styles move to `shared/`.
+
 ## Touches
-`dashboard-src/inbox/` (only what the new-idea button needs stays), `main.jsx`, `router.jsx`, `shared/menu.js`, `shared/Frame.jsx`, `board/Columns.jsx`, `scripts/dashboard/new/page.js`, `routes.js`, `server.js`, `actions.js`, `rows.js` with `inbox-data.js`, the built assets, `docs/changes/1021-no-inbox-page.md`, the dashboard docs that name the page.
+| Area | Files |
+|---|---|
+| Page | `dashboard-src/inbox/` (only `Idea.jsx` stays), `main.jsx`, `router.jsx`, `shared/`, `board/data.js`, `board/Columns.jsx`, `board/Card.jsx`, `story/Stage.jsx`, `story/Actions.jsx`, built assets |
+| Server | `scripts/dashboard/new/page.js`, `routes.js`, `server.js`, `actions.js`, `rows.js`, `inbox-data.js` |
+| Tests | `new-inbox*.test.js`, `inbox-look*.test.js` removed (the new-idea window test moves); `new-base`, `new-finish*`, `new-titles`, `new-actions`, `new-story-actions`, `dashboard-routes`, `dashboard-new-board`, `helpers/inbox-controls.js`, `shared/controls.json`; their rows in `trickster.config.json` |
+| Docs | `docs/changes/1021-no-inbox-page.md`, `docs/rules/dashboard-look.md`, `docs/specs/inbox-look.md` marked replaced |
 
 ## Alternatives and non-goals
-Not chosen by the owner: a count on the Board; an Ideas column. Not decided: the Checks page.
+Not chosen by the owner: buttons on the card; chat only with nothing on the Board; an own Ideas column. Not decided: the Checks page.
 
 ## Design probe
-Uncovered: an owner who sorted ideas by clicking now does it in chat.
-General form: fewer pages for every project.
-Wins: less code and fewer screens to keep in step.
-Cost: no list of new ideas on screen.
+Uncovered: many ideas can push To do long; it already shows five and "Show more".
+General form: one Board for every stage, in any project.
+Wins: one place to look, less code.
+Cost: no sorting by clicking.
 Changeability: the page is in git history if wanted back.
 
 ## Rollout
-One PR; no migration, no stored data changes.
+One PR; no migration.
 
 ## Contract
 `GET /inbox` redirects to `/`; `POST /api/inbox/<id>/triage` returns not found.
 
 ## Test plan
-Journey no-inbox-page (`test/journeys/no-inbox-page.test.js`): a started server answers the addresses as R2 and R3, and the page has no Inbox link. The Inbox page's own tests (`new-inbox*.test.js`, `inbox-look.test.js`) are removed with it.
+Journey no-inbox-page (`test/journeys/no-inbox-page.test.js`): a started server answers R5 and R6, the menu has no Inbox, and the state puts a new idea in To do with its mark and leaves a snoozed one out.
+
+## Critique
+- 1 taken: shared parts move to `shared/`
+- 2 taken: tests and config rows in Touches
+- 3 taken: a target picture before the build
+- 4 taken: R3, R7, R8
+- 5 taken: R5
+- 6 taken: journeys, docs, Parts, Reuse
 
 ## Status
-Draft, 20-12. Owner 20-12: no separate page, "Nothing, chat only", spec now.
+Draft, 20-12, critic done. Owner 20-12: no separate page; ideas are cards in To do, sorted in chat. Open: the target picture.
