@@ -5,6 +5,12 @@ version sits under the newest group its story numbers fit, or under Earlier. Tex
 
 ## 0.1.4 (dev line)
 
+Heavy-job sharing (#1107): Codex runs and their nested checks take no heavy slot; one Codex run per project runs at
+a time, while collection still takes a slot. Light and numeric work-profile heavy limits apply to their own clone,
+including its worktrees; other sessions can start up to `heavySlots`, with one job total under load. Every heavy job
+joins the machine-wide queue, ship rank reorders only its clone's places, blocked sessions are passed by, and dead
+or unreadable wait rows are skipped. The wait line gives place, queue length, holders and elapsed minutes. Spec:
+`docs/specs/heavy-slot-sharing.md`.
 Title first (#1090): story command output and refusals name stories as `title (#id)` and PRs as `title (PR n)`;
 chat rules use titles first, and the titles hook recognises a title immediately before its number. Stored and parsed text stays unchanged.
 

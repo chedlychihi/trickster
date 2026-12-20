@@ -10,12 +10,12 @@ import { keyOf } from "./write.js";
 const turnOff = (el) => el?.setAttribute("disabled", "");
 const turnOn = (el) => el?.removeAttribute("disabled");
 
-export function Button({ control, choice, kind, tone, small, off, onClick, children, label }) {
+export function Button({ control, choice, kind, tone, small, off, pressed, onClick, children, label }) {
   const row = control ? controls.find((one) => one.id === control) : null;
   if (control && !row) throw new Error(`the control "${control}" has no row in shared/controls.json`);
   const disabled = Boolean(off) || (Boolean(row?.key) && !keyOf());
   return (
-    <button type="button" class="btn" aria-label={label} ref={disabled ? turnOff : turnOn} data-kind={kindOf("button", "kinds", kind)} data-tone={kindOf("button", "tones", tone)} data-small={small ? "" : undefined} data-control={control} data-answer={choice} onClick={(event) => !disabled && onClick?.(event)}>
+    <button type="button" class="btn" aria-label={label} aria-pressed={pressed} ref={disabled ? turnOff : turnOn} data-kind={kindOf("button", "kinds", kind)} data-tone={kindOf("button", "tones", tone)} data-small={small ? "" : undefined} data-control={control} data-answer={choice} onClick={(event) => !disabled && onClick?.(event)}>
       {children ?? row?.label}
     </button>
   );

@@ -156,8 +156,9 @@ async function removeLock(file, expected) {
 }
 
 /** One atomic attempt, shared by lane locks and heavy slots. A live PID with a different start is stale.
- * `onLive(holder)` runs before the holder's start query is awaited: under load that query takes seconds (#280). */
-async function tryMachineLock(file, fields, onLive) {
+ * `onLive(holder)` runs before the holder's start query is awaited: under load that query takes seconds (#280).
+ * `pidOnly`: never that query, the holder's start is not judged; `maxAge` (ms): an older lock is stale whatever its pid. */
+async function tryMachineLock(file, fields, onLive, { pidOnly = false, maxAge = Infinity } = {}) {
   const { processStart, ownStart, sameStart } = require("./process-start");
   const identity = await ownStart();
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -175,7 +176,8 @@ async function tryMachineLock(file, fields, onLive) {
   try { before = fs.readFileSync(file, "utf8"); holder = JSON.parse(before); } catch { /* writer still writing, or released */ }
   let stale = holder ? !Number.isInteger(holder.pid) || holder.pid <= 0 || !pidAlive(holder.pid) : state.stale;
   const stored = holder && (holder.start ?? holder.processStart); // `processStart`: a lock of an older version
-  if (holder && !stale && stored) {
+  if (holder && Date.now() - Date.parse(holder.startedAt) > maxAge) stale = true;
+  if (holder && !stale && stored && !pidOnly) {
     const id = `${holder.pid}:${holder.startedAt}`;
     let start = identity;
     if (holder.pid !== process.pid) {
