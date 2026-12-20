@@ -96,3 +96,4 @@ Journey board-scroll-plan (`test/journeys/board-scroll-plan.test.js`), cases 1-4
 
 ## Status
 Draft, 20-12, critique applied. Next: target for step 1, owner's yes; step 2 after #1117.
+Step 1 tests first: the commit "Tests first: board columns scroll (failing)".
