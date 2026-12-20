@@ -77,7 +77,8 @@ function stateFolder(root) {
 /** The story file a path names inside the state folder, or null */
 function storyFile(file, cwd, state) {
   try {
-    const inside = path.relative(resolved(state, cwd), resolved(String(file), cwd)).replace(/\\/g, "/");
+    // a PowerShell path typed with backslashes still names the file when the hook runs on a system where they are no separator
+    const inside = path.relative(resolved(state, cwd), resolved(String(file).replace(/\\/g, "/"), cwd)).replace(/\\/g, "/");
     return new RegExp(`^${STATE_FILE}$`, "i").test(inside) ? inside : null;
   } catch { return null; }
 }
