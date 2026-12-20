@@ -82,8 +82,9 @@ An owner decision is proven by Claude Code's Allow prompt, set by an `ask` rule 
 - Today: `trickster approve`, `setup`, `profile`, `switch`. A file tool cannot write the three proof files
   (`approvals.json`, `profile.json`, `switches.json`): deny rules (`install/plugin-settings.js:DENY`) and
   `hooks/fact-guard.js:trustFile`, for every caller.
-- Planned (#689 part 0b): the commands that end a story, change the batch, link a PR by hand or repair.
-- Beside it, `profile` and `switch` also refuse a caller the call log names as an agent (`story/call-log.js:
+- No prompt for story ends (#1113, in place of #689 part 0b): `hooks/fact-guard.js` refuses a subagent's command that
+  ends a story or writes a story file (`story-agent-guard.md`).
+- Beside the prompt, `profile` and `switch` also refuse a caller the call log names as an agent (`story/call-log.js:
   callerAgent`, `lib/switches.js:change`). An agent may still choose `profile strict`, which only tightens
   (`lib/profile.js:change`). The log is a second net, not the proof; it can refuse the owner too.
 - Limits: the code cannot see whether a tap happened. The rules match the typed command, not a script. They live

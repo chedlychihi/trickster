@@ -1,0 +1,1 @@
+- Agents can no longer close, drop, delete or merge stories, or edit trickster's own story files (#1113); the main conversation is unchanged.
