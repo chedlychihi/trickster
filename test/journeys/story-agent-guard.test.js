@@ -16,7 +16,7 @@ const hook = (p, input) => new Promise((done, fail) => {
   let stderr = "";
   child.stderr.on("data", (chunk) => { stderr += chunk; });
   child.stdout.resume();
-  child.on("error", fail);
+  child.on("error", (error) => { child.kill(); fail(error); });
   child.on("close", (status) => done({ status, stderr }));
   child.stdin.end(JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", ...input }));
 });
