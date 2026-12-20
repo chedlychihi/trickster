@@ -217,6 +217,10 @@ const poll = setInterval(() => {
   delete env.TRICKSTER_HEAVY_HELD;
   const slots = () => (fs.existsSync(locks) ? fs.readdirSync(locks).filter((name) => /^heavy-\d+\.json$/.test(name)) : []);
 
+  // a crashed runner's record whose pid Windows gave to another process: it refuses no run
+  const reused = sm.holder(t, share, 1);
+  fs.mkdirSync(path.join(p.store.dir, "codex"), { recursive: true });
+  fs.writeFileSync(path.join(p.store.dir, "codex", "9.json"), JSON.stringify({ id: 9, state: "running", runnerPid: reused.pid, runnerStart: "1" }));
   const one = start(t, p.main, ["codex", "run", "1"], env);
   await until(() => fs.existsSync(at("started-1")) || one.ended, "the first Codex job");
   assert.ok(fs.existsSync(at("started-1")), one.output);
