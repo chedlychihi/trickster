@@ -167,7 +167,7 @@ function lightShip(t) {
 
 test("ship --queue lists this clone's ship waiting for a heavy slot (branch, story, rank, since); gone once it shipped", { timeout: 180000 }, async (t) => {
   const p = lightShip(t);
-  const held = await require("../scripts/lib/heavy-slot").acquireHeavy({ mode: "Light", job: "codex run", story: 9, onWait: () => {} });
+  const held = await require("../scripts/lib/heavy-slot").acquireHeavy({ mode: "Light", job: "codex run", story: 9, root: p.main, onWait: () => {} }); // this session's own job
   let released = false;
   const free = async () => { if (!released) { released = true; await held.release(); } };
   t.after(free);

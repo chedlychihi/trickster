@@ -106,31 +106,19 @@ test("default heavySlots (2): with both slots held a third job waits, and its wa
   await (await third).release();
 });
 
-test("Light mode runs one heavy job at a time even with heavySlots 3", T, async (t) => {
-  const p = checking(t, "light", { heavySlots: 3 });
-  const first = holder(t, 1, 11);
-  const job = start(t, p.wt, ["check"]);
-  await until(() => WAIT.test(job.output) || job.code !== null, "the waiting line");
-  assert.match(job.output, WAIT, job.output);
-  assert.equal(count(p, "A"), 0);
-  first.stop();
-  await job.done;
-  assert.equal(job.code, 0, job.output);
-});
-
-// #813 (docs/specs/work-profiles.md, value 2): the profile's `heavy` knob, on a free machine so only the knob can hold it
-for (const [name, profile, extra] of [["the light profile", "light", {}], ["a normal profile overridden to heavy 1", "normal", { work: { profiles: { normal: { heavy: 1 } } } }]]) {
-  test(`${name} runs one heavy job at a time even with heavySlots 3`, T, async (t) => {
-    const p = checking(t, "normal", { heavySlots: 3, ...extra });
-    p.git("config", "trickster.work", profile);
-    const first = holder(t, 1, 11);
+// #1107 (docs/specs/heavy-slot-sharing.md, value 2): Light and the profile's `heavy` knob (#813) limit a session's own
+// jobs, never another session's; the total stays heavySlots (own-limit cases: test/journeys/heavy-slot-sharing.test.js)
+for (const [name, mode, profile, extra] of [["Light mode", "light", null, {}], ["the light profile", "normal", "light", {}], ["a normal profile overridden to heavy 1", "normal", "normal", { work: { profiles: { normal: { heavy: 1 } } } }]]) {
+  test(`${name} runs beside another session's job when heavySlots has room`, T, async (t) => {
+    const p = checking(t, mode, { heavySlots: 3, ...extra });
+    if (profile) p.git("config", "trickster.work", profile);
+    holder(t, 1, 11);
     const job = start(t, p.wt, ["check"], freeEnv());
-    await until(() => WAIT.test(job.output) || job.code !== null, "the waiting line");
-    assert.match(job.output, WAIT, job.output);
-    assert.equal(count(p, "A"), 0);
-    first.stop();
+    await until(() => WAIT.test(job.output) || job.code !== null, "the check's end");
+    assert.doesNotMatch(job.output, WAIT, "the holder is another session's");
     await job.done;
     assert.equal(job.code, 0, job.output);
+    assert.equal(count(p, "A"), 1);
   });
 }
 

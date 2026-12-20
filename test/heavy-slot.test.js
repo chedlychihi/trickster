@@ -51,7 +51,7 @@ for (const mode of ["Light"]) {
     const second = heavy().acquireHeavy({ mode, job: "ship check", story: 64, onWait: (line) => waits.push(line) }).then((slot) => { got = true; return slot; });
     t.after(async () => { try { (await second).release(); } catch { /* never got it */ } });
     await until(() => waits.length > 0, "the waiting line");
-    assert.match(waits[0], /^waiting for a heavy-job slot \(held by codex run #63, since \S+\)$/);
+    assert.match(waits[0], /^waiting for a heavy-job slot: 1st of 1, held by codex run #63 for \d+ min$/);
     assert.equal(got, false, "the second job does not run while the first holds");
     await first.slot.release();
     const slot = await second;
@@ -113,7 +113,7 @@ test("a waiter prints the waiting line for a live holder while the holder's star
     try { await (await second).release(); } catch { /* released already */ }
   });
   await until(() => lines.length === 1, "the waiting line before the start query answers", 5000);
-  assert.match(lines[0], /^waiting for a heavy-job slot \(held by codex run #63, since \S+\)$/);
+  assert.match(lines[0], /^waiting for a heavy-job slot: 1st of 1, held by codex run #63 for \d+ min$/);
   answer("holder's start"); // the same process: still the holder
   fs.writeFileSync(file, own); // back to this process's own slot, for its release
   await first.slot.release();
@@ -166,7 +166,7 @@ test("a bare check waits for a heavy slot while it is held, says so, then runs i
   const p = fixture(t); seed(p);
   p.git("config", "trickster.mode", "light");
   put(p.wt, "A/input.txt", "two");
-  const held = await heavy().acquireHeavy({ mode: "Light", job: "codex run", story: 9, onWait: () => {} });
+  const held = await heavy().acquireHeavy({ mode: "Light", job: "codex run", story: 9, root: p.main, onWait: () => {} }); // this session's own job
   let released = false;
   const free = async () => { if (!released) { released = true; await held.release(); } };
   t.after(free);
@@ -175,14 +175,14 @@ test("a bare check waits for a heavy slot while it is held, says so, then runs i
   let output = "", code = null;
   child.stdout.on("data", (data) => { output += data; }); child.stderr.on("data", (data) => { output += data; });
   const done = new Promise((resolve) => child.on("close", (exit) => { code = exit; resolve(); }));
-  await until(() => output.includes("Waiting for a heavy slot") || code !== null, "the waiting line or the check's end", 60000);
-  assert.match(output, /Waiting for a heavy slot \(1 in use\)/, `the check waits for the held slot: ${output}`);
+  await until(() => /waiting for a heavy/i.test(output) || code !== null, "the waiting line or the check's end", 60000);
+  assert.match(output, /waiting for a heavy-job slot: 1st of 1, held by codex run #9 for \d+ min/, `the check waits for the held slot: ${output}`);
   assert.equal(count(p, "A"), 0, "no lane runs while the slot is held");
   await free();
   await done;
   assert.equal(code, 0, output);
   assert.equal(count(p, "A"), 1, "the lane ran once the slot was free");
-  assert.equal(output.match(/Waiting for a heavy slot/g).length, 1, "one waiting line");
+  assert.equal(output.match(/waiting for a heavy/gi).length, 1, "one waiting line");
 });
 
 // #375 fix round 1 (security 7, card Q1): a waiter row whose pid now belongs to another process (Windows reuses pids)
@@ -215,7 +215,7 @@ async function checkUnder(t, marker) {
   const { fixture, seed, count, put } = require("./helpers/lanes");
   const p = fixture(t); seed(p);
   p.git("config", "trickster.mode", "light"); put(p.wt, "A/input.txt", "two");
-  const held = await heavy().acquireHeavy({ mode: "Light", job: "ship-check", story: 9, onWait: () => {} });
+  const held = await heavy().acquireHeavy({ mode: "Light", job: "ship-check", story: 9, root: p.main, onWait: () => {} }); // this session's own job
   let released = false;
   const free = async () => { if (!released) { released = true; await held.release(); } };
   t.after(free);
@@ -225,8 +225,8 @@ async function checkUnder(t, marker) {
   let output = "", code = null;
   child.stdout.on("data", (data) => { output += data; }); child.stderr.on("data", (data) => { output += data; });
   const done = new Promise((resolve) => child.on("close", (exit) => { code = exit; resolve(); }));
-  await until(() => output.includes("Waiting for a heavy slot") || code !== null, "the waiting line or the check's end", 90000);
-  const waited = output.includes("Waiting for a heavy slot"), ranWhileHeld = count(p, "A");
+  await until(() => /waiting for a heavy/i.test(output) || code !== null, "the waiting line or the check's end", 90000);
+  const waited = /waiting for a heavy/i.test(output), ranWhileHeld = count(p, "A");
   await free(); await done; assert.equal(code, 0, output);
   return { waited, ranWhileHeld };
 }
@@ -253,7 +253,7 @@ test("one clone: a waiting row that matched, whose pid then runs another process
     .then((slot) => { got = true; return slot; });
   t.after(async () => { fs.rmSync(row, { force: true }); try { await (await pending).release(); } catch { /* released already */ } });
   await until(() => lines.length > 0, "the wait behind the live row");
-  assert.match(lines[0], /behind feature\/killed/);
+  assert.match(lines[0], /^waiting for a heavy-job slot/);
   now = "S2"; // the pid now runs another process
   await until(() => got, "the slot once the row is stale", 45000);
 });
