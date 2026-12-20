@@ -11,7 +11,8 @@ const { migrating, story, AT } = require("./helpers/simplify");
 
 const T = { timeout: 120000 };
 const DROPPED = ["stage", "stageLog", "factsDecided", "closedBy", "merge", "readyAt", "agentAt"];
-const LOG = [{ stage: "todo", at: AT, by: "you" }, { stage: "building", at: AT, by: "hook", why: "agent-started" }];
+const RECENT = new Date(Date.now() - 86400000).toISOString(); // inside the 30-day keep window, whatever today is
+const LOG = [{ stage: "todo", at: RECENT, by: "you" }, { stage: "building", at: RECENT, by: "hook", why: "agent-started" }];
 const old = (id, stage, fields = {}) => story(id, { stage, stageLog: LOG, doneWhen: ["it works"], ...fields });
 const STAGES = ["inbox", "hold", "todo", "spec", "tests", "building", "checks", "look", "merge", "done"];
 const LIST = () => [...STAGES.map((stage, at) => old(at + 1, stage, stage === "merge" ? { link: { pr: 5, branch: "feature/a" } } : {})),
