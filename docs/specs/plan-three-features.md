@@ -21,8 +21,8 @@ Goal: the owner sees what was promised, what is done of it and what changed, and
 | Parts inside | a part spec under a feature adds flat parts under it; no nesting |
 | Finish | planner order: ship blocker, in progress, feature position, then as today |
 | Joins | every new child of a planned feature is recorded with date and why, from any command; no why: refused (spec parts: the spec is the why) |
-| Blocker | tag `ship-blocker` or kind `hotfix`; part B: in Away it waits under Needs you and only its fix starts |
-| Who changes | main conversation only; `set`, `add`, `remove`, `order`, `done` refused from an agent; part B: removing, reordering and owner joins need a question-tool yes (owner 19-12) |
+| Blocker | tag `ship-blocker` or kind `hotfix`; part B: in Away its fix is built and reviewed; only the merge waits under Needs you |
+| Who changes | main conversation only; `set`, `add`, `remove`, `order`, `done` refused from an agent; the owner's yes is the plan command they run or allow (owner 20-12) |
 | Open plan | `batch set` is refused; changes go through `add`, `remove --why`, `order`; `batch done` keeps the closed plan and its changes |
 | New finds | go to the Inbox, not counted; the weekly review keeps or drops them |
 | Today's stories | left as they are |
@@ -70,7 +70,12 @@ Leaving and off:
 | B | The plan is shown | 3 |
 
 ## Touches
-scripts/story/ (cards.js, cli-cards.js, planner.js, plan-computed.js, inbox.js, mains.js, links.js, status.js, status-print.js, cli-status.js, orchestrate.js, drift.js), scripts/dashboard/new/state.js, scripts/dashboard/status-band.js, skills/orchestrate/ (plan.md, list.md, batch.md), skills/checkup, skills/session-end, scripts/lib/migrations.js, test/
+scripts/story/ (cards.js, cli-cards.js, planner.js, plan-computed.js, inbox.js, mains.js, links.js, status.js, status-print.js, cli-status.js, orchestrate.js, drift.js), skills/orchestrate/ (plan.md, list.md, batch.md), skills/checkup, skills/session-end, scripts/lib/migrations.js, test/
+
+## Owner answers (20-12, part B)
+- No screen change in this part: the dashboard view is #1015.
+- The owner's yes is the plan command the owner runs or allows; no new record of a question-box answer.
+- In Away only the merge of a blocker's fix waits for the owner; the fix is built and reviewed.
 
 ## Alternatives and non-goals
 | Dropped | Why |
