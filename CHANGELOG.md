@@ -308,6 +308,7 @@ picks and rejections: `trickster references add <name> --link <https-url> --area
 missing files, research older than 180 days (configurable), unknown areas and orphan files. Spec start, reuse-first
 and card review read the area's picks; Reuse lines cite `from <name>: <pattern>`. The core ships no picks.
 `/trickster:update` runs `trickster update` from the updated plugin:
+- The plan's 3-feature limit counts only unfinished features: a finished one no longer blocks new work (#1105).
 - It checks the plugin's files against the tag's commit; a moved tag or a plugin that differs is refused.
 - It backs up and migrates the config and the state; a failure restores the backup.
 - It refreshes the git hooks and warns about changed overrides.
