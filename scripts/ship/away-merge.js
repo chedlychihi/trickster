@@ -31,8 +31,9 @@ function screen(ctx, gate, pr) {
   try { files = require("./ci-merge").diffOf(ctx, gate, pr); } catch (error) { throw new Error(`PR #${pr.number}: its diff was not read, so away leaves it for the owner (${String(error.message).split("\n")[0]})`); }
   const bad = files.filter(FORBIDDEN);
   if (bad.length) throw new Error(`PR #${pr.number} changes ${bad.join(", ")}: while away only the owner merges a config or workflow change`);
-  const { story } = require("./story").linkedStory(ctx.root, ctx.config, { number: pr.number, branch: pr.headRefName, title: pr.title });
-  if (story && require("../story/batch").blocker(story)) throw new Error(`PR #${pr.number} is a ship-blocker's fix (#${story.id}): while away its merge waits for the owner`);
+  const { store, story } = require("./story").linkedStory(ctx.root, ctx.config, { number: pr.number, branch: pr.headRefName, title: pr.title });
+  const main = story?.parent && store.read().items.find((one) => one.id === story.parent);
+  if (story && [story, main].some((one) => one && require("../story/batch").blocker(one))) throw new Error(`PR #${pr.number} is a ship-blocker's fix (#${story.id}): while away its merge waits for the owner`);
 }
 
 /** First thing of a merge: away's time ran out unseen holds, before any repository work (away on is judged later, with the base's config) */

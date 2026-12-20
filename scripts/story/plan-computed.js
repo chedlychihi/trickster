@@ -41,21 +41,21 @@ function planView(list, { states, mergedAt, nameOf, clean }) {
   if (!features.length) return null;
   const byId = new Map(list.items.map((item) => [item.id, item]));
   const changes = list.batch.changes || [];
-  const dropped = list.items.filter((item) => !item.inbox && !part(item) && features.some((one) => one.id === item.parent));
+  const inside = (item) => features.some((one) => one.id === item.id || one.id === item.parent);
+  const dropped = list.items.filter((item) => !item.inbox && !part(item) && inside(item)); // a dropped feature too
   const counted = B.counted(list).filter(part);
   const rows = features.map((feature, at) => {
     const parts = counted.filter((item) => item.id === feature.id || item.parent === feature.id);
     const joined = new Set(changes.filter((one) => one.type === "joined" && byId.get(one.id)?.parent === feature.id).map((one) => one.id));
+    const gone = new Set([...dropped.filter((item) => item.id === feature.id || item.parent === feature.id).map((item) => item.id),
+      ...changes.filter((one) => one.type === "left" && one.from === feature.id && byId.get(one.id)?.parent !== feature.id).map((one) => one.id)]);
     return { n: at + 1, id: feature.id, text: nameOf(feature), total: parts.length, added: joined.size,
       done: parts.filter((item) => states.get(item.id).id === "merged" || mergedAt.has(String(item.id))).length,
-      out: dropped.filter((item) => item.parent === feature.id).length };
+      out: gone.size };
   });
-  const line = (label, id, at, why) => `${label}: ${byId.has(id) ? nameOf(byId.get(id)) : `#${id}`} ${String(at).slice(0, 10)}: ${clean(why, 80)}`;
-  const lines = [
-    ...changes.map((one) => line(one.type === "removed" ? "Taken out" : "Added", one.id, one.at, one.why)),
-    ...dropped.map((item) => line("Taken out", item.id, item.resolution.at, item.resolution.reason || `${item.resolution.kind}${item.resolution.to ? ` to #${item.resolution.to}` : ""}`)),
-  ];
-  const inside = (item) => features.some((one) => one.id === item.id || one.id === item.parent);
+  const line = ({ type, id, from, at, why }) => `${type === "joined" ? "Added" : "Taken out"}: ${byId.has(id) ? nameOf(byId.get(id)) : `#${id}`}${from ? ` from #${from}` : ""} ${String(at).slice(0, 10)}: ${clean(why, 80)}`;
+  const lines = [...changes, ...dropped.map(({ id, resolution: r }) => ({ id, at: r.at, why: r.reason || `${r.kind}${r.to ? ` to #${r.to}` : ""}` }))]
+    .sort((a, b) => String(a.at).localeCompare(String(b.at))).map(line); // by date: the view keeps the last ones
   const blockers = list.items.filter((item) => B.blocker(item) && !theme(item) && !SKIPPED.includes(item.stage) && item.stage !== "done" && !inside(item));
   return { rows, lines, blockers: blockers.map(nameOf) };
 }

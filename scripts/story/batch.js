@@ -87,6 +87,7 @@ function order(list, ids) {
 /**
  * Every new child of a planned feature, from any command, is a recorded join: `before` → `list` under the store's lock. A new parent
  * needs `why`; a child that only leaves the Inbox (work started on it) is recorded without one. An Inbox find is no join.
+ * A part moved out of a planned feature is a departure, kept the same way with the feature it left (`from`).
  */
 function recordJoins(before, list, { why, now, agent }) {
   const { batch } = list;
@@ -94,12 +95,20 @@ function recordJoins(before, list, { why, now, agent }) {
   const old = new Map(before.items.map((item) => [item.id, item]));
   const known = new Set((batch.changes || []).slice(before.batch?.changes?.length || 0).filter((one) => one.type === "joined").map((one) => one.id));
   let next = batch;
+  const reason = String(why || "").trim();
+  const planned = (items, id) => batch.ids.includes(id) && items.some((one) => one.id === id && one.level === "main");
+  for (const item of list.items) {
+    const prior = old.get(item.id);
+    if (!prior || prior.parent === item.parent || prior.inbox || !require("./mains").part(prior) || !planned(before.items, prior.parent)) continue;
+    if (agent) return { status: 403, error: `#${item.id} would leave #${prior.parent}, a planned feature: only the main conversation takes work out of the plan` };
+    if (!reason) return { status: 400, error: `#${item.id} would leave #${prior.parent}, a planned feature: say why (--why "<reason>")` };
+    next = { ...next, changes: [...(next.changes || []), { type: "left", id: item.id, from: prior.parent, why: reason, at: new Date(now).toISOString() }] };
+  }
   for (const item of list.items) {
     if (!batch.ids.includes(item.parent) || item.inbox || known.has(item.id) || !list.items.some((one) => one.id === item.parent && one.level === "main")) continue;
     const was = old.get(item.id), moved = !was || was.parent !== item.parent;
     if (!moved && (!was.inbox || item.resolution)) continue;
     if (agent) return { status: 403, error: `#${item.id} would join #${item.parent}, a planned feature: only the main conversation adds work to the plan` };
-    const reason = String(why || "").trim();
     if (moved && !reason) return { status: 400, error: `#${item.id} would join #${item.parent}, a planned feature: say why (--why "<reason>")` };
     next = { ...next, changes: changed(next, "joined", item.id, reason || "taken out of the Inbox", now) };
   }
