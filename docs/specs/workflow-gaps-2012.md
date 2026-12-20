@@ -105,4 +105,4 @@ Journey workflow-gaps (`test/journeys/workflow-gaps.test.js`): one test per rule
 Owner: agreed 20-12, values a4647ce7, main 8814d23a0
 
 ## Status
-Draft, 20-12, critique applied. Next: owner agreement (unattended: recommended answers), tests first.
+Agreed 20-12; tests first: 41c6d024 (12 failing, `test/journeys/workflow-gaps.test.js`). Next: build.
