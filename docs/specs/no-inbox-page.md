@@ -27,7 +27,7 @@ Leaving and off:
 | Rule | What |
 |---|---|
 | R1 | No Inbox page, menu entry, count or "Old ideas" link |
-| R2 | A new idea (stage Inbox) is a card in To do, after the accepted stories, marked "idea". A snoozed idea is not shown until its date |
+| R2 | A new idea (stage Inbox) is a card in To do, after the accepted stories under a "New ideas" head, marked "idea". Ideas have their own limit of 3 before "Show more". A snoozed idea is not shown until its date |
 | R3 | An idea card opens the story window like any card; it has no accept or decline buttons, and its sentence says ideas are sorted in chat |
 | R4 | To do's count includes the ideas; the filter counts and "Needs you" do not change |
 | R5 | `/inbox` and `/new/inbox` stay readable and redirect to `/`; `/sweep` redirects to `/`; `/#inbox` loads the Board |
