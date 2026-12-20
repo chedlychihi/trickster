@@ -73,9 +73,13 @@ function rankPath(list, ctx = {}) {
     return [item.id, { id: item.id, title: item.title, unblocks, minutes: estimated.total, few: estimated.few, shipBlocker, because, score: score(item, estimated.total) }];
   }));
   const trackAt = (id) => { const at = ctx.tracks.findIndex((one) => one.stories.includes(id)); return at < 0 ? ctx.tracks.length : at; };
+  const batch = require("./batch"), features = batch.featuresOf(list).map((one) => one.id);
+  // with a plan: a blocker of either sort first, and after "in progress" the feature's position; without one, as before
+  const urgent = (item) => (features.length ? batch.blocker(item) : hasTag(item, "ship-blocker"));
+  const featureAt = (item) => { const at = features.findIndex((id) => id === item.id || id === item.parent); return at < 0 ? features.length : at; };
   const key = (item) => {
     const gain = entries.get(item.id).score, track = trackAt(item.id), value = gain === null ? 0 : -gain;
-    return [hasTag(item, "ship-blocker") ? 0 : 1, IN_PROGRESS.includes(item.stage) ? 0 : 1, -entries.get(item.id).unblocks.length,
+    return [urgent(item) ? 0 : 1, IN_PROGRESS.includes(item.stage) ? 0 : 1, featureAt(item), -entries.get(item.id).unblocks.length,
       ...(ctx.planOrder === "gain" ? [value, track] : [track, value]), gain === null && hasTag(item, "leverage") ? 0 : 1];
   };
   const rank = (a, b) => key(a).reduce((diff, value, at) => diff || value - key(b)[at], 0) || byOrder(a, b) || entries.get(a.id).minutes - entries.get(b.id).minutes || a.id - b.id;

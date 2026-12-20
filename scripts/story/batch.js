@@ -13,6 +13,11 @@ const USAGE = 'Usage: trickster story batch set <name> <id>… [--goal "<goal>"]
 const blocker = (item) => item.tag === "ship-blocker" || item.kind === "hotfix";
 /** In the plan: the story's own id or its main story is listed */
 const planned = (batch, item) => Boolean(batch?.ids?.includes(item.id) || (!item.inbox && batch?.ids?.includes(item.parent)));
+/** The plan's features in the owner's order, a gone id skipped; [] for an old batch (a picked story that is no main story), which reads as before */
+function featuresOf(list) {
+  const picked = (list.batch?.ids || []).map((id) => list.items.find((item) => item.id === id)).filter((item) => item && (item.level === "main" || !blocker(item)));
+  return picked.every((item) => item.level === "main") ? picked : [];
+}
 const hashes = (ids) => ids.map((id) => `#${id}`).join(", ");
 const changed = (batch, type, id, why, now) => [...(batch.changes || []), { type, id, why, at: new Date(now).toISOString() }];
 const full = (items) => `A plan holds at most ${MAX_FEATURES} features: ${items.slice(0, MAX_FEATURES).map((item) => `#${item.id} ${item.title}`).join(", ")}. Which one goes out? (trickster story batch remove <id> --why "<reason>")`;
@@ -176,4 +181,4 @@ function run(rest, { store, out, err, local, env, caller }) {
   return 0;
 }
 
-module.exports = { MAX_FEATURES, blocker, planned, openPlan, recordJoins, run };
+module.exports = { MAX_FEATURES, blocker, planned, featuresOf, counted, openPlan, recordJoins, run };
