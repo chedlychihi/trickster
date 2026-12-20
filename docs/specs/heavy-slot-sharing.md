@@ -101,5 +101,7 @@ Journey heavy-slot-sharing (`test/journeys/heavy-slot-sharing.test.js`, temp loc
 | 7 #1078 and Codex limit | yes: one per project (owner) |
 | 8 Touches | yes |
 
+Owner: agreed 20-12 ("Build it")
+
 ## Status
 Critic taken, owner answered (20-12). Next: owner's yes to build.
