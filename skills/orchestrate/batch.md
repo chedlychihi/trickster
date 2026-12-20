@@ -23,7 +23,7 @@ its count as evidence and its fix chosen as in rule `playbook-loop`. Unattended,
 ## During the batch
 
 - The main chat stays open for new ideas: never dropped; an idea or wish first gets its Q&A
-  (`list.md`, "An idea or wish").
+  (`idea.md`).
 - Taste: the user picks other than the recommended, or says "change something": a dated line in `docs/rules/taste.md`.
 
 ## Batch done

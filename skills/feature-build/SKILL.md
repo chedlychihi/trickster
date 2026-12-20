@@ -8,7 +8,7 @@ description: Use when the user asks for a new feature, a new module or a behavio
 The rules are rule `feature-spec` (`trickster rule rule:feature-spec`); this is the order to apply them. Before
 skipping a step, read rule `no-shortcuts` (its excuses); each session ends with its proof list.
 
-An idea of the owner that joins a story (`story log … --idea`) goes back to its spec, same turn: test of worth and the four states in `list.md`, only after the yes to its play-back (`list.md`, "An idea or wish").
+An idea of the owner that joins a story (`story log … --idea`) goes back to its spec, same turn: test of worth and the four states in `list.md`, only after the yes to its play-back (`idea.md`).
 
 0. **Continuing a feature?** Read its spec (`docs/specs/<feature>.md`): its `## Status` (done, next, open questions)
    and `## Test plan`, then `git log origin/<base>..` on its branch. Carry on from the Status.

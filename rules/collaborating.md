@@ -15,7 +15,7 @@ own story list; merged PRs keep the two in step (`trickster story watch`).
 | `sync` | Brings your clone onto the latest base branch and lists the rule changes (skill `sync`) |
 | `tour` | A 5-step tour of how we work |
 
-A pasted brief is treated as answers to the questions, never coded from and never committed (hook guided-collab).
+A pasted brief (a long one is first discussed as an idea) is treated as answers to the questions, never coded from and never committed (hook guided-collab).
 
 ## Never
 
