@@ -146,7 +146,7 @@ test("Group by: Bigger story puts each column's cards under their main story, No
   const column = '[data-column="todo"]';
   const groupOf = (p, id) => {
     let head = null;
-    for (const el of p.$(column).children) {
+    for (const el of p.$(`${column} [data-card-list]`).children) {
       const named = el.querySelector?.("[data-big-group]"); // the head holds it (#943: with its toggle and count)
       if (named) head = named.getAttribute("data-big-group");
       if (Number(el.getAttribute("data-card")) === id) return head;
