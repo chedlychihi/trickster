@@ -51,6 +51,8 @@ Colours, sizes and radii are token names from `scripts/dashboard/tokens.js`; kin
 | Needs row | question with its answer in place | something waits on the owner | `board/NeedRow.jsx` |
 | Section header | icon, title, count chip; one action at the right | the top of every section or card | `shared/Head.jsx` |
 | Now card | stage names over segmented bars, "who has it" chip, time | where a story is | `story/Now.jsx`, bars `shared/Pipeline.jsx`, rules in `shared/pipeline.js` |
+| Kind tile | tinted tile with the kind's drawing (bulb, star, checked box, circular arrow) | an idea row's kind | `ideaKind` in `inbox/data.js`, drawings in `shared/Icon.jsx` |
+| Age chip | chip over the date, amber once the idea is old | how long an idea waits | `ageOf` in `inbox/data.js`, `shared/Label.jsx` |
 | Now table | one row a story: number, title, segmented bars, "who has it" chip, time; 5 rows, then scroll | every story in flight | `board/PlanNow.jsx` |
 
 Drawn in `dash-35.html`, no shared component yet (the first story that builds one puts it in `shared/`):
