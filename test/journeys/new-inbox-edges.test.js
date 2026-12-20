@@ -43,12 +43,12 @@ test("Show more reveals the remaining ideas, and Later has no active key 4", { t
   assert.deepEqual(page.writes(), []);
 });
 
-test("picture targets: day-first dates, no outcomes line, similar story on one line, home list with counts and None first", { timeout: 120000 }, async (t) => {
+test("picture targets: day-first dates, no outcomes line, similar story with its number and reason, home list with counts and None first", { timeout: 120000 }, async (t) => {
   const { page, main } = await sample(t);
   assert.match(words(page.$("[data-idea] time")), /^\d{1,2} [A-Z][a-z]{2}$/);
-  assert.match(words(page.$(".inbox-meta")), /, \d{1,2} [A-Z][a-z]{2}$/);
+  assert.match(words(page.$("[data-idea-detail]")), /Your idea · \d{1,2} [A-Z][a-z]{2}/); // inbox-look value 5
   assert.doesNotMatch(words(page.$("[data-idea-detail]")), /Later: in 14 days/);
-  assert.match(words(page.$('[data-similar="3"]')), /^Looks like #3 .+, .+/);
+  assert.match(words(page.$('[data-similar="3"]')), /#3.+same words in the title/); // inbox-look value 6
   assert.ok(!page.$('[data-similar="3"] a').classList.contains("lk"), "indigo link, not the orange underlined one");
   assert.ok(page.$(".inbox-home summary .chev"), "a chevron after None");
   const choices = [...page.$$("[data-big]")];
