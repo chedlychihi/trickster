@@ -208,6 +208,16 @@ test("an agent cannot move a part out of a planned feature", { timeout: 180000 }
   assert.equal(p.item(5).parent, 1);
 });
 
+test("an agent cannot merge a planned part out of the plan", { timeout: 180000 }, (t) => {
+  const p = world(t);
+  p.ok("batch", "set", "Night", "1");
+  const done = require("node:child_process").spawnSync(process.execPath, [require("../helpers/story-mgmt").CLI, "story", "merge", "5", "8", "--why", "sneak"],
+    { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...p.env, TRICKSTER_AGENT: "builder" } });
+  assert.equal(done.status, 1, done.stdout + done.stderr);
+  assert.match(done.stderr, /main conversation/);
+  assert.equal(p.item(5).parent, 1);
+});
+
 test("merging a planned part away needs a why and stays listed as taken out", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "set", "Night", "1");
