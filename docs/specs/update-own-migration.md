@@ -1,59 +1,57 @@
 <!-- template: spec -->
-# Fix spec: an update changes nothing tracked on the dev channel (story #1126)
+# Fix spec: an update's own writes never block the next update, and need no PR (story #1126)
 
 ## Problem
-`trickster update` writes tracked files in the main checkout and leaves them uncommitted ("the pin moves here: commit it in a PR",
-`update.js` header): `trickster.config.json` (the format number, here `"version": 19` to `20`, the format-20 step of #1116 part A),
-`.claude/settings.json` (trickster's permission rules, `prepareSettings` in `plugin-settings.js`, rewritten when a release changes a rule)
-and, on the github route, the workflow file. The next dev auto-update after a merge (`busyReason`, `scripts/install/latest.js:54-58`, the
-dirty test at :57) reads any tracked change as the owner's work and skips: `pin update skipped: uncommitted files in the main checkout:
-trickster.config.json`. Seen on this repo and on a second project, same file. The owner does not want updates that need a PR.
-On the dev channel the exact version is already local (`<state>/pkg/current.json`, #220/#846): only the format number and the rules
-are tracked writes.
+`trickster update` writes tracked files in the main checkout and leaves them uncommitted (`update.js` header: "the pin moves here: commit
+it in a PR"): `trickster.config.json` (the format number, here `"version": 19` to `20`, the format-20 step of #1116 part A),
+`.claude/settings.json` (trickster's permission rules, `prepareSettings` in `plugin-settings.js`) and, on the github route, the workflow
+file: the `committed` list of `update.js:102`. The next dev auto-update after a merge (`busyReason`, `scripts/install/latest.js:54-58`,
+the dirty test at :57) reads any tracked change as the owner's work and skips: `pin update skipped: uncommitted files in the main
+checkout: trickster.config.json`. Seen on this repo and on a second project, same file. The owner does not want updates that need a PR:
+the migrated files may stay uncommitted without ever blocking anything.
 
 ## Root cause
 | What | Where |
 |---|---|
-| The update writes the format number and the rules into tracked files | `update.js:101-104, 131-151, 171`, `plugin-settings.js` |
-| Two gates read that write as the owner's work | `latest.js:57` `busyReason`; `pull-first.js:70-77` `pullFirst` |
+| The update writes the migrated files and stops there | `update.js:101-104, 131-151, 171` |
+| Two gates read that write as the owner's work | `latest.js:57` `busyReason`; `pull-first.js:70-77` `pullFirst` (the child `update` of `updateFromChat` runs it) |
 | This repo's PR for format 20 did not commit the migrated config | `CLAUDE.md` "Releases"; `trickster.config.json:2` is 19, `FORMAT` is 20 |
 
-## Decision (owner 21-12: updates change nothing tracked; rules move to the local file)
-1. Dev channel: `update` writes no tracked file. The config's format number stays as committed; an older config is upgraded when read, as `config.js` already does for steps from format 5 on (the line that applies `MIGRATIONS` with `one.config`); every format step must be written so a read-time upgrade equals what the write used to give.
-2. Trickster's permission rules (the ASK/DENY lists of `plugin-settings.js`, `switch-rules`, `settings-deny.js`) are written to `.claude/settings.local.json` (per clone, untracked; Claude Code reads it like the project file). Rules already in `.claude/settings.json` stay as the owner's and are never removed by an update; the repair that removed old rules from it runs on the local file too.
-3. Every reader of those rules reads both files through one helper (`settings-deny.js` is the model): `doctor`, `checks/setup.js`, `claude-tools.js`, `git-hooks.js`, `setup.js`, `analyse.js`. A rule missing from both fails closed as today.
-4. `/trickster:setup` writes the local file on a fresh clone; the first update after the move writes it for an existing clone and tells the owner in one line (`trickster rules now live in .claude/settings.local.json`).
+## Decision (owner 21-12: no PR for updates; never block; the full no-tracked-writes redesign is a later story)
+1. When `update` writes a file of its `committed` list, it records the sha256 of the bytes it wrote, one record per file, in the state folder (`update.js:151`).
+2. One shared helper says "this dirty file is the update's own write": the file's sha256 equals its record. `busyReason` and `pullFirst`'s dirty check both use it, so neither blocks on it. A hand edit changes the sha256, so it blocks and is named as today (#880).
+3. Before the pull, an ignored file whose bytes equal `origin/<base>`'s version is restored with the existing diff backup of `pull-first.js`, so `git pull --ff-only` does not abort (a migrated config someone committed in a PR that merged). If upstream's bytes differ, the pull is refused with its own line and the working file stays.
+4. The update's "commit it in a PR" line (`update.js:171`) is dropped on the dev channel; a merge that ignores such a change prints one line each time, until the file equals HEAD: `migrated by the last update, left uncommitted: nothing to do`. The merge and the tag stand, exit 0.
 5. Release-channel projects keep their exact pin and the PR line, unchanged (a team's choice).
-6. The workflow file on the github route is out of scope here and unchanged; if it changes with an update the existing PR line prints for it only.
-7. This repo's committed config moves to version 20 in the PR that fixes this, and a test pins `trickster.config.json`'s `version` equals `FORMAT`, so a format step without its config never merges again.
-8. Out of scope: committing for the owner (trickster never commits on main), a new config key, the dashboard.
+6. This repo: its committed config moves to version 20 in the PR that fixes this, and a test pins `trickster.config.json`'s `version` equals `FORMAT` (a guard for the "Releases" rule, not new).
+7. Out of scope, a later story: updates that change nothing tracked (rules to a local settings file, read-time config upgrade). The second critic found it needs the rules in every worktree, pure read-time steps, and a new rules check.
 
 ## Spec values
-1. A dev-channel update leaves `git status --porcelain --untracked-files=no` of the main checkout as it found it.
-2. The one line of Decision 4, printed once, when the rules move.
-3. `pin update skipped` for a dirty checkout stays for the owner's own edits (#880).
+1. Records: the sha256 of each file `update` wrote, in the state folder; the record goes when the file equals HEAD.
+2. The message line: text of Decision 4, no cause record.
+3. Other skip reasons (other branch, running check, divergence) are unchanged.
 
 ## Test plan
-`test/unit/update-no-tracked-writes.test.js` (new, in its lane `files` and `command`; a fake project with a git main checkout, spaces and non-ASCII letters in its folder; the real `update` through `updateFromChat`):
-1. A dev-channel config one or two formats behind: after `update` the tracked files are byte-identical, the config is read upgraded, `afterMerge` and `--latest` update again with nothing skipped.
-2. Rules absent: the local file holds them; `doctor` and the setup check read them from there; `.claude/settings.json` is untouched.
-3. Rules in the tracked file already: kept, not duplicated, not removed.
-4. A rule missing from both files fails closed (the existing setup check line).
-5. The owner's hand edit of the config still blocks the merge update and is named (#880).
-6. A release-channel project: the PR line and the pin write as today.
-7. `trickster.config.json` `version` equals `FORMAT`.
-`test/dev-pin-merge.test.js` BUSY rows, `test/unit/pin-update-dirty.test.js` and the settings and setup tests keep passing.
+`test/unit/update-own-migration.test.js` (new, in its lane `files` and `command`; a fake project with a git main checkout, spaces and non-ASCII letters in its folder; the real `update` and `pullFirst` through `updateFromChat`):
+1. Config migrated by the real update, uncommitted, nothing else dirty: `afterMerge` updates, prints the line, exit 0; the session-start `--latest` path too.
+2. Config edited by hand after the migration (sha256 differs): skips and names the file.
+3. Migrated config plus another dirty file: skips and names only the other file.
+4. `.claude/settings.json` written by the update and dirty: not a blocker; a failed update restores both files from the backup.
+5. Upstream committed the same bytes: the pull succeeds and the checkout is clean.
+6. Upstream changed the file differently: refused with the pull's own line; the working file is untouched.
+7. A second `afterMerge` and a second `--auto` with the files still uncommitted: nothing breaks, the line prints again, no "needs the owner".
+8. Two or more formats behind: one update, one record per file.
+9. A release-channel project: the PR line and the pin write as today.
+10. `trickster.config.json` `version` equals `FORMAT`.
+`test/dev-pin-merge.test.js` BUSY rows and `test/unit/pin-update-dirty.test.js` keep passing.
 
 ## Critique
-The first draft (record a fingerprint of each file the update wrote, exempt it in both gates) had 7 critic findings (the `pullFirst` gate, the
-pull aborting over an identical local file, recomputing `MIGRATIONS`, the settings file, the `FORMAT` test, test gaps, line cites). The owner
-replaced that design with "update changes nothing tracked", which removes findings 1-4 and 6 by construction; finding 5 is Decision 7 and
-finding 7 is fixed in the cites. A second critic round runs on this version before the build.
+- Round 1 (7 findings), all taken: the second gate `pullFirst` (Decision 2); an ignored file equal to upstream is restored before the pull (3); the recorded sha256 replaces recomputing `MIGRATIONS` (1-2); every file the update writes gets a record (1); the `FORMAT` test (6); test gaps (Test plan 1-8); line cites.
+- Round 2 (8 findings) was on the "nothing tracked" design the owner replaced; it is kept for the later story (7). Test plan 4, 7 and 9 take its test gaps (backup restores both files, repeated `--auto`, release channel).
 
 ## Reuse
-`config.js` read-time migration (`MIGRATIONS` with `one.config`), `settings-deny.js` as the one reader, `prepareSettings` /
-`saveSettings`, the existing repair of old rules, `<state>/pkg/current.json` for the version.
+`busyReason` / `namedDirty` / `dirtyFiles` (`latest.js`, `pull-first.js`), `equalsBase` and the diff backup of `pull-first.js`, the `committed` list and `backup.js` of the update.
 
 ## Status
-Rewritten 21-12 on the owner's decisions (no PR for updates; rules to `.claude/settings.local.json`). Route risky (permission rules are a
-safety gate): security-reviewer at the build. Next: second critic, the owner's agreement, tests first, then the build.
+Rewritten 21-12 on the owner's route ("never block, no PR"). Route: normal (the gates are install code, `latest.js`/`pull-first.js`; the
+security-reviewer reads them at the build). Next: the owner's agreement, tests first, then the build.
