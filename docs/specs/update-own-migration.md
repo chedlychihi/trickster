@@ -62,6 +62,7 @@ restored before the pull (3); the recorded sha256 replaces recomputing `MIGRATIO
 - 6 declined: gitignoring `.claude/settings.local.json`; later story (Decision 7)
 - 7 declined: Claude Code's merge of the two settings files; later story (Decision 7)
 - 8 taken: Test plan 4, 7 and 9 and the `FORMAT` guard note (Decision 6)
+Owner: agreed 21-12, values 5aee0341, main ba8428591
 
 ## Reuse
 `busyReason` / `namedDirty` / `dirtyFiles` (`latest.js`, `pull-first.js`), `equalsBase` and the diff backup of `pull-first.js`, the `committed` list and `backup.js` of the update.
