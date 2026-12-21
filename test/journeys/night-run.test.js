@@ -67,6 +67,17 @@ test("plain Away: with autoMerge on a risky PR waits and a normal one merges; wi
   holds(p, 1, auto(p, 1, SUBAGENT), /main conversation|subagent/i);
 });
 
+// the switch verb starts no night-as-Away even before the build, so this fails on the refusal alone
+test("a night run in Normal: a subagent is refused a risky --auto merge, the main conversation merges it", { timeout: 120000 }, (t) => {
+  const p = train(t, [{ files: RISKY }], { template: tpls });
+  secure(p, 1);
+  owner(p, "switch", "autoMerge", "on");
+  owner(p, "switch", "nightRun", later());
+  assert.match(owner(p, "work").stdout, /^away: off$/m, "Normal, not Away");
+  holds(p, 1, auto(p, 1, SUBAGENT), /main conversation|subagent/i);
+  merges(p, 1, auto(p, 1));
+});
+
 test("work.awayMerge none or train does not apply to a night run: --auto of one PR merges", { timeout: 300000 }, (t) => {
   for (const awayMerge of ["none", "train"]) {
     const p = train(t, [{}], { work: { awayMerge }, template: tpls });

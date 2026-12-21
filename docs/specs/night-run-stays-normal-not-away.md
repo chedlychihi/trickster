@@ -58,6 +58,7 @@ Leaving and off:
 | R3 | Code left without a caller after R1-R2 is deleted (grep first: `WM.tuneAway` cap, `awayCap`); `awayOk` on `autoMerge` and `nightRun` stays (plain Away) |
 | R4 | `modes.md`: a **Night run** entry (Normal profile, unattended rules, `nightRun` + `autoMerge`, the clock time, lapses by itself, no Away) and the **Away** entry without night; one shared unattended list; the cap is `modes.usageCap` |
 | R5 | One block question in `SKILL.md`, `session-end/SKILL.md` and `guided-collab.js`: "Night run until <clock> / Away for 1 h / 3 h / 5 h"; `rules/feature-spec.md:16` reads "night run or Away"; `batch.md:6`, `notice.md`, the `looser` text and `README.md` follow |
+| R6 | `ship/auto-merge.js`: the risky refusal for a subagent no longer asks whether Away is on, only whether the night run is on; everything else there stays |
 
 ## Spec values
 1. The phrase sets `nightRun` only; no mode, profile or question changes.
@@ -68,6 +69,7 @@ Leaving and off:
 6. The clone's work profile is never replaced by a night run.
 7. A night run needs no end step; the report is `trickster story status` as before.
 8. Away is unchanged for "away", "brb", "gaming".
+9. A subagent's `--auto` never merges a risky PR while `nightRun` is on and not past its end, in Normal as in Away; the main conversation's merges as before.
 
 ## Parts
 | Part | One concern | Build items |
@@ -76,7 +78,7 @@ Leaving and off:
 | B | rule and question texts | 3 |
 | C | tests and notes | 3 |
 
-One unit in one PR, three commits in this order; the PR is not shippable by part. Build items: A1 delete `scripts/lib/night.js`, drop the night branch of `scripts/hooks/switch-chat.js:23-26` (R1) · A2 `scripts/work/cli.js` (R2) · A3 the `looser` text of `nightRun` in `scripts/lib/switches.js`, dead helpers (R3) · B1 `skills/orchestrate/modes.md` (R4) · B2 `SKILL.md`, `session-end/SKILL.md`, `scripts/hooks/guided-collab.js`, `rules/feature-spec.md`, `batch.md`, `notice.md` (R5) · B3 `README.md` and the superseded sections of `docs/specs/night-run.md`, `one-away-mode.md`, `work-profiles.md`, `attended-away.md` · C1 `test/night-stays-normal.test.js` (new) · C2 rewrite `test/night-run-rules.test.js` and `test/journeys/night-run.test.js` · C3 edit `test/attended-away-rules.test.js:212-228` and `docs/changes/934-night-run-normal.md` (new). Total 9.
+One unit in one PR, three commits in this order; the PR is not shippable by part. Build items: A1 delete `scripts/lib/night.js`, drop the night branch of `scripts/hooks/switch-chat.js:23-26` (R1) · A2 `scripts/work/cli.js` (R2) · A3 the `looser` text of `nightRun` in `scripts/lib/switches.js`, dead helpers (R3), the subagent refusal in `scripts/ship/auto-merge.js` (R6) · B1 `skills/orchestrate/modes.md` (R4) · B2 `SKILL.md`, `session-end/SKILL.md`, `scripts/hooks/guided-collab.js`, `rules/feature-spec.md`, `batch.md`, `notice.md` (R5) · B3 `README.md` and the superseded sections of `docs/specs/night-run.md`, `one-away-mode.md`, `work-profiles.md`, `attended-away.md` · C1 `test/night-stays-normal.test.js` (new) · C2 rewrite `test/night-run-rules.test.js` and `test/journeys/night-run.test.js` · C3 edit `test/attended-away-rules.test.js:212-228` and `docs/changes/934-night-run-normal.md` (new). Total 9.
 
 ## Product or this repo
 | Change | Which |
@@ -92,11 +94,13 @@ One unit in one PR, three commits in this order; the PR is not shippable by part
 | What | Files |
 |---|---|
 | Delete / cut | `scripts/lib/night.js`, `scripts/hooks/switch-chat.js:23-26`, `scripts/work/cli.js` (flags, line 87), `scripts/lib/switches.js` (`looser` text) |
-| Left alone | `scripts/lib/config-work.js` (night profile keys stay valid, unread), `scripts/lib/workflow-mode.js` legacy `night` readers, `scripts/ship/auto-merge.js`, `scripts/story/next.js`, `scripts/lib/migrations.js` (no step) |
+| Left alone | `scripts/lib/config-work.js` (night profile keys stay valid, unread), `scripts/lib/workflow-mode.js` legacy `night` readers, `scripts/story/next.js`, `scripts/lib/migrations.js` (no step) |
+| Small change | `scripts/ship/auto-merge.js` (the subagent refusal, R6) |
 | Rule text | `skills/orchestrate/modes.md` (the lines with "a way into Away", "asks two things", "the night's `until`", "a night's cap", "from `night` the profile returns"), `skills/orchestrate/{SKILL.md:36-37,batch.md:6,notice.md}`, `skills/session-end/SKILL.md:37`, `rules/feature-spec.md:16`, `scripts/hooks/guided-collab.js:40` |
 | Docs | `README.md`, `docs/specs/{night-run,one-away-mode,work-profiles,attended-away}.md` (a superseded note), `docs/changes/934-night-run-normal.md` (new) |
 | Tests, red (rewritten) | `test/night-run-rules.test.js` (all but the knobs test), `test/journeys/night-run.test.js` (start through the phrase and `auto merge on` instead of `work night --auto-merge`) |
-| Tests, edited | `test/attended-away-rules.test.js:212-228` one combined test: "night is a way into Away" and the `Night` not-a-mode regex (must allow "Night run") |
+| Tests, edited | `test/attended-away-rules.test.js:212-228` one combined test: "night is a way into Away" and the `Night` not-a-mode regex (must allow "Night run"); `test/attended-away-rules.test.js:193` (the block question, R5); `test/unit/work-profiles.test.js` (`work night` starts no Away; "back ends away" passes `--away open`) |
+| Tests, lane | `trickster.config.json` (`lib` lane: `test/night-stays-normal.test.js`) |
 | Tests, guards kept | `test/attended-away.test.js:120`, `test/one-away-mode.test.js:130`, `test/hooks/switch-chat-words.test.js`, `test/journeys/switches-from-chat.test.js`, `test/journeys/auto-merge-switch.test.js`, `test/local-gate-switch-registry.test.js`, knobs test of `night-run-rules.test.js` |
 | In flight | `gh pr list` before build; nobody else edits these files |
 
@@ -106,7 +110,7 @@ One unit in one PR, three commits in this order; the PR is not shippable by part
 - Not in scope: removing the `night` profile keys (a migration), changing `modes.awayLengths`, Away's own rules.
 
 ## Threat model
-Less code, no new gate. `nightRun` and `autoMerge` stay owner-only (the owner's chat phrase or the owner-confirmed `trickster switch`); no safety gate changes. Risk: no Away hold during a night run, so a session could restart the dashboard or approve lanes; lane approval and switches already need the owner's own chat message, and the rule text forbids the rest.
+Less code, no new gate. `nightRun` and `autoMerge` stay owner-only (the owner's chat phrase or the owner-confirmed `trickster switch`); no safety gate gets weaker: the subagent refusal of a risky `--auto` merge now follows the night run, not Away (R6). Risk: no Away hold during a night run, so a session could restart the dashboard or approve lanes; lane approval and switches already need the owner's own chat message, and the rule text forbids the rest.
 
 ## Design probe
 Screens: none.
@@ -124,7 +128,7 @@ One PR, 9 items. No migration, no `REPAIRS` step: no config or state format chan
 The phrase "night run until HH:MM" changes only the `nightRun` switch; `trickster work night` sets only the profile; the `--auto-merge` and `--cap` flags of `work` are gone.
 
 ## Test plan
-Journey night-stays-normal (`test/night-stays-normal.test.js`). Red today (the old path starts Away): the phrase leaves away off and the profile as it was; the reply has no question; `work night` sets the profile only; the flags are refused; the status prints `night run: until`; a risky PR merges with `autoMerge` and `nightRun` on and waits after it lapses; a clone on turbo keeps turbo. Guards (pass today, kept): config or workflow PR waits; plain Away holds; legacy `trickster.mode night` reads Away; "night run off" clears; `auto merge on` alone leaves risky waiting.
+Journey night-stays-normal (`test/night-stays-normal.test.js`). Red today (the old path starts Away): the phrase leaves away off and the profile as it was; the reply has no question; `work night` sets the profile only; the flags are refused; the status prints `night run: until`; a risky PR merges with `autoMerge` and `nightRun` on and waits after it lapses; a clone on turbo keeps turbo; in a Normal night run a subagent is refused a risky `--auto` merge and the main conversation merges it (`test/journeys/night-run.test.js`). Guards (pass today, kept): config or workflow PR waits; plain Away holds; legacy `trickster.mode night` reads Away; "night run off" clears; `auto merge on` alone leaves risky waiting.
 Rewritten: `night-run-rules.test.js`, `journeys/night-run.test.js`. Edited: `attended-away-rules.test.js:212-228`.
 
 ## Open questions
