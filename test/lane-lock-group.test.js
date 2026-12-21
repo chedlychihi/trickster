@@ -26,7 +26,8 @@ async function until(check, what, ms = 20000) {
 /** A project with two worktrees (wt, wt2), a private HOME (shared when `home` is given) and lane scripts gate-<n>.js (hold) and quick-<n>.js (end) */
 function setup(t, home) {
   const p = fixture(t);
-  p.flags = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "flags é "));
+  const flags = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "flags é "));
+  p.flags = flags;
   for (const name of ["db", "unit"]) put(p.wt, `gate-${name}.js`, GATE(name, p.flags));
   for (const name of ["db", "unit", "lint"]) put(p.wt, `quick-${name}.js`, QUICK(name));
   gitIn(p.wt, "add", "-A");
@@ -40,7 +41,7 @@ function setup(t, home) {
   t.after(() => { for (const [key, value] of Object.entries(ENV)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
   p.release = () => { if (fs.existsSync(p.flags)) fs.writeFileSync(path.join(p.flags, "release"), "x"); };
   t.after(p.release); // a lane still holding never outlives its test
-  t.after(async () => { await new Promise((resolve) => setTimeout(resolve, 300)); fs.rmSync(p.flags, { recursive: true, force: true, maxRetries: 5 }); });
+  t.after(() => fs.rmSync(flags, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 })); // retries cover a lane still ending
   seed(p, ["db", "unit", "lint"].flatMap((name) => [command(`gate-${name}.js`), command(`quick-${name}.js`)]));
   p.lane = (name, file, extra = {}) => ({ name, command: command(file), ...extra });
   p.run = (root, lane, options = {}) => lib("lanes", "runner.js").runLane(root, lane, { trust: p.trust, ...options });
