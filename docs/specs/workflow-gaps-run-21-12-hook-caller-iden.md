@@ -154,4 +154,9 @@ Critic: spec-reviewer 21-12 at 768b7f8, 8 findings, all taken (owner pick on 3):
 Owner: agreed 21-12, values 6800ce7b, main 6e1bc5c04
 
 ## Status
-Drafted 21-12 on `docs/a-gaps-run-21-12`; no code, no tests. Owner decided 21-12: the five recommended answers (Spec values 5, 6, 7, 2, 10) and Part E. No open questions. Critic done. Next: tests-first commit, build.
+Built 21-12 on `docs/a-gaps-run-21-12`, Parts A to E, one commit each. Owner decided 21-12: the five recommended answers (Spec values 5, 6, 7, 2, 10) and Part E. Build decisions (main conversation 21-12):
+- A2 texts: lanes `... report the list. Main conversation: an agent's call is in the last 30 s, run it again after the agent stops`; batch `... (agent: report the list; main conversation: an agent's call is in the last 30 s, run it again after the agent stops)`. Same second: the latest main line is refused when an agent's matching line is within 1 s (`callerAgent` twin rule).
+- B: a pr fact is skipped when a later `merged` or `closed` fact of the story follows it, when `links.staleMerge` says so, or when its branch is not the brief's.
+- C: the new carry rule id is `2g` (a gate-editing PR: `scripts/ship/approval-carry.js`, `merge-gate.js`, `scripts/story/route.js` must have equal `ls-tree` entries at the approved and the new head). Rule that refused PR 569: not found (reproduction C1 carries today; `behind-ok.js:45` forces a merge-in only when main changed a risky file, no `not carried:` line of PR 569 was read).
+- D: a story is on a shared branch by `links.sharedBranch`; `card brief` builds its own branch with git plumbing (`shared-branch.js`), then `typedSet` moves the link with a note.
+- E: same track = both ids in one active track of plan.json; `resolve duplicate` = at least 80% of the shorter title's words (after the stop list) shared, and the other story has no step done (the main story is never closed).

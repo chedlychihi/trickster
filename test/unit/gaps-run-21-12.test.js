@@ -73,3 +73,19 @@ test("carry: a gate PR whose gate files are equal at both heads carries over a c
   const got = r.carry(r.publish(r.mergeIn()), { verdictShas: { card: approved, security: approved } });
   assert.equal(got.carried, true, JSON.stringify(got));
 });
+
+test("related: an unattended run closes a duplicate (same words, no step done) with a note naming the main, and leaves a non-duplicate for the report", { timeout: 120000 }, (t) => {
+  const { inbox, story } = require("../helpers/inbox-work");
+  const Related = require("../../scripts/story/related");
+  const p = inbox(t, [story(1, { kind: "feature", level: "main", title: "Hook caller identity gaps dashboard colours é" }), story(2, { kind: "feature", title: "Hook caller identity refusals é" }),
+    story(3, { kind: "feature", title: "Dashboard colours hook caller identity é, again" }), story(4, { kind: "feature", title: "Hook caller identity dashboard colours", steps: [{ id: 1, text: "x", type: "task", done: true }] })]);
+  const store = p.store(), main = store.read().items.find((one) => one.id === 1), lines = [];
+  const rows = Related.relatedOf(store, main);
+  assert.deepEqual(rows.map((row) => [row.id, row.duplicate]).sort((a, b) => a[0] - b[0]), [[2, false], [3, true], [4, false]]);
+  Related.applyDuplicates(store, main, rows, (line) => lines.push(line));
+  const after = store.read().items;
+  assert.equal(after.find((one) => one.id === 3).resolution?.kind, "duplicate", lines.join("\n"));
+  assert.ok(after.find((one) => one.id === 3).log.some((one) => /duplicate of #1/.test(one.text)));
+  assert.equal(after.find((one) => one.id === 2).resolution, undefined);
+  assert.equal(after.find((one) => one.id === 4).resolution, undefined);
+});
