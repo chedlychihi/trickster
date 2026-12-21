@@ -1,6 +1,6 @@
 # Punch list: speed (#1028, parts A and D)
 
-- A subagent's command that holds the words "codex review" is refused unless its first word (basename, `.exe` dropped) is `grep`, `git`, `gh`, `rg`, `cat`, `echo` or `sed` and the raw text holds no `$(` or backtick.
+- A subagent's command that holds the words "codex review" is refused unless its first word (basename, `.exe` dropped) is `grep`, `git`, `gh`, `rg`, `cat` or `echo`, every `codex review` is inside quotes, and the raw text holds none of `!`, `(`, `)`, `$(`, backtick, `--pre`, `alias`, or `-c` for git and gh. `sed` was dropped: its `e` command runs a shell (`sed '1e …'` reproduced by the security review).
 - A local approval carry no longer deletes the carry ref (no `packed-refs` lock from a hook).
 - The Codex sweep returns at once for a clone folder that is missing, undefined or empty.
 - Three tests added (part D), each proven by a mutation (the code line changed, the test seen red, the line restored):

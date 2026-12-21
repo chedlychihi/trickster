@@ -34,7 +34,15 @@ const { stateDir, gitCommonDir } = require("../lib/main-checkout");
 const { logCall, storyText, verdictText } = require("../story/call-log");
 const { commandRefusal, fileRefusal, resolved } = require("./agent-verbs");
 
-const PLAIN_FIRST = new Set(["grep", "git", "gh", "rg", "cat", "echo", "sed"]); // #1028 R1: the only first words that may hold `codex review` as text
+const PLAIN_FIRST = new Set(["grep", "git", "gh", "rg", "cat", "echo"]); // #1028 R1: the only first words that may hold `codex review` as text (sed dropped: its e command runs a shell)
+/** #1028 R1, fails closed: a raw part is text only when a text command holds every `codex review` inside quotes and no form can run it (alias, config, pager, --pre, grouping, substitution) */
+function isCodexText(raw) {
+  const first = raw.trim().split(/\s+/)[0].split(/[\\/]/).pop().replace(/\.exe$/i, "").toLowerCase();
+  if (!PLAIN_FIRST.has(first) || /[!()`]|\$\(|--pre|--hostname-bin|--config-env|\balias\b/i.test(raw)) return false;
+  if (/^(?:git|gh)$/.test(first) && /(?:^|\s)-c/.test(raw)) return false;
+  const quoted = raw.match(/"[^"]*"|'[^']*'/g) || [];
+  return quoted.some((one) => /\bcodex\s+review\b/i.test(one)) && !/codex/i.test(raw.replace(/"[^"]*"|'[^']*'/g, ""));
+}
 const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
 
 /** The shell text of a call: `command`, else (a Monitor call: its field is not documented) every string field */
@@ -71,7 +79,7 @@ function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
     const found = FACT.exec(part);
     if (/^\s*echo\b/.test(raw) && !/[`(]/.test(raw)) continue;
     // #1028 R1, fails closed: only a plain-text first word (basename of the raw part, .exe dropped) with no `$(` or backtick passes
-    if ([part, raw.replace(/["']/g, "").replace(/\\/g, "/")].some((one) => /\bcodex(?:\.exe)?\s+review\b/i.test(one)) && !(PLAIN_FIRST.has(raw.trim().split(/\s+/)[0].split(/[\\/]/).pop().replace(/\.exe$/i, "").toLowerCase()) && !/\$\(|`/.test(raw))) return "codex review runs only in the main conversation or a terminal: a subagent never chooses the Codex on PATH";
+    if ([part, raw.replace(/["']/g, "").replace(/\\/g, "/")].some((one) => /\bcodex(?:\.\w+)?(?:\s+(?:-\S*|\S*=\S*))*\s+review\b/i.test(one)) && !isCodexText(raw)) return "codex review runs only in the main conversation or a terminal: a subagent never chooses the Codex on PATH";
     const note = /\bstory\s+log\s+(\S+)\b[^\n]*\s--kind\s+note(?:\s|$)/i.exec(part);
     if (note && require("../story/list-notes").punchTarget(note[1], cwd)) return 'punch-list notes are filed by trickster verdict with --low "<file>: <text>"; a subagent never types them with story log';
     if (/\bstory\s+batch\s+(?:set|add|remove|order|done|clear)\b/i.test(part) || /\bstory\s+card\s+brief\b[^\n]*\s--outside(?:=|\s|$)/i.test(part)) return "only the main conversation chooses batch work or an outside start: report it in your hand-off";
