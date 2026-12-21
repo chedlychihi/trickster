@@ -79,12 +79,12 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     return { item: { ...next, touchedAt: iso(Math.max(Date.parse(item.touchedAt) || 0, Date.parse(fact.ts) || now)) }, changes: [], notes: [] };
   }
   const target = factTarget(item, fact);
-  if (!isMove(item, fact) && samePr(item, { pr: target.pr, branch: target.branch }, view)) {
+  if (!isMove(item, fact) && samePr(item, { pr: target.pr, branch: target.branch }, view, { items })) {
     const text = `PR #${target.pr ?? item.link?.pr} ignored: #${item.id} is linked to PR #${item.link?.pr}`;
     return { item: require("./management").logEntry(item, "note", text, { by: fact.by, now }).item, changes: [], notes: [] };
   }
   if (fact.kind === "merged" && theme(item)) return { item, changes: [], notes: [] };
-  if (fact.kind === "merged" && item.reopenedPr && target.pr === item.reopenedPr) { // the old PR of a reopened story: it neither closes the story nor ticks its steps (story #1164)
+  if (fact.kind === "merged" && require("./links").staleMerge(item, target.pr)) { // the old PR of a reopened story: it neither closes the story nor ticks its steps (story #1164)
     return { item: require("./management").logEntry(item, "note", `merged fact for PR #${target.pr} ignored: #${item.id} was reopened over it`, { by: fact.by, now }).item, changes: [], notes: [] };
   }
   if (isWork(fact) || fact.kind === "spec-agreed") item = outOfInbox(item); // the owner's yes to a spec is its triage (#857)

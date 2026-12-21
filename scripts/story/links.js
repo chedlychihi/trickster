@@ -26,6 +26,9 @@ function samePr(item, proposed, view = {}, { asked = false, items = [] } = {}) {
 /** True when the link is a branch with no PR and origin lacks it (onRemote: true, false, or null when unknown): it may move with a reason (#887) */
 const movableLink = (item, { onRemote }) => Boolean(item.link?.branch) && !item.link.pr && onRemote(item.link.branch) === false;
 
+/** A merged fact of a PR that is not the reopened story's own current one (an older merge): it closes nothing and ticks nothing (story #1164) */
+const staleMerge = (item, pr) => item.reopenedPr != null && (pr === item.reopenedPr || pr !== item.link?.pr);
+
 /** A typed Done never waits on a picked feature's lines (#1093); closing by itself does (openLines, story-pipeline R3) */
 const openMainLines = (list, item) => (item.level !== "main" || item.feature ? [] : openLines(list, item));
 
@@ -154,4 +157,4 @@ function markMerged(list, prs, now) {
   return { list: changed ? { ...list, items } : list, changed };
 }
 
-module.exports = { samePr, movableLink, openMainLines, openLines, loopFrom, childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };
+module.exports = { staleMerge, samePr, movableLink, openMainLines, openLines, loopFrom, childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };

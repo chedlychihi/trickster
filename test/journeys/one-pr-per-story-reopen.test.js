@@ -101,3 +101,19 @@ test("one-pr-per-story: a reopened story refuses an open PR that another story l
   p.seed([{ ...p.item(5) }, story(6, { title: "Other", link: { pr: 8, branch: "feature/new" } })]);
   p.refuses(["set", "5", "--pr", "8"], SPLIT_TEXT);
 });
+
+test("one-pr-per-story: reopened twice, the story takes PR 9: it reads merge, not Done by the merges of 7 and 8; Done on the merge of 9", { timeout: 180000 }, (t) => {
+  const p = merged(t);
+  p.ok("set", "5", "--pr", "8");
+  p.view({ prs: { 7: pr("MERGED", "feature/old"), 8: pr("MERGED", "feature/new") } });
+  assert.equal(p.record(5, "merged", { pr: 8 }).status, 200);
+  assert.equal(p.item(5).stage, "done");
+  p.ok("reopen", "5", "even more work");
+  p.view({ prs: { 7: pr("MERGED", "feature/old"), 8: pr("MERGED", "feature/new"), 9: pr("OPEN", "feature/third") } });
+  p.ok("set", "5", "--pr", "9");
+  assert.equal(p.item(5).stage, "merge", "PR 9 is open: the merged facts for 7 and 8 do not close it");
+  assert.equal(p.item(5).link.branch, null, "the old merged branch is dropped with the new PR");
+  p.view({ prs: { 7: pr("MERGED", "feature/old"), 8: pr("MERGED", "feature/new"), 9: pr("MERGED", "feature/third") } });
+  assert.equal(p.record(5, "merged", { pr: 9 }).status, 200);
+  assert.equal(p.item(5).stage, "done");
+});
