@@ -122,12 +122,15 @@ function verdictCaller(dir, before, word, sha, window = WINDOW_MS) {
     const own = new RegExp("^trickster\\S*\\s+verdict\\s+" + escape(String(word)) + "\\b.*" + escape(String(sha)), "i");
     const claims = path.join(dir, "verdict-claims");
     fs.mkdirSync(claims, { recursive: true });
+    // R4 (#1123): a line stays as long as its agent runs (an agents-active entry with its id), not only for the window
+    let running = [];
+    try { running = JSON.parse(fs.readFileSync(path.join(dir, "agents-active.json"), "utf8")).map((one) => one.agentId).filter(Boolean); } catch { /* no entries: the window alone */ }
     for (const old of fs.readdirSync(claims)) { try { if (Date.now() - fs.statSync(path.join(claims, old)).mtimeMs > 10 * 60000) fs.rmSync(path.join(claims, old), { force: true }); } catch { continue; } }
     for (const line of fs.readFileSync(path.join(dir, FILE), "utf8").split("\n").filter(Boolean).reverse()) {
       let call;
       try { call = JSON.parse(line); } catch { continue; }
       const at = Date.parse(call?.at);
-      if (!(at <= before && at >= before - window && typeof call.verdict === "string" && own.test(call.verdict))) continue;
+      if (!(at <= before && (at >= before - window || running.includes(call.agentId)) && typeof call.verdict === "string" && own.test(call.verdict))) continue;
       try { fs.writeFileSync(claimOf(dir, call), "", { flag: "wx" }); } catch { continue; } // taken by another run
       return { agent: agentOf(call), agentId: call.agentId || null };
     }
