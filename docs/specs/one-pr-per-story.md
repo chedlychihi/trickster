@@ -138,6 +138,7 @@ Critic findings 21-12, all 8 taken:
 - 6 taken: old tests list extended (`one-pr.test.js` and the other readers).
 - 7 taken: Spec values 7 to 9; `--split` is the only record; recommended options shown (R4).
 - 8 taken: Test plan adds `--split` with `--unattended` and `--still-right`, a sub-story table, an edited table, two runs at once, the hook files, doc-size limits (R10).
+Owner: agreed 21-12, values af2aeaff, main 391a2ab0d
 
 ## Status
 Revised 21-12 with the owner's answers and the critic's findings. No open owner questions. Next: tests first. Related: story-pipeline R1-R2, `parts-as-stories.md`.
