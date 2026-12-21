@@ -6,9 +6,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { tryGit, ROOT } = require("./helpers/project");
 
-test("this repository: trickster.config.json has ui.files for the dashboard", () => {
+test("this repository: trickster.config.json has ui.files set for the dashboard", () => {
   const config = JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8"));
-  assert.deepEqual(config.ui?.files, ["scripts/dashboard/**"]);
+  assert.ok(Array.isArray(config.ui?.files) && config.ui.files.length > 0, "ui.files is set"); // its content is scanned against the markup files in test/unit/dashboard-ports.test.js (#1065)
 });
 
 test("this repository: .gitignore ignores docs/references/<name>/ pictures", () => {

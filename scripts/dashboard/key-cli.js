@@ -54,7 +54,7 @@ function openUrl(url, env = process.env) {
   });
 }
 
-async function link({ dir, found, print, record, port }) {
+async function link({ dir, found, print, record }) {
   const why = await stop({ found, record });
   if (why) { console.log(why); return 1; }
   if (!found) { console.log(NONE); return 1; }
@@ -68,7 +68,7 @@ async function link({ dir, found, print, record, port }) {
   return 0;
 }
 
-async function newKey({ dir, found, record, port }) {
+async function newKey({ dir, found, record }) {
   const why = await stop({ found, record });
   if (why) { console.log(why); return 1; }
   const old = readKey(dir), next = fresh();
