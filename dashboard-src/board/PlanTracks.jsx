@@ -11,7 +11,7 @@ function Track({ track, openDoc, showAll }) {
   const request = useRef(0);
   useLayoutEffect(() => { ++request.current; setExtra([]); setStatus(""); return () => { ++request.current; }; }, [track]);
   const stories = [...(track.stories || []), ...extra];
-  const more = Math.max(0, track.all - stories.length);
+  const more = Math.max(0, (track.open ?? track.all) - stories.length);
   const load = async () => {
     const n = ++request.current;
     setStatus("loading");
@@ -26,7 +26,7 @@ function Track({ track, openDoc, showAll }) {
     <button class="plan-track-toggle" type="button" data-track-toggle aria-expanded={open} onClick={() => setOpen(!open)} title={track.direction}>
       <span class="chev"><Icon name="right" size={14} /></span><b>{track.name}</b>
       <Bar segments={segmentsOf(track.done, track.all, stories.some((story) => ["building", "tests", "checks", "look", "merge"].includes(story.stage)), 10)} label={`${track.name}: ${track.done} of ${track.all} done`} />
-      <span>{track.done} of {track.all} done</span>
+      <span>{track.done} of {track.all} done</span><span data-track-open>{track.open === 0 ? "nothing left" : `${track.open} open`}</span>
     </button>
     {open && <div class="plan-track-stories">
       {stories.map((story) => <div class="plan-track-story" data-track-story={story.id} key={story.id} style={{ "--plan-stage": `var(--stage-${story.stage}, var(--muted))` }}><Glyph stage={story.stage} /><span data-title title={story.title || story.short}>{titleOf(story)}</span> <StoryNumber id={story.id} /></div>)}

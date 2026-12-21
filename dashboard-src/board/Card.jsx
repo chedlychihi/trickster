@@ -22,7 +22,7 @@ function labelsOf(row, facts, column) {
 }
 
 function CardView({ row, facts, column, edge, now, place }) {
-  const labels = labelsOf(row, facts, column), about = aboutOf(row);
+  const labels = labelsOf(row, facts, column), about = column === "todo" && row.stage !== "inbox" ? "" : aboutOf(row); // a To do card has no description line (#1160); an idea keeps it
   return (
     <a class="card" data-card={row.id} data-edge={edge} href={`/story/${row.id}`}>
       <div class="top"><span class="pill" style={{ "--c": `var(--stage-${row.stage}, var(--accent))` }}><Glyph stage={row.stage} />#{row.id}</span>{row.stage === "inbox" ? <span class="chip">idea</span> : row.tag ? <span class="chip">{row.tag}</span> : null}{place ? <span class="place" data-card-place title="Place in the plan">{place}</span> : null}</div>

@@ -26,9 +26,9 @@
 .plan-tracks{min-width:0}
 .plan-track{border-radius:var(--r-7)}
 .plan-track[data-open]{background:var(--card)}
-.plan-track-toggle{width:100%;display:grid;grid-template-columns:14px minmax(100px,1fr) 150px 94px;gap:12px;align-items:center;min-height:30px;text-align:left;padding:3px 8px}
+.plan-track-toggle{width:100%;display:grid;grid-template-columns:14px minmax(60px,1fr) minmax(70px,150px) max-content minmax(60px,max-content);gap:12px;align-items:center;min-height:30px;text-align:left;padding:3px 8px}
 .plan-track-toggle b{font-weight:550}
-.plan-track-toggle>span:last-child{color:var(--muted);text-align:right;font-size:var(--fs-6);font-variant-numeric:tabular-nums}
+.plan-track-toggle>span:nth-last-child(-n+2){color:var(--muted);text-align:right;font-size:var(--fs-6);font-variant-numeric:tabular-nums}
 .plan-track-toggle:hover{background:var(--card-h);border-radius:var(--r-7)}
 .plan-track[data-open] .chev svg{transform:rotate(90deg)}
 .plan-track-stories{padding:4px 12px 10px 28px;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}

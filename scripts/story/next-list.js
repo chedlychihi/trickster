@@ -44,6 +44,7 @@ function orderOf({ list, plan = {}, facts = list.facts || [], config = {}, clone
   (list.batch?.ids || []).forEach(place); // the plan's order; a track never reorders it (R10)
   for (const track of tracks) track.stories.forEach(place);
   ranked.all.forEach((entry) => place(entry.id));
+  items.forEach((item) => place(item.id)); // a main story the planner leaves out still stands, last of the open ones (R2: every open story)
   open.filter((item) => ["inbox", "hold"].includes(item.stage) && !seen.has(item.id)).forEach((item) => result.push(item.id));
   return result.filter((id) => keep(byId.get(id)));
 }
