@@ -1,0 +1,1 @@
+- Main green again: the Board and Plan-panel journey fixtures follow the story pipeline (a part joins a planned feature with a reason, a parent becomes a main story, a main story with its own PR waits for you); no product change (#1032).
