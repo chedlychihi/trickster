@@ -12,8 +12,8 @@ and correct. The template below is Claude's own checklist; the user sees only th
 - **Something a person uses** (an install, an update, a command, a page): the first round asks how comparable tools do
   it, and the spec follows that unless the user decides otherwise.
 - **Scope round (a Feature only)**: before its draft, one question-tool round of at most 3 questions on the goal, who it is for and what stays out of scope; what the request already answers is not asked, and with nothing left to ask there is no round. A Fix has no scope round.
-- **Order: draft, critic, Q&A**: the main conversation drafts the spec from the code, the request and the scope answers and commits it on the story's branch; the `trickster:spec-reviewer` (the critic) reads that commit, reports at most 8 findings and its stop records the `critiqued` fact; each finding gets a line in `## Critique` (`→ Spec value <n>`, `declined: <reason>` or `owner: <answer>`); then the Q&A round (one for a fix, full rounds for a feature or risky work), whose open points come from those lines. The owner's yes is written down with `trickster story spec-ready <id> --agreed`: it adds `Owner: agreed <dd-mm>, values <hash8>, main <sha9>`, commits it and records the fact. The agreeing round shows `## Parts`, journeys, reuse and screens; `spec-ready <id>` lists what would stop a build. No job card, test-writer, builder or Codex job starts before it; a changed `## Spec values` asks the critic and one question, before and after. Stale (a merge since `main` touched its area: `spec-ready <id> --changes`): nothing affected → `--still-right "<why>"`, no question; else a round.
-- **Unattended (Away, night)**: the critic still runs, open points take the recommended option and the line reads `Owner: recommended answers, unattended <dd-mm>, values <hash8>` (`trickster story spec-ready <id> --unattended`); the return report lists those points.
+- **Order: draft, critic, Q&A**: the main conversation drafts the spec from the code, the request and the scope answers, commits it on the story's branch; the `trickster:spec-reviewer` (critic) reads that commit, reports at most 8 findings, its stop records the `critiqued` fact; each finding gets a line in `## Critique` (`→ Spec value <n>`, `declined: <reason>` or `owner: <answer>`); then the Q&A round (one for a fix, full for a feature or risky work), its open points from those lines. The owner's yes is written down with `trickster story spec-ready <id> --agreed`: it adds `Owner: agreed <dd-mm>, values <hash8>, main <sha9>`, commits it and records the fact. The agreeing round shows `## Parts`, journeys, reuse and screens; `spec-ready <id>` lists what would stop a build. No job card, test-writer, builder or Codex job starts before it; a changed `## Spec values` asks the critic and one question, before and after. Stale (a merge since `main` touched its area: `spec-ready <id> --changes`): nothing affected → `--still-right "<why>"`, no question; else a round.
+- **Unattended (Away, night)**: the critic still runs, open points take the recommended option, the line reads `Owner: recommended answers, unattended <dd-mm>, values <hash8>` (`trickster story spec-ready <id> --unattended`); the return report lists those points.
 - **Draft first**: before round 1, draft `## Use cases` and `## User journeys` from the code and the request; round 1
   shows the draft and asks what is wrong or missing. The owner never writes them from scratch. A bug fix states one
   `Use case:` line in its head: the use case it breaks.
@@ -25,7 +25,7 @@ and correct. The template below is Claude's own checklist; the user sees only th
 - **Anything users see**: a drawing shown with that round's questions, saved as `docs/specs/pictures/<spec>-N.png`;
   the spec's `Targets:` line carries its SHA when the owner confirms. A screen story without a target or reference:
   `trickster:ux-reviewer` before the spec is final, one drawn target from 3-5 comparable-product references, at
-  `docs/specs/pictures/<spec>-N.png`, plus `ui.reference`'s screen when set. The owner says what is off in Q&A. Never ship a mock-up as product code (the clickable drawing is the reviewer's own working file).
+  `docs/specs/pictures/<spec>-N.png`, plus `ui.reference`'s screen when set. The owner says what is off in Q&A. Never ship a mock-up as product code.
 - **Never ask** what the project's rules already decide, technical choices or exact wording: pick the default and
   name it in the summary.
 - After the rounds: a summary of one line per template section, one line on what the tests will check (the Test
@@ -96,7 +96,9 @@ Another person or machine: <journeys, or none: same as First and daily above>
 Leaving and off: <journeys, or none: <reason>>
 (at most 30 lines, 600 characters a label; `work.profiles.<name>.specCases` `block` | `warn`: light warns)
 
-## Parts   (`| Part | One concern | Build items |`; steps of one branch and PR; over 8 items the spec step suggests part PRs: the owner's yes is `spec-ready --agreed --split`)
+## Parts   (`| Part | One concern | Build items |`; over 8 items part PRs: `--agreed --split`)
+
+On a main story, `spec-ready` and `story set` print one table of related open stories, each with an action: resolve duplicate, take in as part, leave.
 
 ## Spec values   (the user's exact values, numbered `1. `)
 

@@ -140,7 +140,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       // The one typed-change gate, shared with the dashboard's moves (typed-set.js)
       let result = typedSet(store, id, fields, { by, force: option("--force"), actor: env.TRICKSTER_AGENT || by, agent: Boolean(env.TRICKSTER_AGENT), now: now(), why: option("--why") });
       for (const text of all("--step")) if (!result.error) result = change((list) => S.stepStory(list, id, { add: text, type: "task", serves: option("--serves") }, { now: now(), agent: Boolean(caller()) }));
-      return told(result, "Updated");
+      const code = told(result, "Updated"); if (!result.error) require("./related").print(store, id, out); return code; // #1142: a main story's related open stories, one table
     }
     case "show": case "log": {
       const found = S.find(store.read(), id);

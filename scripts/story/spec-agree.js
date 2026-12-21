@@ -55,6 +55,7 @@ function run(rest, { store, env, out, err, local, caller }) {
     out(line || `#${item.id}: the spec is ready`);
     const size = spec && require("./ready-check").splitLine(spec);
     if (size) out(size);
+    require("./related").print(store, item, out); // #1142: a main story's related open stories, one table
     return line ? 1 : 0;
   }
   if (mode === "changes") {
@@ -111,6 +112,7 @@ function run(rest, { store, env, out, err, local, caller }) {
   if (!parts.quiet) out(parts.created.length ? `parts: created ${parts.created.map((id) => (parts.steps ? `step Part ${id}` : `#${id}`)).join(", ")}` : "parts: none new");
   if (parts.removed.length) out(`parts: removed from the table: ${parts.removed.join(", ")}; its ${parts.steps ? "step" : "child"} stays, retire it by hand`);
   out(`#${item.id}: ${owner} (${commit.slice(0, 9)} on ${branch})`);
+  if (mode === "unattended") { const Related = require("./related"); Related.applyDuplicates(store, item, item.level === "main" ? Related.relatedOf(store, item) : [], out); } // #1142: duplicates only, the rest goes in the report
   return 0;
 }
 

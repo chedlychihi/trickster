@@ -80,7 +80,7 @@ const firstLine = (text) => String(text ?? "").trim().split("\n")[0].trim();
  * `.note` the "Specs not read" reason. git(args, { cwd, timeout }) like spawnSync; one for-each-ref, one grep per ref,
  * one show per spec, cached for the run only; the first timeout or failure to run git ends the reads (cards only).
  */
-function specSources(store, items, { git = runGit, budgetMs = null } = {}) {
+function specSources(store, items, { git = runGit, budgetMs = null, punch = false } = {}) { // punch (#1142): a punch list's spec is read too, by its heading id
   const config = store.config || {};
   const deadline = budgetMs === null ? Infinity : Date.now() + budgetMs; // one deadline across the git calls (#698)
   const cwd = fs.realpathSync.native(store.root);
@@ -134,7 +134,7 @@ function specSources(store, items, { git = runGit, budgetMs = null } = {}) {
     if (!texts.has(key)) { const done = call(["show", key]); texts.set(key, done?.status === 0 ? done.stdout : null); }
     return texts.get(key);
   };
-  for (const item of items.filter(isOpen)) {
+  for (const item of items.filter((one) => isOpen(one) || (punch && require("./list-notes").isPunch(one) && !["done", "inbox", "hold"].includes(one.stage)))) {
     const branch = readable ? branchOf(item) : null;
     const sources = [], own = new Set([item.id]);
     if (readable) for (const [file, ids] of headingsOf(branch || baseRef)) {
