@@ -131,4 +131,4 @@ Critic: spec-reviewer 21-12 at 034ca5b, 8 findings
 Owner: agreed 21-12, values c181bdd5, main 6e1bc5c04
 
 ## Status
-Drafted 21-12, revised after the critic. No open owner questions. Next: agree, tests first.
+Drafted 21-12, revised after the critic. No open owner questions. Agreed 21-12. Tests first: 27367fba. Built: Part A and B.

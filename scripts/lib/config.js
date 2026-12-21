@@ -49,7 +49,7 @@ const prefix = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(value) && 
 // A lane name is a key of the lane cache: a word, so never __proto__ or another prototype name
 const laneName = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value) && plain(value), "must be a word like unit (letters, digits, . _ -; not first _ or .; no Object.prototype name)");
 const positive = rule({ type: "number" }, (value) => Number.isFinite(value) && value > 0, "must be a positive number");
-const LANE = { name: laneName, command: str, files: list(str), testGlob: Workflow.testGlob, parts: Workflow.parts, junit: str, cache: bool, lock: bool, lockWaitSeconds: positive, timeoutMinutes: int(1, 1440), alone: bool,
+const LANE = { name: laneName, command: str, files: list(str), testGlob: Workflow.testGlob, parts: Workflow.parts, junit: str, cache: bool, lock: bool, lockGroup: laneName, lockWaitSeconds: positive, timeoutMinutes: int(1, 1440), alone: bool,
   failCount: rule(str, isRegex, "not a valid regular expression") };
 // #706: false (one lane at a time), true (by processor count) or the most lanes at once
 const parallel = { type: "custom", check: (value, at) => (typeof value === "boolean" || (Number.isInteger(value) && value >= 1 && value <= 8) ? [] : [`${at}: must be true, false or an integer from 1 to 8 (${JSON.stringify(value)})`]) };
