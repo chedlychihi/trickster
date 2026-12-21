@@ -42,7 +42,7 @@ function planOf(state) {
   const { goal, tracks } = model, list = state.store.read(), items = new Map(list.items.map((item) => [item.id, item]));
   const next = goal.steps.find((step) => !step.done), story = items.get(next?.story);
   const plan = { tracks: tracks.map((track) => { const rows = [...track.rows, ...(track.later || [])], merged = track.mergedCount || 0;
-    return { id: track.id, name: track.name, direction: track.direction, done: merged + rows.filter((row) => /merged|ended/.test(row.state.id)).length, all: merged + rows.length }; }),
+    return { id: track.id, name: track.name, direction: track.direction, done: merged + rows.filter((row) => /merged|ended/.test(row.state.id)).length, all: merged + rows.length, open: rows.length }; }),
   done: goal.steps.filter((step) => step.done).length, all: goal.steps.length,
   ...(list.batch?.at ? { startedAt: list.batch.at } : {}), ...(story ? { next: { id: story.id, short: shortOf(story) } } : {}) };
   const kept = { sig, plan, model, items, batch: list.batch };
