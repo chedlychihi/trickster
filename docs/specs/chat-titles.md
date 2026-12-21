@@ -15,7 +15,7 @@ reports carry bare numbers, and short output styles drop the words. It slipped a
 3. A mention that already carries its title is left out: the next text is `(…)`. Code, links and URLs are skipped.
 4. The question tool: the same line for the numbers in its question and option descriptions. Nothing is refused.
 5. No known bare number: nothing is printed. An unreadable list or config prints nothing.
-6. Config knob `chatTitles` (on by default). Agents are not checked.
+6. Config knob `chatTitles` (off by default since #1139, owner 21-12; a project opts in with "on"). Agents are not checked.
 
 ## Use cases
 - The reply says "PR 34 is merged" → Spec value 1

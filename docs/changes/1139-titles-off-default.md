@@ -1,0 +1,1 @@
+The titles line under a reply is now off by default in every work profile; it was confusing in other projects. The hook and the knob stay: set `work.profiles.<name>.chatTitles` to "on" to get it back (#1139).
