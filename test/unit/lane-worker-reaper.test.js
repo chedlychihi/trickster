@@ -72,7 +72,8 @@ require(${J(path.join(ROOT, "scripts", "lanes", "runner.js"))}).attempt(${J(dir)
   const done = new Promise((resolve) => proc.on("exit", resolve));
   const pids = () => [...["worker.pid", "lane.pid", "server.pid"].map((n) => Number(lines(at(n))[0])), ...(fs.existsSync(at("children.json")) ? JSON.parse(fs.readFileSync(at("children.json"), "utf8")) : [])].filter(Boolean);
   t.after(() => {
-    for (const pid of [proc.pid, ...pids()]) try { process.kill(pid, "SIGKILL"); } catch { /* gone */ }
+    try { proc.kill("SIGKILL"); } catch { /* gone */ }
+    for (const pid of pids()) try { process.kill(pid, "SIGKILL"); } catch { /* gone */ }
     try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ }
   });
   return { dir, at, put, done, stderr: () => stderr, kills: () => lines(at("kills.log")), starts: () => lines(at("starts.log")), pids,
@@ -126,8 +127,9 @@ test("a dead pid is not killed and prints nothing", { timeout: 90000 }, async (t
 test("bad lanePid values are refused", { timeout: 180000 }, async (t) => {
   await killsTheControl(t);
   // Linux checks the parent: a live pid that is nobody's child but this test's is refused too
-  const stranger = process.platform === "linux" ? spawn(process.execPath, [start(t, {}).at("sleeper.js")], { stdio: "ignore", detached: true }) : null;
-  t.after(() => { try { stranger?.kill("SIGKILL"); } catch { /* gone */ } });
+  let stranger = null;
+  if (process.platform === "linux") stranger = spawn(process.execPath, [start(t, {}).at("sleeper.js")], { stdio: "ignore", detached: true });
+  t.after(() => { try { if (stranger) stranger.kill("SIGKILL"); } catch { /* gone */ } });
   const values = ["$RUNNER", "$WORKER", 2 ** 31, 1.5, "7", 0, -5, ...(stranger ? [stranger.pid] : [])];
   for (const value of values) {
     const r = await run(t, { messages: [{ lanePid: value, start: S }], children: 1, stub: S });

@@ -102,7 +102,7 @@ process.once("message", ({ stop, command, executable: direct, args: argv, input,
   // the runner kills this tree if this worker dies hard (#340); sent at the spawn event, so a spawn error sends nothing
   child.on("spawn", async () => {
     const start = await laneStart(child.pid);
-    if (start && process.connected && !stopping) try { process.send({ lanePid: child.pid, start }); } catch { /* the lane runs on, nothing is reaped */ }
+    if (start && process.connected && !stopping) try { process.send({ lanePid: child.pid, start }); } catch (error) { reportLost ??= error.message; /* the lane runs on, nothing is reaped */ }
   });
   timeout = setTimeout(() => {
     reason = "timeout";
