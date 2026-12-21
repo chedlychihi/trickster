@@ -138,7 +138,7 @@ test("import 5: adapter traversal and a junction escaping the project are refuse
 
 test("import 6: reverting uses the untouched backup and drops post-import stories and facts; no --back", (t) => {
   const p = fixture(t, { extensions: [] });
-  fs.writeFileSync(path.join(p.old, "reader.js"), "exports.read = () => JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'journeys', 'state.json'), 'utf8'));");
+  fs.writeFileSync(path.join(p.old, "reader.js"), "exports.read = () => JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, 'state.json'), 'utf8'));");
   p.git("add", "old-workflow"); p.git("commit", "-qm", "Earlier workflow");
   fs.writeFileSync(path.join(p.main, "trickster.config.json"), config());
   p.git("add", "trickster.config.json", "tools"); p.git("commit", "-qm", "Adopt trickster importer");

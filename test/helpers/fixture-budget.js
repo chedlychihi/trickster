@@ -37,6 +37,7 @@ const BUDGET = {
   "test/merge/lane-reuse-provenance.test.js": 4,
   "test/merge/lane-reuse-review.test.js": 17,
   "test/merge/local-gate-switch-merge.test.js": 1,
+  "test/merge/lane-folder-gate.test.js": 1,
   "test/merge/merge-train.test.js": 15,
   "test/merge/check-git-calls.test.js": 2,
   "test/merge/ci-result.test.js": 10,

@@ -24,10 +24,20 @@ test("the table has localGate: onoff, default on, owner, read by ship/merge.js a
   assert.ok(row.line && row.looser, "a line and a looser text");
 });
 
+/** Every file under a folder, any depth (the tests sit in lane folders) */
+const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+
+test("the audit looks for switch tests in the lane folders: a row no test names gets 'has no test row' (#1135)", () => {
+  const { SWITCHES, auditTable } = switches();
+  const ghost = { ...SWITCHES[0], name: "zz-no-test-names-this-switch" };
+  assert.ok(auditTable([ghost]).some((problem) => /has no test row/.test(problem)));
+});
+
 test("every row of the table passes its own audit: a reader that calls the print helper, and a test row", () => {
   const { SWITCHES, auditTable } = switches();
   assert.deepEqual(auditTable(SWITCHES), []);
-  const tests = ["test", "test/journeys"].flatMap((dir) => fs.readdirSync(path.join(ROOT, dir)).filter((name) => /^local-gate-switch.*\.test\.js$/.test(name)).map((name) => path.join(ROOT, dir, name)));
+  const tests = walk(path.join(ROOT, "test")).filter((file) => /^local-gate-switch.*\.test\.js$/.test(path.basename(file)));
+  assert.ok(tests.length > 0, "the walk over the lane folders finds the local-gate-switch tests");
   for (const row of SWITCHES) {
     // a silent row (its reader prints nothing, and says why) is printed by doctor alone
     if (row.silent) assert.equal(typeof row.silent, "string");
