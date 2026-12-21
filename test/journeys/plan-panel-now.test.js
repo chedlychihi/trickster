@@ -32,7 +32,7 @@ async function sample(t) {
     held: make(where, "Held story"), todoRun: make(where, "Agent in To do"), codex: make(where, "Codex in To do"), dead: make(where, "Held with a dead job"),
     mainDone: make(where, "Main all done"), mainTodo: make(where, "Main parts to do", "building"), mainBusy: make(where, "Main part busy", "building") };
   const part = { done: make(where, "Part done", "done"), todo: make(where, "Part to do"), busy: make(where, "Part busy", "tests") };
-  legacyMove(where.store, id.mainDone, "merge", { pr: 77, branch: "feature/a-main" });
+  legacyMove(where.store, id.mainDone, "merge", { pr: 77, branch: "feature/a-main" }); // a main story with its own PR is worked like a story (story-pipeline R2): it waits for you
   fact(where, id.spec, "spec-agreed"); // agreed: a To do card the Board draws in Spec
   patch(where, id.spec, { short: "Cart" });
   patch(where, id.building, { needs: "Which index?" }); // a running agent wins over this
@@ -50,7 +50,7 @@ async function sample(t) {
     { role: "test-writer", job: `#${id.todoRun} Agent in To do`, since: ago(5.5 * MIN) },
   ]));
   // newest change first within each group of the order
-  const age = [id.todoRun, id.codex, id.building, id.mainTodo, id.merge, id.look, id.spec, id.tests, id.checks, id.mainDone, part.busy, id.drift];
+  const age = [id.todoRun, id.codex, id.building, id.mainTodo, id.merge, id.look, id.mainDone, id.spec, id.tests, id.checks, part.busy, id.drift];
   age.forEach((one, at) => patch(where, one, { updatedAt: ago((at + 1) * 60 * MIN + 30000) }));
   return { where, id, part, since, rows: [...age] };
 }
@@ -93,7 +93,7 @@ test("each Now row's bars show its stage's step, coloured by who has it, and Shi
   const s = await sample(t);
   const { page } = await opened(t, s.where);
   const want = { spec: [0, "grey"], tests: [1, "grey"], building: [2, "blue"], checks: [3, "grey"], look: [3, "amber"], merge: [5, "amber"],
-    todoRun: [0, "blue"], codex: [0, "blue"], mainDone: [5, "grey"], mainTodo: [2, "amber"] };
+    todoRun: [0, "blue"], codex: [0, "blue"], mainDone: [5, "amber"], mainTodo: [2, "amber"] };
   for (const [name, [now, colour]] of Object.entries(want)) {
     assert.equal(bar(page, s.id[name]), at(now), name);
     assert.equal(tone(page, s.id[name]), colour, `${name}: colour`);
@@ -113,8 +113,8 @@ test("Who has it names the running role or Codex, else 'Waits: you' or 'Nobody',
   assert.deepEqual(holder(page, s.id.building), ["builder", "blue"], "a running agent wins over a needs answer");
   assert.deepEqual(holder(page, s.id.todoRun), ["test-writer", "blue"]);
   assert.deepEqual(holder(page, s.id.codex), ["Codex", "blue"]);
-  for (const name of ["look", "merge", "mainTodo"]) assert.deepEqual(holder(page, s.id[name]), ["Waits: you", "amber"], name);
-  for (const name of ["spec", "tests", "checks", "mainDone", "drift"]) assert.deepEqual(holder(page, s.id[name]), ["Nobody", "grey"], name);
+  for (const name of ["look", "merge", "mainTodo", "mainDone"]) assert.deepEqual(holder(page, s.id[name]), ["Waits: you", "amber"], name);
+  for (const name of ["spec", "tests", "checks", "drift"]) assert.deepEqual(holder(page, s.id[name]), ["Nobody", "grey"], name);
   assert.match(time(page, s.id.building), /^1[01] min$/);
   assert.match(time(page, s.id.codex), /^2[01] min$/);
   assert.match(time(page, s.id.look), /^6 h \d+ min$/, "since the story's last change");

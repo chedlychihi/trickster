@@ -23,7 +23,8 @@ const { openPage } = require("./new-page");
 
 const ago = (ms) => new Date(Date.now() - ms).toISOString();
 const keyed = () => new Map([["trickster-key", TOKEN]]); // a browser that holds the dashboard's key
-const patch = (where, id, fields) => { const r = where.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) } })); assert.equal(r.status, 200, JSON.stringify(r.error)); };
+// `why`: a fixture story may join a planned feature (#1093 asks for a reason)
+const patch = (where, id, fields) => { const r = where.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) } }), { why: "fixture" }); assert.equal(r.status, 200, JSON.stringify(r.error)); };
 // `track`: an owner filing into that track; `unplaced`: an owner filing while no track is active. Neither: an agent filing (General)
 const add = (where, fields, track, unplaced) => where.store.change((list) => lib("story", "stories.js").addStory(list, { doneWhen: ["x"], ...fields }, { by: "you" }), track || unplaced ? { placement: { agent: false, track } } : {}).item;
 
