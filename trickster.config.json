@@ -202,7 +202,6 @@
         "scripts/checks/feature-tests.js",
         "scripts/story/verdict.js",
         "scripts/story/call-log.js",
-        "scripts/codex/collect.js",
         "test/helpers/**"
       ],
       "testGlob": [
