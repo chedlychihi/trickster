@@ -108,6 +108,7 @@ The critic's eight findings, each with its outcome:
 - Finding 6: Taken: the moved sentences are listed in Spec value 4; Report paragraphs measured (1124 and 542 characters; there is no isolation-reviewer on main).
 - Finding 7: Taken: `reportGaps` is edited first, 17 agent files mention "8 lines", `skills/codex` gets a cap line (an add), C is the only part touching `fewer-tokens` (D, the playbook line, follows).
 - Finding 8: Taken: `REPORT_EXEMPT` holds only `explore-cheap`; prompt-reader keeps its own sentence and is listed as a rule exception.
+Owner: agreed 22-12, values e9a03688, main 5c943acd5
 
 ## Status
 
