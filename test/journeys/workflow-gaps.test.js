@@ -211,3 +211,12 @@ test("R5: a dirty story checkout refuses with both heads and changes nothing", {
   refused(p, p.run(["collect", "1", "--yes"], 240000), story, job);
   assert.equal(gitIn(p.mine, "rev-parse", "HEAD").trim(), story);
 });
+test("R5: a running agent on the story blocks the fast-forward, the branch does not move", { timeout: 300000 }, (t) => {
+  const p = collected(t);
+  fs.writeFileSync(path.join(p.store.dir, "agents-active.json"), JSON.stringify([{ role: "reviewer", job: "#1 the story", since: new Date().toISOString(), agentId: "rev-1" }]));
+  const { story, job } = p.heads();
+  const run = p.run(["collect", "1", "--yes"], 240000);
+  refused(p, run, story, job);
+  assert.match(run.stderr, /agent/i);
+  assert.equal(gitIn(p.mine, "rev-parse", "HEAD").trim(), story, "never moved under the running agent");
+});
