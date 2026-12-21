@@ -151,7 +151,7 @@ Critic: spec-reviewer 21-12 at 768b7f8, 8 findings, all taken (owner pick on 3):
 - 6 taken: the cap sentence is gone from value 13; value 12 reworded.
 - 7 taken: byte budget per rule file, net-zero, doc-growth limit named.
 - 8 taken: guards separated from red tests; D has a fixture shape; C has a red test (differing gate-file hash).
-Owner: agreed 21-12
+Owner: agreed 21-12, values 6800ce7b, main 6e1bc5c04
 
 ## Status
 Drafted 21-12 on `docs/a-gaps-run-21-12`; no code, no tests. Owner decided 21-12: the five recommended answers (Spec values 5, 6, 7, 2, 10) and Part E. No open questions. Critic done. Next: tests-first commit, build.
