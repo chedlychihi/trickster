@@ -62,9 +62,9 @@ Leaving and off:
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | model and print: `orderOf`, plan-order rows, `mergedCount` | 4 |
+| A | model: `orderOf`, plan-order rows, `mergedCount` | 4 |
 | B | Plan panel: open stories only, the `open` count | 2 |
-| C | Board To do groups from `orderOf` (replaces `todoOrder`) | 1 |
+| C | Board To do from `orderOf` (replaces `todoOrder`) | 1 |
 
 Build items: A1 `orderOf` uncapped in `next-list.js`, `nextList` uses it · A2 `status.js` rows ordered, done folded, `mergedCount` · A3 `status-print.js` prints `mergedCount`, `TRACK_ROWS = 8` and `Later:` kept · A4 `status-band.js` `planOf` `done`/`all` from `mergedCount` (not `track.merged`, lines 44-45), `storiesOf` drops `track.merged` (line 5) · B1 `status-band.js` the `open` count · B2 `PlanTracks.jsx` `more = open - stories.length` · C1 `todoOrder` replaced by `orderOf` groups.
 
