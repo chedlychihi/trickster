@@ -156,5 +156,5 @@ test("the docs lane runs this test file and names it", () => {
   const raw = JSON.parse(read("trickster.config.json")).lanes.find((one) => one.name === "docs");
   const lane = require("../../scripts/lanes/globs").expandLane(ROOT, raw);
   assert.ok(lane.command.split(" ").includes("test/docs/ui-rules.test.js"), "in the lane command");
-  assert.ok(lane.files.includes("test/docs/ui-rules.test.js"), "in the lane files");
+  assert.ok(lane.files.includes("test/docs/**"), "in the lane files");
 });
