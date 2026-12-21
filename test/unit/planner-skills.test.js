@@ -59,7 +59,7 @@ test("plan.md: a story grown by merging 3+ stories or over ~3 h is built in orde
   assert.match(text, /one part in flight, each green and reviewed before the next/);
   assert.match(text, /owner sees most first/);
   assert.match(text, /proposed and confirmed when the merge happens/);
-  assert.match(text, /one branch and PR per part/);
+  assert.match(text, /one branch and one PR for all parts \(steps `Part <letter>:`\), part PRs only with the owner's yes/);
 });
 
 test("plan.md has no hand-read spec paragraph: plan --path reads the specs (#326)", T, () => {
