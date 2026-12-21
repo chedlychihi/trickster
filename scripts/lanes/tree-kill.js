@@ -80,7 +80,7 @@ function watch(workerPid) {
         if (!now || !starts.sameStart(now, lane.start)) return; // pid reuse or unreadable: fail closed
         left = await treeGone(killTree(pid));
       }
-      if (left.length) process.stderr.write(`lane process ${pid} left: still alive after ${WAIT_MS} ms: ${left.join(", ")}\n`);
+      if (left.length) process.stderr.write(`lane process ${pid} left: still alive after ${waitMs()} ms: ${left.join(", ")}\n`);
     } catch (error) { process.stderr.write(`lane process ${pid} left: ${error.message}\n`); }
   };
   return { record, reap };
