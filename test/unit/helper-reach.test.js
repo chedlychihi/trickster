@@ -126,12 +126,13 @@ test("the six test files with computed requires have literal ones now", () => {
   }
 });
 
-test("on this repository a fake-cpu.js edit plans at most 4 lanes and project.js plans more", { timeout: 120000 }, () => {
+test("on this repository a fake-cpu.js edit plans at most 5 lanes and project.js plans more", { timeout: 120000 }, () => {
   const { allLanes } = require("../../scripts/lanes/plan");
   const config = JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8"));
   const reach = reaching()(ROOT, allLanes(config));
   const cpu = reach("test/helpers/fake-cpu.js"), project = reach("test/helpers/project.js");
-  assert.ok(cpu.lanes.length >= 1 && cpu.lanes.length <= 4, `fake-cpu.js: ${JSON.stringify(cpu)}`);
+  // 5 since #1140: workflow-gaps names fake-cpu.js for its faked idle machine; no narrower helper exists
+  assert.ok(cpu.lanes.length >= 1 && cpu.lanes.length <= 5, `fake-cpu.js: ${JSON.stringify(cpu)}`);
   assert.ok(project.lanes.length > cpu.lanes.length, `project.js: ${JSON.stringify(project)}`);
 });
 
