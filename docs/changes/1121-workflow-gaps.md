@@ -1,0 +1,1 @@
+- Part B (#1122): a part's tests-only `Tests first:` commit that comes after a sibling part's code on the shared branch is recorded as `tests-written` for its own part and counted by the merge gate; a code commit passed off as one is still refused. `story refact <id>` also reads the evidence rows of the story's parts.

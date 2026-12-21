@@ -49,6 +49,11 @@ function testsFirst(commits, config) {
   return { tests, firstCode };
 }
 
+/** #1121: a "Tests first:" commit after a sibling part's code still counts for its own part when it changes test files only */
+const laterTests = (commits, hash, config = {}) => commits.some((one, at) => one.hash === hash && !one.merge && /^Tests first:/i.test(one.subject)
+  && (() => { const code = testsFirst(commits, config).firstCode; return code >= 0 && at > code; })() // only after some code commit
+  && one.files.length > 0 && one.files.every((file) => isTestFile(file, { runtime: config.runtime })) && one.files.some((file) => isTestSource(file, config)));
+
 /** Fail closed: every file of every own commit is a test file by name or folder (no lane patterns), and a base sync differs from its base parents only in test files */
 const testOnly = (commits, config = {}, net) => commits.some((one) => !one.merge)
   && commits.every((one) => (one.merge ? one.own || [] : one.files).every((file) => isTestFile(file, { runtime: config.runtime })))
@@ -78,7 +83,7 @@ function checkFeatureTests({ story, config, commits, fact, factCommit, branch, n
   else if (!factCommit) problems.push("tests-written commit does not exist in git");
   const { tests } = testsFirst(commits, config);
   if (!tests.length) problems.push('branch needs a "Tests first:" commit adding or changing a test file before its first code commit');
-  if (factCommit && !tests.some((one) => one.hash === factCommit)) problems.push("tests-written commit is not a qualifying Tests first: commit on this branch");
+  if (factCommit && !tests.some((one) => one.hash === factCommit) && !laterTests(commits, factCommit, config)) problems.push("tests-written commit is not a qualifying Tests first: commit on this branch");
   return problems;
 }
 
@@ -146,4 +151,4 @@ function run(root, store, id, { out = console.log, err = console.error } = {}) {
   return 0;
 }
 
-module.exports = { isTestFile, isTestSource, isCodeFile, checkFeatureTests, testsFirst, branchCommits, testOnly, docsOnly, exempt, branchExempt, inspectFeatureTests, baseRef, run };
+module.exports = { laterTests, isTestFile, isTestSource, isCodeFile, checkFeatureTests, testsFirst, branchCommits, testOnly, docsOnly, exempt, branchExempt, inspectFeatureTests, baseRef, run };
