@@ -38,7 +38,7 @@ function typedSet(store, id, fields, { by = "claude", force, actor = by, now = s
     const conflict = require("./links").samePr(item, linked.link || { pr: null, branch: null }, list.view, { asked: "pr" in fields, items: list.items });
     // owner 10-12 (#887): a branch with no PR and no remote copy moves with a reason; the move leaves a forced fact
     moved = Boolean(conflict) && typeof force === "string" && force.trim() !== "" && "branch" in fields && require("./links").movableLink(item, { onRemote: (branch) => onRemote(store.root, branch) });
-    if (conflict && !moved && "branch" in fields && !("pr" in fields) && require("./links").sharedBranch(item, store)) shared = item.link.branch; // #1142: no --force needed
+    if (conflict && !moved && !agent && "branch" in fields && !("pr" in fields) && require("./links").sharedBranch(item, store)) shared = item.link.branch; // #1142: no --force needed
     if (conflict && !moved && !shared) return { status: 409, error: conflict };
     if (moved) movedFrom = item.link.branch;
   }

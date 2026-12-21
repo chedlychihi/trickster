@@ -122,3 +122,15 @@ test("D1: a heading that names two stories links none; a heading naming a story 
   assert.equal(foreign.done.status, 0, `${foreign.done.stdout}${foreign.done.stderr}`);
   assert.equal(linkOf(foreign.p, 1)?.pr ?? null, null);
 });
+
+test("D1: a heading naming a story that already has a PR, or another branch, links nothing (a spec that merely mentions it)", { timeout: 240000 }, (t) => {
+  for (const link of [{ pr: 5, branch: "feature/1-old" }, { branch: "feature/1-elsewhere" }]) {
+    const p = gating(t);
+    assert.equal(p.run("story", ["add", "Punch list: tests é", "--kind", "docs"], { cwd: p.main }).status, 0);
+    assert.equal(p.run("story", ["set", "1", "--branch", link.branch, ...(link.pr ? ["--pr", String(link.pr)] : [])], { cwd: p.main }).status, 0);
+    p.commit("docs/specs/linked.md", "# Follow-up of #1\n\nA spec.\n");
+    const done = p.run("ship", p.args);
+    assert.equal(linkOf(p, 1).pr ?? null, link.pr ?? null, `${done.stdout}${done.stderr}`);
+    assert.ok(!factsOf(p, "pr").some((one) => String(one.story).endsWith("1") && one.data?.branch === "feature/x"), JSON.stringify(factsOf(p, "pr")));
+  }
+});

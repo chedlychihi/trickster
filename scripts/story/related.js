@@ -14,6 +14,19 @@ const HEADER = ["| story | why related (shared file / same words / same track) |
 
 const wordsOf = (item) => new Set([...words(item.title)].filter((word) => !STOP.has(word)));
 const doneSteps = (item) => (item.steps || []).filter((step) => step.done).length;
+const busy = (item, working) => doneSteps(item) > 0 || Boolean(item.link?.pr || item.hold || item.resolution) || working.has(item.id);
+/** the local ids of stories with an agent started and not stopped */
+function runningOf(store) {
+  const on = new Set();
+  try {
+    for (const fact of require("./facts").readFacts(store.factsFile).facts) {
+      const id = Number(String(fact.story).replace(/^[a-z]-/, ""));
+      if (["agent-started", "agent-resumed", "codex-started"].includes(fact.kind)) on.add(id);
+      else if (["agent-stopped", "codex-stopped"].includes(fact.kind)) on.delete(id);
+    }
+  } catch { /* unread facts: no agent known, the other guards stay */ }
+  return on;
+}
 const cell = (text) => String(text).replace(/\|/g, "/").replace(/\s+/g, " ").trim();
 
 /** → [{ id, title, why, tier, action }] strongest first (a file 3, words 2, a track 1), at most ROWS; [] when the store, git or the plan cannot be read */
@@ -28,7 +41,7 @@ function relatedOf(store, main) {
     const Tracks = require("./tracks"), plan = Tracks.readPlan(store.dir);
     track = plan.unreadable ? null : Tracks.activeOf(plan).find((one) => one.stories.includes(main.id)) || null;
   } catch { track = null; }
-  const mine = wordsOf(main);
+  const mine = wordsOf(main), working = runningOf(store);
   const rows = open.flatMap((one) => {
     const why = [];
     const files = specs ? clashesOf([{ id: main.id }, { id: one.id }], specs, { version: store.config?.version ?? 0, shared: store.config?.planner?.sharedFiles || [] }).flatMap((clash) => clash.files) : [];
@@ -37,8 +50,8 @@ function relatedOf(store, main) {
     if (both.length >= MIN_WORDS) why.push(`same words ${both.slice(0, 4).join(", ")}`);
     if (track?.stories.includes(one.id)) why.push(`same track ${cell(track.name)}`);
     if (!why.length) return [];
-    const shorter = Math.min(mine.size, theirs.size);
-    const duplicate = shorter > 0 && both.length / shorter >= SAME && doneSteps(one) === 0; // the one closed has no step done; main is never closed
+    // a duplicate shares SAME of BOTH word sets (a subset title is a part, not a copy) and MIN_WORDS words; the one closed is free: no PR, agent, hold, resolution or step done; main is never closed
+    const duplicate = both.length >= MIN_WORDS && both.length / mine.size >= SAME && both.length / theirs.size >= SAME && !busy(one, working);
     return [{ id: one.id, title: one.title, why: why.join("; "), tier: files.length ? 3 : both.length >= MIN_WORDS ? 2 : 1, duplicate,
       action: duplicate ? "resolve duplicate" : files.length ? "take in as part" : "leave" }];
   });

@@ -40,7 +40,9 @@ function headingStory(root, config, branch, stories) {
     const range = [`origin/${base}`, base].find((one) => { try { git(root, "rev-parse", "--verify", `${one}^{commit}`); return true; } catch { return false; } });
     const files = git(root, "diff", "--name-only", "--diff-filter=A", `${range}...refs/heads/${branch}`, "--", "docs/specs/").split(/\r?\n/).filter((file) => /^docs\/specs\/[^/]+\.md$/.test(file));
     const named = new Set(files.flatMap((file) => [...(/^# .*$/m.exec(git(root, "show", `refs/heads/${branch}:${file}`)) || [""])[0].matchAll(/#(\d+)(?!\d)/g)].map((one) => Number(one[1]))));
-    return named.size === 1 ? stories.find((one) => one.id === [...named][0]) || null : null;
+    const one = named.size === 1 ? stories.find((story) => story.id === [...named][0]) : null;
+    // only a story that is free: no PR, not resolved or Done, no other branch (a heading that merely mentions a story never links it)
+    return one && !one.link?.pr && !one.resolution && one.stage !== "done" && (!one.link?.branch || one.link.branch === branch) ? one : null;
   } catch { return null; }
 }
 

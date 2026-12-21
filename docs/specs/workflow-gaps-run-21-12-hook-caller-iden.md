@@ -117,3 +117,4 @@ Built 21-12 on `docs/a-gaps-run-21-12`, Parts A to E. Owner decided the five rec
 - C: new carry rule `2g` (equal `ls-tree` entries of the gate files); the rule that refused PR 569 was not found (C1 carries today).
 - D: `links.sharedBranch`; `card brief` builds the own branch with git plumbing (`shared-branch.js`).
 - E: same track = both in one active track of plan.json; duplicate = 80% of the shorter title's words shared and no step done.
+- A (security review): the tier trusts only the hook's own `cut:true` mark on a main line (never the call's args), for lanes, batch, card brief, set, log, never with --force: an agent cannot borrow a main line. E: a duplicate shares 80% of both title word sets, 3+ words, no PR, agent, hold or step done. D: `ship` links a heading's story only if it is free.

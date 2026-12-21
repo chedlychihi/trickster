@@ -12,10 +12,11 @@ const WINDOW_MS = 30000;
 const CMD_MAX = 300;
 
 /** Story writes (including triage and sweep apply), quotes and escapes dropped, or null when it names none */
-function storyText(text, punch = () => true) {
+function storyText(text, punch = () => true, mark = null) { // mark.cut: a part the hook itself cut at CMD_MAX or at a `;` (#1142: only the hook says so)
   const filing = /\bstory\s+(?:add|idea|main\s+add)\b/i.test(text) ? require("./placement").filingText(text) : [];
-  const parts = [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\b(?:story\s+(?:log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile|lanes\s+--unapproved)\b[^\n;&|]*/gi)]
-    .concat(filing).map((one) => one[0].trim()).filter((part) => !/^story\s+log\b/i.test(part) || /\s--kind\s+note(?:\s|$)/i.test(part) && punch(/^story\s+log\s+(\S+)/i.exec(part)?.[1]))
+  const clean = String(text || "").replace(/["'`\\]/g, "");
+  const parts = [...clean.matchAll(/\b(?:story\s+(?:log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile|lanes\s+--unapproved)\b[^\n;&|]*/gi)]
+    .concat(filing).map((one) => { if (mark && (one[0].trim().length > CMD_MAX || clean[one.index + one[0].length] === ";")) mark.cut = true; return one[0].trim(); }).filter((part) => !/^story\s+log\b/i.test(part) || /\s--kind\s+note(?:\s|$)/i.test(part) && punch(/^story\s+log\s+(\S+)/i.exec(part)?.[1]))
     .map((part) => part.slice(0, CMD_MAX));
   return parts.length ? parts.slice(0, 4).join(" ; ") : null;
 }
@@ -27,11 +28,11 @@ function verdictText(text) {
 }
 
 /** One call appended; past twice KEEP lines the log is cut to its last KEEP through a temp file renamed over it; never throws */
-function logCall(dir, { agent = null, agentId = null, cwd = null, cmd = null, verdict = null, run = null, now = Date.now() } = {}) {
+function logCall(dir, { agent = null, agentId = null, cwd = null, cmd = null, verdict = null, run = null, cut = false, now = Date.now() } = {}) {
   try {
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, FILE);
-    fs.appendFileSync(file, `${JSON.stringify({ at: new Date(now).toISOString(), agent, ...(agentId ? { agentId } : {}), cwd, cmd, ...(verdict ? { verdict } : {}), ...(run ? { run } : {}) })}\n`);
+    fs.appendFileSync(file, `${JSON.stringify({ at: new Date(now).toISOString(), agent, ...(agentId ? { agentId } : {}), cwd, cmd, ...(verdict ? { verdict } : {}), ...(run ? { run } : {}), ...(cut ? { cut: true } : {}) })}\n`);
     const lines = fs.readFileSync(file, "utf8").split("\n").filter(Boolean);
     if (lines.length <= 2 * KEEP) return;
     const temp = `${file}.${process.pid}.tmp`;
@@ -96,14 +97,15 @@ const agentOf = (call) => (typeof call?.agent === "string" && call.agent ? call.
 
 const verbOf = (part) => /^(?:story\s+)?(batch\s+\w+|card\s+brief|[\w-]+)/i.exec(String(part).trim())?.[1].toLowerCase().replace(/\s+/g, " ");
 const cleaned = (text) => String(text).replace(/["'`\\]/g, "").replace(/\s+/g, " ").trim();
-/** #1142 verb tier: the call's own text is unmatched for a named reason (cut at CMD_MAX, a ";" in its words) and a main line of its verb opens it */
+const TIER_VERBS = ["lanes", "card brief", "set", "log"]; // never an owner verb (work, switch, profile, clone-*) and never a call with --force
+/** #1142 verb tier: a main line the hook itself marked cut (cut: true, never read from the call's own args) of the call's verb opens it, when no agent ran that verb */
 function verbTier(calls, args) {
   const verb = ["batch", "card"].includes(args[0]) ? `${args[0]} ${args[1]}` : args[0];
   const parts = (call) => (typeof call.cmd === "string" ? call.cmd.split(" ; ") : []).filter((part) => verbOf(part) === verb);
+  if (!(TIER_VERBS.includes(verb) || verb.startsWith("batch ")) || args.includes("--force")) return false;
   if (calls.some((call) => agentOf(call) && parts(call).length)) return false; // an agent ran this verb in the window: the refusal stays
   const text = cleaned(args.join(" "));
-  const semicolon = args.some((one) => String(one).includes(";"));
-  return calls.some((call) => !agentOf(call) && parts(call).some((part) => (semicolon || part.length >= CMD_MAX) && text.startsWith(cleaned(part).replace(/^story /, ""))));
+  return calls.some((call) => !agentOf(call) && call.cut === true && parts(call).some((part) => text.startsWith(cleaned(part).replace(/^story /, ""))));
 }
 
 /** The agent behind this CLI call (its name), or null: the main conversation, a terminal, or no log; see the header */
