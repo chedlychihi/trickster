@@ -47,7 +47,7 @@ function project(t, file) {
       prompt: "Job card on story #1, branch feature/pr1. Read it with: trickster story card show 1" } });
     assert.equal(started.status, 0, started.stderr);
     const stop = p.hook({ hook_event_name: "SubagentStop", agent_type: `trickster:${agent}`, agent_id: agentId, last_assistant_message: "built\nProcesses left: none" });
-    assert.equal(stop.status, 0, stop.stderr); 
+    assert.equal(stop.status, 0, stop.stderr);
   };
   return p;
 }
