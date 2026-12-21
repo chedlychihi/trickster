@@ -33,7 +33,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   try { store = require("./store").openStore(cwd); } catch (error) { return fail(error.message); }
   const logged = require("./call-log").verdictCaller(store.dir, started, value, given.sha);
   const agent = logged ? logged.agent : env.TRICKSTER_AGENT; // a call-log line naming the caller wins: the env only grants when no line matches (a forged env never lifts an agent's own role)
-  if (!agent) return fail("only a reviewer agent records a verdict (this call is the main conversation's or a terminal's); a reviewer runs it from its own Bash tool");
+  if (!agent) return fail(`the call log holds no line of a running reviewer agent for \`trickster verdict ${value} --sha ${given.sha}\` (only a reviewer agent records a verdict; the main conversation and a terminal never do): a reviewer runs exactly that \`trickster verdict\` command from its own Bash tool, and its call-log line is written when it does`);
   const gates = require("../hooks/agent-gates");
   const role = String(agent).replace(/^[\w.-]+:/, "");
   // #1092: an isolation-reviewer still at work over the update keeps its CHANGES (record only: openChanges blocks on it)

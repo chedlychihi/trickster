@@ -13,7 +13,7 @@ const Status = require("../ship/status");
 const Cards = require("../story/cards");
 const { branchCommits, testsFirst } = require("../checks/feature-tests");
 const { context, readJob, saveJob, record } = require("./jobs");
-const { git, snapshot, sameTree, clone, checkGitSetup, jobHead } = require("./tree");
+const { git, snapshot, sameTree, clone, checkGitSetup, jobHead, fastForward } = require("./tree");
 const { acquireHeavy } = require("../lib/heavy-slot");
 const { currentMode } = require("../lib/workflow-mode");
 
@@ -204,6 +204,7 @@ async function collect(root, text, { env = process.env } = {}) {
       // the lanes ran the job's code unsandboxed: it could have changed the job clone's git setup meanwhile
       checkGitSetup(job);
       sameTree(target, snapshot(job.worktree));
+      fastForward(main, job.branch, stage, head, real, require("../story/worktree-below").agentsOf({ state: store.dir }) || [], item.id);
       git(job.worktree, ["fetch", "--no-tags", "--", stage, job.branch]);
       git(job.worktree, ["update-ref", `refs/heads/${job.branch}`, head, real]);
       git(job.worktree, ["reset", "--mixed", head]);
