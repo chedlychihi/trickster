@@ -101,3 +101,8 @@ test("every killIfOurs cleanup is registered before the call that registers its 
   }
   assert.deepEqual(late, []);
 });
+
+test("the scans above read more than their own folder", () => {
+  const seen = new Set(testSources().filter(([file]) => file.endsWith(".test.js")).map(([file]) => file.split(path.sep)[0]));
+  assert.ok(seen.size >= 2, `test files of one folder only: ${[...seen]}`);
+});

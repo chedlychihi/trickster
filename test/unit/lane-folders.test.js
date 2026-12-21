@@ -48,3 +48,47 @@ test("each tracked test file is in exactly one lane, and the lanes add up to the
   assert.deepEqual(twice, [], "tests in two lanes");
   assert.equal(sum, tests.length, "lane counts add up to the tracked total");
 });
+
+// Part C: a path left at the old layout (flat, or under test/journeys/) shows nowhere until something follows it.
+// Red: a test path under scripts/ or test/ that matches no tracked file, in a comment, in a lane folder (or journeys),
+// or flat under a name that a lane folder has. Other paths are fixtures' own.
+const MADE_UP = {
+  "scripts/checks/mechanical.js": ["test/phase4b-docs.test.js", "test/lane-guard.test.js", "test/fixture-budget.test.js"], // old layout, still accepted (#1149)
+  "test/unit/mechanical-layouts.test.js": ["test/lane-guard.test.js"], // the old layout on purpose
+  "test/docs/config-format-8.test.js": ["test/journeys/c.test.js"],
+  "test/helpers/probe-spec.js": ["test/unit/x.test.js"],
+  "test/merge/lane-folder-gate.test.js": ["test/unit/already.test.js", "test/unit/moved.test.js", "test/merge/moved.test.js"],
+  "test/merge/ship-merge-fixes.test.js": ["test/new.test.js"],
+  "test/ship/red-evidence-writers.test.js": ["test/a.test.js"],
+  "test/unit/affected-check.test.js": ["test/lib/a.test.js"],
+  "test/unit/approval-subjects.test.js": ["test/unit/plain.test.js"],
+  "test/unit/import-map.test.js": ["test/lib/a.test.js", "test/lib/b.test.js", "test/lib/d.test.js", "test/lib/e.test.js"],
+  "test/unit/lanes-2.test.js": ["test/a.test.js"],
+  "test/unit/spec-use-cases.test.js": ["test/unit/x.test.js"],
+};
+
+test("no file under scripts/ or test/ names a test path that does not exist", () => {
+  const listed = spawnSync("git", ["ls-files", "-z", "scripts", "test"], { cwd: ROOT, encoding: "utf8", windowsHide: true, timeout: 60000 });
+  const sources = listed.stdout.split("\0").filter((file) => file.endsWith(".js") && file !== "test/unit/lane-folders.test.js");
+  assert.ok(sources.some((file) => file.startsWith("scripts/")) && sources.some((file) => file.startsWith("test/")), "both folders are read");
+  const folders = new Set([...lanes.map((lane) => lane.name), "journeys"]);
+  const moved = new Set(tests.map((file) => path.posix.basename(file)));
+  const exists = (name) => {
+    const glob = new RegExp(`^${name.replace(/[.]/g, "\\.").replace(/\*\*\/|\*+/g, (star) => (star === "**/" ? "(?:.*/)?" : "[^/]*"))}$`);
+    return tests.some((file) => glob.test(file));
+  };
+  const dead = [];
+  for (const file of sources) {
+    fs.readFileSync(path.join(ROOT, file), "utf8").split("\n").forEach((line, at) => {
+      const plain = line.replace(/\\+([/.])/g, "$1"); // a path inside a regex
+      for (const found of plain.matchAll(/(?<![\w./-])test\/(?:[\w*.-]+\/)*[\w*.-]*\.test\.js/g)) {
+        const [name] = found;
+        const [, folder, rest] = name.split("/");
+        const comment = /(^|\s)\/\/\s/.test(plain.slice(0, found.index));
+        if (!comment && !(rest ? folders.has(folder) : moved.has(folder))) continue;
+        if (!exists(name) && !MADE_UP[file]?.includes(name)) dead.push(`${file}:${at + 1} ${name}`);
+      }
+    });
+  }
+  assert.deepEqual(dead, []);
+});
