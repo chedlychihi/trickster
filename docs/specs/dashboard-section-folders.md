@@ -1,13 +1,13 @@
 <!-- template: spec v4 -->
 # Dashboard sections each own a folder: code, styles and data apart (#1150)
 
-Goal: a change to one dashboard section touches one folder, so two sections can be worked on at once without a conflict. A move and a split only: no pixel, word or behaviour changes.
+Goal: a change to one dashboard section touches one folder, so two section stories share no section source. A move and a split only: no pixel, word or behaviour changes.
 
-Targets: proposed, not confirmed: pictures of today's screens, taken from main before the build (Open question 2). The target of a move is "exactly as before".
+Targets: `docs/specs/pictures/dashboard-section-folders-1.png`, `docs/specs/pictures/dashboard-section-folders-2.png`, `docs/specs/pictures/dashboard-section-folders-3.png` (owner confirmed); 22-12, "Yes, exactly as today": today's Board with the Plan open, story window and Checks page. The files are not taken yet: a screens-checker takes them from main, then each name gets its `@<sha7>`
 
 Owner's words (21-12): "maintain each section separately; pages and Board parts get their own folder with their own CSS; style.css split per page; move only, no behaviour change; before other dashboard builds to avoid conflicts".
 
-Who: whoever changes the dashboard of this repository. Settings: none. Notifications: none.
+Who: whoever changes this repository's dashboard. Settings, notifications: none.
 
 ## Problem
 | Today | Effect |
@@ -15,8 +15,6 @@ Who: whoever changes the dashboard of this repository. Settings: none. Notificat
 | `dashboard-src/board/` holds 24 files of seven sections side by side | a section's files are found by reading imports |
 | `board/board.css` styles Needs, the strips, the Checks strip and Agents; `board/cards.css` styles search, columns, cards and Done | two section stories edit the same sheet |
 | `style.css` holds the reset, the frame, every shared part and the loading blocks | every story that needs a shared rule edits it |
-| `.head-search` (Checks) and `.idea-form` (new idea) stand in `shared/frame.css` | a page's own rules are in a shared sheet |
-| six sheets are imported by `main.jsx`, `plan.css` by `PlanStrip.jsx` | the order of the sheets is in two places |
 
 ## Finished tree
 ```
@@ -33,17 +31,16 @@ dashboard-src/
   checks/   as today; checks.css gains .head-search
   inbox/    Idea.jsx  idea.css
   story/    as today without Copy.jsx; story.css without .story-copy
-  shared/   as today, plus words.js  queue.js (from board/)  Copy.jsx (from story/)
+  shared/   as today (Skeleton.jsx too), plus words.js  queue.js (from board/)  Copy.jsx (from story/)
             base.css  parts.css  skeleton.css (from style.css)  frame.css  story-parts.css
 ```
 
 ## Use cases
 - A builder changes one Board section: its code and its sheet are in one folder → Spec value 1
-- Two builders change two sections at once: they share no section file → Spec value 1
-- A builder looks for a class drawn by several sections: it is in `shared/` → Spec value 2
+- Two builders change two sections at once: they share no section source; only the two built files clash, and those are rebuilt → Spec value 1
 - A builder adds a section: a folder, and one line in the list of sheets → Spec value 3
 - The owner opens the dashboard after the update: nothing looks or acts differently → Spec value 4
-- A section starts to import another section's file: the test names it → Spec value 5
+- A section imports another section's file: the test names it → Spec value 5
 
 ## User journeys
 First and daily:
@@ -58,29 +55,30 @@ Leaving and off: none: a move of source files has nothing to turn off
 
 ## Spec values
 1. Every page (`checks`, `story`) and every Board section (`needs`, `plan`, `checks`, `agents`, `tools`, `columns`, `done`) has its own folder with its own code and its own sheet; `inbox` too. File names stay; only folders change.
-2. A file or class used by two or more sections stands in `shared/`; what only the Board page uses (`strips`, `bar`, `route.js`, `seen.js`, `data.js`) stays directly in `board/`.
-3. `main.jsx` imports every sheet, once, in this order: `shared/base`, `shared/frame`, `shared/parts`, `shared/skeleton`, `board/needs/needs`, `board/board`, `board/checks/checks-strip`, `board/agents/agents`, `board/tools/tools`, `board/columns/columns`, `board/done/done`, `shared/story-parts`, `story/story`, `inbox/idea`, `checks/checks`, `board/plan/plan`. No other file imports a sheet.
+2. A file or class used by two or more sections stands in `shared/`; what only the Board page uses (`strips`, `bar`, `route.js`, `seen.js`, `data.js`) stays directly in `board/`. One exception: `shared/Skeleton.jsx` and `shared/skeleton.css` draw the Board's loading blocks, but `shared/Frame.jsx` uses them as every page's default.
+3. `main.jsx` imports every sheet, once, in this order: `shared/base`, `shared/frame`, `shared/parts`, `shared/skeleton`, `board/needs/needs`, `board/board`, `board/checks/checks-strip`, `board/agents/agents`, `board/tools/tools`, `board/columns/columns`, `board/done/done`, `shared/story-parts`, `story/story`, `inbox/idea`, `checks/checks`, `board/plan/plan`. No other file imports a sheet. The test holds only: each sheet once, `shared/base`, `frame`, `parts` first, `board/needs/needs` before `shared/story-parts`; so a new section adds one line and edits no test.
 4. No pixel, word, address, hook (`data-*`), class name or control changes.
-5. A section imports from its own folder, a file directly in `board/`, and `shared/`. Four links between sections exist today and stay, listed in the test: `shared/Frame.jsx` → `inbox/Idea.jsx`; `shared/menu.js` → `checks/data.js`; `board/checks/ChecksStrip.jsx` → `checks/data.js`; `story/Story.jsx` → `board/needs/NeedRow.jsx`.
+5. A section imports from its own folder, a file directly in `board/`, and `shared/`. Three files put sections together and may import any: `main.jsx`, `router.jsx`, `board/Board.jsx`. Four links between sections exist today and stay, listed in the test: `shared/Frame.jsx` → `inbox/Idea.jsx`; `shared/menu.js` → `checks/data.js`; `board/checks/ChecksStrip.jsx` → `checks/data.js`; `story/Story.jsx` → `board/needs/NeedRow.jsx`.
 
 ## Compare list
-- Every screen of the table below: today's picture, target the same picture → no difference
+- Every screen of the picture table: target as today → no difference
 
 ## How "no pixel changes" is proven
-| Proof | What must hold | Tried 21-12 in a throwaway copy of this tree |
+| Proof | What must hold | Tried 21-12 in a throwaway copy |
 |---|---|---|
 | `app.js`, before and after | byte for byte equal | equal |
 | `app.css`, before and after | the same rules in any order (built with `--minify false`, sorted) | equal: 678 rules, both files 54,575 bytes |
-| Order of the rules | every pair of rules that changed order, has equal specificity and shares a property is listed; on each pictured page no element matches both | 208 pairs; none found to share an element by reading the names; the page check is open |
+| Order of the rules | no element of any state below matches both rules of a pair that changed order (equal specificity, one shared property) | 208 pairs, none found by reading the names; the check in the page is open |
 | Pictures | `trickster shot --diff <after> <before>` prints "no difference" for each pair | open |
 
-- `app.css` cannot be byte equal: `cards.css` has column headings after Done and `board.css` has shared classes between Needs rules, so gathering a section's rules moves them.
-- Known trap: `.window p` must stay after `.need-in p` (equal specificity, both hit a Needs row inside the story window). It goes to `shared/story-parts.css`, which loads after `needs.css`.
+- The order check is a throwaway script on `scripts/lib/browser.js`'s DevTools connection. In each state it runs `querySelectorAll` for both selectors of every pair, `:hover` and the like taken off, and prints each shared element and each pair it never met. It sees the whole page, Done too. A shared element: that rule moves to a sheet that keeps today's order. A pair never met is judged by hand. The output goes in the PR.
+- Every picture takes `--height 4000`: the page scrolls inside a frame as tall as the window, so the default 1000 cuts Done off. The first Board picture is checked by eye to show Done.
+- Known trap: `.window p` must stay after `.need-in p` (both hit a Needs row inside the story window): it goes to `shared/story-parts.css`.
 - Pictures, 1440 wide, before and after from one throwaway project with sample data, each on its own free port, never the owner's dashboard:
 
 | Page | States |
 |---|---|
-| Board | all strips folded with an open Needs row; loading blocks; lost connection |
+| Board | all strips folded with an open Needs row; loading blocks and lost connection (a throwaway server in front that holds, then drops, `/api/state`) |
 | Plan | open with a track open and All reports; a document window |
 | Checks strip, Agents strip | each open |
 | Search and filter | results open; menu open |
@@ -89,7 +87,7 @@ Leaving and off: none: a move of source files has nothing to turn off
 | Story window | each tab; a waiting answer; a copy block |
 | Checks page | a failed run; the log window |
 
-- First a control pair, two pictures of the "before" build: it must say "no difference". A box that holds only a clock or age word is shot again within the same minute, never waved through.
+- First a control pair, two pictures of the "before" build: "no difference". A clock or age word that differs is shot again within the same minute, never waved through.
 
 ## Parts
 | Part | One concern | Build items |
@@ -98,20 +96,14 @@ Leaving and off: none: a move of source files has nothing to turn off
 | B | The sheets are split per section | 3 |
 | C | Proof and notes | 2 |
 
-One branch, one PR, commits in this order. Build items:
+One branch, one PR, commits in this order:
 - A1 the layout test (first commit, failing). A2 `git mv` of the files in the tree above; only import paths change.
-- B1 `style.css` into `shared/base.css`, `frame.css`, `parts.css`, `skeleton.css`. B2 `board.css` and `cards.css` into the section sheets, shared classes (`.btns`, `.err`, `.cmd`, `.more`, `.when`, `.empty`, `.pill`, the `.chip` extras) into `parts.css`. B3 `.idea-*`, `.head-search`, `.story-copy`, `.window p` to their homes; the one list in `main.jsx`; `npm run build`, both assets committed.
-- C1 the four proofs, results in the PR text, the after pictures on the story. C2 `docs/rules/dashboard-look.md` paths and one line on where a new file goes; `docs/changes/1150-section-folders.md`.
-
-## Product or this repo
-| Change | Which |
-|---|---|
-| `scripts/dashboard/assets/app.css` (rule order), `app.js` (unchanged) | product |
-| `dashboard-src/`, `test/`, `docs/` | this repo only: an install does not copy them |
+- B1 `style.css` into `shared/base.css`, `frame.css`, `parts.css`, `skeleton.css`. B2 `board.css` and `cards.css` into the section sheets, shared classes (`.btns`, `.err`, `.cmd`, `.more`, `.when`, `.empty`, `.pill`, the `.chip` extras, `.sres .n,.hold-list .n`, the `[data-edge]` colours) into `parts.css`. B3 `.idea-*`, `.head-search`, `.story-copy`, `.window p` to their homes; the one list in `main.jsx`; `npm run build`, both assets committed.
+- C1 the four proofs, results in the PR text. C2 `docs/rules/dashboard-look.md` paths and one line on where a new file goes; `docs/changes/1150-section-folders.md`.
 
 ## Reuse
-- `trickster shot` and `shot --diff` (`scripts/lib/browser.js`, `picture-diff.js`); the build test in `test/unit/dashboard-build-rules.test.js`; `sources()` in `test/helpers/new-sources.js` reads sub-folders already.
-- New: one layout test. The rule-order comparison is a throwaway script, not committed.
+- `trickster shot` and `shot --diff` (`scripts/lib/browser.js`, `picture-diff.js`); the build test in `test/unit/dashboard-build-rules.test.js`.
+- New: one layout test. The order check and the holding server are not committed.
 
 ## Touches
 | What | Files |
@@ -119,65 +111,73 @@ One branch, one PR, commits in this order. Build items:
 | Moved | `dashboard-src/board/` files named in the tree, `dashboard-src/board/words.js`, `dashboard-src/board/queue.js`, `dashboard-src/story/Copy.jsx` |
 | Split or removed | `dashboard-src/style.css`, `dashboard-src/board/cards.css` (both gone), `dashboard-src/board/board.css`, `dashboard-src/shared/frame.css`, `dashboard-src/story/story.css` |
 | Import paths or rules added | `dashboard-src/main.jsx`, `dashboard-src/router.jsx`, `dashboard-src/board/Board.jsx`, `dashboard-src/board/data.js`, `dashboard-src/checks/*.jsx`, `dashboard-src/checks/data.js`, `dashboard-src/checks/checks.css`, `dashboard-src/story/*.jsx`, `dashboard-src/shared/story-parts.css` |
-| Built | `scripts/dashboard/assets/app.css`; `scripts/dashboard/assets/app.js` stays byte equal |
+| Built, the only product files | `scripts/dashboard/assets/app.css`; `scripts/dashboard/assets/app.js` stays byte equal |
 | Notes | `docs/rules/dashboard-look.md`, `docs/changes/1150-section-folders.md` (new) |
-| New test | `test/dashboard/section-folders.test.js`: the dashboard lane's `test/dashboard/**` holds it, so `trickster.config.json` is not edited |
-| Old tests that name these paths, unchanged | `test/helpers/new-sources.js`, `test/unit/dashboard-build-rules.test.js`, `test/unit/dashboard-new-rules.test.js`, `test/unit/dashboard-new-board.test.js` (`shared/controls.json`), `test/unit/story-pipeline-rules.test.js` (`shared/pipeline.js`), `test/journeys/new-finish-edges.test.js` (the two asset names) |
+| New test | `test/dashboard/section-folders.test.js` (already in the dashboard lane) |
+| Old tests that name these paths, unchanged | `test/helpers/new-sources.js`, `test/unit/dashboard-build-rules.test.js`, `test/unit/dashboard-new-rules.test.js`, `test/unit/dashboard-new-board.test.js`, `test/unit/story-pipeline-rules.test.js`, `test/journeys/new-finish-edges.test.js`, `test/journeys/board-todo-orderof.test.js` and `test/unit/dashboard-new-look.test.js` (both read rules of the built `app.css`) |
 | Lanes | dashboard, and those the assets select |
 
 In flight:
 
 | PR or story | Shared file | Order |
 |---|---|---|
-| PR 591 (dashboard port, #1065) | none; its `ui.files` keeps `dashboard-src/**` and `scripts/dashboard/assets/**`, so this stays a screen story | 591 first |
-| PR 575 (test move, #1135, draft) | `dashboard-src/board/Board.jsx`, one comment line; it moves tests named above | either; the later one merges main |
+| PR 591 (dashboard port, #1065) | none | 591 first |
+| PR 575 (test move, #1135, draft) | `dashboard-src/board/Board.jsx`, one comment line; it moves tests | either; the later one merges main |
 | Plan panel parts B to D (#1096) | `board/Board.jsx`, `board/data.js`, every Plan file, both assets, `dashboard-look.md` | this first |
 | Board stages (#965), Checks look (#1018), Board strips (#1019), Board top (#1016) | the files of their section | this first |
 
 ## Alternatives and non-goals
-- Not chosen: each section file imports its own sheet. The order of rules would follow the import graph, and a new import could change a colour.
-- Not chosen: byte-equal `app.css` by cutting the sheets only at today's borders. Columns would need two sheets and shared classes would stay in Needs.
-- Not included: CSS modules, a naming scheme, new shared parts, removing unused rules (`.cmd` has no user; it moves as it is and goes on the Dashboard punch list), server files in `scripts/dashboard/`, renaming `Strips.jsx`.
+- Not chosen: each section file imports its own sheet. A new import could then change a colour.
+- Not chosen: byte-equal `app.css`: today's 37 runs of rules need far more sheets.
+- Not included: CSS modules, new shared parts, removing unused rules (`.cmd` moves as it is), server files in `scripts/dashboard/`, renaming `Strips.jsx`.
 
 ## Threat model
-No new input, address, write or right. The built script stays byte equal, so nothing that runs in the page changes.
+None: `app.js` stays byte equal, so nothing that runs in the page changes.
 
 ## Design probe
 Uncovered: a class added to the wrong sheet: a review point, no test → Not included
-General form: a section is a folder with its code, sheet and pure data; pages and Board sections follow the same rule.
-Wins: the Plan panel, Checks and Board stories stop sharing sheets; a section can be redrawn by replacing one folder.
-Cost: one build and about 15 picture pairs; open branches that edit `dashboard-src/` must follow the move once.
-Changeability: a new section is one folder and one line in `main.jsx`; allowed links between sections are one list in the test.
+General form: a page or a Board section is one folder with its code and its sheet.
+Wins: Plan, Checks and Board stories stop sharing sheets.
+Cost: one build, about 15 picture pairs, two throwaway scripts.
+Changeability: a new section is one folder and one line in `main.jsx`.
 
 ## Rollout
-One PR after PR 591 and before any other dashboard build. No config or state format change, no migration. Undo: revert the PR. A branch open across the move merges main; git follows the renamed files, but edits to `style.css`, `board.css` or `cards.css` are placed by hand.
+One PR after PR 591 and before any other dashboard build. The two built files are never merged by hand: merge main, `npm run build`, commit. No migration. Undo: revert the PR. An open branch merges main; its edits to `style.css`, `board.css` or `cards.css` are placed by hand.
 
 ## Contract
-Kept: the two asset names and addresses, `npm run build`, every `data-*` hook, class name and control row. Changed: source paths under `dashboard-src/` only, read by the files in Touches.
+Kept: the two asset names and addresses, `npm run build`, every `data-*` hook, class name and control row. Changed: source paths under `dashboard-src/`.
 
 ## Test plan
 Journey section-folders-layout (test/dashboard/section-folders.test.js), fails today:
   1. each folder of Spec value 1 exists and holds a sheet; no sheet stands directly in `dashboard-src/`
-  2. every sheet is imported once, by `main.jsx`, in the order of Spec value 3
+  2. every sheet is imported once, only by `main.jsx`, with the three order rules of Spec value 3
   3. every import between sections is one of the four links of Spec value 5; a made-up fifth is named
 Journey section-folders-same-build (test/unit/dashboard-build-rules.test.js), exists, passes before and after:
   1. the committed assets equal what the sources build; an install has them without `dashboard-src/`
-  2. by hand, once: `app.js` byte equal, the rules of `app.css` equal when sorted, the pairs that changed order checked in the page
+  2. by hand, once: the first three proofs
 Journey section-folders-same-screens (the dashboard lane and the picture pairs):
   1. the existing Board, Plan, Checks and story window journeys pass unchanged
   2. every pair of the picture table says "no difference"
-Test files: `test/dashboard/section-folders.test.js`, `test/unit/dashboard-build-rules.test.js`
 
 ## Open questions
-1. What does "data apart" cover?
-   - (Recommended) `board/data.js` stays one file beside `Board.jsx`, apart from code and styles: the Board reads most of it, and `app.js` stays byte equal.
-   - Its functions are divided over the `needs`, `columns` and `tools` folders: fuller split, but Done then imports from Columns and `app.js` is no longer byte equal (tried).
-   - Also the server's files in `scripts/dashboard/`: a much larger change that belongs in its own story.
-2. What is the confirmed target of a change that must not be seen?
-   - (Recommended) three pictures of today's screens (Board with the Plan open, story window, Checks), committed as `docs/specs/pictures/dashboard-section-folders-1.png` to `-3.png`; the owner confirms "stays exactly like this". The gate works as it is.
-   - The gate learns a "no visible change" line first: a separate product story that must land before this one.
+Answered 22-12: the target is "exactly as today". Both below are the owner's words in the story, done only in part.
+1. "Data apart": how far?
+   - (Recommended) `board/data.js` stays one file, apart from code and styles: the Board reads most of it and `app.js` stays byte equal, the strongest proof.
+   - Its functions move to the `needs`, `columns` and `tools` folders: `app.js` is no longer byte equal (tried); what two sections use stays in `board/data.js`.
+2. "style.css split per page": it holds no page's own rule but the Board's loading blocks; every other class is drawn by `shared/` code.
+   - (Recommended) split by kind into four `shared/` sheets; each page's own rules are in its own sheet already.
+   - Also move the loading blocks to `board/`: `Board.jsx` must hand them to the frame, a code change, so `app.js` is not byte equal.
 
 ## Critique
+Critic: spec-reviewer 1150-spec-reviewer at 65a94e2, 8 findings
+- 1 taken: the owner's 22-12 answer is the target; the three pictures are still to be taken → Targets.
+- 2 taken: the built files clash in any two builds and are rebuilt, never merged by hand → Goal, Use cases, Rollout.
+- 3 taken: a named order check in the page, over every pair and state → the proof table.
+- 4 taken: `--height 4000`, Done checked by eye, a throwaway server for the loading and lost states → pictures.
+- 5 taken: `.hold-list .n` and `[data-edge]` are used by two sections and go to `parts.css`; the skeleton is a named exception → value 2, B2.
+- 6 taken: the test holds three order rules, not 16 places; the three assembling files are named → values 3 and 5.
+- 7 taken: both points are asked, and the wrong drawback (Done importing from Columns) is gone: `aboutOf` stays in `board/data.js` → Open questions.
+- 8 taken: both tests added as unchanged → Touches.
 
 ## Status
-Drafted 21-12 on main 5c943acd. The move was tried in a throwaway copy, results in the proof table. Not critiqued, no target pictures yet, open questions 1 and 2 unanswered, no tests. Next: the critic, the before pictures, the Q&A.
+Drafted 21-12 on main 5c943acd; the move was tried in a throwaway copy. 22-12: critic's 8 findings taken, target confirmed. Open: the three pictures and their shas, questions 1 and 2, the tests.
