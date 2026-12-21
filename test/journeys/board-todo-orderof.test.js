@@ -105,3 +105,12 @@ test("each To do heading carries its right-hand label as in tracks-open-2b.png: 
   if (groupOf(todo, "other").length) assert.equal(head("other").getAttribute("data-label"), "no track");
   assert.ok(!head("ideas")?.getAttribute("data-label"), "New ideas has no label");
 });
+
+test("the built css draws a To do heading as the target does: uppercase 11px, a line under it, the Next title in the accent, the label in mono and not uppercase", () => {
+  const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "..", "scripts", "dashboard", "assets", "app.css"), "utf8").replace(/\s+/g, "");
+  const rule = (selector) => css.match(new RegExp(`${selector.replace(/[.[\]=:()]/g, "\\$&")}\\{([^}]*)\\}`))?.[1] || "";
+  const head = rule(".gh");
+  for (const part of ["font-size:11px", "text-transform:uppercase", "letter-spacing:.05em", "border-bottom:1pxsolidvar(--line)", "height:24px"]) assert.ok(head.includes(part), `.gh has ${part}`);
+  assert.ok(rule(".gh[data-group=next]").includes("color:var(--accent)"), "the Next heading is in the accent");
+  assert.ok(/text-transform:none/.test(rule(".gh[data-label]:after")), "the label is not uppercase");
+});
