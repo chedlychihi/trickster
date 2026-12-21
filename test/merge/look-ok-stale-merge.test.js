@@ -1,0 +1,53 @@
+// One staleness rule for every way to give the Look OK (#962, docs/specs/look-ok-in-chat.md value 6, Test plan
+// "look-ok-stale-merge"): at merge a look-ok of any kind (typed, dashboard, forced, chat) is stale when it is older than the
+// newest look-asked of the story, or when that ask's head is not the PR head; a standing Look OK and a look-ok made with no
+// ask at all stay valid. Facts are recorded straight into the store, so the rule is tested without the new command or hook.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { lookProject } = require("../helpers/look-ok-chat");
+const { read } = require("../helpers/ship");
+
+const wait = (ms = 15) => { const end = Date.now() + ms; while (Date.now() < end); }; // fact times differ by a tick
+const ask = (p, head = p.head()) => { wait(); p.store.record({ story: "1", kind: "look-asked", by: "claude", data: { pr: 1, shownAt: new Date().toISOString(), pictures: ["after /"], head } }); wait(); };
+const KINDS = {
+  typed: (data) => ({ by: "you", data }),
+  dashboard: (data) => ({ by: "you", data }),
+  forced: (data) => ({ by: "you", via: "forced", data }),
+  chat: (data) => ({ by: "you", via: "chat", data: { at: new Date().toISOString(), pictures: ["after /"], pr: 1, head: data.head, ...data } }),
+};
+const ok = (p, how, data = {}) => { p.store.record({ story: "1", kind: "look-ok", ...KINDS[how]({ pr: 1, head: p.head(), ...data }) }); wait(); };
+const stale = (p) => { const run = p.run("merge", ["1"]); assert.equal(run.status, 1, run.stdout + run.stderr); assert.match(run.stderr, /look is old/i); assert.match(run.stderr, /shown and answered again/i); assert.notEqual(read(p.file)[0].state, "MERGED"); };
+const passes = (p) => { const run = p.run("merge", ["1"]); assert.equal(run.status, 0, run.stdout + run.stderr); assert.equal(read(p.file)[0].state, "MERGED"); };
+
+for (const how of Object.keys(KINDS)) {
+  test(`a ${how} look-ok given after the newest ask passes; one older than a newer ask is stale`, { timeout: 120000 }, (t) => {
+    const fresh = lookProject(t);
+    ask(fresh); ok(fresh, how); passes(fresh);
+    const p = lookProject(t);
+    ask(p); ok(p, how); ask(p); // a re-ask after the answer
+    stale(p);
+    ok(p, how); passes(p); // answered again
+  });
+}
+
+test("a push after the ask makes every look-ok stale, a new ask at the new head makes a new one count", { timeout: 120000 }, (t) => {
+  const p = lookProject(t);
+  ask(p); p.fix();
+  ok(p, "typed", { head: undefined }); // given after the ask, but the ask named the old head
+  stale(p);
+  ask(p); ok(p, "typed"); passes(p);
+});
+
+test("a chat look-ok must carry the head of the ask it answers", { timeout: 120000 }, (t) => {
+  const p = lookProject(t);
+  ask(p); ok(p, "chat", { head: "b".repeat(40) });
+  stale(p);
+});
+
+test("a standing Look OK and a look-ok made with no ask at all stay valid", { timeout: 120000 }, (t) => {
+  const standing = lookProject(t);
+  ok(standing, "typed", { standing: true }); ask(standing, "c".repeat(40)); // older than the ask, and the ask's head is not the PR's
+  passes(standing);
+  const old = lookProject(t);
+  ok(old, "typed"); passes(old);
+});

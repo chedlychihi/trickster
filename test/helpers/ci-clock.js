@@ -1,4 +1,4 @@
-// A fake clock for the GitHub route's wait in a CLI process (test/ci-route-merge.test.js): a 15 s setTimeout fires at
+// A fake clock for the GitHub route's wait in a CLI process (test/merge/ci-route-merge.test.js): a 15 s setTimeout fires at
 // once and moves Date.now 15 s on; `p.waits()` counts them; a wait that never ends exits 97.
 const fs = require("node:fs");
 const path = require("node:path");

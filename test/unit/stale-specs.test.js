@@ -1,6 +1,6 @@
 // Stale specs (docs/specs/stale-specs.md, story #894): the journey stale-warn (value 7), the rules of value 2 (what counts as a
 // change in the area) and the texts around (value 5's sentence in #857's spec, the rule and plan texts). The rules run through
-// the story CLI in a temp project. The journeys: test/journeys/stale-specs.test.js.
+// the story CLI in a temp project. The journeys: test/story/stale-specs.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

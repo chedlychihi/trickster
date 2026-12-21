@@ -3,7 +3,7 @@
 // THE LAYOUT the builder follows: sources in dashboard-src/ (shared/ for what pages share); the table of controls is
 // dashboard-src/shared/controls.json: [{ id, label, method, address, key }], address as in the table of addresses (routes.js), key true when
 // that address needs the key; the page draws a control as <* data-control="<id>">; a control that needs the key is `disabled` without it
-// and has a [data-why] line that says why (the page's journeys: test/journeys/new-base.test.js, and each part's own).
+// and has a [data-why] line that says why (the page's journeys: test/dashboard/new-base.test.js, and each part's own).
 // Not here: the built file with a swallowed error against the code audit, which is the test of #948; contrast and motion are in dashboard-new-look.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,4 +1,4 @@
-// Shared by test/journeys/guardrails-rounds.test.js and guardrails-answers.test.js (#84 Part 0, docs/specs/orchestrator-
+// Shared by test/story/guardrails-rounds.test.js and guardrails-answers.test.js (#84 Part 0, docs/specs/orchestrator-
 // guardrails-parts.md): story #1 on branch feature/x (test/helpers/review-hook.js `approving`), reviewers reporting
 // through the real agents-status hook, rounds of CHANGES on distinct heads, and the round-cap question's reads.
 // Choices of these tests (not fixed by the spec): the findings of a report are its `<file>:<line> <problem>` lines (a

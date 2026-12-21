@@ -1,6 +1,6 @@
 // #339 (docs/specs/short-messages.md, Spec value 6 and Test plan "Rules"): work.profiles.<name>.messageLines is 6 in every
 // profile, 0 to 30 (0 turns the limit and the reminder off), read from the profile in force and changed per clone; a config
-// without it gets the 6; the doctor prints it. Modelled on test/journeys/ux-round-knob.test.js.
+// without it gets the 6; the doctor prints it. Modelled on test/story/ux-round-knob.test.js.
 // Choices (the spec leaves them open): a refusal names the knob's key path; the doctor's line holds the word messageLines
 // and the number (the spec names no format); the config is checked as a whole (`validateConfig`).
 const test = require("node:test");

@@ -1,5 +1,5 @@
 // #739 (docs/specs/merge-wait.md): `merge <pr>` waits for pending required checks on the fallback route too, and
-// `--no-wait` stops at once. The normal route already waits (test/ci-route-merge.test.js). Fake gh, wait clock faked.
+// `--no-wait` stops at once. The normal route already waits (test/merge/ci-route-merge.test.js). Fake gh, wait clock faked.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

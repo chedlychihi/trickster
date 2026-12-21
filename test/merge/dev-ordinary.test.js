@@ -1,7 +1,7 @@
 // #764: channel "dev" means "this project takes dev versions of trickster", never "this project releases". The release
 // step (Version commit, tag, dev pin update) runs only for a project that already publishes dev versions: its base has
 // .claude-plugin/plugin.json and origin has a v<x.y.z>-dev.<N> tag. Every other project merges as a release one does.
-// The publishing side: test/setup-install-part3.test.js and the dev trains. `ship` never calls the step.
+// The publishing side: test/ship/setup-install-part3.test.js and the dev trains. `ship` never calls the step.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { train, say } = require("../helpers/merge-train");

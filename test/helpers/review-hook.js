@@ -1,6 +1,6 @@
 // Reviewers through the agents-status hook as Claude Code runs it (cwd and CLAUDE_PROJECT_DIR the main checkout): a
 // start on a job card, then a stop whose report ends in a verdict line (#884: that line is run as `trickster verdict` first, see `viaCommand`); the auto-ship fixture (#228, moved here from
-// test/ship-gates.test.js) and the risky route's card (#392, docs/specs/risky-approval.md).
+// test/ship/ship-gates.test.js) and the risky route's card (#392, docs/specs/risky-approval.md).
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");

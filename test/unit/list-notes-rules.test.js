@@ -1,7 +1,7 @@
 // The rules of the punch lists, part 2 of the triage pass (docs/specs/triage-pass.md values 9 to 11, story #917): what makes a
 // story a punch list (one place, read by `story show`, the pile and the packs alike), and text with markup printed as text.
-// The grouping limits and the order are in test/journeys/list-notes-batch.test.js and list-notes.test.js (through the commands).
-// Interface assumed: see the header of test/journeys/list-notes.test.js and list-notes-batch.test.js.
+// The grouping limits and the order are in test/story/list-notes-batch.test.js and list-notes.test.js (through the commands).
+// Interface assumed: see the header of test/story/list-notes.test.js and list-notes-batch.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { fresh, note, punch, notesProject, group, listed } = require("../helpers/list-notes");

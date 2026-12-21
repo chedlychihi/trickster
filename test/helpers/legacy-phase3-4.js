@@ -1,4 +1,4 @@
-// Existing regression cases, loaded by test/phase3-stories.test.js.
+// Existing regression cases, loaded by test/story/phase3-stories.test.js.
 const { test, assert, fs, path, spawn, spawnSync, ROOT, project, lib, CLI, story, NOW, at, listOf, byId, ok, DAY, FAKE_GH, fakeGh, mergedPr, backlogPrs, ghCalls, watcherPrs } = require("./legacy-phase3-shared");
 
 test("watcher backlog: a capped walk resumes older pages next tick and does not skip new arrivals", (t) => {

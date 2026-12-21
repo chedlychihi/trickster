@@ -1,5 +1,5 @@
 // Helpers of the agents band tests (#937, docs/specs/agents-band.md): loads the band's plain .mjs files, builds recorded
-// agent entries, and reads the drawings the way the contract in test/journeys/agents-band.test.js fixes them.
+// agent entries, and reads the drawings the way the contract in test/unit/agents-band.test.js fixes them.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");

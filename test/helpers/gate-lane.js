@@ -3,7 +3,7 @@
 // <git common dir>/lane-runs.log (the folder a worktree of the project shares with its main checkout, so a test reads
 // what ran, where, and what the lane could see, `seen`: the files under <dir>), and fails when a file under <dir> holds the word BROKEN.
 // A file `lock-ref` in the folder it runs in makes it lock the private merge refs, so their removal fails; `hold` and
-// `move-head` (below) keep a merge train running or push a PR's branch while it is gated (test/journeys/merge-train.test.js).
+// `move-head` (below) keep a merge train running or push a PR's branch while it is gated (test/merge/merge-train-journey.test.js).
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");

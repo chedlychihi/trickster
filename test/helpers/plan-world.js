@@ -1,4 +1,4 @@
-// The plan-features world (test/journeys/plan-features.test.js): a story project with features, parts and a loose story, and readers of the shown plan.
+// The plan-features world (test/story/plan-features.test.js): a story project with features, parts and a loose story, and readers of the shown plan.
 const assert = require("node:assert/strict");
 const { intake } = require("./retro-intake");
 const { openStore } = require("../../scripts/story/store");

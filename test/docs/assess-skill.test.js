@@ -1,5 +1,5 @@
 // Skill `assess` (docs/specs/assess.md, #820): text tests. Length, "Use when" and project-neutral words are checked for
-// every core file by test/phase4b-docs.test.js, which lists this skill.
+// every core file by test/docs/phase4b-docs.test.js, which lists this skill.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

@@ -121,7 +121,7 @@ function laneLock(home, main) {
   fs.writeFileSync(file, JSON.stringify({ pid: process.pid, worktree: real, startedAt: new Date().toISOString() }));
 }
 
-// #733/#720: the dev merge fixture of test/dev-pin-merge.test.js, shared with test/dev-pin-rewrite.test.js
+// #733/#720: the dev merge fixture of test/merge/dev-pin-merge.test.js, shared with test/install/dev-pin-rewrite.test.js
 const VERSION = "0.1.3-dev.1"; // the tag the merge makes (the fixture's base is on 0.1.2)
 const BEFORE = "0.1.2";
 // what prepareSettings writes on the dev channel (the branch main, #846), committed: an update that ends with it leaves no change

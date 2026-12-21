@@ -1,6 +1,6 @@
 // #872: two lows of the security review of #846. `update --rollback` refuses a state.dir outside the main checkout;
 // `update --from-chat` verifies the plugin cache copy against the tag before it runs it. (The merge note for a changed
-// pin, minVersion or channel: test/required-ci-run-merge.test.js.)
+// pin, minVersion or channel: test/merge/required-ci-run-merge.test.js.)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

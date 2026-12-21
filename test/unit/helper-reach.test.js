@@ -120,8 +120,8 @@ test("makePlan with reach plans the lanes reach names; a reason keeps every lane
 
 test("the six test files with computed requires have literal ones now", () => {
   const { scan } = require("../../scripts/lanes/import-map");
-  for (const file of ["test/fixture-budget.test.js", "test/journeys/state.test.js", "test/one-away-mode.test.js",
-    "test/review-round-1.test.js", "test/unit/check-github.test.js", "test/helpers/affected.js"]) {
+  for (const file of ["test/unit/fixture-budget.test.js", "test/lib/state.test.js", "test/lib/one-away-mode.test.js",
+    "test/story/review-round-1.test.js", "test/unit/check-github.test.js", "test/helpers/affected.js"]) {
     assert.equal(scan(fs.readFileSync(path.join(ROOT, file), "utf8")).opaque, false, `${file} still has a computed require`);
   }
 });
@@ -141,5 +141,5 @@ test("the workflow-gaps lane reaches fake-cpu.js because workflow-gaps.test.js n
   const config = JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8"));
   const cpu = reaching()(ROOT, allLanes(config))("test/helpers/fake-cpu.js");
   assert.ok(cpu.lanes.includes("workflow-gaps"), JSON.stringify(cpu));
-  assert.match(fs.readFileSync(path.join(ROOT, "test/journeys/workflow-gaps.test.js"), "utf8"), /"fake-cpu\.js"/);
+  assert.match(fs.readFileSync(path.join(ROOT, "test/workflow-gaps/workflow-gaps.test.js"), "utf8"), /"fake-cpu\.js"/);
 });

@@ -8,7 +8,7 @@ const { parallel, put } = require("./parallel-builds");
 const { gitIn } = require("./project");
 const { NAMES } = require("./ci-clock");
 
-const SOURCES = { docs: "test/phase4b-docs.test.js", lane: "test/lane-guard.test.js", budget: "test/fixture-budget.test.js", refusal: "test/unit/hook-refusal-texts.test.js" };
+const SOURCES = { docs: "test/docs/phase4b-docs.test.js", lane: "test/unit/lane-guard.test.js", budget: "test/unit/fixture-budget.test.js", refusal: "test/unit/hook-refusal-texts.test.js" };
 const ARGS = ["--no-post", "--story", "1"];
 
 const stub = (name) => `const fs = require("node:fs"), path = require("node:path");

@@ -1,6 +1,6 @@
 // The triage pass's rules, part 1 (docs/specs/triage-pass.md values 3-6, 12, 14; story #713; Test plan "Rules" and journey
 // triage-off). Read through the commands on a fixture list: what is untreated and due, the 150 line cut and its count, the
-// order of the 20, text as text, the knob. The proofs: test/story/triage-proofs.test.js. The flows: test/journeys/triage-pass.test.js.
+// order of the 20, text as text, the knob. The proofs: test/story/triage-proofs.test.js. The flows: test/story/triage-pass.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { pile, track, fresh, due, open, main, ids, ago } = require("../helpers/triage-pass");

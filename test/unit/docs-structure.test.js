@@ -1,5 +1,5 @@
 // #906 part 1 (docs/specs/docs-structure.md, Spec values 1, 2, 6 and 10; Test plan: journey docs-fold-off and the Covers rules).
-// The interface these tests fix is written at the top of test/journeys/docs-structure.test.js (pages.js readPage, pagesOf, coveringPages;
+// The interface these tests fix is written at the top of test/docs/docs-structure.test.js (pages.js readPage, pagesOf, coveringPages;
 // fold.js foldList). Choices of this file (the spec leaves them open):
 //   foldList's `mode` is the knob `work.profiles.<default>.docs.fold` (on | ask | off), read from trickster.config.json of the root;
 //   `off`: mode "off", fold, kept, changed all empty, proposal null, nothing else read;

@@ -1,4 +1,4 @@
-// Fixture for test/replay-red-lane.test.js (docs/specs/replay-red-lane.md): a project whose base (main) holds the lane's
+// Fixture for test/unit/replay-red-lane.test.js (docs/specs/replay-red-lane.md): a project whose base (main) holds the lane's
 // test files, then a feature branch from that base. Every test file appends "<name> <cwd>" to cwds.log (an absolute path
 // in the project folder), so a test sees which folder each file ran in. T/a.test.js fails on the base (CRASHES_ON_BASE: it
 // kills its runner there).

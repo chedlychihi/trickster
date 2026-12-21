@@ -1,4 +1,4 @@
-// Shared by test/journeys/agent-pulse.test.js (#983, docs/specs/agent-pulse.md): a story project whose agents are fed the
+// Shared by test/story/agent-pulse.test.js (#983, docs/specs/agent-pulse.md): a story project whose agents are fed the
 // hook inputs Claude Code gives, and the `trickster agents` verb run from its worktree. The git fixture is built once per
 // file (projectTemplate, through `template`). Times are minutes before now: a hook run with TRICKSTER_HOOK_NOW set `min`
 // minutes back, so the verb (real clock) sees an action that old; no test waits for time to pass.
