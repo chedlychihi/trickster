@@ -36,7 +36,7 @@ test("a source test the branch deleted is red naming the file to restore, not no
   gitIn(p.wt, "commit", "-qm", "delete the lane guard");
   const run = p.check(["--mechanical"]);
   assert.equal(run.status, 1, run.out);
-  assert.match(run.out, /test\/lane-guard\.test\.js[^]*(deleted|removed)[^]*fix: [^\n]*restore/i);
+  assert.match(run.out, /test\/unit\/lane-guard\.test\.js[^]*(deleted|removed)[^]*fix: [^\n]*restore/i);
   assert.doesNotMatch(run.out, /lane: not applicable/i);
 });
 
@@ -47,5 +47,5 @@ test("a source function that never returns is a red naming the timeout and the f
   p.commit("skills/a/SKILL.md", "Run `trickster check`.\n");
   const run = p.check(["--mechanical"]);
   assert.equal(run.status, 1, run.out);
-  assert.match(run.out, /timed out[^]*test\/phase4b-docs\.test\.js|test\/phase4b-docs\.test\.js[^]*timed out/i);
+  assert.match(run.out, /timed out[^]*test\/docs\/phase4b-docs\.test\.js|test\/docs\/phase4b-docs\.test\.js[^]*timed out/i);
 });

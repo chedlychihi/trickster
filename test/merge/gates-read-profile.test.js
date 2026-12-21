@@ -158,7 +158,7 @@ test("an unread diff is strict, forced, 'diff not read', refused without the sec
 
 test("the diff read gives the head fetch, a network call, 60 seconds and each local git call 5 seconds", { timeout: 60000 }, (t) => {
   const calls = [], head = "a".repeat(40);
-  const files = ["../scripts/ship/context", "../scripts/ship/ci-merge"].map((one) => require.resolve(one));
+  const files = ["../../scripts/ship/context", "../../scripts/ship/ci-merge"].map((one) => require.resolve(one));
   const drop = () => { for (const file of files) delete require.cache[file]; };
   t.mock.method(require("node:child_process"), "execFileSync", (command, args, options) => {
     calls.push([args[0], options.timeout]);
