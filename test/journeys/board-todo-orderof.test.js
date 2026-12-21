@@ -106,7 +106,7 @@ test("each To do heading carries its right-hand label as in tracks-open-2b.png: 
   assert.ok(!head("ideas")?.getAttribute("data-label"), "New ideas has no label");
 });
 
-test("the built css draws a To do heading as tracks-open-2b does: 11px uppercase, full-width line, 6px top, title in the text colour, Next sticky in the accent, label mono and not uppercase", () => {
+test("the built css draws a To do heading as tracks-open-2b does: 11px uppercase, full-width line, 6px top, title in the text colour, Next sticky in the accent, label mono and not uppercase", { timeout: 5000 }, () => { // one file read, measured under 5 ms
   const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "..", "scripts", "dashboard", "assets", "app.css"), "utf8").replace(/\s+/g, "");
   const rule = (selector) => css.match(new RegExp(`${selector.replace(/[.[\]=:()]/g, "\\$&")}\\{([^}]*)\\}`))?.[1] || "";
   const head = rule(".gh");
