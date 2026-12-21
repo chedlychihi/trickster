@@ -35,10 +35,7 @@ Not included: runner and worker both dead (no watcher process), and on Windows a
 
 | Part | One concern | Build items |
 |---|---|---|
-| A | Shared tree-kill: `killTree(pid)` (new signature; the old one closes over the module-level `child`), `treeGone(pids)` (returns the survivors, writes nothing), `WAIT_MS`, and the `TRICKSTER_TREE_KILL` fake loading move out of worker.js (new `scripts/lanes/tree-kill.js`) | 1 |
-| B | The worker sends `{lanePid, start}` once, and its `treeGone` caller writes its own stderr line; the `shortcut:` comment goes (`scripts/lanes/worker.js`) | 1 |
-| C | Record the lane pid and its start; at a result-less close, reap (new `scripts/lanes/lane-reap.js`, `scripts/lanes/runner.js`) | 1 |
-| D | Test, Known gaps line, changes note (`test/unit/lane-worker-reaper.test.js`, `docs/specs/trickster.md`, `docs/changes/`) | 1 |
+| A | A runner-side kill of a hard-killed lane worker's processes, built as one part (the one-part rule for a sub-story; owner 21-12). Build items: (1) shared tree-kill: `killTree(pid)` (new signature; the old one closes over the module-level `child`), `treeGone(pids)` (returns the survivors, writes nothing), `WAIT_MS`, and the `TRICKSTER_TREE_KILL` fake loading move out of worker.js (new `scripts/lanes/tree-kill.js`); (2) the worker sends `{lanePid, start}` once, and its `treeGone` caller writes its own stderr line, the `shortcut:` comment goes (`scripts/lanes/worker.js`); (3) record the lane pid and its start, at a result-less close reap (new `scripts/lanes/lane-reap.js`, `scripts/lanes/runner.js`); (4) test, Known gaps line, changes note (`test/unit/lane-worker-reaper.test.js`, `docs/specs/trickster.md`, `docs/changes/`) | 4 |
 
 ## Use cases
 
@@ -240,5 +237,5 @@ Owner answers 21-12 (recommended taken):
 
 ## Status
 
-Revised 21-12 after the critic (8 findings, all taken) and the second critic (8 findings, all taken; owner chose the POSIX group kill). Build items: 4 (tree-kill.js split, lane-reap.js with runner wiring, worker.js
+Revised 21-12 after the critic (8 findings, all taken) and the second critic (8 findings, all taken; owner chose the POSIX group kill). One part (A), build items: 4 (tree-kill.js split, lane-reap.js with runner wiring, worker.js
 send, test and changes note). Not verified here: the Windows `taskkill` path of test 1 and the PowerShell start time cost.
