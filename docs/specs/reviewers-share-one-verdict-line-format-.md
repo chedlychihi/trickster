@@ -56,7 +56,7 @@ Leaving and off:
 
 Product: `rules/agent-reports.md` (A, B, C); `scripts/lib/agent-runs.js` (`OUTCOMES`: add `PARTIAL`, `NEEDS_CONTEXT`, `GREEN`, `RED`); `scripts/story/log-types.js` (`VERDICTS`, `REPORT`: add `PARTIAL`, `NEEDS_CONTEXT`; A); `scripts/dashboard/story-data.js` (`outcome()` per value 1; A); `agents/card-reviewer.md`, `agents/security-reviewer.md` (B, C); `agents/qa-runner.md`, `builder.md`, `test-writer.md` (A words, C); `agents/ci-fixer.md`, `docs-checker`, `module-reviewer`, `pr-shipper`, `researcher`, `retro`, `screens-checker`, `spec-reviewer`, `tracker`, `ux-reviewer`, `prompt-reader` (C); `skills/codex/SKILL.md` (C: add a cap line).
 This repo only: `docs/rules/team-playbook.md` ("Agents and cost"), `docs/changes/830-agent-report-grammar.md`, tests.
-Not touched: `scripts/story/verdict.js`, `scripts/hooks/agent-gates.js`, `scripts/story/fact-lines.js`, `scripts/hooks/built-gate.js` (`saysDone` is `DONE` only, already false for the new words), `scripts/dashboard/assets/app.js` (generated from `dashboard-src/`; it renders the `changes`/`blocked`/`done` strings that exist; no rebuild, no screen change; `scripts/dashboard/**` is `ui.files`, but with no screen change no owner-confirmed `Targets:` is needed). `scripts/hooks/fact-refusals.js` keeps its own "last 8 lines" (unrelated to the cap).
+Not touched: `scripts/story/verdict.js`, `scripts/hooks/agent-gates.js`, `scripts/story/fact-lines.js`, `scripts/hooks/built-gate.js` (`saysDone` is `DONE` only, already false for the new words), the built page files (they draw the `changes`/`blocked`/`done` strings that exist: no rebuild, no screen change). `scripts/hooks/fact-refusals.js` keeps its own "last 8 lines" (unrelated to the cap).
 
 ## Alternatives and non-goals
 
