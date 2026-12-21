@@ -133,14 +133,14 @@ Rewritten: `night-run-rules.test.js`, `journeys/night-run.test.js`. Edited: `att
 3. "until morning" without a clock time: night run until `modes.morning` (08:00)? Recommended: yes, no new key.
 
 ## Critique
-Critic: spec-reviewer 21-12, 7 findings on the first draft (rule text only)
-- 1 taken: the phrase still started Away: the design now deletes that path (R1-R3).
-- 2 taken: Touches names `night-run-rules.test.js`, `journeys/night-run.test.js`, `night.js`, the `modes.md` lines, `batch.md`, the `looser` text, `README.md` and the four specs.
-- 3 taken: lines re-pinned by quoting phrases.
-- 4 taken: tests labelled red or guard; `attended-away-rules.test.js:212-228` is one combined test to edit.
-- 5 taken: the new test is `night-stays-normal`, not confusable with `night-run-rules`.
-- 6 taken: parts are one unit in one PR.
-- 7 taken: the "clone's work profile wins" test.
+Critic: spec-reviewer 21-12 at 3efa8a26, 7 findings
+- Finding 1: Taken: the phrase still started Away; the design now deletes that path (R1-R3).
+- Finding 2: Taken: Touches names `night-run-rules.test.js`, `journeys/night-run.test.js`, `night.js`, the `modes.md` lines, `batch.md`, the `looser` text, `README.md` and the four specs.
+- Finding 3: Taken: lines re-pinned by quoting phrases.
+- Finding 4: Taken: tests labelled red or guard; `attended-away-rules.test.js:212-228` is one combined test to edit.
+- Finding 5: Taken: the new test is `night-stays-normal`, not confusable with `night-run-rules`.
+- Finding 6: Taken: the parts are one unit in one PR.
+- Finding 7: Taken: the test that the clone's work profile wins.
 
 ## Status
 Drafted 21-12, redesigned after the owner's "simplify the design" and the critic's 7 findings. Open owner questions: 3, each with a recommended answer. Not agreed; no tests yet.
