@@ -1,7 +1,7 @@
 <!-- template: spec v4 -->
 # Fix spec: a hard-killed lane worker leaves no lane processes behind (story #340)
 
-Use case: a lane worker is killed hard (task manager, `taskkill /F`, `SIGKILL`, out-of-memory) while its lane runs; the lane's tree lives on, holds files and ports, and the next `setAside` fails with EPERM. This spec OWNS #340 (`docs/specs/test-layout-move.md` part D points here). Checked against `origin/main` aae817d8.
+Use case: a lane worker is killed hard (task manager, `taskkill /F`, `SIGKILL`, out-of-memory) while its lane runs; the lane's tree lives on, holds files and ports, and the next `setAside` fails with EPERM. This spec OWNS #340 (`docs/specs/test-layout-move.md` names it as not a part, built once here). Checked against `origin/main` aae817d8.
 Not included: runner and worker both dead; on Windows a lane whose shell is gone (Known gaps; POSIX fixes it, owner 21-12).
 
 ## Root cause
@@ -111,7 +111,7 @@ Leaving and off: none.
 | `scripts/lanes/lane-reap.js` (new) | record pid and start; the reap at close |
 | `scripts/lanes/runner.js` | handles `lanePid` before the result branch; `close` awaits the reap |
 | `test/unit/lane-worker-reaper.test.js` (new) | selected by the `unit` lane; config untouched |
-| `docs/specs/test-layout-move.md` | part D becomes a pointer |
+| `docs/specs/test-layout-move.md` | names #340 as not a part, built here |
 | `docs/specs/trickster.md` | ADD a Known gaps section (three gaps) |
 | `docs/changes/340-worker-reaper.md` (new) | changes note |
 
