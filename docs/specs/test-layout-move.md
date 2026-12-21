@@ -149,6 +149,15 @@ New tests are written first in each part's branch as the `Tests first: ...` comm
 - 10 taken, with a correction: Touches drop `.trickster-baselines` (no test path), `CLAUDE.md` and the playbook (none either), and the 2 dead story entries go. The tracked-text pass is 185 files, not about 40 (180 in `scripts/`, 3 in `hooks/`, 1 in `dashboard-src/`, the config), counted by tokens naming an existing moving test.
 - 11 taken: Rollout has push once, approvals first, the freeze window with PR 566, cold time stated unmeasured, part B as one Codex job with a dry run, and the config-PR gate (local gate on falls back; owner's is off, so Ubuntu CI alone).
 
+## Decisions
+
+Owner Q&A 21-12:
+
+- Freeze: PRs that add or change a test wait during the move (from the script's run to the merge), then rebase onto it.
+- The move itself (part B) is one Codex job; its dry-run print is reviewed first, before any `git mv`.
+- Lane keys: the owner approves the new `testGlob` per lane (`approve lanes`) BEFORE the first push; the PR is pushed once.
+- `test/hooks/` (2 tests) moves into `test/unit/`.
+
 ## Status
 
 Draft 21-12, revised after the critic (round 2, 21-12). Open questions answered (owner 21-12, recommended taken): parts A-C one move PR; test/hooks goes to the unit lane; #869 is a note only, never red; #709 left out for its own spec. #340 is not part of this spec: it builds once, under docs/specs/worker-reaper.md (revised 21-12 as a runner-side kill). Build items: 8 (A 2, B 1, C 2, D 2, E 1). Board facts read at origin/main aae817d8. The move (parts A-C) is specified in the three tests-in-lane-folders*.md files and not built.
