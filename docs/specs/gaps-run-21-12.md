@@ -7,9 +7,9 @@ Targets: none (no screen change).
 
 Not included: a new story for any gap met during the build (a note on the gaps story instead), the resume registry of #1156, the other callers of `callerAgent`, any config key change.
 
-One story, one branch, one PR (#1164): the parts are steps, one tests-first commit first, one card review and one security review (Parts A and C touch hooks and a merge gate: risky route).
+One story, one branch, one PR (#1164): the parts are steps, one tests-first commit first, one card review and one security review (Parts A and C touch hooks and a merge gate: risky route). Owner 21-12: one PR, no split, although the size line (10 items, over 8) suggests one.
 
-Stories folded in (the run's one gaps story, no new stories): #1146 and #1168 (Part A), #1145 and #1156 (Part B), #1142 (Part C), #1143 and #1144 (Part D).
+Stories folded in (the run's one gaps story, no new stories): #1146 and #1168 (Part A), #1145 and #1156 (Part B), #1142 (Part C), #1143 and #1144 (Part D), and the related-story finder (Part E, owner 21-12 Q&A).
 
 ## Root cause
 | Part | Cause (read in the code 21-12) | Where |
@@ -30,15 +30,18 @@ Stories folded in (the run's one gaps story, no new stories): #1146 and #1168 (P
 - A story agreed on `docs/specs-21-12` has its builder start → Spec value 7
 - `spec-ready --agreed` on a punch list that a spec names → Spec value 9
 - `ship` of a punch list's branch → Spec value 10
+- A main story is drafted or changed and other open stories touch the same files, words or track → Spec value 11
+- An unattended run meets the same related stories → Spec value 12
 - A fourth gap shows up during the build → Not included
 
 ## User journeys
 First and daily:
-- 1. a reviewer runs, 2. the main conversation runs `lanes --unapproved` and `story batch order` → done, not refused. → test: gaps-run-21-12
-- 1. a resumed reviewer's story has a merged pr fact, 2. it reports at its branch head → recorded. → test: gaps-run-21-12
-- 1. a gate PR, 2. clean merge of main, 3. `merge` → approvals carry. → test: gaps-run-21-12
-- 1. a docs-branch story, 2. its builder starts → own branch. → test: gaps-run-21-12
-- 1. a spec names a punch list, 2. `spec-ready --agreed`, 3. `ship` → found, linked. → test: gaps-run-21-12
+- 1. a reviewer runs, 2. main runs `lanes --unapproved` → done. → test: gaps-run-21-12
+- 1. a merged pr fact, 2. a resumed reviewer reports → recorded. → test: gaps-run-21-12
+- 1. a gate PR, 2. clean merge, 3. `merge` → carried. → test: gaps-run-21-12
+- 1. a docs-branch story, 2. builder starts → own branch. → test: gaps-run-21-12
+- 1. a punch list spec, 2. `spec-ready`, 3. `ship` → linked. → test: gaps-run-21-12
+- 1. a main's spec draft, 2. `spec-ready` → one related table. → test: gaps-run-21-12
 Failure and recovery:
 - an agent's `lanes --unapproved` or `story batch add` is refused as before, also when a main line of the same verb is in the window. → test: gaps-run-21-12
 - a verdict whose brief lacks the card line is refused and the refusal names `Job card on story #N, branch B`. → test: gaps-run-21-12
@@ -47,6 +50,7 @@ Failure and recovery:
 Another person or machine:
 - two callers, an agent and the main conversation, run the same verb in the same second: the agent is refused, the main conversation is also refused (nothing tells the lines apart; it retries). → test: gaps-run-21-12
 - a story of another clone is not linked by a spec heading. → test: gaps-run-21-12
+- an unattended run applies duplicates only and leaves the rest in the report. → test: gaps-run-21-12
 Leaving and off:
 - `approvalCarry` off: no carry, no new line. A story whose spec heading names two stories: not linked. → test: gaps-run-21-12
 
@@ -55,12 +59,15 @@ Leaving and off:
 2. Verbs logged and matched: `lanes --unapproved` and the plan verbs `story batch set|add|remove|order|done|clear`. When the call's own line is not found, a logged main-conversation line of the same verb counts as the caller only if no agent line of that verb is in the 30 s window; any agent line of that verb still refuses (fail closed). The window stays 30 s.
 3. `lateAt` skips a pr fact whose PR has a later `merged` or `closed` fact, and a pr fact whose `data.branch` differs from the brief branch of the agent; it takes the newest remaining one, else none (the verdict is judged at the local head of its brief branch).
 4. The refusal without a branch names the form: `the branch of its brief does not resolve: start the brief with "Job card on story #<id>, branch <branch>" (trickster story card brief <id> prints it)`, with the story id of the agent's entry when it has one; with a branch that is not a local branch it says `branch <b> is not a local branch here`.
-5. A PR whose paths include a file `riskyHit` flags keeps its approvals over a chain that holds only clean merges of main and version commits, when every PR path has the same mode and blob at the approved head and at the new head (the merge delta touches none of the PR's own files) and the approval gate's own files (`scripts/ship/approval-carry.js`, `scripts/ship/merge-gate.js`, `scripts/story/route.js`) have equal hashes at both heads. The carry line names the merged-in files: up to 5, then `+n more`.
-6. Anything else keeps today's refusal: a PR edit after the approval (also a subject-preserving one) on a gate-editing PR, a hand-resolved merge, a changed PR path, a rebase, a carry past 32 commits, an unreadable git fact. CI at the new head stays required; it is never carried.
-7. A story whose `link.branch` is not named by its own pattern (`<prefix>/<ref>-...`), has no `link.pr` and no `tests-written` or `built` fact on that branch is on a shared branch. `card brief` opens its own branch `branchName(story)` cut from origin/<base> with the story's spec files copied from the shared branch as the branch's first commit (`Spec: <title> (<ref>)`), and prints that branch in the brief.
+5. A PR whose paths include a file `riskyHit` flags keeps its approvals (owner 21-12: only over pure clean merges of main and version commits, no subject-preserving edit) over a chain that holds only clean merges of main and version commits, when every PR path has the same mode and blob at the approved head and at the new head (the merge delta touches none of the PR's own files) and the approval gate's own files (`scripts/ship/approval-carry.js`, `scripts/ship/merge-gate.js`, `scripts/story/route.js`) have equal hashes at both heads. The carry line names the merged-in files: up to 5, then `+n more`.
+6. Anything else keeps today's refusal: a PR edit after the approval (also a subject-preserving one) on a gate-editing PR, a hand-resolved merge, a changed PR path, a rebase, a carry past 32 commits, an unreadable git fact. CI at the new head stays required; it is never carried (owner 21-12). When an agent and the main conversation run the same verb in the same second, both are refused and the main conversation retries (owner 21-12).
+7. A story whose `link.branch` is not named by its own pattern (`<prefix>/<ref>-...`), has no `link.pr` and no `tests-written` or `built` fact on that branch is on a shared branch. `card brief` opens its own branch `branchName(story)` cut from origin/<base> (owner 21-12) with the story's spec files copied from the shared branch as the branch's first commit (`Spec: <title> (<ref>)`), and prints that branch in the brief.
 8. `story set --branch` is accepted for a story on a shared branch (no `--force`, a log note records the old branch); any other story keeps `one story, one branch`.
 9. `findSpecs` and `spec-ready` read a punch list's specs by heading id (`specSources(..., { punch: true })`); the planner, plan and next-list reads keep `isOpen` (a punch list stays in no plan).
-10. `ship` with no story from the link, the PR number, the branch name or the title ref takes the story named by the heading of the spec files the branch adds, when exactly one story is named; a punch list counts. It records the `pr` and `shipped` facts as any ship does.
+10. `ship` with no story from the link, the PR number, the branch name or the title ref takes the story named by the heading of the spec files the branch adds, when exactly one story is named; a punch list counts. It records the `pr` and `shipped` facts as any ship does; none when the heading names two (owner 21-12).
+11. Related stories (Part E): `story spec-ready <id>` and `story set <id>` on a main story run one script, no agent. It finds open stories related to the main by `planner.clashesOf` over `specSources` (a shared `## Touches` file), the same words in title or Why (the word reader of `learn-apply.js`, 3 or more shared words), or the same track. It prints ONE table in the spec Q&A round: `| story | why related (shared file / same words / same track) | proposed action (resolve duplicate / take in as part / leave) |`, at most 5 rows, strongest first (shared file, then words, then track). The orchestrator decides each action; the owner answers in that round.
+12. An unattended run (`--unapproved`-free: `--unattended`) applies `resolve duplicate` only; `take in as part` and `leave` go in the return report. A taken story joins the Parts table as a part row and counts toward the build items; a resolved duplicate is closed through the existing `story` close path with a note naming the main.
+13. Owner 21-12: one PR, no split. With 10 build items `story spec-ready` prints `suggest: split into part PRs (10 build items, over 8)`; the answer is no split. 10 is not over the cap of 10, so no refusal.
 
 ## Parts
 | Part | One concern | Build items |
@@ -69,11 +76,12 @@ Leaving and off:
 | B | Part B: a verdict finds its branch and the refusal names the missing brief form | 2 |
 | C | Part C: approvals survive a clean merge of main on a PR that edits the approval gate | 2 |
 | D | Part D: a docs-branch story and a punch list find their branch, spec and PR | 2 |
+| E | Part E: a main story's spec draft lists related open stories | 2 |
 
-Build items: A1 `call-log.js` + `fact-guard.js` log `lanes --unapproved`, `matches` for it, the verb tier of `callerAgent` (values 1-2) · A2 `lanes-cli.js`, `batch.js` refusal text names the cause and the retry (agent: report the list; main: `trickster` again after the agent stops) · B1 `agent-gates.js` `lateAt` (value 3) · B2 `agent-gates.js:122` refusal and `agents-status.js` start text (value 4) · C1 `approval-carry.js` `carryOf` gate-edit rule and `atGate` files line (values 5-6) · C2 `merge.js` printed lines, `docs/checks.md` or the merge doc line, `docs/changes/gaps-run-21-12.md` · D1 `specs.js` punch option, `spec-ready.js` `findSpecs`, `ship/story.js` spec-heading link (values 9-10) · D2 `links.js` shared-branch rule, `typed-set.js`, `cli-cards.js` brief and own branch (values 7-8). Total 8: one PR.
+Build items: A1 `call-log.js` + `fact-guard.js` log `lanes --unapproved`, `matches` for it, the verb tier of `callerAgent` (values 1-2) · A2 `lanes-cli.js`, `batch.js` refusal text names the cause and the retry (agent: report the list; main: `trickster` again after the agent stops) · B1 `agent-gates.js` `lateAt` (value 3) · B2 `agent-gates.js:122` refusal and `agents-status.js` start text (value 4) · C1 `approval-carry.js` `carryOf` gate-edit rule and `atGate` files line (values 5-6) · C2 `merge.js` printed lines, `docs/checks.md` or the merge doc line, `docs/changes/gaps-run-21-12.md` · D1 `specs.js` punch option, `spec-ready.js` `findSpecs`, `ship/story.js` spec-heading link (values 9-10) · D2 `links.js` shared-branch rule, `typed-set.js`, `cli-cards.js` brief and own branch (values 7-8). E1 `scripts/story/related.js` (new, only glue): the finder over `planner.clashesOf`, `specSources`, `learn-apply` words and the track field, returns at most 5 rows (values 11-12) · E2 `spec-ready.js` and `typed-set.js` print the table, `spec-agree.js` unattended applies duplicates only, `skills/orchestrate` and `rules/feature-spec.md` one line each (net-zero size, #1164 R10). Total 10: one PR (owner 21-12: no split).
 
 ## Reuse
-`callerAgent`, `matches`, `logCall` (A); `Facts.readFacts`, `liveHead`, `refOf` (B); `carryOf`, `pathsOf`, `versionParent`, `riskyHit`, `atGate` (C); `specSources`, `headingsOf`, `branchName`, `story-branch.open`, `movableLink`, `linkedStory` (D). New: none.
+`callerAgent`, `matches`, `logCall` (A); `Facts.readFacts`, `liveHead`, `refOf` (B); `carryOf`, `pathsOf`, `versionParent`, `riskyHit`, `atGate` (C); `specSources`, `headingsOf`, `branchName`, `story-branch.open`, `movableLink`, `linkedStory` (D); `planner.clashesOf` and `pathClashes`, `specSources`, `overlap.scan`, `learn-apply` words, `status.js` `specStories`, the store readers (E: no second matcher). New: none.
 
 ## Touches
 | What | Files |
@@ -82,6 +90,7 @@ Build items: A1 `call-log.js` + `fact-guard.js` log `lanes --unapproved`, `match
 | B | `scripts/hooks/agent-gates.js`, `scripts/hooks/agents-status.js`, `review-gate.js` |
 | C | `scripts/ship/approval-carry.js`, `scripts/ship/merge.js`, `scripts/ship/merge-gate.js` (read only) |
 | D | `scripts/story/specs.js`, `spec-ready.js`, `links.js`, `typed-set.js`, `cli-cards.js`, `scripts/ship/story.js`, `scripts/ship/story-branch.js` |
+| E | `scripts/story/related.js` (new glue), `spec-ready.js`, `typed-set.js`, `spec-agree.js`; reads `planner.js`, `overlap.js`, `status.js`; `skills/orchestrate/`, `rules/feature-spec.md` one line each |
 | Tests | `test/journeys/gaps-run-21-12.test.js` (new) and its lane in `trickster.config.json` |
 | Old tests | `test/journeys/story-facts-by-tool.test.js`, `batch-add-outside.test.js`, `guardrails-counting.test.js`, `guardrails-rounds.test.js`, `risky-approval.test.js`, `test/story/branch-link-move.test.js`, `test/journeys/one-pr.test.js` (the `samePr` text), `test/design-probe-card.test.js`, `test/design-probe-parts.test.js`, `test/codex/spec-ready-codex.test.js`, `test/unit/approval-carry.test.js`, `test/journeys/approval-carry-merge.test.js` |
 | In flight | #1164 (`links.js`, `reopen.js`, `spec-parts.js`) lands first: Part D2 edits `links.js` after it; others none |
@@ -96,6 +105,7 @@ Build items: A1 `call-log.js` + `fact-guard.js` log `lanes --unapproved`, `match
 ## Threat model (Parts A and C are security-relevant)
 - A: only the harness's `agent_id` decides; the verb tier can only turn a refusal into a pass when no agent line of the same verb is in the window, and an unlogged agent call (a hook-blind runner) is the limit named in `call-log.js` today, unchanged. The hook refusal for agents at `fact-guard.js:104` stays. `TRICKSTER_AGENT` still wins.
 - C: the gate stays the base's code (`baseGate`); a PR cannot edit the rule that judges it. Carry only over git's own clean merges (rule 2c), equal PR blobs and equal gate-file hashes; fail closed on every unreadable fact; no config key weakened, `approvalCarry` switch stays.
+- E reads the store and git only and writes nothing but a closed duplicate in an unattended run through the existing close path; no gate, config key or hook changes.
 - B and D change no gate: B narrows which pr fact is read, D changes where a branch is named.
 
 ## Design probe
@@ -108,7 +118,7 @@ Cost: one big review of a hook and a merge gate; the risky route and the owner's
 Changeability: the verbs are one list in `call-log.js`; the gate-file list is `riskyHit`'s; `MAX_CHAIN` stays 32.
 
 ## Rollout
-One PR (8 items). No config key, no state format change, so no migration step. Old facts and logs read as before.
+One PR (10 items). No config key, no state format change, so no migration step. Old facts and logs read as before.
 
 ## Contract
 `trickster lanes --unapproved` and `story batch ...` for the main conversation while an agent runs: accepted. Refusal texts of A (cause named) and B (the brief form named) change. The merge output gains the merged-in files in the carry line. `card brief` may print a new branch; `story set --branch` accepts a shared branch. No new flag or config key.
@@ -125,11 +135,12 @@ Journey `gaps-run-21-12` (`test/journeys/gaps-run-21-12.test.js`); each fails to
 - "docs-branch story gets its own branch": story on a shared docs branch → brief names `branchName`, first commit holds the spec, link moved with a note.
 - "set --branch refused": a story with a PR or its own branch → refused as today.
 - "punch list spec and ship": a spec headed with a punch list id → `findSpecs` finds it, `spec-ready --agreed` passes; `ship` links the PR; a heading naming two stories links none.
-Rules (unit tests): `callerAgent` verb tier, `lateAt`, the shared-branch predicate, the carry gate-edit rule.
+- "related stories table": a main with a shared Touches file, same words and same track → one table, at most 5 rows, strongest first, actions named; none related → no table; `--unattended` closes duplicates only.
+Rules (unit tests): `related.js` ranking and the 5-row cap, `callerAgent` verb tier, `lateAt`, the shared-branch predicate, the carry gate-edit rule.
 Test files: `test/journeys/gaps-run-21-12.test.js`, `test/unit/gaps-run-21-12.test.js`. Old tests updated as listed in Touches.
 
 ## Critique
 Critic: pending
 
 ## Status
-Drafted 21-12 on `docs/a-gaps-run-21-12`; no code, no tests. Next: critic, the owner's decisions below, tests-first commit, build. Open owner questions: C scope, D branch cut, CI carry, same-second rule, ship by spec heading (each with its recommended answer in the hand-off).
+Drafted 21-12 on `docs/a-gaps-run-21-12`; no code, no tests. Owner decided 21-12: the five recommended answers (Spec values 5, 6, 7, 2, 10) and Part E. No open questions. Next: critic, tests-first commit, build.
