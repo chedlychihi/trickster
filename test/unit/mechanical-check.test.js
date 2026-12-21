@@ -39,7 +39,7 @@ test("docs: a verb a skill names and COMMANDS lacks is a problem with the exact 
   assert.equal(found.length, 1, JSON.stringify(found));
   assert.deepEqual(Object.fromEntries(Object.entries(found[0]).map(([key, value]) => [key, typeof value])), SHAPE);
   assert.equal(found[0].file, "skills/x/SKILL.md");
-  assert.match(found[0].fix, /add "frobnicate" to COMMANDS in test\/phase4b-docs\.test\.js/);
+  assert.match(found[0].fix, /add "frobnicate" to COMMANDS in test\/docs\/phase4b-docs\.test\.js/);
 });
 
 test("lane guard: a tracked test file in no lane names the lane's files entry; a lane entry of a missing file says remove", { timeout: 120000 }, (t) => {
