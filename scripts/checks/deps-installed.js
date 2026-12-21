@@ -23,8 +23,7 @@ function stop(ctx, lanes) {
   for (let dir = path.resolve(ctx.root), up = null; dir !== up; up = dir, dir = path.dirname(dir))
     if ([`node_modules/${name}/package.json`, ".pnp.cjs", ".pnp.js"].some((file) => fs.existsSync(path.join(dir, file)))) return null;
   const link = path.join(ctx.root, "node_modules");
-  let broken = false;
-  try { fs.lstatSync(link); broken = !fs.existsSync(link); } catch { /* no node_modules at all */ }
+  const broken = Boolean(fs.lstatSync(link, { throwIfNoEntry: false })) && !fs.existsSync(link);
   const linked = (ctx.config.devEnv?.linkDirs || []).includes("node_modules");
   const why = broken
     ? linked ? "node_modules here is a broken link, its link target is missing: run npm install in the main checkout" : "node_modules here is a broken link, its target is gone"
