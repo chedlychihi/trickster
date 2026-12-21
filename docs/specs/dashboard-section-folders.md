@@ -3,7 +3,7 @@
 
 Goal: a change to one dashboard section touches one folder, so two section stories share no section source. A move and a split only: no pixel, word or behaviour changes.
 
-Targets: `docs/specs/pictures/dashboard-section-folders-1.png@04df623`, `docs/specs/pictures/dashboard-section-folders-2.png@04df623`, `docs/specs/pictures/dashboard-section-folders-3.png@04df623` (owner confirmed); 22-12, "Yes, exactly as today": today's Board with the Plan open, story window and Checks page. Taken from main: 1440x4000, clock fixed at 22-12 10:00Z, sample data; retake: a throwaway server on port 7811 (not committed)
+Targets: `docs/specs/pictures/dashboard-section-folders-1.png@d8c1cfa`, `docs/specs/pictures/dashboard-section-folders-2.png@78ebab3`, `docs/specs/pictures/dashboard-section-folders-3.png@b6cf3a9` (owner confirmed); 22-12, "Yes, exactly as today": today's Board with the Plan open, story window and Checks page. Taken from main: 1440x4000, clock fixed at 22-12 10:00Z, sample data; retake: a throwaway server on port 7811 (not committed)
 
 Owner's words (21-12): "maintain each section separately; pages and Board parts get their own folder with their own CSS; style.css split per page; move only, no behaviour change; before other dashboard builds to avoid conflicts".
 
