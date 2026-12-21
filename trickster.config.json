@@ -1171,12 +1171,20 @@
       "normal": {
         "codexNever": [
           "prompts"
-        ]
+        ],
+        "chatTitles": "off"
       },
       "light": {
         "codexNever": [
           "prompts"
-        ]
+        ],
+        "chatTitles": "off"
+      },
+      "turbo": {
+        "chatTitles": "off"
+      },
+      "night": {
+        "chatTitles": "off"
       }
     }
   },
