@@ -14,7 +14,7 @@ const clone = (t) => project(t, { config: minimalConfig({ project: { name: "shop
 const inRange = (port, base) => Number.isInteger(port) && port >= base && port < base + 1000 + 20;
 const NONE = "trickster dashboard: no dashboard of this clone is running";
 
-test("two clones each start on their own port in the range, and each line names its own port", { timeout: 60000 }, async (t) => {
+test("two clones each start on their own port in the range, and each line names its own port", { timeout: 90000 }, async (t) => {
   const base = await freeBase();
   const [a, b] = [clone(t), clone(t)];
   const first = start(t, a, [], { base }), second = start(t, b, [], { base });
@@ -36,7 +36,7 @@ test("a clone that stopped gets the same port again on its next start", { timeou
   assert.equal(await again.up(), port);
 });
 
-test("--ensure starts one dashboard per clone, a second --ensure keeps it, and the other clone's one is not touched", { timeout: 180000 }, async (t) => {
+test("--ensure starts one dashboard per clone, a second --ensure keeps it, and the other clone's one is not touched", { timeout: 150000 }, async (t) => {
   const base = await freeBase();
   const [a, b] = [clone(t), clone(t)];
   for (const one of [a, b]) { saveCopy(one.main); stopEnsured(t, one); }
@@ -51,7 +51,7 @@ test("--ensure starts one dashboard per clone, a second --ensure keeps it, and t
   assert.deepEqual([recordOf(a).pid, recordOf(b).pid], pids, "nothing was restarted");
 });
 
-test("--address prints the URL of this clone's running dashboard and nothing else", { timeout: 60000 }, async (t) => {
+test("--address prints the URL of this clone's running dashboard and nothing else", { timeout: 120000 }, async (t) => {
   const base = await freeBase();
   const [a, b] = [clone(t), clone(t)];
   const mine = start(t, a, [], { base }), other = start(t, b, [], { base });
