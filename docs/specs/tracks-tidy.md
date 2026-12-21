@@ -62,7 +62,7 @@ Leaving and off:
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | model and print: `orderOf`, open rows in plan order, `mergedCount`, the Plan data's `done`/`all` from it | 4 |
+| A | model and print: `orderOf`, plan-order rows, `mergedCount` | 4 |
 | B | Plan panel: open stories only, the `open` count | 2 |
 | C | Board To do groups from `orderOf` (replaces `todoOrder`) | 1 |
 
@@ -133,6 +133,8 @@ Old tests updated in their part (Touches): `test/status-tracks.test.js` line 202
 - Look OK per screen, standing; texts and numbers in the pictures are samples
 
 ## Critique
+Draft read: ux-reviewer 21-12 at a4041fdf8746df099094ddaf47025fe360fad40e
+Low, fixed: picture 1 (`tracks-open-1.png`) had a green `merged: N` line under each track, against R4 (the Plan panel shows only the bar); owner chose bar only (21-12), the lines are removed from the picture and its html.
 Critic's 8 findings, with the owner's decisions of 21-12:
 - 1 taken: the plan data gets a separate `open` count and `more = open - stories.length` (R5, B1, B2); test "3 merged and 2 open shows no Show more".
 - 2 taken: R2 names `orderOf` (uncapped, every open id, past-To-do stories first), `nextList` uses it capped to To do stories as `next-list.js:42` places them; the no-batch journey is rewritten (planner order, then the track's own).
