@@ -33,20 +33,16 @@ test("main stories: add, rename, merge and retire (a retired one needs its open 
   refused(p.run("main", "retire", String(login)), /main/i); // a story is not a main story
 });
 
-test("caps: caps.mains refuses another main story; planned stories are uncapped and wait in To do, never the Inbox", (t) => {
-  const p = storyProject(t, { stories: { caps: { mains: 2 } } });
-  p.ok("main", "add", "One");
-  p.ok("main", "add", "Two");
-  refused(p.run("main", "add", "Three"), /2\/2/);
-  p.ok("main", "retire", String(p.id("Two")));
-  p.ok("main", "add", "Three"); // a retired main story no longer counts
-  const one = String(p.id("One"));
+test("caps: the main-story cap is gone; planned stories are uncapped and wait in To do, never the Inbox (story-pipeline R1)", (t) => {
+  const p = storyProject(t);
+  for (let at = 1; at <= 8; at += 1) p.ok("main", "add", `Theme ${at}`);
+  const one = String(p.id("Theme 1"));
   for (const title of ["First", "Second", "Third", "Fourth", "Fifth", "Sixth"]) p.ok("add", title, "--parent", one);
   assert.deepEqual(["First", "Sixth"].map((title) => p.byTitle(title).stage), ["todo", "todo"], "a sixth planned story is not queued in the Inbox");
   p.ok("add", "Elsewhere");
   p.ok("set", String(p.id("Elsewhere")), "--parent", one); // a typed move into a main with six planned stories is not refused
   assert.equal(p.byTitle("Elsewhere").parent, Number(one));
-  p.ok("main", "merge", one, String(p.id("Three"))); // seven open stories join another main without a refusal
+  p.ok("main", "merge", one, String(p.id("Theme 2"))); // seven open stories join another main without a refusal
 });
 
 test("milestones: story set --milestone, and story milestones prints done of total; done with its last story", (t) => {
@@ -123,8 +119,8 @@ test("restore: resolved, triaged and main-story facts rebuild the Inbox, the res
   p.ok("clone", "a");
   p.ok("main", "add", "Core");
   p.ok("add", "Keep me");
-  p.ok("idea", "An idea");
-  p.ok("idea", "A declined idea");
+  p.ok("idea", "An idea", "--why", "Why and what");
+  p.ok("idea", "A declined idea", "--why", "Why and what");
   p.ok("triage", String(p.id("A declined idea")), "decline", "--reason", "no fit");
   p.ok("add", "Park me");
   p.ok("resolve", String(p.id("Park me")), "parked", "--until", "2026-12-31");

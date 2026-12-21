@@ -16,6 +16,8 @@ const minimalConfig = (extra = {}) => JSON.stringify({ version: 1, trickster: PI
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), "trickster home é ü "));
 process.env.HOME = HOME;
 process.env.USERPROFILE = HOME;
+// A Codex job sets this; tests run the CLI as the main conversation.
+delete process.env.TRICKSTER_AGENT;
 // #920: the own temp root of this test process and of every trickster it starts (a --require in NODE_OPTIONS, forward slashes: Node reads
 // a backslash there as an escape) lies in the private home, so no sweep or run of a test touches the owner's real ~/.trickster/tmp
 process.env.TRICKSTER_TEST_ROOT = process.env.TRICKSTER_TEST_ROOT || path.join(HOME, "own temp root");

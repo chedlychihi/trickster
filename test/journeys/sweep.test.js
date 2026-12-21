@@ -24,7 +24,7 @@ const said = (done) => `${done.stdout}\n${done.stderr}`;
 test("sweep: never writes; --json has the 4 sections, Auto and counts; its Path is plan --path's", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   p.ok("main", "add", "Checkout");
-  p.ok("idea", "Inbox Ã© one");
+  p.ok("idea", "Inbox Ã© one", "--why", "Why and what");
   p.ok("add", "Holder", "--size", "M");
   reportStep(p, 3, "later: try a cache");
   reportStep(p, 3, "auto: lane timing 3s"); // #276: the CLI refuses a report as a step; an old store can hold one
@@ -48,8 +48,8 @@ test("sweep: never writes; --json has the 4 sections, Auto and counts; its Path 
 test("apply: an accept with Done when, a re-home to a new idea, a decline and the batch write together, one log entry each", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   p.ok("main", "add", "Checkout");
-  p.ok("idea", "Accept me");
-  p.ok("idea", "Decline me");
+  p.ok("idea", "Accept me", "--why", "Why and what");
+  p.ok("idea", "Decline me", "--why", "Why and what");
   p.ok("add", "Holder");
   reportStep(p, 4, "later: try a cache");
   p.ok("add", "Next work");
@@ -74,7 +74,7 @@ test("apply: six accepts into one main story are all written in To do (planned s
   const p = storyProject(t);
   p.ok("main", "add", "Checkout");
   const ids = [2, 3, 4, 5, 6, 7];
-  for (const id of ids) p.ok("idea", `Idea ${id} in`);
+  for (const id of ids) p.ok("idea", `Idea ${id} in`, "--why", "Why and what");
   const done = p.run("sweep", "apply", applyFile(p, ids.map((id) => ({ kind: "triage", id, exit: "accept", main: 1, doneWhen: [`Done ${id}`] }))));
   assert.deepEqual(ids.map((id) => [p.item(id).stage, p.item(id).parent]), ids.map(() => ["todo", 1]), "no cap on planned stories: the sixth is accepted too");
   assert.doesNotMatch(said(done), /unknown command/);
@@ -83,8 +83,8 @@ test("apply: six accepts into one main story are all written in To do (planned s
 test("apply: a stale updatedAt drops only that item, named; the others are written", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   p.ok("main", "add", "Checkout");
-  p.ok("idea", "Changed since");
-  p.ok("idea", "Still the same");
+  p.ok("idea", "Changed since", "--why", "Why and what");
+  p.ok("idea", "Still the same", "--why", "Why and what");
   const done = p.run("sweep", "apply", applyFile(p, [
     { kind: "triage", id: 2, exit: "accept", main: 1, doneWhen: ["x"], updatedAt: "2020-01-01T00:00:00.000Z" },
     { kind: "triage", id: 3, exit: "decline", reason: "not needed" }]));
@@ -96,7 +96,7 @@ test("apply: a stale updatedAt drops only that item, named; the others are writt
 
 test("apply as an agent is refused and writes nothing", { timeout: 120000 }, (t) => {
   const p = storyProject(t, {}, { TRICKSTER_AGENT: "builder" });
-  p.ok("idea", "Agent idea");
+  p.ok("idea", "Agent idea", "--why", "Why and what");
   const file = applyFile(p, [{ kind: "triage", id: 1, exit: "decline", reason: "not needed" }]);
   const before = bytes(p);
   const done = p.run("sweep", "apply", file);
@@ -108,7 +108,7 @@ test("apply as an agent is refused and writes nothing", { timeout: 120000 }, (t)
 test("apply in Away writes `later` proposals only: nothing triaged", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   p.ok("main", "add", "Checkout");
-  p.ok("idea", "Away idea");
+  p.ok("idea", "Away idea", "--why", "Why and what");
   p.git("config", "--local", "trickster.mode", "away");
   p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 3600e3).toISOString());
   p.ok("sweep", "apply", applyFile(p, [{ kind: "triage", id: 2, exit: "accept", main: 1, doneWhen: ["x"] }]));
@@ -144,7 +144,7 @@ test("apply --auto with no file moves each Auto step to its story's log as a rep
 
 test("apply with a file also moves the Auto steps", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
-  p.ok("idea", "Decline me");
+  p.ok("idea", "Decline me", "--why", "Why and what");
   p.ok("add", "Holder");
   const n = reportStep(p, 2, "auto: lane timing 3s");
   p.ok("sweep", "apply", applyFile(p, [{ kind: "triage", id: 1, exit: "decline", reason: "not needed" }]));
@@ -164,9 +164,9 @@ test("apply --auto in Away moves nothing", { timeout: 120000 }, (t) => {
 test("apply: an accept saves its proposed size and tag; an accept as a step writes Done when on the target story", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   p.ok("main", "add", "Checkout");
-  p.ok("idea", "Sized idea");
+  p.ok("idea", "Sized idea", "--why", "Why and what");
   p.ok("add", "Target", "--done-when", "Old line");
-  p.ok("idea", "Step idea");
+  p.ok("idea", "Step idea", "--why", "Why and what");
   p.ok("sweep", "apply", applyFile(p, [
     { kind: "triage", id: 2, exit: "accept", main: 1, size: "S", tag: "leverage", doneWhen: ["Works"] },
     { kind: "triage", id: 4, exit: "accept", target: 3, doneWhen: ["Step done"] }]));

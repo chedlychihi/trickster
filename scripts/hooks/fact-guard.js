@@ -25,12 +25,14 @@
 // #749: a call naming profile.json, approvals.json, switches.json or .git/trickster is refused unless a reader (cat, grep,
 //    Get-Content ...) starts it; limits: a name built at run time, a script file or a variable (the sloppy-agent limit).
 // #957: a subagent writing a repository variable with `gh` (`variable set|delete`, an `api` write on `.../variables`) or typing `profile --ci` is refused.
+// #1113: a subagent never ends a story or writes trickster's own story files (scripts/hooks/agent-verbs.js).
 // Anything else passes and a failure never blocks. Tests: test/journeys/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
 const path = require("node:path");
 const { stateDir, gitCommonDir } = require("../lib/main-checkout");
 const { logCall, storyText, verdictText } = require("../story/call-log");
+const { commandRefusal, fileRefusal, resolved } = require("./agent-verbs");
 
 const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
 
@@ -38,7 +40,7 @@ const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
 const commandOf = (toolInput) => (typeof toolInput?.command === "string" ? toolInput.command : Object.values(toolInput || {}).filter((one) => typeof one === "string").join("\n"));
 
 /** The refusal for a command a subagent typed, or null */
-function refusal(command, { cwd = process.cwd() } = {}) {
+function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
   if (/hook-calls/i.test(String(command || ""))) return "the call log is the hook's: a subagent never writes it; ask the owner";
   // the dashboard's key opens its owner-only routes (Undo last move, Look OK): a subagent never reads or sends it, never asks for a link
   // or a new key (#376, #900); the main conversation may run `--link --print` when the owner asks
@@ -106,16 +108,7 @@ function refusal(command, { cwd = process.cwd() } = {}) {
     if (/(^|\s)--force\b/.test(part)) return "a subagent never forces: only the main conversation repairs a record, with story fact|set … --force; report the wrong fact in your hand-off";
     if (found[1].toLowerCase() === "fact" && found[2].split(/[\s&<>|;()]+/).includes("look-ok")) return "look-ok is the owner's fact: a subagent never records it; leave it to the owner";
   }
-  return null;
-}
-
-/** The path with `..` and 8.3 names resolved (the deepest existing folder through realpath, the rest appended) */
-function resolved(file, cwd) {
-  const full = path.resolve(cwd, file);
-  let head = full;
-  const tail = [];
-  while (!fs.existsSync(head) && path.dirname(head) !== head) { tail.unshift(path.basename(head)); head = path.dirname(head); }
-  return path.join(fs.realpathSync.native(head), ...tail);
+  return commandRefusal(command, { root: cwd, cwd: at, tool });
 }
 
 /** Does a Write|Edit path name the clone's .git/config or config.lock? Resolved against the real git common dir (#448 review); the literal text still counts when git or the path cannot be read */
@@ -175,6 +168,11 @@ function main() {
       process.stderr.write(`Blocked: ${trust} skips git hooks or writes a trust file. Use the normal git hooks and Claude Code's Allow prompt.\n`);
       return 2;
     }
+    const story = input.agent_id && fileRefusal(input.tool_input?.file_path, { root: process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd(), cwd: input.cwd });
+    if (story) {
+      process.stderr.write(`Blocked: ${story}.\n`);
+      return 2;
+    }
     return 0;
   }
   // the pure text check first: a slow git or config step must never let a refused command through
@@ -185,7 +183,7 @@ function main() {
   // #756: the shell fills a variable in before the CLI runs, so the CLI cannot see an owner verb's value: refused for every caller
   const literal = /\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+(?:switch|profile|work|story\s+(?:set|sweep\s+apply|fact\b[^\n;&|]*--force)|traps\s+flush)\b[^\n;&|]*\$/i.test(command.replace(/'[^']*'/g, "''"))
     ? "an owner command holds a variable the shell fills in later: run it with the literal value" : null;
-  const why = feed || literal || (input.agent_id ? refusal(command, { cwd: process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd() }) : null);
+  const why = feed || literal || (input.agent_id ? refusal(command, { cwd: process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd(), at: input.cwd, tool: input.tool_name }) : null);
   if (why) {
     process.stderr.write(`Blocked: ${why}.\n`);
     try { require("../lib/causes").hookCause(input, "fact-guard", why); } catch { process.stderr.write("cause: could not save the cause record\n"); }

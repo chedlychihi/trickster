@@ -11,6 +11,11 @@
 - The PR without shared code first; work held for a merge (file moves, shared refactors) starts once nothing open uses
   those files.
 
+## Main stories
+
+A story with parts is a main story (`story set <id> --parent <n>`; no limit) and closes by itself once every part is done
+or dropped. After an update the first close waits: `story upkeep` lists, the owner says yes, then `story upkeep --yes`.
+
 ## Improvements
 
 During a batch, note what the runs show: a slow step, a fix made twice, a flaky test, an agent far over its time, a

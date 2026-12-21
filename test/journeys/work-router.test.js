@@ -91,7 +91,7 @@ test("journey 4: the Build's 12 and 20 changed lines route tiny, 21 normal; conf
 test("journey 5: an owner's triage pick is kept by card save; routing a risky card down needs the owner's decision entry", T, (t) => {
   const p = setup(t);
   p.ok("main", "add", "Area é");
-  p.ok("idea", "Docs idea ü");
+  p.ok("idea", "Docs idea ü", "--why", "Why and what");
   const [main, idea] = [p.id("Area é"), p.id("Docs idea ü")];
   p.ok("triage", String(idea), "accept", "--main", String(main), "--route", "normal");
   assert.deepEqual([p.item(idea).route?.path, p.item(idea).route?.by], ["normal", "owner"], "the triage pick stored by owner");
@@ -128,7 +128,7 @@ test("journey 6: refused: --route or --path light from an agent (TRICKSTER_AGENT
 test("journey 6b: refused: triage --route from an agent, on a non-accept exit, or an unknown route; the idea stays in the Inbox unrouted", T, (t) => {
   const p = setup(t);
   p.ok("main", "add", "Area é");
-  p.ok("idea", "Docs idea ü");
+  p.ok("idea", "Docs idea ü", "--why", "Why and what");
   const [main, idea] = [String(p.id("Area é")), String(p.id("Docs idea ü"))];
   const tries = [
     [p.as("builder", "triage", idea, "accept", "--main", main, "--route", "tiny"), `Docs idea ü (#${idea}): only the main conversation picks a route (--route)`],

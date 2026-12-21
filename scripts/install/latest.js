@@ -16,7 +16,8 @@ const { saveCause, causeTrust } = require("../lib/causes");
 const { pickUpdate, compareVersions } = require("../lib/dev-version");
 const { defaultSource, checkSource, listTags } = require("./source");
 const { updateFromChat } = require("./plugin-update");
-const { dirtyFiles } = require("./pull-first");
+const { dirtyFiles, restoreOwn } = require("./pull-first");
+const { ownFiles, foreign } = require("./own-writes");
 const { reloadNeeded } = require("../lib/reload-needed");
 
 const ANOTHER = "another trickster update is running in this clone";
@@ -54,14 +55,16 @@ function checkRunning(main) {
 function busyReason(main, base) {
   const branch = git(main, "branch", "--show-current").stdout?.trim();
   if (branch !== base) return `the main checkout is on ${branch || "a detached HEAD"}, not ${base}`;
-  if (git(main, "status", "--porcelain", "--untracked-files=no").stdout?.trim()) return DIRTY;
+  let dirty = [];
+  try { dirty = dirtyFiles(main); } catch { dirty = []; } // git failed: as before, nothing dirty
+  if (foreign(main, dirty).length) return DIRTY; // #1126: the update's own writes are not the owner's work
   if (checkRunning(main)) return "a check is running in the main checkout";
   return null;
 }
 
 /** #880 (docs/specs/pin-update-dirty.md): a dirty main checkout names its files, the rerun command and a cause record */
 function namedDirty(main, out) {
-  const files = dirtyFiles(main);
+  const files = foreign(main, dirtyFiles(main));
   if (!files.length) return;
   const shown = files.slice(0, 10).map((name) => name.replace(/[\u0000-\u001f\u007f]/g, "?")).join(", ") + (files.length > 10 ? ` and ${files.length - 10} more` : "");
   const reason = `pin update skipped: uncommitted files in the main checkout: ${shown}; commit or stash them, then run trickster update --latest`;
@@ -77,8 +80,10 @@ function afterMerge(root, { version, base, out = console.log }) {
   const busy = busyReason(main, base);
   if (busy) { skip(busy); if (busy === DIRTY) namedDirty(main, out); return 0; }
   const ran = locked(main, () => {
+    try { restoreOwn(main, base, out); } catch (error) { return skip(String(error.message).split("\n")[0]); }
     const pulled = git(main, "pull", "--ff-only", "--quiet");
     if (pulled.error || pulled.status !== 0) return skip(`git pull --ff-only failed in the main checkout (${lastLine(pulled)})`);
+    if (ownFiles(main, dirtyFiles(main)).length) out("migrated by the last update, left uncommitted: nothing to do");
     const raw = readJson(path.join(main, CONFIG_FILE), null, { warn: () => {} });
     const state = path.join(main, raw?.state?.dir ?? ".trickster");
     const pin = raw && ownVersion(raw, state);

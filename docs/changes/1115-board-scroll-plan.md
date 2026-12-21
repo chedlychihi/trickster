@@ -1,0 +1,1 @@
+Board columns now keep cards, group headings, Show more and New ideas in one scrolling list below the header, capped at the viewport height minus 140px. Cards keep their height, live changes and Show more retain the list node and scroll, and scrolling can continue into the page at the list's end. To do ordering is unchanged; step 2 waits for #1117.

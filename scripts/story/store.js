@@ -60,12 +60,13 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       // A draft is only an observation. Do not expose an empty shipped-PR field for it.
       const { pr: emptyPr, ...branchLink } = item.link || {};
       const draftLink = !emptyPr && require("./draft-prs").forStory(item, view) ? { link: branchLink } : {};
-      return { ...item, ...(leaf ? { leaf } : {}), ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
+      const specOwn = facts.some((fact) => fact.kind === "spec-agreed");
+      return { ...item, ...(leaf ? { leaf } : {}), ...(specOwn ? { specOwn } : {}), ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
     });
     const items = own.map((item) => (item.level === "main" && !item.leaf ? { ...item, stage: require("./spec-parts").stageWithParts(item, own) } : item)); // a parent with parts (#993)
     return Object.defineProperties({ ...list, items }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
   };
-  const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, agreed, leaf, ...item }) => item) });
+  const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, agreed, leaf, specOwn, ...item }) => item) });
   const read = () => { const seen = look(); return observed(floored(normalize(readState(file, null), { kinds }), seen), seen); };
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
@@ -80,6 +81,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
         const before = observed(loaded.inboxRepaired ? loaded : repairInbox(loaded, seen.facts, { now: now(), clone: seen.letter, view: require("./view").readView(dir) }), seen);
         let result = apply(before);
         if (!result?.list) return result;
+        if (!result.restoring) result = require("./upkeep").promoteParents(before, result, { now: now() });
         const known = new Set(before.items.map((item) => item.id));
         const kept = new Set(result.list.items.map((item) => item.id));
         const created = result.restoring ? [] : result.list.items.filter((one) => !known.has(one.id));

@@ -60,9 +60,9 @@ function one(list, entry, options) {
 }
 
 /** The apply under the store's lock → { list, item, applied: [lines], dropped: [lines] } */
-function applyAll(list, plan, { known, now, clone, config, by, away }) {
+function applyAll(list, plan, { known, now, clone, config, by, away, planSize }) {
   const before = new Map(list.items.map((item) => [item.id, item.updatedAt]));
-  const options = { by, now, config, away, facts: known, clone };
+  const options = { by, now, config, away, facts: known, clone, planSize };
   const applied = [], dropped = [], events = [], fills = [];
   let running = list;
   const auto = away ? [] : buriedOf(list.items, now).auto.map((entry) => ({ kind: "auto", ...entry }));
@@ -70,7 +70,8 @@ function applyAll(list, plan, { known, now, clone, config, by, away }) {
     if (entry?.kind === "batch") {
       const ids = Array.isArray(entry.ids) ? entry.ids : [];
       if (away || !ids.length) { dropped.push(`batch: ${away ? "not set in Away" : "no open story named"}`); continue; }
-      const opened = openPlan(running, { name: "sweep", goal: typeof plan.goal === "string" && plan.goal.trim() ? plan.goal : null, ids }, { now, by });
+      const opened = openPlan(running, { name: "sweep", goal: typeof plan.goal === "string" && plan.goal.trim() ? plan.goal : null, ids }, { now, by, size: options.planSize });
+      if (opened.warning) applied.push(opened.warning);
       if (opened.error) { dropped.push(`batch: ${opened.error}`); continue; }
       running = opened.list;
       events.push(...opened.facts);
@@ -119,7 +120,7 @@ function run(rest, { store, env, out, err, cwd, caller }) {
   if (!Array.isArray(plan?.items)) { err("sweep apply: the file needs an items list"); return 1; }
   const away = require("../lib/workflow-mode").currentMode(cwd, store.config) === "Away";
   let report;
-  const done = store.change((list) => (report = applyAll(list, plan, { known: facts(), now: store.now(), clone: store.clone(), config: store.config, by: "you", away })));
+  const done = store.change((list) => (report = applyAll(list, plan, { known: facts(), now: store.now(), clone: store.clone(), config: store.config, by: "you", away, planSize: require("../lib/workflow-mode").profileOf(store.root, store.config).planSize })));
   if (done.error) { err(`sweep apply: ${done.error}`); return 1; }
   for (const line of report.applied) out(`Applied ${line}`);
   for (const { id, track } of report.fills) out(require("./tracks").fillAccepted(store, id, track));

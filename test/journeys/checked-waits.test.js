@@ -101,7 +101,7 @@ test("a reason that names an open story with no end given is refused and nothing
 const REFUSED = [
   ["a story that waits for itself", (p) => ["hold", "1", "x", "--after", "1"], /itself/],
   ["a story that waits for one that waits for it", (p) => { p.okAt(DAY0, "hold", "2", "x", "--after", "1"); return ["hold", "1", "y", "--after", "2"]; }, /#2/],
-  ["an Inbox idea", (p) => { p.okAt(DAY0, "idea", "Only an idea ü"); return ["hold", "1", "y", "--after", String(p.id("Only an idea ü"))]; }, /Inbox|idea/i],
+  ["an Inbox idea", (p) => { p.okAt(DAY0, "idea", "Only an idea ü", "--why", "Why and what"); return ["hold", "1", "y", "--after", String(p.id("Only an idea ü"))]; }, /Inbox|idea/i],
   ["a date that is today", () => ["hold", "1", "y", "--until", DAY0], /future|today/i],
   ["a date in the past", () => ["hold", "1", "y", "--until", "2026-12-01"], /future|past/i],
 ];

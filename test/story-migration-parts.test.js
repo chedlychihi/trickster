@@ -86,10 +86,10 @@ test("a story already under a main nests no main: the children go under that mai
   assert.equal(kids(list, 3).length, 0, "the story has no children of its own");
 });
 
-test("over the main cap the step still makes the main and prints the over-the-cap line", T, (t) => {
+test("with seven mains already the step still makes the main and names no cap (story-pipeline R1)", T, (t) => {
   const seven = Array.from({ length: 7 }, (_, at) => old(20 + at, { level: "main", mainState: "active", title: `Main ${at}` }));
   const p = migrating(t, [...seven, CART]);
   const printed = p.migrate();
   assert.equal(mains(p.list()).length, 8);
-  assert.match(printed, /8 mains: over the cap 7, no new main until one is merged or retired/);
+  assert.doesNotMatch(printed, /over the cap/);
 });

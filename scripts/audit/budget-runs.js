@@ -59,7 +59,7 @@ function sample() {
   const trust = path.join(main, ".git", "trickster"); // the git common dir of a main checkout (scripts/lib/main-checkout.js trustDir)
   fs.mkdirSync(trust, { recursive: true });
   fs.writeFileSync(path.join(trust, "switches.json"), JSON.stringify({ dashboardStart: { value: "off", at: "2026-01-01T00:00:00.000Z", by: "owner" } }));
-  run(process.execPath, [CLI, "story", "add", "A sample story", "--kind", "fix", "--size", "S"], { cwd: main, env });
+  run(process.execPath, [CLI, "story", "add", "A sample story", "--kind", "fix", "--size", "S", "--details", "A sample for the budget run."], { cwd: main, env });
   return { dir, main, env };
 }
 

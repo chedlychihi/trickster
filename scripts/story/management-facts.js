@@ -67,12 +67,13 @@ function related(list, source, fact, counts, now) {
   const transfer = fact.kind === "triaged" && data.exit === "accept" && data.story || fact.kind === "resolved" && data.step && data.kind === "moved" && data.to;
   const duplicate = fact.kind === "triaged" && data.exit === "duplicate" && data.to || fact.kind === "resolved" && ["duplicate", "moved"].includes(data.kind) && !transfer && data.to;
   const step = data.step ? source.steps.find((one) => one.id === Number(data.step)) || { text: data.stepText, details: data.stepDetails } : null;
-  const text = step?.details || step?.text || source.details || source.title;
+  const text = String(step?.details || step?.text || source.details || source.title);
+  const stepText = text.split("\n\nWhy: ")[0]; // an idea's why stays on the idea, not on its step (#1118); a duplicate's log keeps all of it
   return { ...list, items: list.items.map((item) => {
     if (fact.kind === "main-merged" && item.parent === source.id) return M.touch({ ...item, parent: Number(data.into) }, at);
     if (transfer && item.id === Number(transfer)) {
       if (item.stage === "inbox") return item;
-      const added = require("./steps").changeStep(item, { add: text, type: data.stepType || "task", serves: data.serves || 1 }, { by: fact.by, now: at, lines: item.doneWhen?.length ? item.doneWhen : list.items.find((one) => one.id === item.parent)?.doneWhen || [] });
+      const added = require("./steps").changeStep(item, { add: stepText, type: data.stepType || "task", serves: data.serves || 1 }, { by: fact.by, now: at, lines: item.doneWhen?.length ? item.doneWhen : list.items.find((one) => one.id === item.parent)?.doneWhen || [] });
       return added.item ? M.touch(added.item, at) : item;
     }
     if (duplicate && item.id === Number(duplicate)) {

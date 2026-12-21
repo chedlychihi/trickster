@@ -6,7 +6,7 @@ const path = require("node:path");
 const { simplify } = require("../helpers/simplify");
 const { storyText, matches, logCall } = require("../../scripts/story/call-log");
 
-for (const args of [["idea", "A hook finding", "--track", "alpha"], ["add", "A hook story", "--track", "alpha"], ["main", "add", "A hook main"]]) {
+for (const args of [["idea", "A hook finding", "--why", "Why and what", "--track", "alpha"], ["add", "A hook story", "--track", "alpha"], ["main", "add", "A hook main"]]) {
   test(`filing call log captures the whole title: ${args[0]}`, { timeout: 120000 }, () => {
     const text = storyText(`node bin/trickster.js story ${args.join(" ")}`);
     assert.ok(text);
@@ -19,10 +19,10 @@ test("the owner's filing after an agent call can choose a track; an agent's --tr
   const p = simplify(t, { tracks: { alpha: { words: ["hook"] } } });
   const planFile = path.join(p.state, "plan.json");
   fs.writeFileSync(planFile, JSON.stringify({ version: 1, tracks: [{ id: "alpha", name: "Alpha", direction: "Hooks", stories: [], retiredAt: null }], needs: [] }));
-  const agent = ["idea", "A hook finding", "--from", "1", "--track", "alpha"];
+  const agent = ["idea", "A hook finding", "--why", "Why and what", "--from", "1", "--track", "alpha"];
   logCall(p.state, { agent: "test-writer", cmd: storyText(`trickster story ${agent.join(" ")}`) });
   p.refuses(agent, /--track/);
-  const owner = ["idea", "The owner's unrelated finding", "--track", "alpha"];
+  const owner = ["idea", "The owner's unrelated finding", "--why", "Why and what", "--track", "alpha"];
   logCall(p.state, { agent: null, cmd: storyText(`trickster story ${owner.join(" ")}`) });
   p.ok(...owner);
   const filed = p.list().items.find((one) => one.title === owner[1]);

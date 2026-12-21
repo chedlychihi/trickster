@@ -42,6 +42,7 @@ function fixture(t, { extra = {}, bare = false } = {}) {
 }
 /** One track "Shop" and one batch hold every open story: a project with a plan and a batch has no upkeep gap, so the Needs-you list holds only what the test sets up */
 function placeAll(where) {
+  where.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.details ? one : { ...one, details: "Why and what" })) } })); // described stories: no "no description" drift row
   const tracks = lib("story", "tracks.js");
   const ids = where.store.read().items.filter((one) => one.stage !== "done").map((one) => one.id);
   const done = tracks.write(where.store, (plan, list) => tracks.VERBS.add({ words: ["Shop", ...ids], direction: "go", now: Date.now() }, plan, list));

@@ -13,10 +13,11 @@
 //   fact <id> <kind> [--by <actor>] [--data '<json>'] [--force "<reason>"]   an extension's fact kind, then the stories reconciled;
 //                                         a core kind comes from its tool or hook: by hand only --force from the main conversation
 //   watch [--once] | clone [<letter>] | pr-name <id> | release-import <gaps.json> | estimate, plan, of, decision, decisions, round, handoff, retro: the project's memory (cli-more.js)
-//   catch-up --merged <sha>               after a merge: each open story branch merges the new base, never pushed (ship/base-sync.js)
+//   upkeep [--yes]; catch-up --merged <sha> after a merge: each open story branch merges the new base, never pushed (ship/base-sync.js)
 //   card, batch, orchestrate: the job card and its tests-first gate, the batch, the orchestrator's check (cli-cards.js)
 //   check [--new] [--json]                the list's 8 invariants, each break with its fix (check-invariants.js)
 //   sweep [--json] | sweep apply <file.json>: the board sweep and its accepted proposals (sweep.js, sweep-apply.js)
+//   next-list                             the shared next 6 To do stories, in order (next-list.js)
 //   learn [--transcript <path>] | learn --apply <labels.json> (learn.js) | lessons [--since <date>] (lessons.js): prompts as a pack; repeated refusals
 //   status [--json] [--no-file] [--since <ISO>]  the plan as one view, local data only; written to <state>/status.md (cli-status.js)
 //   track add|set|order|move|remove|retire|list, status need add|done: the view's tracks and notes (tracks.js); status step …: goal-steps.js
@@ -31,7 +32,6 @@ const pictures = require("./pictures");
 const { noTick } = require("./steps");
 const { mergeStories } = extras;
 const Facts = require("./facts");
-
 const FIELDS = [["--title", "title"], ["--details", "details"], ["--kind", "kind"], ["--stage", "stage"], ["--needs", "needs"], ["--agent", "agent"], ["--pr", "pr"],
   ["--short", "short"], ["--branch", "branch"], ["--story-branch", "storyBranch"], ["--parent", "parent"], ["--tag", "tag"], ...Object.keys(require("./criteria").FIELDS).map((key) => [`--${key}`, key]), ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
 const SWITCHES = [["--force-split", "forceSplit"], ["--seen", "seen"]]; const { typedSet, agentProposal } = require("./typed-set");
@@ -48,7 +48,6 @@ function parse(args) {
 
 const VALUE_FLAGS = [...FIELDS.map(([flag]) => flag), "--after", "--done-when", "--step", "--serves", "--by", "--force"];
 const UNSET = { "--untag": "--tag none", "--unparent": "--parent none", "--unrelease": "--release none" };
-
 /** The refusal for the first flag `add`/`set` doesn't know (#407), naming the close match; null when all are known */
 function unknownFlag(args, adding = false) {
   const values = [...VALUE_FLAGS, adding ? "--track" : "--why"];
@@ -73,6 +72,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     if (error.name === "ConfigError" || /not in a git checkout|has not imported/.test(error.message)) { err(`trickster story: ${error.message}`); return 1; }
     throw error;
   }
+  if (command === "next-list") return require("./next-list").run(rest, { store, out, err }); // preserve the numbered output before presentation
   const before = require("../lib/state-read").readState(store.file, null); // refuse before any write
   return require("./short").printed(({ out, err }) => {
   const now = store.now;
@@ -100,7 +100,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (inbox.COMMANDS.includes(command) || (command === "log" && rest.includes("--kind"))) return inbox.run(command, rest, { store, env, out, err, local, cwd, caller });
   if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local, caller });
   if (command === "refact") return require("./refact").run(rest, { store, env, out, err, local, caller, cwd }); // #1001
-  if (command === "look-shown") return require("./look-shown").run(rest, { store, out, err, local, caller, cwd });
+  if (command === "upkeep") return require("./upkeep").run(rest, { store, env, out, err, caller }); if (command === "look-shown") return require("./look-shown").run(rest, { store, out, err, local, caller, cwd });
   if (command === "short") return require("./short").run(rest, { store, out, err, by });
   const cards = require("./cli-cards");
   if (cards.COMMANDS.includes(command)) return cards.run(command, rest, { store, env, out, err, local, cwd, caller });
@@ -236,7 +236,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       out(`Fact ${rest[1]} recorded for ${rest[0]}${done.refusals?.length ? `; refused: ${done.refusals.join("; ")}` : ""}${done.warning ? `; ${done.warning}` : ""}${done.capped ? `; held by ${done.capped.cap} (${done.capped.reason}): it stays in To do` : ""}`);
       return 0;
     }
-    case "watch": return require("./watcher").watch(store, { once: rest.includes("--once"), env, out, err });
+    case "watch": return require("./watcher").watch(store, { once: rest.includes("--once"), env, out, err, caller });
     case "pr-name": {
       const found = S.find(store.read(), id);
       if (found.error) return fail(found.error);
@@ -255,6 +255,5 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   }
   }, { store, before, command, args: rest, out, err });
 }
-
 module.exports = { main: (args, options = {}) => require("./state-refusal").withStateErrors(() => main(args, options),
   { root: options.cwd, err: options.err, command: `story ${args.slice(0, 2).join(" ")}` }), parse };

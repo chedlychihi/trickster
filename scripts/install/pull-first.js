@@ -5,6 +5,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { trustDir } = require("../lib/main-checkout");
 const { UpdateError } = require("./update-parts");
+const { ownFiles, foreign } = require("./own-writes");
 
 // Keep stdout as bytes: decoding git show as UTF-8 would make distinct binary contents compare equal.
 const git = (cwd, ...args) => spawnSync("git", args, { cwd, windowsHide: true, timeout: 120000, maxBuffer: 64 * 1024 * 1024 });
@@ -55,6 +56,30 @@ function equalsBase(main, base, file) {
   } catch { return false; }
 }
 
+/** The checkout's changes saved in a diff backup, then `names` put back to HEAD (`everything`: reset --hard) */
+function reset(main, names, everything, out) {
+  const diff = Buffer.concat([checked(main, "diff", "--binary", "HEAD"), checked(main, "diff", "--cached", "--binary")]);
+  let backup;
+  try {
+    const dir = path.join(trustDir(main), "update-reset");
+    fs.mkdirSync(dir, { recursive: true });
+    backup = path.join(dir, `${new Date().toISOString().replace(/[:.]/g, "-")}.diff`);
+    fs.writeFileSync(backup, diff, { flag: "wx" });
+  } catch (error) { refuse(`could not back up the main checkout's changes before reset: ${error.message}`); }
+  out(`Saved the main checkout's changes in ${backup}.`);
+  if (everything) checked(main, "reset", "--hard");
+  else checked(main, "checkout", "HEAD", "--", ...names);
+}
+
+/** #1126, before afterMerge's pull: the update's own writes equal to origin/<base>'s version go back to HEAD (diff backup first), so the pull does not abort */
+function restoreOwn(main, base, out = console.log) {
+  const mine = ownFiles(main, dirtyFiles(main));
+  if (!mine.length) return;
+  git(main, "fetch", "origin", base);
+  const same = mine.filter((file) => equalsBase(main, `refs/remotes/origin/${base}`, file));
+  if (same.length) reset(main, same, false, out);
+}
+
 /** A different checkout/branch, or no origin, retains update's existing behaviour. */
 function pullFirst(where, config, out = console.log) {
   if (!sameCheckout(where)) return;
@@ -71,23 +96,16 @@ function pullFirst(where, config, out = console.log) {
   if (files.length) {
     // Include a rename's deleted source too, while keeping #880's displayed dirty-file list unchanged.
     const changed = checked(main, "diff", "--name-only", "--no-renames", "-z", "HEAD").toString("utf8").split("\0").filter(Boolean);
-    if (![...new Set([...files, ...changed])].every((file) => equalsBase(main, ref, file))) {
-      const shown = files.slice(0, 10).map((name) => name.replace(/[\u0000-\u001f\u007f]/g, "?")).join(", ") + (files.length > 10 ? ` and ${files.length - 10} more` : "");
+    const all = [...new Set([...files, ...changed])], mine = ownFiles(main, files); // #1126: the update's own writes never block
+    if (!all.every((file) => mine.includes(file) || equalsBase(main, ref, file))) {
+      const left = foreign(main, files), shown = left.slice(0, 10).map((name) => name.replace(/[\u0000-\u001f\u007f]/g, "?")).join(", ") + (left.length > 10 ? ` and ${left.length - 10} more` : "");
       refuse(`uncommitted files in the main checkout: ${shown}; commit or stash them, then run trickster update`);
     }
-    const diff = Buffer.concat([checked(main, "diff", "--binary", "HEAD"), checked(main, "diff", "--cached", "--binary")]);
-    let backup;
-    try {
-      const dir = path.join(trustDir(main), "update-reset");
-      fs.mkdirSync(dir, { recursive: true });
-      backup = path.join(dir, `${new Date().toISOString().replace(/[:.]/g, "-")}.diff`);
-      fs.writeFileSync(backup, diff, { flag: "wx" });
-    } catch (error) { refuse(`could not back up the main checkout's changes before reset: ${error.message}`); }
-    out(`Saved the main checkout's changes in ${backup}.`);
-    checked(main, "reset", "--hard");
+    const same = all.filter((file) => equalsBase(main, ref, file));
+    if (same.length) reset(main, same, same.length === all.length, out);
   }
   checked(main, "merge", "--ff-only", ref);
   out(`Pulled the main checkout from ${remote} (fast-forward only).`);
 }
 
-module.exports = { pullFirst, dirtyFiles };
+module.exports = { pullFirst, dirtyFiles, restoreOwn };

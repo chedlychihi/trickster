@@ -1,6 +1,8 @@
 <!-- template: spec -->
 # Story truth, part 0b: ask verbs and the plain-form guard (story #689)
 
+Replaced by `story-agent-guard.md` (#1113): no ask rules; a subagent is blocked instead.
+
 Feature: part 0b of `docs/specs/story-truth.md` (its value 1): the second PR of part 0. The threat model
   (T), the Not-taken list and the order: `story-truth-part0.md`. Moved here unchanged to keep each file
   under 260 lines.

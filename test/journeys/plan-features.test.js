@@ -6,7 +6,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
-const { world, dated, shownPlan, merge, threeNamed } = require("../helpers/plan-world");
+const { world, dated, shownPlan, merge } = require("../helpers/plan-world");
 const { CLI } = require("../helpers/story-mgmt");
 const { changesOf, simplify } = require("../helpers/simplify");
 const { openStore } = require("../../scripts/story/store");
@@ -15,15 +15,14 @@ const { MIGRATIONS } = require("../../scripts/lib/migrations");
 const { FORMAT } = require("../../scripts/lib/config");
 
 
-test("refuses a fourth feature, naming the three and asking which one goes out", { timeout: 180000 }, (t) => {
+test("a fourth feature is taken over the default plan size (story-pipeline R4)", { timeout: 180000 }, (t) => {
   const p = world(t);
-  threeNamed(p.refused(["batch", "set", "Night", "1", "2", "3", "4"], /which/i));
-  p.ok("batch", "set", "Night", "1", "2", "3");
-  threeNamed(p.refused(["batch", "add", "4", "--why", "owner asked é"], /which/i));
+  p.ok("batch", "set", "Night", "1", "2", "3", "4");
+  assert.deepEqual(p.ids(), [1, 2, 3, 4]);
 });
 
-test("a picked feature becomes a main story outside the main-story cap; a sub-story is no feature", { timeout: 180000 }, (t) => {
-  const p = world(t, { stories: { caps: { mains: 1 } } });
+test("a picked feature becomes a main story; a sub-story is no feature", { timeout: 180000 }, (t) => {
+  const p = world(t);
   p.refused(["batch", "set", "Night", "5"], /#5\b/);
   p.ok("batch", "set", "Night", "3", "1", "2");
   assert.deepEqual(p.ids(), [3, 1, 2], "the owner's order");
@@ -40,13 +39,13 @@ test("a part of a planned feature can start; a story outside the plan is refused
   assert.match(outside.stderr, /outside the open batch.*batch add 8 --why/s);
 });
 
-test("a finished feature frees its slot; the refusal names only unfinished ones (#1105)", { timeout: 180000 }, (t) => {
+test("a finished feature frees its place in the plan (#1105)", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "set", "Night", "1", "2", "3");
   p.ok("done", "2");
-  p.ok("batch", "add", "4", "--why", "next é");
-  const refused = p.refused(["batch", "add", "8", "--why", "too many é"], /which/i);
-  assert.doesNotMatch(refused, /#2\b/);
+  const added = p.run("batch", "add", "4", "--why", "next é");
+  assert.equal(added.status, 0, added.stderr);
+  assert.doesNotMatch(added.stdout + added.stderr, /planSize|plan size/i);
 });
 
 test("a feature finishes when its parts are merged or dropped, and batch done keeps the plan and its changes", { timeout: 180000 }, (t) => {
@@ -98,7 +97,7 @@ test("a new child of a planned feature is refused without a why and recorded wit
   p.ok("set", "4", "--parent", "3"); // #3 is not planned: no why
   p.refused(["set", "8", "--parent", "1"], /--why/);
   p.ok("set", "8", "--parent", "1", "--why", "review found it é");
-  p.ok("idea", "A low find é", "--from", "5", "--track", "general");
+  p.ok("idea", "A low find é", "--why", "Why and what", "--from", "5", "--track", "general");
   const find = openStore(p.main).read().items.find((one) => one.title === "A low find é").id;
   assert.deepEqual(changesOf(p.list().batch, "joined").map((one) => [one.id, one.why]), [[8, "review found it é"]], "the find is no join");
   assert.deepEqual(p.ids(), [1, 2]);
@@ -137,7 +136,7 @@ test("an agent cannot set, remove, order or end the plan", { timeout: 180000 }, 
 test("a picked feature with only an Inbox find and a dropped part is still worked, and its own merge counts", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "set", "Night", "2", "3");
-  p.ok("idea", "A find é", "--main", "2", "--track", "general");
+  p.ok("idea", "A find é", "--why", "Why and what", "--main", "2", "--track", "general");
   p.ok("set", "8", "--parent", "2", "--why", "owner é");
   p.ok("drop", "8", "--reason", "not needed é");
   openStore(p.main).record({ story: "2", kind: "merged", by: "watcher", via: "tool", data: { pr: 9 } });
@@ -152,8 +151,8 @@ test("a picked feature with only an Inbox find and a dropped part is still worke
 test("an agent cannot add work to the plan through the Inbox, and an Inbox find under a feature cannot start", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "set", "Night", "1");
-  p.ok("idea", "Loose find é", "--from", "5", "--track", "general");
-  p.ok("idea", "Child find é", "--main", "1", "--track", "general");
+  p.ok("idea", "Loose find é", "--why", "Why and what", "--from", "5", "--track", "general");
+  p.ok("idea", "Child find é", "--why", "Why and what", "--main", "1", "--track", "general");
   const id = (title) => openStore(p.main).read().items.find((one) => one.title === title).id;
   const env = { ...process.env, ...p.env, TRICKSTER_AGENT: "builder" };
   for (const find of [id("Loose find é"), id("Child find é")]) {
@@ -204,7 +203,7 @@ test("status lists what was taken out and joined with date and why, a blocker ab
   p.ok("set", "8", "--parent", "1", "--why", "review found it é");
   p.ok("drop", "6", "--reason", "not needed é");
   p.ok("batch", "add", "9", "--why", "main is red é");
-  p.ok("idea", "A low find é", "--from", "5", "--track", "general");
+  p.ok("idea", "A low find é", "--why", "Why and what", "--from", "5", "--track", "general");
   const plan = shownPlan(p);
   for (const [id, why] of [[2, "later é"], [8, "review found it é"], [6, "not needed é"]]) {
     const line = plan.lines.find((one) => new RegExp(`#${id}\\b`).test(one) && one.includes(why));

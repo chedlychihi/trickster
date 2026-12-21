@@ -15,7 +15,7 @@ const { storyProject, CLI } = require("../helpers/story-mgmt");
 
 const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
 const patch = (where, id, fields) => assert.equal(where.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) } })).status, 200);
-const add = (where, fields, track) => where.store.change((list) => lib("story", "stories.js").addStory(list, { doneWhen: ["x"], ...fields }, { by: "you" }), { placement: { agent: false, track } }).item; // an owner filing: no tracks yet, so no General
+const add = (where, fields, track) => where.store.change((list) => lib("story", "stories.js").addStory(list, { doneWhen: ["x"], details: "Why and what", ...fields }, { by: "you" }), { placement: { agent: false, track } }).item; // an owner filing: no tracks yet, so no General
 const record = (where, name, body) => { fs.mkdirSync(path.join(where.dir, "checks"), { recursive: true }); fs.writeFileSync(path.join(where.dir, "checks", `${name}.json`), JSON.stringify(body)); };
 const red = (branch, story, minutes) => ({ at: ago(minutes), pid: 1, branch, sha: "e".repeat(40), story, lanes: [{ name: "unit", status: "red", seconds: 3 }] });
 const state = async (dashboard) => json(await ask(dashboard, "/api/state"));
@@ -46,6 +46,7 @@ function sample(t) {
   fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify([...list, { role: "builder", job: `#${busy.id} Busy red`, since: ago(5) }]));
   record(where, "4000-idle", red("fix/a-10-idle", idle.id, 10));
   record(where, "4100-busy", red("fix/a-11-busy", busy.id, 9));
+  where.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.details ? one : { ...one, details: "Why and what" })) } } )); // every story is described: no drift row
   placeAll(where);
   return { where, ids: { blocker: blocker.id, cap: cap.id, look: look.id, prop: prop.id, both: both.id, idle: idle.id, busy: busy.id } };
 }
@@ -128,7 +129,7 @@ test("short is given by add and idea, changed and removed by set, and listed by 
   assert.equal(stored(p, 1).short, "Another one");
   assert.equal(run(p, "set", "1", "--short", "").status, 0);
   assert.equal(stored(p, 1).short, undefined, "an empty one removes it");
-  const idea = run(p, "idea", "An idea ü", "--short", "Idea short");
+  const idea = run(p, "idea", "An idea ü", "--why", "Why and what", "--short", "Idea short");
   assert.equal(idea.status, 0, idea.stderr);
   assert.equal(p.derived().find((one) => one.title === "An idea ü").short, "Idea short");
 });

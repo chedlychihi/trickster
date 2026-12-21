@@ -41,7 +41,9 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     return mutate((list) => require("./mains").mainStory(list, verb, args, options));
   }
   if (command === "idea") {
-    if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: story idea "<text>" [--main <id>] [--track <id|name>]');
+    if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: story idea "<text>" --why "<what and why>" [--main <id>] [--track <id|name>]');
+    const why = String(option("--why") ?? "").trim();
+    if (!why || why.startsWith("--")) return fail('story idea needs --why "<what and why>"');
     if (rest.includes("--track") && !option("--track")) return fail("--track needs an active track id or name");
     const ref = option("--main") === undefined ? {} : id(option("--main"));
     if (ref.error) return fail(ref.error);
@@ -49,7 +51,9 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     const from = option("--from") === undefined ? {} : id(option("--from"));
     if (from.error) return fail(from.error);
     if (from.id && S.find(store.read(), from.id).error) return fail(`No story #${from.id}`);
-    return mutate((list) => Inbox.idea(list, rest[0], { ...options, short: option("--short"), main: ref.id, from: from.id, probe: rest.includes("--probe") }));
+    const intake = require("./idea-intake");
+    intake.closeStories(store.read(), rest[0]).forEach((line) => out(`close: ${line}`));
+    return mutate((list) => intake.withWhy(Inbox.idea(list, rest[0], { ...options, short: option("--short"), main: ref.id, from: from.id, probe: rest.includes("--probe") }), why));
   }
   const [storyRef, step] = String(rest[0] || "").split(".");
   if (String(rest[0] || "").split(".").length > 2 || (step !== undefined && (!["resolve", "answer"].includes(command) || !/^\d+$/.test(step)))) return fail("Resolve needs <id>[.<step>]; other commands need a story id");

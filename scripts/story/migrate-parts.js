@@ -65,8 +65,6 @@ function migrateParts(raw, ctx) {
     return item;
   });
   const all = [...items, ...created].map((item) => reparent.has(item.parent) ? { ...item, parent: reparent.get(item.parent) } : item);
-  const mains = all.filter((item) => item.level === "main" && item.stage !== "done").length;
-  if (mains > 7) ctx.printed.push(`${mains} mains: over the cap 7, no new main until one is merged or retired`);
   return { ...raw, next, items: all };
 }
 
