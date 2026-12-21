@@ -158,6 +158,7 @@ Critic: spec-reviewer 1172-gaps-run-2-spec-reviewer at 3802db3, 8 findings
 - `accept` clears too much → Spec value 16
 - Night condition → Spec value 16; "Away only" declined: a night run is Normal (#934)
 - Flag on other questions → Spec value 16
+Owner: agreed 22-12, values 7abeb4d7, main 5c943acd5
 
 ## Status
 Drafted 21-12, two critic passes and the answers in; not built. Next: the real install (A1).
