@@ -68,14 +68,14 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
 ## PR checks
 
 - `trickster check` plans the lanes from the files the branch changed (a lane runs when one of its `files` globs
-  matches; a `test/helpers/*.js` edit: only the lanes whose tests reach it, `docs/specs/helper-lanes.md`), runs them one attempt each under a timeout that kills the process tree, and prints each lane's result.
-  `--lane <name>` runs one lane; `--all` runs every lane without the cache; `--light` is the shipping check.
-- Before any lane runs here, `trickster check` stops with `dependencies missing in this checkout: ...` (exit 1, run reason `dependencies missing`, no lane, no replay) when a lane runs `node`, `npm`, `npx`, `yarn` or `pnpm` and the first declared dependency of the root `package.json` resolves in no `node_modules` of the root or an ancestor. Never stopped: `.pnp.cjs`/`.pnp.js`, a set `NODE_PATH`, no or optional-only dependencies, a lane that installs (`npm ci`, `npm install`, `yarn`), the GitHub route, docs-only plans. Spec: `docs/specs/a-checkout-without-node-modules-is-named.md`.
+  matches; a `test/helpers/*.js` edit: only the lanes whose tests reach it, `docs/specs/helper-lanes.md`), runs them (one attempt, a timeout kills the process tree) and prints each result.
+  `--lane <name>` runs one lane; `--all` all, no cache; `--light` is the shipping check.
 - `runtime.parallelLanes` (default `false`; `true` or 1-8) runs independent lanes side by side, longest first; a lane
   with `alone: true`, the local check and the screenshot lane run by themselves afterwards. A side-by-side `node --test`
   lane gets its share of the processors. Spec: `docs/specs/parallel-lanes.md`.
-- A red `node --test <files>` lane is replayed once on the merge base, its failed files only. When every failed file also
-  fails there, the lane passes with `<lane>: already red on main (base <sha9>)`, `runs.jsonl` gets
+- No installed dependencies: `docs/checks-dependencies.md`.
+- A red `node --test <files>` lane is replayed once on the merge base, its failed files only. When all also
+  fail there, the lane passes with `<lane>: already red on main (base <sha9>)`, `runs.jsonl` gets
   `redOnBase: [{ lane, sha, files }]`, the PR status is posted with the note in its description, and the lane is never
   saved as a reusable green. Any other outcome (a file red only on the PR, a green base, a crash, a timeout, a lane that
   is not `node --test`) keeps it red, with `<lane>: replay on main inconclusive (<why>)` when the replay did not decide.
