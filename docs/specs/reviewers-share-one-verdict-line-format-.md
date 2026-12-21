@@ -45,11 +45,12 @@ Leaving and off:
 
 ## Parts
 
-| Part | One concern | Steps |
+| Part | One concern | Build items |
 |---|---|---|
-| A | Status words in the rule and the three lists | rule `Status words` section and its `story log --verdict` list; `OUTCOMES`; `VERDICTS` and `REPORT` in `log-types.js`; `outcome()`; the drift test |
-| B | One verdict way: `FIXES` goes; the rule's `Verdicts` section; reviewer Report paragraphs shrink | rule `Verdicts`; `card-reviewer`, `security-reviewer` Report paragraphs (their "8 lines" stays until Part C) |
-| C | One cap of 15, last, the only part touching `fewer-tokens` | edit `reportGaps` first; the rule's cap line and exceptions; 17 agent Report paragraphs point to the rule; `skills/codex/SKILL.md` gets a cap line (it has none); the brief line in team-playbook; `docs-neutral` assertion |
+| A | Status words in the rule and the three lists: rule `Status words` section, `OUTCOMES`, `log-types.js`, `outcome()` (plus the drift test) | 4 |
+| B | One verdict way: `FIXES` goes; the rule's `Verdicts` section; card-reviewer and security-reviewer Report paragraphs shrink (their "8 lines" stays until Part C) | 3 |
+| C | One cap of 15, the only part touching `fewer-tokens`: `reportGaps` edited first with the rule's cap line and exceptions; 17 agent Report paragraphs point to the rule; `skills/codex/SKILL.md` gets a cap line (it has none); the `docs-neutral` assertion | 4 |
+| D | Brief line: `docs/rules/team-playbook.md` ("Agents and cost") and `docs/changes/830-agent-report-grammar.md` | 2 |
 
 ## Touches
 
@@ -96,15 +97,17 @@ None (all answered, see Status).
 
 ## Critique
 
+Critic: spec-reviewer critic at 3c313912, 8 findings
+
 The critic's eight findings, each with its outcome:
-1. Taken: `log-types.js` is in Touches and Part A; one drift test covers the three lists.
-2. Taken: qa-runner keeps `GREEN`/`RED` as role words plus `PARTIAL`; `RED` and `PARTIAL` map to `changes`; a test shows `RED` is not done.
-3. Taken: no new string, no `app.js` rebuild, no screen change, `Targets: none` (the strings are the existing `changes` and `blocked`); `story-life.js` does not exist in the tree.
-4. Taken: the alias claim and the removal note are gone (nothing parses `FIXES`; no alias).
-5. Declined: the critic recommended keeping 8; the owner (21-12) chose 15 lines total in one rule.
-6. Taken: the moved sentences are listed in Spec value 4; Report paragraphs measured (1124 and 542 characters; there is no isolation-reviewer on main).
-7. Taken: `reportGaps` is edited first, 17 agent files mention "8 lines", `skills/codex` gets a cap line (an add), C is last and the only part touching `fewer-tokens`.
-8. Taken: `REPORT_EXEMPT` holds only `explore-cheap`; prompt-reader keeps its own sentence and is listed as a rule exception.
+- Finding 1: Taken: `log-types.js` is in Touches and Part A; one drift test covers the three lists.
+- Finding 2: Taken: qa-runner keeps `GREEN`/`RED` as role words plus `PARTIAL`; `RED` and `PARTIAL` map to `changes`; a test shows `RED` is not done.
+- Finding 3: Taken: no new string, no `app.js` rebuild, no screen change, `Targets: none` (the strings are the existing `changes` and `blocked`); `story-life.js` does not exist in the tree.
+- Finding 4: Taken: the alias claim and the removal note are gone (nothing parses `FIXES`; no alias).
+- Finding 5: Declined: the critic recommended keeping 8; the owner (21-12) chose 15 lines total in one rule.
+- Finding 6: Taken: the moved sentences are listed in Spec value 4; Report paragraphs measured (1124 and 542 characters; there is no isolation-reviewer on main).
+- Finding 7: Taken: `reportGaps` is edited first, 17 agent files mention "8 lines", `skills/codex` gets a cap line (an add), C is the only part touching `fewer-tokens` (D, the playbook line, follows).
+- Finding 8: Taken: `REPORT_EXEMPT` holds only `explore-cheap`; prompt-reader keeps its own sentence and is listed as a rule exception.
 
 ## Status
 
