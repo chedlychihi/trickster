@@ -9,6 +9,7 @@ const { execFileSync } = require("node:child_process");
 const under = (text, roots) => roots.some((root) => text === root || text.startsWith(root + path.sep) || text.includes(root + path.sep));
 
 function sweep(worktree) {
+  if (!worktree || !fs.existsSync(worktree)) return; // #1028 R3: a clone that is gone has nothing to sweep
   // the real path and the recorded one: a process may have been started from either (8.3 short names, junctions)
   const roots = [...new Set([worktree, fs.realpathSync.native(worktree)])];
   if (process.platform === "win32") {
