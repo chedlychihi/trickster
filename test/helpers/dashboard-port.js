@@ -5,9 +5,28 @@ const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
-const { ROOT, killIfOurs } = require("./project");
+const { ROOT, project } = require("./project");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
+
+// node runs t.after hooks in the order registered, and project() registers the folder's removal. A stop registered later finds an
+// emptied folder and stops nothing, so the helper owns the order: one stop hook per test, registered before its first clone.
+const cleanups = new WeakMap();
+function stopsOf(t) {
+  let stops = cleanups.get(t);
+  if (!stops) { cleanups.set(t, (stops = [])); t.after(async () => { for (const stop of stops.splice(0)) await stop(); }); }
+  return stops;
+}
+/** Run `stop` before any clone of this test is removed */
+const atCleanup = (t, stop) => { stopsOf(t).push(stop); };
+
+/** A temp clone whose dashboards (ensured, detached, their story watch) are swept before its folder goes */
+function clone(t, config) {
+  let p;
+  atCleanup(t, () => { if (p && fs.existsSync(p.dir)) try { require(path.join(ROOT, "scripts", "codex", "sweep.js")).sweep(p.dir); } catch { /* a later cleanup still runs */ } });
+  p = project(t, { config });
+  return p;
+}
 const TRIPWIRE = path.join(__dirname, "range-tripwire.js");
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -61,7 +80,7 @@ function start(t, p, args, range) {
   child.stdout.on("data", (chunk) => { stdout += chunk; });
   const exited = new Promise((resolve) => child.on("exit", (code) => resolve(code)));
   const stop = async () => { try { child.kill(); } catch { /* gone */ } await exited; };
-  t.after(stop);
+  atCleanup(t, stop); // p came from clone(t), so this runs before its folder is removed
   const port = () => { const record = recordOf(p); return record?.pid === child.pid ? record.port : null; };
   let code = null;
   exited.then((status) => { code = status; });
@@ -76,7 +95,4 @@ function run(p, args, range) {
   return { status: done.status, out: `${done.stdout}${done.stderr}`, stdout: done.stdout };
 }
 
-/** Stops a dashboard that --ensure left running (by its recorded pid, then a sweep of this clone's folder) */
-const stopEnsured = (t, p) => t.after(() => { const record = recordOf(p); if (record?.pid) { try { process.kill(record.pid); } catch { /* gone */ } killIfOurs([record.pid], p.dir); } });
-
-module.exports = { CLI, freeBase, hold, env, recordOf, until, start, run, stopEnsured, pause };
+module.exports = { CLI, freeBase, hold, env, recordOf, until, start, run, clone, atCleanup, pause };

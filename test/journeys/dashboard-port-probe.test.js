@@ -4,10 +4,10 @@
 // preload tripwire fails any listen on 7777-8776; every dashboard and fake server a test starts is stopped by it.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { project, minimalConfig } = require("../helpers/project");
-const { freeBase, hold, recordOf, until, start, run } = require("../helpers/dashboard-port");
+const { minimalConfig, saveCopy } = require("../helpers/project");
+const { freeBase, hold, recordOf, until, start, run, env, clone: cloneOf, atCleanup } = require("../helpers/dashboard-port");
 
-const clone = (t, extra = {}) => project(t, { config: minimalConfig({ project: { name: "shop", owner: "alice" }, ...extra }) });
+const clone = (t, extra = {}) => cloneOf(t, minimalConfig({ project: { name: "shop", owner: "alice" }, ...extra }));
 const NO_FREE = /trickster dashboard: no free port in \d+-\d+ \(20 tried\): --port <N> or dashboard\.port in trickster\.config\.json/;
 
 /** The port a clone starts on in this range, learned by one start and stop */
@@ -121,20 +121,16 @@ test("a foreign program answering /api/ping on a probed port is skipped and neve
 const { spawn } = require("node:child_process");
 const path = require("node:path");
 const fs = require("node:fs");
-const { saveCopy, killIfOurs } = require("../helpers/project");
-const { env, stopEnsured } = require("../helpers/dashboard-port");
 const PIN = require("../../package.json").version;
 
 async function orphanOnBase(t, { fromCopy }) {
-  let a, child, gone;
-  t.after(async () => { if (!child) return; try { child.kill(); } catch { /* gone */ } await gone; killIfOurs([child.pid], a.dir); }); // before clone(t): hooks run in order
   const base = await freeBase();
-  a = clone(t, { pin: PIN });
+  const a = clone(t, { pin: PIN });
   const copy = saveCopy(a.main);
-  stopEnsured(t, a);
   const cli = fromCopy ? path.join(copy, "bin", "trickster.js") : path.join(__dirname, "..", "..", "bin", "trickster.js");
-  child = spawn(process.execPath, [cli, "dashboard", "--watcher", "--port", String(base)], { cwd: a.main, env: env({ base }), windowsHide: true, stdio: "ignore" });
-  gone = new Promise((resolve) => child.on("exit", resolve));
+  const child = spawn(process.execPath, [cli, "dashboard", "--watcher", "--port", String(base)], { cwd: a.main, env: env({ base }), windowsHide: true, stdio: "ignore" });
+  const gone = new Promise((resolve) => child.on("exit", resolve));
+  atCleanup(t, async () => { try { child.kill(); } catch { /* gone */ } await gone; });
   const first = await until(() => recordOf(a)?.pid === child.pid && recordOf(a), "the orphan's pid file");
   fs.rmSync(path.join(a.main, ".trickster", "dashboard.json"), { force: true }); // an orphan: no pid file
   return { a, base, child, first, gone };

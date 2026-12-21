@@ -75,7 +75,7 @@ Leaving and off:
 | Config ui.files | `trickster.config.json`: the screen sources (dashboard-src, the dashboard assets and new folders, ui) and the single renderer files (rows, tokens, html, markdown, documents, reports, stages); a scan in `test/unit/dashboard-ports.test.js` keeps it equal to the files that draw markup (Owner decision 21-12: ui.files lists screen sources and renderers, not server code) |
 | New tests | `test/journeys/dashboard-port.test.js`, `test/journeys/dashboard-port-probe.test.js`, `test/unit/dashboard-ports.test.js`, `test/helpers/dashboard-port.js`, `test/helpers/range-tripwire.js` |
 | Old tests asserting 7777 | `test/phase2-config.test.js`, `test/journeys/new-finish-edges.test.js`, `test/dashboard/key-cli.test.js`, `test/dashboard/key-rules.test.js`, `test/helpers/dashboard-key.js` |
-| Tests touched after CI | `test/helpers/source.js` (the nullable port schema), `test/one-away-mode.test.js` (ensure takes no port), `test/switch-part-d-traps.test.js` (red on main too: call-log times), `test/screen-targets-docs.test.js` |
+| Tests touched after CI | `test/helpers/source.js` (the nullable port schema), `test/one-away-mode.test.js` (ensure takes no port), `test/switch-part-d-traps.test.js` (red on main too: call-log times), `test/screen-targets-docs.test.js`, `test/lanes-fixture-cleanup.test.js` (the dashboard clone owns its cleanup order) |
 
 ## Parts
 | Part | One concern | Build items |

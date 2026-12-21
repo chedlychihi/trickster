@@ -6,11 +6,11 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { project, minimalConfig, saveCopy } = require("../helpers/project");
-const { freeBase, hold, recordOf, until, start, run, stopEnsured } = require("../helpers/dashboard-port");
+const { minimalConfig, saveCopy } = require("../helpers/project");
+const { freeBase, hold, recordOf, until, start, run, clone: cloneOf } = require("../helpers/dashboard-port");
 
 const PIN = require("../../package.json").version; // the dashboard names the pinned copy it runs from by `pin` (self-update.js reads the normalised config)
-const clone = (t) => project(t, { config: minimalConfig({ project: { name: "shop", owner: "alice" }, pin: PIN }) });
+const clone = (t) => cloneOf(t, minimalConfig({ project: { name: "shop", owner: "alice" }, pin: PIN }));
 const inRange = (port, base) => Number.isInteger(port) && port >= base && port < base + 1000 + 20;
 const NONE = "trickster dashboard: no dashboard of this clone is running";
 
@@ -39,7 +39,7 @@ test("a clone that stopped gets the same port again on its next start", { timeou
 test("--ensure starts one dashboard per clone, a second --ensure keeps it, and the other clone's one is not touched", { timeout: 150000 }, async (t) => {
   const base = await freeBase();
   const [a, b] = [clone(t), clone(t)];
-  for (const one of [a, b]) { saveCopy(one.main); stopEnsured(t, one); }
+  for (const one of [a, b]) saveCopy(one.main);
   const lineA = run(a, ["--ensure"], { base }), lineB = run(b, ["--ensure"], { base });
   const portOf = (done) => Number(/Dashboard: http:\/\/127\.0\.0\.1:(\d+)/.exec(done.out)?.[1]);
   assert.ok(inRange(portOf(lineA), base) && inRange(portOf(lineB), base), `${lineA.out} | ${lineB.out}`);
