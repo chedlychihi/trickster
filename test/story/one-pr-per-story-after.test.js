@@ -71,7 +71,7 @@ test("one-pr-per-story: the next list counts a story with part steps once", { ti
   assert.doesNotMatch(text, /parts \d\/\d merged/, "no child, no merged count");
 });
 
-/** a project with chore stories #1 (3 part steps) and #2; the night-sized setup of test/night-sized.test.js */
+/** a project with chore stories #1 (3 part steps) and #2; the night-sized setup of test/story/night-sized.test.js */
 function night(t) {
   const p = project(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" } }) });
   saveCopy(p.main);

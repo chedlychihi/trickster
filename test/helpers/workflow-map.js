@@ -1,5 +1,5 @@
-// Shared by test/story/workflow-map.test.js, test/unit/workflow-map.test.js and the rewritten panel test of
-// test/dashboard-part4.test.js (#874, docs/specs/workflow-map.md): `trickster next` run in a project, and the map read
+// Shared by test/story/workflow-map.test.js and test/unit/workflow-map.test.js
+// (#874, docs/specs/workflow-map.md): `trickster next` run in a project, and the map read
 // lazily (a missing map file is one clear failure, never a stack of "cannot find module").
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

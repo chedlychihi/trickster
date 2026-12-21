@@ -1,4 +1,4 @@
-// Shared by the parts of test/journeys/lane-reuse*.test.js (#651, split by #708): three lanes A, B, C on a feature branch.
+// Shared by the parts of test/*/lane-reuse*.test.js (#651, split by #708): three lanes A, B, C on a feature branch.
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const { fixture, seed, check, count, put, read, command } = require("./lanes");

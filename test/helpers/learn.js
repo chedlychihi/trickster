@@ -1,4 +1,4 @@
-// Shared by test/watch-and-learn*.test.js (#329): a story project plus a scratch folder (spaces, non-ASCII letters)
+// Shared by test/*/watch-and-learn*.test.js (#329): a story project plus a scratch folder (spaces, non-ASCII letters)
 // holding a fake CLAUDE_CONFIG_DIR and fixture transcripts. Never the real ~/.claude, never a real model: the
 // prompt-reader agent's labels are a file the test writes. Pack shape the tests assume (spec: "the pack"):
 // { pack: <hash>, windows: [{ window, prompt, turns: [{ role, text }], facts: [{ kind, story, by, text }] }], skipped }.

@@ -1,4 +1,4 @@
-// Shared by test/story-management*.test.js: a throwaway project and the story CLI run from its worktree (the state
+// Shared by test/unit/story-management*.test.js: a throwaway project and the story CLI run from its worktree (the state
 // lives in the main checkout). Never throws on a refusal: { status, stdout, stderr } like spawnSync.
 const fs = require("node:fs");
 const path = require("node:path");
