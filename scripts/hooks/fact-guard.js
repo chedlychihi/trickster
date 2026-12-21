@@ -34,14 +34,46 @@ const { stateDir, gitCommonDir } = require("../lib/main-checkout");
 const { logCall, storyText, verdictText } = require("../story/call-log");
 const { commandRefusal, fileRefusal, resolved } = require("./agent-verbs");
 
-const PLAIN_FIRST = new Set(["grep", "git", "gh", "rg", "cat", "echo"]); // #1028 R1: the only first words that may hold `codex review` as text (sed dropped: its e command runs a shell)
-/** #1028 R1, fails closed: a raw part is text only when a text command holds every `codex review` inside quotes and no form can run it (alias, config, pager, --pre, grouping, substitution) */
-function isCodexText(raw) {
-  const first = raw.trim().split(/\s+/)[0].split(/[\\/]/).pop().replace(/\.exe$/i, "").toLowerCase();
-  if (!PLAIN_FIRST.has(first) || /[!()`]|\$\(|--pre|--hostname-bin|--config-env|\balias\b/i.test(raw)) return false;
-  if (/^(?:git|gh)$/.test(first) && /(?:^|\s)-c/.test(raw)) return false;
-  const quoted = raw.match(/"[^"]*"|'[^']*'/g) || [];
-  return quoted.some((one) => /\bcodex\s+review\b/i.test(one)) && !/codex/i.test(raw.replace(/"[^"]*"|'[^']*'/g, ""));
+// #1028 R1 (docs/specs/punch-list-speed.md): does a command run the Codex review? The WHOLE command is read, never its first word; fails closed.
+//  1. The two words in order outside quoted text (quotes, ^, backslashes, dollar-quote dropped) are refused, so are a variable-built first word and an unbalanced quote.
+//  2. The words only inside a quoted string or heredoc body are text and pass, unless a runner could run them (RUNNER, git exec forms, gh config, rg --pre, find -exec) or they sit in $(, backticks, <(.
+//  Limits: a script file written and run later; a variable that builds the second word.
+const QUOTED = /"(?:\\[\s\S]|[^"\\])*"|'[^']*'/g;
+const HAS = /\bcodex\b[\s\S]*\breview\b/i;
+const RUNNER = /^(?:sh|bash|zsh|dash|ksh|cmd|powershell|pwsh|iex|invoke-expression|xargs|eval|env|time|nohup|start|call|exec|command|source|sed|awk|perl|ruby|python3?|ssh|timeout|watch)$/;
+const GIT_EXEC = /(?:^|\s)(?:-x|-u|-O\S*|-c(?=\s|$)|-c\w+\.\S*=|--exec(?:-path)?\b|--extcmd|--upload-pack|--receive-pack|--[\w-]*-filter\b|--open-files-in-pager)|\b(?:foreach|filter-branch|difftool|mergetool|config|bisect\s+run)\b/;
+const GH_EXEC = /\b(?:config|alias|extension|ext)\b/;
+
+/** the first word of a part: env assignments, `!`, `&`, a path and .exe dropped; lower case */
+const firstWord = (part) => ((part.replace(/^[\s!&]+/, "").split(/\s+/).find((one) => !/^\w+=/.test(one)) || "").split(/[\\/]/).pop().replace(/\.exe$/i, "").toLowerCase());
+
+/** the words in order, a backslash dropped (co\dex) or read as a path separator (C:\x\codex.exe) */
+const has = (one) => HAS.test(one.replace(/[`\\]/g, "")) || HAS.test(one.replace(/[`\\]/g, "/"));
+
+/** True when the command (or a heredoc in it) would run, or may run, `codex review` */
+function codexReview(command) {
+  let text = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ").replace(/\^/g, "");
+  const bare = text.replace(/[$'"\\`]/g, "");
+  if (!/review/i.test(bare) || !/codex/i.test(bare)) return false; // both words (quotes and escapes dropped) must be there
+  // a heredoc body is quoted text (a runner reading it is caught below); it is cut out so a message built by $(cat <<EOF) passes
+  text = text.replace(/(<<-?\s*(['"]?)([\w-]+)\2)([^\n]*)\n[\s\S]*?\n[ \t]*\3[ \t]*(?=\n|$|\))/g, (all, head, q, id, rest) => `${head}${rest} Q`);
+  if (/\$['"]/.test(text)) return true; // $'..' builds words at run time
+  if (/(?:\$\(|[<>]\(|`)[^)`]*codex[^)`]*review/i.test(text)) return true; // command substitution holds the words
+  // every quoted string: kept (metacharacters flattened) as text, or masked when it holds the words alone
+  const open = text.replace(QUOTED, (one) => (has(one) ? "Q" : one.slice(1, -1).replace(/[&;|<>(){}!\r\n]/g, "_")));
+  if (/["']/.test(open)) return true; // unbalanced quotes with the words present
+  for (const raw of open.split(/[&;|\r\n]/)) {
+    const word = firstWord(raw);
+    if (word === "echo") continue; // echo's own words are text; a pipe into a runner is the next part
+    if (has(raw) || (/^[$%]/.test(word) && /\breview\b/i.test(raw))) return true;
+  }
+  // a runner or exec form anywhere in the command (all quoted text blanked) could run quoted words
+  for (const part of text.replace(QUOTED, '""').replace(/[`\\]/g, "").split(/[&;|(){}\r\n]/)) {
+    const word = firstWord(part);
+    if (RUNNER.test(word) || (word === "node" && (/\s(?:-e|-p|-r|--eval|--print|--require)\b/.test(part) || !/\s\S/.test(part.trim().replace(/^\S+/, "")))) || (word === "git" && GIT_EXEC.test(part))
+      || (word === "gh" && GH_EXEC.test(part)) || (/^(?:rg|ripgrep)$/.test(word) && /--pre(?:=|\s|$)|--hostname-bin/.test(part)) || (word === "find" && /\s-(?:exec|execdir|ok|okdir)\b/.test(part))) return true;
+  }
+  return false;
 }
 const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
 
@@ -74,12 +106,11 @@ function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
   const write = /(?:^|\s)(?:-[a-zA-Z]*[fF]|--field|--raw-field|--input)|(?:-X|--method)[=\s]*(?:POST|PATCH|PUT|DELETE)/i;
   if (bare.split(/[;|\r\n]|&&/).some((one) => /\bgh(?:\.exe)?\b.*\bvariable\s+(?:set|delete|remove)\b/i.test(one)
     || (/\bgh(?:\.exe)?\b.*\bapi\b/i.test(one) && /variables/i.test(one) && write.test(one)))) return "only the owner changes a repository variable: CI's systems are set with trickster profile --ci; ask the owner";
+  if (codexReview(command)) return "codex review runs only in the main conversation or a terminal: a subagent never chooses the Codex on PATH";
   for (const raw of joined.split(/[&;|\r\n]/)) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);
     if (/^\s*echo\b/.test(raw) && !/[`(]/.test(raw)) continue;
-    // #1028 R1, fails closed: only a plain-text first word (basename of the raw part, .exe dropped) with no `$(` or backtick passes
-    if ([part, raw.replace(/["']/g, "").replace(/\\/g, "/")].some((one) => /\bcodex(?:\.\w+)?(?:\s+(?:-\S*|\S*=\S*))*\s+review\b/i.test(one)) && !isCodexText(raw)) return "codex review runs only in the main conversation or a terminal: a subagent never chooses the Codex on PATH";
     const note = /\bstory\s+log\s+(\S+)\b[^\n]*\s--kind\s+note(?:\s|$)/i.exec(part);
     if (note && require("../story/list-notes").punchTarget(note[1], cwd)) return 'punch-list notes are filed by trickster verdict with --low "<file>: <text>"; a subagent never types them with story log';
     if (/\bstory\s+batch\s+(?:set|add|remove|order|done|clear)\b/i.test(part) || /\bstory\s+card\s+brief\b[^\n]*\s--outside(?:=|\s|$)/i.test(part)) return "only the main conversation chooses batch work or an outside start: report it in your hand-off";
