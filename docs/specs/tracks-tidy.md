@@ -3,7 +3,7 @@
 
 Goal: a track line answers "what is left, in what order" at a glance; finished work is a number, not rows. Same on `trickster story status`, the Plan panel and the Board's To do column.
 
-Targets: `docs/specs/pictures/tracks-open-1.png@8ba702c`, `docs/specs/pictures/tracks-open-2b.png@301aa8d`, `docs/specs/pictures/tracks-open-3.png@df2766c` (owner confirmed); confirmed 21-12. -1 is the Plan panel, one track open; -2b is the Board target (To do column with `Next in the plan`, track headings, `Other`; To do cards have no description line; a track with 0 stories left after Next has no heading; `tracks-open-2.png` is the earlier draft); -3 is the terminal track block with `Merged: N`; with their `.html` and `tracks-open.css`.
+Targets: `docs/specs/pictures/tracks-open-1.png@90f3c4e`, `docs/specs/pictures/tracks-open-2b.png@301aa8d`, `docs/specs/pictures/tracks-open-3.png@df2766c` (owner confirmed); confirmed 21-12. -1 is the Plan panel, one track open; -2b is the Board target (To do column with `Next in the plan`, track headings, `Other`; To do cards have no description line; a track with 0 stories left after Next has no heading; `tracks-open-2.png` is the earlier draft); -3 is the terminal track block with `Merged: N`; with their `.html` and `tracks-open.css`.
 
 Owner decision 21-12 (final): both on the board. A track lists only open stories in the plan's batch order; done ones fold into a count (terminal `Merged: N`; Plan panel the bar `N of N done`). #1127 owns `todoOrder` (`scripts/dashboard/new/state.js:11`) and replaces it; it also takes over step 2 of `docs/specs/board-scroll-plan.md` (the To do order on the Board, #1115).
 
@@ -134,7 +134,7 @@ Old tests updated in their part (Touches): `test/status-tracks.test.js` line 202
 
 ## Critique
 Draft read: ux-reviewer 21-12 at a4041fdf8746df099094ddaf47025fe360fad40e
-Low, fixed: picture 1 (`tracks-open-1.png`) had a green `merged: N` line under each track, against R4 (the Plan panel shows only the bar); owner chose bar only (21-12), the lines are removed from the picture and its html.
+Low, fixed: picture 1 (`tracks-open-1.png`) had a green `merged: N` line under each track, against R4 (the Plan panel shows only the bar); owner chose bar only (21-12), the lines are removed from the picture and its html; owner confirmed the redrawn picture 21-12.
 Critic's 8 findings, with the owner's decisions of 21-12:
 - 1 taken: the plan data gets a separate `open` count and `more = open - stories.length` (R5, B1, B2); test "3 merged and 2 open shows no Show more".
 - 2 taken: R2 names `orderOf` (uncapped, every open id, past-To-do stories first), `nextList` uses it capped to To do stories as `next-list.js:42` places them; the no-batch journey is rewritten (planner order, then the track's own).
