@@ -58,7 +58,7 @@ test("track add stores the track, notes each story once and moves them from In f
   const part = section(text, "## Track 1: One Gate");
   assert.match(part, /^One cheap truthful gate$/m);
   assert.match(part, /^Story \| State$/m);
-  assert.deepEqual(rowIds(part), ["#2", "#1"]);
+  assert.deepEqual(rowIds(part), ["#1", "#2"]); // in-flight stories stand first in id order (R2)
   assert.doesNotMatch(section(text, "## In flight"), /\(#[12]\)/);
   assert.doesNotMatch(text, /No tracks/);
   const listed = p.ok("track", "list");
@@ -199,13 +199,14 @@ test("a main story in a track is one row counting its merged parts, with its fir
   assert.match(found[1], /^Story 3 é \(#3\) /);
 });
 
-test("a story merged over 24 hours ago folds into `Merged: <n>`; --since before the merge gives its row back", { timeout: 120000 }, (t) => {
+test("a done story, merged today or earlier, is no row and folds into `Merged: <n>`, also on --since (R4)", { timeout: 120000 }, (t) => {
   const p = project(t, [mergedStory(1, 2), mergedStory(2, 0), story(3)], [track("alpha", [1, 2, 3])]);
   const part = section(p.status(), "## Track 1: alpha");
-  assert.deepEqual(rowIds(part), ["#2", "#3"]);
-  assert.match(part, /^Merged: 1$/m);
+  assert.deepEqual(rowIds(part), ["#3"]);
+  assert.match(part, /^Merged: 2$/m);
   const wide = section(p.status("--since", ago(3)), "## Track 1: alpha");
-  assert.deepEqual(rowIds(wide), ["#1", "#2", "#3"]);
+  assert.deepEqual(rowIds(wide), ["#3"]);
+  assert.match(wide, /^Merged: 2$/m);
 });
 
 test("a track shows 8 rows, in-flight ones kept, and a Later line; a seventh track is one line; --json cuts nothing", { timeout: 120000 }, (t) => {

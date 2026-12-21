@@ -2,7 +2,7 @@
 const { shortOf } = require("../story/short");
 const planKept = new Map(); // dir -> { sig, plan, model, items, body }: checks never invalidate this model (#947 value 6)
 const TRACK_LIMIT = 12;
-const storiesOf = (kept, track, from = 0) => [...track.rows, ...(track.later || []), ...(track.merged || [])].slice(from, from + TRACK_LIMIT).map((row) => {
+const storiesOf = (kept, track, from = 0) => [...track.rows, ...(track.later || [])].slice(from, from + TRACK_LIMIT).map((row) => {
   const story = kept.items.get(row.id);
   return { id: row.id, short: shortOf(story), stage: story.stage, ...(!story.short ? { title: story.title } : {}) };
 });
@@ -41,7 +41,7 @@ function planOf(state) {
   const model = require("../story/cli-status").build(state.store, { modelOnly: true, snapshot: { list: state.list, plan: state.plan, view: state.list.view, drift: state.drift } }).model;
   const { goal, tracks } = model, list = state.store.read(), items = new Map(list.items.map((item) => [item.id, item]));
   const next = goal.steps.find((step) => !step.done), story = items.get(next?.story);
-  const plan = { tracks: tracks.map((track) => { const rows = [...track.rows, ...(track.later || [])], merged = track.merged?.length || 0;
+  const plan = { tracks: tracks.map((track) => { const rows = [...track.rows, ...(track.later || [])], merged = track.mergedCount || 0;
     return { id: track.id, name: track.name, direction: track.direction, done: merged + rows.filter((row) => /merged|ended/.test(row.state.id)).length, all: merged + rows.length }; }),
   done: goal.steps.filter((step) => step.done).length, all: goal.steps.length,
   ...(list.batch?.at ? { startedAt: list.batch.at } : {}), ...(story ? { next: { id: story.id, short: shortOf(story) } } : {}) };

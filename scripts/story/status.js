@@ -28,7 +28,7 @@ function specStories(list, plan = {}) {
 }
 
 /** The model: { version, at, since, phase: { name, goal }, goal: { title, left, steps }, tracks, noTrack: { rows, open, merged }, needs, unverified, file } */
-function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], specs = new Map(), config = {}, now = Date.now(), since = null, skipped = [], withStates = false, rank = {}, drift }) {
+function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], specs = new Map(), config = {}, now = Date.now(), since = null, skipped = [], withStates = false, rank = {}, drift, clone = null, planKnobs = {} }) {
   const stages = stagesOf(config?.extensions).stages;
   const labelOf = (id) => stages.find((stage) => stage.id === id)?.label || stageLabel(id);
   const extra = extensionKinds(config);
@@ -78,14 +78,20 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
       return top && top.id !== first.story ? `Suggested first: ${nameOf(list.items.find((item) => item.id === top.id))}. Order kept.` : null;
     } catch { return null; }
   })();
+  const order = (() => { try { return require("./next-list").orderOf({ list, plan, facts, config, clone, specs, planKnobs }); } catch { return []; } })();
+  const place = new Map(order.map((id, at) => [id, at]));
   const tracks = active.map((track, at) => {
     const items = track.stories.map((id) => byId.get(id));
-    const old = items.filter((item) => states.get(item.id).id === "merged" && !(timeOf(item) >= from));
-    const rows = items.filter((item) => !old.includes(item)).map(rowOf);
-    const flying = (row) => IN_FLIGHT_IDS.includes(row.state.id);
+    const isMerged = (item) => states.get(item.id).id === "merged";
+    const kept = items.filter((item) => item.stage !== "done" && !isMerged(item)); // R1: a done story is a count, never a row
+    const named = kept.filter((item) => place.has(item.id)).sort((x, y) => place.get(x.id) - place.get(y.id)); // R3: the plan's order, the rest in track order after
+    const rows = [...named, ...kept.filter((item) => !place.has(item.id))].map(rowOf);
+    const done = items.filter(isMerged), flying = (row) => IN_FLIGHT_IDS.includes(row.state.id);
     const shown = new Set([...rows.filter(flying), ...rows.filter((row) => !flying(row))].slice(0, TRACK_ROWS));
     return { id: track.id, n: at + 1, name: oneLine(track.name, 60), direction: oneLine(track.direction, 120),
-      rows: rows.filter((row) => shown.has(row)), later: rows.filter((row) => !shown.has(row)), merged: old.map((item) => ({ id: item.id, title: titleOf(item) })) };
+      rows: rows.filter((row) => shown.has(row)), later: rows.filter((row) => !shown.has(row)),
+      merged: done.filter((item) => timeOf(item) >= from).map((item) => ({ id: item.id, title: titleOf(item) })),
+      mergedCount: done.filter((item) => !track.stories.includes(item.parent)).length }; // a part of a story in the track counts with it
   });
   const notes = (plan.unreadable ? [] : plan.needs || []).map((note) => {
     const item = byId.get(note.story);
