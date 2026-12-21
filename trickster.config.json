@@ -84,6 +84,8 @@
         "test/journeys/new-base.test.js",
         "test/journeys/dashboard-needs.test.js",
         "test/journeys/dashboard-check-log.test.js",
+        "test/journeys/dashboard-port.test.js",
+        "test/journeys/dashboard-port-probe.test.js",
         "test/journeys/new-board-view.test.js",
         "test/journeys/board-scroll-plan.test.js",
         "test/journeys/board-todo-orderof.test.js",
@@ -124,6 +126,8 @@
         "test/journeys/new-base.test.js",
         "test/journeys/dashboard-needs.test.js",
         "test/journeys/dashboard-check-log.test.js",
+        "test/journeys/dashboard-port.test.js",
+        "test/journeys/dashboard-port-probe.test.js",
         "test/journeys/new-board-view.test.js",
         "test/journeys/board-scroll-plan.test.js",
         "test/journeys/board-todo-orderof.test.js",
@@ -1222,7 +1226,17 @@
   },
   "ui": {
     "files": [
-      "scripts/dashboard/**"
+      "dashboard-src/**",
+      "scripts/dashboard/assets/**",
+      "scripts/dashboard/new/**",
+      "scripts/dashboard/rows.js",
+      "scripts/dashboard/tokens.js",
+      "scripts/dashboard/html.js",
+      "scripts/dashboard/markdown.js",
+      "scripts/dashboard/documents.js",
+      "scripts/dashboard/reports.js",
+      "scripts/dashboard/stages.js",
+      "scripts/dashboard/ui/**"
     ]
   },
   "heavySlots": 5,

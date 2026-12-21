@@ -63,7 +63,7 @@ function readBody(req, max = BODY_MAX) {
 function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now, tickMs = 1000, pingMs = 15000, prsEveryMs = 60000, rebuildGapMs = GAP_MS, sha = null } = {}) {
   const config = loadConfig(root) || withDefaults({});
   const registry = loadRegistry(root, config);
-  const listenPort = port ?? config.dashboard.port;
+  if (!Number.isInteger(port)) throw new Error("createDashboard needs the port to listen on (scripts/dashboard/ports.js chooses it, never null)");
   let server = null;
   // The open PRs' CI state (GitHub PR read): read at start, then every 60 s only while a stream is open
   const prs = createPrs({ root, everyMs: prsEveryMs, now });
@@ -122,7 +122,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
     // Ping reveals identity only after proof of the clone key.
     if (name === "api" && id === "ping" && !more) {
       const nonce = url.searchParams.get("n");
-      if (!tokenOk(req)) return send(res, 200, nonce === null ? { app: "trickster-dashboard" } : { app: "trickster-dashboard", proof: proofOf(key, nonce) });
+      if (!tokenOk(req)) return send(res, 200, nonce === null ? { app: "trickster-dashboard" } : { app: "trickster-dashboard", proof: proofOf(key, `${nonce}:${server.address().port}`) });
       return send(res, 200, { app: "trickster-dashboard", pid: process.pid, main: mainCheckout(root), version: require("../../package.json").version, code: path.join(__dirname, "..", ".."), sha });
     }
     if (name === "api" && id === "events" && !more) return events.subscribe(req, res);
@@ -239,7 +239,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
             .finally(() => log(`${req.method} ${String(req.url).split("?")[0].slice(0, 200)} ${res.statusCode} ${Math.round(performance.now() - from)} ms`));
         });
         server.once("error", reject);
-        server.listen(listenPort, host, () => {
+        server.listen(port, host, () => {
           prs.start();
           resolve(`http://${host}:${server.address().port}/`);
         });
