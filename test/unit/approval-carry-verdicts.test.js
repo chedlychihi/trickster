@@ -56,9 +56,12 @@ test("an isolation CHANGES is not answered by a later isolation APPROVED at the 
 });
 
 test("an isolation CHANGES is not answered by another role, a lens, another sha or an earlier approval", () => {
-  for (const later of [verdict("card-reviewer", "APPROVED", HEAD), verdict("security-reviewer/performance", "APPROVED", HEAD),
-    verdict("security-reviewer", "APPROVED", OLD), verdict("security-reviewer", "CHANGES", "c".repeat(40))]) {
-    assert.ok(open(later) >= 1, JSON.stringify(later.data));
+  // #1028 note 20: exact counts. The open CHANGES stays the isolation one at OLD; the security CHANGES (at another sha, then at the head) is open too.
+  const list = (...later) => require("../../scripts/ship/approval-carry").openChanges([verdict("isolation-reviewer", "CHANGES", OLD), ...later], ["1"], __dirname, HEAD);
+  for (const [later, count] of [[verdict("card-reviewer", "APPROVED", HEAD), 1], [verdict("security-reviewer/performance", "APPROVED", HEAD), 1],
+    [verdict("security-reviewer", "APPROVED", OLD), 1], [verdict("security-reviewer", "CHANGES", "c".repeat(40)), 2], [verdict("security-reviewer", "CHANGES", HEAD), 2]]) {
+    assert.equal(open(later), count, JSON.stringify(later.data));
+    assert.ok(list(later).some((one) => one.data.role === "isolation-reviewer" && one.data.sha === OLD), "the isolation CHANGES at OLD stays open");
   }
   const left = require("../../scripts/ship/approval-carry").openChanges([verdict("isolation-reviewer", "CHANGES", OLD), verdict("security-reviewer", "CHANGES", "c".repeat(40))], ["1"], __dirname, HEAD);
   assert.ok(left.some((one) => one.data.role === "isolation-reviewer"), "a security CHANGES leaves the isolation one open");
