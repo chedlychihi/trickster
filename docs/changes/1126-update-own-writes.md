@@ -1,0 +1,1 @@
+- An update's own writes no longer block the next update: the update records a fingerprint of the config, settings and workflow file it writes, so the merge's update and the session-start update take a main checkout whose only changes are those files (no PR needed on the dev channel). Your own edit of such a file still blocks and is named (#1126).
