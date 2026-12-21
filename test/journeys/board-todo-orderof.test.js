@@ -1,4 +1,5 @@
 // Journey board-todo-orderof (docs/specs/tracks-tidy.md Part C, #1160, R6; target docs/specs/pictures/tracks-open-2b.png): the Board's To do column is built
+// Case limits: 20 s, about 3x the 6-7 s each case took inside the check's parallel lanes (1-1.5 s alone); the css case reads one file (1 ms) and has 500 ms.
 // from `orderOf` (scripts/story/next-list.js), the one order `story status` and `nextList` use. `Next in the plan` is the first 6 To do stories, then each
 // track's To do stories in order, then Other; a track whose stories all stand in Next has no heading; To do cards have no description line.
 // A real server over a temp project (spaces, non-ASCII letters); the built page in a page without a browser.
@@ -36,7 +37,7 @@ function orderedTodo(where, ids) {
   return order.filter((id) => ids.includes(id));
 }
 
-test("a batch of ten To do stories: Next in the plan holds the first six, the other four stand in their tracks, a track fully in Next has no group", { timeout: 5000 }, async (t) => {
+test("a batch of ten To do stories: Next in the plan holds the first six, the other four stand in their tracks, a track fully in Next has no group", { timeout: 20000 }, async (t) => {
   const { where, late, quick } = project(t);
   const todo = (await stateOf(await serve(t, where.main))).plan.todo;
   assert.deepEqual(groupOf(todo, "next"), [...quick, ...late.slice(0, 4)], "the first six of the plan's order, the cap of 6 is only here");
@@ -45,7 +46,7 @@ test("a batch of ten To do stories: Next in the plan holds the first six, the ot
   assert.equal(new Set(todo.map((one) => one.id)).size, todo.length, "a story stands once");
 });
 
-test("the To do order is orderOf's: a typed step puts its story first, then every group keeps orderOf's order", { timeout: 5000 }, async (t) => {
+test("the To do order is orderOf's: a typed step puts its story first, then every group keeps orderOf's order", { timeout: 20000 }, async (t) => {
   const { where, late } = project(t);
   const tracks = lib("story", "tracks.js");
   const done = tracks.write(where.store, (plan) => ({ plan: { ...plan, goal: { ...plan.goal, steps: [{ text: "Pull the last one first", story: late[7] }] } } }));
@@ -61,7 +62,7 @@ test("the To do order is orderOf's: a typed step puts its story first, then ever
   }
 });
 
-test("the page draws Next in the plan, then the track's group, cards in plan.todo order and none for the full track", { timeout: 5000 }, async (t) => {
+test("the page draws Next in the plan, then the track's group, cards in plan.todo order and none for the full track", { timeout: 20000 }, async (t) => {
   const { where, late, quick } = project(t);
   const dashboard = await serve(t, where.main);
   const state = (await stateOf(dashboard)).plan.todo;
@@ -83,7 +84,7 @@ test("the page draws Next in the plan, then the track's group, cards in plan.tod
   assert.ok(ids.indexOf(quick[0]) < ids.indexOf(late[4]) && ids.indexOf(late[3]) < ids.indexOf(late[4]), "the track's cards come after the sixth Next card");
 });
 
-test("To do cards have no description line; a card in another column keeps its first sentence", { timeout: 5000 }, async (t) => {
+test("To do cards have no description line; a card in another column keeps its first sentence", { timeout: 20000 }, async (t) => {
   const { where } = sample(t);
   patch(where, 3, { details: "A builder works on it. Then more words." });
   const page = await board(t, await serve(t, where.main));
@@ -92,7 +93,7 @@ test("To do cards have no description line; a card in another column keeps its f
   assert.equal(words(page.$('[data-column="building"] [data-card="3"] [data-card-about]')), "A builder works on it.", "a Building card keeps it");
 });
 
-test("each To do heading carries its right-hand label as in tracks-open-2b.png: first 6 of N, k more · plan order, no track", { timeout: 5000 }, async (t) => {
+test("each To do heading carries its right-hand label as in tracks-open-2b.png: first 6 of N, k more · plan order, no track", { timeout: 20000 }, async (t) => {
   const { where } = project(t);
   const dashboard = await serve(t, where.main);
   const todo = (await stateOf(dashboard)).plan.todo;
