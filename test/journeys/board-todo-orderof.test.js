@@ -36,7 +36,7 @@ function orderedTodo(where, ids) {
   return order.filter((id) => ids.includes(id));
 }
 
-test("a batch of ten To do stories: Next in the plan holds the first six, the other four stand in their tracks, a track fully in Next has no group", { timeout: 120000 }, async (t) => {
+test("a batch of ten To do stories: Next in the plan holds the first six, the other four stand in their tracks, a track fully in Next has no group", { timeout: 5000 }, async (t) => {
   const { where, late, quick } = project(t);
   const todo = (await stateOf(await serve(t, where.main))).plan.todo;
   assert.deepEqual(groupOf(todo, "next"), [...quick, ...late.slice(0, 4)], "the first six of the plan's order, the cap of 6 is only here");
@@ -45,7 +45,7 @@ test("a batch of ten To do stories: Next in the plan holds the first six, the ot
   assert.equal(new Set(todo.map((one) => one.id)).size, todo.length, "a story stands once");
 });
 
-test("the To do order is orderOf's: a typed step puts its story first, then every group keeps orderOf's order", { timeout: 120000 }, async (t) => {
+test("the To do order is orderOf's: a typed step puts its story first, then every group keeps orderOf's order", { timeout: 5000 }, async (t) => {
   const { where, late } = project(t);
   const tracks = lib("story", "tracks.js");
   const done = tracks.write(where.store, (plan) => ({ plan: { ...plan, goal: { ...plan.goal, steps: [{ text: "Pull the last one first", story: late[7] }] } } }));
@@ -61,7 +61,7 @@ test("the To do order is orderOf's: a typed step puts its story first, then ever
   }
 });
 
-test("the page draws Next in the plan, then the track's group, cards in plan.todo order and none for the full track", { timeout: 120000 }, async (t) => {
+test("the page draws Next in the plan, then the track's group, cards in plan.todo order and none for the full track", { timeout: 5000 }, async (t) => {
   const { where, late, quick } = project(t);
   const dashboard = await serve(t, where.main);
   const state = (await stateOf(dashboard)).plan.todo;
@@ -83,7 +83,7 @@ test("the page draws Next in the plan, then the track's group, cards in plan.tod
   assert.ok(ids.indexOf(quick[0]) < ids.indexOf(late[4]) && ids.indexOf(late[3]) < ids.indexOf(late[4]), "the track's cards come after the sixth Next card");
 });
 
-test("To do cards have no description line; a card in another column keeps its first sentence", { timeout: 120000 }, async (t) => {
+test("To do cards have no description line; a card in another column keeps its first sentence", { timeout: 5000 }, async (t) => {
   const { where } = sample(t);
   patch(where, 3, { details: "A builder works on it. Then more words." });
   const page = await board(t, await serve(t, where.main));
@@ -92,7 +92,7 @@ test("To do cards have no description line; a card in another column keeps its f
   assert.equal(words(page.$('[data-column="building"] [data-card="3"] [data-card-about]')), "A builder works on it.", "a Building card keeps it");
 });
 
-test("each To do heading carries its right-hand label as in tracks-open-2b.png: first 6 of N, k more · plan order, no track", { timeout: 120000 }, async (t) => {
+test("each To do heading carries its right-hand label as in tracks-open-2b.png: first 6 of N, k more · plan order, no track", { timeout: 5000 }, async (t) => {
   const { where } = project(t);
   const dashboard = await serve(t, where.main);
   const todo = (await stateOf(dashboard)).plan.todo;
@@ -106,16 +106,18 @@ test("each To do heading carries its right-hand label as in tracks-open-2b.png: 
   assert.ok(!head("ideas")?.getAttribute("data-label"), "New ideas has no label");
 });
 
-test("the built css draws a To do heading as tracks-open-2b does: 11px uppercase, full-width line, 6px top, title in the text colour, Next sticky in the accent, label mono and not uppercase", { timeout: 5000 }, () => { // one file read, measured under 5 ms
+test("the built css draws a To do heading as tracks-open-2b does: 11px uppercase, full-width line, 6px top, title in the text colour, Next sticky in the accent, label mono and not uppercase", { timeout: 500 }, () => { // one file read, measured 1 ms
   const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "..", "scripts", "dashboard", "assets", "app.css"), "utf8").replace(/\s+/g, "");
-  const rule = (selector) => css.match(new RegExp(`${selector.replace(/[.[\]=:()]/g, "\\$&")}\\{([^}]*)\\}`))?.[1] || "";
+  const rule = (selector) => css.match(new RegExp(`${selector.replace(/\s+/g, "").replace(/[.[\]=:()]/g, "\\$&")}\\{([^}]*)\\}`))?.[1] || "";
   const head = rule(".gh");
   for (const part of ["font-size:11px", "text-transform:uppercase", "letter-spacing:.05em", "border-bottom:1pxsolidvar(--line)", "height:24px", "margin-top:6px", "padding:02px"]) assert.ok(head.includes(part), `.gh has ${part}`);
   assert.ok(!/margin:12px/.test(head) && !/margin:[^;]*2px/.test(head), ".gh has no side or bottom margin: the line runs full width");
-  assert.ok(rule(".ghb").includes("color:var(--text)") && rule(".ghb").includes("font-weight:600"), "the title is in the text colour, 600");
+  assert.ok(rule(".gh b").includes("color:var(--text)") && rule(".gh b").includes("font-weight:600"), "the title is in the text colour, 600");
+  assert.ok(head.includes("font-weight:600"), ".gh keeps weight 600 for every heading");
+  assert.ok(rule(".gh-big").includes("margin:12px2px2px"), "the big-group heading keeps its old margin");
   const sticky = rule(".gh.n");
-  for (const part of ["position:sticky", "top:-2px", "z-index:2", "background:var(--bg)", "margin-top:0", "height:28px", "padding-top:4px"]) assert.ok(sticky.includes(part), `.gh.n has ${part}`);
-  assert.ok(rule(".gh.nb").includes("color:var(--accent)") || rule(".gh.n b").includes("color:var(--accent)"), "the Next title is in the accent");
+  for (const part of ["position:sticky", "top:-2px", "z-index:2", "background:var(--main)", "margin-top:0", "height:28px", "padding-top:4px"]) assert.ok(sticky.includes(part), `.gh.n has ${part}`);
+  assert.ok(rule(".gh.n b").includes("color:var(--accent)"), "the Next title is in the accent");
   assert.ok(/text-transform:none/.test(rule(".gh[data-label]:after")), "the label is not uppercase");
   const jsx = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "..", "scripts", "dashboard", "assets", "app.js"), "utf8");
   assert.ok(/gh n/.test(jsx), "the Next heading carries the class n");
