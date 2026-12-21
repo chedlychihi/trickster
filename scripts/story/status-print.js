@@ -21,7 +21,7 @@ function trackLines(tracks, full = TRACKS, next = {}) {
     const out = [...(at ? [""] : []), `## Track ${track.n}: ${track.name}`, track.direction];
     out.push(...(track.rows.length ? table("Story | State", track.rows.map((one) => row(next, one.id, `${idOf(one)}${one.parts ? ` ${one.parts}` : ""} | ${one.state.text}`))) : ["- Nothing."]));
     if (track.later.length) out.push(`Later: ${track.later.slice(0, 4).map(idOf).join(", ")}${track.later.length > 4 ? ` +${track.later.length - 4}` : ""}`);
-    if (track.merged.length) out.push(`Merged: ${track.merged.length}`);
+    if (track.mergedCount) out.push(`Merged: ${track.mergedCount}`);
     return out;
   });
 }

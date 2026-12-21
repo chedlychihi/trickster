@@ -14,20 +14,23 @@ function stepIds(step, items) {
   return items.filter((item) => ranges.some(([from, to]) => item.id >= from && item.id <= to)).map((item) => item.id);
 }
 
-/** Pure: { list, plan, facts, config, clone, specs, planKnobs } from an opened store → [{ id, title }]. No reads or writes.
- * Blockers in planner order, typed steps, active tracks, then the remaining planner order; at most 6 To do stories.
- * A named main expands to itself and its To do parts. planKnobs is planner.knobsOf's already-read profile. */
-function nextList({ list, plan = {}, facts = list.facts || [], config = {}, clone = null, specs, planKnobs = {} }) {
+/** Pure: { list, plan, facts, config, clone, specs, planKnobs } from an opened store → [id], uncapped (#1127 R2). No reads or writes.
+ * Stories past To do first in id order, then the placement: blockers in planner order, typed steps, the batch, active tracks,
+ * the remaining planner order; inbox and hold after, in id order. A named main expands to itself and its parts, once.
+ * `keep(item)` filters the result (default: every open story). planKnobs is planner.knobsOf's already-read profile. */
+function orderOf({ list, plan = {}, facts = list.facts || [], config = {}, clone = null, specs, planKnobs = {} }, keep = () => true) {
   const items = list.items.toSorted((a, b) => a.id - b.id);
   const byId = new Map(items.map((item) => [item.id, item]));
   const tracks = plan.unreadable ? [] : activeOf(plan);
   const ranked = rankPath(list, { facts, config, clone, specs, tracks, ...planKnobs,
     ...(plan.unreadable ? { planOrder: "gain" } : {}), kindOf: (id) => byId.get(id)?.kind || null });
-  const result = [], seen = new Set();
+  const open = items.filter((item) => item.stage !== "done");
+  const past = open.filter((item) => !["inbox", "todo", "spec", "hold"].includes(item.stage));
+  const result = past.map((item) => item.id), seen = new Set(result);
   const append = (item) => {
-    if (item.stage !== "todo" || seen.has(item.id) || result.length >= PATH_SIZE) return;
+    if (!["todo", "spec"].includes(item.stage) || seen.has(item.id)) return;
     seen.add(item.id);
-    result.push({ id: item.id, title: item.title });
+    result.push(item.id);
   };
   const place = (id) => {
     const item = byId.get(id);
@@ -41,7 +44,14 @@ function nextList({ list, plan = {}, facts = list.facts || [], config = {}, clon
   (list.batch?.ids || []).forEach(place); // the plan's order; a track never reorders it (R10)
   for (const track of tracks) track.stories.forEach(place);
   ranked.all.forEach((entry) => place(entry.id));
-  return result;
+  open.filter((item) => ["inbox", "hold"].includes(item.stage) && !seen.has(item.id)).forEach((item) => result.push(item.id));
+  return result.filter((id) => keep(byId.get(id)));
+}
+
+/** The next list: the first 6 To do stories of orderOf → [{ id, title }] */
+function nextList(state) {
+  const byId = new Map(state.list.items.map((item) => [item.id, item]));
+  return orderOf(state, (item) => item.stage === "todo").slice(0, PATH_SIZE).map((id) => ({ id, title: byId.get(id).title }));
 }
 
 /** `story next-list`: one snapshot, one numbered line per story; empty is silent and successful. */
@@ -54,4 +64,4 @@ function run(args, { store, out = console.log }) {
   return 0;
 }
 
-module.exports = { nextList, run };
+module.exports = { nextList, orderOf, run };
