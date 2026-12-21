@@ -77,7 +77,7 @@ test("the page draws Next in the plan, then the track's group, cards in plan.tod
   assert.ok(!heads.some((head) => head.getAttribute("data-group") === "quick"), "no heading for a track whose stories all stand in Next");
   const lateHead = heads.find((head) => head.getAttribute("data-group") === "late");
   assert.ok(lateHead, "a heading for the track with stories after Next");
-  assert.deepEqual(cardIds(), state.map((one) => one.id), "the cards stand in the order the server sent");
+  assert.deepEqual(cardIds().slice(0, state.length), state.map((one) => one.id), "the cards stand in the order the server sent (the New ideas follow)");
   const ids = cardIds();
   assert.equal(heads.filter((head) => head.getAttribute("data-group") === "next").length, 1, "one Next heading");
   assert.ok(ids.indexOf(quick[0]) < ids.indexOf(late[4]) && ids.indexOf(late[3]) < ids.indexOf(late[4]), "the track's cards come after the sixth Next card");

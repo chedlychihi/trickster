@@ -3,21 +3,23 @@ const { columnOf } = require("../placement");
 const { isRunning, resultOf } = require("../run-rows");
 const { extensionKinds } = require("../../story/stages");
 
+const { orderOf } = require("../../story/next-list");
+
+const NEXT_SIZE = 6;
 const OUT = ["inbox", "done", "hold"];
 
 const kept = new Map(); // dir -> { sig, order }: the ranking follows the same files as `plan` (planData), so it is worked out once per change
 
-/** Planner order: the open plan, tracks, then Other; a part stays with its main. */
+/** orderOf's order: Next in the plan (its first 6), then each track's stories, then Other; a part stays with its main. */
 function todoOrder(state, ids) {
-  const dir = state.store.dir, sig = `${require("../state-cache").filesSignature(dir)}|${ids.join(",")}`, old = kept.get(dir);
+  const dir = state.store.dir, { readPlan, localFacts } = require("../../story/tracks");
+  const input = { list: state.list, plan: readPlan(dir), facts: localFacts(state.store), config: state.config, clone: state.store.clone(),
+    specs: require("../../story/specs").specSources(state.store, state.list.items), planKnobs: require("../../story/planner").knobsOf(state) };
+  const sig = [require("../state-cache").filesSignature(dir), ids.join(","), JSON.stringify([input.config, input.clone, input.planKnobs, input.facts])].join("|"), old = kept.get(dir);
   if (old?.sig === sig) return old.order;
-  const planner = require("../../story/planner"), { readPlan, localFacts } = require("../../story/tracks");
-  const ranked = planner.rankPath(state.list, { facts: localFacts(state.store), store: state.store, config: state.config, ...planner.knobsOf(state) });
-  const known = ranked.all.map((entry) => entry.id).filter((id) => ids.includes(id));
-  const rank = [...known, ...ids.filter((id) => !known.includes(id))]; // a story the planner leaves out (a main story with parts, a loop) stands last of its group
-  const plan = (state.list.batch?.ids || []).filter((id) => ids.includes(id));
-  const next = new Set(plan.length ? plan : ranked.path.map((entry) => entry.id).filter((id) => rank.includes(id)));
-  const tracks = (readPlan(dir).tracks || []).filter((track) => !track.retiredAt);
+  const rank = orderOf(input, (item) => ids.includes(item.id)); // the one order status and nextList use
+  const next = new Set(rank.slice(0, NEXT_SIZE)); // the cap of 6 is only here (#1160)
+  const tracks = (input.plan.tracks || []).filter((track) => !track.retiredAt);
   const parentOf = new Map(state.list.items.map((item) => [item.id, item.parent]));
   const trackOf = (id) => [id, parentOf.get(id)].map((one) => tracks.find((track) => track.stories.includes(one))?.id).find(Boolean);
   const order = [...[...next].map((id) => ({ id, group: "next" })),
