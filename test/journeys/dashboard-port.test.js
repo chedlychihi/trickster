@@ -9,7 +9,8 @@ const path = require("node:path");
 const { project, minimalConfig, saveCopy } = require("../helpers/project");
 const { freeBase, hold, recordOf, until, start, run, stopEnsured } = require("../helpers/dashboard-port");
 
-const clone = (t) => project(t, { config: minimalConfig({ project: { name: "shop", owner: "alice" } }) });
+const PIN = require("../../package.json").version; // the dashboard names the pinned copy it runs from by `pin` (self-update.js reads the normalised config)
+const clone = (t) => project(t, { config: minimalConfig({ project: { name: "shop", owner: "alice" }, pin: PIN }) });
 const inRange = (port, base) => Number.isInteger(port) && port >= base && port < base + 1000 + 20;
 const NONE = "trickster dashboard: no dashboard of this clone is running";
 
