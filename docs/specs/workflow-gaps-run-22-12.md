@@ -7,7 +7,7 @@ Targets: none (no screen change).
 
 Not included: the items under "Next run".
 
-Owner decisions: 21-12 the five slim package answers (values 1-5, not open again); 21-12 the two playbook rules (values 16-17). #1172 builds only after the current plan is merged.
+Owner decisions 21-12: the five slim package answers (values 1-6, not open again), the two playbook rules (values 16-17). #1172 builds only after the current plan is merged.
 
 ## Use cases
 - A new user installs and gets no tests, specs or dashboard sources → Spec value 1
@@ -16,9 +16,9 @@ Owner decisions: 21-12 the five slim package answers (values 1-5, not open again
 - A builder adds a product file and forgets the list → Spec value 3
 - An owner with autoMerge on updates → Spec value 7
 - Main files a story or edits the plan while agents run → Spec value 8
-- Two reviewers record a verdict at one sha in the same half minute → Spec value 9
+- Two reviewers record a verdict at one sha together → Spec value 9
 - A spec names a file with its line number → Spec value 10
-- A spec with no screen edits a file in `ui.files` → Spec value 11
+- A spec without a screen edits a `ui.files` file → Spec value 11
 - A builder changes a gate list or a config value → Spec value 12
 - A builder is started while the round-cap question is open → Spec value 14
 - Gaps are left at the end of a night batch → Spec value 16
@@ -37,7 +37,7 @@ Leaving and off: a plugin project without the list file pushes no slim branch; a
 4. After the merge's tag and before this clone's update, the merge pushes one commit to `dev-package`: the listed files of the merge commit, parents `[old dev-package, merge commit]`, message `Version <v>` (owner). Fast-forward only; a refused push is built again once from the new tip. A failure keeps merge and tag, prints `slim package not pushed: <why>; run node scripts/ship/slim-package.js dev`, and skips this clone's update.
 5. A release is the same build on `stable`: `node scripts/ship/slim-package.js stable <version>` builds the commit and tag locally and prints the `git push --atomic` line; pushing stays the owner's yes. The tag points at the slim commit. No release script exists today (`docs/specs/simple-install.md`, "not built"): this is it.
 6. Dev settings and the reinstall fallback follow `dev-package` instead of `main`. `main` stays a valid install source. The update's `PARTS` check against the tag is unchanged (owner).
-7. The old-key notice prints only when git key `trickster.autoMerge` is true and the switch `autoMerge` is not on. With the switch on: nothing.
+7. The old-key notice prints only when git key `trickster.autoMerge` is true and the switch `autoMerge` is not on.
 8. The call text the hook logs is cut only at a separator outside quotes, joins a `\` line end, drops redirects (`2>&1`, `> file`) and keeps up to 20 calls (today 4). A call still unmatched is refused as today; the text adds `your own call was not recognised: type it as one plain command (no loop, script or variable)`.
 9. `trickster verdict` takes the logged call with its own full text first; only when none matches, the newest with its word and sha as today.
 10. A path in a spec or card is read without its line suffix: `a/b.js:102`, `a/b.js:12-20`, `a/b.js:12,20` all mean `a/b.js`.
@@ -60,7 +60,7 @@ Leaving and off: a plugin project without the list file pushes no slim branch; a
 | E | The owner's two playbook rules and the next batch | 2 |
 
 One branch, one PR, in this order; 15 items. Build items:
-- A1 the list file, its check and the `package` row of the mechanical table (2, 3) · A2 `slim-package.js`: `list`, `dev`, `stable` (4, 5) · A3 the merge pushes after its tag (4) · A4 channel refs, this repo's settings, `README.md` (its links to unshipped docs become full URLs), the release text of `CLAUDE.md` (5, 6)
+- A1 the list file, its check and the `package` row of the mechanical table (2, 3) · A2 `slim-package.js`: `list`, `dev`, `stable` (4, 5) · A3 the merge pushes after its tag (4) · A4 channel refs, this repo's settings, `README.md` (links to unshipped docs become URLs), the release text of `CLAUDE.md` (5, 6)
 - B1 the old-key notice (7) · B2 the logged call text and the refusal texts, first a failing reproduction (8) · B3 the verdict's own line (9)
 - C1 the line suffix (10) · C2 `Targets: none` (11)
 - D1 builder text (12) · D2 `rules/review-buckets.md`, the one home both reviewers read (13) · D3 start refusal and `next` line (14) · D4 the order texts (15)
@@ -74,8 +74,7 @@ Rank, saved per effort: D3, B2, C1, D1, D2, D4, B1, C2, B3, E, A (the largest, o
 | Plan edits refused all night | A plain `story batch add` passes beside a running agent. Reproduced refusals: an idea with `2>&1`, or with `;`, `&`, a pipe or a line end in its text; a `\` line end; a fifth call in one chain; `$i` in a loop; a script; a call over 30 s into its chain. #1142 fixed only texts cut at 300 characters or `;`, not for `idea`. The night's exact command is not known: B2 starts with it. |
 | Security verdict labelled card-reviewer | `verdictCaller` takes the newest line with the same word and sha, so two reviewers swap (reproduced) |
 | "Undeclared change" on a declared file | `pathWords` keeps `:102`, so the path covers nothing (reproduced). A bare file name is read and covers. |
-| False autoMerge notice | `oldAutoMerge` reads the git key only |
-| Fix briefs after the round cap | no start gate reads the open question |
+| False notice; fix briefs after the cap | `oldAutoMerge` reads the git key only; no start gate reads the open question |
 
 ## Touches
 | What | Files |
@@ -132,7 +131,7 @@ Changeability: one data file.
 - Gone for users: the plugin no longer starts this repo's own MCP servers from `.mcp.json`.
 
 ## Test plan
-Red fails today, guard passes today. Real CLI and hooks in throwaway projects, a fake `gh`, a local origin.
+Red fails today, guard passes today. Real CLI and hooks, a fake `gh`, a local origin.
 
 Journey slim-package (`test/journeys/slim-package.test.js`):
 - the tree built from the list runs `doctor` and `story list` in a temp project, and holds no user-side path of value 2 (red)
@@ -149,8 +148,8 @@ Journey gaps-run-22-12 (`test/journeys/gaps-run-22-12.test.js`):
 - a builder start with an open cap question: refused (red); after its answer: allowed (guard)
 
 Rules (unit): quote-aware cut, unclosed quote, redirects, 20 calls; the line suffix with a Windows drive path left alone; list check rows.
-Texts (values 12, 13, 15 to 18) are read by the reviewer, not pinned word for word.
-Test files: `test/journeys/slim-package.test.js`, `test/journeys/gaps-run-22-12.test.js`, `test/unit/gaps-run-22-12.test.js`.
+Texts (values 12, 13, 15 to 18): read by the reviewer, not pinned.
+Test files: the two journeys and `test/unit/gaps-run-22-12.test.js`.
 
 ## Open questions
 1. Round cap on a night run: `skills/orchestrate/notice.md` says the owner answers it, never the orchestrator. That conflicts with value 16.
