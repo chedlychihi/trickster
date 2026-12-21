@@ -15,7 +15,7 @@ list-notes). Also: `stageOf` (`stages.js`) derives Done from the parent's own me
 a merge does not wait for open children, and `groupStage` has no caller.
 
 ## Behaviour
-1. `trickster story spec-ready <id> --agreed` or `--unattended` on a spec whose `## Parts` table has 2 or more rows
+1. `trickster story spec-ready <id> --agreed --split` (the owner's yes; without it the rows are steps, #1164) on a spec whose `## Parts` table has 2 or more rows
    creates one child story per row after the first, after the `Owner:` line is written. `--still-right` and `--changes`
    create nothing. Row A is the story's own PR; rows B, C, ... are children.
 2. A child: title `<short parent title>, part B: <concern>`, parent = the story, a detail text with the spec path, the

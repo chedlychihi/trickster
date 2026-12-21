@@ -1,6 +1,6 @@
 // `story reopen <id> "<why>"` (Behaviour 8, story #993): a Done story is open again,
-// counted for the retro (undoStory), its PR link kept; a story that has children becomes main. The main conversation only (#376).
-// Tests: test/story/story-reopen.test.js, test/journeys/parts-as-stories.test.js.
+// counted for the retro (undoStory), its PR link kept and marked, its level and Done-when lines as they were (story #1164 R8). The main conversation only (#376).
+// Tests: test/story/story-reopen.test.js, test/journeys/one-pr-per-story-reopen.test.js.
 const S = require("./stories");
 
 function run(rest, { store, env, out, err, local, caller }) {
@@ -14,7 +14,7 @@ function run(rest, { store, env, out, err, local, caller }) {
     const opened = S.undoStory(list, id, { now: store.now() });
     if (!opened.list) return opened;
     // reopenedPr: the old PR stays merged but no longer closes the story (stageOf); a new PR on the story clears it
-    const mark = { level: "main", ...(opened.item.link?.pr ? { reopenedPr: opened.item.link.pr } : {}) }; // main: it is reopened to get parts (children come after)
+    const mark = opened.item.link?.pr ? { reopenedPr: opened.item.link.pr } : {}; // no level change (story #1164 R8)
     return { ...opened, list: { ...opened.list, items: opened.list.items.map((one) => (one.id === id ? { ...one, ...mark } : one)) } };
   });
   if (done.error) return fail(done.error);

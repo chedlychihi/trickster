@@ -35,8 +35,8 @@ Leaving and off:
 ## Behaviour
 | Rule | What |
 |---|---|
-| R1 | A story with parts is a main story: the first part makes it one; no limit refuses it; `stories.caps.mains` is dropped |
-| R2 | A story with its own branch, PR or agreed spec keeps taking its card and merge as its own first part; it closes only when that and every part is done. One level of parts: a match that is a part attaches to its parent |
+| R1 | A story with part stories (only after the owner's `--split`, #1164) is a main story: the first part makes it one; no limit refuses it; `stories.caps.mains` is dropped |
+| R2 | A story with its own branch, PR or agreed spec keeps taking its card and merge as its own first part (part steps stay inside it, #1164); it closes only when that and every part is done. One level of parts: a match that is a part attaches to its parent |
 | R3 | A main whose parts are all done or dropped closes by itself; an Inbox part keeps it open. With open Done-when lines the orchestrator checks each against what was built, closes if all hold, and asks only about one that does not. A picked feature is treated the same |
 | R4 | The plan holds top-level stories, main or single. `work.profiles.<name>.planSize` is 3 to 5 (default 3); unfinished stories count, blockers and hotfixes stay beside; over the size warns and is taken |
 | R5 | One function gives the next list: blockers, then the plan's stories in order with their open parts, then the planner's path. `trickster story next-list` prints it; the board and the Plan panel read the same function, built with #1115 (the screen story). A typed goal step naming no story is never in it |

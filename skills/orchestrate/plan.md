@@ -35,7 +35,7 @@ branch and PR (the others resolved `duplicate --to <host>`, their steps `moved`)
 Never only add steps to a main story or keep related stories as separate jobs.
 A story grown by merging 3+ stories or over ~3 h is built in ordered parts: one part in flight, each green and
 reviewed before the next, the part the owner sees most first; the order is proposed and confirmed when the merge
-happens and written on the story; one branch and PR per part.
+happens and written on the story; one branch and one PR for all parts (steps `Part <letter>:`), part PRs only with the owner's yes (`--split`).
 
 ## The plan in chat
 
