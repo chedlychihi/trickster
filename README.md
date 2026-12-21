@@ -55,7 +55,7 @@ Merging by itself is your switch: `trickster switch autoMerge on` lets the sessi
 ### The daily loop
 
 1. Open Claude Code in the project and type `orchestrate`. Claude says the mode and starts the dashboard
-   (`trickster dashboard --ensure`); open the address it prints (default `http://127.0.0.1:7777/`).
+   (`trickster dashboard --ensure`); open the address it prints (each clone gets its own port from 7777 to 8776; `trickster dashboard --address` prints it).
 2. Answer its questions ("Needs you": merges, specs, triage) with the buttons.
 3. Watch the Board while agents build, review and ship.
 4. Leaving? Say "going afk" or "done for today": Claude runs the Needs-you block, then offers Away for 1 h / 3 h / 5 h /

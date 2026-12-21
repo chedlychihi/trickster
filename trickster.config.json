@@ -1214,7 +1214,8 @@
   },
   "ui": {
     "files": [
-      "scripts/dashboard/**"
+      "dashboard-src/**",
+      "scripts/dashboard/assets/**"
     ]
   },
   "heavySlots": 5,

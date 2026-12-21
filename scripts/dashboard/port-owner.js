@@ -9,7 +9,7 @@ const run = (file, args) => new Promise((resolve, reject) => {
   execFile(file, args, { windowsHide: true, timeout: 15000, maxBuffer: 8 * 1024 * 1024 }, (error, stdout) => (error ? reject(error) : resolve(String(stdout))));
 });
 
-// "127.0.0.1:7777", "0.0.0.0:7777", "[::1]:7777", "[::]:7777", "*:7777": a socket reachable on this machine's loopback
+// "127.0.0.1:<port>", "0.0.0.0:<port>", "[::1]:<port>", "[::]:<port>", "*:<port>": a socket reachable on this machine's loopback
 const onPort = (address, port) => {
   const at = address.lastIndexOf(":");
   return /^(127\.0\.0\.1|0\.0\.0\.0|\[::1?\]|\*)$/.test(address.slice(0, at)) && Number(address.slice(at + 1)) === port;
