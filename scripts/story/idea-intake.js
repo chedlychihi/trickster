@@ -12,10 +12,13 @@ function closeStories(list, title, max = 3) {
     .map(({ item }) => `#${item.id} ${item.title}`);
 }
 
-/** The filed result with the why stored as the story's details */
+/** The filed result with the why added under the idea's own text in the story's details; past the cap it is refused */
 function withWhy(result, why) {
   if (result.error) return result;
-  const item = { ...result.item, details: String(why).trim() };
+  const { MAX_DETAILS, refused } = require("./text");
+  const details = [String(result.item.details || "").replace(/\r\n/g, "\n").trim(), `Why: ${String(why).replace(/\r\n/g, "\n").trim()}`].filter(Boolean).join("\n\n");
+  if (details.length > MAX_DETAILS) return refused(400, `Details are ${MAX_DETAILS} characters at most`);
+  const item = { ...result.item, details };
   return { ...result, item, list: { ...result.list, items: result.list.items.map((one) => (one.id === item.id ? item : one)) } };
 }
 

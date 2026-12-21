@@ -43,6 +43,15 @@ test("story idea --why files the story in the Inbox with the why as its descript
   assert.match(p.item(filed).details, /Shoppers lose the code é at checkout/);
 });
 
+test("a two-line idea keeps its body in the details next to the why, and a why past the details cap is refused", { timeout: 180000 }, (t) => {
+  const p = project(t, [story(1, { title: "Unrelated billing" })]);
+  const { filed } = p.idea("Cart discount é\nBody line: the code é vanishes", "Customers lose it");
+  assert.match(p.item(filed).details, /Body line: the code é vanishes/);
+  assert.match(p.item(filed).details, /Why: Customers lose it/);
+  const refused = p.run("idea", "Another idea", "--why", "x".repeat(70000));
+  assert.notEqual(refused.status, 0, "a 70000-character why is refused, nothing filed");
+});
+
 test("it lists at most 3 open stories with close words, before it files; done and unrelated stories stay out", { timeout: 180000 }, (t) => {
   const items = [1, 2, 3, 4].map((id) => story(id, { title: `Cart discount é flow ${id}` }))
     .concat(story(5, { title: "Billing invoices é" }), merged(6, "Cart discount é old"));
