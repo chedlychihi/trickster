@@ -141,4 +141,4 @@ Critic findings 21-12, all 8 taken:
 Owner: agreed 21-12, values af2aeaff, main 391a2ab0d
 
 ## Status
-Revised 21-12 with the owner's answers and the critic's findings. No open owner questions. Next: tests first. Related: story-pipeline R1-R2, `parts-as-stories.md`.
+Revised 21-12 with the owner's answers and the critic's findings. No open owner questions. Tests first: the commit "Tests first: one branch and one PR per main story (#1164) (failing)". Next: build. Related: story-pipeline R1-R2, `parts-as-stories.md`.
