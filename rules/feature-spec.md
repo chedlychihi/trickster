@@ -96,7 +96,7 @@ Another person or machine: <journeys, or none: same as First and daily above>
 Leaving and off: <journeys, or none: <reason>>
 (at most 30 lines, 600 characters a label; `work.profiles.<name>.specCases` `block` | `warn`: light warns)
 
-## Parts   (`| Part | One concern | Build items |`)
+## Parts   (`| Part | One concern | Build items |`; steps of one branch and PR; over 8 items the spec step suggests part PRs: the owner's yes is `spec-ready --agreed --split`)
 
 ## Spec values   (the user's exact values, numbered `1. `)
 

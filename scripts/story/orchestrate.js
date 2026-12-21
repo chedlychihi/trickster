@@ -176,7 +176,7 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     const kindOf = (id) => list.items.find((item) => item.id === id)?.kind || null;
     const away = awayPlan({ stories: list.items, batch: list.batch, config: store.config, ctx: { store, facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
     if (away.line) out(away.line);
-    for (const item of list.items.filter((one) => one.stage !== "done" && one.route?.tooBig)) out(`#${item.id} left out: too big for a night`);
+    for (const item of list.items.filter((one) => one.stage !== "done" && require("./spec-parts").heldBig(one))) out(`#${item.id} left out: too big for a night`);
     // a free builder slot with a ready story (#376); the running builders from the agents-status hook's list
     let running = 0;
     try { running = JSON.parse(require("node:fs").readFileSync(path.join(store.dir, "agents-active.json"), "utf8")).filter((one) => String(one?.role).replace(/^[\w.-]+:/, "") === "builder").length; } catch { running = 0; /* no agents file: none running */ }

@@ -47,10 +47,14 @@ function run(rest, { store, env, out, err, local, caller }) {
   const modes = ["--agreed", "--unattended", "--still-right", "--changes"].filter((flag) => rest.includes(flag));
   if (modes.length > 1) return fail(`#${item.id}: --agreed or --unattended or --still-right or --changes, not together`);
   const mode = modes[0]?.slice(2);
+  const split = rest.includes("--split"); // the owner's yes to part stories (story #1164 R3)
+  if (split && mode !== "agreed") return fail(`#${item.id}: --split goes with --agreed only: it is the owner's yes to part stories`);
   if (!mode) {
-    const { line, warnings = [] } = assess(store, item);
+    const { line, warnings = [], spec } = assess(store, item);
     for (const one of warnings) out(`warning: ${one}`);
     out(line || `#${item.id}: the spec is ready`);
+    const size = spec && require("./ready-check").splitLine(spec);
+    if (size) out(size);
     return line ? 1 : 0;
   }
   if (mode === "changes") {
@@ -75,7 +79,11 @@ function run(rest, { store, env, out, err, local, caller }) {
   if (unread) return fail(unread);
   const file = path.join(worktree, ...key.split("/"));
   if (git(worktree, ["status", "--porcelain", "--", key]).stdout.trim()) return fail(`#${item.id}: ${key} has other uncommitted changes in ${worktree}: commit or undo them first, then run this command again`);
-  const parts = mode === "still-right" ? { created: [], removed: [], quiet: true } : require("./spec-parts").create(store, item, done.spec); // #993: a Parts table's rows after A become children
+  const Parts = require("./spec-parts");
+  if (split && Parts.partSteps(item).length) return fail(`#${item.id}: --split refused: the story has part steps, it stays one branch and one PR`);
+  const kids = store.read().items.some((one) => one.parent === item.id && /^Part: \S+ \S+/.test(String(one.details || "")));
+  // #1164: a Parts table's rows are steps; children (#993) only with --split, or where they exist already
+  const parts = mode === "still-right" ? { created: [], removed: [], quiet: true } : split || kids ? Parts.create(store, item, done.spec) : Parts.steps(store, item, done.spec);
   if (parts.error) return fail(parts.error);
   const hash = valuesHash(text);
   const day = dayOf(store.now());
@@ -98,8 +106,10 @@ function run(rest, { store, env, out, err, local, caller }) {
     const recorded = store.record({ story: String(item.id), kind: "spec-agreed", by: "claude", data: { branch, commit, spec: key, values: hash } });
     if (recorded.error) return fail(`#${item.id}: the Owner line is committed (${commit.slice(0, 9)}) but its fact was refused: ${recorded.error}`);
   }
-  if (!parts.quiet) out(parts.created.length ? `parts: created ${parts.created.map((id) => `#${id}`).join(", ")}` : "parts: none new");
-  if (parts.removed.length) out(`parts: removed from the table: ${parts.removed.join(", ")}; its child stays, retire it by hand`);
+  const size = require("./ready-check").splitLine(done.spec);
+  if (size) out(size);
+  if (!parts.quiet) out(parts.created.length ? `parts: created ${parts.created.map((id) => (parts.steps ? `step Part ${id}` : `#${id}`)).join(", ")}` : "parts: none new");
+  if (parts.removed.length) out(`parts: removed from the table: ${parts.removed.join(", ")}; its ${parts.steps ? "step" : "child"} stays, retire it by hand`);
   out(`#${item.id}: ${owner} (${commit.slice(0, 9)} on ${branch})`);
   return 0;
 }

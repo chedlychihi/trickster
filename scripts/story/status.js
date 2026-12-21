@@ -57,6 +57,8 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
     const parts = item.level === "main" ? list.items.filter((one) => one.parent === item.id) : [];
     const first = states.get(item.id).id === "merged" ? null : parts.find((one) => one.stage !== "done");
     const done = parts.filter((one) => states.get(one.id).id === "merged").length;
+    const steps = !parts.length && require("./spec-parts").partsLine(item); // part steps of one story (#1164 R5): `parts n/m done`
+    if (steps) return { id: item.id, title: titleOf(item), state: stateFor(item, `${nameOf(item)} ${steps}`), parts: steps };
     if (!parts.length) return { id: item.id, title: titleOf(item), state: states.get(item.id) };
     const merged = `parts ${done}/${parts.length} merged`; // on the row's line too, so the `next:` tail gets less room
     return { id: item.id, title: titleOf(item), state: stateFor(first || item, `${nameOf(item)} ${merged}`), parts: merged };

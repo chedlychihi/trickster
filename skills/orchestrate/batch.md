@@ -13,7 +13,7 @@
 
 ## Main stories
 
-A story with parts is a main story (`story set <id> --parent <n>`; no limit) and closes by itself once every part is done
+A story with part stories (a split the owner said yes to, `--split`) is a main story (`story set <id> --parent <n>`; no limit) and closes by itself once every part is done
 or dropped. After an update the first close waits: `story upkeep` lists, the owner says yes, then `story upkeep --yes`.
 
 ## Improvements
