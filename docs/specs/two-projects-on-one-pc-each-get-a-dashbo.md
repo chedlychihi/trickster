@@ -136,4 +136,4 @@ Critic: spec-reviewer 21-12 at 18c0f9b, 8 findings
 Owner: agreed 21-12, values 975f6ffd, main 6e1bc5c04
 
 ## Status
-Revised 21-12 for the critic's findings; recommended options taken, no open owner questions. shot never-fires-load: unproven, a note on #34, not built here. Next: tests first.
+Revised 21-12 for the critic's findings; recommended options taken, no open owner questions. shot never-fires-load: unproven, a note on #34, not built here. Tests first: 68e9247f (subject "Tests first: two projects on one PC each get a dashboard (failing)"). Next: build A1 to B1.
