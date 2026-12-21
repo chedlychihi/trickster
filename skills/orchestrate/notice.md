@@ -52,8 +52,8 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 
 ## Agent rules
 
-- Normal route: one `trickster:builder` writes failing tests first, then code; one `trickster:card-reviewer` reviews. Spec order: draft, critic, Q&A; no test-writer, job card, builder or Codex job starts before the spec's `Owner:` line (`spec-ready <id>` says what is missing; stale: `--changes`, then `--still-right "<why>"` or a round). Unattended runs take the recommended answers (`--unattended`) and the return report lists those points.
-  An open normal story already on the full chain finishes on it, as its agent facts record.
+- Normal route: `trickster:builder` writes failing tests first, then code; `trickster:card-reviewer` reviews. Spec order: draft, critic, Q&A; no test-writer, card, builder or Codex job starts before the spec's `Owner:` line (`spec-ready <id>` says what is missing, lists related stories; stale: `--changes`, then `--still-right "<why>"` or a round). Unattended runs take the recommended answers (`--unattended`), close duplicates only; the report lists the rest.
+  An open normal story on the full chain finishes on it.
 - Risky chain: spec-reviewer (twice, skill `feature-build` step 3), security-reviewer (spec pass), test-writer, builder, card-reviewer, security-reviewer.
   `trickster:security-reviewer` reviews twice. The spec brief says "Spec pass: no build yet: read the spec and the code it names,
   write the attack list (bypass forms, unsafe states) to `<handoff-dir>/<id>-attack-list.md`, verdict line with the spec commit's sha";
