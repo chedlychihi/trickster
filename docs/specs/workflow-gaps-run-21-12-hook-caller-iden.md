@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# Workflow gaps run 21-12: hook caller identity, verdict branches, approvals over clean merges, spec and branch links
+# Workflow gaps run 21-12: hook caller identity, verdict branches, approvals over clean merges, spec and branch links (#1142)
 
 Goal: seven gaps met in the 21-12 runs stop costing hand repairs: the main conversation is no longer refused as "a subagent" while an agent runs, a late verdict is judged against its own branch, a clean merge of main keeps a gate-editing PR's approvals, and a story agreed on a shared docs branch or a punch list finds its spec, branch and PR.
 
