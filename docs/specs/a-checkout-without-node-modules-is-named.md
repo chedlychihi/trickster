@@ -115,6 +115,7 @@ Critic: spec-reviewer 21-12 at 4c3e1a8, 8 findings
 - 6 taken: Test plan lists the failing assertion per case; negatives are guards.
 - 7 taken: R4 and Test plan: `lstat` for a broken link, junction fixture, `linkDirs` wording.
 - 8 taken: `check.js` size (Spec value 8), optional-only use case and journey, Normal route (Spec value 9).
+Owner: agreed 21-12, values a95eeefa, main 6e1bc5c04
 
 ## Status
 Drafted 21-12, revised after the critic. No open owner questions. Next: agree, tests first.
