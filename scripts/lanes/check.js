@@ -153,6 +153,8 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const reusable = !opts.noPost && approved && !before.dirty && !opts.all && !opts.lane;
     const reused = reusable ? Status.findGreens(ctx, before.sha, checked, { forced: plan.forced }) : new Map();
     for (const [name, entry] of reused) { reusedFrom[name] = entry.sha; delete only[name]; } // a saved full green is not narrowed
+    const missing = require("../checks/deps-installed").stop(ctx, checked.filter((lane) => !reused.has(lane.name))); // #1154
+    if (missing) { console.error(missing); reason = "dependencies missing"; names = []; return { code, sha: before.sha, lanes: names }; }
     const narrowed = quick || Object.keys(only).length > 0;
     const saved = reused.size === checked.length && checked.length &&
       (Status.reusable(ctx, before.sha, checked) || Status.reusableTree(ctx, before.sha, checked));
