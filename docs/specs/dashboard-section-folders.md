@@ -3,7 +3,7 @@
 
 Goal: a change to one dashboard section touches one folder, so two section stories share no section source. A move and a split only: no pixel, word or behaviour changes.
 
-Targets: `docs/specs/pictures/dashboard-section-folders-1.png`, `docs/specs/pictures/dashboard-section-folders-2.png`, `docs/specs/pictures/dashboard-section-folders-3.png` (owner confirmed); 22-12, "Yes, exactly as today": today's Board with the Plan open, story window and Checks page. The files are not taken yet: a screens-checker takes them from main, then each name gets its `@<sha7>`
+Targets: `docs/specs/pictures/dashboard-section-folders-1.png@04df623`, `docs/specs/pictures/dashboard-section-folders-2.png@04df623`, `docs/specs/pictures/dashboard-section-folders-3.png@04df623` (owner confirmed); 22-12, "Yes, exactly as today": today's Board with the Plan open, story window and Checks page. Taken from main: 1440x4000, clock fixed at 22-12 10:00Z, sample data; retake: a throwaway server on port 7811 (not committed)
 
 Owner's words (21-12): "maintain each section separately; pages and Board parts get their own folder with their own CSS; style.css split per page; move only, no behaviour change; before other dashboard builds to avoid conflicts".
 
@@ -180,4 +180,4 @@ Critic: spec-reviewer 1150-spec-reviewer at 65a94e2, 8 findings
 - 8 taken: both tests added as unchanged → Touches.
 
 ## Status
-Drafted 21-12 on main 5c943acd; the move was tried in a throwaway copy. 22-12: critic's 8 findings taken, target confirmed. Open: the three pictures and their shas, questions 1 and 2, the tests.
+Drafted 21-12 on main 5c943acd; the move was tried in a throwaway copy. 22-12: critic's 8 findings taken, target confirmed. Open: questions 1 and 2, the tests.
