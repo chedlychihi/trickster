@@ -1,7 +1,7 @@
 // #1142 Part D (docs/specs/workflow-gaps-run-21-12-hook-caller-iden.md values 7, 8): a story agreed on a shared docs branch (links.sharedBranch)
 // gets its own branch at `card brief`: cut from origin/<base>, the story's spec files copied from the shared branch as its first commit
 // (`Spec: <title> (<ref>)`), built with git plumbing and a temp index so no checkout moves. The link then moves with a note (typedSet).
-// Tests: test/journeys/gaps-run-21-12-links.test.js.
+// Tests: test/story/gaps-run-21-12-links.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

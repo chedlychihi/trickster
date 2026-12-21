@@ -1,7 +1,7 @@
 // #1142 Part E (docs/specs/workflow-gaps-run-21-12-hook-caller-iden.md values 11, 12): the open stories related to a main story, found by
 // a shared `## Touches` file (planner.clashesOf over specSources), 3 or more shared title words after a stop list (learn-apply `words`) or
 // the same track (tracks.js). One table, at most ROWS rows, strongest first. Glue only: no agent, no gh call, writes nothing but the
-// duplicate close of an unattended run (applyDuplicates, the existing resolve path). Tests: test/journeys/gaps-run-21-12-related.test.js.
+// duplicate close of an unattended run (applyDuplicates, the existing resolve path). Tests: test/story/gaps-run-21-12-related.test.js.
 const { isOpen, clashesOf, shortName } = require("./planner");
 const { specSources } = require("./specs");
 const { words } = require("./learn-apply");
