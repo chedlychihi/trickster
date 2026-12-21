@@ -59,7 +59,7 @@ Reuse: `callerAgent`, `liveHead`, `links.staleMerge`, `carryOf`, `specSources`, 
 |---|---|
 | A | `scripts/story/call-log.js`, `scripts/hooks/fact-guard.js`, `scripts/lanes/lanes-cli.js`, `scripts/story/batch.js` |
 | B | `scripts/hooks/agent-gates.js`, `scripts/hooks/agents-status.js` |
-| C | `scripts/ship/approval-carry.js`, `scripts/ship/merge.js` |
+| C | `scripts/ship/approval-carry.js`, `scripts/ship/merge.js`, `docs/checks.md` |
 | D | `scripts/story/specs.js`, `spec-ready.js`, `links.js`, `typed-set.js`, `cli-cards.js`, `scripts/ship/story.js` |
 | E | `scripts/story/related.js` (new), `spec-ready.js`, `typed-set.js`, `spec-agree.js` |
 | Old tests | the tests that read the refusal texts, `samePr` and the carry (`story-facts-by-tool`, `batch-add-outside`, `one-pr`, `approval-carry*`, `design-probe-card`) |
