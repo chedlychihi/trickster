@@ -26,6 +26,15 @@ function samePr(item, proposed, view = {}, { asked = false, items = [] } = {}) {
 /** True when the link is a branch with no PR and origin lacks it (onRemote: true, false, or null when unknown): it may move with a reason (#887) */
 const movableLink = (item, { onRemote }) => Boolean(item.link?.branch) && !item.link.pr && onRemote(item.link.branch) === false;
 
+/** #1142: a story agreed on a branch of its own spec only (a shared docs branch): its link.branch is not named by its own pattern, it has no PR and no tests-written or built fact on that branch */
+function sharedBranch(item, store) {
+  const branch = item.link?.branch;
+  if (!branch || item.link.pr) return false;
+  const { refOf } = require("./clone"), ref = refOf(item.id, store.clone());
+  if ((store.config?.branches?.prefixes || ["feature", "fix", "chore", "docs"]).some((prefix) => branch.startsWith(`${prefix}/${ref}-`))) return false;
+  return !require("./facts").readFacts(store.factsFile).facts.some((one) => ["tests-written", "built"].includes(one.kind) && [String(item.id), ref].includes(String(one.story)) && one.data?.branch === branch);
+}
+
 /** A merged fact of a PR that is not the reopened story's own current one (an older merge): it closes nothing and ticks nothing (story #1164) */
 const staleMerge = (item, pr) => item.reopenedPr != null && (pr === item.reopenedPr || pr !== item.link?.pr);
 
@@ -157,4 +166,4 @@ function markMerged(list, prs, now) {
   return { list: changed ? { ...list, items } : list, changed };
 }
 
-module.exports = { staleMerge, samePr, movableLink, openMainLines, openLines, loopFrom, childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };
+module.exports = { sharedBranch, staleMerge, samePr, movableLink, openMainLines, openLines, loopFrom, childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };

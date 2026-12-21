@@ -133,4 +133,4 @@ function apply(rest, { store, out, err }) {
   } finally { remove(); }
 }
 
-module.exports = { apply, CATEGORIES };
+module.exports = { apply, CATEGORIES, words };

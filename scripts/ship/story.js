@@ -7,7 +7,7 @@ const { parseRef, refIn, refOf } = require("../story/clone");
  * branch decide; the title is editable by anyone, so it only names the story when nothing else does and is refused
  * when it names another one.
  */
-function linkedStory(root, config, { id, branch, number, title } = {}) {
+function linkedStory(root, config, { id, branch, number, title, spec = false } = {}) {
   const store = openStore(root, { config });
   const stories = store.read().items;
   const local = (ref, shown) => {
@@ -26,11 +26,24 @@ function linkedStory(root, config, { id, branch, number, title } = {}) {
     || (branchRef && local(branchRef))
     || (branch && stories.find((one) => one.link?.branch === branch)) || null;
   const titleRef = title ? refIn({ title }) : null;
-  if (!titleRef) return { store, story };
+  if (!titleRef) return { store, story: story || (spec && branch ? headingStory(root, config, branch, stories) : null) };
   if (!story) return { store, story: local(titleRef) };
   if (titleRef.id !== story.id || (titleRef.clone && store.clone() && titleRef.clone !== store.clone()))
     throw new Error(`PR title names ${refOf(titleRef.id, titleRef.clone)} but its link or branch is story ${refOf(story.id, store.clone())}; fix the title`);
   return { store, story };
+}
+
+/** #1142: the one local story named by the heading of the spec files `branch` adds (a punch list too), else null: none named, two or more, or none of this clone's */
+function headingStory(root, config, branch, stories) {
+  const { git } = require("./context"), base = config.branches?.base || "main";
+  try {
+    const range = [`origin/${base}`, base].find((one) => { try { git(root, "rev-parse", "--verify", `${one}^{commit}`); return true; } catch { return false; } });
+    const files = git(root, "diff", "--name-only", "--diff-filter=A", `${range}...refs/heads/${branch}`, "--", "docs/specs/").split(/\r?\n/).filter((file) => /^docs\/specs\/[^/]+\.md$/.test(file));
+    const named = new Set(files.flatMap((file) => [...(/^# .*$/m.exec(git(root, "show", `refs/heads/${branch}:${file}`)) || [""])[0].matchAll(/#(\d+)(?!\d)/g)].map((one) => Number(one[1]))));
+    const one = named.size === 1 ? stories.find((story) => story.id === [...named][0]) : null;
+    // only a story that is free: no PR, not resolved or Done, no other branch (a heading that merely mentions a story never links it)
+    return one && !one.link?.pr && !one.resolution && one.stage !== "done" && (!one.link?.branch || one.link.branch === branch) ? one : null;
+  } catch { return null; }
 }
 
 /** The story's place on the planner's path (`story plan --path`, 1 = first; #375's ship order); null: no story or off the path */

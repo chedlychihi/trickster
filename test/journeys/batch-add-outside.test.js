@@ -204,7 +204,7 @@ test("a subagent's batch add (call log, no TRICKSTER_AGENT) is refused; the main
 test("a subagent's card brief --outside (call log, no TRICKSTER_AGENT) is refused and logs nothing; the main conversation's is not", { timeout: 180000 }, (t) => {
   const p = world(t);
   carded(p, 2);
-  logCall(p.state, { agent: "builder", cwd: p.main, cmd: "story card brief 2 --outside --why sneaking" });
+  logCall(p.state, { agent: "builder", cwd: p.main, cmd: "story card brief 2 --outside --why sneaking", now: Date.now() - 5000 }); // 5 s back: an agent line of the verb in the same second refuses both callers (#1142)
   const agent = bare(p, "card", "brief", "2", "--outside", "--why", "sneaking");
   assert.equal(agent.status, 1, agent.stdout);
   assert.match(agent.stderr, /only the main conversation/);

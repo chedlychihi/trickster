@@ -33,7 +33,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = (line) => pr
   const config = top && loadConfig(top);
   if (!config) { err(`trickster lanes: no ${CONFIG_FILE} in ${top || cwd}: run /trickster:setup first`); return 1; }
   const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(require("../lib/main-checkout").stateDir(top, { config }), Date.now(), ["lanes", "--unapproved"]);
-  if (agent) { err("trickster lanes: refused for a subagent: only the main conversation shows the lanes to the owner; report the list"); return 1; }
+  if (agent) { err("trickster lanes: refused for a subagent: only the main conversation shows the lanes to the owner; report the list. Main conversation: an agent's call is in the last 30 s, run it again after the agent stops"); return 1; }
   const trust = trustDir(top), pass = passNames(config.env.pass);
   const rows = laneRows(config).map((row) => ({ ...row, why: refusal(trust, row.command, pass, top, row.testGlob) })).filter((row) => row.why !== null);
   // a refusal no record can fix: a hidden mark, or a test path that is not free

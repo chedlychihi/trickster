@@ -130,7 +130,7 @@ async function ship(ctx, opts) {
     }
     const { blocked } = await auditChanged(ctx, gate, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
     if (blocked.length) { reason = "audit"; return stop(4, ["Audit red: doctor --audit finds new problems in files this branch changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n")); }
-    const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
+    const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch, spec: true });
     let checked;
     try {
       if (github) {

@@ -19,9 +19,17 @@ for (const args of [["reopen", "5", "why"], ["spec-ready", "5", "--agreed"]]) {
     t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 }));
     const now = Date.now();
     logCall(dir, { agent: "other", cmd: "story fact 9 built", now: now - 5000 });
-    logCall(dir, { agent: "builder", cmd: `story ${args.join(" ")}`, now: now - 2000 });
+    logCall(dir, { agent: "builder", cmd: `story ${args.join(" ")}`, now: now - 4000 }); // more than the 1 s twin gap (#1142) from the main line below
     assert.equal(callerAgent(dir, now, args), "builder");
     logCall(dir, { agent: null, cmd: `story ${args.join(" ")}`, now: now - 1000 });
     assert.equal(callerAgent(dir, now, args), null);
+  });
+  test(`story ${args[0]}: an agent's line within a second of the main line refuses both (#1142)`, (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "reopen twin é "));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 }));
+    const now = Date.now();
+    logCall(dir, { agent: "builder", cmd: `story ${args.join(" ")}`, now: now - 2000 });
+    logCall(dir, { agent: null, cmd: `story ${args.join(" ")}`, now: now - 1000 });
+    assert.equal(callerAgent(dir, now, args), "builder");
   });
 }

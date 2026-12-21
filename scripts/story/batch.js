@@ -162,7 +162,7 @@ function run(rest, { store, out, err, local, env, caller }) {
   if (sub === "line") { const line = require("./orchestrate").batchLine(store.read()); if (line) out(line); return 0; }
   if (sub === "show") { const saved = store.read().batch; out(saved ? `Batch ${saved.name}${saved.goal ? `: ${saved.goal}` : ""} (${hashes(saved.ids)})` : "No batch"); return 0; }
   if (!CHANGING.includes(sub) || (sub === "set" && !name)) return fail(USAGE);
-  if (env?.TRICKSTER_AGENT || caller?.()) return fail(`batch ${sub}: only the main conversation changes the plan`);
+  if (env?.TRICKSTER_AGENT || caller?.()) return fail(`batch ${sub}: only the main conversation changes the plan (agent: report the list; main conversation: an agent's call is in the last 30 s, run it again after the agent stops)`);
   if (sub === "done" || sub === "clear") return batchDone(store, { out, err, verb: sub });
   const goalAt = rest.indexOf("--goal"), whyAt = rest.indexOf("--why");
   const why = whyAt < 0 ? "" : String(rest[whyAt + 1] ?? "").trim();

@@ -1,0 +1,1 @@
+- A check or ship in a checkout with no installed dependencies now stops before any lane with one line, `dependencies missing in this checkout: ...` (a broken `node_modules` link is named), instead of a named test red and `replay on main inconclusive`. Run record reason `dependencies missing`; ship exits 4 after the line.

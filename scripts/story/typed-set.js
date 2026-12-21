@@ -30,6 +30,7 @@ function typedSet(store, id, fields, { by = "claude", force, actor = by, now = s
   const list = store.read();
   let moved = false;
   let movedFrom = null;
+  let shared = null; // #1142: the old shared branch of a story that moves to its own (no --force)
   const item = list.items.find((one) => String(one.id) === String(id));
   if (item && ("pr" in fields || "branch" in fields)) {
     const linked = S.linkFrom(fields, item.link);
@@ -37,7 +38,8 @@ function typedSet(store, id, fields, { by = "claude", force, actor = by, now = s
     const conflict = require("./links").samePr(item, linked.link || { pr: null, branch: null }, list.view, { asked: "pr" in fields, items: list.items });
     // owner 10-12 (#887): a branch with no PR and no remote copy moves with a reason; the move leaves a forced fact
     moved = Boolean(conflict) && typeof force === "string" && force.trim() !== "" && "branch" in fields && require("./links").movableLink(item, { onRemote: (branch) => onRemote(store.root, branch) });
-    if (conflict && !moved) return { status: 409, error: conflict };
+    if (conflict && !moved && !agent && "branch" in fields && !("pr" in fields) && require("./links").sharedBranch(item, store)) shared = item.link.branch; // #1142: no --force needed
+    if (conflict && !moved && !shared) return { status: 409, error: conflict };
     if (moved) movedFrom = item.link.branch;
   }
   if (item && "storyBranch" in fields) {
@@ -62,12 +64,16 @@ function typedSet(store, id, fields, { by = "claude", force, actor = by, now = s
       if (merged) return { status: 409, error: `#${id}'s first part merged (PR #${merged.data.pr}); the story branch setting is fixed now` };
     }
     const frozen = before && Branch.firstMerge(store, before) ? Branch.ruleOf(store, before) : null;
-    const changed = S.setStory(list, String(id), fields, { by, now, expect, kinds: store.kinds, config: store.config, move: moved });
+    const changed = S.setStory(list, String(id), fields, { by, now, expect, kinds: store.kinds, config: store.config, move: moved || Boolean(shared) });
     if (changed.error) return changed;
     // stamp only when the setting is typed or frozen: any other edit (and its Undo) leaves the item as it was
     if (frozen || "storyBranch" in fields) changed.item.storyBranchRule = frozen || Branch.ruleOf(store, changed.item);
     return changed;
   }, { why, agent });
+  if (!result.error && shared) { // the note names the shared branch the story leaves
+    const noted = store.change((list) => S.withItem(list, id, (one) => { const made = require("./management").logEntry(one, "note", `branch moved from the shared branch ${shared} to ${fields.branch}`, { now }); return made.error ? made : { item: made.item }; }, { now }));
+    if (noted.error) return { status: 409, error: noted.error };
+  }
   if (!result.error && (forcedKeys.length || moved)) {
     const recorded = store.record({ story: String(id), kind: "forced", by: actor, via: "forced", agent: agent ? actor : null, data: { fields: forced, reason: force } });
     if (recorded.error) return { status: 409, error: recorded.error };

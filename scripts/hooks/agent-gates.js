@@ -52,9 +52,14 @@ function storyIn(prompt, items, { done = false } = {}) {
 const fixRoundsOf = (config) => (Number.isInteger(config.review?.fixRounds) && config.review.fixRounds >= 1 && config.review.fixRounds <= 5 ? config.review.fixRounds : 2);
 
 /** The head commit of the branch the story's agent was started on (the card's brief names it), or null when none is known or it does not resolve */
+const briefBranch = (ctx, id) => Facts.readFacts(ctx.store.factsFile).facts.findLast((one) => ["agent-started", "agent-resumed", "codex-started"].includes(one.kind) && Number(String(one.story).replace(/^[a-z]-/, "")) === id && one.data?.branch)?.data.branch;
+/** #1142: why no branch head is known: the brief names no branch (the form it needs), or one that is not a local branch */
+function noBranchWhy(ctx, id) {
+  const branch = briefBranch(ctx, id);
+  return branch ? `branch ${branch} is not a local branch here` : `the branch of its brief does not resolve: start the brief with "Job card on story #${id}, branch <branch>" (trickster story card brief ${id} prints it)`;
+}
 function branchHead(ctx, id) {
-  const { facts } = Facts.readFacts(ctx.store.factsFile);
-  const branch = facts.findLast((one) => ["agent-started", "agent-resumed", "codex-started"].includes(one.kind) && Number(String(one.story).replace(/^[a-z]-/, "")) === id && one.data?.branch)?.data.branch;
+  const branch = briefBranch(ctx, id);
   if (!branch || !/^[\w./][\w./-]*$/.test(branch)) return null;
   const head = require("./review-gate").headOf(ctx, branch); // refs/heads/<branch> only: never a tag, HEAD or an alias of the base (#420)
   return head ? { branch, head } : null;
@@ -72,7 +77,7 @@ function earlierClasses(ctx, id, skip = () => false) {
 }
 
 /** After Waiting merge (#410: derived stage merge, no builder or test-writer at work, a non-forced pr fact): the PR number as a string, else null */
-function lateAt(ctx, id, item) {
+function lateAt(ctx, id, item, branch) {
   if (item?.stage !== "merge") return null;
   const refs = [String(id), refOf(id, ctx.store.clone())];
   const facts = Facts.readFacts(ctx.store.factsFile).facts.filter((one) => refs.includes(String(one.story)));
@@ -84,7 +89,10 @@ function lateAt(ctx, id, item) {
     if (one.kind === "agent-stopped") working.delete(role);
   }
   if (working.size) return null;
-  const fact = facts.findLast((one) => one.kind === "pr" && one.via !== "forced");
+  // #1142: a pr fact of a merged or closed PR, or of another branch than the agent's brief, is never the verdict's PR
+  // (a merge or close of the story after a pr fact ended that PR's round; a new PR writes a newer pr fact)
+  const ended = (at) => facts.slice(at + 1).some((later) => ["merged", "closed"].includes(later.kind));
+  const fact = facts.findLast((one, at) => one.kind === "pr" && one.via !== "forced" && !ended(at) && !require("../story/links").staleMerge(item, Number(one.data?.pr)) && (!branch || !one.data?.branch || one.data.branch === branch));
   const number = String(fact?.data?.pr ?? "");
   return /^[1-9]\d*$/.test(number) ? number : null;
 }
@@ -104,7 +112,7 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, ag
   const said = parsed.verdict;
   let head = codex || branchHead(ctx, id);
   // #410: after Waiting merge the judged head is the PR's, read live: it is open and on the story's branch (null: gh failed, no verdict fact at all)
-  const number = !codex && said && head ? lateAt(ctx, id, item) : null;
+  const number = !codex && said && head ? lateAt(ctx, id, item, head.branch) : null;
   let closed = null;
   let also = null; // gh down: the local head, the second place a CHANGES or BLOCKED lands
   if (number) {
@@ -119,7 +127,7 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, ag
     else { closed = `PR #${number} is ${live.state === "OPEN" ? `on ${live.branch}, not ${head.branch}` : String(live.state).toLowerCase()}`; head = null; }
   }
   const line = said && `verdict: ${said.verdict} sha=${said.sha}${said.lens ? ` lens=${said.lens}` : ""}`;
-  const wrong = !said ? null : !head ? `no verdict fact: ${closed || "the branch of its brief does not resolve"}`
+  const wrong = !said ? null : !head ? `no verdict fact: ${closed || noBranchWhy(ctx, id)}`
     : !head.head.toLowerCase().startsWith(said.sha.toLowerCase()) ? `its sha is not the head of ${head.branch} (${head.head.slice(0, 9)})`
       : head.head.toLowerCase() !== said.sha.toLowerCase() ? `no verdict fact: the sha is not the full head of ${head.branch} (#392)`
         : (said.lens || null) !== (codex ? null : briefLens(ctx, id, role, mine)) ? `its lens (${said.lens || "none"}) is not the lens its brief named (${briefLens(ctx, id, role, mine) || "none"})` : null;

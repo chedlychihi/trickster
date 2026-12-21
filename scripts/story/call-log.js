@@ -1,7 +1,7 @@
 // The call log (#313 part 3): the fact-guard hook appends each Bash, PowerShell and Monitor call with its agent (null: the main conversation) to
 // <state>/hook-calls.jsonl, { at, agent, agentId, cwd, cmd, verdict }, the last ~200 kept; cmd holds only story-write, traps flush and work
 // text (#901), verdict the verdict command's text (#884). callerAgent: the latest line in WINDOW_MS whose cmd matches the call decides;
-// no match: any agent line in the window refuses; none: nobody. Limits: an agent whose call reaches the CLI after the window passes; the
+// no match: a main line of the same verb (its text cut or split, none of that verb by an agent, #1142) passes, else any agent line in the window refuses; none: nobody. Limits: an agent whose call reaches the CLI after the window passes; the
 // file is no more guarded than the hook's text layer. Tests: test/journeys/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -12,10 +12,11 @@ const WINDOW_MS = 30000;
 const CMD_MAX = 300;
 
 /** Story writes (including triage and sweep apply), quotes and escapes dropped, or null when it names none */
-function storyText(text, punch = () => true) {
+function storyText(text, punch = () => true, mark = null) { // mark.cut: a part the hook itself cut at CMD_MAX or at a `;` (#1142: only the hook says so)
   const filing = /\bstory\s+(?:add|idea|main\s+add)\b/i.test(text) ? require("./placement").filingText(text) : [];
-  const parts = [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\b(?:story\s+(?:log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile)\b[^\n;&|]*/gi)]
-    .concat(filing).map((one) => one[0].trim()).filter((part) => !/^story\s+log\b/i.test(part) || /\s--kind\s+note(?:\s|$)/i.test(part) && punch(/^story\s+log\s+(\S+)/i.exec(part)?.[1]))
+  const clean = String(text || "").replace(/["'`\\]/g, "");
+  const parts = [...clean.matchAll(/\b(?:story\s+(?:log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile|lanes\s+--unapproved)\b[^\n;&|]*/gi)]
+    .concat(filing).map((one) => { if (mark && (one[0].trim().length > CMD_MAX || clean[one.index + one[0].length] === ";")) mark.cut = true; return one[0].trim(); }).filter((part) => !/^story\s+log\b/i.test(part) || /\s--kind\s+note(?:\s|$)/i.test(part) && punch(/^story\s+log\s+(\S+)/i.exec(part)?.[1]))
     .map((part) => part.slice(0, CMD_MAX));
   return parts.length ? parts.slice(0, 4).join(" ; ") : null;
 }
@@ -27,11 +28,11 @@ function verdictText(text) {
 }
 
 /** One call appended; past twice KEEP lines the log is cut to its last KEEP through a temp file renamed over it; never throws */
-function logCall(dir, { agent = null, agentId = null, cwd = null, cmd = null, verdict = null, run = null, now = Date.now() } = {}) {
+function logCall(dir, { agent = null, agentId = null, cwd = null, cmd = null, verdict = null, run = null, cut = false, now = Date.now() } = {}) {
   try {
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, FILE);
-    fs.appendFileSync(file, `${JSON.stringify({ at: new Date(now).toISOString(), agent, ...(agentId ? { agentId } : {}), cwd, cmd, ...(verdict ? { verdict } : {}), ...(run ? { run } : {}) })}\n`);
+    fs.appendFileSync(file, `${JSON.stringify({ at: new Date(now).toISOString(), agent, ...(agentId ? { agentId } : {}), cwd, cmd, ...(verdict ? { verdict } : {}), ...(run ? { run } : {}), ...(cut ? { cut: true } : {}) })}\n`);
     const lines = fs.readFileSync(file, "utf8").split("\n").filter(Boolean);
     if (lines.length <= 2 * KEEP) return;
     const temp = `${file}.${process.pid}.tmp`;
@@ -53,6 +54,7 @@ function matches(cmd, args) {
     return cmd.split(" ; ").some((part) => clean(part) === clean([args[0].slice(6), ...args.slice(1)].join(" ")));
   }
   if (args[0] === "codex" && args[1] === "review") return cmd.split(" ; ").some((part) => part.trim().split(/\s+/).join(" ") === args.join(" "));
+  if (args[0] === "lanes") return cmd.split(" ; ").some((part) => part.trim().split(/\s+/).join(" ") === args.join(" ")); // #1142: the harness logs it, so the main conversation has its own line
   if (args[0] === "work") return cmd.split(" ; ").some((part) => part.trim().split(/\s+/).join(" ") === args.join(" ")); // the same words (#901)
   if (args[0] === "switch" || args[0] === "profile") { // #756: the whole verb, same words in any order: a hidden call (a script, node -e) matches none
     const words = (text) => String(text).replace(/["'`\\]/g, "").trim().split(/\s+/).sort().join(" ");
@@ -93,6 +95,19 @@ function matches(cmd, args) {
 const claimOf = (dir, call) => path.join(dir, "verdict-claims", Date.parse(call.at) + "-" + String(call.agentId || "main").replace(/[^\w.-]/g, "_"));
 const agentOf = (call) => (typeof call?.agent === "string" && call.agent ? call.agent : null);
 
+const verbOf = (part) => /^(?:story\s+)?(batch\s+\w+|card\s+brief|[\w-]+)/i.exec(String(part).trim())?.[1].toLowerCase().replace(/\s+/g, " ");
+const cleaned = (text) => String(text).replace(/["'`\\]/g, "").replace(/\s+/g, " ").trim();
+const TIER_VERBS = ["lanes", "card brief", "set", "log"]; // never an owner verb (work, switch, profile, clone-*) and never a call with --force
+/** #1142 verb tier: a main line the hook itself marked cut (cut: true, never read from the call's own args) of the call's verb opens it, when no agent ran that verb */
+function verbTier(calls, args) {
+  const verb = ["batch", "card"].includes(args[0]) ? `${args[0]} ${args[1]}` : args[0];
+  const parts = (call) => (typeof call.cmd === "string" ? call.cmd.split(" ; ") : []).filter((part) => verbOf(part) === verb);
+  if (!(TIER_VERBS.includes(verb) || verb.startsWith("batch ")) || args.includes("--force")) return false;
+  if (calls.some((call) => agentOf(call) && parts(call).length)) return false; // an agent ran this verb in the window: the refusal stays
+  const text = cleaned(args.join(" "));
+  return calls.some((call) => !agentOf(call) && call.cut === true && parts(call).some((part) => text.startsWith(cleaned(part).replace(/^story /, ""))));
+}
+
 /** The agent behind this CLI call (its name), or null: the main conversation, a terminal, or no log; see the header */
 function callerAgent(dir, before = Date.now(), args = [], window = WINDOW_MS, terminal = false) {
   if (terminal && process.stdin.isTTY && process.stdout.isTTY && !process.env.TRICKSTER_AGENT) return null; // #998: the owner's own terminal, read here only (the verbs pass true); a mark wins
@@ -106,7 +121,11 @@ function callerAgent(dir, before = Date.now(), args = [], window = WINDOW_MS, te
       if (at <= before && at >= before - window) calls.push(call);
     }
     const own = calls.findLast((call) => matches(call.cmd, args));
-    if (own) return agentOf(own);
+    if (own) { // #1142: an agent's matching line in the same second as the main one: nothing tells the two apart, both are refused
+      const twin = agentOf(own) ? null : calls.find((call) => agentOf(call) && matches(call.cmd, args) && Math.abs(Date.parse(call.at) - Date.parse(own.at)) <= 1000);
+      return agentOf(own) || agentOf(twin);
+    }
+    if (verbTier(calls, args)) return null;
     if (["work", "switch", "clone-set", "clone-unset"].includes(args[0]) && !process.env.CLAUDECODE) return null; // #901: a plain terminal is the owner; inside Claude Code unmatched calls fall to the window rule
     return agentOf(calls.findLast((call) => agentOf(call) && !(typeof call.verdict === "string" && fs.existsSync(claimOf(dir, call)))));
   } catch { return null; } // no log
