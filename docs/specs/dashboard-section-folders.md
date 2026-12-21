@@ -178,6 +178,7 @@ Critic: spec-reviewer 1150-spec-reviewer at 65a94e2, 8 findings
 - 6 taken: the test holds three order rules, not 16 places; the three assembling files are named → values 3 and 5.
 - 7 taken: both points are asked, and the wrong drawback (Done importing from Columns) is gone: `aboutOf` stays in `board/data.js` → Open questions.
 - 8 taken: both tests added as unchanged → Touches.
+Draft read: ux-reviewer 22-12 at b60f2f46: sound target; only the footer version may differ; inbox and other unshown states are pairs.
 
 ## Status
 Drafted 21-12 on main 5c943acd; the move was tried in a throwaway copy. 22-12: critic's 8 findings taken, target confirmed. Open: questions 1 and 2, the tests.
