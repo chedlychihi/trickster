@@ -179,6 +179,7 @@ Critic: spec-reviewer 1096-spec-reviewer at 313ebfc, 8 findings, all taken
 - 7: stages in work, two halves, order → values 4, 5.
 - 8: "and n more" past 12 rows → value 6.
 Draft read: ux-reviewer 22-12 at 0fda3ff1, 6 findings
+Owner: agreed 22-12, values 4ba6ad00, main 5c943acd5
 
 ## Status
 - 22-12: B to D refreshed on main 5c943acd; targets confirmed. Open: Q&A, tests.
