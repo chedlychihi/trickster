@@ -87,7 +87,7 @@ async function runLane(root, lane, { trust = trustDir(root), pass = [], env = pr
   const writer = log ? require("./log-writer").createLogWriter(log, { env }) : null; // the live log of this part (#947)
   const waiting = (line) => { waited ??= line; onWait(line); };
   try {
-    if (lane.lock !== false) lock = await acquireLane(lane.name, { root, waitSeconds: lane.lockWaitSeconds ?? 1800, onWait: waiting, signal });
+    if (lane.lock !== false) lock = await acquireLane(lane.lockGroup ?? lane.name, { lane: lane.name, root, waitSeconds: lane.lockWaitSeconds ?? 1800, onWait: waiting, signal });
   } catch (error) {
     if (signal?.aborted) return stopped();
     return { name: lane.name, status: "red", reason: "lock timeout", output: error.message, startedAt,

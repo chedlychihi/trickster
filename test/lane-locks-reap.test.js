@@ -91,6 +91,6 @@ test("the locks folder follows TRICKSTER_LOCKS_DIR", { timeout: 30000 }, async (
   process.env.TRICKSTER_LOCKS_DIR = dir;
   assert.equal(lib().lockFolder(), dir);
   await acquire(t, p, "A");
-  assert.deepEqual(fs.readdirSync(dir).filter((name) => /^lane-.*-A\.json$/.test(name)).length, 1, "the lane lock is in TRICKSTER_LOCKS_DIR");
+  assert.deepEqual(fs.readdirSync(dir).filter((name) => /^lane-.*-a\.json$/.test(name)).length, 1, "the lane lock is in TRICKSTER_LOCKS_DIR");
   assert.equal(fs.existsSync(path.join(p.home, ".trickster", "locks")), false, "nothing in HOME's locks folder");
 });

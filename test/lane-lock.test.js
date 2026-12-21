@@ -81,11 +81,11 @@ test("1. two runners of lane A start together: exactly one holds, the other prin
   const runners = [start(t, p, p.wt), start(t, p, p.wt2)];
   await until(() => runners.some((one) => /waiting for A/.test(one.out())), "a waiting line");
   const lock = readLock(p);
-  assert.match(path.basename(lock.file), /^lane-[0-9a-f]+-A\.json$/);
-  assert.deepEqual(Object.keys(lock).filter((key) => key !== "file").sort(), ["pid", "start", "startedAt", "worktree"]);
+  assert.match(path.basename(lock.file), /^lane-[0-9a-f]+-a\.json$/);
+  assert.deepEqual(Object.keys(lock).filter((key) => key !== "file").sort(), ["lane", "pid", "start", "startedAt", "worktree"]);
   assert.match(lock.worktree, /wt (one|two)/);
   const waiter = runners.find((one) => /waiting for A/.test(one.out()));
-  assert.match(waiter.out(), new RegExp(`waiting for A \\(held by [^\\n]*wt (one|two)[^\\n]*, pid ${lock.pid}, since `));
+  assert.match(waiter.out(), new RegExp(`waiting for A \\(lane A, held by [^\\n]*wt (one|two)[^\\n]*, pid ${lock.pid}, since `));
   assert.equal(runners.filter((one) => /waiting for A/.test(one.out())).length, 1, "only one of the two waits");
   await until(() => markers(p).length >= 1, "the holder's lane marker");
   assert.equal(markers(p).length, 1, "only the holder runs the lane");
@@ -180,7 +180,7 @@ test("3d. a waiter prints the waiting line for a live holder while the holder's 
   t.after(() => { starts.processStart = real; });
   const idle = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { shell: false, windowsHide: true, stdio: "ignore" });
   t.after(() => { try { idle.kill("SIGKILL"); } catch { /* already gone */ } });
-  const mine = await acquireLane("A", { root: p.wt, onWait: () => {} });
+  const mine = await acquireLane("A", { lane: "A", root: p.wt, onWait: () => {} });
   const { file, ...held } = readLock(p);
   const own = fs.readFileSync(file, "utf8");
   fs.writeFileSync(file, JSON.stringify({ ...held, pid: idle.pid, start: "holder's start" })); // the process is alive
@@ -194,7 +194,7 @@ test("3d. a waiter prints the waiting line for a live holder while the holder's 
   const waiter = acquireLane("A", { root: p.wt2, waitSeconds: 30, onWait: (line) => lines.push(line), signal: controller.signal });
   waiter.catch(() => {}); // aborted in cleanup when the assertion fails
   await until(() => lines.length === 1, "the waiting line before the start query answers", 5000);
-  assert.match(lines[0], new RegExp(`^waiting for A \\(held by [^\\n]*wt one[^\\n]*, pid ${idle.pid}, since `));
+  assert.match(lines[0], new RegExp(`^waiting for A \\(lane A, held by [^\\n]*wt one[^\\n]*, pid ${idle.pid}, since `));
   answer("holder's start"); // the same process: still the holder
   fs.writeFileSync(file, own); // back to this process's own lock, for its release
   await mine.release();

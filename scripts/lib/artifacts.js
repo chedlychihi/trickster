@@ -216,21 +216,21 @@ async function reapLaneLocks(folder, own) {
 }
 
 /** A per-user, per-main-checkout, per-lane lock; polling and sharing-error retries are asynchronous. */
-async function acquireLane(name, { onWait = console.log, root = process.cwd(), waitSeconds = 1800, signal } = {}) {
+async function acquireLane(name, { onWait = console.log, root = process.cwd(), waitSeconds = 1800, signal, lane } = {}) {
   const { createHash } = require("node:crypto");
   const main = require("./main-checkout").mainCheckout(root) || root;
   const key = createHash("sha256").update(fs.realpathSync.native(main)).digest("hex").slice(0, 12);
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)) throw new Error(`Invalid lane name: ${name}`);
-  const file = path.join(lockFolder(), `lane-${key}-${name}.json`);
+  const file = path.join(lockFolder(), `lane-${key}-${name.toLowerCase()}.json`); // one lock for names differing in case (Windows is case-insensitive)
   const worktree = fs.realpathSync.native(root);
   const deadline = Date.now() + waitSeconds * 1000;
   let nextNotice = 0;
-  const waitLine = (held) => `waiting for ${name} (held by ${held?.worktree || "unknown"}, pid ${held?.pid || "unknown"}, since ${held?.startedAt || "unknown"})`;
+  const waitLine = (held) => `waiting for ${name} (lane ${held?.lane || "unknown"}, held by ${held?.worktree || "unknown"}, pid ${held?.pid || "unknown"}, since ${held?.startedAt || "unknown"})`;
   const notice = (held) => { if (Date.now() >= nextNotice) { onWait(waitLine(held)); nextNotice = Date.now() + 60000; } };
   await reapLaneLocks(path.dirname(file), path.basename(file));
   for (;;) {
     signal?.throwIfAborted();
-    const result = await tryMachineLock(file, { worktree }, notice);
+    const result = await tryMachineLock(file, { worktree, lane }, notice);
     if (signal?.aborted) { await result.release?.(); signal.throwIfAborted(); }
     if (result.release) return result;
     if (result.again) continue;
