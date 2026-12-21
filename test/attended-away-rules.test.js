@@ -190,7 +190,7 @@ test("priority: the one helper lowers a child's priority right after spawn (scri
 test("skills: orchestrate offers the block at session start and when the user leaves, in the order of the spec", () => {
   const skill = text("skills", "orchestrate", "SKILL.md");
   assert.match(skill, /Do the block now \/ later \/ skip/);
-  assert.match(skill, /Away for 1 h \/ 3 h \/ 5 h \/ until morning/);
+  assert.match(skill, /Night run until [^/"]+\/\s+Away for 1 h \/ 3 h \/ 5 h(?!\s+\/)/); // #934 value 5: both in one question
   const order = [/merges/i, /morning/i, /triage/i, /re-spec|spec/i];
   let at = -1;
   for (const word of order) {
@@ -213,13 +213,13 @@ test("skills: modes.md describes Away (the former Night) with the rules of the r
 test("value 1/2/5/8 (#448): modes.md has one Away rule list; no text of value 8 names Night as a mode; no text says a request ends Away", () => {
   const modes = text("skills", "orchestrate", "modes.md");
   assert.equal((modes.match(/^- \*\*Away\*\*/gm) || []).length, 1, "one Away entry");
-  assert.match(modes, /\bnight\b[^.\n]*\bway into Away\b|\bway into Away\b[^.\n]*\bnight\b/i, "night is a way into Away");
+  assert.match(modes, /^- \*\*Night run\*\*/m, "a night run has its own entry (#934)"); assert.doesNotMatch(modes, /way into Away|kind of Away/i, "a night run is not Away");
   assert.match(modes, /\baway\b[^\n]*\bbrb\b|continue until I'm back/i, "the away entry: continue the current plan");
   assert.match(modes, /24 h/, "the open-ended Away's ceiling");
   const files = [["skills", "orchestrate", "modes.md"], ["skills", "orchestrate", "SKILL.md"], ["skills", "session-end", "SKILL.md"], ["scripts", "lib", "config.js"], ["README.md"]];
   for (const parts of files) {
     const body = text(...parts);
-    assert.doesNotMatch(body, /\bNight(?! is not a mode)\b(?! *"|\]| *\()|\bAway and Night\b|the former Night/, `${parts.join("/")} names Night as a mode`);
+    assert.doesNotMatch(body, /\bNight(?! is not a mode| run\b)\b(?! *"|\]| *\()|\bAway and Night\b|the former Night/, `${parts.join("/")} names Night as a mode`);
     assert.doesNotMatch(body, /\ba request\b[^.\n]{0,80}\bends Away\b|any message (?:from you )?ends (?:Away|it)/i, `${parts.join("/")}: a request never ends Away`);
   }
   assert.match(text("skills", "orchestrate", "SKILL.md"), /"back", "stop away" or "normal mode"/);
