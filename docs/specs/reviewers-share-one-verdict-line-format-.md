@@ -2,7 +2,7 @@
 # Reviewers share one verdict line format (#830)
 
 Feature: every agent report has one shape, written once in rule `agent-reports`: one status vocabulary, one verdict way, one length cap of 15 lines. Agent files point to the rule and carry no copy.
-Targets: none (no screen changes: the dashboard maps the new words to strings it already has; `scripts/dashboard/assets/app.js` is not rebuilt).
+Targets: none (no screen changes: the dashboard maps the new words to strings it already has; the built page is not rebuilt).
 
 ## Goal
 
