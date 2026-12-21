@@ -72,6 +72,7 @@ Leaving and off:
 | Port choice | `scripts/dashboard/ports.js` (new: `startPort`, `choosePorts`, lookup), `scripts/dashboard/launch.js:101,107,108,125,129`, `ensure.js`, `server.js:66`, `key-cli.js:57,71` |
 | Config | `scripts/lib/config.js:102` (schema `{type:"nullable", item: int(1,65535)}` as at `config.js:115`), `:201` (default `null`) |
 | Texts | `README.md`, `docs/specs/trickster.md`, `port-owner.js` comment, `docs/changes/1065-dashboard-port.md` (new) |
+| Config `ui.files` | `trickster.config.json`: `dashboard-src/**`, `scripts/dashboard/assets/**`, `scripts/dashboard/new/**` (Owner decision 21-12: ui.files lists screen sources and renderers, not server code) |
 | Tests | `test/journeys/dashboard-port.test.js` (new) |
 | Old tests asserting 7777 | `test/phase2-config.test.js:29`, `test/journeys/new-finish-edges.test.js:15`, `test/story-readers.test.js`, `test/unit/dashboard-start-runner.test.js:157` |
 
@@ -106,7 +107,7 @@ Cost: a hash, a probe list, a lookup of up to 23 local pings.
 Changeability: base, span and tries are arguments and env knobs in `ports.js`.
 
 ## Rollout
-One PR (4 items), parts as steps. No migration: a config number stays valid and this repo's `trickster.config.json` is not changed. A clone that wrote no port moves from 7777 to its derived port at its next start; an old dashboard on 7777 is replaced by the update or `--restart` (`docs/changes` says the bookmark moves).
+One PR (4 items), parts as steps. Owner decision 21-12: ui.files lists screen sources and renderers, not server code. No migration: a config number stays valid and this repo's `trickster.config.json` is not changed. A clone that wrote no port moves from 7777 to its derived port at its next start; an old dashboard on 7777 is replaced by the update or `--restart` (`docs/changes` says the bookmark moves).
 
 ## Contract
 `trickster dashboard [--port N | --address | ...]`; start and `--ensure` lines name the real port; `dashboard.port` default `null`; env `TRICKSTER_DASHBOARD_PORT_BASE` and `_SPAN` for tests; no change to the key, routes or hooks.
@@ -136,4 +137,4 @@ Critic: spec-reviewer 21-12 at 18c0f9b, 8 findings
 Owner: agreed 21-12, values 975f6ffd, main 6e1bc5c04
 
 ## Status
-Revised 21-12 for the critic's findings; recommended options taken, no open owner questions. shot never-fires-load: unproven, a note on #34, not built here. Tests first: 68e9247f (subject "Tests first: two projects on one PC each get a dashboard (failing)"). Next: build A1 to B1.
+Revised 21-12 for the critic's findings; recommended options taken, no open owner questions. shot never-fires-load: unproven, a note on #34, not built here. Tests first: 68e9247f (subject "Tests first: two projects on one PC each get a dashboard (failing)"). Built; card review round 1 fixes: legacy-orphan journey, createDashboard test, ui.files adds `scripts/dashboard/new/**`.

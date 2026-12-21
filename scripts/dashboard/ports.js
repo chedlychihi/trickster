@@ -4,10 +4,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 
-const LEGACY = 7777;
 const TRIES = 20;
 const knob = (name, fallback, env = process.env) => (/^[1-9]\d*$/.test(env[name] || "") ? Number(env[name]) : fallback);
-const defaults = (env = process.env) => ({ base: knob("TRICKSTER_DASHBOARD_PORT_BASE", LEGACY, env), span: knob("TRICKSTER_DASHBOARD_PORT_SPAN", 1000, env), tries: TRIES });
+const defaults = (env = process.env) => ({ base: knob("TRICKSTER_DASHBOARD_PORT_BASE", 7777, env), span: knob("TRICKSTER_DASHBOARD_PORT_SPAN", 1000, env), tries: TRIES });
 
 /** R1: `base + n % span`, n the first 4 bytes of the SHA-256 of the lower-cased real path of the root */
 function startPort(root, { base = defaults().base, span = defaults().span } = {}) {
@@ -43,7 +42,7 @@ function lookupPorts({ opts = {}, config, record = null, root, ...knobs }) {
   const loose = new Set([record?.port, explicit]);
   if (explicit !== null) return { ports: unique([record?.port, explicit]), loose };
   const [first, ...rest] = probeList(root, set);
-  return { ports: unique([record?.port, first, LEGACY, ...rest]), loose };
+  return { ports: unique([record?.port, first, set.base, ...rest]), loose }; // the legacy port is the base: 7777 by default, a test's own base under the knob
 }
 
 /** The first of `ports` (in list order) whose `check(port)` gives something; all are asked at once */
@@ -54,4 +53,4 @@ async function firstFound(ports, check) {
 
 const noFree = (list) => `trickster dashboard: no free port in ${Math.min(...list)}-${Math.max(...list)} (${list.length} tried): --port <N> or dashboard.port in trickster.config.json`;
 
-module.exports = { startPort, choosePorts, lookupPorts, firstFound, noFree, LEGACY };
+module.exports = { startPort, choosePorts, lookupPorts, firstFound, noFree };

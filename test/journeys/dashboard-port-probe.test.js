@@ -116,3 +116,61 @@ test("a foreign program answering /api/ping on a probed port is skipped and neve
   assert.ok(seen.every((one) => one.token === undefined), `a request carried the key: ${JSON.stringify(seen)}`);
   assert.ok(seen.every((one) => one.url.startsWith("/api/ping")), "only GET /api/ping was sent");
 });
+
+// Spec value 7 / R4: an orphan of this clone (no pid file) on the legacy port (the base under the knob) is found by ensure.decide through the lookup
+const { spawn } = require("node:child_process");
+const path = require("node:path");
+const fs = require("node:fs");
+const { saveCopy, killIfOurs } = require("../helpers/project");
+const { env, stopEnsured } = require("../helpers/dashboard-port");
+const PIN = require("../../package.json").version;
+
+async function orphanOnBase(t, { fromCopy }) {
+  const base = await freeBase();
+  const a = clone(t, { pin: PIN });
+  const copy = saveCopy(a.main);
+  stopEnsured(t, a);
+  const cli = fromCopy ? path.join(copy, "bin", "trickster.js") : path.join(__dirname, "..", "..", "bin", "trickster.js");
+  const child = spawn(process.execPath, [cli, "dashboard", "--watcher", "--port", String(base)], { cwd: a.main, env: env({ base }), windowsHide: true, stdio: "ignore" });
+  const gone = new Promise((resolve) => child.on("exit", resolve));
+  t.after(async () => { try { child.kill(); } catch { /* gone */ } await gone; killIfOurs([child.pid], a.dir); });
+  const first = await until(() => recordOf(a)?.pid === child.pid && recordOf(a), "the orphan's pid file");
+  fs.rmSync(path.join(a.main, ".trickster", "dashboard.json"), { force: true }); // an orphan: no pid file
+  return { a, base, child, first, gone };
+}
+
+test("an orphan of this clone on the legacy port is kept at the pinned sha", { timeout: 150000 }, async (t) => {
+  const { a, base, child, first } = await orphanOnBase(t, { fromCopy: true });
+  const done = run(a, ["--ensure"], { base });
+  assert.equal(done.status, 0, done.out);
+  assert.ok(first.port === base && done.out.includes(`:${base}`), done.out);
+  assert.equal(child.exitCode, null, "kept, not stopped");
+});
+
+test("an orphan of this clone on the legacy port at another sha is replaced on the derived port", { timeout: 150000 }, async (t) => {
+  const { a, base, gone } = await orphanOnBase(t, { fromCopy: false });
+  const done = run(a, ["--ensure"], { base });
+  assert.equal(done.status, 0, done.out);
+  const port = Number(/:(\d+)/.exec(done.out)?.[1]);
+  assert.notEqual(port, base, done.out);
+  await gone;
+  assert.equal(recordOf(a)?.port, port);
+});
+
+test("--restart that cannot prove the port owner refuses and starts no second dashboard", { timeout: 90000 }, async (t) => {
+  const base = await freeBase();
+  const a = clone(t);
+  const victim = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { windowsHide: true, stdio: "ignore" });
+  const victimGone = new Promise((resolve) => victim.on("exit", resolve));
+  t.after(async () => { try { victim.kill(); } catch { /* gone */ } await victimGone; });
+  const port = base + 4;
+  await hold(t, [port], { answer: () => ({ app: "trickster-dashboard", pid: victim.pid, main: a.main }) });
+  fs.mkdirSync(path.join(a.main, ".trickster"), { recursive: true });
+  const file = path.join(a.main, ".trickster", "dashboard.json");
+  fs.writeFileSync(file, JSON.stringify({ pid: victim.pid, port, url: `http://127.0.0.1:${port}/` })); // a pid file naming a live process that vouches
+  const done = run(a, ["--restart"], { base });
+  assert.equal(done.status, 1, done.out);
+  assert.match(done.out, /is not stopped: pid \d+ does not own the listening socket/);
+  assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).pid, victim.pid, "no second dashboard started: the record is still the fake's");
+  assert.equal(victim.exitCode, null, "the other process is still alive");
+});

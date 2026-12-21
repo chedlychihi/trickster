@@ -133,8 +133,8 @@ async function main(args, cwd = process.cwd()) {
     dashboard = createDashboard({ root, port: at, sha });
     try { url = await dashboard.listen(); break; } catch (error) {
       await dashboard.close();
-      if (list.length === 1 && error.code === "EADDRINUSE") {
-        const why = `port ${at} is taken by another program: --port <N> or dashboard.port in trickster.config.json`;
+      if (list.length === 1 && ["EADDRINUSE", "EACCES"].includes(error.code)) {
+        const why = `port ${at} ${error.code === "EACCES" ? "is reserved or not allowed on this PC" : "is taken by another program"}: --port <N> or dashboard.port in trickster.config.json`;
         log(`not started: ${why}`);
         process.stderr.write(`trickster dashboard: ${why}\n`);
         return 1;

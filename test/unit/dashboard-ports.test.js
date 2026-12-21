@@ -71,10 +71,17 @@ test("config: dashboard.port defaults to null, so the derived port is chosen", {
   assert.equal(require(path.join(ROOT, "scripts", "lib", "config.js")).withDefaults({}).dashboard.port, null);
 });
 
-test("trickster.config.json: ui.files no longer holds all of scripts/dashboard, only the screen files", { timeout: 30000 }, () => {
+test("trickster.config.json: ui.files no longer holds all of scripts/dashboard, only the screen sources and renderers", { timeout: 30000 }, () => {
   const files = JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8")).ui.files;
   assert.ok(!files.includes("scripts/dashboard/**"), files.join(", "));
-  assert.ok(files.includes("dashboard-src/**") && files.includes("scripts/dashboard/assets/**"), files.join(", "));
+  assert.ok(files.includes("dashboard-src/**") && files.includes("scripts/dashboard/assets/**") && files.includes("scripts/dashboard/new/**"), files.join(", ")); // the screen renderers stay in
+});
+
+test("createDashboard without a port throws: null never reaches listen", { timeout: 30000 }, (t) => {
+  const p = project(t);
+  const { createDashboard } = require(path.join(ROOT, "scripts", "dashboard", "server.js"));
+  assert.throws(() => createDashboard({ root: p.main }), /needs the port/);
+  assert.throws(() => createDashboard({ root: p.main, port: null }), /needs the port/);
 });
 
 // ---------- guards: pass before and after
@@ -97,4 +104,19 @@ test("guard: a POST without the key is refused, and /api/ping without the key sh
   assert.equal(ping.app, "trickster-dashboard");
   assert.ok(!("pid" in ping) && !("main" in ping), "no pid or main without the key");
   assert.ok(json(await ask(dashboard, "/api/ping?n=abc", { token: TOKEN })).pid > 0, "the key shows it");
+});
+
+test("the ping proof is bound to the port: a relay on another port forwarding a nonce does not prove", { timeout: 60000 }, async (t) => {
+  const http = require("node:http");
+  const p = project(t);
+  const dashboard = await serve(t, p.main);
+  const real = dashboard.address().port;
+  const relay = http.createServer((req, res) => {
+    http.get({ host: "127.0.0.1", port: real, path: req.url, headers: { ...req.headers, host: `127.0.0.1:${real}` } }, (up) => { res.writeHead(up.statusCode); up.pipe(res); }).on("error", () => res.end());
+  });
+  await new Promise((resolve) => relay.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve) => { relay.closeAllConnections?.(); relay.close(resolve); }));
+  const { ping } = require(path.join(ROOT, "scripts", "dashboard", "launch.js"));
+  assert.equal((await ping(relay.address().port, 3000, TOKEN)), null, "the relay's answer carries the proof of the other port");
+  assert.ok((await ping(real, 3000, TOKEN))?.pid > 0, "the dashboard itself proves");
 });
