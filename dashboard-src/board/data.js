@@ -39,6 +39,8 @@ export function columnsOf(meta, rows, now = Date.now()) {
     todo.rows.sort((a, b) => (order.get(a.id)?.at ?? Infinity) - (order.get(b.id)?.at ?? Infinity) || byOrder(a, b));
     todo.groups = new Map(todo.rows.map((row) => [row.id, order.get(row.id)?.group || "other"]));
     todo.places = new Map(todo.rows.filter((row) => todo.groups.get(row.id) === "next").map((row, place) => [row.id, place + 1])); // the place in the plan stays when a filter hides others
+    const size = (group) => (meta.plan.todo || []).filter((one) => one.group === group).length; // the server's whole To do list: a filter hides cards, never these counts
+    todo.labels = new Map([["next", `first ${size("next")} of ${meta.plan.todo.length}`], ["other", "no track"], ...(meta.plan.tracks || []).map((track) => [String(track.id), `${size(String(track.id))} more · plan order`])]);
     todo.names = new Map((meta.plan.tracks || []).map((track) => [String(track.id), track.name]));
   }
   if (todo) todo.ideas = ideas.sort((a, b) => (Date.parse(b.addedAt) || 0) - (Date.parse(a.addedAt) || 0) || a.id - b.id); // newest first

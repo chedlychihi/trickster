@@ -94,3 +94,15 @@ test("nextList is the first 6 To do stories of orderOf", () => {
   assert.deepEqual(ids(state), orderOf(state).filter((id) => stage.get(id) === "todo").slice(0, 6));
   assert.deepEqual(ids(state), [8, 7, 6, 5, 4, 3]);
 });
+
+test("orderOf puts a To do main the planner leaves out last of the open To do stories, before inbox and hold, once", () => {
+  const { orderOf } = require("../../scripts/story/next-list");
+  const state = snapshot([item(1), item(2, { level: "main" }), item(3, { parent: 2 }), item(4), item(5, { stage: "inbox" }), item(6, { stage: "hold" })]);
+  const order = orderOf(state);
+  assert.equal(new Set(order).size, order.length, "a story stands once");
+  assert.ok(order.includes(2), "the main stands in the list");
+  const todo = order.filter((id) => [1, 2, 3, 4].includes(id));
+  assert.equal(todo.length, 4);
+  assert.ok(order.indexOf(2) < order.indexOf(5) && order.indexOf(5) < order.indexOf(6), "inbox and hold stay after");
+  assert.ok(order.indexOf(2) > order.indexOf(1) || order.indexOf(2) > order.indexOf(4), "a main with no rank stands behind ranked stories");
+});

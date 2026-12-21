@@ -100,9 +100,11 @@ test("a story with no short title shows its title cut at a word, and the full ti
 test("the second line of a card is the first sentence of the details, and is never the title again", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await project(t);
   patch(where, 3, { details: "Search page" }); // details that only say the title again
+  patch(where, 5, { details: "A look is waiting. And then more." });
   const home = await board(t, dashboard);
-  assert.equal(words(home.$('[data-card="1"] [data-card-about]')), "The cart shows its total.", "the first sentence only");
-  assert.equal(words(home.$('[data-card="6"] [data-card-about]')), "The long one is first described here.");
+  assert.ok(!home.$('[data-card="1"] [data-card-about]'), "a To do card has no second line (tracks-tidy R6)");
+  assert.ok(!home.$('[data-card="6"] [data-card-about]'));
+  assert.equal(words(home.$('[data-card="5"] [data-card-about]')), "A look is waiting.", "a card past To do: the first sentence only");
   assert.ok(!home.$('[data-card="3"] [data-card-about]'), "details equal to the title: no second line");
   for (const card of home.$$("[data-card]")) {
     const about = card.querySelector("[data-card-about]");

@@ -31,7 +31,7 @@ test("a card shows the short title, the first sentence, its labels and leads to 
   const dashboard = await serve(t, sample(t).where.main);
   const page = await board(t, dashboard);
   assert.equal(words(page.$("[data-card=\"1\"] [data-card-title]")), "Cart", "the short title, not the whole one");
-  assert.equal(words(page.$("[data-card=\"1\"] [data-card-about]")), "The cart shows its total.", "the first sentence of the details");
+  assert.ok(!page.$("[data-card=\"1\"] [data-card-about]"), "a To do card has no description line (tracks-tidy R6; other columns keep it: board-todo-orderof)");
   assert.equal(words(page.$("[data-card=\"2\"] [data-card-title]")), `${EVIL} title`, "a title with markup is text");
   assert.equal(page.$("img"), null);
   assert.deepEqual(page.$$("[onerror]"), []);
@@ -169,7 +169,7 @@ test("the To do column stands in the order of work: what the plan does next with
   const todo = (await stateOf(dashboard)).plan.todo;
   const shown = ids(page, `${column} [data-card]`);
   assert.deepEqual(shown.slice(0, todo.length), todo.map((one) => one.id), "the order is the server's");
-  assert.deepEqual(page.$$(`${column} [data-group]`).map((el) => words(el)), ["Next in the plan", "Speed", "Late", "Other", "New ideas"]);
+  assert.deepEqual(page.$$(`${column} [data-group]`).map((el) => words(el)), ["Next in the plan", "Late", "Other", "New ideas"]);
   assert.deepEqual(page.$$(`${column} [data-card-place]`).map((el) => words(el)), ["1", "2", "3", "4", "5", "6"], "the place of the next ones, as a small number");
   const every = page.$$(`${column} [data-card]`).length;
   const filtered = await board(t, dashboard, { address: "/new?f=needs" });

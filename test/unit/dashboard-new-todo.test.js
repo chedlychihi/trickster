@@ -1,5 +1,5 @@
 // The To do column's order (docs/specs/new-dashboard.md value 5, owner 14-12, #939): the server works it out once and sends it in `plan.todo`:
-// what the plan does next first (the planner's path), then each track by its place in the tracks, then the stories without a track.
+// the first six of orderOf (#1160, the one order status and nextList use), then each track by its place in the tracks, then the stories without a track.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { statusProject } = require("../helpers/status-band");
@@ -20,10 +20,10 @@ test("plan.todo: the planner's six next stories first, then each track in the tr
   const { where, late } = project(t);
   const state = await stateOf(await serve(t, where.main));
   const todo = state.plan.todo;
-  assert.deepEqual(groups(todo), ["next", "speed", "late", "other"]);
-  assert.equal(todo.filter((one) => one.group === "next").length, 6, "the planner's path is six stories long");
-  assert.deepEqual(todo.filter((one) => ["next", "late"].includes(one.group)).map((one) => one.id), late, "the track's stories, in the planner's order");
-  assert.deepEqual(todo.filter((one) => one.group === "late").map((one) => one.id), late.slice(6));
+  assert.deepEqual(groups(todo), ["next", "late", "other"], "Speed's only To do story stands in Next: no Speed group");
+  assert.equal(todo.filter((one) => one.group === "next").length, 6, "Next in the plan is the first six of orderOf");
+  assert.deepEqual(todo.filter((one) => one.group === "next").map((one) => one.id), [10, ...late.slice(0, 5)], "the plan's batch pulls story 10 (a part of 6) first, then the track's stories");
+  assert.deepEqual(todo.filter((one) => one.group === "late").map((one) => one.id), late.slice(5), "the rest of the track, in order");
   assert.deepEqual(todo.filter((one) => one.group === "other").map((one) => one.id), [4, 11, 13, 1, 2, 3], "the fixture's loose stories stand last, under Other; the three main stories the planner leaves out come after the ranked ones");
   assert.ok(state.plan.tracks.some((track) => track.id === "late"), "the group's id is a track of the plan, so the page can name it");
 });
@@ -33,7 +33,7 @@ test("plan.todo: an open plan's stories come first in the plan's own order; a pa
   const part = add(where, { title: "A part", kind: "chore", parent: late[7] }).id;
   where.store.change((list) => ({ list: { ...list, batch: { name: "Now", goal: "", at: new Date().toISOString(), ids: [late[5], 10, late[0]] } } }));
   const todo = (await stateOf(await serve(t, where.main))).plan.todo;
-  assert.deepEqual(todo.filter((one) => one.group === "next").map((one) => one.id), [late[5], 10, late[0]]);
+  assert.deepEqual(todo.filter((one) => one.group === "next").map((one) => one.id).slice(0, 3), [late[5], 10, late[0]], "the batch's stories first, in its own order");
   assert.equal(todo.find((one) => one.id === part).group, "late");
   assert.ok(!todo.some((one) => one.id === 10 && one.group === "other"), "a story stands once");
 });
@@ -47,5 +47,22 @@ test("plan.todo: a story that leaves To do leaves the list; the stories behind i
   assert.equal(todo.length, 14);
   assert.ok(!todo.some((one) => one.id === late[0]), "the finished story is not in the list");
   assert.equal(todo.filter((one) => one.group === "next").length, 6, "the next stories are six again: one from the track moved up");
-  assert.deepEqual(todo.filter((one) => one.group === "late").map((one) => one.id), late.slice(7));
+  assert.deepEqual(todo.filter((one) => one.group === "late").map((one) => one.id), late.slice(6));
+});
+
+test("todoOrder reads the spec sources (git) once for two polls with nothing changed; the guard is the cache, checked before the work", { timeout: 120000 }, (t) => {
+  const { where } = project(t);
+  const specs = lib("story", "specs.js"), { todoOrder } = lib("dashboard", "new", "state.js");
+  const real = specs.specSources;
+  let calls = 0, budget;
+  specs.specSources = (...args) => { calls += 1; budget = args[2]?.budgetMs; return real(...args); };
+  t.after(() => { specs.specSources = real; });
+  const state = () => ({ store: where.store, list: where.store.read(), config: where.store.config });
+  const ids = state().list.items.filter((item) => item.stage === "todo").map((item) => item.id);
+  const first = todoOrder(state(), ids), second = todoOrder(state(), ids);
+  assert.equal(calls, 1, "the second poll came from the cache: no git");
+  assert.ok(Number.isFinite(budget), "the git calls of a miss share a deadline (budgetMs)");
+  assert.deepEqual(second, first);
+  assert.equal(todoOrder(state(), ids.slice(1)).length, ids.length - 1);
+  assert.equal(calls, 2, "a change of the To do ids is a miss");
 });
