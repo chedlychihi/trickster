@@ -47,7 +47,7 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
    "Tests first: <feature> (failing)" and ends its report with the `fact: tests-written …` line (the agent-stop hook records it; never `story fact`). Each test fails because the feature is
    missing, never a typo or a missing import. Without that fact no card and no `trickster:builder` start (the tests-first gate).
 5. **The build**: the job card (skill `orchestrate`, `job-card.md`), then `trickster:builder`; or the main conversation
-   itself in Light mode. Affected tests on the PC first, plus the final check when the work profile's `builderCheck` says so; `builderCheckOn` chooses PC or GitHub (the card names it). Never the full suite or `npm test`.
+   itself in Light mode. Affected tests on the PC first, plus the final check when the work profile's `builderCheck` says so; the card names PC or GitHub. Never the full suite or `npm test`.
    Tiny route: owner rounds stay with that builder; one card-reviewer review on the whole branch at the end.
 6. **Self-preview**: read every screen or output the feature shows as its user before asking anyone to look; fix
    what is wrong as refine round 1, each fix with its test.
