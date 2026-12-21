@@ -60,7 +60,7 @@ function codexReview(command) {
   if (/\$['"]/.test(text)) return true; // $'..' builds words at run time
   if (/(?:\$\(|[<>]\(|`)[^)`]*codex[^)`]*review/i.test(text)) return true; // command substitution holds the words
   // every quoted string: kept (metacharacters flattened) as text, or masked when it holds the words alone
-  const open = text.replace(QUOTED, (one) => (has(one) ? "Q" : one.slice(1, -1).replace(/[&;|<>(){}!\r\n]/g, "_")));
+  const open = text.replace(QUOTED, (one) => (has(one) ? "Q" : one.slice(1, -1).replace(/["']/g, "").replace(/[&;|<>(){}!\r\n]/g, "_")));
   if (/["']/.test(open)) return true; // unbalanced quotes with the words present
   for (const raw of open.split(/[&;|\r\n]/)) {
     const word = firstWord(raw);
