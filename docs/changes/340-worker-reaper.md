@@ -1,0 +1,1 @@
+- A lane worker killed hard (task manager, `taskkill /F`, `SIGKILL`) no longer leaves its lane running: the worker reports the lane's pid and start, and the runner kills that tree when the worker ends with no result, only while the start still matches. Windows cannot find a backgrounded server whose shell is gone (`docs/specs/trickster.md`, Known gaps).

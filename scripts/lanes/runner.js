@@ -13,6 +13,7 @@ const { acquireLane } = require("../lib/artifacts");
 const { timesSetup, readTimes } = require("./slowest");
 const { readFails } = require("./file-fails");
 const { scrub } = require("../checks/secrets");
+const { watch } = require("./lane-reap");
 
 /** The lane worker (worker.js): runs one command and kills its whole tree at its timeout or when this process or the
  * IPC channel goes (a disconnect is how the screenshot lane stops its server) */
@@ -35,11 +36,13 @@ function attempt(root, lane, env, signal, onTail, side = 1, log = null) {
     const abort = () => { if (worker.connected) worker.send({ stop: true }); }; // not disconnect(): it keeps "close" from firing
     signal?.addEventListener("abort", abort, { once: true });
     let result;
+    const reaper = watch(worker.pid);
     let diagnostic = "", stopOutput = "";
     worker.stderr.on("data", (chunk) => { diagnostic += chunk; });
-    worker.on("message", (message) => { if (typeof message?.chunk === "string") log?.write(message.chunk); else if (Array.isArray(message?.tail)) onTail?.(message.tail); else if (typeof message?.stopOutput === "string") stopOutput = scrub(message.stopOutput); else result = message; });
+    worker.on("message", (message) => { if (typeof message?.chunk === "string") log?.write(message.chunk); else if (Array.isArray(message?.tail)) onTail?.(message.tail); else if (typeof message?.stopOutput === "string") stopOutput = scrub(message.stopOutput); else if (result === undefined && message && "lanePid" in message) reaper.record(message); else result = message; });
     worker.on("error", (error) => { result = { error: error.message }; });
-    worker.on("close", () => {
+    worker.on("close", async () => {
+      if (result === undefined) await reaper.reap(); // the worker died with no result: kill the lane it left (#340)
       signal?.removeEventListener("abort", abort);
       result ??= { error: diagnostic || "lane worker stopped before reporting a result" };
       const match = lane.failCount ? new RegExp(lane.failCount).exec(result.output || "") : null;
