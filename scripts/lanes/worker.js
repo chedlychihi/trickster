@@ -3,8 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { exitWithParent } = require("../lib/parent-watch");
-const { killTree, treeGone, WAIT_MS } = require("./tree-kill");
-const { laneStart } = require("./lane-reap");
+const { killTree, treeGone, WAIT_MS, laneStart } = require("./tree-kill");
 
 let child;
 let stopping = false;

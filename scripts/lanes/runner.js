@@ -13,7 +13,7 @@ const { acquireLane } = require("../lib/artifacts");
 const { timesSetup, readTimes } = require("./slowest");
 const { readFails } = require("./file-fails");
 const { scrub } = require("../checks/secrets");
-const { watch } = require("./lane-reap");
+const { watch } = require("./tree-kill");
 
 /** The lane worker (worker.js): runs one command and kills its whole tree at its timeout or when this process or the
  * IPC channel goes (a disconnect is how the screenshot lane stops its server) */
