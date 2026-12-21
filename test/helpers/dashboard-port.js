@@ -56,8 +56,9 @@ async function until(check, what, ms = 30000) {
 /** The dashboard command as a long-running child in clone `p`; stopped by the test's cleanup, or by `stop()` */
 function start(t, p, args, range) {
   const child = spawn(process.execPath, [CLI, "dashboard", ...args], { cwd: p.main, env: env(range), windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
-  let out = "";
+  let out = "", stdout = "";
   for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => { out += chunk; });
+  child.stdout.on("data", (chunk) => { stdout += chunk; });
   const exited = new Promise((resolve) => child.on("exit", (code) => resolve(code)));
   const stop = async () => { try { child.kill(); } catch { /* gone */ } await exited; };
   t.after(stop);
@@ -66,13 +67,13 @@ function start(t, p, args, range) {
   exited.then((status) => { code = status; });
   // a start that ended without a pid file fails at once with its output, never after a long wait
   const up = () => until(() => { const found = port(); if (!found && code !== null) throw new Error(`the dashboard exited (${code}) before its pid file: ${out.trim()}`); return found; }, "the dashboard's pid file");
-  return { child, exited, stop, output: () => out, port, up };
+  return { child, exited, stop, output: () => out, stdout: () => stdout, port, up };
 }
 
-/** One run to its end: { status, out } (stdout then stderr) */
+/** One run to its end: { status, out (stdout then stderr), stdout } */
 function run(p, args, range) {
   const done = spawnSync(process.execPath, [CLI, "dashboard", ...args], { cwd: p.main, env: env(range), encoding: "utf8", windowsHide: true, timeout: 90000 });
-  return { status: done.status, out: `${done.stdout}${done.stderr}` };
+  return { status: done.status, out: `${done.stdout}${done.stderr}`, stdout: done.stdout };
 }
 
 /** Stops a dashboard that --ensure left running (by its recorded pid, then a sweep of this clone's folder) */

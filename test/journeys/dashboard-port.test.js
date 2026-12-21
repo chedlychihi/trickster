@@ -58,7 +58,7 @@ test("--address prints the URL of this clone's running dashboard and nothing els
   const [port, portB] = [await mine.up(), await other.up()];
   const done = run(a, ["--address"], { base });
   assert.equal(done.status, 0, done.out);
-  assert.equal(done.out, `http://127.0.0.1:${port}/\n`);
+  assert.equal(done.stdout, `http://127.0.0.1:${port}/\n`, done.out); // stdout alone: off Windows stderr carries the platform note
   assert.notEqual(portB, port);
 });
 
@@ -67,11 +67,11 @@ test("--address with no dashboard running prints the none line and exits 1", { t
   const a = clone(t);
   const done = run(a, ["--address"], { base });
   assert.equal(done.status, 1);
-  assert.equal(done.out.trim(), NONE);
+  assert.equal(done.stdout.trim(), NONE, done.out);
   const running = start(t, a, [], { base });
   await running.up();
   await running.stop();
-  assert.equal(run(a, ["--address"], { base }).out.trim(), NONE, "after it stopped");
+  assert.equal(run(a, ["--address"], { base }).stdout.trim(), NONE, "after it stopped");
 });
 
 test("--address never trusts a pid file that names a dead pid or a foreign answer", { timeout: 60000 }, async (t) => {
@@ -84,6 +84,6 @@ test("--address never trusts a pid file that names a dead pid or a foreign answe
     fs.writeFileSync(path.join(a.main, ".trickster", "dashboard.json"), JSON.stringify({ pid, port, url: `http://127.0.0.1:${port}/` }));
     const one = start(t, a, ["--address"], { base }); // async: the fake answers from this very process, which a sync run would block
     const status = await one.exited;
-    assert.deepEqual([status, one.output().trim()], [1, NONE], `pid ${pid}: ${one.output()}`);
+    assert.deepEqual([status, one.stdout().trim()], [1, NONE], `pid ${pid}: ${one.output()}`);
   }
 });

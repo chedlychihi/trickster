@@ -75,6 +75,7 @@ Leaving and off:
 | Config `ui.files` | `trickster.config.json`: `dashboard-src/**`, `scripts/dashboard/assets/**`, `scripts/dashboard/new/**` and the single renderer files (rows, tokens, html, markdown, documents, reports, stages), `ui/**`; a scan in `test/unit/dashboard-ports.test.js` keeps it equal to the files that draw markup (Owner decision 21-12: ui.files lists screen sources and renderers, not server code) |
 | Tests | `test/journeys/dashboard-port.test.js` (new) |
 | Old tests asserting 7777 | `test/phase2-config.test.js:29`, `test/journeys/new-finish-edges.test.js:15`, `test/story-readers.test.js`, `test/unit/dashboard-start-runner.test.js:157` |
+| Tests touched after CI (Linux) | `test/helpers/source.js` (the nullable port schema), `test/helpers/dashboard-port.js`, `test/journeys/dashboard-port.test.js`, `test/journeys/dashboard-port-probe.test.js`, `test/one-away-mode.test.js` (`--ensure` takes no `--port`), `test/switch-part-d-traps.test.js` (red on main too: call-log times), `test/screen-targets-docs.test.js`, `test/dashboard/key-cli.test.js`, `test/dashboard/key-rules.test.js`, `test/helpers/dashboard-key.js`, `test/unit/dashboard-ports.test.js` |
 
 ## Parts
 | Part | One concern | Build items |

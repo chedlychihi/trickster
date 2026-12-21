@@ -126,14 +126,15 @@ const { env, stopEnsured } = require("../helpers/dashboard-port");
 const PIN = require("../../package.json").version;
 
 async function orphanOnBase(t, { fromCopy }) {
+  let a, child, gone;
+  t.after(async () => { if (!child) return; try { child.kill(); } catch { /* gone */ } await gone; killIfOurs([child.pid], a.dir); }); // before clone(t): hooks run in order
   const base = await freeBase();
-  const a = clone(t, { pin: PIN });
+  a = clone(t, { pin: PIN });
   const copy = saveCopy(a.main);
   stopEnsured(t, a);
   const cli = fromCopy ? path.join(copy, "bin", "trickster.js") : path.join(__dirname, "..", "..", "bin", "trickster.js");
-  const child = spawn(process.execPath, [cli, "dashboard", "--watcher", "--port", String(base)], { cwd: a.main, env: env({ base }), windowsHide: true, stdio: "ignore" });
-  const gone = new Promise((resolve) => child.on("exit", resolve));
-  t.after(async () => { try { child.kill(); } catch { /* gone */ } await gone; killIfOurs([child.pid], a.dir); });
+  child = spawn(process.execPath, [cli, "dashboard", "--watcher", "--port", String(base)], { cwd: a.main, env: env({ base }), windowsHide: true, stdio: "ignore" });
+  gone = new Promise((resolve) => child.on("exit", resolve));
   const first = await until(() => recordOf(a)?.pid === child.pid && recordOf(a), "the orphan's pid file");
   fs.rmSync(path.join(a.main, ".trickster", "dashboard.json"), { force: true }); // an orphan: no pid file
   return { a, base, child, first, gone };
@@ -149,10 +150,11 @@ test("an orphan of this clone on the legacy port is kept at the pinned sha", { t
 
 test("an orphan of this clone on the legacy port at another sha is replaced on the derived port", { timeout: 150000 }, async (t) => {
   const { a, base, gone } = await orphanOnBase(t, { fromCopy: false });
-  const done = run(a, ["--ensure"], { base });
-  assert.equal(done.status, 0, done.out);
-  const port = Number(/:(\d+)/.exec(done.out)?.[1]);
-  assert.notEqual(port, base, done.out);
+  const ensure = start(t, a, ["--ensure"], { base }); // async, so this process reaps the orphan the command stops
+  const status = await ensure.exited, out = ensure.output();
+  assert.equal(status, 0, out);
+  const port = Number(/:(\d+)/.exec(ensure.stdout())?.[1]);
+  assert.notEqual(port, base, out);
   await gone;
   assert.equal(recordOf(a)?.port, port);
 });
