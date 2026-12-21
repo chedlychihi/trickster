@@ -34,6 +34,7 @@ test("journey: an idea lands in the Inbox, then leaves by accept (as a step, or 
   p.ok("triage", String(twin), "duplicate", String(login));
   const moved = p.item(login).log.find((entry) => entry.kind === "moved-in");
   assert.match(moved.text, /Add logout button/, "the duplicate's text joins the log");
+  assert.match(moved.text, /Why: Why and what/, "and its why with it (#1118)");
   assert.deepEqual([p.item(twin).stage, p.item(twin).resolution.kind, p.item(twin).resolution.to], ["done", "duplicate", login]);
 
   p.ok("idea", "Rewrite it in Rust", "--why", "Why and what");
