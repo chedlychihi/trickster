@@ -48,8 +48,12 @@ test("a two-line idea keeps its body in the details next to the why, and a why p
   const { filed } = p.idea("Cart discount é\nBody line: the code é vanishes", "Customers lose it");
   assert.match(p.item(filed).details, /Body line: the code é vanishes/);
   assert.match(p.item(filed).details, /Why: Customers lose it/);
-  const refused = p.run("idea", "Another idea", "--why", "x".repeat(70000));
-  assert.notEqual(refused.status, 0, "a 70000-character why is refused, nothing filed");
+  // 70000 characters do not fit one Windows command line, so the cap is checked on the function itself
+  const { withWhy } = require("../../scripts/story/idea-intake");
+  const filedItem = { id: 9, title: "Another idea", details: "Another idea" };
+  const refused = withWhy({ item: filedItem, list: { items: [filedItem] } }, "x".repeat(70000));
+  assert.ok(refused.error, "a why past the details cap is refused");
+  assert.equal(filedItem.details, "Another idea", "the item is left as it was");
 });
 
 test("it lists at most 3 open stories with close words, before it files; done and unrelated stories stay out", { timeout: 180000 }, (t) => {
