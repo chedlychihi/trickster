@@ -21,6 +21,7 @@ Owner decision 21-12 (final): both on the board. A track lists only open stories
 - The owner opens the Plan panel: an open track lists open stories only, with `done of all` unchanged and no false "Show more" → Spec value 1
 - The owner compares the Board's To do with the Plan panel: same order → Spec value 2
 - A track holds only merged and open-unnamed stories (none named by the plan) → Spec value 1
+- A track holds only merged stories and nothing open: it shows a `merged: N` line and no rows → Spec value 1
 - The first open row is in flight although the plan names another first → Spec value 2
 - The Away return (`status --since`): tracks show a count, the loose `Merged:` line lists what merged → Spec value 3
 
@@ -36,7 +37,7 @@ Failure and recovery:
 - A track with 3 merged and 2 open stories: the Plan panel lists 2, shows no "Show more". → test: track-open-only
 Another person or machine:
 - A project with no plan batch: open stories keep the planner's order, then the track's own. → test: track-open-only
-- A track whose stories are all done: `- Nothing.` and `Merged: N`. → test: track-open-only
+- A track with only merged stories, nothing open: `- Nothing.`, a `merged: N` line, no rows (Plan panel too, no "Show more"). → test: track-open-only
 - A track of only merged stories and open stories the plan does not name: the open ones in track order, `Merged: N`. → test: track-open-only
 - A main (#20, open) with parts #21 (merged) and #22 (open): one row (the main, `parts 1/2 merged`), `Merged: 0`; a merged main #30 with merged parts counts once. → test: track-open-only
 Leaving and off:
@@ -122,6 +123,7 @@ Journey `track-open-only` (`test/journeys/track-open-only.test.js`); each case n
 - `--json keeps merged as a 24-hour list and adds mergedCount`: fails today, no `mergedCount`.
 - `merged unit: a merged part of an open main is not counted; a merged main counts once`: fails today, parts count as rows or merged.
 - `track of only merged and unnamed open stories`: open ones in track order, count right.
+- `track of only merged stories, nothing open`: prints the `merged: N` line and no rows (status and Plan panel); fails today, merged stories inside 24 hours are rows.
 - `first open row in flight: in-flight first on status, Plan panel and Board`.
 - `status --since lists no merges as track rows; the loose Merged: line keeps them`: fails today, `--since` returns the rows.
 Unit (`test/unit/story-next-list.test.js`): `orderOf` is uncapped, includes stories past To do, and `nextList` equals its first 6 To do stories; fails today, no `orderOf`.
@@ -143,6 +145,13 @@ Critic's 8 findings, with the owner's decisions of 21-12:
 - 6 taken: `status-tracks.test.js:202` is rewritten to match R4; `test/unit/story-next-list.test.js` is in Touches; `trackIds` stays untouched (its documents risk is in the Threat model). The finding's line `status-band.js:329` reads `status-band.js:54` on origin/main.
 - 7 taken: A3 is now "print `mergedCount`, `TRACK_ROWS = 8` and `Later:` kept" (`status-print.js:24` printed the list length, which would now be the 24-hour list); Part B split into B (Plan panel) and C (Board); C waits on the target.
 - 8 taken: use cases and journeys added for a track of only merged and unnamed stories, an in-flight first row, a merged part of an open main, and the Away view; each test line names the assertion that fails today.
+
+## Decisions
+
+Owner answers 21-12:
+
+- `--json` `merged` keeps today's last-24-hours list of `{ id, title }` and gains `mergedCount` for the total.
+- A track with only merged stories and nothing open shows a `merged: N` line and no rows (use case and test row above).
 
 ## Status
 
