@@ -81,7 +81,7 @@ test("1. two runners of lane A start together: exactly one holds, the other prin
   const runners = [start(t, p, p.wt), start(t, p, p.wt2)];
   await until(() => runners.some((one) => /waiting for A/.test(one.out())), "a waiting line");
   const lock = readLock(p);
-  assert.match(path.basename(lock.file), /^lane-[0-9a-f]+-A\.json$/);
+  assert.match(path.basename(lock.file), /^lane-[0-9a-f]+-a\.json$/);
   assert.deepEqual(Object.keys(lock).filter((key) => key !== "file").sort(), ["lane", "pid", "start", "startedAt", "worktree"]);
   assert.match(lock.worktree, /wt (one|two)/);
   const waiter = runners.find((one) => /waiting for A/.test(one.out()));
