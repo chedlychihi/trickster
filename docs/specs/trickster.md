@@ -303,7 +303,7 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
 - "Before a release" = `trickster check --all` (`releaseRunsAll`): every lane, no cache. A project's release tooling is
   its own extension. The checks in one page: [checks](../checks.md).
 - `state.retentionDays: 30` covers check results, runs, screenshots and logs; stories, facts and hand-offs never expire.
-- Dashboard: `dashboard.port` 7777, bound to 127.0.0.1, no auth (local only).
+- Dashboard: `dashboard.port` null (each clone derives its own port in 7777 to 8776, #1065), bound to 127.0.0.1, no auth (local only).
 - Job card: the project bits come from `project.brief` (one paragraph: what the project is) and `codex.worktreeRoot`;
   the main checkout path is found through git, never written in a file.
 - Stage extensions: a stage is added after a core stage (`after`, never Done or On hold: no stage follows them), with
@@ -338,7 +338,7 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
 
 Config keys (values and an example: "## Config file"): `trickster` (version pin; `"dev"` with channel dev, [dev-pin](dev-pin.md)), `channel` (`release` default or
 `dev`: setup-install spec, "Dev channel"), `project` (name, owner, brief, goals),
-`branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, lock, lockWaitSeconds, failCount, timeoutMinutes, junit, alone) +
+`branches` (base, live, protected, prefixes), `lanes` (name, command, files, cache, lock, lockGroup, lockWaitSeconds, failCount, timeoutMinutes, junit, alone) +
 `fallbackLane` + `releaseRunsAll`, `env` (pass), `ui` (screenshotLane, lookStep, uxReviewer), `runtime` (parallelLanes: [parallel-lanes](parallel-lanes.md), paths,
 protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, redLogBytes, testsFirst, prTemplate,
 requiredChecks: optional, added in phase 5b2),
@@ -370,6 +370,7 @@ approves its summary. Every key has a default; the values below are an example w
   "lanes": [                          // round 6: name, command, files it covers; only touched lanes run
     { "name": "unit", "command": "npm test", "files": ["src/**", "test/unit/**"],
       "cache": true, "lock": true,   // cache and per-user machine lock; a lane runs once, never retries
+      "lockGroup": "testdb",          // optional: lanes with one group share one lock (a shared test database)
       "lockWaitSeconds": 1800,        // maximum wait, naming the current holder
       "timeoutMinutes": 15,           // then the whole process tree is killed
       "failCount": "# fail (\\d+)" }, // optional: how the tests-written fact reads the failing count (else the exit code)
@@ -409,7 +410,7 @@ approves its summary. Every key has a default; the values below are an example w
     "linkDirs": ["node_modules"]      // a junction to the main checkout's copy
   },
 
-  "dashboard": { "port": 7777 },      // bound to 127.0.0.1 only, no auth
+  "dashboard": { "port": null },      // null: derived per clone; bound to 127.0.0.1 only, no auth
 
   "codex": { "enabled": "auto", "worktreeRoot": "<home>/codex-wt", "timeoutMinutes": 45 },   // optional, on when init finds Codex
 

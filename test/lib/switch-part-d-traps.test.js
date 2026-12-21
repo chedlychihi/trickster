@@ -148,7 +148,8 @@ test("traps flush is refused when the call log names an agent for it; the main c
   const p = make(t);
   const state = require(path.join(ROOT, "scripts", "lib", "main-checkout")).stateDir(p.main);
   traps(p, ["add", LINE]);
-  logCall(state, { agent: "builder", cwd: p.main, cmd: storyText('node bin/trickster.js traps "flush" --batch') });
+  // 5 s earlier: an agent line within 1000 ms of the main one refuses both (#1142), which a fast machine would hit
+  logCall(state, { agent: "builder", cwd: p.main, cmd: storyText('node bin/trickster.js traps "flush" --batch'), now: Date.now() - 5000 });
   const r = traps(p, ["flush", "--batch"]);
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /an agent \(builder\)/);

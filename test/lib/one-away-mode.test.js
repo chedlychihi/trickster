@@ -164,7 +164,7 @@ test("value 4: after a ceiling end awayEndedAt holds past 24 h: merge, approve a
 test("review round 1: dashboard --ensure is held while awayEndedAt is set, as --restart is", (t) => {
   const p = owned(t);
   set(p, "trickster.awayEndedAt", new Date(Date.now() - 50 * H).toISOString());
-  const run = cli(p, ["dashboard", "--ensure", "--port", "0"]);
+  const run = cli(p, ["dashboard", "--ensure"]); // no --port with --ensure (#1065); without a pinned copy this can start nothing
   assert.equal(run.status, 1);
   assert.match(run.stdout + run.stderr, /Away's time is up/);
 });

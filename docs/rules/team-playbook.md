@@ -26,13 +26,14 @@ Rules every session of trickster's development follows, for every person, clone 
 
 - Workflow problems from projects arrive as issues labeled `feedback`: triage them at session start.
 - A missing feature of the owner's first named project is looked up in `docs/parity.md` (status and owning story told back); not there: a new row and a story, same turn.
-- Blocking findings (rule `review-buckets`) are fixed tests-first before merging; lows go to the track's one punch-list story, never a GitHub issue.
+- Blocking findings (rule `review-buckets`) are fixed tests-first before merging; lows, also ones the change introduced, go to the track's one punch-list story, never a GitHub issue.
 - A workflow gap met while working is filed the same turn in the run's one gaps story (`triage <id> accept --main <story>`); each low goes on its punch list the same turn. A report line alone is never enough (owner, 21-12).
 - A story with commits on its branch or an open PR is finished before anything new starts.
 - A workflow problem, bug or redundant step that holds work up states its root cause first, then today's fix (rule `playbook-loop`, owner 11-12).
 - A problem's cause is found by reading the change and its code (the dirty file's diff, the check that fired), never guessed; the root-cause line cites what was read (owner 21-12).
 - A bug found while building is fixed in that story; another open story when it owns the files; its own fix story only when none does.
-- Spec `## Parts` rows after A: `spec-ready --agreed` files each as a child story; never a flat story. Done story gets parts: `story reopen <id> "<why>"` (#993).
+- Spec `## Parts` rows after A are `Part <letter>:` steps of the same story, one branch, one PR; `--split` (with `--agreed`) makes part stories only when the owner picks it (#1164). Done story gets parts: `story reopen <id> "<why>"`.
+- A change to how the workflow runs (who does a step, a harness format, a rule's wording) gets a Q&A with the owner first: options and a recommendation, never decided alone (owner 21-12).
 - Stories sharing files, area or spec: the start check refuses the second (`planner.overlap`) and offers `story set <id> --parent <other>`; related small stories go on one PR in ordered parts, one in flight, the owner's first.
 - With `merge.syncScope: "none"` and `merge.behindOk: "clean"` (#866) a behind PR merges when its merge with main is clean and shares no file (`trickster switch behindOk off`, owner, turns it off). Otherwise after each merge: `trickster story catch-up --merged <sha>`, re-ship, delta review (the base merge's diff only); 2+ ready PRs use the train, most-clashing first.
 - While a local merge or check gate runs, no builder or test-writer runs tests.

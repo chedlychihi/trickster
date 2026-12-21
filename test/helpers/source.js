@@ -41,8 +41,8 @@ function makeNext(dir, migrations) {
   for (const file of ["package.json", path.join(".claude-plugin", "plugin.json")]) patch(path.join(dir, file), [[`"version": "${PIN}"`, `"version": "${NEXT}"`]]);
   patch(path.join(dir, "scripts", "lib", "config.js"), [
     [`const FORMAT = ${FORMAT_NOW};`, `const FORMAT = ${FORMAT_NOW + 1};`],
-    ["dashboard: obj({ port: int(1, 65535),", "dashboard: obj({ listenPort: int(1, 65535),"],
-    ["dashboard: { port: 7777 }", "dashboard: { listenPort: 7777 }"],
+    ["dashboard: obj({ port: { type: \"nullable\", item: int(1, 65535) },", "dashboard: obj({ listenPort: { type: \"nullable\", item: int(1, 65535) },"],
+    ["dashboard: { port: null }", "dashboard: { listenPort: null }"],
   ]);
   fs.writeFileSync(path.join(dir, "scripts", "lib", "migrations.js"), migrations);
   fs.appendFileSync(path.join(dir, "rules", "feature-spec.md"), `\n${RULE_LINE}\n`);

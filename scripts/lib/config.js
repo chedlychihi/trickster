@@ -49,7 +49,7 @@ const prefix = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(value) && 
 // A lane name is a key of the lane cache: a word, so never __proto__ or another prototype name
 const laneName = rule(str, (value) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value) && plain(value), "must be a word like unit (letters, digits, . _ -; not first _ or .; no Object.prototype name)");
 const positive = rule({ type: "number" }, (value) => Number.isFinite(value) && value > 0, "must be a positive number");
-const LANE = { name: laneName, command: str, files: list(str), testGlob: Workflow.testGlob, parts: Workflow.parts, junit: str, cache: bool, lock: bool, lockWaitSeconds: positive, timeoutMinutes: int(1, 1440), alone: bool,
+const LANE = { name: laneName, command: str, files: list(str), testGlob: Workflow.testGlob, parts: Workflow.parts, junit: str, cache: bool, lock: bool, lockGroup: laneName, lockWaitSeconds: positive, timeoutMinutes: int(1, 1440), alone: bool,
   failCount: rule(str, isRegex, "not a valid regular expression") };
 // #706: false (one lane at a time), true (by processor count) or the most lanes at once
 const parallel = { type: "custom", check: (value, at) => (typeof value === "boolean" || (Number.isInteger(value) && value >= 1 && value <= 8) ? [] : [`${at}: must be true, false or an integer from 1 to 8 (${JSON.stringify(value)})`]) };
@@ -99,7 +99,7 @@ const SCHEMA = obj({
   tests: obj({ slowFileSeconds: int(1), onFinding: oneOf(["story", "report", "off"]) }), // #704, docs/specs/test-health.md
   prGate: obj({ localCheck: str, status: str, redLogBytes: int(1), testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
-  dashboard: obj({ port: int(1, 65535), wip: { type: "map", values: int(1, 99) },
+  dashboard: obj({ port: { type: "nullable", item: int(1, 65535) }, /* null: derived per clone (#1065) */ wip: { type: "map", values: int(1, 99) },
     stageHints: { type: "map", values: rule(str, (value) => value.length <= 120, "must be at most 120 characters") } }),
   stories: obj({ staleDays: int(1), doneDays: int(1), caps: obj({ mains: int(1), /* dropped in format 20, still read */ inFlightPerMain: int(1), inFlight: int(1), openPerMain: int(1) }), doneWhenMax: int(1, 5) }), knownErrors: KnownErrors.SCHEMA, traps: obj({ file: str }), sweep: obj({ quickWins: int(1), perSection: int(1) }),
   tracks: { type: "map", values: obj({ paths: list(str), words: list(str) }) },
@@ -198,7 +198,7 @@ const DEFAULTS = {
   tests: { slowFileSeconds: 100, onFinding: "story" },
   prGate: { localCheck: "trickster check", status: "local checks", redLogBytes: 65536, testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [], router: Router.DEFAULTS, profiles: Profiles.DEFAULTS, ...CI.DEFAULTS },
   devEnv: { start: null, perWorktree: null, worktreeRoot: ".claude/worktrees", linkDirs: [] },
-  dashboard: { port: 7777 },
+  dashboard: { port: null },
   stories: { staleDays: 14, caps: { inFlightPerMain: 2 }, doneWhenMax: 5 }, sweep: { quickWins: 3, perSection: 4 },
   codex: { enabled: "auto", worktreeRoot: null },
   modes: { awayLengths: [1, 3, 5], morning: "08:00", usageCap: 85 }, work: Work.DEFAULTS,

@@ -57,6 +57,25 @@ test("the lane fixture's cleanup still stops a lane process its failed test left
   assert.equal(await answers(left), "killed", `the lane process ${left.pid} still runs after the fixture's cleanup`);
 });
 
+// #1065: a dashboard --ensure left running has no handle in the test, so the helper that makes the clone owns its stop
+test("the dashboard journeys' clone stops what still runs in it before its folder goes", { timeout: 200000 }, async (t) => {
+  const { clone } = require("../helpers/dashboard-port");
+  let left;
+  await t.test("a journey that ends with a process its clone never recorded still running", async (journey) => {
+    const p = clone(journey);
+    left = spawn(process.execPath, ["-e", "process.on('message', () => process.send('here'))"], { cwd: p.main, stdio: ["ignore", "ignore", "ignore", "ipc"], windowsHide: true });
+    left.on("error", () => {});
+    t.after(() => { if (left.exitCode === null && left.signalCode === null) left.kill(); });
+    await new Promise((resolve) => left.once("spawn", resolve));
+  });
+  assert.equal(await answers(left), "killed", `process ${left.pid} still runs after the clone's cleanup`);
+});
+
+test("a file that uses the dashboard journeys' helper makes its clones with that helper only", () => {
+  const direct = testSources().filter(([file, text]) => /require\("\.\.\/helpers\/dashboard-port"\)/.test(text) && /\bproject\(\w/.test(text)).map(([file]) => file);
+  assert.deepEqual(direct, [], "project() registers the folder's removal first, so a later stop finds nothing: use clone(t) from helpers/dashboard-port");
+});
+
 /** Every test file under test/ (helpers too), as [relative path, text] */
 function testSources(dir = path.join(__dirname, "..")) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
