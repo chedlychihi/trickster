@@ -29,7 +29,7 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =
 
 test("the audit looks for switch tests in the lane folders: a row no test names gets 'has no test row' (#1135)", () => {
   const { SWITCHES, auditTable } = switches();
-  const ghost = { ...SWITCHES[0], name: "zz-no-test-names-this-switch" };
+  const ghost = { ...SWITCHES[0], name: ["zz", "ghost", "row"].join("-") };
   assert.ok(auditTable([ghost]).some((problem) => /has no test row/.test(problem)));
 });
 
