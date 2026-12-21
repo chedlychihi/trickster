@@ -106,11 +106,17 @@ test("each To do heading carries its right-hand label as in tracks-open-2b.png: 
   assert.ok(!head("ideas")?.getAttribute("data-label"), "New ideas has no label");
 });
 
-test("the built css draws a To do heading as the target does: uppercase 11px, a line under it, the Next title in the accent, the label in mono and not uppercase", { timeout: 120000 }, () => {
+test("the built css draws a To do heading as tracks-open-2b does: 11px uppercase, full-width line, 6px top, title in the text colour, Next sticky in the accent, label mono and not uppercase", () => {
   const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "..", "scripts", "dashboard", "assets", "app.css"), "utf8").replace(/\s+/g, "");
   const rule = (selector) => css.match(new RegExp(`${selector.replace(/[.[\]=:()]/g, "\\$&")}\\{([^}]*)\\}`))?.[1] || "";
   const head = rule(".gh");
-  for (const part of ["font-size:11px", "text-transform:uppercase", "letter-spacing:.05em", "border-bottom:1pxsolidvar(--line)", "height:24px"]) assert.ok(head.includes(part), `.gh has ${part}`);
-  assert.ok(rule(".gh[data-group=next]").includes("color:var(--accent)"), "the Next heading is in the accent");
+  for (const part of ["font-size:11px", "text-transform:uppercase", "letter-spacing:.05em", "border-bottom:1pxsolidvar(--line)", "height:24px", "margin-top:6px", "padding:02px"]) assert.ok(head.includes(part), `.gh has ${part}`);
+  assert.ok(!/margin:12px/.test(head) && !/margin:[^;]*2px/.test(head), ".gh has no side or bottom margin: the line runs full width");
+  assert.ok(rule(".ghb").includes("color:var(--text)") && rule(".ghb").includes("font-weight:600"), "the title is in the text colour, 600");
+  const sticky = rule(".gh.n");
+  for (const part of ["position:sticky", "top:-2px", "z-index:2", "background:var(--bg)", "margin-top:0", "height:28px", "padding-top:4px"]) assert.ok(sticky.includes(part), `.gh.n has ${part}`);
+  assert.ok(rule(".gh.nb").includes("color:var(--accent)") || rule(".gh.n b").includes("color:var(--accent)"), "the Next title is in the accent");
   assert.ok(/text-transform:none/.test(rule(".gh[data-label]:after")), "the label is not uppercase");
+  const jsx = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "..", "scripts", "dashboard", "assets", "app.js"), "utf8");
+  assert.ok(/gh n/.test(jsx), "the Next heading carries the class n");
 });
