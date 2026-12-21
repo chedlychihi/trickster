@@ -26,10 +26,24 @@ Dropped as fixed (checked in the file named):
 ## Behaviour (R-rules)
 | Rule | Part | Behaviour |
 |---|---|---|
-| R1 | A (note 5) | `fact-guard.js` refuses a subagent's Codex review command only when the command part starts the trickster launcher's review (the `codex review` call), not when the words sit inside a grep pattern, a commit message or a PR body. The refusal text and its cause record stay. |
-| R2 | A (note 19) | `carryOf` runs `update-ref -d` only when it created the ref, so `local` mode takes no `packed-refs` lock from a hook. |
-| R3 | A (note 6) | When the job's clone folder is missing, the codex `sweep` is skipped; no `ENOENT` and no "sweep failed" line. A sweep that fails on an existing clone reports as today. Both callers (`review.js:124`, `jobs.js`) get it from one guard in `sweep.js` (owner 21-12: `sweep.js`, not each caller). |
-| R4 | D | Each of the three missing tests exists and fails when its code is reverted. |
+| R1 | A (note 5) | `fact-guard.js` (the check at `:72`, on the `part` the loop builds at `:69`, whose quote-stripping stays) refuses a subagent's Codex review only when the command part's first word, after env prefixes (`NAME=value`), `time`, `npx`, `sudo` and `node <path>`, is `codex review` or `trickster codex review` (also `.exe`, `.cmd`, `.ps1`, `.js`). Unsure means refused (fail closed): a part whose first word is a wrapper (`bash`, `sh`, `zsh`, `cmd`, `pwsh`, `powershell`, `xargs`, `env`, `eval`, `exec`, `nohup`, `command`) or that holds `$(` or a backtick, and contains `codex review`, is refused. Any other first word (`grep`, `git`, `gh`) passes: the words are only text there. The refusal text and its cause record stay. |
+| R2 | A (note 19) | `carryOf` runs `update-ref -d` (`approval-carry.js:115`, the `finally`) only under `if (!local)`, the branch that fetches into the ref; `local` mode takes no `packed-refs` lock from a hook. The non-local branch keeps the delete when its fetch fails halfway (the ref may exist then). |
+| R3 | A (note 6) | `sweep(worktree)` returns at once when `fs.existsSync(worktree)` is false (the guard sits before `realpathSync.native`, `sweep.js:13`); an undefined or empty `worktree` is skipped too: no `ENOENT`, no "sweep failed" line. A sweep that fails on an existing clone reports as today. Both callers (`jobs.js:114`, `review.js:124`) get it from this one guard and keep their `catch`. |
+| R4 | D | Each of the three missing tests exists and goes red when the line it covers is reverted (a mutation, recorded in the PR). |
+
+## Threat model and abuse rows (R1)
+
+- R1 widens a safety gate: a wrong "not a call" lets a subagent choose the Codex on PATH. Sloppy-agent model: the failure is an accident,
+  but the mitigation at `review.js:69` (`TRICKSTER_AGENT` or the call log names a subagent: the review throws) stays the second lock.
+- Fail closed when unsure: any part the match cannot read as plain text is refused. The security-reviewer re-proves R1.
+
+| Command (subagent) | Result |
+|--------------------|--------|
+| `trickster codex review 1`, `node bin/trickster.js codex "re"'view' 1` (the two cases at `test/journeys/codex-reviews.test.js:202-205`) | refused |
+| `bash -c "codex review"`, `xargs codex review`, `env X=1 codex review` | refused (wrapper first word) |
+| `$(codex review)`, a backtick-quoted `codex review` | refused (`$(` or backtick) |
+| `cd x && codex review` | refused (the loop splits on `&&`; the second part starts with the call) |
+| `grep "codex review" x`, `git commit -m "codex review fix"`, `gh pr create --body "codex review"` | passes |
 
 ## Parts
 | Part | One concern | Build items | Reviewers |
@@ -51,12 +65,21 @@ Verified on `origin/main`:
 | D | `test/unit/approval-carry-verdicts.test.js`, `test/unit/approval-open-changes.test.js` (new), `scripts/hooks/agent-gates.js` (read only) |
 Not touched: `docs/parity.md` (502 lines; `lint.maxLines` 260 refuses edits), `trickster.config.json`.
 
+## Spec values
+
+1. R1's call: first word after env prefixes, `time`, `npx`, `sudo`, `node <path>` is `codex review` or `trickster codex review`; wrapper words listed in R1.
+2. R2's guard: `if (!local)` around the `finally` call; R3's guard: `fs.existsSync(worktree)` before `realpathSync.native`.
+3. New test files are under `test/unit/` (the `unit` lane's `testGlob`), so no config change.
+
 ## Test plan
 Part A (tests first):
-- `test/unit/fact-guard-codex-review.test.js` (new): a subagent running the launcher's review is refused; `grep "codex review" x`, `git commit -m "codex review fix"` and `gh pr create --body "codex review"` pass.
-- `test/unit/approval-carry.test.js` (add): `carryOf` with `local: true` runs no `update-ref`; non-local still deletes its ref.
-- `test/unit/codex-sweep-missing-clone.test.js` (new): `sweep` on a missing folder returns without throwing; on an existing one it still sweeps.
-Part D: `test/unit/approval-open-changes.test.js` (new) for openChanges forced-accept release; a case for the builder/test-writer stop settle in the same file via `agent-gates.js`; the corrected assert in `approval-carry-verdicts.test.js`.
+- `test/unit/fact-guard-codex-review.test.js` (new): every row of the abuse table, run through the real hook as a subagent (payload as at `codex-reviews.test.js:202-205`); the two existing cases are added to it.
+- `test/unit/approval-carry.test.js` (add): `carryOf` with `local: true` runs no `update-ref`, proven with a held `.git/packed-refs.lock` (the call returns, no lock error) or an injected spy `run`; non-local still deletes its ref, also when its fetch fails halfway.
+- `test/unit/codex-sweep-missing-clone.test.js` (new): `sweep` on a missing folder, on `undefined` and on `""` returns without throwing, proven with a stubbed `child_process.execFileSync` (never called) or a sweep of a temp folder with no processes; on an existing folder it still sweeps.
+Part D (all under `test/unit/`, so `trickster.config.json` stays untouched; no failing-first commit: each test is proven by a mutation, the line reverted and the test seen red, recorded in the PR):
+- Note 13, `test/unit/approval-open-changes.test.js` (new): a non-isolation role's CHANGES (`card-reviewer`) is released by `kind: "approved", via: "forced"`, and a non-forced `kind: "approved"` does not release it (`approval-carry.js:231`). Mutation: drop the `via === "forced"` test.
+- Note 16, same file: the SubagentStop payload `{ agent_type: "builder" | "test-writer", agent_id }` with no verdict line reaches `settle` (`agent-gates.js`, `worked`); assert the fact: `written` (an `approved` fact `by: "hook"` with that `agentId`), `held` (no fact, no note), `stands` (no second fact). Mutation: drop `worked`.
+- Note 20, `approval-carry-verdicts.test.js`: replace `assert.ok(open(later) >= 1)` (`:61`) by exact expectations: the open CHANGES is role `isolation-reviewer` at sha `"a".repeat(40)`; the counts are 1, 1, 1 and 2 for the four later verdicts (the fourth leaves its own security CHANGES open too). Mutation: let a security APPROVED at `OLD` answer it.
 Test folders use spaces and non-ASCII letters; every child stopped (CLAUDE.md).
 
 ## Later:
@@ -78,6 +101,13 @@ Test folders use spaces and non-ASCII letters; every child stopped (CLAUDE.md).
 | 37, 47, 48 | queue fairness and admission `maxAge` redesign; needs a design with the heavy-slot spec |
 
 ## Critique
+
+- 1 taken: R1 names the exact match (first word after env prefixes, `time`, `npx`, `sudo`, `node <path>`); the quote-stripping stays (it is at `fact-guard.js:69`; `:75` on `origin/main` aae817d8 is the batch-set check, the codex check is `:72`); the two cases of `codex-reviews.test.js:202-205` join the new test.
+- 2 taken: abuse rows (`bash -c`, `xargs`, `$(...)`, backticks, `env X=1`, `cd x && ...`, obfuscated quotes) all refused; Threat model line (a subagent chooses the PATH Codex), fail closed when unsure, the mitigation at `review.js:69` kept; the security-reviewer re-proves R1.
+- 3 taken: R2 test uses `if (!local)` and proves it with a held `.git/packed-refs.lock` or a spy `run`; the non-local branch keeps the delete when its fetch fails halfway.
+- 4 taken: R3 test stubs `child_process.execFileSync` or sweeps a temp folder with no processes; the guard is `fs.existsSync(worktree)` before `realpathSync.native` (`sweep.js:13`); undefined and empty are skipped; both callers (`jobs.js:114`, `review.js:124`) keep their catch.
+- 5 taken: note 13 is a non-isolation role's CHANGES released by `approved` + `via: "forced"` and not by a non-forced `approved` (`approval-carry.js:231`); note 16 names the hook payload and the asserted fact (written, held or stands); note 20 names the role and sha (the assert is at `approval-carry-verdicts.test.js:61`, `:59` is the loop head).
+- 6 taken: part D has no failing-first commit; each test is proven by a mutation recorded in the PR; the new files are under `test/unit/`, so `trickster.config.json` stays untouched.
 
 ## Status
 
