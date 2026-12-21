@@ -19,6 +19,7 @@ const { CONFIG_FILE, FORMAT, validateConfig, withDefaults, isInside } = require(
 const { MIGRATIONS, REPAIRS } = require("../lib/migrations");
 const { strictNote } = require("../lib/config-profiles");
 const { isRelease } = require("../lib/dev-version");
+const ownWrites = require("./own-writes");
 const { readJson, writeJson, withLock, sleep } = require("../lib/artifacts");
 const { trustDir } = require("../lib/main-checkout");
 const { defaultSource, checkSource, tagCommit, fetchTag, differences } = require("./source");
@@ -101,7 +102,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
   const saveSettings = prepareSettings(where.top, VERSION, raw.channel);
   const committed = [configFile, path.join(where.top, SETTINGS), ...(raw.prGate?.ci === "github" ? [path.join(where.top, FLOW)] : [])];
   const bytesOf = () => committed.map((file) => (fs.existsSync(file) ? fs.readFileSync(file, "latin1") : null)).join("\0");
-  const before = bytesOf();
+  const before = bytesOf(), written = ownWrites.snapshot(committed);
 
   const src = source || defaultSource();
   out(`Fetching trickster v${VERSION} from ${src}`);
@@ -151,6 +152,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     if (!auto && JSON.stringify(next) !== JSON.stringify(raw)) writeJson(configFile, next);
     writeJson(path.join(state, MARKER), { format: FORMAT, version: VERSION });
     if (!auto) workflow.save();
+    ownWrites.record(state, where.top, committed, written); // #1126: these bytes are the update's own, never the owner's work
     finished(state);
     const refreshed = refreshGitHooks(state, copy);
     if (saveSettings.removed.length) notices.push(`removed from ${SETTINGS} permissions.deny: ${saveSettings.removed.join(", ")} (a rule trickster no longer needs)`);
@@ -168,7 +170,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     try { require("./rtk-hook").refreshStep(); } catch (error) { out(`notice: the copy of rtk's safety step was not refreshed: ${error.message}`); } // only when ~/.trickster/rtk.json names it
     out(`Saved trickster ${VERSION} (commit ${commit.slice(0, 12)}) in ${copy}${refreshed ? "; the git hooks run it" : ""}.`);
     const moved = next.pin && from !== VERSION ? `The pin moved from ${from} to ${VERSION}` : `trickster ${VERSION}${next.pin ? "" : " (the last chore PR: later updates take none)"}`;
-    if (bytesOf() !== before) out(`${moved}: commit ${CONFIG_FILE} and .claude/settings.json${workflow.changed() ? ` and ${FLOW}` : ""} in a PR (the other clone runs update after it merges).`);
+    if (bytesOf() !== before && (next.pin || raw.channel !== "dev")) out(`${moved}: commit ${CONFIG_FILE} and .claude/settings.json${workflow.changed() ? ` and ${FLOW}` : ""} in a PR (the other clone runs update after it merges).`);
     return 0;
   } catch (error) {
     workflow.restore();
