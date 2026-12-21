@@ -3,6 +3,7 @@
 
 Feature: one short job card for every work profile, and one writing rule for everything trickster writes.
 Targets: none (no screen changes).
+Threat model: a sloppy card writer. Bug classes: the parser fails open (no or two tables, CRLF, BOM, extra cells, `\|`, a table in a code fence), or a protected or risky file in a shape the File column parser misses and so skips failure modes, route and overlap.
 
 ## Goal
 
@@ -24,11 +25,11 @@ Targets: none (no screen changes).
 First and daily:
 - 1. orchestrator writes the card 2. `card save` accepts it 3. builder reads card, traps, playbook and the linked spec sections → test: card-gaps
 Failure and recovery:
-- 1. a brief line, or a step's file or test, is missing 2. save names each gap and writes nothing 3. the fixed card saves → test: card-gaps
+- 1. a brief line, a step's file or test, or `Work in` is missing 2. save names each gap and writes nothing 3. the fixed card saves → test: card-gaps
 Another person or machine:
 - 1. a clone on profile `light` saves 2. same shape, same refusals → test: card-gaps
 Leaving and off:
-- 1. a card saved in the old shape 2. `card show` prints it; `card review` and `codex run` ask to save it again → test: card-gaps
+- 1. a card saved in the old shape 2. `card show` prints it; `brief`, `review` and `codex run` ask to save it again → test: card-gaps
 
 ## Spec values
 
@@ -43,45 +44,70 @@ The owner's words:
 
 ## Card shape
 
+One full card. This is the grammar:
+
 ```
-# <title> (#<id>)
-Goal       <what changes for the user>
-Why now    <root cause or owner decision>
-Done when  <the finish>
+# Cart total rounds wrong (#12)
+Goal       The cart shows the total the shop charges.
+Why now    Rounding happens per line; customers see a cent too much.
+Done when  The total matches the invoice for every cart in the fixtures.
 
 | # | Change | File | Test |
+|---|---|---|---|
+| 1 | `total()` rounds once, after the sum | `src/cart.js` | `test/cart.test.js` |
+| 2 | Change note | `docs/changes/12-total.md` (new) | none: docs |
+
 | Know this | |
+|---|---|
+| Spec | `docs/specs/cart.md`, Spec values |
+| Reuse | `money()` in `src/money.js` |
+| Traps | amounts are integers of cents |
+| Don't touch | `src/invoice/**` |
+| Work in | branch `fix/12-total`, worktree `<scratchpad>/cart-total` |
+| Also run | `test/invoice.test.js` |
+
+| Can fail | Test |
+|---|---|
+| crash halfway | none: pure function |
+| stale state | none: no state |
+| two at once | none: no state |
+| a resumed agent | none: one commit |
+| a manual change | `test/cart.test.js` |
+| First real run | a dry run on a copied cart |
 ```
 
-| Part of the card | Content | Save refuses |
+| Part of the card | Grammar | Save refuses |
 |---|---|---|
-| Brief | the three lines, each with text | a missing or empty line, named |
-| Steps | numbered rows; Change names the function; old tests to update are rows too | no row; a row with no file, or no test (`none: <why>` counts) |
-| `Know this` | rows only when they apply: `Spec` (path, sections), `Reuse`, `Traps`, `Don't touch`, `Work in` (branch, worktree), `Targets` (screen job), `Probe` | nothing |
-| Risk table `Can fail`, `Test` | only a risky job: the five failure modes for a `runtime.protected` file, `First real run` on the risky route | a missing required row, named |
+| Brief | one line each, no continuation, before the first table | a missing or empty line |
+| Steps | header `# / Change / File / Test`; Change names the function; old tests to update are rows too | no table or row; a row with no File or no Test |
+| File cell | one or more backticked paths, folders or globs; `(new)` outside the backticks | no backticked path |
+| Test cell | a test file or name, or `none: <why>` | empty, or `none` with no reason |
+| `Know this` | header `Know this` and an empty cell; rows `Spec`, `Reuse`, `Traps`, `Don't touch`, `Work in` (branch and worktree only), `Also run`, `Targets`, `Probe`, each only when it applies | no `Work in` on a `builder` or `either` card; an unknown row name |
+| Risk table | header `Can fail / Test`; only risky jobs: five failure modes for a `runtime.protected` file, `First real run` on the risky route | a missing required row |
+| Any table | each kind at most once; fenced text is not read | a second or unknown table |
 
-- Gone: the 8 sections, `Extras`, copied spec values, copied "You'd accept when" (its picks go into the spec and `Done when`).
+- Gone: the 8 sections, `Extras`, copied spec values and "You'd accept when" (its picks go into the spec and `Done when`).
 - `card brief` still appends the spec's `## Compare list` for a screen job, generated, never typed.
-- A Codex job drops the `Work in` row; a cloud build ignores it.
+- A Codex job drops the `Work in` row and keeps `Also run`; a cloud build ignores `Work in`.
 - The test-writer drafts the step rows where it runs; else the orchestrator writes them.
 
 ## Readers of the card
 
 | Reader | File | From the new shape |
 |---|---|---|
-| parse, check | `card-shape.js` (new), `cards.js` | replaces `SECTIONS`, `sectionsOf`, `check` |
-| `card review` | `cards.js` | unmet: a step whose File did not change (the Test column never meets it); allowed: File and Test; barred: `Don't touch` |
-| screen targets | `cards.js` `targetComparison` | screen files from File; specs from `Spec` |
-| route, night size, failure modes | `route.js`, `cards.js` | files from File; size is the row count; "N changed lines" from Change |
+| parse, check | `card-shape.js` (new), `cards.js` | replaces `SECTIONS` and `check`; `card check` takes `--for` |
+| `card review` | `cards.js` | unmet: a step with none of its File paths changed (Test never meets it); allowed: File, Test, `Also run`; barred: `Don't touch` |
+| screen targets, `card brief` | `cards.js` `targetComparison` | screen files from File, specs from `Spec`; an old card: "save it again" |
+| route, failure modes | `route.js`, `cards.js` | files from File; "N changed lines" from Change |
+| night size | `route.js` `buildItems`, `cli-cards.js` | distinct code files in File (`isCode`: no tests, `docs/`, `*.md`) |
 | start overlap, ship's undeclared files | `cli-cards.js`, `overlap.js` | File column |
 | spec clashes, story branch rule | `specs.js`, `extras.js` | File column; `FORMAT n` from Change |
 | Codex kind and Targets | `codex/kinds.js`, `ready-check.js` (passes a file list) | File column; `Targets` row |
 | Codex run | `codex/jobs.js` | new check; drops `Work in` |
-| first use | `first-use.js` | `First real run` row, else the spec's section |
+| first use | `first-use.js` | `First real run` row; keeps its own heading reader for specs and old cards |
 | cloud brief, Codex review, presence | `card-rules.js`, `codex/review.js`, `story-data.js`, `store.js` | no change: whole text or presence |
-| people and agents | `job-card.md`, `builder.md`, `card-reviewer.md`, `notice.md`, `feature-spec.md`, `design-probe.md` | texts name the new rows |
 
-Cards already saved: no converter, no second parser. Only the file list falls back to an old `## Files`, so overlap stays protected.
+Old saved cards: no converter, no second parser. Only the file list (an old `## Files`) and `First real run` are still read.
 
 ## Writing rule
 
@@ -89,17 +115,20 @@ One home: `rules/doc-templates.md`, new `## Writing`. It binds what trickster wr
 
 - Answer first.
 - Two or more attributes: a table. Else bullets, or numbered steps.
-- No paragraph over two sentences.
+- No paragraph over two sentences, anywhere: `story-writing`'s 3-sentence description becomes 2.
 - Each fact once; link, never copy.
 
 | Document | Points to the rule from |
 |---|---|
-| hand-offs, agent reports (first) | `rules/agent-reports.md` (every agent file already points there after #830) |
+| hand-offs, agent reports (first) | `rules/agent-reports.md` |
 | job cards, change notes | `job-card.md` |
 | specs | `rules/feature-spec.md` template |
 | story notes | `rules/story-writing.md` |
 | session reports | `skills/session-end/SKILL.md` |
 | Codex answers | `codex-prompt-rules.md` (one line: a sandbox may not reach the rule) |
+| everything else: PR bodies, reference and module notes, retro, playbook and rule lines | one line in `rules/workflow-block.md` and in `rules/workflow.md` |
+
+The block reaches `CLAUDE.md` only at setup (`setup.js`), so `workflow.md` carries the line to installed projects.
 
 ## Reading the playbook
 
@@ -114,43 +143,47 @@ A class seen twice in verdicts, or an important finding, goes to the lesson home
 
 | Part | One concern | Build items |
 |---|---|---|
-| A | The new card: parse, check, review, route | 4 |
-| B | Other code readers | 3 |
-| C | Card and agent texts | 4 |
-| D | Writing rule | 3 |
-| E | Tests and note | 2 |
+| F | The new card: parse, check, review, route | 4 |
+| G | Other code readers | 3 |
+| H | Card and agent texts | 4 |
+| I | Writing rule | 3 |
+| J | Tests and note | 2 |
 
-One branch, one PR, 16 items.
+One branch, one PR, 16 items. Letters start at F because part steps match by letter (`spec-parts.js`) and the story's old steps hold A to D.
+
+- Before `spec-ready`: resolve those four steps (`story resolve 895.<step> wont-do`, the owner confirms); they then count nowhere.
+- `spec-ready --agreed` then adds `Part F` to `Part J` from this table.
 
 ## Build items
 
 | Item | Build |
 |---|---|
-| A1 | `scripts/story/card-shape.js` (new): parse and gaps; it joins the router's risky paths (`config-router.js`) |
-| A2 | `cards.js`: drop the section code; `review`, `targetComparison`, a `filesOf` with the old `## Files` fallback |
-| A3 | `route.js`: files, line count, step count, risk rows |
-| A4 | `cli-cards.js`: `check` and `save` use the parser; `Probe` row replaces the `Probe:` note |
-| B1 | `overlap.js`, `specs.js`, `extras.js` use `filesOf` |
-| B2 | `codex/kinds.js`, `ready-check.js` |
-| B3 | `first-use.js`, `codex/jobs.js` (old shape refused, `Work in` dropped) |
-| C1 | `job-card.md`: the shape, rules lines, playbook, cloud line |
-| C2 | `builder.md`, `test-writer.md`, `codex-prompt-rules.md`: playbook, step rows |
-| C3 | `card-reviewer.md`, `notice.md`: steps and the linked spec, not card sections |
-| C4 | `feature-spec.md` (accept picks), `design-probe.md` (`Probe` row), `playbook-loop.md` (lesson line) |
-| D1 | `doc-templates.md` `## Writing` |
-| D2 | `agent-reports.md` pointer: hand-offs and reports |
-| D3 | pointers in `feature-spec.md`, `story-writing.md`, `session-end/SKILL.md`, `job-card.md`, `codex-prompt-rules.md` |
-| E1 | `test/helpers/card.js` (new): one builder of a valid card; fixtures use it |
-| E2 | lane entry, `docs/changes/895-job-cards.md` |
+| F1 | `scripts/story/card-shape.js` (new): parse and gaps; it joins the router's risky paths (`config-router.js`) |
+| F2 | `cards.js`: drop the section code; `review`, `targetComparison`, a `filesOf` with the old `## Files` fallback |
+| F3 | `route.js`: files, line count, code-file count, risk rows |
+| F4 | `cli-cards.js`: `check` and `save` use the parser; old card refused by `brief` and `review`; `Probe` row replaces the `Probe:` note |
+| G1 | `overlap.js`, `specs.js`, `extras.js` use `filesOf` |
+| G2 | `codex/kinds.js`, `ready-check.js` |
+| G3 | `first-use.js`, `codex/jobs.js` (old shape refused, `Work in` dropped) |
+| H1 | `job-card.md`: the shape, rules lines, playbook, cloud line |
+| H2 | `builder.md`, `test-writer.md`, `codex-prompt-rules.md`: playbook, step rows |
+| H3 | `card-reviewer.md`, `notice.md` (steps, the linked spec, "over 4 code files") |
+| H4 | `feature-spec.md` (accept picks), `design-probe.md` (`Probe` row), `playbook-loop.md` (lesson line) |
+| I1 | `doc-templates.md` `## Writing` |
+| I2 | `workflow-block.md`, `workflow.md`, `agent-reports.md` pointers |
+| I3 | pointers in `feature-spec.md`, `story-writing.md`, `session-end/SKILL.md`, `job-card.md`, `codex-prompt-rules.md` |
+| J1 | `test/helpers/card.js` (new): one builder of a valid card; fixtures use it |
+| J2 | lane entry, `docs/changes/895-job-cards.md` |
 
 ## Touches
 
 | What | Files |
 |---|---|
 | Code | `scripts/story/{card-shape,cards,route,cli-cards,overlap,specs,extras,first-use,ready-check}.js`, `scripts/codex/{kinds,jobs}.js`, `scripts/lib/config-router.js` |
-| Texts | `rules/{doc-templates,agent-reports,feature-spec,design-probe,playbook-loop,story-writing}.md`, `agents/{builder,test-writer,card-reviewer}.md`, `skills/orchestrate/{job-card,notice}.md`, `skills/session-end/SKILL.md`, `skills/codex/codex-prompt-rules.md` |
+| Texts | `rules/{doc-templates,agent-reports,feature-spec,design-probe,playbook-loop,story-writing,workflow,workflow-block}.md`, `agents/{builder,test-writer,card-reviewer}.md`, `skills/orchestrate/{job-card,notice}.md`, `skills/session-end/SKILL.md`, `skills/codex/codex-prompt-rules.md` |
 | Old tests | about 33 files and helpers with cards in the old shape: fixtures rebuilt, assertions on section names rewritten |
-| Size limits | `builder.md` and `notice.md` are over the 6 KB limit: each may grow 400 bytes at most |
+| Guards | `test/fewer-tokens.test.js` (no sentence repeated across product files) |
+| Size limits | `builder.md`, `notice.md` and `feature-spec.md` are over 6 KB: each grows 400 bytes at most; `job-card.md` stays under 6 KB |
 | Lanes | `story`, `unit`, `codex` |
 | #830, lands first | shares `agent-reports.md`, `builder.md`, `test-writer.md`, `card-reviewer.md` |
 | #934 | shares `feature-spec.md`, `notice.md`: other lines; merge main before shipping |
@@ -160,7 +193,8 @@ One branch, one PR, 16 items.
 
 - Not chosen: parsing both shapes (two readers for cards that live days).
 - Not chosen: an off switch for the check (one structure for all).
-- Not included: rewriting existing documents; a check on a user's prose; checking that trap lines are the right ones.
+- Not included: rewriting existing documents; a check on a user's prose; checking the path in `Work in` or that trap lines are right.
+- Later story: a `doctor --audit` warning, never a refusal, for a wall of text.
 
 ## Design probe
 
@@ -176,32 +210,42 @@ No config or state change. An older pinned copy reads new cards' files as none, 
 
 ## Contract
 
-- `card check`, `card save`: new shape and new `Card is missing: …` names.
+- `card check`, `card save`: new shape and new `Card is missing: …` names; `card check` takes `--for`.
 - `card review`: `Unmet step <n>` lines replace unmet bullets.
-- `card brief`: unchanged first line.
+- `card brief`: unchanged first line; refuses an old card.
 
 ## Test plan
 
 Journey card-gaps (`card-gaps.test.js`), new, real CLI in a temp project with spaces and non-ASCII letters:
-1. A valid card saves and shows, on `normal` and `light` alike.
-2. Refused: each missing brief line; a row with no file; a row with no test; nothing written.
+1. The full card above saves and shows, on `normal` and `light` alike.
+2. Refused: each missing brief line; a row with no file or no test; no `Work in`; nothing written.
 3. A protected file without its five risk rows, and a risky card without `First real run`, are refused.
-4. Old card: `show` prints; `review` and `codex run` ask to save again; overlap still sees its files.
-5. Codex job input has no `Work in` row.
+4. Old card: `show` prints; `brief`, `review` and `codex run` ask to save again; overlap and first use still read it.
+5. Codex job input has no `Work in` row and keeps `Also run`.
 Rules (unit tests):
-- `review`: unmet when only the test file changed.
-- route, step count, kind and Targets read the new shape; `\|` inside a cell.
-- agent and Codex texts name the playbook; each document's source points to the writing rule.
+- parser: no table, two tables, CRLF, BOM, extra cells, `\|`, a fenced table, an unknown table or row name, a File cell without backticks.
+- `review`: unmet when only the test file changed; night size counts distinct code files.
+- route, kind and Targets read the new shape; agent and Codex texts name the playbook; each document's source points to the writing rule.
 Test files: `card-gaps.test.js`
 
 ## Open questions
 
-1. Should save still refuse a card with no `Traps` or `Work in`? Recommended: no, as the 21-12 shape says; the card rules ask a builder card to carry `Work in`.
-2. Add a `doctor --audit` warning, never a refusal, for a spec paragraph over two sentences (`## Spec values` and quotes skipped)? Recommended: later, as its own story; it is not in the 16 items.
+None.
 
 ## Critique
 
+Critic: spec-reviewer 895-spec-reviewer at 20d06f7, 8 findings
+
+- Finding 1 (step rows make cards too big): taken: night size counts distinct code files.
+- Finding 2 (Codex loses extra tests and commit rules): taken: `Also run` row, `Work in` holds branch and worktree; commit and push stay in the card rules.
+- Finding 3 (grammar unsettled): taken: the full card above, header cells, File cell, one-line brief, `First real run` in the risk table.
+- Finding 4 (old cards, spec reads, `brief`): taken: `first-use.js` keeps its heading reader; `brief` refuses an old card.
+- Finding 5 (no threat model): taken: the `Threat model:` line and parser cases.
+- Finding 6 (writing rule reach): taken: a line in `workflow-block.md`, also `workflow.md` for installed projects; two sentences everywhere.
+- Finding 7 (size limits): taken: `feature-spec.md` and `job-card.md` named.
+- Finding 8 (story record): taken: parts F to J, old steps resolved first; the orchestrator updates Done-when.
+
 ## Status
 
-- Redesigned 21-12 to the owner's shape; spec only, no code, no tests.
-- Old critic findings: 2 and 6 still apply and are covered; 3 applies to `Work in` only; 5's off switch stays declined; 1, 4, 7, 8 are settled.
+- Spec only; no code, no tests. Not yet agreed.
+- Decided 21-12 under the owner's standing instruction: `Work in` is required on a builder card; `Traps` appears when it applies; the wall-of-text check is a later story.
