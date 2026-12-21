@@ -12,7 +12,7 @@ const { ROOT } = require("../helpers/project");
 test("redirects are reads with the same Host and Origin guards, HEAD works, and old assets and parts are absent", { timeout: 120000 }, async (t) => {
   const dashboard = await serve(t, sample(t).where.main);
   assert.equal(dashboard.address().address, "127.0.0.1");
-  assert.equal(lib("lib", "config.js").withDefaults({}).dashboard.port, 7777);
+  assert.equal(lib("lib", "config.js").withDefaults({}).dashboard.port, null); // #1065: derived per clone
   for (const route of ["/todo", "/changes", "/runs", "/sweep", "/codex", "/checks"]) {
     assert.equal(lib("dashboard", "routes.js").rightOf("HEAD", route), "read");
     assert.equal((await ask(dashboard, route, { host: "localhost.evil.example:80" })).status, 403);

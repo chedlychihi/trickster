@@ -26,7 +26,7 @@ test("a minimal config gets every default", () => {
   assert.deepEqual(config.branches, { base: "dev", live: "main", protected: ["main", "dev"], prefixes: ["feature", "fix", "chore", "docs"] });
   assert.deepEqual(config.state, { dir: ".trickster", retentionDays: 30 });
   assert.equal(config.work?.default, "normal");
-  assert.equal(config.dashboard.port, 7777);
+  assert.equal(config.dashboard.port, null); // #1065: the port is derived per clone
   assert.equal(config.prGate.status, "local checks");
   assert.deepEqual(config.lanes, []);
   assert.deepEqual(config.extensions, []);
