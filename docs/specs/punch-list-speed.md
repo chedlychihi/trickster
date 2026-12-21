@@ -46,12 +46,14 @@ Dropped as fixed (checked in the file named):
 | `grep "codex review" x`, `git commit -m "codex review fix"`, `gh pr create --body "codex review"` | passes |
 
 ## Parts
-| Part | One concern | Build items | Reviewers |
-|---|---|---|---|
-| A | three small guards in gate and hook code (R1-R3) | 3 | card-reviewer + security-reviewer (hook, merge gate; no isolation pass beyond it) |
-| D | three tests of existing behaviour (R4) | 3 | card-reviewer |
+| Part | One concern | Build items |
+|---|---|---|
+| A | three small guards in gate and hook code (R1-R3) | 3 |
+| D | three tests of existing behaviour (R4) | 3 |
 
-Two branches, A first (owner 21-12); D is cheap and independent.
+Reviewers: A card-reviewer + security-reviewer (hook, merge gate; no isolation pass beyond it); D card-reviewer.
+
+A first (owner 21-12); D is cheap and independent.
 
 Build items by part:
 - A: 5 `fact-guard.js:72`, 19 `approval-carry.js:115`, 6 `sweep.js` guard.
