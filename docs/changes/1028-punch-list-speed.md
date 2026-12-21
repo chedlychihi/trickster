@@ -1,6 +1,6 @@
-# Punch list: speed (#1028, parts A and D)
+# Punch list: speed (#1028: R2, R3, part D; R1 deferred)
 
-- A subagent's command that runs `codex review` is refused. The whole command is read, not its first word: `codex` before `review` outside quotes (quotes, `^`, backslashes dropped), a variable-built `codex`, `$'..'`, unbalanced quotes and `$(`/backtick/`<(` holding the words are refused; words only inside a quoted string or heredoc (a commit message, a verdict `--low`) pass unless a runner is in the command (`sh`, `cmd`, `xargs`, `node -e`, `git -x/-c/config/foreach`, `gh config`, `rg --pre`, `find -exec` ...). Known limit: a script file written and run later.
+- Deferred (R1, the `codex review` guard in `fact-guard.js`): `fact-guard.js` stays as on `main` (refuses every `codex review`). Three security reviews 21-12 each found new bypasses of a string check on shell text, and false refusals. A later story inverts the guard: a quoted `codex review` passes only after a known text reader. Spec: `docs/specs/punch-list-speed.md`.
 - A local approval carry no longer deletes the carry ref (no `packed-refs` lock from a hook).
 - The Codex sweep returns at once for a clone folder that is missing, undefined or empty.
 - Three tests added (part D), each proven by a mutation (the code line changed, the test seen red, the line restored):
