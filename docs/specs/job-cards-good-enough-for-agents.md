@@ -177,6 +177,7 @@ Critic: spec-reviewer 895-spec-reviewer at 2adea25, 8 findings
 - Finding 8 (builders do not read the playbook): owner 21-12: "Builders read the playbook"; test-writer and Codex too. Findings: one rule line, #982 stays separate (recommended answer).
 
 Also by recommended answer: each step names a file and `test:`, and save checks both.
+Owner: agreed 21-12, values ee8e7654, main 5c943acd5
 
 ## Status
 
