@@ -56,7 +56,7 @@ function busyReason(main, base) {
   const branch = git(main, "branch", "--show-current").stdout?.trim();
   if (branch !== base) return `the main checkout is on ${branch || "a detached HEAD"}, not ${base}`;
   let dirty = [];
-  try { dirty = dirtyFiles(main); } catch { /* git failed: as before, nothing dirty */ }
+  try { dirty = dirtyFiles(main); } catch { dirty = []; } // git failed: as before, nothing dirty
   if (foreign(main, dirty).length) return DIRTY; // #1126: the update's own writes are not the owner's work
   if (checkRunning(main)) return "a check is running in the main checkout";
   return null;
