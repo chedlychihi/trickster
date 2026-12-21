@@ -3,7 +3,7 @@
 
 ## Problem
 The story holds 50 open notes (review lows from #1025, #337, #1089, #1092, #1107 and the folded #807). Read against `origin/main` (aae817d8):
-9 are already fixed, 20 need a decision or a bigger piece, 21 are small. Owner decision 21-12: this spec builds only part A (three guards, security-reviewed) and part D (three missing tests); the heavy-slot queue upkeep (old part B) and the texts and docs (old part C) move to `Later:`. None of the notes blocks a user today.
+9 are already fixed, 20 need a decision or a bigger piece, 21 are small. Owner decision 21-12: this spec builds only part A (two guards, security-reviewed) and part D (three missing tests); the heavy-slot queue upkeep (old part B) and the texts and docs (old part C) move to `Later:`. None of the notes blocks a user today.
 
 ## Sort of the 50 notes
 | Group | Notes | Risk |
@@ -40,7 +40,7 @@ R1 is deferred to its own story (see the R1 line and Status for the reason and t
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | three small guards in gate and hook code (R1-R3) | 3 |
+| A | two small guards in gate and hook code (R2, R3) | 2 |
 | D | three tests of existing behaviour (R4) | 3 |
 
 Reviewers: A card-reviewer + security-reviewer (hook, merge gate; no isolation pass beyond it); D card-reviewer.
