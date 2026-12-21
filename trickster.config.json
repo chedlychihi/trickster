@@ -1223,6 +1223,7 @@
       "scripts/dashboard/markdown.js",
       "scripts/dashboard/documents.js",
       "scripts/dashboard/reports.js",
+      "scripts/dashboard/stages.js",
       "scripts/dashboard/ui/**"
     ]
   },

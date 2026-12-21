@@ -72,7 +72,7 @@ Leaving and off:
 | Port choice | `scripts/dashboard/ports.js` (new: `startPort`, `choosePorts`, lookup), `scripts/dashboard/launch.js:101,107,108,125,129`, `ensure.js`, `server.js:66`, `key-cli.js:57,71` |
 | Config | `scripts/lib/config.js:102` (schema `{type:"nullable", item: int(1,65535)}` as at `config.js:115`), `:201` (default `null`) |
 | Texts | `README.md`, `docs/specs/trickster.md`, `port-owner.js` comment, `docs/changes/1065-dashboard-port.md` (new) |
-| Config `ui.files` | `trickster.config.json`: `dashboard-src/**`, `scripts/dashboard/assets/**`, `scripts/dashboard/new/**` (Owner decision 21-12: ui.files lists screen sources and renderers, not server code) |
+| Config `ui.files` | `trickster.config.json`: `dashboard-src/**`, `scripts/dashboard/assets/**`, `scripts/dashboard/new/**` and the single renderer files (rows, tokens, html, markdown, documents, reports, stages), `ui/**`; a scan in `test/unit/dashboard-ports.test.js` keeps it equal to the files that draw markup (Owner decision 21-12: ui.files lists screen sources and renderers, not server code) |
 | Tests | `test/journeys/dashboard-port.test.js` (new) |
 | Old tests asserting 7777 | `test/phase2-config.test.js:29`, `test/journeys/new-finish-edges.test.js:15`, `test/story-readers.test.js`, `test/unit/dashboard-start-runner.test.js:157` |
 
