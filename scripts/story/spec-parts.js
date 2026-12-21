@@ -67,7 +67,9 @@ function partsLine(item) {
 /** The merge's tick: every open part step done (story #1164 R6), so none gets a question */
 function tickParts(item, { by, now }) {
   const { changeStep } = require("./steps");
-  return partSteps(item).filter((step) => !ticked(step)).reduce((next, step) => changeStep(next, { step: step.id, done: true }, { by, now }).item || next, item);
+  const open = partSteps(item).filter((step) => !ticked(step));
+  const next = open.reduce((one, step) => changeStep(one, { step: step.id, done: true }, { by, now }).item || one, item);
+  return open.length ? require("./management").logEntry(next, "note", `the merge closed part steps built outside it: ${open.map((step) => step.text.split(":")[0]).join(", ")}`, { by, now }).item : next;
 }
 
 /** The steps of `item` for the spec `{ text }`: one `Part <letter>: <concern>` task step per row, serving Done-when line 1,

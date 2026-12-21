@@ -84,6 +84,9 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     return { item: require("./management").logEntry(item, "note", text, { by: fact.by, now }).item, changes: [], notes: [] };
   }
   if (fact.kind === "merged" && theme(item)) return { item, changes: [], notes: [] };
+  if (fact.kind === "merged" && item.reopenedPr && target.pr === item.reopenedPr) { // the old PR of a reopened story: it neither closes the story nor ticks its steps (story #1164)
+    return { item: require("./management").logEntry(item, "note", `merged fact for PR #${target.pr} ignored: #${item.id} was reopened over it`, { by: fact.by, now }).item, changes: [], notes: [] };
+  }
   if (isWork(fact) || fact.kind === "spec-agreed") item = outOfInbox(item); // the owner's yes to a spec is its triage (#857)
   const why = `${fact.kind} ${fact.ts || ""}`.trim();
   const changes = [];

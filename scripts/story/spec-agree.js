@@ -81,7 +81,7 @@ function run(rest, { store, env, out, err, local, caller }) {
   if (git(worktree, ["status", "--porcelain", "--", key]).stdout.trim()) return fail(`#${item.id}: ${key} has other uncommitted changes in ${worktree}: commit or undo them first, then run this command again`);
   const Parts = require("./spec-parts");
   if (split && Parts.partSteps(item).length) return fail(`#${item.id}: --split refused: the story has part steps, it stays one branch and one PR`);
-  const kids = store.read().items.some((one) => one.parent === item.id && /^Part: \S+ \S+/m.test(String(one.details || "")));
+  const kids = store.read().items.some((one) => one.parent === item.id && /^Part: \S+ \S+/.test(String(one.details || "")));
   // #1164: a Parts table's rows are steps; children (#993) only with --split, or where they exist already
   const parts = mode === "still-right" ? { created: [], removed: [], quiet: true } : split || kids ? Parts.create(store, item, done.spec) : Parts.steps(store, item, done.spec);
   if (parts.error) return fail(parts.error);

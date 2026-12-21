@@ -106,7 +106,7 @@ function applyFields(list, item, fields, kinds = [], config = {}, move = false) 
   }
   const linked = linkFrom(fields, item.link);
   if (linked.error) return linked;
-  const conflict = links.samePr(item, linked.link || { pr: null, branch: null }, list.view, { asked: "pr" in fields });
+  const conflict = links.samePr(item, linked.link || { pr: null, branch: null }, list.view, { asked: "pr" in fields, items: list.items });
   if (conflict && !move) return refused(409, conflict); // move: typed-set allowed an unpushed branch to move (#887)
   if (JSON.stringify(linked.link) !== JSON.stringify(item.link)) item.linkedAt = linked.link ? item.updatedAt : null;
   item.link = linked.link;

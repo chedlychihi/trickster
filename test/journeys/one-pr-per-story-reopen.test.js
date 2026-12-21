@@ -60,3 +60,44 @@ test("one-pr-per-story: a reopened parent made main by hand reads its own stage,
   p.view({ prs: { 7: pr("MERGED", "feature/old"), 9: pr("OPEN", "feature/p") } });
   assert.equal(stage(), "todo", "a child with an open PR: still its own stage");
 });
+
+const AT0 = Date.parse("2026-12-01T09:00:00Z");
+/** story #5 Done on PR 7 (a merged fact on file), reopened, with part steps A done, B and C open */
+function merged(t) {
+  const { makeStep } = require("../../scripts/story/steps");
+  const at = Date.parse("2026-12-01T09:00:00Z");
+  const step = (id, letter, done = false) => makeStep(id, `Part ${letter}: concern`, { now: at, serves: 1, done });
+  const p = simplify(t);
+  p.seed([story(5, { title: "Cart totals", link: { pr: 7, branch: "feature/old" }, doneWhen: ["it works"], steps: [step(1, "A", true), step(2, "B"), step(3, "C")], nextStep: 4 })]);
+  p.view({ prs: { 7: pr("MERGED", "feature/old"), 8: pr("OPEN", "feature/new") } });
+  assert.equal(p.record(5, "merged", { pr: 7 }).status, 200);
+  assert.equal(p.item(5).stage, "done");
+  p.ok("reopen", "5", "more work");
+  return p;
+}
+
+test("one-pr-per-story: a reopened story that takes its new PR reads merge while it is open, Done on its merge; the old PR's merged fact stays out", { timeout: 180000 }, (t) => {
+  const p = merged(t);
+  assert.notEqual(p.item(5).stage, "done");
+  p.ok("set", "5", "--pr", "8");
+  assert.equal(p.item(5).stage, "merge", "PR 8 is open: the old merged fact for PR 7 does not close it");
+  p.view({ prs: { 7: pr("MERGED", "feature/old"), 8: pr("MERGED", "feature/new") } });
+  assert.equal(p.item(5).stage, "done");
+});
+
+test("one-pr-per-story: a late merged fact for the old PR is ignored: not Done, no part step ticked", { timeout: 180000 }, (t) => {
+  const p = merged(t);
+  const { makeStep } = require("../../scripts/story/steps");
+  p.patch(5, { steps: [makeStep(1, "Part A: concern", { now: AT0, serves: 1, done: true }), makeStep(2, "Part B: concern", { now: AT0, serves: 1 })], nextStep: 3 });
+  p.record(5, "merged", { pr: 7 });
+  const item = p.item(5);
+  assert.notEqual(item.stage, "done");
+  assert.deepEqual(item.steps.map((step) => step.done), [true, false]);
+  assert.ok(!item.resolution);
+});
+
+test("one-pr-per-story: a reopened story refuses an open PR that another story links", { timeout: 180000 }, (t) => {
+  const p = merged(t);
+  p.seed([{ ...p.item(5) }, story(6, { title: "Other", link: { pr: 8, branch: "feature/new" } })]);
+  p.refuses(["set", "5", "--pr", "8"], SPLIT_TEXT);
+});

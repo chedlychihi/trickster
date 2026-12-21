@@ -10,14 +10,14 @@ const refusal = (status, error) => ({ ok: false, status, error });
 /** The one link rule, shared by typed fields, fact replay and ship. A closed, unmerged PR releases its link.
  *  A story reopened over its merged PR (`reopenedPr`, story #1164 R7) may take a new branch, or a different PR that is observed OPEN;
  *  `asked`: the PR number was typed, so the same number counts as a change there. */
-function samePr(item, proposed, view = {}, { asked = false } = {}) {
+function samePr(item, proposed, view = {}, { asked = false, items = [] } = {}) {
   const link = item.link;
   if (!link) return null;
   const fields = typeof proposed === "object" && proposed !== null ? proposed : { pr: proposed };
   const reopened = item.reopenedPr && item.reopenedPr === link.pr;
   const changed = ["pr", "branch"].some((key) => link[key] != null && fields[key] !== undefined && (fields[key] ?? null) !== link[key]) || (reopened && asked && fields.pr === link.pr);
   if (!changed) return null;
-  if (reopened && (fields.pr === undefined ? true : fields.pr === link.pr ? !asked : view.prs?.[fields.pr]?.state === "OPEN")) return null;
+  if (reopened && (fields.pr === undefined ? true : fields.pr === link.pr ? !asked : view.prs?.[fields.pr]?.state === "OPEN" && !items.some((one) => one.id !== item.id && one.link?.pr === fields.pr))) return null;
   const observed = view.prs?.[link.pr];
   if (observed?.state === "CLOSED" && !observed.mergedAt && !item.resolution?.pr) return null;
   return `#${item.id} is linked to ${link.pr ? `PR #${link.pr}: one story, one PR` : `branch ${link.branch}: one story, one branch`}. Put the rest in a step of the same story, or a split with the owner's yes (--split)`;
