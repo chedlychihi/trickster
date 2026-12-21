@@ -186,7 +186,7 @@ Critic: spec-reviewer 1096-plan-steps-spec-reviewer at f15a9556, 5 findings, all
 - 4: sub-stories counted.
 - 5: cuts.
 Draft read: ux-reviewer 22-12 at 0fda3ff1, 6 findings
-Owner: agreed 22-12, values 4ba6ad00, main 5c943acd5
+Owner: agreed 22-12, values acd11cc0, main 87da31109
 
 ## Status
 - 22-12: targets confirmed; the plan's own steps added (value 4).
