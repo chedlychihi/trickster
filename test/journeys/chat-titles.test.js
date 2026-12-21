@@ -57,10 +57,15 @@ test("each clone reads its own story list, from a worktree too", { timeout: 1200
 });
 
 test("the knob off prints nothing; a clone on a profile with it on gets the line", { timeout: 120000 }, (t) => {
-  const p = titlesProject(t, { work: { profiles: { normal: { chatTitles: "off" } } } });
+  const p = titlesProject(t, { work: { profiles: { normal: { chatTitles: "off" }, light: { chatTitles: "on" } } } });
   assert.deepEqual(reply(p, "#1 is built."), {});
   p.git("config", "--local", "trickster.work", "light");
   assert.deepEqual(reply(p, "#1 is built."), { systemMessage: "#1 login form" });
+});
+
+test("with the default (no knob) nothing is printed (#1139)", { timeout: 120000 }, (t) => {
+  const p = titlesProject(t, { work: null });
+  assert.deepEqual(reply(p, "#1 is built."), {});
 });
 
 test("an unreadable story list prints nothing", { timeout: 120000 }, (t) => {
