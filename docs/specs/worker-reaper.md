@@ -225,6 +225,7 @@ full suite once after the last edit.
 - N2-6 taken: test 9 runs the POSIX group kill of a backgrounded server (not test 4 again); test 3 uses a counting stub (A first, then B); test 5's worker-pid clause is reworded to a refused-values list; rows added: `{stop}`/abort with a live lane (10), `lanePid` after the result (11), `lanePid` then a spawn `error` (12); the `require.cache` stub is installed before `runner.js` loads.
 - N2-7 taken: R2 validates `Number.isSafeInteger`, at most `2**31 - 1`; on Linux the lane pid's ppid (field 4 of `/proc/<pid>/stat`) must equal the worker's pid; Windows has no cheap check, said so (R2, abuse row 1).
 - N2-8 taken: `trickster.md` has no Known gaps section (checked on `origin/main`): the section is ADDED with three gaps (Windows shell gone, runner and worker both dead, Windows normal end); the "line goes" wording is dropped; the stale `worker.js` comment "spec, Known gaps" is noted (Touches).
+Owner: agreed 21-12, values 78edd1bc, main aae817d87
 
 ## Decisions
 
