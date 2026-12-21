@@ -33,12 +33,12 @@ Not included: runner and worker both dead (no watcher process), and on Windows a
 
 ## Parts
 
-| Part | What | Where |
-|------|------|-------|
-| A | Shared tree-kill: `killTree(pid)` (new signature; the old one closes over the module-level `child`), `treeGone(pids)` (returns the survivors, writes nothing), `WAIT_MS`, and the `TRICKSTER_TREE_KILL` fake loading move out of worker.js | new `scripts/lanes/tree-kill.js` |
-| B | The worker sends `{lanePid, start}` once, and its `treeGone` caller writes its own stderr line; the `shortcut:` comment goes | `scripts/lanes/worker.js` |
-| C | Record the lane pid and its start; at a result-less close, reap | new `scripts/lanes/lane-reap.js`, `scripts/lanes/runner.js` |
-| D | Test, Known gaps line, changes note | `test/unit/lane-worker-reaper.test.js`, `docs/specs/trickster.md`, `docs/changes/` |
+| Part | One concern | Build items |
+|---|---|---|
+| A | Shared tree-kill: `killTree(pid)` (new signature; the old one closes over the module-level `child`), `treeGone(pids)` (returns the survivors, writes nothing), `WAIT_MS`, and the `TRICKSTER_TREE_KILL` fake loading move out of worker.js (new `scripts/lanes/tree-kill.js`) | 1 |
+| B | The worker sends `{lanePid, start}` once, and its `treeGone` caller writes its own stderr line; the `shortcut:` comment goes (`scripts/lanes/worker.js`) | 1 |
+| C | Record the lane pid and its start; at a result-less close, reap (new `scripts/lanes/lane-reap.js`, `scripts/lanes/runner.js`) | 1 |
+| D | Test, Known gaps line, changes note (`test/unit/lane-worker-reaper.test.js`, `docs/specs/trickster.md`, `docs/changes/`) | 1 |
 
 ## Use cases
 
