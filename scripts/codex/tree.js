@@ -151,7 +151,7 @@ function changeSet(job) {
  * R5 (#1123): the story's branch moves to the job's head in the checkout that holds it (`merge --ff-only`, nothing pushed). A dirty tree or a
  * branch that is no ancestor of the head refuses with both heads; no checkout holds the branch: nothing to move. `from` is a repo with `head`.
  */
-function fastForward(main, branch, from, head, jobHeadSha = head) {
+function fastForward(main, branch, from, head, jobHeadSha = head, agents = [], storyId = 0) {
   const lines = git(main, ["worktree", "list", "--porcelain", "-z"]).split("\0");
   const at = lines.findIndex((line) => line === `branch refs/heads/${branch}`);
   const dir = at < 0 ? null : lines.slice(0, at).findLast((line) => line.startsWith("worktree "))?.slice(9);
@@ -160,6 +160,9 @@ function fastForward(main, branch, from, head, jobHeadSha = head) {
   const own = git(dir, ["rev-parse", "HEAD"]).trim();
   const both = `the story's branch ${branch} is at ${own}, the job's head is ${jobHeadSha}`;
   if (git(dir, ["status", "--porcelain", "--untracked-files=no"]).trim()) throw new Error(`The story's checkout has uncommitted changes; ${both}. Commit or stash them, then collect again`);
+  const real = (folder) => { try { return fs.realpathSync.native(folder); } catch { return String(folder); } };
+  const busy = agents.find((one) => !one.cloud && (new RegExp(`^#${storyId}(?!\\d)`).test(String(one.job)) || (one.worktree && real(one.worktree) === real(dir))));
+  if (busy) throw new Error(`A ${busy.role || "local"} agent still runs on the story (${busy.job}); ${both}. Wait for it to finish, then collect again`);
   try { git(dir, ["merge-base", "--is-ancestor", own, head]); } catch { throw new Error(`The story's branch moved on after the job started; ${both}. Merge or rebase one onto the other, then collect again`); }
   git(dir, ["merge", "--ff-only", "-q", head]);
 }
