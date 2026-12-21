@@ -142,7 +142,7 @@ Critic: spec-reviewer 21-12 at 3efa8a26, 7 findings
 Owner: agreed 22-12, values 2487d430, main 5c943acd5
 
 ## Status
-Drafted 21-12, redesigned after the owner's "simplify the design" and the critic's 7 findings. No open owner questions. Not agreed; no tests yet.
+Drafted 21-12, redesigned after the owner's "simplify the design" and the critic's 7 findings. No open owner questions. Agreed 22-12; tests first: c6239491.
 Owner answers 21-12 (recommended, taken under the standing rule):
 - 1: the `night` profile and its `until` / `weeklyCap` keys stay, unread; removed later with a migration.
 - 2: `awayHold` does not cover a night run (the main risk, named in the Threat model).
