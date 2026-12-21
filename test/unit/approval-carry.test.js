@@ -200,3 +200,17 @@ test("a last commit that changes more than `version` is no Version commit (2b)",
   r.refused(r.carry(r.publish(r.commit("Version 1.0.1 and a rename"))), "2b");
 });
 
+// #1028 part A, R2: a local carry never fetches into its ref, so it never runs update-ref -d (a hook takes no packed-refs lock).
+// The ref name is carry-<pid>-<pr number>: planted here, so a delete shows.
+test("a local carry leaves the carry ref alone; a non-local carry whose fetch fails still deletes it (R2)", T, (t) => {
+  const r = repo(t);
+  const ref = `refs/trickster-merge/carry-${process.pid}-7`;
+  const ask = (local) => require("../../scripts/ship/approval-carry").carryOf({ root: r.work, config: { branches: { base: "main" } } },
+    { root: r.work, base: "main", headSha: r.H, pr: { ...r.pr(r.H), number: 7 }, role: "card", verdictShas: { card: r.H, security: r.H }, local });
+  r.git("update-ref", ref, r.H);
+  ask(true);
+  assert.equal(r.git("for-each-ref", "--format=%(objectname)", ref), r.H, "local mode must not run update-ref -d");
+  assert.equal(ask(false).carried, false); // refs/pull/7/head does not exist on origin: the fetch fails
+  assert.equal(r.git("for-each-ref", ref), "", "non-local mode deletes the ref when its fetch fails");
+});
+
