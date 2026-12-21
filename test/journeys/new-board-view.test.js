@@ -31,7 +31,7 @@ test("a card shows the short title, the first sentence, its labels and leads to 
   const dashboard = await serve(t, sample(t).where.main);
   const page = await board(t, dashboard);
   assert.equal(words(page.$("[data-card=\"1\"] [data-card-title]")), "Cart", "the short title, not the whole one");
-  assert.equal(words(page.$("[data-card=\"1\"] [data-card-about]")), "The cart shows its total.", "the first sentence of the details");
+  assert.ok(!page.$("[data-card=\"1\"] [data-card-about]"), "a To do card has no description line (tracks-tidy R6; other columns keep it: board-todo-orderof)");
   assert.equal(words(page.$("[data-card=\"2\"] [data-card-title]")), `${EVIL} title`, "a title with markup is text");
   assert.equal(page.$("img"), null);
   assert.deepEqual(page.$$("[onerror]"), []);
