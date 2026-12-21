@@ -29,12 +29,11 @@ const { put, read } = require("../helpers/lanes");
 
 const templates = templateSet(); // the git fixture built once per file
 test.after(() => { try { templates.check(); } finally { templates.dispose(); } });
-const T = { timeout: 300000 };
 const say = (run) => `${run.stdout}\n${run.stderr}`;
 const GUARD = path.join(ROOT, "scripts", "hooks", "fact-guard.js");
 
 // ---------- R1: one reader decides where builders check ----------
-test("R1: after work --checks github the builder's card says GitHub; default says the PC; no agent text names the profile key", T, (t) => {
+test("R1: after work --checks github the builder's card says GitHub; default says the PC; no agent text names the profile key", { timeout: 300000 }, (t) => {
   const p = parallel(t, { template: templates, prGate: { ci: "github", requiredChecks: NAMES }, work: { profiles: { normal: { builderCheck: "touched" } } } });
   const set = p.run("work", ["--checks", "github"]);
   assert.equal(set.status, 0, p.say(set));
@@ -62,14 +61,14 @@ function twoSpecs(t) {
   p.wtOf = () => gitIn(p.main, "worktree", "list", "--porcelain").split("\n").find((line) => /gaps/.test(line)).slice(9);
   return p;
 }
-test("R2: spec-ready judges the story's own draft, never the parent's agreed spec", T, (t) => {
+test("R2: spec-ready judges the story's own draft, never the parent's agreed spec", { timeout: 300000 }, (t) => {
   const p = twoSpecs(t);
   const done = p.cli(["spec-ready", "11"]);
   assert.equal(done.status, 1, say(done));
   assert.match(say(done), /zzz-own\.md/, "the own draft is the one judged");
   assert.doesNotMatch(say(done), /the spec is ready/);
 });
-test("R2: --agreed refuses a draft with no critic fact and writes nothing; once criticised it writes the own file, never the parent's", T, (t) => {
+test("R2: --agreed refuses a draft with no critic fact and writes nothing; once criticised it writes the own file, never the parent's", { timeout: 300000 }, (t) => {
   const p = twoSpecs(t);
   const before = gitIn(p.wtOf(), "rev-parse", "HEAD").trim();
   const done = p.cli(["spec-ready", "11", "--agreed"]);
@@ -99,7 +98,7 @@ function parts(t, last = [["A/b.test.js", "Tests first: part 12 (failing)"]]) {
   assert.equal(p.start("test-writer", { story: 3, branch: "feature/s" }).status, 0);
   return p;
 }
-test("R3: a tests-only Tests first: commit after a sibling's code is recorded as tests-written for its part; a code commit passed off as one is not", T, (t) => {
+test("R3: a tests-only Tests first: commit after a sibling's code is recorded as tests-written for its part; a code commit passed off as one is not", { timeout: 300000 }, (t) => {
   const p = parts(t);
   const done = stopOf(p, WRITTEN(p.shas[2]), "tw-part", "test-writer");
   assert.equal(done.status, 0, done.stderr);
@@ -109,7 +108,7 @@ test("R3: a tests-only Tests first: commit after a sibling's code is recorded as
   assert.equal(bad.factsOf("tests-written", 3).length, 0);
   assert.ok(evidence(bad).length > 0, "the refused line stays as evidence");
 });
-test("R3: story refact of the main story records the part's evidence line once its branch exists", T, (t) => {
+test("R3: story refact of the main story records the part's evidence line once its branch exists", { timeout: 300000 }, (t) => {
   const p = gating(t);
   assert.equal(p.run("story", ["add", "Part main é", "--kind", "chore"], { cwd: p.main }).status, 0);
   assert.equal(p.run("story", ["add", "Part B é", "--kind", "chore", "--parent", "2"], { cwd: p.main }).status, 0);
@@ -122,7 +121,7 @@ test("R3: story refact of the main story records the part's evidence line once i
   assert.equal(done.status, 0, say(done));
   assert.deepEqual(p.factsOf("tests-written", 3).map((one) => [one.via, one.data.commit]), [["refact", shas[2]]]);
 });
-test("R3: the merge gate counts that commit for its story, and not a code commit", T, (t) => {
+test("R3: the merge gate counts that commit for its story, and not a code commit", { timeout: 300000 }, (t) => {
   const { branchCommits, checkFeatureTests } = require("../../scripts/checks/feature-tests");
   const check = (p, sha) => {
     const store = require("../../scripts/story/store").openStore(p.main);
@@ -141,7 +140,7 @@ function reviewer(p, role, agentId) {
   assert.equal(p.start(role).status, 0);
   assert.equal(p.hook({ hook_event_name: "SubagentStart", agent_type: `trickster:${role}`, agent_id: agentId }).status, 0);
 }
-test("R4: a verdict call with no call-log line is refused naming the call log and what to run, and records nothing", T, (t) => {
+test("R4: a verdict call with no call-log line is refused naming the call log and what to run, and records nothing", { timeout: 300000 }, (t) => {
   const p = gating(t);
   reviewer(p, "security-reviewer", "sec-1"); // the agent runs, but none of its calls was logged
   const done = p.run("verdict", ["APPROVED", "--sha", p.head()], { cwd: p.main });
@@ -150,7 +149,7 @@ test("R4: a verdict call with no call-log line is refused naming the call log an
   assert.match(done.stderr, /trickster verdict/);
   assert.equal(p.verdicts().length, 0);
 });
-test("R4: a resumed reviewer's call (an agent id, no agent type) is logged under its role and records its verdict", T, (t) => {
+test("R4: a resumed reviewer's call (an agent id, no agent type) is logged under its role and records its verdict", { timeout: 300000 }, (t) => {
   const p = gating(t);
   reviewer(p, "security-reviewer", "sec-r");
   const logged = spawnSync(process.execPath, [GUARD], { input: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", agent_id: "sec-r",
@@ -160,7 +159,7 @@ test("R4: a resumed reviewer's call (an agent id, no agent type) is logged under
   assert.equal(done.status, 0, say(done));
   assert.deepEqual(p.verdicts().map((one) => [one.data.role, one.data.agentId, one.data.verdict]), [["security-reviewer", "sec-r", "APPROVED"]]);
 });
-test("R4: a call-log line stays as long as its agent runs, past the old 30 second window", T, (t) => {
+test("R4: a call-log line stays as long as its agent runs, past the old 30 second window", { timeout: 300000 }, (t) => {
   const p = gating(t);
   reviewer(p, "card-reviewer", "card-9");
   log(p, { at: new Date(Date.now() - 5 * 60000).toISOString(), agent: "card-reviewer", agentId: "card-9", verdict: `trickster verdict APPROVED --sha ${p.head()}` });
@@ -188,7 +187,7 @@ const refused = (p, run, ...heads) => {
   assert.equal(p.job().state, "done", "the record stays done");
   assert.ok(fs.existsSync(p.job().worktree), "the job clone is kept");
 };
-test("R5: collect fast-forwards the story's branch in the checkout that holds it, a clean tree, nothing pushed", T, (t) => {
+test("R5: collect fast-forwards the story's branch in the checkout that holds it, a clean tree, nothing pushed", { timeout: 300000 }, (t) => {
   const p = collected(t), before = p.heads().story;
   const done = p.run(["collect", "1", "--yes"], 240000);
   assert.equal(done.status, 0, say(done));
@@ -198,14 +197,14 @@ test("R5: collect fast-forwards the story's branch in the checkout that holds it
   assert.match(fs.readFileSync(path.join(p.mine, "value.js"), "utf8"), /42/);
   assert.equal(gitIn(p.mine, "status", "--porcelain").trim(), "");
 });
-test("R5: a story branch that moved on after the job started refuses with both heads, the job clone kept", T, (t) => {
+test("R5: a story branch that moved on after the job started refuses with both heads, the job clone kept", { timeout: 300000 }, (t) => {
   const p = collected(t);
   put(p.mine, "moved é.txt", "the story moved on\n"); gitIn(p.mine, "add", "-A"); gitIn(p.mine, "commit", "-qm", "story moves");
   const { story, job } = p.heads();
   refused(p, p.run(["collect", "1", "--yes"], 240000), story, job);
   assert.equal(gitIn(p.mine, "rev-parse", "HEAD").trim(), story, "never force-moved");
 });
-test("R5: a dirty story checkout refuses with both heads and changes nothing", T, (t) => {
+test("R5: a dirty story checkout refuses with both heads and changes nothing", { timeout: 300000 }, (t) => {
   const p = collected(t);
   fs.appendFileSync(path.join(p.mine, ".gitattributes"), "# dirty\n");
   const { story, job } = p.heads();
