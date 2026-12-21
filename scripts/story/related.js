@@ -14,7 +14,7 @@ const HEADER = ["| story | why related (shared file / same words / same track) |
 
 const wordsOf = (item) => new Set([...words(item.title)].filter((word) => !STOP.has(word)));
 const doneSteps = (item) => (item.steps || []).filter((step) => step.done).length;
-const busy = (item, working) => doneSteps(item) > 0 || Boolean(item.link?.pr || item.hold || item.resolution) || working.has(item.id);
+const busy = (item, working) => doneSteps(item) > 0 || Boolean(item.link?.pr || item.hold || item.resolution) || working.failed !== undefined || working.has(item.id);
 /** the local ids of stories with an agent started and not stopped */
 function runningOf(store) {
   const on = new Set();
@@ -24,7 +24,7 @@ function runningOf(store) {
       if (["agent-started", "agent-resumed", "codex-started"].includes(fact.kind)) on.add(id);
       else if (["agent-stopped", "codex-stopped"].includes(fact.kind)) on.delete(id);
     }
-  } catch { /* unread facts: no agent known, the other guards stay */ }
+  } catch (error) { on.failed = error.message; } // unread facts: every story counts as busy (fails closed)
   return on;
 }
 const cell = (text) => String(text).replace(/\|/g, "/").replace(/\s+/g, " ").trim();
