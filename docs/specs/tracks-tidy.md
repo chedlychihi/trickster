@@ -85,16 +85,16 @@ Build items: A1 `orderOf` uncapped in `next-list.js`, `nextList` uses it · A2 `
 
 ## Alternatives and non-goals
 - Not chosen: show merged stories dimmed (owner: fold into a count).
-- Not in this spec: a way to open the merged list (a later story if wanted); changing the planner's ranking; changing track membership; the loose `In flight` and `Not started` lines.
+- Not in this spec: a way to open the merged list; changing the planner's ranking; changing track membership; the loose `In flight` and `Not started` lines.
 
 ## Threat model
 - Reads only: no write to `plan.json`, the list or any gate; no new outside input; titles still go through `oneLine`/escaping; no safety gate is touched.
-- Risk: a wrong order hides the next job; mitigated by one function for all three screens. Risk: `trackIds` (documents of a track) reads `merged`, which keeps only the last 24 hours, so documents of older merged stories leave a track's document list; accepted, `trackIds` stays untouched.
+- Risk: a wrong order hides the next job; one function serves all three screens. Risk: `trackIds` (documents of a track) reads `merged`, which keeps only the last 24 hours, so documents of older merged stories leave a track's document list; accepted, `trackIds` untouched.
 
 ## Design probe
 Screens: the ux-reviewer makes the pictures of (1) the Plan panel with one track open: open stories only, the bar `n of m done` unchanged, no merged rows; (2) the Board's To do column with `Next in the plan`, two track headings and `Other`, the order matching `trickster story status` for the same list; (3) the terminal track block with `Merged: N`.
 Test: the journey's cases (Test plan).
-Uncovered: an owner who wants to see yesterday's merges; the Done column and the loose `Merged:` line still do.
+Uncovered: yesterday's merges; the Done column and the loose `Merged:` line still show them.
 General form: any project's tracks.
 Wins: shorter tracks, one order.
 Cost: merged titles are no longer in a track (JSON keeps the last 24 hours).
@@ -149,8 +149,8 @@ Critic's 8 findings, with the owner's decisions of 21-12:
 Owner answers 21-12:
 
 - `--json` `merged` keeps the 24-hour `{ id, title }` list and gains `mergedCount`.
-- A track with only merged stories and nothing open shows terminal `Merged: N` and no rows; the Plan panel shows the bar only (use case and test row above).
+- A track with only merged stories and nothing open shows terminal `Merged: N` and no rows; the Plan panel shows the bar only.
 
 ## Status
 
-Draft 21-12 from the owner's decision, revised 21-12 after the critic (8 findings) and the owner's decisions. Targets confirmed by the owner 21-12 (Board target `tracks-open-2b.png`). Build order: this spec's board and order part first, then #965 (`board-stages-rest.md`); the Plan panel and terminal parts touch no board code. Next: Q&A and tests first. Step 2 of `docs/specs/board-scroll-plan.md` (the Board's To do order, #1115) is folded into this spec: the orchestrator closes #1115's step 2 there. Related: #1117 (`next-list`), story-pipeline R5 and R10.
+Draft 21-12, revised 21-12 after the critic. Targets confirmed by the owner 21-12 (Board target `tracks-open-2b.png`). Build order: this spec's board and order part first, then #965 (`board-stages-rest.md`); the Plan panel and terminal parts touch no board code. Next: Q&A and tests first. Step 2 of `docs/specs/board-scroll-plan.md` (the Board's To do order, #1115) is folded into this spec: the orchestrator closes #1115's step 2 there. Related: #1117 (`next-list`), story-pipeline R5 and R10.
