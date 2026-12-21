@@ -17,6 +17,7 @@ rest. Owner-only workflow: the owner playbook.
 - A risky card (hook, parser, gate) lists its threat classes and gets spec and failing tests read by the security reviewer first.
 - One review round per review (spec and code); its fixes are checked by the next stage. A finding a spec Decision sends to Known limits is no fix round.
 - Unattended (Away): leftovers with a recommended fix are settled as decisions the same night; only a pure taste choice waits.
+- An old story (filed weeks ago, or from a punch list) is refined before it is specced: the drafter reports what is already done and what is left, the owner says keep, shrink or close, and only then the critic runs. 21-12: it halved #965 and #1028 and merged #340 into #64's part D (owner 21-12).
 
 - One feature in flight unless the owner accepts more (each on its own branch, no shared files); never a PR on another open PR.
 - A flow a person uses (install, update, the dashboard, a command) gets one real run before it counts as done: from the tag, through Claude Code, in a fresh repo for an install. Tests through a fake terminal never replace it.
@@ -29,7 +30,9 @@ rest. Owner-only workflow: the owner playbook.
 - A missing feature of the first project the owner names is first looked up in `docs/parity.md` (its status and owning story told back); not there: a new row and a story in the same turn.
 - Blocking findings (rule `review-buckets`) are fixed tests-first before merging; lows, also ones the change introduced, go to the track's one punch-list story, never a GitHub issue.
 - A story with commits on its branch or an open PR is finished before anything new starts.
+- A workflow gap met while working is filed the same turn as a part of the run's one gaps story (`triage <id> accept --main <story>`), and every low is on its punch list the same turn: a report line is never the only place (owner, 21-12).
 - A workflow problem, bug or redundant step that holds work up states its root cause first, then the fix of today's case (rule `playbook-loop`, owner 11-12).
+- A problem's cause is found by reading the change and the code behind it (the dirty file's diff, the check that fired), never guessed from what happened; the root cause line cites what was read (owner 21-12).
 - A bug found while building is fixed in that story; another open story when it owns the files; its own fix story only when none does.
 - Spec `## Parts` rows after A: `spec-ready --agreed` files each as a child story; never a flat story. Done story gets parts: `story reopen <id> "<why>"` (#993).
 - Stories sharing files, area or spec: the start check refuses the second (`planner.overlap`) and offers `story set <id> --parent <other>`: related small stories go on one PR in ordered parts, one part in flight, the part the owner sees first.
@@ -47,6 +50,7 @@ rest. Owner-only workflow: the owner playbook.
 - Check Codex's usage limit (newest `.trickster/codex/*.log`) before giving it work.
 - Custom agents only when the user asks.
 - Correct the rule where it lives, the same turn.
+- A built, approved branch is shipped and merged by `trickster:pr-shipper` (or the merge train), never by the main conversation running `trickster ship` and `trickster merge` itself; the main conversation starts the reviews and reads the reports (owner 21-12; product rule `orchestrate/notice.md` already says so).
 
 ## Checks
 
