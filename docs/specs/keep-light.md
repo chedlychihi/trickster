@@ -2,7 +2,7 @@
 # Trickster keeps itself light (#1175)
 
 Feature: a fast board at any project age; old texts and backups go by themselves.
-Targets: docs/specs/pictures/keep-light-1.png, docs/specs/pictures/keep-light-2.png: drawn, not confirmed by the owner.
+Targets: docs/specs/pictures/keep-light-1.png@7401b41, docs/specs/pictures/keep-light-2.png@e5ebb7b (owner confirmed); 22-12.
 Goal: the owner, 22-12: "the more data the more slower and sloppy it became"; load when needed, archive, self-maintaining.
 Who: the owner, all day. Notifications: none.
 
@@ -77,14 +77,14 @@ Leaving and off:
 
 ## Compare list
 - Done filled and empty, a search result row: as today → no difference
-- Done new states: none today, `keep-light-1.png` → open until confirmed
-- Search list: by number today, `keep-light-2.png` → open until confirmed
+- Done new states: none today, `keep-light-1.png` → open until built
+- Search list: by number today, `keep-light-2.png` → open until built
 
 ## Screens
 | State | Drawn with | Text |
 |---|---|---|
 | Done, first rows loading | grey blocks: number line, rows | none |
-| Done, first rows failed | `.doc-failed` in their place | `Could not load finished stories · Try again` |
+| Done, first rows failed | `.doc-failed`, alert icon, in place | `Could not load finished stories · Try again` |
 | "Show more" loading | grey blocks for the button | none |
 | "Show more" failed | the same, centred | `Could not load more stories · Try again` |
 | Search, done ones loading | two grey blocks under open ones | none |
