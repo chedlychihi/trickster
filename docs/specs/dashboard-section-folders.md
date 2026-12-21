@@ -182,4 +182,4 @@ Draft read: ux-reviewer 22-12 at b60f2f46: sound target; only the footer version
 Owner: agreed 22-12, values c43603cf, main 5c943acd5
 
 ## Status
-Drafted 21-12 on main 5c943acd; the move was tried in a throwaway copy. 22-12: critic's 8 findings taken, target confirmed. Open: questions 1 and 2, the tests.
+Drafted 21-12 on main 5c943acd; the move was tried in a throwaway copy. 22-12: critic's 8 findings taken, target confirmed. Open: questions 1 and 2. Tests first: test/dashboard/section-folders.test.js, failing.
