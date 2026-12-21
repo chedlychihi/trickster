@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Fix spec: Punch list: Speed-up and Windows CI, the open review lows settled (story #1028, parts A and D)
+# Fix spec: Punch list: Speed-up and Windows CI, the open review lows settled, parts A and D (story #1028)
 
 ## Problem
 The story holds 50 open notes (review lows from #1025, #337, #1089, #1092, #1107 and the folded #807). Read against `origin/main` (aae817d8):
