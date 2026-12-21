@@ -1,163 +1,210 @@
-<!-- template: spec -->
+<!-- template: spec v4 -->
 # Fix spec: a hard-killed lane worker leaves no lane processes behind (story #340)
+
+Use case: a lane worker is killed hard (task manager, `taskkill /F /PID`, `SIGKILL`, out-of-memory) while its lane runs; the lane's
+tree (a `server.js`, a test run) lives on, holds files and ports, and the next `setAside` fails with EPERM. This spec OWNS #340:
+`docs/specs/test-layout-move.md` (its old part D) points here and builds nothing of its own. Checked against `origin/main` aae817d8.
+Not included: runner and worker both dead (no watcher process), and a lane whose shell is already gone (Known gaps).
 
 ## Root cause
 
-- The chain: runner (`scripts/lanes/runner.js`, `spawnWorker`) starts the worker (`scripts/lanes/worker.js`), the worker starts the
-  lane command as its child (`spawn` at worker.js, shell `cmd.exe /c` on Windows, `/bin/sh -c` on POSIX), the lane starts its own
-  children (a `server.js`, a test run).
-- Who kills the lane tree: only the worker's own code (`killTree`: `taskkill /T /F` on Windows, `kill(-pgid)` on POSIX), run from
-  `abandon()` (runner gone, IPC disconnect, SIGINT, SIGTERM, a `{stop}` message), the timeout, or the normal `close`.
-- The parent watch (`exitWithParent` in `scripts/lib/parent-watch.js`, 100 ms) watches the runner, never the worker.
-- Orphan on paper:
-  - A hard kill of the worker (`taskkill /F /PID <worker>`, `SIGKILL`, the Windows task manager, an out-of-memory kill) ends it
-    with no handler run. `abandon()` never starts.
-  - The lane child is a separate process: on Windows it is not in a job that dies with the worker (the worker itself is
-    `detached` and outside libuv's kill-on-close job, see the comment in `spawnWorker`); on POSIX it has its own process group
-    (`detached: !windows`). Both survive the worker.
-  - Left: the lane shell (usually it ends when its child ends), the lane's grandchildren (an orphan `server.js` that holds a
-    port and the open files of the worktree), parented to nothing. The runner sees its worker `close` and reports
-    "lane worker stopped before reporting a result"; nobody removes the `trickster-times-*` folder either.
-  - Seen: an orphan `server.js` held a file open, and `setAside` (`scripts/lib/artifacts.js`, `fs.renameSync`) failed with EPERM
-    on Windows.
-- Known and deferred: the `shortcut:` comment above `abandon()` in worker.js names this and its upgrade
-  ("a job object or a reaper process"). Same gap on the other exit: a lane that ends normally on Windows leaves its
-  background processes, because `taskkill /T` can no longer find a tree whose shell is gone (spec "Known gaps"). That one is
-  NOT in this story (see Non-goals).
+- The chain: runner (`scripts/lanes/runner.js`, `spawnWorker`) starts the worker (`scripts/lanes/worker.js`, 150 lines); the worker
+  starts the lane command as its child (shell `cmd.exe /c` on Windows, `/bin/sh -c` on POSIX); the lane starts its own children.
+- Who kills the lane tree today: only the worker (`killTree`: `taskkill /T /F` on Windows, `kill(-pgid)` on POSIX), from `abandon()`
+  (runner gone, IPC disconnect, SIGINT, SIGTERM, `{stop}`), the timeout, or the normal `close`.
+- A hard kill of the worker runs no handler: `abandon()` never starts. The lane child is not in a job that dies with the worker
+  (the worker is `detached` on Windows, see `spawnWorker`; on POSIX the lane has its own process group), so the lane tree survives.
+- The runner survives it (it is a different process). It sees the worker `close` with no result and reports "lane worker stopped
+  before reporting a result" (`runner.js:44`); nobody kills the lane.
+- `abandon()` itself can leave survivors: after the `treeGone` timeout (`worker.js:68`, 10 s) it writes one stderr line and
+  `finish(1)` still runs (`worker.js:87`).
+- Known and deferred: the `shortcut:` comment above `abandon()` (`worker.js:71`) names this ("a job object or a reaper process").
+
+## Design (owner decision 21-12): a runner-side kill, no extra process per lane
+
+- Right after spawning the lane, the worker sends `{ lanePid }` to the runner over the IPC it already has.
+- The runner records the pid and, asynchronously, the pid's start time (`processStart`, `scripts/lib/process-start.js`).
+- The runner outlives a hard-killed worker. In its `close` path, when the worker ended with no result, it runs the shared
+  tree-kill on the recorded lane pid, after checking the pid's start time again.
+- No watcher process is built (non-goal, "runner and worker both die").
 
 ## Parts
 
 | Part | What | Where |
 |------|------|-------|
-| A | A reaper process: watches the worker's pid, kills the lane's tree when the worker died and the lane still runs | new `scripts/lanes/reaper.js` |
-| B | The worker starts the reaper right after the lane child runs and disarms it on every clean end | `scripts/lanes/worker.js` |
-| C | The tree-kill code moves out of worker.js so worker and reaper share it (worker.js has 224 lines; the limit is 260) | `scripts/lanes/tree-kill.js` |
-| D | The `shortcut:` comment is replaced by the real behaviour; the spec's Known gaps line and a changes note say it | worker.js, `docs/changes/` |
+| A | Shared tree-kill: `killTree(pid)`, `treeGone`, `WAIT_MS` and the `TRICKSTER_TREE_KILL` fake loading move out of worker.js | new `scripts/lanes/tree-kill.js` |
+| B | The worker sends `{lanePid}` once; the `shortcut:` comment goes | `scripts/lanes/worker.js` |
+| C | Record the lane pid and its start; at a result-less close, reap | new `scripts/lanes/lane-reap.js`, `scripts/lanes/runner.js` |
+| D | Test, Known gaps line, changes note | `test/unit/lane-worker-reaper.test.js`, `docs/specs/trickster.md`, `docs/changes/` |
 
 ## Use cases
 
-| # | Case | Today | After |
-|---|------|-------|-------|
-| 1 | Worker hard-killed by pid (taskkill /F, SIGKILL) while the lane runs | lane tree lives on | reaper kills the tree within ~1 s |
-| 2 | Worker killed together with its tree (`taskkill /T`) | the lane dies, the reaper dies with it | same, nothing left either way |
-| 3 | Runner killed (the existing path) | worker kills the tree | unchanged; the reaper is disarmed after |
-| 4 | Lane times out | worker kills the tree | unchanged; reaper disarmed |
-| 5 | Lane ends normally | worker closes | reaper disarmed, it exits and never kills |
-| 6 | Worker and reaper both hard-killed | tree lives on | same; accepted gap (Threat model) |
-| 7 | Lane pid reused after a clean end | n/a | never happens: the reaper is stopped before the worker exits |
-| 8 | Fake tree kill (`TRICKSTER_TREE_KILL`, tests) | worker uses the fake | reaper uses the same fake |
+- The owner kills a lane worker hard (taskkill /F, SIGKILL) while its lane runs, and the runner kills the lane's tree at `close`, within about a second (R4) → Spec value 6
+- The owner kills a worker with its tree (`taskkill /T`), the lane died with it, and the runner finds the pid dead and kills nothing (R4) → Spec value 6
+- The runner is killed (the existing path): the worker kills the tree as today, nothing runner-side runs → Spec value 9
+- A lane times out or ends normally: a result is in, and the runner never touches the pid again (R5) → Spec value 7
+- Runner and worker both die: the tree lives on (Known gap, non-goal) → Not included
+- The lane's shell is already gone (a backgrounded server, no shell, either platform): the recorded pid is dead, nothing to kill (Known gap) → Not included
+- The lane pid went to another program before the kill, and the start must match the one recorded at spawn or nothing is killed (R3, R4) → Spec value 5
+- The kill fails (access denied, survivors after `WAIT_MS`): one stderr line, the check stays red, never a crash (R6) → Spec value 8
+- `abandon()` leaves survivors after its `treeGone` timeout (`finish(1)`), and the runner sees a result-less close and kills again if the pid is alive and its start matches (R6) → Spec value 6
+- A test uses the fake tree kill (`TRICKSTER_TREE_KILL`) and the runner uses the same fake (R8) → Spec value 9
 
 ## User journeys
 
-- Owner (or an agent run) kills a stuck lane worker from the task manager. A second later the lane's `server.js` is gone, the
-  port is free, and the next `setAside` or worktree cleanup does not hit EPERM.
-- The runner reports "lane worker stopped before reporting a result" as before; the check is red, never a hang.
-- Nothing changes on a normal run: no extra console output, no extra wait at the end of a lane.
+First and daily:
+- 1. the owner ends a stuck lane worker in the task manager 2. at the worker's `close` the runner kills the lane's tree 3. the
+  lane's `server.js` is gone, and the next `setAside` or worktree cleanup does not hit EPERM → test: lane-worker-reaper
+- 1. a normal run 2. no extra console output, no extra wait at the end of a lane → test: lane-worker-reaper
 
-## Behaviour
+Failure and recovery:
+- 1. the kill fails (a process that refuses, an unreadable start) 2. the runner prints one stderr line naming the pid 3. the check
+  is red with its usual "lane worker stopped before reporting a result" text, never a hang → test: lane-worker-reaper
+- 1. a server was started in the background and its shell has gone 2. the worker is killed 3. nothing is reaped and no free port
+  is promised: the server runs on until the owner ends it (Known gap) → test: lane-worker-reaper
 
-- R1: After the lane child has a pid, the worker starts one reaper (`process.execPath reaper.js <workerPid> <lanePid>`),
-  `detached`, `windowsHide`, stdio `["pipe","ignore","ignore"]`, `unref()` after the pipe is set up. A start failure writes one stderr line and
-  the lane runs on (no reaper is better than no lane).
-- R2: The reaper polls `pidAlive(workerPid)` every 200 ms (`pidAlive` from `scripts/lib/parent-watch.js`).
-- R3: When the worker is gone and the lane pid is alive, the reaper runs the shared `killTree(lanePid)`, waits (bounded) until the
-  pids are gone, then exits. When the lane pid is already gone it exits without killing.
-- R4: The worker disarms the reaper on every clean end: in `finish()` (normal close) and after `treeGone` in `abandon()` and the
-  timeout path, it calls `reaper.kill()`. Disarm happens before the worker exits, so the reaper never sees a "dead worker" it
-  should avenge.
-- R5: The reaper treats an `end` on its stdin as an immediate worker-death signal (the pipe closes when the worker dies; no
-  pid-reuse risk). The poll stays as the backup.
-- R6: The reaper kills only the pid it was given and that pid's tree; it never kills by name or by port.
-- R7: `TRICKSTER_TREE_KILL` reaches the reaper through the environment the worker already has, so tests use the same fake.
-- R8: A reaper is never in the lane's tree: it is started by the worker, not by the lane, so the worker's own `taskkill /T <lane>`
-  never reaches it.
+Another person or machine: none: the lanes of one repo run on one machine and no lane is shared.
+
+Leaving and off: none: nothing to switch, no setting and no state kept beyond one run.
+
+## Behaviour (the rules; the Contract below names them)
+
+- R1: After the lane child has a pid, the worker sends `{ lanePid }` once, only while `process.connected`; a failed send is ignored
+  (the lane runs on, nothing is reaped).
+- R2: The runner handles a `lanePid` message before its result branch (`runner.js:40`: any other message is taken as the result).
+  It accepts the first one only, an integer above 1 that is neither its own pid nor the worker's.
+- R3: Right after accepting it, the runner reads `processStart(lanePid)` asynchronously and records `{ pid, start }` when the read
+  returns a value. The read never delays the lane or the worker's start path (Windows PowerShell takes 1 to 14 s).
+- R4: At `close`, with no result and no `error` event, and with a recorded pid whose pid is alive and whose start read now matches
+  (`sameStart`) the recorded one, the runner runs `killTree(pid)` and waits for `treeGone`, then reports as before.
+- R5: A pid is never killed after the lane ended normally: any result message, or a spawn `error`, ends the watch. No record
+  (read pending, `null`, or unreadable) means nothing is killed.
+- R6: A kill that throws, or survivors after `WAIT_MS`, give one stderr line `lane process <pid> left: <reason>`. `finish(1)` after
+  the worker's own `treeGone` timeout leaves survivors; the runner's R4 is the second try for them.
+- R7: The runner kills nothing but the recorded lane pid and that pid's tree: never by name, never by port, never a second pid.
+- R8: `TRICKSTER_TREE_KILL` is read in `tree-kill.js` by whichever process loads it, so the runner uses the tests' fake too.
+- R9: A lane whose shell is gone (the shell-gone use case) is not reaped and adds no output beyond today's.
+
+## Abuse and failure rows
+
+| # | Input | Result |
+|---|-------|--------|
+| 1 | `lanePid` that is not the lane's child (a stranger's pid) | accepted only as the worker's word: R2 refuses the runner's own pid and the worker's, a stranger's pid is killed after a hard worker death. Accepted: the worker is trickster's own code, same user; the security-reviewer decides whether a parent check is wanted |
+| 2 | `lanePid` of the runner or the worker | refused, nothing recorded |
+| 3 | Start time differs at kill (the pid went to another program) | nothing killed |
+| 4 | A second `lanePid` message | ignored; only the first is recorded |
+| 5 | The worker lies: sends a result, then dies | R5: result seen, nothing killed |
+| 6 | Not an integer, negative, zero, a string | ignored |
+| 7 | The runner kills nothing but the lane pid recorded at spawn | R7: one pid, its tree |
 
 ## Spec values
-
-| # | Value | Why |
-|---|-------|-----|
-| 1 | Reaper poll 200 ms | a hard-killed worker's tree dies within about a second; a pid check is cheap |
-| 2 | Wait for the tree to be gone: the worker's `WAIT_MS` (10 s) | same bound as the worker |
-| 3 | New files: `reaper.js`, `tree-kill.js` under `scripts/lanes/`; each under 260 lines | CLAUDE.md |
-| 4 | Reaper arguments: two integer pids, validated, else exit 2 | no shell string, no untrusted text |
-| 5 | Never enforced for a lane without a pid (spawn failed) | nothing to kill |
+1. Wait for the tree to be gone: `WAIT_MS` 10 s (moves to `tree-kill.js`) (same bound as the worker)
+2. New files `tree-kill.js`, `lane-reap.js` under `scripts/lanes/`; each under 260 lines (CLAUDE.md)
+3. Cost per lane: one IPC message; one async start read (Linux: a file read; Windows: one short PowerShell, 1 to 14 s, off the lane's path); at a kill, a second read and the kill (no process stays running per lane; Windows still starts one PowerShell per lane, async)
+4. Line counts after: worker.js about 135 (from 150), runner.js about 135 (from 112) (limit 260)
+5. A start the platform cannot read means no record, no kill; a start that differs at close means no kill (fail closed, no pid reuse)
+6. The runner kills only at a result-less close, with a recorded pid that is alive and whose start matches (R4) (the one case: the worker died hard or left survivors)
+7. A result message or a spawn `error` ends the watch: the pid is never killed after a normal end (R5) (pid reuse after a clean end)
+8. A failed kill: one stderr line `lane process <pid> left: <reason>`, never a throw (R6) (the check is red already)
+9. Unchanged paths: runner killed, `abandon()`, the timeout, the fake tree kill (R8) (no behaviour change)
 
 ## Touches
 
 | Path | Change |
 |------|--------|
-| `scripts/lanes/worker.js` | start and disarm the reaper; `killTree` imported from `tree-kill.js` |
-| `scripts/lanes/reaper.js` (new) | new |
-| `scripts/lanes/tree-kill.js` (new) | new: `killTree(pid, fake)` moved out of worker.js (taskkill / group kill / fake) |
-| `scripts/lanes/runner.js` | none (spawnWorker unchanged; its comment may point to the reaper) |
-| `scripts/lib/parent-watch.js` | none (`pidAlive` reused) |
-| `test/lane-worker-reaper.test.js` (new) | new |
-| `docs/specs/trickster.md` | the Known gaps line for a lane that ends normally keeps its entry; Status note |
+| `scripts/lanes/worker.js` | sends `{lanePid}`; imports `killTree`, `treeGone`, `WAIT_MS` from `tree-kill.js`; the `shortcut:` comment is replaced |
+| `scripts/lanes/tree-kill.js` (new) | fake loading, `killTree(pid)`, `treeGone`, `WAIT_MS` |
+| `scripts/lanes/lane-reap.js` (new) | record the pid and its start; the reap at close |
+| `scripts/lanes/runner.js` | handles `lanePid` before the result branch; `close` awaits the reap |
+| `scripts/lib/process-start.js`, `scripts/lib/parent-watch.js` | none (`processStart`, `sameStart`, `pidAlive` reused) |
+| `test/unit/lane-worker-reaper.test.js` (new) | in `test/unit/`, so the `unit` lane's `files` (`test/unit/**`) and `testGlob` (`test/unit/**/*.test.js`) select it; `trickster.config.json` stays untouched |
+| `docs/specs/test-layout-move.md` | part D becomes a pointer to this spec |
+| `docs/specs/trickster.md` | Known gaps: the killed-worker line goes; the lane-shell-gone gap stays |
 | `docs/changes/340-worker-reaper.md` (new) | changes note |
+
+Old tests that use the worker and its kill: `test/lane-times-leak.test.js`, `test/journeys/safety.test.js` (both set
+`TRICKSTER_TREE_KILL`), `test/journeys/codex-reviews.test.js`, `test/unit/rerun-failed.test.js`.
 
 ## Alternatives and non-goals
 
 | Option | Verdict | Why |
 |--------|---------|-----|
-| Windows job object (`KILL_ON_JOB_CLOSE`) | no | Node has no API for it and no dependency is allowed (CLAUDE.md); a PowerShell or native helper is an unsigned program (Smart App Control) and slower to start |
-| Process-tree kill by someone else after the fact | no | that is what `taskkill /T` does, but nobody is left to run it: the killer must outlive the worker, which is the reaper |
-| Parent-pid watchdog in the lane itself | no | the lane is the user's approved command, not trickster code |
-| Reaper process (a small node script watching the worker) | yes | pure node, same pid-watch idea the repo already uses (`exitWithParent`), same tree kill; matches the upgrade named in the old shortcut |
-| Windows `detached` lane with the worker as job owner | no | detached children escape the worker's job, the opposite of the goal |
+| Runner-side kill on a result-less close | yes | the runner already outlives the worker; no extra process |
+| Reaper process per lane | no | one more process per lane; replaced by the runner (owner 21-12) |
+| Windows job object (`KILL_ON_JOB_CLOSE`) | no | Node has no API; no dependency allowed; a native helper is an unsigned program (Smart App Control) |
+| Parent-pid watchdog in the lane | no | the lane is the user's approved command, not trickster code |
 
 Non-goals:
-- The reaper dying too (both hard-killed): no third watcher.
-- A lane that ends normally and leaves background processes on Windows (Known gaps).
+- A watcher process for "runner and worker both die" (answer: not built, the Known gap stays).
+- A lane whose shell is gone, with a background server left (Known gap).
+- A lane that ends normally and leaves background processes on Windows (Known gaps in `trickster.md`).
 - Orphans of a worker that died before this change shipped.
-
-## Threat model
-
-- Sloppy-agent model (owner decision 05-12): the failure is an accident, not an attacker.
-- The reaper kills a pid it got in argv from its own worker: two validated integers, no shell. Worst case, a reused lane pid
-  gets killed; R4 and R5 close the window (disarm before exit, stdin end as the signal).
-- The reaper never reads the lane's environment, secrets, or output.
-- Safety gates (secret scan, protected branches) are untouched.
 
 ## Design probe
 
-None.
+Uncovered: runner and worker both dead (Not included, Known gap); a lane's shell gone first (Not included, Known gap).
+General form: any child the runner starts is killed by the runner when its owner dies without a result; this is the first.
+Wins: no extra process, the same kill code in one module.
+Cost: Spec value 3.
+Changeability: the pid-and-start record is one object; a later job-object or watcher change replaces only `lane-reap.js`.
 
 ## Rollout
 
-- One PR, no config key, no state-format change, no migration step.
-- Applies to every lane run after the update; a lane already running keeps its old worker.
-- Rollback: revert the PR; the worker returns to the old behaviour.
+- One PR, no config key, no state-format change, no migration step. The security-reviewer reads it (a process start and a kill
+  of a pid that came over IPC), next to the card-reviewer, before shipping.
+- A lane already running keeps its old worker: it sends no `lanePid`, so nothing is reaped (R5).
+- Rollback: revert the PR.
+
+## Contract
+
+The rules R1 to R9 above, the abuse rows, and: the message `{ lanePid }`; the stderr line `lane process <pid> left: <reason>`;
+`TRICKSTER_TREE_KILL` read by `tree-kill.js`; the kill reaches only the pid recorded at spawn and its tree.
 
 ## Test plan
 
-All tests use a fake node lane script and a fake node process for every child; each test stops every child it starts (`t.after`:
-kill by pid, retried, never throws), removes its temp folder with retries, uses a folder with spaces and non-ASCII letters, and
-waits only on files and pids it started.
+Journey lane-worker-reaper (`test/unit/lane-worker-reaper.test.js`): the rows below. Seams, all real: a runner script written to the test's temp folder that
+patches `child_process.spawn` before requiring `scripts/lanes/runner.js` (to learn the worker's pid, or to swap `worker.js` for a
+fake worker script with the mode as an extra argument), then calls `attempt()`; a stub of `scripts/lib/process-start.js` put
+into `require.cache` for the start-mismatch row; `TRICKSTER_TREE_KILL` for the fake kill, which appends each call to a named file
+`kills.log` in the temp folder. A dead-pid helper gives a pid above every OS maximum (`2 ** 31 - 2`); its first assert is that
+`pidAlive` is false for it. No fake clock: a timeout row uses `timeoutMinutes: 0.02`. Folders have spaces and non-ASCII letters;
+each test stops every child it starts (kill by pid, retried, never throws) and removes its folder with retries.
 
-| # | Test (in `test/lane-worker-reaper.test.js`) | Checks |
-|---|---------------------------------------------|--------|
-| 1 | `a hard-killed worker leaves no lane process` | start the worker with `spawnWorker()`, send a lane that starts a grandchild that writes its pid; hard-kill the worker (SIGKILL on POSIX, `taskkill /F /PID` without `/T` on Windows); within 15 s lane and grandchild are gone |
-| 2 | `a lane that ends normally disarms the reaper` | lane exits 0; the reaper pid is gone and no kill ran (fake tree kill records its calls: none) |
-| 3 | `a runner that dies still kills the tree through the worker` | existing path kept: the worker kills, the reaper does not also kill (the fake records one call) |
-| 4 | `a lane timeout disarms the reaper` | `timeoutMinutes` tiny via the fake clock value; one kill |
-| 5 | `the reaper takes only two integer pids` | `reaper.js` with `abc`: exit 2, nothing killed |
-| 6 | `the reaper does not kill when the lane is already gone` | worker killed after the lane ended: reaper exits 0, fake records no call |
-| 7 | `a failed reaper start leaves the lane running` | a fake that makes the spawn fail: one stderr line, the lane finishes |
+| # | Test | Checks |
+|---|------|--------|
+| 1 | `a hard-killed worker leaves no lane process` | real worker, real tree kill on Windows (taskkill without the fake) and POSIX; the lane starts a grandchild that writes its pid; kill the worker by its recorded pid; within 15 s lane and grandchild are gone |
+| 2 | `a lane that ends normally is never killed` | fake worker sends `lanePid` then a result; `kills.log` stays empty |
+| 3 | `a pid with another start is not killed` | fake worker sends a live pid; the stub returns a different start at close; `kills.log` empty, the process runs |
+| 4 | `a dead pid is not killed and prints nothing` | dead-pid helper; no `kills.log` line, no stderr line |
+| 5 | `the runner's and the worker's own pid are refused` | fake worker sends each in turn; nothing recorded, the runner finishes |
+| 6 | `only the first lanePid counts` | two live sleepers, first sent then second; at a result-less close only the first is killed |
+| 7 | `a failed kill gives one stderr line` | fake kill throws; exactly one `lane process <pid> left` line, the result is red, no hang |
+| 8 | `a lane timeout is killed by the worker only` | real worker, `timeoutMinutes: 0.02`, fake kill; one call in `kills.log` |
+| 9 | `a backgrounded server with no shell is not reaped` | fake worker sends the pid of an already ended shell; nothing killed, the result text is today's |
 
-The Windows pid-kill (test 1) runs on the Windows path; Ubuntu CI covers the POSIX path. Run: `node --test test/lane-worker-reaper.test.js`
-and `test/lane-times-leak.test.js`, `test/journeys/safety.test.js` (they use the worker); full suite once after the last edit.
+Run: `node --test test/unit/lane-worker-reaper.test.js`, then `test/lane-times-leak.test.js`, `test/journeys/safety.test.js`; the
+full suite once after the last edit.
 
 ## Critique
 
+- 1 taken: the spec owns #340 (Use case line, title); `test-layout-move.md` part D became a one-line pointer in the same pass; the new test is `test/unit/lane-worker-reaper.test.js`, selected by the `unit` lane's existing `test/unit/**` rows, so `trickster.config.json` is not touched (Touches).
+- 2 taken: the design is a runner-side kill (Design section, R1 to R4); the cost is counted in Spec value 3; the watcher is a non-goal.
+- 3 taken: R3 reads the start asynchronously with `processStart` and `sameStart`, never on the worker's start path; R5 stops after a normal end; the last use case and R6 say `finish(1)` after the `treeGone` timeout leaves survivors and the runner retries.
+- 4 taken: Test plan names only real seams (the `child_process.spawn` patch, a fake worker script, `require.cache`, `kills.log`, a dead-pid helper); test 1 uses the real kill; test 8 uses `timeoutMinutes: 0.02`.
+- 5 taken: worker.js has 150 lines; `tree-kill.js` owns the fake loading, `killTree(pid)`, `treeGone` and `WAIT_MS` (Part A, Touches).
+- 6 taken: the shell-gone use case and Known gap name the lane whose shell is gone as not fixed; the journey promises no free port; the failing-kill journey gives one stderr line.
+- 7 taken: `<!-- template: spec v4 -->`, `Use case:` as the first head line, Behaviour rules are named in `## Contract`.
+- 8 taken: Rollout requires the security-reviewer; the abuse rows cover a pid that is not the lane's child, a start mismatch and a lying worker; row 7 states the kill reaches only the lane pid recorded at spawn.
 
 ## Decisions
 
 Owner answers 21-12 (recommended taken):
 
-- The Windows "lane ended normally, background processes left" gap stays a separate story; this one fixes a killed worker only.
-- The reaper stays silent when it fires: stdio ignored, no new file.
-- Poll interval 200 ms (cheap, kill within about a second).
+- The Windows "lane ended normally, background processes left" gap stays a separate story.
+- The runner-side kill replaces the reaper process (owner 21-12).
+- The kill is silent unless it fails: one stderr line then.
 
 ## Status
 
-Draft 21-12, critic next. Open questions answered. Build items: 4 (reaper.js, tree-kill.js split, worker.js wiring, test + changes note).
+Revised 21-12 after the critic (8 findings, all taken). Build items: 4 (tree-kill.js split, lane-reap.js with runner wiring, worker.js
+send, test and changes note). Not verified here: the Windows `taskkill` path of test 1 and the PowerShell start time cost.
