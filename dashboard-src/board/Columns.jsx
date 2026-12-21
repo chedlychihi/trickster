@@ -22,7 +22,7 @@ function Column({ column, facts, now, held, group, allRows }) {
     <h4 key={`big:${one.id}`} class="gh gh-big"><button type="button" class="gt" data-group-toggle={one.id} aria-expanded={!folded.has(one.id)} aria-label={`${folded.has(one.id) ? "Open" : "Fold"} ${one.title}`} onClick={() => fold(one.id)}>{folded.has(one.id) ? "▸" : "▾"}</button><span class="gn" data-big-group={one.id} title={one.fullTitle}>{one.title}</span><span class="n" data-group-count={one.id}>{one.cards.length} {one.cards.length === 1 ? "story" : "stories"}</span></h4>, ...(folded.has(one.id) ? [] : one.cards.map(draw)),
   ]) : rows.slice(0, shown).flatMap((row, at, part) => {
     const name = column.groups?.get(row.id), head = name && name !== column.groups.get(part[at - 1]?.id);
-    return [head ? <h4 key={`g${name}`} class="gh" data-group={name}>{name === "next" ? "Next in the plan" : name === "other" ? "Other" : column.names.get(name) || name}</h4> : null, draw(row)];
+    return [head ? <h4 key={`g${name}`} class="gh" data-group={name} data-label={column.labels?.get(name)}>{name === "next" ? "Next in the plan" : name === "other" ? "Other" : column.names.get(name) || name}</h4> : null, draw(row)];
   });
   return (
     <section class="col" data-column={id}>

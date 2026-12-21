@@ -91,3 +91,17 @@ test("To do cards have no description line; a card in another column keeps its f
   assert.ok(!page.$('[data-card="1"] [data-card-about]'), "a To do card shows no description line");
   assert.equal(words(page.$('[data-column="building"] [data-card="3"] [data-card-about]')), "A builder works on it.", "a Building card keeps it");
 });
+
+test("each To do heading carries its right-hand label as in tracks-open-2b.png: first 6 of N, k more · plan order, no track", { timeout: 120000 }, async (t) => {
+  const { where } = project(t);
+  const dashboard = await serve(t, where.main);
+  const todo = (await stateOf(dashboard)).plan.todo;
+  const page = await board(t, dashboard);
+  while (page.$(`${todoColumn} .more`)) page.$(`${todoColumn} .more`).click(); // the column draws five first
+  const head = (group) => page.$(`${todoColumn} [data-group="${group}"]`);
+  assert.equal(head("next").getAttribute("data-label"), `first 6 of ${todo.length}`);
+  assert.equal(head("late").getAttribute("data-label"), `${groupOf(todo, "late").length} more · plan order`);
+  assert.equal(words(head("late")), "Late", "the label is not part of the heading's text");
+  if (groupOf(todo, "other").length) assert.equal(head("other").getAttribute("data-label"), "no track");
+  assert.ok(!head("ideas")?.getAttribute("data-label"), "New ideas has no label");
+});
