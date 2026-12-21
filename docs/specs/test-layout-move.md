@@ -29,11 +29,11 @@ Root cause of the open move: the gate runs the BASE's lanes on the head's tree, 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | Tests first for the move: lane-folder rule (row 9) and gate journey (row 10) | 2 |
-| B | The move: one Codex job, dry-run map reviewed first, then the `git mv` of 467 files and the rewrites | 1 |
-| C | After the move: final `testGlob`, old entries and `test:tools` out, `testSources` on `ROOT/test`, path checks | 2 |
-| D | Card review reads `except` and "every other file" in Don't touch | 2 |
-| E | #869: tests marked transitional are dropped once proven (rule text and marker) | 1 |
+| A | Tests first: lane-folder rule and gate journey | 2 |
+| B | The move: dry-run map reviewed, then git mv and rewrites | 1 |
+| C | After the move: final testGlob, old entries out, path checks | 2 |
+| D | Card review reads except in Don't touch | 2 |
+| E | Transitional tests dropped once proven (#869) | 1 |
 
 Part details:
 - A: row 9 in `test/unit/lane-folders.test.js` (each lane's `testGlob` is `test/<lane>/**/*.test.js`, no `*.test.js` outside lane folders, every tracked test in exactly one lane), red today; row 10 gate journey (own commit, passes today).
