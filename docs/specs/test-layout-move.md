@@ -157,6 +157,7 @@ New tests are written first in each part's branch as the `Tests first: ...` comm
 - 13 taken: lane approval comes after the C commit and before the push, once, in the journey, Rollout and Decisions; any later glob change voids it.
 - 14 taken: row 9 is set membership (each test in exactly one `expandLane` result) plus the sum; 467 (238+222+5+2) is the one move count everywhere.
 - 15 taken (low): the dry run prints the clash list and the reviewer checks it against the 10 in R3.
+Owner: agreed 21-12, values f7b0ede0, main aae817d87
 
 ## Decisions
 
