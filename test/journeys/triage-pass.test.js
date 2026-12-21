@@ -26,7 +26,7 @@ test("filing: an idea is placed in a track and stays in the Inbox, in no plan an
 
 test("filing: `story idea` prints the active tracks' names on one line", { timeout: 120000 }, (t) => {
   const p = pile(t, [], { tracks: [{ ...track("alpha"), name: "Alpha Ω" }, track("beta")] });
-  const done = p.cli(["idea", "A new idea ü", "--track", "alpha"]);
+  const done = p.cli(["idea", "A new idea ü", "--why", "Why and what", "--track", "alpha"]);
   assert.equal(done.status, 0, done.stderr);
   assert.ok(done.stdout.split(/\r?\n/).some((line) => line.includes("Alpha Ω") && /beta/i.test(line)), done.stdout);
 });

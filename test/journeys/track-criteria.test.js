@@ -32,7 +32,7 @@ function project(t, config = {}) {
 function accepting(t, tracks = [track("one-gate", [], { name: "One Gate" })]) {
   const p = project(t);
   p.ok("main", "add", "Checkout");
-  p.ok("idea", "Accept me é");
+  p.ok("idea", "Accept me é", "--why", "Why and what");
   p.write({ tracks });
   return p;
 }

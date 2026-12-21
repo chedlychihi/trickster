@@ -18,7 +18,7 @@ test("journey: an idea lands in the Inbox, then leaves by accept (as a step, or 
   const login = p.id("Ship login");
   assert.deepEqual([p.item(login).level, p.item(login).doneWhen, p.item(login).milestone], ["story", ["Users can sign in"], null]);
 
-  p.ok("idea", "Add logout");
+  p.ok("idea", "Add logout", "--why", "Why and what");
   const idea = p.item(p.id("Add logout"));
   assert.deepEqual([idea.stage, idea.level, idea.steps.length], ["inbox", "story", 0], "an idea is an Inbox item, never a step");
   assert.equal(p.item(login).steps.length, 0);
@@ -29,21 +29,21 @@ test("journey: an idea lands in the Inbox, then leaves by accept (as a step, or 
   assert.deepEqual([p.item(idea.id).resolution.kind, p.item(idea.id).resolution.to], ["moved", login]);
   assert.ok(p.facts().some((fact) => fact.kind === "triaged" && fact.data.exit === "accept"), "a triaged fact");
 
-  p.ok("idea", "Add logout button");
+  p.ok("idea", "Add logout button", "--why", "Why and what");
   const twin = p.id("Add logout button");
   p.ok("triage", String(twin), "duplicate", String(login));
   const moved = p.item(login).log.find((entry) => entry.kind === "moved-in");
   assert.match(moved.text, /Add logout button/, "the duplicate's text joins the log");
   assert.deepEqual([p.item(twin).stage, p.item(twin).resolution.kind, p.item(twin).resolution.to], ["done", "duplicate", login]);
 
-  p.ok("idea", "Rewrite it in Rust");
+  p.ok("idea", "Rewrite it in Rust", "--why", "Why and what");
   const rust = p.id("Rewrite it in Rust");
   refused(p.run("triage", String(rust), "decline"), /reason/i);
   assert.equal(p.item(rust).stage, "inbox", "a decline without a reason changes nothing");
   p.ok("triage", String(rust), "decline", "--reason", "not our stack");
   assert.deepEqual([p.item(rust).stage, p.item(rust).resolution.kind, p.item(rust).resolution.reason], ["done", "wont-do", "not our stack"]);
 
-  p.ok("idea", "Dark mode");
+  p.ok("idea", "Dark mode", "--why", "Why and what");
   const dark = p.id("Dark mode");
   p.ok("triage", String(dark), "accept", "--main", String(main));
   assert.deepEqual([p.item(dark).stage, p.item(dark).parent, p.item(dark).level], ["todo", main, "story"], "accepted as a new story under a main story");
@@ -54,11 +54,11 @@ test("journey: a duplicate exit into a Done story still joins its log; a bad exi
   const p = storyProject(t);
   p.ok("add", "Old work");
   p.ok("done", "1");
-  p.ok("idea", "Old work again");
+  p.ok("idea", "Old work again", "--why", "Why and what");
   p.ok("triage", "2", "duplicate", "1");
   assert.ok(p.item(1).log.some((entry) => entry.kind === "moved-in" && /Old work again/.test(entry.text)));
   assert.equal(p.item(1).stage, "done");
-  p.ok("idea", "Another");
+  p.ok("idea", "Another", "--why", "Why and what");
   refused(p.run("triage", "3", "duplicate", "99"), /99/);
   refused(p.run("triage", "3", "explode"));
   refused(p.run("triage", "1", "decline", "--reason", "x"), undefined); // a story is not in the Inbox
@@ -171,7 +171,7 @@ test("journey: story done and the watcher's merge write resolution done with the
 test("journey: a snooze by date and by --on <n> comes back to the Inbox", (t) => {
   const p = storyProject(t);
   p.ok("add", "Blocker");
-  for (const text of ["Far away", "Already due", "After the blocker"]) p.ok("idea", text);
+  for (const text of ["Far away", "Already due", "After the blocker"]) p.ok("idea", text, "--why", "Why and what");
   p.ok("triage", "2", "snooze", "--until", "2099-01-01");
   assert.deepEqual([p.item(2).stage, p.item(2).snoozeUntil], ["inbox", "2099-01-01"]);
   assert.ok(p.facts().some((fact) => fact.kind === "triaged" && fact.data.exit === "snooze"));
@@ -190,7 +190,7 @@ test("journey: a snooze by date and by --on <n> comes back to the Inbox", (t) =>
 test("journey: an agent's decline, wont-do or drop is a later proposal, not a decision; its idea is allowed", (t) => {
   const p = storyProject(t, {}, { TRICKSTER_AGENT: "builder" });
   p.ok("add", "A story");
-  p.ok("idea", "Agent finding");
+  p.ok("idea", "Agent finding", "--why", "Why and what");
   assert.equal(p.item(2).by, "builder", "an agent may add Inbox items");
   const declined = p.run("triage", "2", "decline", "--reason", "not worth it");
   assert.equal(declined.status, 0, declined.stderr);

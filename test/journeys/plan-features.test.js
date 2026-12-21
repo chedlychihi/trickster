@@ -97,7 +97,7 @@ test("a new child of a planned feature is refused without a why and recorded wit
   p.ok("set", "4", "--parent", "3"); // #3 is not planned: no why
   p.refused(["set", "8", "--parent", "1"], /--why/);
   p.ok("set", "8", "--parent", "1", "--why", "review found it é");
-  p.ok("idea", "A low find é", "--from", "5", "--track", "general");
+  p.ok("idea", "A low find é", "--why", "Why and what", "--from", "5", "--track", "general");
   const find = openStore(p.main).read().items.find((one) => one.title === "A low find é").id;
   assert.deepEqual(changesOf(p.list().batch, "joined").map((one) => [one.id, one.why]), [[8, "review found it é"]], "the find is no join");
   assert.deepEqual(p.ids(), [1, 2]);
@@ -136,7 +136,7 @@ test("an agent cannot set, remove, order or end the plan", { timeout: 180000 }, 
 test("a picked feature with only an Inbox find and a dropped part is still worked, and its own merge counts", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "set", "Night", "2", "3");
-  p.ok("idea", "A find é", "--main", "2", "--track", "general");
+  p.ok("idea", "A find é", "--why", "Why and what", "--main", "2", "--track", "general");
   p.ok("set", "8", "--parent", "2", "--why", "owner é");
   p.ok("drop", "8", "--reason", "not needed é");
   openStore(p.main).record({ story: "2", kind: "merged", by: "watcher", via: "tool", data: { pr: 9 } });
@@ -151,8 +151,8 @@ test("a picked feature with only an Inbox find and a dropped part is still worke
 test("an agent cannot add work to the plan through the Inbox, and an Inbox find under a feature cannot start", { timeout: 180000 }, (t) => {
   const p = world(t);
   p.ok("batch", "set", "Night", "1");
-  p.ok("idea", "Loose find é", "--from", "5", "--track", "general");
-  p.ok("idea", "Child find é", "--main", "1", "--track", "general");
+  p.ok("idea", "Loose find é", "--why", "Why and what", "--from", "5", "--track", "general");
+  p.ok("idea", "Child find é", "--why", "Why and what", "--main", "1", "--track", "general");
   const id = (title) => openStore(p.main).read().items.find((one) => one.title === title).id;
   const env = { ...process.env, ...p.env, TRICKSTER_AGENT: "builder" };
   for (const find of [id("Loose find é"), id("Child find é")]) {
@@ -203,7 +203,7 @@ test("status lists what was taken out and joined with date and why, a blocker ab
   p.ok("set", "8", "--parent", "1", "--why", "review found it é");
   p.ok("drop", "6", "--reason", "not needed é");
   p.ok("batch", "add", "9", "--why", "main is red é");
-  p.ok("idea", "A low find é", "--from", "5", "--track", "general");
+  p.ok("idea", "A low find é", "--why", "Why and what", "--from", "5", "--track", "general");
   const plan = shownPlan(p);
   for (const [id, why] of [[2, "later é"], [8, "review found it é"], [6, "not needed é"]]) {
     const line = plan.lines.find((one) => new RegExp(`#${id}\\b`).test(one) && one.includes(why));

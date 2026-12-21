@@ -15,7 +15,7 @@ const { readState } = require("../../scripts/dashboard/data");
 const { needsList } = require("../../scripts/dashboard/needs");
 
 const AT = "2026-11-20T10:00:00.000Z";
-const item = (id, title, fields = {}) => ({ id, title, details: "", kind: "feature", stage: "todo", needs: null, agent: null, link: null, steps: [], nextStep: 1,
+const item = (id, title, fields = {}) => ({ id, title, details: "Why and what", kind: "feature", stage: "todo", needs: null, agent: null, link: null, steps: [], nextStep: 1,
   order: id, by: "you", addedAt: AT, updatedAt: AT, touchedAt: AT, doneAt: null, closedBy: null, level: "story", stageLog: [{ stage: fields.stage || "todo", at: AT, by: "you" }], log: [], ...fields });
 const KINDS = { "no track": /no track/i, "in General": /in General/, "outside the batch": /outside the batch/i, "merged, not done": /merged.*not done|not done.*merged/i };
 const driftOf = (text) => text.split("\n").filter((line) => Object.values(KINDS).some((rule) => rule.test(line)));

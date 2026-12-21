@@ -71,7 +71,7 @@ test("sync: a resolved fact sets the resolution and the stage of its kind; a mer
 });
 
 test("sync: a triaged fact records the exit; a snooze keeps the item in the Inbox with its date or its story", () => {
-  const list = listOf({ title: "idea", stage: "inbox" }, { title: "idea 2", stage: "inbox" });
+  const list = listOf({ title: "idea", stage, "--why", "Why and what": "inbox" }, { title: "idea 2", stage: "inbox" });
   const next = apply(list, fact(1, "triaged", { exit: "snooze", until: "2099-01-01" }), fact(2, "triaged", { exit: "snooze", on: 1 }));
   assert.deepEqual([next.items[0].stage, next.items[0].exit, next.items[0].snoozeUntil], ["inbox", "snooze", "2099-01-01"]);
   assert.deepEqual([next.items[1].stage, next.items[1].snoozeOn], ["inbox", 1]);

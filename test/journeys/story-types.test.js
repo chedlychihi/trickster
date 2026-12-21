@@ -93,8 +93,8 @@ test("typed log writes: a decision with its source, a note, a finding with its s
 
 test("an agent's decline is a `proposal` entry read by Needs you; a duplicate exit writes a `moved-in` entry from the idea", (t) => {
   const p = setup(t);
-  p.ok("idea", "Rename the badge é");
-  p.ok("idea", "The badge again ü");
+  p.ok("idea", "Rename the badge é", "--why", "Why and what");
+  p.ok("idea", "The badge again ü", "--why", "The badge again ü");
   const declined = p.id("Rename the badge é");
   const twin = p.id("The badge again ü");
   const done = p.as("builder", "triage", String(declined), "decline", "--reason", "not this project's problem");
@@ -142,7 +142,7 @@ test("a subagent's step add is refused with the idea usage; its idea --from is a
   assert.equal(done.status, 1, done.stdout);
   assert.match(done.stderr, /Agents add ideas, not steps: story idea "<text>" --from 1/);
   assert.equal(p.item(1).steps.length, 0);
-  const idea = p.as("builder", "idea", "Found a bug é", "--from", "1");
+  const idea = p.as("builder", "idea", "Found a bug é", "--why", "Why and what", "--from", "1");
   assert.equal(idea.status, 0, idea.stderr);
   assert.equal(p.item(1).steps.length, 0);
   assert.equal(String(p.byTitle("Found a bug é").from).replace(/\D/g, ""), "1", "the idea names its story");

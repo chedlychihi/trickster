@@ -1,0 +1,22 @@
+// `story idea` on the command line (story-pipeline R6, #1118): a why is required, close open stories are shown, the why becomes the details.
+// Inbox.idea itself stays as it is for the dashboard, round cap, sweep and learn filers.
+const words = (text) => new Set(String(text).toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []);
+
+/** At most 3 open stories whose title shares words with `title` (2 shared words, or all of a one-word title), most shared first */
+function closeStories(list, title, max = 3) {
+  const mine = words(title);
+  return list.items.filter((item) => item.stage !== "done" && !item.resolution)
+    .map((item) => ({ item, shared: [...words(item.title)].filter((word) => mine.has(word)).length, need: Math.min(2, mine.size, words(item.title).size) }))
+    .filter((one) => one.need > 0 && one.shared >= one.need)
+    .sort((a, b) => b.shared - a.shared || a.item.id - b.item.id).slice(0, max)
+    .map(({ item }) => `#${item.id} ${item.title}`);
+}
+
+/** The filed result with the why stored as the story's details */
+function withWhy(result, why) {
+  if (result.error) return result;
+  const item = { ...result.item, details: String(why).trim() };
+  return { ...result, item, list: { ...result.list, items: result.list.items.map((one) => (one.id === item.id ? item : one)) } };
+}
+
+module.exports = { closeStories, withWhy };

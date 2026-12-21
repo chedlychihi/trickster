@@ -22,6 +22,7 @@ function storyDrift({ list, plan = {}, batch = list.batch, view = list.view || {
     // stageOf without a view reads the saved flags/resolution/legacy stage, never the derived merged-PR stage.
     if (merged && stageOf(item) !== "done") { add("merged-not-done", "trickster story watch --once", "merged, not done"); continue; }
     if (item.resolution || item.stage === "done") continue;
+    if (!String(item.details || "").trim()) add("no-description", `trickster story set ${item.id} --details "<what and why>"`, "no description");
     const admitted = planned(batch, item);
     const exempt = item.tag === "ship-blocker" || item.kind === "hotfix"
       || (Number.isFinite(Date.parse(item.outsideBatch?.at)) && (!batch || Date.parse(item.outsideBatch.at) >= Date.parse(batch.at)));
