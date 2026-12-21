@@ -26,7 +26,7 @@ Rules every session of trickster's development follows, for every person, clone 
 
 - Workflow problems from projects arrive as issues labeled `feedback`: triage them at session start.
 - A missing feature of the owner's first named project is looked up in `docs/parity.md` (status and owning story told back); not there: a new row and a story, same turn.
-- Blocking findings (rule `review-buckets`) are fixed tests-first before merging; lows go to the track's one punch-list story, never a GitHub issue.
+- Blocking findings (rule `review-buckets`) are fixed tests-first before merging; lows, also ones the change introduced, go to the track's one punch-list story, never a GitHub issue.
 - A workflow gap met while working is filed the same turn in the run's one gaps story (`triage <id> accept --main <story>`); each low goes on its punch list the same turn. A report line alone is never enough (owner, 21-12).
 - A story with commits on its branch or an open PR is finished before anything new starts.
 - A workflow problem, bug or redundant step that holds work up states its root cause first, then today's fix (rule `playbook-loop`, owner 11-12).
