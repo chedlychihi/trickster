@@ -156,7 +156,8 @@ test("7. config: lockGroup is accepted as a lane word", { timeout: 10000 }, () =
 });
 
 test("8. config: a lockGroup that is no lane name is refused naming the key", { timeout: 10000 }, () => {
-  for (const bad of ["bad name", "__proto__", "../x", "", 5]) assert.match(errorsOf([{ ...LANE, lockGroup: bad }]), /lanes\[0\]\.lockGroup[^\n]*must be a word/, String(bad));
+  for (const bad of ["bad name", "__proto__", "../x"]) assert.match(errorsOf([{ ...LANE, lockGroup: bad }]), /lanes\[0\]\.lockGroup[^\n]*must be a word/, String(bad));
+  for (const bad of ["", 5]) assert.match(errorsOf([{ ...LANE, lockGroup: bad }]), /lanes\[0\]\.lockGroup: must be a non-empty string/, String(bad)); // the type check comes first, as for `name`
 });
 
 test("9. a lock taken without a lane (an older runner) prints `lane unknown` in the wait line", { timeout: 30000 }, async (t) => {
