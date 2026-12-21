@@ -49,3 +49,20 @@ test("plan.todo: a story that leaves To do leaves the list; the stories behind i
   assert.equal(todo.filter((one) => one.group === "next").length, 6, "the next stories are six again: one from the track moved up");
   assert.deepEqual(todo.filter((one) => one.group === "late").map((one) => one.id), late.slice(6));
 });
+
+test("todoOrder reads the spec sources (git) once for two polls with nothing changed; the guard is the cache, checked before the work", { timeout: 120000 }, (t) => {
+  const { where } = project(t);
+  const specs = lib("story", "specs.js"), { todoOrder } = lib("dashboard", "new", "state.js");
+  const real = specs.specSources;
+  let calls = 0, budget;
+  specs.specSources = (...args) => { calls += 1; budget = args[2]?.budgetMs; return real(...args); };
+  t.after(() => { specs.specSources = real; });
+  const state = () => ({ store: where.store, list: where.store.read(), config: where.store.config });
+  const ids = state().list.items.filter((item) => item.stage === "todo").map((item) => item.id);
+  const first = todoOrder(state(), ids), second = todoOrder(state(), ids);
+  assert.equal(calls, 1, "the second poll came from the cache: no git");
+  assert.ok(Number.isFinite(budget), "the git calls of a miss share a deadline (budgetMs)");
+  assert.deepEqual(second, first);
+  assert.equal(todoOrder(state(), ids.slice(1)).length, ids.length - 1);
+  assert.equal(calls, 2, "a change of the To do ids is a miss");
+});

@@ -8,15 +8,23 @@ const { orderOf } = require("../../story/next-list");
 const NEXT_SIZE = 6;
 const OUT = ["inbox", "done", "hold"];
 
-const kept = new Map(); // dir -> { sig, order }: the ranking follows the same files as `plan` (planData), so it is worked out once per change
+const kept = new Map(); // dir -> { sig, at, order }: worked out once per change; at most KEPT_DIRS folders
+const KEPT_DIRS = 8;
+const SPEC_TTL_MS = 5000; // spec files on branches are no part of the signature: the order is worked out again after this long
+const SPEC_BUDGET_MS = 2000; // the git calls of one miss share this deadline
+const stamped = new WeakMap(); // config object -> its text, so a poll does not serialise it again
 
-/** orderOf's order: Next in the plan (its first 6), then each track's stories, then Other; a part stays with its main. */
+const textOf = (config) => { let text = stamped.get(config); if (text === undefined) { text = JSON.stringify(config); stamped.set(config, text); } return text; };
+
+/** orderOf's order: Next in the plan (its first 6), then each track's stories, then Other; a part stays with its main.
+ * The cheap inputs make the signature first; the spec sources (git) are read only on a miss. */
 function todoOrder(state, ids) {
   const dir = state.store.dir, { readPlan, localFacts } = require("../../story/tracks");
-  const input = { list: state.list, plan: readPlan(dir), facts: localFacts(state.store), config: state.config, clone: state.store.clone(),
-    specs: require("../../story/specs").specSources(state.store, state.list.items), planKnobs: require("../../story/planner").knobsOf(state) };
-  const sig = [require("../state-cache").filesSignature(dir), ids.join(","), JSON.stringify([input.config, input.clone, input.planKnobs, input.facts])].join("|"), old = kept.get(dir);
-  if (old?.sig === sig) return old.order;
+  const input = { list: state.list, plan: readPlan(dir), facts: localFacts(state.store), config: state.config, clone: state.store.clone(), planKnobs: require("../../story/planner").knobsOf(state) };
+  const last = input.facts.at(-1);
+  const sig = [require("../state-cache").filesSignature(dir), ids.join(","), textOf(input.config), input.clone, JSON.stringify(input.planKnobs), input.facts.length, last ? JSON.stringify(last) : ""].join("|"), old = kept.get(dir);
+  if (old?.sig === sig && Date.now() - old.at < SPEC_TTL_MS) return old.order;
+  input.specs = require("../../story/specs").specSources(state.store, state.list.items, { budgetMs: SPEC_BUDGET_MS });
   const rank = orderOf(input, (item) => ids.includes(item.id)); // the one order status and nextList use
   const next = new Set(rank.slice(0, NEXT_SIZE)); // the cap of 6 is only here (#1160)
   const tracks = (input.plan.tracks || []).filter((track) => !track.retiredAt);
@@ -25,7 +33,9 @@ function todoOrder(state, ids) {
   const order = [...[...next].map((id) => ({ id, group: "next" })),
     ...tracks.flatMap((track) => rank.filter((id) => !next.has(id) && trackOf(id) === track.id).map((id) => ({ id, group: track.id }))),
     ...rank.filter((id) => !next.has(id) && trackOf(id) === undefined).map((id) => ({ id, group: "other" }))];
-  kept.set(dir, { sig, order });
+  kept.delete(dir);
+  kept.set(dir, { sig, at: Date.now(), order });
+  while (kept.size > KEPT_DIRS) kept.delete(kept.keys().next().value);
   return order;
 }
 
@@ -44,4 +54,4 @@ function boardExtras(state, registry, data) {
   return { ...data, plan: { ...data.plan, todo: todoOrder(state, todo) }, columns, placed, checks };
 }
 
-module.exports = { boardExtras };
+module.exports = { boardExtras, todoOrder };
