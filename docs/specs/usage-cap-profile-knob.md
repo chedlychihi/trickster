@@ -193,6 +193,7 @@ Critic: spec-reviewer a-1003-spec-reviewer at 01e6b60, 5 findings
 - Finding 3: taken: the reply says the night cap never applies (R1, value 11); value 4 stays.
 - Finding 4: owner (13-12): the reset Friday is day 1, 12.5% each; worked table under value 5.
 - Finding 5: taken: the refusal texts are fixed in R1 and R4, and the stop line names its key.
+Owner: agreed 22-12, values 212044f3, main 5c943acd5
 
 ## Status
 Redesigned 21-12 after the owner's answer (three limits kept apart). Waiting: #934 merged. No tests, no code.
