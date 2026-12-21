@@ -6,7 +6,7 @@ Goal: every section of the Board's Plan panel has one header shape and its own p
 Targets: `docs/specs/pictures/dash-35.png@d8058d7`, `docs/specs/pictures/tracks-open-1.png@90f3c4e` (owner confirmed); 22-12, "Yes, build that": dash-35 for the panel, tracks-open-1 for the track rows
 
 - Who: whoever opens the dashboard of any project. Settings, notifications: none.
-- Built already: part A, the Now section (values 1 to 3), PR 542. Built here: parts B, C and D, one branch, one PR, after #1150.
+- Built already: part A, the Now section (values 1 to 3), PR 542. Built here: parts B, C and D, one branch.
 
 ## Problem
 | Today (`docs/pictures/1015/before-plan-1440.png`) | Effect |
@@ -71,7 +71,7 @@ Leaving and off:
 7. Every text is a JSX text node, no `dangerouslySetInnerHTML`; no project's own words; each file under 260 lines.
 
 ## Compare list
-Basis: Owner 22-12 = the owner's answer; Picture = read from the confirmed picture, not the owner's words; Recommended = taken under the standing instruction.
+Basis: Owner 22-12 = the owner's answer; Picture = read from the picture, not the owner's words; Recommended = standing instruction.
 
 | Place | Drawn | Built | Basis |
 |---|---|---|---|
@@ -170,15 +170,16 @@ Pictures, 1440 wide: the open panel beside each target: heights, scroll, widths.
 `Head`, `Copy`, `sayOf`, `STAGE_WORDS`; `planned` (`scripts/story/batch.js`), `partsLine` (`scripts/story/spec-parts.js`), `planData`.
 
 ## Critique
-Critic: spec-reviewer 1096-spec-reviewer at 313ebfc, 8 findings
-- 1 taken: "n gaps" is the Drift tile's rows; homeless stories are one row in Needs you → value 5.
-- 2 taken: 296px, as the picture measures → value 4.
-- 3 taken: `needs.js` counts the proposals and now sends `count` → value 5.
-- 4 taken: one "Needs you" at a time, tile or block, from one list → value 5.
-- 5 taken: one-line command with a copy icon, the triangle; "Zero gaps" only when empty → value 5.
-- 6 taken: `steps[].parts` is new data; Latest has no count → value 4.
-- 7 taken: stages in work, two halves, order of the sections → values 4 and 5.
-- 8 taken: "and n more" past 12 rows → value 6.
+Critic: spec-reviewer 1096-spec-reviewer at 313ebfc, 8 findings, all taken
+- 1: "n gaps" is the Drift tile's rows; homeless stories are one row in Needs you → value 5.
+- 2: 296px, as the picture measures → value 4.
+- 3: `needs.js` counts the proposals and now sends `count` → value 5.
+- 4: one "Needs you" at a time, tile or block, from one list → value 5.
+- 5: one-line command with a copy icon, the triangle; "Zero gaps" only when empty → value 5.
+- 6: `steps[].parts` is new data; Latest has no count → value 4.
+- 7: stages in work, two halves, order of the sections → values 4 and 5.
+- 8: "and n more" past 12 rows → value 6.
+Draft read: ux-reviewer 22-12 at 0fda3ff1, 6 findings
 
 ## Status
-- 22-12: parts B to D refreshed on main 5c943acd; targets confirmed; the critic's 8 findings taken. Open: Q&A, tests.
+- 22-12: B to D refreshed on main 5c943acd; targets confirmed. Open: Q&A, tests.
