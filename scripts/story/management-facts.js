@@ -67,7 +67,7 @@ function related(list, source, fact, counts, now) {
   const transfer = fact.kind === "triaged" && data.exit === "accept" && data.story || fact.kind === "resolved" && data.step && data.kind === "moved" && data.to;
   const duplicate = fact.kind === "triaged" && data.exit === "duplicate" && data.to || fact.kind === "resolved" && ["duplicate", "moved"].includes(data.kind) && !transfer && data.to;
   const step = data.step ? source.steps.find((one) => one.id === Number(data.step)) || { text: data.stepText, details: data.stepDetails } : null;
-  const text = step?.details || step?.text || source.details || source.title;
+  const text = String(step?.details || step?.text || source.details || source.title).split("\n\nWhy: ")[0]; // an idea's why stays on the idea (#1118)
   return { ...list, items: list.items.map((item) => {
     if (fact.kind === "main-merged" && item.parent === source.id) return M.touch({ ...item, parent: Number(data.into) }, at);
     if (transfer && item.id === Number(transfer)) {
