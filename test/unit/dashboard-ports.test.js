@@ -71,12 +71,26 @@ test("config: dashboard.port defaults to null, so the derived port is chosen", {
   assert.equal(require(path.join(ROOT, "scripts", "lib", "config.js")).withDefaults({}).dashboard.port, null);
 });
 
-test("trickster.config.json: ui.files no longer holds all of scripts/dashboard, only the screen sources and renderers", { timeout: 30000 }, () => {
-  const files = JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8")).ui.files;
-  assert.ok(!files.includes("scripts/dashboard/**"), files.join(", "));
-  assert.ok(files.includes("dashboard-src/**") && files.includes("scripts/dashboard/assets/**") && files.includes("scripts/dashboard/new/**"), files.join(", "));
-  const all = ["dashboard-src/**", "scripts/dashboard/assets/**", "scripts/dashboard/new/**", "scripts/dashboard/rows.js", "scripts/dashboard/tokens.js", "scripts/dashboard/html.js", "scripts/dashboard/markdown.js", "scripts/dashboard/documents.js", "scripts/dashboard/reports.js", "scripts/dashboard/ui/**"];
-  assert.deepEqual(files, all, "every screen source and renderer, no server code (launch, ensure, ports, port-owner, key-cli, routes)"); // the screen renderers stay in
+// Rule: a file under scripts/dashboard (assets aside, they are listed whole) that holds HTML or SVG markup in a string or template draws a
+// screen, so a change to it must pass isScreenChange against the REAL ui.files. A file with markup that is no screen goes into EXEMPT with its
+// reason; a new markup file fails here until someone decides, so the list cannot drift from the code.
+const MARKUP = /<(svg|symbol|use|path|div|section|span|p|a|b|i|h[1-6]|ul|ol|li|button|table|thead|tbody|tr|td|th|nav|header|main|form|input|label|img|code|strong|em|pre|details|summary)[\s>/]/;
+const EXEMPT = { "server.js": "routes and the API; its 404 and 500 page markup is a one-line fallback inside page(), the page itself is drawn in new/page.js" };
+
+test("trickster.config.json: ui.files covers every dashboard file that draws markup, and not the server code (a scan, no second hand-made list)", { timeout: 30000 }, () => {
+  const { isScreenChange } = require(path.join(ROOT, "scripts", "lib", "ui-targets.js"));
+  const config = { ui: { files: JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8")).ui.files } };
+  assert.ok(!config.ui.files.includes("scripts/dashboard/**"), config.ui.files.join(", "));
+  const base = path.join(ROOT, "scripts", "dashboard");
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((one) => one.isDirectory() ? (one.name === "assets" ? [] : walk(path.join(dir, one.name))) : /\.js$/.test(one.name) ? [path.join(dir, one.name)] : []);
+  const drawn = walk(base).map((one) => path.relative(base, one).replace(/\\/g, "/")).filter((rel) => MARKUP.test(fs.readFileSync(path.join(base, rel), "utf8")));
+  assert.ok(drawn.length >= 4, "the scan finds the renderers: " + drawn.join(", "));
+  for (const rel of drawn) {
+    const screen = isScreenChange(["scripts/dashboard/" + rel], config);
+    if (EXEMPT[rel]) assert.ok(!screen, rel + " is exempt (" + EXEMPT[rel] + "), so it must not be listed too");
+    else assert.ok(screen, "scripts/dashboard/" + rel + " draws markup but is not in ui.files: list it, or name it in EXEMPT with the reason");
+  }
+  for (const code of ["launch.js", "ensure.js", "ports.js", "port-owner.js", "key-cli.js", "server.js"]) assert.ok(!isScreenChange(["scripts/dashboard/" + code], config), code + " is server code");
 });
 
 test("createDashboard without a port throws: null never reaches listen", { timeout: 30000 }, (t) => {
