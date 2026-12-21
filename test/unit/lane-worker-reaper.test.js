@@ -32,11 +32,13 @@ exports.waitMs = 300;
 exports.kill = (pid) => {
   fs.appendFileSync(path.join(D, "kills.log"), pid + "\\n");
   if (fs.existsSync(path.join(D, "throw"))) throw new Error("fake kill failed");
+  if (fs.existsSync(path.join(D, "nokill"))) return [pid]; // a survivor
   const pids = [pid]; for (const f of ["lane.pid", "server.pid"]) try { pids.push(Number(fs.readFileSync(path.join(D, f), "utf8"))); } catch { /* none yet */ }
   for (const p of pids) try { process.kill(p, "SIGKILL"); } catch { /* gone */ }
   return pids;
 };\n`);
   if (o.throws) put("throw", "");
+  if (o.survives) put("nokill", "");
   const fake = o.messages ? put("fake-worker.js", `const fs = require("node:fs"), cp = require("node:child_process");
 const kids = []; for (let i = 0; i < ${o.children || 0}; i += 1) { const k = cp.spawn(process.execPath, [${J(sleeper)}], { stdio: "ignore", detached: true, windowsHide: true }); k.unref(); kids.push(k.pid); }
 fs.writeFileSync(${J(at("children.json"))}, JSON.stringify(kids));
@@ -149,6 +151,14 @@ test("a failed kill gives one stderr line", { timeout: 90000 }, async (t) => {
   const found = r.stderr().match(/lane process \d+ left[^\n]*/g) || [];
   assert.equal(found.length, 1, `stderr: ${r.stderr()}`);
   assert.match(found[0], new RegExp(`lane process ${r.children()[0]} left`));
+});
+
+test("a survivor message names the pids", { timeout: 90000 }, async (t) => {
+  const r = await run(t, { ...live, survives: true });
+  const found = r.stderr().match(/lane process \d+ left[^\n]*/g) || [];
+  assert.equal(found.length, 1, `stderr: ${r.stderr()}`);
+  assert.match(found[0], new RegExp(`: ${r.children()[0]}$`), "the surviving pid is named");
+  assert.doesNotMatch(r.stderr(), /is not defined/);
 });
 
 test("a lane timeout is killed by the worker only", { timeout: 90000 }, async (t) => {
