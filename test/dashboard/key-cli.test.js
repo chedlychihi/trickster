@@ -47,7 +47,7 @@ const nonceOf = (req) => new URL(req.url, "http://x").searchParams.get("n");
 const proven = (p, { delay = 0, told = 200 } = {}) => (req) => {
   if (req.url.startsWith("/api/ping")) {
     const n = nonceOf(req);
-    return req.headers["x-trickster-token"] === K.KEY ? { json: full(p), delay } : { json: { app: "trickster-dashboard", ...(n ? { proof: K.proofOf(K.KEY, n) } : {}) }, delay };
+    return req.headers["x-trickster-token"] === K.KEY ? { json: full(p), delay } : { json: { app: "trickster-dashboard", ...(n ? { proof: K.proofOf(K.KEY, n, req.socket.localPort) } : {}) }, delay };
   }
   if (req.url === "/api/key/new") return { json: { ok: told === 200 }, status: told };
   return { json: { code: "c".repeat(32) } };

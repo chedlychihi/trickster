@@ -48,7 +48,7 @@ test("the ping has three forms: only { app }; with a nonce { app, proof }; with 
   const nonce = "5ee4d00ddeadbeef";
   const proven = (await K.get(port, `/api/ping?n=${nonce}`)).json;
   assert.deepEqual(Object.keys(proven).sort(), ["app", "proof"]);
-  assert.equal(proven.proof, K.proofOf(live.TOKEN, nonce), "the HMAC-SHA256 of the nonce under the key, as hex");
+  assert.equal(proven.proof, K.proofOf(live.TOKEN, nonce, port), "the HMAC-SHA256 of the nonce under the key, as hex");
   assert.notEqual((await K.get(port, "/api/ping?n=0123abcd")).json.proof, proven.proof, "another nonce, another proof");
   const wrong = (await K.get(port, `/api/ping?n=${nonce}`, { "x-trickster-token": K.OTHER_KEY })).json;
   assert.deepEqual(Object.keys(wrong).sort(), ["app", "proof"], "a wrong key gets no more");

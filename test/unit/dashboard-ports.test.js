@@ -74,7 +74,9 @@ test("config: dashboard.port defaults to null, so the derived port is chosen", {
 test("trickster.config.json: ui.files no longer holds all of scripts/dashboard, only the screen sources and renderers", { timeout: 30000 }, () => {
   const files = JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8")).ui.files;
   assert.ok(!files.includes("scripts/dashboard/**"), files.join(", "));
-  assert.ok(files.includes("dashboard-src/**") && files.includes("scripts/dashboard/assets/**") && files.includes("scripts/dashboard/new/**"), files.join(", ")); // the screen renderers stay in
+  assert.ok(files.includes("dashboard-src/**") && files.includes("scripts/dashboard/assets/**") && files.includes("scripts/dashboard/new/**"), files.join(", "));
+  const all = ["dashboard-src/**", "scripts/dashboard/assets/**", "scripts/dashboard/new/**", "scripts/dashboard/rows.js", "scripts/dashboard/tokens.js", "scripts/dashboard/html.js", "scripts/dashboard/markdown.js", "scripts/dashboard/documents.js", "scripts/dashboard/reports.js", "scripts/dashboard/ui/**"];
+  assert.deepEqual(files, all, "every screen source and renderer, no server code (launch, ensure, ports, port-owner, key-cli, routes)"); // the screen renderers stay in
 });
 
 test("createDashboard without a port throws: null never reaches listen", { timeout: 30000 }, (t) => {

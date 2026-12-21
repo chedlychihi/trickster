@@ -122,7 +122,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
     // Ping reveals identity only after proof of the clone key.
     if (name === "api" && id === "ping" && !more) {
       const nonce = url.searchParams.get("n");
-      if (!tokenOk(req)) return send(res, 200, nonce === null ? { app: "trickster-dashboard" } : { app: "trickster-dashboard", proof: proofOf(key, nonce) });
+      if (!tokenOk(req)) return send(res, 200, nonce === null ? { app: "trickster-dashboard" } : { app: "trickster-dashboard", proof: proofOf(key, `${nonce}:${server.address().port}`) });
       return send(res, 200, { app: "trickster-dashboard", pid: process.pid, main: mainCheckout(root), version: require("../../package.json").version, code: path.join(__dirname, "..", ".."), sha });
     }
     if (name === "api" && id === "events" && !more) return events.subscribe(req, res);

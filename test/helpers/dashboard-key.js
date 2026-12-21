@@ -21,7 +21,7 @@ function writeKey(root, key = KEY) {
   return key;
 }
 const readKey = (root) => { try { return fs.readFileSync(keyFile(root), "utf8").trim(); } catch { return null; } };
-const proofOf = (key, nonce) => crypto.createHmac("sha256", key).update(nonce).digest("hex");
+const proofOf = (key, nonce, port) => crypto.createHmac("sha256", key).update(`${nonce}:${port}`).digest("hex"); // bound to the port that answers (#1065)
 
 /** One GET on 127.0.0.1 → { status, headers, body, json } or null when nothing answers */
 function get(port, route, headers = {}) {
@@ -61,7 +61,7 @@ async function fullPing(port, key) {
   const first = await get(port, `/api/ping?n=${nonce}`);
   if (first?.json?.app !== "trickster-dashboard") return null;
   if (first.json.pid !== undefined) return first.json;
-  if (!key || first.json.proof !== proofOf(key, nonce)) return null;
+  if (!key || first.json.proof !== proofOf(key, nonce, port)) return null;
   return (await get(port, `/api/ping?n=${nonce}`, { "x-trickster-token": key }))?.json ?? null;
 }
 

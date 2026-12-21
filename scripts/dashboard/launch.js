@@ -57,7 +57,7 @@ async function ping(port, timeoutMs = 1500, key = null) {
   if (answer?.app !== "trickster-dashboard") return null;
   const proven = answer.pid === undefined;
   if (proven) {
-    if (!key || typeof answer.proof !== "string" || !same(answer.proof, proofOf(key, nonce))) return null;
+    if (!key || typeof answer.proof !== "string" || !same(answer.proof, proofOf(key, `${nonce}:${port}`))) return null;
     answer = await getJson(port, `/api/ping?n=${nonce}`, timeoutMs, { "x-trickster-token": key });
     if (answer?.app !== "trickster-dashboard" || answer.pid === undefined) return null;
   }
@@ -112,7 +112,7 @@ async function main(args, cwd = process.cwd()) {
   if (opts.link || opts.newKey) return require("./key-cli")[opts.link ? "link" : "newKey"]({ dir, found, print: opts.print, record: running });
   if (found && opts.restart) {
     const why = await found.stopWhy();
-    if (why) { process.stderr.write(`dashboard: the one answering on port ${found.port} is not stopped: ${why}\n`); found = null; }
+    if (why) { process.stderr.write(`dashboard: the one answering on port ${found.port} is not stopped: ${why}\n`); return 1; }
   }
   if (found) {
     if (!opts.restart) {
