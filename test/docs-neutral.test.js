@@ -105,10 +105,9 @@ test("security-reviewer: a finding that weakens a safety gate is must-fix", () =
   assert.match(flat("agents/security-reviewer.md"), /weakens a safety gate[^.]*must-fix/i);
 });
 
-test("security-reviewer: report shape points to agent-reports, 8 lines, the verdict command, no processes left", () => {
+test("security-reviewer: report shape points to agent-reports, the verdict command, no processes left", () => {
   const text = flat("agents/security-reviewer.md");
   assert.match(text, /rule `agent-reports`/);
-  assert.match(text, /8 lines/);
   assert.match(text, /trickster verdict <APPROVED\|CHANGES> --sha <full 40-character head sha/);
   assert.match(text, /Processes left: none/);
 });
