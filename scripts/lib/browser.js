@@ -5,7 +5,7 @@
 // MAX_HEIGHT; --height forces one. The screenshot lane's shoot.js uses the same takeShot.
 // TRICKSTER_BROWSER names a fake browser script run with node (the tests' seam, like TRICKSTER_GH).
 // A page with steps (click, key, wait; browser-steps.js) is pictured in one DevTools session: steps, measure, capture.
-// Tests: test/journeys/shot.test.js, test/journeys/ui-look.test.js, test/picture-steps-shot.test.js.
+// Tests: test/unit/shot.test.js, test/unit/ui-look.test.js, test/unit/picture-steps-shot.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

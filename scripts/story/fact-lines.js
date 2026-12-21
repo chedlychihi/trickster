@@ -7,7 +7,7 @@
 // reports that one was written (`text`), for the stop hook's "run the command" finding.
 // Only the report's trailing block of such lines counts (a line quoted in the body writes nothing). A line that does
 // not parse is returned in `bad` with its kind and reason: the hook writes no fact and a finding for it.
-// Tests: test/journeys/story-facts-by-tool.test.js, test/story-fact-lines.test.js.
+// Tests: test/story/story-facts-by-tool.test.js, test/story/story-fact-lines.test.js.
 const SHA = /^[0-9a-f]{7,40}$/i;
 const BRANCH = /^[\w./-]+$/;
 const FACTS = {

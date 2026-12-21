@@ -111,7 +111,7 @@ for (const state of ["red", "done"]) {
 function deep(t, subjectsAfter = ["wip: #1 Codex run 1", "wip: #1 Codex run 2"]) {
   const p = fixture(t, true, "dirty");
   put(p.bin, "codex", `#!/usr/bin/env node\nconst fs = require('node:fs');\nconst args = process.argv.slice(2);\nprocess.stdin.resume();\nprocess.stdin.on('end', () => {\n fs.writeFileSync('value.js', 'module.exports = 42;\\n');\n fs.writeFileSync(args[args.indexOf('-o') + 1], 'DONE 1/1');\n});\n`);
-  put(p.main, "test/value.test.js", "require('node:assert/strict').equal(require('../../value'), 42);\n");
+  put(p.main, "test/value.test.js", "require('node:assert/strict').equal(require('../value'), 42);\n");
   p.git("add", "-A"); p.git("commit", "-qm", "Tests first: #1 Value");
   const tests = p.git("rev-parse", "HEAD").trim();
   subjectsAfter.forEach((subject, at) => { put(p.main, "notes.txt", `partial ${at}\n`); p.git("add", "-A"); p.git("commit", "-qm", subject); });

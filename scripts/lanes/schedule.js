@@ -1,5 +1,5 @@
 // #706: which lanes of a check run side by side, in what order, and what each such lane is
-// started with. Tests: test/lib/parallel-lanes.test.js, test/journeys/parallel-lanes.test.js.
+// started with. Tests: test/lib/parallel-lanes.test.js, test/unit/parallel-lanes.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 

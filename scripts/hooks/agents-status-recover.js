@@ -1,7 +1,7 @@
 // An agent's fact lines are never lost (#984): when its start was not recorded (the hook was
 // killed), its story comes from its own brief, the first user entry of its transcript, under the start's gates; a fact line that
 // is not recorded is queued for the main conversation. Also the start's step times when it runs slow.
-// Tests: test/journeys/facts-kept.test.js, test/facts-kept-rules.test.js.
+// Tests: test/story/facts-kept.test.js, test/story/facts-kept-rules.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const lib = require("./agents-status-lib");

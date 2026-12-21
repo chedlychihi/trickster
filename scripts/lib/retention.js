@@ -1,6 +1,6 @@
 // Cleanup of the state folder (spec "Ends / cleanup"): check results, runs, screenshots and logs older than
 // `state.retentionDays` go, by their last change; stories, facts and hand-offs never expire (they are not in these
-// folders, so nothing here can reach them). Tests: test/phase2-config.test.js.
+// folders, so nothing here can reach them). Tests: test/lib/phase2-config.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 

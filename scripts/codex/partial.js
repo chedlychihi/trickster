@@ -1,7 +1,7 @@
 // `codex collect --partial` and `codex discard` (#438 Fix 9d): a done or red job
 // (a timeout included) is applied as one `wip: #<id> Codex run <n>` commit without the final tests (so it takes no heavy
 // slot; the next check runs them), or closed with nothing applied, its clone and report set aside. A live runner is refused.
-// Tests: test/codex-partial.test.js.
+// Tests: test/codex/codex-partial.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { acquireCoordinator } = require("../lib/coordinator");

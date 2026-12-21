@@ -3,7 +3,7 @@
 // (HKCU\Environment, kept REG_EXPAND_SZ, then a settings-change broadcast; never `setx`, which cuts at 1024 characters,
 // and never the machine Path). Others: ~/.trickster/bin/trickster only; the one PATH line for the shell profile is
 // printed by the command, no profile is edited. The shim runs shim-run.js (copied beside it), which runs the nearest
-// project's pinned copy. Only on the user's yes. Tests: test/setup-install-part2.test.js (a fake registry, never HKCU).
+// project's pinned copy. Only on the user's yes. Tests: test/install/setup-install-part2.test.js (a fake registry, never HKCU).
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");

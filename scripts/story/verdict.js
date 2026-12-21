@@ -4,7 +4,7 @@
 // no agent line and are refused, never given "any agent line". The role must be a reviewer; the story is the one of the agent's job
 // card (its agents-active entry, else the facts). The sha, the lens, the round-cap question, the fact and the approval are the stop
 // hook's old ones: agent-gates.js `judge` with `command: true`, one writer. A repeat class (one of an earlier round) needs --design-fix naming a file or function, else refused with no fact. Known limit (sloppy-agent model): a forged TRICKSTER_AGENT with its call hidden from the log.
-// Tests: test/journeys/verdict-command.test.js.
+// Tests: test/story/verdict-command.test.js.
 const path = require("node:path");
 
 const FLAGS = ["--sha", "--classes", "--design-fix", "--low"];

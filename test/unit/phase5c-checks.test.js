@@ -5,7 +5,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, project, minimalConfig, gitIn } = require("../helpers/project");
 const { withDefaults } = require("../../scripts/lib/config");
-const check = (name) => require(`../scripts/checks/${name}`);
+const check = (name) => require(`../../scripts/checks/${name}`);
 const cli = (cwd, ...args) => spawnSync(process.execPath, [path.join(ROOT, "bin/trickster.js"), ...args], { cwd, encoding: "utf8", windowsHide: true });
 const write = (root, file, text) => { fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); fs.writeFileSync(path.join(root, file), text); };
 const commit = (root, message) => { gitIn(root, "add", "-A"); gitIn(root, "commit", "-qm", message); return gitIn(root, "rev-parse", "HEAD").trim(); };

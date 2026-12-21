@@ -1,6 +1,6 @@
 // One validator for a `tests-written` or `built` fact line (#997 Part A): the hand-back and the stop
 // judge the same line the same way, against the branch the line names (the story's link is only the fallback), and a refusal
-// states its one cause. Tests: test/journeys/fact-recording.test.js, test/unit/builder-end-check-hook*.test.js.
+// states its one cause. Tests: test/story/fact-recording.test.js, test/unit/builder-end-check-hook*.test.js.
 const { parseRef } = require("./clone");
 const { parseReport } = require("./fact-lines");
 const { proofOf, saysDone } = require("../hooks/built-gate");

@@ -10,7 +10,7 @@ const { spawnSync } = require("node:child_process");
 const { ROOT, project, minimalConfig, saveCopy, dashboardStartOff } = require("../helpers/project");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
-const lib = (name) => require("../scripts/lib/" + name);
+const lib = (name) => require("../../scripts/lib/" + name);
 const owned = (t, extra = {}) => project(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" }, ...extra }) });
 const env = (p) => ({ ...process.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: path.join(p.dir, "gh.json") });
 const cli = (p, args, cwd = p.main) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", windowsHide: true, env: env(p), timeout: 30000 });

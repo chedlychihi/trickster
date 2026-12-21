@@ -10,7 +10,7 @@
 //   handoff write <id> --status DONE|DONE_WITH_CONCERNS|BLOCKED --branch <b> --worktree <abs> --pr-body <abs> --tests <n/m>
 //   handoff show <id> | handoff session ["<text>"]
 //   retro gather | report | page | pick | due | log | close      (retro.js, retro-log.js)
-// Tests: test/phase3-stories.test.js.
+// Tests: test/story/phase3-stories.test.js.
 const fs = require("node:fs");
 const { find } = require("./stories");
 const { statesOf } = require("./stages");

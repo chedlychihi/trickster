@@ -1,7 +1,7 @@
 // The story list as pure functions (spec Flow 4: a story is added, then moves through its stages): a list is
 // { version, next, items, foreign }, a story { id, title, details, kind, needs, agent, link, steps, … } (its stage is derived by
 // stageOf and only read: store.js adds it, never saves it); every change returns { status, list, item } or a refusal { status, error } and nothing is written here (store.js saves).
-// A field this version does not know is kept as it was. Tests: test/phase3-stories.test.js.
+// A field this version does not know is kept as it was. Tests: test/story/phase3-stories.test.js.
 const { KINDS, kindOf, groupOf, sortedGroup, isTag, storedStage } = require("./stages");
 const { MAX_TITLE, MAX_STEP, MAX_DETAILS, clean, iso, titleFromText, refused } = require("./text");
 const links = require("./links");

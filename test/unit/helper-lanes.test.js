@@ -27,7 +27,7 @@ const BASE = {
   "test/three/d.test.js": `${body("test/helpers/shared")}require("node:path").join(__dirname, "..", "helpers", "child.js");\n`,
   "test/rest/r.test.js": body(),
   ...Object.fromEntries(["solo", "shared", "outer", "inner", "child", "loose", "orphan", "gone", "fresh"].map((name) => [`test/helpers/${name}.js`, ""])),
-  "test/helpers/outer.js": 'require("../journeys/inner");\n',
+  "test/helpers/outer.js": 'require("./inner");\n',
   "test/helpers/data.json": "{}\n",
 };
 

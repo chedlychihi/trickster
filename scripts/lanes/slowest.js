@@ -1,5 +1,5 @@
 // The "Slowest:" line of `trickster check` (spec switch-part-e, value 3): the 5 slowest test files of the lanes that ran
-// when any took over 20 s. Tests: test/journeys/slowest.test.js.
+// when any took over 20 s. Tests: test/unit/slowest.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

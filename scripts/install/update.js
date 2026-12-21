@@ -11,7 +11,7 @@
 // channel; the PR line prints only when the config's or the settings' bytes changed (the one migration, or a `pin`).
 // `--auto` (session start) asks the owner instead of migrating; `--rollback` puts the previous saved copy back.
 // It names the source and the tag's commit before it changes anything, and one update runs at a time per clone.
-// Tests: test/journeys/update.test.js.
+// Tests: test/install/update.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { gitPaths, hashDir, verifyCopy, ownVersion, namedVersion } = require("../../hooks/pinned");

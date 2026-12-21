@@ -1,6 +1,6 @@
 // `trickster worktree add|remove` (value 1 of docs/specs/own-cleanup.md): a story's own folder with the project's shared
 // folders linked in, and its removal (links first, never through them; refused under value 3, worktree-rule.js).
-// Tests: test/journeys/own-cleanup.test.js, own-cleanup-remove.test.js.
+// Tests: test/ship/own-cleanup.test.js, own-cleanup-remove.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { context } = require("../ship/context");

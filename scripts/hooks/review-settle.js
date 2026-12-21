@@ -2,7 +2,7 @@
 // that question for the story's route (the base's prGate.ci: local checks.json, or the merge's own read of the PR's runs);
 // `settle` is the one writer of a non-forced `approved` fact, run at the reviewer's stop, the end of a green check and the merge.
 // Every unknown (unread file or gh, a moved head, no PR) is "not green": the approval is held, never written.
-// Tests: test/journeys/review-release.test.js, review-release-github.test.js, test/review-release-merge.test.js.
+// Tests: test/story/review-release.test.js, review-release-github.test.js, test/merge/review-release-merge.test.js.
 const Facts = require("../story/facts");
 const RC = require("../story/round-cap");
 const { refOf } = require("../story/clone");

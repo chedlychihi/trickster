@@ -1,5 +1,5 @@
 // The words of `trickster next` (value 2): the lines for one story from the workflow map. Pure: the story, the map and
-// what the caller read (config, work profile, fact kinds) come in; it starts nothing and asks GitHub nothing. Tests: test/journeys/workflow-map.test.js.
+// what the caller read (config, work profile, fact kinds) come in; it starts nothing and asks GitHub nothing. Tests: test/story/workflow-map.test.js.
 const { ENTRIES } = require("./workflow-map");
 
 const MAX_SETTINGS = 2;

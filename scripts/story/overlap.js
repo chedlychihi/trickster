@@ -1,5 +1,5 @@
-// The start check, the ship check and the catch-up's scope (story #742). Tests: test/overlap-refuse.test.js,
-// test/overlap-inflight.test.js, test/ship-undeclared-touches.test.js, test/journeys/catch-up.test.js.
+// The start check, the ship check and the catch-up's scope (story #742). Tests: test/story/overlap-refuse.test.js,
+// test/story/overlap-inflight.test.js, test/ship/ship-undeclared-touches.test.js, test/story/catch-up.test.js.
 const fs = require("node:fs");
 const Cards = require("./cards");
 const { isOpen } = require("./planner");

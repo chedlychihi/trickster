@@ -1,6 +1,6 @@
 // The message count of story learn (value 8, #339): how long the main conversation's
 // replies are, as counts only: after an agent's report and to the user. Never prints, saves or files a message's text;
-// works with learn.enabled off. Tests: test/journeys/short-messages-count.test.js.
+// works with learn.enabled off. Tests: test/story/short-messages-count.test.js.
 const { locate, replies } = require("../lib/transcript");
 
 const OVER = 120;

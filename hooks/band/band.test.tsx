@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-// #937: what only the module can show (the facts and drawings are tested in test/journeys/agents-band.test.js, test/unit/agents-band-rules.test.js)
+// #937: what only the module can show (the facts and drawings are tested in test/unit/agents-band.test.js, test/unit/agents-band-rules.test.js)
 async function running($: any, on: any, more: any = {}) {
   on('agent.spawn', () => ({ agentId: 'abc', model: 'claude-opus-5-5' }) as never)
   on('clock.now', () => ({ value: 720000 }) as never)

@@ -1,6 +1,6 @@
 // The check results a `trickster check` leaves, <state>/checks/*.json, and whether one still runs. Read by the dashboard
 // and by `story status` (story code never requires a dashboard file); moved here from dashboard/data.js and run-rows.js (#698).
-// Tests: test/phase6-dashboard.test.js, test/status-view.test.js.
+// Tests: test/story/status-view.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { readJson } = require("./artifacts");

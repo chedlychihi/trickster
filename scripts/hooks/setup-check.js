@@ -3,7 +3,7 @@
 // <state>/setup-check.json { top, lines, at }; the hook waits at most its budget and shows the lines itself, else the
 // next prompt's hook (guided-collab) shows them once, only in the same checkout. One runner per clone
 // (<state>/setup-check.lock). Away runs no check, only the dashboard start (#259). The lines go out as systemMessage (the user sees them), never as
-// Claude's context. Tests: test/switch-part-c-setup.test.js.
+// Claude's context. Tests: test/install/switch-part-c-setup.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");

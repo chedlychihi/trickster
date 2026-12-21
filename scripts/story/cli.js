@@ -21,7 +21,7 @@
 //   learn [--transcript <path>] | learn --apply <labels.json> (learn.js) | lessons [--since <date>] (lessons.js): prompts as a pack; repeated refusals
 //   status [--json] [--no-file] [--since <ISO>]  the plan as one view, local data only; written to <state>/status.md (cli-status.js)
 //   track add|set|order|move|remove|retire|list, status need add|done: the view's tracks and notes (tracks.js); status step …: goal-steps.js
-// The stage is derived (stageOf: flags, resolution, PR, branch), never typed: `story hold` and `story resume` set the flag. Tests: test/phase3-stories.test.js, test/journeys/two-clones.test.js.
+// The stage is derived (stageOf: flags, resolution, PR, branch), never typed: `story hold` and `story resume` set the flag. Tests: test/story/phase3-stories.test.js, test/unit/two-clones.test.js.
 const fs = require("node:fs");
 const S = require("./stories");
 const extras = require("./extras");

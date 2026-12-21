@@ -26,7 +26,7 @@
 //    Get-Content ...) starts it; limits: a name built at run time, a script file or a variable (the sloppy-agent limit).
 // #957: a subagent writing a repository variable with `gh` (`variable set|delete`, an `api` write on `.../variables`) or typing `profile --ci` is refused.
 // #1113: a subagent never ends a story or writes trickster's own story files (scripts/hooks/agent-verbs.js).
-// Anything else passes and a failure never blocks. Tests: test/journeys/story-facts-by-tool.test.js.
+// Anything else passes and a failure never blocks. Tests: test/story/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
 const path = require("node:path");

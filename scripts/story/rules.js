@@ -1,7 +1,7 @@
 // The story rules every writer obeys (a typed command, a fact, the watcher): checked on the story as it would be saved
 // against how it was, so an old story that never met a rule is judged only when the fields the rule reads change.
 // A typed change that breaks one is refused (store.js). The stage is derived, so there are no move rules: Done is a
-// resolution or a merged PR, and a fact never moves a story. Tests: test/phase3-stories.test.js.
+// resolution or a merged PR, and a fact never moves a story. Tests: test/story/phase3-stories.test.js.
 const { openSteps } = require("./management");
 
 /** The first rule the story would break, as the refusal's text, or null */

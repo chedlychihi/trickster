@@ -63,7 +63,7 @@ test("parts: a list of more than 400 stops at 400 lines and says how many more",
   const p = sample.copy(t);
   const names = Array.from({ length: 401 }, (_, n) => `gen${n}`);
   p.put("gen/many.js", `${names.map((one) => `function ${one}() {}`).join("\n")}\nmodule.exports = { ${names.join(", ")} };\n`);
-  for (const user of ["x", "y", "z"]) p.put(`gen/${user}.js`, `const { ${names.join(", ")} } = require("../journeys/many");\nmodule.exports = [${names.join(", ")}];\n`);
+  for (const user of ["x", "y", "z"]) p.put(`gen/${user}.js`, `const { ${names.join(", ")} } = require("./many");\nmodule.exports = [${names.join(", ")}];\n`);
   const lines = p.lines(p.run(["parts", "gen"]));
   assert.equal(lines.filter((line) => /^3 gen\/many\.js:\d+ gen\d+$/.test(line)).length, 400);
   assert.ok(lines.includes("1 more: name a folder"), lines.slice(-3).join("\n"));

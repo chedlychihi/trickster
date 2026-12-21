@@ -2,7 +2,7 @@
 // give its story one route, first match wins: risky (LIGHT_EXCLUDED, runtime.protected, prGate.router.riskyPaths and
 // the core risky paths), tiny (every Files path in tinyPaths, or the Build at most tinyMaxLines changed lines; never a
 // CLAUDE.md or AGENTS.md), else normal. The owner's pick (triage, card save --route) is kept; below a computed risky it
-// needs the owner's decision entry. Tests: test/work-router.test.js, test/journeys/work-router.test.js.
+// needs the owner's decision entry. Tests: test/story/work-router.test.js, test/story/work-router-journey.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { sectionsOf, pathsIn, LIGHT_EXCLUDED } = require("./cards");

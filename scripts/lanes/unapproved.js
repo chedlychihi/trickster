@@ -1,7 +1,7 @@
 // The unapproved lanes (spec ship-merge, "Spec values"): before a check or a ship runs a lane or pushes, the lanes it
 // would run, and every lane the branch adds or changes against the merge-base's config, that this clone has not
 // approved, each with the one line that approves it. Lane names: config and extension lanes, `screenshot` for
-// ui.screenshotLane, `local-check` for a custom prGate.localCheck. Tests: test/ship-approvals.test.js.
+// ui.screenshotLane, `local-check` for a custom prGate.localCheck. Tests: test/ship/ship-approvals.test.js.
 const { refusal, approveLine, passNames } = require("./approval");
 const { allLanes, changedFiles, mergeBase, makePlan } = require("./plan");
 const { git } = require("../ship/context");

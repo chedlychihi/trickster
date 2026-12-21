@@ -1,6 +1,6 @@
 // The Board (docs/specs/new-dashboard.md, part 3, #939; the drawing docs/specs/pictures/new-dashboard.html, dash-1 to dash-13, dash-28, dash-29):
 // what needs the owner, the plan, the check and the agents, the cards per stage, and what was finished. A page is an arrangement of the shared
-// parts and the data of the server; this file only arranges. Tests: test/journeys/new-board-answers.test.js, -view.test.js, -done.test.js.
+// parts and the data of the server; this file only arranges. Tests: test/dashboard/new-board-answers.test.js, -view.test.js, -done.test.js.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { Frame } from "../shared/Frame.jsx";
 import { Toast } from "../shared/Toast.jsx";

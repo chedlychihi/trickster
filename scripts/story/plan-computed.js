@@ -1,6 +1,6 @@
 // The next steps are computed (#981): open ship-blockers, the owner's typed steps, then every open
 // story of the active tracks; a story once. Nothing computed is stored. `fileBatch` files a batch story in no track into General.
-// Tests: test/journeys/plan-computed.test.js.
+// Tests: test/story/plan-computed.test.js.
 const { theme, part } = require("./mains");
 const { DONE_IDS } = require("./status-state");
 

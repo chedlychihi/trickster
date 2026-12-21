@@ -14,7 +14,7 @@
 // one story once the list holds a story (#707), or a builder or Codex naming none while prGate.testsFirst is set (a builder's
 // brief is `trickster story card brief`); and a builder's hand-back saying built without
 // its green end check (built-gate.js, #904). A plugin's agent `trickster:builder` is role builder.
-// Anything else never blocks: bad input or an error exits 0, a failure is a hook-failed fact. Tests: test/phase4-tests-first.test.js.
+// Anything else never blocks: bad input or an error exits 0, a failure is a hook-failed fact. Tests: test/story/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const lib = require("./agents-status-lib");

@@ -1,6 +1,6 @@
 // docs/specs/story-pipeline.md part A (#1116): a story with parts is a main story (R1), and one whose parts are all done or
 // dropped closes by itself (R3, the watcher tick). After the update it waits for one yes (R11): `story upkeep` lists,
-// `story upkeep --yes` closes. Tests: test/journeys/story-pipeline.test.js, test/journeys/story-pipeline-update.test.js.
+// `story upkeep --yes` closes. Tests: test/story/story-pipeline.test.js, test/story/story-pipeline-update.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { writeJson } = require("../lib/artifacts");

@@ -1,5 +1,5 @@
 // #697 (docs/specs/fresh-repo-setup.md): the one repository check setup, first-push and doctor read; always the live
-// state, never a saved answer. Tests: test/journeys/fresh-repo-setup.test.js.
+// state, never a saved answer. Tests: test/install/fresh-repo-setup.test.js.
 const path = require("node:path");
 const { readJson } = require("../lib/artifacts");
 const { spawnSync } = require("node:child_process");

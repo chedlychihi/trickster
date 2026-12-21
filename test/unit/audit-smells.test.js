@@ -39,8 +39,8 @@ test("silent-catch: an empty catch, a comment-only catch and .catch(() => {}) ar
 
 test("import-cycle: two files requiring each other are one cycle; a one-way require is none", (t) => {
   const { run } = audited(t, {
-    "src/a.js": `${HEAD}const b = require("../b");\n`, "src/b.js": `${HEAD}const a = require("../a.js");\n`,
-    "src/c.js": `${HEAD}const a = require("../a");\n`,
+    "src/a.js": `${HEAD}const b = require("./b");\n`, "src/b.js": `${HEAD}const a = require("./a.js");\n`,
+    "src/c.js": `${HEAD}const a = require("./a");\n`,
   });
   const out = run();
   assert.equal(out.status, 1, out.stdout);

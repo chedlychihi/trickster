@@ -3,7 +3,7 @@
 // The tests-first gate (spec "Who can do what"): a card or a brief for a story whose kind is in prGate.testsFirst is
 // refused without the story's tests-written fact on a risky or already started full chain; small-route builders write it.
 // The review checks a card against a diff stat and the branch's commit order. The rules part of job-card.md is
-// filled with the project's bits (project.brief, codex.worktreeRoot). Tests: test/phase4-tests-first.test.js.
+// filled with the project's bits (project.brief, codex.worktreeRoot). Tests: test/story/phase4-tests-first.test.js.
 const path = require("node:path");
 const fs = require("node:fs");
 const { readJson, writeJson } = require("../lib/artifacts");

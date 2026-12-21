@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT, gitIn } = require("../helpers/project");
 const { put, read } = require("../helpers/lanes");
-const lib = (name) => require(`../scripts/codex/${name}`);
+const lib = (name) => require(`../../scripts/codex/${name}`);
 const native = (file) => fs.realpathSync.native(file);
 const { fixture } = require("../helpers/codex");
 
@@ -157,7 +157,7 @@ test("collect: codex.lock is free while its lanes run, and the job is still coll
   assert.equal(p.run(["run", "1"]).status, 0);
   const job = read(path.join(p.store.dir, "codex/1.json"));
   const lock = JSON.stringify(path.join(p.store.dir, "codex.lock")), seen = path.join(p.dir, "lock-seen.txt");
-  put(job.worktree, "test/value.test.js", `const fs = require('node:fs');\nfs.appendFileSync(${JSON.stringify(seen)}, String(fs.existsSync(${lock})) + '\\n');\nrequire('node:assert/strict').equal(require('../../value'), 42);\n`);
+  put(job.worktree, "test/value.test.js", `const fs = require('node:fs');\nfs.appendFileSync(${JSON.stringify(seen)}, String(fs.existsSync(${lock})) + '\\n');\nrequire('node:assert/strict').equal(require('../value'), 42);\n`);
   const collected = p.run(["collect", "1", "--yes"]); assert.equal(collected.status, 0, collected.stderr);
   assert.deepEqual(fs.readFileSync(seen, "utf8").trim().split(/\r?\n/), ["false", "false"], "the tests-first and the final lane ran without the lock");
   assert.equal(read(path.join(p.store.dir, "codex/1.json")).state, "collected");
@@ -168,7 +168,7 @@ function rewrittenDuringLanes(t, expected) {
   const p = fixture(t, true, "dirty");
   assert.equal(p.run(["run", "1"]).status, 0);
   const file = path.join(p.store.dir, "codex/1.json"), job = read(file);
-  put(job.worktree, "test/value.test.js", `const fs = require('node:fs'), file = ${JSON.stringify(file)};\nfs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), startedAt: 'rewritten' }));\nrequire('node:assert/strict').equal(require('../../value'), ${expected});\n`);
+  put(job.worktree, "test/value.test.js", `const fs = require('node:fs'), file = ${JSON.stringify(file)};\nfs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), startedAt: 'rewritten' }));\nrequire('node:assert/strict').equal(require('../value'), ${expected});\n`);
   return { p, file };
 }
 
@@ -225,7 +225,7 @@ function branched(t, before, after) {
   p.git("switch", "-q", "feature/a-1-value");
   const add = (file, text, subject) => { put(p.main, file, text); p.git("add", "-A"); p.git("commit", "-qm", subject); };
   if (before) add(...before);
-  add("test/value.test.js", "require('node:assert/strict').equal(require('../../value'), 42);\n", "Tests first: #1 Value");
+  add("test/value.test.js", "require('node:assert/strict').equal(require('../value'), 42);\n", "Tests first: #1 Value");
   const tests = p.git("rev-parse", "HEAD").trim();
   if (after) add(...after);
   p.git("switch", "-q", "main");

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Hook Stop and PreToolUse AskUserQuestion (#988): a story or PR number named without its title
 // gets one titles line under it (systemMessage). Never blocks, asks for no model turn, and says nothing on any error.
-// Tests: test/journeys/chat-titles.test.js, test/unit/chat-titles.test.js.
+// Tests: test/unit/chat-titles-journey.test.js, test/unit/chat-titles.test.js.
 const fs = require("node:fs");
 
 // code blocks, inline code, markdown links, URLs

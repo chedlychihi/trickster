@@ -53,7 +53,7 @@ test("#708 each part is in the same lane lists as its source file", { timeout: 1
   const lanes = config().lanes;
   const wrong = [];
   for (const { source, parts } of SPLIT) {
-    const homes = lanes.flatMap((lane) => ["files", "testGlob"].map((key) => ({ at: `${lane.name}.${key}`, list: lane[key] || [] })));
+    const homes = lanes.map((lane) => ({ at: lane.name, list: expandLane(ROOT, lane).command.split(/\s+/) })); // the lane's expanded test list
     assert.ok(homes.some((home) => home.list.includes(source)), `${source} is named in a lane list`);
     for (const part of parts) for (const home of homes) {
       if (home.list.includes(source) !== home.list.includes(part)) wrong.push(`${part} vs ${source} in ${home.at}`);

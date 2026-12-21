@@ -1,7 +1,7 @@
 // What a story carries beside its stage, as pure functions on one story or the list: sub-tasks (small things left with
 // no stage of their own), the brief (`about`, `nextUp`) and the user's note, parts (a merged PR closes its story only
 // when it is the last part), two stories made one (nothing lost), and a release's gaps brought in as stories (a
-// project's release tooling, an extension, gives the gaps). Tests: test/phase3-stories.test.js.
+// project's release tooling, an extension, gives the gaps). Tests: test/story/phase3-stories.test.js.
 const { MAX_DETAILS, clean, iso, refused } = require("./text");
 const { logEntry } = require("./management");
 

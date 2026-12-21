@@ -5,7 +5,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const doc = (...file) => fs.readFileSync(path.join(__dirname, "..", ...file), "utf8").replace(/\s+/g, " ");
+const doc = (...file) => fs.readFileSync(path.join(__dirname, "..", "..", ...file), "utf8").replace(/\s+/g, " ");
 const flat = (name) => doc("agents", `${name}.md`);
 
 for (const name of ["card-reviewer", "security-reviewer"]) {

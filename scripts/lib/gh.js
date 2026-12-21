@@ -1,5 +1,5 @@
 // GitHub through `gh`, with gh's own login (spec "Who can do what": trickster never stores a token). TRICKSTER_GH names
-// a node script run in gh's place (the tests' fake GitHub). Tests: test/journeys/two-clones.test.js.
+// a node script run in gh's place (the tests' fake GitHub). Tests: test/unit/two-clones.test.js.
 const { spawnSync, execFile } = require("node:child_process");
 
 const commandOf = (args, env) => (env.TRICKSTER_GH ? [process.execPath, [env.TRICKSTER_GH, ...args]] : ["gh", args]);

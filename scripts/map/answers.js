@@ -1,5 +1,5 @@
 // The code map's three questions (story #314): `parts`, `uses`, `touches`, each read fresh from the files.
-// ask(root, ["parts"|"uses"|"touches", ...args], { now, budgetMs }) -> { lines, data }. The text formats are in test/journeys/code-map.test.js.
+// ask(root, ["parts"|"uses"|"touches", ...args], { now, budgetMs }) -> { lines, data }. The text formats are in test/unit/code-map-journey.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");

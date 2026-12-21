@@ -2,7 +2,7 @@
 // `trickster ship --story <id>` in the builder's hand-off worktree; the ship queue orders it (queue.js). Not started:
 // no shippable hand-off (the story log says to ship by hand), a PR already linked (shipped by hand or before), or a
 // live ship of that branch in the queue (a resumed reviewer). Skipped (#392): another agent still works on the story, or the
-// worktree has uncommitted changes, a merge, rebase, cherry-pick or revert in progress, or is on another branch. Tests: test/ship-gates.test.js, test/journeys/risky-approval.test.js.
+// worktree has uncommitted changes, a merge, rebase, cherry-pick or revert in progress, or is on another branch. Tests: test/ship/ship-gates.test.js, test/ship/risky-approval.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn, execFileSync } = require("node:child_process");

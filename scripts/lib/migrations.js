@@ -1,10 +1,10 @@
 // Config and state migrations (spec Flow 7), run by `trickster update` of the newer version: every step whose `to` is
 // past the config's `version` migrates the config, past the state's format (<state>/format.json) the state folder.
 // A step: { to, notice (text, or notice(raw) → text | null), config(raw) → raw, state(stateDir) }; `to` counts up to config.js FORMAT, one step per format.
-// Tests: test/journeys/update.test.js (its fixture ships a step).
+// Tests: test/install/update.test.js (its fixture ships a step).
 // REPAIRS: { notice(raw, { root }) → text | null, config(raw, { root }) → raw } run by every update whatever the format (a second run
-// changes nothing): a config the format allowed that a later check refuses. Tests: test/extensions-review.test.js.
-// A step with state(stateDir) → notice | null repairs the state folder the same way (test/story-migration.test.js).
+// changes nothing): a config the format allowed that a later check refuses. Tests: test/story/extensions-review.test.js.
+// A step with state(stateDir) → notice | null repairs the state folder the same way (test/lib/story-migration.test.js).
 // Optional keys with defaults (audit.longDocsExempt, #20) need no step or config rewrite.
 // A step has config and notice, or settings(raw) → raw (or both): settings repairs .claude/settings.json, run wherever
 // trickster writes it (setup, update); `trickster update` names the deny rules it removed.

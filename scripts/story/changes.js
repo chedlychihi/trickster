@@ -1,7 +1,7 @@
 // What changed (#293 "What changed"): the merged work since a point, grouped by main
 // story; a feature (or anything with a picture) is its own line with its story title, PRs and story; fixes, chores and
 // docs with nothing on screen fold into one line per main story. Read by `trickster changes [--since <date>]`, session
-// start (orchestrate), the session hand-off and the dashboard's /changes. Tests: test/what-changed.test.js.
+// start (orchestrate), the session hand-off and the dashboard's /changes. Tests: test/dashboard/what-changed.test.js.
 
 // A fact's story id when it is this clone's ("a-7", "7"); a clone without a letter yet takes any prefix
 function localIdOf(fact, clone) {

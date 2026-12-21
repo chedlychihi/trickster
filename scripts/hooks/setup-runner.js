@@ -2,7 +2,7 @@
 // start: docs/specs/dashboard-session-start.md): it holds <state>/setup-check.lock with its pid and start, runs the check
 // (argument array, no shell; none in Away) and stops it by its pid at the timeout (no result then), else writes
 // <state>/setup-check.json { top, lines, at } atomically. Then it runs `ensure` (the pinned `dashboard --ensure`) the same
-// way; a failed or timed-out start adds one line behind the lines not shown yet. Tests: test/switch-part-c-setup.test.js,
+// way; a failed or timed-out start adds one line behind the lines not shown yet. Tests: test/install/switch-part-c-setup.test.js,
 // test/unit/dashboard-start-runner.test.js.
 const fs = require("node:fs");
 const path = require("node:path");

@@ -65,7 +65,7 @@ test("collect refuses a new test that passes before the code, naming the file", 
 
 test("collect refuses a new test that still fails after the code", { timeout: 180000 }, (t) => {
   const p = newTestJob(t);
-  put(p.job().worktree, "test/value.test.js", "require('node:assert/strict').equal(require('../../value'), 7);\n");
+  put(p.job().worktree, "test/value.test.js", "require('node:assert/strict').equal(require('../value'), 7);\n");
   const collected = p.collect();
   assert.equal(collected.status, 1, collected.stdout);
   assert.match(collected.stderr, /Final tests failed/);

@@ -152,7 +152,7 @@ function detail(rows, width, { maxRows, over = 0, page = 0 }) {
 const plain = (s) => clean(s).replace(/[<>]/g, "");
 const wordsOf = (rows) => rows.map((r) => `${plain(r.role.name)}${r.kind === "task" ? "" : ":"} ${plain(r.story || r.title)}, ${r.state === "run" ? r.time || "working" : r.state === "wait" ? "waits for its own work" : r.state}`.trim()).join("; ");
 
-/** entries (Claude Code's reports, see test/journeys/agents-band.test.js), now (ms), view { surface, width, open } -> null | { kind, ... } */
+/** entries (Claude Code's reports, see test/unit/agents-band.test.js), now (ms), view { surface, width, open } -> null | { kind, ... } */
 export function render(entries, now, view) {
   try {
     if (!view || typeof view !== "object") return null;

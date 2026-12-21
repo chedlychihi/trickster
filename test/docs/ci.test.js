@@ -46,7 +46,6 @@ test("a new run cancels the one it replaces", () => {
 test("a stuck test or job cannot burn hours: a per-test timeout in npm test, a job timeout in CI", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   assert.match(pkg.scripts.test, /--test-timeout=\d+/);
-  assert.match(pkg.scripts["test:tools"], /--test-timeout=300000/);
   // one number, or one per system (#699): windows-latest && <w> || <l>
   assert.match(fs.readFileSync(FILE, "utf8"), /timeout-minutes:\s*(\d+\s*$|\$\{\{ matrix\.os == 'windows-latest' && \d+ \|\| \d+ \}\})/m);
 });

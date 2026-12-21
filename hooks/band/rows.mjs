@@ -54,7 +54,7 @@ const STATES = { running: "run", pending: "run", waiting: "wait", completed: "do
 const RANK = { failed: 0, stopped: 1, wait: 2, run: 3, task: 4, done: 5 };
 const num = (v) => (Number.isFinite(v) ? v : null);
 
-/** The entries (see the contract in test/journeys/agents-band.test.js) as the rows to show, in order. Throws on a malformed entry: the drawing catches */
+/** The entries (see the contract in test/unit/agents-band.test.js) as the rows to show, in order. Throws on a malformed entry: the drawing catches */
 export function rowsOf(entries, now) {
   const usualOf = (name) => {
     const took = entries.filter((e) => !e.backgroundTaskId && e.status === "completed" && roleOf(e.role).name === name && num(e.started) !== null && num(e.ended) !== null).map((e) => e.ended - e.started).sort((a, b) => a - b);

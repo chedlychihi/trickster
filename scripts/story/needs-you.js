@@ -1,7 +1,7 @@
 // The attended block's session-start lines (#22; docs/specs/attended-away.md, "Spec values"): "Needs you: 2 merges, 1 spec,
 // … (about N min)" and "Then Away for up to <h> h: #a, #b (about N min)". Pure; `trickster story orchestrate` prints them.
 // A morning step is a `proposal` log entry (kind `later` before #313: a proposal waiting for the user). Minutes: 2 per merge, look or morning step, 3 per triage item, 20 per spec (two rounds of 10).
-// Tests: test/attended-away.test.js, test/attended-away-rules.test.js.
+// Tests: test/unit/attended-away.test.js, test/lib/attended-away-rules.test.js.
 const { theme } = require("./mains");
 const { statesOf, nextStage, extensionKinds } = require("./stages");
 const { storyEstimate } = require("./estimates");

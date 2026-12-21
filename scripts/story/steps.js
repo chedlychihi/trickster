@@ -1,6 +1,6 @@
 // Typed steps (#438): tasks serve a Done-when line, questions wait for an answer; 10 open at most.
 // Parked is a resolution, never a step type.
-// Tests: test/journeys/story-types.test.js, test/story-management-rules.test.js.
+// Tests: test/story/story-types.test.js, test/unit/story-management-rules.test.js.
 const { clean, clip, iso, refused } = require("./text");
 const { resolution } = require("./management");
 

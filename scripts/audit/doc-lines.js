@@ -1,6 +1,6 @@
 // The doc line limit (spec ship-merge, "Doc line limit"): a tracked .md under docs/, skills/, rules/, agents/ or the root
 // README.md, CLAUDE.md, AGENTS.md has at most 800 lines (a CRLF is one end), except the paths of audit.longDocsExempt.
-// No baseline, no slack. Tests: test/phase4-tests-first.test.js.
+// No baseline, no slack. Tests: test/story/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");

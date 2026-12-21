@@ -1,6 +1,6 @@
 // What session start leaves running in the background (the setup runner, the dashboard's watcher;
 // docs/specs/switch-part-c.md, security review F5): the lanes' and Codex's environment scrub plus trickster's own
-// variables and gh's login ones, and below-normal priority. Tests: test/switch-part-c-background.test.js.
+// variables and gh's login ones, and below-normal priority. Tests: test/install/switch-part-c-background.test.js.
 const os = require("node:os");
 const { scrubEnvironment } = require("../lanes/environment");
 const { putBack } = require("./own-temp");

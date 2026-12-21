@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { gitIn, killIfOurs } = require("../helpers/project");
 const { put, read, seed } = require("../helpers/lanes");
-const lib = (name) => require(`../scripts/codex/${name}`);
+const lib = (name) => require(`../../scripts/codex/${name}`);
 const native = (file) => fs.realpathSync.native(file);
 const { fixture, CARD } = require("../helpers/codex");
 const { until } = require("../helpers/dashboard-live");
@@ -134,7 +134,7 @@ test("the Codex diff API gives the actual job diff per file; an unknown job is 4
 
 test("collect supports an existing failing tests commit and nested state; a red final lane marks the job red, branch untouched", (t) => {
   const p = fixture(t, true, "dirty", { state: { dir: "local/workflow" } });
-  put(p.main, "test/value.test.js", "require('node:assert/strict').equal(require('../../value'), 42);\n");
+  put(p.main, "test/value.test.js", "require('node:assert/strict').equal(require('../value'), 42);\n");
   p.git("add", "-A"); p.git("commit", "-qm", "Tests first: value");
   p.git("branch", "-f", "feature/a-1-value", "HEAD");
   p.store.record({ story: 1, kind: "tests-written", data: { branch: "feature/a-1-value", commit: p.git("rev-parse", "HEAD").trim(), failing: 1 } });

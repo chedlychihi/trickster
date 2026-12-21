@@ -1,6 +1,6 @@
 // The owner's goal steps (values 27-28): plan.json `goal: { batch, next, steps }`, the
 // verbs of `story status step` and the state of a stored step. Writes go through tracks.write.
-// `next` stays through drop, clear and a new batch, so a number is never reused. Tests: test/status-goal.test.js.
+// `next` stays through drop, clear and a new batch, so a number is never reused. Tests: test/story/status-goal.test.js.
 const { DONE_IDS } = require("./status-state");
 const { oneLine, refused } = require("./text");
 const { lineProblem } = require("./tracks");

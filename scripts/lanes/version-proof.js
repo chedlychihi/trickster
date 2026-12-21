@@ -8,7 +8,7 @@ const { versionParent } = require("../ship/merge-gate");
 function versionProof(ctx, config, systems) {
   try {
     if (process.env.GITHUB_EVENT_NAME !== "pull_request") return false;
-    // the workflow hands the PR in: nothing here reads the runner's event file (test/ci-lane-trust.test.js)
+    // the workflow hands the PR in: nothing here reads the runner's event file (test/unit/ci-lane-trust.test.js)
     const [prBase, prHead, prRef] = (process.env.TRICKSTER_PR || "").trim().split(" ");
     if (process.env.TRICKSTER_PR_DRAFT !== "false" || !prRef) return false;
     const trusted = require("../lib/config").parseConfig(git(ctx.root, "show", `${prBase}:trickster.config.json`));

@@ -7,7 +7,7 @@
 // written. No lane command runs at setup: the first `trickster check` runs the lanes the owner approved
 // (`trickster approve <lane>`). The pinned copy (`trickster update`) and the git hooks (`trickster doctor --git-hooks`)
 // are the skill's next steps.
-// Tests: test/journeys/setup.test.js.
+// Tests: test/install/setup.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

@@ -5,7 +5,7 @@
 // a "no verdict yet" note, a "No verdict" question at a role's second one; the CHANGES rounds since the story's reset (scripts/story/route.js `rounds`) past `review.fixRounds` make the
 // round-cap question (scripts/story/round-cap.js), written in the same store change as the verdict fact, so two stops at
 // once make one question; an open question holds back every approval from the hook. Only the listed reviewer roles give
-// verdicts. Tests: test/journeys/guardrails-rounds.test.js, guardrails-counting.test.js, guardrails-threats.test.js.
+// verdicts. Tests: test/story/guardrails-rounds.test.js, guardrails-counting.test.js, guardrails-threats.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const Facts = require("../story/facts");

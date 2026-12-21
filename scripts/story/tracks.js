@@ -1,6 +1,6 @@
 // Tracks and Needs-you notes (part 1b, values 13-17): <state>/plan.json holds only what cannot
 // be derived. A write is one `store.change` call: the checks against the list, plan.json first, then the list (only for a story's
-// log note). A file that does not parse or that a newer trickster wrote is never written. Tests: test/status-tracks.test.js.
+// log note). A file that does not parse or that a newer trickster wrote is never written. Tests: test/story/status-tracks.test.js.
 const path = require("node:path");
 const S = require("./stories");
 const { logEntry } = require("./management");

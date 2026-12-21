@@ -1,6 +1,6 @@
 // Away ends only on an explicit whole-message "back", "stop away" or "normal mode" (or awayUntil passing, read elsewhere)
 // (value 5; #415). A question, a request or a long brief keeps Away; so does a missing or
-// non-string prompt (value 5). Pure. Tests: test/switch-part-d-away.test.js, test/one-away-mode.test.js.
+// non-string prompt (value 5). Pure. Tests: test/lib/switch-part-d-away.test.js, test/lib/one-away-mode.test.js.
 const END = /^(?:back|stop away|normal mode)$/i;
 
 /** true: Away stays */

@@ -3,7 +3,7 @@
 // code points to the log whole, a story over 10 open steps split (it becomes a main holding a child with the rest), a
 // cap-queued Inbox item back in To do with a cap fact; the list's version 3. A rerun changes no byte; a crash leaves
 // the old file (a backup, then one atomic write). Run by `trickster update` and a FORMAT 1 import (import/state.js).
-// Tests: test/story-migration-types.test.js.
+// Tests: test/story/story-migration-types.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { writeJson, withLock } = require("../lib/artifacts");

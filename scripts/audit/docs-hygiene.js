@@ -1,5 +1,5 @@
 // Docs hygiene findings, no baseline (spec switch-part-e, value 2): dead-path, agent-prompt, no-header.
-// `hygiene(root, sources)` -> [{ file, text }]. Tests: test/audit-smells.test.js.
+// `hygiene(root, sources)` -> [{ file, text }]. Tests: test/unit/audit-smells.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 

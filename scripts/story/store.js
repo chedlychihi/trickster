@@ -2,7 +2,7 @@
 // every worktree shares it), changed under its lock and written atomically; a list a newer trickster wrote is never
 // written over. A new story leaves an `added` fact, every fact is appended to <state>/facts.jsonl first, then the
 // list is reconciled from the facts (sync.js) with the story rules checked: a fact's move that breaks one is left
-// unapplied and named on the story. Tests: test/phase3-stories.test.js, test/journeys/state.test.js.
+// unapplied and named on the story. Tests: test/story/phase3-stories.test.js, test/lib/state.test.js.
 const path = require("node:path");
 const fs = require("node:fs");
 const { writeJson, withLock } = require("../lib/artifacts");

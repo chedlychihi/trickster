@@ -1,7 +1,7 @@
 // Typed log entries (#313 part 2; docs/specs/self-maintaining-stories.md "Spec values"): each type's fields and who
 // may write it. `kind` stays beside `type`, the name readers knew before (a proposal's is `later`); a tool's report
-// without an agent's verdict is a `note` of kind report. Tests: test/journeys/story-types.test.js,
-// test/story-migration-types.test.js.
+// without an agent's verdict is a `note` of kind report. Tests: test/story/story-types.test.js,
+// test/story/story-migration-types.test.js.
 const { iso, refused } = require("./text");
 
 const VERDICTS = ["APPROVED", "CHANGES", "BLOCKED", "DONE"];

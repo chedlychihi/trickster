@@ -2,7 +2,7 @@
 // (each `added` fact a story, the later facts its stage) and the merged PRs on GitHub (a merged PR of this clone's
 // story with no fact left becomes a Done story; the other clone's become foreign stories). Never over a list that holds
 // stories. The clone's letter comes from <state>/clone.json, else --clone (the whole state folder deleted).
-// Tests: test/journeys/state.test.js.
+// Tests: test/lib/state.test.js.
 const { openStore } = require("./store");
 const { flagsOf } = require("./stages");
 const { emptyList, normalize } = require("./stories");

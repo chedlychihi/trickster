@@ -1,8 +1,8 @@
 // `trickster story check [--new] [--json]` (Flow 8, Invariants): the 8
 // invariants of the story list, each break one line with its story and the command that fixes it, then the forced
 // facts. Read-only on the list and the facts; each plain run saves its breaks to <state>/check-snapshot.json, and
-// `--new` (the merge gate's mode) reports only breaks missing from it. Tests: test/story-invariants.test.js,
-// test/journeys/story-check.test.js.
+// `--new` (the merge gate's mode) reports only breaks missing from it. Tests: test/story/story-invariants.test.js,
+// test/story/story-check.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");

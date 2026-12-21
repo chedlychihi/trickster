@@ -58,11 +58,11 @@ test("the lane fixture's cleanup still stops a lane process its failed test left
 });
 
 /** Every test file under test/ (helpers too), as [relative path, text] */
-function testSources(dir = __dirname) {
+function testSources(dir = path.join(__dirname, "..")) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const file = path.join(dir, entry.name);
     if (entry.isDirectory()) return testSources(file);
-    return entry.name.endsWith(".js") ? [[path.relative(__dirname, file), fs.readFileSync(file, "utf8")]] : [];
+    return entry.name.endsWith(".js") ? [[path.relative(path.join(__dirname, ".."), file), fs.readFileSync(file, "utf8")]] : [];
   });
 }
 

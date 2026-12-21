@@ -1,6 +1,6 @@
 // The PR head a late reviewer's verdict is judged against (#858): read from git first (a fetch
 // of the PR's private head ref, never a branch or origin/* ref), from GitHub when that failed, then once more from git after a
-// 2 s wait; every read bounded by the stop's anchored deadline (review-reads.js `budget`). Tests: test/journeys/verdict-head-local.test.js.
+// 2 s wait; every read bounded by the stop's anchored deadline (review-reads.js `budget`). Tests: test/ship/verdict-head-local.test.js.
 const path = require("node:path");
 const { execFileSync, spawnSync } = require("node:child_process");
 const { readMs, ghReadMs, budget } = require("./review-reads");

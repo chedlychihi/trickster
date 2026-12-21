@@ -1,6 +1,6 @@
 // The kinds of the sweep that are no story's worktree or branch (values 4 and 5 of docs/specs/own-cleanup.md): saved versions,
 // listed agents, old runs. Each takes `dry` (nothing removed) and returns { removed: n, kept: [[what, why]] }.
-// Tests: test/journeys/own-cleanup-sweep-keeps.test.js, test/unit/own-cleanup.test.js.
+// Tests: test/ship/own-cleanup-sweep-keeps.test.js, test/unit/own-cleanup.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { withLock, writeJson } = require("../lib/artifacts");

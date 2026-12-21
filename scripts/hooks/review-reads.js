@@ -1,6 +1,6 @@
 // The reads the review gate shares (#715): checks.json's greens, the story's facts, whether it was built,
 // and the bound of every gh call and git read on the review path. checks.json is read here, read-only (never `readJson`, which moves a bad
-// file aside). Used by review-gate.js (the start) and review-settle.js (greenAt, settle). Tests: test/journeys/review-gate.test.js.
+// file aside). Used by review-gate.js (the start) and review-settle.js (greenAt, settle). Tests: test/story/review-gate.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const Facts = require("../story/facts");

@@ -1,6 +1,6 @@
 // The observed world a story's stage derives from: <state>/view.json { at, prs: { n: { state, branch, mergedAt, baseRefName } }, branches: { b:
 // { head, ahead } } }, written by `story watch` and the format-8 migration. Reads never repair or write an unreadable file:
-// a missing one is an empty view, an unreadable one `{ unreadable: true }` (stages show `?`). Tests: test/journeys/derived-stage.test.js.
+// a missing one is an empty view, an unreadable one `{ unreadable: true }` (stages show `?`). Tests: test/story/derived-stage.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");

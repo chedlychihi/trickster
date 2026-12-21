@@ -1,7 +1,7 @@
 // FORMAT 1 to 2 (Spec values "Migration"): every step that is not a to-do moves out
 // to its story's log (a decision, a report, or a note: an idea or a Done story's left-over, never an Inbox item: "Migration
 // fixes (#217)"); today's tasks join the steps; nothing is deleted.
-// Run by `trickster update` (lib/migrations.js `to: 2`) and by a FORMAT 1 import (import/state.js). Tests: test/story-migration.test.js.
+// Run by `trickster update` (lib/migrations.js `to: 2`) and by a FORMAT 1 import (import/state.js). Tests: test/lib/story-migration.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");

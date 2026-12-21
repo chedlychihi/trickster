@@ -4,7 +4,7 @@
 // The retro agent reads the gathered file and writes the findings; nothing here edits code.
 //   trickster story retro gather [--since YYYY-MM-DD] | report --findings <file> [--date YYYY-MM-DD]
 //   trickster story retro page --report <file> [--out <file.html>] | pick --report <file> --ids f1,f3 | due
-// Files in <state>/retros/ (the last 12 reports kept). Tests: test/phase3-stories.test.js.
+// Files in <state>/retros/ (the last 12 reports kept). Tests: test/story/phase3-stories.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { readJson, writeJson } = require("../lib/artifacts");

@@ -2,7 +2,7 @@
 // values "Apply file"). Apply checks the items in file order against a running list (an earlier accept counts against a
 // main story's cap), drops and names an item whose story changed since the sweep or that a rule refuses (inbox.js,
 // resolve.js), and writes the rest in one locked write with one log entry each. Refused for an agent; in Away only
-// `later` proposals are written. Every apply (and `apply --auto` alone) moves the Auto steps to their log, not in Away. Tests: test/journeys/sweep.test.js.
+// `later` proposals are written. Every apply (and `apply --auto` alone) moves the Auto steps to their log, not in Away. Tests: test/story/sweep.test.js.
 const fs = require("node:fs");
 const M = require("./management");
 const Inbox = require("./inbox");

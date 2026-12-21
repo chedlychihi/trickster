@@ -3,7 +3,7 @@
 // the reason on stderr goes back to the agent) when the body breaks the project's PR template (`prGate.prTemplate`):
 // a `## ` heading of the template missing, or a line of the template's own text left as is. Also a title or body
 // Git Bash turned into a path ("/x" → "C:/Program Files/Git/x"). The text checked: the file of --body-file / -F, else
-// the whole command. A project without a template: only the Git Bash check. The refusal ends with a body skeleton. Tests: test/phase4-tests-first.test.js.
+// the whole command. A project without a template: only the Git Bash check. The refusal ends with a body skeleton. Tests: test/story/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 

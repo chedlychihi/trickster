@@ -1,7 +1,7 @@
 // Light mode records no forced fact (#313 part 3, owner 29-11): the check (check --light, which ship runs too) writes
 // the facts an agent would have, via tool, when none exists: tests-written when the branch has its "Tests first:"
 // commit, built when the check goes green with code after it. Other modes keep the gate as it was.
-// Tests: test/journeys/story-facts-by-check.test.js.
+// Tests: test/story/story-facts-by-check.test.js.
 const { needsTests, testsWrittenOf } = require("../story/cards");
 const { currentMode } = require("../lib/workflow-mode");
 const { branchCommits, testsFirst, isCodeFile } = require("./feature-tests");

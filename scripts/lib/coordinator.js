@@ -1,7 +1,7 @@
 // One coordinator per clone (skill orchestrate): a lock file holding a live pid, so two orchestrator runs never
 // reconcile or hand out work at once; a dead holder's lock is removed. A lock read before its writer wrote the pid
 // (empty, or half written) counts as held until repaired, never moved aside: moving it would let a
-// second coordinator in. Tests: test/phase4-tests-first.test.js.
+// second coordinator in. Tests: test/story/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { lockHolder, takeOverStale } = require("./artifacts");

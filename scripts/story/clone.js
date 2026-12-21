@@ -1,7 +1,7 @@
 // The clone's letter and story refs (spec Flow 5, "Two clones"): story ids are local counters; outside the clone (PR
 // titles, branch names, facts) a story is `<clone>-<n>` (a-7), so two clones adding a story offline never collide and
 // each watcher reads the right story. The letter lives in <state>/clone.json, never in the committed config.
-// Tests: test/phase3-stories.test.js, test/journeys/two-clones.test.js.
+// Tests: test/story/phase3-stories.test.js, test/unit/two-clones.test.js.
 const path = require("node:path");
 const { readJson, writeJson } = require("../lib/artifacts");
 const { likeOf } = require("./stages");

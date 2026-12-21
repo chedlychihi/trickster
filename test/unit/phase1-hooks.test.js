@@ -82,10 +82,10 @@ test("every plugin hook is the thin stub running a hook the package has", () => 
   assert.deepEqual(failed, ["agents-status", "known-errors"]);
 });
 
-test("package.json: the trickster bin, test, prepare, tools and test:tools, no dependencies, Node >= 22", () => {
+test("package.json: the trickster bin, test, prepare, and tools, no dependencies, Node >= 22", () => {
   assert.equal(PKG.bin.trickster, "bin/trickster.js");
   assert.ok(fs.existsSync(CLI));
-  for (const script of ["test", "prepare", "tools", "test:tools"]) assert.ok(PKG.scripts[script], script);
+  for (const script of ["test", "prepare", "tools"]) assert.ok(PKG.scripts[script], script);
   assert.match(PKG.scripts.prepare, /scripts\/install-hooks\.js/);
   assert.match(PKG.scripts.tools, /scripts\/claude-tools\.js/);
   assert.equal(PKG.dependencies, undefined);

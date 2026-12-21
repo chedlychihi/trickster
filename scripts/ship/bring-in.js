@@ -1,6 +1,6 @@
 // #756 value 4: a PR behind its base is brought up to it by the merge itself (no re-ship by an agent): main merged in by git
 // plumbing (no checkout), pushed to the PR's branch, CI runs again on the new head. A conflict stops with a line and pushes
-// nothing; a fork's PR and a base with `merge.behindOk: clean` on are left as they are. Tests: test/journeys/merge-pipeline.test.js.
+// nothing; a fork's PR and a base with `merge.behindOk: clean` on are left as they are. Tests: test/merge/merge-pipeline.test.js.
 const { git } = require("./context");
 const { ghJson } = require("../lib/gh");
 const { remoteBase, isProtected } = require("../lib/branches");

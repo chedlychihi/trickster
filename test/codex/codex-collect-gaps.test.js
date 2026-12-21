@@ -93,7 +93,7 @@ test("row 2: a red job whose final tests now pass is collected, the earlier red 
 
 test("row 2: a red job whose final tests fail is refused and stays red", { timeout: 120000 }, (t) => {
   const p = redJob(t);
-  put(p.job().worktree, "test/value.test.js", "require('node:assert/strict').equal(require('../../value'), 7);\n");
+  put(p.job().worktree, "test/value.test.js", "require('node:assert/strict').equal(require('../value'), 7);\n");
   const run = p.collect();
   assert.equal(run.status, 1, run.stdout + run.stderr);
   assert.match(run.stderr, /Final tests failed/);

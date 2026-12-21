@@ -15,7 +15,7 @@ function fileLane(t, b = counted("b")) {
   const lane = (timeout = 60000) => ({ name: "T", command: `"${process.execPath}" --test --test-timeout=${timeout} test/a.test.js test/b.test.js`, files: ["test/*.test.js", "conf/**"], cache: true });
   const p = fixture(t, { lanes: [lane()], fallbackLane: "T" });
   put(p.wt, "test/a.test.js", counted("a", "require('../lib/help.js');\n")); put(p.wt, "test/b.test.js", b);
-  put(p.wt, "lib/help.js", "require('../journeys/deep.js');\n"); put(p.wt, "lib/deep.js", "module.exports = 1;\n"); put(p.wt, "conf/setting.txt", "one");
+  put(p.wt, "lib/help.js", "require('./deep.js');\n"); put(p.wt, "lib/deep.js", "module.exports = 1;\n"); put(p.wt, "conf/setting.txt", "one");
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "test files");
   seed(p);
   p.lane = lane;

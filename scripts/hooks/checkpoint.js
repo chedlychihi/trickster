@@ -2,7 +2,7 @@
 // Hook PreCompact (auto and manual): writes <state>/status.md, the one view of `story status` (#698 part 2, value 22), from the
 // state alone, no model call; the compacted session gets the view at session start. It also clears the context warning's mark,
 // so the next big context warns again. `handoff.checkpoint` false turns the file write off. Never blocks: always exit 0, no
-// output; a failure is a hook-failed fact. Tests: test/session-checkpoint.test.js, test/status-readers.test.js.
+// output; a failure is a hook-failed fact. Tests: test/story/session-checkpoint.test.js, test/story/status-readers.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 

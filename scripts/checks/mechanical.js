@@ -7,9 +7,9 @@ const { git } = require("../ship/context");
 
 const isTest = (file) => /\.test\.js$/.test(file) && !/^test\/(helpers|fixtures)\//.test(file);
 const TABLE = {
-  docs: { source: "test/phase4b-docs.test.js", touched: (file) => /^(skills|docs)\//.test(file) },
-  lane: { source: "test/lane-guard.test.js", touched: isTest },
-  budget: { source: "test/fixture-budget.test.js", touched: isTest },
+  docs: { source: "test/docs/phase4b-docs.test.js", touched: (file) => /^(skills|docs)\//.test(file) },
+  lane: { source: "test/unit/lane-guard.test.js", touched: isTest },
+  budget: { source: "test/unit/fixture-budget.test.js", touched: isTest },
   refusal: { source: "test/unit/hook-refusal-texts.test.js", touched: (file) => /^scripts\/(hooks|story)\//.test(file) },
 };
 

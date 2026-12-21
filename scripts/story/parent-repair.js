@@ -1,6 +1,6 @@
 // Parent loops already in the story store (#407): doctor clears one link of each (a self-parent, or the lowest-numbered
 // story's parent in a loop), names the ids, keeps sound links. One atomic store write; a clean store is not written.
-// Tests: test/journeys/story-set-parent.test.js.
+// Tests: test/story/story-set-parent.test.js.
 const { loopFrom } = require("./links");
 
 /** The items with each loop's first link cleared, and the lines naming them */

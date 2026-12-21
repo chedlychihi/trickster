@@ -1,7 +1,7 @@
 // Waits that check themselves (story #931). A hold names what ends it: stories (`item.after`, the
 // links `story set --after` writes), pull requests, a date (`hold.until`); a wait in words only is asked again after `waitDays`.
 // Pure rules (the day, the ends, the questions, the check of a new hold, the lines) and the `hold` and `resume` commands.
-// Tests: test/unit/checked-waits.test.js, test/journeys/checked-waits.test.js, test/journeys/checked-waits-2.test.js.
+// Tests: test/unit/checked-waits.test.js, test/story/checked-waits.test.js, test/story/checked-waits-2.test.js.
 const DAY = 86400000;
 const MAX_HOPS = 5; // a duplicate or moved story is followed this many steps
 const STUCK_DAYS = 28; // a checked hold that stood this long is asked
