@@ -82,7 +82,8 @@ test("--address never trusts a pid file that names a dead pid or a foreign answe
   fs.mkdirSync(path.join(a.main, ".trickster"), { recursive: true });
   for (const pid of [2147483646, process.pid]) { // a pid no process holds, then this very test (alive, but not the answering dashboard)
     fs.writeFileSync(path.join(a.main, ".trickster", "dashboard.json"), JSON.stringify({ pid, port, url: `http://127.0.0.1:${port}/` }));
-    const done = run(a, ["--address"], { base });
-    assert.deepEqual([done.status, done.out.trim()], [1, NONE], `pid ${pid}: ${done.out}`);
+    const one = start(t, a, ["--address"], { base }); // async: the fake answers from this very process, which a sync run would block
+    const status = await one.exited;
+    assert.deepEqual([status, one.output().trim()], [1, NONE], `pid ${pid}: ${one.output()}`);
   }
 });

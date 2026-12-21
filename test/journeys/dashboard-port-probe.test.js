@@ -168,9 +168,10 @@ test("--restart that cannot prove the port owner refuses and starts no second da
   fs.mkdirSync(path.join(a.main, ".trickster"), { recursive: true });
   const file = path.join(a.main, ".trickster", "dashboard.json");
   fs.writeFileSync(file, JSON.stringify({ pid: victim.pid, port, url: `http://127.0.0.1:${port}/` })); // a pid file naming a live process that vouches
-  const done = run(a, ["--restart"], { base });
-  assert.equal(done.status, 1, done.out);
-  assert.match(done.out, /is not stopped: pid \d+ does not own the listening socket/);
+  const one = start(t, a, ["--restart"], { base }); // async: the fake answers from this very process, which a sync run would block
+  const status = await one.exited, out = one.output();
+  assert.equal(status, 1, out);
+  assert.match(out, /is not stopped: pid \d+ does not own the listening socket/);
   assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).pid, victim.pid, "no second dashboard started: the record is still the fake's");
   assert.equal(victim.exitCode, null, "the other process is still alive");
 });
