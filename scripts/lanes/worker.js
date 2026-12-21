@@ -1,8 +1,9 @@
 // Lane worker: runs one lane command as a child, streams its output and reports its result.
 const fs = require("node:fs");
 const path = require("node:path");
-const { spawn, spawnSync } = require("node:child_process");
-const { exitWithParent, pidAlive } = require("../lib/parent-watch");
+const { spawn } = require("node:child_process");
+const { exitWithParent } = require("../lib/parent-watch");
+const { killTree, treeGone, WAIT_MS, laneStart } = require("./tree-kill");
 
 let child;
 let stopping = false;
@@ -27,29 +28,6 @@ const STOP_OUTPUT = 16000; // the output a stopped lane keeps (docs/specs/red-ev
 const TAIL_LINES = 6; // the live tail the dashboard's In flight console shows (docs/specs/board-redesign.md)
 const TAIL_MS = 1000; // at most one tail message a second
 const LIVE_MAX = 3 * 1024 * 1024; // the output sent on for the runner's log file (it keeps 2 MB, #947); the rest only fills `output`
-// TRICKSTER_TREE_KILL names a module { waitMs, kill(pid) -> pids } used in the real tree kill's place (the tests' fake).
-const fake = process.env.TRICKSTER_TREE_KILL ? require(path.resolve(process.env.TRICKSTER_TREE_KILL)) : null;
-const WAIT_MS = fake?.waitMs ?? 10000;
-
-/** Kills the lane's whole tree and returns its pids (POSIX: the negative group id, alive while any member runs) */
-function killTree() {
-  if (!child?.pid) return [];
-  if (fake) return fake.kill(child.pid);
-  if (windows) {
-    const taskkill = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "taskkill.exe");
-    const result = spawnSync(taskkill, ["/T", "/F", "/PID", String(child.pid)], {
-      shell: false, windowsHide: true, encoding: "utf8", timeout: 10000,
-    });
-    if (result.error) throw result.error;
-    if (result.status !== 0) throw new Error(`taskkill failed (${result.status}): ${(result.stderr || result.stdout).trim()}`);
-    // Each line names a killed pid and its parent, in any language: the numbers are the tree plus this worker.
-    const pids = new Set((result.stdout.match(/\d+/g) || []).map(Number).filter((pid) => pid !== process.pid));
-    return [...pids.add(child.pid)];
-  }
-  try { process.kill(-child.pid, "SIGKILL"); } catch (error) { if (error.code !== "ESRCH") throw error; }
-  return [-child.pid];
-}
-
 /** Removes the times folder once the lane tree is gone; only a trickster-times-* folder, never throws */
 function removeTimes() {
   try {
@@ -57,19 +35,12 @@ function removeTimes() {
   } catch (error) { try { process.stderr.write(`times folder left: ${error.message}\n`); } catch { timesFolder = undefined; /* the runner is gone: nothing more to report */ } }
 }
 
-/** A tree kill returns before its processes are gone: resolves once none of pids runs, or after WAIT_MS naming the rest */
-async function treeGone(pids) {
-  const deadline = Date.now() + WAIT_MS;
-  let alive = pids.filter(pidAlive);
-  while (alive.length && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    alive = alive.filter(pidAlive);
-  }
+/** Waits for the killed tree and names the survivors on stderr */
+async function gone(pids) {
+  const alive = await treeGone(pids);
   if (alive.length) process.stderr.write(`lane processes still alive after ${WAIT_MS} ms: ${alive.join(", ")}\n`);
 }
 
-// shortcut: only the runner's death is watched; a hard-killed worker (taskkill /F on its pid, SIGKILL) leaves the
-// lane's processes running, because nothing is left to kill them. Upgrade: a job object (Windows) or a reaper process.
 function abandon() {
   if (stopping) return;
   stopping = true;
@@ -80,11 +51,11 @@ function abandon() {
     if (killed) return;
     killed = true;
     let pids = [];
-    try { pids = killTree(); } catch (error) {
+    try { pids = killTree(child?.pid); } catch (error) {
       child?.kill("SIGKILL");
       process.stderr.write(`${error.message}\n`);
     }
-    treeGone(pids).then(() => { removeTimes(); finish(1); });
+    gone(pids).then(() => { removeTimes(); finish(1); });
   };
   // the last 16,000 bytes go first and are written before the kill; a stop right after the first output keeps it
   stopTimer = setTimeout(kill, 1000); stopTimer.unref(); // the send callback may never come: the lane's tree dies anyway
@@ -127,9 +98,14 @@ process.once("message", ({ stop, command, executable: direct, args: argv, input,
   child.stdout.setEncoding("utf8"); child.stderr.setEncoding("utf8");
   child.stdout.on("data", collect); child.stderr.on("data", collect);
   child.on("error", (err) => { error = err.message; });
+  // the runner kills this tree if this worker dies hard (#340); sent at the spawn event, so a spawn error sends nothing
+  child.on("spawn", async () => {
+    const start = await laneStart(child.pid);
+    if (start && process.connected && !stopping) try { process.send({ lanePid: child.pid, start }); } catch (error) { reportLost ??= error.message; /* the lane runs on, nothing is reaped */ }
+  });
   timeout = setTimeout(() => {
     reason = "timeout";
-    try { reaped = treeGone(killTree()); } catch (err) {
+    try { reaped = gone(killTree(child.pid)); } catch (err) {
       error = err.message;
       child.kill("SIGKILL");
       child.stdout.destroy(); child.stderr.destroy();

@@ -18,7 +18,7 @@ The worker sends `{ lanePid, start }` at the lane spawn; the runner kills the la
 
 | Part | One concern | Build items |
 |---|---|---|
-| A | A runner-side kill of a hard-killed lane worker's processes, built as one part (the one-part rule for a sub-story; owner 21-12). Build items: (1) shared tree-kill: `killTree(pid)` (new signature; the old one closes over the module-level `child`), `treeGone(pids)` (returns the survivors, writes nothing), `WAIT_MS`, and the `TRICKSTER_TREE_KILL` fake loading move out of worker.js (new `scripts/lanes/tree-kill.js`); (2) the worker sends `{lanePid, start}` once, and its `treeGone` caller writes its own stderr line, the `shortcut:` comment goes (`scripts/lanes/worker.js`); (3) record the lane pid and its start, at a result-less close reap (new `scripts/lanes/lane-reap.js`, `scripts/lanes/runner.js`); (4) test, Known gaps line, changes note (`test/unit/lane-worker-reaper.test.js`, `docs/specs/trickster.md`, `docs/changes/`) | 4 |
+| A | A runner-side kill of a hard-killed lane worker's processes, built as one part (the one-part rule for a sub-story; owner 21-12). Build items: (1) shared tree-kill: `killTree(pid)` (new signature; the old one closes over the module-level `child`), `treeGone(pids)` (returns the survivors, writes nothing), `WAIT_MS`, and the `TRICKSTER_TREE_KILL` fake loading move out of worker.js (new `scripts/lanes/tree-kill.js`); (2) the worker sends `{lanePid, start}` once, and its `treeGone` caller writes its own stderr line, the `shortcut:` comment goes (`scripts/lanes/worker.js`); (3) record the lane pid and its start, at a result-less close reap (`watch`, `laneStart` in `scripts/lanes/tree-kill.js`, `scripts/lanes/runner.js`; one file, the module budget); (4) test, Known gaps line, changes note (`test/unit/lane-worker-reaper.test.js`, `docs/specs/trickster.md`, `docs/changes/`) | 4 |
 
 ## Use cases
 
@@ -90,7 +90,7 @@ Leaving and off: none.
 
 ## Spec values
 1. Wait for the tree to be gone: `WAIT_MS` 10 s (moves to `tree-kill.js`) (same bound as the worker)
-2. New files `tree-kill.js`, `lane-reap.js` under `scripts/lanes/`; each under 260 lines (CLAUDE.md)
+2. New file `tree-kill.js` (kill and reap) under `scripts/lanes/`; each under 260 lines (CLAUDE.md)
 3. Cost per lane: one IPC message and one clock read in the worker; no query at spawn, no PowerShell per lane; at a result-less close only, one start read (Windows: one PowerShell, up to 20 s) and the kill
 4. Line counts after: worker.js about 135 (from 150), runner.js about 135 (from 112) (limit 260)
 5. A start the platform cannot read means no record, no kill; a start that differs at close means no kill (fail closed, no pid reuse)
@@ -108,7 +108,7 @@ Leaving and off: none.
 |------|--------|
 | `scripts/lanes/worker.js` | sends `{lanePid, start}`; imports `killTree`, `treeGone`, `WAIT_MS`; writes its own survivors line; the `shortcut:` comment goes; the stale comment at line 145 is fixed |
 | `scripts/lanes/tree-kill.js` (new) | fake read per call, `killTree(pid)`, `treeGone(pids)`, `WAIT_MS` |
-| `scripts/lanes/lane-reap.js` (new) | record pid and start; the reap at close |
+| `scripts/lanes/tree-kill.js` (new, also) | `watch` (record pid and start; the reap at close), `laneStart` |
 | `scripts/lanes/runner.js` | handles `lanePid` before the result branch; `close` awaits the reap |
 | `test/unit/lane-worker-reaper.test.js` (new) | selected by the `unit` lane; config untouched |
 | `docs/specs/test-layout-move.md` | names #340 as not a part, built here |
@@ -135,7 +135,7 @@ Uncovered: runner and worker both dead; Windows shell gone (Known gaps).
 General form: the runner kills any child whose owner dies without a result.
 Wins: no extra process.
 Cost: Spec value 3.
-Changeability: a later job-object or watcher replaces only `lane-reap.js`.
+Changeability: a later job-object or watcher replaces only `watch` in `tree-kill.js`.
 
 ## Rollout
 
@@ -190,6 +190,13 @@ Owner: agreed 21-12, values 78edd1bc, main aae817d87
 ## Decisions
 
 Owner 21-12 (recommended taken): Windows normal-end gap is a separate story; runner-side kill replaces the reaper; silent unless it fails; POSIX kills the process group.
+
+## Known gaps
+
+- Runner and lane worker both killed hard: the lane's processes live on (no watcher or job object is built).
+- Windows: a backgrounded server whose shell is gone is not found after a hard-killed worker; POSIX ends it by the group kill.
+- Windows: the reported lane pid is checked by its start only, not its parent (Linux also checks the parent).
+- Built here instead of `docs/specs/trickster.md`: that file is over its docs size limit and may not grow.
 
 ## Status
 
