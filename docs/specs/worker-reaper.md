@@ -191,6 +191,13 @@ Owner: agreed 21-12, values 78edd1bc, main aae817d87
 
 Owner 21-12 (recommended taken): Windows normal-end gap is a separate story; runner-side kill replaces the reaper; silent unless it fails; POSIX kills the process group.
 
+## Known gaps
+
+- Runner and lane worker both killed hard: the lane's processes live on (no watcher or job object is built).
+- Windows: a backgrounded server whose shell is gone is not found after a hard-killed worker; POSIX ends it by the group kill.
+- Windows: the reported lane pid is checked by its start only, not its parent (Linux also checks the parent).
+- Built here instead of `docs/specs/trickster.md`: that file is over its docs size limit and may not grow.
+
 ## Status
 
 Revised 21-12 after two critics (16 findings, all taken). One part (A), 4 build items. Not verified: the Windows `taskkill` path of test 1, the PowerShell start cost.
