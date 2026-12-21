@@ -1,7 +1,7 @@
 <!-- template: spec v4 -->
 # Night run stays Normal, not Away (#934)
 
-Goal: a night run is the Normal profile, unattended until a clock time, with auto merge; the owner's phrase "night run until HH:MM" sets only the `nightRun` switch (its clock time) and starts no Away and no `night` profile. The night-as-Away path of #1072 is deleted, not extended.
+Goal: a night run is the Normal profile, unattended until a clock time, with auto merge; the owner's phrase "night run until HH:MM" sets only the `nightRun` switch (its clock time) and starts no Away and no `night` profile. The night-as-Away path of #1072 is deleted, not extended (the owner asked to "simplify the design").
 - Status line: `work: normal` (the clone's own profile), `away: off`, `night run: until 12:00` (the switch line, printed by `trickster work` and `trickster doctor`).
 - Weekly cap: the one every mode already has, `modes.usageCap` (default 85, `notice.md` "Slots"); the night's own cap (`trickster.awayCap`, `work.profiles.night.weeklyCap`) is no longer read.
 - Auto merge: the owner's typed "auto merge on" (a standing switch); with `nightRun` on, `--auto` also merges a green approved risky PR until the clock time, then it lapses by itself (`nightOn`). No start question "auto merge on?" any more.
@@ -128,9 +128,7 @@ Journey night-stays-normal (`test/night-stays-normal.test.js`). Red today (the o
 Rewritten: `night-run-rules.test.js`, `journeys/night-run.test.js`. Edited: `attended-away-rules.test.js:212-228`.
 
 ## Open questions
-1. Keep the `night` profile and its `until`/`weeklyCap` keys, unread? Recommended: keep now, remove later with a migration (avoids a format change here).
-2. During a night run, should `awayHold` also hold lane approval and dashboard restart? Recommended: no (the owner is gone, those need the owner's message anyway; one less rule).
-3. "until morning" without a clock time: night run until `modes.morning` (08:00)? Recommended: yes, no new key.
+None.
 
 ## Critique
 Critic: spec-reviewer 21-12 at 3efa8a26, 7 findings
@@ -143,4 +141,8 @@ Critic: spec-reviewer 21-12 at 3efa8a26, 7 findings
 - Finding 7: Taken: the test that the clone's work profile wins.
 
 ## Status
-Drafted 21-12, redesigned after the owner's "simplify the design" and the critic's 7 findings. Open owner questions: 3, each with a recommended answer. Not agreed; no tests yet.
+Drafted 21-12, redesigned after the owner's "simplify the design" and the critic's 7 findings. No open owner questions. Not agreed; no tests yet.
+Owner answers 21-12 (recommended, taken under the standing rule):
+- 1: the `night` profile and its `until` / `weeklyCap` keys stay, unread; removed later with a migration.
+- 2: `awayHold` does not cover a night run (the main risk, named in the Threat model).
+- 3: "until morning" with no clock time is a night run until `modes.morning` (08:00); no new key.
