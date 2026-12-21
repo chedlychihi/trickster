@@ -6,22 +6,26 @@ const { changedFiles } = require("../lanes/plan");
 const { git } = require("../ship/context");
 
 const isTest = (file) => /\.test\.js$/.test(file) && !/^test\/(helpers|fixtures)\//.test(file);
+// #1149: a source is its candidate paths, the lane-folder one first, the old one second (transitional: drop the old after #1135)
 const TABLE = {
-  docs: { source: "test/phase4b-docs.test.js", touched: (file) => /^(skills|docs)\//.test(file) },
-  lane: { source: "test/lane-guard.test.js", touched: isTest },
-  budget: { source: "test/fixture-budget.test.js", touched: isTest },
-  refusal: { source: "test/unit/hook-refusal-texts.test.js", touched: (file) => /^scripts\/(hooks|story)\//.test(file) },
+  docs: { source: ["test/docs/phase4b-docs.test.js", "test/phase4b-docs.test.js"], touched: (file) => /^(skills|docs)\//.test(file) },
+  lane: { source: ["test/unit/lane-guard.test.js", "test/lane-guard.test.js"], touched: isTest },
+  budget: { source: ["test/unit/fixture-budget.test.js", "test/fixture-budget.test.js"], touched: isTest },
+  refusal: { source: ["test/unit/hook-refusal-texts.test.js"], touched: (file) => /^scripts\/(hooks|story)\//.test(file) },
 };
 
 /** The checks a changed file touches, or whose source test it is (deleted too) */
-const select = (files) => Object.keys(TABLE).filter((name) => files.some((file) => TABLE[name].touched(file) || file === TABLE[name].source));
+const select = (files) => Object.keys(TABLE).filter((name) => files.some((file) => TABLE[name].touched(file) || TABLE[name].source.includes(file)));
 
 /** One check here: { name, status: ok | red | not applicable, problems } */
 function one(root, name, files) {
-  const { source, touched } = TABLE[name];
+  const { touched } = TABLE[name];
+  const source = TABLE[name].source.find((file) => fs.existsSync(path.join(root, file)));
   const result = (status, problems = []) => ({ name, status, problems });
-  if (!fs.existsSync(path.join(root, source)))
-    return files.includes(source) ? result("red", [{ problem: `${source} was deleted by this branch`, fix: `restore ${source}` }]) : result("not applicable");
+  if (!source) {
+    const gone = TABLE[name].source.find((file) => files.includes(file));
+    return gone ? result("red", [{ problem: `${gone} was deleted by this branch`, fix: `restore ${gone}` }]) : result("not applicable");
+  }
   const found = require(path.join(root, source)).mechanical; // a project's own test of that name may export none
   if (typeof found !== "function") return result("not applicable");
   const problems = found(root, files.filter(touched));
@@ -37,7 +41,7 @@ function run(root, files) {
   const stuck = names.find((name) => !results.some((result) => result.name === name));
   if (stuck) {
     const why = done.error?.code === "ETIMEDOUT" ? "timed out after 60 s" : `crashed: ${String(done.stderr || done.error?.message).trim().split("\n")[0]}`;
-    const file = TABLE[stuck].source;
+    const file = TABLE[stuck].source.find((one) => fs.existsSync(path.join(root, one))) || TABLE[stuck].source[0];
     results.push({ name: stuck, status: "red", problems: [{ problem: `the ${stuck} check ${why} in ${file}`, fix: `${file}: make mechanical() return at once` }] });
   }
   return results;
