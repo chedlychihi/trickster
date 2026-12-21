@@ -92,6 +92,7 @@ test("related: an unattended run closes a duplicate (same words, no step done) w
 
 test("verb tier: a hook-blind agent call cannot borrow a main line: its own ';' or --force never opens the tier (the hook's cut mark is the only reason)", { timeout: 60000 }, (t) => {
   const dir = logDir(t);
+  const was = process.env.CLAUDECODE; process.env.CLAUDECODE = "1"; t.after(() => { if (was === undefined) delete process.env.CLAUDECODE; else process.env.CLAUDECODE = was; }); // inside Claude Code an unmatched owner verb falls to the window rule
   logCall(dir, { agent: "builder", agentId: "b-1", cmd: null, now: Date.now() - 5000 }); // a hook-blind agent line
   logCall(dir, { agent: null, cmd: storyText("trickster story set 7 --status ready"), now: Date.now() - 3000 });
   logCall(dir, { agent: null, cmd: storyText("trickster story batch add 5 --why plain"), now: Date.now() - 2000 });
@@ -101,6 +102,7 @@ test("verb tier: a hook-blind agent call cannot borrow a main line: its own ';' 
 
 test("verb tier: a cut mark opens the tier for its own verb only, never for an owner verb or a --force call", { timeout: 60000 }, (t) => {
   const dir = logDir(t);
+  const was = process.env.CLAUDECODE; process.env.CLAUDECODE = "1"; t.after(() => { if (was === undefined) delete process.env.CLAUDECODE; else process.env.CLAUDECODE = was; }); // inside Claude Code an unmatched owner verb falls to the window rule
   logCall(dir, { agent: "builder", agentId: "b-1", cmd: null, now: Date.now() - 5000 });
   logCall(dir, { agent: null, cmd: storyText("trickster work set normal"), cut: true, now: Date.now() - 2000 });
   logCall(dir, { agent: null, cmd: storyText("trickster story batch add 5 --why plain"), cut: true, now: Date.now() - 1000 });
