@@ -133,6 +133,7 @@ Critic findings 21-12, all 8 taken:
 - 7 taken: test knob, collision test, exact refusal and none lines, `--ensure --port` refused (Spec 3, 4, 6, 8).
 - 8 taken: update replaces the old dashboard and the bookmark moves (R7); realpath done in R1, lower-case merge said; docs list; ping safety in the threat model.
 Critic: spec-reviewer 21-12 at 18c0f9b, 8 findings
+Owner: agreed 21-12, values 975f6ffd, main 6e1bc5c04
 
 ## Status
 Revised 21-12 for the critic's findings; recommended options taken, no open owner questions. shot never-fires-load: unproven, a note on #34, not built here. Next: tests first.
