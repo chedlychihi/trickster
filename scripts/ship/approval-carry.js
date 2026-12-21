@@ -112,7 +112,7 @@ function carryOf(ctx, { root = ctx?.root, config = ctx?.config || {}, base, head
     return { carried: true, from, files: after.size, base: tip, chain, why };
   } catch (error) {
     return { carried: false, rule: error.rule || "2a", why: String(error.message).replace(/\s+/g, " ").slice(0, 200) };
-  } finally { run(root, "update-ref", "-d", ref); }
+  } finally { if (!local) run(root, "update-ref", "-d", ref); } // local mode never fetches into the ref and takes no packed-refs lock from a hook (#1028 R2)
 }
 
 /** Per role the latest APPROVED verdict sha that is an ancestor of `head`, else null → { card, security }; `refs` are the story's refs */

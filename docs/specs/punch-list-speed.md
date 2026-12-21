@@ -132,3 +132,5 @@ Owner Q&A 21-12:
 ## Status
 
 Draft 21-12, critic next. Shrunk to parts A and D; open questions answered (owner 21-12, recommended taken). Route: part A risky (hook, gate; the security-reviewer reads it), part D normal. Second critic round 21-12 applied. Then the Q&A, tests first for A only (D has no failing-first commit, see Decisions), then the build.
+
+tests first: 7d71351a
