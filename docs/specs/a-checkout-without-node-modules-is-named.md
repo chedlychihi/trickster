@@ -119,3 +119,4 @@ Owner: agreed 21-12, values a95eeefa, main 6e1bc5c04
 
 ## Status
 Drafted 21-12, revised after the critic. No open owner questions. Next: agree, tests first.
+Tests first: 62a423cf. Built.
