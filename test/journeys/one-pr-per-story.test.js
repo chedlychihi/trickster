@@ -12,13 +12,12 @@ const { story, CLI } = require("../helpers/inbox-work");
 const { makeStep } = require("../../scripts/story/steps");
 const { board, say, THREE, SPEC } = require("../helpers/parts-board");
 
-const T = { timeout: 300000 };
 const SPLIT = ["--agreed", "--split"];
 const texts = (p) => p.steps().map((step) => step.text);
 const open = (count, from = 1) => Array.from({ length: count }, (_, at) => makeStep(from + at, `Earlier step ${from + at}`, { now: Date.parse("2026-12-01T09:00:00Z"), serves: 1 }));
 const WHY = "a screen a user sees apart";
 
-test("one-pr-per-story: --agreed on 3 rows adds 3 task steps serving Done-when line 1, no child, the story stays plain", T, (t) => {
+test("one-pr-per-story: --agreed on 3 rows adds 3 task steps serving Done-when line 1, no child, the story stays plain", { timeout: 300000 }, (t) => {
   const p = board(t);
   const done = p.agreed("--agreed");
   assert.equal(done.status, 0, say(done));
@@ -28,14 +27,14 @@ test("one-pr-per-story: --agreed on 3 rows adds 3 task steps serving Done-when l
   assert.notEqual(p.item(1).level, "main");
 });
 
-test("one-pr-per-story: --unattended adds the same steps", T, (t) => {
+test("one-pr-per-story: --unattended adds the same steps", { timeout: 300000 }, (t) => {
   const p = board(t);
   assert.equal(p.agreed("--unattended").status, 0);
   assert.deepEqual(texts(p), ["Part A: Reopen", "Part B: Children made", "Part C: Parent stage"]);
   assert.equal(p.items().length, 1);
 });
 
-test("one-pr-per-story: a second run, with the same rows, adds no step", T, (t) => {
+test("one-pr-per-story: a second run, with the same rows, adds no step", { timeout: 300000 }, (t) => {
   const p = board(t);
   assert.equal(p.agreed("--agreed").status, 0);
   const before = p.steps();
@@ -45,11 +44,11 @@ test("one-pr-per-story: a second run, with the same rows, adds no step", T, (t) 
   assert.deepEqual(p.steps(), before, "the same three steps, the same ids");
 });
 
-test("one-pr-per-story: two agreeing runs at the same time make each step once", T, async (t) => {
+test("one-pr-per-story: two agreeing runs at the same time make each step once", { timeout: 300000 }, async (t) => {
   const p = board(t);
   const start = () => new Promise((resolve) => {
     const kid = spawn(process.execPath, [CLI, "story", "spec-ready", "1", "--agreed"], { cwd: p.wt, env: p.env, windowsHide: true, stdio: "ignore" });
-    kid.on("exit", (code) => resolve(code));
+    kid.on("exit", (code) => { kid.kill(); resolve(code); });
     kid.on("error", () => resolve(-1));
   });
   const codes = await Promise.all([start(), start()]);
@@ -57,7 +56,7 @@ test("one-pr-per-story: two agreeing runs at the same time make each step once",
   assert.deepEqual(texts(p), ["Part A: Reopen", "Part B: Children made", "Part C: Parent stage"]);
 });
 
-test("one-pr-per-story: a story with no Done-when line is refused, it says to set one, nothing is written", T, (t) => {
+test("one-pr-per-story: a story with no Done-when line is refused, it says to set one, nothing is written", { timeout: 300000 }, (t) => {
   const p = board(t, THREE, [], null, { fields: { doneWhen: [] } });
   const before = [p.head(), p.raw()];
   const done = p.agreed("--agreed");
@@ -66,7 +65,7 @@ test("one-pr-per-story: a story with no Done-when line is refused, it says to se
   assert.deepEqual([p.head(), p.raw()], before);
 });
 
-test("one-pr-per-story: open steps plus the new rows over 10 are refused with the open-step total, nothing is written", T, (t) => {
+test("one-pr-per-story: open steps plus the new rows over 10 are refused with the open-step total, nothing is written", { timeout: 300000 }, (t) => {
   const p = board(t, THREE, [], null, { fields: { steps: open(8), nextStep: 9 } });
   const before = [p.head(), p.raw()];
   const done = p.agreed("--agreed");
@@ -76,7 +75,7 @@ test("one-pr-per-story: open steps plus the new rows over 10 are refused with th
   assert.deepEqual([p.head(), p.raw()], before, "all or nothing: no step, no Owner line");
 });
 
-test("one-pr-per-story: the cap counts open steps only: 7 open and 3 rows make 10, ticked steps never count", T, (t) => {
+test("one-pr-per-story: the cap counts open steps only: 7 open and 3 rows make 10, ticked steps never count", { timeout: 300000 }, (t) => {
   const ticked = open(5, 8).map((step) => makeStep(step.id, step.text, { now: Date.parse("2026-12-01T09:00:00Z"), serves: 1, done: true }));
   const p = board(t, THREE, [], null, { fields: { steps: [...open(7), ...ticked], nextStep: 13 } });
   const done = p.agreed("--agreed");
@@ -85,14 +84,14 @@ test("one-pr-per-story: the cap counts open steps only: 7 open and 3 rows make 1
   assert.equal(p.steps().filter((step) => /^Part [ABC]:/.test(step.text)).length, 3);
 });
 
-test("one-pr-per-story: over 8 build items, spec-ready prints the suggestion to split into part PRs and still passes", T, (t) => {
+test("one-pr-per-story: over 8 build items, spec-ready prints the suggestion to split into part PRs and still passes", { timeout: 300000 }, (t) => {
   const p = board(t, [["A", "Reopen", 3], ["B", "Children made", 3], ["C", "Parent stage", 3]], [], "agreed");
   const done = p.cli(["spec-ready", "1"]);
   assert.equal(done.status, 0, say(done));
   assert.match(done.stdout, /suggest: split into part PRs \(9 build items, over 8\)/);
 });
 
-test("one-pr-per-story: the agreeing run on 9 items prints the suggestion too, adds steps and never a split", T, (t) => {
+test("one-pr-per-story: the agreeing run on 9 items prints the suggestion too, adds steps and never a split", { timeout: 300000 }, (t) => {
   const p = board(t, [["A", "Reopen", 3], ["B", "Children made", 3], ["C", "Parent stage", 3]]);
   const done = p.agreed("--agreed");
   assert.equal(done.status, 0, say(done));
@@ -101,7 +100,7 @@ test("one-pr-per-story: the agreeing run on 9 items prints the suggestion too, a
   assert.equal(p.items().length, 1);
 });
 
-test("one-pr-per-story: 8 build items are not over the line: steps, no suggestion", T, (t) => {
+test("one-pr-per-story: 8 build items are not over the line: steps, no suggestion", { timeout: 300000 }, (t) => {
   const p = board(t, [["A", "Reopen", 3], ["B", "Children made", 3], ["C", "Parent stage", 2]]);
   const done = p.agreed("--agreed");
   assert.equal(done.status, 0, say(done));
@@ -109,7 +108,7 @@ test("one-pr-per-story: 8 build items are not over the line: steps, no suggestio
   assert.doesNotMatch(say(done), /suggest: split/);
 });
 
-test("one-pr-per-story: a `Split: suggested, <why>` line suggests the split with its reason, whatever the size", T, (t) => {
+test("one-pr-per-story: a `Split: suggested, <why>` line suggests the split with its reason, whatever the size", { timeout: 300000 }, (t) => {
   const p = board(t, THREE, [], "agreed", { body: `Split: suggested, part B is ${WHY}` });
   const done = p.cli(["spec-ready", "1"]);
   assert.equal(done.status, 0, say(done));
@@ -117,7 +116,7 @@ test("one-pr-per-story: a `Split: suggested, <why>` line suggests the split with
   assert.ok(done.stdout.includes(WHY), done.stdout);
 });
 
-test("one-pr-per-story: --unattended takes no split: steps are added, the suggestion goes in the report", T, (t) => {
+test("one-pr-per-story: --unattended takes no split: steps are added, the suggestion goes in the report", { timeout: 300000 }, (t) => {
   const p = board(t, [["A", "Reopen", 3], ["B", "Children made", 3], ["C", "Parent stage", 3]]);
   const done = p.agreed("--unattended");
   assert.equal(done.status, 0, say(done));
@@ -126,7 +125,7 @@ test("one-pr-per-story: --unattended takes no split: steps are added, the sugges
   assert.equal(p.items().length, 1, "no child");
 });
 
-test("one-pr-per-story: --agreed --split is the owner's yes: children for B and C, no step", T, (t) => {
+test("one-pr-per-story: --agreed --split is the owner's yes: children for B and C, no step", { timeout: 300000 }, (t) => {
   const p = board(t, [["A", "Reopen", 3], ["B", "Children made", 3], ["C", "Parent stage", 3]]);
   const done = p.agreed(...SPLIT);
   assert.equal(done.status, 0, say(done));
@@ -136,7 +135,7 @@ test("one-pr-per-story: --agreed --split is the owner's yes: children for B and 
   assert.equal(p.item(1).level, "main");
 });
 
-test("one-pr-per-story: --split on a story that has part steps is refused, nothing is written", T, (t) => {
+test("one-pr-per-story: --split on a story that has part steps is refused, nothing is written", { timeout: 300000 }, (t) => {
   const p = board(t);
   assert.equal(p.agreed("--agreed").status, 0);
   assert.equal(p.steps().length, 3);
@@ -147,7 +146,7 @@ test("one-pr-per-story: --split on a story that has part steps is refused, nothi
   assert.deepEqual([p.head(), p.raw()], before, "no child, no new commit");
 });
 
-test("one-pr-per-story: --split with --still-right is refused, nothing is written", T, (t) => {
+test("one-pr-per-story: --split with --still-right is refused, nothing is written", { timeout: 300000 }, (t) => {
   const p = board(t, THREE, [], "agreed");
   const before = [p.head(), p.raw()];
   const done = p.agreed("--still-right", "nothing moved", "--split");
@@ -156,7 +155,7 @@ test("one-pr-per-story: --split with --still-right is refused, nothing is writte
   assert.deepEqual([p.head(), p.raw()], before);
 });
 
-test("one-pr-per-story: --split with --unattended is refused, nothing is written", T, (t) => {
+test("one-pr-per-story: --split with --unattended is refused, nothing is written", { timeout: 300000 }, (t) => {
   const p = board(t);
   const before = [p.head(), p.raw()];
   const done = p.agreed("--unattended", "--split");
@@ -165,7 +164,7 @@ test("one-pr-per-story: --split with --unattended is refused, nothing is written
   assert.deepEqual([p.head(), p.raw()], before, "no step, no child");
 });
 
-test("one-pr-per-story: a row added to the table later gets a step; a removed row is listed and its step left", T, (t) => {
+test("one-pr-per-story: a row added to the table later gets a step; a removed row is listed and its step left", { timeout: 300000 }, (t) => {
   const p = board(t);
   assert.equal(p.agreed("--agreed").status, 0);
   const file = path.join(p.wt, ...SPEC.split("/"));
@@ -178,7 +177,7 @@ test("one-pr-per-story: a row added to the table later gets a step; a removed ro
   assert.equal(p.steps()[2].done, false, "its step is left as it is");
 });
 
-test("one-pr-per-story: a sub-story with a Parts table gets steps, not children", T, (t) => {
+test("one-pr-per-story: a sub-story with a Parts table gets steps, not children", { timeout: 300000 }, (t) => {
   const p = board(t, THREE, [story(5, { title: "Main five", level: "main" })]);
   p.edit((list) => { list.items.find((one) => one.id === 1).parent = 5; });
   const done = p.agreed("--agreed");
@@ -187,7 +186,7 @@ test("one-pr-per-story: a sub-story with a Parts table gets steps, not children"
   assert.equal(p.items().length, 2, "no child of the sub-story");
 });
 
-test("one-pr-per-story: a story that already has part children never gets steps; a missing row gets a child", T, (t) => {
+test("one-pr-per-story: a story that already has part children never gets steps; a missing row gets a child", { timeout: 300000 }, (t) => {
   const p = board(t);
   assert.equal(p.agreed(...SPLIT).status, 0);
   const file = path.join(p.wt, ...SPEC.split("/"));

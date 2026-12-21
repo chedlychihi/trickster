@@ -14,12 +14,11 @@ const { makeStep, stepCount } = require("../../scripts/story/steps");
 const { openStore } = require("../../scripts/story/store");
 const { SECTIONS } = require("../../scripts/story/cards");
 
-const T = { timeout: 300000 };
 const NOW = Date.parse("2026-12-01T09:00:00Z");
 const part = (id, letter, concern, done = false) => makeStep(id, `Part ${letter}: ${concern}`, { now: NOW, serves: 1, done });
 const PARTS = [part(1, "A", "Reopen", true), part(2, "B", "Children made"), part(3, "C", "Parent stage")];
 
-test("one-pr-per-story: the merge ticks the part steps left open and asks nothing about them", T, (t) => {
+test("one-pr-per-story: the merge ticks the part steps left open and asks nothing about them", { timeout: 300000 }, (t) => {
   const p = inbox(t, [story(1, { kind: "feature", title: "Cart totals", link: { pr: 101, branch: "feature/x" }, steps: PARTS, nextStep: 4 })],
     { facts: [line("1", "pr", { pr: 101 })], view: { prs: { 101: { state: "MERGED", branch: "feature/x" } } } });
   assert.equal(p.store().record({ story: "1", kind: "merged", by: "trickster", data: { pr: 101 } }).status, 200);
@@ -29,7 +28,7 @@ test("one-pr-per-story: the merge ticks the part steps left open and asks nothin
   assert.equal(done.log.filter((entry) => entry.type === "proposal").length, 0, "no question for part steps");
 });
 
-test("one-pr-per-story: the merge asks only about the open steps that are no part step", T, (t) => {
+test("one-pr-per-story: the merge asks only about the open steps that are no part step", { timeout: 300000 }, (t) => {
   const other = makeStep(4, "Try a cache for totals", { now: NOW, serves: 1 });
   const p = inbox(t, [story(1, { kind: "feature", title: "Cart totals", link: { pr: 101, branch: "feature/x" }, steps: [...PARTS, other], nextStep: 5 })],
     { facts: [line("1", "pr", { pr: 101 })], view: { prs: { 101: { state: "MERGED", branch: "feature/x" } } } });
@@ -51,7 +50,7 @@ function tracked(t) {
   return p;
 }
 
-test("one-pr-per-story: a story with part steps is one row reading `parts 1/3 done`, in its track and in the plan's steps", T, (t) => {
+test("one-pr-per-story: a story with part steps is one row reading `parts 1/3 done`, in its track and in the plan's steps", { timeout: 300000 }, (t) => {
   const p = tracked(t);
   const model = require("../../scripts/story/cli-status").build(openStore(p.main), { modelOnly: true }).model;
   const rows = model.tracks[0].rows;
@@ -62,7 +61,7 @@ test("one-pr-per-story: a story with part steps is one row reading `parts 1/3 do
   assert.deepEqual(stepCount(p.item(1).steps), { done: 1, total: 3 }, "the step count still counts every step");
 });
 
-test("one-pr-per-story: the next list counts a story with part steps once", T, (t) => {
+test("one-pr-per-story: the next list counts a story with part steps once", { timeout: 300000 }, (t) => {
   const p = tracked(t);
   p.patch(1, { link: null });
   const lines = p.ok("next-list").split("\n").filter(Boolean);
@@ -93,7 +92,7 @@ function night(t) {
   return p;
 }
 
-test("one-pr-per-story: a card with 6 Build items on a story with part steps is not too big for a night", T, (t) => {
+test("one-pr-per-story: a card with 6 Build items on a story with part steps is not too big for a night", { timeout: 300000 }, (t) => {
   const p = night(t);
   const saved = p.save(6);
   assert.equal(saved.status, 0, `${saved.stdout}${saved.stderr}`);
@@ -101,7 +100,7 @@ test("one-pr-per-story: a card with 6 Build items on a story with part steps is 
   assert.doesNotMatch(p.cli("story", "orchestrate").stdout, /left out: too big for a night/);
 });
 
-test("one-pr-per-story: the texts name one PR for a story with parts, the split only as the owner's yes", T, () => {
+test("one-pr-per-story: the texts name one PR for a story with parts, the split only as the owner's yes", { timeout: 300000 }, () => {
   const read = (...names) => fs.readFileSync(path.join(ROOT, ...names), "utf8");
   assert.doesNotMatch(read("skills", "orchestrate", "plan.md"), /one branch and PR per part/);
   const [spec, skill] = [read("rules", "feature-spec.md"), read("skills", "feature-build", "SKILL.md")];

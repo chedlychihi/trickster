@@ -6,7 +6,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { simplify, story, main, AT } = require("../helpers/simplify");
 
-const T = { timeout: 180000 };
 const SPLIT_TEXT = /one story, one (?:PR|branch)\. Put the rest in a step of the same story, or a split with the owner's yes \(`?--split`?\)/;
 const DONE = { kind: "done", by: "you", at: AT };
 const pr = (state, branch = "feature/new") => ({ state, branch });
@@ -19,13 +18,13 @@ function reopened(t, eight) {
   return p;
 }
 
-test("one-pr-per-story: a reopened story with its old PR merged takes a new branch", T, (t) => {
+test("one-pr-per-story: a reopened story with its old PR merged takes a new branch", { timeout: 180000 }, (t) => {
   const p = reopened(t);
   p.ok("set", "5", "--branch", "feature/new");
   assert.equal(p.item(5).link.branch, "feature/new");
 });
 
-test("one-pr-per-story: a reopened story takes a different PR that is open, and no other number after it", T, (t) => {
+test("one-pr-per-story: a reopened story takes a different PR that is open, and no other number after it", { timeout: 180000 }, (t) => {
   const p = reopened(t, pr("OPEN"));
   p.ok("set", "5", "--pr", "8");
   assert.equal(p.item(5).link.pr, 8);
@@ -34,7 +33,7 @@ test("one-pr-per-story: a reopened story takes a different PR that is open, and 
   assert.equal(p.item(5).link.pr, 8);
 });
 
-test("one-pr-per-story: a reopened story refuses a PR that is closed, unseen or the old one, with the new link text", T, (t) => {
+test("one-pr-per-story: a reopened story refuses a PR that is closed, unseen or the old one, with the new link text", { timeout: 180000 }, (t) => {
   const p = reopened(t, pr("CLOSED"));
   p.refuses(["set", "5", "--pr", "8"], SPLIT_TEXT);
   p.refuses(["set", "5", "--pr", "9"], SPLIT_TEXT);
@@ -42,7 +41,7 @@ test("one-pr-per-story: a reopened story refuses a PR that is closed, unseen or 
   assert.equal(p.item(5).link.pr, 7);
 });
 
-test("one-pr-per-story: a story that was never reopened keeps one story, one PR, in the new words", T, (t) => {
+test("one-pr-per-story: a story that was never reopened keeps one story, one PR, in the new words", { timeout: 180000 }, (t) => {
   const p = simplify(t);
   p.seed([story(5, { link: { pr: 7, branch: "feature/old" } })]);
   p.view({ prs: { 7: pr("MERGED", "feature/old"), 8: pr("OPEN") } });
@@ -50,7 +49,7 @@ test("one-pr-per-story: a story that was never reopened keeps one story, one PR,
   p.refuses(["set", "5", "--branch", "feature/new"], SPLIT_TEXT);
 });
 
-test("one-pr-per-story: a reopened parent made main by hand reads its own stage, not Done because its children are", T, (t) => {
+test("one-pr-per-story: a reopened parent made main by hand reads its own stage, not Done because its children are", { timeout: 180000 }, (t) => {
   const p = simplify(t);
   p.seed([main(5, { title: "Cart totals", link: { pr: 7 }, reopenedPr: 7, reopened: 1 }),
     story(6, { parent: 5, resolution: DONE, doneAt: AT, doneWhen: [] })]);
