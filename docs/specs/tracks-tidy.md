@@ -3,7 +3,7 @@
 
 Goal: a track line answers "what is left, in what order" at a glance; finished work is a number, not rows. Same on `trickster story status`, the Plan panel and the Board's To do column.
 
-Targets (owner confirmed 21-12): `docs/specs/pictures/tracks-open-1.png` (Plan panel, one track open), `tracks-open-2b.png` (the Board target: To do column with `Next in the plan`, track headings, `Other`; To do cards have no description line; a track with 0 stories left after Next has no heading; `tracks-open-2.png` is the earlier draft), `tracks-open-3.png` (terminal track block with `Merged: N`), with their `.html` and `tracks-open.css`.
+Targets: `docs/specs/pictures/tracks-open-1.png@8ba702c`, `docs/specs/pictures/tracks-open-2b.png@301aa8d`, `docs/specs/pictures/tracks-open-3.png@df2766c` (owner confirmed); confirmed 21-12. -1 is the Plan panel, one track open; -2b is the Board target (To do column with `Next in the plan`, track headings, `Other`; To do cards have no description line; a track with 0 stories left after Next has no heading; `tracks-open-2.png` is the earlier draft); -3 is the terminal track block with `Merged: N`; with their `.html` and `tracks-open.css`.
 
 Owner decision 21-12 (final): both on the board. A track lists only open stories in the plan's batch order; done ones fold into `merged: N`. #1127 owns `todoOrder` (`scripts/dashboard/new/state.js:11`) and replaces it; it also takes over step 2 of `docs/specs/board-scroll-plan.md` (the To do order on the Board, #1115).
 

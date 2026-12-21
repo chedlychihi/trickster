@@ -3,7 +3,7 @@
 
 Goal: finish what the merged Board work (PR 489, #939, #974, #1096, #1115, Part A `3d0d7c29`) left open: the owner's 15-12 asks on column width and 20 cards per scroll, drawn on a picture first, then built. Everything already shipped is out of this spec.
 
-Targets: `docs/specs/pictures/board-columns-1.png`, `board-columns-2.png`, `board-columns-3.png`, `board-columns-4.png` (with their `.html`), redrawn by the ux-reviewer and confirmed by the owner 21-12. To do cards have no description line. No redraw is left; a build waits only on the order below.
+Targets: `docs/specs/pictures/board-columns-1.png@223b6ad`, `-2.png@4e8c340`, `-3.png@bba91ee`, `-4.png@84b2cc6` (owner confirmed); redrawn by the ux-reviewer, confirmed by the owner 21-12, with their `.html`. To do cards have no description line. No redraw is left; a build waits only on the order below.
 
 Owner answers (21-12): fixed widths; scroll-drawn cards with the `Show more` button kept as the keyboard fallback; first draw 20; Needs keeps its 4 items; the ideas list also draws 20 at a time on scroll; #965 owns Needs and the empty state (Part G of `dashboard-complete.md` no longer has them); the combined Waiting-for-merge column is dropped (nothing to show with real data).
 
