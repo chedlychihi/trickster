@@ -29,11 +29,16 @@ Root cause of the open move: the gate runs the BASE's lanes on the head's tree, 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | Tests first for the move: row 9 in `test/unit/lane-folders.test.js` (each lane's `testGlob` is `test/<lane>/**/*.test.js`, no `*.test.js` outside lane folders, every tracked test in exactly one lane), red today; row 10 gate journey (own commit, passes today) | 2 |
-| B | The move, one job for Codex: script in the scratchpad (never committed) builds the map from each lane's exact `testGlob` items and ends after the dry-run print (map, the clash list, per-lane counts); the orchestrator and the owner review it; a second run does the `git mv` of 467 files (465 flat, journeys and tools, plus 2 hooks -> unit), `-journey` renames for the 10 clashes, the 5 rewrite classes (R4) | 1 |
-| C | After the move: lanes cut to the final `testGlob`, old test entries and the 2 dead story entries leave, `test:tools` dropped from `package.json`, `testSources` walks `ROOT/test` (row 11), tracked-text path pass and dead-path check (rows 12-13) | 2 |
+| A | Tests first for the move: lane-folder rule (row 9) and gate journey (row 10) | 2 |
+| B | The move: one Codex job, dry-run map reviewed first, then the `git mv` of 467 files and the rewrites | 1 |
+| C | After the move: final `testGlob`, old entries and `test:tools` out, `testSources` on `ROOT/test`, path checks | 2 |
 | D | Card review reads `except` and "every other file" in Don't touch | 2 |
 | E | #869: tests marked transitional are dropped once proven (rule text and marker) | 1 |
+
+Part details:
+- A: row 9 in `test/unit/lane-folders.test.js` (each lane's `testGlob` is `test/<lane>/**/*.test.js`, no `*.test.js` outside lane folders, every tracked test in exactly one lane), red today; row 10 gate journey (own commit, passes today).
+- B: script in the scratchpad (never committed) builds the map from each lane's exact `testGlob` items and ends after the dry-run print (map, the clash list, per-lane counts); the orchestrator and the owner review it; a second run does the `git mv` of 467 files (465 flat, journeys and tools, plus 2 hooks -> unit), `-journey` renames for the 10 clashes, the 5 rewrite classes (R4).
+- C: lanes cut to the final `testGlob`, old test entries and the 2 dead story entries leave, `test:tools` dropped from `package.json`, `testSources` walks `ROOT/test` (row 11), tracked-text path pass and dead-path check (rows 12-13).
 
 Order: A, B, C are one PR (the move; A is its first commit, tests first). D and E are two separate small PRs, in any order, none depends on the move.
 
