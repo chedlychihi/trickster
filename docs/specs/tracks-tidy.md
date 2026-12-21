@@ -3,7 +3,7 @@
 
 Goal: a track line answers "what is left, in what order" at a glance; finished work is a number, not rows. Same on `trickster story status`, the Plan panel and the Board's To do column.
 
-Targets: `docs/specs/pictures/tracks-open-1.png` (Plan panel, one track open), `tracks-open-2.png` (Board To do column with `Next in the plan`, two track headings, `Other`), `tracks-open-3.png` (terminal track block with `Merged: N`), all new, made by the ux-reviewer. Part C waits on the owner's confirmation of `tracks-open-2.png`.
+Targets (owner confirmed 21-12): `docs/specs/pictures/tracks-open-1.png` (Plan panel, one track open), `tracks-open-2b.png` (the Board target: To do column with `Next in the plan`, track headings, `Other`; To do cards have no description line; a track with 0 stories left after Next has no heading; `tracks-open-2.png` is the earlier draft), `tracks-open-3.png` (terminal track block with `Merged: N`), with their `.html` and `tracks-open.css`.
 
 Owner decision 21-12 (final): both on the board. A track lists only open stories in the plan's batch order; done ones fold into `merged: N`. #1127 owns `todoOrder` (`scripts/dashboard/new/state.js:11`) and replaces it; it also takes over step 2 of `docs/specs/board-scroll-plan.md` (the To do order on the Board, #1115).
 
@@ -104,7 +104,7 @@ Cost: merged titles are no longer in a track (JSON keeps the last 24 hours).
 Changeability: the count line and the fold are in one print function.
 
 ## Rollout
-Part A first (model, order, print), then B (Plan panel), then C (Board) once the owner confirms the target; Look OK per screen (the standing Look OK applies; check the screens against the targets first). One PR each. No config or state format change, so no migration. Assets are rebuilt with the dashboard source.
+Build order: the board and order part first (A, then C: model and order, then the Board To do column), then `docs/specs/board-stages-rest.md` (#965), since both edit the To do column; B (Plan panel) and the terminal block touch no board code and may run at any time. The target is confirmed (owner 21-12); Look OK per screen (the standing Look OK applies; check the screens against the targets first). One PR each. No config or state format change, so no migration. Assets are rebuilt with the dashboard source.
 
 ## Contract
 `trickster story status`: track rows are open stories, then `Merged: N`; `--json` keeps `merged` as `{ id, title }` (24-hour limit) and adds `mergedCount`; `/api/state` keeps its shape (`plan.todo` as `[{ id, group }]`), the plan data gains `open` per track; no flag, key or exit code is new.
@@ -155,4 +155,4 @@ Owner answers 21-12:
 
 ## Status
 
-Draft 21-12 from the owner's decision, revised 21-12 after the critic (8 findings) and the owner's decisions. Next: the target pictures, Q&A and tests first. Step 2 of `docs/specs/board-scroll-plan.md` (the Board's To do order, #1115) is folded into this spec: the orchestrator closes #1115's step 2 there. Related: #1117 (`next-list`), story-pipeline R5 and R10.
+Draft 21-12 from the owner's decision, revised 21-12 after the critic (8 findings) and the owner's decisions. Targets confirmed by the owner 21-12 (Board target `tracks-open-2b.png`). Build order: this spec's board and order part first, then #965 (`board-stages-rest.md`); the Plan panel and terminal parts touch no board code. Next: Q&A and tests first. Step 2 of `docs/specs/board-scroll-plan.md` (the Board's To do order, #1115) is folded into this spec: the orchestrator closes #1115's step 2 there. Related: #1117 (`next-list`), story-pipeline R5 and R10.

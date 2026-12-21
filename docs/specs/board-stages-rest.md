@@ -3,7 +3,7 @@
 
 Goal: finish what the merged Board work (PR 489, #939, #974, #1096, #1115, Part A `3d0d7c29`) left open: the owner's 15-12 asks on column width and 20 cards per scroll, drawn on a picture first, then built. Everything already shipped is out of this spec.
 
-Targets: `docs/specs/pictures/board-columns-1.png` (new). The redraw is the blocking first step: a fresh ux-reviewer run makes the picture; no build starts until the owner confirms it.
+Targets: `docs/specs/pictures/board-columns-1.png`, `board-columns-2.png`, `board-columns-3.png`, `board-columns-4.png` (with their `.html`), redrawn by the ux-reviewer and confirmed by the owner 21-12. To do cards have no description line. No redraw is left; a build waits only on the order below.
 
 Owner answers (21-12): fixed widths; scroll-drawn cards with the `Show more` button kept as the keyboard fallback; first draw 20; Needs keeps its 4 items; the ideas list also draws 20 at a time on scroll; #965 owns Needs and the empty state (Part G of `dashboard-complete.md` no longer has them); the combined Waiting-for-merge column is dropped (nothing to show with real data).
 
@@ -102,7 +102,7 @@ Cost: sideways scroll on narrow screens; one more unit of state per column (how 
 Changeability: width is one token, the page size one constant.
 
 ## Rollout
-Ships with the dashboard; no switch, no migration (no state or config format change). The built bundle is rebuilt in the same PR. Order: the picture (owner confirms), then Parts A, B, C, each merging alone. Part C's edit of `dashboard-complete.md` is in the same commit as this spec's revision.
+Ships with the dashboard; no switch, no migration (no state or config format change). The built bundle is rebuilt in the same PR. Build order: #1127's board and order part (`docs/specs/tracks-tidy.md`, Part C) first, then #965's parts A, B, C, each merging alone: both edit the To do column, so they do not run side by side. #1127's Plan panel and terminal parts touch no board code and may run at any time. Part C's edit of `dashboard-complete.md` is in the same commit as this spec's revision.
 
 ## Contract
 Board constants `FIRST = 20`, `STEP = 20` (`FIRST_IDEAS` removed; Needs `SHOWN = 4` unchanged); CSS token `--col-w` (new, `tokens.js`), `--rail-w` unchanged; `/api/state` unchanged; no flag, config key or exit code is new.
@@ -143,4 +143,4 @@ Owner answers 21-12:
 
 ## Status
 
-Draft 21-12, revised 21-12 after the critic (8 findings) and the owner's decisions. Needs unchanged and ideas on scroll (owner 21-12). Next: the redraw by the ux-reviewer, the owner's confirmation, then tests first.
+Draft 21-12, revised 21-12 after the critic (8 findings) and the owner's decisions. Needs unchanged and ideas on scroll (owner 21-12). Pictures confirmed by the owner 21-12. Build order: #1127's board and order part first, then this spec's parts (both edit the To do column). Next: tests first.
