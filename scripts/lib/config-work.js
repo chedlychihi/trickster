@@ -1,7 +1,7 @@
 // Work profiles (#813): the knobs of light, normal, turbo and night, `work.default` and
 // `work.awayMerge`. Optional keys, merged down to each profile's four knobs. Tests: test/unit/work-profiles*.test.js.
 const NAMES = ["light", "normal", "turbo", "night"];
-const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "on", partItems: 4, quietMinutes: 10, planSize: 3 };
+const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, quietMinutes: 10, planSize: 3 };
 const DEFAULTS = {
   default: "normal", awayMerge: "any",
   profiles: {

@@ -24,9 +24,9 @@ test("the question tool line reads no labels and leaves a titled number out", { 
   assert.deepEqual(ask(p, [...questions, { question: "Then #2?", header: "Next", options: [] }]), { systemMessage: "#2 start page" });
 });
 
-test("chatTitles is on in every profile when the config does not name it", { timeout: 120000 }, () => {
+test("chatTitles is off in every profile when the config does not name it (#1139)", { timeout: 120000 }, () => {
   const { profiles } = lib("config").withDefaults(valid()).work;
-  for (const name of ["light", "normal", "turbo", "night"]) assert.equal(profiles[name].chatTitles, "on", name);
+  for (const name of ["light", "normal", "turbo", "night"]) assert.equal(profiles[name].chatTitles, "off", name);
 });
 
 test("chatTitles takes on and off and refuses anything else by key", { timeout: 120000 }, () => {

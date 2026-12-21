@@ -18,7 +18,10 @@ const STORIES = [{ title: "People can sign in", short: "login form" }, { title: 
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
-function titlesProject(t, { work, stories = STORIES } = {}) {
+/** The four profiles with the titles line on: it is off by default (#1139); a test that wants the default passes work: null */
+const TITLES_ON = { profiles: Object.fromEntries(["light", "normal", "turbo", "night"].map((n) => [n, { chatTitles: "on" }])) };
+
+function titlesProject(t, { work = TITLES_ON, stories = STORIES } = {}) {
   const p = tpls.copy(t, { config: minimalConfig({ project: { name: "x", owner: "t" }, branches: { base: "main" }, ...(work ? { work } : {}) }) });
   p.store = openStore(p.main);
   p.store.change((list) => {
