@@ -102,6 +102,7 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     const at = Date.parse(fact.ts) || now;
     const mergedAt = Date.parse(target.merge.at) || at; // the Done is dated by the merge, not by when it was recorded
     const from = stageOf({ ...item, resolution: undefined }, view);
+    next = require("./spec-parts").tickParts(next, { by: fact.by, now: at }); // part steps are closed by the merge (story #1164 R6)
     next = require("./management").moveReports(next, fact.by, at);
     next = { ...next, doneAt: iso(mergedAt), needs: null, agent: null, resolution: { ...require("./management").resolution("done", { pr: target.pr }, fact.by, mergedAt), merged: true } };
     next = mergeEntries(next, from, fact, at);
