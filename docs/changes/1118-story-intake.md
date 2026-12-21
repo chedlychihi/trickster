@@ -1,0 +1,1 @@
+- `trickster story idea` needs `--why "<what and why>"` (stored as the story's description) and first lists up to 3 open stories with close words; `story status` lists open stories with no description; `story next-list` follows the plan's order before tracks. The dashboard, round cap, sweep and learn filers are unchanged.

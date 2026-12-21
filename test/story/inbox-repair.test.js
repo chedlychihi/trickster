@@ -50,7 +50,7 @@ test("a story the owner returns to the Inbox after the repair stays through late
   assert.equal(require("../../scripts/story/typed-set").typedSet(p.store(), 2, { stage: "inbox" }, { agent: false }).error, undefined);
   p.store().reconcile();
   assert.equal(p.tick().status, 200);
-  const added = p.cli(["idea", "Another idea é"]);
+  const added = p.cli(["idea", "Another idea é", "--why", "Why and what"]);
   assert.equal(added.status, 0, added.stderr);
   p.store().reconcile();
   assert.equal(p.item(2).inbox, true);
@@ -116,7 +116,7 @@ test("a newer trickster's list or a held lock gets no write; the next free write
 test("two processes writing a stuck store at once repair each story once and keep both writes", T, async (t) => {
   const p = stuck(t);
   const add = (title) => new Promise((resolve) => {
-    const child = spawn(process.execPath, [CLI, "story", "idea", title], { cwd: p.wt, windowsHide: true, timeout: 60000, env: p.env, stdio: ["ignore", "ignore", "pipe"] });
+    const child = spawn(process.execPath, [CLI, "story", "idea", title, "--why", "Why and what"], { cwd: p.wt, windowsHide: true, timeout: 60000, env: p.env, stdio: ["ignore", "ignore", "pipe"] });
     t.after(() => child.kill());
     let err = "";
     child.stderr.on("data", (chunk) => { err += chunk; });

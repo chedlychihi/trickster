@@ -75,7 +75,7 @@ test("two simultaneous CLI filings preserve both stories and placements", { time
   const children = [];
   t.after(() => { for (const child of children) if (child.exitCode === null) child.kill(); });
   const run = (title) => new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [CLI, "story", "idea", title], { cwd: p.wt, windowsHide: true,
+    const child = spawn(process.execPath, [CLI, "story", "idea", title, "--why", "Why and what"], { cwd: p.wt, windowsHide: true,
       env: { ...process.env, ...p.env }, stdio: ["ignore", "pipe", "pipe"] });
     children.push(child);
     let output = "";

@@ -38,6 +38,7 @@ function nextList({ list, plan = {}, facts = list.facts || [], config = {}, clon
   // The planner omits grouping mains and cycles; an unranked blocker still belongs before the owner's steps.
   for (const entry of [...ranked.all, ...items]) if (byId.get(entry.id)?.tag === "ship-blocker") place(entry.id);
   for (const step of openSteps(plan)) stepIds(step, items).forEach(place);
+  (list.batch?.ids || []).forEach(place); // the plan's order; a track never reorders it (R10)
   for (const track of tracks) track.stories.forEach(place);
   ranked.all.forEach((entry) => place(entry.id));
   return result;

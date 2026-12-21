@@ -119,8 +119,8 @@ test("restore: resolved, triaged and main-story facts rebuild the Inbox, the res
   p.ok("clone", "a");
   p.ok("main", "add", "Core");
   p.ok("add", "Keep me");
-  p.ok("idea", "An idea");
-  p.ok("idea", "A declined idea");
+  p.ok("idea", "An idea", "--why", "Why and what");
+  p.ok("idea", "A declined idea", "--why", "Why and what");
   p.ok("triage", String(p.id("A declined idea")), "decline", "--reason", "no fit");
   p.ok("add", "Park me");
   p.ok("resolve", String(p.id("Park me")), "parked", "--until", "2026-12-31");

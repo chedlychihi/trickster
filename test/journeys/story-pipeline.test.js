@@ -140,7 +140,7 @@ test("the merge's story repair closes the main of its last part", { timeout: 180
 test("an Inbox part keeps its main open", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const cart = p.add("Cart é"), part = p.part(cart, "Totals é");
-  p.ok("idea", "Rounding é", "--main", String(cart));
+  p.ok("idea", "Rounding é", "--why", "Why and what", "--main", String(cart));
   p.ok("done", String(part));
   p.watch();
   assert.notEqual(p.stage(cart), "done");
@@ -155,7 +155,7 @@ test("an open Done-when line holds a main until a part meets it", { timeout: 180
   p.watch();
   assert.equal(p.stage(free), "done", "no lines: it closes");
   assert.notEqual(p.stage(held), "done", "an open line holds it");
-  p.ok("idea", "Show totals é", "--main", String(held));
+  p.ok("idea", "Show totals é", "--why", "Why and what", "--main", String(held));
   const meets = p.id("Show totals é");
   p.ok("triage", String(meets), "accept", "--main", String(held), "--moves", "1");
   p.ok("done", String(meets));
