@@ -1189,14 +1189,13 @@
   "work": {
     "profiles": {
       "normal": {
-        "codexNever": [
-          "prompts"
+        "codexNever": [],
+        "codexReviews": [
+          "card"
         ]
       },
       "light": {
-        "codexNever": [
-          "prompts"
-        ]
+        "codexNever": []
       }
     }
   },
