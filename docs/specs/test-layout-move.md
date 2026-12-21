@@ -29,9 +29,9 @@ Root cause of the open move: the gate runs the BASE's lanes on the head's tree, 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | Tests first for the move: row 9 (each lane's `testGlob` is `test/<lane>/**/*.test.js`, no `*.test.js` outside lane folders), red today; row 10 gate journey (own commit, passes today) | 2 |
-| B | The move: script in the scratchpad (never committed) builds the map from each lane's exact `testGlob` items, `git mv` of 465 files, `-journey` renames for clashing names, requires rewritten | 1 |
-| C | After the move: lanes cut to the final `testGlob`, old test entries leave `files`, `test:tools` dropped from `package.json`, `testSources` walks `ROOT/test` (row 11), tracked-text path pass and dead-path check (rows 12-13) | 2 |
+| A | Tests first for the move: row 9 in `test/unit/lane-folders.test.js` (each lane's `testGlob` is `test/<lane>/**/*.test.js`, no `*.test.js` outside lane folders, every tracked test in exactly one lane), red today; row 10 gate journey (own commit, passes today) | 2 |
+| B | The move, one job for Codex: script in the scratchpad (never committed) builds the map from each lane's exact `testGlob` items, prints a dry run first, then `git mv` of 467 files (465 flat, journeys and tools, plus 2 hooks -> unit), `-journey` renames for the 10 clashes, the 5 rewrite classes (R4) | 1 |
+| C | After the move: lanes cut to the final `testGlob`, old test entries and the 2 dead story entries leave, `test:tools` dropped from `package.json`, `testSources` walks `ROOT/test` (row 11), tracked-text path pass and dead-path check (rows 12-13) | 2 |
 | D | Card review reads `except` and "every other file" in Don't touch | 2 |
 | E | #869: tests marked transitional are dropped once proven (rule text and marker) | 1 |
 
@@ -48,26 +48,26 @@ Order: A, B, C are one PR (the move; A is its first commit, tests first). D and 
 
 ## User journeys
 First and daily:
-- 1. the owner approves the 9 lanes on the PR branch 2. `trickster check` runs every lane on its moved files 3. the gate passes; one full `npm test` and one with `TEMP`/`TMP` at an 8.3 path → test: lane-folder-move
+- 1. the owner approves the 9 lanes on the PR branch 2. `trickster check` runs every lane on its moved files 3. the gate passes; one full `npm test` and one with `TEMP`/`TMP` at an 8.3 path (steps 2-3 in a fake repo; step 1 and the two real runs are owner and builder steps) → test: lane-folder-move
 - 1. `trickster story card review` runs on a diff touching only the excepted file 2. no `forbidden` line → test: card-review-except
 Failure and recovery: none: a hard-killed worker is #340's journey (`docs/specs/worker-reaper.md`), not this spec's.
 Another person or machine:
-- 1. a new flat test lands before the move merges 2. the move script stops and names it 3. re-run on a fresh main → test: lane-folder-move
+- 1. a new flat test lands before the move merges 2. the move script stops and names it 3. re-run on a fresh main (the script is scratchpad-only, so its stop is a printed refusal, not a test; after the move, row 9 fails on any flat test) → test: lane-folders
 Leaving and off:
 - 1. a marked transitional test whose drop story is Done 2. `doctor --audit` prints a note, never red → test: transitional-note
 
 ## Behaviour
 | Rule | Behaviour |
 |---|---|
-| R1 | Row 9 passes only when each lane's `testGlob` is exactly `test/<lane>/**/*.test.js` (the `-journey` and `tools` files included), every folder under `test/` except `helpers` and `fixtures` is a lane's, and no `*.test.js` sits outside; tracked files only |
-| R2 | The move maps each file by the lane whose exact `testGlob` item names it; a tracked test in no lane's list stops the script; `test/hooks/*` and any folder with no lane stop it too (Q2) |
-| R3 | Name clashes (5 known: `merge-train`, `picture-steps`, `planner`, `story-branches`, `work-router`; the script re-derives them) give the `test/journeys/` one the suffix `-journey`; any other clash stops the script |
-| R4 | No test body changes except requires and `__dirname` paths; the test count per lane before and after is equal (printed) |
+| R1 | Row 9 passes only when each lane's `testGlob` is exactly `test/<lane>/**/*.test.js` (the `-journey` and `tools` files included), every folder under `test/` except `helpers` and `fixtures` is a lane's, and no `*.test.js` sits outside, and the lanes' expanded counts add up to the tracked `test/**/*.test.js` count (619 today): no test in no lane, none in two; tracked files only |
+| R2 | The move maps each file by the lane whose exact `testGlob` item names it; a tracked test in no lane's list stops the script. `test/hooks/*` (2 files, both in `unit`'s exact list today) has a map entry hooks -> unit (`git mv`, part B); without it the cut to `test/unit/**` would put them in no lane (Q2). Any other folder with no lane stops the script |
+| R3 | Name clashes (10, same destination folder and name; the script re-derives them) give the `test/journeys/` file the suffix `-journey` in every case: 5 against a flat file (`merge-train` into merge; `picture-steps`, `planner` into unit; `story-branches`, `work-router` into story) and 5 against a file already in `test/unit/` (`chat-titles`, `ci-systems`, `code-map`, `lost-worktree`, `mechanical-check`); any other clash stops the script. A split part follows its source's new name |
+| R4 | No test body changes except five rewrite classes: (a) `require` paths; (b) `__dirname` and `..` depth (a flat file gains one level, a `journeys/` or `tools/` file keeps its depth); (c) hard-coded `test/...test.js` strings; (d) the `SPLIT` list in `test/lane-guard.test.js`; (e) header comments naming tests. Proof: the file count per lane is equal before and after (docs 21, dashboard 49, codex 15, story 129, ship 36, merge 55, install 51, lib 47, unit 216; sum 619) and all 9 lanes are green on a cold run |
 | R5 | `review()` treats `<path> except <path...>` and "every other file under <dir>" in Don't touch as: barred = barred paths minus the named exceptions; the allowed set (Files, Build, Tests) is unchanged; an exception outside the barred path is ignored |
 | R6 | A test marked `// transitional: <reason>, drop after <story or PR>` at its file head is listed by `doctor --audit` as a note once its drop story is Done; never a finding, never red (Q3) |
 
 ## Spec values
-1. Move map, counts read at aae817d8: 619 files; 238 flat, 222 in `journeys/`, 5 in `tools/` to move; 154 already in lane folders (unit 90, dashboard 18, story 14, merge 9, install 9, lib 8, docs 3, hooks 2, codex 1). The script prints the full map; none is committed.
+1. Move map, counts read at aae817d8: 619 files; 238 flat, 222 in `journeys/`, 5 in `tools/` to move; 154 already in lane folders (unit 90, dashboard 18, story 14, merge 9, install 9, lib 8, docs 3, hooks 2, codex 1); the 2 hooks files move to unit, so 467 `git mv` in all. The 10 name clashes (R3) get `-journey`. The script prints the full map; none is committed.
 2. Lane `command` stays `node --test --test-timeout=<n>` per lane (today's values: 300000, 900000, 1200000). Only `testGlob` and `files` change.
 3. Exception words in Don't touch: `except`, `other than`, "every other file under". Nothing else is a new keyword.
 4. Marker comment form (E): `// transitional: <why>; drop after #<story>` on one of the first 5 lines.
@@ -76,9 +76,9 @@ Leaving and off:
 Verified at aae817d8.
 | Part | Paths |
 |---|---|
-| A | `test/lane-folders.test.js` (new, row 9), `test/lane-guard.test.js` (exists; row 10 journey in a new `test/merge/lane-folder-gate.test.js` (new)), model `test/lane-glob.test.js` |
-| B | scratchpad script; every `test/*.test.js`, `test/journeys/*`, `test/tools/*` |
-| C | `trickster.config.json` (9 lanes), `package.json` (`test:tools`), `test/lanes-fixture-cleanup.test.js` (`testSources`), `scripts/` comments naming `test/x.test.js`, `docs/rules/team-playbook.md`, `CLAUDE.md` (the "one file" line), `.trickster-baselines/*.json` (per-path counts), `scripts/checks/doctor.js` `laneNotes` read-only check |
+| A | `test/unit/lane-folders.test.js` (new, unit lane, row 9), `test/merge/lane-folder-gate.test.js` (new, merge lane, row 10 journey); `test/lane-guard.test.js` exists (SPLIT list moves in B); model `test/lane-glob.test.js` |
+| B | scratchpad script; every flat `test/*.test.js`, `test/journeys/*`, `test/tools/*`, `test/hooks/*` (2, to unit) |
+| C | `trickster.config.json` (9 lanes: `testGlob`, `files`; the dead story entries `test/tools/story-id.test.js` and `test/no-old-model.test.js` go), `package.json` (`test:tools`), `test/lanes-fixture-cleanup.test.js` (`testSources`), the tracked-text pass: 185 tracked files outside `test/` and `docs/specs/` name a moving test (180 in `scripts/`, 3 in `hooks/`, 1 in `dashboard-src/`, the config), mostly header comments; 7 of them name a test that no longer exists (`installer`, `phase6-dashboard`, `board-redesign`, `story-id`) and are fixed. `scripts/checks/doctor.js` `laneNotes` is read-only. `.trickster-baselines/*.json`, `CLAUDE.md` and `docs/rules/team-playbook.md` hold no `test/...test.js` path: untouched |
 | D | `scripts/story/cards.js` (`review`, `pathsIn` use at :193), `test/story/card-review-except.test.js` (new); model: tests that already call `review()` |
 | E | `docs/rules/test-quality.md` or `rules/test-quality.md` (the rule), `agents/test-writer.md`, `scripts/audit/` (the note), `docs/specs/tests-in-lane-folders-tests.md` row 10 gets the first marker |
 In flight: none read on these files. Lanes: all 9 for the move (each run cold once); D story, E docs and unit.
@@ -110,22 +110,27 @@ Changeability: the move map is a script run once; the lane glob is one config va
 ## Rollout
 | Step | What |
 |---|---|
-| 1 | PR "the move" (A, B, C): owner approves the 9 lanes, one `npm test`, one at an 8.3 TEMP, CI green, merge; merge it right after nothing else lands (a new flat test in the window stops the script; re-run on a fresh main) |
+| 1 | PR "the move" (A, B, C): push once, when the builder's cold run of all 9 lanes, one `npm test` and one at an 8.3 TEMP are green. The owner approves the new lane keys first (the approval covers the command plus its `testGlob`, so all 9 change) |
+| 1a | Window: from the script's run to the merge, the orchestrator freezes PRs that add or change a test; open branches (PR 566 `fix/a-workflow-gaps` and the others) rebase on the merged main afterwards, a new flat test in the window stops the script (re-run on a fresh main) |
+| 1b | Time: the cold run is unmeasured (no lane times are kept in the repo; the lanes' `timeoutMinutes` are the only bound: 30 to 60); the builder prints it, and the PR text states it |
+| 1c | Merge gate: the PR edits `trickster.config.json`, so with `localGate` on it falls back to the local gate; the owner's `localGate` is off, so it merges on the required Ubuntu check alone (`check (ubuntu-latest)`), no local lane. The builder's cold run above is then the only all-lane proof |
 | 2 | D, E: one PR each, normal route |
 | 3 | Close the old duplicate steps 36-43 on #64 when their parts merge; the story's "Done when" closes with the move |
 Config format: no change (testGlob keys already exist), so no migration step.
 
 ## Contract
-Lane `testGlob` = `test/<lane>/**/*.test.js`; `test:tools` leaves `package.json`; Don't touch words `except`, `other than`, "every other file under"; marker `// transitional: <why>; drop after #<story>`; no config format change.
+Lane `testGlob` = `test/<lane>/**/*.test.js`; `test/hooks/*` goes to unit; 10 `-journey` renames; `test:tools` leaves `package.json`; Don't touch words `except`, `other than`, "every other file under"; marker `// transitional: <why>; drop after #<story>`; no config format change.
 
 ## Test plan
-Journey lane-folder-move (`test/merge/lane-folder-gate.test.js`): rows 9 to 13 below.
+Journey lane-folders (`test/unit/lane-folders.test.js`): row 9 and the sum assert; the script's stop is covered by it after the move, not tested before.
+Journey lane-folder-move (`test/merge/lane-folder-gate.test.js`): row 10 below; rows 11 to 13 are marked below.
 Journey card-review-except (`test/story/card-review-except.test.js`): part D rows.
 Journey transitional-note (`test/unit/transitional-note.test.js`): part E rows.
 | Part | Tests |
 |---|---|
-| A | Row 9 red today (the move is missing); row 10 gate journey in a fake repo, base = transitional lanes, head = moved tree, marker files prove the moved tests ran (passes today) |
-| B/C | Script prints: per-lane count before = after (R4), every `test/...test.js` token in tracked text outside `docs/specs/` and `CHANGELOG.md` exists (row 12), then row 11: `testSources` sees tests from at least two lane folders; `lane-guard.test.js` stays green |
+| A | Committed, `test/unit/lane-folders.test.js`: row 9 red today (the move is missing); the sum assert (the lanes' `expandLane` counts add up to the tracked test count, 619 today, so a test in no lane or two lanes fails; green today, it fails once the cut drops hooks without its map entry). Committed, `test/merge/lane-folder-gate.test.js`: row 10 gate journey in a fake repo, base = transitional lanes, head = moved tree, marker files prove the moved tests ran (passes today) |
+| B | Script prints only, no test: the dry-run map, the stop on a flat test or an unmapped folder, the 10 clashes, per-lane file count before = after (R4) |
+| C | Committed: row 11, `testSources` sees tests from at least two lane folders, and `lane-guard.test.js` stays green with its `SPLIT` paths moved. Script prints only: row 12, every `test/...test.js` token in tracked text outside `docs/specs/` and `CHANGELOG.md` exists; row 13, no lane `testGlob` item names a missing file |
 | D | `test/** except test/unit/x.test.js`: editing x passes, editing another test file is `forbidden`; "every other file under `scripts/`" the same; exception outside barred ignored; old Don't touch lines unchanged |
 | E | A marked file whose drop story is Done is noted by the audit, an unmarked one is not; the rule text names the marker (agents name the rule) |
 New tests are written first in each part's branch as the `Tests first: ...` commit, verified failing, except the regression guards named above.
@@ -136,7 +141,14 @@ New tests are written first in each part's branch as the `Tests first: ...` comm
 - 2 taken: D's rows go: the old R5 and R6 (tree record, reap in `acquireLane`), values 3 and 6, the D Touches row, the D threat row, the job-object and timer alternatives, the `lane-worker-orphan` journey and its test row, the tree-record Contract entry.
 - 3 taken: renumbered: parts E, F are now D, E; R7, R8 are R5, R6; values 4, 5 are 3, 4; Parts table, Order, Rollout and Status updated; build items 10 become 8.
 - 4 taken: everything else (parts A to C, the move, the other values) is unchanged; the owner kept all six parts.
+- 5 taken: R3 and value 1 list all 10 clashes, re-derived at aae817d8 by destination folder: 5 against flat files, 5 against `test/unit/`; `-journey` goes on the journeys file each time.
+- 6 taken: hooks -> unit map entry (2 files, part B, 467 `git mv`); R2 no longer says hooks stops the script; row 9 gains the sum assert (lane counts add up to the tracked count, 619 today).
+- 7 taken: the gate test is `test/unit/lane-folders.test.js`, unit lane; the row 10 journey stays in the merge lane.
+- 8 taken: the flat-test journey has no own test (row 9 plus the script's stop); the sum row is committed; script-only rows are marked "Script prints only".
+- 9 taken: R4 names the five rewrite classes; proof is per-lane file-count equality plus 9 lanes green on a cold run.
+- 10 taken, with a correction: Touches drop `.trickster-baselines` (no test path), `CLAUDE.md` and the playbook (none either), and the 2 dead story entries go. The tracked-text pass is 185 files, not about 40 (180 in `scripts/`, 3 in `hooks/`, 1 in `dashboard-src/`, the config), counted by tokens naming an existing moving test.
+- 11 taken: Rollout has push once, approvals first, the freeze window with PR 566, cold time stated unmeasured, part B as one Codex job with a dry run, and the config-PR gate (local gate on falls back; owner's is off, so Ubuntu CI alone).
 
 ## Status
 
-Draft 21-12, critic next. Open questions answered (owner 21-12, recommended taken): parts A-C one move PR; test/hooks goes to the unit lane; #869 is a note only, never red; #709 left out for its own spec. #340 is not part of this spec: it builds once, under docs/specs/worker-reaper.md (revised 21-12 as a runner-side kill). Build items: 8 (A 2, B 1, C 2, D 2, E 1). Board facts read at origin/main aae817d8. The move (parts A-C) is specified in the three tests-in-lane-folders*.md files and not built.
+Draft 21-12, revised after the critic (round 2, 21-12). Open questions answered (owner 21-12, recommended taken): parts A-C one move PR; test/hooks goes to the unit lane; #869 is a note only, never red; #709 left out for its own spec. #340 is not part of this spec: it builds once, under docs/specs/worker-reaper.md (revised 21-12 as a runner-side kill). Build items: 8 (A 2, B 1, C 2, D 2, E 1). Board facts read at origin/main aae817d8. The move (parts A-C) is specified in the three tests-in-lane-folders*.md files and not built.
