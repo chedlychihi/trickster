@@ -147,4 +147,21 @@ function changeSet(job) {
   });
 }
 
-module.exports = { git, snapshot, sameTree, clone, changes, changeSet, gitPrint, checkGitSetup, jobHead };
+/**
+ * R5 (#1123): the story's branch moves to the job's head in the checkout that holds it (`merge --ff-only`, nothing pushed). A dirty tree or a
+ * branch that is no ancestor of the head refuses with both heads; no checkout holds the branch: nothing to move. `from` is a repo with `head`.
+ */
+function fastForward(main, branch, from, head, jobHeadSha = head) {
+  const lines = git(main, ["worktree", "list", "--porcelain", "-z"]).split("\0");
+  const at = lines.findIndex((line) => line === `branch refs/heads/${branch}`);
+  const dir = at < 0 ? null : lines.slice(0, at).findLast((line) => line.startsWith("worktree "))?.slice(9);
+  if (!dir) return;
+  git(main, ["fetch", "--no-tags", "--", from, head]);
+  const own = git(dir, ["rev-parse", "HEAD"]).trim();
+  const both = `the story's branch ${branch} is at ${own}, the job's head is ${jobHeadSha}`;
+  if (git(dir, ["status", "--porcelain", "--untracked-files=no"]).trim()) throw new Error(`The story's checkout has uncommitted changes; ${both}. Commit or stash them, then collect again`);
+  try { git(dir, ["merge-base", "--is-ancestor", own, head]); } catch { throw new Error(`The story's branch moved on after the job started; ${both}. Merge or rebase one onto the other, then collect again`); }
+  git(dir, ["merge", "--ff-only", "-q", head]);
+}
+
+module.exports = { fastForward, git, snapshot, sameTree, clone, changes, changeSet, gitPrint, checkGitSetup, jobHead };
