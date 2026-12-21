@@ -1,184 +1,207 @@
 <!-- template: spec v4 -->
-# Job cards good enough for agents (#895)
+# Job cards and docs trickster writes, structured and short (#895, with #1091)
 
-Feature: a saved job card holds what a builder needs, so it does not guess: a 3-line brief, numbered steps with files and tests, the traps that apply, a worktree of its own and the design around the change. `story card save` refuses a gap and names it.
+Feature: one short job card for every work profile, and one writing rule for everything trickster writes.
 Targets: none (no screen changes).
 
 ## Goal
 
-- Owner 11-12, product priority 3. Evidence: #884 a builder guessed how to move 30 old tests; builders missed timeouts, lanes and spec sections 6 times; #890 a builder built in the session worktree and approximated "+N more" as 4 chips.
-
-## Today (checked 21-12)
-
-| Owner answer | Exists | Missing |
-|---|---|---|
-| Brief: goal, why now, done-when | `## Problem`, `## Done`, `## You'd accept when` (`cards.js` `SECTIONS`) | the 3 opening lines |
-| Numbered steps: file, function, test | `## Build`: one bullet per change naming its file (rule only, not checked); `buildItems` counts numbered lines | numbers and test required; `review` reads only `-` / `*` bullets |
-| Traps and playbook lines | builders read rule `agent-traps`; the team playbook is named at session start (`welcome.js`) and "read only the card and traps" keeps builders off it | the card's picked lines; builders read the playbook |
-| Branch and fresh worktree | `card brief` prints the branch; rules line 2 says a worktree in the scratchpad | the card names no path; nothing refuses the session's checkout |
-| Design around it | `## Spec values` (word for word), `## Compare list` appended by the brief | use cases, user journeys |
-| Reuse by file | the spec's `Reuse:` line; skill `reuse-first` | a line on the card |
-| Save refuses gaps, naming them | `Cards.check` names missing sections; `Card is missing: …` | the new items |
-| Findings feed playbook or traps | rule `playbook-loop`: lesson home, `traps add`; `verdict --classes`; open story #982 | reviewer findings named as a source |
+- Today a card is 8 sections of text, 1 to 5 KB, and copies its spec.
+- Specs, hand-offs and reports are walls of text (owner 19-12, 21-12).
 
 ## Use cases
 
-- A builder starts a job and knows the goal, the reason and the finish from the first 3 lines → Spec value 1
-- A builder changes the named files step by step and proves each with its test → Spec value 2
-- A builder avoids a known mistake, because the line that applies is on its card → Spec value 3
-- A builder works in its own worktree, never in the session's checkout → Spec value 3
-- A builder or a Codex job reads the use cases and journeys it must match → Spec value 4
-- The orchestrator saves a card with a gap and is told each gap by name → Spec value 5
-- A clone on any work profile writes the same card and is asked for the same things → Spec value 6
-- A reviewer finds the same or an important mistake and later builders get it → Spec value 7
-- A builder or test-writer reads the project's team playbook at the start of a job → Spec value 7
+- A builder reads the goal, the reason and the finish in 3 lines → Spec value 3
+- A builder works row by row: change, file, test → Spec value 3
+- A builder reads exact values in the spec the card links → Spec value 4
+- A builder reads the project's playbook before the job → Spec value 6
+- An orchestrator saves a card with a gap and is told the gap → Spec value 5
+- An owner opens a spec, hand-off or report and can scan it → Spec value 2
+- A clone on any work profile writes the same card → Spec value 1
 
 ## User journeys
 
 First and daily:
-- 1. orchestrator writes the card 2. `card save` accepts it and adds the spec's use cases and journeys 3. `card brief` prints branch and worktree → test: card-gaps
+- 1. orchestrator writes the card 2. `card save` accepts it 3. builder reads card, traps, playbook and the linked spec sections → test: card-gaps
 Failure and recovery:
-- 1. a card lacks the brief, a step's file or `test:`, `Traps:` or `Worktree:` 2. save refuses and names each, nothing written 3. fixed card saves → test: card-gaps
-- 1. `Worktree:` is the main checkout or a folder inside it 2. save refuses → test: card-gaps
+- 1. a brief line, or a step's file or test, is missing 2. save names each gap and writes nothing 3. the fixed card saves → test: card-gaps
 Another person or machine:
-- 1. a clone on profile `light` 2. the same card is asked for the same things and refused for the same gaps → test: card-gaps
+- 1. a clone on profile `light` saves 2. same shape, same refusals → test: card-gaps
 Leaving and off:
-- 1. a card saved before the update 2. `codex run` and `card show` work as before → test: card-gaps
+- 1. a card saved in the old shape 2. `card show` prints it; `card review` and `codex run` ask to save it again → test: card-gaps
 
 ## Spec values
 
-Owner Q&A 11-12 and 21-12, word for word:
+The owner's words:
 
-1. "BRIEF: every card opens with 3 lines: goal (what changes for the user), why now (root cause or owner decision), done-when."
-2. "STEPS: numbered steps, each naming the file and function to change and the test that proves it; the test-writer drafts them, the orchestrator checks them."
-3. "CONTEXT on every card: the project traps and playbook lines that apply; the exact branch and a fresh worktree path;"
-4. "the design around it (use cases, user journeys, owner decisions) so builders do not approximate; reuse pointers by file."
-5. "CHECK: story card save refuses a card missing the brief, numbered steps with files, traps or worktree, naming what is missing;"
-6. 21-12, replaces the 11-12 line "strictness is a profile setting (light: brief + steps only)": "why would job cards be different for modes. i though thius was about the job card it self witha  structure breif no?" One card structure for every work profile.
-7. "Owner addition: redundant or important findings by reviewers feed the builders' playbook (the team playbook builders already read) or a trap, through the #893 lesson-home rule (trap if checkable, else a playbook line, owner yes)." 21-12: "Builders read the playbook".
+1. 21-12: "One card structure in every mode ; but should be simpler as in \" trickster writes docs structured brief and smart\""
+2. 21-12: "yes every doc/handoffs/files should be structured and written smartly , not just bunch oif text (i saw this is multiple docs you use)"
+3. 21-12, approved shape: three brief lines (goal, why now, done when), one table of steps (change, file, test), one small "Know this" table.
+4. 21-12, approved: the spec is linked, never copied; exact values live only there.
+5. 11-12: "story card save refuses a card missing the brief, numbered steps with files, traps or worktree, naming what is missing"; 21-12 shape: a "Know this" row only when it applies.
+6. 21-12: "Builders read the playbook". 11-12: reviewers' redundant or important findings feed it or a trap (#893 rule, owner yes).
 
 ## Card shape
 
-One structure for every work profile; no setting turns a check off.
+```
+# <title> (#<id>)
+Goal       <what changes for the user>
+Why now    <root cause or owner decision>
+Done when  <the finish>
 
-| Where | Content | Checked by save |
+| # | Change | File | Test |
+| Know this | |
+```
+
+| Part of the card | Content | Save refuses |
 |---|---|---|
-| First 3 non-blank lines (a `# ` title may precede) | `Goal:`, `Why now:`, `Done when:`, each with text | yes |
-| `## Build` | `N.` lines at the margin, each holding its backticked file, function, change and `test: <file or name>` or `test: none: <why>` on that one line; indented text continues, an indented list line is refused | number, a file before `test:`, `test:` |
-| `## Context` | `Traps:` lines from `rule:agent-traps` and the team playbook, or `none: <why>` | yes |
-| `## Context` | `Worktree: <absolute path>` outside the main checkout | `--for builder` and `either`; never `codex` |
-| `## Context` | `Reuse: <file:function>` or `new: none exists` | no (rule text) |
-| `## Use cases`, `## User journeys` | `card save` replaces both with the story's spec text, each spec headed `From <path>:`; the story's own specs, else the parent's (a part story); no spec: left as typed | never typed |
-| Existing sections | unchanged | as today |
+| Brief | the three lines, each with text | a missing or empty line, named |
+| Steps | numbered rows; Change names the function; old tests to update are rows too | no row; a row with no file, or no test (`none: <why>` counts) |
+| `Know this` | rows only when they apply: `Spec` (path, sections), `Reuse`, `Traps`, `Don't touch`, `Work in` (branch, worktree), `Targets` (screen job), `Probe` | nothing |
+| Risk table `Can fail`, `Test` | only a risky job: the five failure modes for a `runtime.protected` file, `First real run` on the risky route | a missing required row, named |
+
+- Gone: the 8 sections, `Extras`, copied spec values, copied "You'd accept when" (its picks go into the spec and `Done when`).
+- `card brief` still appends the spec's `## Compare list` for a screen job, generated, never typed.
+- A Codex job drops the `Work in` row; a cloud build ignores it.
+- The test-writer drafts the step rows where it runs; else the orchestrator writes them.
+
+## Readers of the card
+
+| Reader | File | From the new shape |
+|---|---|---|
+| parse, check | `card-shape.js` (new), `cards.js` | replaces `SECTIONS`, `sectionsOf`, `check` |
+| `card review` | `cards.js` | unmet: a step whose File did not change (the Test column never meets it); allowed: File and Test; barred: `Don't touch` |
+| screen targets | `cards.js` `targetComparison` | screen files from File; specs from `Spec` |
+| route, night size, failure modes | `route.js`, `cards.js` | files from File; size is the row count; "N changed lines" from Change |
+| start overlap, ship's undeclared files | `cli-cards.js`, `overlap.js` | File column |
+| spec clashes, story branch rule | `specs.js`, `extras.js` | File column; `FORMAT n` from Change |
+| Codex kind and Targets | `codex/kinds.js`, `ready-check.js` (passes a file list) | File column; `Targets` row |
+| Codex run | `codex/jobs.js` | new check; drops `Work in` |
+| first use | `first-use.js` | `First real run` row, else the spec's section |
+| cloud brief, Codex review, presence | `card-rules.js`, `codex/review.js`, `story-data.js`, `store.js` | no change: whole text or presence |
+| people and agents | `job-card.md`, `builder.md`, `card-reviewer.md`, `notice.md`, `feature-spec.md`, `design-probe.md` | texts name the new rows |
+
+Cards already saved: no converter, no second parser. Only the file list falls back to an old `## Files`, so overlap stays protected.
+
+## Writing rule
+
+One home: `rules/doc-templates.md`, new `## Writing`. It binds what trickster writes or asks an agent to write, never a user's own words.
+
+- Answer first.
+- Two or more attributes: a table. Else bullets, or numbered steps.
+- No paragraph over two sentences.
+- Each fact once; link, never copy.
+
+| Document | Points to the rule from |
+|---|---|
+| hand-offs, agent reports (first) | `rules/agent-reports.md` (every agent file already points there after #830) |
+| job cards, change notes | `job-card.md` |
+| specs | `rules/feature-spec.md` template |
+| story notes | `rules/story-writing.md` |
+| session reports | `skills/session-end/SKILL.md` |
+| Codex answers | `codex-prompt-rules.md` (one line: a sandbox may not reach the rule) |
 
 ## Reading the playbook
 
-| Reader | Change |
+| Reader | Reads with the traps |
 |---|---|
-| builder (`agents/builder.md`, `job-card.md` rules line 1) | reads the team playbook (`playbook.team`, when the file exists) with the traps, before the card's work |
-| Codex job (`codex-prompt-rules.md`) | the same: a Codex job is a builder |
-| test-writer (`agents/test-writer.md`) | the same: it writes the tests, and playbook lines bind test files (here: a literal timeout, a lane entry) |
-| other agents | unchanged |
+| builder, Codex job | `playbook.team`, when the file exists; then only the card and its `Spec` sections |
+| test-writer | the same: playbook lines bind test files |
+
+A class seen twice in verdicts, or an important finding, goes to the lesson home (`playbook-loop`). Automation stays in #982.
 
 ## Parts
 
 | Part | One concern | Build items |
 |---|---|---|
-| A | The check: brief and steps, `## Context`, review | 3 |
-| B | What save and brief carry: design sections, worktree line | 3 |
-| C | Texts: card rules, agents, playbook, lesson source | 4 |
-| D | Test cards, lane and change note | 3 |
+| A | The new card: parse, check, review, route | 4 |
+| B | Other code readers | 3 |
+| C | Card and agent texts | 4 |
+| D | Writing rule | 3 |
+| E | Tests and note | 2 |
 
-One branch, one PR, in this order: the rows of `## Build items`.
+One branch, one PR, 16 items.
 
 ## Build items
 
 | Item | Build |
 |---|---|
-| A1 | `scripts/story/card-gaps.js` (new; `cards.js` is at 229 lines): brief and step gaps, named like `Build: step 2 names no file`; `cli-cards.js` `check` and `save` call it |
-| A2 | same file: `## Context` gaps; the worktree test by real paths (`outside`, moved from `scripts/codex/jobs.js` to `scripts/lib/main-checkout.js`); `card check` takes `--for` (default `either`) |
-| A3 | `scripts/story/cards.js`: `bulletsOf` also reads `N.` lines at the margin; `review` matches a step's files before `test:` only, so the changed test alone never meets it |
-| B1 | `cli-cards.js` `save`: drop both headings, append every spec `findSpecs` returns (`sectionOf`), after route and checks |
-| B2 | `cards.js` `brief`: a `Worktree: <path>` line from the card, omitted with `--cloud`; `scripts/codex/jobs.js` strips the line from the job's card |
-| B3 | `skills/orchestrate/job-card.md` rules line 2: the brief's `Worktree:` path, else the path filled there today |
-| C1 | `job-card.md` sections (brief, numbered steps, `## Context`) and rules line 1; `skills/codex/codex-prompt-rules.md`: read the playbook |
-| C2 | `agents/test-writer.md`: read the playbook; where it runs, its hand-off file holds `## Steps` (draft) to check and paste; where none runs, the orchestrator writes the steps |
-| C3 | `agents/builder.md`: read the playbook with the traps; work in the brief's `Worktree:`; follow the numbered steps |
-| C4 | `rules/playbook-loop.md`: a class seen twice in verdicts, or an important finding, goes to the lesson home |
-| D1 | `test/helpers/card.js` (new): `fullCard(text)` completes a fixture's card (brief, numbered Build lines with a file and `test: none: fixture`, `## Context` with a path in the temp folder); each fixture that saves a card calls it |
-| D2 | `trickster.config.json`: `card-gaps.test.js` joins a lane, unless a folder pattern already selects it |
-| D3 | `docs/changes/895-job-cards.md` |
+| A1 | `scripts/story/card-shape.js` (new): parse and gaps; it joins the router's risky paths (`config-router.js`) |
+| A2 | `cards.js`: drop the section code; `review`, `targetComparison`, a `filesOf` with the old `## Files` fallback |
+| A3 | `route.js`: files, line count, step count, risk rows |
+| A4 | `cli-cards.js`: `check` and `save` use the parser; `Probe` row replaces the `Probe:` note |
+| B1 | `overlap.js`, `specs.js`, `extras.js` use `filesOf` |
+| B2 | `codex/kinds.js`, `ready-check.js` |
+| B3 | `first-use.js`, `codex/jobs.js` (old shape refused, `Work in` dropped) |
+| C1 | `job-card.md`: the shape, rules lines, playbook, cloud line |
+| C2 | `builder.md`, `test-writer.md`, `codex-prompt-rules.md`: playbook, step rows |
+| C3 | `card-reviewer.md`, `notice.md`: steps and the linked spec, not card sections |
+| C4 | `feature-spec.md` (accept picks), `design-probe.md` (`Probe` row), `playbook-loop.md` (lesson line) |
+| D1 | `doc-templates.md` `## Writing` |
+| D2 | `agent-reports.md` pointer: hand-offs and reports |
+| D3 | pointers in `feature-spec.md`, `story-writing.md`, `session-end/SKILL.md`, `job-card.md`, `codex-prompt-rules.md` |
+| E1 | `test/helpers/card.js` (new): one builder of a valid card; fixtures use it |
+| E2 | lane entry, `docs/changes/895-job-cards.md` |
 
 ## Touches
 
 | What | Files |
 |---|---|
-| Product code | `scripts/story/card-gaps.js` (new), `cards.js`, `cli-cards.js`, `scripts/lib/main-checkout.js`, `scripts/codex/jobs.js`, `scripts/codex/review.js` (imports `outside`) |
-| Product texts | `skills/orchestrate/job-card.md`, `skills/codex/codex-prompt-rules.md`, `agents/test-writer.md`, `agents/builder.md`, `rules/playbook-loop.md` |
-| Callers of `Cards.check` | `cli-cards.js` (changes), `scripts/codex/jobs.js` (the check stays section-only, so saved cards still run) |
-| Readers of `## Build` | `review` (changes), `route.js` `buildItems` and `routeOf` (already read numbered lines) |
-| Old tests, fixtures | about 30 files and helpers get a `fullCard` call, a line or two each; card bodies, Files lists and what they assert stay. Cards written with `saveCard` directly skip the check and stay |
-| Guards | `test/docs-neutral.test.js`, `test/fewer-tokens.test.js` |
-| Lanes | the files above reach `story`, `unit` and `codex`; the full suite at ship finds a missed fixture |
-| In flight | #830 edits other lines of `agents/builder.md` and `agents/test-writer.md`: it lands first. #1135 (PR #575) edits `cards.js` and `cli-cards.js` and moves the tests; it merges last: find tests by file name, and it moves `card-gaps.test.js` with the rest. #934 shares no file |
+| Code | `scripts/story/{card-shape,cards,route,cli-cards,overlap,specs,extras,first-use,ready-check}.js`, `scripts/codex/{kinds,jobs}.js`, `scripts/lib/config-router.js` |
+| Texts | `rules/{doc-templates,agent-reports,feature-spec,design-probe,playbook-loop,story-writing}.md`, `agents/{builder,test-writer,card-reviewer}.md`, `skills/orchestrate/{job-card,notice}.md`, `skills/session-end/SKILL.md`, `skills/codex/codex-prompt-rules.md` |
+| Old tests | about 33 files and helpers with cards in the old shape: fixtures rebuilt, assertions on section names rewritten |
+| Size limits | `builder.md` and `notice.md` are over the 6 KB limit: each may grow 400 bytes at most |
+| Lanes | `story`, `unit`, `codex` |
+| #830, lands first | shares `agent-reports.md`, `builder.md`, `test-writer.md`, `card-reviewer.md` |
+| #934 | shares `feature-spec.md`, `notice.md`: other lines; merge main before shipping |
+| #1135, merges last | shares `cards.js`, `cli-cards.js` and moves tests; it moves the new tests too |
 
 ## Alternatives and non-goals
 
-- Not chosen: a new `## Steps` section (`## Build` already is the change list; review, route and night size read it).
-- Not chosen: hand-copied use cases and journeys (copied by save, so never approximated).
-- Not chosen: an off switch or a per-profile level (owner 21-12: one structure); it would have spared the ~30 test edits.
-- Not included: checking that a function name exists, or that trap lines are the right ones; a hook on the builder's working folder (#327); automatic lesson proposals from verdicts (#982).
+- Not chosen: parsing both shapes (two readers for cards that live days).
+- Not chosen: an off switch for the check (one structure for all).
+- Not included: rewriting existing documents; a check on a user's prose; checking that trap lines are the right ones.
 
 ## Design probe
 
-Uncovered: a card written for a main-conversation (Light) build is the same card; a fix with no spec sections gets none copied; a card with no matching trap says `none: <why>`.
-General form: one gap list (`check`) that names what is missing; the design comes from the spec, never retyped.
-Wins: fewer guessed builds and fix rounds now; later #982 can propose the `Traps:` lines.
-Cost: a few more card lines per story; the playbook read on each builder and test-writer start (here about 7 KB); about 30 test files touched once.
-Changeability: a new card field is one line in `card-gaps.js`, one in `job-card.md` and one in `test/helpers/card.js`.
+Uncovered: a fix with no spec has no `Spec` row, so its exact values sit in Change cells.
+General form: one parser, one writing rule; every reader and every document points at them.
+Wins: shorter cards and reports now; later #982 can fill the `Traps` row.
+Cost: about 33 test files once; the playbook read on each builder and test-writer start (here 7 KB).
+Changeability: a new row is one line in `card-shape.js` and one in `job-card.md`.
 
 ## Rollout
 
-No state or config change. Cards already saved keep working; the new items are asked at the next save. An older pinned copy checks sections as today.
+No config or state change. An older pinned copy reads new cards' files as none, so save a card again after going back.
 
 ## Contract
 
-- `card check` / `card save`: new `Card is missing: …` entries; `## Build` must be numbered.
-- `card check` takes `--for`. No new config key.
-- `card brief` adds a `Worktree:` line when the card names one, never with `--cloud`; its first line is unchanged.
-- A saved card ends with the spec's `## Use cases` and `## User journeys`.
+- `card check`, `card save`: new shape and new `Card is missing: …` names.
+- `card review`: `Unmet step <n>` lines replace unmet bullets.
+- `card brief`: unchanged first line.
 
 ## Test plan
 
-Journey card-gaps (`card-gaps.test.js`, in `test/journeys/`, or its area folder once #1135 is in), new, in the `Tests first:` commit; real CLI, temp project with spaces and non-ASCII letters, check on:
-1. A full card saves; `card show` holds the spec's use cases and journeys, replaced after the spec changes; `card brief` prints the worktree (fails: not there).
-2. Refused: no brief, an unnumbered step, a step without file or `test:`, no `Traps:`, no `Worktree:` → each named, nothing written (fails: saves).
-3. Refused: `Worktree:` relative, the main checkout, a worktree inside it, the same path in another letter case (fails: saves).
-4. A `light` clone is refused the same gaps. `--for codex` needs no `Worktree:`; `--cloud` and a Codex job carry none.
-5. Old card: saved with bullets, `card show` works and `codex run` accepts it (guard).
-Rules (unit tests): `review` reports an unmet numbered step, also when only its test file changed (fails: silent); builder, test-writer, card rules and Codex rules name the team playbook, and none says the card and traps are all a builder reads (fails).
+Journey card-gaps (`card-gaps.test.js`), new, real CLI in a temp project with spaces and non-ASCII letters:
+1. A valid card saves and shows, on `normal` and `light` alike.
+2. Refused: each missing brief line; a row with no file; a row with no test; nothing written.
+3. A protected file without its five risk rows, and a risky card without `First real run`, are refused.
+4. Old card: `show` prints; `review` and `codex run` ask to save again; overlap still sees its files.
+5. Codex job input has no `Work in` row.
+Rules (unit tests):
+- `review`: unmet when only the test file changed.
+- route, step count, kind and Targets read the new shape; `\|` inside a cell.
+- agent and Codex texts name the playbook; each document's source points to the writing rule.
 Test files: `card-gaps.test.js`
 
 ## Open questions
 
-None.
+1. Should save still refuse a card with no `Traps` or `Work in`? Recommended: no, as the 21-12 shape says; the card rules ask a builder card to carry `Work in`.
+2. Add a `doctor --audit` warning, never a refusal, for a spec paragraph over two sentences (`## Spec values` and quotes skipped)? Recommended: later, as its own story; it is not in the 16 items.
 
 ## Critique
 
-Critic: spec-reviewer 895-spec-reviewer at 2adea25, 8 findings
-
-- Finding 1 (light card is not brief + steps only): taken, owner 21-12: one structure for every profile; the `cardCheck` knob is gone.
-- Finding 2 (review passes a step on its test alone): taken: one-line step, files before `test:`, indented list lines refused (A3, unit case).
-- Finding 3 (`Worktree:` reaches Codex and cloud): taken: asked for `builder` and `either`, stripped for Codex, omitted with `--cloud`, rules path as fallback, `card check --for`.
-- Finding 4 (design copy stale or typed): taken: save always replaces both, headed by spec path; a part story gets the parent's when it has none. Copying by save: recommended answer, owner's standing instruction.
-- Finding 5 (fixture rewrite): declined as written: it needs an off switch, against owner 21-12; taken in part: one shared helper completes fixture cards (D1).
-- Finding 6 (#1135 moves the tests): taken: tests named by file, `codex/review.js` added.
-- Finding 7 (who drafts without a test-writer): the orchestrator (recommended answer, owner's standing instruction).
-- Finding 8 (builders do not read the playbook): owner 21-12: "Builders read the playbook"; test-writer and Codex too. Findings: one rule line, #982 stays separate (recommended answer).
-
-Also by recommended answer: each step names a file and `test:`, and save checks both.
-Owner: agreed 21-12, values ee8e7654, main 5c943acd5
-
 ## Status
 
-Draft 21-12, owner answers in, no open question. Spec only; no code, no tests.
+- Redesigned 21-12 to the owner's shape; spec only, no code, no tests.
+- Old critic findings: 2 and 6 still apply and are covered; 3 applies to `Work in` only; 5's off switch stays declined; 1, 4, 7, 8 are settled.
