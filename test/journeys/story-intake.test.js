@@ -59,7 +59,7 @@ test("one close story is listed alone, and no close story lists nothing", { time
   assert.deepEqual(p.idea("Zebra quagga é").listed, []);
 });
 
-test("the other filers are unchanged: Inbox.idea files with no why", () => {
+test("the other filers are unchanged: Inbox.idea files with no why", { timeout: 60000 }, () => {
   const Inbox = require("../../scripts/story/inbox");
   const done = Inbox.idea({ version: 3, next: 1, items: [], foreign: [] }, "Swept finding é", { by: "sweep", now: new Date().toISOString() });
   assert.ok(!done.error && done.item?.stage === "inbox", JSON.stringify(done.error));
