@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# Feature spec: test suite clean-up, the remaining work (story #64)
+# Feature spec: test suite clean-up, the remaining work (story #64, #1135)
 
 ## Goal
 Story #64 asked for a suite that passes alone and under load, in one folder per area. Read at `origin/main` aae817d8 (21-12): 28 of 34 board steps are done; this spec covers only the rest.
