@@ -60,8 +60,7 @@ function linkFrom(fields, current = null) {
 
 /** The fields add and set share, put on `item` (a copy); a refusal, else null (kinds: the project's own) */
 function applyFields(list, item, fields, kinds = [], config = {}, move = false) {
-  const managementError = management.applyFields(item, fields, config) || criteria.applyFields(item, fields) || require("./short").applyShort(item, fields);
-  if (managementError) return managementError;
+  const managementError = management.applyFields(item, fields, config) || criteria.applyFields(item, fields) || require("./short").applyShort(item, fields); if (managementError) return managementError;
   if ("title" in fields) {
     const title = clean(fields.title);
     if (!title) return refused(400, "Write the story first");
@@ -104,12 +103,12 @@ function applyFields(list, item, fields, kinds = [], config = {}, move = false) 
     else if (extras.PRIORITIES.includes(fields.release)) item.release = fields.release;
     else return refused(400, `A release priority is one of: ${extras.PRIORITIES.join(", ")} (or none)`);
   }
-  const linked = linkFrom(fields, item.link);
-  if (linked.error) return linked;
-  const conflict = links.samePr(item, linked.link || { pr: null, branch: null }, list.view);
+  const linked = linkFrom(fields, item.link); if (linked.error) return linked;
+  const conflict = links.samePr(item, linked.link || { pr: null, branch: null }, list.view, { asked: "pr" in fields, items: list.items });
   if (conflict && !move) return refused(409, conflict); // move: typed-set allowed an unpushed branch to move (#887)
   if (JSON.stringify(linked.link) !== JSON.stringify(item.link)) item.linkedAt = linked.link ? item.updatedAt : null;
-  item.link = linked.link;
+  const fresh = item.reopenedPr && item.reopenedPr === item.link?.pr && linked.link && linked.link.pr !== item.link.pr && !("branch" in fields); // a new PR on a reopened story leaves the old merged branch
+  item.link = fresh ? { ...linked.link, branch: null } : linked.link;
   if ("parent" in fields) {
     const parent = links.parentFrom(list.items, item.id, fields.parent);
     if (parent.error) return parent;

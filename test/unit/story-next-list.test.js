@@ -76,3 +76,33 @@ test("the CLI prints place, number and full title exactly, writes no state, and 
   assert.equal(empty.status, 0, empty.stderr);
   assert.equal(empty.stdout, "");
 });
+
+test("orderOf is uncapped, lists stories past To do first in id order, and a main's parts once", () => {
+  const { orderOf } = require("../../scripts/story/next-list");
+  assert.equal(typeof orderOf, "function", "next-list exports orderOf");
+  const todos = [1, 2, 3, 4, 5, 6, 7, 8].map((id) => item(id));
+  const state = snapshot([...todos, item(9, { level: "main" }), item(10, { parent: 9 }), item(21, { stage: "merge" }), item(20, { stage: "building" }),
+    item(22, { stage: "inbox" }), item(23, { stage: "hold" }), item(24, { stage: "done" })], [track("a", [6, 2, 8, 1, 7, 3, 5, 4, 9, 10])]);
+  assert.deepEqual(orderOf(state), [20, 21, 6, 2, 8, 1, 7, 3, 5, 4, 9, 10, 22, 23]);
+});
+
+test("nextList is the first 6 To do stories of orderOf", () => {
+  const { orderOf } = require("../../scripts/story/next-list");
+  assert.equal(typeof orderOf, "function", "next-list exports orderOf");
+  const state = snapshot([...[1, 2, 3, 4, 5, 6, 7, 8].map((id) => item(id)), item(20, { stage: "building" })], [track("a", [8, 7, 6, 5, 4, 3, 2, 1])]);
+  const stage = new Map(state.list.items.map((one) => [one.id, one.stage]));
+  assert.deepEqual(ids(state), orderOf(state).filter((id) => stage.get(id) === "todo").slice(0, 6));
+  assert.deepEqual(ids(state), [8, 7, 6, 5, 4, 3]);
+});
+
+test("orderOf puts a To do main the planner leaves out last of the open To do stories, before inbox and hold, once", () => {
+  const { orderOf } = require("../../scripts/story/next-list");
+  const state = snapshot([item(1), item(2, { level: "main" }), item(3, { parent: 2 }), item(4), item(5, { stage: "inbox" }), item(6, { stage: "hold" })]);
+  const order = orderOf(state);
+  assert.equal(new Set(order).size, order.length, "a story stands once");
+  assert.ok(order.includes(2), "the main stands in the list");
+  const todo = order.filter((id) => [1, 2, 3, 4].includes(id));
+  assert.equal(todo.length, 4);
+  assert.ok(order.indexOf(2) < order.indexOf(5) && order.indexOf(5) < order.indexOf(6), "inbox and hold stay after");
+  assert.ok(order.indexOf(2) > order.indexOf(1) || order.indexOf(2) > order.indexOf(4), "a main with no rank stands behind ranked stories");
+});

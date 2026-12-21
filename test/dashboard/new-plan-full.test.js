@@ -39,7 +39,7 @@ test("the plan data carries the goal, its steps, the start, what is next and at 
   const stories = (id) => plan.tracks.find((one) => one.id === id).stories;
   const item = (id) => s.where.store.read().items.find((one) => one.id === id);
   assert.deepEqual([...stories("dashboard")].sort((a, b) => a.id - b.id),
-    [s.done[0], s.building, s.waiting].sort((a, b) => a - b).map((id) => ({ id, short: item(id).short, stage: item(id).stage })));
+    [s.building, s.waiting].sort((a, b) => a - b).map((id) => ({ id, short: item(id).short, stage: item(id).stage })));
   assert.equal(stories("tests").length, 12, "15 stories in the track, 12 sent");
   assert.equal(plan.tracks.find((one) => one.id === "tests").all, 15, "the count keeps them all");
 });
@@ -80,7 +80,7 @@ test("the open Plan shows the goal and the steps left, and an opened track its s
 
   await openTrack(page, "dashboard");
   assert.match(words(page.$('[data-track="dashboard"]')), /1 of 3 done/);
-  assert.deepEqual(trackRows(page, "dashboard").map((el) => Number(el.getAttribute("data-track-story"))).sort((a, b) => a - b), [s.done[0], s.building, s.waiting].sort((a, b) => a - b));
+  assert.deepEqual(trackRows(page, "dashboard").map((el) => Number(el.getAttribute("data-track-story"))).sort((a, b) => a - b), [s.building, s.waiting].sort((a, b) => a - b)); // the merged story is a count, no row (#1127)
   for (const el of trackRows(page, "dashboard")) assert.ok(link(el, Number(el.getAttribute("data-track-story"))), "each story by its number");
 });
 
@@ -131,7 +131,7 @@ test("with no batch the Plan shows the tracks and the computed Next steps (#981)
   assert.ok(!page.$('[data-strip="plan"] summary').querySelector("[data-plan-started]"), "no start");
   openPlan(page);
   await openTrack(page, "dashboard");
-  assert.equal(trackRows(page, "dashboard").length, 3);
+  assert.equal(trackRows(page, "dashboard").length, 2);
 });
 
 test("with no goal and no documents the Plan shows the tracks and says No reports yet", { timeout: 120000 }, async (t) => {

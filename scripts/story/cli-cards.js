@@ -62,7 +62,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       if (!Cards.FORS.includes(who)) return fail(`--for is one of ${Cards.FORS.join(", ")}`);
       return withLock(path.join(store.dir, "story-start"), () => {
         if (startRefused(store, id, Cards.pathsIn(Cards.sectionsOf(text).Files), { env, err })) return 1;
-        const items = Route.buildItems(text), big = items > Route.NIGHT_ITEMS; // #438 Fix 9c: the mark rides on the route, which each save replaces
+        const items = Route.buildItems(text), big = items > Route.NIGHT_ITEMS && !require("./spec-parts").partSteps(found.item).length; // #438 Fix 9c: the mark rides on the route, which each save replaces
         const { tooBig: _, ...plain } = route;
         const stored = store.change((list) => withItem(list, id, (item) => ({ item: { ...item, route: big ? { ...plain, tooBig: true } : plain, storyBranchRule: Branch.ruleOf(store, item, text) } }), { now: store.now() }));
         if (stored.error) return fail(stored.error);
@@ -98,6 +98,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       if (!saved) return fail(`No job card on story #${found.item.id}: trickster story card save ${found.item.id} <card.md>`);
       const comparison = Cards.targetComparison(saved.text, cwd, store.config);
       if (comparison.reason) return fail(comparison.reason);
+      try { found.item = require("./shared-branch").moveOwn(store, found.item); } catch (error) { return fail(`Own branch: ${error.message}`); } // #1142: a story agreed on a shared docs branch builds on its own
       const branch = found.item.link?.branch || Cards.testsWrittenOf(store, found.item.id)?.data?.branch || branchName(found.item, store.clone(), store.config.branches.prefixes, store.kinds);
       let base, refused = false;
       try {

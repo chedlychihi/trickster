@@ -43,7 +43,7 @@ test("Group by keeps each column's order inside groups, resolves ancestors, esca
   const main = add(where, { title: '<img src=x onerror=alert(1)>', kind: "feature" }).id;
   patch(where, main, { level: "main", mainState: "active", short: "<b>Main</b>" });
   patch(where, 1, { parent: main });
-  patch(where, 2, { parent: 1 });
+  patch(where, 2, { parent: main }); // one level: a part of a part joins the main story (story-pipeline R2), promoteParents makes a parent main
   const dashboard = await serve(t, where.main);
   const normal = await board(t, dashboard);
   const before = normal.$('[data-column="todo"]').querySelectorAll("[data-card]").map((el) => el.getAttribute("data-card"));

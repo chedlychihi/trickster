@@ -79,11 +79,14 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     return { item: { ...next, touchedAt: iso(Math.max(Date.parse(item.touchedAt) || 0, Date.parse(fact.ts) || now)) }, changes: [], notes: [] };
   }
   const target = factTarget(item, fact);
-  if (!isMove(item, fact) && samePr(item, { pr: target.pr, branch: target.branch }, view)) {
+  if (!isMove(item, fact) && samePr(item, { pr: target.pr, branch: target.branch }, view, { items })) {
     const text = `PR #${target.pr ?? item.link?.pr} ignored: #${item.id} is linked to PR #${item.link?.pr}`;
     return { item: require("./management").logEntry(item, "note", text, { by: fact.by, now }).item, changes: [], notes: [] };
   }
   if (fact.kind === "merged" && theme(item)) return { item, changes: [], notes: [] };
+  if (fact.kind === "merged" && require("./links").staleMerge(item, target.pr)) { // the old PR of a reopened story: it neither closes the story nor ticks its steps (story #1164)
+    return { item: require("./management").logEntry(item, "note", `merged fact for PR #${target.pr} ignored: #${item.id} was reopened over it`, { by: fact.by, now }).item, changes: [], notes: [] };
+  }
   if (isWork(fact) || fact.kind === "spec-agreed") item = outOfInbox(item); // the owner's yes to a spec is its triage (#857)
   const why = `${fact.kind} ${fact.ts || ""}`.trim();
   const changes = [];
@@ -102,6 +105,7 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     const at = Date.parse(fact.ts) || now;
     const mergedAt = Date.parse(target.merge.at) || at; // the Done is dated by the merge, not by when it was recorded
     const from = stageOf({ ...item, resolution: undefined }, view);
+    next = require("./spec-parts").tickParts(next, { by: fact.by, now: at }); // part steps are closed by the merge (story #1164 R6)
     next = require("./management").moveReports(next, fact.by, at);
     next = { ...next, doneAt: iso(mergedAt), needs: null, agent: null, resolution: { ...require("./management").resolution("done", { pr: target.pr }, fact.by, mergedAt), merged: true } };
     next = mergeEntries(next, from, fact, at);

@@ -28,10 +28,12 @@ test("reopen: a Done story is open again, counted, its PR link kept", { timeout:
   assert.deepEqual([item.reopened, item.link.pr, item.resolution], [1, 7, undefined]);
 });
 
-test("reopen: a story with children becomes main", { timeout: 120000 }, (t) => {
-  const p = project(t, { child: true });
-  assert.equal(p.run("reopen", "1", "it gets parts").status, 0);
-  assert.equal(p.list().items.find((one) => one.id === 1).level, "main");
+test("reopen: a story stays a plain story, with or without children (one-pr-per-story R8)", { timeout: 120000 }, (t) => {
+  for (const child of [false, true]) {
+    const p = project(t, { child });
+    assert.equal(p.run("reopen", "1", "more work").status, 0);
+    assert.notEqual(p.list().items.find((one) => one.id === 1).level, "main", `child: ${child}`);
+  }
 });
 
 test("reopen: a story that is not Done is refused and nothing changes", { timeout: 120000 }, (t) => {

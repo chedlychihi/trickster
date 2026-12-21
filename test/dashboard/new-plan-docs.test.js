@@ -33,7 +33,7 @@ test("the listing comes 20 at a time, and filters by kind and by track", { timeo
   const night = await listing(dashboard, "?kind=night");
   assert.deepEqual([night.total, night.rows.map((row) => row.title)], [2, ["7 stories merged", "An older night"]]);
   const track = await listing(dashboard, "?track=dashboard");
-  assert.deepEqual(track.rows.map((row) => row.title), s.docs.slice(0, 3).map((one) => one.subject), "the documents of the track's stories only");
+  assert.deepEqual(track.rows.map((row) => row.title), [s.docs[0].subject], "the documents of the track's open stories only (a merged story's are not kept, #1127)");
 });
 
 test("the goal shows its latest hand-off and night report, each with its chip, subject and date", { timeout: 120000 }, async (t) => {
@@ -59,11 +59,11 @@ test("an opened track shows at most 3 documents of its stories and a way to all 
   const place = '[data-track="dashboard"] [data-docs="track"]';
   await page.until(() => rows(page, place).length, 6000, "the track's documents");
   assert.match(words(page.$(place)), /Notes and specs/);
-  assert.deepEqual(titles(rows(page, place)), s.docs.slice(0, 3).map((one) => one.subject));
+  assert.deepEqual(titles(rows(page, place)), [s.docs[0].subject, "Waiting note 0", "Waiting note 1"]);
   const all = page.$(`${place} [data-docs-all]`);
-  assert.equal(words(all), "All 6 documents");
+  assert.equal(words(all), "All 4 documents");
   all.click();
-  await page.until(() => rows(page, "[data-dialog]").length === 6, 6000, "the track's 6 documents in a window");
+  await page.until(() => rows(page, "[data-dialog]").length === 4, 6000, "the track's 4 documents in a window");
 });
 
 test("All reports shows the last 5 by date with their story or the whole goal, and Show all", { timeout: 120000 }, async (t) => {

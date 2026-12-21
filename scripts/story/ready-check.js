@@ -20,6 +20,16 @@ function partsOf(body) {
   return parts.map(([part, concern, items]) => ({ part, concern, items: Number(items) }));
 }
 
+const SPLIT_ITEMS = 8; // story #1164 R4: over this many build items in all, a split into part PRs is suggested
+
+/** The suggestion to split into part PRs (never a refusal): over SPLIT_ITEMS build items in total, or a `Split: suggested, <why>` line; else null */
+function splitLine({ text }) {
+  const body = require("./spec-ready").sectionOf(text, "Parts");
+  const why = /^Split: suggested, (.+)$/m.exec(body ?? "")?.[1].trim();
+  const total = (partsOf(body) || []).reduce((sum, row) => sum + row.items, 0);
+  return why ? `suggest: split into part PRs (${why})` : total > SPLIT_ITEMS ? `suggest: split into part PRs (${total} build items, over ${SPLIT_ITEMS})` : null;
+}
+
 /** The clone's partItems; a config with no readable work table: the default */
 function limitOf(store) {
   const fallback = require("../lib/config-work").DEFAULTS.profiles.normal.partItems;
@@ -52,4 +62,4 @@ function check(store, { text, parts, touches, branch }) {
   return { stops, warns };
 }
 
-module.exports = { check, partsOf, worktreeOf };
+module.exports = { check, partsOf, worktreeOf, splitLine, SPLIT_ITEMS };

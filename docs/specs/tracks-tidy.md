@@ -3,7 +3,7 @@
 
 Goal: a track line answers "what is left, in what order" at a glance; finished work is a number, not rows. Same on `trickster story status`, the Plan panel and the Board's To do column.
 
-Targets: `docs/specs/pictures/tracks-open-1.png@8ba702c`, `docs/specs/pictures/tracks-open-2b.png@301aa8d`, `docs/specs/pictures/tracks-open-3.png@df2766c` (owner confirmed); confirmed 21-12. -1 is the Plan panel, one track open; -2b is the Board target (To do column with `Next in the plan`, track headings, `Other`; To do cards have no description line; a track with 0 stories left after Next has no heading; `tracks-open-2.png` is the earlier draft); -3 is the terminal track block with `Merged: N`; with their `.html` and `tracks-open.css`.
+Targets: `docs/specs/pictures/tracks-open-1.png@90f3c4e`, `docs/specs/pictures/tracks-open-2b.png@301aa8d`, `docs/specs/pictures/tracks-open-3.png@df2766c` (owner confirmed); confirmed 21-12. -1 is the Plan panel, open tracks expanded; -2b is the Board target (To do column with `Next in the plan`, track headings, `Other`; To do cards have no description line; a track with 0 stories left after Next has no heading; `tracks-open-2.png` is the earlier draft); -3 is the terminal track block with `Merged: N`; with their `.html` and `tracks-open.css`.
 
 Owner decision 21-12 (final): both on the board. A track lists only open stories in the plan's batch order; done ones fold into a count (terminal `Merged: N`; Plan panel the bar `N of N done`). #1127 owns `todoOrder` (`scripts/dashboard/new/state.js:11`) and replaces it; it also takes over step 2 of `docs/specs/board-scroll-plan.md` (the To do order on the Board, #1115).
 
@@ -48,8 +48,8 @@ Leaving and off:
 | R1 | A track's rows are its open stories (stage not `done`); every done story, whatever its merge time, is counted in `merged`, never a row. Merged = state id `merged`; open = `stage !== "done"` (`status.js:47`). Unit of the count (`Merged: N`, the Plan bar, `mergedCount`): merged stories of the track whose parent is not also in the track; a merged part of an open main is not counted (the main's row says `parts n/m merged`); a merged main counts once, its parts not |
 | R2 | `orderOf` (new, `next-list.js`, uncapped) returns every open story id of the snapshot: stories past To do (building, tests, checks, look, merge) first in id order, then the remaining open ones in `nextList`'s placement sequence (blockers, typed steps, batch ids with their parts, tracks, planner rank); inbox and hold stories sort after the placed ones, in id order. A main's parts are not listed twice; a track row's rank is its main's rank. `orderOf` takes the stage filter as an input: `nextList` passes `item.stage === "todo"` (`next-list.js:28`) and takes the first 6 (`PATH_SIZE`), the Board passes `columnOf(...) === "todo"` (`state.js:36-39`, the Board's To do). No second ordering |
 | R3 | A track's rows are ordered by `orderOf`; stories `orderOf` does not name keep their track order after. With no plan batch the order is the planner's, then the track's own. Rows past `TRACK_ROWS = 8` stay `Later:` (as today; in-flight rows are kept) |
-| R4 | The terminal prints `Merged: N` (from `mergedCount`; the Plan panel shows the bar `N of N done`, no new line); `status --since` lists no merges as track rows either, only the count (the loose `Merged:` line keeps the window's list); `--json` keeps `merged` as the list of `{ id, title }`, kept to the 24-hour limit, and adds `mergedCount` |
-| R5 | The Plan panel's track opens to open stories only, paged as today (12, `Show more`). The plan data gets a separate `open` count (open rows plus later); the button shows `more = open - stories.length`, never `all - stories.length`. `done`/`all` keep counting merged stories: `done of all` unchanged |
+| R4 | The terminal prints `Merged: N` (from `mergedCount`; the Plan panel shows the bar `N of N done`, and each track's right side an `N open` label (`nothing left` when none), as in picture 1); `status --since` lists no merges as track rows either, only the count (the loose `Merged:` line keeps the window's list); `--json` keeps `merged` as the list of `{ id, title }`, kept to the 24-hour limit, and adds `mergedCount` |
+| R5 | The Plan panel's track opens to open stories only, paged as today (12, `Show more`). The plan data gets a separate `open` count (open rows plus later); the button shows `more = open - stories.length`, never `all - stories.length`. `done`/`all` keep counting merged stories: the bar `N of N done` unchanged, and each track's right side shows an `N open` label (`nothing left` when none), as in picture 1 |
 | R6 | The Board calls `orderOf` with the inputs `status` and `nextList` use: `list`, `plan` (`readPlan`), `facts` (`localFacts(store)`), `config`, `clone`, `specs`, `planKnobs` (`knobsOf`). Its To do groups come from the result: `Next in the plan` = the first 6 To do stories (the cap of 6 is only here, a deliberate change from today's uncapped batch, `state.js:18-19`), then each track's To do stories in order, then `Other`. `todoOrder` is replaced; `plan.todo` keeps its `[{ id, group }]` shape. The cache `kept` (`state.js:8-13`) grows its key to files, ids, config, clone, `planKnobs` and facts |
 | R7 | Track order, the tracks themselves and the plan's order are never changed by this (R10 of story-pipeline) |
 | R8 | An ended story is neither open nor merged: it leaves the track as today: `cleanTracks` drops a done story whose state is `ended` (`tracks.js:48-49`), so it is no row and `status.js:83` counts only state `merged` |
@@ -62,9 +62,9 @@ Leaving and off:
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | model and print: `orderOf`, open rows in plan order, `mergedCount`, the Plan data's `done`/`all` from it | 4 |
+| A | model: `orderOf`, plan-order rows, `mergedCount` | 4 |
 | B | Plan panel: open stories only, the `open` count | 2 |
-| C | Board To do groups from `orderOf` (replaces `todoOrder`) | 1 |
+| C | Board To do from `orderOf` (replaces `todoOrder`) | 1 |
 
 Build items: A1 `orderOf` uncapped in `next-list.js`, `nextList` uses it · A2 `status.js` rows ordered, done folded, `mergedCount` · A3 `status-print.js` prints `mergedCount`, `TRACK_ROWS = 8` and `Later:` kept · A4 `status-band.js` `planOf` `done`/`all` from `mergedCount` (not `track.merged`, lines 44-45), `storiesOf` drops `track.merged` (line 5) · B1 `status-band.js` the `open` count · B2 `PlanTracks.jsx` `more = open - stories.length` · C1 `todoOrder` replaced by `orderOf` groups.
 
@@ -92,7 +92,7 @@ Build items: A1 `orderOf` uncapped in `next-list.js`, `nextList` uses it · A2 `
 - Risk: a wrong order hides the next job; one function serves all three screens. Risk: `trackIds` (documents of a track) reads `merged`, which keeps only the last 24 hours, so documents of older merged stories leave a track's document list; accepted, `trackIds` untouched.
 
 ## Design probe
-Screens: the ux-reviewer makes the pictures of (1) the Plan panel with one track open: open stories only, the bar `n of m done` unchanged, no merged rows; (2) the Board's To do column with `Next in the plan`, two track headings and `Other`, the order matching `trickster story status` for the same list; (3) the terminal track block with `Merged: N`.
+Screens: the ux-reviewer makes the pictures of (1) the Plan panel with open tracks expanded: open stories only, the bar `n of m done` unchanged, no merged rows; (2) the Board's To do column with `Next in the plan`, two track headings and `Other`, the order matching `trickster story status` for the same list; (3) the terminal track block with `Merged: N`.
 Test: the journey's cases (Test plan).
 Uncovered: yesterday's merges; the Done column and the loose `Merged:` line still show them.
 General form: any project's tracks.
@@ -133,6 +133,8 @@ Old tests updated in their part (Touches): `test/status-tracks.test.js` line 202
 - Look OK per screen, standing; texts and numbers in the pictures are samples
 
 ## Critique
+Draft read: ux-reviewer 21-12 at 8a58fcebc1bd4b54b668ae52206bfc72a83266cb
+Low, fixed: picture 1 (`tracks-open-1.png`) had a green `merged: N` line under each track, against R4 (the Plan panel shows only the bar); owner chose bar only (21-12), the lines are removed from the picture and its html; owner confirmed the redrawn picture 21-12.
 Critic's 8 findings, with the owner's decisions of 21-12:
 - 1 taken: the plan data gets a separate `open` count and `more = open - stories.length` (R5, B1, B2); test "3 merged and 2 open shows no Show more".
 - 2 taken: R2 names `orderOf` (uncapped, every open id, past-To-do stories first), `nextList` uses it capped to To do stories as `next-list.js:42` places them; the no-batch journey is rewritten (planner order, then the track's own).

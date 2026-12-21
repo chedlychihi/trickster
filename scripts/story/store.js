@@ -54,7 +54,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
     const own = list.items.map(({ leaf: _, ...item }) => {
       const leaf = Boolean(item.feature) && !parents.has(item.id);
       const facts = mine.get(item.id) || [];
-      const stage = displayOf(stageOf(item, view, { merged: (item.level !== "main" || leaf) && facts.some((fact) => fact.kind === "merged") }), facts);
+      const stage = displayOf(stageOf(item, view, { merged: (item.level !== "main" || leaf) && facts.some((fact) => fact.kind === "merged" && !require("./links").staleMerge(item, fact.data?.pr)) }), facts);
       const closed = item.resolution ? { closedBy: item.resolution.merged ? { by: "merge", pr: item.resolution.pr } : { by: item.resolution.by, ...(item.resolution.pr ? { pr: item.resolution.pr } : {}) } } : {};
       const agreed = !item.resolution && !item.link?.pr && facts.some((fact) => fact.kind === "spec-agreed") && !facts.some(isWork); // value 18: agreed until work begins
       // A draft is only an observation. Do not expose an empty shipped-PR field for it.

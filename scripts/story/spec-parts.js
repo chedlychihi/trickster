@@ -1,6 +1,6 @@
-// A spec's parts become child stories (story #993): `story spec-ready <id> --agreed|--unattended` on a
-// spec whose `## Parts` table has 2+ rows files one child per row after the first (row A is the story's own PR) in one atomic save,
-// the parent made main. The marker is the line `Part: <spec path> <letter>` in the child's text; a rerun matches by parent plus
+// A spec's parts (story #1164): `story spec-ready <id> --agreed|--unattended` on a spec whose `## Parts` table has 2+ rows adds one task step
+// per row (`steps`: one branch, one PR); with `--split` (the owner's yes) `create` (story #993) files one child story per row after the first
+// (row A is the story's own PR) in one atomic save, the parent made main. The marker is the line `Part: <spec path> <letter>` in the child's text; a rerun matches by parent plus
 // letter, so a renamed spec makes nothing twice. `stageWithParts`: the parent's stage once part A merged. Tests: test/story/parts-as-stories.test.js.
 const S = require("./stories");
 const Links = require("./links");
@@ -11,9 +11,8 @@ const letterOf = (child) => /^Part: \S+ (\S+)[^\S\n]*$/m.exec(String(child.detai
 
 /** A parent's stage: its own until part A (its own PR) merged, then its children's (Done only when all are) */
 function stageWithParts(item, items) {
-  const own = item.stage;
-  const reopened = item.reopenedPr && item.reopenedPr === item.link?.pr; // part A merged, the story opened again
-  if (item.level !== "main" || (own !== "done" && !reopened) || (item.resolution && !item.resolution.merged)) return own;
+  const own = item.stage; // a reopened parent keeps its own stage (story #1164 R8): its old PR no longer closes it
+  if (item.level !== "main" || own !== "done" ||(item.resolution && !item.resolution.merged)) return own;
   // an Inbox part keeps it open (story-pipeline R3), without showing the parent as an Inbox idea
   return Links.groupStage(Links.childrenOf(items, item.id).map((one) => (one.stage === "inbox" ? { ...one, stage: one.resolution ? "done" : "todo" } : one))) || own;
 }
@@ -53,4 +52,56 @@ function create(store, item, { key, text }) {
   return { created, removed: letters().filter((letter) => letter && !rows.some((row) => row.part === letter)) };
 }
 
-module.exports = { create, stageWithParts, shipLine, ownCard };
+/** The step text prefix of a part: `Part A:` */
+const PART = /^Part ([^\s:]+):/;
+const partLetter = (step) => PART.exec(String(step.text))?.[1];
+const partSteps = (item) => (item.steps || []).filter((step) => step.type === "task" && partLetter(step));
+const ticked = (step) => step.done || require("./steps").noTick(step);
+
+/** `parts n/m done` from the part steps of `item`, or null without any (story #1164 R5) */
+function partsLine(item) {
+  const steps = partSteps(item).filter((step) => !require("./steps").noTick(step));
+  return steps.length ? `parts ${steps.filter((step) => step.done).length}/${steps.length} done` : null;
+}
+
+/** The merge's tick: every open part step done (story #1164 R6), so none gets a question */
+function tickParts(item, { by, now }) {
+  const { changeStep } = require("./steps");
+  const open = partSteps(item).filter((step) => !ticked(step));
+  const next = open.reduce((one, step) => changeStep(one, { step: step.id, done: true }, { by, now }).item || one, item);
+  return open.length ? require("./management").logEntry(next, "note", `the merge closed part steps built outside it: ${open.map((step) => step.text.split(":")[0]).join(", ")}`, { by, now }).item : next;
+}
+
+/** The steps of `item` for the spec `{ text }`: one `Part <letter>: <concern>` task step per row, serving Done-when line 1,
+ *  all or nothing (story #1164 R1, R2) → { created: [letters], removed: [letters], steps: true } or { error } */
+function steps(store, item, { text }) {
+  const { sectionOf } = require("./spec-ready");
+  const { MAX_OPEN, openSteps, changeStep } = require("./steps");
+  const rows = require("./ready-check").partsOf(sectionOf(text, "Parts")) || [];
+  if (rows.length < 2) return { created: [], removed: [], quiet: true };
+  if (!item.doneWhen?.length) return { error: `#${item.id}: set a Done-when line first (trickster story set ${item.id} --done-when "…"): each part step serves line 1` };
+  const created = [];
+  const done = store.change((list) => {
+    created.length = 0;
+    let own = list.items.find((one) => one.id === item.id);
+    const have = new Set(partSteps(own).map(partLetter));
+    const missing = rows.filter((row) => !have.has(row.part));
+    if (!missing.length) return { status: 200, list };
+    const open = openSteps(own.steps || []);
+    if (open + missing.length > MAX_OPEN) return { status: 400, error: `${open} open steps plus ${missing.length} new part rows is over ${MAX_OPEN}, the most a story keeps: split the spec into main stories` };
+    for (const row of missing) {
+      const added = changeStep(own, { add: `Part ${row.part}: ${row.concern}`, serves: 1 }, { now: store.now(), by: "claude" });
+      if (added.error) return added;
+      own = added.item; created.push(row.part);
+    }
+    return { status: 200, list: { ...list, items: list.items.map((one) => (one.id === item.id ? own : one)) } };
+  }, { why: `spec parts as steps ${item.id}` });
+  if (done.error) return { error: `#${item.id}: the part steps were not added, the list is as it was: ${done.error}` };
+  const kept = partSteps(store.read().items.find((one) => one.id === item.id)).map(partLetter);
+  return { created, removed: kept.filter((letter) => !rows.some((row) => row.part === letter)), steps: true };
+}
+
+/** A night run holds a story as too big by its card's items, but never one with part steps: its parts are built one after the other (story #1164 R5) */
+const heldBig = (item) => Boolean(item.route?.tooBig) && !partSteps(item).length;
+
+module.exports = { heldBig, create, steps, stageWithParts, shipLine, ownCard, partsLine, partSteps, tickParts };
