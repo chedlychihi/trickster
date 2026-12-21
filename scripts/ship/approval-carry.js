@@ -1,6 +1,6 @@
 // #611 Part 1 (values 2-7): a reviewer's APPROVED at head H carries to the PR head H2 over clean
 // merges of the base and #1089's subject-preserving edits, proved from git by every consumer. `carryOf` is the rule
-// 2a-2e of one role; `atGate` is the one call merge.js (and so the train) makes: the switch, the facts (2f), the printed lines.
+// 2a-2e and 2g (#1142, the approval gate's own files) of one role; `atGate` is the one call merge.js (and so the train) makes: the switch, the facts (2f), the printed lines.
 // Fail closed: a git fact that is unreadable, a bound of 8 s that runs out or a merge-tree exit other than 0/1 is "not carried".
 // Tests: test/unit/approval-carry.test.js, test/journeys/approval-carry-merge.test.js.
 const { spawnSync } = require("node:child_process");
@@ -17,6 +17,7 @@ const SHA = /^[0-9a-f]{40}$/;
 // #878: the roles whose APPROVED at the PR head the merge gate (merge.js, so the train) walks on the risky route, next to the card-reviewer; one list, one carry rule
 const RISKY_ROLES = ["security"];
 const MAX_CHAIN = 32;
+const GATE_FILES = ["scripts/ship/approval-carry.js", "scripts/ship/merge-gate.js", "scripts/story/route.js"]; // #1142: the files that judge a PR's approval
 // a stalled fetch ends itself inside the 8 s bound (spawnSync kills git, not always its git-remote-https child)
 const FETCH = ["-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=6", "fetch", "--quiet", "origin"];
 
@@ -108,7 +109,14 @@ function carryOf(ctx, { root = ctx?.root, config = ctx?.config || {}, base, head
     const delta = [...new Set([...before.keys(), ...after.keys()])].filter((file) => before.get(file) !== after.get(file));
     const moved = delta.find((file) => !keeps(file, role, config, root));
     if (moved !== undefined) no(edited ? "2b" : "2d", `${moved} changed since ${from.slice(0, 9)}`);
-    const why = delta.length ? `${delta.length} PR paths changed without changing the ${role} review's subject` : `clean merge of ${base} ${tip.slice(0, 7)}, ${after.size} PR files unchanged`;
+    let why = delta.length ? `${delta.length} PR paths changed without changing the ${role} review's subject` : `clean merge of ${base} ${tip.slice(0, 7)}, ${after.size} PR files unchanged`;
+    if (GATE_FILES.some((file) => after.has(file))) { // #1142: a PR that edits the approval gate keeps its approval only while the gate's own files are what the reviewers saw
+      const seen = (rev) => GATE_FILES.map((file) => must(root, ["ls-tree", rev, "--", file], "2g", `${file} is unreadable at ${rev.slice(0, 9)}`));
+      const [then, now] = [seen(from), seen(head)], differs = GATE_FILES.find((file, at) => then[at] !== now[at]);
+      if (differs) no("2g", `${differs} differs between ${from.slice(0, 9)} and the PR head: a PR that edits the approval gate needs a fresh review`);
+      const merged = must(root, ["diff", "--name-only", from, head], "2g", "the merged-in files are unreadable").split(/\r?\n/).filter(Boolean);
+      why += `; merged in: ${merged.slice(0, 5).join(", ")}${merged.length > 5 ? `, +${merged.length - 5} more` : ""}`;
+    }
     return { carried: true, from, files: after.size, base: tip, chain, why };
   } catch (error) {
     return { carried: false, rule: error.rule || "2a", why: String(error.message).replace(/\s+/g, " ").slice(0, 200) };
