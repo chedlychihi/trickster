@@ -109,6 +109,14 @@ Test folders use spaces and non-ASCII letters; every child stopped (CLAUDE.md).
 - 5 taken: note 13 is a non-isolation role's CHANGES released by `approved` + `via: "forced"` and not by a non-forced `approved` (`approval-carry.js:231`); note 16 names the hook payload and the asserted fact (written, held or stands); note 20 names the role and sha (the assert is at `approval-carry-verdicts.test.js:61`, `:59` is the loop head).
 - 6 taken: part D has no failing-first commit; each test is proven by a mutation recorded in the PR; the new files are under `test/unit/`, so `trickster.config.json` stays untouched.
 
+## Decisions
+
+Owner Q&A 21-12:
+
+- R1 fails closed: a wrapped or unsure form (`bash -c`, `xargs`, `$(...)`, backticks) that cannot be matched as plain text is refused.
+- Part D has no failing-first commit: its tests cover behaviour that already works, so each is proven by a mutation (the line reverted, the test seen red), recorded in the PR body.
+- Parts A and D ship in one PR, with the strict card review plus the security review.
+
 ## Status
 
 Draft 21-12, critic next. Shrunk to parts A and D; open questions answered (owner 21-12, recommended taken). Route: part A risky (hook, gate; the security-reviewer reads it), part D normal. Then the Q&A, tests first for A and D, then the build.
