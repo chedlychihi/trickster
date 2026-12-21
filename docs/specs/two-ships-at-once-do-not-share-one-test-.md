@@ -128,6 +128,7 @@ Critic: spec-reviewer 21-12 at 034ca5b, 8 findings
 - 6 taken: Touches in the required form: `config.js:225`, `install/latest.js:44`, `status.js:16` cache key, old tests, lanes, in flight, count.
 - 7 taken: `parts` option added to Alternatives; Design probe names holder death handling.
 - 8 taken: the 900 s claim cites #577 only; `lockWaitSeconds` 1800 against the 900 s timeout stated; a ship-level red for a wait is intended.
+Owner: agreed 21-12, values c181bdd5, main 6e1bc5c04
 
 ## Status
 Drafted 21-12, revised after the critic. No open owner questions. Next: agree, tests first.
