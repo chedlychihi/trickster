@@ -73,7 +73,7 @@ function planSteps({ list, blockers, typed, states, nameOf, clean }) {
   const byId = new Map(list.items.map((item) => [item.id, item]));
   const held = (item) => Boolean(item.hold) || item.stage === "hold";
   const isDone = (id) => DONE_IDS.includes(states.get(id)?.id);
-  const batch = (list.batch?.ids || []).map((id) => byId.get(id)).filter((item) => item && part(item) && !theme(item))
+  const batch = (list.batch?.ids || []).map((id) => byId.get(id)).filter((item) => item && part(item))
     .map((item) => ({ n: null, text: nameOf(item), state: states.get(item.id), done: isDone(item.id), story: item.id, pr: null }));
   const seen = new Set();
   const once = [...blockers, ...typed.filter((row) => !row.done), ...batch].filter((row) => !row.story || (!seen.has(row.story) && seen.add(row.story)));
