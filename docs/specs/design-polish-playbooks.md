@@ -31,6 +31,22 @@ Read 22-12: every line comes from a source opened that day, in our own words. A 
 
 > Answer each line for your screen: yes, no or not here; a no is fixed or named in the hand-off. On a built screen a reviewer's no is a proposal under its lens, never CHANGES by itself. The confirmed target, `web-design.md`, the project's `docs/rules/taste.md` and its own override of a screen rule win over a line here.
 
+### Composition: 9 lines, first in the drafter's file
+
+Learned on the board trial of 22-12, from the owner's remarks and pictures of real products; no outside source.
+
+| # | Check |
+|---|---|
+| 1 | **Blocks, not fields**: is a row two or three blocks, each a pair or trio that belongs together (a title over its reason, a state over its time)? |
+| 2 | **Nothing alone**: does no single small text stand by itself in empty space? |
+| 3 | **Shared lines**: do all blocks keep the same edges and baselines from row to row, and does what opens under a row start on the row's own edges? |
+| 4 | **One lead**: does one thing lead and one support, with the rest quiet and still readable? |
+| 5 | **No hole**: does a block close up when a piece is missing, and when something was taken away, does its place do something now? |
+| 6 | **Same block, same look**: does a part look the same everywhere it is used, or is it a named variant with a reason? |
+| 7 | **Levels**: do section, row and detail each have their own form, by place, space and quiet type; does a parent never look like its child; can the sections still be counted at 25 percent size? |
+| 8 | **Open and closed**: does a header look the same in both, without repeating its first row when open? |
+| 9 | **Text strength**: is the font really loaded, and is supporting text large, strong and light enough beside a real product? |
+
 ### Drafter: 11 lines
 
 | # | Check | Source |

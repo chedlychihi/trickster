@@ -35,19 +35,17 @@ Example: `dash-35.png` beside the Plan panel built 22-12:
 - A user wants a better screen, and a way back, when they return in the morning → Spec value 7
 - A user wants long titles and full lists in the draft when they confirm it → Spec value 8
 - A user wants the next draft to start from what they liked → Spec value 9
-- A builder wants the idea behind each part, for any data, when they build it → Spec value 11
-- A user wants to say when they open a screen and what they must see first, before it is drawn → Spec value 12
-- A user wants a drawing that holds with their real data → Spec value 13
-- A user wants a screen on which their tasks were tried → Spec value 14
-- A user wants to point at a part by its number → Spec value 15
-- A user wants a screen that looks designed, not like a printed table → Spec value 17
-- A user wants a drawing that learned from the best real products → Spec value 18
+- A user wants to say what they must see first, and to judge parts before the whole screen → Spec value 11
+- A builder wants the idea behind each part, for any data, when they build it → Spec value 12
+- A user wants a screen that looks designed, not like a printed table → Spec value 13
+- A user wants a new draft that never loses what they liked → Spec value 14
+- A user wants no picture that nobody checked → Spec value 15
 - Whoever draws or builds a screen wants the good practice of that job at the start → Spec value 10
 
 ## User journeys
 First and daily:
 - 1. a screen is built 2. breaks and proposals in one picture 3. the user keeps two 4. one fix round, one check 5. the reviews → test: polish-round
-- 1. a target is drawn full and empty 2. the script checks it 3. the user confirms → test: target-states
+- 1. brief, content, parts 2. another run reads them 3. the user picks by number 4. the screen from the parts → test: target-states
 Failure and recovery:
 - 1. a screen story reaches the merge unchecked 2. refused, with what to start → test: polish-gate
 Another person or machine: none: the round runs where the screen was built
@@ -61,9 +59,9 @@ Leaving and off:
 | A | Breaks a script finds | 1 |
 | B | The round that cannot be skipped | 3 |
 | C | Better targets, and the texts | 3 |
-| D | The start of the loop, and the try-out | 2 |
+| D | The design way | 2 |
 
-- A1 `--breaks` (2). B1 `--lens` (4). B2 the knob, its migration (3). B3 hold and merge gate (5). C1 `States:` and `Components:` (8, 11). C2 texts (1, 6, 7, 9). C3 the two lists, Codex's prompt (10).
+- A1 `--breaks` (2). B1 `--lens` (4). B2 the knob, its migration (3). B3 hold and merge gate (5). C1 `States:` (8). C2 texts (1, 6, 7, 9). C3 the two lists, Codex's prompt (10, 13). D1 the ready check (15). D2 the way in the texts (11, 12, 14).
 
 ## Spec values
 1. **One run, four lenses.** The picture check becomes the one look at the result; the `Findings:` run of #892 goes. One reviewer goes through the lenses in this order, for drafts of a target too:
@@ -111,65 +109,41 @@ Leaving and off:
 9. **The loop closes.** A kept proposal is a line in the project's `docs/rules/taste.md`; one built at night only after the user's yes. The same choice twice becomes a rule line, as today. A dropped one is not made again on that screen.
 10. **A list for each role.** Copied from `docs/specs/design-polish-playbooks.md`: 11 yes or no checks for the drafter in `rules/screen-drafting.md`, 12 for the builder in `rules/screen-building.md`.
    - `ux-reviewer.md` names only the first; for a screen job `builder.md` and Codex's prompt only the second; `screens.md` says which is whose.
-   - At most 12 lines each. The target, `taste.md` and a project's override win. Lessons go to #982's file, job kind `screen`, never here.
+   - At most 12 lines each, the composition lines apart (9). The target, `taste.md` and a project's override win. Lessons go to #982's file, job kind `screen`, never here.
 
-11. **Component sheets** (component design; owner 22-12). A picture shows how a screen looks, not the idea behind it. Each new or changed component that shows data gets one sheet, one picture.
+11. **The design way**, tried on the board (#965, 22-12). Small to large: the parts first, the screen from them.
+
+   | Step | Who | What | Written in the spec |
+   |---|---|---|---|
+   | 1 Screen brief (jobs to be done) | the user, one round | When do you open it? What must you know at first glance? When does it let you down today? What may go? | `## Screen brief` |
+   | 2 Content first | ux-reviewer | the real data in one table: field, source, usual and largest count, longest text, how often empty; then what belongs on which page, in what order (information architecture) | `## Content` |
+   | 3 Real screens | ux-reviewer | pictures of 3 to 5 public product pages (`trickster shot`), at full size; per part what is learned from which. The project's own drawings do not count | links in `ux-references` |
+   | 4 Parts | ux-reviewer | a component sheet for each new or changed part (value 12) | `Components:` |
+   | 5 Draft read | another run | the composition list first (value 13), then the rest, beside the real screens and the accepted draft (value 14) | `Draft read:` |
+   | 6 The user sees the parts | main conversation | before and after on one picture, a number on each part ("3 and 7 are off"); the numbers stay | `## Screen brief`, answers |
+   | 7 The screen | as 4 to 6 | built from the accepted parts only | `Targets:`, `States:` |
+   | 8 Usability test (task walkthrough) | a run that neither drew nor built | each answer of the brief tried as a task on the built screen, by mouse and keyboard: done or stuck, steps, where it hesitated | lens Task: stuck is a `fix`, a detour a proposal |
+
+   - The long way takes all steps; the short way (one existing part) 3 to 6 for that part. Tiny and `Words:` take none.
+   - A correction by the user: only the part it names is drawn again, read again (step 5) and shown alone, then the screen.
+   - No picture reaches the user without a draft read, a single part or a correction too. The message that shows it says what the read found and what was done with it.
+   - The user judges the result; scrolling, sizes and states are checked by the draft read and tested, never shown state by state.
+   - Unattended: steps 1 and 6 are answered from the story and the user's words, marked as guessed; they wait in the return report.
+12. **Component sheet** (component design): one picture per part that shows data, so a builder sees the idea, not only the look.
 
    | On the sheet | What it says |
    |---|---|
-   | Question | the one question of the user this component answers |
-   | Pieces | numbered, one reason each; a piece without a reason goes |
-   | Left out | what was cut and why |
-   | Behaviour | pointer, keyboard, buttons, scroll |
-   | Any data | none, few, many, a very long text, missing data, the bad state |
+   | Question | the answer of the brief this part serves; none: it is not drawn |
+   | Pieces | numbered, a reason each; a piece without one goes. Every word helps, one thing has one name (UX writing) |
+   | Behaviour (interaction design) | hover, click, keyboard, what scrolls, what stays, how it grows and closes up; the short answer shown, the detail one click away (progressive disclosure); what can be clicked shows it (signifiers) |
+   | Any data | none, few, many, a very long text, a missing piece, loading, not read, bad; numbers from `## Content` |
+   | Used in | every place that uses this part (`trickster map uses`, plus the drawing) |
 
-   - Under `Targets:` a line `Components: <name> <picture>; …`, or `none: <reason>`; the ready check stops a screen spec without it. Agreed specs, the tiny route and a `Words:` spec pass.
-   - The ux-reviewer draws the sheets first, from the product's existing components, then the screen from them. The draft read, another run, critiques both.
-   - The builder's brief names the sheets beside the target. The picture check compares the built component with its sheet, each data case included.
-   - A component with a sheet from an earlier story reuses it; only a change draws it again.
-
-12. **Screen brief** (jobs to be done), before `Problems:` on the long way: 3 or 4 plain questions in one round. When do you open it? What must you know at first glance? When does it let you down today? What may go?
-   - The answers stand under `## Screen brief`. Each component sheet names the answer it serves; a part that serves none is not drawn.
-   - Unattended: the ux-reviewer drafts the answers from the story and the owner's words, marked as guessed; they wait in the return report.
-13. **Content first**: before drawing, the ux-reviewer lists the real data of the screen in one table: field, where it comes from, usual and largest count, longest text, how often empty.
-   - The drawing uses only what stands there. The sheets' data cases (value 11) take their numbers from it. A new product without data: the expected amounts, marked as guessed.
-14. **Usability test** (task walkthrough), part of the lens Task on the built screen: a run that neither drew nor built tries each answer of the screen brief as a task, by mouse and by keyboard.
-   - Per task: done or stuck, the steps, where it hesitated. Stuck is a `fix` (CHANGES); a detour is a proposal.
-15. **Numbers on the picture**: every picture shown for a yes has a number on each part. The user can answer "3 and 7 are off"; the numbers stay the same from one drawing to the next.
-
-16. **Seven named concepts**, no more: each is used at one step, and the draft read answers all seven in one line each.
-
-   | Concept | Question | Where |
-   |---|---|---|
-   | Information architecture | What belongs on which page, in what order? | before drawing, under `## Screen brief` |
-   | Visual hierarchy | What does the eye meet first, then second? | sheet and screen |
-   | Progressive disclosure | Is the short answer shown, the detail one click away? | sheet |
-   | Interaction design | Has every part its hover, click, loading, empty and error state? | sheet |
-   | Signifiers | Does it show what can be clicked? | sheet |
-   | Gestalt grouping | Does what belongs together stand together? | draft read |
-   | UX writing | Does every word help, and has the same thing one name everywhere? | sheet |
-
-   - They stand in `rules/screen-drafting.md` beside its 11 checks; a check that says the same as a concept goes.
-
-17. **Composition before reasons** (gestalt grouping, visual hierarchy). A reason per piece is not enough: loose data fields in a row still look unfinished.
-
-   | Rule | Check |
-   |---|---|
-   | Blocks, not fields | a row is two or three blocks; each is a pair or trio that belongs together, such as a title over its reason or a state over its time |
-   | Nothing alone | no single small text stands by itself in empty space |
-   | Shared lines | all blocks keep the same baselines and edges from row to row |
-   | One lead | one thing leads, one supports, the rest is quiet and still readable |
-   | No hole | when a piece is missing, its block closes up |
-   | Same block, same look | one block looks the same in every component of its level. Its sheet lists every place that uses it (`trickster map uses`, plus the drawing); the draft read judges a change in all of them, not only in the section at hand: it fits everywhere, or it becomes a named variant with its reason |
-   | Levels | section, row and detail each have their own form, by position, spacing and quiet type, never by weight; a part looks the same open and closed; a parent never looks like its child, a row has one tile at most, and an open header does not repeat its first row. Test: at 25 percent size the sections can still be counted |
-
-   - They stand on top of `rules/screen-drafting.md`. The draft read judges them first: one no is a finding, before any reason is read.
-   - The owner sees new or changed components before the whole screen, before and after on one picture.
-   - **Never worse** (no design regression, a ratchet). The last draft the owner accepted is the measure, not a cage: any part may change, also one nobody named. The draft read puts old and new of each changed part side by side: better (read faster, better grouped, more finished, holds for any data) stays, equal or worse goes back to the accepted form.
-   - After a correction, the corrected part is shown alone first, beside the accepted draft, before the whole screen is drawn again.
-18. **Real screens first.** Before drawing, the ux-reviewer takes pictures of 3 to 5 public pages that show real product lists or cards (`trickster shot`), looks at them at full size and names per component what it learned from which.
-   - The project's own earlier drawings do not count as references. The pictures stay in the agent's folder, only the links go into `ux-references`.
-   - No page can be reached: the hand-off says so and the draft read counts it as a finding.
+   - A shared part is judged in every place of "Used in": the change fits there too, or it becomes a named variant with its reason.
+   - The builder's brief names the sheets beside the target; the picture check compares the built part with its sheet. A later story reuses a sheet; only a change draws it again.
+13. **Composition first** (gestalt grouping, visual hierarchy). `rules/screen-drafting.md` opens with the 9 composition lines of `design-polish-playbooks.md`, before the 11 checks. The draft read answers them first; one no is a finding, however good the reasons on the sheet.
+14. **Never worse** (no design regression, a ratchet). The draft the user accepted last is the measure, not a cage: any part may change, also one nobody named. The draft read puts old and new side by side: better stays; equal or worse goes back.
+15. **The ready check asks for the way.** A spec with `Targets:` on the long way needs `## Screen brief`, `## Content` and a `Components:` line (`<name> <picture>; …` or `none: <reason>`); the `Draft read:` sha must hold the pictures of `Components:` and `Targets:` as they are now. Agreed specs, the short way (only `Components:` and `Draft read:`), tiny and `Words:` pass without them.
 
 ## Decisions
 | # | Question | Answer |
@@ -179,18 +153,20 @@ Leaving and off:
 | 3 | Rounds? | a profile setting, 1, also at night (owner 22-12) |
 | 4 | Lists by role? | "Screen drafters and builders should have their playbooks too based on best practices and tips and tricks for ux web design" (owner 22-12); two rule files |
 | 5 | Component sheets for every project? | "from the picture builders cannot see the idea behind it"; yes (owner 22-12) |
-| 6 | What else misses in the loop? | screen brief, content first, usability test, numbers on the picture (owner 22-12, yes); shared parts and the look back after use are the next story |
-| 7 | Other concepts like component design? | seven, each at one step (owner 22-12, yes) |
+| 6 | What else misses in the loop? | screen brief, content first, usability test, numbers on the picture (owner 22-12, yes); a design system and the look back after use are the next story |
+| 7 | Other concepts like component design? | seven named ones (owner 22-12, yes); each now stands at its step or line, no list of its own |
+| 8 | Drift between drafts? | "the drift is bad, a good drift is good" (owner 22-12) |
+| 9 | Shared parts? | judged where else they are used (owner 22-12) |
 
 ## Touches
 **Files and callers**:
 - A: `scripts/lib/browser.js`, `scripts/lib/shot-breaks.js` (new)
 - B: `scripts/story/verdict.js`, `scripts/story/verdict-record.js`, `scripts/story/verdict-lens.js` (new), `scripts/story/facts.js`, `scripts/story/round-cap.js`, `scripts/hooks/picture-hold.js`, `scripts/hooks/review-gate.js`, `scripts/hooks/agent-gates.js`, `scripts/hooks/look-ok-chat.js`, `scripts/ship/design-gate.js` (new), `scripts/ship/merge.js`, `scripts/lib/config-work.js`, `scripts/lib/config.js`, `scripts/lib/migrations.js`, `trickster.config.json`
-- C: `scripts/story/ready-check.js`, `scripts/lib/ui-targets.js`, `agents/ux-reviewer.md`, `agents/builder.md`, `agents/card-reviewer.md`, `agents/screens-checker.md`, `skills/orchestrate/ux-round.md`, `skills/orchestrate/notice.md`, `skills/orchestrate/modes.md`, `rules/feature-spec.md`, `rules/visual-templates.md`, `rules/screens.md`, `rules/screen-drafting.md` (new), `rules/screen-building.md` (new), `scripts/story/card-rules.js`, `scripts/codex/jobs.js`, `docs/specs/ux-round.md`, `docs/specs/work-profiles.md`, `docs/changes/1181-design-polish.md` (new)
+- C, D: `scripts/story/ready-check.js`, `scripts/lib/ui-targets.js`, `agents/ux-reviewer.md`, `agents/builder.md`, `agents/card-reviewer.md`, `agents/screens-checker.md`, `skills/orchestrate/ux-round.md`, `skills/orchestrate/notice.md`, `skills/orchestrate/modes.md`, `rules/feature-spec.md`, `rules/visual-templates.md`, `rules/screens.md`, `rules/screen-drafting.md` (new), `rules/screen-building.md` (new), `rules/ux-references.md`, `skills/feature-build/SKILL.md`, `scripts/story/card-rules.js`, `scripts/codex/jobs.js`, `docs/specs/ux-round.md`, `docs/specs/work-profiles.md`, `docs/changes/1181-design-polish.md` (new)
 **Limits**: the `States:` text goes into `rules/visual-templates.md` (50 lines) and the ready check's refusal; `feature-spec.md` (199 of 200) and `builder.md` (39 of 40) change words, no line added.
 **Old tests**: `test/story/ux-round-knob.test.js`, `test/story/ux-round-texts.test.js`, `test/story/reviewers-once.test.js`, `test/story/verdict-command.test.js`, `test/story/ready-check.test.js`, `test/unit/work-profiles.test.js`, `test/unit/shot.test.js`, `test/docs/draft-way-texts.test.js`, `test/docs/phase4b-docs-targets.test.js`, `test/docs/phase4b-docs.test.js`, `test/docs/ui-rules.test.js`
 **Lanes**: unit, codex, story, docs, lib, merge, install, workflow-gaps
-**In flight**, first: #895 and #934 (`notice.md`, `feature-spec.md`), #1174 (all texts of C), #973 (`ready-check.js`, `ui-targets.js`, `config-work.js`, `merge.js`).
+**In flight**, first: #973 (`ready-check.js`, `ui-targets.js`, `config-work.js`, `merge.js`). After this one: #1174 (rewrites the texts of C), owner 22-12: this story comes first.
 Absorbed: point 1 of #1130. Not: #1086 (After pictures at ship), #933 (in #973).
 
 ## Alternatives and non-goals
@@ -231,8 +207,11 @@ Journey polish-gate (`test/merge/design-gate.test.js`):
   1. the cases of #1160 (`Targets:` in another branch) and #1020 (no `built`, no branch in the brief) → held, and refused at the merge
   2. a draft read only, CHANGES last → refused; APPROVED, the user's skip, tiny → merged; an agent's skip → refused
   3. user there: an open question holds; night: it does not, "Step home" names it
-Journey target-states (`test/story/ready-check.test.js`), for `States:` and `Components:`: no line, `full none`, a picture not in `Targets:` → a stop; agreed spec → pass
-Rules: migration of 0/0, 10/5, 2/1, nothing set, a second run; texts: order, night rules, the four lenses in order; each list at most 12 lines, named by its own agent file only; a Codex screen job's prompt has the builder's, a code job's not.
+Journey target-states (`test/story/ready-check.test.js`):
+  1. `States:`: no line, `full none`, a picture not in `Targets:` → a stop; agreed spec → pass
+  2. long way without brief, content or `Components:` → a stop that names the missing one; short way asks only `Components:` and `Draft read:`
+  3. a component picture changed after the `Draft read:` sha → a stop; unchanged → pass; tiny, `Words:` → not asked
+Rules: migration of 0/0, 10/5, 2/1, nothing set, a second run; texts: order, night rules, the four lenses in order; each list at most 12 lines plus the 9 composition lines, named by its own agent file only; the steps of the way stand once, in `ux-round.md`; a Codex screen job's prompt has the builder's, a code job's not.
 Test files: `test/unit/shot-breaks.test.js`, `test/story/design-polish.test.js`, `test/merge/design-gate.test.js`, `test/lib/ux-findings-migration.test.js`, `test/story/ready-check.test.js`, `test/story/ux-round-texts.test.js`, `test/docs/ui-rules.test.js`, `test/codex/codex-job-kinds.test.js`
 
 ## Critique
@@ -256,5 +235,4 @@ Owner: recommended answers, unattended 22-12, values 5cdcfcf7, main 28bc0b6ae
 ## Status
 - 22-12: critic's findings taken, then the owner's four lenses (values 1, 4, 6). Nested scroll is not tried in Chrome yet.
 - 22-12: the owner's lists by role are in (value 10), the critic's 5 findings taken.
-- 22-12: value 11 (component sheets) added after the owner's yes. The board (#965) tries it first; then the critic reads value 11 with what that trial taught, and the spec is agreed again.
-- 22-12: values 12 to 18 added after the owner's yes; not yet in Touches and Test plan, they follow with the critic's pass.
+- 22-12: values 11 to 18, added one by one during the board trial (#965), became one way: values 11 to 15. The owner moved this story to the front ("lets build that workflow story for ux design"). Next: critic, the owner's yes, tests.
