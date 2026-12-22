@@ -1,6 +1,6 @@
 // `trickster next [<ref>] [--json]` (value 2): where a story is, what comes next, who does it, the exact command and what is
 // the owner's, from the workflow map and what is recorded. Reads only (the story list, the facts, view.json, check files): it starts nothing and asks GitHub
-// nothing. Without a ref: one line for each story in flight. Tests: test/journeys/workflow-map.test.js.
+// nothing. Without a ref: one line for each story in flight. Tests: test/story/workflow-map.test.js.
 const { openStore } = require("./store");
 const { parseRef } = require("./clone");
 const { oneLine } = require("./text");

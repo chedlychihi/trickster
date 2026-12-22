@@ -1,7 +1,7 @@
 // A child process that never outlives its parent (spec Order 2): it checks every `everyMs` that the process that
 // started it still runs and exits when it is gone, so a killed dashboard or check leaves no orphan behind. The spawner
 // passes its own pid in TRICKSTER_PARENT_PID: process.ppid is no use, because a child that starts after its parent
-// died (or an orphan on Linux) has ppid 1, which always looks alive. Tests: test/phase2-config.test.js.
+// died (or an orphan on Linux) has ppid 1, which always looks alive. Tests: test/lib/phase2-config.test.js.
 
 const PARENT_ENV = "TRICKSTER_PARENT_PID";
 

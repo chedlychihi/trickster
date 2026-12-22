@@ -1,7 +1,7 @@
 // #870 (docs/specs/profile-proof.md, Test plan 16 and 17, value 10): TRANSITIONAL. Format step 16 moves the repo-wide
 // `prGate.ciParallel` into each profile's `ci.parallel` (with `proof: ci`), and a REPAIRS step fills the empty CI keys of a
 // `proof: ci` profile. These prove the migration only; delete this file after the pin chore (the format is then history).
-// Pure functions through MIGRATIONS and REPAIRS (the interface of test/check-profiles-migration.test.js); no process.
+// Pure functions through MIGRATIONS and REPAIRS (the interface of test/unit/check-profiles-migration.test.js); no process.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { MIGRATIONS, REPAIRS } = require("../../scripts/lib/migrations");

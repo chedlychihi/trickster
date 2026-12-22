@@ -1,6 +1,6 @@
 // trickster.config.json ("## Config file"): read from the project root (a Windows editor's BOM
 // and CRLF line ends accepted), checked against the schema below (an unknown key, a bad type or a missing value is
-// refused, naming the key path), then given every default. Tests: test/phase2-config.test.js.
+// refused, naming the key path), then given every default. Tests: test/lib/phase2-config.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 

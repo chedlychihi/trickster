@@ -1,6 +1,6 @@
 // What `trickster setup --detect` reads before Claude asks (spec Flow 1): the project's languages, its test commands (the proposed
 // lanes), branches, whether it has a UI, Codex and the personal tools on this PC. Files, git refs and PATH only: no
-// project command runs here. Tests: test/journeys/installer.test.js.
+// project command runs here. Tests: test/install/setup.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");

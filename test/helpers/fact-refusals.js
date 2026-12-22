@@ -1,4 +1,4 @@
-// Shared by test/journeys/fact-refusals.test.js, fact-refact.test.js and fact-refact-guards.test.js (#1001, docs/specs/fact-recording.md
+// Shared by test/story/fact-refusals.test.js, fact-refact.test.js and fact-refact-guards.test.js (#1001, docs/specs/fact-recording.md
 // Part B): a test-writer or builder through the real agents-status hook (test/helpers/review-gate.js), the hand-back with a session,
 // the evidence file under the clone's trust folder (`.git/trickster/report-lines.jsonl`), and `trickster story refact`.
 // Choices of these tests (the spec leaves them open): an evidence row is one JSON line { story, agentId, at (ISO), line } per kept

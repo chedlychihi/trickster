@@ -1,4 +1,4 @@
-// A UI project for the screenshot lane's journeys (test/journeys/ui-look.test.js, test/picture-steps-lane.test.js):
+// A UI project for the screenshot lane's journeys (test/unit/ui-look.test.js, test/unit/picture-steps-lane.test.js):
 // server.js answers "<page.txt> <path>" after a short start, logging its pid; main says "before", the branch "after".
 const fs = require("node:fs");
 const net = require("node:net");

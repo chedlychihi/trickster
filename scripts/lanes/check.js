@@ -60,7 +60,8 @@ async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map
   try {
     const queue = batches(plan.lanes, { setting: config.runtime.parallelLanes, usable: cap.usable, handlers, reused, state: ctx.state });
     await inBatches(queue, runOne, { stopped: () => (run.poll(), run.signal.aborted), crash: () => crash.abort() });
-    await require("./replay-red").replayReds(ctx, run, plan, { base, signal, ...now }); // #837: a red the merge base already has
+    ctx.redOnBase = []; // #837: a red the merge base already has; loaded only for a red (check.modules budget)
+    if (run.record.lanes.some((one) => one.status === "red")) await require("./replay-red").replayReds(ctx, run, plan, { base, signal, ...now });
   } finally { run.close(); }
   if (run.signal.aborted) console.log("Stopped from the dashboard");
   return run.record.lanes;
@@ -153,7 +154,8 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const reusable = !opts.noPost && approved && !before.dirty && !opts.all && !opts.lane;
     const reused = reusable ? Status.findGreens(ctx, before.sha, checked, { forced: plan.forced }) : new Map();
     for (const [name, entry] of reused) { reusedFrom[name] = entry.sha; delete only[name]; } // a saved full green is not narrowed
-    const missing = require("../checks/deps-installed").stop(ctx, checked.filter((lane) => !reused.has(lane.name))); // #1154
+    const toRun = checked.filter((lane) => !reused.has(lane.name));
+    const missing = toRun.length && require("../checks/deps-installed").stop(ctx, toRun); // #1154; loaded only with a lane to run (check.modules budget)
     if (missing) { console.error(missing); reason = "dependencies missing"; names = []; return { code, sha: before.sha, lanes: names }; }
     const narrowed = quick || Object.keys(only).length > 0;
     const saved = reused.size === checked.length && checked.length &&

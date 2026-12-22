@@ -2,7 +2,7 @@
 // kind have both of the phase's facts, else a default by size (a feature's tests and build x1.5); the fixes phase is the
 // expected time (the share of the kind's built stories that needed fixes, x half the build). A plan for N minutes
 // places the stories in Next order on the lanes (2 test-writers, 2 builders, 1 for review and checks) and takes the
-// ones that end in time. Read-only. Tests: test/phase3-stories.test.js.
+// ones that end in time. Read-only. Tests: test/story/phase3-stories.test.js.
 const { localIdOf } = require("./sync");
 const { lookup } = require("./stages");
 

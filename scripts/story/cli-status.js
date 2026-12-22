@@ -2,7 +2,7 @@
 // built from the story list, the facts, view.json and the running-check files alone (never gh, never a write to the list or the
 // facts), printed and written to <the main checkout's state folder>/status.md. Also `story track …` and
 // `story status need …` (part 1b, tracks.js) and `story status step …` (part 3, goal-steps.js). Tests:
-// test/journeys/status.test.js, test/status-tracks.test.js, test/status-goal.test.js.
+// test/story/status.test.js, test/story/status-tracks.test.js, test/story/status-goal.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { oneLine } = require("./text");
@@ -56,7 +56,7 @@ function build(store, { since = null, specBudget = SPEC_BUDGET_MS, deadline = In
   const notes = timed("session hand-off", () => notesOf(store.dir, skipped), "");
   const model = statusModel({ list, facts, view, plan, checks, specs, config: store.config, now: store.now(), since: since ?? awaySince(store), skipped, withStates: modelOnly, drift: snapshot.drift, clone: store.clone(), planKnobs: require("./planner").knobsOf({ store }) });
   if (modelOnly) return { model }; // the dashboard draws its own text: no print, no switch-line read
-  // the switch lines and the Notes end the text, so the file and the print stay one text (test/journeys/status.test.js)
+  // the switch lines and the Notes end the text, so the file and the print stay one text (test/story/status.test.js)
   const text = [statusText(model, { max }), timed("triage", () => require("./triage-pass").statusLine(store, list, plan), ""), switchLine(store.root, "localGate"), lastChange(store.dir), notes].filter(Boolean).join("\n");
   return { model, text };
 }

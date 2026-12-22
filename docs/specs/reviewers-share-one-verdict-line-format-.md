@@ -9,7 +9,7 @@ Targets: none (no screen changes: the dashboard maps the new words to strings it
 - Owner 10-12: agent and Codex hand-offs are 40-60 lines (proof checklists, concerns, per-test lists). Wanted: a final report of at most ~15 lines; details in the hand-off file; briefs ask for the short form.
 - Today `agents/card-reviewer.md:37` is one 663-character line with two vocabularies (first line `APPROVED`/`FIXES`; command word `APPROVED`/`CHANGES`; `BLOCKED` text only). Six agents say `DONE|DONE_WITH_CONCERNS|BLOCKED`, `qa-runner` says `GREEN`/`RED <n>`, the rest start with a count or a link.
 - Merged from #831: `qa-runner` can say GREEN with files skipped (needs `PARTIAL`); the builder's `BLOCKED` folds a stuck build and a question for the owner (needs `NEEDS_CONTEXT`).
-- Facts: 8 lines is already in 17 agent files and tested (`test/fewer-tokens.test.js`, `reportGaps`, ~line 75), so the problem is copies and per-test lists. Three lists of status words exist and must stay equal: `OUTCOMES` (`scripts/lib/agent-runs.js:13`), `VERDICTS` and the `REPORT` regex (`scripts/story/log-types.js:7,23`, which gate `story log --kind report --verdict`), and `outcome()` (`scripts/dashboard/story-data.js:9`, which maps any unknown word to `done`: today a `RED` run shows as done). Nothing parses `FIXES`; an agent saying it is logged `ended` and shown `done`.
+- Facts: 8 lines is already in 17 agent files and tested (`test/docs/fewer-tokens.test.js`, `reportGaps`, ~line 75), so the problem is copies and per-test lists. Three lists of status words exist and must stay equal: `OUTCOMES` (`scripts/lib/agent-runs.js:13`), `VERDICTS` and the `REPORT` regex (`scripts/story/log-types.js:7,23`, which gate `story log --kind report --verdict`), and `outcome()` (`scripts/dashboard/story-data.js:9`, which maps any unknown word to `done`: today a `RED` run shows as done). Nothing parses `FIXES`; an agent saying it is logged `ended` and shown `done`.
 
 ## Who
 
@@ -81,15 +81,15 @@ The rule's status words equal `OUTCOMES`; `VERDICTS`/`REPORT` hold the words a r
 
 ## Test plan
 
-Stay green: `test/docs-neutral.test.js:108` (until C), `test/story-fact-lines.test.js`, `test/switch-part-d-log.test.js`, `test/unit/builder-end-check-hook.test.js`, `test/journeys/verdict-command.test.js`.
-Journey agent-reports-grammar (`test/journeys/agent-reports-grammar.test.js`), new, first as the `Tests first:` commit; each fails for the right reason:
+Stay green: `test/unit/docs-neutral.test.js:108` (until C), `test/story/story-fact-lines.test.js`, `test/lib/switch-part-d-log.test.js`, `test/unit/builder-end-check-hook.test.js`, `test/story/verdict-command.test.js`.
+Journey agent-reports-grammar (`test/story/agent-reports-grammar.test.js`), new, first as the `Tests first:` commit; each fails for the right reason:
 - `outcomeOf` reads `PARTIAL`, `NEEDS_CONTEXT`, `GREEN`, `RED 3` (fails: `ended`); `PARTIAL` is no prefix match of a longer word.
 - `story log --kind report --verdict NEEDS_CONTEXT` and `PARTIAL` are accepted (fails: 400 "verdict is one of").
 - `outcome()`: `RED`, `PARTIAL`, `CHANGES` give `changes`, `NEEDS_CONTEXT`, `BLOCKED` give `blocked` (fails: `RED` gives `done`).
 - Drift: every status word of the rule is in `OUTCOMES` and has an `outcome()` mapping; `VERDICTS` holds the rule's reviewer and report words (fails: rule section missing).
 - `saysDone` false for the new words (guard, passes today).
 - Reviewer files: no `FIXES`; each Report paragraph at most 400 characters (measured today: card-reviewer 1124 from its `Report` line to the end, security-reviewer 542; fails today), after Part B.
-- Part C, `test/fewer-tokens.test.js` edited before any agent file: `reportGaps` requires "first line", "hand-off" and "agent-reports" and no `at most <n> lines` number except in `REPORT_EXEMPT` (`explore-cheap`; prompt-reader keeps its own sentence); a new test reads the cap from the rule (`15`) and finds the rule's exception list equal to the agent files naming a role exception; `skills/codex/SKILL.md` contains the cap pointer (fails: none today). `docs-neutral.test.js:108` changes to match `agent-reports` instead of `8 lines`.
+- Part C, `test/docs/fewer-tokens.test.js` edited before any agent file: `reportGaps` requires "first line", "hand-off" and "agent-reports" and no `at most <n> lines` number except in `REPORT_EXEMPT` (`explore-cheap`; prompt-reader keeps its own sentence); a new test reads the cap from the rule (`15`) and finds the rule's exception list equal to the agent files naming a role exception; `skills/codex/SKILL.md` contains the cap pointer (fails: none today). `docs-neutral.test.js:108` changes to match `agent-reports` instead of `8 lines`.
 
 ## Open questions
 

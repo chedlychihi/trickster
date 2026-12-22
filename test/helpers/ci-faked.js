@@ -1,5 +1,5 @@
-// The GitHub checks in this process (test/ci-route.test.js, test/required-ci-run.test.js): fake gh with PR #1 at HEAD and
-// its checks, and a fake clock whose sleep may change them (`on(sleeps)`). Moved out of test/ci-route.test.js unchanged.
+// The GitHub checks in this process (test/merge/ci-route.test.js, test/merge/required-ci-run.test.js): fake gh with PR #1 at HEAD and
+// its checks, and a fake clock whose sleep may change them (`on(sleeps)`). Moved out of test/merge/ci-route.test.js unchanged.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -12,7 +12,7 @@ const both = (bucket = "pass") => NAMES.map((name) => run(name, bucket));
 const literal = (text) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
 const checksLib = () => require("../../scripts/ship/pr-checks");
 
-/** `list`: the base's full requiredChecks, handed to waitChecks as its option (the choice of test/required-ci-run.test.js) */
+/** `list`: the base's full requiredChecks, handed to waitChecks as its option (the choice of test/merge/required-ci-run.test.js) */
 function faked(t, first, { env = {} } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trk ci é "));
   const file = path.join(dir, "github.json");

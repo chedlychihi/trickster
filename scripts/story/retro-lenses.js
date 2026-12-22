@@ -2,7 +2,7 @@
 // judges; the retro agent writes the findings from what they gather): each merged story's minutes per stage and from
 // Spec to merge, the waits (a ready story nobody took), the builders at once, and the delivery numbers (merges a day,
 // releases a week, change failures, time to restore, cycle time per stage, stories in progress at once, throughput).
-// Tests: test/phase3-stories.test.js.
+// Tests: test/story/phase3-stories.test.js.
 const { localIdOf } = require("./sync");
 
 const DAY = 86400000;

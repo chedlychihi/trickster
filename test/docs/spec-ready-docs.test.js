@@ -67,7 +67,7 @@ test("fact kinds: critiqued and spec-agreed are core kinds, and spec-agreed is r
 });
 
 test("spec-ready is a story command the docs tests know (the hand lists name it)", { timeout: 60000 }, () => {
-  for (const file of ["phase4b-docs.test.js", "phase4b-docs-targets.test.js"]) assert.match(read("test", file), /"spec-ready"/, file);
+  for (const file of ["phase4b-docs.test.js", "phase4b-docs-targets.test.js"]) assert.match(read("test", "docs", file), /"spec-ready"/, file);
   const code = fs.readdirSync(path.join(ROOT, "scripts", "story")).filter((name) => /^cli.*\.js$/.test(name)).map((name) => read("scripts", "story", name)).join("\n");
   assert.match(code, /["']spec-ready["']/, "the story CLI has the command");
 });

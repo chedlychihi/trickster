@@ -1,6 +1,6 @@
 // The text of `trickster story status` (value 3 and 12): the model as Markdown, the same for the
 // terminal, status.md and a hook's context. Shown: 12 steps, 8 rows a table, 8 needs; over `max` the Merged titles go first, then the
-// track tables from the last, then the In flight table becomes a count, then a hard clip on a line boundary. Tests: test/status-view.test.js.
+// track tables from the last, then the In flight table becomes a count, then a hard clip on a line boundary. Tests: test/story/status-view.test.js.
 const SHOWN = 8, STEPS = 12; // the steps table shows 12 open steps (#981)
 const MORE = "(trickster story status --json)";
 

@@ -1,4 +1,4 @@
-// Shared by test/session-checkpoint*.test.js (docs/specs/session-checkpoint.md): a throwaway project with stories, the
+// Shared by test/*/session-checkpoint*.test.js (docs/specs/session-checkpoint.md): a throwaway project with stories, the
 // prompt hook (guided-collab) and the PreCompact hook (checkpoint) run as children that end before the test does, a
 // transcript file, the session.json and the status.md a compact writes (#698 part 2). GitHub is the fake gh.
 const fs = require("node:fs");

@@ -1,7 +1,7 @@
 // Process priority for agents' own work under a profile whose `priority` is low (#813; before: away):
 // a child starts below normal (Windows below-normal class, nice 10 on Unix; its children inherit it), so a game or the
 // browser stays smooth. The caller decides (the profile's priority knob); check, ship and merge lanes never use it (#281).
-// Tests: test/attended-away-rules.test.js.
+// Tests: test/lib/attended-away-rules.test.js.
 const os = require("node:os");
 
 /** Right after spawn: the child runs below normal; a vanished pid is ignored */
