@@ -88,3 +88,24 @@ test("nothing goes before the clone's first cleanup nor with cleanup off", { tim
   p.upkeep();
   assert.ok(!p.there(1, "Draft: cart"), "then it goes");
 });
+
+test("a crash after the list changed is finished by the next run; a file removed by hand breaks nothing; a linked folder stays", { timeout: 120000 }, (t) => {
+  const p = board(t, [ended(1, 8), ended(2, null)], { 1: [["Draft: by hand"], ["Draft: left"]] });
+  const data = p.saved();
+  const left = data.items[0].pictures.pop(); // the list changed, the file is still there
+  data.items[0].picturesGone = [left.path];
+  const outside = path.join(p.dir, "outside é");
+  fs.mkdirSync(outside);
+  fs.writeFileSync(path.join(outside, "mine.png"), PNG);
+  const link = path.join(p.state, "pictures", "linked");
+  fs.symlinkSync(outside, link, "junction");
+  data.items[0].pictures.push({ path: path.join(link, "mine.png"), by: "claude", at: data.items[0].pictures[0].at, label: "Draft: through a link" });
+  fs.writeFileSync(p.file.list, JSON.stringify(data, null, 2));
+  fs.rmSync(p.file[1]["Draft: by hand"]);
+  p.ran();
+  p.upkeep();
+  assert.ok(!fs.existsSync(left.path), "the file left over goes");
+  assert.equal(p.item(1).picturesGone, undefined);
+  assert.deepEqual(p.item(1).pictures, []);
+  assert.ok(fs.existsSync(path.join(outside, "mine.png")), "nothing is deleted through a link");
+});

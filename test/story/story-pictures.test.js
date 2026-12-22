@@ -38,7 +38,7 @@ test("agreed stores each Targets picture once, a changed one replaces it, a file
     return `docs/targets/${name}@${p.git("-C", p.wt, "hash-object", `docs/targets/${name}`).trim().slice(0, 7)}`;
   };
   const targets = [draw("board-1440.png", png("wide")), draw("board-390.png", png("narrow")), "docs/targets/gone.png@0000000", draw("bad.png", Buffer.from("no picture here"))];
-  const header = (list) => `Targets: ${list.join(", ")} (owner confirmed)`;
+  const header = (list) => `Targets: ${list.join(", ")} (owner confirmed)\nStates: full docs/targets/board-1440.png; empty none: not drawn; narrow docs/targets/board-390.png`;
   const text = (options) => specText(1, options).replace(/^(# .*)$/m, `$1\n\n${header(targets)}`);
   const draft = readySpec(p, 1, { branch: "feature/x", text: text({ critique: false }) });
   assert.equal(critic(p, draft, { id: 1, findings: 1 }).status, 0);
@@ -125,4 +125,16 @@ test("the rule for the story's pictures stands once in ux-round.md and the criti
   const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8");
   assert.match(read("skills/orchestrate/ux-round.md"), /^#+ The story's pictures/m);
   assert.match(read("agents/ux-reviewer.md"), /The story's pictures/);
+});
+
+test("the same picture added again under the same label is one entry", { timeout: 120000 }, (t) => {
+  const p = storyProject(t);
+  p.ok("add", "Cart é");
+  const shot = path.join(p.dir, "new é.png");
+  fs.writeFileSync(shot, png("same"));
+  p.ok("picture", "1", shot, "--label", "Draft: cart");
+  const [first] = p.item(1).pictures;
+  p.ok("picture", "1", shot, "--label", "Draft: cart");
+  assert.equal(p.item(1).pictures.length, 1);
+  assert.ok(!fs.existsSync(first.path), "the older copy left the folder");
 });

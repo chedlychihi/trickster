@@ -28,6 +28,6 @@ Small to large.
 - **artifact lifecycle**: does every file have its place and its end?
   - Crops, variants, sheets in work and critique files stand with the agents' hand-offs (`.trickster/handoffs/<id>-drafts/`), never in the repository or beside the spec.
   - On the story's branch: only the picture under judgement, one a screen or part; an improved one replaces it under the same name; another spec's pictures are not touched.
-  - A picture that still waits for the user is saved with `trickster story picture`.
+  - A picture that still waits for the user is saved with `trickster story picture`; one shown to the user gets `Draft: <screen>` ("The story's pictures" in `ux-round`); a `Draft:` or `Critic:` one goes seven days after the story is done.
 - The builder gets the picture and the drawing's own page (`docs/specs/pictures/<spec>-<n>.html`, only for the picture under judgement: no script, no outside address, no real user data) and takes sizes, colours, spacing and type from it, never from a sentence or by eye. No page exists: the sheet's table gives the values and the card says so.
 - After a crash or a long run, open every picture once before you report: a broken one is made again.

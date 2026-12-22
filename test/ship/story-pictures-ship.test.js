@@ -14,7 +14,7 @@ const UI = { ui: { files: ["web/**"] } };
 
 /** Story #1 on feature/x in a ship fixture; screen files are web/** */
 function screen(t, config = UI) {
-  const p = shipping(t, config);
+  const p = shipping(t, { ...config, prGate: { testsFirst: [] } }); // the chore story holds screen code: no tests-first here
   openStore(p.wt).change((list) => addStory(list, { title: "Cart page é", kind: "chore", branch: "feature/x" }));
   fs.writeFileSync(p.body, "## Changes\nAdded the requested behavior.\n\n## How it was tested\nRan the tests.\n");
   const shot = path.join(p.dir, "shot é.png");
