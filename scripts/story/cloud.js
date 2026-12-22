@@ -2,7 +2,7 @@
 // <state>/agents-active.json ({ role: "builder", job, since, cloud: true, branch }; the agents-status hook never claims
 // it, #386); each watcher tick fetches each cloud entry's branch and, when its newest commit is the Status update only
 // (.md files under docs/specs/, README.md, CHANGELOG.md), records `cloud-done` once per sha and takes the entry off.
-// Tests: test/journeys/cloud-return.test.js.
+// Tests: test/story/cloud-return.test.js.
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");

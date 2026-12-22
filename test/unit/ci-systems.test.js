@@ -1,5 +1,5 @@
 // Linux and Windows per check (docs/specs/ci-systems.md, #957), Test plan "Rules": the reader scripts/lib/ci-systems.js,
-// the plan's `systems=` line for each event, the workflow text. Commands, ship and merge: test/journeys/ci-systems.test.js.
+// the plan's `systems=` line for each event, the workflow text. Commands, ship and merge: test/unit/ci-systems-journey.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

@@ -2,7 +2,7 @@
 // happened on (the session's retro story when none), with its signal, subject, cause and evidence; the same signal and
 // subject on the same story while open add one to its count. The one writer is `recordProblems` (never throws: a
 // failure is one stderr line, the caller's exit code and output stay as they were); `close` is the retro's, run by the
-// main conversation after the picks. Tests: test/journeys/retro-intake-*.test.js.
+// main conversation after the picks. Tests: test/*/retro-intake-*.test.js.
 const S = require("./stories");
 const M = require("./management");
 const { iso } = require("./text");

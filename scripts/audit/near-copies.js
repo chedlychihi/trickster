@@ -2,7 +2,7 @@
 // the variant as data, never a parallel <variant>-<thing>.js. A JavaScript function of MIN_LINES lines or more whose
 // token structure (identifiers and literals normalised) matches a function in another file at THRESHOLD or more is "a
 // near copy of <file>:<function>". The copy is the later one (files in path order); the count per file is a ratchet
-// (baseline.js, area nearCopies), over the config's runtime.scanRoots. Tests: test/phase4-tests-first.test.js.
+// (baseline.js, area nearCopies), over the config's runtime.scanRoots. Tests: test/story/phase4-tests-first.test.js.
 const MIN_LINES = 15;
 const THRESHOLD = 0.85;
 const SHINGLE = 4;

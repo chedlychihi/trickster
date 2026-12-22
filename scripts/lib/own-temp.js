@@ -1,7 +1,7 @@
 // One temp root (#920 values 7 and 8): `~/.trickster/tmp/<project key>/<process id>-<start time>/`, one folder per
 // started trickster, with TEMP, TMP and TMPDIR pointing at it so every os.tmpdir() follows. It goes when the run ends; the sweep
 // (`trickster cleanup`) removes the ones whose process is gone. Never throws: a root that cannot be used leaves the system's folder.
-// Tests: test/unit/own-temp.test.js, test/journeys/own-temp*.test.js (the interface is the comment block of the unit test).
+// Tests: test/unit/own-temp.test.js, test/*/own-temp*.test.js (the interface is the comment block of the unit test).
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");

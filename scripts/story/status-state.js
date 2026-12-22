@@ -1,6 +1,6 @@
 // The state of one story as `story status` prints it (values 5-6): a closed list of 19 words,
 // the first row that holds wins, then at most one suffix. Pure: the story (with its computed `stage`), its latest fact, the view,
-// the check files and the spec reads come in. Tests: test/status-view.test.js.
+// the check files and the spec reads come in. Tests: test/story/status-view.test.js.
 const { oneLine } = require("./text");
 const { needsSpec } = require("./needs-you");
 const { isRunning } = require("../lib/check-runs");

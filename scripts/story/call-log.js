@@ -2,7 +2,7 @@
 // <state>/hook-calls.jsonl, { at, agent, agentId, cwd, cmd, verdict }, the last ~200 kept; cmd holds only story-write, traps flush and work
 // text (#901), verdict the verdict command's text (#884). callerAgent: the latest line in WINDOW_MS whose cmd matches the call decides;
 // no match: a main line of the same verb (its text cut or split, none of that verb by an agent, #1142) passes, else any agent line in the window refuses; none: nobody. Limits: an agent whose call reaches the CLI after the window passes; the
-// file is no more guarded than the hook's text layer. Tests: test/journeys/story-facts-by-tool.test.js.
+// file is no more guarded than the hook's text layer. Tests: test/story/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 

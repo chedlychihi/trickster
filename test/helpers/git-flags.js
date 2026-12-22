@@ -1,5 +1,5 @@
 // Runs hook git-flags as the plugin runs it: a child process with the PreToolUse JSON on stdin; exit 2 refuses.
-// Shared by test/hook-unwrap.test.js and test/git-flags-nested.test.js.
+// Shared by test/install/hook-unwrap.test.js and test/install/git-flags-nested.test.js.
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");

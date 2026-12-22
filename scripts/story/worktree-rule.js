@@ -1,6 +1,6 @@
 // Value 3 of docs/specs/own-cleanup.md: may a story's worktree, local branch and GitHub branch go, and if not, why. One
 // function, read only, used by `trickster worktree remove` and by the cleanup after a merge (worktree-do.js). Anything
-// that cannot be read keeps everything of that story. Tests: test/journeys/own-cleanup*.test.js.
+// that cannot be read keeps everything of that story. Tests: test/*/own-cleanup*.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { gitWith } = require("../ship/context");

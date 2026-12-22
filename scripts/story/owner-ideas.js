@@ -1,6 +1,6 @@
 // An owner's idea that joins a story (story #946, the third trigger of #894): what counts as an idea
 // (a decision entry with the mark `--idea`), the `Idea <n>:` lines of a spec's `## Critique`, and the two sentences. Pure; spec-ready.js calls it.
-// Tests: test/journeys/idea-joins-story.test.js.
+// Tests: test/story/idea-joins-story.test.js.
 const MAX = 100;
 /** One answer line: `Idea <n>: … → Spec value <n>` or `… declined: <why>` (value 5) */
 const LINE = /^-?\s*Idea (\d+):.*(?:→\s*Spec value\s*\d+|declined:\s*\S.*)$/;

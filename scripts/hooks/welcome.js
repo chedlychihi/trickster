@@ -4,7 +4,7 @@
 // offer. Everyone gets the workflow contract, the orchestrate check and the playbook to read (the team's; the owner's
 // only on the owner's clone: spec "Who can do what")
 // and the overrides in force (Spec values, "Overrides"): the project's file is used, never the core one; a refused
-// override is named. Never blocks. Tests: test/phase4-tests-first.test.js.
+// override is named. Never blocks. Tests: test/story/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFile } = require("node:child_process");

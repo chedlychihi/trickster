@@ -1,6 +1,6 @@
 // `merge.behindOk: "clean"` (value 2, 7): a PR head behind its base merges without a catch-up when
 // git shows the merge is clean and main's changes and the PR's share no path, mode or blob. Read from git alone, 8 s in all, and any
-// failure is "not ok" (fails closed). Tests: test/unit/behind-ok.test.js, test/journeys/behind-ok-merge.test.js.
+// failure is "not ok" (fails closed). Tests: test/unit/behind-ok.test.js, test/ship/behind-ok-merge.test.js.
 const path = require("node:path");
 const { gitWith } = require("./context");
 const { remoteBase } = require("../lib/branches");

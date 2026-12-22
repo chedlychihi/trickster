@@ -1,4 +1,4 @@
-// Shared by test/version-only-checks*.test.js (#445 part 2a, split by #708): a train with a fake gh whose checks answers
+// Shared by test/merge/version-only-checks*.test.js (#445 part 2a, split by #708): a train with a fake gh whose checks answers
 // are scripted, and a direct call of the dev release's publish.
 const fs = require("node:fs");
 const path = require("node:path");

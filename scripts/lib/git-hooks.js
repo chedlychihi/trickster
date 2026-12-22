@@ -8,7 +8,7 @@
 // hooks in .git/hooks) the install needs `chain` (setup asks the owner); then each stub runs trickster's guard first
 // and the project's hook of the same name after it, with the same arguments and stdin, and every other hook of the
 // project gets a pass-through stub. The chained folder is kept in chain.json, so a re-run keeps it.
-// Tests: test/phase2-config.test.js, test/journeys/git-hooks-chain.test.js.
+// Tests: test/lib/phase2-config.test.js, test/unit/git-hooks-chain.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");

@@ -1,4 +1,4 @@
-// Fixture of test/journeys/rtk-step*.test.js (#908, docs/specs/only-rtk.md value 6, "Journey rtk-step"): the safety step run as Claude Code runs it,
+// Fixture of test/install/rtk-step*.test.js (#908, docs/specs/only-rtk.md value 6, "Journey rtk-step"): the safety step run as Claude Code runs it,
 // `node <copy of scripts/install/rtk-step.js> <rtk program's full path>` with the hook's JSON on stdin, cwd the project; exit code 0 always; on
 // stdout either nothing (the command runs as typed) or rtk's own answer ({ hookSpecificOutput: { updatedInput: { command } } }).
 // How the fake rtk is reached, without a hole in the step: the program is a PLAIN FILE (no program of ours is ever started); the test sets, in the
