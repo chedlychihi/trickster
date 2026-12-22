@@ -114,6 +114,8 @@ test("search lists stories by title, number and label, and stands in the address
   type(page, search, "builder");
   assert.deepEqual(ids(page, "[data-search-results] [data-result]"), [3], "a label");
   type(page, search, "zzzz");
+  await page.advance(250); // the finished stories are asked after 200 ms (#1175)
+  await page.until(() => /No story matches/.test(words(page.$("[data-search-results]"))), 6000, "no match, once both answered");
   assert.match(words(page.$("[data-search-results]")), /No story matches/);
   type(page, search, "");
   assert.doesNotMatch(page.url(), /[?&]q=/, "an empty search leaves the address");
