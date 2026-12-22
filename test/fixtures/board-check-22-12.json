@@ -1,0 +1,34 @@
+{
+  "note": "Shapes of the 22-12 board (docs/specs/board-keeps-itself.md, Measured), not its real data. listed: true is listed first; every other story must not be.",
+  "stories": [
+    { "id": 1100, "main": true, "pr": 200 },
+    { "id": 1122, "parent": 1100, "listed": true },
+    { "id": 1123, "parent": 1100, "listed": true },
+    { "id": 1070, "title": "Keep the board order", "done": true, "pr": 201 },
+    { "id": 1071, "title": "Keep the board order", "listed": true },
+    { "id": 300, "why": "part A of a multi-PR story without steps" },
+    { "id": 310, "main": true, "pr": 210 },
+    { "id": 311, "parent": 310, "why": "its part PR was reverted" },
+    { "id": 320, "main": true, "pr": 220 },
+    { "id": 321, "parent": 320, "why": "a PR of only docs and version files" },
+    { "id": 330, "main": true, "pr": 230 },
+    { "id": 12, "parent": 330, "why": "Fix #12 means a GitHub issue" },
+    { "id": 340, "main": true, "pr": 240 },
+    { "id": 341, "parent": 340, "why": "a branch without an id" },
+    { "id": 350, "main": true, "pr": 250 },
+    { "id": 20, "parent": 350, "why": "an ABC-20 branch, a fix/a-20- branch of other work, a train title naming several PRs" }
+  ],
+  "prs": [
+    { "number": 200, "title": "The main story (#1100)", "body": "Builds #1122 and #1123.", "files": ["src/cart.js"] },
+    { "number": 201, "title": "Keep the board order", "body": "", "files": ["src/badge.js"] },
+    { "number": 205, "title": "Part A of #300", "body": "Part A.", "files": ["src/cart.js"] },
+    { "number": 210, "title": "Main (#310)", "body": "Builds #311.", "files": ["src/cart.js"] },
+    { "number": 211, "title": "Revert \"Main (#310)\"", "body": "Reverts example/shop#210", "files": ["src/cart.js"] },
+    { "number": 220, "title": "Main (#320)", "body": "Plans #321.", "files": ["docs/specs/x.md", "package.json", ".claude-plugin/plugin.json", "CHANGELOG.md"] },
+    { "number": 230, "title": "Main (#330)", "body": "Fix #12", "files": ["src/cart.js"] },
+    { "number": 240, "title": "Main (#340)", "body": "Tidy.", "headRefName": "tidy-the-cart", "files": ["src/cart.js"] },
+    { "number": 250, "title": "Main (#350)", "body": "Tidy.", "headRefName": "fix/ABC-20-cart", "files": ["src/cart.js"] },
+    { "number": 251, "title": "Train: PR #20, PR #21", "body": "", "headRefName": "train/1", "files": ["src/cart.js"] },
+    { "number": 252, "title": "Other work", "body": "", "headRefName": "fix/a-20-other-work", "files": ["src/cart.js"] }
+  ]
+}
