@@ -24,7 +24,7 @@ function todoOrder(state, ids) {
   const last = input.facts.at(-1);
   const sig = [require("../state-cache").filesSignature(dir), ids.join(","), textOf(input.config), input.clone, JSON.stringify(input.planKnobs), input.facts.length, last ? JSON.stringify(last) : ""].join("|"), old = kept.get(dir);
   if (old?.sig === sig && Date.now() - old.at < SPEC_TTL_MS) return old.order;
-  input.specs = require("../../story/specs").specSources(state.store, state.list.items, { budgetMs: SPEC_BUDGET_MS });
+  input.specs = require("../../story/specs").specSources(state.store, state.list.items, { budgetMs: SPEC_BUDGET_MS, memo: state });
   const rank = orderOf(input, (item) => ids.includes(item.id)); // the one order status and nextList use
   const next = new Set(rank.slice(0, NEXT_SIZE)); // the cap of 6 is only here (#1160)
   const tracks = (input.plan.tracks || []).filter((track) => !track.retiredAt);

@@ -1,7 +1,6 @@
 // Read one dashboard state from story, fact, agent, job and check records. Project-neutral; no markup.
 const fs = require("node:fs");
 const path = require("node:path");
-const crypto = require("node:crypto");
 const { openStore } = require("../story/store");
 const { readFacts } = require("../story/facts");
 const { readSession } = require("../story/handoffs");
@@ -9,19 +8,6 @@ const { readJson } = require("../lib/artifacts");
 const { agentsOf } = require("./running");
 
 const { RUN_ID, readChecks } = require("../lib/check-runs"); // moved to lib/check-runs.js (#698)
-
-/** One signature for every store the pages read, including edits within existing result/job files. */
-function versionOf(dir) {
-  const hash = crypto.createHash("sha256");
-  const file = (name) => { hash.update(name); try { hash.update(fs.readFileSync(path.join(dir, name))); } catch { hash.update("-"); } };
-  for (const name of ["stories.json", "facts.jsonl", "agents-active.json"]) file(name);
-  for (const folder of ["checks", "handoffs", "cards", "codex"]) {
-    let names = [];
-    try { names = fs.readdirSync(path.join(dir, folder)).sort(); } catch { /* No records yet. */ }
-    for (const name of names) if (/\.(json|md)$/.test(name)) file(path.join(folder, name));
-  }
-  return hash.digest("hex");
-}
 
 /** The state a page draws from: { store, config, list, facts, kinds, agents, checks, session, now } */
 function readState(root, { now = Date.now() } = {}) {
@@ -56,4 +42,4 @@ function readState(root, { now = Date.now() } = {}) {
   return { root, store, config: store.config, list, plan, drift, facts, kinds, agents, jobs, codexCards: cards, checks: readChecks(store.dir), agentRuns: require("../lib/agent-runs").readAgentRuns(store.dir, now), session: readSession(store.dir), now };
 }
 
-module.exports = { readState, readChecks, versionOf, RUN_ID };
+module.exports = { readState, readChecks, RUN_ID };
