@@ -1,7 +1,8 @@
 // The card parser (#895, "Card shape"), through cards.js check(): it must fail closed (the spec's threat model).
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { check } = require("../../scripts/story/cards");
+const { check, filesOf, review } = require("../../scripts/story/cards");
+const { routeOf } = require("../../scripts/story/route");
 const { BRIEF, STEPS, KNOW, RISK, stepsTable, knowTable, riskTable, cardText, cardFor, knowWith } = require("../helpers/card");
 
 const T = { timeout: 120000 };
@@ -92,3 +93,53 @@ test("parser: an absent risk table is fine on a card that is not risky", T, () =
   passes(cardText({ risk: [] }), GUARDED);
   passes(cardText({ know: KNOW.filter(([name]) => name === "Work in"), risk: [] }));
 });
+
+// Fix round on PR 602: what the parser cannot read is named, and a path in it still counts for route, overlap and review.
+const HOOK = "scripts/hooks/a.js";
+const fileCard = (cell) => cardText({ steps: [["x", cell, "`test/cart.test.js`"]] });
+/** the outcome of a risky card: route risky, its files claimed, its step listed when the diff misses it */
+function risky(text, file, config = {}) {
+  assert.equal(routeOf(text, config).path, "risky");
+  assert.ok(filesOf(text).includes(file), `${file} in ${filesOf(text)}`);
+  assert.match(review(text, " other.js | 1 +").unmet.join(", "), /step \d/);
+}
+
+for (const [name, cell, file] of [
+  ["a comma list in one span", "`trickster.config.json, docs/a.md`", "trickster.config.json"],
+  ["a list without a space", "`docs/a.md,scripts/hooks/a.js`", HOOK],
+  ["a semicolon list", "`scripts/hooks/a.js; docs/a.md`", HOOK],
+  ["a bracketed, quoted path", '`["scripts/hooks/a.js"]`', HOOK],
+  ["a path that walks up with ..", "`docs/../scripts/hooks/a.js`", HOOK],
+  ["a doubled slash", "`scripts//hooks/a.js`", HOOK],
+]) {
+  test(`parser: ${name} is read as its paths`, T, () => { passes(fileCard(cell)); risky(fileCard(cell), file); });
+}
+
+for (const [name, cell, file, named] of [
+  ["a brace", "`scripts/hooks/{a,b}.js`", "scripts/hooks/*.js", /brace.*\{a,b\}/],
+  ["a path outside backticks", `\`docs/a.md\`, ${HOOK}`, HOOK, /outside backticks.*scripts\/hooks\/a\.js/],
+  ["an unclosed backtick", `\`docs/a.md\`, \`${HOOK}`, HOOK, /outside backticks/],
+  ["a dot file outside backticks", "`docs/a.md`, .githooks", ".githooks", /outside backticks/],
+  ["an invisible character", "`scripts/ho\u200Boks/a.js`", HOOK, /invisible/],
+  ["an absolute path", `\`/${HOOK}\``, HOOK, /leaves the repository/],
+  ["a path above the repository", "`../x/scripts/hooks/a.js`", "../x/scripts/hooks/a.js", /leaves the repository/],
+]) {
+  test(`parser: ${name} is a named problem`, T, () => {
+    refused(fileCard(cell), undefined, named);
+    if (!file.startsWith("..")) assert.ok(filesOf(fileCard(cell)).includes(file), `${file} in ${filesOf(fileCard(cell))}`);
+    if (file.startsWith("scripts/hooks/")) risky(fileCard(cell), file);
+  });
+}
+
+test("parser: a step row without its leading | is named, and its files still count", T, () => {
+  const text = cardText({ steps: [["x", "`docs/a.md`", "none: docs"]], know: [], risk: [] }).trimEnd() + `\n2 | fix hook | \`${HOOK}\` | \`test/a.test.js\` |\n`;
+  refused(text, undefined, /not a table row.*fix hook/);
+  risky(text, HOOK);
+});
+
+for (const [name, extra] of [["a bullet", `- also \`${HOOK}\``], ["a quoted row", `> | 3 | x | \`${HOOK}\` | t |`], ["a sentence", "Also fix the hook."], ["a heading", "## Failure modes"]]) {
+  test(`parser: ${name} after the first table is a named problem`, T, () => { refused(`${FULL}\n${extra}\n`, undefined, /not a table row/); });
+}
+
+test("parser: a fence that never closes is a named problem", T, () => { refused(`${FULL}\n\`\`\`\n| 3 | x | \`${HOOK}\` | t |\n`, undefined, /never closed/); });
+test("parser: a closed fence after the tables is not read", T, () => passes(`${FULL}\n\`\`\`\nsome example\n\`\`\`\n`));

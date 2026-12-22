@@ -120,3 +120,9 @@ test("first use (guard): a spec the card's Spec row names still gives the run", 
   fs.writeFileSync(path.join(main, "docs", "specs", "cart.md"), "# Cart\n\n## First real run\n\n- try the cart é\n");
   assert.equal(require("../../scripts/story/first-use").realRunOf(store, 1), "try the cart é");
 });
+
+test("review: a bare path in Don't touch still bars, alone or in a list (#393)", T, () => {
+  for (const cell of ["scripts/ship/x.js (new, if needed)", "src/a.js,scripts/ship/x.js"]) {
+    assert.deepEqual(Cards.review(cardText({ know: knowWith("Don't touch", cell) }), stat("scripts/ship/x.js")).forbidden, ["scripts/ship/x.js"], cell);
+  }
+});
