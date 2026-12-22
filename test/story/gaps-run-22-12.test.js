@@ -40,6 +40,22 @@ test("--as of a role with no logged line is refused and records nothing", { time
   assert.equal(p.verdicts().length, 0);
 });
 
+test("--as is refused when the newest line with that text is another caller's", { timeout: 120000 }, (t) => {
+  const p = gating(t);
+  begin(p, "card-reviewer", "card-1");
+  begin(p, "security-reviewer", "sec-1");
+  logCall(p, "card-reviewer", "card-1", args(p, "card-reviewer"));
+  logCall(p, "security-reviewer", "sec-1", args(p, "card-reviewer"));
+  const done = run(p, "card-reviewer");
+  assert.notEqual(done.status, 0, say(done));
+  assert.equal(p.verdicts().length, 0);
+});
+
+test("quoted text is never a call of its own", () => {
+  assert.equal(storyText('echo "trickster story log 1 --kind note x"'), null);
+  assert.equal(storyText("grep 'x; trickster story undo 3' log"), null);
+});
+
 /** story #1 with an open round-cap question: three CHANGES heads */
 function capped(t) {
   const p = gating(t);

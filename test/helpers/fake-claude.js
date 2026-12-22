@@ -10,7 +10,7 @@
 // and `plugin install` move every record (but one with "stuck") to the target; `plugin uninstall --scope S` deletes the
 // record of scope S whose projectPath is the cwd, unless FAKE_CLAUDE_KEEP is set (an uninstall that does nothing).
 // FAKE_CLAUDE_FAIL=sparse: a `marketplace add` with --sparse exits 1 (an older claude); =add: every add exits 1, and `marketplace
-// remove` takes the declarations out of the cwd's settings (the real one does).
+// remove` takes the declarations out of the cwd's settings (the real one does); =install: every install exits 1, the same removal.
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -44,12 +44,13 @@ const [group, action] = args;
 if (group === "plugin" && action === "list") {
   process.stdout.write(state.list ?? `Installed plugins:\n\n  ❯ trickster@trickster\n    Version: ${state.version}\n    Scope: project\n    Status: ✔ enabled\n`);
 } else if (group === "plugin" && action === "update" && state.moves) { state.version = state.target; save(); if (records) edit((list) => list.map((one) => (one.stuck ? one : { ...one, version: state.target }))); }
+else if (group === "plugin" && action === "install" && process.env.FAKE_CLAUDE_FAIL === "install") process.exit(1);
 else if (group === "plugin" && action === "install") { state.version = state.target; save(); dirty(); if (records) edit((list) => list.map((one) => (one.stuck ? one : { ...one, version: state.target }))); }
 else if (group === "plugin" && action === "marketplace" && args[2] === "add") {
   const fail = process.env.FAKE_CLAUDE_FAIL;
   if (fail === "add" || (fail === "sparse" && args.includes("--sparse"))) { process.stderr.write("error: unknown option or failed add\n"); process.exit(1); }
   dirty();
-} else if (group === "plugin" && action === "marketplace" && args[2] === "remove" && process.env.FAKE_CLAUDE_FAIL === "add") {
+} else if (group === "plugin" && action === "marketplace" && args[2] === "remove" && ["add", "install"].includes(process.env.FAKE_CLAUDE_FAIL)) {
   const file = path.join(process.cwd(), ".claude", "settings.json");
   if (fs.existsSync(file)) fs.writeFileSync(file, "{}");
 }

@@ -141,6 +141,13 @@ test("when the add fails both ways after the remove, the settings come back and 
   assert.ok(said.includes("claude plugin install trickster@trickster --scope project"), said);
 });
 
+test("when the install fails after the add, the settings text read before the remove comes back", { timeout: 120000 }, (t) => {
+  const c = chat(t, { fail: "install" });
+  assert.notEqual(c.code, 0);
+  assert.equal(sourceOf(c.p.main).ref, "stable");
+  assert.ok(c.said.some((line) => line.startsWith("claude plugin marketplace add ")), c.said.join(" | "));
+});
+
 test("a healthy full install is never removed", { timeout: 120000 }, (t) => {
   const c = chat(t, { moves: true });
   assert.equal(c.code, 0, c.said.join(" | "));

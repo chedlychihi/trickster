@@ -48,7 +48,7 @@ function logCall(dir, { agent = null, agentId = null, cwd = null, cmd = null, ve
 
 const escape = (word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /**
- * Does one part of a logged story text ("story fact <id> <kind> …", "story set <id> …"; parts are split at " ; ") hold the
+ * Does one call of a logged line (a list: "story fact <id> <kind> …", "story set <id> …") hold the
  * CLI's own command, id and kind by position, and its flags as words? args: [command, id, kind?, …]
  */
 function matches(cmd, args) {
