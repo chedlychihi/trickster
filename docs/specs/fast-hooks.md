@@ -103,8 +103,9 @@ Leaving and off: none: no setting; rolling back an update restores the old route
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | One process per event (values 1 to 9): weight test; `run.js`; hooks return their answer; guard and commit process; deadline; older copy | 6 |
-| B | No git on a plain call (value 10): stub, state folder, one read of the settings per prompt | 3 |
+| A | One process per event: weight test; `run.js`; hooks return their answer | 3 |
+| B | Nothing lost when one fails: guard and commit process; deadline; older copy | 3 |
+| C | No git on a plain call (value 10): stub, state folder, one read of the settings per prompt | 3 |
 
 One branch, one PR, one commit a part, in order.
 
