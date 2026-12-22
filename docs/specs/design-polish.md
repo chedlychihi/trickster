@@ -164,7 +164,7 @@ The design way, 22-12 at bce0ba66, 8 findings, all taken in `design-way.md`:
 The names, 22-12 at deb56d57, 2 findings, taken:
 - 22: → Spec value 16 (defined in one of five texts)
 - 23: → Spec value 13 (three names changed)
-Owner: agreed 22-12, values 34cbc54b, main 9177b0f1a
+Owner: recommended answers, unattended 22-12, values 072c4967, main ae6445f01
 
 Critic: a fresh spec-reviewer (Opus) 22-12 at dbd1ac31, on value 18 only, 5 findings, all taken: how remarks are kept, one order of a read, what a new fault in `Confirm:` does, concept names, limits
 Critic: a fresh spec-reviewer (Opus) 22-12 at fef22163, 8 findings: 7 taken (values 18, 19; place without automatic end; at most two reads; build order), the split into separate PRs declined: one story, one PR (owner's rule), built in two steps
