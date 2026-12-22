@@ -32,7 +32,7 @@ Done when  <the finish>
 - **Steps**: Change names the function; File holds backticked paths, folders or globs, `(new)` outside them; Test is a test or `none: <why>`. Old tests to update are rows too (git grep the old value or name). The test-writer drafts the rows where it runs.
 - **Know this**, each row only when it applies: `Spec`, `Reuse`, `Traps`, `Don't touch` (other agents' files; `dir/**` covers all under it), `Work in` (branch and worktree; needed unless `--for codex`), `Also run`, `Targets`, `Probe` (rule design-probe).
 - **Risk table** `| Can fail | Test |`, risky jobs only: a `runtime.protected` file needs crash halfway, stale state, two at once, a resumed agent, a manual change; the risky route `First real run`.
-- `Targets` names the pictures, their component sheets and the drawing's `.html` page: the builder takes values from the page, never from a sentence or by eye. No page: say so; the sheet's table gives the values.
+- `Targets`: pictures, part sheets, the drawing's `.html` page; values come from the page, else from the sheet's table (say so), never by eye.
 - The spec is linked, never copied. A screen job: `card brief` appends its `## Compare list` and refuses without confirmed Targets (a confirmed `Words:` line stands in: rule `feature-spec`).
 
 Review (`trickster:card-reviewer`): `trickster story card review <card.md> <diff-stat.txt> --base origin/<base> --branch <b>`
@@ -45,24 +45,24 @@ Review (`trickster:card-reviewer`): `trickster story card review <card.md> <diff
 The cloud is Linux and this project runs on Windows: keep the Windows rules.
 - Paths passed to `import()` or a loader are file URLs (`pathToFileURL`); never a bare drive path (`C:/…`) in an
   environment value such as `NODE_OPTIONS`.
-- Folder links are junctions, never file symlinks (a symlink fails with EPERM on Windows).
+- Folder links are junctions, never file symlinks (EPERM on Windows).
 - Paths with spaces stay quoted: argument arrays, never a shell string.
-- The Windows run stays a review step: the branch runs on Windows before its merge.
+- A Windows run before the merge stays a review step.
 - Your last commit is the Status update only (`docs/specs/**.md`, `README.md`, {{history}}): the watcher reads it as the build's end.
 
 ## Rules for this job (read before anything)
 
-The project: {{brief}} Other agents work in parallel on this computer: stay inside your own worktree and your files.
+The project: {{brief}} Other agents work in parallel: stay inside your own worktree and your files.
 
 1. [codex] Read the project's `AGENTS.md` or `CLAUDE.md`, its team playbook (`playbook.team`, when the file exists) and the files this job names.
 1. [builder] Read only this card, the agent traps (`trickster rule rule:agent-traps`), the project's team playbook (`playbook.team`, when the file exists) and the card's `Spec` sections; other docs only when the card names them.
 2. [builder] Your own worktree and branch, never the main checkout (skill `worktree`): `git fetch origin`, then
    `git worktree add -b <branch> {{wt}} origin/<base>` for a new branch; the branch the brief names already exists (it
    holds the spec and the failing tests): `git worktree add {{wt}} <branch>`. Never commit, merge or push on a protected branch; never `--no-verify`; no `git stash`.
-3. Tests first: run the card's tests once, see them fail for the right reason, then change the code until they pass.
+3. Tests first: run the card's tests once, see them fail for the right reason, then code until they pass.
 4. Before you finish: {{builderCheck}}
-   For `touched` and `all`, the card names PC or GitHub; affected test files run on the PC first in both settings. GitHub takes 3 to 8 minutes (at most 9); on Windows that stays the only run on Windows before merge when GitHub runs the larger check. `new` runs its test files on the PC; `none` runs nothing. Without the base's `prGate.ci: github`, both act as `touched`.
-   Never the full suite or `npm test` while building; the full suite runs once at ship.
+   For `touched` and `all`, the card names PC or GitHub; affected test files run on the PC first in both settings. GitHub takes 3 to 8 minutes (at most 9); with GitHub that is the only Windows run before merge. `new` runs its test files on the PC; `none` runs nothing. Without the base's `prGate.ci: github`, both act as `touched`.
+   Never the full suite or `npm test` while building: it runs once at ship.
 5. Docs: only the lines your change makes wrong, in the same branch; a doc at its size limit gets no new line (say so).
 6. [builder] Commit on your branch (the message ends with the co-author line you were given). Only the card's end check, when it says GitHub, may push and open its draft PR; ship merges it after review.
 7. Write `{{prbody}}` in the project's PR template (`prGate.prTemplate`), every placeholder replaced.
