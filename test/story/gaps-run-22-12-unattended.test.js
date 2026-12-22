@@ -121,6 +121,37 @@ test("with an open ux-reviewer CHANGES --unattended refuses accept and split and
   byOrchestrator(p, unattended(p, "more"), "more");
 });
 
+for (const word of ["accept", "split"]) {
+  test(`--unattended ${word} names the question's sha in the approval`, { timeout: 120000 }, (t) => {
+    const p = capped(t);
+    night(p);
+    byOrchestrator(p, unattended(p, word), word);
+    assert.equal(p.factsOf("approved")[0].data.sha, p.step.sha);
+  });
+}
+
+test("--unattended refuses accept and split once the head moved past the question's sha, and allows more", { timeout: 120000 }, (t) => {
+  const p = capped(t);
+  night(p);
+  p.fix();
+  for (const word of ["accept", "split"]) refused(p, unattended(p, word));
+  byOrchestrator(p, unattended(p, "more"), "more");
+});
+
+test("a night starts at the later turn-on: Away turned on after an answer allows one more", { timeout: 120000 }, (t) => {
+  const p = capped(t);
+  night(p);
+  byOrchestrator(p, unattended(p, "more"), "more");
+  p.fix();
+  p.changes(["src/f4.js:4 problem 4"]);
+  const second = p.open()[0].id;
+  refused(p, unattended(p, "more"), second);
+  away(p);
+  p.git("config", "--local", "trickster.awayStarted", new Date().toISOString());
+  const again = unattended(p, "more", second);
+  assert.equal(again.status, 0, say(again));
+});
+
 test("without the flag an answer in a night run is the owner's, as today", { timeout: 120000 }, (t) => {
   const p = capped(t);
   night(p);
