@@ -14,18 +14,18 @@ It replaces `## A draft` and "What is judged" in `skills/orchestrate/ux-round.md
 | 2 Content (**content first**, **information architecture**) | `Parts:` (one run for 2, 3, 4; replaces `Research:`) | The real data: field, source, usual and largest count, longest text, how often empty; what belongs on which page, in what order | `## Content` |
 | 3 Real screens | same run | Pictures of 3 to 5 public product pages (`trickster shot`) at full size, per part what is learned from which; the project's own drawings do not count | links in `ux-references` |
 | 4 Parts (**component design**) | same run | A sheet for each new or changed part that shows data, and one picture with before and after of each, a number on each part | `## Components`, `Components:` |
-| 5 Draft read (**fresh eyes**) | another run; the last one by a new agent (section 8) | The whole page first, composition, then the four lenses, then old beside new. `Improve:`, then the last read by a new agent; at most two reads a drawing (section 8) | `Draft read:` |
+| 5 Draft read (**fresh eyes**) | another run; the last one by a new agent (section 8) | Section 8. Composition, the four lenses, old beside new | `Draft read:` |
 | 6 The user judges the parts | the user's round | They answer by number ("3 and 7 are off"); numbers stay from one drawing to the next | `Accepted:` |
-| 7 The screen | `Screen:`, then steps 5 and 6 | Built from the accepted parts only | `Targets:`, `States:`, `Accepted:` |
+| 7 The screen | `Screen:`, then steps 5 and 6 | Built from the accepted parts only | `Targets:`, `States:` |
 | 8 Try-out (**usability test**) | the check of the built screen (Spec value 1), lens Task; no run of its own | Each answer of the brief is tried as a task with `trickster shot --steps`, by mouse and by keyboard: done or stuck, and the number of steps | the verdict's lens Task |
 
 - **Way.** Under `Targets:` stands `Way: long` (a page, section or flow is added or replaced) or `Way: short` (a change inside one part). Tiny and `Words:` specs have none.
 - **Short way**: one drawing run, one draft read, one round with the user. The part is the screen, so no step 7. The brief is one question, asked only when the story does not answer it. New pictures of real screens only when `ux-references` has none for this kind, or only older ones than `referenceMaxAgeDays`. A change that adds or changes no data and no control has no sheet: `Components: none: <reason>`.
-- **In a hurry**: the user's words "draw it at once" take the short way for a big change too; the spec says so in its `Way:` line. The draft read stays.
+- **In a hurry**: the user's words "draw it at once" take the short way for a big change too: `Way: short: draw it at once`; the ready check reads only the first word.
 - **A correction**: only the part it names is drawn again, read again and shown alone beside the accepted one, then the screen.
 - **Stuck** in step 8 is a `fix`; more steps than needed is a proposal.
 - The user judges the result. Scrolling, sizes and states are checked by the draft read and by tests, never shown one by one.
-- Unattended: steps 1 and 6 are answered from the story and the user's words, marked as guessed, and wait in the return report.
+- Unattended: steps 1 and 6 are answered from the story and the user's words, marked as guessed, and wait in the return report; no offer of section 7 is built.
 
 ### 2. The component sheet (value 12)
 
@@ -50,7 +50,7 @@ The 9 lines stand in `docs/specs/design-polish-playbooks.md`. The draft read ans
 
 ### 4. Never worse (value 14, **design regression**)
 
-- `Accepted: <picture>@<sha7> (<who>, <dd-mm>)` is written on the user's answer. The brief of the next drawing run and of its draft read names it.
+- `Accepted: <picture>@<sha7> (<who>, <dd-mm>)` is written on the user's answer, under `Targets:`, for parts only; for the screen the confirmed `Targets:` line is the record. The old picture is read with `git cat-file blob <sha7>`. The brief of the next drawing run and of its draft read names it.
 - None accepted yet: the `Before:` picture of today's screen is the measure; a new screen has none.
 - The measure is no cage: any part may change, also one nobody named. Old and new side by side: better stays; equal or worse goes back.
 
@@ -70,28 +70,44 @@ Every rule this story writes opens with the usual name of its concept in bold: `
 
 | Text | Concepts named there |
 |---|---|
-| `skills/orchestrate/ux-round.md` | jobs to be done, content first, information architecture, component design, interaction pattern, usability test, design regression |
+| `skills/orchestrate/ux-round.md` | jobs to be done, content first, information architecture, component design, interaction pattern, usability test, design regression, fresh eyes, artifact lifecycle, design handoff |
 | `rules/component-sheet.md` (new: the sheet, `Way:`, the new sections) | interaction design, progressive disclosure, signifiers, UX writing |
 | `rules/screen-drafting.md` | the 9 of composition, then the drafter's 11 |
 | `rules/screen-building.md` | the builder's 12 |
 | `agents/ux-reviewer.md` | none: it names the texts to read |
 
 - **The mark, for people and code**: the section that holds them has a heading ending in `(named concepts)`, for example `## Composition (named concepts)`. In such a section bold is used for concept names only, in a list or a table; bold anywhere else is no concept name. The rewrite of the other texts and the lessons story read the same mark.
-- A finding on a screen: `fix <part>: <Concept>: <what is wrong>`; a proposal names its concept the same way.
+- A `fix` names its concept (`fix <part>: <Concept>: <what is wrong>`); a proposal does not.
+- Sections 8 to 10 stand in `ux-round.md`; `ux-reviewer.md` only points there.
 - A concept is defined (in bold, with its check) in one of these five texts; using the word elsewhere is free. The test reads these five files only.
-- Names are the ones the field uses: a name that means something else there makes an agent judge the wrong way. A finding, a proposal and a sheet name the concept they are about; to the user the plain words come first.
+- Names are the ones the field uses: a name that means something else there makes an agent judge the wrong way. A finding and a sheet name the concept they are about; to the user the plain words come first.
 - A new line of a project's `taste.md`, or a lesson about a screen, carries its concept too.
 
 ### 7. Features offered before drawing (value 17, **interaction pattern**)
 
 A user often does not know what a screen could do (resizable panels, saved views, a command palette). Later it costs a redraw.
 
-- **When**: in the round of step 1, one question with several choices, at most 3 offers; "none of these" is a full answer. The short way: only an offer for the one part that changes, at most 1. Unattended: none is built, they wait in the return report.
+- **When**: in the round of step 1, one question with several choices, at most 3 offers; "none of these" is a full answer. The short way: only an offer for the one part that changes, at most 1.
 - **Which**: the `Problems:` run picks those that fit: each names the user's own words or the content it helps ("you look at this all day"). None fits: no question.
 - **How it reads**: `<Pattern>: <what you can do with it>. <why here>. <what it costs>`, with a small sketch where words do not show it. The product it was seen in is named, never as the reason.
-- **From where**: rule `ux-references`, under the kind of screen, lines that open with `offer:`, in that file's line shape; the project's own file first.
+- **From where**: rule `ux-references`, under the kind of screen, lines that open with `offer:`, in that file's line shape; the project's own file first. The first nine stand at the end of this section.
 - **It grows**: step 3 (real screens) adds a pattern met in a real product that is not there yet, at most 2 a screen, to the project's file. The reader judges it as any other line.
 - **Answers**: a yes is a `decision` on the story, a line under `## Screen brief` and part of the drawing. A no is a line there too and is not offered again for that screen. Nothing is built because others have it.
+
+Settings panel:
+- offer: type to search all settings · VS Code · https://code.visualstudio.com/docs/configure/settings · 2026-12-22 · fits when settings overflow a screen; costs small
+- offer: show only changed settings, reset one · VS Code · https://code.visualstudio.com/docs/configure/settings · 2026-12-22 · fits when "what did I change?"; costs medium
+- offer: copy a link to one setting · VS Code · https://code.visualstudio.com/docs/configure/settings · 2026-12-22 · fits when people tell others what to change; costs small
+
+List:
+- offer: tick rows, act on all at once · Shopify · https://help.shopify.com/en/manual/shopify-admin/productivity-tools/bulk-actions · 2026-12-22 · fits when same step on many; costs medium
+- offer: save a filtered list as a named view and share it · Linear · https://linear.app/docs/custom-views · 2026-12-22 · fits when the same filters are set again and again; costs medium
+- offer: hide and reorder columns per view · Airtable · https://support.airtable.com/docs/getting-started-with-airtable-views · 2026-12-22 · fits when rows have many fields; costs medium
+
+Dashboard page:
+- offer: drag a panel's corner to resize, its title to move · Grafana · https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/create-dashboard/ · 2026-12-22 · fits when panels differ; costs large
+- offer: pick a time range, or drag on a chart to zoom in · Grafana · https://grafana.com/docs/grafana/latest/visualizations/dashboards/use-dashboards/ · 2026-12-22 · fits when data over time; costs medium
+- offer: click a value in a chart to filter the other panels · Metabase · https://www.metabase.com/docs/latest/dashboards/interactive · 2026-12-22 · fits when panels share data; costs large
 
 ### 8. Who judges (value 18, **fresh eyes**)
 
@@ -99,7 +115,7 @@ Trial 22-12, one board: the critic that knew it (Sonnet) said ready; a new one (
 
 - `agents/ux-reviewer.md` and `agents/spec-reviewer.md`: `model: opus`, `effort: medium`. Builder, test-writer and card-reviewer stay as they are: tests and reviews catch their mistakes. A project changes a model with an override of the agent file, as today.
 - **A drawing**: every read is by a new agent that neither drew it nor read it. It writes its own list first, then opens the older critique and says which of its findings are solved. `Read again:` by the known critic goes.
-- **The cap**: read, `Improve:`, last read. A clean first read is the last read. Findings of the last read are improved or told to the user with the picture. After an improvement the same last reader is asked once more, only whether its own findings are solved; it adds none. That answer is the `Draft read:` the ready check asks for (a changed picture is never unread, value 15), so its code stays as it is. A small change costs 3 runs (draw, read, built check), 5 with one improvement.
+- **The cap**: read, `Improve:`, last read. A clean first read is the last read. Findings of the last read are improved or told to the user with the picture. If they are improved, the same agent is continued once with `Confirm: <critique file>`: solved or not, nothing new. This is no third read. It records APPROVED at the new commit; what is unsolved is told to the user. A small change costs 3 runs (draw, read, built check), 5 with one improvement.
 - **A spec**: one more read by a new `trickster:spec-reviewer`, only when a value was added or reversed after its critique; its own findings start no further read. Stands in `rules/feature-spec.md` and `skills/feature-build/SKILL.md` step 3.
 - Its brief names the user and their questions, not the earlier verdicts.
 - **Page first**: the whole screen at 25 percent: what is seen first, second, third, and is that what the user must know? Count what has emphasis (tiles, bold, colour). Then section by section, then each element: what is it for?

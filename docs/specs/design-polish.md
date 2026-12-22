@@ -98,7 +98,7 @@ Leaving and off:
    - The user's words: a path, a file ending or a CSS property is refused. A lens missing or malformed: refused with the form, nothing recorded. A proposal alone is never CHANGES. Rounds used up: proposals are refused.
    - Each proposal is an open question on the story, `Design, <lens>: …`; open at the merge, it is asked for a home, as today.
    - `small`: same elements, same texts, same reading order, and nothing `## Compare list` or `## Spec values` name. Anything else is `big`.
-5. **Nobody passes unchecked.** A result verdict is a ux-reviewer's on a commit of the branch that already holds the story's screen change; a draft read never counts.
+5. **Nobody passes unchecked.** A result verdict is a ux-reviewer's on a commit of the branch that already holds the story's screen change; a draft read never counts. Files under `docs/specs/` are never a screen change (in `isScreenChange`), a drawing's page too.
    - The reviewers' start is held until there is one, also with no `Targets:`, no `built` fact or no branch in the brief (then the story's linked branch). While the user is there it also holds for an open design question, and for a check after the last answer that was built.
    - `trickster merge` refuses a story whose PR changes `ui.files` unless its newest result verdict is APPROVED. By night the same: the round has run, no answer is waited for.
    - The user's own message "Skip design check #<id>" lifts it, kept as a fact `design-skipped`; an agent's is refused. The tiny route and a `Words:` spec (#973) stay exempt.
@@ -154,7 +154,7 @@ Values 11 to 20 in full: `docs/specs/design-way.md`.
 - B: `scripts/story/verdict.js`, `scripts/story/verdict-record.js`, `scripts/story/verdict-lens.js` (new), `scripts/story/facts.js`, `scripts/story/round-cap.js`, `scripts/hooks/picture-hold.js`, `scripts/hooks/review-gate.js`, `scripts/hooks/agent-gates.js`, `scripts/hooks/look-ok-chat.js`, `scripts/ship/design-gate.js` (new), `scripts/ship/merge.js`, `scripts/lib/config-work.js`, `scripts/lib/config.js`, `scripts/lib/migrations.js`, `trickster.config.json`
 - D: `scripts/story/draft-read.js`, `skills/orchestrate/job-card.md`, `docs/specs/draft-way.md`
 - C, D: `scripts/story/ready-check.js`, `scripts/lib/ui-targets.js`, `agents/ux-reviewer.md`, `agents/spec-reviewer.md`, `agents/builder.md`, `agents/card-reviewer.md`, `agents/screens-checker.md`, `skills/orchestrate/ux-round.md`, `skills/orchestrate/notice.md`, `skills/orchestrate/modes.md`, `rules/feature-spec.md`, `rules/visual-templates.md`, `rules/screens.md`, `rules/screen-drafting.md` (new), `rules/screen-building.md` (new), `rules/component-sheet.md` (new), `rules/ux-references.md`, `skills/feature-build/SKILL.md`, `scripts/story/card-rules.js`, `scripts/codex/jobs.js`, `docs/specs/ux-round.md`, `docs/specs/work-profiles.md`, `docs/changes/1181-design-polish.md` (new)
-**Build order**: one branch, one PR, two builders one after the other. First the design way (values 1 texts, 8, 10 to 20), then the round on the built screen (values 1 to 7, 9, try-out, merge gate, migration).
+**Build order**: one branch, one PR, two builders one after the other. First Parts C and D: every text, the night rules, lenses and try-out too, ready check, draft read, Codex prompt. Tests: ui-rules, draft-way-texts, phase4b-docs, phase4b-docs-targets, ux-round-texts, ready-check, draft-read-gate, codex-job-kinds. Then A and B, no texts except `docs/specs/work-profiles.md`. Tests: shot-breaks, shot, design-polish, design-gate, ux-findings-migration, ux-round-knob, work-profiles, reviewers-once, verdict-command.
 **Limits**: the sheet, `States:`, `Way:`, `## Screen brief` and `## Content` stand in `rules/component-sheet.md` (new; `visual-templates.md` is full at 50 lines) and in the ready check's refusals; `feature-spec.md` (199 of 200) names that file in its `Targets:` line and `builder.md` (39 of 40) changes words, no line added.
 **Old tests**: `test/story/draft-read-gate.test.js`, `test/story/ux-round-knob.test.js`, `test/story/ux-round-texts.test.js`, `test/story/reviewers-once.test.js`, `test/story/verdict-command.test.js`, `test/story/ready-check.test.js`, `test/unit/work-profiles.test.js`, `test/unit/shot.test.js`, `test/docs/draft-way-texts.test.js`, `test/docs/phase4b-docs-targets.test.js`, `test/docs/phase4b-docs.test.js`, `test/docs/ui-rules.test.js`
 **Lanes**: unit, codex, story, docs, lib, merge, install, workflow-gaps
@@ -238,6 +238,7 @@ The names, 22-12 at deb56d57, 2 findings, taken:
 Owner: agreed 22-12, values 5e47c9a1, main 9177b0f1a
 
 Critic: a fresh spec-reviewer (Opus) 22-12 at fef22163, 8 findings: 7 taken (values 18, 19; place without automatic end; at most two reads; build order), the split into separate PRs declined: one story, one PR (owner's rule), built in two steps
+Builder's read (`Pass: builder`, Opus) 22-12 at 99b423ac, 8 findings, all taken
 
 ## Status
 - 22-12: critic's findings taken, then the owner's four lenses (values 1, 4, 6). Nested scroll is not tried in Chrome yet.
