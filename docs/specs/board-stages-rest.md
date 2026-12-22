@@ -144,6 +144,7 @@ Critic's 8 findings, with the owner's decisions of 21-12:
 - F6 taken: Touches says what pictures -1 to -4 cover; `--col-w` is 300px.
 - F7 taken: Part C and build item 3 dropped; grep of `dashboard-complete.md` value 7 confirms only the cover strip and the story windows are left.
 - F8 not taken now: listed under Known gaps.
+Owner: agreed 22-12, values 49e04d30, main 2e9557dcd
 
 ## Known gaps
 - R4's trigger has edge gaps (no re-check after a draw while the list is still short; `shown` resets when a column stops being a column).
