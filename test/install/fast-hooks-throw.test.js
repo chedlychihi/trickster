@@ -29,6 +29,7 @@ function safety(t, name, plain, others) {
       assert.equal(run.status, 2, `${how}, ${command}: ${run.stderr}`);
       assert.match(run.stderr, new RegExp(`Blocked[\\s\\S]*${name}|${name}[\\s\\S]*Blocked`), `${how}, ${command}`);
     }
+    fs.rmSync(path.join(p.main, ".trickster", "hook-calls.jsonl"), { force: true });
     const run = fire(p.main, BEFORE, shell(plain));
     assert.equal(run.status, 0, `${how}: ${run.stderr}`);
     assert.match(run.stderr + run.stdout, crashLine(name), how);
@@ -45,7 +46,7 @@ test("a throwing fact-guard refuses commit, push and merge; shell-gates still an
 });
 
 test("a throwing shell-gates refuses commit, push and merge; fact-guard still logs the call", { timeout: 120000 }, (t) => {
-  safety(t, "shell-gates", "ls -la", (_run, p, how) => assert.match(logged(p.main), /ls -la/, how));
+  safety(t, "shell-gates", "ls -la", (_run, p, how) => assert.match(logged(p.main), /"cwd"/, how)); // the log keeps a plain call, never its text
 });
 
 test("a throwing references-write passes an edit with its line and leaves fact-guard's refusal standing", { timeout: 120000 }, (t) => {

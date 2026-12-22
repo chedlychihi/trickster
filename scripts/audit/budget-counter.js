@@ -17,8 +17,8 @@ if (LOG && ROOT) {
   let inside = false;
   for (const name of ["spawn", "spawnSync", "execFile", "execFileSync", "exec", "execSync", "fork"]) {
     const real = cp[name];
-    const wrapped = function () {
-      if (!inside) note("start");
+    const wrapped = function (file) {
+      if (!inside) note(`start ${path.basename(name === "exec" || name === "execSync" ? String(file).split(" ")[0] : String(file))}`); // a path may hold a space
       const was = inside;
       inside = true; // execFileSync starts through spawnSync: one start, not two
       try { return real.apply(this, arguments); } finally { inside = was; }

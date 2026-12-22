@@ -154,9 +154,9 @@ function record(input) {
   } catch { /* a bad config or no git checkout: nothing to log */ }
 }
 
-function main() {
+function main(raw) {
   let input;
-  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
+  try { input = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; }
   if (!input || typeof input !== "object") return 0;
   // Write|Edit: only the path counts (#448); never logged, the call log is the shell's
   if (["Write", "Edit"].includes(input.tool_name)) {
@@ -195,4 +195,4 @@ function main() {
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { refusal, trustFile };
+module.exports = { main, refusal, trustFile };

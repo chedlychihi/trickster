@@ -20,7 +20,7 @@ if (LOG) {
     for (const name of ["spawn", "spawnSync", "execFile", "execFileSync", "exec", "execSync", "fork"]) {
       const real = cp[name];
       cp[name] = function (file, args) {
-        if (!inside) append(LOG, "start " + (Array.isArray(args) && args[0] === process.env.TRICKSTER_GH ? "gh" : path.basename(String(file).split(" ")[0]).replace(/\\.exe$/i, "").toLowerCase()) + "\\n");
+        if (!inside) append(LOG, "start " + (Array.isArray(args) && args[0] === process.env.TRICKSTER_GH ? "gh" : path.basename(name.startsWith("exec") && !name.startsWith("execFile") ? String(file).split(" ")[0] : String(file)).replace(/\\.exe$/i, "").toLowerCase()) + "\\n");
         const was = inside; inside = true;
         try { return real.apply(this, arguments); } finally { inside = was; }
       };
@@ -82,7 +82,8 @@ function wrong(p, dir, rows) {
     const log = fs.existsSync(p.env.FAST_LOG) ? fs.readFileSync(p.env.FAST_LOG, "utf8").split("\n").filter(Boolean) : [];
     const count = (line) => log.filter((each) => each === line).length;
     const got = `status ${run.status}, node ${1 + count("start node")}, git ${count("start git")}, gh ${count("start gh")}, hashes ${count("hash")}`;
-    const want = `status 0, node ${node}, git ${git}, gh ${gh}, hashes 1`;
+    // gh's own merge is refused by git-flags, as it always was: its programs are counted all the same
+    const want = `status ${label.startsWith("PR merge") ? 2 : 0}, node ${node}, git ${git}, gh ${gh}, hashes 1`;
     if (got !== want) found.push(`${label}: got ${got}; want ${want}`);
   }
   return found;

@@ -38,8 +38,9 @@ test("a safety hook the older copy lacks refuses a commit and passes another cal
   const commit = fire(p.main, BEFORE, shell("git commit -m x"));
   assert.equal(commit.status, 2, commit.stderr);
   assert.match(commit.stderr, /shell-gates/);
+  fs.rmSync(path.join(p.main, ".trickster", "hook-calls.jsonl"), { force: true });
   const plain = fire(p.main, BEFORE, shell("ls -la"));
   assert.equal(plain.status, 0, plain.stderr);
   assert.match(plain.stderr, /shell-gates/);
-  assert.match(logged(p.main), /ls -la/, "fact-guard ran");
+  assert.match(logged(p.main), /"cwd"/, "fact-guard ran"); // the log keeps a plain call, never its text
 });

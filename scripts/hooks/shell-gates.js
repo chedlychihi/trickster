@@ -53,9 +53,9 @@ function runGates(input, gates, io) {
   return 0;
 }
 
-function main() {
+function main(raw) {
   let input, text = "";
-  try { text = fs.readFileSync(0, "utf8"); input = JSON.parse(text || "{}"); } catch {
+  try { text = raw ?? fs.readFileSync(0, "utf8"); input = JSON.parse(text || "{}"); } catch {
     // #824: unreadable input that names a guarded command is refused (the gates could not read it)
     if (!isGitWrite(text)) return 0;
     process.stderr.write("Blocked: the shell-gates hook could not read its input, so a guarded command was not checked. Run the command in your own terminal (outside Claude Code), where this hook does not run.\n");
@@ -66,4 +66,4 @@ function main() {
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { runGates, GATES };
+module.exports = { main, runGates, GATES };

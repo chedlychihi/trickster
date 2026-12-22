@@ -205,9 +205,9 @@ function stopped(input, ctx) {
   return 0;
 }
 
-function main() {
+function main(raw) {
   let input;
-  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
+  try { input = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; }
   if (!input || typeof input !== "object") return 0;
   // A plugin's agent is named <plugin>:<agent> (the core builder is trickster:builder): its role is the agent's name
   if (input.agent_type) input.agent_type = roleOf(input.agent_type);
@@ -216,7 +216,7 @@ function main() {
   // The main conversation's own tool uses (no agent_id): only the queued fact lines, no state is opened
   if (input.hook_event_name === "PostToolUse" && !input.agent_id) {
     try {
-      const dir = stateDir(root, { exec: lib.commonDir });
+      const dir = stateDir(root);
       if (/^(Bash|PowerShell|TaskStop)$/.test(input.tool_name)) require("../story/agent-pulse").note(dir, input, Number(process.env.TRICKSTER_HOOK_NOW) || Date.now()); // #983
       const queue = lib.queueOf(dir, input.session_id);
       if (fs.existsSync(queue)) recover().deliver(queue);
@@ -240,4 +240,4 @@ function main() {
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { entryOf, storyOfAgent, jobId };
+module.exports = { main, entryOf, storyOfAgent, jobId };
