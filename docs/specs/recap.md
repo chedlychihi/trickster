@@ -52,12 +52,12 @@ Leaving and off:
    Fixed
      6 small fixes (--all shows them)
    ```
-   - Order: New, Better, Fixed; inside, newest first. At most 12 entries, then "and <n> more". An empty group is left out.
+   - Order: New, Better, Fixed; inside, newest first. At most 12 entries, then "and <n> more"; small fixes do not count toward the 12. An empty group is left out.
    - On request without a period: 24 hours; `--since` takes what `trickster changes` takes. A story without a line stands there under "Not described yet" with its title.
-3. **Small fixes are counted**: `fixed` entries are one number; `--all` lists them.
-4. **When it comes**: at the end of a night run or an Away block, one recap of the whole block; at Batch done only when the user is there; and with `/recap [period]`. It replaces the "Merged:" list of the return.
-   - `--next` shows what merged since the last `--next` (the first time: 24 hours) and moves that time only when no line is missing. A recap on request never moves it.
-5. **One form everywhere**: the chat text is the command's output, unchanged. No file: `--since` prints it again.
+3. **Small fixes are counted**: `fixed` entries are one number (`1 small fix`, `6 small fixes`); `--all` lists them in the form of the others and lifts the limit of 12.
+4. **When it comes**: at the end of a night run or an Away block, one recap of the whole block; at Batch done only when the user is there; and with `/recap [period]`. The return message shows it in place of the "Merged:" list; `story status --since` keeps its line.
+   - `--next` shows what merged since the last `--next` (the first time: 24 hours) and moves that time only when no line is missing: with one missing it prints only the write commands. A recap on request never moves it.
+5. **One form everywhere**: the chat text is the command's output, unchanged. Dates are local, `21-12`; nothing merged is one line: `Nothing merged since Monday 21-12, last merge 18-12`. No file: `--since` prints it again.
 6. Knob `recap` in the work profile: `auto` (default) or `ask` (only on request).
 
 ## Reuse
