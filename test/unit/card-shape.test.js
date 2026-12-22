@@ -143,3 +143,8 @@ for (const [name, extra] of [["a bullet", `- also \`${HOOK}\``], ["a quoted row"
 
 test("parser: a fence that never closes is a named problem", T, () => { refused(`${FULL}\n\`\`\`\n| 3 | x | \`${HOOK}\` | t |\n`, undefined, /never closed/); });
 test("parser: a closed fence after the tables is not read", T, () => passes(`${FULL}\n\`\`\`\nsome example\n\`\`\`\n`));
+
+test("parser: a File cell holds only backticked paths, `(new)` and list words: a bare name without a slash is named too", T, () => {
+  for (const word of ["Makefile", "**db.js**", "db.js."]) refused(fileCard(`\`docs/a.md\`, ${word}`), undefined, /outside backticks/);
+  passes(fileCard("`src/a.js` (new) and `src/b.js`, `src/c.js` + `src/d.js`"));
+});
