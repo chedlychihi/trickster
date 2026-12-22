@@ -14,7 +14,8 @@ function expand(pattern) {
 function isScreenChange(files, config) {
   if (!config.ui) return false;
   const patterns = config.ui.files ?? ["**/*.{html,css,scss,jsx,tsx,vue,svelte}"];
-  return files.some((file) => matches(file.replace(/\\/g, "/").replace(/^(?:\.\/)+/, ""), patterns.flatMap(expand)));
+  // #1181: a drawing's page under docs/specs/ is never a screen change
+  return files.map((file) => file.replace(/\\/g, "/").replace(/^(?:\.\/)+/, "")).some((file) => !/^docs\/specs\//i.test(file) && matches(file, patterns.flatMap(expand)));
 }
 
 /** #797: the base's ui.files over the PR's diff, letter case ignored as the other gate globs do; unset, empty or unread (null) asks */
@@ -55,6 +56,12 @@ function wordsOf(read, head, fork, story) {
     if (/^Targets:/m.test(text) || !(changed.has(file) || heads(text, story))) return [];
     return readWords(text) || [];
   });
+}
+
+/** #973: the story's specs at `head` confirm words only */
+function wordsStory(root, base, head, story) {
+  const read = (...args) => execFileSync("git", ["-c", "core.quotepath=off", ...args], { cwd: root, encoding: "utf8", shell: false, windowsHide: true, maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).replace(/\r?\n$/, "");
+  return wordsOf(read, head, read("merge-base", base, head), story).length > 0;
 }
 
 /** `file:line` of the first change in `file` that is more than the confirmed words, else null */
@@ -116,4 +123,4 @@ function readTargets(specText, root) {
   return { pictures };
 }
 
-module.exports = { isScreenChange, needsLook, readTargets, wordsRefusal, otherStorys };
+module.exports = { isScreenChange, needsLook, readTargets, wordsRefusal, wordsStory, otherStorys };

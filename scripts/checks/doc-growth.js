@@ -3,6 +3,8 @@
 const { docSize } = require("../audit/doc-sizes");
 const { baseRef } = require("./feature-tests");
 const { git } = require("../ship/context");
+const { gitWith, couldNot } = require("./files");
+const read = gitWith(); // keeps the exit status
 const { loadConfig } = require("../lib/config");
 const { docsOf } = require("../lib/config-work");
 
@@ -64,7 +66,10 @@ function docGrowth(root, { base } = {}) {
   if (growth === "off") return { ok: true, lines: [] };
   const name = base || config.branches?.base || "main";
   let fork, ref;
-  try { ref = baseRef(root, name); fork = git(root, "merge-base", "HEAD", ref); } catch {
+  try { ref = baseRef(root, name); fork = read(root, "merge-base", "HEAD", ref).trim(); } catch (error) {
+    // #1184: no base ref or no merge base (exit 1: a shallow clone) keeps the notice; a read that failed is red
+    if (error.message.startsWith("git could not answer")) return { ok: false, lines: [error.message] };
+    if (error.status !== undefined && error.status !== 1) return { ok: false, lines: [couldNot(error).message] };
     return { ok: true, lines: [`size check did not run: no merge base with ${name}; fetch the history with: git fetch --unshallow origin ${name}`] };
   }
   const lines = [], docs = changedDocs(root, fork);

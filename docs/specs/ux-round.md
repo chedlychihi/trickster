@@ -1,6 +1,8 @@
 <!-- template: spec v4 -->
 # UX round: after each UI build the owner picks fixes for what still looks off (story #892)
 
+Changed by `docs/specs/design-polish.md` (#1181): four lenses replace "What is judged", the `Findings:` run and the `UX round: <screen>` story are gone, the round runs at night too. The steps as they stand: `skills/orchestrate/ux-round.md` and the files it names.
+
 Feature: a draft picture is critiqued and improved once before the owner sees it; a built screen gets its worst problems numbered and an improved drawing beside it, and the builder fixes the kept numbers in one round before the code reviews.
 Goal: the owner, 11-12: screens get better while they are built. Model run: the dashboard top (#890), whose ten problems cost a hotfix.
 Who: the ux-reviewer (finds, draws), the main conversation (asks), the owner (picks), the builder (fixes).
@@ -14,7 +16,7 @@ Created / changed: one drawing and its picture on the story; the spec's `Targets
 Ends / cleanup: the marked picture and the drawing's HTML end with the ux-reviewer's folder.
 Settings: `work.profiles.<name>.uxFindings` (value 2); `ui.uxReviewer` off turns the whole round off, as today.
 Notifications: the questions only.
-Reuse: `trickster shot`, a static copy of the built page, `trickster mockup init` for a screen that does not exist yet, `trickster story picture`, the Targets rules (`docs/specs/screen-targets.md`), the owner's look (`ui.lookStep`), the Inbox.
+Reuse: `trickster shot`, a static copy of the built page, a mockup for a screen that does not exist yet, `trickster story picture`, the Targets rules (`docs/specs/screen-targets.md`), the owner's look (`ui.lookStep`), the Inbox.
 Not included: a round for a screen nobody changed; a gate that stops a merge while a problem is open.
 Open questions: none.
 Targets: docs/specs/pictures/ux-round-1.png@790f99a (owner confirmed); on 13-12

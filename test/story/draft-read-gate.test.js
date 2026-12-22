@@ -13,11 +13,12 @@ const { inbox, idea } = require("../helpers/inbox-work");
 const { readySpec, critic, specText } = require("../helpers/spec-ready");
 
 const PIC = "docs/specs/pictures/a-1.png";
+const PART = "docs/specs/pictures/a-part-row.png";
 const UI = { ui: { screenshotLane: { command: "node screens.js", url: "http://localhost:1" }, uxReviewer: true, files: ["src/**/*.html"] } };
 const HEAD_LINE = "Not included: a dashboard view";
 
 /** A project whose story #1 (a feature on feature/x, checked out in p.wt) has a critic's fact and a committed spec with a Targets line over one committed picture "one" */
-function screen(t, { config = UI, targets = true, owner = null } = {}) {
+function screen(t, { config = UI, targets = true, owner = null, component = false } = {}) {
   const p = inbox(t, [idea(1, { kind: "feature", link: { branch: "feature/x" } })], { config });
   p.pic = path.join(p.wt, ...PIC.split("/"));
   p.file = path.join(p.wt, "docs", "specs", "ready-1.md");
@@ -26,10 +27,19 @@ function screen(t, { config = UI, targets = true, owner = null } = {}) {
   p.put = (word) => { fs.mkdirSync(path.dirname(p.pic), { recursive: true }); fs.writeFileSync(p.pic, `PNG ${word} é`); return p.git("hash-object", p.pic).trim().slice(0, 7); };
   const body = (sha, options) => {
     const text = specText(1, options);
-    return targets ? text.replace(HEAD_LINE, `${HEAD_LINE}\nTargets: ${PIC}@${sha} (owner confirmed)`) : text;
+    return targets ? text.replace(HEAD_LINE, `${HEAD_LINE}\nTargets: ${PIC}@${sha} (owner confirmed)\nStates: full ${PIC}; empty none: never empty; narrow none: one column${part ? `\nComponents: row ${PART}@${part}` : ""}`) : text;
   };
   const sha = targets ? p.put("one") : null;
   if (targets) p.git("-C", p.wt, "add", PIC);
+  p.putPart = (word) => { const file = path.join(p.wt, ...PART.split("/")); fs.writeFileSync(file, `PNG ${word} é`); return p.git("hash-object", file).trim().slice(0, 7); };
+  let part = null;
+  if (component) { part = p.putPart("one"); p.git("-C", p.wt, "add", PART); }
+  /** the component picture becomes "word" and the Components line follows */
+  p.component = (word) => {
+    const next = p.putPart(word);
+    fs.writeFileSync(p.file, fs.readFileSync(p.file, "utf8").replace(/(Components: row \S+@)[0-9a-f]{7}/, `$1${next}`));
+    return p.commit(`component ${word}`);
+  };
   const draft = readySpec(p, 1, { branch: "feature/x", text: body(sha, { critique: false }) });
   assert.equal(critic(p, draft, { id: 1, findings: 1 }).status, 0);
   p.ready = readySpec(p, 1, { branch: "feature/x", text: body(sha, { at: draft.sha.slice(0, 9), owner }) }).sha;
@@ -154,5 +164,16 @@ test("draft-read-gate 5b: a Draft read line after the older verdict (a later com
   p.verdict(p.ready);
   const later = p.pictures("two");
   p.line(later);
+  p.agreedOk();
+});
+
+// #1181 (docs/specs/design-polish.md, Spec value 15): the pictures of `Components:` are read too
+test("draft-read-gate 6: a component picture changed after the draft read is refused, naming it; unchanged it is agreed", { timeout: 300000 }, (t) => {
+  const p = board(t, { component: true });
+  p.line(p.at());
+  p.component("two");
+  p.refused();
+  assert.match(p.agreed(1, "--agreed").stderr, /a-part-row\.png/);
+  p.component("one");
   p.agreedOk();
 });

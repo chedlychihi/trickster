@@ -63,7 +63,8 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   const launch = executable(config.bin);
   const source = require("../lib/main-checkout").mainCheckout(root);
   const baseRoot = outside(source, config.worktreeRoot);
-  const rules = Cards.rules("codex", { root, config: store.config }); // before the job is saved: a refusal leaves no running job
+  const { kind } = require("./kinds").kindOf(card.text, store.config, root);
+  const rules = Cards.rules("codex", { root, config: store.config, kind }); // before the job is saved: a refusal leaves no running job
   const lock = acquireCoordinator(path.join(store.dir, "codex.lock"));
   let job;
   // The lock covers choosing and saving the job only: a second run then sees it running and is refused
