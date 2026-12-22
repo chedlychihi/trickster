@@ -175,6 +175,7 @@ Critic: spec-reviewer 22-12 at ed84322d, 8 findings, all taken
 - 6: → Spec value 4
 - 7: → Spec value 4
 - 8: → Spec value 1
+Owner: recommended answers, unattended 22-12, values aab2229e, main 2e4a88fd3
 
 ## Status
 - 22-12: the critic's findings, then the owner's job kinds (not seen by the critic) are in; no open question. Next: the Q&A.
