@@ -67,3 +67,7 @@
 .story-copy>div{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line)}
 .story-copy .btn{flex:none}
 .need-in>.btns>.story-copy{width:100%;margin-bottom:8px}
+
+/* the homeless row (shared/Triage.jsx) */
+.home-text{display:grid;min-width:0}
+.home-text>span:last-child{color:var(--muted)}
