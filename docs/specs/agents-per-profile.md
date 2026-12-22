@@ -121,6 +121,7 @@ Critic: spec-reviewer at 52c6b19c, 8 findings
 - 7 taken: nothing is remembered → value 4.
 - 8 taken: no Codex knob, fewer settings rows → values 2 and 6.
 Owner: recommended answers, unattended 22-12, values 9d0877ca, main 9bab971d8
+Checked: 23-12 at main 0f8016d51, #1181 set the two critics' model in their agent files and changed only uxFindings in config-work.js; the setting per kind, the start's checks and the running list are untouched
 
 ## Status
 - 22-12: drafted from the user's answers of the same day. Next: a critic, then the tests.
