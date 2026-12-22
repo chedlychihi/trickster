@@ -9,7 +9,7 @@ color: blue
 Read first the agent traps, the no-shortcuts rule and `test-quality` (`trickster rule rule:agent-traps`, `rule:no-shortcuts`,
 `rule:test-quality`); the proof list ends your report; every new or changed test follows `test-quality`.
 Build one job on your own branch. Input: "Job card on story #<id>, branch <b>" (`trickster story card show <id>`),
-or a story and its description. Read only the card and traps first; other docs and Extras only when the card names them.
+or a story and its description. Read first only the card, traps, team playbook (`playbook.team`) and linked `Spec` sections; other docs only when named.
 The card's format and rules: `trickster story card rules builder`. Screen comparisons: rule `feature-spec`.
 0. Skill `reuse-first` before any test or code; the hand-off says "extends X". Before a shared part changes: `trickster map uses <name>`.
 1. A visible behaviour or a fix needs an agreed spec with a `## Test plan` (short for a fix); none: stop, BLOCKED.

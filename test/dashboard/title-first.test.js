@@ -48,7 +48,7 @@ test("a PR in `story list` is the title, then the PR number", { timeout: 120000 
 
 test("--json, a card brief and a PR's branch and title stay while status is renamed", { timeout: 120000 }, (t) => {
   const p = sample(t);
-  saveCard(p.store.dir, 1, "# Card\n\n## Files\n- `src/a.js`\n", { for: "builder" });
+  saveCard(p.store.dir, 1, require("../helpers/card").smallCard({ files: ["src/a.js"] }), { for: "builder" });
   const json = story(p, "status", "--json", "--no-file");
   assert.equal(json.status, 0, json.stderr);
   assert.doesNotThrow(() => JSON.parse(json.stdout));

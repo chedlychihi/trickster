@@ -16,8 +16,8 @@ const { commitSpec } = require("../helpers/probe-spec");
 
 const T = { timeout: 120000 };
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
-const SECTIONS = ["Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"];
-const cardOf = (files) => [`## Files\n${files.map((file) => `- \`${file}\``).join("\n")}\n`, "## Build\n- The change\n", ...SECTIONS.map((name) => `## ${name}\n- text for ${name} é\n`)].join("\n");
+const { smallCard } = require("../helpers/card");
+const cardOf = (files) => smallCard({ files });
 const UI = { ui: { files: ["**/*.html"] } };
 
 // --- the rule ---------------------------------------------------------------------------------------------------

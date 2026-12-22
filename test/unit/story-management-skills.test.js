@@ -13,7 +13,7 @@ const EXITS = ["accept", "duplicate", "decline", "snooze"];
 test("rule story-writing: exists, with the limits, details, the verb start, the humanizer and the user's words", () => {
   const text = read("rules", "story-writing.md");
   assert.match(text, /^# \S/);
-  for (const limit of [/\b80\b/, /\b120\b/, /3 sentences/i]) assert.match(text, limit);
+  for (const limit of [/\b80\b/, /\b120\b/, /2 sentences/i]) assert.match(text, limit);
   assert.match(text, /`details`/);
   assert.match(text, /verb/i);
   assert.match(text, /humanizer/i);
