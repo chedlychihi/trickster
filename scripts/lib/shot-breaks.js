@@ -58,8 +58,8 @@ function collect() {
       if (rule.cssRules) read(rule.cssRules);
     }
   };
-  for (const sheet of document.styleSheets) { try { read(sheet.cssRules); } catch { /* another origin's sheet */ } }
-  const ownBar = (el) => webkit.some((one) => { try { return el.matches(one); } catch { return false; } });
+  for (const sheet of document.styleSheets) { try { read(sheet.cssRules); } catch { continue; /* another origin's sheet cannot be read */ } }
+  const ownBar = (el) => webkit.some((one) => { try { return el.matches(one); } catch { return false; /* a selector the page cannot match alone */ } });
   const styleOf = (el, css) => ((css.scrollbarWidth && css.scrollbarWidth !== "auto") || (css.scrollbarColor && css.scrollbarColor !== "auto") ? "standard" : ownBar(el) ? "own" : "none");
   const filled = (css) => !["rgba(0, 0, 0, 0)", "transparent"].includes(css.backgroundColor) || parseFloat(css.borderTopWidth) > 0 || parseFloat(css.borderBottomWidth) > 0;
   const textOf = (el) => [...el.childNodes].filter((node) => node.nodeType === 3 && node.textContent.trim());
