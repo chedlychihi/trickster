@@ -1,0 +1,1 @@
+- `trickster ship` opens the second PR of a story reopened over its merged PR, from the story's own branch (#1180).

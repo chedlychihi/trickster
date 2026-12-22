@@ -94,4 +94,4 @@ Owner: recommended answers, unattended 22-12, values 30c429bf, main 2e4a88fd3
 
 ## Status
 
-Drafted 22-12, not built.
+Built 22-12 (part A).
