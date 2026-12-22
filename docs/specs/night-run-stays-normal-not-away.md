@@ -82,7 +82,7 @@ Leaving and off:
 | C | tests and notes | 3 |
 | D | who merges during a night run | 4 |
 
-One unit in one PR, one commit per part, in this order; the PR is not shippable by part. Build items: A1 delete `scripts/lib/night.js`, drop the night branch of `scripts/hooks/switch-chat.js:23-26` (R1) · A2 `scripts/work/cli.js` (R2) · A3 the `looser` text of `nightRun` in `scripts/lib/switches.js`, dead helpers (R3), the subagent refusal in `scripts/ship/auto-merge.js` (R6) · B1 `skills/orchestrate/modes.md` (R4) · B2 `SKILL.md`, `session-end/SKILL.md`, `scripts/hooks/guided-collab.js`, `rules/feature-spec.md`, `batch.md`, `notice.md` (R5) · B3 `README.md` and the superseded sections of `docs/specs/night-run.md`, `one-away-mode.md`, `work-profiles.md`, `attended-away.md` · C1 `test/lib/night-stays-normal.test.js` (new) · C2 rewrite `test/lib/night-run-rules.test.js` and `test/merge/night-run.test.js` · C3 edit `test/lib/attended-away-rules.test.js:212-228` and `docs/changes/934-night-run-normal.md` (new). D1 the caller read once and `merge` logged, `scripts/ship/merge.js`, `scripts/ship/train.js`, `scripts/story/call-log.js` (R7) · D2 the ship-blocker screen in `scripts/ship/auto-merge.js` (R8) · D3 the re-ask before each train merge, `scripts/ship/train.js`, `scripts/ship/train-github.js` (R9) · D4 the end-time sentence in `skills/orchestrate/modes.md`. Total 13.
+One unit in one PR, one commit per part, in this order; the PR is not shippable by part. Total 13 build items: the rules (R1-R9) and Touches below name their files.
 
 ## Product or this repo
 | Change | Which |
