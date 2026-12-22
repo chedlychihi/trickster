@@ -51,7 +51,7 @@ Leaving and off:
 ## Behaviour
 | Rule | What |
 |---|---|
-| R1 | The phrase is `night run until HH:MM` with an optional `, cap X` (`%` allowed). An X that is not a whole number from 1 to 100 sets nothing: `Switch not set: the night cap is a whole number from 1 to 100`. With the weekly stop on and below the night cap, the reply adds `night cap N% never applies: weekly stop M% stops first` |
+| R1 | The phrase is `night run until HH:MM` with an optional `cap X` (a comma before it and a `%` allowed, also after a space). Anything after `cap` that is not a whole number from 1 to 100 sets nothing: `Switch not set: the night cap is a whole number from 1 to 100`. With the weekly stop on and below the night cap, the reply adds `night cap N% never applies: weekly stop M% stops first` |
 | R2 | The `nightRun` entry in `switches.json` gets an optional field `cap`. A new phrase replaces the entry, so no old cap stays; `off` and `--clear` delete it |
 | R3 | The switch line reads `night run: until HH:MM, night cap N%`, without the second half when there is none |
 | R4 | `modes.usageCap` joins the clone settings like `heavySlots`: `trickster set`, 50-100 or `off`. A wrong value: `modes.usageCap: a whole number from 50 to 100, or off` (a `custom` schema; `union` refuses with other words). The committed key keeps 50-100 only |
@@ -161,7 +161,7 @@ Changeability: the formula and the pacing rule are text in `notice.md`; the two 
 ## Contract
 | Item | Change |
 |---|---|
-| phrase `night run until HH:MM[, cap N%]` | optional part new |
+| phrase `night run until HH:MM[[,] cap N%]` | optional part new |
 | `trickster story orchestrate [--limits]` | new flag; two new first lines |
 | `modes.usageCap` committed | kept |
 | `modes.usageCap` clone setting | new, with `off` |

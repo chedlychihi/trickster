@@ -170,7 +170,7 @@ function write(root, dir, { name, value, clear, cap, now = Date.now, via, wait }
     if (to === row.default) delete next[name];
     else next[name] = { value: to, at: new Date(at).toISOString(), by: "owner", ...(cap === undefined ? {} : { cap }) };
     writeJson(file, next);
-    require("../story/facts").appendFact(path.join(dir, "facts.jsonl"), { kind: "switch-set", story: null, by: "owner", data: { by: "owner", name, from, to, ...(via ? { via } : {}) } }, at);
+    require("../story/facts").appendFact(path.join(dir, "facts.jsonl"), { kind: "switch-set", story: null, by: "owner", data: { by: "owner", name, from, to, ...(cap === undefined ? {} : { cap }), ...(via ? { via } : {}) } }, at);
     return { from, to, row };
   }, wait ? { timeoutMs: wait } : undefined);
 }

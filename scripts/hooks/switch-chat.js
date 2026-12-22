@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // UserPromptSubmit (#998): the owner's whole message sets one switch.
 const TIME = "(?:[01]\\d|2[0-3]):[0-5]\\d";
-const PHRASES = [[/^auto merge (on|off)$/i, (m) => ["autoMerge", m[1]]], [new RegExp(`^night run (?:until (${TIME})(?:\\s*,\\s*cap\\s+(\\S+))?|(off))$`, "i"), (m) => ["nightRun", m[1] || m[3], m[2]]],
+const PHRASES = [[/^auto merge (on|off)$/i, (m) => ["autoMerge", m[1]]], [new RegExp(`^night run (?:until (${TIME})(?:(?:\\s*,\\s*|\\s+)cap(.*))?|(off))$`, "i"), (m) => ["nightRun", m[1] || m[3], m[2]]],
   [/^switch (\S+) (\S+)$/i, (m) => [m[1], m[2]]]];
 
 function wordsOf(prompt) {
   const text = prompt.trim().replace(/[.!]$/, "").trim();
-  for (const [pattern, take] of PHRASES) { const match = pattern.exec(text); if (match) return take(match).filter(Boolean).map((word, at) => (at ? word.toLowerCase() : word)); }
+  for (const [pattern, take] of PHRASES) { const match = pattern.exec(text); if (match) return take(match).filter((word) => word !== undefined).map((word, at) => (at ? word.trim().toLowerCase() : word)); } // an empty word after "cap" stays, to be refused
   return null;
 }
 
@@ -19,7 +19,7 @@ function answer(top, [typed, word, capWord]) {
   const clear = word === "clear";
   let value;
   try { value = clear ? undefined : Switches.parseValue(row, word); } catch (error) { return `Switch not set: ${error.message}`; }
-  const cap = capWord === undefined ? undefined : Number(/^(\d+)%?$/.exec(capWord)?.[1]);
+  const cap = capWord === undefined ? undefined : Number(/^(\d+)\s*%?$/.exec(capWord)?.[1]);
   if (capWord !== undefined && !Switches.isNightCap(cap)) return "Switch not set: the night cap is a whole number from 1 to 100";
   const held = !clear && value !== row.default && !row.stricter && !row.awayOk && require("../lib/workflow-mode").awayHold(top, config, "switch");  if (held) return `Nothing set: ${held}`;
   try {

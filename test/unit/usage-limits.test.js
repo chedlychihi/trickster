@@ -46,6 +46,21 @@ test("a night cap of 0, 101 or a word, a weekly stop of 49 and an agent's set ar
   assert.deepEqual(limits(p), [STOP("85%"), "night run: off"]);
 });
 
+test("the night cap needs no comma and takes a spaced percent sign; other text after cap is refused", { timeout: 180000 }, (t) => {
+  const p = chatProject(t);
+  for (const tail of ["cap", "cap 75 percent", "cap: 75", "cap75x"]) {
+    assert.match(said(p, `night run until 12:00 ${tail}`), /Switch not set: the night cap is a whole number from 1 to 100/, tail);
+    p.unchanged(tail);
+  }
+  assert.match(said(p, "night run until 12:00 cap 75 %"), /night run: until 12:00, night cap 75%/);
+});
+
+test("the switch-set fact names the night cap", { timeout: 180000 }, (t) => {
+  const p = chatProject(t);
+  said(p, "night run until 12:00, cap 75");
+  assert.equal(p.setFacts().at(-1).data.cap, 75);
+});
+
 test("night run off or a passed clock time leaves no night cap; both limits print even when another coordinator holds the clone", { timeout: 180000 }, (t) => {
   const p = chatProject(t);
   said(p, "night run until 12:00, cap 75");
