@@ -13,6 +13,9 @@ function baseOf(root, base) {
   try { git(root, "rev-parse", "--verify", "-q", `${remoteBase(base)}^{commit}`); return remoteBase(base); } catch { return base; }
 }
 
+/** The story's specs confirm words only; no spec read: ask */
+const wordsOnly = (root, base, head, id) => { try { return wordsStory(root, base, head, id); } catch { return false; } };
+
 /** Committer time (ms) of the newest own, non-merge commit that touches a screen file, -1 for none */
 function lastChange(root, from, head, config) {
   const log = git(root, "-c", "core.quotepath=off", "log", "--no-merges", "--no-renames", "--name-only", "--format=%x01%ct", `${from}..${head}`, "--");
@@ -33,7 +36,7 @@ function afterPicture(root, store, { id, base, head, config, message }) {
     if (!config.ui || !item || item.route?.path === "tiny" || noPictureOf(message)) return null;
     const from = baseOf(root, base);
     if (!isScreenChange(changedFiles(root, from, head), config)) return null;
-    try { if (wordsStory(root, from, head, id)) return null; } catch { /* no spec read: ask */ }
+    if (wordsOnly(root, from, head, id)) return null;
     const since = lastChange(root, from, head, config);
     const newer = (one) => (Date.parse(one.at) || 0) > since;
     const pictures = item.pictures || [];
