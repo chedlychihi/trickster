@@ -20,7 +20,7 @@ Who: orchestrator and builders. Settings, notifications, screens: none.
 - An orchestrator wants Done when filled when it agrees a spec → Spec value 1
 - An owner wants a command that runs when auto-ship stops → Spec value 3
 - An orchestrator wants a dead lock taken over when its pid was reused → Spec value 4
-- A maintainer wants to keep a correction when the size gate is red → Spec value 7
+- A maintainer wants to keep a correction when the size gate is red → Spec value 8
 
 ## User journeys
 First and daily:
@@ -38,13 +38,17 @@ Leaving and off: none: no setting and nothing new kept
 | C | Dead code and the agent test (#816, #796) | 2 |
 
 ## Spec values
-1. `spec-ready --agreed` and `--unattended`, with or without `--split`, fill an empty Done when with one line: the spec's `Done when:` head line, else the first sentence of `Goal:`. It is saved in the same list change as the steps or children; a one-part spec gets it too. A filled Done when is never changed.
-2. A `Done when:` line over 120 characters is refused, nothing written. A longer Goal sentence is cut at a word and ends in `…`. The run prints `done when: <line>`. Neither line: as today.
+1. `spec-ready --agreed` and `--unattended`, with or without `--split`, fill Done when when neither the story nor its parent has one, with one line: the spec's `Done when:` head paragraph, else the first sentence of `Goal:`. It is saved in the same list change as the steps or children; a one-part spec gets it too. A filled Done when is never changed. A sub-story whose parent has lines gets none: its part steps serve the parent's line 1, without today's refusal.
+2. A head paragraph is its line plus the continuation lines, joined by a space, up to a blank line, the next `Word:` line or a `##`. A sentence ends at `.`, `!` or `?` followed by a space or the end (`0.1.4` does not end it). A `Done when:` text over 120 characters is refused, nothing written. A longer Goal sentence is cut at a word and ends in `…`. The run prints `done when: <line>`. Neither line: as today.
 3. All three auto-ship lines name `trickster ship --title "<title>" --body "<file>" --story <id>`; `<file>` is the hand-off's body path when one is saved.
-4. A coordinator lock is stale when its live pid's process started over 2 s after the lock's `at`. No readable start or `at`: held, as today. An unreadable lock stays held.
+4. On win32 only, a coordinator lock is stale when its live pid's process started over 2 s after the lock's `at`. No readable start or `at`: held, as today. Linux and macOS: a live pid is held, as today (Linux derives the start from `btime`, which moves with the clock). `codex.lock` uses the same function and gets the same rule (`scripts/codex/jobs.js:66`, `collect.js:131`, `partial.js:26,57`). An unreadable lock stays held.
 5. Value 4 uses `startedAtSync` (`scripts/lib/process-start.js`), not `tryMachineLock`: that one is async (its caller `scripts/codex/jobs.js` is taken) and frees unreadable locks. The lock format stays.
 6. Deleted with their tests: `stopWatcher` (`launch.js` stops its own child), `baseBranch`, `tagCounts`, `scripts/lib/usage-limit.js`, `scripts/lib/story-id.js`.
-7. Over a baseline, the size text reads: `a correction: raise its number in .trickster-baselines/doc-sizes.json first and say why in the PR; else shorten it (…)`. The new-doc and `CLAUDE.md` texts stay.
+7. `docs/parity.md` after the deletion:
+   - row 438: `| Usage limit: when the agents can continue | scripts/qa/usage-limit.js:1-33 | missing | dropped (owner decision): small-fixes-1134.md Spec value 6 | |`
+   - row 452, third cell: `done lib/main-checkout.js:1-42, branches.js:1-20, story/stories.js:39 (find)`; the other cells stay
+   - counts line: `**Core rows done: 200 of 278** (22-12; Dashboard 55 of 107, Workflow 145 of 171)`
+8. Over a baseline, the size text reads: `a correction: raise its number in .trickster-baselines/doc-sizes.json first and say why in the PR; else shorten it (…)`. The new-doc and `CLAUDE.md` texts stay.
 
 ## Touches
 **Files and callers**: `scripts/story/spec-parts.js`, `scripts/story/spec-agree.js` (from `scripts/story/cli-more.js`); `scripts/ship/auto-ship.js`; `scripts/lib/coordinator.js` (callers unchanged); `scripts/audit/doc-sizes.js`; `scripts/story/watcher.js`; `scripts/lib/branches.js`; `scripts/story/stages.js`; `scripts/lib/usage-limit.js`; `scripts/lib/story-id.js`; `docs/parity.md` (rows 438, 452); `docs/changes/1134-small-fixes.md`
@@ -55,6 +59,7 @@ Leaving and off: none: no setting and nothing new kept
 
 ## Alternatives and non-goals
 - Spec values as Done when: too long for 120 characters.
+- Windows limit left: the clock set back, between the holder's start and its lock write, by more than the holder's age then (over 2 s more) makes a live lock look reused.
 - `startRule` (`scripts/ship/train.js`) and `ownerPlaybook` (`scripts/lib/workflow-mode.js`) have no caller either: wait for #934.
 - #796 leaves a hole: two agents of one role that start in reverse order before their briefs are on disk swap stories. The fix is in `scripts/hooks/**`: wait for #1172, #796 stays open.
 - #1167 is out: no test wrote it. Its builder ran `../edit1.js`, #1107's leftover script in the shared scratchpad, three times (21-12, 16:19): 3 × 4 lines, 255 to 267.
@@ -75,21 +80,28 @@ Changed: the three auto-ship lines, the size text. New: the `done when:` output 
 ## Test plan
 Journey done-when-from-spec (`test/story/spec-ready-agreed.test.js`):
   1. Goal and 2 parts, `--agreed` → Done when filled, both steps serve line 1; again → unchanged
-  2. `Done when:` wins over Goal; one part, `--unattended` and `--split` fill it; a typed one stays
-  3. Refused: 121 characters → nothing written; a long Goal → 120 at most, cut at a word
+  2. `Done when:` wins over Goal; one part, `--unattended` and `--split` fill it; a typed one stays; a sub-story keeps its parent's and its steps serve line 1
+  3. Refused: 121 characters → nothing written; a long Goal → 120 at most, cut at a word; a wrapped Goal is joined; `0.1.4` ends no sentence
 Rules (unit tests):
-- `test/lib/stale-lock-lows.test.js`: start after `at` → taken; start before, unreadable start, no `at` → held
+- `test/lib/stale-lock-lows.test.js`: win32: start after `at` → taken; linux and darwin: the same lock → held; start before, unreadable start, no `at` → held
 - `test/ship/ship-gates.test.js`, `test/ship/risky-approval.test.js`: each line has title, body and story
+- `test/docs/retro-intake-parity.test.js`: unchanged, green with the new counts line
 - `test/story/phase4-audits.test.js`: raise comes before shorten; the other two texts unchanged
 - `test/story/facts-kept-rules.test.js`: two card-reviewers on #1 and #2, started in reverse with briefs on disk, resumed together: every fact on its own story (a guard, green on main)
-Test files: `test/story/spec-ready-agreed.test.js`, `test/lib/stale-lock-lows.test.js`, `test/ship/ship-gates.test.js`, `test/ship/risky-approval.test.js`, `test/story/phase4-audits.test.js`, `test/story/facts-kept-rules.test.js`
+Test files: `test/story/spec-ready-agreed.test.js`, `test/lib/stale-lock-lows.test.js`, `test/ship/ship-gates.test.js`, `test/ship/risky-approval.test.js`, `test/story/phase4-audits.test.js`, `test/story/facts-kept-rules.test.js`, `test/docs/retro-intake-parity.test.js`
 
 ## Threat model
-- Lock: only a readable start later than the lock frees it, so doubt never lets a second coordinator in.
+- Lock: only win32 and a readable start later than the lock free it; any other doubt keeps it held. The clock limit above is accepted.
 - Spec text becomes story text: one line, through the same checks as `story set`; pages already escape it.
 - No gate, hook or allow list changes.
 
 ## Critique
 
+Critic: spec-reviewer 22-12 at f9621e4ca, 4 findings
+- 1: a Linux clock step could free a live lock; the Windows limit and `codex.lock` were unsaid → Spec value 4
+- 2: a sub-story uses its parent's Done when → Spec value 1
+- 3: wrapped head lines and the end of a sentence were undefined → Spec value 2
+- 4: the parity rows, the counts line and its test were missing → Spec value 7
+
 ## Status
-Drafted 22-12; next: the critic, then one Q&A round.
+Drafted 22-12; critic read, 4 findings taken; next: one Q&A round.
