@@ -59,6 +59,15 @@ const TOUR_CONTEXT = [
 // An owner's correction (#395 Spec values): whole English words only; the orchestrator logs it in the same turn
 const CORRECTION = /^\s*(?:no|nope|wrong|stop)\b|\b(?:that['’]s wrong|that is wrong|not what i asked|i said|i told you|you should have|why did you|don['’]t do that|you forgot|that['’]s not right)\b/i;
 const CORRECTION_CONTEXT = 'Owner correction? Log it now: trickster story retro log <id> --signal correction --subject <rule> --cause "<what went wrong>" --evidence "<their words>"';
+// The user did not follow, or was not followed (#1179): whole phrases, ' or ’ or none; it takes the correction line's place
+const NOT_UNDERSTOOD = /\b(?:wdym|wym|what do you mean|what does that mean|not what i (?:mean|meant|wanted)|did you understand|you misunderstood|i don['’]?t get it|i (?:don|didn)['’]?t understand(?!\s+(?:why|how)\b))\b/i;
+const NOT_UNDERSTOOD_CONTEXT = 'Not understood? Only if it is about your last message: say it another way with one example of the result; two readings: show both, ask which. Start nothing new before the answer. Log it: trickster story retro log <id> --signal correction --subject understanding --cause "<what was misread>" --evidence "<their words>"';
+
+/** The line for a user's own prompt that says something was wrong: not understood wins over a correction; null: neither */
+function missLine(prompt) {
+  if (NOT_UNDERSTOOD.test(prompt)) return NOT_UNDERSTOOD_CONTEXT;
+  return CORRECTION.test(prompt) ? CORRECTION_CONTEXT : null;
+}
 
 function looksLikeBrief(text) {
   const headings = (text.match(/^#{1,3}\s+\S/gm) || []).length;
@@ -98,15 +107,16 @@ function promptContext(prompt) {
 }
 
 /** The user is typing: the "Away's time ran out" marker goes, and the line says the summary waited (value 3) */
-function endedLine() {
+function endedLine(settingsFor) {
   try {
     const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
     const mode = require("../lib/workflow-mode");
+    const settings = settingsFor(root);
     // read the mode first: an Away whose time ran out unnoticed is recorded now, so this prompt clears it
-    try { const config = require("../lib/config").loadConfig(root); if (config) mode.currentMode(root, config); } catch { /* an unreadable mode: the marker as it is */ }
-    const at = mode.awayEndedAt(root);
-    const from = at && mode.gitConfig(root, "trickster.awayEndedFrom"); // read before the marker goes
-    mode.clearEnded(root);
+    try { const config = require("../lib/config").loadConfig(root); if (config) mode.currentMode(root, config, Date.now(), settings); } catch { /* an unreadable mode: the marker as it is */ }
+    const at = mode.awayEndedAt(root, Date.now(), {}, settings);
+    const from = at && settings.read("trickster.awayEndedFrom"); // read before the marker goes
+    mode.clearEnded(root, settings);
     return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: the summary waited for you. Run ${mode.statusCommand(from)} and show it. ${ONLY_DELTA}\n${delta(root, from || at - DAY)}` : null;
   } catch { return null; }
 }
@@ -151,28 +161,31 @@ function pluginLine(sessionId) {
 }
 
 /** An explicit "back", "stop away" or "normal mode" ends Away; anything else keeps it (mode back to modes.default, awayUntil unset); the return's context when it was Away, else null */
-function endAway(prompt) {
+function endAway(prompt, settingsFor) {
   try {
     const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
     const config = require("../lib/config").loadConfig(root);
     const mode = require("../lib/workflow-mode");
-    if (!config || mode.currentMode(root, config) !== "Away") return null;
+    const settings = config && settingsFor(root);
+    if (!config || mode.currentMode(root, config, Date.now(), settings) !== "Away") return null;
     // only an explicit "back", "stop away" or "normal mode" ends Away (switch part D, value 5; #415)
     if (require("../lib/away-back").stillAway(prompt)) return null;
-    const from = mode.gitConfig(root, "trickster.awayStarted"); // read before the keys go
-    mode.endAway(root);
+    const from = settings.read("trickster.awayStarted"); // read before the keys go
+    mode.endAway(root, settings);
     return `${BACK_CONTEXT} Run ${mode.statusCommand(from)} and show it.\n${delta(root, from || Date.now() - DAY)}`;
   } catch { return null; } // never blocks the prompt
 }
 
-function main() {
+function main(raw) {
   let payload;
-  try { payload = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; } // unreadable input: never block the prompt
+  try { payload = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; } // unreadable input: never block the prompt
   recordTranscript(payload);
   // a missing or non-string prompt is no owner's prompt: it keeps Away and awayEndedAt (value 5)
   const user = typeof payload?.prompt === "string" && !notTheUser(payload.prompt);
+  let read;
+  const settingsFor = (root) => (read ||= require("../lib/workflow-mode").settingsOf(root)); // one settings read a prompt
   const report = typeof payload?.prompt === "string" && !user; // the frame of an agent's report (the text itself is never read further)
-  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine() : null, user ? endAway(payload?.prompt) : null, user ? promptContext(payload?.prompt) : null, user && CORRECTION.test(String(payload?.prompt || "")) ? CORRECTION_CONTEXT : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
+  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine(settingsFor) : null, user ? endAway(payload?.prompt, settingsFor) : null, user ? promptContext(payload?.prompt) : null, user ? missLine(payload.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
   const systemMessage = setupLines(payload);
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return 0;
@@ -187,4 +200,4 @@ function setupLines(payload) {
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { promptContext };
+module.exports = { main, promptContext };

@@ -6,6 +6,7 @@ const { OWNER } = require("../../hooks/pinned");
 const { writeJson } = require("../lib/artifacts");
 const { REPAIRS } = require("../lib/migrations");
 const { SWITCH_ASK, SWITCH_DENY } = require("../lib/switch-rules");
+const { FOLDERS } = require("./source");
 const VERSION = require("../../package.json").version;
 const SETTINGS = ".claude/settings.json";
 // #383: `trickster setup` too, so only the owner widens the allow list (hook git-flags refuses it to a subagent)
@@ -60,7 +61,7 @@ function prepareSettings(top, version = VERSION, channel = "stable", allow = [])
     throw new Error(`${SETTINGS}: extraKnownMarketplaces.trickster and its source must be objects`);
   }
   next.extraKnownMarketplaces = { ...markets, trickster: { ...current,
-    source: { source: "github", repo: `${OWNER}/trickster`, ref: channel === "dev" ? "main" : "stable" }, // a branch, never a version: no update changes this file
+    source: { source: "github", repo: `${OWNER}/trickster`, ref: channel === "dev" ? "main" : "stable", sparsePaths: [...FOLDERS] }, // a branch, never a version: no update changes this file
   } };
   next.enabledPlugins = { ...next.enabledPlugins, "trickster@trickster": true };
   // Claude Code's Allow prompt proves consent for approve, setup and profile choices, even with an allowlist.

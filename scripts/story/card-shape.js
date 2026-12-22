@@ -17,12 +17,16 @@ const cellsOf = (line) => line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "
 const cleanPath = (word) => word.replace(/^["'(]+|["'),:;]+$/g, "").replace(/^[[<]["']?(.*?)["']?[\]>]$/, "$1").replace(/(?<=\w)\.+$/, "").replace(/\\/g, "/").replace(/^\.\//, "");
 // A file name in a card line: a word with a slash or an extension (not a flag, not a URL)
 const looksLikePath = (word) => !word.startsWith("-") && (word.includes("/") || /[\w-]\.[a-z0-9]{1,6}$/i.test(word)) && !/^https?:/.test(word);
-const pathWords = (text) => String(text).split(/[\s,;]+/).map(cleanPath)
+// `a.js:102`, `:12-20`: a line suffix is no part of the path (#1172); a File cell still names it
+const unlined = (word) => cleanPath(word).replace(/:\d+(?:-\d+)?$/, "");
+const pathWords = (text) => String(text).split(/[\s,;]+/).map(unlined)
   .filter((word) => word && looksLikePath(word) && !/^[<{]/.test(word));
-const fileLike = (word) => looksLikePath(word) || /^\.[\w-]/.test(word); // a File cell also names dot files
+const fileLike = (word) => looksLikePath(word) || /^\.[\w-]|^(Docker|Make|Jenkins|Proc|Gem|Rake|Vagrant|Brew)file$/.test(word); // a File cell also names dot files and bare root files
+const bareFile = (word) => fileLike(unlined(word));
 
 // The characters of a File word: letters of any language, digits, what paths hold and trickster's globs (`*`, `**`)
 const PLAIN = /^[\p{L}\p{M}\p{N}_.\-/*@+~$]*$/u;
+const CLASS = /[\p{L}\p{N}_*]\[|\][\p{L}\p{N}_*]/u; // `[r]oute.js`: brackets inside a name, no `[id]` part
 
 /** Every backticked span of a File cell is a path, folder, glob or a list of them; a span of more words (a command, a note)
  *  gives each of its path words. What cannot be read is named, and still counts as a file, so no guarded one is missed. */
@@ -35,22 +39,26 @@ function fileCell(cell, step, problems) {
   if (spans.some((span) => /[{}]/.test(span))) say("holds a brace (name each file)");
   const inside = spans.flatMap((span) => span.replace(/\{[^{}]*\}/g, "*").split(/[,;]+/).flatMap((item) => {
     const words = item.split(/\s+/).map(cleanPath).filter(Boolean);
-    return words.length > 1 ? words.filter((word) => fileLike(word) && !word.startsWith("-")) : words;
+    if (words.length < 2) return words;
+    const left = words.filter((word) => !word.startsWith("-") && !bareFile(word));
+    if (left.length) say(`leaves out ${left.join(" ")}`);
+    return words.filter((word) => !word.startsWith("-") && bareFile(word));
   }));
   // outside backticks only list words and a note in brackets without a path are read past; anything else is named
   const prose = /^(v?[\d.]+(\/v?[\d.]+)*|and\/or|e\.g|i\.e)$/i; // looks like a path, is none
   const outside = bare.replace(/`[^`]+`/g, " ")
-    .replace(/\([^()`]*\)/g, (note) => (note.slice(1, -1).split(/[\s,;]+/).map(cleanPath).some((word) => !prose.test(word) && fileLike(word)) ? note : " "))
+    .replace(/\([^()`]*\)/g, (note) => (note.slice(1, -1).split(/[\s,;]+/).map(unlined).some((word) => !prose.test(word) && fileLike(word)) ? note : " "))
     .split(/[\s,;+&]+/).filter((word) => word && word !== "and");
   if (outside.length) say(`has text outside backticks (${outside.join(" ")})`);
-  return [...inside, ...outside.map((word) => cleanPath(word.replace(/^[`*]+|[`*.]+$/g, ""))).filter(fileLike)].flatMap((word) => {
+  return [...inside, ...outside.map((word) => unlined(word.replace(/^[`*]+|[`*.]+$/g, ""))).filter(fileLike)].flatMap((word) => {
     let plain = word;
-    if (!PLAIN.test(word.replace(/\([^()/]+\)|\[[^[\]/]+\]/g, ""))) { // (group) and [id] folders are part of a name
+    if (!PLAIN.test(word.replace(/\([^()/]+\)|\[\[?[^[\]/]+\]?\]/g, "")) || CLASS.test(word)) { // (group) and [id] folders are part of a name
       say(`holds "${word}", not a plain path or glob`);
       plain = word.split(/[:#?(]/)[0];
     }
     if (!plain) return [];
     const file = path.posix.normalize(plain);
+    if (file === ".") { say("holds a lone dot (name each file or folder)"); return []; }
     if (/^(\/|[a-z]:|\.\.(\/|$))/i.test(file)) say("leaves the repository");
     return [file.replace(/^\/+/, "")];
   });

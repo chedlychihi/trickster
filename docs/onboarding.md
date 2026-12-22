@@ -21,10 +21,12 @@ project pins for `<version>` (this release: `0.1.3`).
    scope), then reload:
 
    ```text
-   /plugin marketplace add <owner>/trickster#v<version>
-   /plugin install trickster@trickster
+   !claude plugin marketplace add <owner>/trickster#v<version> --scope project --sparse .claude-plugin agents bin hooks rules scripts skills
+   !claude plugin install trickster@trickster --scope project
    /reload-plugins
    ```
+
+   `--sparse` fetches the package without its tests and docs; a Claude Code that refuses it: leave it out.
 
 3. Type `/trickster:setup`. Claude reads the repository and shows you one summary to confirm or change:
    - the project, the branches, the test lanes (command and files), a UI, Codex;
@@ -49,7 +51,8 @@ Setup creates or merges `.claude/settings.json`, keeping every other key and per
 {
   "extraKnownMarketplaces": {
     "trickster": {
-      "source": { "source": "github", "repo": "<owner>/trickster", "ref": "v<version>" }
+      "source": { "source": "github", "repo": "<owner>/trickster", "ref": "stable",
+                  "sparsePaths": [".claude-plugin", "agents", "bin", "hooks", "rules", "scripts", "skills"] }
     }
   },
   "enabledPlugins": { "trickster@trickster": true },

@@ -17,7 +17,8 @@ function readOpenIssues(options) {
 function unlinkedIssues(issues, stories) {
   const linked = new Set();
   for (const story of stories) {
-    for (const text of [story.title, story.details, ...(story.steps || []).flatMap((step) => [step.text, step.details])]) {
+    const { details = [], steps = [] } = story.archived?.names || {}; // what an archived story's texts named
+    for (const text of [story.title, story.details, ...details, ...steps, ...(story.steps || []).flatMap((step) => [step.text, step.details])]) {
       for (const match of String(text || "").matchAll(/\(#(\d+)\)|\bissue #(\d+)\b/gi)) linked.add(Number(match[1] || match[2]));
     }
     if (story.link?.issue) linked.add(Number(story.link.issue));

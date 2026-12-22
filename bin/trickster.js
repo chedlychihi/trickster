@@ -242,7 +242,7 @@ function main(argv) {
   if (command === "setup") return require("../scripts/install/setup").main(rest);
   if (command === "tools") return require("../scripts/install/suggested").main(); if (command === "approve") return require("../scripts/lanes/approve-cli").main(rest);
   if (command === "lanes") return require("../scripts/lanes/lanes-cli").main(rest);
-  if (command === "init") { process.stderr.write("trickster init is gone: install the plugin, then type /trickster:setup in Claude Code (docs/onboarding.md)\n"); return 1; }
+  if (command === "init") { process.stderr.write("trickster init is gone: install the plugin, then type /trickster:setup in Claude Code (https://github.com/chedlychihi/trickster/blob/main/docs/onboarding.md)\n"); return 1; }
   if (command === "doctor" && rest.includes("--restore")) return restore(rest);
   if (command === "doctor" && rest.includes("--git-hooks")) return gitHooks(rest);
   if (command === "doctor") return doctor();

@@ -146,6 +146,7 @@ function hookCause(input, command, reason, extra = {}) {
     const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
     const saved = saveCause(causeTrust(root), { command, reason, output: reason, ...extra });
     if (saved && process.env.TRICKSTER_CAUSE_FD === "3") fs.writeSync(3, `${saved.line}\n`);
+    else if (saved && process.env.TRICKSTER_CAUSE_FD === "run") process.stderr.write(`${saved.line}\n`); // hooks/run.js: the hook's own stderr
     return saved;
   } catch { return null; }
 }

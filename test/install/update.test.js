@@ -8,6 +8,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { project, minimalConfig, DEV_CHANNEL, PIN, ROOT, gitIn, tryGit, dashboardStartOff } = require("../helpers/project");
 const { sourceRepo, NEXT, MIGRATION, THROWING, RULE_LINE } = require("../helpers/source");
+const { FOLDERS } = require("../../scripts/install/source");
 
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const run = (pkg, cwd, args, env = {}) => spawnSync(process.execPath, [path.join(pkg, "bin", "trickster.js"), ...args], {
@@ -180,7 +181,7 @@ test("journey update: project marketplace follows the installed version and keep
   const done = update(src.dir, p, src);
   assert.equal(done.status, 0, done.stdout + done.stderr);
   const expected = structuredClone(settings);
-  expected.extraKnownMarketplaces.trickster.source = { source: "github", repo: `${owner()}/trickster`, ref: DEV_CHANNEL.channel ? "main" : "stable" }; // a branch, never a version
+  expected.extraKnownMarketplaces.trickster.source = { source: "github", repo: `${owner()}/trickster`, ref: DEV_CHANNEL.channel ? "main" : "stable", sparsePaths: FOLDERS }; // a branch, never a version
   expected.enabledPlugins["trickster@trickster"] = true;
   expected.permissions.ask = require("../../scripts/install/plugin-settings").ASK; // Claude Code asks before trickster approve
   expected.permissions.deny = require("../../scripts/install/plugin-settings").DENY; // no agent writes approvals.json
@@ -241,7 +242,7 @@ test("journey update: format 3 announces the \"dev\" pin of a format 2 dev confi
   assert.deepEqual(require("../../scripts/lib/migrations").MIGRATIONS.find((one) => one.to === 3)?.config({ version: 2, trickster: "0.1.3", channel: "release" }), { version: 2, trickster: "0.1.3", channel: "release" });
 });
 
-// #64: proven by what the hooks did (their answers, the git commands and gh calls they made), never by elapsed time
+// #64: proven by what the hooks did (answers, git commands, gh calls), never by elapsed time; #825: no git, so maybe no trace
 test("journey update: offline after an update the hooks run from the saved copy, with no network call", (t) => {
   const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) }), src = sourceRepo(t);
   assert.equal(update(ROOT, p, src).status, 0);
@@ -254,6 +255,6 @@ test("journey update: offline after an update the hooks run from the saved copy,
     const ran = fire(ROOT, p.wt, name, payload, offline);
     assert.deepEqual([ran.status, said.test(ran.stderr), /trickster:update/.test(ran.stderr)], [status, true, false], `${name}: ${ran.stderr}`);
   }
-  const remote = fs.readFileSync(trace, "utf8").split(/\r?\n/).filter((line) => /\bgit[ -](ls-remote|fetch|clone|pull|push|remote-https?)\b/.test(line));
+  const remote = (fs.existsSync(trace) ? fs.readFileSync(trace, "utf8") : "").split(/\r?\n/).filter((line) => /\bgit[ -](ls-remote|fetch|clone|pull|push|remote-https?)\b/.test(line));
   assert.deepEqual([remote, fs.existsSync(`${gh}.calls`)], [[], false], "no git command reached a remote, no gh call");
 });

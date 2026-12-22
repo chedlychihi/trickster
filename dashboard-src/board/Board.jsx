@@ -32,12 +32,12 @@ export function Board({ state, store, queue, seen, windowId }) {
     const drawn = columnsOf(meta, rows, state.now);
     return { rows, facts, ...drawn, items: needsOf(meta, state), drift: driftOf(meta, state), now: nowRows(meta, drawn.columns, drawn.hold) };
   }, [state.rows, meta]);
-  const { rows, facts, columns, hold, done, items, drift, now } = data;
+  const { rows, facts, columns, hold, items, drift, now } = data;
   const lost = Boolean(state.age), off = lost || !keyOf();
   const why = keyOf() ? "" : LOOK;
   const answered = (item) => ["held", "sending", "sent"].includes(queue.get(item.need.id)?.state); // its line is folded: it no longer waits
   const open = items.filter((item) => !answered(item)).length;
-  const mine = seen.base > 0 ? done.filter((row) => Date.parse(row.doneAt) > seen.base) : [];
+  const mine = seen.base > 0 ? meta.doneSince || 0 : 0;
 
   const stages = meta.status?.stages || {};
   useEffect(() => { seen.touch(); }, [state.now]);
@@ -52,8 +52,8 @@ export function Board({ state, store, queue, seen, windowId }) {
   return (
     <Frame state={state} store={store} lostNote={lost ? "Answers wait until the connection is back" : undefined} title="Board"
       sub={state.ready && <span class="sub" data-sub>{said(open)}</span>}
-      jump={state.ready && mine.length > 0 && <button type="button" class="lk" data-jump onClick={jump}>{mine.length} finished since you left</button>}
-      tools={<Search rows={rows} facts={facts} query={route.q} onQuery={(q) => update({ q })} />}>
+      jump={state.ready && mine > 0 && <button type="button" class="lk" data-jump onClick={jump}>{mine} finished since you left</button>}
+      tools={<Search rows={rows.filter((row) => row.stage !== "done" || meta.placed?.[row.id])} facts={facts} query={route.q} onQuery={(q) => update({ q })} />}>
       {state.ready && <>
         <Needs items={items} queue={queue} off={off} why={why} open={open} windowId={windowId} hidden={planOpen} />
         <div class="strips">
@@ -64,7 +64,7 @@ export function Board({ state, store, queue, seen, windowId }) {
         <FilterRow filter={route.f} counts={counts} onFilter={(f) => update({ f })} group={route.g} onGroup={(g) => update({ g })} />
         <Columns columns={kept} rows={rows} group={route.g} facts={facts} now={state.now} frozen={frozen.current} filter={FILTERS.find(([id]) => id === route.f)?.[1]} onClear={() => update({ f: "" })} />
         <Hold rows={hold} />
-        <Done rows={done} total={stages.done || done.length} numbers={meta.numbers} base={seen.base} range={range} onRange={setRange} now={state.now} doneRef={doneRef} />
+        <Done total={stages.done || 0} numbers={meta.numbers} base={seen.base} range={range} onRange={setRange} now={state.now} doneRef={doneRef} />
         {back && <Toast ok text="Connected again. The page is up to date." ms={4000} onDone={() => setBack(false)} />}
       </>}
     </Frame>

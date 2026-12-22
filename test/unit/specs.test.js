@@ -106,6 +106,7 @@ test("clashesOf: only path stories clash; a story off the path never does", T, (
 
 // ---- specSources with a fake git runner: refs { name: { at, files: { path: text } } }
 const heading = (ids) => `# Feature spec: x (${ids.map((id) => `#${id}`).join(", ")})\n\nTouches: \`scripts/x.js\`.\n`;
+// git's answers are kept under the commit (#1175): the fake gives one sha a content
 function fakeGit(refs, { timeoutAt } = {}) {
   const calls = [];
   const git = (args, options = {}) => {
@@ -114,7 +115,7 @@ function fakeGit(refs, { timeoutAt } = {}) {
     const missing = { status: 128, stdout: "", stderr: "fatal: invalid object name" };
     if (args.includes("for-each-ref")) {
       const format = args.find((arg) => arg.startsWith("--format=")).slice(9);
-      return { status: 0, stdout: Object.entries(refs).map(([name, ref]) => `${format.replace("%(refname:short)", name).replace("%(committerdate:unix)", ref.at ?? 0)}\n`).join(""), stderr: "" };
+      return { status: 0, stdout: Object.entries(refs).map(([name, ref]) => `${format.replace("%(refname:short)", name).replace("%(committerdate:unix)", ref.at ?? 0).replace("%(objectname)", require("node:crypto").createHash("sha1").update(JSON.stringify([name, ref.files])).digest("hex"))}\n`).join(""), stderr: "" };
     }
     if (args.includes("grep")) {
       const name = args.find((arg) => arg in refs);

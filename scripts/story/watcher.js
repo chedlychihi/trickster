@@ -212,7 +212,12 @@ function watch(store, { once = false, env = process.env, out = console.log, err 
     for (const line of [...(done.cloud || []), ...(done.upkeep || [])]) out(line);
     return done.error ? 1 : 0;
   };
-  if (once) return report(tick(store, { env, caller }));
+  // the daily upkeep (daily.js), after the tick and whatever GitHub answered; a subagent's tick runs none
+  const upkeep = () => {
+    if (env.TRICKSTER_AGENT || caller?.()) return;
+    try { require("./daily").daily(store.root).forEach((line) => out(line)); } catch (error) { err(`daily upkeep failed: ${error.message}`); }
+  };
+  if (once) { const code = report(tick(store, { env, caller })); upkeep(); return code; }
   return (async () => {
     const pidFile = path.join(store.dir, "watcher.pid");
     let timer, finish, stopped = false;
@@ -228,7 +233,7 @@ function watch(store, { once = false, env = process.env, out = console.log, err 
     process.on("exit", () => { try { if (JSON.parse(fs.readFileSync(pidFile, "utf8")).pid === process.pid) fs.rmSync(pidFile); } catch { /* gone already */ } });
     for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => stop(0));
     const run = () => {
-      try { report(tick(store, { env, caller })); } catch (error) {
+      try { report(tick(store, { env, caller })); upkeep(); } catch (error) {
         if (error instanceof require("../lib/state-read").UnreadableStateError) stop(require("./state-refusal").reportStateError(error, { root: store.root, command: "story watch", err }));
         else err(`watcher tick failed: ${error.message}`);
       }

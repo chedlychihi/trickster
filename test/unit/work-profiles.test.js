@@ -40,10 +40,10 @@ test("config: the four built-in profiles, work.default normal and work.awayMerge
   assert.equal(until, "12:00");
   assert.ok(Number.isInteger(weeklyCap) && weeklyCap >= 50 && weeklyCap <= 100, `weeklyCap ${weeklyCap}`);
   assert.deepEqual({ ...got.profiles, night: nightKnobs }, {
-    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "warn", specReady: "warn", partItems: 4, staleSpecs: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3 },
-    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3 },
-    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3 },
-    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", builderCheckOn: "pc", codexReviews: [], specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "never", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3 },
+    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "warn", specReady: "warn", partItems: 4, staleSpecs: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3, archiveDays: 14 },
+    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3, archiveDays: 14 },
+    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3, archiveDays: 14 },
+    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", builderCheckOn: "pc", codexReviews: [], specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "never", uxFindings: { big: 10, small: 5 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3, archiveDays: 14 },
   });
 });
 
@@ -51,7 +51,7 @@ test("config: overriding one knob of a profile keeps its other knobs and the oth
   const raw = valid({ work: { profiles: { light: { builders: 0 } } } });
   assert.deepEqual(lib("config").validateConfig(raw), []);
   const { profiles } = lib("config").withDefaults(raw).work;
-  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "warn", specReady: "warn", partItems: 4, staleSpecs: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3 }); // #857: the two new knobs, a spec miss
+  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "warn", specReady: "warn", partItems: 4, staleSpecs: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3, archiveDays: 14 }); // #857: the two new knobs, a spec miss
   assert.equal(profiles.turbo.builders, 3);
 });
 
@@ -66,6 +66,8 @@ test("config: knobs take their ranges; a bad value, a user's own profile name an
     assert.ok(found.some((line) => line.startsWith(`work.profiles.turbo.${key}: `)), `${key} ${bad}: ${found}`);
   }
   assert.ok(errors({ profiles: { mine: { builders: 1 } } }).some((line) => line.startsWith("work.profiles.mine")), "no user-defined profiles");
+  for (const archiveDays of [0, 7, 365]) assert.deepEqual(errors({ profiles: { turbo: { archiveDays } } }), [], `archiveDays ${archiveDays}`); // #1175
+  for (const archiveDays of [-1, 6, 366, 7.5]) assert.ok(errors({ profiles: { turbo: { archiveDays } } }).some((line) => line.startsWith("work.profiles.turbo.archiveDays: ")), `archiveDays ${archiveDays}`);
   assert.deepEqual(errors({ default: "turbo" }), []);
   for (const bad of ["night", "away", "fast"]) assert.ok(errors({ default: bad }).some((line) => line.startsWith("work.default: ")), bad);
 });

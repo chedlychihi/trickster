@@ -34,9 +34,9 @@ function referencePath(root, file, cwd = root) {
   } catch { return null; } // unreadable paths cannot be vouched for
 }
 
-function main() {
+function main(raw) {
   let input;
-  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
+  try { input = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; }
   if (input.agent_type !== "trickster:researcher") return 0;
   const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
   if (referencePath(root, input.tool_input?.file_path, input.cwd || process.cwd())) return 0;
@@ -46,4 +46,4 @@ function main() {
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { referencePath };
+module.exports = { main, referencePath };

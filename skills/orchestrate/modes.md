@@ -1,6 +1,6 @@
 # modes (read from the skill's steps)
 
-Two choices, per clone (docs/specs/work-profiles.md): the work profile (how much runs) and away (off, or on until a
+Two choices, per clone: the work profile (how much runs) and away (off, or on until a
 time). `trickster work` prints both; `trickster work <profile>` sets the profile (unset: `work.default`, normal);
 `trickster work --away <hours|HH:MM|open|off>` sets away on top of any profile. Say both at session start. Offer `light`
 when the user is busy or a usage limit hit. A profile changes parallelism, never the checks.
@@ -14,7 +14,7 @@ Every mode has three usage limits, each on its own (`notice.md` "Slots"):
 | Day estimate | 12.5 | 25 | 37.5 | 50 | 62.5 | 75 | 87.5 | 100 |
 
 At or over the night cap or the weekly stop no new job starts; the hand-off says "paused: night cap N% reached" or "paused: weekly stop N% reached".
-Each profile's knobs (`work.profiles.<name>`: `builders`, `heavy`, `priority`, `stories`, `uxFindings`) are config rows, so a project edits them.
+Each profile's knobs (`work.profiles.<name>`: `builders`, `heavy`, `priority`, `stories`, `uxFindings`) are config rows, so a project edits them; `trickster settings` lists them all.
 Away: no UX round before the merge; its numbers become one story `UX round: <screen>` per screen (`ux-round.md`).
 
 - **Light** (`light`): one `trickster:builder`, one heavy job, 2 stories in flight, agents' own work at low priority (never a check, ship
@@ -37,7 +37,9 @@ Away: no UX round before the merge; its numbers become one story `UX round: <scr
     the session sets neither. Both also pass in Away, and a typed "auto merge on" stays.
   - It lapses by itself at its time, with nothing to end or return from; "night run off" ends it sooner.
     At its end time start nothing new and merge nothing until the owner's next message.
-- Unattended, in either:
+- Unattended, in either (Away, or `nightRun` on and not past its end; a night starts at the later turn-on of those still on):
+  - do the batch's gap lists and leftovers yourself; only a big screen change or a hard decision waits;
+  - a round cap: answer it `--unattended`, once per story and night (`notice.md`);
   - proposals and new questions are `proposal` log entries (kind `later`; `story log <id> --kind proposal --exit <exit> "<text>"`), on
     the Inbox item when no story is in play; a choice the spec covers takes the recommended option as a `decision` log
     entry (`--source "<the spec line>"`);
@@ -53,6 +55,6 @@ Away: no UX round before the merge; its numbers become one story `UX round: <scr
     saved, then run `trickster story status`: that output and `status.md` are the night report, no other report file is written.
 - Only a whole-message "back", "stop away" or "normal mode" ends Away (the keys unset; from profile `night` it returns to
   `work.default`): tell only what changed while away (the hook adds it and names the `story status --since` to show), never the
-  backlog; any other message, a request included, keeps it (docs/specs/switch-part-d.md, value 5).
+  backlog; any other message, a request included, keeps it.
 
 Sessions are short: a batch ends after 4-6 merges or ~3 hours, then "Batch done: /clear".
