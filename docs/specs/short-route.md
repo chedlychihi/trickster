@@ -67,7 +67,7 @@ Leaving and off:
 
 ## Spec values
 
-1. **One rule.** `pathOf` (new, `scripts/checks/short-path.js`) reads the branch's commits, the whole diff and the base's config, never the story's kind, route or card. First match wins: `risky` (today's list), `normal` (any row below), else `short`. An unread diff or base is `normal`. It returns `{ path, why }`. The Version commit of a dev merge is left out only when its own diff is proven to change nothing but the version number (the proof the carried checks use); its message alone proves nothing.
+1. **One rule.** `pathOf` (new, `scripts/checks/short-path.js`) reads the branch's commits, the whole diff and the base's config, never the story's kind, route or card. First match wins: `risky` (today's list), `normal` (any row below), else `short`. An unread diff or base is `normal`. It returns `{ path, why }`. The Version commit of a dev merge is left out only when `versionParent` (`scripts/ship/merge-gate.js`) proves that it changes nothing but the version number, never by `versionOnly` alone and never by its message. A version file changed only by such commits is also left out of the whole diff, of its line count and of a sync's own files.
 
    | Not small | How the script sees it |
    |---|---|
@@ -194,7 +194,7 @@ Journey short-path (`test/ship/short-path.test.js`):
 Journey words-only (`test/story/words-only.test.js`):
   1. Confirmed words → the brief opens without a picture; ship and merge pass
   2. Refused: an unconfirmed line, a stylesheet, an extra line, a changed class name → file and line named
-Rules (unit tests, `test/unit/short-path.test.js`): each row of value 1 alone; an import in the middle of a line; a base-sync merge; the 7 PRs above are all short; both files of value 8 are risky; CRLF
+Rules (unit tests, `test/unit/short-path.test.js`): each row of value 1 alone; an import in the middle of a line; a base-sync merge; a real Version commit stays short, also after a base sync; one titled Version that adds code is normal; the 7 PRs above are all short; both files of value 8 are risky; CRLF
 Test files: `test/ship/short-path.test.js`, `test/story/words-only.test.js`, `test/unit/short-path.test.js`
 
 ## Critique
@@ -208,8 +208,9 @@ Critic: spec-reviewer 22-12 at f2f1d4f57, 8 findings
 - 6. A clean merge hides contradicting rules: taken → Spec value 4
 - 7. "Words only" was too loose: taken → Spec value 7
 - 8. `chore`, base sync, PR list, `review: "none"`, knob reader, old spec's note: taken → Spec value 6
+Critic, second pass 22-12 at 5df6d153, value 1 only, 4 findings, all taken: the exact proof, the version files in the diff, two tests, the old wait.
 Owner: recommended answers, unattended 22-12, values 9909c979, main 8a8e9647a
 
 ## Status
 
-Draft 22-12, critic answered. Both decisions taken as recommended. Built after #1172, #895 and #1175; before #1174, which rewrites the texts of part F. Tests first: 7229e7aeac267f800a82702742ed5ce0f205022b.
+Draft 22-12, critic answered. Both decisions taken as recommended. #1172, #895 and #1175 merged 22-12; before #1174, which rewrites the texts of part F. Tests first: 7229e7aeac267f800a82702742ed5ce0f205022b.
