@@ -82,12 +82,8 @@ Leaving and off:
 |---|---|
 | A | `scripts/story/resolve.js`, `scripts/story/steps.js`, `scripts/story/triage-state.js`, `scripts/story/inbox.js`, `scripts/story/extras.js`, `scripts/story/stories.js`, `scripts/story/sync.js`, `scripts/story/tracks.js`, `scripts/story/cli-status.js`, `skills/orchestrate/plan.md` |
 | B | `scripts/lib/causes.js`, `rules/agent-traps.md` |
-| C | `scripts/story/spec-ready.js`, `scripts/story/specs.js`, `scripts/lib/config-work.js`, `scripts/story/fact-lines.js`, `agents/spec-reviewer.md`, `skills/feature-build/SKILL.md` |
-| D | `scripts/ship/merge-queue.js`, `scripts/ship/merge.js` |
-| E | `rules/review-buckets.md`, `agents/builder.md`, `scripts/hooks/guided-collab.js`, `skills/orchestrate/SKILL.md`, `skills/session-end/SKILL.md` |
-| Docs | new `docs/changes/1189-gaps-run-23-12.md`, `docs/specs/work-profiles.md` |
+| Docs | new `docs/changes/1189-gaps-run-23-12.md` |
 | New tests | `test/story/gaps-23-12-folded.test.js`, `test/story/gaps-23-12-tracks.test.js`, `test/story/gaps-23-12-ready.test.js`, `test/merge/gaps-23-12-queue.test.js`, `test/unit/gaps-23-12.test.js`, `test/docs/gaps-23-12-texts.test.js` |
-| Old tests | `test/unit/stale-specs.test.js`, `test/unit/work-profiles.test.js` (Light refuses a stale spec), `test/unit/retro-intake-hooks.test.js` (the hint's text) |
 
 ## Alternatives and non-goals
 | Rejected | Why |
@@ -109,6 +105,14 @@ Changeability: a new readiness point is one row and one function.
 ## Rollout
 - One branch, one pull request. A and B are built now, C, D and E after #1181 and #1086 are merged (same files), then it ships.
 - #1184 shares no file with this run.
+- The second half's files go into Touches when its build starts, not before: until then they belong to #1181 and #1086.
+
+| Second half | Files |
+|---|---|
+| C | `scripts/story/spec-ready.js`, `scripts/story/specs.js`, `scripts/lib/config-work.js`, `scripts/story/fact-lines.js`, `agents/spec-reviewer.md`, `skills/feature-build/SKILL.md` |
+| D | `scripts/ship/merge-queue.js`, `scripts/ship/merge.js` |
+| E | `rules/review-buckets.md`, `agents/builder.md`, `scripts/hooks/guided-collab.js`, `skills/orchestrate/SKILL.md`, `skills/session-end/SKILL.md` |
+| Docs and old tests | `docs/specs/work-profiles.md`, `test/unit/stale-specs.test.js`, `test/unit/work-profiles.test.js` (Light refuses a stale spec), `test/unit/retro-intake-hooks.test.js` (the hint's text) |
 - No config step: only the shipped value of `staleSpecs` for Light changes.
 
 ## Contract
