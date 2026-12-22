@@ -43,7 +43,7 @@ function planData(state, { full = false } = {}) {
     const story = storyOf(step.story);
     const pr = step.pr ?? story?.link?.pr ?? story?.resolution?.pr ?? null;
     return { text: step.text, done: step.done, pr, ...(repo && pr ? { prUrl: `https://github.com/${repo}/pull/${pr}` } : {}),
-      story: story?.id ?? null, short: story ? shortOf(story) : null, title: story?.title, ...(step.waits ? { waits: step.waits } : {}), ...(model.parts?.[step.story] ? { parts: model.parts[step.story] } : {}),
+      story: story?.id ?? null, short: story ? shortOf(story) : null, title: story?.title, ...(step.waits ? { waits: step.waits } : {}), ...(!step.done && model.parts?.[step.story] ? { parts: model.parts[step.story] } : {}), // a done step contradicts "parts 0/2 merged"
       // a step with no story (typed, or a PR) has only its own state
       state: step.done ? "done" : !step.hold && (story ? WORK.includes(stageOfStory(kept, story.id))
         : Boolean(OF_STATE[step.state.id]) || (step.state.id === "typed" && /building/i.test(step.state.text))) ? "building" : "waiting" };
