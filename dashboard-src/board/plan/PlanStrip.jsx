@@ -20,7 +20,8 @@ export function PlanStrip({ plan, now = [], clock, waits, drift = [], onOpen }) 
   const [doc, setDoc] = useState(null), [list, setList] = useState(null); // list: { track } of the open full list
   const docs = useDocs(status ? "/api/reports" : null);
   const showAll = (track) => setList({ track: track ?? null });
-  const tracks = plan?.tracks || [], empty = !plan?.all && !tracks.length;
+  const tracks = plan?.tracks || [], bare = !plan?.all && !tracks.length;
+  const empty = bare && plan?.detoursTotal == null; // an open batch has its two tiles to read, columns or not
   const shut = empty && !now.length && !drift.length; // stories in flight or a gap open the row, plan or not; an empty plan reads no body
   const load = async (quiet) => {
     const n = ++request.current;
@@ -69,7 +70,7 @@ export function PlanStrip({ plan, now = [], clock, waits, drift = [], onOpen }) 
     <div class="fold-body">
       {now.length > 0 && <PlanNow rows={now} clock={clock} />}
       {status === "failed" && <p class="plan-error" role="alert">Could not load the plan · <button type="button" class="lk" data-retry onClick={() => load()}>Try again</button></p>}
-      {!empty && <div class="plan-panel" data-goal={body?.goal ? "" : undefined}>
+      {!bare && <div class="plan-panel" data-goal={body?.goal ? "" : undefined}>
         {status === "loading" && <div class="plan-skeleton" data-plan-skeleton role="status" aria-label="Loading the plan"><i /><i /><i /><i /></div>}
         {body?.goal && <div class="plan-goal-column"><section data-plan-goal><Head icon="target" title="Goal" /><p title={body.goal.text || body.goal.title}>{body.goal.text || body.goal.title}</p></section><PlanSteps steps={body.steps || []}>{status && <Latest docs={docs} open={setDoc} />}</PlanSteps></div>}
         <PlanTracks tracks={body?.tracks || tracks} open={setDoc} showAll={showAll} />
