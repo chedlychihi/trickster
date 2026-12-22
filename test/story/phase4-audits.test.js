@@ -229,3 +229,12 @@ test("trickster rule: the project's override when one is active, else the core r
   assert.match(run(main, ["rule", "rule:nothing"]).stderr, /no core rule nothing/);
 });
 
+
+test("doc sizes: over a baseline the text says raise the number first, else shorten; the other two texts stay", { timeout: 120000 }, () => {
+  const { docProblems, NEW_DOC_MAX } = lib("audit", "doc-sizes.js");
+  const how = "shorten it (one rule per line, history in git, link the rule's home)";
+  assert.ok(docProblems({ "docs/new.md": NEW_DOC_MAX + 1 }, {})[0].text.endsWith(`split it or ${how}`));
+  assert.match(docProblems({ "CLAUDE.md": 9000 }, {})[0].text, /8 KB at most; move details to the doc its line links$/);
+  const over = docProblems({ "docs/a.md": 1500 }, { "docs/a.md": 1000 })[0].text;
+  assert.ok(over.includes(`a correction: raise its number in .trickster-baselines/doc-sizes.json first and say why in the PR; else ${how}`), over);
+});
