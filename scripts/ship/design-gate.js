@@ -21,17 +21,29 @@ function screenAt(root, config, base, sha, timeout) {
   } catch { return false; }
 }
 
-/** The story's result verdicts, oldest first: a ux-reviewer's (never forced) on a commit up to `head` that holds the screen change */
+/** Is every screen file the branch changed (up to `sha` or `head`) the same at `head` as at `sha`? */
+function unchanged(root, config, base, sha, head, git) {
+  try {
+    const list = (from, to) => git(root, "diff", "--name-only", "--no-renames", "-z", from, to, "--").split("\0").filter(Boolean);
+    const own = new Set([sha, head].flatMap((end) => list(git(root, "merge-base", baseOf(root, base, git), end).trim(), end)));
+    return !list(sha, head).some((file) => own.has(file) && isScreenChange([file], config));
+  } catch { return false; }
+}
+
+/** The story's result verdicts, oldest first: a ux-reviewer's (never forced) on a commit up to `head` that holds the screen change.
+ * An APPROVED counts only with the mark of a check of the built screen (`data.lenses`, verdict.js; a draft read has none) and
+ * while the screen files stay as checked; a CHANGES always counts. */
 function results(root, config, facts, base, head, timeout) {
   const git = gitWith(timeout);
   const onBranch = (sha) => { try { git(root, "merge-base", "--is-ancestor", sha, head); return true; } catch { return false; } };
   return facts.filter((one) => one.kind === "verdict" && one.via !== "forced" && one.data?.role === "ux-reviewer"
-    && screenAt(root, config, base, one.data.sha, timeout) && onBranch(one.data.sha));
+    && screenAt(root, config, base, one.data.sha, timeout) && onBranch(one.data.sha)
+    && (one.data.verdict !== "APPROVED" || (Boolean(one.data.lenses) && unchanged(root, config, base, one.data.sha, head, git))));
 }
 
 /** The tiny route, a `Words:` spec (#973) and the user's own "Skip design check #<id>" need no check */
 function exempt(root, story, facts, base, head) {
-  if (story.route?.path === "tiny" || facts.some((one) => one.kind === "design-skipped" && one.by === "you")) return true;
+  if (story.route?.path === "tiny" || facts.some((one) => one.kind === "design-skipped" && one.by === "you" && one.via === "chat")) return true;
   try { return wordsStory(root, baseOf(root, base), head, story.id); } catch { return false; }
 }
 
@@ -43,7 +55,7 @@ function refusal(root, { store, config, story, base, head, files }) {
   if (exempt(root, story, facts, base, head)) return null;
   const last = results(root, config, facts, base, head).at(-1);
   if (last?.data.verdict === "APPROVED") return null;
-  return `#${story.id}: design check not passed (${last ? "the newest ux-reviewer verdict on the built screen is CHANGES" : "no ux-reviewer verdict on the built screen"}): start the ux-reviewer; only the user's own "Skip design check #${story.id}" lifts it`;
+  return `#${story.id}: design check not passed (${last ? "the newest ux-reviewer verdict on the built screen is CHANGES" : "no ux-reviewer check of the built screen as it is now"}): start the ux-reviewer; only the user's own "Skip design check #${story.id}" lifts it`;
 }
 
 module.exports = { on, screenAt, results, exempt, refusal };

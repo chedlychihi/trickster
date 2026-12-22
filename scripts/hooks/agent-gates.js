@@ -140,7 +140,7 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, ag
   const repeats = (said?.classes || []).filter((name) => early.has(name.toLowerCase()));
   const refused = repeats.length > 0 && !fixed;
   if (refused) bad.push({ line, kind: "verdict", why: `the class "${repeats[0]}" came up in an earlier round: add --design-fix <file or function> (earlier classes: ${[...early.values()].join("; ")})` });
-  if (said && !wrong && !refused) return { said, data: { role: said.lens ? `${role}/${said.lens}` : role, verdict: said.verdict, sha: head.head, ...(agentId ? { agentId } : {}), ...(said.classes ? { classes: said.classes } : {}), ...(said.proposals ? { proposals: said.proposals } : {}), ...(said.verdict === "BLOCKED" ? { findings: findings.length } : {}) }, valid: true, also };
+  if (said && !wrong && !refused) return { said, data: { role: said.lens ? `${role}/${said.lens}` : role, verdict: said.verdict, sha: head.head, ...(agentId ? { agentId } : {}), ...(said.classes ? { classes: said.classes } : {}), ...(said.proposals ? { proposals: said.proposals } : {}), ...(said.lenses ? { lenses: said.lenses } : {}), ...(said.verdict === "BLOCKED" ? { findings: findings.length } : {}) }, valid: true, also };
   if (refused) return { said: null, data: { role, verdict: "CHANGES", sha: head.head, why: "repeat class without --design-fix (naming a file or function)" }, valid: false };
   return { said: null, data: { role, verdict: "CHANGES", sha: head?.head ?? "unknown", why: WHY }, valid: false };
 }

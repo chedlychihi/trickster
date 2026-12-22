@@ -6,7 +6,7 @@
    - Each answer of the brief is tried as a task with `trickster shot --steps`, by mouse and by keyboard: done or stuck, and the number of steps. Stuck is a `fix`; more steps than needed is a proposal.
    - It goes through the four lenses (`ux-read.md`) and returns the picture with a numbered mark on each spot, then `Works:` (at most 3 lines, what must stay), one line a number (`<k>. <part>: <what looks wrong> -> <the improvement> (look|behaviour)`) and `Not shown: <points>` for what a picture cannot show.
    - It draws the improved screen at the built width: a static copy of the built page, restyled, in the reviewer's own folder, with no script, no key or token, no form that sends and no live link, on the screens lane's sample data (without it the texts are replaced); one line says which parts it could not draw.
-2. Its verdict says something on every lens (`--lens "<lens>: <text>"`) while a round is left, in the user's words: no path, file ending or CSS property. A proposal alone is never CHANGES. Rounds used up: no proposals. The text is one of:
+2. Its verdict says something on every lens (`--lens "<lens>: <text>"`), also with the rounds used up (an APPROVED without all four is no check, and a later screen change needs a new one), in the user's words: no path, file ending or CSS property. A proposal alone is never CHANGES. Rounds used up: no proposals. The text is one of:
    - `<small|big> <part>: <better form>, because <what the user gains>`, a proposal. `small`: same elements, same texts, same reading order, nothing `## Compare list` or `## Spec values` name; else `big`.
    - `fix <part>: <Concept>: <what is wrong>`, only with CHANGES.
    - `nothing found: <what was looked at>`, better than a made-up proposal.

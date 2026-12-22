@@ -55,8 +55,10 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const lenses = Lens.check(ctx, { role, id, sha: given.sha, value, values: lensValues, lensReview: Boolean(said.lens) }); // #1181: refused before anything is written
   if (lenses.error) return fail(`refused, no verdict recorded: ${lenses.error}`);
   if (lenses.proposals.length) said.proposals = lenses.proposals.length;
+  if (lenses.judged) said.lenses = Lens.LENSES.length;
   const code = require("./verdict-record").record(ctx, { id, role, agentId, mine, said, lows: checked.lows, fix: given["design-fix"] || "" }, { out, err });
   if (code !== 0) return code;
+  if (lenses.uncounted && value === "APPROVED") out("this APPROVED is no check of the built screen: that one says every lens with --lens");
   const asked = Lens.ask(store, id, lenses.proposals, ctx.now);
   return asked.error ? fail(`verdict recorded, but the design questions were not (${asked.error}): run the same command again`) : 0;
 }

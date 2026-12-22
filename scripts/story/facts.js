@@ -77,7 +77,7 @@ const OWNERS = ["look-ok"];
 
 /** The refusal of a core kind typed by hand (an extension's own kind is allowed by hand: owner 29-11), or null */
 const handProblem = (kind, id = "<id>") => (isCore(kind) && !OWNERS.includes(kind)
-  ? `a ${kind} fact comes from ${WRITERS[kind] || "its tool or hook"}, never from the hand; to repair a record, the main conversation runs: trickster story fact ${id} ${kind} --force "<reason>"` : null);
+  ? `a ${kind} fact comes from ${WRITERS[kind] || "its tool or hook"}, never from the hand${kind === "design-skipped" ? "" : `; to repair a record, the main conversation runs: trickster story fact ${id} ${kind} --force "<reason>"`}` : null);
 
 /** How a fact got written (spec Flow 6): the hook, a tool, or forced by the main conversation; the fact's own `via` wins */
 const stamp = (fact) => ({ ...fact, via: fact.via || (fact.by === "hook" ? "hook" : "tool") });

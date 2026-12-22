@@ -54,7 +54,8 @@ function check(ctx, { role, id, sha, value, values, lensReview }) {
   if (left && parsed.length !== LENSES.length) return no(`every lens is needed, ${LENSES.filter((one) => !parsed.some((p) => p.lens === one)).map((one) => `lens ${one}`).join(", ")} missing`);
   if (!left && proposals.length) return no(`no lens proposal: the screen's ${rounds} round is used up, a later idea is a new story`);
   if (proposals.length > most) return no(`at most ${most} lens proposals`);
-  return { proposals };
+  // all lenses said: the mark of a check of the built screen (ship/design-gate.js `results`); else it is not one
+  return { proposals, [parsed.length === LENSES.length ? "judged" : "uncounted"]: true };
 }
 
 /** Each proposal as one open question `Design, <lens>: …`; the same one again adds nothing */
