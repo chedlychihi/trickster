@@ -80,8 +80,8 @@ One branch, one PR, in this order; 15 build items:
 | C | `scripts/story/cards.js`, `scripts/hooks/picture-hold.js` |
 | D | `agents/builder.md`, `agents/pr-shipper.md`, `rules/review-buckets.md`, `scripts/hooks/agents-status-recover.js`, `scripts/story/workflow-lines.js`, `scripts/story/next.js`, `skills/orchestrate/notice.md`, `skills/ship-a-branch/SKILL.md` |
 | E | `scripts/story/cli-inbox.js`, `scripts/story/round-cap.js`, `scripts/story/route.js`, `skills/orchestrate/modes.md`, `skills/orchestrate/batch.md`, `docs/changes/1172-gaps-run-22-12.md` |
-| Old tests | `test/journeys/auto-merge-switch.test.js`, `test/journeys/update.test.js`, `test/journeys/setup.test.js`, `test/journeys/verdict-command.test.js`, `test/journeys/guardrails-answers.test.js`, `test/helpers/dev-pin.js`, `test/helpers/fake-claude.js`, `test/dev-pin.test.js`, `test/setup-install-part2.test.js`, `test/install/update-no-pr-update.test.js`, `test/unit/gaps-run-21-12.test.js`, `test/story/placement-caller.test.js`, `test/specs.test.js`, `test/loosen-reviewers.test.js` |
-| New tests, lanes | `test/journeys/slim-package.test.js`, `test/journeys/gaps-run-22-12.test.js`, `test/unit/gaps-run-22-12.test.js`, `trickster.config.json` |
+| Old tests | `test/merge/auto-merge-switch.test.js`, `test/install/update.test.js`, `test/install/setup.test.js`, `test/story/verdict-command.test.js`, `test/story/guardrails-answers.test.js`, `test/helpers/dev-pin.js`, `test/helpers/fake-claude.js`, `test/install/dev-pin.test.js`, `test/install/setup-install-part2.test.js`, `test/install/update-no-pr-update.test.js`, `test/unit/gaps-run-21-12.test.js`, `test/story/placement-caller.test.js`, `test/unit/specs.test.js`, `test/unit/loosen-reviewers.test.js` |
+| New tests | `test/install/slim-package.test.js`, `test/install/gaps-run-22-12.test.js`, `test/story/gaps-run-22-12.test.js`, `test/story/gaps-run-22-12-specs.test.js`, `test/story/gaps-run-22-12-unattended.test.js`, `test/unit/gaps-run-22-12.test.js` |
 
 Merged first, sharing files: #830, #934, #1003, #895, #1065, #1135.
 
@@ -116,13 +116,13 @@ Changeability: a new top-level folder needs its own design.
 ## Test plan
 Red fails today, guard passes. Real CLI and hooks, fake `gh` and `claude`.
 
-Journey slim-package (`test/journeys/slim-package.test.js`):
+Journey slim-package (`test/install/slim-package.test.js`):
 - a tree checked out by the folders runs `doctor` and `story list` and holds no `test/`, `docs/` or `dashboard-src/` (red)
 - an `agents/`, `skills/` or `rules/` text naming an unshipped `docs/` file fails it (red); URLs, folders, placeholders and the user's `docs/rules/`, `docs/parity.md`, `docs/architecture.md` pass (guard)
 - setup and update write the folders for both channels (red); the folder list equals the folders of `PARTS` and a fixed literal list (red)
 - the repair passes `--sparse` (red); a `claude` that refuses it gets the full package (red); one that fails after the remove restores the settings and prints the commands (red); a healthy full install is never removed (guard)
 
-Journey gaps-run-22-12 (`test/journeys/gaps-run-22-12.test.js`):
+Journey gaps-run-22-12 (`test/install/gaps-run-22-12.test.js`, `test/story/gaps-run-22-12*.test.js`):
 - old key true: switch on prints nothing (red), switch off prints the line (guard)
 - beside a running agent: `story idea … 2>&1 | tail -6`, a separator inside quotes, a `\` line end and a fifth call pass (red); a `$i` loop, a script and a call after 30 s get the new text (red); an agent's own call is refused (guard)
 - two reviewers type the same APPROVED at one sha with `--as`: each fact has its own role (red); `--as` of a role with no line is refused (red)
@@ -161,4 +161,5 @@ Critic: spec-reviewer 1172-gaps-run-2-spec-reviewer at 3802db3, 8 findings
 Owner: agreed 22-12, values 7abeb4d7, main 8a8e9647a
 
 ## Status
-Drafted 21-12, two critic passes and the answers in; not built. Next: the real install (A1).
+Drafted 21-12, two critic passes and the answers in; not built. Tests first written, without value 8 (B2): those follow after #934.
+Next: the real install (A1).
