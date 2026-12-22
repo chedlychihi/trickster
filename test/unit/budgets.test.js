@@ -130,7 +130,8 @@ test("doctor --audit --update-baseline: lowers a text ceiling to today's number,
 
 test("counts by running: each command counted the same twice in a row, whatever this PC's home, environment or stories", () => {
   const [first, second] = runsTwice();
-  for (const command of COMMANDS) for (const kind of KINDS) assert.ok(first.counts[`${command}.${kind}`] > 0, `${command}.${kind} is counted`);
+  // #825: a command may start no program at all (the git folder is read from disk); files and modules are never none
+  for (const command of COMMANDS) for (const kind of KINDS) assert.ok(first.counts[`${command}.${kind}`] >= (kind === "programs" ? 0 : 1), `${command}.${kind} is counted`);
   assert.deepEqual(second.counts, first.counts);
   assert.ok(first.text["sessionChars.start"] > 0, "the session-start text is counted");
   assert.deepEqual(second.text, first.text);
