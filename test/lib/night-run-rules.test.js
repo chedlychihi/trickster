@@ -99,6 +99,22 @@ test("an agent cannot start a night run, choose the night profile or set a switc
   p.unchanged("an agent's attempts");
 });
 
+test("an old version's night still running ends whole: \"back\" and its time leave no night key and no bound switch", { timeout: 120000 }, (t) => {
+  const p = chatProject(t);
+  const WM = lib("workflow-mode"), config = lib("config").loadConfig(p.main);
+  const lapse = () => WM.currentMode(p.main, config, Date.parse(key(p, "trickster.awayUntil")) + 1000);
+  for (const [how, end] of [["back", () => back(p)], ["its time", lapse]]) {
+    p.away();
+    p.git("config", "--local", "trickster.work", "night");
+    p.git("config", "--local", "trickster.awayCap", "85");
+    const bound = (value) => ({ ...entry(value), until: key(p, "trickster.awayUntil") });
+    p.seed({ autoMerge: bound("on"), nightRun: bound("12:00") });
+    end();
+    assert.deepEqual([key(p, "trickster.mode"), key(p, "trickster.work"), key(p, "trickster.awayUntil"), key(p, "trickster.awayCap")], [null, null, null, null], how);
+    assert.deepEqual([p.saved()?.autoMerge, p.saved()?.nightRun], [undefined, undefined], how);
+  }
+});
+
 test("work stays ask-listed on every call, with no flag-specific rule", { timeout: 240000 }, () => {
   const { ASK } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
   const own = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude", "settings.json"), "utf8")).permissions.ask;
@@ -130,6 +146,7 @@ test("words: a night run is its own rule entry; no text starts it as Away, asks 
   assert.doesNotMatch(read("scripts", "hooks", "guided-collab.js"), /auto merge on\?|weekly cap|never merge while Away/i);
   assert.match(read("rules", "feature-spec.md"), /night run or Away/i);
   assert.doesNotMatch(read("README.md"), /kind of Away|a night sets it|Away or night/i);
+  assert.match(own, /At its end time start nothing new and merge nothing until the owner's next message/); // after it only risky merges stop by code
 });
 
 test("the nightRun switch's words are true: no Away, no night profile; an unreadable `until` reads as the default", { timeout: 120000 }, (t) => {

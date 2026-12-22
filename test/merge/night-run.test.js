@@ -2,13 +2,18 @@
 // owner, merges a green approved PR, a risky one too, in Normal mode; a config or workflow PR waits; "night run off" brings the
 // risky wait back; Away's merge policy does not apply to it; plain Away keeps risky waiting.
 // Fixture: test/helpers/merge-train.js (fake gh, bare remote, story #n per PR); the phrases go through the real chat hook.
-// Rules of the switch itself: test/lib/night-run-rules.test.js.
+// Part D (R7-R9): who runs a merge is read at its start; a ship-blocker's fix is left to the owner; a night that ends mid-run
+// stops its risky merges. Rules of the switch itself: test/lib/night-run-rules.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { train, say } = require("../helpers/merge-train");
 const { templateSet, ROOT } = require("../helpers/project");
+const { gtrain } = require("../helpers/github-train");
+const { put } = require("../helpers/ship");
+const { logCall, storyText } = require("../../scripts/story/call-log");
 const { cli, seedState, entry } = require("../helpers/switch");
 const { trustDir } = require("../../scripts/lib/main-checkout");
 
@@ -90,4 +95,100 @@ test("a night run never weakens a gate: red, unapproved and unreviewed risky PRs
   const p = train(t, [{ status: false }, { story: { approved: false } }, { files: RISKY }], { template: tpls });
   startNight(p);
   for (const n of [1, 2, 3]) { assert.notEqual(auto(p, n).status, 0, `PR ${n}`); assert.equal(p.states()[n], "OPEN", `PR ${n}`); }
+});
+
+// --- part D: who merges during a night run -------------------------------------------------------------------------
+
+const hhmm = (ms) => { const d = new Date(Date.now() + ms); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+/** the night run on by the switch verb, with auto merge: Normal, not Away */
+const switchedOn = (p) => { owner(p, "switch", "autoMerge", "on"); owner(p, "switch", "nightRun", later()); };
+/** a call as hook fact-guard logs it, `seconds` ago */
+const called = (p, agent, command, seconds = 0) => logCall(p.state, { agent, cwd: p.main, cmd: storyText(command), now: Date.now() - seconds * 1000 });
+/**
+ * The fake gh with one side effect, once, on the first call that starts with `words` (and, with `gated`, only after a lane ran):
+ * `write` = { file, text } replaces a file, `age` makes every call logged there a minute older. → () => the gh call it fired on, or ""
+ */
+function onGh(p, { words = [], gated = false, write = null, age = null }) {
+  const js = path.join(p.dir, "gh then.js"), fired = path.join(p.dir, "gh fired");
+  put(p.dir, "gh then.js", `const fs = require("node:fs");
+const args = process.argv.slice(2), o = ${JSON.stringify({ words, write, age, fired, lanes: gated ? path.join(p.main, ".git", "lane-runs.log") : null })};
+if (!fs.existsSync(o.fired) && o.words.every((word, at) => args[at] === word) && (!o.lanes || fs.existsSync(o.lanes))) {
+  fs.writeFileSync(o.fired, args.join(" "));
+  if (o.write) fs.writeFileSync(o.write.file, o.write.text);
+  if (o.age) fs.writeFileSync(o.age, fs.readFileSync(o.age, "utf8").replace(/"at":"[^"]*"/g, '"at":"' + new Date(Date.now() - 60000).toISOString() + '"'));
+}
+require(${JSON.stringify(p.env.TRICKSTER_GH)});
+`);
+  p.env.TRICKSTER_GH = js;
+  return () => (fs.existsSync(fired) ? fs.readFileSync(fired, "utf8") : "");
+}
+/** the night ends (set 10 h ago, over for 5 h) at that gh call */
+const nightEnds = (p, when) => onGh(p, { ...when, write: { file: path.join(trustDir(p.main), "switches.json"), text: JSON.stringify({ autoMerge: entry("on"), nightRun: entry(hhmm(-5 * 36e5), 10) }) } });
+const landed = (p) => p.facts("merged").map((one) => one.data.pr);
+const AGENT_OFF = { TRICKSTER_AGENT: "" }; // the caller is known by the call log alone
+
+test("a subagent's risky --auto merge is refused though its logged call is over 30 s old when the merge is decided", { timeout: 120000 }, (t) => {
+  const p = train(t, [{ files: RISKY }], { template: tpls });
+  secure(p, 1);
+  switchedOn(p);
+  called(p, "builder", "trickster merge 1 --auto");
+  const aged = onGh(p, { words: ["pr", "view"], age: path.join(p.state, "hook-calls.jsonl") });
+  const run = auto(p, 1, AGENT_OFF);
+  assert.ok(aged(), "the call log was aged during the merge");
+  holds(p, 1, run, /main conversation|subagent/i);
+});
+
+test("the main conversation's risky --auto merge is not refused for a builder's call 5 s before it", { timeout: 120000 }, (t) => {
+  const p = train(t, [{ files: RISKY }], { template: tpls });
+  secure(p, 1);
+  switchedOn(p);
+  called(p, "builder", "npm test", 5);
+  called(p, null, "trickster merge 1 --auto");
+  merges(p, 1, auto(p, 1, AGENT_OFF));
+});
+
+test("a ship-blocker's fix is left for the owner while a night run is on, and merges by --auto once it is off", { timeout: 120000 }, (t) => {
+  const p = train(t, [{}], { template: tpls });
+  assert.equal(p.run("story", ["set", "1", "--tag", "ship-blocker"]).status, 0);
+  assert.equal(p.run("story", ["set", "1", "--pr", "1"]).status, 0); // as ship links it
+  put(p.state, "view.json", JSON.stringify({ at: new Date().toISOString(), prs: { 1: { state: "OPEN", branch: "feature/pr1" } }, branches: {} }));
+  switchedOn(p);
+  holds(p, 1, auto(p, 1), /ship-blocker/i);
+  owner(p, "switch", "nightRun", "off");
+  merges(p, 1, auto(p, 1));
+});
+
+// the risky member also touches lane A, so the gate runs: the night ends after it, before the merge
+const PAIR = [{ files: { ...RISKY, "A/risky.txt": "risky\n" } }, {}];
+
+test("the night ends between a single merge's start and its merge: the risky PR waits", { timeout: 120000 }, (t) => {
+  const p = train(t, [PAIR[0]], { template: tpls });
+  secure(p, 1);
+  switchedOn(p);
+  const ended = nightEnds(p, { gated: true });
+  const run = auto(p, 1);
+  assert.match(ended(), /^(?!pr merge)./, "the night ended before the merge");
+  holds(p, 1, run, /night run: off \(lapsed/);
+});
+
+test("the night ends between pick and merge: the local train leaves the risky member and merges the rest", { timeout: 120000 }, (t) => {
+  const p = train(t, PAIR, { template: tpls });
+  secure(p, 1);
+  switchedOn(p);
+  const ended = nightEnds(p, { gated: true });
+  const run = p.train(["--auto"]);
+  assert.match(ended(), /^(?!pr merge)./, `the night ended before the merge: ${say(run)}`);
+  assert.deepEqual(p.states(), { 1: "OPEN", 2: "MERGED" }, say(run));
+  assert.match(say(run), /night run: off \(lapsed/);
+});
+
+test("the night ends between pick and merge: the GitHub train leaves the risky member and merges the rest", { timeout: 120000 }, (t) => {
+  const p = gtrain(t, PAIR, { template: tpls });
+  secure(p, 1);
+  switchedOn(p);
+  const ended = nightEnds(p, { words: ["pr", "create"] });
+  const run = p.train(["--auto"]);
+  assert.match(ended(), /^(?!pr merge)./, `the night ended before the merge: ${say(run)}`);
+  assert.deepEqual([p.states()[1], landed(p)], ["OPEN", [2]], say(run));
+  assert.match(say(run), /night run: off \(lapsed/);
 });
