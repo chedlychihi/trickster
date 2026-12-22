@@ -15,11 +15,14 @@
 .plan-step>.stage-glyph,.plan-earlier>.stage-glyph{flex:none;color:var(--muted)}
 .plan-step[data-state=done]>.stage-glyph,.plan-earlier>.stage-glyph{color:var(--green)}
 .plan-step[data-state=building]>.stage-glyph{color:var(--blue)}
-.plan-step-text{min-width:0;flex:1;line-height:1.6}
-.plan-step-text b{font-weight:550;overflow-wrap:anywhere}
+.plan-step-text{display:grid;min-width:0;flex:1;line-height:1.5}
+.plan-step-line{display:flex;align-items:center;gap:8px;min-width:0}
+.plan-step-line b,.plan-step-waits{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plan-step-line b{font-weight:550}
+.plan-step-waits{color:var(--muted);font-size:var(--fs-6)}
 .plan-step-state{margin-left:auto;flex:none;width:70px;text-align:center;background:var(--card);border-radius:var(--r-4);font-size:var(--fs-6);color:var(--muted)}
 .plan-step[data-state=building] .plan-step-state{background:var(--stage-building-soft);color:var(--stage-building-ink)}
-.plan-pr{color:var(--muted);font-size:var(--fs-6)}
+.plan-pr{flex:none;color:var(--muted);font-size:var(--fs-6);white-space:nowrap}
 .plan-number{display:inline-block;padding:0 5px;background:var(--card-h);border:1px solid var(--line2);border-radius:var(--r-4);color:var(--muted);font:var(--fs-6)/1.5 var(--mono);white-space:nowrap;text-decoration:none}
 .plan-number[href]:hover,.plan-number[href]:focus-visible{color:var(--accent-ink);border-color:var(--accent)}
 .plan-number:focus-visible,.plan-track-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:3px}

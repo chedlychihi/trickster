@@ -17,8 +17,9 @@ function Step({ step }) {
   const state = step.done ? "done" : step.state === "building" ? "building" : "waiting";
   return <div class="plan-step" data-plan-step data-state={state}>
     <Glyph stage={state === "done" ? "done" : state === "building" ? "building" : "todo"} />
-    <span class="plan-step-text"><b title={step.title || step.text}>{step.short ? titleOf(step) : step.text}</b> <StoryNumber id={step.story} /></span>
-    {step.pr && <span class="plan-pr">PR <a class="plan-number" href={step.prUrl} aria-disabled={step.prUrl ? undefined : "true"} title={step.prUrl ? `Open PR ${step.pr}` : "No GitHub remote configured"}>{step.pr}</a>{step.short && <> ({step.short})</>}</span>}
+    <span class="plan-step-text"><span class="plan-step-line"><b title={step.title || step.text}>{step.short ? titleOf(step) : step.text}</b><StoryNumber id={step.story} /></span>{step.waits && <span class="plan-step-waits" data-step-waits title={step.waits}>{step.waits}</span>}</span>
+    {step.parts && <span class="plan-pr">{step.parts}</span>}
+    {step.pr && <span class="plan-pr">PR <a class="plan-number" href={step.prUrl} aria-disabled={step.prUrl ? undefined : "true"} title={step.prUrl ? `Open PR ${step.pr}` : "No GitHub remote configured"}>{step.pr}</a></span>}
     <span class="plan-step-state">{WORD[state]}</span>
   </div>;
 }

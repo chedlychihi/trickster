@@ -25,7 +25,7 @@ function planData(state, { full = false } = {}) {
     const story = storyOf(step.story);
     const pr = step.pr ?? story?.link?.pr ?? story?.resolution?.pr ?? null;
     return { text: step.text, done: step.done, pr, ...(repo && pr ? { prUrl: `https://github.com/${repo}/pull/${pr}` } : {}),
-      story: story?.id ?? null, short: story ? shortOf(story) : null, title: story?.title, ...(step.waits ? { waits: step.waits } : {}),
+      story: story?.id ?? null, short: story ? shortOf(story) : null, title: story?.title, ...(step.waits ? { waits: step.waits } : {}), ...(model.parts?.[step.story] ? { parts: model.parts[step.story] } : {}),
       state: step.done ? "done" : step.hold ? "waiting" : ["building", "tests", "doing", "checks", "look", "merge"].includes(step.stage ?? story?.stage) ||
         (step.state.id === "typed" && /building/i.test(step.state.text)) ||
         ["building", "in-progress", "tests-written", "review", "approved", "shipped", "look", "waiting-merge", "check-running", "check-red", "pr-open"].includes(step.state.id) ? "building" : "waiting" };
