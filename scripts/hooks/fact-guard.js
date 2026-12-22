@@ -20,12 +20,12 @@
 //    is refused, raw or normalised. Limits: a script file, `node -e` building the words, a key built at run time, another
 //    tool writing .git/config; `traps flush` also asks the call log (scripts/lib/traps.js).
 //    #448: awayStarted joins the mode keys; on Write|Edit a subagent's file_path naming .git/config is refused.
-// #420 Part 1: a subagent's write to runs.jsonl or checks.json is refused (redirect, tee, copy, move, writing cmdlet, sed -i).
-//    Limits: a variable holding the path, `node -e`, a .NET call, Write and Edit; the merge gate re-runs the base's lanes.
+// #420 Part 1: a subagent's write to runs.jsonl or checks.json outside the state folder is refused too (agent-verbs.js); the merge
+//    gate re-runs the base's lanes.
 // #749: a call naming profile.json, approvals.json, switches.json or .git/trickster is refused unless a reader (cat, grep,
 //    Get-Content ...) starts it; limits: a name built at run time, a script file or a variable (the sloppy-agent limit).
 // #957: a subagent writing a repository variable with `gh` (`variable set|delete`, an `api` write on `.../variables`) or typing `profile --ci` is refused.
-// #1113: a subagent never ends a story or writes trickster's own story files (scripts/hooks/agent-verbs.js).
+// #1113, #1184: a subagent never ends a story or writes into trickster's own folders (agent-verbs.js, own-folders.js).
 // Anything else passes and a failure never blocks. Tests: test/story/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
@@ -53,10 +53,6 @@ function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
   if ([text, text.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "")].some((one) => /awayEndedAt|traps\s+(?:flush|\$)|\.git[\\/]config|\bconfig\b.*\btrickster\.(?:mode|awayUntil|awayStarted|work|builderCheckOn)\b|--(?:remove|rename)-section\s+trickster\b/i.test(one))) return "Away's end marker, its mode keys, the traps flush and the git config are the owner's: a subagent never touches them (switch part D); ask the owner";
   // a line continuation (\ or PowerShell's backtick, then a newline) joins the lines; CR separates statements in PowerShell
   const joined = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ");
-  // #420 Part 1: the runs log and the saved greens are the checks' own: a redirect or tee into one, or a writing command naming one
-  const NAMED = /runs\.jsonl|checks\.json/i;
-  const WRITER = /(?<![-\w])(?:cp|mv|copy|move|ren|rename|rm|del|truncate|dd|install|ln|set-content|add-content|out-file|copy-item|move-item|rename-item|remove-item|clear-content|new-item|sc|ac|ni|mi|cpi|xcopy|robocopy)\b/i;
-  if (/(?:>>?|\btee\b(?:\s+-\w+)*)\s*(?:"[^"]*|'[^']*|[^\s|;&]*)(?:runs\.jsonl|checks\.json)/i.test(joined) || joined.split(/[;|\r\n]|&&/).some((one) => NAMED.test(one) && (WRITER.test(one) || /\bsed\b.*\s(?:-[a-z]*i|--in-place)/i.test(one)))) return "the runs log and the saved checks are the check's own: a subagent never writes runs.jsonl or checks.json; run `trickster check` to record a result";
   // #749, #750: the owner's proof files and the trust folder: a call naming one needs a reader first (scripts/hooks/trust-guard.js)
   const trust = require("./trust-guard").refusal(joined);
   if (trust) return trust;

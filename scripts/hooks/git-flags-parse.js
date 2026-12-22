@@ -133,8 +133,8 @@ const TARGETS = new Set(["-path", "-literalpath", "-filepath", "-destination", "
 const PARAM_VALUES = new Set(["-value", "-inputobject", "-encoding", "-filter", "-include", "-exclude", "-credential", "-stream", "-variable", "-width"]);
 
 /** Only write targets count: cp/mv sources and Set-Content's value are data, just like a commit message. */
-function writeTarget(name, args) {
-  if (!CONTENT.has(name) && !COPY.has(name) && !REMOVE.has(name)) return null;
+function writeTargets(name, args) {
+  if (!CONTENT.has(name) && !COPY.has(name) && !REMOVE.has(name)) return [];
   const positional = [];
   const named = [];
   let source = false;
@@ -143,7 +143,7 @@ function writeTarget(name, args) {
     const arg = args[at];
     if (arg === "--") { literal = true; continue; }
     const [key, ...inline] = arg.toLowerCase().split(/[:=]/);
-    if (!literal && (TARGETS.has(key) || PARAM_VALUES.has(key))) {
+    if (!literal && arg !== "-T" && (TARGETS.has(key) || PARAM_VALUES.has(key))) { // cp -T is no target folder
       const value = inline.length ? arg.slice(key.length + 1) : args[++at];
       const destination = COPY.has(name) ? ["-destination", "-t", "--target-directory"].includes(key) : TARGETS.has(key);
       if (destination) named.push(value);
@@ -156,8 +156,9 @@ function writeTarget(name, args) {
     else if (REMOVE.has(name) || name === "tee") targets = positional;
     else targets = positional.slice(0, 1);
   }
-  return targets.find(trustFile) || null;
+  return targets.filter(Boolean);
 }
+const writeTarget = (name, args) => writeTargets(name, args).find(trustFile) || null;
 
 const CONFIG_VALUES = new Set(["-f", "--file", "--blob", "--type", "--default", "--comment"]);
 /** #792: removing or renaming git's core section, or editing the config file, changes core.hooksPath without naming it.
@@ -177,4 +178,4 @@ function coreConfig(args) {
   return (section || /^(?:remove|rename)-section$/.test(words[0])) && words.some((word) => /^core$/i.test(word));
 }
 
-module.exports = { coreConfig, UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, program, plain, pastOptions, rawRefusal, unwrap, writeTarget };
+module.exports = { coreConfig, UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, program, plain, pastOptions, rawRefusal, unwrap, writeTarget, writeTargets };

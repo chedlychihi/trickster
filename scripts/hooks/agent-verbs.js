@@ -1,13 +1,8 @@
-// #1113 (docs/specs/story-agent-guard.md): the two lists fact-guard refuses a subagent: the commands that end a story
-// (R1, R4) and trickster's own story files (R2, R3). Limits: a script file, a name built at run time, a launcher behind
+// #1113 (docs/specs/story-agent-guard.md): what fact-guard refuses a subagent: the commands that end a story (R1, R4) and a
+// write into trickster's own folders (R2, R3; own-folders.js, #1184). Limits: a script file, a name built at run time, a launcher behind
 // another program (the sloppy-agent limit).
-const fs = require("node:fs");
-const path = require("node:path");
-const { loadConfig } = require("../lib/config");
-const { stateDir } = require("../lib/main-checkout");
+const { commandHit, fileHit, why, resolved } = require("./own-folders");
 
-const STATE_FILE = "(?:stories\\.json|facts\\.jsonl|view\\.json|sync\\.json|check-snapshot\\.json|hook-calls\\.jsonl|runs\\.jsonl|checks\\.json|(?:backups/)?archive\\.jsonl|backups/list/manifest\\.jsonl|(?:cards|pkg)(?:/.*)?)";
-const WRITER = /^(?:tee|tee-object|cp|mv|copy|move|ren|rename|rm|rmdir|rd|del|ri|truncate|dd|install|ln|set-content|add-content|out-file|copy-item|move-item|rename-item|remove-item|clear-content|new-item|sc|ac|ni|mi|cpi|xcopy|robocopy)$/i;
 const LAUNCHER = /^trickster(?:\.(?:cmd|exe))?$/i;
 
 /** The command split outside quotes into parts, each a list of unquoted words; `>` is its own word. Heredoc bodies are text */
@@ -58,55 +53,21 @@ function endsStory([verb, sub, id, choice, ...more]) {
   return sub === "triage" && (choice === "decline" || choice === "duplicate");
 }
 
-/** The path with `..` and 8.3 names resolved (the deepest existing folder through realpath, the rest appended) */
-function resolved(file, cwd) {
-  let head = path.resolve(cwd, file);
-  const tail = [];
-  while (!fs.existsSync(head) && path.dirname(head) !== head) { tail.unshift(path.basename(head)); head = path.dirname(head); }
-  return path.join(fs.realpathSync.native(head), ...tail);
-}
-
-/** The project's state folder, or null (no trickster project, no git checkout): never throws */
-function stateFolder(root) {
-  try {
-    const config = loadConfig(root);
-    return config ? stateDir(root, { config }) : null;
-  } catch { return null; }
-}
-
-/** The story file a path names inside the state folder, or null */
-function storyFile(file, cwd, state) {
-  try {
-    // a PowerShell path typed with backslashes still names the file when the hook runs on a system where they are no separator
-    const inside = path.relative(resolved(state, cwd), resolved(String(file).replace(/\\/g, "/"), cwd)).replace(/\\/g, "/");
-    return new RegExp(`^${STATE_FILE}$`, "i").test(inside) ? inside : null;
-  } catch { return null; }
-}
-
 /** R2: the refusal for a subagent's Write or Edit of this path, or null */
 function fileRefusal(file, { root, cwd = root }) {
-  const state = file && stateFolder(root);
-  const name = state && storyFile(file, cwd, state);
-  return name ? `${name} is trickster's own story file, written only by its commands: report what should change in your hand-off` : null;
+  const hit = file && fileHit(file, { root, cwd });
+  return hit ? why(hit) : null;
 }
 
 /** R1, R3: the refusal for a command a subagent typed, or null */
 function commandRefusal(command, { root, cwd = root, tool }) {
-  const written = [];
-  for (const words of parts(command, tool)) {
-    const args = tricksterArgs(words);
-    if (args && endsStory(args)) return "ending a story or restoring the list is the main conversation's: report it in your hand-off";
-    written.push(...words.filter((one, at) => words[at - 1] === ">"));
-    const [first, ...rest] = fromCommand(words);
-    const name = baseName(first);
-    if (WRITER.test(name) || (name === "sed" && rest.some((one) => /^(?:-[a-z]*i|--in-place)/i.test(one)))) written.push(...rest);
-  }
-  const state = written.length && stateFolder(root);
-  if (!state) return null;
-  // a relative path starting at the state folder's name counts too: the shell may have changed folder first
-  const named = new RegExp(`^(?:\\./)?${path.basename(state).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/${STATE_FILE}$`, "i");
-  const hit = written.map((one) => one.replace(/^(?:of=|-\w+:)/i, "")).find((one) => named.test(one.replace(/\\/g, "/")) || storyFile(one, cwd, state));
-  return hit ? `${hit} is trickster's own story file, written only by its commands: report what should change in your hand-off` : null;
+  // `>|` is a redirect too: its `|` is no pipe
+  const split = (text) => parts(String(text || "").replace(/>\|/g, ">"), tool);
+  const list = split(command);
+  if (list.some((words) => { const args = tricksterArgs(words); return args && endsStory(args); })) return "ending a story or restoring the list is the main conversation's: report it in your hand-off";
+  const hit = commandHit(list, { root, cwd, tool, split, also: (word) => /(?:^|[\\/])(?:runs\.jsonl|checks\.json)$/i.test(word) });
+  if (!hit) return null;
+  return hit.own ? why(hit.target) : "the runs log and the saved checks are the check's own: a subagent never writes runs.jsonl or checks.json; run `trickster check` to record a result";
 }
 
 module.exports = { commandRefusal, fileRefusal, resolved };
