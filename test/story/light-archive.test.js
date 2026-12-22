@@ -222,3 +222,30 @@ test("a deleted archive is read from its copy; with both gone the story says so,
   assert.notEqual(restored.status, 0, restored.stdout);
   assert.equal(fs.readFileSync(p.file, "utf8"), list, "the list is unchanged");
 });
+
+test("doctor --restore marks a done story with an archive line archived again, and its texts are whole", { timeout: 120000 }, (t) => {
+  const p = fixture(t, [story(1)]);
+  p.ok("cleanup");
+  assert.ok(p.row(1).archived);
+  const facts = [["added", { title: "Story 1", details: "DETAILS-1 first sentence." }], ["resolved", { kind: "done" }]];
+  fs.writeFileSync(path.join(p.state, "facts.jsonl"), facts.map(([kind, data], n) => `${JSON.stringify({ ts: ago(22 - n), story: "a-1", kind, by: "claude", data })}\n`).join(""));
+  fs.rmSync(p.file);
+  const prs = path.join(p.dir, "prs.json");
+  fs.writeFileSync(prs, "[]");
+  const env = { ...process.env, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: prs };
+  const done = spawnSync(process.execPath, [CLI, "doctor", "--restore", "--clone", "a"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env });
+  assert.equal(done.status, 0, done.stdout + done.stderr);
+  assert.ok(p.row(1).archived, JSON.stringify(p.row(1)));
+  assert.equal(p.row(1).details || "", "", "the fact's clipped details do not come back");
+  has(p.whole(1), marks(1), "after a restore");
+});
+
+test("retro gather reads an archived story's decisions when the period reaches past the archive", { timeout: 120000 }, (t) => {
+  const decision = { kind: "decision", by: "you", at: ago(21), text: "Playbook: ARCHIVED-DECISION" };
+  const p = fixture(t, [story(1, 20, { log: [decision] })]);
+  p.ok("cleanup");
+  assert.ok(p.row(1).archived);
+  const out = path.join(p.dir, "gathered.json");
+  p.ok("story", "retro", "gather", "--since", ago(30).slice(0, 10), "--out", out);
+  has(fs.readFileSync(out, "utf8"), ["ARCHIVED-DECISION"], "from the retro");
+});

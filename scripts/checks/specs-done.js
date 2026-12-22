@@ -9,7 +9,7 @@ function statusOf(text) {
 
 function linked(story, file) {
   if (slash(String(story.spec || "")) === file) return true;
-  return String(story.details || "").replace(/\\/g, "/").split(/[\s`"'()[\]<>]+/).some((word) => word.replace(/[.,;:]+$/, "") === file);
+  return [story.details || "", ...(story.archived?.names.details || [])].join(" ").replace(/\\/g, "/").split(/[\s`"'()[\]<>]+/).some((word) => word.replace(/[.,;:]+$/, "") === file);
 }
 
 function checkSpecsDone(specs, stories) {
