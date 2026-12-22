@@ -11,8 +11,8 @@ A copy of this repo's state, 22-12: 964 stories (866 done), 19,656 facts, 650 ch
 
 | `GET /api/state` | Today | Today's code, done stories deleted | Trial of part A, all stories kept |
 |---|---|---|---|
-| first after the server starts | 7.7 to 8.9 s (5 runs) | 10.8 to 12.1 s (2, busier) | 2.7 to 3.2 s (3) |
-| first after a change, a tab open | 2.1 to 2.6 s (15) | 2.1 to 3.8 s (6) | 0.55 to 0.81 s (9) |
+| first after the server starts | 7.7 to 8.9 s | 10.8 to 12.1 s (busier) | 2.7 to 3.2 s |
+| first after a change, a tab open | 2.1 to 2.6 s | 2.1 to 3.8 s | 0.55 to 0.81 s |
 | size | 621 KB | 79 KB | 621 KB |
 
 **Old stories do not cause the wait.**
@@ -21,10 +21,6 @@ A copy of this repo's state, 22-12: 964 stories (866 done), 19,656 facts, 650 ch
 |---|---|---|
 | Two finished Codex jobs, each cloned to answer "has it changes?" | 5.4 s | 0 |
 | Specs of open stories read from git twice, 35 processes | 1.8 s | 1.7 s |
-| Check records copied whole, with every test output | 0.8 s | 0.3 s |
-| Tab open: every record read and hashed again | 0 | 0.7 s |
-
-Old stories cost 543 KB per read and a 6.4 MB list write per change.
 
 ## Use cases
 - Opens a changed board without waiting → Spec value 1
@@ -63,17 +59,19 @@ Leaving and off:
 5. **A done story's window** takes its row from a new `row` (`rowOf`) in `/api/state/story/<id>`, also for `expect`, and reads again on every `changed` message.
 6. **Archive.** A story done for `archiveDays` days keeps its row in `stories.json`; its `log`, `steps` and `details` move to `<state>/archive.jsonl`, one line per story, append-only. Each line goes first to a copy, `<state>/backups/archive.jsonl`.
    - Setting: `work.profiles.<name>.archiveDays`, 14; 0 is off, else 7 to 365.
-   - The row gets `archived: { at, from, bytes, names }`: the line's place, and the spec files and issue numbers the moved texts name; and `about`, the first sentence.
-   - Whole stay: a story with an open bigger story, an open part, an open step, an open retro entry or a story waiting for it; punch lists; stories in the running plan or without a finish time (value 3).
-   - `store.whole(item)` reads that one line by its place and checks its id, else searches the file, then the copy (the id's last line wins). In neither: the story says "archived text not found".
-   - Late facts' or older versions' additions to the row are joined, after the archived texts.
+   - The row gets `archived: { at, from, bytes, names }`: the line's place, and the spec files and issue numbers the moved texts name; `progress`; and `gist`, the details' first sentence. `rowOf` uses `gist` when there is no `about`, the user's own line, which stays.
+   - Whole stay: a story with an open bigger story, an open part, an open step, an open retro entry or a story waiting for it; punch lists; stories in the running plan or without a finish time (value 3); a wont-do idea of learn, for 30 days (`learn-apply.js`).
+   - `store.whole(item)` reads that one line by its place and checks its id, else searches the file, then the copy (the id's last line wins). In neither: the story says "archived text not found", keeps its mark and is not archived again.
+   - Late facts' or older versions' additions to the row are joined, after the archived texts. An archive line always holds the whole story: old texts and additions.
 7. **Writing to an archived story** makes it whole first, in the same write; the daily run archives it again.
    - `find(list, ref)` in `stories.js` hands every command the whole story: step, note, details, merge, resolve, reopen.
    - `store.change` also makes whole any archived row that is not done, whoever reopened it.
+   - Joining: a step id appears once, the row's wins; a text already in the archive is dropped.
 8. **Daily upkeep**, once a day by the watcher, also at Batch done and in `trickster cleanup`:
    - archive (value 6); update backups that lost their `backup.json` (four here, about 570 MB); saved versions and expired runs and logs (`cleanup-kinds.js`, today's rules);
    - deletes nothing before the first `trickster cleanup` of a clone, nor with `cleanup` off; never follows a link; removes only `<time>-v<version>` names, never the one `update-in-progress.json` names;
-   - holds the update's lock (`<git common dir>/trickster/update`) for the archive step and per deleted folder. Only under it does a missing `backup.json` mean broken; `trickster update` waits up to 10 s for it.
+   - holds the update's lock (`<git common dir>/trickster/update`) for the archive step and per deleted folder. Only under it does a missing `backup.json` mean broken; `trickster update` waits up to 10 s for it;
+   - deletes no backup unless a complete one exists. An unreadable `backup.json` is not complete, and not lost: that backup stays.
 9. **Kept, so a rollback works:** the newest complete update backup; the current version, the one before and the newest 5; the list copies, as today; all facts; the archive and its copy; `stories.json.before-*.bak`.
 10. **Weight limits are tests** (Weight test): bytes and work.
 
@@ -94,20 +92,15 @@ Leaving and off:
 | Search, no match | today's, once both succeed | `No story matches “<query>”.` |
 
 - Title, count, range, loaded rows, number line stay. Count and "Show more N" use the range's total; empty only after the answer. A new range is a first load; a re-read keeps as many rows, quiet if it fails.
-- No "Done" search heading: rows have chips. Done matches: newest finished first.
-- Retry in place: `ux-references.md`.
+- Done matches: newest finished first.
 
 ## Who reads what
-Done stories on the board, besides values 2 to 5:
-- Needs block, Needs you and Drift tiles: the entry's `row`. Names in Checks: the run's `title`, `short`.
-- Plan row, Steps, Tracks, Detours, Done tile, documents: the server's whole list, no change.
-
 | Reader | Needs archived texts? | How |
 |---|---|---|
 | Every command on one story, story window | one story | `find`, `store.whole` |
 | Retro gather | decisions since the last retro | reads the archive only if that is over `archiveDays` ago |
 | `documents.js`, `specs-done.js`, `issue-intake.js` | spec and issue names | the row's `names` |
-| Others: planner, status, search, Done, merge gates, project pages | no | rows (with `about`) and facts |
+| Others: planner, status, search, Done, merge gates, project pages | no; learn: value 6 | rows and facts |
 | `story restore <copy>` | checks | a copy that names a missing line is refused |
 | `doctor --restore` | yes | a done story with an archive line is marked archived again |
 
@@ -135,12 +128,10 @@ Fixture: 100 open and 1,000 done stories, 20,000 facts, 60 check records of 100 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | The board answers fast (value 1): weight test; job answer; specs by commit; check records, stamps | 4 |
-| B | Done and search load when needed (values 2 to 5): open rows, `doneSince`, run titles; Done; search; story window | 4 |
-| C | Old backups go by themselves (values 8, 9): broken backups under the lock; daily run | 2 |
+| A | The board answers fast (value 1): weight test; jobs; specs; check records | 4 |
+| B | Done and search load when needed (values 2 to 5): open rows; Done; search; window | 4 |
+| C | Old backups go by themselves (values 8, 9): broken backups; daily run | 2 |
 | D | The archive (values 6, 7): archive, copy, setting; whole reads and writes; restore, retro | 3 |
-
-- One PR, one commit a part, in order.
 
 ## Reuse
 - `rows.js:rowOf`, `shared/Skeleton.jsx`, `update-parts.js:trimVersions`, `retention.js:cleanState`, `facts.js:appendFact`.
@@ -158,18 +149,17 @@ Fixture: 100 open and 1,000 done stories, 20,000 facts, 60 check records of 100 
 **In flight**: #895 shares `jobs.js`, `specs.js`; #1172 `update.js`, `update.test.js`, `specs.test.js`.
 
 ## Alternatives and non-goals
-- Not chosen: whole stories archived (titles would need a second file).
 - Not included: archiving facts: stories count the lines seen (`factsSeen`).
 
 ## Threat model
 - New addresses only read (row's allow list); text escaped, search not logged.
-- Upkeep deletes only per value 8. Security review: parts C, D.
+- Security review: parts C, D.
 
 ## Design probe
 Uncovered: searching old logs → Not included
 General form: a row for everyone, long texts on request.
 Wins: every page faster.
-Cost: one large PR.
+Cost: one large PR, one commit a part, in order.
 Changeability: moved fields are one list in `archive.js`; limits in one test.
 
 ## Rollout
@@ -190,8 +180,10 @@ Journey light-archive (`test/story/light-archive.test.js`):
   2. show, log, window, step, new details, merge and reopen lose no text; documents keep their story
   3. Race: two runs at once → one line, one flag; a note during a run is kept
   4. a stop after the append, a torn line, an older version writing, a restored copy, a deleted archive → no text lost
+  5. late additions, archived again → one line holds all; text not found → mark stays, no new line
+  6. a step id or text in both → once, the row's step; `about`, `progress` stay
 Journey light-upkeep (`test/story/light-upkeep.test.js`):
-  1. broken backups go; the newest complete, a running update's and a linked one stay; rollback still works
+  1. broken backups go; the newest complete, a running update's, a linked one and one with an unreadable `backup.json` stay; no complete one → none deleted; rollback still works
   2. first run of a clone, `cleanup` off, update lock held → nothing deleted; an update during upkeep waits, then runs; twice in a day → one run
 
 ## Decisions
@@ -208,9 +200,16 @@ Critic: 1175-spec-reviewer at 168292d2, 8 findings
 - 7 taken → value 1, Weight test.
 - 8 taken → Compare list, Screens.
 
+Critic at 8b41d705, 6 findings
+- 1 taken: `gist`, never `about` → value 6.
+- 2 taken: a line holds the whole story; text not found keeps the mark → value 6, light-archive 5.
+- 3 taken: a step id and a text once → value 7, light-archive 6.
+- 4 taken: learn's wont-do ideas stay whole 30 days → value 6, Who reads what.
+- 5 taken: the row keeps `progress` → value 6, light-archive 6.
+- 6 taken: no deletion without a complete backup; unreadable is not lost → value 8, light-upkeep 1.
+
 Draft read: ux-reviewer 22-12 at 01779bda4ef536a6c55489a009dd3da1d565ba2d
 Owner: agreed 22-12, values f9e61cbc, main 87da31109
 
 ## Status
 Drafted 22-12 on 87da3110; only part A tried, in a copy.
-22-12: read again on main 519d15f4 (section folders, Plan panel, usage limits): readers of done stories listed, paths and counts corrected, both open questions decided.
