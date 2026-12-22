@@ -49,7 +49,7 @@ setTimeout(() => require("node:http").createServer((q, s) => s.end(fs.readFileSy
   p.serve = serve;
   seed(p, [...p.config.lanes.map((lane) => lane.command), serve]);
   p.env.TRICKSTER_SCREENSHOTTER = path.join(ROOT, "test/helpers/fake-shooter.js");
-  if (story) openStore(p.wt).change((list) => addStory(list, { title: "Cart page", kind: "chore", branch: "feature/x" }));
+  if (story) openStore(p.wt).change((list) => addStory(list, { title: "Cart page", kind: "other", branch: "feature/x" }));
   return p;
 }
 const pictures = (p) => openStore(p.wt).read().items[0].pictures || [];

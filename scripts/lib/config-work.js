@@ -5,10 +5,10 @@ const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180, triage: "on", c
 const DEFAULTS = {
   default: "normal", awayMerge: "any",
   profiles: {
-    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "new", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 } },
-    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 } },
-    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 } },
-    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never", uxFindings: { big: 10, small: 5 }, until: "12:00", weeklyCap: 85 },
+    light: { shortLines: 150, builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "new", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 } },
+    normal: { shortLines: 150, builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 } },
+    turbo: { shortLines: 150, builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 } },
+    night: { shortLines: 0, builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never", uxFindings: { big: 10, small: 5 }, until: "12:00", weeklyCap: 85 },
   },
 };
 for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, { builderCheckOn: "pc", codexReviews: [] });
@@ -22,6 +22,7 @@ const until = { type: "custom", check: (value, at) => (typeof value === "string"
 const archiveDays = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 7 && value <= 365) ? [] : [`${at}: archiveDays must be 0 (off) or an integer from 7 to 365 (${JSON.stringify(value)})`]) }; // #1175
 const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8 }, heavy, priority: { type: "enum", values: ["low", "normal"] }, stories: { type: "integer", min: 1, max: 20 }, builderCheck: { type: "enum", values: ["new", "none", "related", "touched", "all"] }, specCases: { type: "enum", values: ["block", "warn"] }, // #896
   builderCheckOn: { type: "enum", values: ["pc", "github"] },
+  shortLines: { type: "integer", min: 0 }, // #973: a text change of at most this many lines takes the short path; 0: off
   until, weeklyCap: { type: "integer", min: 50, max: 100 }, // #1072: the night profile's end (HH:MM) and the weekly usage cap offered at its start
   planOrder: { type: "enum", values: ["track", "gain"] }, prepareMinutes: { type: "integer", min: 0, max: 1440 }, // #855
   triage: { type: "enum", values: ["on", "ask", "off"] }, // #713

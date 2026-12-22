@@ -4,7 +4,6 @@ const os = require("node:os");
 const path = require("node:path");
 const { context, baseGate, trustedBranches, requireRepo, git } = require("./context");
 const { linkedStory } = require("./story");
-const { needsTests } = require("../story/cards");
 const { checkBody } = require("../hooks/pr-format");
 const { readFacts, codexVerdicts } = require("../story/facts");
 const { refOf } = require("../story/clone");
@@ -21,7 +20,7 @@ const { publishes, devHead, tagMerge } = require("./dev-release");
 const { profileAt } = require("../lib/profile");
 const { lineOf } = require("./profile-gate");
 const { requiring, keyed, strictAdds } = require("../lib/config-ci"); const CS = require("../lib/ci-systems"), Full = require("./full-check"); const AC = require("./approval-carry"); // #611
-const { needsLook } = require("../lib/ui-targets"); const AM = require("./away-merge"); // #813
+const { needsLook, wordsRefusal } = require("../lib/ui-targets"); const AM = require("./away-merge"); // #813
 const Refusal = require("./review-refusal");
 
 const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft,labels";
@@ -69,9 +68,11 @@ function testsFirstAtHead(ctx, gate, store, story, pr) {
   let problems;
   try {
     git(ctx.root, "fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`);
-    if (git(ctx.root, "rev-parse", ref).trim().toLowerCase() !== pr.headRefOid.toLowerCase()) throw new Error("the PR head moved; run merge again");
+    if (git(ctx.root, "rev-parse", ref).trim().toLowerCase() !== pr.headRefOid.toLowerCase()) throw Object.assign(new Error("the PR head moved; run merge again"), { moved: true });
     problems = inspectFeatureTests(ctx.root, { ...store, config }, { ...story, link: { ...story.link, branch: ref } }, { factBranch: pr.headRefName });
   } catch (error) {
+    // #973: a docs or chore story asks no tests by its kind: the gate itself names the moved head and refuses
+    if (error.moved && !require("../story/cards").needsTests(story, gate.config)) return;
     throw new Error(`#${story.id}: tests-first not read at PR #${pr.number}'s head: ${error.message}`);
   } finally { git(ctx.root, "update-ref", "-d", ref); }
   if (problems.length) throw new Error(`#${story.id}${problems.includes("missing tests-written fact") ? " has no tests-written fact" : ""}: ${problems.join("; ")}`);
@@ -92,9 +93,10 @@ function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallb
   collect(() => { const got = require("./proof").checks(ctx, gate, repo, pr, profile, { wait, fallback }); ({ checks, added } = got); problems.push(got.refusal); });
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) problems.push(format.errors.join("; "));
-  if (story && needsTests(story, gate.config)) collect(() => testsFirstAtHead(ctx, gate, store, story, pr));
+  if (story && require("../checks/feature-tests").mayNeedTests(story, gate.config)) collect(() => testsFirstAtHead(ctx, gate, store, story, pr));
   const look = story && gate.config.ui?.lookStep && needsLook(files, gate.config) ? require("./look-gate").lookRefusal(store, story, pr) : null; // #962: the stale rule and the chat way
   if (look) problems.push(look);
+  if (!unread) collect(() => problems.push(wordsRefusal(ctx.root, { story, config: gate.config, base: pr.baseRefName || gate.config.branches.base, head: pr.headRefOid }))); // #973
   const carry = AC.atGate(ctx, gate, store, story, pr, { unread: Boolean(unread) });
   if (story) { const line = codexVerdicts(store, story, pr.headRefOid, carry); if (line) console.log(line); }
   problems.push(...Refusal.reviews(ctx, gate, store, story, pr, profile, unread, carry, approved));
