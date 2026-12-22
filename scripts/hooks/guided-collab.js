@@ -59,6 +59,15 @@ const TOUR_CONTEXT = [
 // An owner's correction (#395 Spec values): whole English words only; the orchestrator logs it in the same turn
 const CORRECTION = /^\s*(?:no|nope|wrong|stop)\b|\b(?:that['’]s wrong|that is wrong|not what i asked|i said|i told you|you should have|why did you|don['’]t do that|you forgot|that['’]s not right)\b/i;
 const CORRECTION_CONTEXT = 'Owner correction? Log it now: trickster story retro log <id> --signal correction --subject <rule> --cause "<what went wrong>" --evidence "<their words>"';
+// The user did not follow, or was not followed (#1179): whole phrases, ' or ’ or none; it takes the correction line's place
+const NOT_UNDERSTOOD = /\b(?:wdym|wym|what do you mean|what does that mean|not what i (?:mean|meant|wanted)|did you understand|you misunderstood|i don['’]?t get it|i (?:don|didn)['’]?t understand(?!\s+(?:why|how)\b))\b/i;
+const NOT_UNDERSTOOD_CONTEXT = 'Not understood? Only if it is about your last message: say it another way with one example of the result; two readings: show both, ask which. Start nothing new before the answer. Log it: trickster story retro log <id> --signal correction --subject understanding --cause "<what was misread>" --evidence "<their words>"';
+
+/** The line for a user's own prompt that says something was wrong: not understood wins over a correction; null: neither */
+function missLine(prompt) {
+  if (NOT_UNDERSTOOD.test(prompt)) return NOT_UNDERSTOOD_CONTEXT;
+  return CORRECTION.test(prompt) ? CORRECTION_CONTEXT : null;
+}
 
 function looksLikeBrief(text) {
   const headings = (text.match(/^#{1,3}\s+\S/gm) || []).length;
@@ -172,7 +181,7 @@ function main() {
   // a missing or non-string prompt is no owner's prompt: it keeps Away and awayEndedAt (value 5)
   const user = typeof payload?.prompt === "string" && !notTheUser(payload.prompt);
   const report = typeof payload?.prompt === "string" && !user; // the frame of an agent's report (the text itself is never read further)
-  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine() : null, user ? endAway(payload?.prompt) : null, user ? promptContext(payload?.prompt) : null, user && CORRECTION.test(String(payload?.prompt || "")) ? CORRECTION_CONTEXT : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
+  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine() : null, user ? endAway(payload?.prompt) : null, user ? promptContext(payload?.prompt) : null, user ? missLine(payload.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
   const systemMessage = setupLines(payload);
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return 0;
