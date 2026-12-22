@@ -31,5 +31,18 @@ function answer(top, [typed, word, capWord]) {
   }
 }
 
-if (require.main === module) process.exitCode = require("../lib/chat-hook").chatMain(wordsOf, answer, "Switch not set");
-module.exports = { wordsOf };
+const own = () => require("../lib/chat-hook").chatMain(wordsOf, answer, "Switch not set");
+
+// #825: lib/switches lets only this file, as the program run, set a switch: from hooks/run.js the owner's words get their own process
+function main(input) {
+  let prompt;
+  try { prompt = JSON.parse(input).prompt; } catch { return 0; }
+  if (typeof prompt !== "string" || !wordsOf(prompt)) return 0;
+  const ran = require("node:child_process").spawnSync(process.execPath, [__filename], { input, encoding: "utf8", windowsHide: true, timeout: 10000, killSignal: "SIGKILL" });
+  if (ran.status !== 0) throw new Error("the switch words' own process did not finish");
+  process.stdout.write(ran.stdout);
+  return 0;
+}
+
+if (require.main === module) process.exitCode = own();
+module.exports = { main, wordsOf };

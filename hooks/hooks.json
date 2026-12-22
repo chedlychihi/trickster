@@ -1,5 +1,5 @@
 {
-  "description": "Thin hooks: each runs the pinned package's `trickster hook <name>` (hooks/pinned.js).",
+  "description": "Thin hooks: one command per event, naming the hooks the pinned copy's scripts/hooks/run.js runs (hooks/pinned.js).",
   "modules": ["./band/register.tsx"],
   "hooks": {
     "SessionStart": [
@@ -19,10 +19,7 @@
     "UserPromptSubmit": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" guided-collab", "timeout": 15 },
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" look-ok-chat", "timeout": 15 },
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" lane-ok-chat", "timeout": 15 },
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" switch-chat", "timeout": 15 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" look-ok-chat lane-ok-chat switch-chat guided-collab", "timeout": 15 }
         ]
       }
     ],
@@ -36,15 +33,13 @@
       {
         "matcher": "Write|Edit",
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" references-write", "timeout": 60 },
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" fact-guard", "timeout": 60 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" fact-guard references-write", "timeout": 60 }
         ]
       },
       {
         "matcher": "Bash|PowerShell",
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" shell-gates", "timeout": 60 },
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" fact-guard", "timeout": 60 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" fact-guard shell-gates", "timeout": 60 }
         ]
       },
       {
@@ -76,13 +71,7 @@
     "PostToolUse": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" agents-status", "timeout": 15 }
-        ]
-      },
-      {
-        "matcher": "Bash|PowerShell",
-        "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" story-state", "timeout": 10 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" agents-status story-state", "timeout": 15 }
         ]
       }
     ],
@@ -90,8 +79,7 @@
       {
         "matcher": "Bash|PowerShell",
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" known-errors", "timeout": 10 },
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" agents-status", "timeout": 15 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" known-errors agents-status", "timeout": 15 }
         ]
       }
     ],

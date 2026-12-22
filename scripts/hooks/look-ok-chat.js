@@ -41,9 +41,9 @@ function answer(store, wanted, now) {
   return done.error ? `Look OK not recorded: ${String(done.error).split("\n")[0].slice(0, 160)}` : line;
 }
 
-function main() {
+function main(raw) {
   let payload;
-  try { payload = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; } // unreadable input: never block the prompt
+  try { payload = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; } // unreadable input: never block the prompt
   if (typeof payload?.prompt !== "string" || notTheUser(payload.prompt) || payload.agent_id) return 0;
   const wanted = wordsOf(payload.prompt);
   if (wanted === null) return 0;
@@ -58,4 +58,4 @@ function main() {
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { wordsOf };
+module.exports = { main, wordsOf };

@@ -1,6 +1,6 @@
 // Journey lane approval in chat, guards (#972, docs/specs/lane-approval-chat.md, values 2 and Threat model): the hook cannot be fed
 // from a shell (any call naming it is refused, the main conversation's too), the saved list is a trust file no file tool or
-// agent shell writes, the hook is listed after guided-collab, and it never blocks or echoes the message.
+// agent shell writes, the hook is listed before guided-collab, and it never blocks or echoes the message.
 // The shell refusal is hook fact-guard's exit 2 with a text naming the hook.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -17,10 +17,11 @@ const shell = (command, cwd, agent) => spawnSync(process.execPath, [GUARD], { cw
 const files = (cwd, file_path, tool_name, agent) => spawnSync(process.execPath, [GUARD], { cwd, encoding: "utf8", windowsHide: true, timeout: 30000,
   input: JSON.stringify({ cwd, tool_name, tool_input: { file_path }, ...(agent ? { agent_id: "builder" } : {}) }) });
 
-test("the hook is listed in hooks.json after guided-collab", { timeout: 120000 }, () => {
+test("the hook is listed in hooks.json before guided-collab, in one command", { timeout: 120000 }, () => {
   const list = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8")).hooks.UserPromptSubmit.flatMap((one) => one.hooks.map((h) => h.command));
-  const at = (name) => list.findIndex((command) => command.endsWith(` ${name}`));
-  assert.ok(at("guided-collab") >= 0 && at("lane-ok-chat") > at("guided-collab") && at("switch-chat") > at("lane-ok-chat"), list.join("\n")); // #998: the switch chat hook comes after
+  assert.equal(list.length, 1, list.join("\n"));
+  const at = (name) => list[0].split(" ").indexOf(name);
+  assert.ok(at("lane-ok-chat") >= 0 && at("switch-chat") > at("lane-ok-chat") && at("guided-collab") > at("switch-chat"), list[0]);
 });
 
 test("a shell call naming lane-ok-chat is refused for the main conversation and a subagent alike; other calls pass", { timeout: 120000 }, (t) => {
