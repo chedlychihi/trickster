@@ -8,6 +8,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { project, minimalConfig, DEV_CHANNEL, PIN, ROOT, gitIn, tryGit, dashboardStartOff } = require("../helpers/project");
 const { sourceRepo, NEXT, MIGRATION, THROWING, RULE_LINE } = require("../helpers/source");
+const { FOLDERS } = require("../../scripts/install/source");
 
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const run = (pkg, cwd, args, env = {}) => spawnSync(process.execPath, [path.join(pkg, "bin", "trickster.js"), ...args], {
@@ -180,7 +181,7 @@ test("journey update: project marketplace follows the installed version and keep
   const done = update(src.dir, p, src);
   assert.equal(done.status, 0, done.stdout + done.stderr);
   const expected = structuredClone(settings);
-  expected.extraKnownMarketplaces.trickster.source = { source: "github", repo: `${owner()}/trickster`, ref: DEV_CHANNEL.channel ? "main" : "stable" }; // a branch, never a version
+  expected.extraKnownMarketplaces.trickster.source = { source: "github", repo: `${owner()}/trickster`, ref: DEV_CHANNEL.channel ? "main" : "stable", sparsePaths: FOLDERS }; // a branch, never a version
   expected.enabledPlugins["trickster@trickster"] = true;
   expected.permissions.ask = require("../../scripts/install/plugin-settings").ASK; // Claude Code asks before trickster approve
   expected.permissions.deny = require("../../scripts/install/plugin-settings").DENY; // no agent writes approvals.json

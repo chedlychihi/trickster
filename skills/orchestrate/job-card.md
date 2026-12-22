@@ -21,11 +21,11 @@ Done when  <the finish>
 | # | Change | File | Test |
 |---|---|---|---|
 | 1 | `total()` rounds once, after the sum | `src/cart.js` | `test/cart.test.js` |
-| 2 | Change note | `docs/changes/12-total.md` (new) | none: docs |
+| 2 | Change note | `docs/changes/<id>-total.md` (new) | none: docs |
 
 | Know this | |
 |---|---|
-| Spec | `docs/specs/cart.md`, Spec values |
+| Spec | `docs/specs/<feature>.md`, Spec values |
 | Work in | branch `fix/12-total`, worktree `<scratchpad>/cart-total` |
 ```
 
@@ -40,7 +40,7 @@ Review (`trickster:card-reviewer`): `trickster story card review <card.md> <diff
 
 ## Cloud build
 
-`trickster story card brief <id> --cloud` adds this part (docs/specs/cloud-return.md):
+`trickster story card brief <id> --cloud` adds this part:
 The cloud is Linux and this project runs on Windows: keep the Windows rules.
 - Paths passed to `import()` or a loader are file URLs (`pathToFileURL`); never a bare drive path (`C:/…`) in an
   environment value such as `NODE_OPTIONS`.

@@ -6,8 +6,8 @@ description: "Use when the user types /where, \"where\", or asks where things li
 # Where
 
 Answer from this list; a question about one word or place: its one line. "How does it work here?" or a new user:
-print the Walkthrough below as it is (/trickster:setup shows it too). The onboarding guide: `docs/onboarding.md` in
-the trickster package.
+print the Walkthrough below as it is (/trickster:setup shows it too). The onboarding guide:
+https://github.com/chedlychihi/trickster/blob/main/docs/onboarding.md
 
 ## Walkthrough
 

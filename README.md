@@ -12,16 +12,19 @@ You need Node 22 or later, git, Claude Code 2.1.275 or later, and the GitHub CLI
 Your project is a git repository with a GitHub `origin`. Setup proposes test commands for JavaScript/TypeScript and
 Python; for another language, tell Claude the command.
 
-1. In PowerShell at your project's root, one of these two.
+1. In PowerShell at your project's root, one of these two pairs.
 
    The latest stable release (from release 0.1.4 on):
    ```powershell
-   claude plugin install trickster --marketplace chedlychihi/trickster#stable --scope project
+   claude plugin marketplace add chedlychihi/trickster#stable --scope project --sparse .claude-plugin agents bin hooks rules scripts skills
+   claude plugin install trickster@trickster --scope project
    ```
    The newest development version:
    ```powershell
-   claude plugin install trickster --marketplace chedlychihi/trickster#main --scope project
+   claude plugin marketplace add chedlychihi/trickster#main --scope project --sparse .claude-plugin agents bin hooks rules scripts skills
+   claude plugin install trickster@trickster --scope project
    ```
+   `--sparse` fetches the package without its tests and docs; a Claude Code that refuses it: leave it out.
 2. Start Claude Code in the project and type `/trickster:setup`. Claude reads the repository and asks about your
    goals: solo or team, live or not, speed or safety first, where checks run (this PC or GitHub CI). It proposes a
    check profile from the answers, then shows one summary (branches, test commands); nothing is written before your OK.

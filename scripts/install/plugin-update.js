@@ -4,7 +4,7 @@
 // uninstalled from that worktree and its tracked settings restored (`claude plugin update --scope project` updates the
 // first project record, whatever folder it runs in), then `claude plugin marketplace update trickster` and `claude
 // plugin update trickster@trickster` (a worktree's record of any scope goes at its own scope); (3) only when `claude plugin list` still shows another version: marketplace remove
-// (always with --scope), add at the tag, install; (4) `trickster update` of the new plugin. A re-run starts at (1) and
+// (always with --scope), add with --sparse (refused: without), install; (4) `trickster update` of the new plugin. A re-run starts at (1) and
 // changes nothing already done. The tests use a fake `claude` (TRICKSTER_CLAUDE names a node script run in its place):
 // the real run is the gate. Channel dev: no ref in (1); the fallback's remove, add (no #ref) and
 // install use --scope local; after them each main record off the target is uninstalled at its own scope (never the last
@@ -20,7 +20,7 @@ const { gitPaths, OWNER } = require("../../hooks/pinned");
 const { readJson } = require("../lib/artifacts");
 const { prepareSettings } = require("./plugin-settings");
 const { CONFIG_FILE } = require("../lib/config");
-const { defaultSource, tagCommit, fetchTag, differences } = require("./source");
+const { FOLDERS, defaultSource, tagCommit, fetchTag, differences } = require("./source");
 
 const PLUGIN = "trickster@trickster";
 const real = (dir) => { try { return fs.realpathSync.native(dir).toLowerCase(); } catch { return path.resolve(dir).toLowerCase(); } };
@@ -59,8 +59,7 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
   const entry = (shown.split(PLUGIN)[1] ?? "").split(/\r?\n[ \t]*\r?\n/)[0];
   if (!new RegExp(`Version:\\s*${version.replace(/[.+]/g, "\\$&")}(?!\\S)`).test(entry)) {
     out(`The plugin is not on ${version} yet: registering the marketplace${dev ? "" : " at the stable branch"} again.`);
-    cli(["plugin", "marketplace", "remove", "trickster", "--scope", scope]); // never without --scope: that removes it from every scope
-    if (!cli(["plugin", "marketplace", "add", `${OWNER}/trickster${dev ? "" : "#stable"}`, "--scope", scope]).ok || !cli(["plugin", "install", PLUGIN, "--scope", scope]).ok) return 1;
+    if (!register(main, { cli, dev, scope, out })) return 1;
   }
   // main-checkout records read again (never the list from the start): an older one goes, never the last one on the target
   const mainRecords = () => readRecords().filter((one) => real(String(one.projectPath)) === real(main));
@@ -80,6 +79,22 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
   if (!off.length && !onTarget()) out(`FAIL no install record is on ${version}`);
   if (off.length || !onTarget()) return 1;
   return (runUpdate || ((from) => defaultUpdate(from, { version, home, out, auto, failed })))(main);
+}
+
+/** Remove, add, install. A claude that refuses --sparse gets the full package; when the add or the install fails,
+ * the settings text read before the remove comes back and the two commands are printed. */
+function register(main, { cli, dev, scope, out }) {
+  const file = path.join(main, ".claude", "settings.json");
+  const before = fs.existsSync(file) ? fs.readFileSync(file) : null;
+  cli(["plugin", "marketplace", "remove", "trickster", "--scope", scope]); // never without --scope: that removes it from every scope
+  const add = ["plugin", "marketplace", "add", `${OWNER}/trickster${dev ? "" : "#stable"}`, "--scope", scope];
+  const install = ["plugin", "install", PLUGIN, "--scope", scope];
+  if ((cli([...add, "--sparse", ...FOLDERS]).ok || cli(add).ok) && cli(install).ok) return true;
+  if (before) fs.writeFileSync(file, before);
+  out(`trickster update: the plugin is not registered; run these two in ${main}:`);
+  out(`claude plugin marketplace add ${OWNER}/trickster#${dev ? "main" : "stable"} --scope ${scope} --sparse ${FOLDERS.join(" ")}`);
+  out(`claude ${install.join(" ")}`);
+  return false;
 }
 
 /** The files of the plugin cache copy `dir` that differ from tag v<version>; ["?", why] when the tag cannot be read (fails closed) */
