@@ -165,7 +165,7 @@ test("done-when-from-spec: a Done when head paragraph wins over Goal and fills a
   assert.deepEqual(p.item(1).doneWhen, ["the cart keeps its items é"]);
 });
 
-test("done-when-from-spec: --split fills the parent's Done when", T, (t) => {
+test("done-when-from-spec: --agreed --split fills the parent's Done when", T, (t) => {
   const p = open(t);
   agreedSpec(p, "Done when: the cart keeps its items é", TWO);
   ran(p.agreed(1, "--agreed", "--split"));
@@ -209,6 +209,13 @@ test("done-when-from-spec: a long Goal sentence is cut at a word, 120 characters
   assert.ok(goal.startsWith(`${line.slice(0, -1).trimEnd()} `), line);
 });
 
+test("done-when-from-spec: a long Goal with no space is cut at the limit", T, (t) => {
+  const p = open(t);
+  agreedSpec(p, `Goal: ${"é".repeat(130)}.`);
+  ran(p.agreed(1, "--agreed"));
+  assert.deepEqual(p.item(1).doneWhen, [`${"é".repeat(119)}…`]);
+});
+
 test("done-when-from-spec (guard): two parts and neither line: today's refusal, nothing written", T, (t) => {
   const p = open(t);
   agreedSpec(p, "Who: the owner", TWO);
@@ -217,4 +224,16 @@ test("done-when-from-spec (guard): two parts and neither line: today's refusal, 
   assert.notEqual(done.status, 0, done.stdout);
   assert.match(`${done.stdout}${done.stderr}`, /set a Done-when line first/);
   assert.equal(p.raw(), before);
+});
+
+test("done-when-from-spec: too many part steps writes neither the derived Done when nor an Owner line", { timeout: 120000 }, (t) => {
+  const p = open(t);
+  agreedSpec(p, "Goal: the cart keeps its items.", TWO);
+  p.store().change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === 1 ? { ...one,
+    steps: Array.from({ length: 9 }, (_, at) => ({ id: at + 1, type: "question", text: `Question ${at}`, done: false })), nextStep: 10 } : one)) } }));
+  const before = [p.raw(), fs.readFileSync(p.spec(1, p.wt), "utf8"), p.git("-C", p.wt, "rev-parse", "HEAD")];
+  const done = p.agreed(1, "--agreed");
+  assert.notEqual(done.status, 0, done.stdout);
+  assert.match(`${done.stdout}${done.stderr}`, /9 open steps/);
+  assert.deepEqual([p.raw(), fs.readFileSync(p.spec(1, p.wt), "utf8"), p.git("-C", p.wt, "rev-parse", "HEAD")], before);
 });
