@@ -20,11 +20,10 @@ function stopsOf(t) {
 /** Run `stop` before any clone of this test is removed */
 const atCleanup = (t, stop) => { stopsOf(t).push(stop); };
 
-/** A temp clone. Only one that started something detached (`p.detached`: --ensure, --watcher) is swept before its folder goes: every
- * other dashboard is a direct child its own stop ends, and a sweep takes tens of seconds on GitHub's Windows (#1185) */
+/** A temp clone whose dashboards (ensured, detached, their story watch) are swept before its folder goes */
 function clone(t, config) {
   let p;
-  atCleanup(t, () => { if (p?.detached && fs.existsSync(p.dir)) try { require(path.join(ROOT, "scripts", "codex", "sweep.js")).sweep(p.dir); } catch { /* a later cleanup still runs */ } });
+  atCleanup(t, () => { if (p && fs.existsSync(p.dir)) try { require(path.join(ROOT, "scripts", "codex", "sweep.js")).sweep(p.dir); } catch { /* a later cleanup still runs */ } });
   p = project(t, { config });
   return p;
 }
@@ -73,11 +72,8 @@ async function until(check, what, ms = 30000) {
   throw new Error(`timed out waiting for ${what}`);
 }
 
-const marks = (p, args) => { if (args.includes("--ensure") || args.includes("--watcher")) p.detached = true; };
-
 /** The dashboard command as a long-running child in clone `p`; stopped by the test's cleanup, or by `stop()` */
 function start(t, p, args, range) {
-  marks(p, args);
   const child = spawn(process.execPath, [CLI, "dashboard", ...args], { cwd: p.main, env: env(range), windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
   let out = "", stdout = "";
   for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => { out += chunk; });
@@ -95,7 +91,6 @@ function start(t, p, args, range) {
 
 /** One run to its end: { status, out (stdout then stderr), stdout } */
 function run(p, args, range) {
-  marks(p, args);
   const done = spawnSync(process.execPath, [CLI, "dashboard", ...args], { cwd: p.main, env: env(range), encoding: "utf8", windowsHide: true, timeout: 90000 });
   return { status: done.status, out: `${done.stdout}${done.stderr}`, stdout: done.stdout };
 }

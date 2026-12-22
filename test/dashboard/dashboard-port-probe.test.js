@@ -126,7 +126,6 @@ const PIN = require("../../package.json").version;
 async function orphanOnBase(t, { fromCopy }) {
   const base = await freeBase();
   const a = clone(t, { pin: PIN });
-  a.detached = true; // the raw spawn below is a --watcher
   const copy = saveCopy(a.main);
   const cli = fromCopy ? path.join(copy, "bin", "trickster.js") : path.join(__dirname, "..", "..", "bin", "trickster.js");
   const child = spawn(process.execPath, [cli, "dashboard", "--watcher", "--port", String(base)], { cwd: a.main, env: env({ base }), windowsHide: true, stdio: "ignore" });
