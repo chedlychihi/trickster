@@ -18,7 +18,7 @@ Rules every session of trickster's development follows, for every person, clone 
 - Unattended (night or Away): the batch's gaps and leftovers are done by the orchestrator, not left for the morning; only a big screen change or a hard decision waits (owner 21-12).
 - An old story (weeks old, or from a punch list) is refined before it is specced: the drafter reports what is done and left, the owner says keep, shrink or close, then the critic runs. 21-12: it halved #965 and #1028 and merged #340 into #64's part D (owner 21-12).
 
-- One feature in flight unless the owner accepts more (own branch, no shared files); never a PR on another open PR.
+- Stories run in parallel when each has its own branch and they share no files; never a PR on another open PR.
 - A flow a person uses (install, update, dashboard, a command) gets one real run before it counts as done: from the tag, through Claude Code, in a fresh repo for an install. A fake terminal test never replaces it.
 - Reviews also check the spec against how comparable tools do it.
 - The spec's `## Status` changes in the same PR as the code; `README.md` only for user-facing changes; history as `docs/changes/<id>-<slug>.md` beside `CHANGELOG.md`. `docs/specs/trickster.md` is at 800 lines: no net line.
