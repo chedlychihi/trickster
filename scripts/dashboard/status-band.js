@@ -1,6 +1,7 @@
 // Cached plan data for the new dashboard; checks do not invalidate this model.
 const { shortOf } = require("../story/short");
 const planKept = new Map(); // dir -> { sig, plan, model, items, body }: checks never invalidate this model (#947 value 6)
+const { OF_STATE, WORK, followOf } = require("../story/plan-computed");
 const TRACK_LIMIT = 12, TILE_LIMIT = 12;
 const newest = (a, b) => Date.parse(b.at) - Date.parse(a.at);
 /** The open batch's two tiles (#1096 value 6): what joined and is still in it, and what finished since its start; newest first */
@@ -18,9 +19,10 @@ function sessionOf(list) {
     .map((item) => ({ id: item.id, short: shortOf(item), pr: item.link?.pr ?? item.resolution.pr ?? null, at: item.doneAt })).sort(newest);
   return { detours, done };
 }
+const stageOfStory = ({ list, items, model }, id) => followOf(list, items.get(id), (one) => model.states[one]?.id).stage;
 const storiesOf = (kept, track, from = 0) => [...track.rows, ...(track.later || [])].slice(from, from + TRACK_LIMIT).map((row) => {
   const story = kept.items.get(row.id);
-  return { id: row.id, short: shortOf(story), stage: story.stage, ...(!story.short ? { title: story.title } : {}) };
+  return { id: row.id, short: shortOf(story), stage: stageOfStory(kept, row.id), ...(!story.short ? { title: story.title } : {}) };
 });
 
 /** An explicit Show request pages the same cached track, keeping both the response and the open track capped at 12. */
@@ -42,9 +44,9 @@ function planData(state, { full = false } = {}) {
     const pr = step.pr ?? story?.link?.pr ?? story?.resolution?.pr ?? null;
     return { text: step.text, done: step.done, pr, ...(repo && pr ? { prUrl: `https://github.com/${repo}/pull/${pr}` } : {}),
       story: story?.id ?? null, short: story ? shortOf(story) : null, title: story?.title, ...(step.waits ? { waits: step.waits } : {}), ...(model.parts?.[step.story] ? { parts: model.parts[step.story] } : {}),
-      state: step.done ? "done" : step.hold ? "waiting" : ["building", "tests", "doing", "checks", "look", "merge"].includes(step.stage ?? story?.stage) ||
-        (step.state.id === "typed" && /building/i.test(step.state.text)) ||
-        ["building", "in-progress", "tests-written", "review", "approved", "shipped", "look", "waiting-merge", "check-running", "check-red", "pr-open"].includes(step.state.id) ? "building" : "waiting" };
+      // a step with no story (typed, or a PR) has only its own state
+      state: step.done ? "done" : !step.hold && (story ? WORK.includes(stageOfStory(kept, story.id))
+        : Boolean(OF_STATE[step.state.id]) || (step.state.id === "typed" && /building/i.test(step.state.text))) ? "building" : "waiting" };
   });
   kept.body = { ...plan, goal: model.goal.title === null ? null : { title: model.goal.title, text: kept.batch?.goal || "" }, steps,
     tracks: model.tracks.map((track, at) => ({ ...plan.tracks[at], stories: storiesOf(kept, track) })),
@@ -62,13 +64,14 @@ function planOf(state) {
   const model = require("../story/cli-status").build(state.store, { modelOnly: true, snapshot: { list: state.list, plan: state.plan, view: state.list.view, drift: state.drift } }).model;
   const { tracks } = model, goal = { steps: stepsOf(model) }, list = state.store.read(), items = new Map(list.items.map((item) => [item.id, item]));
   const next = goal.steps.find((step) => !step.done && !step.hold), story = items.get(next?.story); // a typed step may have no story: its text is Next
+  const lit = (row) => WORK.includes(stageOfStory({ list, items, model }, row.id)); // the bar's highlight: any open story of the track
   const plan = { tracks: tracks.map((track) => { const rows = [...track.rows, ...(track.later || [])], merged = track.mergedCount || 0;
-    return { id: track.id, name: track.name, direction: track.direction, done: merged + rows.filter((row) => /merged|ended/.test(row.state.id)).length, all: merged + rows.length, open: rows.length }; }),
+    return { ...(rows.some(lit) ? { work: true } : {}), id: track.id, name: track.name, direction: track.direction, done: merged + rows.filter((row) => /merged|ended/.test(row.state.id)).length, all: merged + rows.length, open: rows.length }; }),
   done: goal.steps.filter((step) => step.done).length, all: goal.steps.length,
   ...(list.batch?.at ? { startedAt: list.batch.at } : {}), ...(story ? { next: { id: story.id, short: shortOf(story) } } : next ? { next: { short: next.text } } : {}) };
   const session = sessionOf(list);
   if (session) Object.assign(plan, { detoursTotal: session.detours.length, doneTotal: session.done.length, mergedTotal: session.done.filter((one) => one.pr).length });
-  const kept = { sig, plan, model, items, batch: list.batch, session };
+  const kept = { sig, plan, model, list, items, batch: list.batch, session };
   planKept.set(dir, kept);
   return kept;
 }
