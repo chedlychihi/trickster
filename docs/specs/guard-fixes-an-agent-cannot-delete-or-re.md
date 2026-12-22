@@ -70,8 +70,8 @@ One branch, one PR, 12 build items in order (values): A1 the target reader (1, 3
 | C | `scripts/checks/feature-tests.js`, `scripts/codex/collect.js`, `scripts/codex/tree.js`, `scripts/story/worktree-below.js`, `scripts/checks/files.js`, `scripts/checks/doc-growth.js` |
 | D | `scripts/install/own-writes.js`, `scripts/story/related.js`, `scripts/story/call-log.js`, `scripts/story/cards.js` |
 | Docs | `docs/specs/story-agent-guard.md` (R2 to R4), `docs/specs/trust-model.md`, `docs/changes/1184-guard-fixes.md` |
-| Old tests | `test/journeys/story-agent-guard.test.js`, `test/unit/hook-refusal-texts.test.js`, `test/unit/mechanical-refusals.test.js`, `test/lib/remote-refs.test.js`, `test/unit/update-own-migration.test.js`, `test/story/gaps-run-21-12-related.test.js`, `test/unit/local-gate-switch-guard.test.js` |
-| New tests | `test/journeys/guard-fixes.test.js`, `test/unit/guard-fixes.test.js` |
+| Old tests | `test/story/story-agent-guard.test.js`, `test/unit/hook-refusal-texts.test.js`, `test/unit/mechanical-refusals.test.js`, `test/lib/remote-refs.test.js`, `test/unit/update-own-migration.test.js`, `test/story/gaps-run-21-12-related.test.js`, `test/unit/local-gate-switch-guard.test.js` |
+| New tests | `test/story/guard-fixes.test.js`, `test/unit/guard-fixes.test.js` |
 
 Merged first, sharing files: #1172 (`call-log.js`, `cards.js`), #825 (the hooks).
 
@@ -101,7 +101,7 @@ One PR, no migration, no setting. The refusal names the allowed places, so a sur
 The hooks exit 2 with the message on stderr, else 0. New messages: values 2, 5, 7, 8.
 
 ## Test plan
-Journey guard-fixes (`test/journeys/guard-fixes.test.js`), real hooks and CLI, temp projects:
+Journey guard-fixes (`test/story/guard-fixes.test.js`), real hooks and CLI, temp projects:
 - each write form of value 1 in both shells, on the folder, a file in it, its parent, the trust folder, `git clean -fdx`, `rm -rf .trick*`; the allowed places, a copy out and a file copied into the project root pass; the same calls without `agent_id` pass
 - value 5: each detour refused, each read passes, for the main conversation too
 - values 7, 8, 12: a fake git that fails, an unreadable list, a commit only the job knows
