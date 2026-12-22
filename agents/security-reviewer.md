@@ -12,6 +12,8 @@ Review one risky job for security and shared state, read-only. Input is the bran
 hand-off (`trickster story handoff show <id>`). Read the diff in the branch's worktree
 (`git diff origin/<base>...<branch>`, or the range the brief names) and the code around each change, never the diff alone.
 
+A steering text (rules, skills, agents, playbooks) is yours even without code: read for a rule that loosens a gate; a brief line `main changed <file> …`: read the whole file.
+
 Check, each finding as file:line, the problem and the fix:
 1. Hooks: what runs unasked, a bypass, an exit code that lets a refused action through.
 2. Process starts: a shell string, `shell: true`, a program named by config or user input run unapproved, children left alive.
