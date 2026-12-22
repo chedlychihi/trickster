@@ -68,9 +68,11 @@ function testsFirstAtHead(ctx, gate, store, story, pr) {
   let problems;
   try {
     git(ctx.root, "fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`);
-    if (git(ctx.root, "rev-parse", ref).trim().toLowerCase() !== pr.headRefOid.toLowerCase()) throw new Error("the PR head moved; run merge again");
+    if (git(ctx.root, "rev-parse", ref).trim().toLowerCase() !== pr.headRefOid.toLowerCase()) throw Object.assign(new Error("the PR head moved; run merge again"), { moved: true });
     problems = inspectFeatureTests(ctx.root, { ...store, config }, { ...story, link: { ...story.link, branch: ref } }, { factBranch: pr.headRefName });
   } catch (error) {
+    // #973: a docs or chore story asks no tests by its kind: the gate itself names the moved head and refuses
+    if (error.moved && !require("../story/cards").needsTests(story, gate.config)) return;
     throw new Error(`#${story.id}: tests-first not read at PR #${pr.number}'s head: ${error.message}`);
   } finally { git(ctx.root, "update-ref", "-d", ref); }
   if (problems.length) throw new Error(`#${story.id}${problems.includes("missing tests-written fact") ? " has no tests-written fact" : ""}: ${problems.join("; ")}`);
