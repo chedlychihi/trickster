@@ -5,6 +5,7 @@ const { readAgentRuns } = require("../lib/agent-runs");
 const { isRunning } = require("./run-rows");
 const { failing } = require("../lib/failing-tests");
 const { pidAlive } = require("../lib/parent-watch");
+const { rowOf } = require("./rows");
 
 const DAY = 86400000;
 const CATCHERS = /^(?:card|security|isolation|spec|ux)-reviewer$/;
@@ -82,7 +83,15 @@ const codexRunning = (state) => (state.jobs || []).filter((job) => job.state ===
 function newState(state, data) {
   const { needsList } = require("./needs"), { planData } = require("./status-band");
   const withRuns = { ...state, allAgentRuns: allAgentRuns(state.store.dir, state.now) };
-  return { ...data, status: { ...data.status, needsList: needsList(state) }, checks: checkParts(state, data.checks), agents: agentUsual(withRuns, data.agents), plan: planData(state), numbers: numbersOf(state), codex: codexRunning(state) };
+  // a finished story has no row on the page: its needs entry (drift's "Merged, but not done") carries what names it (#1175)
+  const done = new Map(state.list.items.filter((item) => item.stage === "done").map((item) => [item.id, item]));
+  const named = (entry) => {
+    const item = done.get(entry.id);
+    if (!item) return entry;
+    const { id, title, short, link } = rowOf(item);
+    return { ...entry, row: { id, title, short, link } };
+  };
+  return { ...data, status: { ...data.status, needsList: needsList(state).map(named) }, checks: checkParts(state, data.checks), agents: agentUsual(withRuns, data.agents), plan: planData(state), numbers: numbersOf(state), codex: codexRunning(state) };
 }
 
 module.exports = { newState, checkParts, agentUsual, numbersOf, allAgentRuns, middle };

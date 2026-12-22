@@ -22,7 +22,14 @@ const isRunning = (run, now = Date.now()) => (run.lanes.some(pendingLane) || (ru
 
 const kept = new Map(); // file -> { key, run }: a parsed record while path, size, time and file number are the same; memory only
 
-/** One file's record, parsed again only when the file changed; a copy, so a caller's change never reaches the kept one */
+/** Only a red part keeps its output; the attempts are the longest text of a record and no reader shows them (#1175) */
+const slim = (parts) => (Array.isArray(parts) ? parts.map((part) => {
+  if (!part) return part;
+  const { attempts, output, ...rest } = part;
+  return part.status === "red" && output !== undefined ? { ...rest, output } : rest;
+}) : parts);
+
+/** One file's record, parsed again only when the file changed. The kept one itself: readers never change it */
 function recordOf(file) {
   const one = fs.statSync(file, { throwIfNoEntry: false });
   if (!one) { kept.delete(file); return null; }
@@ -31,10 +38,10 @@ function recordOf(file) {
   if (entry?.key !== key) {
     const run = readJson(file, null, { warn: () => {} });
     if (!run) { kept.delete(file); return null; }
-    entry = { key, run };
+    entry = { key, run: { ...run, lanes: slim(run.lanes), steps: slim(run.steps) } };
     kept.set(file, entry);
   }
-  return { run: structuredClone(entry.run), written: one.mtimeMs };
+  return { run: entry.run, written: one.mtimeMs };
 }
 
 /** The check results newest first: [{ id, at, lanes, seconds, red }]; a file that does not parse is left out */

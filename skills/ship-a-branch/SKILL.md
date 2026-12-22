@@ -5,7 +5,8 @@ description: Use when a branch is built and ready for its PR (main conversation 
 
 # Ship a branch
 
-Outside Light, `trickster:pr-shipper` owns this flow, including a conflict or a red check.
+Outside Light, `trickster:pr-shipper` owns this flow, including a conflict or a red check. On the GitHub route every
+round ships first (ship merges the base); reviewers start on the shipped head.
 
 1. Start from a clean, built, approved work branch carrying the story's ref (`trickster story pr-name <id>` prints
    the branch and title: `<clone>-<n>` so the other clone's watcher finds it).

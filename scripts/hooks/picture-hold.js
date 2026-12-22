@@ -14,7 +14,7 @@ function pictureHold(ctx, { story, head, list }, timeout) {
     const files = require("../checks/feature-tests").branchCommits(ctx.root, ctx.store, head, { timeout }).filter((one) => !one.merge).flatMap((one) => one.files);
     if (!require("../lib/ui-targets").isScreenChange(files, config)) return null;
     const git = gitWith(timeout);
-    const targets = files.some((file) => /^docs\/specs\/[^/]+\.md$/.test(file) && /^Targets:[ \t]*\S/m.test(git(ctx.root, "show", `${head}:${file}`)));
+    const targets = files.some((file) => /^docs\/specs\/[^/]+\.md$/.test(file) && /^Targets:[ \t]*(?!none\b)\S/im.test(git(ctx.root, "show", `${head}:${file}`)));
     return targets ? `#${story.id}: picture check first: start the ux-reviewer (ui.uxReviewer), then the reviewers` : null;
   } catch { return null; }
 }

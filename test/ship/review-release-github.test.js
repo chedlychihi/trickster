@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { ROOT } = require("../helpers/project");
+const { ROOT, gitIn } = require("../helpers/project");
 const { gating } = require("../helpers/review-gate");
 const { put } = require("../helpers/ship");
 const { NAMES, LINK, run, both } = require("../helpers/ci-clock");
@@ -14,6 +14,7 @@ const github = (t, { runs, ...more } = {}) => {
   const p = gating(t);
   assert.equal(p.build().status, 0);
   p.baseGate();
+  gitIn(p.wt, "push", "-q", "origin", "feature/x"); // #1172 value 25: a reviewer starts on a pushed head
   p.env.TRICKSTER_GH = path.join(ROOT, "test", "helpers", "slow-gh.js");
   p.openPr({ runs, ...more });
   p.green(); // a green sits there while the reviewer starts, so this works before the feature too; the route's evidence is the PR's

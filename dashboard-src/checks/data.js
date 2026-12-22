@@ -4,8 +4,9 @@ import { titleOf, cutTitle } from "../shared/title.js";
 import { kindOf } from "../shared/kinds.js";
 
 export const storyOf = (run, rows) => rows[run.story] || Object.values(rows).find((row) => run.branch && row.link?.branch === run.branch);
-export const fullNameOf = (run, rows) => storyOf(run, rows)?.title || run.branch || "Check";
-export const nameOf = (run, rows) => titleOf(storyOf(run, rows)) || cutTitle(run.branch) || "Check";
+// a finished story has no row on the page: the run carries its title and short
+export const fullNameOf = (run, rows) => storyOf(run, rows)?.title || run.title || run.branch || "Check";
+export const nameOf = (run, rows) => titleOf(storyOf(run, rows) || (run.title ? run : null)) || cutTitle(run.branch) || "Check";
 // A record that claims to run for more than 12 h (the server's own limit for one without a pid) is lost: no word came.
 const idle = (run, status) => run.lanes.map((part) => part.status === "running" ? { ...part, status } : part);
 export const lostOf = (run, now) => run.running && now - Date.parse(run.at) > 12 * 3600000 ? { ...run, running: false, result: "lost", lanes: idle(run, "lost") }

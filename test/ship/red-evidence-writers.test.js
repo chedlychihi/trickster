@@ -11,6 +11,9 @@ const { gitIn } = require("../helpers/project");
 const { fixture, seed, check, put } = require("../helpers/lanes");
 const { gating } = require("../helpers/merge-gate");
 
+// #973: a docs PR with no story; the gate is under test, so the short path is off
+const NO_SHORT = { normal: { shortLines: 0 } };
+
 const lastLine = (text) => String(text).trimEnd().split(/\r?\n/).pop();
 const real = (f) => fs.realpathSync.native(f);
 const causes = (trust) => (fs.existsSync(path.join(trust, "causes")) ? fs.readdirSync(path.join(trust, "causes")) : []);
@@ -79,7 +82,7 @@ test("check --no-post prints the file section, then the cause line; without --no
 });
 
 test("a red merge gate saves one merge record with the lane and the cause line", (t) => {
-  const p = gating(t);
+  const p = gating(t, { work: { profiles: NO_SHORT } });
   p.commit("docs/guide.md", "# Guide\nBROKEN\n"); p.publish();
   const run = p.merge();
   assert.equal(run.status, 1, p.say(run));

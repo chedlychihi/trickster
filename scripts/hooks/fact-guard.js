@@ -149,14 +149,14 @@ function record(input) {
     // R4 (#1123): a resumed agent's call has an id and no type: its role is its agents-active entry's
     const roleOfId = () => { try { return JSON.parse(fs.readFileSync(path.join(dir, "agents-active.json"), "utf8")).find((one) => one.agentId === input.agent_id)?.role || ""; } catch { return ""; } };
     const agent = input.agent_id ? (String(input.agent_type || roleOfId()).replace(/^[\w.-]+:/, "") || String(input.agent_id)) : null;
-    const mark = {};
-    if (dir) logCall(dir, { agent, agentId: input.agent_id ? String(input.agent_id) : null, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input), (ref) => require("../story/list-notes").punchTarget(ref, root), mark), cut: mark.cut, verdict: verdictText(commandOf(input.tool_input)), run: input.agent_id ? require("../story/agent-pulse").runText(commandOf(input.tool_input)) : null }); // #983: what the agent waits on
+    const mark = { agent: Boolean(agent) };
+    if (dir) logCall(dir, { agent, agentId: input.agent_id ? String(input.agent_id) : null, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input), (ref) => require("../story/list-notes").punchTarget(ref, root), mark, input.tool_name), cut: mark.cut, verdict: verdictText(commandOf(input.tool_input)), run: input.agent_id ? require("../story/agent-pulse").runText(commandOf(input.tool_input)) : null }); // #983: what the agent waits on
   } catch { /* a bad config or no git checkout: nothing to log */ }
 }
 
-function main() {
+function main(raw) {
   let input;
-  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
+  try { input = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; }
   if (!input || typeof input !== "object") return 0;
   // Write|Edit: only the path counts (#448); never logged, the call log is the shell's
   if (["Write", "Edit"].includes(input.tool_name)) {
@@ -195,4 +195,4 @@ function main() {
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { refusal, trustFile };
+module.exports = { main, refusal, trustFile };

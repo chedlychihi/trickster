@@ -49,12 +49,43 @@ function restore(state, backup, configFile) {
   }
 }
 
+/** A backup folder's backup.json, {} when it cannot be read; never moved aside: a moved one would read as a broken backup */
+function metaOf(dir) {
+  try { return JSON.parse(fs.readFileSync(path.join(dir, "backup.json"), "utf8").replace(/^\uFEFF/, "")) || {}; } catch { return {}; }
+}
+
 /** Every backup, newest first: [{ dir, from, to, at }] */
 function backups(state) {
   const root = path.join(state, "backups");
   if (!fs.existsSync(root)) return [];
-  return fs.readdirSync(root).map((name) => ({ dir: path.join(root, name), ...readJson(path.join(root, name, "backup.json"), {}, { warn: () => {} }) }))
+  return fs.readdirSync(root).map((name) => ({ dir: path.join(root, name), ...metaOf(path.join(root, name)) }))
     .filter((one) => one.from).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
+
+const NAMED = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/; // backUp's own folder names
+const isFolder = (dir) => { try { return fs.lstatSync(dir).isDirectory(); } catch { return false; } }; // a link is not one
+
+/**
+ * The backups of a stopped or failed update, which lack their backup.json (docs/specs/keep-light.md, value 8)
+ * → { broken: [names to remove], kept: [[name, why]] }. None without a complete backup; only under the update's lock.
+ */
+function broken(state) {
+  const root = path.join(state, "backups");
+  const out = { broken: [], kept: [] };
+  if (!isFolder(root)) return out;
+  let running = null;
+  try { running = path.basename(String(JSON.parse(fs.readFileSync(path.join(state, RUNNING), "utf8")).backup)); } catch (error) {
+    if (error.code !== "ENOENT") return { broken: [], kept: [[RUNNING, "cannot be read: no backup goes"]] };
+  }
+  let complete = false;
+  for (const name of fs.readdirSync(root).filter((one) => NAMED.test(one) && isFolder(path.join(root, one)))) {
+    if (fs.existsSync(path.join(root, name, "backup.json"))) {
+      if (metaOf(path.join(root, name)).from) complete = true;
+      else out.kept.push([name, "its backup.json cannot be read"]);
+    } else if (name !== running) out.broken.push(name);
+  }
+  if (!complete && out.broken.length) return { broken: [], kept: [...out.kept, ...out.broken.map((name) => [name, "no complete backup exists yet"])] };
+  return out;
 }
 
 /** Removes every backup but `kept` */
@@ -80,4 +111,4 @@ function recoverRunning(state, configFile, out) {
   return true;
 }
 
-module.exports = { backUp, restore, backups, prune, markRunning, finished, recoverRunning };
+module.exports = { backUp, restore, backups, broken, prune, markRunning, finished, recoverRunning };

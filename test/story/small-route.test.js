@@ -15,9 +15,8 @@ const { shipping } = require("../helpers/ship");
 const { reviewing } = require("../helpers/review-hook");
 
 const T = { timeout: 180000 };
-const SECTIONS = ["Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"];
-const cardOf = (file, extra = "") => [`## Files\n- \`${file}\`\n`, "## Build\n- The change\n", ...SECTIONS.map((name) => `## ${name}\n- text for ${name} é\n`), extra].join("\n");
-const FIRST_RUN = "## First real run\n- a stale-branch test: a branch behind its base\n";
+const { smallCard, FIRST_RUN } = require("../helpers/card");
+const cardOf = (file, risk) => smallCard({ files: [file], risk });
 
 /** A feature story #1 on feature/x (no route yet); p.story(args) runs the story CLI from the main checkout */
 function setup(t) {

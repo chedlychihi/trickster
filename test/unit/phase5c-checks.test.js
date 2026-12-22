@@ -173,7 +173,8 @@ test("feature tests: early code, fake test commits, missing facts, and nonexiste
     { commits: [{ ...history[1], files: ["test/x.js", "src/x.js"] }, history[2]] },
     { fact: null }, { factCommit: null }, { factCommit: "unrelated" },
   ]) assert.ok(checkFeatureTests(feature(change)).length, JSON.stringify(change));
-  assert.deepEqual(checkFeatureTests(feature({ story: { kind: "docs" }, fact: null })), []);
+  assert.deepEqual(checkFeatureTests(feature({ story: { kind: "docs" }, fact: null, commits: [{ ...history[1], files: ["docs/x.md"] }] })), []);
+  assert.ok(checkFeatureTests(feature({ story: { kind: "docs" }, fact: null })).length, "#973: a docs story with code is tested first");
 });
 
 test("feature tests: runtime scan roots and protected paths identify code before tests", () => {

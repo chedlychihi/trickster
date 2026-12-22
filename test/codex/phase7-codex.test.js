@@ -36,7 +36,7 @@ test("run sends the card and neutral rules over stdin, exact sandbox argv, scrub
   assert.deepEqual(capture.args, ["exec", "-C", job.worktree, "-s", "workspace-write", "-c", 'approval_policy="never"',
     "-c", "sandbox_workspace_write.network_access=false", "-c", "sandbox_workspace_write.exclude_tmpdir_env_var=true",
     "-c", "sandbox_workspace_write.exclude_slash_tmp=true", "-c", "features.memories=false", "-o", job.report, "-"]);
-  assert.ok(capture.input.startsWith(CARD)); assert.match(capture.input, /do not commit/i);
+  assert.ok(capture.input.startsWith(CARD.replace(/^\| Work in \|.*\n/m, ""))); assert.match(capture.input, /do not commit/i); // #895: Codex works in its own clone
   assert.match(capture.input, /tests-first.patch/); assert.equal(capture.secret, undefined); assert.equal(capture.token, undefined);
   assert.match(fs.readFileSync(job.report, "utf8"), /DONE/);
   const facts = require("../../scripts/story/facts").readFacts(p.store.factsFile).facts;

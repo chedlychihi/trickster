@@ -6,6 +6,8 @@
 const { execFileSync } = require("node:child_process");
 const { BUILDS, readMs, ghReadMs, facts, triggered, codeAt, budget } = require("./review-reads");
 const { settle, greenAt } = require("./review-settle");
+// lazy: the main conversation's every Bash call loads this file and must not pay for more (test/unit/budgets.test.js)
+const remoteBase = (branch) => require("../lib/branches").remoteBase(branch);
 
 const GATED = ["card-reviewer", "security-reviewer"];
 
@@ -13,6 +15,34 @@ const GATED = ["card-reviewer", "security-reviewer"];
 function headOf(ctx, branch) {
   if (!/^[\w./][\w./-]*$/.test(branch)) return null;
   try { return execFileSync("git", ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}^{commit}`], { cwd: ctx.root, encoding: "utf8", windowsHide: true, timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }).trim().toLowerCase() || null; } catch { return null; }
+}
+
+/** Does a fetch refspec of origin keep refs/remotes/origin/<branch>? */
+function fetches(specs, branch) {
+  const ref = `refs/heads/${branch}`;
+  const middle = (pattern) => {
+    const [before, after] = pattern.split("*");
+    if (after === undefined) return pattern === ref ? "" : null;
+    return ref.startsWith(before) && ref.endsWith(after) ? ref.slice(before.length, ref.length - after.length) : null;
+  };
+  if (specs.some((one) => one.startsWith("^") && middle(one.slice(1)) !== null)) return false;
+  return specs.some((one) => {
+    const [from, to] = one.replace(/^\+/, "").split(":"), found = to ? middle(from) : null;
+    return found !== null && to.replace("*", () => found) === remoteBase(branch);
+  });
+}
+
+/** #1172 value 25: on the GitHub route a reviewer reads what origin has → true while origin lacks `head`. Any other git
+ *  failure, or a fetch setting that does not cover the branch: false */
+function unpushed(ctx, branch, head) {
+  const git = (...args) => execFileSync("git", args, { cwd: ctx.root, encoding: "utf8", windowsHide: true, timeout: readMs(), stdio: ["ignore", "pipe", "ignore"] });
+  const says = (...args) => { try { git(...args); return true; } catch (error) { if (error.status !== 1) throw error; return false; } };
+  try {
+    const { baseGate } = require("../ship/context");
+    if (baseGate(ctx.root, ctx.store.config.branches.base, { fetch: false }).config.prGate.ci !== "github") return false;
+    if (!fetches(git("config", "--get-all", "remote.origin.fetch").split(/\r?\n/).filter(Boolean), branch)) return false;
+    return !(says("rev-parse", "--verify", "--quiet", remoteBase(branch)) && says("merge-base", "--is-ancestor", head, remoteBase(branch)));
+  } catch { return false; }
 }
 
 /** The start of a reviewer: null (not gated or nothing to judge), { head } (allowed on that head) or { refused } (the refusal text) */
@@ -35,6 +65,8 @@ function atStart(ctx, { role, story, prompt, requireBuilt = false }) {
   if (!head) return null; // no such branch: the stop's settle still judges
   const own = built || lastBranch(["agent-started", "codex-started"], BUILDS);
   if (own && branch !== own) return { refused: `#${story.id} brief names ${branch}, built fact says ${own}` };
+  // a resumed or recovered agent (`asking` false) is not asked, a spec pass reads no pushed code
+  if (ctx.asking !== false && !/^Spec pass:/m.test(prompt) && unpushed(ctx, branch, head)) return { refused: `#${story.id}: ${head.slice(0, 9)} of ${branch} is not on origin: ship it first (trickster ship --story ${story.id}), then start the ${role}` };
   const hold = require("./picture-hold").pictureHold(ctx, { story, head, list }, read); // #966
   return hold ? { refused: hold } : { head };
 }

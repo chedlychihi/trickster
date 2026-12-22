@@ -7,6 +7,7 @@ const path = require("node:path");
 const { storyProject } = require("./story-mgmt");
 const Facts = require("../../scripts/story/facts");
 const Cards = require("../../scripts/story/cards");
+const { smallCard } = require("./card");
 
 const BRANCH_313 = "feature/a-313-part2-types";
 const BRANCH_300 = "docs/a-300-work-router";
@@ -31,9 +32,8 @@ Open questions: none.
 `;
 const SPEC_227 = "# Feature spec: the rules sweep (story #227)\n\nTouches: `scripts/story/cards.js`.\n";
 const SPEC_250 = "# Fix spec: the ghost branch (story #250)\n\nTouches: `scripts/story/cards.js`.\n";
-/** A job card (all sections) whose Files are the given paths */
-const cardText = (...files) => ["Problem", `Files\n${files.map((file) => `- \`${file}\``).join("\n")}`, "Build\n- the change", "Tests\n- a test", "Spec values\n- none", "Don't touch\n- the rest", "Done\n- green", "You'd accept when\n- it works"]
-  .map((part) => (part.includes("\n") ? `## ${part}` : `## ${part}\nx`)).join("\n\n");
+/** A job card whose File column is the given paths */
+const cardText = (...files) => smallCard({ files });
 
 const story = (id, title, fields = {}) => ({ id, title, details: "", kind: "feature", stage: "todo", size: "M", order: id, addedAt: "2026-11-20T09:00:00.000Z", touchedAt: "2026-11-20T09:00:00.000Z", ...fields });
 

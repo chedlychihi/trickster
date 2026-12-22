@@ -1,5 +1,7 @@
 // The cheap gates of `trickster check`: feature tests, secret scan and the other no-lane checks run before the lanes.
 const fs = require("node:fs");
+const { execFileSync } = require("node:child_process");
+const { remoteBase } = require("../lib/branches");
 const path = require("node:path");
 const { SPEC_MARKS, TEMPLATES, templateProblems } = require("../audit/doc-templates");
 const { inspectFeatureTests, baseRef } = require("./feature-tests");
@@ -55,17 +57,26 @@ function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } =
   return true;
 }
 
-/** Text lint of pre-commit, the merge gates and size tests, by the config's `lint` (off without it). Count lines, accepting a final newline. */
-function lintFile(file, text, { maxLines = 0, specMarker = false, specCases = "block" } = {}) {
+/** A text's lines, accepting a final newline */
+const countLines = (text) => String(text).replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n").length;
+
+/** #1172 value 26, lintFile's `was`: the file's lines on the tip of the fetched origin/<base>; 0 when not there (new, renamed, no such ref) */
+const linesOnBase = (root, base, file) => () => {
+  try { return countLines(execFileSync("git", ["show", `${remoteBase(base)}:${file}`], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 10000, maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] })); } catch { return 0; }
+};
+
+/** Text lint of pre-commit, the merge gates and size tests, by the config's `lint` (off without it). A file over the limit
+ *  passes with no more lines than `was()`, asked only then */
+function lintFile(file, text, { maxLines = 0, specMarker = false, specCases = "block" } = {}, was = () => 0) {
   file = file.replace(/\\/g, "/");
   if (FINISHED.includes(file)) return []; // the built file (#948), docs/specs/built-file-exception.md
   if (!/\.(?:js|md)$/.test(file)) return [];
   const limit = file === "docs/specs/trickster.md" ? Math.max(800, maxLines) : maxLines;
-  const lines = String(text).replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n").length;
-  const problems = maxLines && lines > limit && file !== "CHANGELOG.md" ? [`${file}: ${lines} lines (limit ${limit})`] : [];
+  const lines = countLines(text);
+  const problems = maxLines && lines > limit && file !== "CHANGELOG.md" && lines > was() ? [`${file}: ${lines} lines (limit ${limit})`] : [];
   if (specMarker && /^docs\/specs\/.*\.md$/.test(file) && !new RegExp(`^<!-- template: (?:${SPEC_MARKS.join("|")}) -->\\r?$`, "m").test(text)) problems.push(`${file}: missing marker (<!-- template: ${SPEC_MARKS.join(" | ")} -->)`);
   // a newest-mark spec: its Use cases and User journeys (#896); a warn profile lists nothing here (the gate has no warnings)
   if (specMarker && /^docs\/specs\/.*\.md$/.test(file) && text.startsWith(`<!-- template: ${SPEC_MARKS.at(-1)} -->`)) problems.push(...templateProblems({ [file]: text }, TEMPLATES, { specCases }).filter((one) => one.level !== "warning").map((one) => one.text));
   return problems;
 }
-module.exports = { cheapGates, lintFile };
+module.exports = { cheapGates, lintFile, countLines, linesOnBase };

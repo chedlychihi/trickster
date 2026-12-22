@@ -22,6 +22,10 @@ project. Owner, 08-12: both are project settings, off unless the project turns t
 7. Migration, config format 10: the step writes no key, so every existing project gets both off. `trickster update`
    prints a notice naming both keys and the old values (260, `true`), unless the config already has `lint`.
 
+8. Since #1172 the limit is a ratchet: a file over it on the tip of the fetched `origin/<base>` (never the merge base)
+   passes with no more lines than there. A new or renamed file, one that crosses the limit, or no such ref: refused.
+   Pre-commit and the builder's end check read the configured base, both merge gates the PR's base.
+
 ## Touches
 
 - `scripts/checks/cheap-gates.js` (`lintFile`), `scripts/checks/staged-lint.js`
@@ -59,7 +63,7 @@ once its pinned copy updates.
 
 ## Contract
 
-`lintFile(file, text, lint)` returns the problems; `lint` is the loaded config's `lint`
+`lintFile(file, text, lint, was)` returns the problems (`was()`: the file's lines on the base, value 8); `lint` is the loaded config's `lint`
 (`{ maxLines, specMarker }`). No `lint` argument: no problems. `loadConfig(root).lint` always holds both keys.
 
 ## Test plan

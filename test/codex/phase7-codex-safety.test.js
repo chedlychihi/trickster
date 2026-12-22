@@ -218,6 +218,17 @@ test("sweep: the caller and its parent under the swept folder survive, another p
   await gone; // the unrelated process under the folder was killed
 });
 
+// #1185: looking a cmdlet up over PSModulePath costs seconds without the runner's module cache: the sweep imports by full path
+test("sweep: takes no module from PSModulePath, still kills", { timeout: 180000, skip: process.platform !== "win32" && "PowerShell only" }, async (t) => {
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "sweep é-")), mark = path.join(dir, "loaded.txt"), { spawn, spawnSync } = require("node:child_process");
+  put(dir, "modules/Planted/Planted.psm1", "Set-Content -LiteralPath $env:PLANTED_MARK -Value loaded\nfunction Get-CimInstance { CimCmdlets\\Get-CimInstance @args }\n");
+  const other = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { cwd: dir, stdio: "ignore", windowsHide: true }), gone = new Promise((done) => other.on("exit", done));
+  t.after(async () => { other.kill(); await gone; try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toLowerCase() !== "psmodulepath"));
+  const modules = `${path.join(dir, "modules")};${path.join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "Modules")}`; // the planted one first
+  const run = spawnSync(process.execPath, ["-e", `require(${JSON.stringify(path.join(ROOT, "scripts", "codex", "sweep.js"))}).sweep(${JSON.stringify(dir)})`], { env: { ...env, PSModulePath: modules, PLANTED_MARK: mark }, encoding: "utf8", windowsHide: true, timeout: 120000 });
+  assert.equal(run.status, 0, run.stderr); assert.equal(fs.existsSync(mark), false, "a module of PSModulePath was loaded"); await gone;
+});
 /** A job on a story branch with its own commits (main stays behind), "Tests first:" recorded; Codex then changes only value.js */
 function branched(t, before, after) {
   const p = fixture(t, true, "dirty");

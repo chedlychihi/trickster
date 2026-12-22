@@ -38,6 +38,14 @@ function sharedBranch(item, store) {
 /** A merged fact of a PR that is not the reopened story's own current one (an older merge): it closes nothing and ticks nothing (story #1164) */
 const staleMerge = (item, pr) => item.reopenedPr != null && (pr === item.reopenedPr || pr !== item.link?.pr);
 
+/** #1172: the merged PR's branch a reopened story still sits on, as the view names it, else its merged fact; else null */
+function leftBehind(item, view, facts) {
+  const pr = item.reopenedPr;
+  if (!pr || !item.link?.branch) return null;
+  const merged = view.prs?.[pr]?.branch || facts.findLast((one) => one.kind === "merged" && one.data?.pr === pr && String(one.story).replace(/^[a-z]-/, "") === String(item.id))?.data.branch;
+  return merged === item.link.branch ? { pr, branch: merged } : null;
+}
+
 /** A typed Done never waits on a picked feature's lines (#1093); closing by itself does (openLines, story-pipeline R3) */
 const openMainLines = (list, item) => (item.level !== "main" || item.feature ? [] : openLines(list, item));
 
@@ -166,4 +174,4 @@ function markMerged(list, prs, now) {
   return { list: changed ? { ...list, items } : list, changed };
 }
 
-module.exports = { sharedBranch, staleMerge, samePr, movableLink, openMainLines, openLines, loopFrom, childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };
+module.exports = { leftBehind, sharedBranch, staleMerge, samePr, movableLink, openMainLines, openLines, loopFrom, childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };

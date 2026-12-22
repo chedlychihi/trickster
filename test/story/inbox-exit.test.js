@@ -108,7 +108,7 @@ test("saving a card or a log entry keeps the idea in the Inbox; a built then tak
   const p = inbox(t, [idea(1)]);
   const fs = require("node:fs");
   const card = require("node:path").join(p.dir, "card é.md");
-  fs.writeFileSync(card, ["Problem", "Files", "Build", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"].map((name) => `## ${name}\n- ${name === "Files" ? "`a.txt`" : "text é"}\n`).join("\n"));
+  fs.writeFileSync(card, require("../helpers/card").smallCard({ files: ["a.txt"] }));
   const saved = p.cli(["card", "save", "1", card]);
   assert.equal(saved.status, 0, saved.stderr);
   const logged = p.cli(["log", "1", "--kind", "note", "a note é"]);

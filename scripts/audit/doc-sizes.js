@@ -13,7 +13,7 @@ const MIN_SLACK = 400;
 const NEW_DOC_MAX = 15 * KB;
 const CAPS = { "CLAUDE.md": 8 * KB };
 const HOW = "shorten it (one rule per line, history in git, link the rule's home)";
-const RAISE = "or raise its number in .trickster-baselines/doc-sizes.json and say why in the PR";
+const RAISE = "a correction: raise its number in .trickster-baselines/doc-sizes.json first and say why in the PR";
 
 /** A doc's size in UTF-8 bytes, a Windows line end counted as a Unix one */
 const docSize = (text) => Buffer.byteLength(String(text).replace(/\r\n/g, "\n"), "utf8");
@@ -43,7 +43,7 @@ function docProblems(sizes, baseline = {}) {
   for (const [file, size] of Object.entries(sizes)) {
     if (CAPS[file] && size > CAPS[file]) problems.push({ file, text: `${file} is read by every session: ${size} bytes, ${CAPS[file] / KB} KB at most; move details to the doc its line links` });
     else if (baseline[file] === undefined) { if (size > NEW_DOC_MAX) problems.push({ file, text: `${file}: new doc over ${NEW_DOC_MAX / KB} KB (${size} bytes): split it or ${HOW}` }); }
-    else if (size > baseline[file] + slackOf(baseline[file])) problems.push({ file, text: `${file}: ${size - baseline[file]} bytes over its baseline ${baseline[file]} (slack ${slackOf(baseline[file])}): ${HOW}, ${RAISE}` });
+    else if (size > baseline[file] + slackOf(baseline[file])) problems.push({ file, text: `${file}: ${size - baseline[file]} bytes over its baseline ${baseline[file]} (slack ${slackOf(baseline[file])}): ${RAISE}; else ${HOW}` });
   }
   return problems;
 }

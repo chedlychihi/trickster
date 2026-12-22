@@ -17,3 +17,8 @@
 .ev p{margin:0;color:var(--muted)}
 .ev .n{font-size:var(--fs-6);color:var(--muted)}
 .tick{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--green);color:var(--bg)}
+.done-wait-sum{width:520px;max-width:100%;height:18px}
+.done-wait-day{width:72px;height:14px;margin-top:13px}
+.done-wait{display:grid;gap:6px}
+.done-wait .sk{height:56px}
+.done .doc-failed[data-more]{justify-content:center}

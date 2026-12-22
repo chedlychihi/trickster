@@ -21,7 +21,7 @@ const mine = (t) => { const p = storyProject(t, { template: tpls }); fs.mkdirSyn
 const inside = (p, args) => cli(args, p.wt, { CLAUDECODE: "1", CLAUDE_PROJECT_DIR: p.main, TRICKSTER_AGENT: "" });
 const said = (run) => `${run.stdout}\n${run.stderr}`;
 const switched = (p) => { const file = path.join(trustDir(p.main), "switches.json"); return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")).autoMerge?.value : undefined; };
-const logged = (p, words) => calls(p).some((one) => typeof one.cmd === "string" && one.cmd.includes(words));
+const logged = (p, words) => calls(p).some((one) => Array.isArray(one.cmd) && one.cmd.some((part) => part.includes(words)));
 const WINDOW_AGO = 120000; // outside the 30 s window
 const IN_WINDOW = 1000;
 

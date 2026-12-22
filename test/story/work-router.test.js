@@ -12,14 +12,11 @@ const { ROOT, PIN } = require("../helpers/project");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: one missing module fails its tests only
 const configOf = (extra = {}) => lib("lib", "config.js").withDefaults({ version: 1, trickster: PIN, ...extra });
-const SECTIONS = ["Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"];
+const { cardText } = require("../helpers/card");
 
-/** A complete card: Files as backticked bullets, the Build's text as given */
-const cardOf = (files, build = "- The change") => [
-  `## Files\n${files.map((file) => `- \`${file}\``).join("\n")}\n`,
-  `## Build\n${build}\n`,
-  ...SECTIONS.map((name) => `## ${name}\n- text for ${name}\n`),
-].join("\n");
+/** A complete card: a step per file, the changes' text on the first */
+const cardOf = (files, change = "The change") => cardText({ risk: [],
+  steps: files.map((file, at) => [at ? "The rest" : change.replace(/\n/g, " "), `\`${file}\``, "`test/cart.test.js`"]) });
 const route = (files, build, config = configOf()) => lib("story", "route.js").routeOf(cardOf(files, build), config);
 
 test("route rule: risky wins over tiny, naming the first risky path", () => {

@@ -7,8 +7,10 @@ one source; no value here repeats a token. Dark only, desktop 1440 px only. The 
 
 ## Pages
 
+- Scrollbar: one, slim, no arrows, in `shared/base.css`.
 - Frame: menu (Board, Checks) beside a header and one rounded panel (`shared/Frame.jsx`).
-- Board: Needs rows, then three strips (Plan, Checks, Agents) that open in place, then one column per stage; an empty
+- Board: Needs rows (hidden while the Plan is open: its Needs you tile stands for them), then three strips (Plan, Checks,
+  Agents) that open in place (the open Plan: Now, goal and steps beside tracks, the tiles, All reports), then one column per stage; an empty
   stage is a slim rail. A card holds the story number, short title, first sentence, labels, a small step bar with
   "n of m" where a story has steps, and its age; it keeps a coloured left edge. The To do column has small heads (Next
   in the plan, a track, Other), then "New ideas": cards marked "idea", with no edge colour and their own "Show more" after 3.
@@ -18,6 +20,7 @@ one source; no value here repeats a token. Dark only, desktop 1440 px only. The 
 ## States
 
 - Loading: grey blocks of the page's layout, without motion (`shared/Skeleton.jsx`).
+- Read on request (Done when seen, the search's finished stories): grey blocks where the rows will stand; a failed read says so in that place with "Try again" (`.doc-failed`, `shared/parts.css`). What is already shown stays.
 - Connection lost: a red line in the header with "Retry in n s" and Try now; the data stays, writes are off
   (`shared/Lost.jsx`).
 - A browser that can only look says why in one line, once per page.
@@ -44,21 +47,19 @@ Where a new file goes: the folder of the page or Board section that uses it (`bo
 | Fold | `<details>` that stays open across reloads | detail that is closed by default | `shared/Fold.jsx` |
 | Strip | one line: chevron, name, Bar, sentence, time; opens in place | a board summary | `shared/Strip.jsx` |
 | Toast | what was done, with Undo | after a write | `shared/Toast.jsx` |
+| Failed read | alert icon, one line, "Try again" | a part that could not load | `.doc-failed` in `shared/parts.css` |
 | Lost, Skeleton | red line; grey layout blocks | lost connection; loading | `shared/Lost.jsx`, `shared/Skeleton.jsx` |
 | Icon, Glyph | sprite icon; stage circle that fills | kinds and actions; a stage | `shared/Icon.jsx` |
-| Story number | `#id` link with a copy button | every story mention in a panel | `board/plan/PlanSteps.jsx` |
-| Step row | stage glyph, title, number, PR, state chip at the right | steps and lists of stories | `board/plan/PlanSteps.jsx` |
+| Story number | `#id` link, copy button | a story mention | `board/plan/PlanSteps.jsx` |
+| Story row | title, then muted `#id · facts`; 44px in Steps, 48px in tiles | lists of stories | `board/plan/StoryRow.jsx` |
 | Needs row | question with its answer in place | something waits on the owner | `board/needs/NeedRow.jsx` |
 | Section header | icon, title, count chip; one action at the right | the top of every section or card | `shared/Head.jsx` |
+| Tile | bordered card, icon box, title, big count; 240px list, whole rows | what waits or changed | `board/plan/PlanTiles.jsx` |
+| Track row | chevron, name, segments, "n open"; the open line stays on top; stories in one column | progress of a group | `board/plan/PlanTracks.jsx` |
+| Command box | the command wraps in whole 48px rows, copy icon | a narrow card | `shared/Copy.jsx` (`line`) |
+| Homeless row | "n stories without a home", Triage copies `/triage` | stories in no track | `shared/Triage.jsx` |
 | Now card | stage names over segmented bars, "who has it" chip, time | where a story is | `story/Now.jsx`, bars `shared/Pipeline.jsx`, rules in `shared/pipeline.js` |
 | Now table | one row a story: number, title, segmented bars, "who has it" chip, time; 5 rows, then scroll | every story in flight | `board/plan/PlanNow.jsx` |
-
-Drawn in `dash-35.html`, no shared component yet (the first story that builds one puts it in `shared/`):
-
-| Element | Looks like | Use for |
-| --- | --- | --- |
-| Tile | bordered card, tinted icon box, title, big count at the right | a group that waits or changed (Needs you amber, Drift red, Done green) |
-| Track row | chevron, name, segments, "n of m done"; opens to two columns | progress of a group |
 
 Patterns: a page is bordered panels, each with a section header; long bodies scroll inside their panel; rows are one
 line with a hairline between them; green done, blue in work, amber waits on the owner, red failed or drift.

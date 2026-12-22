@@ -7,6 +7,15 @@
 - The core templates: `spec` (Spec values · Test plan · Status; `spec v3`: rule design-probe; `spec v4`: Use cases and User journeys first, rule feature-spec) and `module-note` (What it does · Agreed values ·
   Settings · Data · Why it is so · Tests · Folded specs; a living page in `docs/features/`: its second line is `Covers: <folders, patterns>`). A project adds its own as `docs/templates/<name>.md`: its `## ` headings are the order.
 
+## Writing
+
+For everything trickster writes or asks an agent to write; never a user's own words.
+
+- Answer first.
+- Two or more attributes: a table. Else bullets, or numbered steps.
+- No paragraph over two sentences, anywhere.
+- Each fact once: link, never copy.
+
 ## Spec (`docs/specs/`)
 
 - The template of rule `feature-spec`, with `## Spec values`, `## Test plan` and `## Status`.

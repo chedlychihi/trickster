@@ -10,7 +10,7 @@ const PROFILES = [
   { id: "light", kind: "profile", name: "light", line: "1 builder, 2 stories in flight; before a push, only the new and changed tests." },
   { id: "normal", kind: "profile", name: "normal", line: "2 builders, 6 stories in flight; before a push, only the new and changed tests." },
   { id: "turbo", kind: "profile", name: "turbo", line: "3 builders, 8 stories in flight." },
-  { id: "night", kind: "profile", name: "night", line: "A kind of Away (until 12:00, weekly cap, auto merge asked at the start): 2 builders, 8 stories, no refinement questions." },
+  { id: "night", kind: "profile", name: "night", line: "2 builders, 8 stories, no refinement questions. A night run is no profile: its phrase keeps your own, with an optional night cap." },
 ];
 const ROUTES = [
   { id: "local", kind: "route", name: "local gate", line: "The lanes run on this machine and decide the merge." },

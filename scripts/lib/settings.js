@@ -10,6 +10,8 @@ function register(key, schema) {
   if (schema.type === "object") for (const [name, child] of Object.entries(schema.keys)) register(`${key}.${name}`, child);
 }
 for (const name of Work.NAMES) for (const [knob, schema] of Object.entries(Work.SCHEMA.keys.profiles.keys[name].keys)) register(`work.profiles.${name}.${knob}`, schema);
+// #1003: the weekly stop. A clone may also turn it off; the committed key may not.
+register("modes.usageCap", { type: "custom", check: (value, at) => (value === "off" || (Number.isInteger(value) && value >= 50 && value <= 100) ? [] : [`${at}: a whole number from 50 to 100, or off`]) });
 // Reuse the team's schema, including the heavySlots ceiling.
 const schemaOf = (key) => key === "heavySlots" ? require("./config").SCHEMA.keys.heavySlots : registry.get(key);
 const keys = () => [...registry.keys(), "heavySlots"];

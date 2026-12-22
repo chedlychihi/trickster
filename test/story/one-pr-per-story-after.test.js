@@ -12,7 +12,7 @@ const { simplify } = require("../helpers/simplify");
 const { ROOT, project, minimalConfig, saveCopy } = require("../helpers/project");
 const { makeStep, stepCount } = require("../../scripts/story/steps");
 const { openStore } = require("../../scripts/story/store");
-const { SECTIONS } = require("../../scripts/story/cards");
+const { smallCard } = require("../helpers/card");
 
 const NOW = Date.parse("2026-12-01T09:00:00Z");
 const part = (id, letter, concern, done = false) => makeStep(id, `Part ${letter}: ${concern}`, { now: NOW, serves: 1, done });
@@ -86,13 +86,13 @@ function night(t) {
   fs.writeFileSync(file, JSON.stringify(list, null, 2));
   p.save = (items) => {
     const card = path.join(p.dir, `card-${items}.md`);
-    fs.writeFileSync(card, SECTIONS.map((name) => `## ${name}\n${name === "Build" ? Array.from({ length: items }, (_, at) => `- build item ${at + 1}`).join("\n") : name === "Files" ? "- `src/night.js`" : `Job ${name}`}`).join("\n\n"));
+    fs.writeFileSync(card, smallCard({ files: Array.from({ length: items }, (_, at) => `src/night${at + 1}.js`) }));
     return p.cli("story", "card", "save", "1", card);
   };
   return p;
 }
 
-test("one-pr-per-story: a card with 6 Build items on a story with part steps is not too big for a night", { timeout: 300000 }, (t) => {
+test("one-pr-per-story: a card with 6 code files on a story with part steps is not too big for a night", { timeout: 300000 }, (t) => {
   const p = night(t);
   const saved = p.save(6);
   assert.equal(saved.status, 0, `${saved.stdout}${saved.stderr}`);

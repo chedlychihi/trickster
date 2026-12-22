@@ -9,7 +9,7 @@ const { ROOT, gitIn } = require("./project");
 const { shipping, read } = require("./ship");
 const { command, viaCommand } = require("./verdict-command");
 
-const SECTIONS = ["Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"];
+const { smallCard, FIRST_RUN } = require("./card");
 
 /** p.hook(input) runs the hook; p.review(role, { story, branch, verdict, sha }) starts and stops one reviewer → the stop's run */
 function reviewing(p) {
@@ -42,8 +42,7 @@ function reviewing(p) {
 /** story `id`'s card saved by the owner on `route` (risky: with its ## First real run) through `trickster story card save` */
 function routeOf(p, id, route, cwd = p.main) {
   const card = path.join(p.dir, `card-${id}.md`);
-  fs.writeFileSync(card, ["## Files\n- `A/input.txt`\n", "## Build\n- The change\n", ...SECTIONS.map((name) => `## ${name}\n- text for ${name} é\n`),
-    "## First real run\n- a stale-branch test: a branch behind its base\n"].join("\n"));
+  fs.writeFileSync(card, smallCard({ files: ["A/input.txt"], risk: FIRST_RUN }));
   const saved = p.run("story", ["card", "save", String(id), card, ...(route ? ["--route", route] : [])], { cwd });
   assert.equal(saved.status, 0, saved.stdout + saved.stderr);
   const item = read(path.join(p.state, "stories.json")).items.find((one) => one.id === id);
@@ -60,10 +59,11 @@ function approving(t, { handoff = true, template } = {}) {
     const saved = story(["handoff", "write", "1", "--status", "DONE", "--branch", "feature/x", "--worktree", p.wt, "--pr-body", p.body, "--tests", "1/1"]);
     assert.equal(saved.status, 0, saved.stderr);
   }
+  let started = 0; // each start is a new agent with its own id, as in Claude Code (#1172: a known id takes no new entry)
   p.approve = () => {
     assert.equal(p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "trickster:card-reviewer",
       prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } }).status, 0);
-    return p.hook({ hook_event_name: "SubagentStop", agent_type: "trickster:card-reviewer", agent_id: "r1", last_assistant_message: `APPROVED: spec and quality\nProcesses left: none\nverdict: APPROVED sha=${gitIn(p.wt, "rev-parse", "HEAD").trim()}` }); // the bare first line approves nothing (#84 Part 0)
+    return p.hook({ hook_event_name: "SubagentStop", agent_type: "trickster:card-reviewer", agent_id: `r${++started}`, last_assistant_message: `APPROVED: spec and quality\nProcesses left: none\nverdict: APPROVED sha=${gitIn(p.wt, "rev-parse", "HEAD").trim()}` }); // the bare first line approves nothing (#84 Part 0)
   };
   p.item = () => read(path.join(p.state, "stories.json")).items.find((one) => one.id === 1);
   // the detached ship the hook starts: its pid from the ship queue, stopped in cleanup if a failure leaves it running

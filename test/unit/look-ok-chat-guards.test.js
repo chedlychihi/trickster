@@ -15,10 +15,11 @@ const asked = (t, ui) => { const p = lookProject(t, ui); assert.equal(p.shown().
 const none = (p, why) => assert.deepEqual(p.facts("look-ok"), [], why);
 const pinned = (p) => path.join(p.main, ".trickster", "pkg", `v${PIN}`, "scripts", "hooks", "look-ok-chat.js");
 
-test("the hook is listed in hooks.json after guided-collab", { timeout: 60000 }, () => {
+test("the hook is listed in hooks.json before guided-collab, in one command", { timeout: 60000 }, () => {
   const list = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8")).hooks.UserPromptSubmit.flatMap((one) => one.hooks.map((h) => h.command));
-  const at = (name) => list.findIndex((command) => command.endsWith(` ${name}`));
-  assert.ok(at("guided-collab") >= 0 && at("look-ok-chat") > at("guided-collab"), list.join("\n"));
+  assert.equal(list.length, 1, list.join("\n"));
+  const at = (name) => list[0].split(" ").indexOf(name);
+  assert.ok(at("look-ok-chat") >= 0 && at("guided-collab") > at("look-ok-chat"), list[0]);
 });
 
 test("a hand-back, a task notice, another session's message and a subagent's payload are never the owner's reply", { timeout: 60000 }, (t) => {

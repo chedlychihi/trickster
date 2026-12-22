@@ -37,6 +37,16 @@ function world(t, { n = 1, kind = "docs" } = {}) {
       tool: (name, args) => hook({ ...base, hook_event_name: "PostToolUse", tool_name: name, tool_input: args }),
       stop: (message) => hook({ ...base, hook_event_name: "SubagentStop", agent_transcript_path: own, last_assistant_message: message }),
       verdict: (verdict) => command(p, role, id, [verdict, "--sha", p.head()]),
+      /** A hand-back as Claude Code records it: its PreToolUse event, then the call and its result in the agent's transcript
+       *  (`blocked`: an error result, as after another hook's refusal). No PostToolUse event: it comes after the stop */
+      handBack(callId, message, { blocked = false } = {}) {
+        const run = hook({ ...base, hook_event_name: "PreToolUse", tool_name: "SubagentHandback", tool_use_id: callId, tool_input: { message } });
+        const call = { type: "tool_use", id: callId, name: "SubagentHandback", input: { message } };
+        const result = { type: "tool_result", tool_use_id: callId, content: blocked ? "blocked by a hook é" : "delivered é", ...(blocked ? { is_error: true } : {}) };
+        const rows = [["assistant", call], ["user", result]].map(([type, part]) => JSON.stringify({ isSidechain: true, agentId: id, type, message: { role: type, content: [part] } }));
+        fs.appendFileSync(own, rows.map((row) => `${row}\n`).join(""));
+        return run;
+      },
     };
   };
   /** the main conversation's next tool use: the hook whose context reaches it */
@@ -55,4 +65,23 @@ function contextOf(run) {
   return out.additionalContext;
 }
 
-module.exports = { LINE, CARD, world, written, contextOf };
+const ok = (run) => { assert.equal(run.status, 0, run.stderr); return run; };
+
+/** The agent `id`, its hand-back events added: `pre` (the call is asked) and `post` (the call is done) */
+function agentOf(p, role, id) {
+  const agent = p.agent(role, id);
+  const event = (name, message) => p.hook("agents-status", { hook_event_name: name, session_id: "session-1", agent_id: id, agent_type: `trickster:${role}`,
+    transcript_path: path.join(p.env.CLAUDE_CONFIG_DIR, "projects", "a folder é", "session-1.jsonl"), tool_name: "SubagentHandback", tool_input: { message } });
+  return { ...agent, pre: (message) => event("PreToolUse", message), post: (message) => event("PostToolUse", message) };
+}
+
+/** An agent started on story `story`, its brief on disk and its entry claimed */
+function running(p, role, id, story = 1) {
+  ok(p.start(role, CARD(story)));
+  const agent = agentOf(p, role, id);
+  agent.brief(CARD(story));
+  ok(agent.begin());
+  return agent;
+}
+
+module.exports = { agentOf, running, LINE, CARD, world, written, contextOf };

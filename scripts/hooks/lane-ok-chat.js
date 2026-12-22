@@ -47,5 +47,7 @@ function answer(top, words, now) {
   return `Approved ${total} lane commands: ${list.lanes.map((lane) => `${lane.name} runs ${lane.command}`).join("; ")}`;
 }
 
-if (require.main === module) process.exitCode = require("../lib/chat-hook").chatMain(wordsOf, answer, "Lane approval not recorded");
-module.exports = { wordsOf };
+const main = (input) => require("../lib/chat-hook").chatMain(wordsOf, answer, "Lane approval not recorded", input);
+
+if (require.main === module) process.exitCode = main();
+module.exports = { main, wordsOf };

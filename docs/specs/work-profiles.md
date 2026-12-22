@@ -1,6 +1,9 @@
 <!-- template: spec v3 -->
 # Feature spec: work profiles, with away as a switch (#813)
 
+> Superseded for the night run by [night-run-stays-normal-not-away.md](night-run-stays-normal-not-away.md) (#934): a night run is
+> not Away; it is the `nightRun` switch on the clone's own profile.
+
 Goal: the owner says how to work in one word, without one "mode" meaning both pace and permissions.
 Who: the owner, at session start, before gaming, before sleeping.
 

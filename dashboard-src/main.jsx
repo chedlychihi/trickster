@@ -28,8 +28,8 @@ import { createSeen } from "./board/seen.js";
 // a change is drawn at once, not at the end of the turn: what a person clicked shows in the same moment (value 10)
 options.debounceRendering = (draw) => draw();
 const app = document.getElementById("app");
-const store = createStore({ checks: /^\/(?:new\/)?checks\/?$/.test(location.pathname) });
 const seen = createSeen(app.getAttribute("data-project") ?? "");
+const store = createStore({ checks: /^\/(?:new\/)?checks\/?$/.test(location.pathname), since: seen.base });
 // what the owner answered waits 8 s, then one write goes out; the state is read again after it, so the line leaves with the server's word
 const queue = createQueue({ send: (entry, keepalive) => write(entry.address, entry.body, { keepalive }), after: () => store.reload() });
 window.addEventListener("pagehide", () => { queue.flushAll(); seen.touch(); });

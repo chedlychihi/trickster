@@ -75,8 +75,9 @@ function edit(store, id, body, now) {
     if (!fits(fields[key], EDIT[key])) return refused(400, `Edit: ${key} must be ${SHAPE[EDIT[key]]}`);
   }
   // typedSet checks `expect` under its lock; an item read with that same updatedAt is the one it changes
-  const item = store.read().items.find((one) => one.id === id);
-  if (!item) return refused(404, `No story #${id}`);
+  const found = store.read().items.find((one) => one.id === id);
+  if (!found) return refused(404, `No story #${id}`);
+  const item = store.whole(found); // Undo writes these back: an archived story's texts, never its emptied row (#1175)
   const old = stale(item, body.expect);
   if (old) return old;
   const result = typedSet(store, id, { ...fields }, { by: "you", agent: false, now, expect: body.expect });

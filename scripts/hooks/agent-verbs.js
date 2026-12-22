@@ -6,7 +6,7 @@ const path = require("node:path");
 const { loadConfig } = require("../lib/config");
 const { stateDir } = require("../lib/main-checkout");
 
-const STATE_FILE = "(?:stories\\.json|facts\\.jsonl|view\\.json|sync\\.json|check-snapshot\\.json|hook-calls\\.jsonl|runs\\.jsonl|checks\\.json|backups/list/manifest\\.jsonl|(?:cards|pkg)(?:/.*)?)";
+const STATE_FILE = "(?:stories\\.json|facts\\.jsonl|view\\.json|sync\\.json|check-snapshot\\.json|hook-calls\\.jsonl|runs\\.jsonl|checks\\.json|(?:backups/)?archive\\.jsonl|backups/list/manifest\\.jsonl|(?:cards|pkg)(?:/.*)?)";
 const WRITER = /^(?:tee|tee-object|cp|mv|copy|move|ren|rename|rm|rmdir|rd|del|ri|truncate|dd|install|ln|set-content|add-content|out-file|copy-item|move-item|rename-item|remove-item|clear-content|new-item|sc|ac|ni|mi|cpi|xcopy|robocopy)$/i;
 const LAUNCHER = /^trickster(?:\.(?:cmd|exe))?$/i;
 

@@ -1,6 +1,6 @@
 // The button part (docs/specs/new-dashboard.md, values 2 and 11): its kinds and tones come from the one list (kinds.js). A control with an
 // id is a row of controls.json; one that needs the key is off without it, and a page can switch it off for another reason (`off`: the
-// connection is lost). The page that holds such controls says why in one line ([data-why], see board/Needs.jsx), not beside each. Every
+// connection is lost). The page that holds such controls says why in one line ([data-why], see board/needs/Needs.jsx), not beside each. Every
 // other button of a page is a plain button with an onClick of its own.
 import controls from "./controls.json";
 import { kindOf } from "./kinds";

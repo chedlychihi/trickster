@@ -190,7 +190,7 @@ test("priority: the one helper lowers a child's priority right after spawn (scri
 test("skills: orchestrate offers the block at session start and when the user leaves, in the order of the spec", () => {
   const skill = text("skills", "orchestrate", "SKILL.md");
   assert.match(skill, /Do the block now \/ later \/ skip/);
-  assert.match(skill, /Away for 1 h \/ 3 h \/ 5 h \/ until morning/);
+  assert.match(skill, /Night run until [^/"]+\/\s+Away for 1 h \/ 3 h \/ 5 h(?!\s+\/)/); // #934 value 5: both in one question
   const order = [/merges/i, /morning/i, /triage/i, /re-spec|spec/i];
   let at = -1;
   for (const word of order) {
@@ -213,13 +213,13 @@ test("skills: modes.md describes Away (the former Night) with the rules of the r
 test("value 1/2/5/8 (#448): modes.md has one Away rule list; no text of value 8 names Night as a mode; no text says a request ends Away", () => {
   const modes = text("skills", "orchestrate", "modes.md");
   assert.equal((modes.match(/^- \*\*Away\*\*/gm) || []).length, 1, "one Away entry");
-  assert.match(modes, /\bnight\b[^.\n]*\bway into Away\b|\bway into Away\b[^.\n]*\bnight\b/i, "night is a way into Away");
+  assert.match(modes, /^- \*\*Night run\*\*/m, "a night run has its own entry (#934)"); assert.doesNotMatch(modes, /way into Away|kind of Away/i, "a night run is not Away");
   assert.match(modes, /\baway\b[^\n]*\bbrb\b|continue until I'm back/i, "the away entry: continue the current plan");
   assert.match(modes, /24 h/, "the open-ended Away's ceiling");
   const files = [["skills", "orchestrate", "modes.md"], ["skills", "orchestrate", "SKILL.md"], ["skills", "session-end", "SKILL.md"], ["scripts", "lib", "config.js"], ["README.md"]];
   for (const parts of files) {
     const body = text(...parts);
-    assert.doesNotMatch(body, /\bNight(?! is not a mode)\b(?! *"|\]| *\()|\bAway and Night\b|the former Night/, `${parts.join("/")} names Night as a mode`);
+    assert.doesNotMatch(body, /\bNight(?! is not a mode| run\b)\b(?! *"|\]| *\()|\bAway and Night\b|the former Night/, `${parts.join("/")} names Night as a mode`);
     assert.doesNotMatch(body, /\ba request\b[^.\n]{0,80}\bends Away\b|any message (?:from you )?ends (?:Away|it)/i, `${parts.join("/")}: a request never ends Away`);
   }
   assert.match(text("skills", "orchestrate", "SKILL.md"), /"back", "stop away" or "normal mode"/);
@@ -246,15 +246,14 @@ test("config: modes.usageCap defaults to 85, takes 50-100 whole percents, and re
   }
 });
 
-test("skills: notice.md and modes.md pace every mode by modes.usageCap: no new build, test-writer or Codex job at the cap, the hand-off line, the no-tool case", () => {
-  for (const file of ["notice.md", "modes.md"]) {
-    const skill = text("skills", "orchestrate", file);
-    assert.match(skill, /modes\.usageCap/, `${file} names the cap`);
-    assert.match(skill, /paused at <n>% weekly usage/, `${file} names the hand-off line`);
-  }
-  const notice = text("skills", "orchestrate", "notice.md");
-  assert.match(notice, /builder[^.]*test-writer[^.]*Codex|Codex[^.]*builder[^.]*test-writer/i, "the three job kinds the cap holds back");
-  assert.match(notice, /running agents finish/i);
+test("skills: notice.md and modes.md name the night cap, the day estimate and the weekly stop, the jobs they hold back, both hand-off lines, the no-tool case", () => { // #1003
+  const [notice, modes] = ["notice.md", "modes.md"].map((file) => text("skills", "orchestrate", file));
+  for (const skill of [notice, modes]) for (const name of [/modes\.usageCap/, /night cap/i, /day estimate/i, /weekly stop/i]) assert.match(skill, name);
+  const both = `${notice}\n${modes}`;
+  assert.doesNotMatch(both, /paused at <n>% weekly usage/, "the old hand-off line");
+  for (const part of [/story orchestrate --limits/, /trickster:builder/, /trickster:test-writer/, /Codex/, /\bLight\b/, /running (agents|work) finish/i]) assert.match(notice, part);
+  for (const part of [/paused: night cap N% reached/, /paused: weekly stop N% reached/, /day estimate[^\n]*never stops/i]) assert.match(both, part);
+  assert.match(both, /12\.5\D+25\D+37\.5\D+50\D+62\.5\D+75\D+87\.5\D+100/, "the worked table of the day estimate");
   assert.match(notice, /no usage tool[^.]*(says so once|once)/i, "the no-tool case: said once, then goes on");
-  assert.match(text("skills", "orchestrate", "modes.md"), /every mode/i, "the cap is not an Away-only rule");
+  assert.match(modes, /every mode/i, "the cap is not an Away-only rule");
 });

@@ -11,6 +11,7 @@ const { gating } = require("./merge-gate");
 const { put } = require("./ship");
 const { OWNER } = require(path.join(ROOT, "hooks", "pinned.js"));
 const { ASK, DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings.js"));
+const { FOLDERS } = require(path.join(ROOT, "scripts", "install", "source.js"));
 
 const PARTS = ["bin", "scripts", "hooks", "agents", "skills", "rules", ".claude-plugin", "package.json"];
 const VERSION_FILES = ["package.json", path.join(".claude-plugin", "plugin.json")];
@@ -125,7 +126,7 @@ function laneLock(home, main) {
 const VERSION = "0.1.3-dev.1"; // the tag the merge makes (the fixture's base is on 0.1.2)
 const BEFORE = "0.1.2";
 // what prepareSettings writes on the dev channel (the branch main, #846), committed: an update that ends with it leaves no change
-const DEV_SETTINGS = { extraKnownMarketplaces: { trickster: { source: { source: "github", repo: `${OWNER}/trickster`, ref: "main" } } },
+const DEV_SETTINGS = { extraKnownMarketplaces: { trickster: { source: { source: "github", repo: `${OWNER}/trickster`, ref: "main", sparsePaths: [...FOLDERS] } } },
   enabledPlugins: { "trickster@trickster": true }, permissions: { ask: ASK, deny: DENY } };
 
 /** A dev project with PR #1 open (as part 3's devMerge), its main checkout clean on main with current.json at 0.1.2 */

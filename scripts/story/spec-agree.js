@@ -109,6 +109,7 @@ function run(rest, { store, env, out, err, local, caller }) {
   }
   const size = require("./ready-check").splitLine(done.spec);
   if (size) out(size);
+  if (parts.doneWhen) out(`done when: ${parts.doneWhen}`);
   if (!parts.quiet) out(parts.created.length ? `parts: created ${parts.created.map((id) => (parts.steps ? `step Part ${id}` : `#${id}`)).join(", ")}` : "parts: none new");
   if (parts.removed.length) out(`parts: removed from the table: ${parts.removed.join(", ")}; its ${parts.steps ? "step" : "child"} stays, retire it by hand`);
   out(`#${item.id}: ${owner} (${commit.slice(0, 9)} on ${branch})`);

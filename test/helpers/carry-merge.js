@@ -8,14 +8,13 @@ const { gitIn } = require("./project");
 const { put, read } = require("./ship");
 const { train, say } = require("./merge-train");
 const { appendFact } = require("../../scripts/story/facts");
+const { smallCard, FIRST_RUN } = require("./card");
 
 const lines = (text) => Array.from({ length: 20 }, (_, at) => `${text} ${at + 1}`).join("\n") + "\n";
-const SECTIONS = ["Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"];
 /** story `id` saved on the risky route; its card declares its own file (two stories may not declare one) */
 function riskyRoute(p, id) {
   const card = path.join(p.dir, `card-${id}.md`);
-  fs.writeFileSync(card, [`## Files\n- \`A/pr${id}.txt\`\n`, "## Build\n- The change\n", ...SECTIONS.map((name) => `## ${name}\n- text for ${name} é\n`),
-    "## First real run\n- a stale-branch test: a branch behind its base\n"].join("\n"));
+  fs.writeFileSync(card, smallCard({ files: [`A/pr${id}.txt`], risk: FIRST_RUN }));
   const saved = p.run("story", ["card", "save", String(id), card, "--route", "risky"], { cwd: p.main });
   assert.equal(saved.status, 0, say(saved));
 }

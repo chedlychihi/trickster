@@ -64,7 +64,7 @@ test("every launcher form is refused, and words inside quotes or look-alike comm
 });
 
 const STATE_FILES = ["stories.json", "facts.jsonl", "view.json", "sync.json", "check-snapshot.json", "hook-calls.jsonl", "runs.jsonl", "checks.json",
-  "backups/list/manifest.jsonl", "cards/5.md", "cards/old/5.md", "pkg/current.json", "pkg/v1.0.0/bin/trickster.js"];
+  "backups/list/manifest.jsonl", "archive.jsonl", "backups/archive.jsonl", "cards/5.md", "cards/old/5.md", "pkg/current.json", "pkg/v1.0.0/bin/trickster.js"];
 
 /** The Windows 8.3 form of an existing path, null where the volume has none */
 function shortName(full) {

@@ -24,7 +24,10 @@ test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
 /** `trickster switch <args>` as the owner (a plain terminal) in the project's worktree */
 const sw = (p, ...args) => cli(["switch", ...args], p.wt, { ...p.env, TRICKSTER_AGENT: "" });
-const auto = (p, n = 1, env = {}) => p.run("merge", [String(n), "--auto"], { env: { ...p.env, ...env } });
+const auto = (p, n = 1, env = {}) => {
+  if (!("TRICKSTER_AGENT" in env)) p.asked(`${n} --auto`);
+  return p.run("merge", [String(n), "--auto"], { env: { ...p.env, ...env } });
+};
 const saved = (p) => { const file = path.join(trustDir(p.main), "switches.json"); return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {}; };
 /** the night run is on (started an hour ago, ends in an hour) or has lapsed (started 10 hours ago, ended 5 hours ago) */
 const night = (p, on = true, extra = {}) => seedState(trustDir(p.main), { autoMerge: entry("on"), ...extra, nightRun: { value: hhmm(on ? HOUR : -5 * HOUR), at: new Date(Date.now() - (on ? HOUR : 10 * HOUR)).toISOString(), by: "owner" } });

@@ -85,21 +85,7 @@ function flush(ctx) {
 /** The story is on the tiny route */
 const isTiny = (ctx, id) => ctx.store.read().items.find((one) => one.id === id)?.route?.path === "tiny";
 
-/** git's common dir read from disk: the main conversation's every tool use asks, so no program starts (test/unit/budgets.test.js) */
-function commonDir(root) {
-  for (let dir = path.resolve(root); ; dir = path.dirname(dir)) {
-    const dot = path.join(dir, ".git");
-    if (fs.existsSync(dot)) {
-      if (fs.statSync(dot).isDirectory()) return dot;
-      const own = path.resolve(dir, fs.readFileSync(dot, "utf8").replace(/^gitdir:/, "").trim());
-      const common = path.join(own, "commondir");
-      return fs.existsSync(common) ? path.resolve(own, fs.readFileSync(common, "utf8").trim()) : own;
-    }
-    if (path.dirname(dir) === dir) throw new Error("not in a git checkout");
-  }
-}
-
 /** The fact lines waiting for a session's main conversation (agents-status-recover.js writes and hands them out) */
 const queueOf = (dir, session) => path.join(dir, `untold-facts-${/^[\w-]+$/.test(session || "") ? session : "no-session"}.jsonl`);
 
-module.exports = { commonDir, queueOf, HOOK, clip, edit, failed, fact, entryFor, entryOf, ownStory, jobId, storyOfAgent, storyId, handoffOf, problem, rounds, changesBefore, flush, isTiny };
+module.exports = { queueOf, HOOK, clip, edit, failed, fact, entryFor, entryOf, ownStory, jobId, storyOfAgent, storyId, handoffOf, problem, rounds, changesBefore, flush, isTiny };

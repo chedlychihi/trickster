@@ -3,7 +3,8 @@
 // test/helpers/fake-dom.js. The page's world is ours: fetch and EventSource go to the real dashboard (every request is recorded, one to
 // another host is refused and recorded), timers run on a clock the test moves (`advance`), `until` polls with a deadline for what the real
 // socket delivers, `storage` is the browser's local storage (one Map a test may keep for the next page, as a browser does), and `hold`
-// keeps one address waiting until the test lets it go. THE CONTRACT the built file is held to:
+// keeps one address waiting until the test lets it go; `page.fail` (paths) answers 500; nothing is in view until
+// the test says so with `page.see(element)` (the IntersectionObservers of that element or one inside it are told); `clipboard` is the browser's (none: a copy is refused). THE CONTRACT the built file is held to:
 //   - a classic script (no import or export) that finds `#app` and draws into it; it needs only what is made here;
 //   - data through `fetch("/api/state")` and `new EventSource("/api/events")` (events `hello`, `rows`, `changed`, and `error`);
 //   - time through `Date.now()`, `setTimeout` and `setInterval` only; keeps through `localStorage` only.
@@ -25,11 +26,12 @@ async function servedPage(dashboard, name) {
 
 /** Runs the page: { doc, $, $, until, advance, requests, outside, events, lastEventAt, errors, drop(n), close() }; `port` pins the dashboard's address across a restart;
  *  `storage` is a Map the page's localStorage reads and writes; `hold` is { "/api/state": promise }: that fetch answers after the promise */
-async function openPage(t, dashboard, name, { port = dashboard.address().port, storage = new Map(), hold = {} } = {}) {
+async function openPage(t, dashboard, name, { port = dashboard.address().port, storage = new Map(), hold = {}, clipboard } = {}) {
   const served = await servedPage(dashboard, name);
   if (served.status !== 200) throw new Error(`GET ${name} answered ${served.status}: the address does not exist yet`);
   const clock = { t: Date.now(), timers: [], next: 1 };
-  const page = { served, clock, storage, requests: [], outside: [], events: [], errors: [], es: [], lastEventAt: null, dropRows: 0, closed: false };
+  const page = { served, clock, storage, requests: [], outside: [], events: [], errors: [], es: [], lastEventAt: null, dropRows: 0, closed: false, fail: new Set() };
+  const observers = new Set();
   const doc = new Document();
   doc.head.innerHTML = inner(served.html, "head");
   doc.body.innerHTML = inner(served.html, "body");
@@ -53,6 +55,7 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
     pending += 1;
     try {
       if (hold[u.pathname]) await hold[u.pathname];
+      if (page.fail.has(u.pathname)) return { ok: false, status: 500, headers: { get: () => "application/json" }, json: async () => ({ error: "refused by the test" }), text: async () => "" };
       // a browser sends its own origin with a change, and the page's header carries the key the page holds
       const token = Object.entries(options.headers || {}).find(([key]) => /token/i.test(key))?.[1];
       const answer = await ask({ address: () => ({ port }) }, u.pathname + u.search, { method, body, token, origin: method === "GET" ? undefined : own }).catch(() => { throw new TypeError("fetch failed"); });
@@ -113,6 +116,13 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
   const windowListeners = {};
   // the address bar: a page that writes its search or its place into history changes `location`, as a browser's
   const goTo = (url) => { const u = new URL(String(url), `${own}${sandbox.location.pathname}`); Object.assign(sandbox.location, { pathname: u.pathname, search: u.search, hash: u.hash, href: u.href }); };
+  class InView {
+    constructor(tell) { this.tell = tell; this.seen = new Set(); observers.add(this); }
+    observe(el) { this.seen.add(el); }
+    unobserve(el) { this.seen.delete(el); }
+    disconnect() { this.seen.clear(); }
+    takeRecords() { return []; }
+  }
   const sandbox = {
     document: doc, Node, Element, HTMLElement: Element, SVGElement: Element, Text, Comment, DocumentFragment, HTMLTemplateElement: Element,
     Event: FakeEvent, CustomEvent: FakeEvent, KeyboardEvent: FakeEvent, MouseEvent: FakeEvent, EventSource, fetch: fetchFake, Date: FDate,
@@ -120,13 +130,13 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
     requestAnimationFrame: (fn) => setImmediate(() => fn(clock.t)), cancelAnimationFrame: () => {}, queueMicrotask,
     performance: { now: () => clock.t, mark() {}, measure() {} }, console: { ...console, error: (...a) => page.errors.push(a.map(String).join(" ")), warn() {} },
     URL, URLSearchParams, TextEncoder, TextDecoder, AbortController, structuredClone,
-    navigator: { userAgent: "fake page", language: "en", platform: "fake" },
+    navigator: { userAgent: "fake page", language: "en", platform: "fake", ...(clipboard ? { clipboard } : {}) },
     history: { pushState: (_s, _t, url) => goTo(url), replaceState: (_s, _t, url) => goTo(url) },
     location: { href: `${own}${name}`, origin: own, pathname: start.pathname, search: start.search, hash: "", host: `127.0.0.1:${port}`, hostname: "127.0.0.1", port: String(port), protocol: "http:" },
     addEventListener: (type, fn) => { (windowListeners[type] ||= []).push(fn); }, removeEventListener: (type, fn) => { windowListeners[type] = (windowListeners[type] || []).filter((f) => f !== fn); },
     dispatchEvent: (event) => { for (const fn of [...(windowListeners[event.type] || [])]) fn.call(sandbox, event); return true; },
     getComputedStyle: () => ({ getPropertyValue: () => "" }), matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {} }),
-    customElements: { get: () => undefined, define() {} }, ResizeObserver: noop, IntersectionObserver: noop, MutationObserver: noop, localStorage: memory(storage), sessionStorage: memory(new Map()),
+    customElements: { get: () => undefined, define() {} }, ResizeObserver: noop, IntersectionObserver: InView, MutationObserver: noop, localStorage: memory(storage), sessionStorage: memory(new Map()),
     innerWidth: 1600, innerHeight: 1000, devicePixelRatio: 1, CSS: { supports: () => false, escape: (s) => s },
   };
   sandbox.window = sandbox.self = sandbox;
@@ -169,6 +179,9 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
   };
   /** True when a change since `doc.log` was cleared touched this node or anything under it */
   page.touched = (el) => doc.log.some((node) => el.contains(node));
+  page.see = (el) => {
+    for (const one of observers) for (const target of one.seen) if (el.contains(target) || target.contains(el)) one.tell([{ target, isIntersecting: true, intersectionRatio: 1 }], one);
+  };
   page.drop = (count = 1) => { page.dropRows = count; };
   page.pending = () => pending;
   /** The address bar now: path and search (what a person could copy) */

@@ -15,19 +15,13 @@ const { spawnSync } = require("node:child_process");
 const { storyProject, CLI } = require("../helpers/story-mgmt");
 const Cards = require("../../scripts/story/cards");
 const { routeOf } = require("../../scripts/story/route");
+const { smallCard, cardText, knowWith, FIRST_RUN } = require("../helpers/card");
 
 const T = { timeout: 120000 };
-const SECTIONS = ["Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"];
-const FIRST_RUN = "## First real run\n- a stale-branch test: a branch behind its base\n";
-const RISKY_REFUSAL = "A risky card needs ## First real run: a dry run, a stale-branch test or a fresh temp project, before the first run on real state";
+const RISKY_REFUSAL = 'A risky card needs a First real run row in its "| Can fail | Test |" table: a dry run, a stale-branch test or a fresh temp project, before the first run on real state';
 
-/** A complete card: Files as backticked bullets, the Build's text, any extra sections */
-const cardOf = (files, build = "- The change", extra = "") => [
-  `## Files\n${files.map((file) => `- \`${file}\``).join("\n")}\n`,
-  `## Build\n${build}\n`,
-  ...SECTIONS.map((name) => `## ${name}\n- text for ${name} é\n`),
-  extra,
-].join("\n");
+/** A complete card: a step per file; `risk` rows as given */
+const cardOf = (files, change = "The change é", risk = []) => smallCard({ files, change, risk });
 
 /** A project; p.card(name, text) writes a card file; p.as(agent, …) runs the story CLI as a subagent */
 function setup(t, config) {
@@ -173,13 +167,11 @@ test("journey 10: refused: a tiny card --for codex, nothing saved; --for either 
   assert.equal(p.cardJson(1).for, "builder");
 });
 
-// #393: notes never hide a leading Files path; review allowances stay narrower than the safety gates.
-const withFiles = (bullets) => cardOf([]).replace("## Files\n", `## Files\n${bullets}\n`);
-test("#393: card review accepts Files paths with trailing notes and still names a real outside file", T, (t) => {
+// #393: notes never hide a File path; review allowances stay narrower than the safety gates.
+test("#393: card review accepts File cells with trailing notes and still names a real outside file", T, (t) => {
   const p = setup(t), stat = path.join(p.dir, "diff-stat.txt");
-  for (const bullets of ["- `scripts/x.js` (new, if needed)\n- test/x.test.js: coverage",
-    "- scripts/x.js (new, if needed)\n* `test/x.test.js`: coverage"]) {
-    const card = p.card("notes", withFiles(bullets));
+  for (const check of ["`test/x.test.js`: coverage", "test/x.test.js: coverage"]) {
+    const card = p.card("notes", cardText({ risk: [], steps: [["x", "`scripts/x.js` (new, if needed)", check]] }));
     fs.writeFileSync(stat, " scripts/x.js | 2 +\n test/x.test.js | 1 +\n");
     assert.match(saved(p.run("card", "review", card, stat)), /nothing outside the card/);
     fs.appendFileSync(stat, " scripts/outside.js | 1 +\n");
@@ -189,30 +181,25 @@ test("#393: card review accepts Files paths with trailing notes and still names 
   }
 });
 
-for (const bullet of ["`scripts/ship/x.js` (new, if needed)", "scripts/ship/x.js (new, if needed)",
-  "`scripts/ship/x.js (new)`", "`node scripts/ship/x.js`", "`src/a.js scripts/ship/x.js`", "`scripts/ship/x.js src/a.js`"]) {
-  test(`#393: risky route, Failure modes and Don't touch keep reading ${bullet}`, () => {
-    const card = withFiles(`- ${bullet}`);
+for (const cell of ["`scripts/ship/x.js` (new, if needed)", "`scripts/ship/x.js (new)`", "`node scripts/ship/x.js`",
+  "`src/a.js scripts/ship/x.js`", "`scripts/ship/x.js src/a.js`"]) {
+  test(`#393: risky route, Failure modes and Don't touch keep reading ${cell}`, () => {
+    const card = cardText({ risk: [], steps: [["x", cell, "`test/x.test.js`"]], know: knowWith("Don't touch", cell) });
     assert.equal(routeOf(card).path, "risky");
-    assert.ok(Cards.check(card, { runtime: { protected: ["scripts/ship/"] } }).missing.includes("Failure modes"));
-    const barred = card.replace("## Don't touch\n", `## Don't touch\n- ${bullet}\n`);
-    assert.deepEqual(Cards.review(barred, "scripts/ship/x.js").forbidden, ["scripts/ship/x.js"]);
+    assert.ok(Cards.check(card, { runtime: { protected: ["scripts/ship/"] } }).missing.includes("Failure modes: crash halfway"));
+    assert.deepEqual(Cards.review(card, "scripts/ship/x.js").forbidden, ["scripts/ship/x.js"]);
   });
 }
 
-test("#393: search commands and bare Done paths never widen review", () => {
-  const card = withFiles("- `src/x.js` (changed)\nSearch: `rg scripts/search.js`\n- Search: `node scripts/command.js`")
-    + "\n## Done\n- scripts/ stays green\n";
+test("#393: search commands in Test and Also run cells never widen review", () => {
+  const card = cardText({ risk: [], steps: [["x", "`src/x.js`", "`rg scripts/search.js`"]], know: knowWith("Also run", "`node scripts/command.js`") });
   const result = Cards.review(card, "src/x.js\nscripts/evil.js\nscripts/search.js\nscripts/command.js");
   assert.deepEqual(result.outside, ["scripts/evil.js", "scripts/search.js", "scripts/command.js"]);
 });
 
-test("#393: Build and Tests prose is never unmet; a bare file needs a slash and an extension", () => {
-  const prose = "- Node.js 22 only\n- read/write stays";
-  const card = cardOf(["src/x.js"], prose, `## Tests\n${prose}\n`);
-  assert.deepEqual(Cards.review(card, "src/x.js"), { ok: true, unmet: [], outside: [], forbidden: [] });
-  for (const section of ["Build", "Tests"]) {
-    const bullet = "src/missing.js needs coverage";
-    assert.deepEqual(Cards.review(`${card}\n## ${section}\n- ${bullet}\n`, "src/x.js").unmet, [bullet]);
-  }
+test("#393: Change prose is never unmet; a step whose File is not in the diff is", () => {
+  const prose = ["Node.js 22 only, read/write stays", "`src/x.js`", "none: prose"];
+  assert.deepEqual(Cards.review(cardText({ risk: [], steps: [prose] }), "src/x.js"), { ok: true, unmet: [], outside: [], forbidden: [] });
+  const more = cardText({ risk: [], steps: [prose, ["needs coverage", "`src/missing.js`", "none: prose"]] });
+  assert.deepEqual(Cards.review(more, "src/x.js").unmet, ["step 2: needs coverage"]);
 });

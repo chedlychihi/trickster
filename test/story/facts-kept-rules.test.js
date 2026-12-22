@@ -98,7 +98,7 @@ test("a hand-back's fact lines are told although the last message is other text"
   const p = world(t, { n: 2 });
   const agent = p.agent("test-writer", "tw-1");
   agent.brief("Build #1 and #2 é.");
-  assert.equal(agent.tool("SubagentHandback", { message: REPORT(LINE) }).status, 0);
+  assert.equal(agent.handBack("call-1", REPORT(LINE)).status, 0); // #1172 value 21: the report waits from the PreToolUse event on
   told(p, agent.stop("Report delivered."), "", LINE);
 });
 
@@ -126,4 +126,26 @@ test("a start hook's step times are saved once it runs over the limit, not befor
   clock = 47500;
   mark("card gate");
   assert.deepEqual(JSON.parse(require("node:fs").readFileSync(file, "utf8")).steps, [["story list", 5000], ["card gate", 42500]]);
+});
+
+test("(guard) two card-reviewers started in reverse and resumed together: every fact lands on its own story", { timeout: 120000 }, (t) => {
+  const p = world(t, { n: 2 });
+  const pair = [1, 2].map((id) => {
+    assert.equal(p.start("card-reviewer", CARD(id)).status, 0);
+    const agent = p.agent("card-reviewer", `rev-${id}`);
+    agent.brief(CARD(id));
+    return agent;
+  });
+  const each = (run) => pair.forEach((agent) => { const done = run(agent); assert.equal(done.status, 0, done.stderr); });
+  [...pair].reverse().forEach((agent) => assert.equal(agent.begin().status, 0));
+  each((agent) => agent.stop("BLOCKED: paused é."));
+  each((agent) => agent.tool("Read", { file_path: "a é" }));
+  each((agent) => agent.verdict("APPROVED"));
+  each((agent) => agent.stop(REPORT()));
+  for (const id of [1, 2]) {
+    for (const kind of ["agent-resumed", "verdict", "agent-stopped"]) {
+      const agents = p.factsOf(kind, id).map((one) => one.data.agentId);
+      assert.ok(agents.length && agents.every((one) => one === `rev-${id}`), `${kind} of #${id}: ${agents}`);
+    }
+  }
 });

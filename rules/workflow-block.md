@@ -3,6 +3,7 @@
 This repository works the trickster way.
 Read the contract with `trickster rule rule:workflow`.
 Every feature or fix goes through skill `orchestrate`: the story, the job card and the agents.
+Everything else you write (PR bodies, notes, playbook lines) follows the writing rule too: `trickster rule rule:doc-templates`, `## Writing`.
 The main conversation hands out work and reviews; it doesn't build, except a direct-path change (skill orchestrate).
 Name stories and PRs by their title first:
 

@@ -4,7 +4,6 @@ const os = require("node:os");
 const path = require("node:path");
 const { context, baseGate, trustedBranches, requireRepo, git } = require("./context");
 const { linkedStory } = require("./story");
-const { needsTests } = require("../story/cards");
 const { checkBody } = require("../hooks/pr-format");
 const { readFacts, codexVerdicts } = require("../story/facts");
 const { refOf } = require("../story/clone");
@@ -21,7 +20,7 @@ const { publishes, devHead, tagMerge } = require("./dev-release");
 const { profileAt } = require("../lib/profile");
 const { lineOf } = require("./profile-gate");
 const { requiring, keyed, strictAdds } = require("../lib/config-ci"); const CS = require("../lib/ci-systems"), Full = require("./full-check"); const AC = require("./approval-carry"); // #611
-const { needsLook } = require("../lib/ui-targets"); const AM = require("./away-merge"); // #813
+const { needsLook, wordsRefusal } = require("../lib/ui-targets"); const AM = require("./away-merge"); // #813
 const Refusal = require("./review-refusal");
 
 const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft,labels";
@@ -69,16 +68,18 @@ function testsFirstAtHead(ctx, gate, store, story, pr) {
   let problems;
   try {
     git(ctx.root, "fetch", "--quiet", "origin", `+refs/pull/${pr.number}/head:${ref}`);
-    if (git(ctx.root, "rev-parse", ref).trim().toLowerCase() !== pr.headRefOid.toLowerCase()) throw new Error("the PR head moved; run merge again");
+    if (git(ctx.root, "rev-parse", ref).trim().toLowerCase() !== pr.headRefOid.toLowerCase()) throw Object.assign(new Error("the PR head moved; run merge again"), { moved: true });
     problems = inspectFeatureTests(ctx.root, { ...store, config }, { ...story, link: { ...story.link, branch: ref } }, { factBranch: pr.headRefName });
   } catch (error) {
+    // #973: a docs or chore story asks no tests by its kind: the gate itself names the moved head and refuses
+    if (error.moved && !require("../story/cards").needsTests(story, gate.config)) return;
     throw new Error(`#${story.id}: tests-first not read at PR #${pr.number}'s head: ${error.message}`);
   } finally { git(ctx.root, "update-ref", "-d", ref); }
   if (problems.length) throw new Error(`#${story.id}${problems.includes("missing tests-written fact") ? " has no tests-written fact" : ""}: ${problems.join("; ")}`);
 }
 
 /** Every check before the gate (the train's ready rule too); one refusal collects the known blockers. */
-function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show = false, wait = false } = {}) {
+function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallback = false, show = false, wait = false } = {}) {
   openHead(pr);
   if (/^trickster-train\//i.test(String(pr.headRefName))) throw new Error(`PR #${pr.number} is a merge train's own PR (${clean(pr.headRefName)}): the train merges it, never merge it by hand`);
   const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName });
@@ -92,19 +93,26 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
   collect(() => { const got = require("./proof").checks(ctx, gate, repo, pr, profile, { wait, fallback }); ({ checks, added } = got); problems.push(got.refusal); });
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) problems.push(format.errors.join("; "));
-  if (story && needsTests(story, gate.config)) collect(() => testsFirstAtHead(ctx, gate, store, story, pr));
+  if (story && require("../checks/feature-tests").mayNeedTests(story, gate.config)) collect(() => testsFirstAtHead(ctx, gate, store, story, pr));
   const look = story && gate.config.ui?.lookStep && needsLook(files, gate.config) ? require("./look-gate").lookRefusal(store, story, pr) : null; // #962: the stale rule and the chat way
   if (look) problems.push(look);
+  if (!unread) collect(() => problems.push(wordsRefusal(ctx.root, { story, config: gate.config, base: pr.baseRefName || gate.config.branches.base, head: pr.headRefOid }))); // #973
   const carry = AC.atGate(ctx, gate, store, story, pr, { unread: Boolean(unread) });
   if (story) { const line = codexVerdicts(store, story, pr.headRefOid, carry); if (line) console.log(line); }
   problems.push(...Refusal.reviews(ctx, gate, store, story, pr, profile, unread, carry, approved));
+  // #1172 value 16: a round cap the orchestrator answered: its approval holds at its sha, and while unattended only --auto takes it
+  const head = String(pr.headRefOid).toLowerCase(), list = story ? readFacts(store.factsFile).facts : [], refs = story ? refsOf(store, story) : [];
+  const accept = AC.latestAccept(list, refs), mine = accept?.by === "orchestrator";
+  // by day it is the owner's plain merge that takes it: --auto does not, unless the card-reviewer itself approved the head since
+  const unattended = mine && require("../story/round-cap").unattendedSince(ctx.root, ctx.config) !== null;
+  if (mine && (plain ? unattended : !unattended && require("../story/facts").verdictAt(list, refs, "card-reviewer", head) !== "APPROVED")) problems.push(`PR #${pr.number}: #${story.id}'s round cap was answered by the orchestrator: while unattended merge it with trickster merge ${pr.number} --auto; by day it is the owner's`);
   if (problems.some(Boolean)) problems.push(Refusal.reds(checks, requiring(gate, added).config.prGate.requiredChecks, repo, gate.config.prGate.ci === "github" && repo)); // a red check alone keeps its own reader: the merge's wait, the train's tip
   Refusal.refuse(problems, added); // before settling an approval or starting the existing CI wait
   // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
   // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0); #702: `stands` counts the head only
   const standing = () => Boolean(story) && stands(readFacts(store.factsFile).facts.filter((one) => refsOf(store, story).includes(String(one.story))), String(pr.headRefOid).toLowerCase());
   if (approved && story && !standing()) settleAtHead(ctx, store, story, pr, carry);
-  if (approved && !standing() && !(story && AC.approvedAt(ctx, gate, store, story, pr, { unread: Boolean(unread) }).counts)) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
+  if (approved && !standing() && !(mine && AC.forcedAccept(list, refs, ctx.root, head, { config: gate.config, pr })) && !(story && AC.approvedAt(ctx, gate, store, story, pr, { unread: Boolean(unread) }).counts)) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
   return { story, store, checks, added, carry, profile };
 }
 
@@ -129,10 +137,12 @@ function redGate(ctx, story, pr, error) {
 
 async function main(args, cwd = process.cwd(), cause) {
   if (args[0] === "--train") return require("./train").main(args.slice(1), cwd);
+  const typed = ["merge", ...args];
   const wait = !args.includes("--no-wait"), auto = args.includes("--auto");
   args = args.filter((one) => one !== "--no-wait" && one !== "--auto");
   if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr> [--no-wait] [--auto] | merge --train [--auto] [--max <n>]: name the PR number");
   const ctx = context(cwd);
+  ctx.caller = cause.fromQueue ? process.env.TRICKSTER_AGENT || null : AM.agent(ctx, typed); // #934 R7; a queued run is judged as who queued it
   if (auto) require("./auto-merge").enabled(ctx); // #978: the owner's switch, before any repository work
   AM.early(ctx); // away's time up
   const repo = requireRepo(ctx);

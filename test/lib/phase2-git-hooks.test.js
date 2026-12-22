@@ -1,6 +1,6 @@
 // Phase 2 (docs/specs/trickster.md, Order 2): the config loader and its schema (unknown keys and bad types refused,
 // naming the key), branch names from the config (dev -> main by default, a single main allowed), the orchestration
-// modes, the owner, retention, the source and usage-limit helpers, a child that never outlives its parent, the Claude
+// modes, the owner, retention, the source helpers, a child that never outlives its parent, the Claude
 // Code deny list, and the git safety hooks (pre-commit, pre-merge-commit, pre-push) that read the branches from the
 // config and fail closed. The state files themselves: test/lib/state.test.js.
 const test = require("node:test");

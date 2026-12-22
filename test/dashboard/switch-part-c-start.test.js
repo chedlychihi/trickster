@@ -2,7 +2,7 @@
 // "Start"; the opt-in graph rebuild went with #314, docs/specs/code-map.md Spec value 8): the dashboard and its watcher only from
 // the SHA-checked pinned copy, one per clone under a lock, never a pid killed on its own; the dashboard's own restart plan.
 // Interfaces the spec fixes: ensure.js ensureDashboard({ main, state, mode, code, launcher }) with launcher.start(main,
-// code); /api/ping { code, sha }; watcher.js claim(pidFile) (async, pid file { pid, start }) and stopWatcher(state);
+// code); /api/ping { code, sha }; watcher.js claim(pidFile) (async, pid file { pid, start });
 // scripts/dashboard/self-update.js restartPlan({ running, pinned, tried }).
 // Every child a test starts is stopped by its own pid in t.after; GitHub is the fake gh.
 const test = require("node:test");
@@ -144,23 +144,6 @@ test("watcher: a pid file naming a live process with another start, or a plain p
     fs.rmSync(file, { force: true });
   }
   assert.ok(pidAlive(other.pid), "the other process is never signalled");
-});
-
-test("watcher: stopWatcher signals the pid only when its start matches", async (t) => {
-  const { state } = stateOf(t);
-  const { stopWatcher } = lib("story", "watcher.js");
-  const { processStart } = lib("lib", "process-start.js");
-  const file = path.join(state, "watcher.pid");
-  const other = standIn(t);
-  fs.writeFileSync(file, JSON.stringify({ pid: other.pid, start: "1" }));
-  await stopWatcher(state);
-  assert.ok(pidAlive(other.pid), "a pid whose start differs is never killed");
-  const ours = standIn(t);
-  let start = null;
-  await until(async () => (start = await processStart(ours.pid)) !== null, undefined, "the stand-in's start");
-  fs.writeFileSync(file, JSON.stringify({ pid: ours.pid, start }));
-  await stopWatcher(state);
-  await until(() => !pidAlive(ours.pid), undefined, "the matching watcher to stop");
 });
 
 // ---------- the dashboard's own restart

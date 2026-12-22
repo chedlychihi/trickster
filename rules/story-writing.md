@@ -6,7 +6,8 @@ Run the `story …` commands below with `trickster`.
 - Keep one idea per line, in plain, human words; no jargon or filler.
 - Keep the user's words. The user's own text is never rewritten silently: propose a rewrite in triage.
 - Aim for titles of at most 80 characters (guidance); a step and each "Done when" line are at most 120 characters.
-- Keep a story's description to 3 sentences; put longer text in `details`, never cut silently.
+- Keep a story's description to 2 sentences; put longer text in `details`, never cut silently.
+- Write notes by the writing rule: rule `doc-templates`, `## Writing`.
 - Start a step with a verb: it is a to-do that fits the story's "Done when".
 - New ideas, review follow-ups and findings start in the Inbox (`story idea "<text>"`), never as steps.
 - A story or note for a problem that holds work up starts with `Root cause:` (why it happened), then `Improve:` (the

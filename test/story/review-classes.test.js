@@ -8,6 +8,8 @@
 // earlier classes; the verdict fact keeps the classes in `data.classes`; a reviewer's start lists the earlier classes.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { rounding } = require("../helpers/guardrails");
 
 const T = { timeout: 180000 };
@@ -27,7 +29,12 @@ function report(p, verdict, classes, { lines = [], role = "card-reviewer", closi
   // #884: the old verdict line is the reviewer's own `trickster verdict` command (the stop's report no longer carries it)
   const text = p.viaCommand({ hook_event_name: "SubagentStop", ...agent, last_assistant_message: [`${verdict}: reviewed é`, ...lines, "Processes left: none", `verdict: ${verdict} sha=${p.head()}${classes === null ? "" : ` classes=${classes}`}`].join("\n") }).last_assistant_message;
   if (closing !== undefined) {
-    const back = p.hook({ hook_event_name: "PostToolUse", tool_name: "SubagentHandback", ...agent, tool_input: { message: text } });
+    // #1172 value 21: the report waits from the PreToolUse event on, and the stop reads the agent's transcript
+    p.env.CLAUDE_CONFIG_DIR = path.join(p.dir, "claude é");
+    agent.agent_transcript_path = path.join(p.env.CLAUDE_CONFIG_DIR, "projects", "a é", "session-1", "subagents", `agent-${agent.agent_id}.jsonl`);
+    fs.mkdirSync(path.dirname(agent.agent_transcript_path), { recursive: true });
+    fs.writeFileSync(agent.agent_transcript_path, `${JSON.stringify({ type: "user", message: { role: "user", content: "Job card on story #1, branch feature/x." } })}\n`);
+    const back = p.hook({ hook_event_name: "PreToolUse", tool_name: "SubagentHandback", ...agent, tool_input: { message: text } });
     assert.equal(back.status, 0, back.stderr);
   }
   return p.hook({ hook_event_name: "SubagentStop", ...agent, last_assistant_message: closing ?? text });

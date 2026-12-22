@@ -60,7 +60,7 @@ test("a leading line break in the work profile is trimmed as today", { timeout: 
   assert.equal(lib("workflow-mode").profileOf(repo, config).name, "light");
 });
 
-test("the main folder of a git folder is asked once per process and folder", { timeout: 120000 }, () => {
+test("the main folder of a git folder is read from disk; what only git can say is asked once per process and folder", { timeout: 120000 }, () => {
   const { gitCommonDir, mainCheckout } = lib("main-checkout");
   // its own fresh repo: the earlier tests end Away (endAway reads the switches file), which warms the memo of `repo` (#1072)
   const fresh = path.join(dir, "fresh repo");
@@ -70,7 +70,14 @@ test("the main folder of a git folder is asked once per process and folder", { t
   assert.equal(fs.realpathSync.native(value[0].trim()), fs.realpathSync.native(path.join(fresh, ".git")));
   assert.equal(value[1], value[0]);
   assert.equal(fs.realpathSync.native(value[2]), fs.realpathSync.native(fresh));
-  assert.equal(starts.length, 1, starts.map((a) => a.join(" ")).join(" | "));
+  assert.equal(starts.length, 0, starts.map((a) => a.join(" ")).join(" | ")); // #825: disk answers
+  // with GIT_DIR set git answers, once
+  process.env.GIT_DIR = path.join(fresh, ".git");
+  try {
+    const asked = counted(() => [gitCommonDir(fresh), gitCommonDir(fresh)]);
+    assert.equal(asked.value[1], asked.value[0]);
+    assert.equal(asked.starts.length, 1, asked.starts.map((a) => a.join(" ")).join(" | "));
+  } finally { delete process.env.GIT_DIR; }
 });
 
 test("a folder outside git is not remembered: each ask starts git again, and a later git init is seen", { timeout: 120000 }, () => {
@@ -81,6 +88,5 @@ test("a folder outside git is not remembered: each ask starts git again, and a l
   gitIn(outside, "init", "-q");
   const after = counted(() => gitCommonDir(outside));
   assert.equal(fs.realpathSync.native(after.value.trim()), fs.realpathSync.native(path.join(outside, ".git")));
-  assert.equal(after.starts.length, 1);
-  assert.equal(counted(() => gitCommonDir(outside)).starts.length, 0, "now it is kept");
+  assert.equal(after.starts.length, 0, "a checkout is read from disk"); // #825
 });

@@ -14,6 +14,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { ROOT } = require("../helpers/project");
+const { cardText } = require("../helpers/card");
 
 const T = { timeout: 10000 };
 const specs = () => require(path.join(ROOT, "scripts", "story", "specs.js"));
@@ -27,8 +28,8 @@ test("parseSource: a spec's files are its Touches block (label and indented line
   assert.deepEqual([...files].sort(), ["docs/specs/*.md", "rules/b.md", "scripts/a.js", "skills/c/SKILL.md"].sort());
 });
 
-test("parseSource: a card's files are its Files and Build sections, not Tests or Spec values", T, () => {
-  const card = "## Problem\nx `p/problem.js`\n\n## Files\n- `a/files.js`\n\n## Build\n- `b/build.js` and `c/*.js`\n\n## Tests\n- `t/test.js`\n\n## Spec values\n- `s/value.js`\n";
+test("parseSource: a card's files are its File column, not Test, Change or Know this", T, () => {
+  const card = cardText({ know: [["Spec", "`s/value.js`"]], risk: [], steps: [["`p/change.js`", "`a/files.js`", "`t/test.js`"], ["x", "`b/build.js`, `c/*.js`", "none: y"]] });
   assert.deepEqual([...parse(card, "card").files].sort(), ["a/files.js", "b/build.js", "c/*.js"]);
 });
 
@@ -56,15 +57,15 @@ test("parseSource: FORMAT n and to: n from Created / changed, Touches and a Migr
   assert.deepEqual(sorted(parse("Created / changed: config FORMAT 4 and FORMAT 5\n").formats), [4, 5], "each n, not only the highest");
   assert.deepEqual(sorted(parse("Touches: `x.js` (FORMAT 6)\n").formats), [6]);
   assert.deepEqual(sorted(parse("Open questions: none.\n\n## Migration\n\nto: 7\n", "spec").formats), [7]);
-  assert.deepEqual(sorted(parse("## Files\n- `to: 4` and config FORMAT 5\n", "card").formats), [4, 5], "a card's Files");
+  assert.deepEqual(sorted(parse(cardText({ steps: [["`to: 4` and config FORMAT 5", "`a.js`", "none: y"]] }), "card").formats), [4, 5], "a card's Change cells");
 });
 
-test("parseSource: FORMAT in Status, Test plan, a Flow line, a quote or a card's Problem claims nothing", T, () => {
+test("parseSource: FORMAT in Status, Test plan, a Flow line, a quote or a card's brief claims nothing", T, () => {
   assert.deepEqual(parse("## Status\n\nFORMAT 4 done\n").formats, []);
   assert.deepEqual(parse("## Test plan\n\nFORMAT 4 in the fixture\n").formats, []);
   assert.deepEqual(parse("Flow:\n  1. migrates FORMAT 4\n").formats, []);
   assert.deepEqual(parse("Created / changed: the word \"FORMAT 4\" in prose\n").formats, []);
-  assert.deepEqual(parse("## Problem\nFORMAT 4 is wrong\n\n## Files\n- `a.js`\n", "card").formats, []);
+  assert.deepEqual(parse(cardText({ brief: [["Goal", "FORMAT 4 is wrong"]] }), "card").formats, []);
 });
 
 test("parseSource: this spec itself, read as #326's, has no FORMAT claim and no depends", T, () => {
@@ -105,6 +106,7 @@ test("clashesOf: only path stories clash; a story off the path never does", T, (
 
 // ---- specSources with a fake git runner: refs { name: { at, files: { path: text } } }
 const heading = (ids) => `# Feature spec: x (${ids.map((id) => `#${id}`).join(", ")})\n\nTouches: \`scripts/x.js\`.\n`;
+// git's answers are kept under the commit (#1175): the fake gives one sha a content
 function fakeGit(refs, { timeoutAt } = {}) {
   const calls = [];
   const git = (args, options = {}) => {
@@ -113,7 +115,7 @@ function fakeGit(refs, { timeoutAt } = {}) {
     const missing = { status: 128, stdout: "", stderr: "fatal: invalid object name" };
     if (args.includes("for-each-ref")) {
       const format = args.find((arg) => arg.startsWith("--format=")).slice(9);
-      return { status: 0, stdout: Object.entries(refs).map(([name, ref]) => `${format.replace("%(refname:short)", name).replace("%(committerdate:unix)", ref.at ?? 0)}\n`).join(""), stderr: "" };
+      return { status: 0, stdout: Object.entries(refs).map(([name, ref]) => `${format.replace("%(refname:short)", name).replace("%(committerdate:unix)", ref.at ?? 0).replace("%(objectname)", require("node:crypto").createHash("sha1").update(JSON.stringify([name, ref.files])).digest("hex"))}\n`).join(""), stderr: "" };
     }
     if (args.includes("grep")) {
       const name = args.find((arg) => arg in refs);

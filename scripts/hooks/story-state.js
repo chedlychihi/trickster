@@ -25,9 +25,10 @@ function stateChange(command) {
   return null;
 }
 
-function main() {
+function main(raw) {
   let input;
-  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
+  try { input = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; }
+  if (input.tool_name && !/^(Bash|PowerShell)$/.test(input.tool_name)) return 0; // #825: its command names no matcher
   const label = stateChange(input.tool_input?.command);
   if (!label) return 0;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse",
@@ -36,4 +37,4 @@ function main() {
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { stateChange };
+module.exports = { main, stateChange };

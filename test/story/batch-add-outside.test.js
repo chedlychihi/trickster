@@ -35,7 +35,7 @@ const startedOn = (p, role) => p.facts().filter((one) => one.kind === "agent-sta
 const batchIds = (p) => p.list().batch?.ids;
 const logOf = (p, id) => p.list().items.find((one) => one.id === id).log.map((entry) => entry.text).join("\n");
 /** a saved job card for #id, so `story card brief` passes its own refusals */
-const carded = (p, id) => saveCard(openStore(p.main).dir, id, JOB_CARD.replace(/## Files\n[^\n]*/, `## Files\n- \`docs/x${id}.md\``), { for: "either" });
+const carded = (p, id) => saveCard(openStore(p.main).dir, id, JOB_CARD.replace("`value.js`", `\`docs/x${id}.md\``), { for: "either" });
 /** the start of `role` on #id must pass (exit 0, an agent-started fact) */
 const passes = (p, role, id, what) => {
   const done = start(p, role, CARD(id));

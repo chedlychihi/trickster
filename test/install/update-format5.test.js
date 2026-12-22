@@ -58,8 +58,7 @@ test("journey update: format 5 turns prGate.lightPath false into nothing tiny: a
   assert.ok(done.stdout.includes("notice: prGate.lightPath false: nothing is tiny (prGate.router.tinyMaxLines 0, tinyPaths [])"), done.stdout);
   assert.equal(run(ROOT, p.wt, ["story", "add", "Docs chore ü", "--kind", "chore", "--track", "general"]).status, 0);
   const card = path.join(p.dir, "docs card.md");
-  fs.writeFileSync(card, ["Files", "Build", "Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"]
-    .map((name) => `## ${name}\n- ${name === "Files" ? "`docs/guide.md`" : "the text"}\n`).join("\n"));
+  fs.writeFileSync(card, require("../helpers/card").smallCard({ files: ["docs/guide.md"], check: "none: docs" }));
   const saved = run(ROOT, p.wt, ["story", "card", "save", "2", card]);
   assert.equal(saved.status, 0, saved.stderr);
   assert.match(saved.stdout, /[^\n]*\(#2\) route normal\b/);

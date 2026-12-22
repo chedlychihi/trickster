@@ -67,7 +67,7 @@ test("update from chat: when the version did not move, remove --scope project, a
   const calls = c.entries();
   assert.deepEqual(lines(calls), [...UPDATE,
     "plugin marketplace remove trickster --scope project",
-    `plugin marketplace add ${OWNER}/trickster#stable --scope project`,
+    `plugin marketplace add ${OWNER}/trickster#stable --scope project --sparse .claude-plugin agents bin hooks rules scripts skills`,
     "plugin install trickster@trickster --scope project"]);
   for (const call of calls) assert.equal(real(call.cwd), real(c.p.main));
   for (const call of calls.filter((one) => one.args.includes("remove"))) assert.ok(call.args.includes("--scope") && call.args.includes("project"), "remove never runs without --scope project");
