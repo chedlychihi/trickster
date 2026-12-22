@@ -145,6 +145,7 @@ Critic: spec-reviewer 22-12 at e71e8dce, 8 findings
 - Finding 6: rewording exempt (value 7), one question-tool call → Spec value 6
 - Finding 7: hook run as a child process, a test of the session start → Spec value 4
 - Finding 8: Reuse line, Lanes row, closed lists → Spec value 5
+Owner: recommended answers, unattended 22-12, values afb09e49, main 2e4a88fd3
 
 ## Status
 Revised 22-12 after the critic. Next: the Q&A, then tests first. Waits only for #934.
