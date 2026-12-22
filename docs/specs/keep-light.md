@@ -3,19 +3,19 @@
 
 Feature: a fast board at any project age; old texts and backups go by themselves.
 Targets: docs/specs/pictures/keep-light-1.png@7401b41, docs/specs/pictures/keep-light-2.png@e5ebb7b (owner confirmed); 22-12.
-Goal: the owner, 22-12: "the more data the more slower and sloppy it became"; load when needed, archive, self-maintaining.
+Goal: the owner, 22-12: "the more data the more slower and sloppy it became".
 Who: the owner, all day. Notifications: none.
 
 ## Measured
-A copy of this repo's state, 22-12: 955 stories (844 done), 18,838 facts, 650 check records (121 MB), 148 branches.
+A copy of this repo's state, 22-12: 964 stories (866 done), 19,656 facts, 650 check records (119 MB), 164 branches. Times: at 955 stories.
 
 | `GET /api/state` | Today | Today's code, done stories deleted | Trial of part A, all stories kept |
 |---|---|---|---|
 | first after the server starts | 7.7 to 8.9 s (5 runs) | 10.8 to 12.1 s (2, PC busier) | 2.7 to 3.2 s (3) |
 | first after a change, a tab open | 2.1 to 2.6 s (15) | 2.1 to 3.8 s (6) | 0.55 to 0.81 s (9) |
-| size | 625 KB | 93 KB | 625 KB |
+| size | 621 KB | 79 KB | 621 KB |
 
-**Old stories do not cause the wait.** Real dashboard log, 1,047 reads: median 1.0 s, longest 14.4 s.
+**Old stories do not cause the wait.** Dashboard log, 1,047 reads: median 1.0 s.
 
 | Where the time goes | First | After a change |
 |---|---|---|
@@ -24,7 +24,7 @@ A copy of this repo's state, 22-12: 955 stories (844 done), 18,838 facts, 650 ch
 | Check records copied whole, with every test output | 0.8 s | 0.3 s |
 | Tab open: every record read and hashed again | 0 | 0.7 s |
 
-Old stories cost 532 KB per read and a 6 MB list write per change.
+Old stories cost 543 KB per read and a 6.4 MB list write per change.
 
 ## Use cases
 - Opens a changed board without waiting → Spec value 1
@@ -53,15 +53,16 @@ Leaving and off:
    - git's answers on a commit's specs stay in memory under its sha until no branch names it. One branch listing gives the shas for Plan and To do order. "No match" (`git grep` exit 1) is kept too, any other failure or a timeout never;
    - a kept check record drops `attempts` and the output of parts that are not red, without a deep copy;
    - the version the pages compare comes from the state cache's file stamps, not from file contents.
-2. **The board gets open stories only.** `stories` in `/api/state` and the live stream holds every story not done, plus a done bigger story of a drawn row.
-   - New: `doneSince` for `?since=<ms>`, and `title` on each check run. Done count: still `status.stages.done`.
+2. **The board gets open stories only.** `stories` in `/api/state` and the live stream holds every story not done, plus a done bigger story of a drawn row, with those between.
+   - New: `doneSince` for `?since=<ms>`; `title` and `short` on each check run (its story by id, else by branch). Done count: still `status.stages.done`.
+   - New: `row` (`id`, `title`, `short`, `link`) on a `needsList` entry of a done story (Drift's "Merged, but not done"); `needsOf` and `driftOf` fall back to it.
 3. **Done loads when seen.** `GET /api/done?since=<ms>&after=<doneAt>,<id>` gives 30 rows, newest first, and the range's total. Asked on Done coming into view, a range, "Show more" and a count change.
 4. **Search finds everything.** Open stories match at once; after 200 ms `GET /api/find?q=` adds at most 6 done ones under them, by title, short title, number, kind, tag. Enter opens the first shown.
    - At most 200 characters; archive not opened.
 5. **A done story's window** takes its row from a new `row` (`rowOf`) in `/api/state/story/<id>`, also for `expect`, and reads again on every `changed` message.
 6. **Archive.** A story done for `archiveDays` days keeps its row in `stories.json`; its `log`, `steps` and `details` move to `<state>/archive.jsonl`, one line per story, append-only. Each line goes first to a copy, `<state>/backups/archive.jsonl`.
    - Setting: `work.profiles.<name>.archiveDays`, 14; 0 is off, else 7 to 365.
-   - The row gets `archived: { at, from, bytes }`, the line's place, and `about`, the first sentence.
+   - The row gets `archived: { at, from, bytes, names }`: the line's place, and the spec files and issue numbers the moved texts name; and `about`, the first sentence.
    - Whole stay: a story with an open bigger story, an open part, an open step, an open retro entry or a story waiting for it; punch lists; stories in the running plan.
    - `store.whole(item)` reads that one line by its place and checks its id, else searches the file, then the copy (the id's last line wins). In neither: the story says "archived text not found".
    - Late facts' or older versions' additions to the row are joined, after the archived texts.
@@ -69,7 +70,7 @@ Leaving and off:
    - `find(list, ref)` in `stories.js` hands every command the whole story: step, note, details, merge, resolve, reopen.
    - `store.change` also makes whole any archived row that is not done, whoever reopened it.
 8. **Daily upkeep**, once a day by the watcher, also at Batch done and in `trickster cleanup`:
-   - archive (value 6); update backups that lost their `backup.json` (four here, about 570 MB); saved versions (today's rule); expired runs and logs (`state.retentionDays`);
+   - archive (value 6); update backups that lost their `backup.json` (four here, about 570 MB); saved versions and expired runs and logs (`cleanup-kinds.js`, today's rules);
    - deletes nothing before the first `trickster cleanup` of a clone, nor with `cleanup` off; never follows a link; removes only `<time>-v<version>` names, never the one `update-in-progress.json` names;
    - holds the update's lock (`<git common dir>/trickster/update`) for the archive step and per deleted folder. Only under it does a missing `backup.json` mean broken; `trickster update` waits up to 10 s for it.
 9. **Kept, so a rollback works:** the newest complete update backup; the current version, the one before and the newest 5; the list copies, as today; all facts; the archive and its copy; `stories.json.before-*.bak`.
@@ -91,28 +92,29 @@ Leaving and off:
 | Search, done ones failed | `.doc-failed` | `Could not search finished stories · Try again` |
 | Search, no match | today's, once both succeed | `No story matches “<query>”.` |
 
-- Title, count, range, loaded rows (and number line) stay. It and "Show more N" use the range's total; empty only after the answer. A new range is a first load; a re-read keeps as many rows, quiet if it fails.
+- Title, count, range, loaded rows, number line stay. Count and "Show more N" use the range's total; empty only after the answer. A new range is a first load; a re-read keeps as many rows, quiet if it fails.
 - No "Done" search heading: rows have chips. Done matches: newest finished first.
-- Patterns: still grey blocks (`dashboard-look.md`); retry where it failed (Buildkite, `ux-references.md`).
+- Pattern: retry in place (`ux-references.md`).
 
 ## Who reads what
+Done stories on the board, besides values 2 to 5:
+- Needs block, Needs you and Drift tiles: the entry's `row`. Names in Checks: the run's `title`, `short`.
+- Plan row, Steps, Tracks, Detours, Done tile, documents: the server's whole list, no change.
+
 | Reader | Needs archived texts? | How |
 |---|---|---|
 | Every command on one story, story window | one story | `find`, `store.whole` |
 | Retro gather | decisions since the last retro | reads the archive only if that is over `archiveDays` ago |
-| Others: planner, status, search, Done, merge gates | no | rows (with `about`) and facts |
+| `documents.js`, `specs-done.js`, `issue-intake.js` | spec and issue names | the row's `names` |
+| Others: planner, status, search, Done, merge gates, project pages | no | rows (with `about`) and facts |
 | `story restore <copy>` | checks | a copy that names a missing line is refused |
 | `doctor --restore` | yes | a done story with an archive line is marked archived again |
 
 ## When things go wrong
 | Case | What holds |
 |---|---|
-| Two processes archive | the list's lock; the second skips |
-| Crash after the archive line | row stays whole; extra line harmless |
-| Half a line at the end | skipped; the next append closes it, as `appendFact` does |
 | Update with upkeep | one lock: no backup holds new list with old archive |
-| The archive is cut or deleted | the copy answers |
-| Rollback to a version without the archive | no log for archived stories; its notes join later |
+| Half a line at the end | skipped; the next append closes it, as `appendFact` does |
 
 ## Weight test
 Fixture: 100 open and 1,000 done stories, 20,000 facts, 60 check records of 100 KB, 5 branches with specs and one without, 2 finished Codex jobs, a third without the saved answer.
@@ -131,12 +133,12 @@ Fixture: 100 open and 1,000 done stories, 20,000 facts, 60 check records of 100 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | The board answers fast (value 1): weight test; job answer; specs by commit, one branch listing; slim check records, version from stamps | 4 |
+| A | The board answers fast (value 1): weight test; job answer; specs by commit; check records, stamps | 4 |
 | B | Done and search load when needed (values 2 to 5): open rows, `doneSince`, run titles; Done; search; story window | 4 |
 | C | Old backups go by themselves (values 8, 9): broken backups under the lock; daily run | 2 |
 | D | The archive (values 6, 7): archive, copy, setting; whole reads and writes; restore, retro | 3 |
 
-- One branch and PR, one commit a part, in order. A removes most of the wait.
+- One PR, one commit a part, in order.
 
 ## Reuse
 - `rows.js:rowOf`, `shared/Skeleton.jsx`, `update-parts.js:trimVersions`, `retention.js:cleanState`, `facts.js:appendFact`.
@@ -145,17 +147,22 @@ Fixture: 100 open and 1,000 done stories, 20,000 facts, 60 check records of 100 
 ## Touches
 **Files and callers**:
 - A: `scripts/codex/jobs.js`, `scripts/story/specs.js`, `scripts/story/cli-status.js`, `scripts/lib/check-runs.js`, `scripts/dashboard/needs.js`, `scripts/dashboard/new/state.js`, `scripts/dashboard/status-band.js`, `scripts/dashboard/parts.js`, `scripts/dashboard/data.js`, `scripts/dashboard/state-cache.js`
-- B: `scripts/dashboard/rows.js`, `scripts/dashboard/server.js`, `scripts/dashboard/routes.js`, `scripts/dashboard/events.js`, `scripts/dashboard/story-data.js`, `dashboard-src/shared/store.js`, `dashboard-src/board/Board.jsx`, `dashboard-src/board/Done.jsx`, `dashboard-src/board/Tools.jsx`, `dashboard-src/board/data.js`, `dashboard-src/checks/data.js`, `dashboard-src/story/Story.jsx`, both built assets
+- B: A's `needs.js` and `state.js`, `scripts/dashboard/rows.js`, `scripts/dashboard/server.js`, `scripts/dashboard/routes.js`, `scripts/dashboard/events.js`, `scripts/dashboard/story-data.js`, `dashboard-src/shared/store.js`, `dashboard-src/board/Board.jsx`, `dashboard-src/board/done/`, `dashboard-src/board/tools/`, `dashboard-src/board/plan/plan.css` and `dashboard-src/shared/parts.css` (`.doc-failed` moves), `dashboard-src/board/data.js`, `dashboard-src/checks/data.js`, `dashboard-src/story/Story.jsx`, both built assets, `docs/rules/dashboard-look.md`
 - C: `scripts/install/backup.js`, `scripts/install/update.js`, `scripts/story/cleanup.js`, `scripts/story/cleanup-kinds.js`, `scripts/story/watcher.js`
-- D: `scripts/story/store.js`, `scripts/story/stories.js`, `scripts/story/cli.js`, `scripts/story/print.js`, `scripts/story/copies.js`, `scripts/story/restore.js`, `scripts/story/retro.js`, `scripts/lib/config-work.js`, `scripts/hooks/agent-verbs.js`
+- D: `scripts/story/store.js`, `scripts/story/stories.js`, `scripts/story/cli.js`, `scripts/story/print.js`, `scripts/story/copies.js`, `scripts/story/restore.js`, `scripts/story/retro.js`, `scripts/lib/config-work.js`, `scripts/hooks/agent-verbs.js`, `scripts/checks/specs-done.js`, `scripts/story/issue-intake.js`
 
-**Old tests**: `test/dashboard-speed-cache.test.js`, `test/journeys/fast-state.test.js`, `test/unit/dashboard-routes.test.js`, `test/unit/dashboard-new-board.test.js`, `test/dashboard/new-story-data.test.js`, `test/journeys/new-board-done.test.js`, `test/journeys/new-board-view.test.js`, `test/journeys/board-todo-orderof.test.js`, `test/specs.test.js`, `test/unit/own-cleanup.test.js`, `test/journeys/update.test.js`, `test/unit/work-profiles.test.js`
+**Old tests**: `test/dashboard/dashboard-speed-cache.test.js`, `test/lib/fast-state.test.js`, `test/unit/dashboard-routes.test.js`, `test/unit/dashboard-new-board.test.js`, `test/dashboard/new-story-data.test.js`, `test/dashboard/new-board-done.test.js`, `test/dashboard/new-board-view.test.js`, `test/dashboard/board-todo-orderof.test.js`, `test/unit/specs.test.js`, `test/unit/own-cleanup.test.js`, `test/install/update.test.js`, `test/unit/work-profiles.test.js`
 **Lanes**: dashboard, story, codex, install, lib, unit. **Build items**: 13
-**In flight**: #1150 (section folders) moves Done and search: it lands first. PR 575 (#1135) moves tests.
+**In flight**: #895 shares `jobs.js`, `specs.js`; #1172 `update.js`, `update.test.js`, `specs.test.js`.
 
 ## Alternatives and non-goals
 - Not chosen: whole stories archived (titles would need a second file).
 - Not included: archiving facts: stories count the lines seen (`factsSeen`).
+
+## Open questions
+1. A project's stage after Merge (`registry.js:waitingIn`; none here) draws done stories: does its column go empty?
+   - (Recommended) No: `stories` keeps what `placed` puts in a column.
+   - Yes.
 
 ## Threat model
 - New addresses only read (row's allow list); text escaped, search not logged.
@@ -169,7 +176,7 @@ Cost: one large PR.
 Changeability: moved fields are one list in `archive.js`; limits in one test.
 
 ## Rollout
-No migration: older versions keep unknown fields. First daily run: about 200 stories move here. Undo: `archiveDays` 0 or rollback.
+No migration: older versions keep unknown fields. First daily run here: at most 247 stories. Undo: `archiveDays` 0 or rollback.
 
 ## Contract
 Added: every new name in the Spec values, two lines of `trickster cleanup`. Agents may not write the archive or its copy (`agent-verbs.js`); later migrations of `log`, `steps`, `details` cover the archive too. Changed: `stories` in `/api/state` (value 2).
@@ -180,9 +187,10 @@ Journey light-board (`test/dashboard/light-board.test.js`):
   1. first page without done rows, count shown; Done in view → 30 rows; "Show more" → 60, none twice
   2. a story finishes while Done is open → it leaves its column, count and list follow
   3. search finds an archived title; a failed read → Try again; an old `/story/<id>` opens and follows a note added elsewhere
+  4. Drift titles and PR, check names, tracks, Done tile, grouping: as before
 Journey light-archive (`test/story/light-archive.test.js`):
   1. at the limit → moved; every "stays whole" case → not
-  2. show, log, window, step, new details, merge and reopen lose no text
+  2. show, log, window, step, new details, merge and reopen lose no text; documents keep their story
   3. Race: two runs at once → one line, one flag; a note during a run is kept
   4. a stop after the append, a torn line, an older version writing, a restored copy, a deleted archive → no text lost
 Journey light-upkeep (`test/story/light-upkeep.test.js`):
@@ -190,9 +198,7 @@ Journey light-upkeep (`test/story/light-upkeep.test.js`):
   2. first run of a clone, `cleanup` off, update lock held → nothing deleted; an update during upkeep waits, then runs; twice in a day → one run
 
 ## Decisions
-Orchestrator, 22-12, on the owner's "you decide":
-- Archive built last, at 14 days. Owner knows: no speed gain today (list 6.2 to 5.2 MB).
-- Search: open matches first, done ones under them.
+Orchestrator, 22-12, on the owner's "you decide": archive last, at 14 days (owner knows: no speed gain today); open matches first.
 
 ## Critique
 Critic: 1175-spec-reviewer at 168292d2, 8 findings
@@ -200,7 +206,7 @@ Critic: 1175-spec-reviewer at 168292d2, 8 findings
 - 2 taken; join stays for late facts, older versions → values 6, 7.
 - 3 declined: one story, one PR (owner's rule). 23 items joined to 13 → Parts.
 - 4 taken → values 6, 9, Contract.
-- 5 taken for window, declined for agents strip: `scripts/dashboard/data.js:46` leaves out agents of done stories → value 5.
+- 5 taken for window, declined for agents strip: `scripts/dashboard/data.js:47` leaves out agents of done stories → value 5.
 - 6 taken → value 8.
 - 7 taken → value 1, Weight test.
 - 8 taken → Compare list, Screens.
@@ -210,3 +216,4 @@ Owner: agreed 22-12, values f9e61cbc, main 87da31109
 
 ## Status
 Drafted 22-12 on 87da3110; only part A tried, in a copy.
+22-12: read again on main 519d15f4 (section folders, Plan panel, usage limits): readers of done stories listed, paths and counts corrected, one open question.
