@@ -82,7 +82,7 @@ Leaving and off:
    - A `note:` is for the ux-reviewer: a difference from the target (CHANGES), a proposal, or nothing.
 3. **Settings.** `uxFindings: { proposals: 3, rounds: 1 }` in all four profiles; `proposals` 1 to 10, `rounds` 0 to 3. `rounds` 0: no round, no hold, no merge gate. A round: proposals, answers, one fix, one check. A later idea is a new story.
    - Migration, format 21: `big` and `small` both 0 → `rounds: 0`; else `proposals` is the larger one, at most 3 (they counted faults). A notice names both.
-4. **The verdict speaks on every lens.** While a round is left, the ux-reviewer's verdict on a built screen needs `--lens "<lens>: <text>"` once or more for each. The text is one of:
+4. **The verdict speaks on every lens.** While a round is left, the ux-reviewer's verdict on a built screen needs `--lens "<lens>: <text>"` for every lens, with one of:
    - `<small|big> <part>: <better form>, because <what the user gains>`, a proposal; `fix <part>: <what is wrong>`, only with CHANGES;
    - `nothing found: <what was looked at>`: an honest answer, better than a made-up proposal.
    - The user's words: a path, a file ending or a CSS property is refused. A lens missing or malformed: refused with the form, nothing recorded. A proposal alone is never CHANGES. Rounds used up: proposals are refused.
@@ -174,4 +174,4 @@ Critic: spec-reviewer 22-12 at 54bb2ae2, 8 findings, all taken
 Owner: recommended answers, unattended 22-12, values d086c8ec, main 2e4a88fd3
 
 ## Status
-- 22-12: critic's findings taken, then the owner's four lenses (values 1, 4, 6). Tried in Chrome: scrollbars, cut text, row edges; not nested scroll.
+- 22-12: critic's findings taken, then the owner's four lenses (values 1, 4, 6). Nested scroll is not tried in Chrome yet.
