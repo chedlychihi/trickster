@@ -76,6 +76,8 @@ Every rule this story writes opens with the usual name of its concept in bold: `
 | `rules/screen-building.md` | the builder's 12 |
 | `agents/ux-reviewer.md` | none: it names the texts to read |
 
+- **The mark, for people and code**: the section that holds them has a heading ending in `(named concepts)`, for example `## Composition (named concepts)`. In such a section bold is used for concept names only, in a list or a table; bold anywhere else is no concept name. The rewrite of the other texts and the lessons story read the same mark.
+- A finding on a screen: `fix <part>: <Concept>: <what is wrong>`; a proposal names its concept the same way.
 - A concept is defined (in bold, with its check) in one of these five texts; using the word elsewhere is free. The test reads these five files only.
 - Names are the ones the field uses: a name that means something else there makes an agent judge the wrong way. A finding, a proposal and a sheet name the concept they are about; to the user the plain words come first.
 - A new line of a project's `taste.md`, or a lesson about a screen, carries its concept too.

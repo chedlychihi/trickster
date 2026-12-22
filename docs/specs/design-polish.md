@@ -91,7 +91,7 @@ Leaving and off:
 3. **Settings.** `uxFindings: { proposals: 3, rounds: 1 }` in all four profiles; `proposals` 1 to 10, `rounds` 0 to 3. `rounds` 0: no round, no hold, no merge gate. A round: proposals, answers, one fix, one check. A later idea is a new story.
    - Migration, format 21: `big` and `small` both 0 → `rounds: 0`; else `proposals` is the larger one, at most 3 (they counted faults). A notice names both.
 4. **The verdict speaks on every lens.** While a round is left, the ux-reviewer's verdict on a built screen needs `--lens "<lens>: <text>"` for every lens, with one of:
-   - `<small|big> <part>: <better form>, because <what the user gains>`, a proposal; `fix <part>: <what is wrong>`, only with CHANGES;
+   - `<small|big> <part>: <better form>, because <what the user gains>`, a proposal; `fix <part>: <Concept>: <what is wrong>`, only with CHANGES (value 16);
    - `nothing found: <what was looked at>`: an honest answer, better than a made-up proposal.
    - The user's words: a path, a file ending or a CSS property is refused. A lens missing or malformed: refused with the form, nothing recorded. A proposal alone is never CHANGES. Rounds used up: proposals are refused.
    - Each proposal is an open question on the story, `Design, <lens>: …`; open at the merge, it is asked for a home, as today.
@@ -192,7 +192,7 @@ Journey target-states (`test/story/ready-check.test.js`):
   1. `States:`: no line, `full none`, a picture not in `Targets:` → a stop; agreed spec → pass
   2. `Way: long` without brief, content or `Components:` → a stop that names the missing one; `Way: short` asks only `Components:`; no `Way:`, ux-reviewer off → not asked
 Rule draft-read (`test/story/draft-read-gate.test.js`): a component picture changed after the `Draft read:` commit → a stop; unchanged → pass
-Rules: migration of 0/0, 10/5, 2/1, nothing set, a second run; texts: order, night rules, the four lenses in order; each list at most 12 lines plus the 9 composition lines, named by its own agent file only; the steps of the way stand once, in `ux-round.md`; each line of the lists opens with a bold concept, each concept of value 16 is bold in its own one of the five texts and in no other of them; a Codex screen job's prompt has the builder's, a code job's not.
+Rules: migration of 0/0, 10/5, 2/1, nothing set, a second run; texts: order, night rules, the four lenses in order; each list at most 12 lines plus the 9 composition lines, named by its own agent file only; the steps of the way stand once, in `ux-round.md`; each line of the lists opens with a bold concept, each concept of value 16 is bold under a `(named concepts)` heading in its own one of the five texts, no other word is bold there, and in no other of them; a Codex screen job's prompt has the builder's, a code job's not.
 Test files: `test/story/draft-read-gate.test.js`, `test/unit/shot-breaks.test.js`, `test/story/design-polish.test.js`, `test/merge/design-gate.test.js`, `test/lib/ux-findings-migration.test.js`, `test/story/ready-check.test.js`, `test/story/ux-round-texts.test.js`, `test/docs/ui-rules.test.js`, `test/codex/codex-job-kinds.test.js`
 
 ## Critique
