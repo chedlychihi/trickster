@@ -21,7 +21,7 @@ const lines = (count, mark = "base") => `${Array.from({ length: count }, (_, at)
 
 /** feature/x with the git hooks; origin/main's tip holds long é.js (10 lines) and short.js (3), the branch's merge-base long é.js with 8 */
 async function hooked(t) {
-  const p = project(t, { config: minimalConfig({ lint: LINT }) });
+  const p = project(t, { config: minimalConfig({ lint: LINT, branches: { base: "main", live: "main" } }) }); // the project has no dev
   const commit = (files) => {
     for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(p.wt, name), text);
     gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "base é");
