@@ -46,16 +46,6 @@ function briefOf(input, ctx) {
   return ctx.brief;
 }
 
-const storyOfBrief = (brief, items, done) => require("./agent-gates").storyIn(brief, items, { done }).story || null;
-
-/** entryOf, but an entry matched only by role is not this agent's when its brief names another story */
-function ownEntry(entries, input, ctx) {
-  const mine = lib.entryOf(entries, input);
-  if (!mine || mine.agentId) return mine || null;
-  const brief = briefOf(input, ctx);
-  if (typeof brief !== "string") return mine;
-  return (storyOfBrief(brief, ctx.store.read().items, true)?.id ?? null) === lib.jobId(mine.job) ? mine : null;
-}
 
 /** The branch and lens a brief names for story `id` */
 function briefFields(prompt, id) {
@@ -153,4 +143,4 @@ function deliver(file) {
   if (texts.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: [...new Set(texts)].join("\n") } }));
 }
 
-module.exports = { stepTimer, briefOf, ownEntry, briefFields, startGates, identify, resume, tell, deliver };
+module.exports = { stepTimer, briefOf, briefFields, startGates, identify, resume, tell, deliver };
