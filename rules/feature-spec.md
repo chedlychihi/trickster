@@ -148,6 +148,7 @@ Missing line, picture or matching SHA: BLOCKED, `screen change without an owner-
 plus `no Targets line`, `<picture> missing` or `<picture> changed since confirmed`, and the screen files. No tests/code.
 Only the owner confirms a target or answers a decision; never redraw a target to match the build or mark an unfixed
 difference same. The spec-reviewer flags `not buildable: no target` until confirmed.
+Words only: `Words: "<old>" → "<new>"; … (owner confirmed)` replaces `Targets:` (visible text); ship and merge refuse any other change.
 
 `## Compare list`, after `## Spec values`, holds each answer word for word:
 `- <element> <property>: today <value>, target <value> → <agreed value> (owner DD-MM)`; `no difference` when none.

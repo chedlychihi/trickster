@@ -108,7 +108,7 @@ function flush(ctx, { batch = false, now = new Date() } = {}) {
       git(dir, "-c", "protocol.ext.allow=never", "push", "-q", "origin", `HEAD:refs/heads/${BRANCH}`);
       writeQueue(queue, []);
       writeText(flushed, JSON.stringify({ day, tip }));
-      return { lines: fresh.length, message: `Traps: ${fresh.length} line${fresh.length === 1 ? "" : "s"} pushed to ${BRANCH}. Open the PR with: trickster ship --title "Docs: ${fresh.length} agent trap lines" --body <file> --base ${base}` };
+      return { lines: fresh.length, message: `Traps: ${fresh.length} line${fresh.length === 1 ? "" : "s"} pushed to ${BRANCH}. Its PR needs a linked story: trickster story add "<title>", then trickster story set <id> --branch ${BRANCH}. Open the PR with: trickster ship --title "Docs: ${fresh.length} agent trap lines" --body <file> --base ${base}` };
     } finally {
       try { git(ctx.root, "worktree", "remove", "--force", dir); } catch { /* removed below */ }
       try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* left in temp */ }
