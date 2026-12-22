@@ -98,6 +98,8 @@ function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallb
   if (look) problems.push(look);
   if (!unread) collect(() => problems.push(wordsRefusal(ctx.root, { story, config: gate.config, base: pr.baseRefName || gate.config.branches.base, head: pr.headRefOid }))); // #973
   const carry = AC.atGate(ctx, gate, store, story, pr, { unread: Boolean(unread) });
+  // #1181: a screen story needs its design check; every merge path comes through here
+  collect(() => problems.push(require("./design-gate").refusal(ctx.root, { store, config: gate.config, story, base: pr.baseRefName || gate.config.branches.base, head: pr.headRefOid, files })));
   if (story) { const line = codexVerdicts(store, story, pr.headRefOid, carry); if (line) console.log(line); }
   problems.push(...Refusal.reviews(ctx, gate, store, story, pr, profile, unread, carry, approved));
   // #1172 value 16: a round cap the orchestrator answered: its approval holds at its sha, and while unattended only --auto takes it
