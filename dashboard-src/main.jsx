@@ -1,11 +1,13 @@
 // The new dashboard's script: draws the Board into the page's [data-root], keeps the menu's folds, and follows the state. A page is an
 // arrangement of the shared parts (docs/specs/new-dashboard.md, value 14); the Board is part 3 (#939).
-import "./style.css";
+import "./shared/base.css";
+import "./shared/frame.css";
+import "./shared/parts.css";
+import "./shared/skeleton.css";
 import "./board/board.css";
 import "./board/cards.css";
 import "./shared/story-parts.css";
 import "./story/story.css";
-import "./shared/frame.css";
 import "./checks/checks.css";
 import { render, options } from "preact";
 import { createStore } from "./shared/store.js";
