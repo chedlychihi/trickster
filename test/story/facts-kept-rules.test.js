@@ -127,3 +127,25 @@ test("a start hook's step times are saved once it runs over the limit, not befor
   mark("card gate");
   assert.deepEqual(JSON.parse(require("node:fs").readFileSync(file, "utf8")).steps, [["story list", 5000], ["card gate", 42500]]);
 });
+
+test("(guard) two card-reviewers started in reverse and resumed together: every fact lands on its own story", { timeout: 120000 }, (t) => {
+  const p = world(t, { n: 2 });
+  const pair = [1, 2].map((id) => {
+    assert.equal(p.start("card-reviewer", CARD(id)).status, 0);
+    const agent = p.agent("card-reviewer", `rev-${id}`);
+    agent.brief(CARD(id));
+    return agent;
+  });
+  const each = (run) => pair.forEach((agent) => { const done = run(agent); assert.equal(done.status, 0, done.stderr); });
+  [...pair].reverse().forEach((agent) => assert.equal(agent.begin().status, 0));
+  each((agent) => agent.stop("BLOCKED: paused é."));
+  each((agent) => agent.tool("Read", { file_path: "a é" }));
+  each((agent) => agent.verdict("APPROVED"));
+  each((agent) => agent.stop(REPORT()));
+  for (const id of [1, 2]) {
+    for (const kind of ["agent-resumed", "verdict", "agent-stopped"]) {
+      const agents = p.factsOf(kind, id).map((one) => one.data.agentId);
+      assert.ok(agents.length && agents.every((one) => one === `rev-${id}`), `${kind} of #${id}: ${agents}`);
+    }
+  }
+});

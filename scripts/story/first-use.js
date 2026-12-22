@@ -1,10 +1,10 @@
-// First use ("Waiting first use", owner 29-11): when a story merges, its job card's
-// "First real run" section, or one in a spec its card names (docs/specs/*.md in the main checkout), writes
+// First use ("Waiting first use", owner 29-11): when a story merges, its job card's "First real run" row (an old card:
+// section), or a section in a spec its card names (docs/specs/*.md in the main checkout), writes
 // `first-use waiting` once, its first line as the Try text. Mark used (the dashboard) writes `first-use done`.
 // Called by store.js record() after a merged fact of this clone. Tests: test/dashboard/new-board.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { readCard, sectionsOf, pathsIn } = require("./cards");
+const { readCard, headingSection, parseCard, pathsIn } = require("./cards");
 const { readFacts } = require("./facts");
 
 const SPEC_FILE = /^docs\/specs\/[^/]+\.md$/;
@@ -22,7 +22,8 @@ function specFile(main, rel) {
 /** The real run a story's card or its spec asks for (the section's first line), or "" */
 function realRunOf(store, id) {
   const text = readCard(store.dir, id)?.text || "";
-  const own = sectionsOf(text)["First real run"];
+  const row = parseCard(text).risk?.["First real run"];
+  const own = row && !/^none\b/i.test(row) ? row : headingSection(text, "First real run");
   if (own) return firstLine(own);
   const main = require("../lib/main-checkout").mainCheckout(store.root) || store.root;
   for (const rel of pathsIn(text).filter((one) => SPEC_FILE.test(one))) {
@@ -30,7 +31,7 @@ function realRunOf(store, id) {
     if (!file) continue;
     let spec = "";
     try { spec = fs.readFileSync(file, "utf8"); } catch { continue; }
-    const run = sectionsOf(spec)["First real run"];
+    const run = headingSection(spec, "First real run");
     if (run) return firstLine(run);
   }
   return "";

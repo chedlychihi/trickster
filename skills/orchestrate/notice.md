@@ -2,12 +2,12 @@
 
 ## Slots
 
-- Pacing, every mode: before starting a `trickster:builder`, a `trickster:test-writer` or a Codex job, read the plan usage (the desktop app's usage tool; with no usage tool, say so once
-  and go on). At or over the cap (`modes.usageCap`; % of the weekly limit, default 85) start nothing new; running agents finish; the hand-off says "paused at <n>% weekly usage".
+- Limits, every mode: before each job (`trickster:builder`, `trickster:test-writer`, Codex, each story or build item you start yourself in Light) run `trickster story orchestrate --limits`, never using an earlier reading, and read the plan usage (the desktop app's usage tool; with no usage tool, say so once and go on).
+  At or over the night cap or the weekly stop (`modes.usageCap`) start nothing new; running agents finish; the hand-off says "paused: night cap N% reached" or "paused: weekly stop N% reached". Every usage report adds "weekly usage N%, day estimate M%" (`modes.md`).
 - Normal: 2 `trickster:builder` agents, Turbo: 3, Light: 0 (the main conversation builds); every mode 2 `trickster:test-writer` agents, 2 `trickster:spec-reviewer` (the critic; a second `Pass: builder` is offered on big work) and 1 of every
   other role. The start check (`card save`, `card brief`) refuses a story on a file another in-flight story declares (`planner.overlap`). Heavy jobs follow the profile's `heavy` knob (`modes.md`). A night plan starts no more check-running agents than `heavySlots` (config, default 2).
-  A story whose card has over 4 Build items (and no part steps) is `too big for a night`: the plan leaves it out; the split is proposed at `card save`.
-- Small changes take the tiny route at card save: docs only, or a Build expecting at most `prGate.router.tinyMaxLines`
+  A story whose card has over 4 code files (and no part steps) is `too big for a night`: the plan leaves it out; the split is proposed at `card save`.
+- Small changes take the tiny route at card save: docs only, or steps expecting at most `prGate.router.tinyMaxLines`
   changed lines outside tests; a safety gate's, `runtime.protected` or risky path is never tiny (`card save` prints the route).
   Only the main conversation picks one by hand (`card save --route tiny|normal|risky`). One builder (yourself in Light mode), then one `trickster:card-reviewer` at the end, started with `model: haiku` and the brief line `Route: tiny (at most <n> lines)`.
 - Direct path: a `docs` or `chore` story that changes only docs, rules, skill text, the taste file, or which lane names a
@@ -37,7 +37,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
      reviewers beside the run. A red check and a CHANGES on one head are one fix round: wait until the check and every started reviewer ended,
      then send the same builder one brief with the failing lines and the findings; the new head gets one check and one review. 2 red in a row: BLOCKED.
    - Check the diff, not the report: `trickster:card-reviewer` runs `trickster story card review` and reads the diff against the
-     card's Spec values. Findings go back to `trickster:builder` with card and hand-off: 2 fix rounds, each re-reviewed, then your written ruling per open finding.
+     card's steps and its linked spec. Findings go back to `trickster:builder` with card and hand-off: 2 fix rounds, each re-reviewed, then your written ruling per open finding.
    - After each merge, run `trickster story catch-up --merged <sha>` (the merge's sha): it merges the new base into each open story branch (its worktree), never pushes, and names a conflict. A clean catch-up: re-ship (ship finds `behind: 0`), then a delta review: `trickster:card-reviewer` with the brief's diff `git diff <new>^1 <new>` (the base merge's own diff; `<new>` is on the catch-up line), and on the risky route `trickster:security-reviewer` too: both verdicts, card and security, are needed where the delta voids them. An approval stays until its subject changes (table: `approvals.md`); the new head gets a new CI run. A conflict: resume that story's builder
      with the file names, one round, then re-ship. `merge.syncMax`, `merge.syncScope` and `merge.syncTimeoutSeconds` tune it. `merge.syncScope: "none"` skips the catch-up (it prints `skipped: syncScope none`): no open branch is touched, no CI run restarts. With `merge.behindOk: "clean"` (#866) `trickster merge` accepts a PR behind its base when git shows a clean merge and no shared path; a risky path, the CI workflow or `trickster.config.json` changed on main still forces the merge-in, and 3 behind merges in a row wait for a green main run.
    - A screen change: after `built`, the UX round (`ux-round.md`, `ui.uxReviewer`); then the ux-reviewer's picture check (CHANGES: one fix round, then `built` again), before the card, security and lens reviewers (their start is refused until the picture check has its verdict: the hook says so, #966); the card-reviewer's "Matches the targets", its decision lines to the owner once (multi-select), attended: the reviewers wait for the owner's design answer, unattended never;

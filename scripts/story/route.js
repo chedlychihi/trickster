@@ -1,15 +1,15 @@
-// The work router's route rule (story #300 "Spec values"): a card's ## Files and ## Build
+// The work router's route rule (story #300 "Spec values"): a card's File column and Change cells
 // give its story one route, first match wins: risky (LIGHT_EXCLUDED, runtime.protected, prGate.router.riskyPaths and
-// the core risky paths), tiny (every Files path in tinyPaths, or the Build at most tinyMaxLines changed lines; never a
+// the core risky paths), tiny (every File path in tinyPaths, or the Change cells at most tinyMaxLines changed lines; never a
 // CLAUDE.md or AGENTS.md), else normal. The owner's pick (triage, card save --route) is kept; below a computed risky it
 // needs the owner's decision entry. Tests: test/story/work-router.test.js, test/story/work-router-journey.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { sectionsOf, pathsIn, LIGHT_EXCLUDED } = require("./cards");
+const { filesOf, parseCard, isCode, LIGHT_EXCLUDED } = require("./cards");
 const { DEFAULTS } = require("../lib/config-router");
 
 const ROUTES = ["tiny", "normal", "risky"];
-const RISKY_REFUSAL = "A risky card needs ## First real run: a dry run, a stale-branch test or a fresh temp project, before the first run on real state";
+const RISKY_REFUSAL = 'A risky card needs a First real run row in its "| Can fail | Test |" table: a dry run, a stale-branch test or a fresh temp project, before the first run on real state';
 
 // Resolve existing ancestors too: new files and Windows short names/junctions use the same canonical root.
 function lightFile(root, file) {
@@ -47,23 +47,23 @@ function routeOf(text, config = {}, root) {
   const router = config.prGate?.router;
   if (router === false) return { path: "normal", why: "normal" };
   const settings = { ...DEFAULTS, ...router };
-  const sections = sectionsOf(text);
-  const named = pathsIn(sections.Files);
+  const named = filesOf(text);
   const files = named.map((file) => lightFile(root, file));
   const risky = [...LIGHT_EXCLUDED, ...(config.runtime?.protected || []), ...DEFAULTS.riskyPaths, ...settings.riskyPaths].map((one) => lightFile(root, one));
-  // either way round: a Files folder or glob that contains a risky path is risky too (lightPathRefusal's covers(file, one))
+  // either way round: a File folder or glob that contains a risky path is risky too (lightPathRefusal's covers(file, one))
   const hit = files.findIndex((file) => risky.some((one) => matches(one, file) || matches(file, one)));
   if (hit >= 0) return { path: "risky", why: `risky: ${named[hit]}` };
   if (!files.length || files.some((file) => /(^|\/)(claude|agents)\.md$/.test(file))) return { path: "normal", why: "normal" };
   if (files.every((file) => settings.tinyPaths.some((one) => matches(lightFile(root, one), file)))) return { path: "tiny", why: "tiny: docs only" };
-  const lines = [...String(sections.Build || "").matchAll(/\b(\d+)\s+(?:changed\s+)?lines?\b/gi)].map((one) => Number(one[1]));
+  const changes = (parseCard(text).steps || []).map((step) => step.change).join("\n");
+  const lines = [...changes.matchAll(/\b(\d+)\s+(?:changed\s+)?lines?\b/gi)].map((one) => Number(one[1]));
   const sum = lines.reduce((total, count) => total + count, 0);
   return settings.tinyMaxLines > 0 && lines.length && sum <= settings.tinyMaxLines ? { path: "tiny", why: `tiny: ${sum} lines` } : { path: "normal", why: "normal" };
 }
 
 /**
  * The route card save stores → { route } or { error }: the flag's (owner), else a kept owner pick, else the computed
- * one (auto). Below a computed risky needs a decision entry since the last card save; a risky card needs ## First real run.
+ * one (auto). Below a computed risky needs a decision entry since the last card save; a risky card needs a First real run row.
  */
 function chooseRoute(item, text, { config, root, flag, savedAt }) {
   const computed = routeOf(text, config, root);
@@ -73,7 +73,7 @@ function chooseRoute(item, text, { config, root, flag, savedAt }) {
   if (computed.path === "risky" && route.path !== "risky" && !decided) {
     return { error: `#${item.id} is risky (${computed.why.slice("risky: ".length)}): record the owner's decision first (trickster story log ${item.id} --kind decision)` };
   }
-  if (route.path === "risky" && !sectionsOf(text)["First real run"]) return { error: RISKY_REFUSAL };
+  if (route.path === "risky" && !require("./card-shape").answered(parseCard(text).risk?.["First real run"])) return { error: RISKY_REFUSAL };
   return { route };
 }
 
@@ -137,8 +137,8 @@ function rounds(facts = [], steps = [], log = []) {
 /** Does the story owe the owner a round-cap question: the CHANGES rounds since the reset passed `fixRounds` (after a "more": the first one) */
 const due = (counted, fixRounds = 2) => counted.changes >= (counted.more ? 1 : fixRounds + 1);
 
-/** #438 Fix 9c: a card's `## Build` items (list lines); a story is night-sized with at most NIGHT_ITEMS */
+/** #438 Fix 9c: the distinct code files of a card's File column; a story is night-sized with at most NIGHT_ITEMS */
 const NIGHT_ITEMS = 4;
-const buildItems = (text) => String(sectionsOf(text).Build || "").split("\n").filter((line) => /^\s*(?:[-*+]|\d+[.)])\s+\S/.test(line)).length;
+const buildItems = (text) => filesOf(text).filter(isCode).length;
 
 module.exports = { buildItems, NIGHT_ITEMS, rounds, due, ROUTES, RISKY_REFUSAL, lightFile, matches, riskyHit, routeOf, chooseRoute, migrateLightCards };

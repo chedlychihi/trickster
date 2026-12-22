@@ -8,7 +8,7 @@ const { gitIn, tryGit } = require("./project");
 
 const LABELS = ["Uncovered", "General form", "Wins", "Cost", "Changeability"];
 const ANSWERS = ["a docs-only spec: Spec value 3", "a section and a line per stage; reuses specSources", "no new file type needed", "no new CI minutes at all", "the one place is PROBE_LABELS"];
-const CARD_SECTIONS = ["Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"];
+const { smallCard } = require("./card");
 
 /** The `## Design probe` section: the five labelled lines; `answers` replaces the default text of each label in order */
 const sectionOf = (answers = ANSWERS) => ["## Design probe", ...LABELS.map((label, at) => `${label}: ${answers[at]}`)].join("\n");
@@ -62,10 +62,10 @@ function commitSpec(p, id, { branch = `feature/${id}-probe`, file = "probe-fixtu
   return { branch, file: `docs/specs/${file}` };
 }
 
-/** A complete card file (every section; Files as backticked bullets; `extra` appended); → its path */
-function cardFile(p, name = "probe-card", { files = ["src/cart.js"], extra = "" } = {}) {
+/** A complete card file (a step per file; `risk` and `know` rows as given); → its path */
+function cardFile(p, name = "probe-card", options = {}) {
   const file = path.join(p.dir, `${name}.md`);
-  fs.writeFileSync(file, [`## Files\n${files.map((one) => `- \`${one}\``).join("\n")}\n`, "## Build\n- The change\n", ...CARD_SECTIONS.map((section) => `## ${section}\n- text for ${section} é\n`), extra].join("\n"));
+  fs.writeFileSync(file, smallCard({ change: "The change é", ...options }));
   return file;
 }
 

@@ -3,7 +3,7 @@
 // test/helpers/fake-dom.js. The page's world is ours: fetch and EventSource go to the real dashboard (every request is recorded, one to
 // another host is refused and recorded), timers run on a clock the test moves (`advance`), `until` polls with a deadline for what the real
 // socket delivers, `storage` is the browser's local storage (one Map a test may keep for the next page, as a browser does), and `hold`
-// keeps one address waiting until the test lets it go. THE CONTRACT the built file is held to:
+// keeps one address waiting until the test lets it go; `clipboard` is the browser's (none: a copy is refused). THE CONTRACT the built file is held to:
 //   - a classic script (no import or export) that finds `#app` and draws into it; it needs only what is made here;
 //   - data through `fetch("/api/state")` and `new EventSource("/api/events")` (events `hello`, `rows`, `changed`, and `error`);
 //   - time through `Date.now()`, `setTimeout` and `setInterval` only; keeps through `localStorage` only.
@@ -25,7 +25,7 @@ async function servedPage(dashboard, name) {
 
 /** Runs the page: { doc, $, $, until, advance, requests, outside, events, lastEventAt, errors, drop(n), close() }; `port` pins the dashboard's address across a restart;
  *  `storage` is a Map the page's localStorage reads and writes; `hold` is { "/api/state": promise }: that fetch answers after the promise */
-async function openPage(t, dashboard, name, { port = dashboard.address().port, storage = new Map(), hold = {} } = {}) {
+async function openPage(t, dashboard, name, { port = dashboard.address().port, storage = new Map(), hold = {}, clipboard } = {}) {
   const served = await servedPage(dashboard, name);
   if (served.status !== 200) throw new Error(`GET ${name} answered ${served.status}: the address does not exist yet`);
   const clock = { t: Date.now(), timers: [], next: 1 };
@@ -120,7 +120,7 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
     requestAnimationFrame: (fn) => setImmediate(() => fn(clock.t)), cancelAnimationFrame: () => {}, queueMicrotask,
     performance: { now: () => clock.t, mark() {}, measure() {} }, console: { ...console, error: (...a) => page.errors.push(a.map(String).join(" ")), warn() {} },
     URL, URLSearchParams, TextEncoder, TextDecoder, AbortController, structuredClone,
-    navigator: { userAgent: "fake page", language: "en", platform: "fake" },
+    navigator: { userAgent: "fake page", language: "en", platform: "fake", ...(clipboard ? { clipboard } : {}) },
     history: { pushState: (_s, _t, url) => goTo(url), replaceState: (_s, _t, url) => goTo(url) },
     location: { href: `${own}${name}`, origin: own, pathname: start.pathname, search: start.search, hash: "", host: `127.0.0.1:${port}`, hostname: "127.0.0.1", port: String(port), protocol: "http:" },
     addEventListener: (type, fn) => { (windowListeners[type] ||= []).push(fn); }, removeEventListener: (type, fn) => { windowListeners[type] = (windowListeners[type] || []).filter((f) => f !== fn); },
