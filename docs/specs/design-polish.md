@@ -36,6 +36,10 @@ Example: `dash-35.png` beside the Plan panel built 22-12:
 - A user wants long titles and full lists in the draft when they confirm it → Spec value 8
 - A user wants the next draft to start from what they liked → Spec value 9
 - A builder wants the idea behind each part, for any data, when they build it → Spec value 11
+- A user wants to say when they open a screen and what they must see first, before it is drawn → Spec value 12
+- A user wants a drawing that holds with their real data → Spec value 13
+- A user wants a screen on which their tasks were tried → Spec value 14
+- A user wants to point at a part by its number → Spec value 15
 - Whoever draws or builds a screen wants the good practice of that job at the start → Spec value 10
 
 ## User journeys
@@ -55,6 +59,7 @@ Leaving and off:
 | A | Breaks a script finds | 1 |
 | B | The round that cannot be skipped | 3 |
 | C | Better targets, and the texts | 3 |
+| D | The start of the loop, and the try-out | 2 |
 
 - A1 `--breaks` (2). B1 `--lens` (4). B2 the knob, its migration (3). B3 hold and merge gate (5). C1 `States:` and `Components:` (8, 11). C2 texts (1, 6, 7, 9). C3 the two lists, Codex's prompt (10).
 
@@ -121,6 +126,15 @@ Leaving and off:
    - The builder's brief names the sheets beside the target. The picture check compares the built component with its sheet, each data case included.
    - A component with a sheet from an earlier story reuses it; only a change draws it again.
 
+12. **Screen brief** (jobs to be done), before `Problems:` on the long way: 3 or 4 plain questions in one round. When do you open it? What must you know at first glance? When does it let you down today? What may go?
+   - The answers stand under `## Screen brief`. Each component sheet names the answer it serves; a part that serves none is not drawn.
+   - Unattended: the ux-reviewer drafts the answers from the story and the owner's words, marked as guessed; they wait in the return report.
+13. **Content first**: before drawing, the ux-reviewer lists the real data of the screen in one table: field, where it comes from, usual and largest count, longest text, how often empty.
+   - The drawing uses only what stands there. The sheets' data cases (value 11) take their numbers from it. A new product without data: the expected amounts, marked as guessed.
+14. **Usability test** (task walkthrough), part of the lens Task on the built screen: a run that neither drew nor built tries each answer of the screen brief as a task, by mouse and by keyboard.
+   - Per task: done or stuck, the steps, where it hesitated. Stuck is a `fix` (CHANGES); a detour is a proposal.
+15. **Numbers on the picture**: every picture shown for a yes has a number on each part. The user can answer "3 and 7 are off"; the numbers stay the same from one drawing to the next.
+
 ## Decisions
 | # | Question | Answer |
 |---|---|---|
@@ -129,6 +143,7 @@ Leaving and off:
 | 3 | Rounds? | a profile setting, 1, also at night (owner 22-12) |
 | 4 | Lists by role? | "Screen drafters and builders should have their playbooks too based on best practices and tips and tricks for ux web design" (owner 22-12); two rule files |
 | 5 | Component sheets for every project? | "from the picture builders cannot see the idea behind it"; yes (owner 22-12) |
+| 6 | What else misses in the loop? | screen brief, content first, usability test, numbers on the picture (owner 22-12, yes); shared parts and the look back after use are the next story |
 
 ## Touches
 **Files and callers**:
@@ -205,3 +220,4 @@ Owner: recommended answers, unattended 22-12, values 5cdcfcf7, main 28bc0b6ae
 - 22-12: critic's findings taken, then the owner's four lenses (values 1, 4, 6). Nested scroll is not tried in Chrome yet.
 - 22-12: the owner's lists by role are in (value 10), the critic's 5 findings taken.
 - 22-12: value 11 (component sheets) added after the owner's yes. The board (#965) tries it first; then the critic reads value 11 with what that trial taught, and the spec is agreed again.
+- 22-12: values 12 to 15 added after the owner's yes; not yet in Touches and Test plan, they follow with the critic's pass.
