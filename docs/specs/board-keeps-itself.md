@@ -123,12 +123,12 @@ One branch, one PR:
 - Unattended closing: strict rules find 3 of 17 stories. Declined.
 - Close a note when a merge changed its file: 240 of 259 notes hit, only 39 done. Declined.
 - Close a note when its named symbol is gone: 2 hits, both wrong. Declined.
-- Not included: an exit for double or refused notes, a dashboard tile, GitHub issues.
+- Not included: an exit for double or refused notes, a dashboard tile.
 
 ## Design probe
 Uncovered: a Done story whose problem comes back: Not included.
 General form: one pass, one proof check, one undo for every way a story or note leaves the board.
-Wins: an unchanged story or note is read once.
+Wins: nothing unchanged is read twice.
 Cost: at first 9 packs for 87 stories, about 23 for 442 notes; later only changed ones.
 Changeability: a new listing rule is one entry in `board-check.js`.
 
