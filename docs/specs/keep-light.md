@@ -144,7 +144,7 @@ Fixture: 100 open and 1,000 done stories, 20,000 facts, 60 check records of 100 
 - C: `scripts/install/backup.js`, `scripts/install/update.js`, `scripts/story/cleanup.js`, `scripts/story/cleanup-kinds.js`, `scripts/story/watcher.js`
 - D: `scripts/story/store.js`, `scripts/story/stories.js`, `scripts/story/cli.js`, `scripts/story/print.js`, `scripts/story/copies.js`, `scripts/story/restore.js`, `scripts/story/retro.js`, `scripts/lib/config-work.js`, `scripts/hooks/agent-verbs.js`, `scripts/checks/specs-done.js`, `scripts/story/issue-intake.js`
 
-**Old tests**: `test/dashboard/dashboard-speed-cache.test.js`, `test/lib/fast-state.test.js`, `test/unit/dashboard-routes.test.js`, `test/unit/dashboard-new-board.test.js`, `test/dashboard/new-story-data.test.js`, `test/dashboard/new-board-done.test.js`, `test/dashboard/new-board-view.test.js`, `test/dashboard/board-todo-orderof.test.js`, `test/unit/specs.test.js`, `test/unit/own-cleanup.test.js`, `test/install/update.test.js`, `test/unit/work-profiles.test.js`
+**Old tests** (`test/…`, ``): `dashboard/dashboard-speed-cache`, `lib/fast-state`, `unit/dashboard-routes`, `unit/dashboard-new-board`, `dashboard/new-story-data`, `dashboard/new-board-done`, `dashboard/new-board-view`, `dashboard/board-todo-orderof`, `unit/specs`, `unit/own-cleanup`, `install/update`, `unit/work-profiles`
 **Lanes**: dashboard, story, codex, install, lib, unit. **Build items**: 13
 **In flight**: #895 shares `jobs.js`, `specs.js`; #1172 `update.js`, `update.test.js`, `specs.test.js`.
 
