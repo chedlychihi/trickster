@@ -130,9 +130,9 @@ The owner, 22-12: "a builders' playbook with profiles for different jobs".
 | Weak spot | 63 of 211 routed stories have the kind `other`: prefer files and the kinds read from them |
 
 ## Design probe
-Uncovered: a red the builder fixes itself → Not included: it cost no round
+Uncovered: a red the builder fixes itself → Not included
 General form: a line with what it fits, files or job kind
-Wins: read at the moment the mistake would be made
+Wins: read when the mistake would be made
 Cost: at most 10 lines a job, a second verdict call for a new name, one docs PR a batch
 Changeability: matching and leaving are one pure file
 
@@ -167,14 +167,14 @@ Test files: `test/story/lessons-reach-builders.test.js`, `test/lib/traps-leave.t
 
 ## Critique
 Critic: spec-reviewer 22-12 at ed84322d, 8 findings, all taken
-- 1: numbers, grouping → Spec values 1 and 2
-- 2: the retro → Spec value 2
-- 3: leave, renew → Spec values 3 and 6
-- 4: `[told]` → Spec values 2 and 9
-- 5: approval → Spec value 7
-- 6: the card → Spec value 4
-- 7: Light mode → Spec value 4
-- 8: no file → Spec value 1
+- 1: → Spec values 1 and 2
+- 2: → Spec value 2
+- 3: → Spec values 3 and 6
+- 4: → Spec values 2 and 9
+- 5: → Spec value 7
+- 6: → Spec value 4
+- 7: → Spec value 4
+- 8: → Spec value 1
 
 ## Status
 - 22-12: the critic's findings, then the owner's job kinds (not seen by the critic) are in; no open question. Next: the Q&A.
