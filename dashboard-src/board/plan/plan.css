@@ -1,11 +1,16 @@
 /* Plan only: the goal and steps left, track summaries and their capped stories right (dash-4, dash-30). */
 .plan-next{display:flex;align-items:center;gap:6px;color:var(--muted);white-space:nowrap}
 .plan-next b{color:var(--text);font-weight:550}
-.plan-panel{display:grid;grid-template-columns:1fr 1fr;gap:40px;padding-top:12px;align-items:start}
+.plan-panel{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);height:296px;margin:0 -16px 0 -44px;border-bottom:1px solid var(--line)}
 .plan-panel:not([data-goal]):not(:has([data-plan-skeleton])){grid-template-columns:1fr}
 .plan-panel:not([data-goal]):not(:has([data-plan-skeleton])) .plan-tracks{max-width:640px}
-.plan-goal-column{min-width:0}
-.plan-goal-column p{margin:0 0 16px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.plan-goal-column,.plan-tracks{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px 20px 6px}
+.plan-goal-column>[data-plan-goal]{flex:none}
+.plan-goal-column [data-plan-goal] p{margin:0 0 12px;line-height:1.7;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.plan-steps{display:flex;flex-direction:column;flex:1;min-height:0}
+.plan-scroll{flex:1;min-height:0;overflow:auto}
+.plan-goal-column+.plan-tracks{border-left:1px solid var(--line)}
+.plan-panel>.plan-skeleton{grid-column:1/-1;padding:14px 20px}
 .plan-step,.plan-earlier{display:flex;align-items:center;gap:12px;min-height:34px}
 .plan-step>.stage-glyph,.plan-earlier>.stage-glyph{flex:none;color:var(--muted)}
 .plan-step[data-state=done]>.stage-glyph,.plan-earlier>.stage-glyph{color:var(--green)}
@@ -23,7 +28,6 @@
 .plan-story-number:hover .plan-copy,.plan-story-number:focus-within .plan-copy{opacity:1}
 .plan-step[data-state=done],.plan-earlier,.plan-track-story{--stage-done:var(--bg);--stage-done-soft:var(--green)}
 .plan-track-toggle .segs{width:100%}
-.plan-tracks{min-width:0}
 .plan-track{border-radius:var(--r-7)}
 .plan-track[data-open]{background:var(--card)}
 .plan-track-toggle{width:100%;display:grid;grid-template-columns:14px minmax(60px,1fr) minmax(70px,150px) max-content minmax(60px,max-content);gap:12px;align-items:center;min-height:30px;text-align:left;padding:3px 8px}
@@ -43,8 +47,10 @@
 .plan-error{color:var(--red-ink);margin:8px 0}
 /* documents (#980, dash-30 to dash-34) */
 .plan-docs{margin-top:16px;min-width:0}
-.doc-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.doc-head .lk{color:var(--muted);text-decoration:none;font-size:var(--fs-6);font-weight:600}
+.fold[data-strip] .story-h{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:var(--fs-8);color:var(--text)}
+.fold[data-strip] .story-h span{margin-left:0;font-weight:500}
+.fold[data-strip] .story-h .story-h-go{margin-left:auto}
+.story-h-go .lk{color:var(--muted);text-decoration:none;font-size:var(--fs-6);font-weight:600}
 .doc-row{position:relative;display:grid;grid-template-columns:86px 96px minmax(0,1fr) auto;gap:14px;align-items:center;min-height:30px;border-bottom:1px solid var(--line)}
 .doc-row[data-order=short]{grid-template-columns:96px minmax(0,1fr) auto;border:0;min-height:26px;gap:12px}
 .doc-title{text-align:left;min-width:0;overflow-wrap:anywhere}
@@ -59,12 +65,11 @@
 /* dash-30: All reports is its own card under the Plan card, so with it open each strip draws its own card instead of the shared one */
 .strips:has(.doc-table){background:none;overflow:visible}
 .strips:has(.doc-table)>.fold[data-strip=plan]>summary{background:var(--panel);border-radius:var(--radius) var(--radius) 0 0}
-.strips:has(.doc-table) .plan-panel{background:var(--panel);border-radius:0 0 var(--radius) var(--radius);margin:-6px -16px 0 -44px;padding:18px 16px 18px 44px}
+.strips:has(.doc-table) .plan-panel{background:var(--panel)}
 .doc-table{background:var(--panel);border-radius:var(--radius);margin:12px -16px -18px -44px;padding:12px 16px 14px}
 .strips:has(.doc-table)>.fold:not([data-strip=plan]){background:var(--panel)}
 .strips:has(.doc-table)>.fold[data-strip=plan]+.fold{margin-top:30px;border-top:0;border-radius:var(--radius) var(--radius) 0 0}
 .strips:has(.doc-table)>.fold:not([data-strip=plan]):last-child{border-bottom-left-radius:var(--radius);border-bottom-right-radius:var(--radius)}
-.doc-table h3 small{color:var(--faint);font-weight:400;margin-left:6px}
 .doc-chip{--tone:var(--blue);--ink:var(--stage-building-ink);justify-self:start;width:96px;text-align:center;font-size:var(--fs-6);font-weight:600;border-radius:var(--r-4);border:1px solid color-mix(in srgb,var(--tone) 40%,transparent);background:color-mix(in srgb,var(--tone) 15%,transparent);color:var(--ink);white-space:nowrap}
 .doc-chip[data-kind=night]{--tone:var(--green);--ink:var(--green)}
 .doc-chip[data-kind=spec]{--tone:var(--violet);--ink:var(--violet)}
@@ -97,7 +102,6 @@
 .doc-picture figcaption{color:var(--muted);font-size:var(--fs-6)}
 /* Now (dash-35): the stories in flight, full width at the top of the panel; past 5 rows it scrolls inside. */
 .plan-now{margin:-6px -16px 0 -44px;padding:12px 20px 6px;border-block:1px solid var(--line)}
-.fold[data-strip] .plan-now h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:var(--fs-8);color:var(--text)}
 .plan-now-table{max-height:210px;overflow:auto}
 .plan-now-row{display:grid;grid-template-columns:52px minmax(0,1fr) 267px 129px 56px;column-gap:12px;align-items:center;height:36px;border-bottom:1px solid var(--line)}
 .plan-now-row:last-child{border-bottom:0}
@@ -110,6 +114,4 @@
 .plan-now-row>a:hover{color:var(--accent-ink)}
 .plan-now-row>a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .strips:has(.doc-table) .plan-now{background:var(--panel)}
-.strips:has(.doc-table) .plan-now~.plan-panel{margin-top:0}
 .plan-now .story-holder[data-tone=blue]{color:var(--stage-building-ink)}
-.fold[data-strip] .plan-now h3 span{margin-left:0}

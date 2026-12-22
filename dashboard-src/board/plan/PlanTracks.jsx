@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Bar } from "../../shared/Bar.jsx";
+import { Head } from "../../shared/Head.jsx";
 import { Icon, Glyph } from "../../shared/Icon.jsx";
 import { titleOf } from "../../shared/title.js";
 import { StoryNumber } from "./PlanSteps.jsx";
@@ -37,4 +38,4 @@ function Track({ track, openDoc, showAll }) {
   </div>;
 }
 
-export const PlanTracks = ({ tracks, open, showAll }) => <section class="plan-tracks"><h3>Tracks</h3>{tracks.map((track) => <Track track={track} openDoc={open} showAll={showAll} key={track.id} />)}</section>;
+export const PlanTracks = ({ tracks, open, showAll }) => <section class="plan-tracks"><Head icon="flag" title="Tracks" count={tracks.length} /><div class="plan-scroll">{tracks.map((track) => <Track track={track} openDoc={open} showAll={showAll} key={track.id} />)}</div></section>;

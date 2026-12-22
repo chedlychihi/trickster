@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
+import { Head } from "../../shared/Head.jsx";
 import { titleOf } from "../../shared/title.js";
 
 export function StoryNumber({ id }) {
@@ -22,12 +23,15 @@ function Step({ step }) {
   </div>;
 }
 
-export function PlanSteps({ steps }) {
+export function PlanSteps({ steps, children }) {
   const [show, setShow] = useState(false), done = steps.filter((step) => step.done), left = steps.filter((step) => !step.done);
   return <section class="plan-steps" data-plan-steps>
-    <h3>Steps · {left.length} left</h3>
+    <Head icon="list" title="Steps" count={`${left.length} left`} />
+    <div class="plan-scroll">
     {done.length > 0 && <div class="plan-earlier"><Glyph stage="done" /><span>{done.length} earlier steps</span><button type="button" class="lk" data-plan-show aria-expanded={show} onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button><span class="plan-step-state">Done</span></div>}
     {show && done.map((step, at) => <Step key={`done-${at}`} step={step} />)}
     {left.map((step, at) => <Step key={`left-${at}`} step={step} />)}
+    {children}
+    </div>
   </section>;
 }
