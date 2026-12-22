@@ -24,7 +24,7 @@ const choose = (p, profile) => put(p.trust, "profile.json", JSON.stringify({ sto
 /** story #1 on feature/x, routed normal, whose profile is `profile` (the file `trickster profile` writes; the command refuses quick on the local route) */
 function story(p, profile = "quick") {
   reviewing(p);
-  const added = p.run("story", ["add", "A change", "--kind", "chore", "--branch", "feature/x"]);
+  const added = p.run("story", ["add", "A change", "--kind", "other", "--branch", "feature/x"]);
   assert.equal(added.status, 0, added.stderr);
   routeOf(p, 1, "normal");
   if (profile) choose(p, profile);

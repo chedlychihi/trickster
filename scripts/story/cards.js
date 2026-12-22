@@ -157,9 +157,9 @@ const saveCard = (stateDir, id, text, { for: who = "either", now = Date.now() } 
 /** A builder's brief keeps the spec's compare-first answers verbatim. */
 const brief = ({ id, branch, compare = "" }) => `Job card on story #${id}, branch ${branch}. Read it with: trickster story card show ${id}${compare ? `\n\n${compare}` : ""}`;
 
-function targetComparison(text, root, config) {
+function targetComparison(text, root, config, story) {
   if (!config.ui) return {};
-  const { isScreenChange, readTargets } = require("../lib/ui-targets");
+  const { isScreenChange, readTargets, otherStorys } = require("../lib/ui-targets");
   const files = filesOf(text);
   const specPaths = (body) => pathsIn(body).filter((file) => /^docs\/specs\/.+\.md$/.test(file));
   const named = specPaths(parseCard(text).know?.Spec || ""), specs = [...new Set(named.length ? named : specPaths(text))];
@@ -172,16 +172,19 @@ function targetComparison(text, root, config) {
   if (!sources.length) sources.push({ spec: "(no spec path in card)", text: "" });
   const compare = [];
   for (const source of sources) {
-    const { reason } = readTargets(source.text, root);
+    let { reason, words } = readTargets(source.text, root);
+    if (words && otherStorys(root, config.branches.base, source.spec, source.text, story)) reason = `its Words: line is unproven (the spec is on the base and is not #${story}'s)`;
     if (reason) return { reason: `screen change without an owner-confirmed target picture: ${source.spec}: ${reason}; files: ${screenFiles.join(", ")}` };
-    compare.push(/^## Compare list[^\S\r\n]*\r?\n(?:(?!^#{1,2} ).*(?:\n|$))*/m.exec(source.text)?.[0] || "no compare list: compare first was skipped");
+    if (!words) compare.push(/^## Compare list[^\S\r\n]*\r?\n(?:(?!^#{1,2} ).*(?:\n|$))*/m.exec(source.text)?.[0] || "no compare list: compare first was skipped");
   }
   return { compare: compare.join("\n\n") };
 }
 
 /** Does a card path (a file, `dir/`, `dir/**`, a `*` glob, or a short path) cover this changed file? */
-function covers(pattern, file) {
-  const wanted = pattern.replace(/\\/g, "/");
+function covers(pattern, changed) {
+  // #1184: Windows names a file in any case, so a card's path matches in any case there
+  const one = (text) => (process.platform === "win32" ? text.toLowerCase() : text);
+  const wanted = one(pattern.replace(/\\/g, "/")), file = one(changed);
   if (wanted.endsWith("/") || wanted.endsWith("/**")) return file.startsWith(wanted.replace(/\*+$/, ""));
   if (wanted.includes("*")) return new RegExp(`^${wanted.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join("[^/]*")}$`).test(file);
   return file === wanted || file.endsWith(`/${wanted}`);

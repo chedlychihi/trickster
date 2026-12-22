@@ -116,7 +116,7 @@ test("auto-ship: uncommitted changes in the hand-off worktree: the skip line, no
 
 /** PR #1's story risky, PR #2's normal; both approved (the fixture's facts) and green */
 function riskyTrain(t) {
-  const p = reviewing(train(t, [{}, {}]));
+  const p = reviewing(train(t, [{ story: { kind: "chore" } }, {}])); // a risky card on an "other" story would ask for a spec
   routeOf(p, 1, "risky");
   p.security = (verdict) => p.review("security-reviewer", { story: 1, branch: "feature/pr1", verdict, sha: p.heads[0] });
   p.refusal = () => `PR #1 not ready: risky route needs the security-reviewer's APPROVED at ${p.heads[0].slice(0, 7)}`;

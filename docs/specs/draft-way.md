@@ -1,6 +1,8 @@
 <!-- template: spec v4 -->
 # How a new screen is drafted, and how overlapping stories are regrouped (stories #938 and #944)
 
+The long and short way of a draft are replaced by `docs/specs/design-way.md` (#1181): `Parts:` replaces `Research:`, a new agent does every read instead of `Read again:`. Regrouping (values 8 to 10) stands.
+
 Feature: two ways of working that were done by hand for the new dashboard (#404, 14-12) become trickster's own. The ux-reviewer drafts a screen in three steps: find the real problems behind what is asked, look at how others solve them, draw the answer with real data. It holds for every story that changes a screen (a file of `ui.files`): a new page, a section, a flow, or one that exists. The orchestrator regroups stories that overlap.
 Goal: the owner, 14-12: "thats a part in the workflow, its supposed to do it like that, exactly"; "this grouping and splitting should be a skill done by the orchestrator".
 Who: the ux-reviewer (finds the problems, researches, draws), the orchestrator (asks, regroups), the owner (adds points, picks, says yes).

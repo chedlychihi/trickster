@@ -20,7 +20,7 @@ const STEPS = [
   { id: "in-progress", kind: "step", name: "carry on", line: "Work is under way and no clearer state is recorded.", actor: "the main conversation", command: "trickster story show <id>",
     yours: null, after: "building", settings: [] },
   { id: "building", kind: "step", name: "build", line: "Send the job card to builder or Codex to build from those tests.", actor: "the builder or Codex", skill: "codex", agent: "builder",
-    command: "trickster codex kind <id>", yours: null, after: "review", usedBy: "built", settings: [`${P}.builders`, `${P}.builderCheck`, `${P}.builderCheckOn`, `${P}.heavy`, "codex.enabled"],
+    command: "trickster codex kind <id>", yours: null, after: "review", usedBy: "built", settings: [`${P}.builders`, `${P}.builderCheck`, `${P}.builderCheckOn`, `${P}.heavy`, "codex.enabled", `${P}.shortLines`],
     offs: [{ key: "codex.enabled", value: false, part: "Codex" }, { key: `${P}.builders`, value: 0, part: "builder agents" }] },
   { id: "check-running", kind: "step", name: "run the check", line: "The check runs the touched lanes: wait for it, then read its result.", actor: "the builder", command: "trickster runs --last 3",
     yours: null, after: "review", settings: [`${P}.builderCheck`, `${P}.builderCheckOn`] },
