@@ -21,4 +21,3 @@
 .track span{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 .bar{height:4px;margin-top:8px;border-radius:var(--r-1);background:var(--line2);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:var(--r-1);background:var(--blue)}
-.window p{margin:0 0 16px;color:var(--muted)}

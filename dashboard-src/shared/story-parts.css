@@ -16,3 +16,5 @@
 .story-h-icon[data-boxed]{width:26px;height:26px;align-items:center;justify-content:center;border-radius:8px}
 .story-h-icon[data-boxed=amber]{color:var(--amber);background:color-mix(in srgb,var(--amber) 16%,transparent)}
 .story-h-icon[data-boxed=green]{color:var(--green-ink);background:color-mix(in srgb,var(--green) 16%,transparent)}
+/* a window's text; after .need-in p, both hit a Needs row inside the story window */
+.window p{margin:0 0 16px;color:var(--muted)}

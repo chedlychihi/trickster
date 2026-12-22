@@ -9,7 +9,6 @@ import { PlanTracks } from "./PlanTracks.jsx";
 import { PlanNow } from "./PlanNow.jsx";
 import { AllReports, DocList, DocWindow, Latest, useDocs } from "./Docs.jsx";
 import { planDate, segmentsOf } from "./plan.js";
-import "./plan.css";
 
 export function PlanStrip({ plan, now = [], clock }) {
   const fold = useRef(null), request = useRef(0), wasOpen = useRef(false);
