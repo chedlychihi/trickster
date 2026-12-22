@@ -17,14 +17,14 @@ const open = () => ({ number: 2, state: "OPEN", title: "Part B", body: "", headR
   url: "https://example.test/pr/2", isCrossRepository: false });
 
 /** story #1 linked to merged PR #1, reopened unless `reopened` is false; a new commit on feature/x; `others`: more stories' fields */
-function setup(t, { reopened = true, others = [] } = {}) {
+function setup(t, { reopened = true, others = [], own = {} } = {}) {
   const p = shipping(t, { template: templates });
   const ok = (...args) => { const run = p.run(...args); assert.equal(run.status, 0, `${run.stdout}${run.stderr}`); return run; };
   p.story = (...args) => ok("story", args);
   p.watch = () => ok("story", ["watch", "--once"]);
   for (let n = 0; n <= others.length; n += 1) p.story("add", `Cart é ${n + 1}`);
   const file = path.join(p.state, "stories.json"), list = read(file);
-  const fields = [{ link: { pr: 1, branch: "feature/old" }, ...(reopened ? { reopenedPr: 1, reopened: 1 } : {}) }, ...others];
+  const fields = [{ link: { pr: 1, branch: "feature/old" }, ...(reopened ? { reopenedPr: 1, reopened: 1 } : {}), ...own }, ...others];
   list.items = list.items.map((item, n) => ({ ...item, ...fields[n] }));
   fs.writeFileSync(file, JSON.stringify(list));
   put(p.state, "view.json", JSON.stringify({ at: at(), prs: { 1: { state: "MERGED", branch: "feature/old" } }, branches: {} }));
@@ -89,4 +89,30 @@ test("reopened-story-ship: a merged story that was never reopened is refused (gu
   assert.equal(run.status, 2, run.stdout);
   assert.match(run.stderr, /#1 is linked to PR #1: one story, one PR/);
   assert.equal(p.created(), 0);
+});
+
+test("reopened-story-ship: a reopened story resolved again is refused", { timeout: 120000 }, (t) => {
+  const p = setup(t, { own: { resolution: { kind: "done" } } });
+  p.story("set", "1", "--branch", "feature/x");
+  const run = p.run("ship", p.args);
+  assert.equal(run.status, 2, run.stdout);
+  assert.match(run.stderr, /#1 is linked to PR #1: one story, one PR/);
+  assert.equal(p.created(), 0);
+});
+
+test("reopened-story-ship: refuses a branch another story links before it has a PR", { timeout: 120000 }, (t) => {
+  const p = setup(t, { others: [{ link: { branch: "feature/x" } }] });
+  const run = p.run("ship", [...p.args, "--story", "1"]);
+  assert.equal(run.status, 2, run.stdout);
+  assert.match(run.stderr, /#2\b/);
+  assert.doesNotMatch(run.stderr, /story set/);
+  assert.equal(p.created(), 0);
+});
+
+test("reopened-story-ship: a reopened link with no branch names the command, not branch null", { timeout: 120000 }, (t) => {
+  const p = setup(t, { own: { link: { pr: 1, branch: null } } });
+  const run = p.run("ship", [...p.args, "--story", "1"]);
+  assert.equal(run.status, 2, run.stdout);
+  assert.match(run.stderr, /story set 1 --branch feature\/x/);
+  assert.doesNotMatch(run.stderr, /null/);
 });
