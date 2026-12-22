@@ -38,11 +38,8 @@ function headingSection(text, name) {
   return body.join("\n").trim();
 }
 
-// A file name in a card line: a backticked word with a slash or an extension (not a flag, not a URL)
-const looksLikePath = (word) => !word.startsWith("-") && (word.includes("/") || /[\w-]\.[a-z0-9]{1,6}$/i.test(word)) && !/^https?:/.test(word);
-const cleanPath = (word) => word.replace(/^["'(]+|["'),:;]+$/g, "").replace(/\\/g, "/").replace(/^\.\//, "");
-const pathWords = (text) => String(text).split(/\s+/).map(cleanPath)
-  .filter((word) => word && looksLikePath(word) && !/^[<{]/.test(word));
+// The paths of a text, by card-shape.js's one cleaner
+const pathWords = (text) => require("./card-shape").pathWords(text);
 const leadingPaths = (text) => [...String(text).matchAll(/^\s*[-*]\s+([^`\s]\S*)/gm)].flatMap((one) => pathWords(one[1]));
 // Gates keep every word in backticks, including command arguments; bare bullets add their leading path.
 const pathsIn = (text) => [...String(text).matchAll(/`([^`]+)`/g)].flatMap((one) => pathWords(one[1])).concat(leadingPaths(text));
