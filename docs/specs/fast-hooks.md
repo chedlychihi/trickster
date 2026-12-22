@@ -182,6 +182,7 @@ Critic: spec-reviewer at 7d57638f, 8 findings
 - 6 `story-state` → Spec value 2
 - 7 shell-free form → declined: that part is out
 - 8 old tests, fixed numbers, program names → Spec values 1, 9, Touches
+Owner: recommended answers, unattended 22-12, values 487bb6f9, main 8a8e9647a
 
 ## Status
 Drafted 22-12, tried on a copy, one critic pass. Next: agreement, build.
