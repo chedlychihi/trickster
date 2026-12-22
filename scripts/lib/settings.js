@@ -114,7 +114,9 @@ function valueOf(config, key) {
 function details(root) {
   const state = Store.readState(root), { good, bad } = inspect(state.entries), team = teamOf(root);
   const effective = apply(team.config, good);
-  const rows = keys().map((key) => {
+  // #1101: of the agent keys only a set value is a row (each kind has three)
+  const shown = (key) => !/\.agents(\.|$)/.test(key) || (/\.agents\.[^.]+\.[^.]+$/.test(key) && valueOf(effective, key) !== null);
+  const rows = keys().filter(shown).map((key) => {
     // An object setting also supplies its descendants.
     const parent = Object.keys(good).filter((own) => key === own || key.startsWith(`${own}.`) && get(good[own].value, key.slice(own.length + 1)) !== undefined)
       .sort((a, b) => b.length - a.length)[0];

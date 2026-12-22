@@ -5,7 +5,7 @@ const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180, triage: "on", c
 const DEFAULTS = {
   default: "normal", awayMerge: "any",
   profiles: {
-    light: { shortLines: 150, builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "new", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
+    light: { shortLines: 150, builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "new", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
     normal: { shortLines: 150, builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
     turbo: { shortLines: 150, builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
     night: { shortLines: 0, builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never", uxFindings: { proposals: 3, rounds: 1 }, until: "12:00", weeklyCap: 85 },
@@ -42,6 +42,7 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
     sizes: { type: "object", required: [], keys: Object.fromEntries(DOC_KINDS.map((kind) => [kind, { type: "integer", min: 1, max: 1000 }])) } } },
   codexNever: { type: "array", items: { type: "enum", values: ["screen", "prompts", "risky"] } }, codexPromptPaths: { type: "array", items: { type: "string" } }, // #889
   codexReviews: { type: "array", items: { type: "enum", values: ["card", "security"] } }, // #1025: local, off by default
+  agents: require("./agent-knobs").SCHEMA, // #1101: model, effort and number per kind of agent
   handoffDir: { type: "string", test: (value) => require("../story/handoff-folder").validFolder(value), says: "must be a relative path inside the repository" },
 } }; // #863, #873
 const SCHEMA = { type: "object", required: [], keys: {

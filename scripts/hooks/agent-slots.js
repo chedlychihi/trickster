@@ -1,0 +1,74 @@
+// #1101 (docs/specs/agents-per-profile.md values 3 and 4): an agent's start holds the profile's model, effort and number of
+// its kind. The count and the new entry are one change under the list's lock. When in doubt the start passes and is told;
+// a resumed agent never comes here. Tests: test/story/agents-per-profile.test.js.
+const lib = require("./agents-status-lib");
+const { SHIPPED, MODELS } = require("../lib/agent-knobs");
+
+const MINUTE = 60000;
+const SIGN_MS = 30 * MINUTE; // no sign for this long: the agent is gone
+const CLAIM_MS = 5 * MINUTE; // no agent ever claimed the start
+const PER_LENS = ["card-reviewer", "security-reviewer", "ux-reviewer"]; // counted per story and lens
+const TWO = ["test-writer", "spec-reviewer"];
+
+/** What is wrong with the model and effort the start asks for */
+function asked(args, role, set, profile) {
+  const wrong = [], notes = [];
+  const where = `work.profiles.${profile}.agents.${role}`;
+  const effort = String(args.effort || "").toLowerCase();
+  if (["high", "xhigh", "max"].includes(effort)) wrong.push(`Effort ${effort} is above medium: no agent runs above it.`);
+  else if (set.effort && effort && effort !== set.effort) wrong.push(`A ${role} starts with effort: ${set.effort} here (${where}.effort), not ${effort}.`);
+  else if (set.effort && !effort) notes.push(`no effort given for this ${role}: it runs on its file's, the ${profile} profile says ${set.effort}`);
+  if (set.model && !/^(Route:[ \t]*tiny\b|Stronger:[ \t]*\S)/m.test(args.prompt || "")) {
+    // a model this list does not know (a later one) is let through
+    const model = args.model ? MODELS.find((name) => String(args.model).toLowerCase().includes(name)) : SHIPPED[role].model;
+    if (model && model !== set.model) wrong.push(`A ${role} starts with model: ${set.model} here (${where}.model), not ${model}${args.model ? "" : " (its file's, none was given)"}.`);
+  }
+  return { wrong, notes };
+}
+
+/** The entries that hold a place beside `entry` */
+function running(entries, entry, now) {
+  return entries.filter((one) => one.role === entry.role && !one.cloud && !one.other
+    && now - Date.parse(one.doingAt || one.since) < (one.agentId ? SIGN_MS : CLAIM_MS)
+    && (!PER_LENS.includes(entry.role) || (lib.jobId(one.job) === lib.jobId(entry.job) && (one.lens || "") === (entry.lens || ""))));
+}
+
+function full(others, entry, profile, most, now) {
+  const { role } = entry;
+  if (others.length < most) return null;
+  if (!most) return `The ${profile} profile starts no ${role} agent (work.profiles.${profile}.builders is 0): the main conversation builds.`;
+  const who = others.map((one) => `${one.job} (${Math.max(0, Math.round((now - Date.parse(one.since)) / MINUTE))} min)`).join(", ");
+  const on = PER_LENS.includes(role) ? ` on this story${entry.lens ? ` with lens ${entry.lens}` : ""}` : "";
+  return `${others.length} ${role}${others.length === 1 ? " runs" : "s run"}${on}: ${who}. Start it when one is done.`;
+}
+
+/** Adds the start's entry, unless the profile refuses it → { why } | { notes } */
+function take(ctx, args, entry) {
+  const { role } = entry;
+  let why = null, added = false, notes = [];
+  const add = (entries) => { added = true; return [...entries, entry]; };
+  try {
+    if (!Object.hasOwn(SHIPPED, role) || entry.other) { lib.edit(ctx, add); return { notes }; } // not trickster's agent
+    const profile = require("../lib/workflow-mode").profileOf(ctx.root, ctx.store.config);
+    const set = profile.agents?.[role] || {};
+    const judged = asked(args, role, set, profile.name);
+    notes = judged.notes;
+    const most = role === "builder" ? profile.builders : set.most ?? (TWO.includes(role) ? 2 : 1);
+    lib.edit(ctx, (entries, broken) => {
+      if (broken) notes.push("the list of running agents could not be read: the number running was not checked");
+      // the wall clock, not the start's: ctx.now only dates the entry (a test sets it back)
+      const now = Date.now();
+      const count = broken || args.resume ? null : full(running(entries, entry, now), entry, profile.name, most, now);
+      const wrong = [count, ...judged.wrong].filter(Boolean);
+      if (wrong.length) { why = wrong.join(" "); return null; }
+      return add(entries);
+    });
+  } catch (error) { // a locked or unwritable list, an unreadable setting: the start passes and is told
+    lib.failed(ctx, error);
+    notes.push(`this start was not checked against the profile (${lib.clip(error.message, 120)})`);
+    if (!added && !why) try { lib.edit(ctx, add); } catch (again) { lib.failed(ctx, again); }
+  }
+  return why ? { why } : { notes };
+}
+
+module.exports = { take };

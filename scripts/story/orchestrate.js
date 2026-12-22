@@ -165,6 +165,7 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
   try {
     const session = require("./handoffs").readSession(store.dir);
     for (const text of require("../lib/settings").notes(cwd)) out(text);
+    for (const text of require("../lib/agent-knobs").startLines(require("../lib/workflow-mode").profileOf(cwd, store.config).agents)) out(text); // #1101
     for (const text of await staleLines(store, cwd, env)) out(text);
     const data = gather(store, { env, cwd });
     if (rest.includes("--fix")) for (const change of store.reconcile().changes || []) out(`fixed #${change.story}: ${change.field} ${change.old ?? "none"} → ${change.new ?? "none"} (${change.why})`);
