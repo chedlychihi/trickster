@@ -1,4 +1,7 @@
 /* Checks, drawings 20–23: independent runs rail, one run, its pipeline, decisive failures and the bounded live log. */
+/* the search box in the page's head */
+.head-search{display:flex;gap:8px;align-items:center;height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:var(--r-6)}
+.head-search input{border:0;background:none;color:var(--text);font:inherit;width:210px;outline:0}
 .main>.checks{display:grid;grid-template-columns:392px minmax(0,1fr);flex:1;min-height:0}
 .checks-list{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 .checks-tools{height:60px;padding:14px 16px 14px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}

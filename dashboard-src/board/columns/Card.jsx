@@ -2,10 +2,10 @@
 // title, the first sentence of its details, its labels and when it last changed. A card leads to the story's address. Only a card whose
 // story or facts changed is drawn again (memo), so a change moves only its own card.
 import { memo } from "preact/compat";
-import { Label } from "../shared/Label.jsx";
-import { Icon, Glyph } from "../shared/Icon.jsx";
-import { titleOf, ago } from "./words.js";
-import { aboutOf } from "./data.js";
+import { Label } from "../../shared/Label.jsx";
+import { Icon, Glyph } from "../../shared/Icon.jsx";
+import { titleOf, ago } from "../../shared/words.js";
+import { aboutOf } from "../data.js";
 
 const KIND_ICON = { feature: "spark", fix: "wrench", docs: "file" };
 

@@ -1,0 +1,8 @@
+.agents{display:grid;grid-template-columns:1fr 1fr;gap:16px 40px}
+.agent{display:grid;grid-template-columns:30px 1fr auto;column-gap:12px;align-items:start}
+.tile{display:grid;place-items:center;width:30px;height:30px;border-radius:var(--r-8);background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--blue)}
+.agent-t b{font-weight:600}
+.agent-t p{margin:0;color:var(--muted)}
+.agent-t .role{color:var(--accent-ink)}
+.agent .elapsed{color:var(--muted);font-variant-numeric:tabular-nums}
+.agent .btn{grid-column:2}

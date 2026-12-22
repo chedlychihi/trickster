@@ -1,15 +1,14 @@
 // Part B (#974): only the row arrives with the Board. Each open reads its own body; a late reply cannot replace a newer open.
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import { Strip } from "../shared/Strip.jsx";
-import { keepFold } from "../shared/keep.js";
-import { Bar } from "../shared/Bar.jsx";
-import { Icon } from "../shared/Icon.jsx";
+import { Strip } from "../../shared/Strip.jsx";
+import { keepFold } from "../../shared/keep.js";
+import { Bar } from "../../shared/Bar.jsx";
+import { Icon } from "../../shared/Icon.jsx";
 import { PlanSteps, StoryNumber } from "./PlanSteps.jsx";
 import { PlanTracks } from "./PlanTracks.jsx";
 import { PlanNow } from "./PlanNow.jsx";
 import { AllReports, DocList, DocWindow, Latest, useDocs } from "./Docs.jsx";
 import { planDate, segmentsOf } from "./plan.js";
-import "./plan.css";
 
 export function PlanStrip({ plan, now = [], clock }) {
   const fold = useRef(null), request = useRef(0), wasOpen = useRef(false);
