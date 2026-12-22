@@ -1,4 +1,4 @@
-// Shared by test/journeys/retro-intake-*.test.js (#395, docs/specs/retro-intake.md, tests plan): a story project whose
+// Shared by test/*/retro-intake-*.test.js (#395, docs/specs/retro-intake.md, tests plan): a story project whose
 // `gh` is the fake one, with readers of the `retro` log entries, the retro's gather / report, and a hook runner.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

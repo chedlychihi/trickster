@@ -1,6 +1,6 @@
 // trickster.config.json ("## Config file"): read from the project root (a Windows editor's BOM
 // and CRLF line ends accepted), checked against the schema below (an unknown key, a bad type or a missing value is
-// refused, naming the key path), then given every default. Tests: test/phase2-config.test.js.
+// refused, naming the key path), then given every default. Tests: test/lib/phase2-config.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -99,7 +99,7 @@ const SCHEMA = obj({
   tests: obj({ slowFileSeconds: int(1), onFinding: oneOf(["story", "report", "off"]) }), // #704, docs/specs/test-health.md
   prGate: obj({ localCheck: str, status: str, redLogBytes: int(1), testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
-  dashboard: obj({ port: int(1, 65535), wip: { type: "map", values: int(1, 99) },
+  dashboard: obj({ port: { type: "nullable", item: int(1, 65535) }, /* null: derived per clone (#1065) */ wip: { type: "map", values: int(1, 99) },
     stageHints: { type: "map", values: rule(str, (value) => value.length <= 120, "must be at most 120 characters") } }),
   stories: obj({ staleDays: int(1), doneDays: int(1), caps: obj({ mains: int(1), /* dropped in format 20, still read */ inFlightPerMain: int(1), inFlight: int(1), openPerMain: int(1) }), doneWhenMax: int(1, 5) }), knownErrors: KnownErrors.SCHEMA, traps: obj({ file: str }), sweep: obj({ quickWins: int(1), perSection: int(1) }),
   tracks: { type: "map", values: obj({ paths: list(str), words: list(str) }) },
@@ -198,7 +198,7 @@ const DEFAULTS = {
   tests: { slowFileSeconds: 100, onFinding: "story" },
   prGate: { localCheck: "trickster check", status: "local checks", redLogBytes: 65536, testsFirst: ["feature", "fix"], prTemplate: ".github/pull_request_template.md", requiredChecks: [], router: Router.DEFAULTS, profiles: Profiles.DEFAULTS, ...CI.DEFAULTS },
   devEnv: { start: null, perWorktree: null, worktreeRoot: ".claude/worktrees", linkDirs: [] },
-  dashboard: { port: 7777 },
+  dashboard: { port: null },
   stories: { staleDays: 14, caps: { inFlightPerMain: 2 }, doneWhenMax: 5 }, sweep: { quickWins: 3, perSection: 4 },
   codex: { enabled: "auto", worktreeRoot: null },
   modes: { awayLengths: [1, 3, 5], morning: "08:00", usageCap: 85 }, work: Work.DEFAULTS,

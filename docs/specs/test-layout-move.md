@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# Feature spec: test suite clean-up, the remaining work (story #64)
+# Feature spec: test suite clean-up, the remaining work (story #64, #1135)
 
 ## Goal
 Story #64 asked for a suite that passes alone and under load, in one folder per area. Read at `origin/main` aae817d8 (21-12): 28 of 34 board steps are done; this spec covers only the rest.
@@ -73,15 +73,14 @@ Leaving and off:
 4. Marker comment form (E): `// transitional: <why>; drop after #<story>` on one of the first 5 lines.
 
 ## Touches
-| Part | Paths |
+| What | Paths |
 |---|---|
-| A | `test/unit/lane-folders.test.js` (new, unit lane, row 9), `test/merge/lane-folder-gate.test.js` (new, merge lane, row 10 journey); `test/lane-guard.test.js` exists (SPLIT list moves in B); model `test/lane-glob.test.js` |
-| B | scratchpad script; every flat `test/*.test.js`, `test/journeys/*`, `test/tools/*`, `test/hooks/*` (2, to unit) |
-| C | `trickster.config.json` (9 lanes: `testGlob`, `files`; the dead story entries `test/tools/story-id.test.js` and `test/no-old-model.test.js` go), `package.json` (`test:tools`), `test/lanes-fixture-cleanup.test.js` (`testSources`), the tracked-text pass: 185 tracked files outside `test/` and `docs/specs/` name a moving test (180 in `scripts/`, 3 in `hooks/`, 1 in `dashboard-src/`, the config), mostly header comments; 7 name a test that no longer exists (`installer`, `phase6-dashboard`, `board-redesign`, `story-id`) and are fixed. `scripts/checks/doctor.js` `laneNotes` is read-only. `.trickster-baselines/*.json`, `CLAUDE.md` and `docs/rules/team-playbook.md` hold no `test/...test.js` path: untouched |
-| D | `scripts/story/cards.js` (`review`, `pathsIn` use at :193), `test/story/card-review-except.test.js` (new); model: tests that already call `review()` |
-| E | `docs/rules/test-quality.md` or `rules/test-quality.md` (the rule), `agents/test-writer.md`, `scripts/audit/` (the note), `docs/specs/tests-in-lane-folders-tests.md` row 10 gets the first marker |
-Lanes: all 9 for the move (each run cold once); D story, E docs and unit.
-Reuse: `copyTree`/`git mv` (never `fs.cpSync`), `expandLane` (`scripts/lanes/globs.js`).
+| The move: lane folders, old places, shared helpers | `test/docs/**`, `test/dashboard/**`, `test/codex/**`, `test/workflow-gaps/**`, `test/story/**`, `test/ship/**`, `test/merge/**`, `test/install/**`, `test/lib/**`, `test/unit/**`, `test/journeys/**`, `test/tools/**`, `test/hooks/**`, `test/*.test.js`, `test/helpers/**` |
+| Module budget: dependency stop and red replay load only when used (check.modules was red on main) | `scripts/lanes/check.js` |
+| Test paths and names after the move (the folder globs cover comment-only edits) | `docs/specs/test-layout-move.md`, `hooks/band/**`, `package.json`, `scripts/audit/**`, `scripts/checks/**`, `scripts/codex/partial.js`, `scripts/hooks/**`, `scripts/install/**`, `scripts/lanes/**`, `scripts/lib/**`, `scripts/map/answers.js`, `scripts/ship/**`, `scripts/story/**`, `trickster.config.json` |
+| Also declared by #830, #934 or #1150 | `scripts/lib/agent-runs.js`, `scripts/story/log-types.js`, `scripts/story/verdict.js`, `scripts/hooks/agent-gates.js`, `scripts/story/fact-lines.js`, `scripts/lib/switches.js`, `scripts/lib/workflow-mode.js`, `scripts/story/next.js`, `scripts/lib/migrations.js`, `scripts/ship/auto-merge.js`, `dashboard-src/board/Board.jsx` |
+
+Lanes: all for the move, each run cold once. Parts D and E are separate PRs with their own files.
 
 ## Alternatives and non-goals
 | Option | Verdict |
@@ -104,6 +103,9 @@ General form: every lane owns exactly one folder under `test/`; shared code stay
 Wins: a test is found by its lane; no config edit per new test.
 Cost: one large move PR; history needs `git log --follow`.
 Changeability: the move map is a script run once; the lane glob is one config value per lane.
+
+## In flight
+#1135 merges first; #830, #934 and #1150 take it in from main.
 
 ## Rollout
 | Step | What |

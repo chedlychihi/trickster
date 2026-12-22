@@ -4,7 +4,7 @@
 // hit the 15 s hook limit, and Claude Code then ran the action unchecked. First refusal wins (exit 2, its message on stderr only);
 // a gate that throws leaves one stderr line and the loop goes on (a crash never skips the next gate); a prompting trap's context
 // is kept and printed as one JSON object on exit 0. Never prints a permissionDecision: it only refuses or stays silent.
-// It starts no other process. Tests: test/hook-timeouts.test.js, test/hook-timeouts-attacks.test.js.
+// It starts no other process. Tests: test/install/hook-timeouts.test.js, test/install/hook-timeouts-attacks.test.js.
 const fs = require("node:fs");
 
 const GATES = [

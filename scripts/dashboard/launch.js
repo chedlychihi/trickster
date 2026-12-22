@@ -10,12 +10,14 @@ const { pidAlive } = require("../lib/parent-watch");
 const { createDashboard } = require("./server");
 const { installCrashLog } = require("./crash-log");
 const { ownsPort, provenOurs } = require("./port-owner");
+const { choosePorts, lookupPorts, firstFound, noFree } = require("./ports");
+const { scaled } = require("../lib/load-factor");
 const { readKey, proofOf, same } = require("./key");
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function options(args) {
-  const found = { restart: false, ensure: false, watcher: false, link: false, print: false, newKey: false, port: null };
+  const found = { restart: false, ensure: false, watcher: false, link: false, print: false, newKey: false, address: false, port: null };
   for (let at = 0; at < args.length; at += 1) {
     if (args[at] === "--restart") found.restart = true;
     else if (args[at] === "--watcher") found.watcher = true;
@@ -23,10 +25,13 @@ function options(args) {
     else if (args[at] === "--link") found.link = true;
     else if (args[at] === "--print") found.print = true;
     else if (args[at] === "--new-key") found.newKey = true;
+    else if (args[at] === "--address") found.address = true;
     else if (args[at] === "--port" && /^\d+$/.test(args[at + 1] || "") && Number(args[at + 1]) <= 65535) found.port = Number(args[++at]);
-    else throw new Error(`unknown or incomplete option ${args[at]} (dashboard [--port N] [--restart | --ensure | --link [--print] | --new-key])`);
+    else throw new Error(`unknown or incomplete option ${args[at]} (dashboard [--port N] [--restart | --ensure | --link [--print] | --new-key | --address])`);
   }
   if (found.print && !found.link) throw new Error("--print goes with --link (dashboard --link --print)");
+  if (found.ensure && found.port !== null) throw new Error("--port goes with a start, not --ensure");
+  if (found.address && (found.restart || found.ensure || found.link || found.newKey || found.watcher || found.port !== null)) throw new Error("--address goes alone (dashboard --address)");
   return found;
 }
 
@@ -52,7 +57,7 @@ async function ping(port, timeoutMs = 1500, key = null) {
   if (answer?.app !== "trickster-dashboard") return null;
   const proven = answer.pid === undefined;
   if (proven) {
-    if (!key || typeof answer.proof !== "string" || !same(answer.proof, proofOf(key, nonce))) return null;
+    if (!key || typeof answer.proof !== "string" || !same(answer.proof, proofOf(key, `${nonce}:${port}`))) return null;
     answer = await getJson(port, `/api/ping?n=${nonce}`, timeoutMs, { "x-trickster-token": key });
     if (answer?.app !== "trickster-dashboard" || answer.pid === undefined) return null;
   }
@@ -65,25 +70,18 @@ const samePath = (a, b) => {
 };
 
 /**
- * This clone's running dashboard: { pid, port, url, stopWhy() } or null. The pid file's process when the port
- * answers with that very pid and this main checkout (a pid Windows gave to another process, or another clone's
- * dashboard on the port, is never trusted); else the one answering on `port` for this main (an orphan without a pid
- * file). Found is not yet stoppable: `stopWhy()` (port-owner.js, the one decision) is null only for a valid pid that
- * owns the listening socket, the answer being self-reported.
+ * This clone's running dashboard: { pid, port, url, proven, stopWhy() } or null. The first of `ports` (ports.js lookup order, all asked
+ * at once) whose answer names this main checkout; another clone's or a foreign answer is skipped, and so is one that did not prove the key
+ * (the HMAC path) unless it is on a `loose` port (the record's or the explicit one) and `needProof` is off. Found is not yet stoppable: `stopWhy()` (port-owner.js, the one decision) is null only for a valid
+ * pid that owns the listening socket, the answer being self-reported.
  */
-async function findOurs({ record, port, main, key = null, wait = 1500 }) {
-  const look = async (pid, at, found) => {
-    const answer = await ping(at, wait, key);
-    const proof = provenOurs(answer, { pid, port: at, main, same: samePath, owns: ownsPort });
-    return proof.ours ? { ...found, stopWhy: proof.stopWhy, proven: answer.proven === true } : null;
-  };
-  if (record?.pid && record.pid !== process.pid && pidAlive(record.pid)) {
-    const ours = await look(record.pid, record.port, record);
-    if (ours) return ours;
-  }
-  const answer = port ? await ping(port, wait, key) : null;
-  if (!answer?.pid || answer.pid === process.pid) return null;
-  return look(answer.pid, port, { pid: answer.pid, port, url: `http://127.0.0.1:${port}` });
+async function findOurs({ record, lookup, main, key = null, wait = 1500, needProof = false }) {
+  return firstFound(lookup.ports, async (at) => {
+    const answer = await ping(at, at === record?.port ? wait : Math.min(wait, scaled(500)), key);
+    if (!answer?.pid || answer.pid === process.pid || (!answer.proven && (needProof || !lookup.loose.has(at)))) return null;
+    const proof = provenOurs(answer, { pid: answer.pid, port: at, main, same: samePath, owns: ownsPort });
+    return proof.ours ? { pid: answer.pid, port: at, url: `http://127.0.0.1:${at}`, stopWhy: proof.stopWhy, proven: answer.proven === true } : null;
+  });
 }
 
 async function main(args, cwd = process.cwd()) {
@@ -104,11 +102,17 @@ async function main(args, cwd = process.cwd()) {
   }
   const pidFile = path.join(dir, "dashboard.json");
   const running = readJson(pidFile, null, { warn: () => {} });
-  let found = await findOurs({ record: running, port: opts.port ?? config.dashboard.port, main: mainCheckout(root), key: readKey(dir), wait: opts.link || opts.newKey ? 20000 : 1500 }); // a late answer is waited for as orchestrate.js does
-  if (opts.link || opts.newKey) return require("./key-cli")[opts.link ? "link" : "newKey"]({ dir, found, print: opts.print, record: running, port: opts.port ?? config.dashboard.port });
+  const where = { opts, config, record: running?.pid && pidAlive(running.pid) ? running : null, root: mainCheckout(root) }; // a dead pid file names no port
+  // a late answer is waited for as orchestrate.js does; only --address needs the key proved
+  let found = await findOurs({ record: where.record, lookup: lookupPorts(where), main: where.root, key: readKey(dir), wait: opts.link || opts.newKey ? 20000 : 1500, needProof: opts.address });
+  if (opts.address) {
+    console.log(found ? `http://127.0.0.1:${found.port}/` : "trickster dashboard: no dashboard of this clone is running");
+    return found ? 0 : 1;
+  }
+  if (opts.link || opts.newKey) return require("./key-cli")[opts.link ? "link" : "newKey"]({ dir, found, print: opts.print, record: running });
   if (found && opts.restart) {
     const why = await found.stopWhy();
-    if (why) { process.stderr.write(`dashboard: the one answering on port ${found.port} is not stopped: ${why}\n`); found = null; }
+    if (why) { process.stderr.write(`dashboard: the one answering on port ${found.port} is not stopped: ${why}\n`); return 1; }
   }
   if (found) {
     if (!opts.restart) {
@@ -122,13 +126,25 @@ async function main(args, cwd = process.cwd()) {
   }
   const log = installCrashLog({ file: path.join(dir, "logs", "dashboard.log") });
   const sha = opts.watcher ? require("./self-update").runningSha(mainCheckout(root)) : null;
-  const dashboard = createDashboard({ root, port: opts.port ?? config.dashboard.port, sha });
-  let url;
-  try { url = await dashboard.listen(); } catch (error) {
-    if (error.code !== "EADDRINUSE") throw error;
-    const why = `port ${opts.port ?? config.dashboard.port} is taken by another program: --port <N> or dashboard.port in trickster.config.json`;
-    log(`not started: ${why}`);
-    process.stderr.write(`trickster dashboard: ${why}\n`);
+  // --port or dashboard.port alone, else this clone's own port and the next ones (ports.js); a taken or reserved port goes to the next
+  const list = choosePorts({ ...where, record: found });
+  let dashboard, url;
+  for (const at of list) {
+    dashboard = createDashboard({ root, port: at, sha });
+    try { url = await dashboard.listen(); break; } catch (error) {
+      await dashboard.close();
+      if (list.length === 1 && ["EADDRINUSE", "EACCES"].includes(error.code)) {
+        const why = `port ${at} ${error.code === "EACCES" ? "is reserved or not allowed on this PC" : "is taken by another program"}: --port <N> or dashboard.port in trickster.config.json`;
+        log(`not started: ${why}`);
+        process.stderr.write(`trickster dashboard: ${why}\n`);
+        return 1;
+      }
+      if (list.length === 1 || !["EADDRINUSE", "EACCES"].includes(error.code)) throw error;
+    }
+  }
+  if (!url) {
+    log(`not started: ${noFree(list)}`);
+    process.stderr.write(`${noFree(list)}\n`);
     return 1;
   }
   const port = dashboard.address().port;

@@ -1,5 +1,5 @@
 // What "live work" means (the context warning's /compact line) and which agents run. The checkpoint text is gone: a compact
-// writes status.md (#698 part 2). Tests: test/session-checkpoint*.test.js.
+// writes status.md (#698 part 2). Tests: test/*/session-checkpoint*.test.js.
 const path = require("node:path");
 const { readJson } = require("../lib/artifacts");
 

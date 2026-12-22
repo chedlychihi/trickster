@@ -1,7 +1,7 @@
 // Branch names from the config (spec round 2: configurable, dev -> main by default, a single main allowed): `base` is
 // where stories branch from and their PRs go, `live` where a hotfix starts. The guarded branches (the git safety hooks
 // refuse commits, local merges and pushes there) are always live and base, plus `protected`.
-// Tests: test/phase2-config.test.js.
+// Tests: test/lib/phase2-config.test.js.
 
 /** { base, live, protected: every guarded branch (live, base, then the config's list), prefixes } */
 function branches(config) {

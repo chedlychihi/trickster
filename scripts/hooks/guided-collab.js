@@ -9,7 +9,7 @@
 // transcript_path for `story learn`, and adds the context warning once the context
 // reaches handoff.warnPercent of the window (context-size.js).
 // An agent's report that arrives as a message of its own (a frame of not-the-user.js) gets one news line (#339).
-// Tests: test/journeys/short-messages-hooks.test.js, test/phase4-tests-first.test.js, test/watch-and-learn-lib.test.js, test/session-checkpoint-warn.test.js.
+// Tests: test/unit/short-messages-hooks.test.js, test/story/phase4-tests-first.test.js, test/lib/watch-and-learn-lib.test.js, test/story/session-checkpoint-warn.test.js.
 const fs = require("node:fs");
 
 const BRIEF_WORDS = /\bMission\b|Your mission|you are working on|implement the module/i;

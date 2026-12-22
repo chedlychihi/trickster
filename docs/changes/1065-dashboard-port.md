@@ -1,0 +1,5 @@
+Two projects on one PC each get a dashboard. Every clone derives its own dashboard port (7777 to 8776) from its root, keeps it across restarts, goes to the next free port when that one is taken or reserved, and every printed address names the real port. `--port N` and `dashboard.port` still pin one port; the default of `dashboard.port` is now `null`, and a config that wrote 7777 keeps 7777. `trickster dashboard --address` prints the URL of this clone's running dashboard (for an agent that needs a page to shoot), without the start token.
+
+After the update the old dashboard on port 7777 is replaced and the page moves to the clone's own port: update the browser bookmark (`trickster dashboard --address` shows the new address, `--link` opens it with the key).
+
+Known limit: an old dashboard with no pid file on port 7777 that cannot prove the key (a keyless or rotated-key orphan) is not found, so a second dashboard can start on the clone's own port; `--restart` or stopping the old one by hand clears it.

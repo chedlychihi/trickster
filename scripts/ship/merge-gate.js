@@ -3,7 +3,7 @@
 // lanes its changed files select (docs-only PRs included; none selected: every lane) with the BASE's config, then
 // `doctor --audit` with the base's baselines. A changed file whose finding count rises over the base's blocks the merge;
 // every other finding is a note. Each approved lane reuses matching retained green evidence independently. The
-// worktree and the ref are removed on green, red and error. Tests: test/ship-merge.test.js.
+// worktree and the ref are removed on green, red and error. Tests: test/merge/ship-merge.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

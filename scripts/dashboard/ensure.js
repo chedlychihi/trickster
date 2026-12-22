@@ -8,6 +8,7 @@ const { scaled } = require("../lib/load-factor");
 const { backgroundEnv } = require("../lib/background");
 const { ownsPort, provenOurs } = require("./port-owner");
 const { readKey } = require("./key");
+const { lookupPorts, firstFound } = require("./ports");
 
 const real = (file) => { try { return fs.realpathSync.native(file).toLowerCase(); } catch { return null; } };
 const sameFolder = (a, b) => Boolean(a && b) && real(a) !== null && real(a) === real(b);
@@ -55,12 +56,14 @@ function realLauncher(state, { stop = waits.stop, start = waits.start } = {}) {
 async function decide({ main, state, mode, code, port, launcher }) {
   const record = readJson(path.join(state, "dashboard.json"), null, { warn: () => {} });
   const look = async (pid, at, found) => { const answer = await launcher.ping(at); return { ...provenOurs(answer, { pid, port: at, main, same: sameFolder, owns: launcher.owns }), found, answer }; };
-  let proof = { ours: false };
-  if (record?.pid && launcher.alive(record.pid)) proof = await look(record.pid, record.port, record);
-  if (!proof.ours && port) { // no pid file proves it: an orphan of this checkout may still hold the configured port (#841)
-    const answer = await launcher.ping(port);
-    if (answer?.pid && launcher.alive(answer.pid)) proof = await look(answer.pid, port, { pid: answer.pid, port, url: `http://127.0.0.1:${port}` });
-  }
+  // the one lookup (ports.js, Spec value 7): the record's port, the derived ports, legacy 7777; an orphan of this checkout may hold any (#841)
+  const lookup = lookupPorts({ config: { dashboard: { port } }, record: record?.pid && launcher.alive(record.pid) ? record : null, root: main });
+  const proof = await firstFound(lookup.ports, async (at) => {
+    const answer = await launcher.ping(at);
+    if (!answer?.pid || !launcher.alive(answer.pid) || (answer.proven === false && !lookup.loose.has(at))) return null; // on a guessed port only a proven answer counts
+    const one = await look(answer.pid, at, { pid: answer.pid, port: at, url: `http://127.0.0.1:${at}` });
+    return one.ours ? one : null;
+  }) || { ours: false };
   const { ours, found } = proof;
   if (ours && (mode === "Away" || proof.answer.sha === code.sha)) return { action: "kept", line: `Dashboard: ${found.url}` };
   if (ours) {

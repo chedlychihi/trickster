@@ -7,7 +7,7 @@
 // The model is a sloppy agent, not an attacker: the real proof is the Allow tap and the Edit deny rule, this is a net for natural mistakes.
 // Known limits (accepted, as for runs.jsonl): shell aliases and PATH tricks (`alias cat=cp`, `Set-Alias`, `./grep.bat`), a name built at run
 // time, a script file, a variable or `$var` path, a glob name (`switches.*`), an 8.3 short name, `-EncodedCommand`, `tail -f` and
-// `Get-Content -Wait` as long-running readers. Tests: test/journeys/local-gate-switch-guard.test.js.
+// `Get-Content -Wait` as long-running readers. Tests: test/unit/local-gate-switch-guard.test.js.
 const NAME = /(?:profile|switches|approvals|lanes-shown)\.json|trickster[\\/]+settings\.json|\.git[\\/]+trickster/i;
 /** The text with quotes, backslashes, backticks and empty $() / ${…} dropped: `sw""itches.json` and `sw\itches.json` read as the name */
 const plain = (text) => text.replace(/["'\\`]/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "");

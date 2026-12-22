@@ -1,6 +1,6 @@
 // The plan is the open batch (docs/specs/plan-three-features.md, #1093): the owner's features in order (planSize of the work profile, over it warns), their parts in it through
 // the main story, every join and removal kept in batch.changes [{ type, id, why, at }]. `story batch set|add|remove|order|done|line|show`.
-// Tests: test/journeys/plan-features.test.js.
+// Tests: test/story/plan-features.test.js.
 const { event, logEntry } = require("./management");
 const { withItem } = require("./stories");
 const { part } = require("./mains");

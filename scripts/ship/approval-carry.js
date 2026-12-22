@@ -2,7 +2,7 @@
 // merges of the base and #1089's subject-preserving edits, proved from git by every consumer. `carryOf` is the rule
 // 2a-2e and 2g (#1142, the approval gate's own files) of one role; `atGate` is the one call merge.js (and so the train) makes: the switch, the facts (2f), the printed lines.
 // Fail closed: a git fact that is unreadable, a bound of 8 s that runs out or a merge-tree exit other than 0/1 is "not carried".
-// Tests: test/unit/approval-carry.test.js, test/journeys/approval-carry-merge.test.js.
+// Tests: test/unit/approval-carry.test.js, test/ship/approval-carry-merge.test.js.
 const { spawnSync } = require("node:child_process");
 const { isDeepStrictEqual } = require("node:util");
 const Facts = require("../story/facts");

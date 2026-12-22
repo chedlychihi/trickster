@@ -1,4 +1,4 @@
-// Shared by test/journeys/facts-kept.test.js and test/facts-kept-rules.test.js (#984): a story project with its own Claude
+// Shared by test/story/facts-kept.test.js and test/story/facts-kept-rules.test.js (#984): a story project with its own Claude
 // config folder, and an agent whose transcript sits where Claude Code puts a subagent's
 // (<projects>/<folder>/<session>/subagents/agent-<id>.jsonl, the brief its first user entry).
 const assert = require("node:assert/strict");

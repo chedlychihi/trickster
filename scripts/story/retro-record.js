@@ -1,6 +1,6 @@
 // Where the retro intake's problems are recorded from (#395): a tool run (check, ship, merge) or
 // a hook opens the clone's store itself and writes through retro-log.js's one writer. Never throws, never changes the
-// caller's exit code or output: a failure is one stderr line. Tests: test/journeys/retro-intake-*.test.js.
+// caller's exit code or output: a failure is one stderr line. Tests: test/*/retro-intake-*.test.js.
 const { execFileSync } = require("node:child_process");
 const { recordProblems, giveUp, storyOf, HOOK_LOCK_MS } = require("./retro-log");
 const { openStore } = require("./store");

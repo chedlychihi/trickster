@@ -11,7 +11,7 @@
 // one on the target) and a final read of installed_plugins.json prints FAIL lines and returns 1 before runUpdate (a
 // user-scope record, no projectPath, counts as on the target and is never uninstalled); then `git checkout --
 // .claude/settings.json` drops the CLI's edits and (1) runs again.
-// Tests: test/setup-install-part2.test.js.
+// Tests: test/install/setup-install-part2.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

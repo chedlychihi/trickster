@@ -1,6 +1,6 @@
 // A story's pictures (a screenshot of what is wrong, a sketch): stored in <state>/pictures/ (gitignored, never
 // committed), their absolute paths listed on the story so agents read them. Only png, jpg, gif and webp, checked by
-// their first bytes, 10 MB at most. Tests: test/phase3-stories.test.js.
+// their first bytes, 10 MB at most. Tests: test/story/phase3-stories.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
