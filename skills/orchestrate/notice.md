@@ -33,8 +33,8 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
      a new commit; review once on the whole branch at the end. The orchestrate line and hand-off name the route.
    - The builder runs `trickster check --light --story <id>` and reports `check: GREEN <sha9>`; the reviewers start beside the check on the built
      sha (the hook asks no green at the start). An APPROVED counts only once the check at its sha is green: before that the hook logs it held,
-     and the check or the merge releases it. On the GitHub route: build, ship (it opens the PR), then the
-     reviewers beside the run. A red check and a CHANGES on one head are one fix round: wait until the check and every started reviewer ended,
+     and the check or the merge releases it. On the GitHub route every round, a fix round too: build, ship (it merges the base and opens the PR), then the
+     reviewers on the shipped head, beside the run; a card- or security-reviewer starts only once the branch's head is on origin (ship first), the tiny route too. A red check and a CHANGES on one head are one fix round: wait until the check and every started reviewer ended,
      then send the same builder one brief with the failing lines and the findings; the new head gets one check and one review. 2 red in a row: BLOCKED.
    - Check the diff, not the report: `trickster:card-reviewer` runs `trickster story card review` and reads the diff against the
      card's steps and its linked spec. Findings go back to `trickster:builder` with card and hand-off: 2 fix rounds, each re-reviewed, then your written ruling per open finding.

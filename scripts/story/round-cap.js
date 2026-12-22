@@ -14,6 +14,9 @@ const MAX_POINTS = 2000;
 const USAGE = `A round-cap question is answered with one of: more, accept, split, drop: <reason> (the reason is required, at most ${MAX_REASON} characters)`;
 const openOf = (item) => (item?.steps || []).find((step) => isRoundCap(step) && !step.done) || null;
 
+/** #1172 value 14: why no builder, test-writer or Codex job starts on the story, or null */
+const startRefusal = (item) => (openOf(item) ? `#${item.id} has an open round-cap question: answer it first (trickster next ${item.id})` : null);
+
 /** "more" | "accept" | "split" | "drop: <reason>" → { word, reason, text } or { error } */
 function parse(value) {
   const text = clean(value);
@@ -130,4 +133,4 @@ function finish(store, id, drop, { now, env = process.env } = {}) {
   return found.skipped ? { ...done, note: found.skipped } : done;
 }
 
-module.exports = { WORDS, USAGE, isRoundCap, openOf, parse, questionText, ask, askNoVerdict, answer, finish };
+module.exports = { WORDS, USAGE, isRoundCap, openOf, startRefusal, parse, questionText, ask, askNoVerdict, answer, finish };

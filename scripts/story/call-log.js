@@ -5,7 +5,6 @@
 // file is no more guarded than the hook's text layer. `merge` is read by its own rule (mergeCaller, #934). Tests: test/story/story-facts-by-tool.test.js, test/merge/merge-caller.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { splitCalls } = require("./call-split");
 
 const FILE = "hook-calls.jsonl";
 const KEEP = 200;
@@ -18,7 +17,8 @@ const CALLS_MAX = 20;
 
 /** The story writes (including triage and sweep apply) of a command as a list, one per call (call-split.js), or null */
 function storyText(text, punch = () => true, mark = null) { // mark.cut: a part the hook itself cut at CMD_MAX (#1142: only the hook says so)
-  const parts = splitCalls(text).flatMap((call) => [...call.text.matchAll(STORY)].filter((one) => !call.quoted[one.index]))
+  if (!/story|trickster|traps|codex/i.test(String(text))) return null; // #661: most commands hold no call, so the splitter is not loaded
+  const parts = require("./call-split").splitCalls(text).flatMap((call) => [...call.text.matchAll(STORY)].filter((one) => !call.quoted[one.index]))
     .map((one) => one[0].trim()).filter((part) => !/^story\s+log\b/i.test(part) || /\s--kind\s+note(?:\s|$)/i.test(part) && punch(/^story\s+log\s+(\S+)/i.exec(part)?.[1]))
     .map((part) => { if (mark && part.length > CMD_MAX) mark.cut = true; return part.slice(0, CMD_MAX); });
   return parts.length ? parts.slice(0, CALLS_MAX) : null;
