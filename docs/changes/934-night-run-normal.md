@@ -1,0 +1,1 @@
+A night run is no longer Away (#934): "night run until HH:MM" sets only the `nightRun` switch and keeps your work profile, with no start questions. `trickster work night` sets the profile only; its `--auto-merge`, `--cap` and time arguments are gone. A subagent's `--auto` never merges a risky PR while a night run is on. A night started by the older version still ends with "back".
