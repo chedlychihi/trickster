@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Board: the stage columns (#965)
+# Board: the stage columns
 
 Part of `board-sections.md`, which holds the agreement, the parts and the files. The cards in the columns: `board-cards.md`.
 Pictures and pages: `docs/specs/pictures/board-cards-1` to `-5`, `board-cards-parts` (.png, .html). Sizes and colours: `board-cards-values.md`, "The row and its columns".

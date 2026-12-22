@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Board: values of the accepted drawing (#965)
+# Board: values of the accepted drawing
 
 Sizes, type and colours for the builders of `board-cards.md`, `board-stages-rest.md` and `board-look.md`. The pages lie in `docs/specs/pictures/`, open without a server and hold no script. `board-cards.css` there holds every value; this file says what is what. If the two differ, `board-cards.css` and the picture are right. For a rule or a data source the specs win over this file.
 

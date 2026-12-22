@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Board: lists, story lines, reports, detours, resizing (#965)
+# Board: lists, story lines, reports, detours, resizing
 
 Part of `board-sections.md` (values 1, 2, 3, 6 and 11), which holds the agreement, the parts and the files. Agreed on 22-12, cut out of it on 23-12. Look and order: `board-look.md`.
 

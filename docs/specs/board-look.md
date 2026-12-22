@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Board look: the sections and the Plan in words (#965)
+# Board look: the sections and the Plan in words
 
 Part of `board-sections.md`; the owner accepted the drawing on 22-12, its last round with the columns on 23-12.
 

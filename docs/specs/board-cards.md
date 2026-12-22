@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Board: the story card and Quick look (#965)
+# Board: the story card and Quick look
 
 Part of `board-sections.md`, which holds the agreement, the parts and the files. Accepted by the owner on 23-12 ("ok for screens").
 Pictures and pages: `docs/specs/pictures/board-cards-1` to `-5` and `board-cards-parts` (.png, .html). Sizes, type and colours: `board-cards-values.md` and `docs/specs/pictures/board-cards.css`, never by eye. The columns around the cards: `board-stages-rest.md`.
