@@ -169,7 +169,7 @@ Critic: spec-reviewer part H at 9e18ad70, 8 findings
 Critic: spec-reviewer 22-12 at d02f3d83, 7 findings
 - 1 to 4: an answer that could never merge, or lock the owner out → Spec value 16
 - 5 → Spec value 14; 6 → Spec value 23; 7 → Use cases
-Owner: recommended answers, unattended 22-12, values f16f9712, main a72b5b03e
+Owner: recommended answers, unattended 22-12, values c9f8ceff, main a72b5b03e
 
 ## Status
 Values 1 to 18 agreed 22-12, tests written. Parts F and G added 22-12, critic read, tests written (d95624993, c122ea516, d67b5328). Part H added 22-12: critic read; the new Owner line and the tests are open.
