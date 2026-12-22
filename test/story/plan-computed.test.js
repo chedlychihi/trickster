@@ -227,3 +227,31 @@ test("merging a planned part away needs a why and stays listed as taken out", { 
   assert.deepEqual(plan.row(1).slice(2), ["0 of 2", "0", "1"], plan.text);
   assert.match(plan.text, taken(5, "same work é"));
 });
+
+// finds and dropped stories under a feature are not its parts (docs/specs/plan-panel.md, value 4, #1096)
+const { followOf } = require("../../scripts/story/plan-computed");
+const sub = (id, o) => ({ id, parent: 1, title: `Part ${id}`, stage: "todo", ...o });
+const find = (id) => sub(id, { inbox: true, stage: "inbox" });
+const follow = (...subs) => {
+  const feature = { id: 1, level: "main", title: "Feature", stage: "building" };
+  return followOf({ items: [feature, ...subs] }, feature, () => undefined);
+};
+
+test("a building feature with an Inbox find under it reads Building", () => {
+  assert.equal(follow(find(2)).stage, "building");
+});
+
+test("a feature with every part held stays on hold with an Inbox find under it", () => {
+  assert.equal(follow(sub(2, { stage: "hold", hold: { reason: "later" } }), find(3)).hold, true);
+});
+
+test("a feature with a merged part and an idea follows its open real part", () => {
+  assert.equal(follow(sub(2, { stage: "done" }), find(3), sub(4, { stage: "tests" })).stage, "tests");
+});
+
+test("parts n/m merged counts no Inbox find and no dropped story", () => {
+  const items = [{ id: 1, level: "main", title: "Feature", stage: "building" }, find(2), sub(3, { stage: "done", resolution: { kind: "wont-do" } }),
+    sub(4, { stage: "done", closedBy: { by: "merge", pr: 4 } }), sub(5, { stage: "tests" })];
+  const model = require("../../scripts/story/status").statusModel({ list: { items, next: 9 }, plan: { tracks: [{ id: "a", name: "a", direction: "", stories: [1], retiredAt: null }] }, withStates: true });
+  assert.equal(model.parts[1], "parts 1/2 merged");
+});
