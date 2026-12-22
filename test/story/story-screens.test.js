@@ -117,8 +117,6 @@ test("an After picture older than the branch's last screen commit is not enough"
   process.env.GIT_COMMITTER_DATE = new Date(Date.now() + MINUTE).toISOString(); // #1086 value 3: the screen commit is newer than both pictures
   try { built(p); } finally { delete process.env.GIT_COMMITTER_DATE; }
   refused(p, [BOARD]);
-}); // the tests-written fact is newer than both pictures
-  refused(p, [BOARD]);
 });
 
 test("a screen change with no agreed drawing needs one After picture at all; the lane's `after` picture counts", { timeout: 120000 }, (t) => {
