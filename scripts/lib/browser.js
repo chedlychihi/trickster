@@ -10,6 +10,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { validateSteps, runSteps } = require("./browser-steps");
+const Breaks = require("./shot-breaks");
 const { spawn } = require("node:child_process");
 
 const NO_BROWSER = "No Chrome or Edge found: screenshots are skipped; install one or set ui.browser";
@@ -20,7 +21,7 @@ const HEIGHT_JS = "Math.max(document.documentElement.scrollHeight, document.body
 const WAIT_MS = 60000;
 const MEASURE_MS = 30000;
 const POLL_MS = 250;
-const USAGE = `usage: trickster shot <url> <out.png> [--width N] [--height N] [--steps <file.json>] (N at most ${MAX_HEIGHT})`;
+const USAGE = `usage: trickster shot <url> <out.png> [--width N] [--height N] [--steps <file.json>] [--breaks [--known <file>]] (N at most ${MAX_HEIGHT})`;
 const BROWSER_ENV = "TRICKSTER_SHOT_BROWSER"; // the lane's resolved browserCommand, as JSON, for shoot.js
 
 /** The installed Chrome (first) or Edge, read only from `env`; null when none is there */
@@ -76,7 +77,7 @@ async function withBrowser(browser, args, { env, stdio = "ignore" }, work) {
 
 /**
  * The page's height at `width` over DevTools (fd 3/4, NUL-separated JSON): loaded, then its scrollHeight. With `shoot`
- * ({ steps, height }) the steps run first, and the picture is captured at the measured (or forced) height: { height, data }.
+ * ({ steps, height, breaks }) the steps run first, and the picture is captured at the measured (or forced) height: { height, data, records }.
  */
 function devtoolsHeight(child, state, url, width, waitMs, shoot) {
   let next = 0, buffer = "", loaded;
@@ -120,7 +121,8 @@ function devtoolsHeight(child, state, url, width, waitMs, shoot) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: forced, deviceScaleFactor: 1, mobile: false }, sessionId);
     await send("Page.bringToFront", {}, sessionId); // a background tab gives no frame to capture
     const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
-    return { height: forced, data, capped: capped && !shoot.height };
+    const records = shoot.breaks ? (await send("Runtime.evaluate", { expression: `(${Breaks.collect})()`, returnByValue: true }, sessionId)).result?.value : undefined;
+    return { height: forced, data, records, capped: capped && !shoot.height };
   })();
   return Promise.race([steps, stop]).finally(() => clearTimeout(timer));
 }
@@ -138,14 +140,14 @@ async function pageHeight(browser, url, width, { env = process.env, waitMs = MEA
 }
 
 /** A page with steps: one session over the pipe, the picture written to `target`; { path } or { error } (a step's message too) */
-async function stepShot(browser, url, target, { width, height, env, waitMs, steps }) {
+async function stepShot(browser, url, target, { width, height, env, waitMs, steps = [], breaks }) {
   try {
     const { value, failed } = await withBrowser(browser, ["--remote-debugging-pipe"], { env, stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] },
-      (child, state) => devtoolsHeight(child, state, url, width, waitMs, { steps, height }));
+      (child, state) => devtoolsHeight(child, state, url, width, waitMs, { steps, height, breaks }));
     if (failed) return { error: `the browser did not start (${browser.file}): ${failed.message}` };
     fs.rmSync(target, { force: true });
     fs.writeFileSync(target, Buffer.from(value.data, "base64"));
-    return { path: target, note: value.capped ? `the page is taller than ${MAX_HEIGHT} px: the picture is cut there` : undefined };
+    return { path: target, records: value.records, note: value.capped ? `the page is taller than ${MAX_HEIGHT} px: the picture is cut there` : undefined };
   } catch (error) { return { error: error.message }; }
 }
 
@@ -153,9 +155,9 @@ async function stepShot(browser, url, target, { width, height, env, waitMs, step
  * Pictures `url` into `out` (made absolute) in a window `width` wide and as tall as the page (measured first) or
  * `height`; done when the png is written and its size holds, or the browser exits. { path, note } or { error }.
  */
-async function takeShot(browser, url, out, { width = WIDTH, height, env = process.env, waitMs = WAIT_MS, steps } = {}) {
+async function takeShot(browser, url, out, { width = WIDTH, height, env = process.env, waitMs = WAIT_MS, steps, breaks } = {}) {
   const target = path.resolve(out);
-  if (steps?.length) return stepShot(browser, url, target, { width, height, env, waitMs, steps });
+  if (steps?.length || breaks) return stepShot(browser, url, target, { width, height, env, waitMs, steps, breaks });
   const measured = height ? { height } : await pageHeight(browser, url, width, { env });
   fs.rmSync(target, { force: true }); // an old picture would read as done
   const { failed } = await withBrowser(browser, [`--screenshot=${target}`, `--window-size=${width},${measured.height}`, url], { env },
@@ -182,28 +184,35 @@ function readSteps(file) {
   return problems.length ? { error: `${file}: ${problems.join("; ")}` } : { steps };
 }
 
-/** `trickster shot <url> <out.png> [--width N] [--height N] [--steps <file.json>]`: exit 0 with the picture's path, 1 on a refusal or error */
+/** `trickster shot <url> <out.png> [--width N] [--height N] [--steps <file.json>] [--breaks [--known <file>]]`: exit 0 with the picture's path, 1 on a refusal or error */
 async function main(argv) {
   if (argv[0] === "--diff") return require("./picture-diff").main(argv.slice(1)); // compares two files, starts no browser
   const sizes = {}, rest = [];
-  let stepsFile;
+  let stepsFile, breaks = false, knownFile;
   for (let at = 0; at < argv.length; at++) {
     if (argv[at] === "--steps") stepsFile = argv[++at] ?? "";
+    else if (argv[at] === "--breaks") breaks = true;
+    else if (argv[at] === "--known") knownFile = argv[++at] ?? "";
     else if (argv[at] === "--width" || argv[at] === "--height") sizes[argv[at].slice(2)] = Number(argv[++at]);
     else rest.push(argv[at]);
   }
   const [url, out, ...extra] = rest;
   const bad = Object.values(sizes).some((value) => !(Number.isInteger(value) && value > 0 && value <= MAX_HEIGHT));
-  if (!url || !out || extra.length || bad || stepsFile === "") { process.stderr.write(`${USAGE}\n`); return 1; }
+  if (!url || !out || extra.length || bad || stepsFile === "" || knownFile === "" || (knownFile && !breaks)) { process.stderr.write(`${USAGE}\n`); return 1; }
   const read = stepsFile === undefined ? {} : readSteps(path.resolve(stepsFile));
   if (read.error) { process.stderr.write(`trickster shot: ${read.error}\n`); return 1; }
+  let known = [];
+  if (knownFile) try { known = fs.readFileSync(path.resolve(knownFile), "utf8").split(/\r?\n/); } catch (error) { process.stderr.write(`trickster shot: ${knownFile} is unreadable (${error.code || error.message})\n`); return 1; }
   const root = require("../../hooks/pinned.js").gitPaths(process.cwd())?.top || process.cwd();
   const browser = browserCommand(process.env, require("./config").loadConfig(root)?.ui?.browser);
-  if (!browser) { process.stderr.write(`${NO_BROWSER}\n`); return 1; }
-  const done = await takeShot(browser, url, out, { ...sizes, steps: read.steps });
-  if (done.error) { process.stderr.write(`trickster shot: ${done.error}\n`); return 1; }
+  const unchecked = () => { if (breaks) console.log("breaks: not checked"); };
+  if (!browser) { process.stderr.write(`${NO_BROWSER}\n`); unchecked(); return 1; }
+  const done = await takeShot(browser, url, out, { ...sizes, steps: read.steps, breaks });
+  if (done.error) { process.stderr.write(`trickster shot: ${done.error}\n`); unchecked(); return 1; }
   if (done.note) process.stderr.write(`trickster shot: ${done.note}\n`);
   console.log(`shot: ${done.path}`);
+  if (breaks && done.records) for (const line of Breaks.judge(done.records, { known })) console.log(line);
+  else unchecked();
   return 0;
 }
 
