@@ -5,20 +5,18 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { Button } from "../../shared/Button.jsx";
 import { Dot } from "../../shared/Dot.jsx";
 import { Icon } from "../../shared/Icon.jsx";
-import { sayOf } from "../data.js";
+import { sayOf, VERBS } from "../data.js";
+import { Left } from "../../shared/Left.jsx";
+import { Homeless } from "../../shared/Triage.jsx";
 import { titleOf, cut } from "../../shared/words.js";
 import { Copy as CommandCopy, WARNING } from "../../shared/Copy.jsx";
 
-const VERBS = { question: "Answer", blocker: "Answer", "round cap": "Pick one", look: "Look", merge: "Merge", codex: "Collect", proposal: "Review", check: "Open" };
 const CHOICES = [["more", "More rounds", "Give it two more fix rounds"], ["accept", "Accept as it is", "Take it as it is and go on"], ["split", "Split it", "Split it into smaller stories"], ["drop", "Drop it", "Drop the story"]];
 
-const Left = ({ due }) => {
-  const [, tick] = useState(0);
-  useEffect(() => { const timer = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(timer); }, []);
-  return <>{Math.max(0, Math.ceil((due - Date.now()) / 1000))} s</>;
-};
+/** The stories in no track are one row; every other row is one story's */
+export const NeedRow = (props) => (props.item.need.kind === "homeless" ? <div class="need need-home" data-need="homeless"><Homeless count={props.item.need.count} /></div> : <StoryNeed {...props} />);
 
-export function NeedRow({ item, entry, queue, off, window: inWindow = false, hideUndo = false }) {
+function StoryNeed({ item, entry, queue, off, window: inWindow = false, hideUndo = false }) {
   const { need, row } = item, id = need.id;
   const [text, setText] = useState(""), [hint, setHint] = useState("");
   const [changing, setChanging] = useState(false);
