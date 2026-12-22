@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { Head } from "../../shared/Head.jsx";
 import { titleOf } from "../../shared/title.js";
+import { PrLink, StoryRow } from "./StoryRow.jsx";
 
 export function StoryNumber({ id }) {
   const [copied, setCopied] = useState(false);
@@ -15,13 +16,11 @@ const WORD = { done: "Done", building: "Building", waiting: "Waiting" };
 
 function Step({ step }) {
   const state = step.done ? "done" : step.state === "building" ? "building" : "waiting";
-  return <div class="plan-step" data-plan-step data-state={state}>
-    <Glyph stage={state === "done" ? "done" : state === "building" ? "building" : "todo"} />
-    <span class="plan-step-text"><span class="plan-step-line"><b title={step.title || step.text}>{step.short ? titleOf(step) : step.text}</b><StoryNumber id={step.story} /></span>{step.waits && <span class="plan-step-waits" data-step-waits title={step.waits}>{step.waits}</span>}</span>
-    {step.parts && <span class="plan-pr">{step.parts}</span>}
-    {step.pr && <span class="plan-pr">PR <a class="plan-number" href={step.prUrl} aria-disabled={step.prUrl ? undefined : "true"} title={step.prUrl ? `Open PR ${step.pr}` : "No GitHub remote configured"}>{step.pr}</a></span>}
-    <span class="plan-step-state">{WORD[state]}</span>
-  </div>;
+  const number = step.story != null && <StoryNumber id={step.story} />;
+  const facts = step.waits ? [number, <span data-step-waits title={step.waits}>{step.waits}</span>]
+    : [number, step.parts, step.pr && <PrLink pr={step.pr} url={step.prUrl} />, step.story == null && !step.pr && "typed step"];
+  return <StoryRow kind="plan-step" data-plan-step data-state={state} title={step.short ? titleOf(step) : step.text} full={step.title || step.text}
+    lead={<Glyph stage={state === "waiting" ? "todo" : state} />} facts={facts} end={<span class="plan-step-state">{WORD[state]}</span>} />;
 }
 
 export function PlanSteps({ steps, children }) {

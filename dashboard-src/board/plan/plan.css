@@ -11,18 +11,24 @@
 .plan-scroll{flex:1;min-height:0;overflow:auto}
 .plan-goal-column+.plan-tracks{border-left:1px solid var(--line)}
 .plan-panel>.plan-skeleton{grid-column:1/-1;padding:14px 20px}
-.plan-step,.plan-earlier{display:flex;align-items:center;gap:12px;min-height:38px}
+.plan-row{display:flex;align-items:center;gap:8px;height:48px;min-width:0;border-top:1px solid var(--line)}
+.plan-row-text,.plan-row>.home-text{display:grid;flex:1;min-width:0}
+.plan-row-text>*,.plan-row>.home-text>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plan-row-text>b,.plan-row>.home-text>b{font-weight:550;line-height:20px}
+.plan-row-text>span,.plan-row>.home-text>span:last-child{color:var(--muted);font-size:var(--fs-6);line-height:18px}
+.plan-row .plan-number{padding:0;border:0;background:none}
+.plan-row .plan-story-number{gap:0}
+.plan-row .plan-copy{width:0;overflow:hidden;padding:0}
+.plan-row .plan-story-number:hover .plan-copy,.plan-row .plan-story-number:focus-within .plan-copy{width:auto;padding:0 3px}
+.plan-row :focus-visible{outline-offset:-2px}
+.plan-row .err{color:var(--red-ink)}
+.plan-row>.btn{flex:none;height:22px;font-size:var(--fs-6)}
+.plan-step,.plan-earlier{display:flex;align-items:center;gap:12px;height:44px;border:0}
 .plan-step>.stage-glyph,.plan-earlier>.stage-glyph{flex:none;color:var(--muted)}
 .plan-step[data-state=done]>.stage-glyph,.plan-earlier>.stage-glyph{color:var(--green)}
 .plan-step[data-state=building]>.stage-glyph{color:var(--blue)}
-.plan-step-text{display:grid;min-width:0;flex:1;line-height:1.5}
-.plan-step-line{display:flex;align-items:center;gap:8px;min-width:0}
-.plan-step-line b,.plan-step-waits{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.plan-step-line b{font-weight:550}
-.plan-step-waits{color:var(--muted);font-size:var(--fs-6)}
 .plan-step-state{margin-left:auto;flex:none;width:70px;text-align:center;background:var(--card);border-radius:var(--r-4);font-size:var(--fs-6);color:var(--muted)}
 .plan-step[data-state=building] .plan-step-state{background:var(--stage-building-soft);color:var(--stage-building-ink)}
-.plan-pr{flex:none;color:var(--muted);font-size:var(--fs-6);white-space:nowrap}
 .plan-number{display:inline-block;padding:0 5px;background:var(--card-h);border:1px solid var(--line2);border-radius:var(--r-4);color:var(--muted);font:var(--fs-6)/1.5 var(--mono);white-space:nowrap;text-decoration:none}
 .plan-number[href]:hover,.plan-number[href]:focus-visible{color:var(--accent-ink);border-color:var(--accent)}
 .plan-number:focus-visible,.plan-track-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
@@ -66,24 +72,17 @@
 .plan-tile[data-tone=red] .plan-tile-count{color:var(--red)}
 .plan-tile[data-tone=violet] .plan-tile-count{color:var(--violet)}
 .plan-tile[data-tone=green] .plan-tile-count{color:var(--green)}
-.plan-tile-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
-.plan-tile-row .err{width:100%;margin:0}
-.plan-tile-text,.plan-tile-row>.home-text{display:grid;flex:1;min-width:0}
-.plan-tile-text>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.plan-tile-text b{font-weight:550}
-.plan-tile-text em{font-style:normal;font-weight:700}
-.plan-tile-text>span{color:var(--muted);font-size:var(--fs-6)}
 .plan-detours{list-style:none;margin:0;padding:0}
-.plan-detours li{position:relative;display:flex;padding:6px 0 6px 18px}
+.plan-detours li{position:relative;padding-left:18px}
 .plan-detours li::before{content:"";position:absolute;left:1px;top:11px;width:7px;height:7px;border-radius:50%;background:var(--violet)}
-.plan-detours li:not(:last-child)::after{content:"";position:absolute;left:4px;top:20px;bottom:-9px;width:1px;background:var(--line2)}
-.plan-done-row{--stage-done:var(--bg);--stage-done-soft:var(--green);display:flex;align-items:center;gap:8px;min-height:32px;border-top:1px solid var(--line)}
+.plan-detours li:not(:last-child)::after{content:"";position:absolute;left:4px;top:20px;bottom:-11px;width:1px;background:var(--line2)}
+.plan-done-row{--stage-done:var(--bg);--stage-done-soft:var(--green)}
 .plan-done-row>.stage-glyph{flex:none;color:var(--green)}
 .plan-tile-sum,.plan-tile-more{margin:0 0 6px;color:var(--muted);font-size:var(--fs-6)}
 .plan-tile-more{margin:8px 0 0}
 .plan-tile a.btn{background:none;border-color:var(--accent-line);color:var(--accent-ink)}
 .plan-gap{border-top:1px solid var(--line);padding-bottom:8px}
-.plan-gap>.plan-tile-row{border:0;flex-wrap:nowrap}
+.plan-gap>.plan-row{border:0}
 .plan-gap-note,.plan-tile-empty{display:block;margin:8px 0 0;color:var(--muted);font-size:var(--fs-6)}
 /* documents (#980, dash-30 to dash-34) */
 .plan-docs{margin-top:16px;min-width:0}

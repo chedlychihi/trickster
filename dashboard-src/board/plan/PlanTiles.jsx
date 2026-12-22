@@ -7,6 +7,7 @@ import { Copy } from "../../shared/Copy.jsx";
 import { Left } from "../../shared/Left.jsx";
 import { Homeless } from "../../shared/Triage.jsx";
 import { titleOf } from "../../shared/title.js";
+import { PrLink, StoryRow } from "./StoryRow.jsx";
 import { sayOf, askOf, VERBS } from "../data.js";
 
 const GAPS = { "outside-batch": ["worked on outside the open batch", "outside"], "merged-not-done": ["merged, but not done", "not done"], "no-description": ["has no description", "no words"] };
@@ -19,26 +20,25 @@ function Tile({ name, icon, tone, title, count, children }) {
   </section>;
 }
 
-const Name = ({ id, row, say, full, fallback }) => <span class="plan-tile-text">
-  <b title={row?.title || row?.short}>{id != null && <em>#{id} </em>}{row ? titleOf(row) : fallback}</b>
-  {say && <span title={full}>{say}</span>}
-</span>;
+const nameOf = (row, fallback) => ({ title: row ? titleOf(row) : fallback, full: row?.title || row?.short || fallback });
 
 function NeedLine({ item, queue }) {
   const { need } = item, id = need.id;
-  if (need.kind === "homeless") return <div class="plan-tile-row"><Homeless count={need.count} /></div>;
-  const entry = id != null ? queue.get(id) : null, failed = entry?.state === "failed";
-  const name = <Name id={id} row={item.row} fallback="A check is red" say={entry && !failed ? `Answered: ${entry.said}` : sayOf(item)} full={entry && !failed ? entry.said : askOf(item)} />;
-  if (entry && !failed) return <div class="plan-tile-row">{name}{entry.state === "held" ? <span class="need-undo"><button type="button" data-undo onClick={() => queue.undo(id)}>Undo</button><Left due={entry.due} /></span> : <span class="when">Sent</span>}</div>;
+  if (need.kind === "homeless") return <div class="plan-row"><Homeless count={need.count} /></div>;
+  const entry = id != null ? queue.get(id) : null, failed = entry?.state === "failed", answered = entry && !failed;
+  const number = id != null && `#${id}`;
   const href = need.kind === "codex" && need.address ? need.address : need.kind === "check" ? "/runs" : `/story/${id}`;
-  return <div class="plan-tile-row">{name}<a class="btn" data-small href={href}>{VERBS[need.kind]}</a>{failed && <p class="err" data-reason>{entry.reason}</p>}</div>;
+  const end = !answered ? <a class="btn" data-small href={href}>{VERBS[need.kind]}</a>
+    : entry.state === "held" ? <span class="need-undo"><button type="button" data-undo onClick={() => queue.undo(id)}>Undo</button><Left due={entry.due} /></span> : <span class="when">Sent</span>;
+  const facts = failed ? [<span class="err" data-reason title={entry.reason}>{entry.reason}</span>] : [number, answered ? `Answered: ${entry.said}` : sayOf(item)];
+  return <StoryRow {...nameOf(item.row, "A check is red")} facts={facts} tip={failed ? undefined : answered ? entry.said : askOf(item)} end={end} />;
 }
 
 const More = ({ total, shown }) => total > shown && <p class="plan-tile-more">and {total - shown} more</p>;
 
 export function DetoursTile({ rows, total }) {
   return <Tile name="detours" icon="branch" tone="violet" title="Detours" count={total}>
-    {rows.length ? <ul class="plan-detours">{rows.map((one) => <li key={one.id}><Name id={one.id} row={{ short: one.short }} say={one.why} full={one.why} /></li>)}</ul> : <p class="plan-tile-empty">No detours</p>}
+    {rows.length ? <ul class="plan-detours">{rows.map((one) => <li key={one.id}><StoryRow title={one.short} facts={[`#${one.id}`, one.why]} tip={one.why} /></li>)}</ul> : <p class="plan-tile-empty">No detours</p>}
     <More total={total} shown={rows.length} />
   </Tile>;
 }
@@ -46,10 +46,8 @@ export function DetoursTile({ rows, total }) {
 export function DoneTile({ rows, total, merged }) {
   return <Tile name="done" icon="done" tone="green" title="Done this session" count={total}>
     {rows.length > 0 && <p class="plan-tile-sum">{merged} merged</p>}
-    {rows.length ? rows.map((one) => <div class="plan-done-row" key={one.id}>
-      <Glyph stage="done" /><Name id={one.id} row={{ short: one.short }} />
-      {one.pr && <span class="plan-pr">PR <a class="plan-number" href={one.prUrl} aria-disabled={one.prUrl ? undefined : "true"} title={one.prUrl ? `Open PR ${one.pr}` : "No GitHub remote configured"}>{one.pr}</a></span>}
-    </div>) : <p class="plan-tile-empty">Nothing finished yet</p>}
+    {rows.length ? rows.map((one) => <StoryRow key={one.id} kind="plan-done-row" lead={<Glyph stage="done" />} title={one.short}
+      facts={[`#${one.id}`, one.pr && <PrLink pr={one.pr} url={one.prUrl} />]} />) : <p class="plan-tile-empty">Nothing finished yet</p>}
     <More total={total} shown={rows.length} />
   </Tile>;
 }
@@ -63,7 +61,7 @@ export function NeedsTile({ items, open, queue }) {
 function GapRow({ item: { need, row } }) {
   const [line, chip] = GAPS[need.gap] || [need.gap, "gap"];
   return <div class="plan-gap" data-gap={need.gap}>
-    <div class="plan-tile-row"><Name id={need.id} row={row} say={line} full={line} /><Label tone="red">{chip}</Label></div>
+    <StoryRow {...nameOf(row)} facts={[`#${need.id}`, line]} tip={line} end={<Label tone="red">{chip}</Label>} />
     {need.command && <Copy text={need.command} line />}
     {replaces.test(need.command || "") && <span class="plan-gap-note">{"Replace the <…> words first"}</span>}
   </div>;

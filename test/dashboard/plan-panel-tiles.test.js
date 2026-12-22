@@ -88,7 +88,7 @@ test("an answered row says so in the tile with Undo, and a refused answer shows 
   const refused = rowWith(tile(page, "needs"), /changed since/, "Answer");
   const reason = refused.querySelector("[data-reason]");
   assert.equal(reason.getAttribute("title"), words(reason), "the whole reason on hover");
-  assert.doesNotMatch(words(refused), no(2), "the reason stands in place of line 2");
+  assert.doesNotMatch(words(refused), /Which of the two/, "the reason stands in place of line 2");
   assert.equal(tileCount(page, "needs"), "5");
 });
 
