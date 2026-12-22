@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { project, saveCopy, gitIn, tryGit, minimalConfig, ROOT } = require("../helpers/project");
+const { templateSet, saveCopy, gitIn, tryGit, minimalConfig, ROOT } = require("../helpers/project");
 const { parallel } = require("../helpers/parallel-builds");
 const { gating } = require("../helpers/merge-gate");
 const { put } = require("../helpers/ship");
@@ -16,12 +16,15 @@ const T = { timeout: 240000 };
 const LINT = { maxLines: 5 };
 /** `count` lines; `mark` tells an edited file from the base's */
 const lines = (count, mark = "base") => `${Array.from({ length: count }, (_, at) => `// ${mark} ${at + 1}`).join("\n")}\n`;
+// the file's git fixtures, one built per config and copied per test (#711)
+const template = templateSet();
+test.after(() => { template.check(); template.dispose(); });
 
 // ---------- pre-commit
 
 /** feature/x with the git hooks; origin/main's tip holds long é.js (10 lines) and short.js (3), the branch's merge-base long é.js with 8 */
 async function hooked(t) {
-  const p = project(t, { config: minimalConfig({ lint: LINT, branches: { base: "main", live: "main" } }) }); // the project has no dev
+  const p = template.copy(t, { config: minimalConfig({ lint: LINT, branches: { base: "main", live: "main" } }) }); // the project has no dev
   const commit = (files) => {
     for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(p.wt, name), text);
     gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "base é");
@@ -97,7 +100,7 @@ const REFUSAL = /lint finds problems[\s\S]*A\/long\.js: 9 lines \(limit 5\)/;
 
 /** PR #1 of feature/x with `files`, on a base holding BASE, on the local gate */
 function local(t, files) {
-  const p = gating(t, { lint: LINT });
+  const p = gating(t, { lint: LINT, template });
   for (const [file, text] of Object.entries(BASE)) p.commit(file, text, `base: ${file}`);
   p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "origin", "main");
   for (const [file, text] of Object.entries(files)) p.commit(file, text);
