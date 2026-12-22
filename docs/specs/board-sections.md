@@ -2,7 +2,7 @@
 # Board sections: set heights, one story line, only what helps (#965)
 
 Feature: each section of the board has its own set height and scrolls inside, every story line opens its story, and a section shows only what the owner acts on.
-Targets: docs/specs/pictures/board-sections-1.png@2d2ed15, docs/specs/pictures/board-sections-2.png@778423a, docs/specs/pictures/board-sections-3.png@4c696b8 (owner confirmed); 22-12, "yes". Before them: `dash-5.png`, `dash-6.png`, `plan-panel-polish.png`
+Targets: docs/specs/pictures/board-sections-1.png@976cc7c, docs/specs/pictures/board-sections-2.png@5523303, docs/specs/pictures/board-sections-3.png@82e7270 (owner confirmed); 22-12, "yes", then the four redrawn parts of value 10, "better now yes". Before them: `dash-5.png`, `dash-6.png`, `plan-panel-polish.png`
 Goal: the owner, 22-12: "ask yourself what is the utility vs how to display it best".
 Who: the owner, all day. Notifications, settings: none.
 Way: long (it replaces sections of a page).
@@ -124,6 +124,13 @@ Leaving and off:
    - Every work in progress shows (#1045): agents, Codex jobs, checks of this PC and GitHub, stories in flight in Now. No further list.
    - Punch list Dashboard, notes about these files: 14, 22, 23, 25 to 31. Notes 10 and 24 are answered by value 1.
 9. Every text is a JSX text node; no project's own words; each file under 260 lines.
+
+10. **Four parts redrawn** (owner 22-12; where an older value differs, this one and the pictures win).
+    - Section headers: bar, then the answer in bold ("1 red, 4 running"), then the story in muted text (Plan: "Next: …"); only a time at the right.
+    - Story line: number in its own column in Now and Tracks; a PR number has no box.
+    - Status chips 96 px, box buttons 62 px, both lined up at the right.
+    - Reports: a dot and a plain word for the kind; the story column shows the title at 560 px.
+    - A failed part is red in its bar.
 
 ## Reuse
 `StoryRow.jsx` (its two lines become `StoryLine`), `Head`, `Dot`, `Glyph`, `Copy`, `Strip`, the scroll draw of `Columns.jsx`, `useDocs`, `createPrs`, `quiet` of `scripts/story/agents-cli.js`.
