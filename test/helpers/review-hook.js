@@ -59,10 +59,11 @@ function approving(t, { handoff = true, template } = {}) {
     const saved = story(["handoff", "write", "1", "--status", "DONE", "--branch", "feature/x", "--worktree", p.wt, "--pr-body", p.body, "--tests", "1/1"]);
     assert.equal(saved.status, 0, saved.stderr);
   }
+  let started = 0; // each start is a new agent with its own id, as in Claude Code (#1172: a known id takes no new entry)
   p.approve = () => {
     assert.equal(p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "trickster:card-reviewer",
       prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } }).status, 0);
-    return p.hook({ hook_event_name: "SubagentStop", agent_type: "trickster:card-reviewer", agent_id: "r1", last_assistant_message: `APPROVED: spec and quality\nProcesses left: none\nverdict: APPROVED sha=${gitIn(p.wt, "rev-parse", "HEAD").trim()}` }); // the bare first line approves nothing (#84 Part 0)
+    return p.hook({ hook_event_name: "SubagentStop", agent_type: "trickster:card-reviewer", agent_id: `r${++started}`, last_assistant_message: `APPROVED: spec and quality\nProcesses left: none\nverdict: APPROVED sha=${gitIn(p.wt, "rev-parse", "HEAD").trim()}` }); // the bare first line approves nothing (#84 Part 0)
   };
   p.item = () => read(path.join(p.state, "stories.json")).items.find((one) => one.id === 1);
   // the detached ship the hook starts: its pid from the ship queue, stopped in cleanup if a failure leaves it running

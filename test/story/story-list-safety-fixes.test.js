@@ -48,8 +48,8 @@ const logged = (p, agent, cmd = null, ago = 1000) => fs.appendFileSync(callsOf(p
 
 test("call log: the hook keeps story undo and story restore text, and a logged undo or restore matches its own CLI call", () => {
   const { storyText, matches } = lib("call-log");
-  assert.equal(storyText("trickster story undo 3"), "story undo 3");
-  assert.equal(storyText("trickster story restore 2026-11-10.json"), "story restore 2026-11-10.json");
+  assert.deepEqual(storyText("trickster story undo 3"), ["story undo 3"]);
+  assert.deepEqual(storyText("trickster story restore 2026-11-10.json"), ["story restore 2026-11-10.json"]);
   assert.ok(matches("story undo #3", ["undo", "3"]));
   assert.ok(matches("story restore daily/2026-11-10.json", ["restore", "daily/2026-11-10.json"]));
   assert.ok(!matches("story undo 4", ["undo", "3"]), "another story's undo is not this call");

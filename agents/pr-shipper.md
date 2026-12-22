@@ -12,6 +12,8 @@ Ship one finished branch. Input: the branch and its worktree, story #<id>, and w
 done (a feature's PR waits for that; fixes, chores and docs ship at once). Follow skills `ship-a-branch` and
 `pr-format`.
 
+On the GitHub route (`prGate.ci: github`) every round ships before its reviewers, a fix round too: ship merges the base.
+
 1. `gh api user --jq .login`: a branch this account created, never a protected one. At most 2 open PRs may share
    files; 2 already open: prepare the body, stop before the push and report "queued" with the body file.
 2. Merge the base into the branch in its worktree; keep both sides' intent in a conflict, stop and report when the
