@@ -110,12 +110,12 @@ test("/api/done gives 30 rows newest first with the range's total, pages without
 test("/api/find finds finished stories by title, short title, number, kind and tag, at most 6, never an open one", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   const needles = addDone(where.store, 8, { fields: (n) => ({ title: `Needle ${n}` }) });
-  const [other] = addDone(where.store, 1, { age: 3600000 * 24, fields: () => ({ title: "Plain words", short: "Zebra", kind: "docs", tag: "billing" }) });
+  const [other] = addDone(where.store, 1, { age: 3600000 * 24, fields: () => ({ title: "Plain words", short: "Zebra", kind: "chore", tag: "billing" }) });
   patch(where, 1, { title: "Needle that is open" });
   const dashboard = await served(t, where);
   const find = async (q) => json(await ask(dashboard, `/api/find?q=${encodeURIComponent(q)}`)).rows?.map((row) => row.id);
   assert.deepEqual(await find("needle"), needles.slice(0, 6), "the newest finished first");
-  for (const q of ["plain words", "zebra", String(other), `#${other}`, "docs", "billing"]) assert.deepEqual(await find(q), [other], q);
+  for (const q of ["plain words", "zebra", String(other), `#${other}`, "chore", "billing"]) assert.deepEqual(await find(q), [other], q);
 });
 
 test("a finished story's read carries its own row", { timeout: 120000 }, async (t) => {

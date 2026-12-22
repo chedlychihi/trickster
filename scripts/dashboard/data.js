@@ -6,6 +6,8 @@ const { readFacts } = require("../story/facts");
 const { readSession } = require("../story/handoffs");
 const { readJson } = require("../lib/artifacts");
 const { agentsOf } = require("./running");
+const { columnOf } = require("./placement");
+const { stagesOf, extensionKinds } = require("../story/stages");
 
 const { RUN_ID, readChecks } = require("../lib/check-runs"); // moved to lib/check-runs.js (#698)
 
@@ -39,7 +41,10 @@ function readState(root, { now = Date.now() } = {}) {
     const card = readJson(path.join(store.dir, "cards", name), null, { warn: () => {} });
     return card && { ...card, story: Number(name.slice(0, -5)) };
   }).filter(Boolean); } catch { /* No Codex cards. */ }
-  return { root, store, config: store.config, list, plan, drift, facts, kinds, agents, jobs, codexCards: cards, checks: readChecks(store.dir), agentRuns: require("../lib/agent-runs").readAgentRuns(store.dir, now), session: readSession(store.dir), now };
+  // a finished story that a project's stage after Merge still draws stays on the board (#1175)
+  const stages = stagesOf(store.config?.extensions || []).stages, extra = extensionKinds(store.config);
+  const waits = (item) => item.stage === "done" && columnOf(item, stages, kinds, null, extra) !== "done";
+  return { waits, root, store, config: store.config, list, plan, drift, facts, kinds, agents, jobs, codexCards: cards, checks: readChecks(store.dir), agentRuns: require("../lib/agent-runs").readAgentRuns(store.dir, now), session: readSession(store.dir), now };
 }
 
 module.exports = { readState, readChecks, RUN_ID };

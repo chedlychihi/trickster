@@ -26,7 +26,7 @@ export function Story({ id, state, store, queue, onClose }) {
   const closeForm = () => { setDirty(false); setAction(""); setDraftHint(""); };
   const close = () => { if (dirty) setDraftHint("Save or cancel your changes before closing the story."); else onClose(); };
   const active = useRef(true), request = useRef(0);
-  const row = state.rows[id], off = Boolean(state.age) || !keyOf();
+  const row = state.rows[id] || data?.row, off = Boolean(state.age) || !keyOf(); // a finished story's row comes with its read
   useQueue(queue);
   const load = async () => {
     const n = ++request.current;
@@ -37,7 +37,7 @@ export function Story({ id, state, store, queue, onClose }) {
     } catch (reason) { if (active.current && n === request.current) setError(reason.message); }
   };
   useLayoutEffect(() => { setTab("story"); }, [id]);
-  useLayoutEffect(() => { active.current = true; load(); return () => { active.current = false; }; }, [id, row?.updatedAt, state.seq, state.meta]);
+  useLayoutEffect(() => { active.current = true; load(); return () => { active.current = false; }; }, [id, state.rows[id]?.updatedAt, state.seq, state.meta]);
   const send = async (verb, fields) => {
     if (off) return;
     try { await write(`/api/stories/${id}/${verb}`, { ...fields, expect: row.updatedAt }); await store.reload(); await load(); setError(""); }

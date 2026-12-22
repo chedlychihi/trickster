@@ -4,6 +4,7 @@ const { allAgentRuns } = require("./numbers");
 const { codexOf } = require("./story-codex");
 const { lifeOf, factsOf } = require("./story-life");
 const { githubRepo } = require("./prs");
+const { rowOf } = require("./rows");
 const { SPEC_FILE } = require("../story/spec-ready");
 const HISTORY = new Set(["tests-written", "built", "approved", "pr", "shipped", "look-asked", "look-ok", "merged", "closed", "hold", "unhold", "critiqued", "spec-agreed"]);
 const outcome = (value) => ["CHANGES", "PARTIAL", "RED"].includes(value) ? "changes" : ["BLOCKED", "NEEDS_CONTEXT"].includes(value) ? "blocked" : "done";
@@ -55,7 +56,7 @@ function historyOf(item, facts) {
 function storyData(state, item) {
   const facts = factsOf(state, item);
   const job = state.jobs.find((one) => one.id === item.id && Number.isFinite(Date.parse(one.startedAt)));
-  return { id: item.id, title: item.title, life: lifeOf(state, item), details: item.details, doneWhen: item.doneWhen, steps: item.steps, log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom,
+  return { id: item.id, row: rowOf(item), title: item.title, life: lifeOf(state, item), details: item.details, doneWhen: item.doneWhen, steps: item.steps, log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom,
     prompt: promptOf(state, item, job), runs: runsOf(state, item, job), codex: codexOf(job),
     docs: docsOf(state, item, facts), facts: historyOf(item, facts) };
 }

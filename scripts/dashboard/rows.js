@@ -38,20 +38,32 @@
     const row = {};
     for (const key of FIELDS) if (item[key] !== null && item[key] !== undefined) row[key] = clip(item[key]);
     if (typeof row.short === "string") row.short = row.short.slice(0, 60); // a longer one in the file is cut when shown (#947)
-    const about = aboutOf(item.details);
+    const about = aboutOf(item.details || item.about || item.gist); // an archived story keeps `gist`, its details' first sentence (#1175)
     if (about) row.about = about;
     if (Array.isArray(item.steps) && item.steps.length) row.progress = { done: item.steps.filter((step) => step.done).length, all: item.steps.length }; // the card's small bar (#939)
     if (row.pictures) row.pictures = [].concat(item.pictures).filter((one) => typeof one?.path === "string").map(pictureOf);
     return row;
   }
-  const rowsOf = (state) => state.list.items.map(rowOf).sort((a, b) => a.id - b.id);
+  /** The rows a page gets (#1175): the stories not done, the done ones a stage after Merge still draws (`state.waits`), and the
+   * bigger stories of both with those between. Every other finished story is read on request (done.js). */
+  function rowsOf(state) {
+    const byId = new Map(state.list.items.map((item) => [item.id, item])), drawn = new Set();
+    for (const item of state.list.items) {
+      if (item.stage === "done" && !state.waits?.(item)) continue;
+      for (let one = item; one && !drawn.has(one); one = byId.get(one.parent)) drawn.add(one);
+    }
+    return [...drawn].map(rowOf).sort((a, b) => a.id - b.id);
+  }
+  /** When a story finished, or null: it then stands last */
+  const finishedAt = (item) => item.doneAt || item.resolution?.at || null;
 
   /** The data of GET /api/state (the server adds boot and seq) */
-  function stateData(state, at, { allChecks = false } = {}) {
+  function stateData(state, at, { allChecks = false, since = 0 } = {}) {
     const stages = {};
     for (const item of state.list.items) stages[item.stage] = (stages[item.stage] || 0) + 1;
     return {
       at, status: { stages, needs: state.list.items.filter((item) => item.needs).length }, stories: rowsOf(state),
+      ...(since ? { doneSince: state.list.items.filter((item) => item.stage === "done" && !state.waits?.(item) && Date.parse(finishedAt(item)) > since).length } : {}),
       agents: state.agents.map(({ role, story, since }) => ({ role, story, since })),
       checks: state.checks.slice(0, allChecks ? undefined : CHECKS).map(({ at: ran, lanes }) => ({ at: ran, lanes: lanes.map(({ name, status, seconds }) => ({ name, status, seconds })) })),
     };
@@ -86,7 +98,7 @@
     return `as of ${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
   }
 
-  const api = { rowOf, rowsOf, stateData, diffRows, fromState, apply, stateAge };
+  const api = { rowOf, rowsOf, finishedAt, stateData, diffRows, fromState, apply, stateAge };
   if (typeof module === "object" && module.exports) module.exports = api;
   else globalThis.tricksterRows = api;
 })();
