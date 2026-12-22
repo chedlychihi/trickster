@@ -38,7 +38,7 @@ const SWITCHES = [{
   name: "nightRun", type: "time", default: "off", owner: true, awayOk: true,
   reader: ["scripts/ship/auto-merge.js"],
   line: (value) => `night run: ${value === "off" ? "off" : `until ${value}`}`,
-  looser: "until that time, --auto also merges a green, approved risky PR; the owner's phrase \"night run until <time>\" also starts a night (Away, profile night); set with the switch verb it changes no mode",
+  looser: "until that time, --auto also merges a green, approved risky PR; it changes no mode",
 }];
 /** Gates no row may take (the secret scan, protected branches, --no-verify and hook bypass, the pinned-copy SHA, tests first) */
 const NOT_SWITCHABLE = ["secretScan", "protectedBranches", "noVerify", "hookBypass", "pinSha", "testsFirst"];
@@ -174,10 +174,7 @@ function write(root, dir, { name, value, clear, now = Date.now, via, wait, until
   }, wait ? { timeoutMs: wait } : undefined);
 }
 
-/** The start's answer of an Away or night (`work --auto-merge`, the night phrase): the owner's own act, checked by the caller; `until` = the Away's end ISO */
-const setAnswer = (root, { name, value, until }) => write(root, stateOf(root), { name, value, until, via: "start" });
-
-/** Away ended: every entry bound to its end goes (a typed one has no `until` and stays) */
+/** Away ended: every entry an older version bound to its end goes (a typed one has no `until` and stays) */
 function dropUntil(root) {
   const file = fileOf(root);
   if (!file || !fs.existsSync(file)) return;
@@ -218,4 +215,4 @@ function lastChange(dir) {
   } catch { return null; }
 }
 
-module.exports = { requireOwner, setAnswer, dropUntil, nightOn, lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, changeFromChat, notes };
+module.exports = { requireOwner, dropUntil, nightOn, lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, changeFromChat, notes };
