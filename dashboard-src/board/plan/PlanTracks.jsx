@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import { Bar } from "../shared/Bar.jsx";
-import { Icon, Glyph } from "../shared/Icon.jsx";
-import { titleOf } from "../shared/title.js";
+import { Bar } from "../../shared/Bar.jsx";
+import { Icon, Glyph } from "../../shared/Icon.jsx";
+import { titleOf } from "../../shared/title.js";
 import { StoryNumber } from "./PlanSteps.jsx";
 import { TrackDocs } from "./Docs.jsx";
 import { segmentsOf } from "./plan.js";

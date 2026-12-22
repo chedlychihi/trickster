@@ -1,9 +1,9 @@
 // The Board's tools (docs/specs/new-dashboard.md, value 5; dash-1, dash-12): the search of the head, with its results under it, and the
 // filter above the columns with the colours of the cards' edges. Both stand in the address (route.js). "/" goes to the search.
 import { useEffect, useRef, useState } from "preact/hooks";
-import { Icon } from "../shared/Icon.jsx";
-import { FILTERS, searchRows } from "./data.js";
-import { stageWord, titleOf } from "./words.js";
+import { Icon } from "../../shared/Icon.jsx";
+import { FILTERS, searchRows } from "../data.js";
+import { stageWord, titleOf } from "../../shared/words.js";
 
 export function Search({ rows, facts, query, onQuery }) {
   const box = useRef(null);

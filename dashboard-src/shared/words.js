@@ -16,7 +16,7 @@ export function cut(text, max) {
   return `${one.slice(0, space > max / 3 ? space : max).trimEnd()}…`;
 }
 
-export { titleOf } from "../shared/title.js";
+export { titleOf } from "./title.js";
 
 /** "just now", "12 min ago", "3 h ago", then the date; `now` is the page's clock in minutes */
 export function ago(iso, now) {

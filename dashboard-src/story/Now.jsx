@@ -4,7 +4,7 @@ import { pipelineOf, holderOf } from "../shared/pipeline.js";
 import { time } from "./Runs.jsx";
 import { Pipeline } from "../shared/Pipeline.jsx";
 import { nowLines } from "./Stage.jsx";
-import { span } from "../board/words.js";
+import { span } from "../shared/words.js";
 
 export function NowCard({ row, stage, word, data, state, needs }) {
   const key = row.hold ? "hold" : row.stage === "done" ? "done" : stage;

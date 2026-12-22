@@ -1,4 +1,4 @@
-import { titleOf } from "./words.js";
+import { titleOf } from "../../shared/words.js";
 
 /** Group in first-seen order; the server's ordering within each bigger story is kept. */
 export function bigGroups(cards, rows) {

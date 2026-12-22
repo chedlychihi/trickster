@@ -1,8 +1,8 @@
 // The Plan's documents (#980, dash-30 to dash-34): the latest two, a track's three, the table of five, the full list and one document
 // read-only. Every text is drawn as a string, never as markup.
 import { useLayoutEffect, useState } from "preact/hooks";
-import { Window } from "../shared/Window.jsx";
-import { Icon } from "../shared/Icon.jsx";
+import { Window } from "../../shared/Window.jsx";
+import { Icon } from "../../shared/Icon.jsx";
 import { StoryNumber } from "./PlanSteps.jsx";
 import { planDate } from "./plan.js";
 

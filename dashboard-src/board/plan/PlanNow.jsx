@@ -1,10 +1,10 @@
 // The Plan panel's Now section (docs/specs/plan-panel.md, values 1 to 3): each story in flight, its step, who has it and since when. It
 // reads what comes with the Board (rows, agents, codex, needs), with the story window's step and holder rules.
-import { Head } from "../shared/Head.jsx";
-import { Pipeline } from "../shared/Pipeline.jsx";
-import { pipelineOf, holderOf, WAITS } from "../shared/pipeline.js";
-import { titleOf } from "../shared/title.js";
-import { plural, span } from "./words.js";
+import { Head } from "../../shared/Head.jsx";
+import { Pipeline } from "../../shared/Pipeline.jsx";
+import { pipelineOf, holderOf, WAITS } from "../../shared/pipeline.js";
+import { titleOf } from "../../shared/title.js";
+import { plural, span } from "../../shared/words.js";
 
 const DAY = 86400000;
 const IN_FLIGHT = new Set(["spec", "tests", "building", "checks", "look", "merge"]); // the Board's columns; an extension's column gives no row

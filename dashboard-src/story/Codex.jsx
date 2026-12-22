@@ -1,8 +1,8 @@
 import { useState } from "preact/hooks";
 import { Button } from "../shared/Button.jsx";
 import { keepFold } from "../shared/keep.js";
-import { Copy, WARNING } from "./Copy.jsx";
-import { ago } from "../board/words.js";
+import { Copy, WARNING } from "../shared/Copy.jsx";
+import { ago } from "../shared/words.js";
 import { Head } from "../shared/Head.jsx";
 
 function File({ file, n, id }) {
