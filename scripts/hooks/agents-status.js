@@ -224,7 +224,8 @@ function main() {
   try {
     if (!loadConfig(root)) return 0; // not a trickster project
     const store = openStore(root);
-    ctx = { root, store, now: Number(process.env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json"), session: input.session_id ? { session_id: String(input.session_id) } : {} };
+    ctx = { root, store, now: Number(process.env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json"), session: input.session_id ? { session_id: String(input.session_id) } : {},
+      asking: input.hook_event_name === "PreToolUse" && input.tool_name === "Agent" }; // a new start, not a resume or recovery
   } catch { return 0; } // a bad config: doctor names it; the session is never blocked for it
   ctx.mark = recover().stepTimer(path.join(ctx.store.dir, "hook-times.jsonl"), { from: Date.now() - Math.round(process.uptime() * 1000) });
   ctx.mark("process and config");
