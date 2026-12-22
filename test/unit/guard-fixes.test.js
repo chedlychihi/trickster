@@ -96,3 +96,32 @@ test("an update records a file it created, untracked as it is, never one that wa
   wrote(p, names, 1);
   assert.deepEqual(ownWrites.ownFiles(p.main, names), ["made é.yml"]);
 });
+
+// Fix round 1 of PR 609: every command form the guard refused at 6fb4ad15 stays refused, and normal work passes. Only judged, never run.
+test("every write form refused before the new reader is still refused, and normal commands pass", T, (t) => {
+  const p = project(t);
+  for (const folder of [".trickster/backups", ".trickster/handoffs"]) fs.mkdirSync(path.join(p.main, folder), { recursive: true });
+  fs.writeFileSync(path.join(p.main, ".trickster", "stories.json"), "{}");
+  const scratch = path.join(p.dir, "throw away");
+  fs.mkdirSync(path.join(scratch, ".git"), { recursive: true });
+  const slash = (folder) => folder.split(path.sep).join("/");
+  const bash = ["echo x > .trickster/stories.json", 'echo x >> ".trickster/facts.jsonl"', "echo x | tee -a .trickster/view.json", "rm .trickster/cards/5.md",
+    "cp other.js .trickster/pkg/v1.0.0/bin/trickster.js", "mv .trickster/stories.json stories.old", "sed -i s/a/b/ .trickster/sync.json", "sed --in-place s/a/b/ .trickster/runs.jsonl",
+    "truncate -s 0 .trickster/backups/list/manifest.jsonl", "cp green.json .git/trickster/checks.json", "cat green.json | tee .git/trickster/checks.json",
+    'bash -o pipefail -c "rm -rf .trickster"', 'bash -lc "rm -rf .trickster"', 'sh -c "rm .trickster/stories.json"',
+    'cmd //c "rmdir /s /q .trickster"', 'cmd /c "del .trickster\\stories.json"', 'powershell -NoProfile -ExecutionPolicy Bypass -Command "Remove-Item -Recurse -Force .trickster"',
+    'pwsh -c "Set-Content -Path .trickster/stories.json -Value x"', 'bash -c "$CMD; rm -rf .trickster"', 'eval "rm -rf .trickster"',
+    'find . -name "*.json" -delete', 'find . -name "*" -delete', "find .trickster -type f -delete", "git clean -fdx -e node_modules",
+    `cd "${slash(scratch)}" && rm -rf "${slash(p.main)}/.git"`, "cd src && rm -rf .git"];
+  const power = ["Set-Content .trickster\\stories.json x", "'x' | Out-File .trickster\\facts.jsonl", "Remove-Item .trickster\\check-snapshot.json", "Copy-Item a.txt .trickster\\cards\\5.md",
+    "'x' >> .trickster\\hook-calls.jsonl", "Add-Content .trickster/runs.jsonl $row", "New-Item -ItemType File -Force .trickster\\stories.json",
+    "Copy-Item x.json .trickster\\stories.json -Force -ErrorAction Stop", "Set-Content -ErrorAction Stop .trickster\\stories.json x", "New-Item -it File .trickster\\stories.json",
+    "Copy-Item x.json .trickster\\stories.json -ErrorA Stop", "Get-ChildItem .trickster | Remove-Item -Recurse -Force", "Get-Item .trickster | Where-Object { $_ } | Remove-Item -Recurse",
+    "Get-ChildItem | Remove-Item -Recurse -Force", 'powershell -Command "& { Remove-Item -Recurse .trickster }"'];
+  const passed = ['find . -name "*.orig" -delete', `cd "${slash(p.wt)}" && find . -name __pycache__ -type d -exec rm -rf {} +`, "git clean -fdx -e .trickster",
+    "git clean -fdx --exclude=.trickster/", `cd "${slash(scratch)}" && rm -rf .git`, 'bash -c "cat .trickster/stories.json"', 'bash -o pipefail -c "rm -rf build"',
+    "cp -pv .trickster/stories.json kept.json", "npm test"];
+  const shellPassed = ['powershell -NoProfile -Command "Get-Content .trickster\\stories.json"', "Get-ChildItem *.log | Remove-Item", "Get-ChildItem .trickster\\handoffs | Remove-Item",
+    "Get-ChildItem . -Filter *.orig -Recurse | Remove-Item", "New-Item -ItemType Directory -Force dist", "Set-Content -ErrorAction Stop notes.md x", "Get-ChildItem .trickster"];
+  assert.deepEqual([...wrong(p, bash, passed), ...wrong(p, power, shellPassed, "PowerShell")], []);
+});

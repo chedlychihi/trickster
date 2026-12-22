@@ -74,7 +74,7 @@ One branch, one PR, 12 build items in order (values): A1 the target reader (1, 3
 | D | `scripts/install/own-writes.js`, `scripts/install/update.js` (259 lines: only the call), `scripts/story/related.js`, `scripts/story/call-log.js`, `scripts/story/cards.js` |
 | Docs | `docs/specs/story-agent-guard.md` (R2 to R4), `docs/specs/trust-model.md`, `docs/changes/1184-guard-fixes.md` |
 | Old tests | `test/story/story-agent-guard.test.js`, `test/unit/hook-refusal-texts.test.js`, `test/unit/mechanical-refusals.test.js`, `test/lib/remote-refs.test.js`, `test/unit/update-own-migration.test.js`, `test/story/gaps-run-21-12-related.test.js`, `test/unit/local-gate-switch-guard.test.js`, and those of the calls, the session settings, the profile proof and the rtk guard (`story-facts-by-tool-calls`, `session-settings-guards`, `profile-proof`, `rtk-guard`) |
-| New tests | `test/story/guard-fixes.test.js`, `test/unit/guard-fixes.test.js` |
+| New tests | `test/story/guard-fixes.test.js`, `test/codex/codex-guard-fixes.test.js`, `test/unit/guard-fixes.test.js` |
 
 Merged first, sharing files: #1172 (`call-log.js`, `cards.js`), #825 (the hooks).
 
