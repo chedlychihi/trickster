@@ -95,6 +95,7 @@ Leaving and off:
    - A subject has no commit number, no file path and no leading `#id` (the story stands in its own column).
 4. **Agents at work: the confirmed cards (`dash-6.png`), finished.** Cards two across, a set height, scroll inside.
    - A card: tinted role icon, story title, role and model, `#id`, its time with a bar against the usual, its steps with ticks and times, the current one last with "now".
+   - Where the steps come from: the commits on its branch since it started (subject and time, the last three), then what it does now (`doing`). An agent without commits shows only the "now" line. Nothing is invented, no agent has to report steps.
    - A Codex job's card: its files, "Collect the change", "Hide the change".
    - The title's link covers the card and opens the story; buttons lie above it. No "Open story", no Stop. An agent without a story shows its job and is no link.
    - Stuck: no sign of life for the profile's `quietMinutes` (default 10; 0: never): the card is amber, "quiet for 14 min". The server sends the time of the last sign and `quietMinutes`; the page counts.
@@ -107,7 +108,8 @@ Leaving and off:
    - A check unfolded: its part tiles joined by lines (tick; amber running tile with time and usual; waiting circle; red), and the box with what the running part says now, or the failing lines of a red one. "Full log" and Stop (asks first) for this PC, "Open on GitHub" for GitHub.
    - Several at once: red first, then the newest. The first is unfolded, each other is one line with its own small bar and unfolds on a click. Each says "GitHub" or "This PC". The title opens its story.
    - Red on this PC: only for `main` or the branch of an open story (the rule of `redChecks` in `needs.js`, "worked on" ones included), until a newer check of that branch starts or passes.
-   - GitHub: the open PRs' checks the server already reads each minute (`scripts/dashboard/prs.js`), plus their parts, first failed part, start, end and address; no new `gh` call. Which checks count: today's filter in `ciOf`. The story: by `link.pr`, else by `link.branch`.
+   - GitHub: the open PRs' checks the server already reads each minute (`scripts/dashboard/prs.js`), plus their parts, first failed part, start, end and address. The failing lines of a red one: one `gh` read when it turns red, kept until it changes, at most 20 lines; unread: the part's name and "Open on GitHub". Which checks count: today's filter in `ciOf`. The story: by `link.pr`, else by `link.branch`.
+   - In a bar a failed part is red (the drawing left it grey).
    - Nothing runs and nothing is red: one quiet row, "All green, last one 12 min ago". "Before this one" leaves the board; the Checks page has it.
 6. **Detours: unplanned work only.** `trickster story batch add <id> "<why>" --planned` marks the join as planned (`planned: true` in `batch.changes`): a step, no detour.
    - On a story already in the batch it marks its last join, so an open batch can be put right.
@@ -148,7 +150,7 @@ Leaving and off:
 - Joins here: #1019, and the Agents and Checks parts of #989.
 
 ## Threat model
-- A PR's check name and address come from GitHub: names are text; an address is a link only when it starts with `https://github.com/`.
+- A PR's check name and address come from GitHub: names and log lines are text; an address is a link only when it starts with `https://github.com/`.
 - No new write.
 
 ## Design probe
