@@ -1,0 +1,81 @@
+<!-- template: spec -->
+# The design way: from the user's first words to the built screen (part of the design polish spec)
+
+Belongs to `docs/specs/design-polish.md`, Spec values 11 to 16. Tried on the project's own board, 22-12.
+It replaces `## A draft` and "What is judged" in `skills/orchestrate/ux-round.md`, and the long and short way of `docs/specs/draft-way.md`.
+
+## Spec values
+
+### 1. The steps (value 11)
+
+| Step | Run (brief line) | What | Written in the spec |
+|---|---|---|---|
+| 1 Screen brief (**jobs to be done**) | `Problems:` as today, then the user's round | The problems with proof and `Keeps:`, then four questions: When do you open it? What must you know at first glance? When does it let you down? What may go? | `## Screen brief` |
+| 2 Content (**content first**, **information architecture**) | `Parts:` (one run for 2, 3, 4; replaces `Research:`) | The real data: field, source, usual and largest count, longest text, how often empty; what belongs on which page, in what order | `## Content` |
+| 3 Real screens | same run | Pictures of 3 to 5 public product pages (`trickster shot`) at full size, per part what is learned from which; the project's own drawings do not count | links in `ux-references` |
+| 4 Parts (**component design**) | same run | A sheet for each new or changed part that shows data, and one picture with before and after of each, a number on each part | `## Components`, `Components:` |
+| 5 Draft read | another run | Composition, then the four lenses, then old beside new. `Improve:` and `Read again:` as today, at most two rounds | `Draft read:` |
+| 6 The user judges the parts | the user's round | They answer by number ("3 and 7 are off"); numbers stay from one drawing to the next | `Accepted:` |
+| 7 The screen | `Screen:`, then steps 5 and 6 | Built from the accepted parts only | `Targets:`, `States:`, `Accepted:` |
+| 8 Try-out (**usability test**) | the check of the built screen (Spec value 1), lens Task; no run of its own | Each answer of the brief is tried as a task with `trickster shot --steps`, by mouse and by keyboard: done or stuck, and the number of steps | the verdict's lens Task |
+
+- **Way.** Under `Targets:` stands `Way: long` (a page, section or flow is added or replaced) or `Way: short` (a change inside one part). Tiny and `Words:` specs have none.
+- **Short way**: one drawing run, one draft read, one round with the user. The part is the screen, so no step 7. The brief is one question, asked only when the story does not answer it. New pictures of real screens only when `ux-references` has none for this kind, or only older ones than `referenceMaxAgeDays`. A change that adds or changes no data and no control has no sheet: `Components: none: <reason>`.
+- **In a hurry**: the user's words "draw it at once" take the short way for a big change too; the spec says so in its `Way:` line. The draft read stays.
+- **A correction**: only the part it names is drawn again, read again and shown alone beside the accepted one, then the screen.
+- **Stuck** in step 8 is a `fix`; more steps than needed is a proposal.
+- The user judges the result. Scrolling, sizes and states are checked by the draft read and by tests, never shown one by one.
+- Unattended: steps 1 and 6 are answered from the story and the user's words, marked as guessed, and wait in the return report.
+
+### 2. The component sheet (value 12)
+
+The picture: `docs/specs/pictures/<spec>-part-<name>.png`, the part in each of its data cases, numbered. The words: a table a part under `## Components`.
+
+| Row | What it says |
+|---|---|
+| Question | the answer of the brief this part serves; none: it is not drawn |
+| Pieces | the numbers with a reason each; a piece without one goes. **UX writing**: every word helps, one thing has one name |
+| Behaviour | **Interaction design**: hover, click, keyboard, what scrolls, what stays, how it grows and closes up. **Progressive disclosure**: the short answer shown, the detail one click away. **Signifiers**: what can be clicked shows it |
+| Any data | none, few, many, a very long text, a missing piece, loading, not read, bad; numbers from `## Content` |
+| Used in | every place that uses this part (`trickster map uses`, plus the drawing) |
+
+- `Components:` under `Targets:` lists `<name> <picture>@<sha7>; …`, as `Targets:` does.
+- A shared part is judged in every place of "Used in": the change fits there too, or it becomes a named variant with its reason.
+- A later story that uses a part unchanged lists its old picture; only a change draws it again.
+- The job card's `Targets:` line carries the sheets too; the picture check compares each built part with its sheet.
+
+### 3. Composition first (value 13)
+
+The 9 lines stand in `docs/specs/design-polish-playbooks.md`. The draft read answers each with yes, no or not here in its hand-off. A no is a finding, however good the reasons on the sheet: improved, or told to the user with the picture.
+
+### 4. Never worse (value 14, **design regression**)
+
+- `Accepted: <picture>@<sha7> (<who>, <dd-mm>)` is written on the user's answer. The brief of the next drawing run and of its draft read names it.
+- None accepted yet: the `Before:` picture of today's screen is the measure; a new screen has none.
+- The measure is no cage: any part may change, also one nobody named. Old and new side by side: better stays; equal or worse goes back.
+
+### 5. What holds it (value 15)
+
+| Hold | Where | Refuses |
+|---|---|---|
+| Ready check | `scripts/story/ready-check.js` | `Way: long` without `## Screen brief`, `## Content` or `Components:`; `Way: short` without `Components:` |
+| Draft read | `scripts/story/draft-read.js`, `pictures()` reads `Components:` too | a picture of `Components:` or `Targets:` that changed after the `Draft read:` commit |
+| Sending a picture | a hook before `SendUserFile` | a picture whose content is one of the branch's `docs/specs/pictures/` files and in no commit a ux-reviewer's verdict stands on; a copy elsewhere counts too. It names the draft read to start |
+
+- No `Way:` line, `ui.uxReviewer` off, a tiny or a `Words:` spec: none of the three holds. Specs agreed before pass.
+- A picture shown in another way (inline, a path, not committed) cannot be seen by a hook: a text rule in `ux-round.md`. The message that shows a picture says what the read found.
+
+### 6. The name of the concept (value 16)
+
+Every rule this story writes opens `**<Concept>** (<plain words>): <the check>`. The name lets an agent use all it knows about the concept; the plain words are for the user.
+
+| Text | Concepts named there |
+|---|---|
+| `skills/orchestrate/ux-round.md` | jobs to be done, content first, information architecture, component design, usability test, design regression |
+| `rules/component-sheet.md` (new: the sheet, `Way:`, the new sections) | interaction design, progressive disclosure, signifiers, UX writing |
+| `rules/screen-drafting.md` | the 9 of composition, then the drafter's 11 |
+| `rules/screen-building.md` | the builder's 12 |
+| `agents/ux-reviewer.md` | none: it names the texts to read |
+
+- A concept is explained in one text; the others point to it. A finding, a proposal and a sheet name the concept they are about; to the user the plain words come first.
+- A new line of a project's `taste.md`, or a lesson about a screen, carries its concept too.

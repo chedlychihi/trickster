@@ -112,52 +112,14 @@ Leaving and off:
    - `ux-reviewer.md` names only the first; for a screen job `builder.md` and Codex's prompt only the second; `screens.md` says which is whose.
    - At most 12 lines each, the composition lines apart (9). The target, `taste.md` and a project's override win. Lessons go to #982's file, job kind `screen`, never here.
 
-11. **The design way**, tried on the board (#965, 22-12). Small to large: the parts first, the screen from them.
+Values 11 to 16 in full: `docs/specs/design-way.md`.
 
-   | Step | Who | What | Written in the spec |
-   |---|---|---|---|
-   | 1 Screen brief (jobs to be done) | the user, one round | When do you open it? What must you know at first glance? When does it let you down today? What may go? | `## Screen brief` |
-   | 2 Content first | ux-reviewer | the real data in one table: field, source, usual and largest count, longest text, how often empty; then what belongs on which page, in what order (information architecture) | `## Content` |
-   | 3 Real screens | ux-reviewer | pictures of 3 to 5 public product pages (`trickster shot`), at full size; per part what is learned from which. The project's own drawings do not count | links in `ux-references` |
-   | 4 Parts | ux-reviewer | a component sheet for each new or changed part (value 12) | `Components:` |
-   | 5 Draft read | another run | the composition list first (value 13), then the rest, beside the real screens and the accepted draft (value 14) | `Draft read:` |
-   | 6 The user sees the parts | main conversation | before and after on one picture, a number on each part ("3 and 7 are off"); the numbers stay | `## Screen brief`, answers |
-   | 7 The screen | as 4 to 6 | built from the accepted parts only | `Targets:`, `States:` |
-   | 8 Usability test (task walkthrough) | a run that neither drew nor built | each answer of the brief tried as a task on the built screen, by mouse and keyboard: done or stuck, steps, where it hesitated | lens Task: stuck is a `fix`, a detour a proposal |
-
-   - The long way takes all steps; the short way (one existing part) 3 to 6 for that part. Tiny and `Words:` take none.
-   - A correction by the user: only the part it names is drawn again, read again (step 5) and shown alone, then the screen.
-   - No picture reaches the user without a draft read, a single part or a correction too. The message that shows it says what the read found and what was done with it.
-   - The user judges the result; scrolling, sizes and states are checked by the draft read and tested, never shown state by state.
-   - Unattended: steps 1 and 6 are answered from the story and the user's words, marked as guessed; they wait in the return report.
-12. **Component sheet** (component design): one picture per part that shows data, so a builder sees the idea, not only the look.
-
-   | On the sheet | What it says |
-   |---|---|
-   | Question | the answer of the brief this part serves; none: it is not drawn |
-   | Pieces | numbered, a reason each; a piece without one goes. Every word helps, one thing has one name (UX writing) |
-   | Behaviour (interaction design) | hover, click, keyboard, what scrolls, what stays, how it grows and closes up; the short answer shown, the detail one click away (progressive disclosure); what can be clicked shows it (signifiers) |
-   | Any data | none, few, many, a very long text, a missing piece, loading, not read, bad; numbers from `## Content` |
-   | Used in | every place that uses this part (`trickster map uses`, plus the drawing) |
-
-   - A shared part is judged in every place of "Used in": the change fits there too, or it becomes a named variant with its reason.
-   - The builder's brief names the sheets beside the target; the picture check compares the built part with its sheet. A later story reuses a sheet; only a change draws it again.
-13. **Composition first** (gestalt grouping, visual hierarchy). `rules/screen-drafting.md` opens with the 9 composition lines of `design-polish-playbooks.md`, before the 11 checks. The draft read answers them first; one no is a finding, however good the reasons on the sheet.
-14. **Never worse** (no design regression, a ratchet). The draft the user accepted last is the measure, not a cage: any part may change, also one nobody named. The draft read puts old and new side by side: better stays; equal or worse goes back.
-15. **The ready check asks for the way.** A spec with `Targets:` on the long way needs `## Screen brief`, `## Content` and a `Components:` line (`<name> <picture>; …` or `none: <reason>`); the `Draft read:` sha must hold the pictures of `Components:` and `Targets:` as they are now. Agreed specs, the short way (only `Components:` and `Draft read:`), tiny and `Words:` pass without them.
-
-16. **Every rule carries the name of its concept**, in every text this story writes: `**<Concept>** (<plain words>): <the check>`. The name lets an agent use all it knows about the concept; the plain words are for the user.
-
-   | Text | Concepts named there |
-   |---|---|
-   | `skills/orchestrate/ux-round.md` | jobs to be done, content first, information architecture, component design, usability test, design regression |
-   | `rules/screen-drafting.md` | the 9 of composition, then the drafter's 11 |
-   | `rules/visual-templates.md` (the sheet) | interaction design, progressive disclosure, signifiers, UX writing |
-   | `rules/screen-building.md` | the builder's 12 |
-   | `agents/ux-reviewer.md` | only which text to read, no second list |
-
-   - A concept stands in one text; the others point to it. A finding, a proposal and a sheet name the concept they are about; to the user the plain words come first, the name in brackets.
-   - A new line of the project's `taste.md` or a lesson about a screen carries its concept too.
+11. **The design way**: eight steps from the user's first words to the built screen, small to large: brief, content, real screens, parts, draft read, the user judges the parts, the screen from the accepted parts, the try-out. It replaces `## A draft` in `ux-round.md`. `Way: long` or `Way: short` stands under `Targets:`; the short way is one drawing, one draft read, one round.
+12. **Component sheet**: one picture a part in all its data cases, its words under `## Components`: question, pieces, behaviour, any data, used in. A shared part is judged in every place that uses it.
+13. **Composition first**: 9 lines open `rules/screen-drafting.md`; the draft read answers each before anything else.
+14. **Never worse**: `Accepted: <picture>@<sha7>` records what the user liked; the draft read puts old and new side by side, only better stays. Any part may change.
+15. **Three holds**: the ready check, the draft read and a hook before a picture is sent. No `Way:` line or no ux-reviewer: none of them.
+16. **Every rule opens with the name of its concept**, each concept explained in one text.
 
 ## Decisions
 | # | Question | Answer |
@@ -171,15 +133,17 @@ Leaving and off:
 | 7 | Other concepts like component design? | seven named ones (owner 22-12, yes); each now stands at its step or line, no list of its own |
 | 8 | Drift between drafts? | "the drift is bad, a good drift is good" (owner 22-12) |
 | 9 | Shared parts? | judged where else they are used (owner 22-12) |
-| 10 | Concept names? | in the matching docs and rules, "thats the important part" (owner 22-12) |
+| 10 | Agent runs? | content, real screens and parts in one run; the try-out inside the check of the built screen (critic, taken 22-12) |
+| 11 | Concept names? | in the matching docs and rules, "thats the important part" (owner 22-12) |
 
 ## Touches
 **Files and callers**:
 - A: `scripts/lib/browser.js`, `scripts/lib/shot-breaks.js` (new)
 - B: `scripts/story/verdict.js`, `scripts/story/verdict-record.js`, `scripts/story/verdict-lens.js` (new), `scripts/story/facts.js`, `scripts/story/round-cap.js`, `scripts/hooks/picture-hold.js`, `scripts/hooks/review-gate.js`, `scripts/hooks/agent-gates.js`, `scripts/hooks/look-ok-chat.js`, `scripts/ship/design-gate.js` (new), `scripts/ship/merge.js`, `scripts/lib/config-work.js`, `scripts/lib/config.js`, `scripts/lib/migrations.js`, `trickster.config.json`
-- C, D: `scripts/story/ready-check.js`, `scripts/lib/ui-targets.js`, `agents/ux-reviewer.md`, `agents/builder.md`, `agents/card-reviewer.md`, `agents/screens-checker.md`, `skills/orchestrate/ux-round.md`, `skills/orchestrate/notice.md`, `skills/orchestrate/modes.md`, `rules/feature-spec.md`, `rules/visual-templates.md`, `rules/screens.md`, `rules/screen-drafting.md` (new), `rules/screen-building.md` (new), `rules/ux-references.md`, `skills/feature-build/SKILL.md`, `scripts/story/card-rules.js`, `scripts/codex/jobs.js`, `docs/specs/ux-round.md`, `docs/specs/work-profiles.md`, `docs/changes/1181-design-polish.md` (new)
-**Limits**: the `States:` text goes into `rules/visual-templates.md` (50 lines) and the ready check's refusal; `feature-spec.md` (199 of 200) and `builder.md` (39 of 40) change words, no line added.
-**Old tests**: `test/story/ux-round-knob.test.js`, `test/story/ux-round-texts.test.js`, `test/story/reviewers-once.test.js`, `test/story/verdict-command.test.js`, `test/story/ready-check.test.js`, `test/unit/work-profiles.test.js`, `test/unit/shot.test.js`, `test/docs/draft-way-texts.test.js`, `test/docs/phase4b-docs-targets.test.js`, `test/docs/phase4b-docs.test.js`, `test/docs/ui-rules.test.js`
+- D: `scripts/story/draft-read.js`, `scripts/hooks/picture-sent.js` (new), `hooks/hooks.json`, `skills/orchestrate/job-card.md`, `docs/specs/draft-way.md`
+- C, D: `scripts/story/ready-check.js`, `scripts/lib/ui-targets.js`, `agents/ux-reviewer.md`, `agents/builder.md`, `agents/card-reviewer.md`, `agents/screens-checker.md`, `skills/orchestrate/ux-round.md`, `skills/orchestrate/notice.md`, `skills/orchestrate/modes.md`, `rules/feature-spec.md`, `rules/visual-templates.md`, `rules/screens.md`, `rules/screen-drafting.md` (new), `rules/screen-building.md` (new), `rules/component-sheet.md` (new), `rules/ux-references.md`, `skills/feature-build/SKILL.md`, `scripts/story/card-rules.js`, `scripts/codex/jobs.js`, `docs/specs/ux-round.md`, `docs/specs/work-profiles.md`, `docs/changes/1181-design-polish.md` (new)
+**Limits**: the sheet, `States:`, `Way:`, `## Screen brief` and `## Content` stand in `rules/component-sheet.md` (new; `visual-templates.md` is full at 50 lines) and in the ready check's refusals; `feature-spec.md` (199 of 200) names that file in its `Targets:` line and `builder.md` (39 of 40) changes words, no line added.
+**Old tests**: `test/story/draft-read-gate.test.js`, `test/story/ux-round-knob.test.js`, `test/story/ux-round-texts.test.js`, `test/story/reviewers-once.test.js`, `test/story/verdict-command.test.js`, `test/story/ready-check.test.js`, `test/unit/work-profiles.test.js`, `test/unit/shot.test.js`, `test/docs/draft-way-texts.test.js`, `test/docs/phase4b-docs-targets.test.js`, `test/docs/phase4b-docs.test.js`, `test/docs/ui-rules.test.js`
 **Lanes**: unit, codex, story, docs, lib, merge, install, workflow-gaps
 **In flight**, first: #973 (`ready-check.js`, `ui-targets.js`, `config-work.js`, `merge.js`). After this one: #1174 (rewrites the texts of C), owner 22-12: this story comes first.
 Absorbed: point 1 of #1130. Not: #1086 (After pictures at ship), #933 (in #973).
@@ -224,10 +188,12 @@ Journey polish-gate (`test/merge/design-gate.test.js`):
   3. user there: an open question holds; night: it does not, "Step home" names it
 Journey target-states (`test/story/ready-check.test.js`):
   1. `States:`: no line, `full none`, a picture not in `Targets:` → a stop; agreed spec → pass
-  2. long way without brief, content or `Components:` → a stop that names the missing one; short way asks only `Components:` and `Draft read:`
-  3. a component picture changed after the `Draft read:` sha → a stop; unchanged → pass; tiny, `Words:` → not asked
+  2. `Way: long` without brief, content or `Components:` → a stop that names the missing one; `Way: short` asks only `Components:`; no `Way:`, ux-reviewer off → not asked
+Journey picture-sent (`test/story/draft-read-gate.test.js`, `test/story/picture-sent.test.js`):
+  1. a component picture changed after the `Draft read:` commit → a stop; unchanged → pass
+  2. an unread drawing, and a copy of it in another folder → not sent, the draft read named; read → sent; any other file, ux-reviewer off, git fails → sent
 Rules: migration of 0/0, 10/5, 2/1, nothing set, a second run; texts: order, night rules, the four lenses in order; each list at most 12 lines plus the 9 composition lines, named by its own agent file only; the steps of the way stand once, in `ux-round.md`; each line of the lists opens with a bold concept, each concept of value 16 stands in its text and in no other; a Codex screen job's prompt has the builder's, a code job's not.
-Test files: `test/unit/shot-breaks.test.js`, `test/story/design-polish.test.js`, `test/merge/design-gate.test.js`, `test/lib/ux-findings-migration.test.js`, `test/story/ready-check.test.js`, `test/story/ux-round-texts.test.js`, `test/docs/ui-rules.test.js`, `test/codex/codex-job-kinds.test.js`
+Test files: `test/story/draft-read-gate.test.js`, `test/story/picture-sent.test.js`, `test/unit/shot-breaks.test.js`, `test/story/design-polish.test.js`, `test/merge/design-gate.test.js`, `test/lib/ux-findings-migration.test.js`, `test/story/ready-check.test.js`, `test/story/ux-round-texts.test.js`, `test/docs/ui-rules.test.js`, `test/codex/codex-job-kinds.test.js`
 
 ## Critique
 Critic: spec-reviewer 22-12 at 54bb2ae2, 8 findings, all taken
@@ -245,6 +211,15 @@ The two lists, 22-12 at 30ada142, 5 findings, all taken in `design-polish-playbo
 - 11: → Spec value 10 (sources' limits)
 - 12: → Spec value 10 ("not here", never CHANGES)
 - 13: → Spec value 10 (practice or mistake)
+The design way, 22-12 at bce0ba66, 8 findings, all taken in `design-way.md`:
+- 14: → Spec value 15 (`Way:` line, reviewer off)
+- 15: → Spec value 11 (replaces "A draft", a brief line a run)
+- 16: → Spec value 15 (`draft-read.js`)
+- 17: → Spec value 15 (hook before a picture is sent)
+- 18: → Spec value 11 (try-out in the check)
+- 19: → Spec value 11 (one run, short way)
+- 20: → Spec value 12 (paths, words, job card)
+- 21: → Spec value 14 (`Accepted:`)
 Owner: recommended answers, unattended 22-12, values 5cdcfcf7, main 28bc0b6ae
 
 ## Status
