@@ -29,6 +29,7 @@ The main break: recorded, never read.
 - A reviewer wants to say why a mistake was made when they ask for a change → Spec value 1
 - The main conversation wants to see what came back when a batch ends → Spec value 2
 - A user wants no new list when lessons are written → Spec value 7
+- A project of any field wants its own concepts to work like the core ones, and to grow with it → Spec value 10
 - A user wants the rule, the finding and the lesson to use one name for one idea → Spec value 10
 - A project wants its own lessons kept at an update → Spec value 8
 
@@ -105,6 +106,10 @@ One branch, one PR: A1 the form and the offer (1) · A2 pairs, repeats, the retr
 
    - **The mark**: a section whose heading ends in `(named concepts)`; there, and only there, bold text is a concept name. Code reads it from the texts of the table, the project's override first; no list is kept by hand. A text without the mark offers none.
    - `new: <class>` stays possible. The same new name in two stories says that a rule is missing: it is offered as a new rule with its concept name.
+   - **The project's own field** (ubiquitous language, from domain-driven design; owner 22-12: a concept "can be from any niche", as the project develops). The table holds what every project shares; a shop has "idempotent payment", a game "sinks and faucets", a bookkeeping tool "double entry".
+     - They stand in the project's `docs/rules/*.md`, under the same mark. A file may open with `paths:` globs, as Claude Code's own rules do; without them it fits every job.
+     - The job card names the files that fit the job, so the agent reads them; the reviewer's offer holds their names beside the core ones.
+     - None is written in advance: they come from the spec round (the field's name for what the user describes), from a `new:` name seen twice, and from the user's corrections. Core texts never hold a name of one field.
    - **The ladder** for a concept seen in two stories: first its own rule line gets better, at the same size, or a check does it. Seen again in two stories that started after that change: a check or a changed step, never more text (value 5). `trickster story lessons --done "<name>"`, main conversation only, closes the entries and keeps the date the ladder counts from.
    - In a user's project a core rule is not edited: the better line is the project's override, or a `feedback` issue on the user's yes (value 8).
 
@@ -178,7 +183,8 @@ Journey lesson-loop (`test/story/lessons-reach-builders.test.js`):
   3. Refused: no cause, an unknown file, a name open in one story, a subagent with `--from`, a glob that fits nothing → the reason, nothing written
   4. The first finding ever, with a free name → refused once, the concept names of the builder's texts printed; a concept chosen in two stories → one pair that names the rule's file; `--done` → closed, and two later stories → offered as a check
   5. One finding each on a spec, a doc and a screen → counted with the same name as one from a card review
-  6. Race: two verdicts in the same second → two entries
+  6. A project's `docs/rules` file with the mark and `paths:` → named on the card and offered for a job on those files, not for another; without `paths:` for every job
+  7. Race: two verdicts in the same second → two entries
 Journey lesson-repeats (`test/story/lessons-reach-builders.test.js`): `L1 @ …` in two stories that were shown it → `2 of 3`; shown twice in one story → counted once
 Journey lesson-leaves (`test/lib/traps-leave.test.js`): dead globs with an empty queue, line 31 → out, named in the commit; its number is not used again; the same text again → refused; an old entry → no pair; `lessonMin` 0 → nothing
 Rules (`test/unit/concepts.test.js`): bold outside a marked section is no name; bold in a list and in a table is; an override's names replace the core's; every text of value 10's table has a marked section
@@ -207,5 +213,6 @@ Value 10, 22-12 at 5ab956ae, 6 findings, all taken:
 Owner: agreed 22-12, values 771ee21a, main 9177b0f1a
 
 ## Status
+- 22-12: value 10 got the project's own field after the last yes; the critic reads that part when this story starts, then the values are agreed again.
 - 22-12: value 10 (one vocabulary, closed loop) added after the owner's yes; the critic's 6 findings are taken; the values are agreed again.
 - 22-12: the critic's findings, then the owner's job kinds (not seen by the critic) are in; no open question. Next: the Q&A.
