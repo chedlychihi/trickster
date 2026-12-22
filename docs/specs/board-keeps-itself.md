@@ -59,7 +59,7 @@ Hook questions that close themselves
 3. When a merge closes a round-cap question, each of its open findings is first recorded as a `low` fact with risk set and answered `story` (values 12, 13). If that fails, the question stays open and is named. A second run makes nothing twice.
 
 The board check
-4. Listed first, "built with its main story": the part's main story has a linked, merged PR that changed a file outside `docs/` and the version files; that PR's text names the part's id, not only behind `Fix`, `Close` or `Resolve`; no later merge reverts it; the part has no open step, running agent, hold, open PR or reopening.
+4. Listed first, "built with its main story": the part's main story has a linked, merged PR that changed a file outside `docs/` and the version files; that PR's text names the part's id, not only behind `Fix`, `Close` or `Resolve`; no later merge reverts it (GitHub's own `Revert "…"` title or `Reverts <repo>#<n>` line in a PR's text); the part has no open step, running agent, hold, open PR or reopening.
 5. Listed first, "twin": word for word the same title or first details sentence as a Done story with a merged code PR. Punch lists, session-problem lists and parts of one main are not compared.
 6. Everything else is evidence, never a reason to close: a merged PR whose branch, title or text names the story, another open story's spec that names it, its age.
 7. `trickster story triage pack --board` packs up to `checkStories` stories (work-profile knob, 1 to 50, default 10), listed ones first, then those with evidence, then the oldest; it says how many wait. Done, running and held stories and hand-kept lists are never packed. A story answered before is packed again only when it or its evidence changed: its fingerprint is kept in the pass's own `triage-pass.json`.
@@ -76,7 +76,7 @@ Small findings are decided at once
    - `story`: makes one accepted story in the same track.
 14. `fixed` is refused for a low that is no risk when the sha it was reported on already contains an earlier `fixed` commit of the story: drop it or make a story. On the risky route such a low is fixed only in a round that runs anyway (skill text).
 15. A merge (single, train, auto) waits while a low has no answer and names each with its command, at night too; it reads them once more right before `mergePr`. No default answer: the main conversation decides, so nobody has to be awake. After a merge outside the gate `story status` names the undecided lows.
-16. Punch lists end. Precondition: the old notes are cleared by hand before this part merges. `story log <list> --kind note` is refused for everyone; triage packs and counts no notes; `triage check` and `undo` skip a round that holds notes and say so in one line. The one exception: the list of slow and flaky tests (`tests.onFinding`).
+16. Punch lists end. Precondition: the old notes are cleared by hand before this part merges. `story log <list> --kind note` is refused for everyone; triage packs and counts no notes (its waiting line says "n stories" alone); `triage check` and `undo` skip a round that holds notes and say so in one line. The one exception: the list of slow and flaky tests (`tests.onFinding`).
 
 ## Parts
 | Part | One concern | Build items |
@@ -94,7 +94,7 @@ One branch, one PR:
 **Files and callers**:
 - A: `scripts/story/round-cap.js`, `scripts/hooks/agent-gates.js`, `scripts/story/sync.js` (`applyFact`, before `mergeEntries`), `scripts/story/store.js`, `scripts/story/orchestrate.js`
 - B: new `scripts/story/board-check.js`; `scripts/story/triage-proofs.js`, `scripts/story/triage-pass.js`, `scripts/story/triage-state.js`, `scripts/story/call-log.js`, `scripts/story/batch.js`, `scripts/lib/config-work.js`, `skills/triage/SKILL.md`, `skills/orchestrate/batch.md`
-- C: new `scripts/story/lows.js`; `scripts/story/verdict.js`, `scripts/story/verdict-record.js`, `scripts/story/verdict-lows.js`, `scripts/codex/review.js`, `skills/codex/SKILL.md`, `scripts/story/facts.js`, `scripts/story/cli-more.js`, `scripts/story/cli-inbox.js`, `scripts/story/status.js`, `scripts/ship/review-refusal.js`, `scripts/ship/merge.js`, `scripts/ship/train.js`, `scripts/hooks/fact-guard.js`, `rules/review-buckets.md`, `rules/agent-reports.md`, the three reviewer agents, `skills/orchestrate/notice.md`, `skills/feature-build/SKILL.md`, `docs/rules/team-playbook.md`
+- C: new `scripts/story/lows.js`; `scripts/story/verdict.js`, `scripts/story/verdict-record.js`, `scripts/story/verdict-lows.js`, `scripts/codex/review.js`, `skills/codex/SKILL.md`, `scripts/story/facts.js`, `scripts/story/cli-more.js`, `scripts/story/cli-inbox.js`, `scripts/story/status.js`, `scripts/ship/review-refusal.js`, `scripts/ship/merge.js`, `scripts/ship/train.js`, `scripts/hooks/fact-guard.js`, `rules/review-buckets.md`, `rules/agent-reports.md`, the three reviewer agents, `skills/orchestrate/notice.md`, `skills/feature-build/SKILL.md` (its `story notes` line goes, as in the help of `cli-more.js`), `docs/rules/team-playbook.md`
 - Deleted (C3): `fileLows`; in `scripts/story/list-notes.js` all but `isPunch`, `notesOf`, `openNotes`, `showText`, `punchList`; the note branches of the triage files; `punchText` in `scripts/story/handoffs.js`; both punch-note refusals in `fact-guard.js`
 - Note: new `docs/changes/1151-board-keeps-itself.md`
 
@@ -170,5 +170,5 @@ Critic of part C, 22-12 at 305929f1, 5 findings:
 Owner: recommended answers, unattended 22-12, values e863da4b, main 2e4a88fd3
 
 ## Status
-Revised after both critics, not built. Next: the owner's yes.
+Revised after both critics. Test-writer's open points settled 22-12. Next: the build, after #1175.
 Tests first: 9449c455.

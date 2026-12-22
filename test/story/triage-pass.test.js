@@ -189,7 +189,7 @@ test("away: no pass runs and no home is set; the pack says what waits", { timeou
   const p = pile(t, [fresh(1), fresh(2)]);
   goAway(p);
   const done = p.tri("pack");
-  assert.match(done.stdout + done.stderr, /Triage waits: 2 stories, 0 notes/);
+  assert.match(done.stdout + done.stderr, /Triage waits: 2 stories(?!, \d+ notes)/);
   assert.deepEqual(p.passFiles(), []);
 });
 
@@ -199,5 +199,5 @@ test("away: the return report names what waits", { timeout: 120000 }, (t) => {
   const env = { ...process.env, ...p.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_AGENT: "" };
   const back = spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "guided-collab.js")], { cwd: p.main, input: JSON.stringify({ cwd: p.main, prompt: "back" }), encoding: "utf8", windowsHide: true, env, timeout: 60000 });
   assert.equal(back.status, 0, back.stderr);
-  assert.match(back.stdout, /Triage waits: 2 stories, 0 notes/);
+  assert.match(back.stdout, /Triage waits: 2 stories(?!, \d+ notes)/);
 });
