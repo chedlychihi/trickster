@@ -4,7 +4,7 @@
 Feature: the user reads in one minute what their project can do now that it could not do before, like the patch notes of a game.
 Goal: the user, 17-12: "not only what merged but what changed, like patch notes, so the user knows which feature is implemented and its impact".
 Who: the user of any project. Notifications: value 4. Settings: value 6.
-Screens: none; the text is shown in the chat and saved as a file.
+Screens: none; the text is shown in the chat.
 
 **Build items:** 1 one recap line a story · 2 the command · 3 the skill and when it comes
 
@@ -26,7 +26,7 @@ First and daily:
 - 1. A night run ends 2. the recap stands in the chat: New, Better, Fixed 3. the user knows what they can do now. → test: recap
 - 1. The user types `/recap 7d` 2. the last seven days come in the same form. → test: recap
 Failure and recovery:
-- 1. A merged story has no recap line 2. it stands under "Not described yet" with its title 3. the main conversation writes the line, the next recap has it. → test: recap
+- 1. A merged story has no recap line 2. the command names it first 3. the main conversation writes the line and runs it again: the recap is whole. → test: recap
 - 1. Nothing was merged 2. one line says so, with the time of the last merge. → test: recap
 Another person or machine:
 - 1. A project from before this version asks for a recap 2. old stories come with their titles, nothing fails. → test: recap
@@ -35,10 +35,10 @@ Leaving and off:
 
 ## Spec values
 1. **One recap line a story** (user-facing release note): `trickster story recap <id> new|better|fixed "<what is new>" "<what it does for the user>"`.
-   - Each text is one sentence of at most 140 characters, in plain words: no file, no command that the user does not type, no story or pull request number. The command refuses a path, a `#<n>` and a longer text.
-   - It is written by the main conversation at the merge: `story catch-up --merged` prints the command for each merged story without one. A story whose user is only the agent or the team is `fixed`.
-   - A main story has one line for all its parts; a part has none.
-2. **The command** `trickster recap [--since <date|24h|7d|handoff>]`, by script, without a model:
+   - Each text is one sentence of at most 140 characters, in plain words. The command refuses only: a longer text, a line break, `#<number>`, `PR <number>`, a backslash, or a word with a slash that ends in a file extension (`a/b.js`). The rest is the skill's writing rule.
+   - Written when the recap is made: `trickster story recap --next` first prints the write command for each story merged in its period without a line; the main conversation writes them from `story show`, then runs it again. A story whose user is only the agent or the team is `fixed`.
+   - The line belongs to the story whose pull request merged, part or not; a part the user cannot see alone is `fixed`.
+2. **The command** `trickster story recap [--next | --since <…>] [--all]`, by script, without a model:
 
    ```
    Recap since Monday 21-12
@@ -50,17 +50,18 @@ Leaving and off:
      Checks run faster on Windows
        A run takes 11 minutes, before it was 47.
    Fixed
-     6 small fixes (trickster recap --all shows them)
+     6 small fixes (--all shows them)
    ```
    - Order: New, Better, Fixed; inside, newest first. At most 12 entries, then "and <n> more". An empty group is left out.
-   - Default since: the last recap shown, else the last session hand-off, else 24 hours.
+   - On request without a period: 24 hours; `--since` takes what `trickster changes` takes. A story without a line stands there under "Not described yet" with its title.
 3. **Small fixes are counted**: `fixed` entries are one number; `--all` lists them.
-4. **When it comes**: by itself once at the end of a night run or an Away block and at Batch done, as the first part of the report; and with `/recap [period]`. Never twice for the same merges: the time of the last one shown is kept in the clone.
-5. **One form everywhere**: the chat text is the command's output, unchanged. At a night's end the same text is saved as `recap-<date>.md` in the folder of the user's reports. The dashboard is not part of this story.
+4. **When it comes**: at the end of a night run or an Away block, one recap of the whole block; at Batch done only when the user is there; and with `/recap [period]`. It replaces the "Merged:" list of the return.
+   - `--next` shows what merged since the last `--next` (the first time: 24 hours) and moves that time only when no line is missing. A recap on request never moves it.
+5. **One form everywhere**: the chat text is the command's output, unchanged. No file: `--since` prints it again.
 6. Knob `recap` in the work profile: `auto` (default) or `ask` (only on request).
 
 ## Reuse
-`whatChanged`, `sincePoint` and the merged facts of `scripts/story/changes.js`; the catch-up line of `scripts/story/links.js`; the form of skill `checkup`.
+`whatChanged`'s filter of merged facts and `sincePoint` in `scripts/story/changes.js`; the form of skill `checkup`.
 
 ## Parts
 | Part | One concern | Build items |
@@ -71,15 +72,19 @@ Leaving and off:
 ## Touches
 | What | Files |
 |---|---|
-| Story | new `scripts/story/recap.js`, `scripts/story/cli.js`, `scripts/story/links.js`, `bin/trickster.js`, `scripts/lib/config-work.js` |
+| Story | new `scripts/story/recap.js`, `scripts/story/cli-more.js`, `scripts/story/orchestrate.js`, `scripts/lib/config-work.js` |
 | Texts | new `skills/recap/SKILL.md`, `skills/skills/SKILL.md`, `skills/orchestrate/modes.md`, `skills/orchestrate/batch.md` |
 | Docs | new `docs/changes/1010-recap.md` |
 | New tests | `test/story/recap.test.js` |
+| Old tests | `test/unit/work-profiles.test.js`, `test/unit/budgets.test.js`, `test/story/status-readers.test.js` |
+- Sizes: `scripts/story/cli.js` and `bin/trickster.js` are full (260 lines), nothing goes there. The skill's name and description: at most 200 characters together. `batch.md` and `modes.md` stay under 6,144 bytes.
 
 ## Alternatives and non-goals
 | Rejected | Why |
 |---|---|
 | The model writes the recap from the titles each time | another text each time, and it guesses what a title meant |
+| Write the line at the merge | a queued, automatic or GitHub merge has no conversation that would write it |
+| A saved file | the command prints the same text again at any time |
 | The line in the change note | a user's project has no such folder |
 | Before and now in every entry | the user chose the shorter form, 22-12 |
 - Out: lines for the stories merged before this version; a page in the dashboard; the release's CHANGELOG.
@@ -88,7 +93,7 @@ Leaving and off:
 Uncovered: a merge made outside trickster.
 General form: work is told by what it changes for its user.
 Wins: the user learns a new feature the day it is there.
-Cost: one sentence pair at each merge.
+Cost: one sentence pair for each merged story.
 Changeability: a new group is one word in one list.
 
 ## Rollout
@@ -99,15 +104,24 @@ Changeability: a new group is one word in one list.
 | New | Shape |
 |---|---|
 | `recap` on a story | `{ kind: "new" \| "better" \| "fixed", what, gives, at }` |
-| `recapAt` in the clone's session file | time of the last recap shown |
+| `<state>/recap.json` | `{ recapAt }`, the time of the last `--next` |
 
 ## Test plan
 Journey recap (`test/story/recap.test.js`):
-- the three groups in order, the count of fixes and `--all`; more than 12 entries; nothing merged; a merged story without a line; a part folds into its main story
-- refused: a path, a story number, a text over 140 characters, an unknown kind
-- shown once for the same merges, again on request; the knob `ask`; the catch-up prints the missing command
+- the three groups in order, the count of fixes and `--all`; more than 12 entries; nothing merged; a merged story without a line; two parts give two lines
+- refused: `a/b.js`, a story number, a text over 140 characters, an unknown kind; allowed: "and/or", "24/7", `/recap`
+- `--next` names what has no line and keeps its time, then shows each merge once; a request does not move it; a hand-off saved in between changes nothing; a batch done inside a night, then its end: every entry once; the knob `ask`
 
 ## Critique
+Critic: spec-reviewer at d4a2b4eb, 8 findings
+- 1 taken: nobody would write the line at a merge → value 1, written when the recap is made.
+- 2 taken: entries were lost or shown twice → value 4, Contract.
+- 3 taken: the default period was empty → value 2.
+- 4 taken: a batch in the night used up the morning's recap → value 4.
+- 5 taken: parts ship on their own → value 1.
+- 6 taken: good sentences were refused → value 1.
+- 7 taken: full files and sizes → value 2, Touches.
+- 8 taken: no saved file → value 5.
 
 ## Status
 - 22-12: drafted from the user's answers of the same day. Next: a critic, then the tests.
