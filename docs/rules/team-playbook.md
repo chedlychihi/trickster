@@ -53,6 +53,7 @@ Rules every session of trickster's development follows, for every person, clone 
 
 ## Checks
 
+- Test-writers test only what matters most: what would hurt a user if it broke. No filler: a test that passes anyway is left out, unless this change could really break what it guards (owner 22-12).
 - Every new `test()` call has a literal `{ timeout: 120000 }` (`doctor --audit` no-timeout).
 - A new test file goes in its lane's folder (`test/<lane>/`, #1135).
 - A changed spec carries every section `doctor --audit` asks for (Touches, Rollout, Contract, Design probe); run `trickster doctor --audit` before reporting.
