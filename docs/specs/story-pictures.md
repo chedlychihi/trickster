@@ -32,7 +32,7 @@ First and daily:
 - 1. A screen is built in Light mode 2. ship says which After picture is missing and the command 3. it is added, ship goes on. → test: story-pictures-ship
 Failure and recovery:
 - 1. A picture cannot be shot 2. "no picture: <reason>" stands in the story's log 3. ship goes on and names the reason in the PR. → test: story-pictures-ship
-- 1. A drawing's file is missing or no picture 2. the spec is still marked agreed, one line names the file. → test: story-pictures
+- 1. The agreement is written, then a picture cannot be stored 2. the agreement stands, one line names the file. → test: story-pictures
 Another person or machine:
 - 1. A project without a UI 2. nothing asks, nothing is attached. → test: story-pictures-ship
 Leaving and off:
@@ -40,8 +40,10 @@ Leaving and off:
 - 1. The story is opened again after three days 2. every picture is still there. → test: story-pictures-end
 
 ## Spec values
-1. **The accepted drawing comes by itself.** `trickster story spec-ready <id> --agreed` stores each picture of the spec's `Targets:` line on the story as `Target: <file name without its ending>`. A changed drawing replaces the one with that label; the same bytes are not stored twice.
-   - It reads the committed picture of the story's branch, as the ready check does. A failure never stops the agreement: one line says which file.
+1. **The accepted drawing comes by itself.** `trickster story spec-ready <id> --agreed` stores each picture of the spec's `Targets:` line on the story as `Target: <file name without its ending>`. A changed drawing replaces the one with that label.
+   - After the Owner line and its fact are written, each `Targets:` entry is read on its own with `git cat-file blob <sha7>`; one that fails is one line, the others are attached.
+   - The ready check's refusal of a missing or changed target stays.
+   - Skipped only when that same `Target:` label already holds the same bytes. `--unattended`, `--still-right` and `Words:` attach nothing.
 2. **Working pictures** (design history) are known by the first word of their label:
 
    | Label | What | Who adds it |
@@ -52,13 +54,21 @@ Leaving and off:
 
    - `Draft:` and `Critic:` are working pictures; `Lesson:`, `Target:`, `Before:`, `After:` and every other label, or none, are not. A label is its sentence: it must be understood without the chat.
    - At most 20 working pictures a story: a new one takes the place of the oldest, the command says which.
+   - Work files stay in the hand-off folder (`design-way.md` 9); what is shown to the user, and the findings that stop the draft, are also copied to the story. A proposal still waiting for the user has no working label until answered.
+   - An agent adds pictures only to the story of its brief.
+   - `look-shown` lists only pictures that are not working ones, newest first; the what-changed digest ignores working pictures.
    - Said once, in "The story's pictures" of `ux-round.md`; the agent file names that section.
-3. **No screen ships without its After picture**, whoever built it and in every work profile: `trickster ship` asks the same question as the builder's stop (`picturesAsk`), and names the missing screens with the command.
-   - Free: no `ui` in the config, no screen change, the tiny route, a text-only change on the short route, a "no picture: <reason>" line (of the builder's report or `trickster story log <id> --kind note "no picture: <reason>"`), which then stands in the PR.
+3. **No screen ships without its After picture**, whoever built it and in every work profile: `trickster ship` asks the same question as the builder's stop (`picturesAsk`), one After for each `<screen> <width>: final`; without a final, one After of any screen is enough and ship prints the command with `<screen> <width>` to fill in. `Target:` names no screen.
+   - Free: no `ui` in the config, no screen change, the tiny route, no linked story, a story whose own spec has a confirmed `Words:` line that ship has just proved (#973), or a "no picture: <reason>" line newer than the last change (of the builder's report or `trickster story log <id> --kind note "no picture: <reason>"`).
+   - `no visible change` is a valid reason, for a shared file in `ui.files`. Ship writes the line once into the body file under "How it was tested", before the format check.
    - It stops ship, not the merge: a picture is shot from the branch, before the review.
-   - An After older than the last change of the screen's files does not count.
+   - An After older than the last change does not count. Last change = committer time of the newest own, non-merge commit in `origin/<base>..HEAD` that touches `ui.files`; main's commits never count. So: commit, shoot, add.
+   - Ship asks after its base sync, before any lane or push. An unreadable git or list asks nothing.
+   - The builder's stop uses the same rule; its Light exemption stays, ship asks there.
 4. **Only the key ones stay** (artifact lifecycle). Seven days after a story is done or dropped, the daily upkeep removes its working pictures, from the list and from the folder.
-   - Never: a picture the user added, an unlabelled one, one of an open story. A story opened again within the seven days still has all.
+   - Removed only when the label starts exactly with `Draft: ` or `Critic: ` and `by` is not `you`; the cap of 20 and `--replace` spare `by: you` too. What the user adds in a terminal carries `--by you`.
+   - Never on an open story, nor a file another story still lists. A story opened again within the seven days still has all.
+   - The list changes first under its lock, then the files go through `removePictures` (no links). It obeys `cleanup` off and waits for the clone's first cleanup, as the other removals do.
    - The archive of old stories keeps the key pictures' files.
 
 ## Reuse
@@ -67,16 +77,17 @@ Leaving and off:
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | Pictures come and go: attach, working, end | 1, 2, 4 |
-| B | Ship asks | 3 |
+| A | Pictures come and go: attach, working, end (items 1, 2, 4) | 3 |
+| B | Ship asks (item 3) | 1 |
 
 ## Touches
 | What | Files |
 |---|---|
-| Story | `scripts/story/spec-ready.js`, `scripts/story/pictures.js`, `scripts/story/cli.js`, `scripts/story/daily.js` |
+| Story | `scripts/story/spec-ready.js`, `scripts/story/pictures.js`, `scripts/story/cli.js`, `scripts/story/daily.js`, `scripts/story/look-shown.js`, `scripts/story/changes.js` |
 | Ship | `scripts/ship/ship.js`, new `scripts/lib/after-picture.js` (the question, moved from the hook), `scripts/hooks/built-gate.js` |
-| Texts | `skills/orchestrate/ux-round.md`, `agents/ux-reviewer.md` |
+| Texts | `skills/orchestrate/ux-round.md`, `agents/ux-reviewer.md`, `docs/specs/design-way.md` (last bullet of section 9: "saved on the story; a `Draft:` or `Critic:` one goes seven days after the story is done") |
 | Docs | new `docs/changes/1086-story-pictures.md` |
+| Old tests | `test/story/story-screens.test.js`, `test/story/story-look-shown.test.js`, `test/dashboard/what-changed.test.js`; a lane in `trickster.config.json` only if none picks up the new files |
 | New tests | `test/story/story-pictures.test.js`, `test/story/story-pictures-end.test.js`, `test/ship/story-pictures-ship.test.js` |
 
 ## Alternatives and non-goals
@@ -113,6 +124,17 @@ Journey story-pictures-ship (`test/ship/story-pictures-ship.test.js`):
 - ship refuses a screen change without After, Light too, and names screen and command; goes on with one, with a "no picture" line, without a UI, on a text-only change; an After older than the screen's last change does not count
 
 ## Critique
+Critic (spec-reviewer) 22-12 at 38481ef6: 8 findings, all taken.
+| # | Finding | Now |
+|---|---|---|
+| 1 | "older than the last change" stopped correct work after a merge of main | value 3: own, non-merge commits only |
+| 2 | the Parts table could not be read | one number a row |
+| 3 | value 1 misread the ready check | read by hash, after the agreement |
+| 4 | a user's own picture could be deleted | value 4: exact label and not `by: you` |
+| 5 | drafts pushed the After out of the look record | value 2: working ones left out |
+| 6 | ship could not name the missing screen | value 3: named only from a `: final` |
+| 7 | `design-way.md` 9 said something else | value 2 and Touches |
+| 8 | "no picture" never expired | value 3: newer than the last change |
 
 ## Status
-- 22-12: drafted after the owner's answers. Next: a critic, then the tests. Build after #1181.
+- 22-12: drafted after the owner's answers. The critic's 8 findings are in. Next: agreed, then the tests. Build after #1181.
