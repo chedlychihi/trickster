@@ -223,7 +223,7 @@ The design way, 22-12 at bce0ba66, 8 findings, all taken in `design-way.md`:
 The names, 22-12 at deb56d57, 2 findings, taken:
 - 22: → Spec value 16 (defined in one of five texts)
 - 23: → Spec value 13 (three names changed)
-Owner: recommended answers, unattended 22-12, values 5cdcfcf7, main 28bc0b6ae
+Owner: agreed 22-12, values 0e6f13ee, main 9177b0f1a
 
 ## Status
 - 22-12: critic's findings taken, then the owner's four lenses (values 1, 4, 6). Nested scroll is not tried in Chrome yet.
