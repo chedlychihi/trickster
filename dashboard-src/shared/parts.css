@@ -67,6 +67,11 @@
 .story-copy>div{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line)}
 .story-copy .btn{flex:none}
 .need-in>.btns>.story-copy{width:100%;margin-bottom:8px}
+.story-copy[data-line]{margin-top:6px}
+.story-copy[data-line]>div{gap:6px;padding:0 4px 0 0;border:0}
+.story-copy[data-line] pre{flex:1;min-width:0;padding:7px 10px;white-space:pre;overflow-x:auto;overflow-wrap:normal;font-size:var(--fs-6)}
+.story-copy[data-line] .btn{height:24px;padding:0 5px;border:0;background:none;color:var(--muted)}
+.story-copy[data-line]>.hint{display:block;padding:4px 10px 7px;color:var(--muted);font-size:var(--fs-6)}
 
 /* the homeless row (shared/Triage.jsx) */
 .home-text{display:grid;min-width:0}

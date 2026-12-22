@@ -5,20 +5,23 @@ import { keepFold } from "../../shared/keep.js";
 import { Bar } from "../../shared/Bar.jsx";
 import { Icon } from "../../shared/Icon.jsx";
 import { Head } from "../../shared/Head.jsx";
+import { Label } from "../../shared/Label.jsx";
+import { plural } from "../../shared/words.js";
 import { PlanSteps, StoryNumber } from "./PlanSteps.jsx";
 import { PlanTracks } from "./PlanTracks.jsx";
 import { PlanNow } from "./PlanNow.jsx";
+import { DriftTile, NeedsTile } from "./PlanTiles.jsx";
 import { AllReports, DocList, DocWindow, Latest, useDocs } from "./Docs.jsx";
 import { planDate, segmentsOf } from "./plan.js";
 
-export function PlanStrip({ plan, now = [], clock }) {
+export function PlanStrip({ plan, now = [], clock, waits, drift = [], onOpen }) {
   const fold = useRef(null), request = useRef(0), wasOpen = useRef(false);
   const [body, setBody] = useState(null), [status, setStatus] = useState("");
   const [doc, setDoc] = useState(null), [list, setList] = useState(null); // list: { track } of the open full list
   const docs = useDocs(status ? "/api/reports" : null);
   const showAll = (track) => setList({ track: track ?? null });
   const tracks = plan?.tracks || [], empty = !plan?.all && !tracks.length;
-  const shut = empty && !now.length; // stories in flight open the row, plan or not; an empty plan reads no body
+  const shut = empty && !now.length && !drift.length; // stories in flight or a gap open the row, plan or not; an empty plan reads no body
   const load = async (quiet) => {
     const n = ++request.current;
     if (!quiet) { setBody(null); setStatus("loading"); }
@@ -37,11 +40,12 @@ export function PlanStrip({ plan, now = [], clock }) {
     const toggle = () => {
       if (details.open === wasOpen.current) return;
       wasOpen.current = details.open;
+      onOpen(details.open);
       if (details.open && !empty) load(); else { ++request.current; setBody(null); setStatus(""); }
     };
     details.addEventListener("toggle", toggle);
     keepFold(details); toggle();
-    return () => { ++request.current; wasOpen.current = false; details.removeEventListener("toggle", toggle); };
+    return () => { ++request.current; wasOpen.current = false; onOpen(false); details.removeEventListener("toggle", toggle); };
   }, [empty, shut]);
   // An open panel follows its row: a changed row means a stale body. The old one stays drawn until the new one is here.
   const row = JSON.stringify(plan), seen = useRef(row);
@@ -51,15 +55,16 @@ export function PlanStrip({ plan, now = [], clock }) {
     if (wasOpen.current && !empty) load(true);
   }, [row]);
   if (shut) return <Strip name="Plan" plain lead="No plan chosen yet" />;
+  const gaps = drift.length > 0 && <span class="plan-gaps" data-gaps><Label tone="red">{plural(drift.length, "gap")}</Label></span>;
   const left = plan?.all - plan?.done, started = planDate(plan?.startedAt);
   return <details class="fold" data-fold="strip-plan" data-strip="plan" ref={fold}>
     <summary>
       <span class="chev"><Icon name="right" size={14} /></span><b>Plan</b>
       {plan?.all ? <>
       <Bar segments={segmentsOf(plan.done, plan.all, left > 0)} label={`Plan: ${plan.done} of ${plan.all} steps done`} />
-      <span class="said"><b>{plan.done} of {plan.all} steps done</b>{started && <span data-plan-started title={started.exact}>started {started.relative}</span>}</span>
+      <span class="said"><b>{plan.done} of {plan.all} steps done</b>{started && <span data-plan-started title={started.exact}>started {started.relative}</span>}{gaps}</span>
       {plan.next ? <span class="plan-next" data-plan-next>Next: <b>{plan.next.short}</b> <StoryNumber id={plan.next.id} /></span> : <span class="when">{left > 0 ? `${left} left` : "All done"}</span>}
-      </> : <><span class="lead">No plan chosen yet</span>{now.length > 0 && <span class="said">{now.length} in flight</span>}</>}
+      </> : <><span class="lead">No plan chosen yet</span><span class="said">{now.length > 0 && <span>{now.length} in flight</span>}{gaps}</span></>}
     </summary>
     <div class="fold-body">
       {now.length > 0 && <PlanNow rows={now} clock={clock} />}
@@ -69,6 +74,10 @@ export function PlanStrip({ plan, now = [], clock }) {
         {body?.goal && <div class="plan-goal-column"><section data-plan-goal><Head icon="target" title="Goal" /><p title={body.goal.text || body.goal.title}>{body.goal.text || body.goal.title}</p></section><PlanSteps steps={body.steps || []}>{status && <Latest docs={docs} open={setDoc} />}</PlanSteps></div>}
         <PlanTracks tracks={body?.tracks || tracks} open={setDoc} showAll={showAll} />
       </div>}
+      <div class="plan-tiles">
+        <NeedsTile {...waits} />
+        <DriftTile gaps={drift} />
+      </div>
       {status !== "" && <AllReports docs={docs} open={setDoc} showAll={() => showAll()} />}
       {list && <DocList track={list.track} open={setDoc} onClose={() => setList(null)} />}
       {doc && <DocWindow key={`${doc.dir}/${doc.name}`} doc={doc} onClose={() => setDoc(null)} />}

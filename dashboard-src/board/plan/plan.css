@@ -52,6 +52,28 @@
 .plan-skeleton i:nth-child(2){width:86%}
 .plan-skeleton i:nth-child(3){width:70%}
 .plan-error{color:var(--red-ink);margin:8px 0}
+/* the tiles (dash-35): a header, a count and one list */
+.plan-gaps{margin-left:8px}
+.plan-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 -16px 0 -44px;padding:12px 20px}
+.plan-tiles:not(:has([data-tile=done])){grid-template-columns:repeat(2,minmax(0,1fr))}
+.strips:has(.doc-table) .plan-tiles{background:var(--panel);border-radius:0 0 var(--radius) var(--radius)}
+.plan-tile{min-width:0;padding:12px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+.plan-tile-list{max-height:250px;overflow:auto}
+.plan-tile-count{font-size:var(--fs-12);color:var(--faint)}
+.plan-tile[data-tone=amber] .plan-tile-count{color:var(--amber)}
+.plan-tile[data-tone=red] .plan-tile-count{color:var(--red)}
+.plan-tile[data-tone=violet] .plan-tile-count{color:var(--violet)}
+.plan-tile[data-tone=green] .plan-tile-count{color:var(--green)}
+.plan-tile-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.plan-tile-row .err{width:100%;margin:0}
+.plan-tile-text,.plan-tile-row>.home-text{display:grid;flex:1;min-width:0}
+.plan-tile-text>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plan-tile-text b{font-weight:550}
+.plan-tile-text em{font-style:normal;font-weight:700}
+.plan-tile-text>span{color:var(--muted);font-size:var(--fs-6)}
+.plan-gap{border-top:1px solid var(--line);padding-bottom:8px}
+.plan-gap>.plan-tile-row{border:0;flex-wrap:nowrap}
+.plan-gap-note,.plan-tile-empty{display:block;margin:8px 0 0;color:var(--muted);font-size:var(--fs-6)}
 /* documents (#980, dash-30 to dash-34) */
 .plan-docs{margin-top:16px;min-width:0}
 .fold[data-strip] .story-h{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:var(--fs-8);color:var(--text)}
