@@ -54,11 +54,14 @@ Leaving and off:
 
 ## Spec values
 1. **Own height** (natural height: a box as tall as its content).
-   - Goal, Steps, Latest, Tracks and Now have no fixed height and no scroll inside. The two columns start at the same top; the shorter one ends earlier.
+   - Goal, Steps, Tracks and Now have no fixed height and no scroll inside. The two columns start at the same top; the shorter one ends earlier.
    - Done steps stay folded in one "n earlier steps" row. An open track shows 12 stories, then "Show n more", as today.
    - The four boxes (Needs you, Drift, Detours, Done) are equal: at most five rows, then they scroll inside. A box with fewer rows takes the height of the tallest box in its row.
    - Lazy loading: the plan's rows are read when the Plan opens; a box draws 20 rows, the next 20 when it is scrolled near its end. `/api/plan` sends every row of Detours and Done (`TILE_LIMIT` goes).
    - "and n more" goes; the count is in the head.
+   - Order on the page: Needs you (Plan closed), Checks, Agents, Plan, the columns. In the open Plan: the four boxes, Now, Goal and Steps beside Tracks, Reports. What asks for the owner stands first.
+   - The "n gaps" chip shows only while the Plan is closed. A detour's facts are `#id` and when it joined, the reason in `title`. Done has one count.
+   - A step's word only when it says something: "Building", "Waits for you", "after #n"; a step that is simply next has none.
    - Replaces value 4's fixed heights (312, 176, 258px) and value 2's Now scroll in `plan-panel.md`.
 2. **One story line.** Every line that names a story opens it. One component, `shared/StoryLine.jsx`, has the title's link, the click area, the shade and the focus ring.
 
@@ -76,16 +79,21 @@ Leaving and off:
    - The block "Needs you" with the Plan closed (`NeedRow.jsx`): the title is the link; the rest of its line still unfolds the answers.
    - Columns' cards, the hold list, the search and Done below the columns already link whole and stay.
    - "Open story" buttons go. The copy button of a number stays.
+   - `#id`: under the title in a line of two rows; muted right after the title in a line of one row. Now's "Story" heading goes.
    - Needs you, the box: the line opens the story; its button keeps the answer word. A row about Codex or a check without a story opens what it opens today.
    - A line without a story (a typed step, a red check on a branch) looks the same and is no link.
 3. **Reports: hand-offs and night reports only.**
    - The Plan's list, "Show all" and their filters show Hand-off, Night report and Review. Specs and pictures are left out of the answer without `track` (`/api/reports`).
    - A spec is read in its story's window (already there). A track's "Notes and specs" stays.
    - Name: "Reports" (today "All reports"). Five rows, then "Show all n".
+   - The newest night report stands first, then the rest by date. "Latest" goes: it repeated these rows.
+   - A subject has no commit number, no file path and no leading `#id` (the story stands in its own column).
 4. **Agents at work.** One story line an agent: title, role, "12 min, usually 25 min".
    - Stuck: no sign of life for the profile's `quietMinutes` (default 10; 0: never): amber, "quiet for 14 min". The server sends the time of the last sign and `quietMinutes`; the page counts, so it turns amber while nothing is written.
    - Never stuck: a cloud agent, a Codex job, an agent with a shell call open (`agent-pulse.js`); they show their time only.
    - An ended agent leaves at once. Order: stuck first, then the longest running.
+   - Now reads the same agent data: same role, time and amber quiet word. An agent at work wins over "On hold" in Tracks.
+   - "usually" only from five or more finished jobs of the role. A job is counted once per agent, from its first start to its last stop (`numbers.js` counts every stop of a resumed agent today, so a builder "usually takes 2 min").
    - The closed row says "3 at work", in amber "1 quiet" when there is one.
    - A running Codex job is a line too, role "Codex".
    - No model, no step list, no last action (owner's answer; replaces value 5's agent part in `dashboard-complete.md`). Collecting a Codex job stays in Needs you.
@@ -98,6 +106,7 @@ Leaving and off:
 
    - Red on this PC: only for `main` or the branch of an open story (the rule of `redChecks` in `needs.js`, "worked on" ones included), until a newer check of that branch starts or passes.
    - Closed row: "1 red · 2 running". Every line shows; newest first in each group.
+   - A check with one part says "running", no count. A red line says "failed:" before the part. GitHub lines have no "usually".
    - GitHub: the open PRs' checks the server already reads each minute (`scripts/dashboard/prs.js`), plus their counts, first failed part, start, end and address; no new `gh` call. Which checks count: today's filter in `ciOf`. The story: by `link.pr`, else by `link.branch`.
    - A click opens the story; "Log" opens the check (this PC: the Checks page; GitHub: the check's page). Stop sits on the line of a running check of this PC and asks first.
    - Nothing runs and nothing is red: one quiet row, "All green, last one 12 min ago".
@@ -124,7 +133,7 @@ Leaving and off:
 | Shared | new `dashboard-src/shared/StoryLine.jsx`, `dashboard-src/shared/parts.css`; `dashboard-src/board/plan/StoryRow.jsx` goes (its `PrLink` moves) |
 | Plan | `dashboard-src/board/plan/PlanStrip.jsx`, `PlanNow.jsx`, `PlanSteps.jsx`, `PlanTracks.jsx`, `PlanTiles.jsx`, `Docs.jsx`, `plan.css` |
 | Agents, Checks, Needs | `dashboard-src/board/agents/Strips.jsx`, `dashboard-src/board/checks/ChecksStrip.jsx`, `dashboard-src/board/needs/NeedRow.jsx`, `dashboard-src/board/needs/needs.css`, the css of the two strips, `dashboard-src/board/Board.jsx` |
-| Server | `scripts/dashboard/status-band.js`, `scripts/dashboard/documents.js`, `scripts/dashboard/running.js`, `scripts/dashboard/rows.js`, `scripts/dashboard/prs.js` |
+| Server | `scripts/dashboard/status-band.js`, `scripts/dashboard/documents.js`, `scripts/dashboard/running.js`, `scripts/dashboard/rows.js`, `scripts/dashboard/prs.js`, `scripts/dashboard/numbers.js` |
 | Batch | `scripts/story/batch.js`, `skills/orchestrate/plan.md` |
 | Built | `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css` |
 | Notes | `docs/specs/plan-panel.md` (values 2 and 4), `docs/specs/dashboard-complete.md` (values 5 and 6), `docs/rules/dashboard-look.md`, new `docs/changes/965-board-sections.md` |
@@ -186,6 +195,8 @@ Critic, 22-12, 8 findings, all taken:
 | 6 | GitHub data without end time, "no GitHub" and "not read" the same | value 5, Contract |
 | 7 | paging by request repeats rows: cut | value 1 |
 | 8 | Touches and old tests incomplete | Touches |
+
+Draft read of the drawing, 22-12, 8 findings: taken in values 1 to 5. Not taken: one list instead of Now and Agents (the owner chose an Agents line; both now read the same data), Drift folded behind its command (five lines, then scroll is settled).
 
 ## Status
 - 22-12: drafted, critic's findings in. Next: the drawing, the owner's look.
