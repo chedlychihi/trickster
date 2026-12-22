@@ -31,7 +31,7 @@ function resolved(file, cwd) {
 /** A typed path as the system reads it: separators, `~`, Git Bash's /c/, the trailing dots and spaces Windows drops */
 function typed(word) {
   let text = String(word).replace(/\\(?= )/g, "").replace(/\\/g, "/").replace(/^~(?=\/|$)/, () => os.homedir());
-  if (process.platform === "win32") text = text.replace(/^\/([a-z])(?=\/|$)/i, "$1:");
+  if (process.platform === "win32") text = text.replace(/^\/([a-z])(?:\/|$)/i, "$1:/");
   return text.split("/").map((part) => (part === "." || part === ".." ? part : part.replace(/[. ]+$/, ""))).join("/");
 }
 
