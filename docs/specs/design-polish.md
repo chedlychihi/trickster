@@ -165,7 +165,7 @@ Leaving and off:
 
    - They stand on top of `rules/screen-drafting.md`. The draft read judges them first: one no is a finding, before any reason is read.
    - The owner sees new or changed components before the whole screen, before and after on one picture.
-   - **No drift** (visual regression between drafts). The last draft the owner accepted is the base. A remark changes the part it names, nothing else; the hand-off lists every visible difference to the base with the remark or finding it answers, and a difference without one goes back.
+   - **Never worse** (no design regression, a ratchet). The last draft the owner accepted is the measure, not a cage: any part may change, also one nobody named. The draft read puts old and new of each changed part side by side: better (read faster, better grouped, more finished, holds for any data) stays, equal or worse goes back to the accepted form.
    - After a correction, the corrected part is shown alone first, beside the accepted draft, before the whole screen is drawn again.
 18. **Real screens first.** Before drawing, the ux-reviewer takes pictures of 3 to 5 public pages that show real product lists or cards (`trickster shot`), looks at them at full size and names per component what it learned from which.
    - The project's own earlier drawings do not count as references. The pictures stay in the agent's folder, only the links go into `ux-references`.
