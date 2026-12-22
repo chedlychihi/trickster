@@ -248,5 +248,5 @@ Owner: agreed 22-12, values 4d3a6635, main 5c943acd5
 
 ## Status
 
-- tests first: the branch's `Tests first:` commit; no code yet.
+- tests first: the branch's `Tests first:` commit; parts F to J built on this branch.
 - Decided 21-12 under the owner's standing instruction: `Work in` is required on a builder card; `Traps` appears when it applies; the wall-of-text check is a later story.
