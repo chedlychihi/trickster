@@ -11,7 +11,7 @@
 .plan-scroll{flex:1;min-height:0;overflow:auto}
 .plan-goal-column+.plan-tracks{border-left:1px solid var(--line)}
 .plan-panel>.plan-skeleton{grid-column:1/-1;padding:14px 20px}
-.plan-step,.plan-earlier{display:flex;align-items:center;gap:12px;min-height:34px}
+.plan-step,.plan-earlier{display:flex;align-items:center;gap:12px;min-height:38px}
 .plan-step>.stage-glyph,.plan-earlier>.stage-glyph{flex:none;color:var(--muted)}
 .plan-step[data-state=done]>.stage-glyph,.plan-earlier>.stage-glyph{color:var(--green)}
 .plan-step[data-state=building]>.stage-glyph{color:var(--blue)}
