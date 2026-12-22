@@ -82,8 +82,13 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     // the owner answers: a subagent never does (TRICKSTER_AGENT, or the call log's agent call, #84 Part 0)
     if (options.agent || caller?.()) return fail("trickster story answer: a subagent never answers a question: the owner does");
     const RC = require("./round-cap");
-    if (!RC.isRoundCap(S.find(store.read(), target.id).item?.steps?.find((one) => one.id === Number(step)))) return mutate((list) => S.stepStory(list, target.id, { step, answer: rest[1] ?? "" }, options));
-    const done = store.change((list) => RC.answer(list, target.id, step, rest[1] ?? "", { now: options.now, source: "owner", config: store.config, kinds: store.kinds }));
+    const item = S.find(store.read(), target.id).item, asked = item?.steps?.find((one) => one.id === Number(step));
+    const unattended = rest.includes("--unattended"); // #1172 value 16: the orchestrator's answer, under its name
+    const why = unattended && RC.unattendedRefusal(store, item, asked, rest[1] ?? "", options.now);
+    if (why) return fail(why);
+    if (!RC.isRoundCap(asked)) return mutate((list) => S.stepStory(list, target.id, { step, answer: rest[1] ?? "" }, options));
+    const who = unattended ? "orchestrator" : "owner";
+    const done = store.change((list) => RC.answer(list, target.id, step, rest[1] ?? "", { now: options.now, source: who, by: who, config: store.config, kinds: store.kinds }));
     if (done.error) return fail(done.error);
     const dropped = done.drop ? RC.finish(store, target.id, done.drop, { now: store.now(), env }) : null;
     if (dropped?.error) return fail(dropped.error);

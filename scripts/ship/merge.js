@@ -78,7 +78,7 @@ function testsFirstAtHead(ctx, gate, store, story, pr) {
 }
 
 /** Every check before the gate (the train's ready rule too); one refusal collects the known blockers. */
-function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show = false, wait = false } = {}) {
+function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallback = false, show = false, wait = false } = {}) {
   openHead(pr);
   if (/^trickster-train\//i.test(String(pr.headRefName))) throw new Error(`PR #${pr.number} is a merge train's own PR (${clean(pr.headRefName)}): the train merges it, never merge it by hand`);
   const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName });
@@ -98,13 +98,17 @@ function ready(ctx, gate, repo, pr, { approved = false, fallback = false, show =
   const carry = AC.atGate(ctx, gate, store, story, pr, { unread: Boolean(unread) });
   if (story) { const line = codexVerdicts(store, story, pr.headRefOid, carry); if (line) console.log(line); }
   problems.push(...Refusal.reviews(ctx, gate, store, story, pr, profile, unread, carry, approved));
+  // #1172 value 16: a round cap the orchestrator answered: its approval holds at its sha, and while unattended only --auto takes it
+  const head = String(pr.headRefOid).toLowerCase(), list = story ? readFacts(store.factsFile).facts : [], refs = story ? refsOf(store, story) : [];
+  const accept = AC.latestAccept(list, refs), mine = accept?.by === "orchestrator";
+  if (mine && plain && require("../story/round-cap").unattendedSince(ctx.root, ctx.config) !== null) problems.push(`PR #${pr.number}: #${story.id}'s round cap was answered by the orchestrator: while unattended merge it with trickster merge ${pr.number} --auto; by day it is the owner's`);
   if (problems.some(Boolean)) problems.push(Refusal.reds(checks, requiring(gate, added).config.prGate.requiredChecks, repo, gate.config.prGate.ci === "github" && repo)); // a red check alone keeps its own reader: the merge's wait, the train's tip
   Refusal.refuse(problems, added); // before settling an approval or starting the existing CI wait
   // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
   // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0); #702: `stands` counts the head only
   const standing = () => Boolean(story) && stands(readFacts(store.factsFile).facts.filter((one) => refsOf(store, story).includes(String(one.story))), String(pr.headRefOid).toLowerCase());
   if (approved && story && !standing()) settleAtHead(ctx, store, story, pr, carry);
-  if (approved && !standing() && !(story && AC.approvedAt(ctx, gate, store, story, pr, { unread: Boolean(unread) }).counts)) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
+  if (approved && !standing() && !(mine && AC.forcedAccept(list, refs, ctx.root, head, { config: gate.config, pr })) && !(story && AC.approvedAt(ctx, gate, store, story, pr, { unread: Boolean(unread) }).counts)) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
   return { story, store, checks, added, carry, profile };
 }
 

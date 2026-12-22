@@ -17,6 +17,38 @@ const openOf = (item) => (item?.steps || []).find((step) => isRoundCap(step) && 
 /** #1172 value 14: why no builder, test-writer or Codex job starts on the story, or null */
 const startRefusal = (item) => (openOf(item) ? `#${item.id} has an open round-cap question: answer it first (trickster next ${item.id})` : null);
 
+/** #1172 value 16: from when the clone is unattended (the later turn-on of Away and the night run still on), in ms, or null */
+function unattendedSince(root, config, now = Date.now()) {
+  const WM = require("../lib/workflow-mode"), Switches = require("../lib/switches");
+  const since = [];
+  if (WM.currentMode(root, config, now) === "Away") since.push(Date.parse(WM.settingsOf(root).read("trickster.awayStarted")) || 0);
+  if (Switches.nightOn(root, now)) since.push(Date.parse(Switches.get(root, "nightRun").entry.at) || 0);
+  return since.length ? Math.max(...since) : null;
+}
+
+/** Why the orchestrator may not give this answer to the question step, or null (#1172 value 16) */
+function unattendedRefusal(store, item, step, value, now) {
+  const no = (why) => `trickster story answer --unattended: ${why}`;
+  const since = unattendedSince(store.root, store.config, now);
+  if (since === null) return no("only while unattended (Away, or a night run before its end)");
+  if (!step || step.by !== "hook" || !isRoundCap(step)) return no("it answers the hook's round-cap question only");
+  const word = parse(value).word;
+  if (!word) return null; // answer() names the usage
+  if (word === "drop") return no("drop is the owner's");
+  if (item.steps.some((one) => isRoundCap(one) && one.doneBy === "orchestrator" && Date.parse(one.doneAt) >= since)) return no(`#${item.id} had its one unattended answer this night: it waits for the owner`);
+  const AC = require("../ship/approval-carry");
+  const refs = [String(item.id), require("./clone").refOf(item.id, store.clone())];
+  const read = (ref) => require("node:child_process").spawnSync("git", ["rev-parse", "--verify", "--quiet", ref], { cwd: store.root, encoding: "utf8", windowsHide: true }).stdout.trim();
+  const branch = item.link?.branch, head = branch ? read(`refs/heads/${branch}`) || read(`refs/remotes/origin/${branch}`) : "";
+  const roles = AC.openChanges(require("./facts").readFacts(store.factsFile).facts, refs, store.root, head, { config: store.config }).map((one) => String(one.data.role).split("/")[0]);
+  if (roles.includes("security-reviewer")) return no("the security-reviewer's CHANGES is open: only the owner answers over it");
+  if (word === "more") return null;
+  const other = roles.find((role) => role !== "card-reviewer");
+  if (other) return no(`${word} waits while the ${other}'s CHANGES is open (more is allowed)`);
+  if (!head || !AC.holds(store.root, store.config, step.sha, head)) return no(`${word} needs the branch head at the question's sha ${String(step.sha).slice(0, 9)} (more is allowed)`);
+  return null;
+}
+
 /** "more" | "accept" | "split" | "drop: <reason>" → { word, reason, text } or { error } */
 function parse(value) {
   const text = clean(value);
@@ -70,7 +102,7 @@ function askNoVerdict(item, { role, now }) {
  * forced), split (the findings to a new story, then as accept) or drop (the caller then runs `finish`).
  * → { list, item, facts, drop? } or a refusal
  */
-function answer(list, id, stepId, value, { now, source = "owner", config, kinds }) {
+function answer(list, id, stepId, value, { now, source = "owner", by = "owner", config, kinds }) {
   const found = S.find(list, id);
   if (found.error) return found;
   const step = found.item.steps.find((one) => one.id === Number(stepId));
@@ -79,10 +111,11 @@ function answer(list, id, stepId, value, { now, source = "owner", config, kinds 
   if (step.done) return refused(409, `Step ${step.id} of #${found.item.id} is answered already`);
   const parsed = parse(value);
   if (parsed.error) return refused(400, parsed.error);
-  let result = S.stepStory(list, found.item.id, { step: step.id, answer: parsed.text, ruling: true }, { by: "owner", now });
+  let result = S.stepStory(list, found.item.id, { step: step.id, answer: parsed.text, ruling: true }, { by, now });
   if (result.error) return result;
   const done = result.item.steps.find((one) => one.id === step.id);
-  const entry = { at: done.doneAt, by: "you", type: "decision", kind: "decision", source, text: `${clip(step.text, 150)} · You: ${parsed.text}` };
+  const who = by === "owner" ? { by: "you", says: "You" } : { by, says: "Orchestrator" };
+  const entry = { at: done.doneAt, by: who.by, type: "decision", kind: "decision", source, text: `${clip(step.text, 150)} · ${who.says}: ${parsed.text}` };
   const item = { ...result.item, log: [...(result.item.log || []), entry] };
   let next = { ...result.list, items: result.list.items.map((one) => (one.id === item.id ? item : one)) };
   const findings = step.findings || [];
@@ -99,7 +132,7 @@ function answer(list, id, stepId, value, { now, source = "owner", config, kinds 
     if (made.error) return made;
     next = made.list;
   }
-  if (["accept", "split"].includes(parsed.word)) facts.push({ story: String(item.id), kind: "approved", by: "owner", via: "forced", ts: done.doneAt, data: { reason: `round-cap ${parsed.word}: ${findings.length} open findings accepted` } });
+  if (["accept", "split"].includes(parsed.word)) facts.push({ story: String(item.id), kind: "approved", by, via: "forced", ts: done.doneAt, data: { sha: step.sha, reason: `round-cap ${parsed.word}: ${findings.length} open findings accepted` } });
   return { status: 200, id: item.id, list: next, item: next.items.find((one) => one.id === item.id), updatedAt: item.updatedAt, facts,
     ...(parsed.word === "drop" ? { drop: { reason: parsed.reason } } : {}) };
 }
@@ -133,4 +166,4 @@ function finish(store, id, drop, { now, env = process.env } = {}) {
   return found.skipped ? { ...done, note: found.skipped } : done;
 }
 
-module.exports = { WORDS, USAGE, isRoundCap, openOf, startRefusal, parse, questionText, ask, askNoVerdict, answer, finish };
+module.exports = { unattendedSince, unattendedRefusal, WORDS, USAGE, isRoundCap, openOf, startRefusal, parse, questionText, ask, askNoVerdict, answer, finish };
