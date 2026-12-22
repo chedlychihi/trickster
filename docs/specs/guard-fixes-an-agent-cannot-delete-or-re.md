@@ -132,7 +132,7 @@ Builder's read (spec-reviewer) at e976c916, after #1172, #1175, #1179 and #825:
 - 6 taken: a `cd` nobody can read → value 1.
 - 7 taken → values 7, 8.
 - 8 taken: the simpler rule of #1172 → value 11, Status.
-Owner: recommended answers, unattended 22-12, values 369ce186, main a72b5b03e
+Owner: recommended answers, unattended 22-12, values 3edb9ade, main 9177b0f1a
 
 ## Status
 Drafted 22-12 from the 17 RISK notes and two found while building #895. Compared with main after #1172, #1175, #1179 and #825 (all merged): none of them built a value. Moved ahead of #1174 and #982 by the owner, 22-12. Next: tests.
