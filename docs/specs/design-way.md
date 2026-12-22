@@ -127,7 +127,7 @@ Second trial, same day: three old drawings, the user's 8 remarks on them hidden,
 - **A spec**: one more read by a new `trickster:spec-reviewer`, only when a value was added or reversed after its critique; its own findings start no further read. Stands in `rules/feature-spec.md` and `skills/feature-build/SKILL.md` step 3.
 - Its brief names the user and their questions, not the earlier verdicts.
 - **Page first**: the whole screen at 25 percent: what is seen first, second, third, and is that what the user must know? Count what has emphasis (tiles, bold, colour). Then part by part (below).
-- **Part by part** (**design critique** against known forms): list every visible part: each header with its left, middle and right, group line, row kind, button, open panel, line under a list, icon kind with its number on the page, empty area over 30 px, at the edges too. Each at full size, three answers in a few words:
+- **Part by part** (**design critique** against known forms): list every visible part: each header with its left, middle and right, group line, row kind, button, chip, label, count, small bar, open panel, line under a list, icon kind with its number on the page, empty area over 30 px, at the edges too. Each at full size, three answers in a few words:
 
   | Question | Concept |
   |---|---|
@@ -135,7 +135,7 @@ Second trial, same day: three old drawings, the user's 8 remarks on them hidden,
   | What does it belong to, and does it stand there with even room around it? | proximity (line 2 of composition) |
   | What is the best known form of this part in a strong product, and how far is this one from it? | **interaction pattern** |
 
-  "Normal", "consistent" and "acceptable" are no answers: the same weakness in every section is one big finding. At most 12 findings a read, worst first; `Way: short` at most 5. A finding is a fault or a clearly better form.
+  "Normal", "consistent" and "acceptable" are no answers: the same weakness in every section is one big finding. At most 12 findings a read, worst first; `Way: short` at most 5. Small parts have their own list beside it, at most 6 (atomic design: a button or a chip stands in every row, so its fault stands there too): size, room inside, words, colour, its states, and every place it is used. Large findings never push them out. A finding is a fault or a clearly better form.
 - Order of a draft read: page first, part by part, the 9 composition lines, then the lenses Task, Real content and Better fit for what is still missing; the first three answer Look. `Way: short`, a correction and the built screen: list only the changed parts and what touches them. On a built screen a better form is a proposal under Better fit, within `proposals`.
 - A product named from memory says so.
 - **The critic is tested too** (evaluation set). Every project, in `ux-round.md`: a remark on a drawing the critic let through is logged, one entry each: `trickster story retro log <id> --signal correction --subject "ux-round <n> <picture>@<sha7>" --evidence "<the user's words>"`. Only when developing trickster, one line in `docs/rules/team-playbook.md` under Agents and cost, not shipped: whoever changes the critic's text runs old and new text on at least 3 such drawings, remarks hidden, at most 12 findings each, and keeps the one that finds more. Another project's drawings are never copied here.
