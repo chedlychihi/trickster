@@ -160,10 +160,13 @@ Leaving and off:
    | Shared lines | all blocks keep the same baselines and edges from row to row |
    | One lead | one thing leads, one supports, the rest is quiet and still readable |
    | No hole | when a piece is missing, its block closes up |
-   | Same block, same look | one block looks the same in every component |
+   | Same block, same look | one block looks the same in every component of its level |
+   | Levels | section, row and detail each have their own form, by position, spacing and quiet type, never by weight; a part looks the same open and closed; a parent never looks like its child, a row has one tile at most, and an open header does not repeat its first row. Test: at 25 percent size the sections can still be counted |
 
    - They stand on top of `rules/screen-drafting.md`. The draft read judges them first: one no is a finding, before any reason is read.
    - The owner sees new or changed components before the whole screen, before and after on one picture.
+   - **No drift** (visual regression between drafts). The last draft the owner accepted is the base. A remark changes the part it names, nothing else; the hand-off lists every visible difference to the base with the remark or finding it answers, and a difference without one goes back.
+   - After a correction, the corrected part is shown alone first, beside the accepted draft, before the whole screen is drawn again.
 18. **Real screens first.** Before drawing, the ux-reviewer takes pictures of 3 to 5 public pages that show real product lists or cards (`trickster shot`), looks at them at full size and names per component what it learned from which.
    - The project's own earlier drawings do not count as references. The pictures stay in the agent's folder, only the links go into `ux-references`.
    - No page can be reached: the hand-off says so and the draft read counts it as a finding.
