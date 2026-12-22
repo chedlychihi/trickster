@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
-import { Glyph, Icon } from "../shared/Icon.jsx";
-import { titleOf } from "../shared/title.js";
+import { Glyph, Icon } from "../../shared/Icon.jsx";
+import { titleOf } from "../../shared/title.js";
 
 export function StoryNumber({ id }) {
   const [copied, setCopied] = useState(false);

@@ -13,7 +13,7 @@ import { keepFold } from "./shared/keep.js";
 import { write } from "./shared/write.js";
 import { linkKey } from "./shared/link-key.js";
 import { Router } from "./router.jsx";
-import { createQueue } from "./board/queue.js";
+import { createQueue } from "./shared/queue.js";
 import { createSeen } from "./board/seen.js";
 
 // a change is drawn at once, not at the end of the turn: what a person clicked shows in the same moment (value 10)

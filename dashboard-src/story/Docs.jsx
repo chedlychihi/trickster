@@ -1,7 +1,7 @@
 // What the story has: its spec and the spec's text, branch, PR and job card.
 import { useLayoutEffect, useState } from "preact/hooks";
 import { Head } from "../shared/Head.jsx";
-import { Copy } from "./Copy.jsx";
+import { Copy } from "../shared/Copy.jsx";
 
 export const docRows = (docs = {}) => [docs.spec, docs.branch, docs.pr, docs.card].filter(Boolean).length;
 function SpecText({ name }) {

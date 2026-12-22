@@ -2,9 +2,9 @@
 // two columns of lines, each opening in place. While an answer is held (8 s) its line stays and the count already is the new one; the
 // columns and heights stay until the page has settled once. One line says why the answers are off (no key, or no connection).
 import { useState } from "preact/hooks";
-import { Dot } from "../shared/Dot.jsx";
+import { Dot } from "../../shared/Dot.jsx";
 import { NeedRow } from "./NeedRow.jsx";
-import { plural } from "./words.js";
+import { plural } from "../../shared/words.js";
 
 const SHOWN = 4; // more than this folds behind "Show n more"
 
