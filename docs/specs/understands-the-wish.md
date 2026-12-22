@@ -61,7 +61,7 @@ Leaving and off: none: texts and a hint, no state
    The agent logs the miss itself; the hook only reminds. The log command stands in rule `chat-messages` with values 1 and 2.
 5. **The hint**, for the user's own messages, replaces today's correction line when both match:
    `Not understood? Only if it is about your last message: say it another way with one example of the result; two readings: show both, ask which. Start nothing new before the answer. Log it: trickster story retro log <id> --signal correction --subject understanding --cause "<what was misread>" --evidence "<their words>"`
-   - Whole phrases, any case, `'` or `’`: `wdym`, `what do you mean`, `what does that mean`, `not what i mean`, `not what i meant`, `not what i wanted`, `did you understand`, `you misunderstood`, `i don't understand`, `i didn't understand`.
+   - Whole phrases, any case, `'` or `’`: `wdym`, `what do you mean`, `what does that mean`, `not what i mean`, `not what i meant`, `not what i wanted`, `did you understand`, `you misunderstood`, `i don't understand`, `i didn't understand`, `i don't get it`, `wym`; the apostrophe may be missing.
    - `don't understand` or `didn't understand` followed by `why` or `how`: no hint.
 6. **Not more questions.** Name and example go inside the reply or question that comes anyway. For an idea, the two readings and "spec now or save" stand in the same question-tool call. Round sizes stay. Unattended: the recommended reading, named in the report.
 7. A rewording after "not understood" joins the cases in `chat-messages` that are never shortened.
