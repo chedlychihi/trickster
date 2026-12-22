@@ -185,4 +185,4 @@ Critic: spec-reviewer at 7d57638f, 8 findings
 Owner: recommended answers, unattended 22-12, values 487bb6f9, main 8a8e9647a
 
 ## Status
-Drafted 22-12, tried on a copy, one critic pass. Next: agreement, build.
+Drafted 22-12, tried on a copy, one critic pass. Next: agreement, build. Tests first: the branch commit of that name.
