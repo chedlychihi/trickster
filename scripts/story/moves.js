@@ -1,6 +1,6 @@
 // A typed move of a story (Fix 7): the stage is derived (stageOf), so a move only sets
 // or clears a flag (inbox, hold) or a resolution (done); `todo` clears all three. Pure: store.js saves.
-// Tests: test/phase3-stories.test.js, test/journeys/derived-stage.test.js.
+// Tests: test/story/phase3-stories.test.js, test/story/derived-stage.test.js.
 const { iso } = require("./text");
 
 /** The story moved to inbox | hold | done | todo: its flags and resolution set or cleared (`why`: the hold's reason) */

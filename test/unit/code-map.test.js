@@ -1,5 +1,5 @@
 // #314 code map rules (docs/specs/code-map.md, Test plan "Rules"): one row per language with its imports, definitions and comment, CRLF,
-// and on this repository `esc` and `copyTree` are in the list. The module interface is at the top of test/journeys/code-map.test.js.
+// and on this repository `esc` and `copyTree` are in the list. The module interface is at the top of test/unit/code-map-journey.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");

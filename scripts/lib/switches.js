@@ -1,6 +1,6 @@
 // Per-clone owner switches (#749): one table, one state file in the trust folder
 // (<git dir>/trickster/switches.json = { <name>: { value, at, by } }), written only by `trickster switch`. The CLI, the ask
-// rules, the guards, the doctor and every reader's printed line come from this file. Tests: test/local-gate-switch-*.test.js.
+// rules, the guards, the doctor and every reader's printed line come from this file. Tests: test/*/local-gate-switch-*.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { withLock, writeJson } = require("./artifacts");
@@ -57,7 +57,8 @@ function parseValue(row, text) {
 /** The problems of a table (an empty list: fine): not-switchable names, owner, type, default, readers that print the line, a test row */
 function auditTable(rows) {
   const problems = [];
-  const tests = ["test", "test/journeys"].flatMap((dir) => { try { return fs.readdirSync(path.join(ROOT, dir)).filter((name) => /switch/.test(name)).map((name) => path.join(ROOT, dir, name)); } catch { return []; } });
+  const walk = (dir) => { try { return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)])); } catch { return []; } };
+  const tests = walk(path.join(ROOT, "test")).filter((file) => /switch.*\.test\.js$/.test(path.basename(file))); // the lane folders, any depth
   const testText = tests.map((file) => fs.readFileSync(file, "utf8")).join("\n");
   for (const row of rows) {
     const bad = (why) => problems.push(`switch ${row.name}: ${why}`);

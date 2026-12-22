@@ -2,7 +2,7 @@
 // spec has a `Targets:` line) whose pictures no ux-reviewer read. The story's newest APPROVED ux-reviewer verdict, else the spec's
 // `Draft read: ux-reviewer <dd-mm> at <sha>` line (it works on a computer that never saw the verdict), must name a commit of the
 // branch that holds every picture with the head's content (compared by blob id). `ui.uxReviewer` off: no check. A spec with an
-// Owner line passes while its pictures are those of the commit that agreed it. Reads git, never writes. Tests: test/journeys/draft-read-gate.test.js.
+// Owner line passes while its pictures are those of the commit that agreed it. Reads git, never writes. Tests: test/story/draft-read-gate.test.js.
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
 const Facts = require("./facts");

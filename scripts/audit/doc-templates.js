@@ -1,6 +1,6 @@
 // A doc marked `<!-- template: <name> -->` in its first line has its template's `## ` headings, in order (rule
 // doc-templates); an unmarked doc is not checked. The core templates are below; a project adds its own as
-// docs/templates/<name>.md, whose `## ` headings are the order. Tests: test/phase4-tests-first.test.js.
+// docs/templates/<name>.md, whose `## ` headings are the order. Tests: test/story/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 

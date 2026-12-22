@@ -1,6 +1,6 @@
 // Code smells counted per file under runtime.scanRoots (spec switch-part-e, value 1): silent-catch, import-cycle,
 // window-child, duplicate-key. `count(files)` -> { "<file>:<kind>": n }, the keys of the codeSmells ratchet.
-// Tests: test/audit-smells.test.js.
+// Tests: test/unit/audit-smells.test.js.
 const path = require("node:path");
 
 const GAP = String.raw`(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*(?:\n|$))*`;

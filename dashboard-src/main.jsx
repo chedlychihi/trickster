@@ -1,19 +1,28 @@
 // The new dashboard's script: draws the Board into the page's [data-root], keeps the menu's folds, and follows the state. A page is an
 // arrangement of the shared parts (docs/specs/new-dashboard.md, value 14); the Board is part 3 (#939).
-import "./style.css";
+import "./shared/base.css";
+import "./shared/frame.css";
+import "./shared/parts.css";
+import "./shared/skeleton.css";
+import "./board/needs/needs.css";
 import "./board/board.css";
-import "./board/cards.css";
+import "./board/checks/checks-strip.css";
+import "./board/agents/agents.css";
+import "./board/tools/tools.css";
+import "./board/columns/columns.css";
+import "./board/done/done.css";
 import "./shared/story-parts.css";
 import "./story/story.css";
-import "./shared/frame.css";
+import "./inbox/idea.css";
 import "./checks/checks.css";
+import "./board/plan/plan.css";
 import { render, options } from "preact";
 import { createStore } from "./shared/store.js";
 import { keepFold } from "./shared/keep.js";
 import { write } from "./shared/write.js";
 import { linkKey } from "./shared/link-key.js";
 import { Router } from "./router.jsx";
-import { createQueue } from "./board/queue.js";
+import { createQueue } from "./shared/queue.js";
 import { createSeen } from "./board/seen.js";
 
 // a change is drawn at once, not at the end of the turn: what a person clicked shows in the same moment (value 10)

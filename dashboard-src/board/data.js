@@ -1,7 +1,7 @@
 // The Board's data: what each part draws, worked out once from `rows` (the stories) and `meta` (the rest of /api/state), docs/specs/
 // new-dashboard-data.md. Pure. The one list of what waits for the owner is the server's (`status.needsList`): nothing here counts it a
 // second way. A story the server draws in another column than its stage is named in `meta.placed`.
-import { titleOf, cut } from "./words.js";
+import { titleOf, cut } from "../shared/words.js";
 
 const CORE = ["todo", "spec", "tests", "building", "checks", "look", "merge"];
 const byOrder = (a, b) => (a.order ?? a.id) - (b.order ?? b.id) || a.id - b.id;

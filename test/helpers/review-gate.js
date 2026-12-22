@@ -1,4 +1,4 @@
-// Shared by test/journeys/review-gate.test.js (#420 Part 1, docs/specs/faster-stories.md "Test plan"): story #1 on
+// Shared by test/story/review-gate.test.js (#420 Part 1, docs/specs/faster-stories.md "Test plan"): story #1 on
 // branch feature/x (test/helpers/guardrails.js `rounding`), a build through the real agents-status hook, a green check
 // saved by the real Status writer (the clone's trust folder), and raw reviewer starts and stops through the hook's stdin.
 const fs = require("node:fs");

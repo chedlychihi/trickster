@@ -1,7 +1,7 @@
 // A spec's parts (story #1164): `story spec-ready <id> --agreed|--unattended` on a spec whose `## Parts` table has 2+ rows adds one task step
 // per row (`steps`: one branch, one PR); with `--split` (the owner's yes) `create` (story #993) files one child story per row after the first
 // (row A is the story's own PR) in one atomic save, the parent made main. The marker is the line `Part: <spec path> <letter>` in the child's text; a rerun matches by parent plus
-// letter, so a renamed spec makes nothing twice. `stageWithParts`: the parent's stage once part A merged. Tests: test/journeys/parts-as-stories.test.js.
+// letter, so a renamed spec makes nothing twice. `stageWithParts`: the parent's stage once part A merged. Tests: test/story/parts-as-stories.test.js.
 const S = require("./stories");
 const Links = require("./links");
 const { event } = require("./management");

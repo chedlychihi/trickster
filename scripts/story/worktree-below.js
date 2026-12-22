@@ -1,6 +1,6 @@
 // What a worktree's folder may hold that `git status` of it does not show (value 3 of docs/specs/own-cleanup.md): git
 // repositories of their own below an ignored folder, at any depth, and the list of running agents. Read only; a link or
-// junction is never followed. Used by worktree-rule.js (judgeTree). Tests: test/journeys/own-cleanup-sweep-below.test.js.
+// junction is never followed. Used by worktree-rule.js (judgeTree). Tests: test/ship/own-cleanup-sweep-below.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { gitWith } = require("../ship/context");

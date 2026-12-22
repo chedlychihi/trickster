@@ -1,6 +1,6 @@
 // Known errors a project adds (config key `knownErrors`; docs/specs/switch-part-d.md, value 4): the entry rules, the config
 // schema, the text frame. A project pattern runs in the user's session on every failed command, so it is literal text (a
-// case-insensitive substring, no regex: no ReDoS); a text is printed to the model, so it stays plain. Tests: test/switch-part-d-errors.test.js.
+// case-insensitive substring, no regex: no ReDoS); a text is printed to the model, so it stays plain. Tests: test/lib/switch-part-d-errors.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 

@@ -1,8 +1,8 @@
-// Helpers of the rtk journeys (#908, docs/specs/only-rtk.md; test/journeys/rtk-setup*.test.js and rtk-step.test.js).
+// Helpers of the rtk journeys (#908, docs/specs/only-rtk.md; test/install/rtk-setup*.test.js and rtk-step.test.js).
 // Nothing real, and NO PROGRAM OF OUR OWN IS EVER COMPILED OR STARTED (Windows' Smart App Control blocks unsigned programs on the owner's PC):
 // a fake program is a plain file with any bytes; the code starts every program through the option `start`, and the `start` here runs
 // `process.execPath` (node) with THIS file, the program's path and its arguments; this file then plays rtk or tar. Only the system's own
-// signed tar may run for real. A local server on 127.0.0.1, a fake registry as in test/setup-install-shim.test.js, every home variable in temp.
+// signed tar may run for real. A local server on 127.0.0.1, a fake registry as in test/install/setup-install-shim.test.js, every home variable in temp.
 // Loading this file blocks every non-loopback connection of the process.
 //
 // THE INTERFACE THE BUILDER MUST MEET (scripts/install/rtk.js, rtk-fetch.js, rtk-hook.js, rtk-step.js; the tests fix names, the spec leaves them):

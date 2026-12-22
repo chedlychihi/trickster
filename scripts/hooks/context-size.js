@@ -1,7 +1,7 @@
 // The context warning of hook guided-collab (Flow 1-2): the size of the main thread's
 // context from the transcript, and the one line added when it reaches the clone's `trickster.compactAt` or
 // handoff.warnPercent of the model's window (once per session id until a compact: the checkpoint hook clears the mark),
-// never while Claude Code's autocompact is on (#384). Never throws. Tests: test/session-checkpoint-warn.test.js.
+// never while Claude Code's autocompact is on (#384). Never throws. Tests: test/story/session-checkpoint-warn.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

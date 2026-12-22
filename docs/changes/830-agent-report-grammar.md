@@ -1,0 +1,1 @@
+- Every agent report has one shape, written in rule `agent-reports`: one set of status words (`PARTIAL`, `NEEDS_CONTEXT`, `GREEN` and `RED` are now read by the run log and the dashboard, so a red run no longer shows as done), one verdict way (`FIXES` is gone) and one cap of 15 lines. Agent files point to the rule (#830).

@@ -3,7 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { Board } from "./board/Board.jsx";
 import { Story } from "./story/Story.jsx";
 import { Checks } from "./checks/Checks.jsx";
-import { useQueue } from "./board/queue.js";
+import { useQueue } from "./shared/queue.js";
 import { useMenu } from "./shared/menu.js";
 
 const read = () => { const id = new URLSearchParams(location.search).get("story") || /^\/(?:story|codex)\/([1-9]\d*)(?:\/changes)?$/.exec(location.pathname)?.[1]; return /^[1-9]\d*$/.test(id || "") ? Number(id) : null; };
