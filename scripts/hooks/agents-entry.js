@@ -27,17 +27,19 @@ function find(entries, input, ctx) {
   return { mine: waiting.find((entry) => lib.jobId(entry.job) === id && (id === null || entry.lens === lens)) || null };
 }
 
-/** `trickster verdict` has no transcript: its story and lens by the agent's id, else by find() with no brief, else by the
- *  facts (the agent's own story, else the running starts of its role). → { ref, lens, mine }; null: it could be either of two */
+/** `trickster verdict` has no transcript: the entry with the agent's id; else its own story and lens as the facts know them;
+ *  else, for an id no fact knows, find() with no brief, then the running starts of its role.
+ *  → { ref, lens, mine }; null: it could be either of two */
 function pick(entries, input, ctx) {
-  const { mine, wait } = find(entries, input, { ...ctx, brief: null });
+  const claimed = entries.find((entry) => !entry.cloud && input.agent_id && entry.agentId === input.agent_id);
+  const own = claimed ? null : lib.ownStory(input, ctx);
+  const { mine, wait } = claimed ? { mine: claimed } : own ? {} : find(entries, input, { ...ctx, brief: null });
   if (wait) return null;
   if (mine) return { ref: /^#((?:[a-z]-)?\d+)(?!\d)/.exec(String(mine.job))?.[1], lens: mine.lens || null, mine };
   const { facts } = require("../story/facts").readFacts(ctx.store.factsFile);
-  const own = lib.ownStory(input, ctx);
   const starts = facts.map((one, at) => ({ one, at })).filter(({ one }) => one.kind === "agent-started" && one.data?.role === input.agent_type && (!own || one.story === own));
-  const running = starts.filter(({ one, at }) => !facts.slice(at + 1).some((later) => later.kind === "agent-stopped" && later.story === one.story && later.data?.role === input.agent_type));
-  const left = own && !running.length ? starts : running;
+  // a known agent: every start of its role on its story, for a stopped one is as likely its own as a running one
+  const left = own ? starts : starts.filter(({ one, at }) => !facts.slice(at + 1).some((later) => later.kind === "agent-stopped" && later.story === one.story && later.data?.role === input.agent_type));
   const distinct = [...new Set(left.map(({ one }) => JSON.stringify([one.story, one.data.lens || null])))];
   if (distinct.length > 1) return null;
   const [ref, lens] = distinct.length ? JSON.parse(distinct[0]) : [own, null];

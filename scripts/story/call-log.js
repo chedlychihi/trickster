@@ -14,18 +14,33 @@ const UNKNOWN = "an unknown caller (no logged call has these words)";
 
 const STORY = /\b(?:story\s+(?:add|idea|main\s+add|log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b.*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile|lanes\s+--unapproved)\b.*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)merge\b(?:(?!\s#)[^)}])*/gi;
 const CALLS_MAX = 20;
+/** Where a call starts: STORY without its tail */
+const START = /\b(?:story\s+(?:add|idea|main\s+add|log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile|lanes|merge)\b/gi;
+
+/** #1172 value 8: an agent's line, read with no parser, so nothing hides a call from it: at every place a call starts in the raw
+ *  text (quotes, comments, $( ) and here-documents too), each way it could end. Too many only refuses more */
+function everyCall(text) {
+  const raw = String(text).replace(/[\\`]\r?\n/g, " "), found = new Set();
+  for (const kept of [raw, raw.replace(/[0-9*&]?[<>]+(?:&[0-9-])?[ \t]*[^\s;&|()<>"']*/g, " ")]) { // with and without redirects
+    for (const base of [kept, kept.replace(/["'`\\]/g, "")]) {
+      for (const start of base.matchAll(START)) {
+        const line = base.slice(start.index).split(/\r?\n/)[0];
+        for (const end of [...[...line.matchAll(/[;&|(){}<>#"'`]/g)].slice(0, 40).map((stop) => stop.index), line.length]) {
+          found.add(line.slice(0, end).replace("<>".includes(line[end]) ? /\s+[0-9*]?$/ : /\s+$/, "")); // `2>` is no word of the call
+        }
+      }
+    }
+  }
+  return [...found];
+}
 
 /** The story writes (including triage and sweep apply) of a command as a list, one per call (call-split.js), or null */
 function storyText(text, punch = () => true, mark = null, tool) { // mark.cut: a part the hook itself cut at CMD_MAX (#1142: only the hook says so)
-  if (!/story|trickster|traps|codex/i.test(String(text))) return null; // #661: most commands hold no call, so the splitter is not loaded
-  const split = require("./call-split").splitCalls;
-  const hits = (command) => split(command, tool).flatMap((call) => [...call.text.matchAll(STORY)].filter((one) => mark?.agent || !call.quoted[one.index])).map((one) => one[0].trim());
-  let found = hits(text);
-  // an agent's line (mark.agent) also reads what a wrapper runs (cmd /c "…", bash -lc '…', a here-document): no quote hides it
-  if (mark?.agent) found = [...new Set([...found, ...hits(String(text).replace(/[\\`]\r?\n/g, " ").replace(/["'`\\]|<<-?|@(?=["'])/g, ""))])];
+  if (!/story|trickster|traps|codex/i.test(String(text).replace(/["'`\\]/g, ""))) return null; // #661: most commands hold no call, so the splitter is not loaded
+  const found = mark?.agent ? everyCall(text) : require("./call-split").splitCalls(text, tool).flatMap((call) => [...call.text.matchAll(STORY)].filter((one) => !call.quoted[one.index])).map((one) => one[0].trim());
   const parts = found.filter((part) => !/^story\s+log\b/i.test(part) || /\s--kind\s+note(?:\s|$)/i.test(part) && punch(/^story\s+log\s+(\S+)/i.exec(part)?.[1]))
     .map((part) => { if (mark && part.length > CMD_MAX) mark.cut = true; return part.slice(0, CMD_MAX); });
-  return parts.length ? parts.slice(0, CALLS_MAX) : null;
+  return parts.length ? parts.slice(0, mark?.agent ? undefined : CALLS_MAX) : null; // no cap for an agent: padding would push the real call out
 }
 /** A logged line's calls (an older line holds one text joined with " ; ") */
 const partsOf = (cmd) => (Array.isArray(cmd) ? cmd : typeof cmd === "string" ? cmd.split(" ; ") : []);
