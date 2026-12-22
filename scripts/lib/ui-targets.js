@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { matches } = require("../lanes/plan");
+const { remoteBase } = require("./branches");
 
 // Keep the lane matcher and expand extension lists such as **/*.{html,css} for UI patterns.
 function expand(pattern) {
@@ -24,10 +25,62 @@ function needsLook(files, config) {
   return isScreenChange(lower(files), { ui: { files: lower(patterns) } });
 }
 
+/** #973: `Words: "<old>" → "<new>"; … (owner confirmed)` → [[old, new]], else null. Both sides are visible text */
+function readWords(specText) {
+  const line = /^Words:([^\n]*(?:\n[ \t]+[^\n]+)*?)\(owner confirmed\)[ \t]*$/m.exec(specText.replace(/\r\n?/g, "\n"));
+  if (!line) return null;
+  const pairs = line[1].trim().split(/\s*;\s*(?=")/).map((one) => /^"([^"<>{}=;]+)"\s*(?:→|->)\s*"([^"<>{}=;]+)"$/.exec(one.trim()));
+  return pairs.every((pair) => pair && /\p{L}/u.test(pair[1]) && /\p{L}/u.test(pair[2])) ? pairs.map((pair) => [pair[1], pair[2]]) : null;
+}
+
+/** The confirmed pairs of the story's specs at `head` (by heading, or changed by the branch) that carry no Targets line */
+function wordsOf(read, head, fork, story) {
+  let found = [];
+  try { found = read("grep", "-l", "-E", "^Words:", head, "--", "docs/specs").split("\n").filter(Boolean).map((row) => row.slice(head.length + 1)); } catch (error) { if (error.status !== 1) throw error; }
+  const changed = new Set(read("diff", "--name-only", "--no-renames", fork, head, "--", "docs/specs").split("\n"));
+  return found.flatMap((file) => {
+    const text = read("show", `${head}:${file}`).replace(/\r\n?/g, "\n");
+    const heading = /^# .*$/m.exec(text)?.[0] || "";
+    if (/^Targets:/m.test(text) || !(changed.has(file) || new RegExp(`#${story}(?!\\d)`).test(heading))) return [];
+    return readWords(text) || [];
+  });
+}
+
+/** `file:line` of the first change in `file` that is more than the confirmed words, else null */
+function beyondWords(read, fork, head, file, pairs) {
+  const to = new Map(pairs), olds = new RegExp([...to.keys()].sort((a, b) => b.length - a.length).map((one) => one.replace(/[.*+?^$()|[\]\\]/g, "\\$&")).join("|"), "g");
+  const hunks = read("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--unified=0", fork, head, "--", file).split(/^(?=@@ )/m).slice(1);
+  for (const hunk of hunks) {
+    const [top, ...body] = hunk.split("\n");
+    const start = Number(/\+(\d+)/.exec(top)[1]);
+    if (/\.(?:css|scss|sass|less)$/i.test(file)) return `${file}:${start}`;
+    const side = (sign) => body.filter((line) => line.startsWith(sign)).map((line) => line.slice(1));
+    const removed = side("-"), added = side("+");
+    for (let at = 0; at < Math.max(removed.length, added.length); at += 1) {
+      if (removed[at] === undefined || added[at] === undefined || removed[at].replace(olds, (old) => to.get(old)) !== added[at]) return `${file}:${start + at}`;
+    }
+  }
+  return null;
+}
+
+/** #973 value 7: why the screen change of a story with a `Words:` line is more than those words, else null */
+function wordsRefusal(root, { story, config, base, head }) {
+  if (!story || !config.ui) return null;
+  const read = (...args) => execFileSync("git", ["-c", "core.quotepath=off", ...args], { cwd: root, encoding: "utf8", shell: false, windowsHide: true, maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).replace(/\r?\n$/, "");
+  const fork = read("merge-base", remoteBase(base), head);
+  const pairs = wordsOf(read, head, fork, story.id);
+  if (!pairs.length) return null;
+  for (const file of read("diff", "--name-only", "--no-renames", fork, head).split("\n").filter(Boolean)) {
+    const where = isScreenChange([file], config) && beyondWords(read, fork, head, file, pairs);
+    if (where) return `not only words: ${where}; a layout, colour or new part needs a target picture`;
+  }
+  return null;
+}
+
 /** The header's pictures in order, or a reason; hash exactly as the owner's git hash-object confirmation did. */
 function readTargets(specText, root) {
   const header = /^Targets:([^\n]*(?:\n[ \t]+[^\n]+)*)/m.exec(specText.replace(/\r\n?/g, "\n"));
-  if (!header) return { reason: "no Targets line" };
+  if (!header) return readWords(specText) ? { pictures: [], words: true } : { reason: "no Targets line" }; // #973: words only
   const confirmed = /^(.*?)\s*\(owner confirmed\)(?:\s*;[^\n]*)?\s*$/s.exec(header[1].replace(/`/g, ""));
   if (!confirmed) return { reason: "no owner-confirmed Targets line" };
   const pictures = [];
@@ -51,4 +104,4 @@ function readTargets(specText, root) {
   return { pictures };
 }
 
-module.exports = { isScreenChange, needsLook, readTargets };
+module.exports = { isScreenChange, needsLook, readTargets, wordsRefusal };

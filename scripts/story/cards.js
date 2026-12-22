@@ -172,9 +172,9 @@ function targetComparison(text, root, config) {
   if (!sources.length) sources.push({ spec: "(no spec path in card)", text: "" });
   const compare = [];
   for (const source of sources) {
-    const { reason } = readTargets(source.text, root);
+    const { reason, words } = readTargets(source.text, root);
     if (reason) return { reason: `screen change without an owner-confirmed target picture: ${source.spec}: ${reason}; files: ${screenFiles.join(", ")}` };
-    compare.push(/^## Compare list[^\S\r\n]*\r?\n(?:(?!^#{1,2} ).*(?:\n|$))*/m.exec(source.text)?.[0] || "no compare list: compare first was skipped");
+    if (!words) compare.push(/^## Compare list[^\S\r\n]*\r?\n(?:(?!^#{1,2} ).*(?:\n|$))*/m.exec(source.text)?.[0] || "no compare list: compare first was skipped");
   }
   return { compare: compare.join("\n\n") };
 }
