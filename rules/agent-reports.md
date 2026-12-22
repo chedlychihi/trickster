@@ -40,7 +40,7 @@ A report's first line starts with one word, optionally `: <one clause>`.
 
 ## Verdicts
 
-- Only the command records a verdict: `trickster verdict <APPROVED|CHANGES> --sha <full 40-character head sha>` of the
+- Only the command records a verdict: `trickster verdict <APPROVED|CHANGES> --as <role> --sha <full 40-character head sha>` of the
   reviewed commit, run from the reviewer's Bash tool before it reports. A short sha or a `verdict:` text line records
   nothing. It records the verdict and, on a green check, `approved`.
 - The report's first line equals the command's word. `BLOCKED` is text only, no verdict.

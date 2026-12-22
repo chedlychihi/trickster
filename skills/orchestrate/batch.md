@@ -31,6 +31,8 @@ its count as evidence and its fix chosen as in rule `playbook-loop`. Unattended,
   (`idea.md`).
 - Taste: the user picks other than the recommended, or says "change something": a dated line in `docs/rules/taste.md`.
 
+- At about 70% of the batch merged, draft the next batch as one proposal (specs, critique, one Q&A); it builds only after Batch done.
+
 ## Batch done
 
 Every batch story merged or waiting only on the user, and `trickster story orchestrate --batch-done` passes (refused

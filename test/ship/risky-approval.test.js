@@ -250,6 +250,6 @@ test("risky: a security APPROVED on the head's first 7 characters records no ver
 test("the card and security reviewers' verdict command asks for the full 40-character head sha", () => {
   for (const name of ["card-reviewer", "security-reviewer"]) {
     const text = fs.readFileSync(path.join(__dirname, "..", "..", "agents", `${name}.md`), "utf8");
-    assert.ok(text.includes("`trickster verdict <APPROVED|CHANGES> --sha <full 40-character head sha"), name);
+    assert.ok(text.includes(`\`trickster verdict <APPROVED|CHANGES> --as ${name} --sha <full 40-character head sha`), name);
   }
 });

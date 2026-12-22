@@ -46,6 +46,9 @@ const pathsIn = (text) => [...String(text).matchAll(/`([^`]+)`/g)].flatMap((one)
 // A Test cell names a backticked span's first word, never a command's arguments; a `none:` reason names nothing.
 const testPaths = (cell) => (/^none\b/i.test(cell) ? [] : [...cell.matchAll(/`([^`]+)`/g)].flatMap((one) => pathWords(one[1].split(/\s+/)[0])));
 
+// A card's test files: the project's test names, and a lane's own testGlob (never its `files`, which hold sources)
+const cardTests = (config) => ({ runtime: config.runtime, lanes: [{ files: [...(config.lanes || []), ...(config.extensions || []).filter((one) => one.kind === "lane")].flatMap((lane) => lane.testGlob || []) }] });
+
 // Loaded when a card is read, not by every gate (the module budget)
 const parseCard = (text) => require("./card-shape").parse(text);
 
@@ -68,7 +71,7 @@ function check(text, config = {}, { for: who = "either" } = {}) {
   const missing = shape.gaps(card, who);
   // review allows a Test cell's paths but the route reads File only: a path there that is no test would slip past it
   const { isTestFile } = require("../checks/feature-tests");
-  (card.steps || []).forEach((step, at) => missing.push(...testPaths(step.test).filter((file) => !isTestFile(file, { runtime: config.runtime }))
+  (card.steps || []).forEach((step, at) => missing.push(...testPaths(step.test).filter((file) => !isTestFile(file, cardTests(config)))
     .map((file) => `step ${at + 1} Test names ${file}, no test file: it belongs in File`)));
   const guarded = config.runtime?.protected || [];
   // `src/core` is the protected folder `src/core/` too
@@ -199,7 +202,7 @@ function review(text, diffStat, config = {}) {
   const allowed = filesOf(text);
   const barred = pathWords((card.know?.["Don't touch"] || "").replace(/`/g, " ")); // a bare path bars too
   const forbidden = files.filter((file) => barred.some((one) => covers(one, file)));
-  const outside = files.filter((file) => !allowed.some((one) => covers(one, file)) && !isTestFile(file, { runtime: config.runtime }));
+  const outside = files.filter((file) => !allowed.some((one) => covers(one, file)) && !isTestFile(file, cardTests(config)));
   return { ok: !unmet.length && !outside.length && !forbidden.length, unmet, outside, forbidden };
 }
 

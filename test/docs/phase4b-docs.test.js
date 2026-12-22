@@ -113,7 +113,8 @@ test("the workflow block and the chat messages rule give the form table, title f
 
 test("agents, skills and rules carry no first-project word and no personal path", () => {
   for (const file of coreFiles()) {
-    const text = fs.readFileSync(file, "utf8");
+    // the product's own repository address is no first-project word (#1172 value 18)
+    const text = fs.readFileSync(file, "utf8").replaceAll(`github.com/${require(path.join(ROOT, "hooks", "pinned.js")).OWNER}/trickster`, "");
     assert.doesNotMatch(text, FIRST_PROJECT, path.relative(ROOT, file));
     assert.doesNotMatch(text, PERSONAL, path.relative(ROOT, file));
   }

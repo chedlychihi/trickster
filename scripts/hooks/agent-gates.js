@@ -97,12 +97,8 @@ function lateAt(ctx, id, item, branch) {
   return /^[1-9]\d*$/.test(number) ? number : null;
 }
 
-/** The `Lens: <name>` line of the brief this agent was started with: on its entry, else its role's last start fact on the story */
-function briefLens(ctx, id, role, mine) {
-  if (mine) return mine.lens || null;
-  const { facts } = Facts.readFacts(ctx.store.factsFile);
-  return facts.findLast((one) => one.kind === "agent-started" && one.data?.role === role && Number(String(one.story).replace(/^[a-z]-/, "")) === id)?.data.lens || null;
-}
+/** The `Lens: <name>` line of the brief this agent was started with: on its entry, else the one agents-entry.js pick() found (ctx.lens) */
+const briefLens = (ctx, mine) => (mine ? mine.lens : ctx.lens) || null;
 
 /**
  * A reviewer's verdict: the report's own line when valid → { role, verdict, sha, … }, else the fail-closed CHANGES fact on
@@ -130,7 +126,7 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, ag
   const wrong = !said ? null : !head ? `no verdict fact: ${closed || noBranchWhy(ctx, id)}`
     : !head.head.toLowerCase().startsWith(said.sha.toLowerCase()) ? `its sha is not the head of ${head.branch} (${head.head.slice(0, 9)})`
       : head.head.toLowerCase() !== said.sha.toLowerCase() ? `no verdict fact: the sha is not the full head of ${head.branch} (#392)`
-        : (said.lens || null) !== (codex ? null : briefLens(ctx, id, role, mine)) ? `its lens (${said.lens || "none"}) is not the lens its brief named (${briefLens(ctx, id, role, mine) || "none"})` : null;
+        : (said.lens || null) !== (codex ? null : briefLens(ctx, mine)) ? `its lens (${said.lens || "none"}) is not the lens its brief named (${briefLens(ctx, mine) || "none"})` : null;
   const short = Boolean(wrong && head && head.head.toLowerCase().startsWith(said.sha.toLowerCase()) && head.head.toLowerCase() !== said.sha.toLowerCase());
   if (short) process.stderr.write(`trickster: verdict refused: sha=${said.sha} is not the full 40-character head sha of ${head.branch} (${head.head}): report the full sha\n`);
   if (wrong) bad.push({ line, kind: short ? "verdict-sha" : "verdict", why: wrong });

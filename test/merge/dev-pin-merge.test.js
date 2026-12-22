@@ -118,7 +118,7 @@ test("dev merge: the CLI fallback (local scope, no #ref) edits the settings, the
   assert.equal(run.status, 0, p.say(run));
   const calls = p.claude.calls().map((one) => one.args.join(" "));
   assert.ok(calls.includes("plugin marketplace remove trickster --scope local"), calls.join("\n"));
-  assert.ok(calls.includes(`plugin marketplace add ${OWNER}/trickster --scope local`), calls.join("\n"));
+  assert.ok(calls.includes(`plugin marketplace add ${OWNER}/trickster --scope local --sparse .claude-plugin agents bin hooks rules scripts skills`), calls.join("\n"));
   assert.ok(calls.includes("plugin install trickster@trickster --scope local"), calls.join("\n"));
   assert.equal(p.dirty(), "", "no tracked change left in the main checkout");
   assert.equal(currentOf(p.main).version, VERSION);

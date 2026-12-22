@@ -232,7 +232,7 @@ async function main(args, cwd = process.cwd()) {
         if (pr.isDraft) continue;
         if (t.away) AM.screen(ctx, t.gate, pr); // a config or workflow PR waits for the owner
         if (github && GH.screen(t, pr) === false) continue; // before ready: drafts leave silently, with no approved fact
-        const got = ready(ctx, t.gate, repo, pr, { approved: true });
+        const got = ready(ctx, t.gate, repo, pr, { approved: true, plain: !(auto || t.away) });
         if (auto) require("./auto-merge").mayMerge(ctx, t.gate, pr, got); // #978: config and workflow PRs always, a risky PR by day wait
         candidates.push({ ...pr, ...got });
       } catch (error) { console.log(`PR #${listed.number} ${github ? "left the train" : "not ready"}: ${clean(String(error.message).replace(/\s+/g, " "))}`); }

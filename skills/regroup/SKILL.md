@@ -3,7 +3,7 @@ name: regroup
 description: "Use when three or more open stories touch the same screen, page or module, when a redesign or rewrite of an area is planned, or when the owner asks to regroup stories."
 ---
 
-# Regroup (docs/specs/draft-way.md, values 8 to 10)
+# Regroup
 
 Overlapping stories become one main story with parts that ship on their own. Only the owner confirms a regrouping; a subagent never regroups.
 
