@@ -2,7 +2,7 @@
 // facts (past its factsSeen count, in append order) decide its agent, PR, branch, needs line and hold flag, the last one
 // wins; a merged fact writes the story's resolution (its Done). The stage is never decided here: it is derived (stageOf,
 // workflow-simplify-part2.md Fix 7). A forced fact (a typed --force with its reason) sets its fields. Pure: store.js reads
-// the facts and saves the list. Tests: test/phase3-stories.test.js, test/journeys/two-clones.test.js.
+// the facts and saves the list. Tests: test/story/phase3-stories.test.js, test/unit/two-clones.test.js.
 const { theme } = require("./mains");
 const { parseRef } = require("./clone");
 const { stageOf } = require("./stages");

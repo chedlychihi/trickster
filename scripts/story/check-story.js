@@ -1,6 +1,6 @@
 // The story check: the open story a running check belongs to (its branch, its PR, or the ref in its branch name),
 // so a local check, a lane run or the dashboard names "#id" while it runs (`trickster story of --branch <b> [--pr n]`).
-// Tests: test/phase3-stories.test.js.
+// Tests: test/story/phase3-stories.test.js.
 const { refIn } = require("./clone");
 
 /** The open story of a run { branch, pr }: its link's branch, then its PR, then the ref its branch carries; else null */

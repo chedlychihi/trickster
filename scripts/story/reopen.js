@@ -1,6 +1,6 @@
 // `story reopen <id> "<why>"` (Behaviour 8, story #993): a Done story is open again,
 // counted for the retro (undoStory), its PR link kept and marked, its level and Done-when lines as they were (story #1164 R8). The main conversation only (#376).
-// Tests: test/story/story-reopen.test.js, test/journeys/one-pr-per-story-reopen.test.js.
+// Tests: test/story/story-reopen.test.js, test/story/one-pr-per-story-reopen.test.js.
 const S = require("./stories");
 
 function run(rest, { store, env, out, err, local, caller }) {

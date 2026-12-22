@@ -2,7 +2,7 @@
 // changes stories.json, the current file is copied byte for byte to <state>/backups/list/<time>.json with a manifest
 // line (time, story count, facts count, sha256); the last 50 kept, plus one daily copy (daily/<local day>.json, the
 // last 14 kept). `story restore` lists them and puts one back after checking it; facts.jsonl is never replaced.
-// Tests: test/story-list-safety.test.js.
+// Tests: test/story/story-list-safety.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");

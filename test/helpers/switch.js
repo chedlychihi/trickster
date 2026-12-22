@@ -1,4 +1,4 @@
-// Shared by test/local-gate-switch*.test.js and test/journeys/local-gate-switch*.test.js (#749 part 1, docs/specs/local-gate-switch.md):
+// Shared by test/*/local-gate-switch*.test.js and test/*/local-gate-switch*.test.js (#749 part 1, docs/specs/local-gate-switch.md):
 // a throwaway story project and `trickster switch`, run as a child process from its worktree. The owner's proof is Claude
 // Code's Allow prompt (settings rules), so no test here proves anything: the command just runs (as test/helpers/profile.js).
 // Choices of these tests (the spec leaves them): <trustDir>/switches.json = { <name>: { value: "on"|"off"|<number>, at: <ISO>, by } };

@@ -1,6 +1,6 @@
 // The design probe (rule design-probe, story #675): the spec section `## Design probe`
 // (its five labels, the extractor and checks the doc lint and `card save` share) and the card refusal for a feature
-// card whose spec lacks a valid one. Reads git through specSources; never writes. Tests: test/design-probe-*.test.js.
+// card whose spec lacks a valid one. Reads git through specSources; never writes. Tests: test/unit/design-probe-*.test.js.
 const { likeOf, extensionKinds, hasSpecStage } = require("./stages");
 const { PROBE_LABELS, HEADING } = require("./probe-section");
 const { SPEC_MARKS } = require("../audit/doc-templates");

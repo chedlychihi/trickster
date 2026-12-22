@@ -1,5 +1,5 @@
 // Each stage's words for the Now card, and its prompt, pictures and Codex job, from the same story data.
-import { Copy } from "./Copy.jsx";
+import { Copy } from "../shared/Copy.jsx";
 import { Codex } from "./Codex.jsx";
 import { Pictures } from "./Pictures.jsx";
 import { Head } from "../shared/Head.jsx";

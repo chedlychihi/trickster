@@ -2,7 +2,7 @@
 // hooks (--no-verify, -n) or change core.hooksPath, in Bash and PowerShell alike. Prefix rules guard even without a
 // loaded pin; hook git-flags checks arguments, combined flags, environment config and approvals-file writes.
 // Rules use Claude Code's matcher: `prefix:*` for a prefix, `*` elsewhere for any run of characters. Git aliases and
-// git run by a script or another program remain outside the hook's checks. Tests: test/phase2-config.test.js.
+// git run by a script or another program remain outside the hook's checks. Tests: test/lib/phase2-config.test.js.
 const { branches } = require("./branches");
 
 /** The deny rules for this config's guarded branches */

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // UserPromptSubmit (#972): the owner's whole message `approve lanes` or `approved` records the lanes shown by the lanes command,
-// only the saved list, dropped once answered. Tests: test/journeys/lane-approval-chat*.test.js.
+// only the saved list, dropped once answered. Tests: test/unit/lane-approval-chat*.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 

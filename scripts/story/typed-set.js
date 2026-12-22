@@ -1,7 +1,7 @@
 // A typed change of a story's fields, as `trickster story set` and the dashboard make it (one gate for both): an agent or
 // PR typed with --force leaves a forced fact (the stage is derived, never typed past a flag), a kind fixed by a card or
 // a started agent is refused, and every story rule (stories.js, rules.js) applies on save. Tests:
-// test/phase3-stories.test.js, test/phase6-dashboard.test.js.
+// test/story/phase3-stories.test.js.
 const { execFileSync } = require("child_process");
 const S = require("./stories");
 const Inbox = require("./inbox");

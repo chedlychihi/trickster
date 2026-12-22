@@ -1,4 +1,4 @@
-// Shared by test/story-outside-change.test.js and test/story-outside-writers.test.js (docs/specs/story-truth-part0.md, 0a):
+// Shared by test/story/story-outside-change.test.js and test/lib/story-outside-writers.test.js (docs/specs/story-truth-part0.md, 0a):
 // the write log is <state>/backups/list/manifest.jsonl; a baseline line is one that holds `wrote`. The texts are word for
 // word the spec's A5. Fixtures never call the product's `copies.baseline`: a baseline a test needs is written by hand here.
 const crypto = require("node:crypto");

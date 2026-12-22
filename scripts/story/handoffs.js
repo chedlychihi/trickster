@@ -2,7 +2,7 @@
 // (status, branch, worktree, PR body, test count; each checked, naming its flag) saved as <state>/handoffs/<id>.json,
 // a second one (a fix round) replacing it; and the session's hand-off (what the next session resumes from) in
 // <state>/handoffs/session.json with the last 20 before it. Written atomically: a crash leaves the old file or none.
-// Tests: test/phase3-stories.test.js.
+// Tests: test/story/phase3-stories.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");

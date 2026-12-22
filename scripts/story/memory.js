@@ -2,7 +2,7 @@
 // ones on the same paths shown before a spec question or in a PR body, a file changed twice in 30 days flagged as a
 // flip-flop) and review rounds (findings with P0-P3 and evidence, each fixed by a PR, open, or dropped with why; the
 // last round of an area comes back when it is reviewed again; its picks become decisions). <state>/decisions.json and
-// <state>/rounds.json; pure functions plus their files. Tests: test/phase3-stories.test.js.
+// <state>/rounds.json; pure functions plus their files. Tests: test/story/phase3-stories.test.js.
 const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { clean, iso } = require("./text");

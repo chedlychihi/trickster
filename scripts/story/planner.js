@@ -1,6 +1,6 @@
 // The planner's computed part (story #87): the ranked path to the goal, the parallel lanes for
 // now, the parked stories and the postponed ones. Pure rules on a list, its facts and the session hand-off; the
-// orchestrator adds the goal and the parked reasons. Read-only. Tests: test/planner.test.js, test/journeys/planner.test.js.
+// orchestrator adds the goal and the parked reasons. Read-only. Tests: test/unit/planner.test.js, test/unit/planner-journey.test.js.
 const { theme } = require("./mains");
 const { storyEstimate } = require("./estimates");
 const { localIdOf } = require("./sync");

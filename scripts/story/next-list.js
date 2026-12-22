@@ -1,5 +1,5 @@
 // One next list (story-pipeline R5, #1117). Pure snapshot ordering; the CLI alone reads and prints.
-// Tests: test/journeys/story-next-list.test.js, test/unit/story-next-list.test.js.
+// Tests: test/story/story-next-list.test.js, test/unit/story-next-list.test.js.
 const { PATH_SIZE, rankPath, knobsOf } = require("./planner");
 const { openSteps } = require("./goal-steps");
 const { activeOf, readPlan } = require("./tracks");

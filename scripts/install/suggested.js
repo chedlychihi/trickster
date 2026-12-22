@@ -1,7 +1,7 @@
 // The suggested tools and their install commands (Spec values 3). An install command is
 // read only from the config at origin/<base> of the main checkout (a branch or worktree cannot plant one), only ever
 // printed and never run: the owner runs installs. `trickster tools`: one line per tool, "✅ <name>" or
-// "❌ <name>: <install>". Tests: test/switch-part-c-tools.test.js.
+// "❌ <name>: <install>". Tests: test/install/switch-part-c-tools.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

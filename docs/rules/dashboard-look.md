@@ -30,6 +30,7 @@ Every new or redrawn page and window uses the Plan panel draft, `docs/specs/pict
 
 Every drawing and build uses these first. A new element is added here in the same PR. Paths are under `dashboard-src/`.
 Colours, sizes and radii are token names from `scripts/dashboard/tokens.js`; kinds and tones are `scripts/dashboard/ui/kinds.json`.
+Where a new file goes: the folder of the page or Board section that uses it (`board/<section>/`, `checks/`, `story/`, `inbox/`), its rules in that folder's sheet; what two or more use goes in `shared/`; only the Board page's own stays in `board/`. A new sheet adds one line to `main.jsx`, the only file that imports sheets.
 
 | Element | Looks like | Use for | Code |
 | --- | --- | --- | --- |
@@ -45,12 +46,12 @@ Colours, sizes and radii are token names from `scripts/dashboard/tokens.js`; kin
 | Toast | what was done, with Undo | after a write | `shared/Toast.jsx` |
 | Lost, Skeleton | red line; grey layout blocks | lost connection; loading | `shared/Lost.jsx`, `shared/Skeleton.jsx` |
 | Icon, Glyph | sprite icon; stage circle that fills | kinds and actions; a stage | `shared/Icon.jsx` |
-| Story number | `#id` link with a copy button | every story mention in a panel | `board/PlanSteps.jsx` |
-| Step row | stage glyph, title, number, PR, state chip at the right | steps and lists of stories | `board/PlanSteps.jsx` |
-| Needs row | question with its answer in place | something waits on the owner | `board/NeedRow.jsx` |
+| Story number | `#id` link with a copy button | every story mention in a panel | `board/plan/PlanSteps.jsx` |
+| Step row | stage glyph, title, number, PR, state chip at the right | steps and lists of stories | `board/plan/PlanSteps.jsx` |
+| Needs row | question with its answer in place | something waits on the owner | `board/needs/NeedRow.jsx` |
 | Section header | icon, title, count chip; one action at the right | the top of every section or card | `shared/Head.jsx` |
 | Now card | stage names over segmented bars, "who has it" chip, time | where a story is | `story/Now.jsx`, bars `shared/Pipeline.jsx`, rules in `shared/pipeline.js` |
-| Now table | one row a story: number, title, segmented bars, "who has it" chip, time; 5 rows, then scroll | every story in flight | `board/PlanNow.jsx` |
+| Now table | one row a story: number, title, segmented bars, "who has it" chip, time; 5 rows, then scroll | every story in flight | `board/plan/PlanNow.jsx` |
 
 Drawn in `dash-35.html`, no shared component yet (the first story that builds one puts it in `shared/`):
 

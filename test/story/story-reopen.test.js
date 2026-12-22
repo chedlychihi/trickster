@@ -1,5 +1,5 @@
 // `story reopen <id> "<why>"` and the concern `partsOf` returns (docs/specs/parts-as-stories.md, Behaviour 8 and Test plan, story #993).
-// The journey: test/journeys/parts-as-stories.test.js.
+// The journey: test/story/parts-as-stories.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

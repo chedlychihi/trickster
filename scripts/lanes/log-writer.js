@@ -3,7 +3,7 @@
 // scrub first; a private key from its first to its last line (at most 100 lines) is one line "key removed"; a line without an end is
 // written after 16 KB, held back by its last 200 characters and never cut inside a word of up to 200; at most 2 MB, then one line
 // "stopped at 2 MB" and nothing more. A log that cannot be written is dropped silently: it never fails the check.
-// Tests: test/journeys/dashboard-check-log.test.js.
+// Tests: test/dashboard/dashboard-check-log.test.js.
 const fs = require("node:fs");
 const { scrub, RULES } = require("../checks/secrets");
 

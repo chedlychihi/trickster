@@ -1,7 +1,7 @@
 // A card-reviewer or security-reviewer starts on a built story at once, beside the check (#715):
 // the start reads no check state. Its refusals stay: the brief names the base, a protected branch or HEAD, or another branch than
 // the built fact's. An APPROVED counts only when the check at its sha is green: review-settle.js (`greenAt`, `settle`); the shared
-// reads (checks.json, the facts, the read bound) are in review-reads.js. Tests: test/journeys/review-gate.test.js.
+// reads (checks.json, the facts, the read bound) are in review-reads.js. Tests: test/story/review-gate.test.js.
 // #966: on a screen change the start also waits for the picture check (picture-hold.js).
 const { execFileSync } = require("node:child_process");
 const { BUILDS, readMs, ghReadMs, facts, triggered, codeAt, budget } = require("./review-reads");
