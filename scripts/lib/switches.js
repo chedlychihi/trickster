@@ -38,7 +38,7 @@ const SWITCHES = [{
   name: "nightRun", type: "time", default: "off", owner: true, awayOk: true,
   reader: ["scripts/ship/auto-merge.js"],
   line: (value) => `night run: ${value === "off" ? "off" : `until ${value}`}`,
-  looser: "until that time, --auto also merges a green, approved risky PR; the owner's phrase \"night run until <time>\" also starts a night (Away, profile night); set with the switch verb it changes no mode",
+  looser: "until that time, --auto also merges a green, approved risky PR; it changes no mode",
 }];
 /** Gates no row may take (the secret scan, protected branches, --no-verify and hook bypass, the pinned-copy SHA, tests first) */
 const NOT_SWITCHABLE = ["secretScan", "protectedBranches", "noVerify", "hookBypass", "pinSha", "testsFirst"];
@@ -151,7 +151,7 @@ function changeFromChat(root, { name, value, clear }) {
   return write(root, stateOf(root), { name, value, clear, via: "chat", wait: 3000 });
 }
 
-function write(root, dir, { name, value, clear, now = Date.now, via, wait, until }) {
+function write(root, dir, { name, value, clear, now = Date.now, via, wait }) {
   const row = SWITCHES.find((one) => one.name === name);
   const file = fileOf(root);
   if (!file) throw new Error("not in a git checkout");
@@ -163,21 +163,18 @@ function write(root, dir, { name, value, clear, now = Date.now, via, wait, until
     if (!state || typeof state !== "object" || Array.isArray(state)) throw new Error("switches.json must hold an object");
     const from = valid(row, state[name]?.value) ? state[name].value : row.default;
     const to = clear ? row.default : value;
-    if (from === to && row.type !== "time" && !(until || state[name]?.until) || (until && from === to && to !== row.default && !state[name]?.until)) return { from, to, row }; // a time is set again to start a new night run
+    if (from === to && row.type !== "time" && !state[name]?.until) return { from, to, row }; // a time is set again to start a new night run
     const at = typeof now === "function" ? now() : now;
     const next = { ...state };
     if (to === row.default) delete next[name];
-    else next[name] = { value: to, at: new Date(at).toISOString(), by: "owner", ...(until ? { until } : {}) };
+    else next[name] = { value: to, at: new Date(at).toISOString(), by: "owner" };
     writeJson(file, next);
     require("../story/facts").appendFact(path.join(dir, "facts.jsonl"), { kind: "switch-set", story: null, by: "owner", data: { by: "owner", name, from, to, ...(via ? { via } : {}) } }, at);
     return { from, to, row };
   }, wait ? { timeoutMs: wait } : undefined);
 }
 
-/** The start's answer of an Away or night (`work --auto-merge`, the night phrase): the owner's own act, checked by the caller; `until` = the Away's end ISO */
-const setAnswer = (root, { name, value, until }) => write(root, stateOf(root), { name, value, until, via: "start" });
-
-/** Away ended: every entry bound to its end goes (a typed one has no `until` and stays) */
+/** Away ended: every entry an older version bound to its end goes (a typed one has no `until` and stays) */
 function dropUntil(root) {
   const file = fileOf(root);
   if (!file || !fs.existsSync(file)) return;
@@ -218,4 +215,4 @@ function lastChange(dir) {
   } catch { return null; }
 }
 
-module.exports = { requireOwner, setAnswer, dropUntil, nightOn, lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, changeFromChat, notes };
+module.exports = { requireOwner, dropUntil, nightOn, lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, changeFromChat, notes };
