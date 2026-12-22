@@ -11,12 +11,14 @@ Read 22-12: every line comes from a source opened that day, in our own words. A 
 | | Drafter | Builder |
 |---|---|---|
 | File | `rules/screen-drafting.md` (new) | `rules/screen-building.md` (new) |
-| Pointer | `agents/ux-reviewer.md`, its line of rules to read first | `agents/builder.md`, the screen change line of step 1 |
+| Pointer | `agents/ux-reviewer.md`, its line of rules to read first | `agents/builder.md`, the screen change line of step 1; Codex: in the prompt |
 | Tokens a start (4 characters each) | about 380 | about 430; 0 for a job without a screen |
 | Never reads | the builder's list | the drafter's list |
 
 - The main conversation reads no agent file: when it does the job itself, one line in `rules/screens.md` says which file goes with drawing and which with building. The drawing step in `skills/orchestrate/ux-round.md` names the drafting list for whoever draws.
-- Codex gets neither list: by default no screen goes to it (`codexNever`). A project that lets Codex build screens gets no list there.
+- A Codex job of kind `screen` (`kindOf`, `scripts/codex/kinds.js`) gets the builder's list in its prompt; any other Codex job gets nothing extra. By default Codex takes no screen (`codexNever`); a project can allow it.
+  - Where: `rules("codex", …)` in `scripts/story/card-rules.js`, after the text of `codex-prompt-rules`. The file comes from the same `resolve`, as `rule` `screen-building`: the project's override, else the verified core copy.
+  - `run` in `scripts/codex/jobs.js` holds the card, so it passes the kind. `trickster story card rules codex` has no card and prints what it prints today.
 - The test-writer reads neither: it tests what the spec says.
 
 | Option | Why (not) |
@@ -98,7 +100,7 @@ Left out as changing little here: help pages, shortcuts for experts, web fonts, 
 
 ## Test plan
 
-In `docs/specs/design-polish.md`, line "Rules": each list at most 12 lines, named by its own agent file only.
+In `docs/specs/design-polish.md`, line "Rules": each list at most 12 lines, named by its own agent file only; a Codex screen job's prompt has the builder's list (an override's text when there is one), a code job's has not.
 
 ## Status
 

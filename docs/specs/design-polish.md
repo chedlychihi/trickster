@@ -11,10 +11,10 @@ The last 8 merged look stories (16-12 to 21-12, one at night): design round 0, p
 
 | Seen | Cause | Answer |
 |---|---|---|
-| No round | only the picture check has a gate, and it asks "does it match?" | one run, its verdict asks (values 1, 4) |
-| #1160 To do order: no check | `picture-hold.js` reads `Targets:` only in the branch's own specs; this one was in #1127's. `built` was refused five times without an After picture, and work went on | the screen files decide, with or without `Targets:` (value 5) |
-| #1020 Story window: no check | no builder, so no `built` fact; the reviewers' brief named no branch: the hold let go | the merge asks again, from the PR (value 5) |
-| #965 Board: no check | merged a day before the hold (#966); four "look" stories followed | value 5 |
+| No round | only the picture check has a gate, and it asks "does it match?" | values 1, 4 |
+| #1160 To do order: no check | `picture-hold.js` reads `Targets:` only in the branch's own specs; this one was in #1127's. `built` was refused five times, and work went on | the screen files decide (value 5) |
+| #1020 Story window: no check | no `built` fact; the reviewers' brief named no branch: the hold let go | the merge asks again (value 5) |
+| #965 Board: no check | merged a day before the hold (#966) | value 5 |
 | "Stopped twice without a verdict" on #965 and #1020 | drawing runs owe no verdict: a false question hides a miss | value 5 |
 | None at night | `ux-round.md` leaves unattended runs out | value 7 |
 
@@ -23,9 +23,9 @@ Example: `dash-35.png` beside the Plan panel built 22-12:
 | Difference | Cause |
 |---|---|
 | Scrollbars with arrows | `scrollbar-width: thin` brings Windows' own bar; the target had `::-webkit-scrollbar` |
-| Rows cut in half, 2 tiles | never drawn: more rows than fit |
+| Rows cut in half | never drawn: more rows than fit |
 | "Install" bar out of line | "nothing left" never drawn; each row sizes its own columns |
-| Titles, command cut | short sample texts; the one-line command is a spec rule |
+| Titles, command cut | short sample texts; a spec rule (one line) |
 | Up to 6 small scroll areas; "3 of 4 done" beside "1 open" | weak in the target |
 
 ## Use cases
@@ -55,7 +55,7 @@ Leaving and off:
 | B | The round that cannot be skipped | 3 |
 | C | Better targets, and the texts | 3 |
 
-- A1 `--breaks` (2). B1 `--lens` (4). B2 the knob, its migration (3). B3 hold and merge gate (5). C1 `States:` (8). C2 texts (1, 6, 7, 9). C3 the two lists (10).
+- A1 `--breaks` (2). B1 `--lens` (4). B2 the knob, its migration (3). B3 hold and merge gate (5). C1 `States:` (8). C2 texts (1, 6, 7, 9). C3 the two lists, Codex's prompt (10).
 
 ## Spec values
 1. **One run, four lenses.** The picture check becomes the one look at the result; the `Findings:` run of #892 goes. One reviewer goes through the lenses in this order, for drafts of a target too:
@@ -102,7 +102,7 @@ Leaving and off:
 8. **A target shows bad days.** Under `Targets:` a line `States: full <picture>; empty <picture>; narrow <picture>`, the last two also `none: <reason>`. Full: the longest real texts, more rows than fit in every area. `--breaks` runs on the drawing before the draft read. The ready check stops a spec without the line; agreed specs and specs without `Targets:` pass.
 9. **The loop closes.** A kept proposal is a line in the project's `docs/rules/taste.md`; one built at night only after the user's yes. The same choice twice becomes a rule line, as today. A dropped one is not made again on that screen.
 10. **A list for each role.** Copied from `docs/specs/design-polish-playbooks.md`: 11 yes or no checks for the drafter in `rules/screen-drafting.md`, 12 for the builder in `rules/screen-building.md`.
-   - `ux-reviewer.md` names only the first, `builder.md` only the second, for a screen job; `screens.md` says which is whose.
+   - `ux-reviewer.md` names only the first; for a screen job `builder.md` and Codex's prompt only the second; `screens.md` says which is whose.
    - At most 12 lines each. The target, `taste.md` and a project's override win. Lessons go to #982's file, job kind `screen`, never here.
 
 ## Decisions
@@ -117,10 +117,10 @@ Leaving and off:
 **Files and callers**:
 - A: `scripts/lib/browser.js`, `scripts/lib/shot-breaks.js` (new)
 - B: `scripts/story/verdict.js`, `scripts/story/verdict-record.js`, `scripts/story/verdict-lens.js` (new), `scripts/story/facts.js`, `scripts/story/round-cap.js`, `scripts/hooks/picture-hold.js`, `scripts/hooks/review-gate.js`, `scripts/hooks/agent-gates.js`, `scripts/hooks/look-ok-chat.js`, `scripts/ship/design-gate.js` (new), `scripts/ship/merge.js`, `scripts/lib/config-work.js`, `scripts/lib/config.js`, `scripts/lib/migrations.js`, `trickster.config.json`
-- C: `scripts/story/ready-check.js`, `scripts/lib/ui-targets.js`, `agents/ux-reviewer.md`, `agents/builder.md`, `agents/card-reviewer.md`, `agents/screens-checker.md`, `skills/orchestrate/ux-round.md`, `skills/orchestrate/notice.md`, `skills/orchestrate/modes.md`, `rules/feature-spec.md`, `rules/visual-templates.md`, `rules/screens.md`, `rules/screen-drafting.md` (new), `rules/screen-building.md` (new), `docs/specs/ux-round.md`, `docs/specs/work-profiles.md`, `docs/changes/1181-design-polish.md` (new)
-**Limits**: the `States:` text goes into `rules/visual-templates.md` (50 lines) and the ready check's refusal; `feature-spec.md` (199 of 200) and `builder.md` (39 of 40) change words inside a line, no line added.
+- C: `scripts/story/ready-check.js`, `scripts/lib/ui-targets.js`, `agents/ux-reviewer.md`, `agents/builder.md`, `agents/card-reviewer.md`, `agents/screens-checker.md`, `skills/orchestrate/ux-round.md`, `skills/orchestrate/notice.md`, `skills/orchestrate/modes.md`, `rules/feature-spec.md`, `rules/visual-templates.md`, `rules/screens.md`, `rules/screen-drafting.md` (new), `rules/screen-building.md` (new), `scripts/story/card-rules.js`, `scripts/codex/jobs.js`, `docs/specs/ux-round.md`, `docs/specs/work-profiles.md`, `docs/changes/1181-design-polish.md` (new)
+**Limits**: the `States:` text goes into `rules/visual-templates.md` (50 lines) and the ready check's refusal; `feature-spec.md` (199 of 200) and `builder.md` (39 of 40) change words, no line added.
 **Old tests**: `test/story/ux-round-knob.test.js`, `test/story/ux-round-texts.test.js`, `test/story/reviewers-once.test.js`, `test/story/verdict-command.test.js`, `test/story/ready-check.test.js`, `test/unit/work-profiles.test.js`, `test/unit/shot.test.js`, `test/docs/draft-way-texts.test.js`, `test/docs/phase4b-docs-targets.test.js`, `test/docs/phase4b-docs.test.js`, `test/docs/ui-rules.test.js`
-**Lanes**: unit, story, docs, lib, merge, install, workflow-gaps
+**Lanes**: unit, codex, story, docs, lib, merge, install, workflow-gaps
 **In flight**, first: #895 and #934 (`notice.md`, `feature-spec.md`), #1174 (all texts of C), #973 (`ready-check.js`, `ui-targets.js`, `config-work.js`, `merge.js`).
 Absorbed: point 1 of #1130. Not: #1086 (After pictures at ship), #933 (in #973).
 
@@ -129,7 +129,7 @@ Gate #892's own round: two runs where one does both.
 
 ## Design probe
 Uncovered: a PR without a story → Not included
-General form: the page measures, a plain function judges, for drafts too
+General form: the page measures, a plain function judges
 Wins: faults found first by trickster
 Cost: a browser pass a picture; at most one question a story
 Changeability: a kind of break is a row, a number a setting
@@ -163,8 +163,8 @@ Journey polish-gate (`test/merge/design-gate.test.js`):
   2. a draft read only, CHANGES last → refused; APPROVED, the user's skip, tiny → merged; an agent's skip → refused
   3. user there: an open question holds; night: it does not, "Step home" names it
 Journey target-states (`test/story/ready-check.test.js`): no line, `full none`, a picture not in `Targets:` → a stop; agreed spec → pass
-Rules: migration of 0/0, 10/5, 2/1, nothing set, a second run; texts: order, night rules, the four lenses in order; each list at most 12 lines, named by its own agent file only.
-Test files: `test/unit/shot-breaks.test.js`, `test/story/design-polish.test.js`, `test/merge/design-gate.test.js`, `test/lib/ux-findings-migration.test.js`, `test/story/ready-check.test.js`, `test/story/ux-round-texts.test.js`, `test/docs/ui-rules.test.js`
+Rules: migration of 0/0, 10/5, 2/1, nothing set, a second run; texts: order, night rules, the four lenses in order; each list at most 12 lines, named by its own agent file only; a Codex screen job's prompt has the builder's, a code job's not.
+Test files: `test/unit/shot-breaks.test.js`, `test/story/design-polish.test.js`, `test/merge/design-gate.test.js`, `test/lib/ux-findings-migration.test.js`, `test/story/ready-check.test.js`, `test/story/ux-round-texts.test.js`, `test/docs/ui-rules.test.js`, `test/codex/codex-job-kinds.test.js`
 
 ## Critique
 Critic: spec-reviewer 22-12 at 54bb2ae2, 8 findings, all taken
@@ -177,7 +177,7 @@ Critic: spec-reviewer 22-12 at 54bb2ae2, 8 findings, all taken
 - 7: → Spec value 3 (two numbers, migration)
 - 8: → Touches (tests, limits)
 The two lists, 22-12 at 30ada142, 5 findings, all taken in `design-polish-playbooks.md`:
-- 9: → Spec value 10 (Codex: no list)
+- 9: → Spec value 10 (Codex: a screen job's prompt)
 - 10: → Spec value 10 (sizes)
 - 11: → Spec value 10 (sources' limits)
 - 12: → Spec value 10 ("not here", never CHANGES)
