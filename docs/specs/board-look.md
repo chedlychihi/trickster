@@ -1,47 +1,74 @@
 <!-- template: spec -->
-# Board look: the accepted drawing in words (#965)
+# Board look: the sections and the Plan in words (#965)
 
-Part of `board-sections.md`; the owner accepted the drawing on 22-12. Pictures and pages: `docs/specs/pictures/board-sections-1` to `-3` (.png, .html), `-narrow.png`, the parts `-part-header`, `-part-check`, `-part-agent`, `-part-plan`, `-part-resize`.
-Every size and colour stands in `docs/specs/pictures/board-sections.css`, as variables at the top: take values from there, never by eye.
+Part of `board-sections.md`; the owner accepted the drawing on 22-12, its last round with the columns on 23-12.
+
+| Take | From |
+|---|---|
+| Sizes and colours | `docs/specs/pictures/board-cards.css`, "Board sections" and "Plan section": variables at the top, never by eye. `board-sections.css` only draws the older pages |
+| The page, the Plan open | `docs/specs/pictures/board-cards-1` to `-5` (.png, .html) |
+| Sections open, narrow, resizing, one part each | `board-sections-1` to `-3`, `-narrow`, `-part-header`, `-part-check`, `-part-agent`, `-part-plan`, `-part-resize` |
+| Newer than those older pictures | "Next" for "Steps", stage names and signs, step bars, the Reports header, the head line of the lines view |
+
+How lists, lines, reports and resizing behave: `board-lists.md`. The columns, cards and Quick look: `board-stages-rest.md`, `board-cards.md`.
+
+## Spec values
+
+Every section below, up to the Test plan.
 
 ## Order
 
-Page: Needs you (hidden while the Plan is open), Checks, Agents, Plan, Reports, then the stage columns as today.
+Page: Needs you, Checks, Agents, Plan, Reports, then the stage line and the columns. Needs you stays while the Plan is open (`board-sections.md`, "Open questions"); nothing waits: no section.
 
-Inside the Plan (owner, 22-12: running work first, Steps only what comes next):
+Inside the Plan (owner, 22-12: running work first, then what comes next):
 
 | Place | Left | Right |
 |---|---|---|
 | 1 | Needs you | Drift |
 | 2 | Now, full width | |
 | 3 | Done this batch | Detours |
-| 4 | Steps | Tracks |
+| 4 | Next | Tracks |
 
 ## What each list holds
 
-**A story stands in one of Now, Steps, Done and Detours, never in two.** Needs you, Drift and Tracks look at the same stories from another side and may name them again.
+**A story stands in one of Now, Next, Done and Detours, never in two.** Needs you, Drift and Tracks look at the same stories from another side and may name them again.
+**The Plan and the columns are two views of the same information**: stage, track, place, steps and parts come from the one record a story (`board-cards.md`), so both say the same words.
 
 | List | Holds | Order | Beside its name | Rows |
 |---|---|---|---|---|
 | Needs you | what waits for the owner, one button each | longest wait first | number | up to 5 |
 | Drift | merged, but the story is not done | as today | "14 merged, not done", and the button with the command | one less than Needs you, at least 2 |
-| Now | every story at work or waiting for the owner, in the plan or not | waiting, quiet, at work | number | all, up to 8 |
+| Now | every story somebody works on or whose stage is past To do, in the plan or not; not on hold unless an agent is on it | waiting for the owner, quiet, at work, nobody on it | number | all, up to 8 |
 | Done this batch | finished stories without the detours; the plan's done steps are here too | newest first | "76 stories" | one less than Detours shows, at least 3 |
 | Detours | finished stories that joined the plan on the way | newest first | number | up to 4 |
-| Steps | plan steps not started, never one at work or waiting | the plan's order | "4 to start" | up to 8 |
-| Tracks | all tracks | one that waits for the owner, then at work, then the plan's order | number | as many as Steps, 4 to 8 |
+| Next | the plan's stories in To do, not on hold, each with its open parts in To do right after it | places in the plan, as To do's first group | "6 stories" | up to 8 |
+| Tracks | all tracks | one that waits for the owner, then at work, then the plan's order | number | as many as Next, 4 to 8 |
 
 | Question | Answer |
 |---|---|
-| A detour not finished | at work or waiting: in Now. Not started: in Steps, in its place in the plan |
-| "Show 32 done" under Steps | gone: done steps are finished stories, and Done opens to all of them |
-| Two done counts | each says what it counts: "32 of 40 steps done" (header), "76 stories" (Done) |
-| 40 steps | 32 done + 4 in Now + 4 to start. The Plan's bar shows the same four shares: green, orange, blue, grey |
-| Closed Plan, lead story | the first row of Steps, "next to start" |
-| A pair ends on one line | the footer takes the height of the last row beside it (36 to 51 px). Where Tracks has as many rows as Steps, only its footer hangs below |
-| Few steps | Tracks keeps at least 4 rows; the left half ends earlier |
-| No step left | "Steps  All started" on one line, Tracks takes the full width in two columns |
+| A detour not finished | at work or past To do: in Now. Else in Next, at its place in the plan |
+| A story in To do that waits for the owner | in Needs you and in Next: nobody works on it, so it is not in Now |
+| A plan story on hold | in its column with its reason; the Plan counts it as not started |
+| "Show 32 done" under the next stories | gone: Done opens to all of them |
+| Two done counts | each says what it counts: "34 of 43 stories done" is the plan (header), "76 stories" is everything finished in this batch (Done) |
+| The Plan's bar | four shares of the plan's stories: done green, waits for you orange, at work blue, not started grey. A part counts in its story only |
+| Closed Plan, lead story | the first row of Next, "next in the plan" |
+| A pair ends on one line | the footer takes the height of the last row beside it (36 to 51 px). Where Tracks has as many rows as Next, only its footer hangs below |
+| Few stories left | Tracks keeps at least 4 rows; the left half ends earlier |
+| Nothing left to start | "Next  All started" on one line, Tracks takes the full width in two columns |
 | Open track | opens by a click only, the state is kept. The list grows by its stories, no track leaves the view; at 408 px it scrolls. board-3 and sheet-6 show one |
+
+## Rows of the Plan
+
+| Row | Left | Right |
+|---|---|---|
+| Now | the column's stage sign (waits for you: still the stage sign, the holder says it); title; `#id`, list sign, step bar, "2 of 2 steps". Waits for its merge: no steps | the stages Spec to Merge as bar pieces, "Checks, stage 4 of 6"; who: "Ux-reviewer, 1 min", "Waits for you, to merge", "Nobody on it, for 15 min" |
+| Next | the To do sign; title; `#id`, step bar, "28 of 34 steps · 31 of 33 parts"; a part: "part of #64"; "after #n" only while #n is open | the Next chip on the first |
+| Needs you | "!" tile, title, what is asked | one button. Longest wait first, also in the closed section |
+| Track, open | the column's stage sign, title | `#965 · Checks` |
+
+- Stage names are the columns' own; a project's own stages count in "stage n of m". Idea and To do are no stages of the bar.
+- The step bar has at most 10 pieces; no steps: only the number line.
 
 ## A group in the Plan
 
@@ -49,7 +76,7 @@ Inside the Plan (owner, 22-12: running work first, Steps only what comes next):
 |---|---|
 | Line | 48 px: 24 air, 24 text. Name, count, rule, at most one small button |
 | Nothing in it | one sentence on the line, no count, no row: "Nothing waits", "None", "Nothing is running", "All started" |
-| Drift's button | copy icon and "Copy command" at every width; the whole command in `title`. It copies, it never runs |
+| Drift's button | copy icon and "Copy fix command" at every width; the whole command in `title`. It copies, it never runs |
 | Place | the name stands over the icons, in both halves |
 
 ## Lines and sizes
@@ -67,9 +94,10 @@ Inside the Plan (owner, 22-12: running work first, Steps only what comes next):
 | Section header | 56 px, open and closed; 8 px between sections |
 | Row | 51 px with its line, everywhere |
 | Wide row | story, then 380, 170 and 14 px, 40 px apart |
+| Stage sign in Now and Next | 18 px in the icon column |
 | Halves | equal, 32 px apart |
 | Open track | head 52, stories 28 each, 8 under the last; three stories, then "n more in <track>" with a chevron down: loads the next 12 in place (`/api/plan?track=`) |
-| Agent cards | two columns, 12 px apart, 68 px or 148 px high |
+| Agent cards | two columns, 12 px apart, 68 px or 148 px high; the last commits' marks centred under the tile, times at the right edge |
 
 ## Type
 
@@ -80,7 +108,7 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 | Section name | 15 / 600 | text |
 | Title: waiting, at work, red, quiet, tracks, reports | 13 / 600 | text |
 | Title: Done, Detours, Drift | 13 / 500 | 92 % text |
-| Title: Steps | 13 / 450 | 76 % text |
+| Title: Next | 13 / 450 | 76 % text |
 | Goal | 13 / 500 | text |
 | Second line | 12.5 / 450 | `#a9aeb8` |
 | Coloured words | 12.5 / 550 | state colour |
@@ -104,9 +132,11 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 | Part | Rule |
 |---|---|
 | Name over answer | worst first: "1 red, 4 running" |
-| Middle | one segment per item up to 20, above that one bar by state (smallest share 4 px); caption under it. A caption alone stands in the middle |
+| Middle | one segment per item up to 20, above that one bar by state (smallest share 4 px); caption under it. Nothing to measure: no bar, a caption alone stands in the middle |
 | Last third | closed: the story behind the first count. Open: empty, on the Plan the goal (target icon, goal, "Goal"), cut with "…", whole in the title |
-| Reports | middle: "4 hand-offs, 3 reviews, 1 night report" over "newest Sunday 20-12". Closed: "Show all n" at the right with its own tab stop; it opens the section |
+| Reports | "3 new, 5 read", new in the accent; none new: "All read, 8 documents"; none at all: "No documents yet", does not open |
+| Reports, middle | one piece a document while something is new: new ones first in the accent, read ones grey, over 20 two shares; caption "to read: 2 hand-offs, 1 review". Nothing new: empty |
+| Reports, last third | closed: the newest document. No button: the header opens the section |
 | Agents | "the longest has run n min": the longest time of the cards shown |
 | Nothing to open | no chevron, its place stays |
 | Not read | "1 red, GitHub not read since 14:05"; segments only for what is known |
@@ -132,17 +162,17 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 | Frame | row and panel are one surface with one outline, 8 px air above and below |
 | Parts | at the left, marks under the state icon; over 5: red, then running, the rest in one line that opens. First red part chosen, else the running one; arrow keys move |
 | Lines | start under the row's progress bar |
-| Head, 28 px | Copy, then Open on GitHub (GitHub) or Full log and Stop (this PC; Stop asks first). The part's name only when the parts stand above |
+| Head line, 36 px | inside the dark surface, a hairline under it. Left what the lines say, with the unit: "1 test failed, 212 passed", running "14 tests passed so far". Right, 24 px buttons: Copy, then Open on GitHub (GitHub) or Full log and Stop (this PC; Stop asks first) |
 | View | page background, 8 px corners, mono 12.5 on 20; failed test first on a red band edge to edge, its detail indented, passed lines grey, long lines wrap |
 | Height | up to 8 lines, then it scrolls inside with a fade in the padding |
 | Running | newest line followed; after scrolling up it stays and "Newest lines" goes back |
-| No lines, passed, not read | one sentence, no dark box |
+| No lines, passed, not read | the head line alone: the sentence, at the right Try again where it helps, then Open on GitHub |
 
 ## Resizing
 
 | Item | Rule |
 |---|---|
-| What moves | an open section's lower edge (the Plan's sets the rows of Steps and Tracks only; Agents moves by 80 px; an open check adds its panel to the rows); the line between the halves of a pair |
+| What moves | an open section's lower edge (the Plan's sets the rows of Next and Tracks only; Agents moves by 80 px; an open check adds its panel to the rows); the line between the halves of a pair |
 | Largest | all rows, at most 20 |
 | By pointer | pointer capture, `touch-action:none` on the grip, Escape cancels; an update during a drag waits for the release |
 | Grab | edge: 12 px along it and 80 x 24 px in its middle, never over a button. Divider: 24 px in the gap |
@@ -173,29 +203,11 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 | Quiet since, model, last commits, usual time per role | Agents, Now |
 | Codex job files | Codex card |
 | Stories ready, checks passed today | quiet headers |
+| Steps without questions, one part count, one stage, a check a story | `board-cards.md`, "Data" |
 | Which documents are new to the reader | "3 new": the opened ones are kept in the browser |
 | Finished detours apart from Done | the two lists and their counts |
 
 Sample values in the pictures: log lines, commit subjects, usual and quiet times, Codex files, "14:05", which stories have a check running.
-
-## Other places
-
-| Part | Outside the board |
-|---|---|
-| Section header, group, rows | new board parts; `shared/Head.jsx` stays for story windows and leaves the Plan |
-| `shared/Strip.jsx` | loses its three users; remove it if nothing else imports it |
-| Lines view | also on the Checks page (Detail, Log) |
-| Font and support grey | in `scripts/dashboard/tokens.js`, so every page gets them; look at story window, Checks and Inbox once at 1440 |
-
-`docs/rules/dashboard-look.md`, same PR: Board = five sections that open in place, then the stage columns; Plan lists and their order as above; no icon tile or count chip in headers; rows are two lines; the entries "Strip" and "rows are one line with a hairline" go.
-
-Proposed for `docs/rules/taste.md`:
-
-- `22-12 · Dashboard Board · running work above finished work · instead of finished first`
-- `22-12 · Dashboard Board · a story stands in one list of the Plan · instead of again in Steps`
-- `22-12 · Dashboard Board · a section header has its own form · instead of the tile of the rows under it`
-- `22-12 · Dashboard Board · an open row and its panel are one piece · instead of an indented box`
-- `22-12 · Dashboard · read text is large and bright enough · instead of small grey second lines`
 
 ## Checks by the critic
 | Check | Holds when |
@@ -203,4 +215,13 @@ Proposed for `docs/rules/taste.md`:
 | At 25 percent | seen first: the red section, then Needs you, then Now |
 | First 900 px | all six Now rows show |
 | One edge | group names over their marks, in both halves and in Now; goal and lead titles on one line |
-| One story, one list | no story twice among Now, Steps, Done, Detours |
+| One story, one list | no story twice among Now, Next, Done, Detours |
+| One story, two views | stage, steps, parts, place and track read the same in the Plan and on the card |
+
+## Test plan
+
+Sizes, colours and places are not tested by code: pictures of the built board beside the targets show them. What the lists and lines do: `board-lists.md`.
+
+## Status
+
+- 23-12: written from the accepted target; agreement and state: `board-sections.md`.
