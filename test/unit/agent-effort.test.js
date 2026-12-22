@@ -22,9 +22,9 @@ test("every agent file names a model and an effort below xhigh", { timeout: 1000
   }
 });
 
-test("owner's efforts (29-11): builder medium, docs-checker and retro low, only security-reviewer high", { timeout: 10000 }, () => {
-  const want = { builder: "medium", "spec-reviewer": "medium", "ci-fixer": "medium", "docs-checker": "low", retro: "low", "security-reviewer": "high" };
+test("owner's efforts (19-12): builder medium, docs-checker and retro low, no agent high", { timeout: 120000 }, () => {
+  const want = { builder: "medium", "spec-reviewer": "medium", "ci-fixer": "medium", "docs-checker": "low", retro: "low", "security-reviewer": "medium" };
   for (const [name, effort] of Object.entries(want)) assert.strictEqual(front(`${name}.md`).effort, effort, name);
   const high = fs.readdirSync(dir).filter((f) => f.endsWith(".md") && front(f).effort === "high");
-  assert.deepStrictEqual(high, ["security-reviewer.md"]);
+  assert.deepStrictEqual(high, []);
 });

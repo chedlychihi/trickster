@@ -124,3 +124,4 @@ Owner: recommended answers, unattended 22-12, values af898984, main 9bab971d8
 
 ## Status
 - 22-12: drafted from the user's answers of the same day. Next: a critic, then the tests.
+- 22-12: tests first: the failing tests are on the branch. Next: the build.
