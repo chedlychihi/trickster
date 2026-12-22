@@ -204,7 +204,7 @@ Value 10, 22-12 at 5ab956ae, 6 findings, all taken:
 - 12: → Spec value 10 (the form of a screen's line)
 - 13: → Spec value 10 (the ladder, `--done`)
 - 14: → Touches (agents, tests)
-Owner: recommended answers, unattended 22-12, values aab2229e, main 2e4a88fd3
+Owner: agreed 22-12, values 771ee21a, main 9177b0f1a
 
 ## Status
 - 22-12: value 10 (one vocabulary, closed loop) added after the owner's yes; the critic's 6 findings are taken; the values are agreed again.
