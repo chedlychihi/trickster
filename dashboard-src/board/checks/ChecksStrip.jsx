@@ -3,14 +3,14 @@
 // running part says right now and Stop, which asks first. No check running: the newest one's result. The log of a part is read by the
 // Checks page (#942); "Full log" leads to the old runs page until then.
 import { useState } from "preact/hooks";
-import { Strip } from "../shared/Strip.jsx";
-import { Button } from "../shared/Button.jsx";
-import { Dot } from "../shared/Dot.jsx";
-import { Window } from "../shared/Window.jsx";
-import { kindOf } from "../shared/kinds";
-import { write } from "../shared/write.js";
-import { plural, span, clock } from "./words.js";
-import { nameOf, fullNameOf } from "../checks/data.js";
+import { Strip } from "../../shared/Strip.jsx";
+import { Button } from "../../shared/Button.jsx";
+import { Dot } from "../../shared/Dot.jsx";
+import { Window } from "../../shared/Window.jsx";
+import { kindOf } from "../../shared/kinds";
+import { write } from "../../shared/write.js";
+import { plural, span, clock } from "../../shared/words.js";
+import { nameOf, fullNameOf } from "../../checks/data.js";
 
 const dotOf = (lane) => { try { return kindOf("dot", "statuses", lane.status); } catch { return "waiting"; } }; // a part not started has no dot of its own: it waits
 /** The parts in the order they run: those that run together (one batch) stand in one group */

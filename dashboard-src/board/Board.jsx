@@ -5,18 +5,18 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/ho
 import { Frame } from "../shared/Frame.jsx";
 import { Toast } from "../shared/Toast.jsx";
 import { LOOK, keyOf } from "../shared/write.js";
-import { useQueue } from "./queue.js";
+import { useQueue } from "../shared/queue.js";
 import { useRoute } from "./route.js";
-import { Needs } from "./Needs.jsx";
-import { AgentsStrip } from "./Strips.jsx";
-import { PlanStrip } from "./PlanStrip.jsx";
-import { nowRows } from "./PlanNow.jsx";
-import { ChecksStrip } from "./ChecksStrip.jsx";
-import { Search, FilterRow } from "./Tools.jsx";
-import { Columns, Hold } from "./Columns.jsx";
-import { Done } from "./Done.jsx";
+import { Needs } from "./needs/Needs.jsx";
+import { AgentsStrip } from "./agents/Strips.jsx";
+import { PlanStrip } from "./plan/PlanStrip.jsx";
+import { nowRows } from "./plan/PlanNow.jsx";
+import { ChecksStrip } from "./checks/ChecksStrip.jsx";
+import { Search, FilterRow } from "./tools/Tools.jsx";
+import { Columns, Hold } from "./columns/Columns.jsx";
+import { Done } from "./done/Done.jsx";
 import { FILTERS, columnsOf, factsOf, needsOf, rowsOf } from "./data.js";
-import { plural } from "./words.js";
+import { plural } from "../shared/words.js";
 
 const ON = { needs: (row, facts) => facts.needs.has(row.id), failed: (row, facts) => facts.failed.has(row.id), risky: (row, facts) => facts.risky.has(row.id), codex: (row, facts) => facts.codex.has(row.id) };
 const said = (open) => (open === 0 ? "Nothing needs you" : `${plural(open, "thing")} ${open === 1 ? "needs" : "need"} you`);

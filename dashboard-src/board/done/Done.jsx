@@ -2,9 +2,9 @@
 // as the first choice when the browser knows when the owner last looked, and one line of numbers: finished, agent runs, problems the
 // reviewers caught (the server's `numbers`). Long lists draw their first stories and "Show more".
 import { useState } from "preact/hooks";
-import { Icon } from "../shared/Icon.jsx";
-import { dayWords, plural, startOfDay, titleOf } from "./words.js";
-import { aboutOf } from "./data.js";
+import { Icon } from "../../shared/Icon.jsx";
+import { dayWords, plural, startOfDay, titleOf } from "../../shared/words.js";
+import { aboutOf } from "../data.js";
 
 const DAY = 86400000, STEP = 30;
 const RANGES = [["since", "Since you left"], ["7d", "7 days"], ["all", "All"]];

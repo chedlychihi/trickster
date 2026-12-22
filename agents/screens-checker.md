@@ -16,5 +16,5 @@ Attach each picture to the story (`trickster story picture <id> <png> --label "B
 This agent never judges: it lists both sets in its hand-off, paired by name, with the missing ones; the `trickster:ux-reviewer` compares them.
 A screen with no before picture (a new screen) is listed as new.
 
-Report: first line = `before: <n>` or `after: <n> of <m>`, at most 8 lines, details in the hand-off file
+Report (rule `agent-reports`): first line = `before: <n>` or `after: <n> of <m>`, details in the hand-off file
 `<handoff-dir>/<job>-screens-checker.md`. Hand-off and processes: rule `agent-reports`; end with "Processes left: none".

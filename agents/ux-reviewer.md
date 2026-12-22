@@ -26,4 +26,4 @@ You change no code and no `Targets:` line; the user's taste wins; a taste seen t
 
 Hand-off and processes: rule `agent-reports`; the output `<handoff-dir>/<job>-ux-reviewer.md`.
 
-Report: first line = the count of numbers (or the Picture check line), at most 8 lines, details in the hand-off file: the marked and the improved picture, the sources, the file to change, the proposed rule lines; the main conversation shows the pictures and asks once.
+Report (rule `agent-reports`): first line = the count of numbers (or the Picture check line), details in the hand-off file: the marked and the improved picture, the sources, the file to change, the proposed rule lines; the main conversation shows the pictures and asks once.

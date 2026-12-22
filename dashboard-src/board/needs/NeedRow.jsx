@@ -2,12 +2,12 @@
 // answers. An answer folds the line (it says what was answered, with Undo for 8 s), the page sends it afterwards, once. A refusal opens
 // the line again with the server's reason, the answer still in its field. Text of a story is only ever drawn as text.
 import { useEffect, useRef, useState } from "preact/hooks";
-import { Button } from "../shared/Button.jsx";
-import { Dot } from "../shared/Dot.jsx";
-import { Icon } from "../shared/Icon.jsx";
-import { sayOf } from "./data.js";
-import { titleOf, cut } from "./words.js";
-import { Copy as CommandCopy, WARNING } from "../story/Copy.jsx";
+import { Button } from "../../shared/Button.jsx";
+import { Dot } from "../../shared/Dot.jsx";
+import { Icon } from "../../shared/Icon.jsx";
+import { sayOf } from "../data.js";
+import { titleOf, cut } from "../../shared/words.js";
+import { Copy as CommandCopy, WARNING } from "../../shared/Copy.jsx";
 
 const VERBS = { question: "Answer", blocker: "Answer", "round cap": "Pick one", look: "Look", merge: "Merge", codex: "Collect", proposal: "Review", check: "Open" };
 const CHOICES = [["more", "More rounds", "Give it two more fix rounds"], ["accept", "Accept as it is", "Take it as it is and go on"], ["split", "Split it", "Split it into smaller stories"], ["drop", "Drop it", "Drop the story"]];

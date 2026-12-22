@@ -1,6 +1,6 @@
 // Clipboard refusal stays beside the selectable text; it never replaces the prompt or command.
 import { useState } from "preact/hooks";
-import { Button } from "../shared/Button.jsx";
+import { Button } from "./Button.jsx";
 export const WARNING = "Collect runs the job's code on this PC with no sandbox. Read the changes first.";
 export function Copy({ text, prompt = false, hint, plain }) {
   const [result, setResult] = useState("");
