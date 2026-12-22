@@ -174,7 +174,7 @@ test("the eight steps of the design way stand once, in order, in ux-round.md, wi
 
 const NINE = ["Chunking", "Proximity", "Alignment", "Focal point", "Graceful degradation", "Component consistency", "Visual hierarchy", "Stable disclosure", "Legibility"];
 const CONCEPTS = {
-  "skills/orchestrate/ux-round.md": ["jobs to be done", "content first", "information architecture", "component design", "usability test", "design regression"],
+  "skills/orchestrate/ux-round.md": ["jobs to be done", "content first", "information architecture", "component design", "usability test", "design regression", "interaction pattern"],
   "rules/component-sheet.md": ["interaction design", "progressive disclosure", "signifiers", "UX writing"],
   "rules/screen-drafting.md": [...NINE, "Visibility of system status", "User control", "Error prevention", "Constraints and defaults", "Error recovery", "Inline validation", "Labels and instructions", "Redundant entry", "Recognition over recall", "Action consistency", "Front-loading"],
   "rules/screen-building.md": ["Minimum content size", "Wrapping", "Content sets the size", "Reflow", "Shared column tracks", "Layout shift", "Late content", "Scrollbar gutter", "Scroll chaining", "Focus management", "Focus not obscured", "Status messages"],
@@ -219,4 +219,16 @@ test("the two lists hold at most 12 lines each (the 9 of composition apart), eve
   assert.doesNotMatch(builder, /screen-drafting/);
   assert.match(screens, /screen-drafting/);
   assert.match(screens, /screen-building/);
+});
+
+// #1181 (docs/specs/design-way.md section 7, Spec value 17): the features offered before a screen is drawn
+test("every screen kind of ux-references has an offer line in the file's line shape that says when it fits", () => {
+  for (const kind of RULE_HEADINGS["ux-references"].filter((name) => name !== "Line")) {
+    const offers = read("rules/ux-references.md").split(`## ${kind}\n`)[1].split("\n## ")[0].split("\n").filter((line) => line.startsWith("- offer: "));
+    assert.ok(offers.length > 0, `${kind}: no offer line`);
+    for (const line of offers) {
+      assert.match(line, /^- offer: [^·]+ · [^·]+ · https:\/\/\S+ · \d{4}-\d\d-\d\d · \S/, `${kind}: the line shape`);
+      assert.match(line, /fits when/i, `${kind}: when it fits`);
+    }
+  }
 });
