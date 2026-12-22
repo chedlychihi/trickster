@@ -62,7 +62,7 @@ test("a step shows one number with its copy button, PR n without a title, and ho
   for (const id of [s.subs, s.steps, s.single]) {
     assert.ok(row(id), `the step of #${id}`);
     assert.equal(words(row(id)).match(/#\d+/g).length, 1, `one number: ${words(row(id))}`);
-    assert.equal(row(id).querySelectorAll('button[aria-label^="Copy"]').length, 1, "one copy button");
+    assert.equal([...row(id).querySelectorAll("button")].filter((b) => /^Copy/.test(b.getAttribute("aria-label") || "")).length, 1, "one copy button");
   }
   assert.ok(titled(row(s.single), TITLE), "the whole title");
   assert.ok([...page.$$("[data-plan-step]")].some((el) => /Call the host/.test(words(el))), "a typed step without a story is a step");
