@@ -43,7 +43,7 @@ const LEAVING = /\b(?:i['’]?m afk|i am afk|going afk|going gaming|going to bed
 const LEAVING_CONTEXT = [
   "The user is leaving: offer the attended block now (skill orchestrate, modes.md).",
   "Run trickster story orchestrate, say what needs them and what would run without them, then ask with the question tool: Do the block now / later / skip.",
-  "After the block (merges, morning steps and looks, triage, specs), ask: Away for 1 h / 3 h / 5 h / until morning, with the plan, then \"auto merge on?\" and the weekly cap; Away merges as work.awayMerge allows.",
+  "After the block (merges, morning steps and looks, triage, specs), ask: Night run until <clock> / Away for 1 h / 3 h / 5 h, with the plan; a night run starts with the owner's typed \"night run until HH:MM\", plus \"auto merge on\" if it should merge.",
 ].join(" ");
 const ONLY_DELTA = "Tell them only what changed while away, as one short list (below); never mention the backlog.";
 const BACK_CONTEXT = `Away ended: the user is back (only a whole-message "back", "stop away" or "normal mode" ends it). ${ONLY_DELTA}`;

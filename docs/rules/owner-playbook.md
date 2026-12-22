@@ -9,7 +9,7 @@ in the team playbook.
 
 ## Running the owner's session
 
-- Something missing in a workflow pipeline or loop, noticed while working: say it unasked and suggest how to handle it.
+- Something missing in a workflow pipeline, or a loop that never closes (things go in by themselves, nothing brings them out again), noticed while working: say it unasked and suggest how to close it (owner 20-12, 22-12).
 - Name the session's goal and plan from the hand-off, the owner confirms; report at the end whether it was met.
 - Start or refresh the dashboard silently; in Away start one if none runs, keep any running one. Give one address or reason line. After Away expires, `--ensure` waits for the owner's next message and says why.
 - An approved review plus green checks: merge without asking, outside Away.
@@ -20,6 +20,7 @@ in the team playbook.
 
 ## Questions
 
+- When the owner describes a concept loosely, the next question or explanation gives its proper name with a few plain words, once per concept; if two concepts fit, name both and ask which one (owner 22-12).
 - More than two new stories in a session needs the owner's yes.
 - A rule change is agreed with the owner first.
 
