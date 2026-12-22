@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
+const { spawnSync, execFile } = require("node:child_process");
 const { train, say } = require("../helpers/merge-train");
 const { templateSet, ROOT } = require("../helpers/project");
 const { logCall, storyText, callerAgent } = require("../../scripts/story/call-log");
@@ -169,4 +169,71 @@ test("an agent's quoted call of a verb closes the verb tier of the main conversa
   hooked(p, null, `trickster story batch set ${ids} --goal h`, 20);
   agentLine(p, "builder", "bash -c 'trickster story batch set 900 --goal y'");
   assert.equal(callerAgent(p.state, Date.now(), ["batch", "set", ids, "--goal", "h"]), "builder");
+});
+
+// #1172 security fix round 3: one logged merge of the main conversation answers one merge run, whatever a later agent types
+const FORMS = [
+  ["Bash", "for n in 1; do trickster merge $n --auto; done"],
+  ["Bash", 'PR=1; trickster merge "$PR" --auto'],
+  ["PowerShell", 'node "C:\\x y\\bin\\trickster.js" merge 1 --auto'],
+];
+
+test("a merge line that answered a run answers no agent's loop, variable or path form", { timeout: 300000 }, (t) => {
+  const p = train(t, [{ files: RISKY }], { template: tpls });
+  owner(p, "switch", "autoMerge", "on");
+  owner(p, "switch", "nightRun", later());
+  hooked(p, null, "trickster merge 1 --auto", 300);
+  holds(p, 1, auto(p, 1, CLAUDE), /security/i); // the main conversation's run: not ready yet
+  p.fact(1, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.heads[0] });
+  for (const [, command] of FORMS) {
+    hooked(p, "pr-shipper", command);
+    holds(p, 1, auto(p, 1, CLAUDE), /already answered/);
+    holds(p, 1, p.run("merge", ["1"], { env: { ...p.env, ...CLAUDE } }), /main conversation|subagent|owner|already answered/i);
+  }
+  hooked(p, null, "trickster merge 1 --auto"); // typed again: its own line
+  merges(p, 1, auto(p, 1, CLAUDE));
+});
+
+const ASK = `process.stdout.write(JSON.stringify(require(${JSON.stringify(path.join(ROOT, "scripts", "story", "call-log.js"))}).callerAgent(process.argv[1], Date.now(), ["merge", "1", "--auto"])))`;
+const askEnv = () => ({ ...process.env, CLAUDECODE: "1", TRICKSTER_AGENT: "" });
+/** one merge run of its own process: null is the main conversation */
+const ask = (dir) => JSON.parse(spawnSync(process.execPath, ["-e", ASK, dir], { encoding: "utf8", windowsHide: true, timeout: 60000, env: askEnv() }).stdout);
+const askAsync = (dir) => new Promise((done, failed) => execFile(process.execPath, ["-e", ASK, dir], { windowsHide: true, timeout: 60000, env: askEnv() }, (error, out) => (error ? failed(error) : done(JSON.parse(out)))));
+/** a log with one merge line of the main conversation */
+function oneLine(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster claim é "));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* temp */ } });
+  logCall(dir, { cmd: storyText("trickster merge 1 --auto"), now: Date.now() - 2000 });
+  return dir;
+}
+
+test("a second run on one merge line is refused; the same words typed again pass", { timeout: 120000 }, (t) => {
+  const dir = oneLine(t);
+  assert.equal(ask(dir), null);
+  assert.match(String(ask(dir)), /already answered/);
+  logCall(dir, { cmd: storyText("trickster merge 1 --auto") });
+  assert.equal(ask(dir), null);
+});
+
+test("two merge runs at once on one line: exactly one passes", { timeout: 120000 }, async (t) => {
+  const dir = oneLine(t);
+  const got = await Promise.all([askAsync(dir), askAsync(dir)]);
+  assert.equal(got.filter((one) => one === null).length, 1, JSON.stringify(got));
+});
+
+test("a merge claim older than 10 minutes still holds after a verdict's cleanup", { timeout: 120000 }, (t) => {
+  const dir = oneLine(t);
+  assert.equal(ask(dir), null);
+  const old = new Date(Date.now() - 20 * 60000);
+  for (const folder of ["merge-claims", "verdict-claims"].map((name) => path.join(dir, name)).filter((one) => fs.existsSync(one))) {
+    for (const name of fs.readdirSync(folder)) fs.utimesSync(path.join(folder, name), old, old);
+  }
+  require("../../scripts/story/call-log").verdictCaller(dir, Date.now(), "APPROVED", "a".repeat(40));
+  assert.match(String(ask(dir)), /already answered/);
+});
+
+test("merge --auto fails closed when no claim can be written", { timeout: 120000 }, (t) => {
+  const dir = oneLine(t);
+  fs.writeFileSync(path.join(dir, "merge-claims"), "a file where the folder goes");
+  assert.notEqual(ask(dir), null);
 });

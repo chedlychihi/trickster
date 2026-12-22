@@ -179,3 +179,50 @@ for (const [name, clear] of [["two unclaimed entries of its role differ", () => 
     assert.deepEqual(verdictRoles(p), []);
   });
 }
+
+// value 23, security fix round 3: a resumed reviewer keeps its lens, or its verdict is refused
+const LENSED = `${CARD(1)}\nLens: performance`;
+/** a card-reviewer that ran and stopped without its verdict command; `brief`: its brief is on disk */
+function stopped(p, prompt, { brief = true } = {}) {
+  ok(p.start("card-reviewer", prompt));
+  const agent = p.agent("card-reviewer", "r1");
+  if (brief) agent.brief(prompt);
+  ok(agent.begin());
+  ok(agent.tool("Bash", { command: "git log" }));
+  ok(agent.stop("DONE é\nProcesses left: none"));
+  return agent;
+}
+const resumedVerdict = (agent) => { ok(agent.tool("Bash", { command: "git log" })); return agent.verdict("APPROVED"); };
+
+test("value 23: a resumed lens reviewer's verdict after a tool use is still the lens's", T, (t) => {
+  const p = world(t);
+  ok(resumedVerdict(stopped(p, LENSED)));
+  assert.deepEqual(verdictRoles(p), ["card-reviewer/performance"]);
+});
+
+test("value 23: with no brief on disk a resumed lens reviewer takes no plain entry of another story", T, (t) => {
+  const p = world(t, { n: 2 });
+  const agent = stopped(p, LENSED, { brief: false });
+  ok(p.start("card-reviewer", CARD(2)));
+  ok(agent.begin());
+  resumedVerdict(agent);
+  assert.deepEqual(p.factsOf("verdict", 2), []);
+  assert.deepEqual(verdictRoles(p), ["card-reviewer/performance"]);
+});
+
+for (const brief of [true, false]) {
+  test(`value 23: a resumed plain reviewer's verdict is recorded, its brief ${brief ? "on disk" : "not on disk"}`, T, (t) => {
+    const p = world(t);
+    ok(resumedVerdict(stopped(p, CARD(1), { brief })));
+    assert.deepEqual(verdictRoles(p), ["card-reviewer"]);
+  });
+}
+
+test("value 23: a resumed reviewer whose lens no record says is refused and told what to do", T, (t) => {
+  const p = world(t);
+  fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: "1", kind: "agent-stopped", by: "hook", via: "hook", data: { role: "card-reviewer", agentId: "r1" } })}\n`);
+  const run = resumedVerdict(p.agent("card-reviewer", "r1"));
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /start a new card-reviewer/);
+  assert.deepEqual(verdictRoles(p), []);
+});
