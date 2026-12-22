@@ -9,7 +9,7 @@
 - The hand-off holds the findings, numbers, file paths and the next role's input; read back only the log lines that
   matter, never paste logs.
 - A report's first line is its status; at most 8 lines; details go to the hand-off file.
-- Save the short report with `trickster story log <id> --kind report --role <agent> --verdict <DONE|APPROVED|CHANGES|BLOCKED>
+- Save the short report with `trickster story log <id> --kind report --role <agent> --verdict <DONE|APPROVED|CHANGES|BLOCKED|PARTIAL|NEEDS_CONTEXT>
   "<text>"` (no verdict: `--kind note`), never as a step; notes and findings (`--kind finding --sha <sha>`) use their
   log types; a `decision` (`--source "<the owner's message>"`) is the main conversation's. New findings start in the
   Inbox (`story idea`); only accepted to-dos within "Done when" are steps.
@@ -20,3 +20,12 @@
   that last block. A reviewer's verdict is the command `trickster verdict` (a `verdict:` text line records nothing).
 - Stop every process and background task you started (servers, watchers, test runs) before reporting.
 - State "Processes left: none" in the hand-off, or list each kept PID and why.
+
+## Status words
+
+A report's first line starts with one word, optionally `: <one clause>`.
+
+- Builders, fixers and test writers: `DONE`, `DONE_WITH_CONCERNS`, `PARTIAL` (done, part skipped: name the files or lanes),
+  `NEEDS_CONTEXT` (a question for the owner, after the colon), `BLOCKED` (an obstacle no answer solves).
+- Reviewers: `APPROVED`, `CHANGES`, `BLOCKED`.
+- qa-runner: `GREEN`, `RED <n>`, `PARTIAL`.

@@ -10,7 +10,7 @@ const { retainRuns } = require("./retention");
 const MAX_FILE = 50 * 1024 * 1024;
 const MAX_LINE = 4 * 1024 * 1024;
 const CAP = 1e12;
-const OUTCOMES = ["DONE_WITH_CONCERNS", "DONE", "BLOCKED", "APPROVED", "CHANGES"];
+const OUTCOMES = ["DONE_WITH_CONCERNS", "DONE", "BLOCKED", "APPROVED", "CHANGES", "PARTIAL", "NEEDS_CONTEXT", "GREEN", "RED"];
 const FIELDS = { input: "input_tokens", output: "output_tokens", cacheRead: "cache_read_input_tokens", cacheWrite: "cache_creation_input_tokens" };
 
 const roleOk = (role) => (typeof role === "string" && /^[\w.-]{1,40}$/.test(role) && !role.includes("..") ? role : "unknown");

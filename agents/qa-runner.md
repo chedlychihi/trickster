@@ -15,5 +15,5 @@ Return failing lines only, 30 lines at most: each a test name or `file:line` and
 under it. Then the counts `pass/fail/skipped` per command and its exit code. Green: say so in one line with the counts. The reviewers do not wait for it: they start beside a check, and their APPROVED counts once the check at its sha is green.
 A command that hangs past the brief's limit is stopped and reported with the last output line.
 
-Report (8 lines at most besides the failing list): first line = `GREEN` or `RED <n failing>`, details in the hand-off file (the log path), then "Processes left: none".
+Report (8 lines at most besides the failing list): first line = `GREEN`, `RED <n failing>` or `PARTIAL` (files or lanes skipped), details in the hand-off file (the log path), then "Processes left: none".
 Hand-off and processes: rule `agent-reports`.
