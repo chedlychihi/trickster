@@ -23,13 +23,15 @@ It replaces `## A draft` and "What is judged" in `skills/orchestrate/ux-round.md
 - **Short way**: one drawing run, one draft read, one round with the user. The part is the screen, so no step 7. The brief is one question, asked only when the story does not answer it. New pictures of real screens only when `ux-references` has none for this kind, or only older ones than `referenceMaxAgeDays`. A change that adds or changes no data and no control has no sheet: `Components: none: <reason>`.
 - **In a hurry**: the user's words "draw it at once" take the short way for a big change too: `Way: short: draw it at once`; the ready check reads only the first word.
 - **A correction**: only the part it names is drawn again, read again and shown alone beside the accepted one, then the screen.
+- **Content inventory**: before step 2 draws anything, what today's screen and its data show is listed part by part. What the draft leaves out stands with its reason, the draft read checks it against the user's task, and the user sees it with the draft.
+- Steps 2 to 4 may be two runs when the screen has more than 6 parts. The parts are put together once at the real window widths before the user sees them.
 - **Stuck** in step 8 is a `fix`; more steps than needed is a proposal.
 - The user judges the result. Scrolling, sizes and states are checked by the draft read and by tests, never shown one by one.
 - Unattended: steps 1 and 6 are answered from the story and the user's words, marked as guessed, and wait in the return report; no offer of section 7 is built.
 
 ### 2. The component sheet (value 12)
 
-The picture: `docs/specs/pictures/<spec>-part-<name>.png`, the part in each of its data cases, numbered. The words: a table a part under `## Components`.
+The picture: `docs/specs/pictures/<spec>-part-<name>.png`, the part in each of its data cases, numbered; the numbers run on over all sheets and stay with their piece. The words: a table a part under `## Components`.
 
 | Row | What it says |
 |---|---|
@@ -37,6 +39,8 @@ The picture: `docs/specs/pictures/<spec>-part-<name>.png`, the part in each of i
 | Pieces | the numbers with a reason each; a piece without one goes. **UX writing**: every word helps, one thing has one name |
 | Behaviour | **Interaction design**: hover, click, keyboard, what scrolls, what stays, how it grows and closes up. **Progressive disclosure**: the short answer shown, the detail one click away. **Signifiers**: what can be clicked shows it |
 | Any data | none, few, many, a very long text, a missing piece, loading, not read, bad; numbers from `## Content` |
+| Size and place | where it stands and how large, also when it floats over the page |
+| Given up | what today's part shows and this one does not, with the reason |
 | Used in | every place that uses this part (`trickster map uses`, plus the drawing) |
 
 - `Components:` under `Targets:` lists `<name> <picture>@<sha7>; …`, as `Targets:` does.
