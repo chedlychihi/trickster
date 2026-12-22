@@ -159,7 +159,28 @@ test("parser: a path in a Test cell that is no test file is named: it belongs in
   const tested = (cell) => cardText({ steps: [["x", "`docs/a.md`", cell]] });
   refused(tested(`\`${HOOK}\``), undefined, /scripts\/hooks\/a\.js.*belongs in File/);
   passes(tested("`test/cart.test.js`: the total"));
-  passes(tested("`checks/total.js`"), { lanes: [{ name: "u", command: "node", files: ["checks/*.js"] }] });
+});
+
+const SOURCE_LANE = { lanes: [{ name: "u", command: "node", files: ["src/**"] }] };
+test("parser: a lane's file patterns make no source a test: named in a Test cell, outside the card in review", T, () => {
+  const text = cardText({ steps: [["x", "`docs/a.md`", "`src/auth/login.js`"]] });
+  refused(text, SOURCE_LANE, /belongs in File/);
+  assert.deepEqual(review(text, " docs/a.md | 1\n src/auth/login.js | 1", SOURCE_LANE).outside, ["src/auth/login.js"]);
+});
+
+test("parser: a File word that is no plain path or glob is named, and the path before the mark still counts", T, () => {
+  const route = "scripts/story/route.js";
+  for (const tail of [":12", ":12-40", "#L12", ":routeOf()", "()", "?v=1"]) {
+    const text = fileCard(`\`${route}${tail}\``);
+    refused(text, undefined, /not a plain path/);
+    if (tail !== "()") risky(text, route);
+  }
+  refused(fileCard("`scripts/hook?/a.js`"), undefined, /not a plain path/);
+  for (const name of ["src/Café/ü_1.js", "app/(auth)/[id]/+page.svelte", "routes/$id.tsx", "packages/@acme/x/**", "src\\a.js", "test/*.test.js"]) passes(fileCard(`\`${name}\``));
+});
+
+test("parser: a line before the first table that is no heading or brief line is named", T, () => {
+  refused(FULL.replace("\nGoal", `\nFiles: ${HOOK}\nGoal`), undefined, /before the first table/);
 });
 
 test("parser: a protected folder named without its slash still asks for the failure modes", T, () => {
