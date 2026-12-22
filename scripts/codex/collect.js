@@ -86,6 +86,13 @@ function trustBase(stage, main, base) {
   git(stage, ["update-ref", remoteBase(base), git(stage, ["rev-parse", "FETCH_HEAD"]).trim()]);
 }
 
+/** The running agents; a list that cannot be read refuses (#1184) */
+function agentList(dir) {
+  const list = require("../story/worktree-below").agentsOf({ state: dir });
+  if (!list) throw new Error(`the agent list cannot be read: ${path.join(dir, "agents-active.json")}`);
+  return list;
+}
+
 /** `red`: tests must fail. Final selection follows the main checkout's knob; only full lane runs are reusable. */
 async function lanes(root, store, { red = false, trust, files = [], check = "all", changed = [] } = {}) {
   const config = stageConfig(root);
@@ -148,6 +155,7 @@ async function collect(root, text, { env = process.env } = {}) {
     /** true when the job record is still the one read above (a second collect may have saved it meanwhile) */
     const unchanged = () => { const now = readJob(store, item.id); return now?.state === job.state && now.startedAt === job.startedAt; };
     slot = await acquireHeavy({ mode: currentMode(root, store.config), job: "codex-collect", story: item.id, heavySlots: store.config.heavySlots, root });
+    agentList(store.dir); // before any lane runs
     checkGitSetup(job);
     const real = jobHead(job, store.config.branches.base, require("../lib/main-checkout").mainCheckout(root));
     if (git(job.worktree, ["branch", "--show-current"]).trim() !== job.branch) throw new Error("Job branch changed since start");
@@ -205,7 +213,7 @@ async function collect(root, text, { env = process.env } = {}) {
       // the lanes ran the job's code unsandboxed: it could have changed the job clone's git setup meanwhile
       checkGitSetup(job);
       sameTree(target, snapshot(job.worktree));
-      fastForward(main, job.branch, stage, head, real, require("../story/worktree-below").agentsOf({ state: store.dir }) || [], item.id);
+      fastForward(main, job.branch, stage, head, real, agentList(store.dir), item.id);
       git(job.worktree, ["fetch", "--no-tags", "--", stage, job.branch]);
       git(job.worktree, ["update-ref", `refs/heads/${job.branch}`, head, real]);
       git(job.worktree, ["reset", "--mixed", head]);
