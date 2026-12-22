@@ -10,7 +10,7 @@ import { plural } from "../../shared/words.js";
 import { PlanSteps, StoryNumber } from "./PlanSteps.jsx";
 import { PlanTracks } from "./PlanTracks.jsx";
 import { PlanNow } from "./PlanNow.jsx";
-import { DriftTile, NeedsTile } from "./PlanTiles.jsx";
+import { DetoursTile, DoneTile, DriftTile, NeedsTile } from "./PlanTiles.jsx";
 import { AllReports, DocList, DocWindow, Latest, useDocs } from "./Docs.jsx";
 import { planDate, segmentsOf } from "./plan.js";
 
@@ -77,6 +77,8 @@ export function PlanStrip({ plan, now = [], clock, waits, drift = [], onOpen }) 
       <div class="plan-tiles">
         <NeedsTile {...waits} />
         <DriftTile gaps={drift} />
+        {body?.detours && <DetoursTile rows={body.detours} total={plan.detoursTotal ?? 0} />}
+        {body?.done && plan.doneTotal != null && <DoneTile rows={body.done} total={plan.doneTotal} merged={plan.mergedTotal} />}
       </div>
       {status !== "" && <AllReports docs={docs} open={setDoc} showAll={() => showAll()} />}
       {list && <DocList track={list.track} open={setDoc} onClose={() => setList(null)} />}

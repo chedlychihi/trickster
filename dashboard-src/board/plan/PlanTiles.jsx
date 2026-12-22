@@ -1,6 +1,7 @@
 // The open Plan's tiles (docs/specs/plan-panel.md, values 5 and 6): what waits and what drifted, live from /api/state. A tile is a
 // header, a count and one list. Every text of a story is drawn as text.
 import { Head } from "../../shared/Head.jsx";
+import { Glyph } from "../../shared/Icon.jsx";
 import { Label } from "../../shared/Label.jsx";
 import { Copy } from "../../shared/Copy.jsx";
 import { Left } from "../../shared/Left.jsx";
@@ -19,7 +20,7 @@ function Tile({ name, icon, tone, title, count, children }) {
 }
 
 const Name = ({ id, row, say, full, fallback }) => <span class="plan-tile-text">
-  <b title={row?.title}>{id != null && <em>#{id} </em>}{row ? titleOf(row) : fallback}</b>
+  <b title={row?.title || row?.short}>{id != null && <em>#{id} </em>}{row ? titleOf(row) : fallback}</b>
   {say && <span title={full}>{say}</span>}
 </span>;
 
@@ -31,6 +32,26 @@ function NeedLine({ item, queue }) {
   if (entry && !failed) return <div class="plan-tile-row">{name}{entry.state === "held" ? <span class="need-undo"><button type="button" data-undo onClick={() => queue.undo(id)}>Undo</button><Left due={entry.due} /></span> : <span class="when">Sent</span>}</div>;
   const href = need.kind === "codex" && need.address ? need.address : need.kind === "check" ? "/runs" : `/story/${id}`;
   return <div class="plan-tile-row">{name}<a class="btn" data-small href={href}>{VERBS[need.kind]}</a>{failed && <p class="err" data-reason>{entry.reason}</p>}</div>;
+}
+
+const More = ({ total, shown }) => total > shown && <p class="plan-tile-more">and {total - shown} more</p>;
+
+export function DetoursTile({ rows, total }) {
+  return <Tile name="detours" icon="branch" tone="violet" title="Detours" count={total}>
+    {rows.length ? <ul class="plan-detours">{rows.map((one) => <li key={one.id}><Name id={one.id} row={{ short: one.short }} say={one.why} full={one.why} /></li>)}</ul> : <p class="plan-tile-empty">No detours</p>}
+    <More total={total} shown={rows.length} />
+  </Tile>;
+}
+
+export function DoneTile({ rows, total, merged }) {
+  return <Tile name="done" icon="done" tone="green" title="Done this session" count={total}>
+    {rows.length > 0 && <p class="plan-tile-sum">{merged} merged</p>}
+    {rows.length ? rows.map((one) => <div class="plan-done-row" key={one.id}>
+      <Glyph stage="done" /><Name id={one.id} row={{ short: one.short }} />
+      {one.pr && <span class="plan-pr">PR <a class="plan-number" href={one.prUrl} aria-disabled={one.prUrl ? undefined : "true"} title={one.prUrl ? `Open PR ${one.pr}` : "No GitHub remote configured"}>{one.pr}</a></span>}
+    </div>) : <p class="plan-tile-empty">Nothing finished yet</p>}
+    <More total={total} shown={rows.length} />
+  </Tile>;
 }
 
 export function NeedsTile({ items, open, queue }) {
