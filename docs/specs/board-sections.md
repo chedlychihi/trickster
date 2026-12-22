@@ -2,7 +2,7 @@
 # Board sections: set heights, one story line, only what helps (#965)
 
 Feature: each section of the board has its own set height and scrolls inside, every story line opens its story, and a section shows only what the owner acts on.
-Targets: to draw (ux-reviewer), then the owner confirms.
+Targets: docs/specs/pictures/board-sections-1.png@2d2ed15, docs/specs/pictures/board-sections-2.png@778423a, docs/specs/pictures/board-sections-3.png@4c696b8 (owner confirmed); 22-12, "yes". Before them: `dash-5.png`, `dash-6.png`, `plan-panel-polish.png`
 Goal: the owner, 22-12: "ask yourself what is the utility vs how to display it best".
 Who: the owner, all day. Notifications, settings: none.
 Way: long (it replaces sections of a page).
@@ -168,8 +168,9 @@ Changeability: rows shown and rows drawn are two constants; the line is one comp
 | New | Shape |
 |---|---|
 | `detours`, `done` in `/api/plan` | every row, no longer 12 |
-| `agents[].doingAt`, `quietMinutes` in `/api/state` | the last sign of life (null: never stuck), and the profile's minutes |
-| `prChecks` in `/api/state` | `[{ pr, story, state, passed, all, failed, startedAt, endedAt, url }]`, running and red only; absent: no GitHub; null: not read |
+| `agents[]` in `/api/state` | adds `doingAt` (null: never stuck), `model`, `steps: [{ text, at }]` (at most 3 commits), `job`; beside the list `quietMinutes` |
+| a Codex job in `agents` | adds `files` (at most 4 names and the total), `tests` (passed or not) |
+| `prChecks` in `/api/state` | `[{ pr, story, state, parts: [{ name, state, seconds }], failed, lines, startedAt, endedAt, url }]`, running and red only; absent: no GitHub; null: not read |
 | `batch.changes[].planned` | true for `batch add --planned` |
 
 ## Test plan
@@ -178,9 +179,9 @@ Journey board-sections (`test/dashboard/board-sections.test.js`):
 Journey board-story-line (`test/dashboard/board-story-line.test.js`):
 - every listed section opens its story: one link a line to `/story/<id>`; the PR link and buttons keep their own action; the Needs line still unfolds its answers; no link without a story; markup in a title stays text
 Journey board-agents-line (`test/dashboard/board-agents-line.test.js`):
-- quiet turns amber at `quietMinutes` on the page's clock, 0 never; never for a cloud agent, a Codex job or an open shell call; stuck first; an ended agent is gone; a Codex job is a line
+- a card shows role, model, time, the last three commits and the "now" line; none invented without commits; quiet turns amber at `quietMinutes` on the page's clock, 0 never; never for a cloud agent, a Codex job or an open shell call; stuck first; an ended agent is gone; a Codex job's card collects and hides; a resumed agent counts once in "usually"
 Journey board-checks-line (`test/dashboard/board-checks-line.test.js`):
-- red first and until replaced; a red branch of no open story is left out; GitHub counts, failed part and end from the rollup, only counting checks; no GitHub, unread GitHub; a foreign address is no link
+- red first and until replaced, unfolded with its red part and its failing lines; the others unfold on a click; a red branch of no open story is left out; GitHub parts from the rollup, only counting checks; one `gh` read per red check, none on a redraw; no GitHub, unread GitHub, unread lines; a foreign address is no link
 - Rule batch-planned: `--planned` is a step and no detour, also on a story already inside and for the sub-stories of a planned main story; without it, a detour
 
 ## Critique
@@ -199,4 +200,4 @@ Critic, 22-12, 8 findings, all taken:
 Draft read of the drawing, 22-12, 8 findings: taken in values 1 to 5. Not taken: one list instead of Now and Agents (the owner chose an Agents line; both now read the same data), Drift folded behind its command (five lines, then scroll is settled).
 
 ## Status
-- 22-12: drafted, critic's findings in. Next: the drawing, the owner's look.
+- 22-12: drafted, critic and draft read taken, two corrections of the owner (set heights; the confirmed Agents and Checks panels), pictures confirmed. Next: the critic on values 4 and 5, then the tests. Build after #1175.
