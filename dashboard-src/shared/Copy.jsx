@@ -1,17 +1,26 @@
 // Clipboard refusal stays beside the selectable text; it never replaces the prompt or command.
-import { useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Button } from "./Button.jsx";
 import { Icon } from "./Icon.jsx";
 export const WARNING = "Collect runs the job's code on this PC with no sandbox. Read the changes first.";
-/** `line`: one line that scrolls sideways, with the copy icon in place (#1096) */
+/** `line`: a small box for a narrow card: the whole command wraps, with the copy icon in place; it takes whole 48px rows (#1096) */
 export function Copy({ text, prompt = false, hint, plain, line }) {
   const [result, setResult] = useState("");
+  const box = useRef(null);
+  useLayoutEffect(() => {
+    if (!line || typeof ResizeObserver === "undefined") return;
+    const el = box.current, pre = el.firstChild;
+    // 12px: the box's margin, border and padding
+    const watch = new ResizeObserver(() => { el.style.height = `${Math.ceil((pre.scrollHeight + 12) / 48) * 48 - 10}px`; });
+    watch.observe(pre);
+    return () => watch.disconnect();
+  }, [text, line]);
   const copy = async () => {
     try { await navigator.clipboard.writeText(text); setResult("Copied"); }
     catch { setResult("The browser did not allow copying. Click the text, then press Ctrl C."); }
   };
   if (line) return <div class="story-copy" data-line>
-    <div><pre data-command tabindex="0">{text}</pre><Button control="copy-command" label="Copy command" onClick={copy}><Icon name={result === "Copied" ? "done" : "copy"} size={13} /></Button></div>
+    <div ref={box}><pre data-command tabindex="0">{text}</pre><Button control="copy-command" label="Copy command" onClick={copy}><Icon name={result === "Copied" ? "done" : "copy"} size={13} /></Button></div>
     {result !== "" && <span class="hint" role="status">{result}</span>}
   </div>;
   return <div class="story-copy" data-prompt={prompt ? "" : undefined}>

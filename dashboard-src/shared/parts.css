@@ -67,11 +67,9 @@
 .story-copy>div{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line)}
 .story-copy .btn{flex:none}
 .need-in>.btns>.story-copy{width:100%;margin-bottom:8px}
-.story-copy[data-line]{margin-top:6px}
-.story-copy[data-line]>div{gap:6px;padding:0 4px 0 0;border:0}
-.story-copy[data-line] pre{flex:1;min-width:0;margin:0;padding:7px 10px;font:var(--fs-6)/1.5 var(--mono);white-space:pre;overflow-x:auto;overflow-wrap:normal;user-select:all;scrollbar-width:auto;scrollbar-color:auto}
-.story-copy[data-line] pre::-webkit-scrollbar{height:4px}
-.story-copy[data-line] pre::-webkit-scrollbar-thumb{background:var(--line2);border-radius:var(--r-1)}
+.story-copy[data-line]{margin:4px 0}
+.story-copy[data-line]>div{box-sizing:border-box;height:38px;gap:6px;padding:1px 4px 1px 0;border:0}
+.story-copy[data-line] pre{flex:1;min-width:0;margin:0;padding:0 0 0 10px;font:var(--fs-6)/18px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
 .story-copy[data-line] .btn{height:24px;padding:0 5px;border:0;background:none;color:var(--muted)}
 .story-copy[data-line]>.hint{display:block;padding:4px 10px 7px;color:var(--muted);font-size:var(--fs-6)}
 

@@ -2,7 +2,6 @@
 // header, a count and one list. Every text of a story is drawn as text.
 import { Head } from "../../shared/Head.jsx";
 import { Glyph } from "../../shared/Icon.jsx";
-import { Label } from "../../shared/Label.jsx";
 import { Copy } from "../../shared/Copy.jsx";
 import { Left } from "../../shared/Left.jsx";
 import { Homeless } from "../../shared/Triage.jsx";
@@ -10,7 +9,12 @@ import { titleOf } from "../../shared/title.js";
 import { PrLink, StoryRow } from "./StoryRow.jsx";
 import { sayOf, askOf, VERBS } from "../data.js";
 
-const GAPS = { "outside-batch": ["worked on outside the open batch", "outside"], "merged-not-done": ["merged, but not done", "not done"], "no-description": ["has no description", "no words"] };
+// one table: the gap kinds in their order, their head and what a row's second line says
+const GAPS = {
+  "merged-not-done": ["Merged, but not done", (row) => row?.link?.pr && `PR ${row.link.pr}`],
+  "outside-batch": ["Outside the batch", () => "worked on outside the open batch"],
+  "no-description": ["No description", () => "has no description"],
+};
 const replaces = /<[^>]*>/;
 
 function Tile({ name, icon, tone, title, count, children }) {
@@ -58,17 +62,29 @@ export function NeedsTile({ items, open, queue }) {
   </Tile>;
 }
 
-function GapRow({ item: { need, row } }) {
-  const [line, chip] = GAPS[need.gap] || [need.gap, "gap"];
-  return <div class="plan-gap" data-gap={need.gap}>
-    <StoryRow {...nameOf(row)} facts={[`#${need.id}`, line]} tip={line} end={<Label tone="red">{chip}</Label>} />
-    {need.command && <Copy text={need.command} line />}
-    {replaces.test(need.command || "") && <span class="plan-gap-note">{"Replace the <…> words first"}</span>}
+function GapGroup({ gap, items }) {
+  const [head, lineOf] = GAPS[gap] || [gap, () => gap];
+  const { command } = items[0].need;
+  // the same for all: one box under the head. A command that names a story number is that story's own, under its row
+  const shared = Boolean(command) && items.every((item) => item.need.command === command) && (items.length > 1 || !/\s\d+(\s|$)/.test(command));
+  const note = [shared && (items.length > 1 ? `one command clears all ${items.length}` : "one command clears it"),
+    items.some((item) => replaces.test(item.need.command || "")) && "Replace the <…> words first"].filter(Boolean).join(" · ");
+  return <div data-gap-group={gap}>
+    <div class="plan-group"><b>{head} · {items.length}</b>{note && <span title={note}>{note}</span>}</div>
+    {shared && <Copy text={command} line />}
+    {items.map(({ need, row }) => <div key={need.id} data-gap={gap}>
+      <StoryRow {...nameOf(row, `#${need.id}`)} facts={[`#${need.id}`, lineOf(row)]} tip={lineOf(row)} />
+      {!shared && need.command && <Copy text={need.command} line />}
+    </div>)}
   </div>;
 }
 
 export function DriftTile({ gaps }) {
+  const kinds = [...new Set([...Object.keys(GAPS), ...gaps.map((item) => item.need.gap)])];
   return <Tile name="drift" icon="triangle" tone="red" title="Drift" count={gaps.length}>
-    {gaps.length ? gaps.map((item) => <GapRow key={`${item.need.id} ${item.need.gap}`} item={item} />) : <p class="plan-tile-empty">Zero gaps is the normal case.</p>}
+    {gaps.length ? kinds.map((gap) => {
+      const items = gaps.filter((item) => item.need.gap === gap);
+      return items.length > 0 && <GapGroup key={gap} gap={gap} items={items} />;
+    }) : <p class="plan-tile-empty">Zero gaps is the normal case.</p>}
   </Tile>;
 }
