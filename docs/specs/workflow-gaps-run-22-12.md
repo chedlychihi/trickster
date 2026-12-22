@@ -184,4 +184,10 @@ Taken out of part H, for the next run:
 - The overlap check at `card save` counts test rows that only stay green, and a folder claims all of it. With the critic's fixes: late claim (once the branch changed the file) only for specs, a bare folder in a card claims at once, a built story gets a warning, the `**Old tests**` bullet block counts as `Old test`.
 - Ship's check that another story links this branch (`takenBy` in `scripts/ship/ship.js`, #1180) also counts Done stories and the story's own finished parts.
 Next run: these two · lost built fact · `triage accept --main` on itself · verdicts kept over a docs-only change · batch report file · #1157, #1151, #1163, #1162, #1167, #1147.
-Next: the real install (A1).
+A1 real install (22-12, Claude Code 2.1.332, own `CLAUDE_CONFIG_DIR`, temp projects): **folders**, no fallback.
+- Fresh install of `#v0.1.4-dev.400` with `--sparse`, then an update to 411: both cache copies slim, every `PARTS` entry there.
+- Full install of dev.400: once the stored source holds `sparsePaths`, the next update (405) is slim; remove, add `--sparse`, install too (411).
+- Editing only the project's settings changes nothing for `claude plugin marketplace update`: the CLI keeps its stored source.
+- Not run: whether a session start copies the changed settings source into the stored one. It needs a login (`claude -p`: `Not logged in · Please run /login`).
+- GitHub has no `stable` branch yet: adding the marketplace at `#stable` fails (`Remote branch stable not found`) until a release.
+- A moving branch was simulated by changing the stored ref in the scratch config.
