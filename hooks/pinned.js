@@ -29,8 +29,8 @@ try { PLUGIN = JSON.parse(fs.readFileSync(PLUGIN_FILE || "plugin.json", "utf8"))
 const START = Date.now(); // the hook's budget counts from here
 const OWNER = /github\.com[/:]([^/]+)\//.exec(`${PLUGIN.repository}/`)?.[1] || "<owner>"; // from the plugin, never the config
 
-// #825: the plugin's own runner, for what needs no copy; never loaded by the git hooks' lone copy of this file
-const plugin = () => require("../scripts/hooks/run.js");
+// #825: the plugin's own parts, for what needs no copy; never loaded by the git hooks' lone copy of this file
+const plugin = () => require("./stub-parts.js");
 /** Text that reaches the model or the owner's screen: printable ASCII only (replace first, cut second) */
 const ascii = (text, max = 400) => String(text).replace(/[^\x20-\x7e]/g, "?").slice(0, max);
 

@@ -36,7 +36,7 @@ test.before(() => {
     fs.mkdirSync(path.join(dir, name, "hooks"), { recursive: true });
     fs.mkdirSync(path.join(dir, name, ".claude-plugin"));
     fs.copyFileSync(path.join(ROOT, "hooks", "pinned.js"), path.join(dir, name, "hooks", "pinned.js"));
-    fs.cpSync(path.join(ROOT, "scripts", "hooks", "run.js"), path.join(dir, name, "scripts", "hooks", "run.js")); // #825: the plugin's runner starts an older copy's hooks
+    fs.copyFileSync(path.join(ROOT, "hooks", "stub-parts.js"), path.join(dir, name, "hooks", "stub-parts.js")); // #825: it starts an older copy's hooks
     fs.writeFileSync(path.join(dir, name, ".claude-plugin", "plugin.json"), json);
     return path.join(dir, name, "hooks", "pinned.js");
   };
