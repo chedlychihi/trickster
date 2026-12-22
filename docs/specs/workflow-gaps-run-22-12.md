@@ -15,13 +15,13 @@ Decisions: slim package for both channels (owner, 21-12), by folders (owner, 22-
 - Merge touches a waiting spec → Spec value 19
 - Finished, reopened, parallel agents → Spec value 21
 - Unpushed review start → Spec value 25
-- A long file needs a fix → Spec value 26
+- A long file fix → Spec value 26
 - A call typed in a loop → Not included
 
 ## User journeys
-First and daily: a slim tree runs `doctor`; a merge names the waiting spec it touched. → test: gaps-run-22-12
+First and daily: a slim tree runs; a merge names a touched spec. → test: gaps-run-22-12
 Failure and recovery: a refused `--sparse` gets the full package. → test: slim-package; an unpushed review start names the ship. → test: gaps-run-22-12
-Another person or machine: a second clone gets the folders; two agents of one role start at once. → test: gaps-run-22-12
+Another person or machine: a second clone gets the folders. → test: gaps-run-22-12
 Leaving and off: the one-command install still works. → test: gaps-run-22-12
 
 ## Spec values
@@ -90,7 +90,7 @@ One branch, one PR, 22 build items in order (values): A1 the real install (5) ·
 F4 reads no card text.
 
 ## Alternatives and non-goals
-Not chosen: an exact file list. Left out: marks stuck today, `{a,b}`.
+Not chosen: an exact file list. Left out: `{a,b}`, stuck marks.
 
 ## Safety (risky route)
 - Threats: sloppy agent, second clone, removed plugin, our root files at users, a wrongly answered cap or role.
@@ -99,11 +99,11 @@ Not chosen: an exact file list. Left out: marks stuck today, `{a,b}`.
 - G: a brief never read ties the agent to no story; main is told its fact lines.
 
 ## Design probe
-Uncovered: no `--sparse`, value 3.
+Uncovered: no `--sparse`: value 3.
 General form: one folder list, one stale rule.
 Wins: 24 MB less a version.
 Cost: a second command.
-Changeability: a new top folder needs a design.
+Changeability: a new folder needs a design.
 
 ## Rollout
 Value 3; `.claude/settings.json` goes into a PR, no migration. Specs with a Touches table now compare. Undo: revert the PR.
