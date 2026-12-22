@@ -2,6 +2,9 @@
 # separated), except the caller (pid in $env:TRICKSTER_SWEEP_CALLER) and its ancestors. Windows has no cwd in Win32_Process: it is read from the process's PEB (x64, same user; others skipped).
 # a failed step must fail the script: else a sweep that killed nothing reads as done (#979)
 $ErrorActionPreference = 'Stop'
+# never autoload: without PSModuleAnalysisCachePath (our lanes drop it) GitHub's Windows searched PSModulePath for 12 to 24 s per sweep, by full path 0.2 s (#1185)
+$PSModuleAutoLoadingPreference = 'None'
+foreach ($m in 'Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Management', 'CimCmdlets') { Import-Module "$PSHOME\Modules\$m" }
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;

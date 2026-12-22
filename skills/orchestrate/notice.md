@@ -33,8 +33,8 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
      a new commit; review once on the whole branch at the end. The orchestrate line and hand-off name the route.
    - The builder runs `trickster check --light --story <id>` and reports `check: GREEN <sha9>`; the reviewers start beside the check on the built
      sha (the hook asks no green at the start). An APPROVED counts only once the check at its sha is green: before that the hook logs it held,
-     and the check or the merge releases it (docs/specs/reviews-beside-check.md). On the GitHub route: build, ship (it opens the PR), then the
-     reviewers beside the run. A red check and a CHANGES on one head are one fix round: wait until the check and every started reviewer ended,
+     and the check or the merge releases it. On the GitHub route every round (fix rounds too): build, ship (opens the PR), then the
+     reviewers, beside the run (card/security review needs a pushed head, tiny too). A red check and a CHANGES on one head are one fix round: wait until the check and every started reviewer ended,
      then send the same builder one brief with the failing lines and the findings; the new head gets one check and one review. 2 red in a row: BLOCKED.
    - Check the diff, not the report: `trickster:card-reviewer` runs `trickster story card review` and reads the diff against the
      card's steps and its linked spec. Findings go back to `trickster:builder` with card and hand-off: 2 fix rounds, each re-reviewed, then your written ruling per open finding.
@@ -63,7 +63,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
   ports, global git config, the user's home, other clones) in both passes; its isolation list (`<id>-isolation-list.md`) goes into the Test plan too.
   After the build, two more `trickster:card-reviewer` start in parallel, each with one brief line, `Lens: windows-process` or
   `Lens: performance` (rule `lens-<name>` and the diff only); its verdict line ends `lens=<name>`, counted only when it equals the brief's.
-- Round cap: after 2 fix rounds the hook asks the owner (`trickster story answer <id>.<step> "more|accept|split|drop[: <reason>]"`, or the dashboard); never answer it, no fix brief before.
+- Round cap: after 2 fix rounds the hook asks the owner (`trickster story answer <id>.<step> "more|accept|split|drop[: <reason>]"`, or the dashboard); no fix brief before the answer. Never answer it attended; unattended (`modes.md`) add `--unattended` (no `drop`), once per story and night. Not over open security CHANGES; `accept`, `split` need the question's head, no open CHANGES but the card-reviewer's. Only `merge --auto` or Away takes that approval.
 - A screen change, any route: `trickster:ux-reviewer` runs 3 times (`ux-round.md`). Spec pass: next to `trickster:spec-reviewer`
   (the compare-first round), it reads the spec and the targets and writes the picture list (each state and size to
   check) into the spec's Test plan before the test-writer; commit nothing until it stops. After the build, its picture check (step 3) checks the

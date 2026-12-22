@@ -17,7 +17,7 @@ const { cacheFor, runCachedLane } = require("../lanes/cache");
 const { isApproved, refusal } = require("../lanes/approval");
 const { unapprovedText, configChanges } = require("../lanes/unapproved");
 const { audit } = require("../audit/run");
-const { lintFile } = require("../checks/cheap-gates");
+const { lintFile, linesOnBase } = require("../checks/cheap-gates");
 const { specCasesOf } = require("../lib/config-work");
 const { pidAlive } = require("../lib/parent-watch");
 
@@ -228,7 +228,7 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.p
       else if (!content.dirty) Status.save(certified, commit, lanes, { root: dir, keys, reusedFrom });
       const { blocked, notes } = await auditChanged(ctx, gate, { dir, base, files });
       if (blocked.length) throw redError(["Merge gate: doctor --audit finds new problems in files this PR changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n"), "audit", blocked.map((one) => one.text));
-      const oversize = files.filter((file) => fs.existsSync(path.join(dir, file))).flatMap((file) => lintFile(file, fs.readFileSync(path.join(dir, file), "utf8"), { ...gate.config.lint, specCases: specCasesOf(gate.config.work) })); // a deleted file has nothing to lint
+      const oversize = files.filter((file) => fs.existsSync(path.join(dir, file))).flatMap((file) => lintFile(file, fs.readFileSync(path.join(dir, file), "utf8"), { ...gate.config.lint, specCases: specCasesOf(gate.config.work) }, linesOnBase(root, base, file))); // a deleted file has nothing to lint
       if (oversize.length) throw redError(["Merge gate: lint finds problems in files this PR changes:", ...oversize.map((line) => `- ${line}`)].join("\n"), "lint", oversize);
       if (notes.length) console.log(`Audit note (not blocking): ${notes.join(", ")}`);
       if (full) gate.proofSha = commit; // the merged fact records the exact full run, including a temp merge

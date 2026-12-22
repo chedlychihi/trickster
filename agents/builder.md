@@ -10,7 +10,7 @@ Read first the agent traps, the no-shortcuts rule and `test-quality` (`trickster
 `rule:test-quality`); the proof list ends your report; every new or changed test follows `test-quality`.
 Build one job on your own branch. Input: "Job card on story #<id>, branch <b>" (`trickster story card show <id>`),
 or a story and its description. Read first only the card, traps, team playbook (`playbook.team`) and linked `Spec` sections; other docs only when named.
-The card's format and rules: `trickster story card rules builder`. Screen comparisons: rule `feature-spec`.
+The card's format and rules: `trickster story card rules builder`. Screen comparisons: rule `feature-spec`. A gate list or config value: derive it from a scan and keep it equal by a test; first search every consumer of the old value and name them in the hand-off.
 0. Skill `reuse-first` before any test or code; the hand-off says "extends X". Before a shared part changes: `trickster map uses <name>`.
 1. A visible behaviour or a fix needs an agreed spec with a `## Test plan` (short for a fix); none: stop, BLOCKED.
    Before tests or code, a screen change (card Files): read `rule:screens` and `docs/rules/taste.md`, verify owner-confirmed Targets; else BLOCKED: "screen change without an owner-confirmed target picture: <spec path>", reason and screen files.

@@ -37,7 +37,7 @@ and existing ones are left byte for byte. New corrections go to their home under
 2. **Confirm** with the question tool (AskUserQuestion), naming the move: "Update trickster from <pin> to <version>?
    It moves the plugin, backs up the state and the config first, and saves the new pinned copy."
 3. **Run** `trickster update --from-chat <version>`. It does the following, one line per step:
-   - Keeps the marketplace ref in `.claude/settings.json` on the branch `stable` (dev channel: `main`), never a version.
+   - Keeps the marketplace ref in `.claude/settings.json` on the branch `stable` (dev channel: `main`), never a version, with the package's folders as `sparsePaths`.
    - Runs `claude plugin marketplace update trickster` and `claude plugin update trickster@trickster` in the main
      checkout.
    - Only when the plugin is still on the old version: removes the marketplace at project scope (always

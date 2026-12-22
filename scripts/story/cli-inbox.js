@@ -82,8 +82,20 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     // the owner answers: a subagent never does (TRICKSTER_AGENT, or the call log's agent call, #84 Part 0)
     if (options.agent || caller?.()) return fail("trickster story answer: a subagent never answers a question: the owner does");
     const RC = require("./round-cap");
-    if (!RC.isRoundCap(S.find(store.read(), target.id).item?.steps?.find((one) => one.id === Number(step)))) return mutate((list) => S.stepStory(list, target.id, { step, answer: rest[1] ?? "" }, options));
-    const done = store.change((list) => RC.answer(list, target.id, step, rest[1] ?? "", { now: options.now, source: "owner", config: store.config, kinds: store.kinds }));
+    const item = S.find(store.read(), target.id).item, asked = item?.steps?.find((one) => one.id === Number(step));
+    const unattended = rest.includes("--unattended"); // #1172 value 16: the orchestrator's answer, under its name
+    const why = unattended && RC.unattendedRefusal(store, item, asked, rest[1] ?? "", options.now);
+    if (why) return fail(why);
+    const terminal = process.stdin.isTTY && process.stdout.isTTY; // the owner's own, also a tab inside Claude Code (#998)
+    if (!unattended && env.CLAUDECODE && !terminal && RC.isRoundCap(asked) && RC.unattendedSince(store.root, store.config, options.now) !== null)
+      return fail("trickster story answer: while unattended (Away, or a night run) the orchestrator answers a round cap with --unattended; the owner answers in their own terminal");
+    if (!RC.isRoundCap(asked)) return mutate((list) => S.stepStory(list, target.id, { step, answer: rest[1] ?? "" }, options));
+    const who = unattended ? "orchestrator" : "owner";
+    const done = store.change((list) => {
+      // again under the lock: a verdict written while this waited counts
+      const now = unattended && RC.unattendedRefusal(store, S.find(list, target.id).item, asked, rest[1] ?? "", options.now);
+      return now ? require("./text").refused(409, now) : RC.answer(list, target.id, step, rest[1] ?? "", { now: options.now, source: who, by: who, config: store.config, kinds: store.kinds });
+    });
     if (done.error) return fail(done.error);
     const dropped = done.drop ? RC.finish(store, target.id, done.drop, { now: store.now(), env }) : null;
     if (dropped?.error) return fail(dropped.error);

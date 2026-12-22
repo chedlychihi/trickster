@@ -4,7 +4,9 @@ This wins over "file it at once" and "a small one is done at once". A plain comm
 "continue") is not an idea.
 
 1. Record it the same turn (`story idea`; joining a story: log it on that story, `list.md`). Recording is not agreeing.
-2. Play it back as a table: what I understood, where it goes, what is open. Then ask with the question tool.
+2. Play it back as a table: what I understood, "When it is finished" (you do
+   this, you see that), where it goes, what is open. Then ask with the question tool.
 3. The last question: **spec now** (ranks into the current batch, or a new one) or **save** (Inbox), each with its
-   reason; the recommended one follows the batch and the story's rank.
+   reason; the recommended one follows the batch and the story's rank. Two readings with different results: ask which
+   in the same question-tool call.
 4. No answer, "no, that's not it", Away or night: nothing is specced, changed or built; a "no" gets a new play-back.

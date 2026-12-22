@@ -12,12 +12,13 @@ const { remoteBase } = require("../lib/branches");
 const { switchLine, get } = require("../lib/switches");
 const { versionParent, VERSION_FILES } = require("./merge-gate");
 const { riskyHit } = require("../story/route");
+const { holds, latestAccept, forcedAccept, openChanges } = require("./accept");
 
 const SHA = /^[0-9a-f]{40}$/;
 // #878: the roles whose APPROVED at the PR head the merge gate (merge.js, so the train) walks on the risky route, next to the card-reviewer; one list, one carry rule
 const RISKY_ROLES = ["security"];
 const MAX_CHAIN = 32;
-const GATE_FILES = ["scripts/ship/approval-carry.js", "scripts/ship/merge-gate.js", "scripts/story/route.js"]; // #1142: the files that judge a PR's approval
+const GATE_FILES = ["scripts/ship/approval-carry.js", "scripts/ship/merge-gate.js", "scripts/story/route.js", "scripts/ship/accept.js"]; // #1142: the files that judge a PR's approval
 // a stalled fetch ends itself inside the 8 s bound (spawnSync kills git, not always its git-remote-https child)
 const FETCH = ["-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=6", "fetch", "--quiet", "origin"];
 
@@ -71,7 +72,7 @@ function pathsOf(root, x, tip) {
  * The carry of `role` ("card" | "security") from its approved head verdictShas[role] to `headSha`, rules 2a-2e (3 is 2d for every path).
  * → { carried: true, from, files, base, chain, why } | { carried: false, rule: "2a".."2e", why }; never throws
  */
-function carryOf(ctx, { root = ctx?.root, config = ctx?.config || {}, base, headSha, pr, role, verdictShas, local = false }) {
+function carryOf(ctx, { root = ctx?.root, config = ctx?.config || {}, base, headSha, pr, role, verdictShas, local = false, onlyBase = false }) {
   const ref = `refs/trickster-merge/carry-${process.pid}-${pr?.number}`;
   try {
     const from = String(verdictShas?.[role] || "").toLowerCase(), head = String(headSha).toLowerCase();
@@ -107,6 +108,7 @@ function carryOf(ctx, { root = ctx?.root, config = ctx?.config || {}, base, head
     // Compare the PR's own paths, modes and blobs; unrelated base files never enter the delta.
     const before = pathsOf(root, from, tip), after = pathsOf(root, head, tip);
     const delta = [...new Set([...before.keys(), ...after.keys()])].filter((file) => before.get(file) !== after.get(file));
+    if (onlyBase && (edited || delta.length)) no("2b", "more than the base was merged in"); // #1172
     const moved = delta.find((file) => !keeps(file, role, config, root));
     if (moved !== undefined) no(edited ? "2b" : "2d", `${moved} changed since ${from.slice(0, 9)}`);
     let why = delta.length ? `${delta.length} PR paths changed without changing the ${role} review's subject` : `clean merge of ${base} ${tip.slice(0, 7)}, ${after.size} PR files unchanged`;
@@ -198,15 +200,12 @@ function approvedAt(ctx, gate, store, story, pr, { unread = false } = {}) {
   return { counts: shas.toReversed().some((sha) => { const c = carryOf(ctx, { root: ctx.root, config: gate.config, base, headSha: head, pr, role: "card", verdictShas: { card: sha } }); return c.carried && !endedBy(story, list, refs, "card", [c.from, ...c.chain]); }), from };
 }
 
-/** The owner's forced accept (round cap or split); a later merge of the story ends it: it was given for that PR (#1180) */
-const forcedAccept = (list, refs) => list.findLast((one) => refs.includes(String(one.story)) && (one.kind === "merged" || (one.kind === "approved" && one.via === "forced")))?.kind === "approved";
-
 /** #730: throws the one-line refusal of an approval left behind (the approved sha, the head, the reviewer to run); `approved`: a train asks */
 function staleRefusal(ctx, gate, store, story, pr, { approved, carry, unread }) {
   const head = String(pr.headRefOid).toLowerCase(), list = Facts.readFacts(store.factsFile).facts, refs = [String(story.id), refOf(story.id, store.clone())];
   // `merge <pr>`: a forced accept is the owner's, a verdict held at the head or carried releases it; a train needs an approved fact that counts
-  if (!approved && (forcedAccept(list, refs)
-    || carry?.roles.card || Facts.verdictAt(list, refs, "card-reviewer", head) === "APPROVED")) return;
+  if (forcedAccept(list, refs, ctx.root, head, { config: gate.config, pr }) && (!approved || latestAccept(list, refs).by === "orchestrator")) return;
+  if (!approved && (carry?.roles.card || Facts.verdictAt(list, refs, "card-reviewer", head) === "APPROVED")) return;
   const at = approvedAt(ctx, gate, store, story, pr, { unread });
   if (!at.counts && at.from) throw new Error(`PR #${pr.number}: #${story.id}'s approval is at ${at.from.slice(0, 7)}, not at the PR head ${head.slice(0, 7)}: run the card-reviewer on ${head.slice(0, 7)}`);
 }
@@ -231,23 +230,4 @@ function atHead(ctx, store, story, headRefOid) {
   } catch { return null; }
 }
 
-/**
- * Every unanswered CHANGES, optional reviewers and older heads included. Answered by a later verdict of that role: APPROVED or
- * CHANGES at its sha, or APPROVED at a descendant or the head (a lens's also by its reviewer's); or by the owner's forced accept.
- * #1092: the removed isolation-reviewer's CHANGES has one successor: a later security-reviewer APPROVED at the head (or the accept).
- */
-function openChanges(list, refs, root, head) {
-  const mine = list.filter((one) => refs.includes(String(one.story)));
-  return mine.filter((one, at) => one.kind === "verdict" && one.data?.verdict === "CHANGES" && !mine.slice(at + 1).some((later) => {
-    if (later.kind === "approved") return later.via === "forced"; // a round-cap accept or split
-    if (String(one.data.role).split("/")[0] === "isolation-reviewer") return later.kind === "verdict" && later.data?.role === "security-reviewer"
-      && later.data.verdict === "APPROVED" && String(later.data.sha).toLowerCase() === String(head).toLowerCase();
-    if (later.kind !== "verdict" || ![one.data.role, String(one.data.role).split("/")[0]].includes(later.data?.role)) return false;
-    const from = String(one.data.sha).toLowerCase(), to = String(later.data.sha).toLowerCase();
-    if (from === to) return ["APPROVED", "CHANGES"].includes(later.data.verdict);
-    return later.data.verdict === "APPROVED" && SHA.test(to) && (to === String(head).toLowerCase()
-      || (SHA.test(from) && run(root, "merge-base", "--is-ancestor", from, to).status === 0));
-  }));
-}
-
-module.exports = { RISKY_ROLES, carryOf, approvedShas, atGate, atHead, approvedAt, staleRefusal, behind, openChanges, forcedAccept };
+module.exports = { RISKY_ROLES, carryOf, approvedShas, atGate, atHead, approvedAt, staleRefusal, behind, openChanges, forcedAccept, latestAccept, holds };
