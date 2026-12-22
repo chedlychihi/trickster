@@ -12,6 +12,7 @@ const { remoteBase } = require("../lib/branches");
 const Status = require("../ship/status");
 const Cards = require("../story/cards");
 const { branchCommits, testsFirst } = require("../checks/feature-tests");
+const { couldNot } = require("../checks/files");
 const { context, readJob, saveJob, record } = require("./jobs");
 const { git, snapshot, sameTree, clone, checkGitSetup, jobHead, fastForward } = require("./tree");
 const { acquireHeavy } = require("../lib/heavy-slot");
@@ -79,7 +80,7 @@ function stageConfig(stage) {
 
 /** The stage's origin/<base> becomes the main checkout's (its local base without a remote): the job clone's refs are the agent's */
 function trustBase(stage, main, base) {
-  const ref = [remoteBase(base), `refs/heads/${base}`].find((name) => { try { return git(main, ["rev-parse", "--verify", "--quiet", `${name}^{commit}`]); } catch { return false; } });
+  const ref = [remoteBase(base), `refs/heads/${base}`].find((name) => { try { return git(main, ["rev-parse", "--verify", "--quiet", `${name}^{commit}`]); } catch (error) { if (error.status !== 1) throw couldNot(error); return false; } });
   if (!ref) throw new Error(`base branch not found in the main checkout: ${base}`);
   git(stage, ["fetch", "--no-tags", "--", main, ref]);
   git(stage, ["update-ref", remoteBase(base), git(stage, ["rev-parse", "FETCH_HEAD"]).trim()]);
