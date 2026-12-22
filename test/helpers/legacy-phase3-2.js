@@ -150,8 +150,8 @@ test("story-state hook: a branch made, a PR opened or merged reminds that the fa
   assert.equal(run.status, 0);
   assert.match(JSON.parse(run.stdout).hookSpecificOutput.additionalContext, /a PR opened.+trickster story fact/);
   const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
-  const post = hooks.PostToolUse.find((entry) => entry.matcher === "Bash|PowerShell").hooks.map((hook) => hook.command);
-  assert.deepEqual(post, ['node "${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js" story-state']);
+  const post = hooks.PostToolUse.flatMap((entry) => entry.hooks.map((hook) => hook.command));
+  assert.deepEqual(post, ['node "${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js" agents-status story-state']); // #825: one command, story-state checks the tool itself
 });
 
 test("decisions: one per source; a file changed twice in 30 days is a flip-flop; a PR body gets its earlier decisions once, rule files only", () => {

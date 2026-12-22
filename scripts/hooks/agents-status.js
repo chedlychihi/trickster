@@ -22,11 +22,11 @@ const { HOOK, handoffOf, jobId, storyOfAgent, entryOf, clip, edit, failed, fact,
 const own = () => require("./agents-entry"); // which entry is the agent's, and its kept report (#1172)
 // loaded only when used: the main conversation's tool uses must not pay for it (test/unit/budgets.test.js)
 const recover = () => require("./agents-status-recover");
-const { proofOf, saysDone, noPictureOf, asked } = require("./built-gate");
+const built = () => require("./built-gate");
 const { loadConfig } = require("../lib/config");
 const { stateDir } = require("../lib/main-checkout");
-const { openStore } = require("../story/store");
-const { parseReport, strayOf } = require("../story/fact-lines");
+const openStore = (root) => require("../story/store").openStore(root);
+const lines = () => require("../story/fact-lines");
 
 const BUILDS = ["builder", "codex"];
 const roleOf = (name) => String(name).replace(/^[\w.-]+:/, "");
@@ -162,10 +162,10 @@ function stopped(input, ctx) {
   own().settleKept(mine, input, ctx, { id, role });
   const report = mine?.report || own().firstLine(input.last_assistant_message);
   // The report's own fact and verdict lines: the hand-back's (kept on the entry), else the last message's
-  const parsed = parseReport(mine?.lines?.length ? mine.lines : input.last_assistant_message, role);
+  const parsed = lines().parseReport(mine?.lines?.length ? mine.lines : input.last_assistant_message, role);
   const claimed = parsed.facts.find((one) => one.kind === "built");
   // read before this stop's own row: that write drops a cut-off line
-  const message = [...(mine?.lines || []), input.last_assistant_message].join("\n"), proof = claimed ? require("../story/fact-check").factProblem(ctx, id, role, claimed, message) : saysDone(report) ? proofOf(ctx, { id, role, message }) : {};
+  const message = [...(mine?.lines || []), input.last_assistant_message].join("\n"), proof = claimed ? require("../story/fact-check").factProblem(ctx, id, role, claimed, message) : built().saysDone(report) ? built().proofOf(ctx, { id, role, message }) : {};
   // the run log (switch part D): one row per agent's end; a failure is a hook-failed fact, never a failed stop
   try { require("../lib/agent-runs").appendAgentRun({ state: ctx.store.dir, config: ctx.store.config }, { input, mine, story: id, report, now: ctx.now }); } catch (error) { failed(ctx, error); }
   if (!id) { recover().tell(ctx, mine?.lines?.length ? mine.lines : input.last_assistant_message, role, found); return 0; }
@@ -176,7 +176,7 @@ function stopped(input, ctx) {
   fact(ctx, id, "agent-stopped", { role, agentId, ...(lensed ? { lens } : {}) });
   const bad = [...parsed.bad];
   // a fact or verdict line before other text counts for nothing: one finding says where they belong
-  const stray = mine?.stray || (mine?.handed || mine?.lines?.length ? null : strayOf(input.last_assistant_message)[0]);
+  const stray = mine?.stray || (mine?.handed || mine?.lines?.length ? null : lines().strayOf(input.last_assistant_message)[0]);
   if (stray) bad.push({ line: stray, kind: "stray", why: "fact and verdict lines are the report's last lines, after \"Processes left\"" });
   const blocked = (kind) => bad.some((one) => one.kind === kind);
   for (const one of parsed.facts) {
@@ -188,12 +188,12 @@ function stopped(input, ctx) {
   kept.keep(ctx, id, agentId, [...kept.linesOf(input.last_assistant_message).slice(-8), ...(mine?.lines || [])]);
   if (last && !mine?.handed) kept.logCause(ctx, id, agentId, last.why, false);
   // no fact line of that kind (and no bad one): the first line still decides, as before the fact lines
-  if (!claimed && !blocked("built") && BUILDS.includes(role) && saysDone(report)) {
+  if (!claimed && !blocked("built") && BUILDS.includes(role) && built().saysDone(report)) {
     if (proof.why) bad.push({ line: "DONE", kind: "built", why: proof.why }); else fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx), ...proof.data });
   }
   // the reviewers' verdicts, the rounds, the round-cap question and the approval: agent-gates.js (#84 Part 0)
   const note = (text) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logReport(item, clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
-  if (BUILDS.includes(role) && noPictureOf(message) && asked(ctx, id)) note(noPictureOf(message)); // #892 value 11: the reason stays in the story's log
+  if (BUILDS.includes(role) && built().noPictureOf(message) && built().asked(ctx, id)) note(built().noPictureOf(message)); // #892 value 11: the reason stays in the story's log
   require("./agent-gates").judge(ctx, { fact: (...args) => fact(ctx, ...args), note, failed: (error) => failed(ctx, error) }, { id, role, agentId, report, mine, input, parsed, bad });
   // the retro intake's signals (#395): the findings and the CHANGES rounds
   for (const one of bad) lib.problem(ctx, id, "fact-line", one.kind, `${one.line}: ${one.why}`);
@@ -205,9 +205,9 @@ function stopped(input, ctx) {
   return 0;
 }
 
-function main() {
+function main(raw) {
   let input;
-  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
+  try { input = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; }
   if (!input || typeof input !== "object") return 0;
   // A plugin's agent is named <plugin>:<agent> (the core builder is trickster:builder): its role is the agent's name
   if (input.agent_type) input.agent_type = roleOf(input.agent_type);
@@ -216,7 +216,7 @@ function main() {
   // The main conversation's own tool uses (no agent_id): only the queued fact lines, no state is opened
   if (input.hook_event_name === "PostToolUse" && !input.agent_id) {
     try {
-      const dir = stateDir(root, { exec: lib.commonDir });
+      const dir = stateDir(root);
       if (/^(Bash|PowerShell|TaskStop)$/.test(input.tool_name)) require("../story/agent-pulse").note(dir, input, Number(process.env.TRICKSTER_HOOK_NOW) || Date.now()); // #983
       const queue = lib.queueOf(dir, input.session_id);
       if (fs.existsSync(queue)) recover().deliver(queue);
@@ -240,4 +240,4 @@ function main() {
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { entryOf, storyOfAgent, jobId };
+module.exports = { main, entryOf, storyOfAgent, jobId };

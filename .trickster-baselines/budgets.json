@@ -3,7 +3,7 @@
     "linux": {
       "bash hooks.files": 2,
       "bash hooks.modules": 102,
-      "bash hooks.programs": 1,
+      "bash hooks.programs": 0,
       "check.files": 12,
       "check.modules": 102,
       "check.programs": 45,
@@ -17,7 +17,7 @@
     "win32": {
       "bash hooks.files": 2,
       "bash hooks.modules": 102,
-      "bash hooks.programs": 1,
+      "bash hooks.programs": 0,
       "check.files": 12,
       "check.modules": 102,
       "check.programs": 45,

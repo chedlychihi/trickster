@@ -3,9 +3,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { notTheUser } = require("./not-the-user");
 
-function chatMain(words, answer, failed) {
+function chatMain(words, answer, failed, input) {
   let payload;
-  try { payload = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
+  try { payload = JSON.parse((input ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; }
   if (typeof payload?.prompt !== "string" || notTheUser(payload.prompt) || payload.agent_id) return 0;
   const said = words(payload.prompt);
   if (!said) return 0;
