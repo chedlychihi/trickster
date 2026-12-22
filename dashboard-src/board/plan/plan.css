@@ -43,11 +43,13 @@
 .plan-track{border-radius:var(--r-7)}
 .plan-track+.plan-track{border-top:1px solid var(--line)}
 .plan-track[data-open]{background:var(--card)}
-.plan-track-toggle{width:100%;display:grid;grid-template-columns:14px minmax(60px,1fr) minmax(70px,150px) 92px 68px;gap:10px;align-items:center;height:36px;text-align:left;padding:3px 8px}
+.plan-track-toggle{width:100%;display:grid;grid-template-columns:14px minmax(60px,1fr) minmax(70px,150px) 68px;gap:10px;align-items:center;height:36px;text-align:left;padding:3px 8px}
 .plan-track-toggle b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
-.plan-track-toggle>span:nth-last-child(-n+2){color:var(--muted);text-align:right;font-size:var(--fs-6);font-variant-numeric:tabular-nums}
+.plan-track-toggle>[data-track-open]{color:var(--muted);text-align:right;font-size:var(--fs-6);font-variant-numeric:tabular-nums}
 .plan-track-toggle>[data-track-open]:not([data-none]){color:var(--text)}
 .plan-track-toggle:hover{background:var(--card-h);border-radius:var(--r-7)}
+/* an open track's line stays at the top while its stories scroll */
+.plan-track[data-open]>.plan-track-toggle{position:sticky;top:0;z-index:1;background:var(--card-h);border-radius:0}
 .plan-track[data-open] .chev svg{transform:rotate(90deg)}
 .plan-track-stories{padding:2px 8px 8px 26px;display:grid;grid-template-columns:minmax(0,1fr)}
 .plan-track-story{display:grid;grid-template-columns:10px minmax(0,1fr) max-content minmax(62px,max-content);gap:12px;align-items:center;height:34px;padding:0 8px;border-bottom:1px solid var(--line);border-radius:var(--r-5)}
