@@ -2,7 +2,7 @@
 
 Read with rule `no-shortcuts`. Tests follow these thirteen rules:
 
-- Worth: test what matters most, what would hurt a user if it broke. No filler: a test that would pass anyway is left out, unless this change could really break what it guards. A reviewer reports filler as a low, never as blocking. [When tests are enough](https://martinfowler.com/bliki/TestCoverage.html).
+- Risk-based testing: test what matters most, what would hurt a user if it broke. No filler: a test that would pass anyway is left out, unless this change could really break what it guards. [When tests are enough](https://martinfowler.com/bliki/TestCoverage.html).
 - Isolation: a test makes its own temp folder and state, never reads another test's or the machine's. [Test isolation](https://playwright.dev/docs/best-practices#make-tests-as-isolated-as-possible).
 - Time: every test has a bounded timeout; never a fixed-time wait: wait on the event, or poll with a deadline. [Timeouts](https://nodejs.org/api/test.html), [avoid fixed waits](https://playwright.dev/docs/api/class-page#page-wait-for-timeout).
 - Processes: a test stops every child it starts, in a cleanup that runs on failure too; no server it did not start. [Test cleanup](https://nodejs.org/api/test.html#afterfn-options), [stopping children](https://nodejs.org/api/child_process.html#subprocesskillsignal).
