@@ -209,7 +209,7 @@ Critic: spec-reviewer 22-12 at f2f1d4f57, 8 findings
 - 7. "Words only" was too loose: taken → Spec value 7
 - 8. `chore`, base sync, PR list, `review: "none"`, knob reader, old spec's note: taken → Spec value 6
 Critic, second pass 22-12 at 5df6d153, value 1 only, 4 findings, all taken: the exact proof, the version files in the diff, two tests, the old wait.
-Owner: recommended answers, unattended 22-12, values 9909c979, main 8a8e9647a
+Owner: agreed 22-12, values fa01081d, main 57b982b4e
 
 ## Status
 
