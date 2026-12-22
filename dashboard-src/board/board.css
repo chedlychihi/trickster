@@ -1,4 +1,4 @@
-/* The Board's top: what needs the owner, the plan, the check and the agents (docs/specs/pictures/new-dashboard.md, dash-1 to dash-6, dash-8, dash-11).
+/* The Board's strips and bars, shared by its sections (docs/specs/pictures/new-dashboard.md, dash-1 to dash-6, dash-8, dash-11).
    Colours and sizes come by name from the page's palette (tokens.js); nothing lasts over 0.2 s. */
 /* strips */
 .strips{border-radius:var(--radius);background:var(--panel);overflow:hidden}

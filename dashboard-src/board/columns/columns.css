@@ -1,4 +1,4 @@
-/* The Board's tools, columns, cards and Done (dash-1, dash-7, dash-8, dash-12, dash-28). A card far from the view is not drawn
+/* The Board's columns and cards (dash-1, dash-7, dash-8, dash-12, dash-28). A card far from the view is not drawn
    (content-visibility), so a column of 300 cards scrolls like one of 5. */
 .cols{display:flex;align-items:flex-start;gap:12px}
 .col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:8px}
