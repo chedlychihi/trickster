@@ -40,3 +40,24 @@
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:14;display:flex;align-items:center;gap:12px;height:44px;padding:0 8px 0 14px;border-radius:var(--radius);background:var(--card-h);color:var(--text);border:1px solid var(--line2);box-shadow:var(--shadow-pop)}
 .toast button{height:30px;padding:0 10px;border-radius:var(--r-6);color:var(--accent-ink);font-weight:600}
 .toast button:hover{background:var(--line2)}
+
+/* used by two sections or more (#1150) */
+.when{color:var(--muted);font-variant-numeric:tabular-nums}
+.btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.err{display:flex;align-items:center;gap:8px;color:var(--red-ink);font-size:var(--fs-7)}
+.cmd{font:var(--fs-7) var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-6);padding:6px 10px;color:var(--text)}
+.more{width:100%;padding:8px 12px;border-radius:var(--r-7);text-align:center;color:var(--muted);transition:background var(--t-fast)}
+.more:hover{background:var(--card);color:var(--text)}
+.empty{display:grid;justify-items:center;gap:10px;padding:40px 20px;color:var(--muted);text-align:center;border:1px dashed var(--line2);border-radius:var(--r-modal)}
+.empty b{color:var(--text);font-size:var(--fs-9);font-weight:600}
+.empty p{margin:0;max-width:420px}
+.sres .n,.hold-list .n{font:var(--fs-6) var(--mono);color:var(--muted)}
+[data-edge=needs]{--e:var(--you)}
+[data-edge=failed]{--e:var(--red)}
+[data-edge=worked]{--e:var(--blue)}
+[data-edge=ready]{--e:var(--green)}
+[data-edge=running]{--e:var(--amber)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px 0 6px;border-radius:var(--r-4);font:600 var(--fs-6) var(--mono);color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 34%,transparent)}
+.pill .stage-glyph{width:12px;height:12px}
+.chip svg{width:12px;height:12px;margin-right:5px;vertical-align:-2px}
+.chip[data-tone=blue]{--c-soft:var(--stage-tests-soft);--c-ink:var(--stage-tests-ink)}
