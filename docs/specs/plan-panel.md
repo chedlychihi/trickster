@@ -11,16 +11,16 @@ Targets: `docs/specs/pictures/plan-panel-polish.png@8842673` (owner confirmed); 
 ## Problem
 | Today (`docs/pictures/1015/before-plan-1440.png`) | Effect |
 |---|---|
-| The open panel is as tall as its longest column | the strips are far below |
-| A step's long title sits beside its PR text | a one-word column |
-| Drift rows fill the Needs block | questions are buried |
-| Steps are all open stories of all tracks | a change of the plan changes nothing |
+| The panel is as tall as its longest column | strips far below |
+| A long step title beside its PR text | one-word column |
+| Drift rows fill Needs | questions buried |
+| Steps are every track's open stories | a plan change changes nothing |
 
 ## Use cases
-- The owner reads a long list of steps or stories and the panel does not grow → Spec value 4
-- The owner changes the plan and the steps, their count and Next follow → Spec value 4
-- The owner sees what waits in one place, drift apart with its command → Spec value 5
-- The owner sees what joined the batch and what was finished → Spec value 6
+- Long lists do not grow the panel → Spec value 4
+- Steps, their count and Next follow the plan → Spec value 4
+- What waits is in one place, drift apart with its command → Spec value 5
+- What joined the batch and what finished show → Spec value 6
 
 ## User journeys
 First and daily:
@@ -105,8 +105,6 @@ Owner 22-12: "All, like the drawing": all nine kept, none dropped (values 4 to 6
 | D | Detours and Done tiles | 3 |
 
 ## Touches
-Paths after #1150 and PR 575, both merged.
-
 | What | Files |
 |---|---|
 | Board | `dashboard-src/board/Board.jsx`, `dashboard-src/board/data.js`, `dashboard-src/board/needs/Needs.jsx`, `dashboard-src/board/needs/NeedRow.jsx`, `dashboard-src/board/needs/needs.css` |
@@ -120,10 +118,10 @@ Paths after #1150 and PR 575, both merged.
 | Old tests that change | `test/dashboard/new-plan-full.test.js`: "Steps · 2 left", the bracketed PR title, "the tracks heading carries no count"; `test/dashboard/plan-open-only.test.js`, `test/dashboard/new-board-view.test.js`: "n of m done" read from the bar's label |
 | Old tests that stay green | status-view, drift-lines, plan-computed, plan-panel-now, new-plan-lazy, new-plan-docs, new-plan-docs-guards, new-board-answers, dashboard-needs |
 
-Order: #1150 (merged), this, then #1175. #965, #1016, #1018, #1019 share the built files.
+Then #1175; #965, #1016, #1018, #1019 share the built files.
 
 ## Alternatives and non-goals
-Not chosen: answer fields in the tile (too narrow). Not included: narrow screens.
+No answer fields in the tile (too narrow); no narrow screens.
 
 ## Threat model
 Markup in titles, reasons, commands: text nodes only. Commands are copied, never run.
@@ -131,31 +129,31 @@ Markup in titles, reasons, commands: text nodes only. Commands are copied, never
 ## Design probe
 Uncovered: two agents on one story: Now names the first.
 General form: a tile is a header, a count and one list.
-Wins: the board shows the real plan; a fixed height; one story row.
-Cost: nine data fields, one new file, three old asserts.
-Changeability: gap words and tile order are one table each.
+Wins: the real plan, a fixed height, one story row.
+Cost: nine data fields, new files, old asserts.
+Changeability: gap words are one table.
 
 ## Rollout
-One PR, commits in part order after "Tests first". No migration. Undo: revert the PR.
+One PR, "Tests first" then parts. No migration; undo by revert.
 
 ## Contract
 Kept: every `data-` hook of the Plan tests. New: `[data-gaps]`, `[data-tile="needs|drift|detours|done"]`, `[data-tile-count]`, `[data-gap]`, `[data-step-waits]`; the new data of values 4 to 6.
 
 ## Test plan
 Journey plan-panel-columns (test/dashboard/plan-panel-columns.test.js):
-  1. every section has the one header, with its count and action
-  2. a goal and a track name keep their full text in `title`; a step: whole title, one number with copy, "PR n" without a title, the count of sub-stories and of part steps, none without
-  3. an open track: open stories only, stage word, highlight for one in work; "nothing left"; "Show n more", then Notes and specs
-  4. a plan: one taken out, one held after another, one merged, one open, a ship-blocker; outside it a ship-blocker, an open and a done typed step, a track story: order, each once, "1 of 6", the wait, Next; no plan: the computed steps; the terminal's text is unchanged
-  5. parts: all open ones held: on hold, never Next; first held, second building: building
+  1. one header a section
+  2. full text in `title`; a step's number, PR and parts
+  3. an open track: open stories, stage word, highlight, "nothing left", "Show n more"
+  4. the plan's steps: order, each once, the wait, Next; no plan: computed steps; terminal unchanged
+  5. parts: held, building
 Journey plan-panel-tiles (test/dashboard/plan-panel-tiles.test.js):
-  1. Plan closed: the block; open: only the tile, same rows and count, as in badge, page title and header; a draft answer survives
-  2. a question, a look, a check and 2 proposals: button, full text in `title`; an answered row, Undo, a refusal
-  3. homeless stories are one row, no gap; "n gaps" equals the Drift rows; two gaps of a story count twice; an idea counts nowhere; drift marks no card
-  4. each gap kind: head, line, command, one shared command drawn once; a refused copy leaves the text selectable and says so
-  5. a gap alone opens the Plan row; a failing `/api/plan` keeps two tiles
-  6. Detours: joined, joined twice, left again; Done: a dropped and a moved story are absent; 13 rows give 12, the total 13 and "and 1 more"
-  7. a finished story without a track makes an open panel read again; no batch, no part D tiles; `<img>` in a title is text
+  1. the tile stands for the block: same count everywhere; a draft survives
+  2. each row kind: button, `title`, Undo, refusal
+  3. one homeless row; "n gaps" equals Drift rows; ideas nowhere
+  4. gap kinds, a shared command once, a refused copy
+  5. a gap alone opens the row; a failing `/api/plan` keeps two tiles
+  6. Detours and Done: what counts, 12 of 13, "and 1 more"
+  7. a finish re-reads; no batch, no part D; markup is text
 Pictures, 1440 wide, beside the target: whole rows in every list, long titles, a long command, a long goal and track name; the slim scrollbar on the Board, Checks and a story window.
 
 ## Reuse
@@ -163,8 +161,21 @@ Pictures, 1440 wide, beside the target: whole rows in every list, long titles, a
 
 ## Critique
 Critic: spec-reviewer 1096-spec-reviewer at 313ebfc, 8 findings, all taken
+- 1: "n gaps" counts Drift rows.
+- 2: 296px, as drawn.
+- 3: proposals' `count`.
+- 4: one waiting list.
+- 5: one-line command, triangle.
+- 6: `steps[].parts`; no Latest count.
+- 7: stages, halves, order.
+- 8: "and n more".
 Critic: spec-reviewer 1096-plan-steps-spec-reviewer at f15a9556, 5 findings, all taken
-Draft read: ux-reviewer 22-12 at 2b2ef570, 6 findings, all taken. Before it: at 0fda3ff1, 6 findings
+- 1: ship-blockers first.
+- 2: typed steps next.
+- 3: hold with parts.
+- 4: sub-stories counted.
+- 5: cuts.
+Draft read: ux-reviewer 22-12 at 2b2ef570, 6 findings, all taken: whole-row heights, an open track, the command box, a refused row, the scrollbar's cause, no label at 0. Before it: at 0fda3ff1, 6 findings
 Owner: agreed 22-12, values 2611638a, main 2e4a88fd3
 
 ## Status
