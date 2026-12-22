@@ -50,6 +50,8 @@ the ready PRs. Modes (say the word to switch):
   or `none` hold more). Say "away" / "brb" to keep the current plan going (at most 24 h), or pick a length with an end time.
 
 A **night run** is no mode: type "night run until 12:00" and your own profile runs on, unattended, until that time.
+"night run until 12:00, cap 75%" also stops new work at 75% of the weekly plan limit, for that night only. The weekly stop (85% unless the team
+sets another) can be changed per clone: `trickster set modes.usageCap off` or a number. `trickster story orchestrate --limits` prints both.
 
 Merging by itself is your switch: `trickster switch autoMerge on` lets the session merge a green approved PR with `trickster merge <pr> --auto` (a risky PR waits for you by day); `trickster switch nightRun <HH:MM>` lets risky ones merge too until that time. Both pass in Away. A config or workflow change is always yours to merge.
 

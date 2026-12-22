@@ -196,6 +196,6 @@ Critic: spec-reviewer a-1003-spec-reviewer at 01e6b60, 5 findings
 Owner: agreed 22-12, values 212044f3, main 5c943acd5
 
 ## Status
-Redesigned 21-12 after the owner's answer (three limits kept apart). Waiting: #934 merged. No tests, no code.
+Built (#1003), after #934: see `docs/changes/1003-usage-limits.md`.
 Recorded under the owner's standing instruction: the committed `modes.usageCap` stays in place as the team value; `night.weeklyCap` stays unread; the two limits are checked apart.
 The 06:00 day end in value 5 is this spec's rule, so that a reset just after midnight still counts the owner's Friday as day 1.

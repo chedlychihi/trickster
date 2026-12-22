@@ -1,6 +1,9 @@
 <!-- template: spec v4 -->
 # Night run stays Normal, not Away (#934)
 
+> Note (#1003, [usage-cap-profile-knob.md](usage-cap-profile-knob.md)): the night run takes a night cap again (`, cap N%`, ends with the run);
+> a clone can set or turn off the weekly stop `modes.usageCap`; the hand-off lines are `paused: night cap N% reached` and `paused: weekly stop N% reached`.
+
 Goal: a night run is the Normal profile, unattended until a clock time, with auto merge; the owner's phrase "night run until HH:MM" sets only the `nightRun` switch (its clock time) and starts no Away and no `night` profile. The night-as-Away path of #1072 is deleted, not extended (the owner asked to "simplify the design").
 - Status line: `work: normal` (the clone's own profile), `away: off`, `night run: until 12:00` (the switch line, printed by `trickster work` and `trickster doctor`).
 - Weekly cap: the one every mode already has, `modes.usageCap` (default 85, `notice.md` "Slots"); the night's own cap (`trickster.awayCap`, `work.profiles.night.weeklyCap`) is no longer read.
