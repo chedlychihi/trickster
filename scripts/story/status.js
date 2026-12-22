@@ -8,6 +8,7 @@ const { latestOf, needsLines } = require("./needs-you");
 const { stateOf, IN_FLIGHT_IDS, DONE_IDS } = require("./status-state");
 const { ageMin } = require("./view");
 const { activeOf, cleanTracks } = require("./tracks");
+const { part } = require("./mains");
 const { openSteps, stepRow } = require("./goal-steps");
 const { nextLine } = require("./workflow-lines");
 const { computedSteps, planSteps, planView } = require("./plan-computed");
@@ -54,7 +55,7 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
   const active = plan.unreadable ? [] : cleanTracks(activeOf(plan), list, facts);
   const tracked = new Set(active.flatMap((track) => track.stories));
   const rowOf = (item) => {
-    const parts = item.level === "main" ? list.items.filter((one) => one.parent === item.id) : [];
+    const parts = item.level === "main" ? list.items.filter((one) => one.parent === item.id && part(one)) : [];
     const first = states.get(item.id).id === "merged" ? null : parts.find((one) => one.stage !== "done");
     const done = parts.filter((one) => states.get(one.id).id === "merged").length;
     const steps = !parts.length && require("./spec-parts").partsLine(item); // part steps of one story (#1164 R5): `parts n/m done`

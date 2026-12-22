@@ -1,5 +1,7 @@
 // Cached plan data for the new dashboard; checks do not invalidate this model.
 const { shortOf } = require("../story/short");
+const { clip, MAX_TITLE } = require("../story/text");
+const named = (item) => ({ id: item.id, short: shortOf(item), title: clip(item.title, MAX_TITLE) });
 const planKept = new Map(); // dir -> { sig, plan, model, items, body }: checks never invalidate this model (#947 value 6)
 const { OF_STATE, WORK, followOf } = require("../story/plan-computed");
 const TRACK_LIMIT = 12, TILE_LIMIT = 12;
@@ -13,10 +15,10 @@ function sessionOf(list) {
   const joined = new Map((batch.changes || []).filter((one) => one.type === "joined").map((one) => [one.id, one])); // twice: the last one
   const detours = [...joined.values()].flatMap(({ id, why, at }) => {
     const item = byId.get(id);
-    return item && part(item) && planned(batch, item) ? [{ id, short: shortOf(item), why, at }] : [];
+    return item && part(item) && planned(batch, item) ? [{ ...named(item), why, at }] : [];
   }).sort(newest);
   const done = list.items.filter((item) => item.resolution?.kind === "done" && !theme(item) && Date.parse(item.doneAt) > Date.parse(batch.at))
-    .map((item) => ({ id: item.id, short: shortOf(item), pr: item.link?.pr ?? item.resolution.pr ?? null, at: item.doneAt })).sort(newest);
+    .map((item) => ({ ...named(item), pr: item.link?.pr ?? item.resolution.pr ?? null, at: item.doneAt })).sort(newest);
   return { detours, done };
 }
 const stageOfStory = ({ list, items, model }, id) => followOf(list, items.get(id), (one) => model.states[one]?.id).stage;

@@ -39,18 +39,18 @@ Leaving and off:
 2. A Now row: `#id`, short title, bars, "Who has it", time; past 5 rows it scrolls.
 3. Both are live (`/api/state`).
 4. Part B, headers and columns:
-   - Every section header is `shared/Head.jsx`: Goal (target), Steps (list, "n left"), Latest (activity, no count), Tracks (flag, count), a track's "Notes and specs" (file, count, "All n"), All reports (file, "last n", "Show all n").
+   - Every section header is `shared/Head.jsx`: Goal (target), Steps (list, "n left"), Latest (activity, no count), Tracks (flag, count), a track's "Notes and specs" (file, count, "All n documents"), All reports (file, "last n", "Show all n").
    - The columns are 312px high. Left: Goal (at most 2 lines, full text in `title`) and the Steps header stay; the steps, then Latest, scroll. Right: the tracks scroll under their header.
    - Whole rows: at its top, Steps, a tile's list and Tracks with every track closed show whole rows only; with a track open the last row may be cut. The goal keeps two lines' height (44px) with one line too. The Steps list is 176px (four rows of 44px, the "n earlier steps" row too); the Tracks list is 258px (seven lines of 36px, six hairlines); spare pixels stay under a list. Latest is outside this rule.
    - One slim drawn scrollbar for the whole dashboard, no arrows: once in `shared/base.css`, by `::-webkit-scrollbar` (6px, no buttons); `scrollbar-width` and `scrollbar-color` only where that selector is unsupported; the command box's own overrides go.
    - One story row in Steps and the tiles: line 1 the title (one line, an ellipsis, full in `title`), line 2 muted: `#id`, then its facts, parted by " · ".
-   - A step row, 44px: glyph, the two lines, the state at the right. Line 2: `#id` (a link; its copy button shows on hover and focus), the parts, "PR n" (a link); on hold `#id` and the wait; a typed step without a story "typed step". New data in `/api/plan`: `steps[].parts`, the `parts` of `rowOf`: "parts n/m merged" (sub-stories) or "parts n/m done" (part steps), else absent.
+   - A step row, 44px: glyph, the two lines, the state at the right. Line 2: `#id` (a link; its copy button shows on hover and focus), the parts (none when done), "PR n" (a link); on hold `#id` and the wait; a typed step without a story "typed step". New data in `/api/plan`: `steps[].parts`, the `parts` of `rowOf`: "parts n/m merged" (sub-stories) or "parts n/m done" (part steps), else absent.
    - Steps, with a plan open, each story once, all in "n of m" and "n left":
      1. open ship-blockers, in the plan or not (`blockers` of `computedSteps`)
      2. the owner's open typed steps, with or without a story
      3. the other stories of `batch.ids`, in order; merged is done and folds; one taken out, dropped or moved is left out
    - Other open stories are no steps: the columns and Tracks show them. Next: the first step neither done nor on hold.
-   - On hold: the story's own hold, or every open part held. It stays, with "Waits for <title> (#n)" (`waitsFor`), else the hold reason (its own, or the first part's); new data: `steps[].waits`. Else a story with parts has the state of its first open part not on hold.
+   - A part is a sub-story, never an Inbox find or a dropped one. On hold: the story's own hold, or every open part held. It stays, with "Waits for <title> (#n)" (`waitsFor`), else the hold reason (its own, or the first part's); new data: `steps[].waits`. Else a story with parts has the state of its first open part not on hold.
    - New: `plan.steps`; `goal.steps` stays for the terminal and `--json`. `planView` null (no plan, an old one, only blockers): today's computed steps.
    - A track line, 36px, a hairline between: chevron, name (the free width, one line, an ellipsis, full name in `title`), 10-part bar (its label says "n of m done"), "n open", or "nothing left" in muted. Bars and words line up from row to row.
    - An open track's line stays at the top while its stories scroll.
@@ -64,22 +64,22 @@ Leaving and off:
    - Plan closed: today's Needs block. Plan open: the tile stands for it; the block is only hidden, so a half-written answer survives.
    - Needs you (amber), a story row: line 2 is `#id` and what it asks (`sayOf`), each line cut to one with its full text in `title`; a button with the block's word, centred in the row's height. It opens the story window, where it is answered; Codex and check rows open the block's address. An answered row says so with Undo; a refused one shows the reason in red in place of line 2 (cut, full in `title`), its button stays; every row stays 48px.
    - A proposal row says "1 proposal waits" or "n proposals wait", in the block too; new data: its `count`. The homeless row has "Triage", which copies `/triage`.
-   - Drift (red): one group a kind of gap, in the order below: its head with the number of rows, then a story row each. A command that is the same for all stands once under the head, with "one command clears all n" ("clears it" for one); else each story has its own under its row. "n gaps" on the Plan row, shown above 0, counts these rows. A story can have two.
+   - Drift (red): one group a kind of gap, in the order below: its head with the number of rows, then a story row each. A command the same for all stands once under the head, with "one command clears all n" ("clears it" for one row whose command names no story number); else each row has its own under it. "n gaps" on the Plan row, shown above 0, counts these rows. A story can have two.
 
      | Gap | Head | Line 2, after `#id` |
      |---|---|---|
      | `merged-not-done` | Merged, but not done · n | PR n |
      | `outside-batch` | Outside the batch · n | worked on outside the open batch |
      | `no-description` | No description · n | has no description |
-   - A command is the server's whole text and wraps in its box, selectable, the copy icon in place; it breaks a long word, it never scrolls sideways. A group head is 48px, with or without its note; a box with its margin takes 48px for one or two lines, 96px for more. With `<…>` words in it, the group's head says "Replace the <…> words first".
+   - A command is the server's whole text and wraps in its box, selectable, the copy icon in place; it breaks a long word, it never scrolls sideways. A group head is 48px, with or without its note; a box with its margin takes 48px for one or two lines, 96px for more. With `<…>` words in it, the head says "Replace the <…> words first", instead of the "one command clears" note. A copy turns the icon into a tick; only a refused one adds a line of text.
    - Empty: count 0 in grey, "Nothing needs you" and "Zero gaps is the normal case.", shown only then.
    - New data: a `drift` row carries `gap`. Both tiles are live (`/api/state`).
    - With no step and no track a Drift gap still opens the Plan row: "No plan chosen yet", "n in flight", "n gaps".
 6. Part D, two tiles of the open batch, rows as in value 4; with no batch both are left out.
    - Detours (violet, dots on a line): stories that joined after the batch started and are still in it, newest first, line 2 `#id` and the reason. Source: `batch.changes` of type `joined`; twice shows once, the last reason.
-   - Done this batch (green): stories with `resolution.kind` `done` and `doneAt` after the batch's start, newest first; a label in the header counts those with a PR ("n merged", or "all merged"; none when that is 0); each row has a tick, line 2 `#id`, "PR n" (a link) and when it was done ("2 h ago").
+   - Done this batch (green): stories (no grouping main story) with `resolution.kind` `done` and `doneAt` after the batch's start, newest first; a label in the header counts those with a PR ("n merged", or "all merged"; none when that is 0); each row has a tick, line 2 `#id`, "PR n" (a link) and when it was done ("2 h ago").
    - Empty: count 0 in grey, "No detours", "Nothing finished yet".
-   - New data in `/api/plan`: `detours: [{ id, short, why, at }]` and `done: [{ id, short, pr, prUrl, at }]`, at most 12 each; past that the last line says "and n more". The Plan row's data gets `detoursTotal`, `doneTotal` and `mergedTotal`: counts come from these; a change makes an open panel read again.
+   - New data in `/api/plan`: `detours: [{ id, short, title, why, at }]` and `done: [{ id, short, title, pr, prUrl, at }]`, at most 12 each; past that the last line says "and n more". The Plan row's data gets `detoursTotal`, `doneTotal` and `mergedTotal`: counts come from these; a change makes an open panel read again.
 7. Every text is a JSX text node, no `dangerouslySetInnerHTML`; no project's own words; each file under 260 lines.
 
 ## Compare list
@@ -110,12 +110,13 @@ Paths after #1150 and PR 575, both merged.
 | What | Files |
 |---|---|
 | Board | `dashboard-src/board/Board.jsx`, `dashboard-src/board/data.js`, `dashboard-src/board/needs/Needs.jsx`, `dashboard-src/board/needs/NeedRow.jsx`, `dashboard-src/board/needs/needs.css` |
-| Plan | `dashboard-src/board/plan/PlanStrip.jsx`, `dashboard-src/board/plan/PlanSteps.jsx`, `dashboard-src/board/plan/PlanTracks.jsx`, `dashboard-src/board/plan/Docs.jsx`, `dashboard-src/board/plan/plan.css`, new `dashboard-src/board/plan/PlanTiles.jsx` |
+| Plan | `dashboard-src/board/plan/PlanStrip.jsx`, `dashboard-src/board/plan/PlanSteps.jsx`, `dashboard-src/board/plan/PlanTracks.jsx`, `dashboard-src/board/plan/Docs.jsx`, `dashboard-src/board/plan/plan.css`, new `dashboard-src/board/plan/PlanTiles.jsx` and `dashboard-src/board/plan/StoryRow.jsx` |
 | Shared | `dashboard-src/shared/menu.js`, `dashboard-src/shared/pipeline.js` (`waitingOf`, beside `WAITS`), `dashboard-src/shared/Copy.jsx` (command box), `dashboard-src/shared/parts.css`, `dashboard-src/shared/base.css`, `dashboard-src/shared/story-parts.css`, `dashboard-src/shared/Icon.jsx` (branch, triangle), `dashboard-src/shared/Button.jsx`, new `dashboard-src/shared/Left.jsx` and `dashboard-src/shared/Triage.jsx` |
 | Server | `scripts/dashboard/needs.js`, `scripts/dashboard/status-band.js`, `scripts/story/plan-computed.js`, `scripts/story/status.js` |
 | Built | `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css` |
 | Notes | `docs/rules/dashboard-look.md`, new `docs/changes/1096-plan-panel-tiles.md` |
 | New tests | `test/dashboard/plan-panel-columns.test.js`, `test/dashboard/plan-panel-tiles.test.js` |
+| Test helpers | `test/helpers/new-page.js`, new `test/helpers/plan-panel-sample.js` and `test/helpers/plan-tiles-sample.js` |
 | Old tests that change | `test/dashboard/new-plan-full.test.js`: "Steps · 2 left", the bracketed PR title, "the tracks heading carries no count"; `test/dashboard/plan-open-only.test.js`, `test/dashboard/new-board-view.test.js`: "n of m done" read from the bar's label |
 | Old tests that stay green | status-view, drift-lines, plan-computed, plan-panel-now, new-plan-lazy, new-plan-docs, new-plan-docs-guards, new-board-answers, dashboard-needs |
 
@@ -162,23 +163,10 @@ Pictures, 1440 wide, beside the target: whole rows in every list, long titles, a
 
 ## Critique
 Critic: spec-reviewer 1096-spec-reviewer at 313ebfc, 8 findings, all taken
-- 1: "n gaps" counts Drift rows.
-- 2: 296px, as drawn.
-- 3: proposals' `count`.
-- 4: one waiting list.
-- 5: one-line command, triangle.
-- 6: `steps[].parts`; no Latest count.
-- 7: stages, halves, order.
-- 8: "and n more".
 Critic: spec-reviewer 1096-plan-steps-spec-reviewer at f15a9556, 5 findings, all taken
-- 1: ship-blockers first.
-- 2: typed steps next.
-- 3: hold with parts.
-- 4: sub-stories counted.
-- 5: cuts.
-Draft read: ux-reviewer 22-12 at 2b2ef570, 6 findings, all taken: whole-row heights, an open track, the command box, a refused row, the scrollbar's cause, no label at 0. Before it: at 0fda3ff1, 6 findings
+Draft read: ux-reviewer 22-12 at 2b2ef570, 6 findings, all taken. Before it: at 0fda3ff1, 6 findings
 Owner: agreed 22-12, values 2611638a, main 2e4a88fd3
 
 ## Status
 - 22-12: targets confirmed; the plan's own steps added (value 4).
-- 22-12: parts B, C and D built (one branch); UX round agreed, being built.
+- 22-12: parts B, C and D built, in review.

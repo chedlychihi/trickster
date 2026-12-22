@@ -43,7 +43,7 @@ const More = ({ total, shown }) => total > shown && <p class="plan-tile-more">an
 
 export function DetoursTile({ rows, total }) {
   return <Tile name="detours" icon="branch" tone="violet" title="Detours" count={total}>
-    {rows.length ? <ul class="plan-detours">{rows.map((one) => <li key={one.id}><StoryRow title={one.short} facts={[<i>#{one.id}</i>, one.why]} tip={one.why} /></li>)}</ul> : <p class="plan-tile-empty">No detours</p>}
+    {rows.length ? <ul class="plan-detours">{rows.map((one) => <li key={one.id}><StoryRow title={one.short} full={one.title} facts={[<i>#{one.id}</i>, one.why]} tip={one.why} /></li>)}</ul> : <p class="plan-tile-empty">No detours</p>}
     <More total={total} shown={rows.length} />
   </Tile>;
 }
@@ -51,7 +51,7 @@ export function DetoursTile({ rows, total }) {
 export function DoneTile({ rows, total, merged, clock }) {
   const label = merged > 0 ? (merged === total ? "all merged" : `${merged} merged`) : null;
   return <Tile name="done" icon="done" tone="green" title="Done this batch" label={label} count={total}>
-    {rows.length ? rows.map((one) => <StoryRow key={one.id} kind="plan-done-row" lead={<Glyph stage="done" />} title={one.short}
+    {rows.length ? rows.map((one) => <StoryRow key={one.id} kind="plan-done-row" lead={<Glyph stage="done" />} title={one.short} full={one.title}
       facts={[<i>#{one.id}</i>, one.pr && <PrLink pr={one.pr} url={one.prUrl} />, ago(one.at, clock)]} />) : <p class="plan-tile-empty">Nothing finished yet</p>}
     <More total={total} shown={rows.length} />
   </Tile>;
@@ -68,8 +68,9 @@ function GapGroup({ gap, items }) {
   const { command } = items[0].need;
   // the same for all: one box under the head. A command that names a story number is that story's own, under its row
   const shared = Boolean(command) && items.every((item) => item.need.command === command) && (items.length > 1 || !/\s\d+(\s|$)/.test(command));
-  const note = [shared && (items.length > 1 ? `one command clears all ${items.length}` : "one command clears it"),
-    items.some((item) => replaces.test(item.need.command || "")) && "Replace the <…> words first"].filter(Boolean).join(" · ");
+  // one note in the 48px head: the warning stands instead of the count, so it is never cut
+  const note = items.some((item) => replaces.test(item.need.command || "")) ? "Replace the <…> words first"
+    : shared && (items.length > 1 ? `one command clears all ${items.length}` : "one command clears it");
   return <div data-gap-group={gap}>
     <div class="plan-group"><b>{head} · {items.length}</b>{note && <span title={note}>{note}</span>}</div>
     {shared && <Copy text={command} line />}

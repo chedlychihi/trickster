@@ -84,7 +84,7 @@ function ownStage(item, stateId) {
 
 /** What a story shows, for Steps and the track rows: on hold by its own hold or with every open part held, else its first open part not on hold speaks for it. idOf: story id → state id */
 function followOf(list, item, idOf) {
-  const open = item.level === "main" ? list.items.filter((one) => one.parent === item.id && one.stage !== "done" && !DONE_IDS.includes(idOf(one.id))) : [];
+  const open = item.level === "main" ? list.items.filter((one) => one.parent === item.id && part(one) && one.stage !== "done" && !DONE_IDS.includes(idOf(one.id))) : [];
   const hold = held(item) || (open.length > 0 && open.every(held));
   const lead = hold ? undefined : open.find((one) => !held(one));
   const who = lead || item;

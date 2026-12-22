@@ -21,7 +21,7 @@ export function Copy({ text, prompt = false, hint, plain, line }) {
   };
   if (line) return <div class="story-copy" data-line>
     <div ref={box}><pre data-command tabindex="0">{text}</pre><Button control="copy-command" label="Copy command" onClick={copy}><Icon name={result === "Copied" ? "done" : "copy"} size={13} /></Button></div>
-    {result !== "" && <span class="hint" role="status">{result}</span>}
+    {result !== "" && <span class={result === "Copied" ? "vh" : "hint"} role="status">{result}</span>}
   </div>;
   return <div class="story-copy" data-prompt={prompt ? "" : undefined}>
     <pre data-prompt-text={prompt ? "" : undefined} data-command={prompt ? undefined : ""} tabindex="0">{text}</pre>

@@ -252,6 +252,6 @@ test("a feature with a merged part and an idea follows its open real part", () =
 test("parts n/m merged counts no Inbox find and no dropped story", () => {
   const items = [{ id: 1, level: "main", title: "Feature", stage: "building" }, find(2), sub(3, { stage: "done", resolution: { kind: "wont-do" } }),
     sub(4, { stage: "done", closedBy: { by: "merge", pr: 4 } }), sub(5, { stage: "tests" })];
-  const model = require("../../scripts/story/status").statusModel({ list: { items, next: 9 }, withStates: true, now: Date.now() });
+  const model = require("../../scripts/story/status").statusModel({ list: { items, next: 9 }, plan: { tracks: [{ id: "a", name: "a", direction: "", stories: [1], retiredAt: null }] }, withStates: true });
   assert.equal(model.parts[1], "parts 1/2 merged");
 });

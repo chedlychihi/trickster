@@ -241,7 +241,7 @@ test("a To do story with only a spec agent on it is Spec in its track and Waitin
 test("a done step draws no parts text", { timeout: 120000 }, async (t) => {
   const where = bare(t);
   const done = feature(where, "Done with open parts");
-  for (const name of ["Part one", "Part two"]) finish(where, make(where, name, { parent: done }), { kind: "wont-do" });
+  for (const name of ["Part one", "Part two"]) finish(where, make(where, name, { parent: done }));
   finish(where, done, { pr: 530 });
   openBatch(where, [done]);
   const steps = (await planOf(await serve(t, where.main))).steps;
