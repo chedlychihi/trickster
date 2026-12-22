@@ -5,6 +5,7 @@ Rules every session of trickster's development follows, for every person, clone 
 ## Looks and wording
 
 - A story is written `#<id> (<short title>)`, a pull request `PR #<n>`, never a bare number, also in lists and questions.
+- Every document we write (spec, job card, hand-off, report, note, change note) is structured: the answer first, a table when things have two or more attributes, else bullets or numbered steps, no paragraph over two sentences, each fact once (owner 21-12).
 - A status line starts with a bold state and names the story; no commit shas or agent ids.
 - The dashboard is desktop only: no narrow or mobile drafts, shots, CSS or tests.
 - Screen work: measure against the target pictures side by side, settle each difference in one Q&A round, then build once.
@@ -14,7 +15,7 @@ Rules every session of trickster's development follows, for every person, clone 
 
 - A risky card (hook, parser, gate) lists its threat classes; the security reviewer reads its spec and failing tests first.
 - One review round per review (spec and code); fixes are checked by the next stage. A finding a spec Decision sends to Known limits is no fix round.
-- Unattended (Away): leftovers with a recommended fix are decided the same night; only a pure taste choice waits.
+- Unattended (night or Away): the batch's gaps and leftovers are done by the orchestrator, not left for the morning; only a big screen change or a hard decision waits (owner 21-12).
 - An old story (weeks old, or from a punch list) is refined before it is specced: the drafter reports what is done and left, the owner says keep, shrink or close, then the critic runs. 21-12: it halved #965 and #1028 and merged #340 into #64's part D (owner 21-12).
 
 - One feature in flight unless the owner accepts more (own branch, no shared files); never a PR on another open PR.
@@ -28,7 +29,7 @@ Rules every session of trickster's development follows, for every person, clone 
 - A missing feature of the owner's first named project is looked up in `docs/parity.md` (status and owning story told back); not there: a new row and a story, same turn.
 - Blocking findings (rule `review-buckets`) are fixed tests-first before merging; lows, also ones the change introduced, go to the track's one punch-list story, never a GitHub issue.
 - A workflow gap met while working is filed the same turn in the run's one gaps story (`triage <id> accept --main <story>`); each low goes on its punch list the same turn. A report line alone is never enough (owner, 21-12).
-- A story with commits on its branch or an open PR is finished before anything new starts.
+- Finish the current plan before building the next; meanwhile the next gets only spec, critique and Q&A. Stories on core workflow files (`modes.md`, `notice.md`, card code, hooks, config format) that share a file build one at a time, each merged first; others may run alongside and merge one by one. A story with commits or an open PR is finished first (owner 21-12).
 - A workflow problem, bug or redundant step that holds work up states its root cause first, then today's fix (rule `playbook-loop`, owner 11-12).
 - A problem's cause is found by reading the change and its code (the dirty file's diff, the check that fired), never guessed; the root-cause line cites what was read (owner 21-12).
 - A bug found while building is fixed in that story; another open story when it owns the files; its own fix story only when none does.
