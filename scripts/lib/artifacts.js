@@ -1,6 +1,6 @@
 // State files (spec "Created / changed" and "State safety"): JSON written atomically (temp file + rename), read back
 // with a file that fails to parse moved aside as `<name>.corrupt-<time>` and named (never overwritten), and a lock
-// whose holder's pid is dead removed. Tests: test/journeys/state.test.js.
+// whose holder's pid is dead removed. Tests: test/lib/state.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { pidAlive } = require("./parent-watch");

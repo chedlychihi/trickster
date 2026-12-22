@@ -2,7 +2,7 @@
 // Hook PostToolUse (Bash / PowerShell): every change of a story's state is recorded as a fact in the same turn. After
 // a command that changes one (a branch made, a PR opened or merged), one reminder line in Claude's context; a command
 // that records the fact itself (`trickster story …`), or only reads, gets none. Never blocks.
-// Tests: test/phase3-stories.test.js.
+// Tests: test/story/phase3-stories.test.js.
 const fs = require("node:fs");
 
 const CHANGES = [

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A lane for the saved-causes tests (test/cause-records*.test.js): `cause-lane.js <name> <dir>` is test/helpers/gate-lane.js,
+// A lane for the saved-causes tests (test/*/cause-records*.test.js): `cause-lane.js <name> <dir>` is test/helpers/gate-lane.js,
 // and when that fails (a file under <dir> holds BROKEN) it prints node --test failure lines, a URL with a password, an
 // Authorization header and an ANSI clear-screen: the text a saved cause must keep, scrub and strip.
 const path = require("node:path");

@@ -1,5 +1,5 @@
 // The main checkout of a repository (git's common dir), from any worktree: where the clone's state folder (.trickster/:
-// stories, facts, the pinned package) lives, shared by every worktree. Tests: test/phase1-hooks.test.js.
+// stories, facts, the pinned package) lives, shared by every worktree. Tests: test/unit/phase1-hooks.test.js.
 const path = require("path");
 const fs = require("node:fs");
 const { execFileSync } = require("child_process");

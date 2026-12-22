@@ -1,6 +1,6 @@
 // #1142 (docs/specs/workflow-gaps-run-21-12-hook-caller-iden.md) rule tests: the verb tier of `callerAgent` (Part A, Spec value 2), the
 // exported `words` and the new finder file (Part E, value 11), the gate-file hash rule of the approval carry (Part C, values 5 and 6).
-// Journeys: test/journeys/gaps-run-21-12*.test.js. GUARD marks a test that passes today; the others are red today.
+// Journeys: test/*/gaps-run-21-12*.test.js. GUARD marks a test that passes today; the others are red today.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

@@ -6,7 +6,7 @@
 // head stays as it was); the merge then certifies that head itself (the merge gate,
 // the prGate status, the PR's checks), and after the merge tag v<version> goes on the merge commit through
 // `gh api repos/<r>/git/refs`. A 422 (the tag exists: another merge won) stops, the merge kept. Tests:
-// test/setup-install-part3.test.js.
+// test/ship/setup-install-part3.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

@@ -2,7 +2,7 @@
 // extractor + checks for a spec section of labelled answers (heading, labels, order, once, empty, `none:` reason, limits as data).
 // The `## Design probe` section is its first user; `## User journeys` and `## Use cases` (use-cases.js) read through it too.
 // The doc lint (`doctor --audit`), the spec reader (specs.js) and `card save` (design-probe.js) share it. Pure.
-// Tests: test/design-probe-lint.test.js, test/unit/spec-use-cases.test.js.
+// Tests: test/unit/design-probe-lint.test.js, test/unit/spec-use-cases.test.js.
 const PROBE_LABELS = ["Uncovered", "General form", "Wins", "Cost", "Changeability"];
 const HEADING = "## Design probe";
 const PROBE = { heading: HEADING, labels: PROBE_LABELS, maxLines: 12, maxAnswer: 240 };

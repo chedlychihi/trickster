@@ -1,7 +1,7 @@
 // The orchestrator's check (skill orchestrate: session start, every completion notice, before Batch done): every story
 // the list no longer tells the truth about, ships first, each with its fix, then the view of `story status`. Also the
 // batch line (the batch's goal and next story, for the status line). Run by `trickster story orchestrate` under the clone's
-// coordinator lock (one orchestrator reconciles at a time). Tests: test/phase4-tests-first.test.js.
+// coordinator lock (one orchestrator reconciles at a time). Tests: test/story/phase4-tests-first.test.js.
 const { theme } = require("./mains");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");

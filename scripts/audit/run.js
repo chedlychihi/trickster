@@ -1,6 +1,6 @@
 // `trickster doctor --audit [--update-baseline]`: the offline audits of a project (doc sizes, doc templates, near
 // copies over runtime.scanRoots) against their ratchets; --update-baseline lowers each ratchet to today's numbers
-// (never raises one). Tests: test/phase4-tests-first.test.js.
+// (never raises one). Tests: test/story/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const Baseline = require("./baseline");

@@ -1,5 +1,5 @@
 // rtk's hook entry in Claude's user settings, rtk's own config and trickster's record (#908 values 5, 6, 8;
-// Build rules c, d, e). Tests: test/journeys/rtk-setup*.test.js. `hookCommand` is the one place that says WHAT the entry runs
+// Build rules c, d, e). Tests: test/install/rtk-setup*.test.js. `hookCommand` is the one place that says WHAT the entry runs
 // (value 6, rule j: a later step of ours between Claude Code and rtk changes it, and `hookNames`, here only).
 const fs = require("node:fs");
 const path = require("node:path");

@@ -1,7 +1,7 @@
 // The board sweep (story #283): one pass over the list that proposes every triage exit, every
 // home for buried work, the quick wins and the planner's path. Pure and read-only; `trickster story sweep` prints it and
-// `story sweep apply` (sweep-apply.js) writes what the owner accepted. Tests: test/story-sweep.test.js,
-// test/journeys/sweep.test.js.
+// `story sweep apply` (sweep-apply.js) writes what the owner accepted. Tests: test/story/story-sweep.test.js,
+// test/story/sweep.test.js.
 const planner = require("./planner");
 const { AGENT_REPORT, IDEA } = require("./migrate-steps");
 const { wake } = require("./management-facts");

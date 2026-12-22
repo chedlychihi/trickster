@@ -3,7 +3,7 @@
 // repository (a mirror; the tests' local fixture, so no test needs the network). git runs with argument arrays, no
 // shell, the source after `--` (never read as an option) and no git hook (a global post-checkout one included); the
 // tag's own commit is fetched and checked out, never a branch of the same name, and a link in its tree is refused.
-// Tests: test/journeys/update.test.js, test/phase8-update-safety.test.js.
+// Tests: test/install/update.test.js, test/install/phase8-update-safety.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

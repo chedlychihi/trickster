@@ -1,4 +1,4 @@
-// Shared by test/journeys/profile-*.test.js (#641 part b1, docs/specs/check-profiles.md, "Owner proof" and "State"): a
+// Shared by test/*/profile-*.test.js (#641 part b1, docs/specs/check-profiles.md, "Owner proof" and "State"): a
 // throwaway story project and the `trickster profile` command, run as child processes from its worktree. The owner's proof
 // is Claude Code's Allow prompt (settings rules), so no test here proves anything: the command just runs.
 // Interfaces chosen by these tests (see the hand-off): the state file is <trustDir>/profile.json (trust folder = the

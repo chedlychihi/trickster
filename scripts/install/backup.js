@@ -1,6 +1,6 @@
 // The update's backup (spec Flow 7): <state>/backups/<time>-v<from>/ holds the state folder (all but the saved copies
 // and the backups) and the config, so a failed migration restores both and a reverted pin finds the state it left.
-// Backups older than the newest go after the next successful update. Tests: test/journeys/update.test.js.
+// Backups older than the newest go after the next successful update. Tests: test/install/update.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { copyTree, readJson, writeJson } = require("../lib/artifacts");

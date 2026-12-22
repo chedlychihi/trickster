@@ -1,6 +1,6 @@
 import { Button } from "../shared/Button.jsx";
 import { Dot } from "../shared/Dot.jsx";
-import { ago } from "../board/words.js";
+import { ago } from "../shared/words.js";
 import { nameOf, fullNameOf, resultOf, summary } from "./data.js";
 
 export function List({ runs, rows, selected, select, tab, setTab, often, setOften, now }) {

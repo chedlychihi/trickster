@@ -8,8 +8,8 @@
   `trickster:builder` also saves its hand-off with `trickster story handoff write` (the hooks read only that file).
 - The hand-off holds the findings, numbers, file paths and the next role's input; read back only the log lines that
   matter, never paste logs.
-- A report's first line is its status; at most 8 lines; details go to the hand-off file.
-- Save the short report with `trickster story log <id> --kind report --role <agent> --verdict <DONE|APPROVED|CHANGES|BLOCKED>
+- A report's first line is its status (below); its length is capped (below); details go to the hand-off file.
+- Save the short report with `trickster story log <id> --kind report --role <agent> --verdict <DONE|APPROVED|CHANGES|BLOCKED|PARTIAL|NEEDS_CONTEXT>
   "<text>"` (no verdict: `--kind note`), never as a step; notes and findings (`--kind finding --sha <sha>`) use their
   log types; a `decision` (`--source "<the owner's message>"`) is the main conversation's. New findings start in the
   Inbox (`story idea`); only accepted to-dos within "Done when" are steps.
@@ -20,3 +20,32 @@
   that last block. A reviewer's verdict is the command `trickster verdict` (a `verdict:` text line records nothing).
 - Stop every process and background task you started (servers, watchers, test runs) before reporting.
 - State "Processes left: none" in the hand-off, or list each kept PID and why.
+
+## Status words
+
+A report's first line starts with one word, optionally `: <one clause>`.
+
+- Builders, fixers and test writers: `DONE`, `DONE_WITH_CONCERNS`, `PARTIAL` (done, part skipped: name the files or lanes),
+  `NEEDS_CONTEXT` (a question for the owner, after the colon), `BLOCKED` (an obstacle no answer solves).
+- Reviewers: `APPROVED`, `CHANGES`, `BLOCKED`.
+- qa-runner: `GREEN`, `RED <n>`, `PARTIAL`.
+
+## Length and exceptions
+
+- A report is at most 15 lines in total, the `probe:`, `Processes left:` and `fact:` lines included; no hook enforces it.
+- First line no status word: spec-reviewer, module-reviewer, ux-reviewer and screens-checker (a count), pr-shipper and
+  docs-checker (the PR link), tracker (Needs you), retro, researcher.
+- No cap: prompt-reader (the JSON array only), explore-cheap (its own list of 30 lines).
+
+## Verdicts
+
+- Only the command records a verdict: `trickster verdict <APPROVED|CHANGES> --sha <full 40-character head sha>` of the
+  reviewed commit, run from the reviewer's Bash tool before it reports. A short sha or a `verdict:` text line records
+  nothing. It records the verdict and, on a green check, `approved`.
+- The report's first line equals the command's word. `BLOCKED` is text only, no verdict.
+- A `CHANGES` report lists each blocking finding on its own line, starting `<file>:<line>`, then the problem and the fix:
+  the stop hook reads the findings from those lines, not from the hand-off. Lows are not listed.
+- Each finding names its class (a short noun phrase); pass `--classes "<a>;<b>"`, reusing the spellings the start hook
+  listed. A class seen in an earlier round needs `--design-fix <file or function>` at round 2 (a `Design fix:` line in
+  the report counts for nothing; the command refuses without it).
+- A low goes after `--sha` as `--low "<file>: <text>"`.

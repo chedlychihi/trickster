@@ -1,4 +1,4 @@
-import { clock } from "../board/words.js";
+import { clock } from "../shared/words.js";
 import { oftenParts } from "./data.js";
 
 export function Often({ runs, back }) {

@@ -1,7 +1,7 @@
 // The facts log (spec "Created / changed": the state folder's facts; `doctor --restore` rebuilds the stories from it):
 // every actor records what happened as one line { ts, story, kind, by, data } appended to <state>/facts.jsonl, never
 // rewritten. `story` is the story's ref with the clone's letter (a-7: spec Flow 5, facts always carry the prefix).
-// sync.js turns the lines into each story's stage, agent and PR. Tests: test/phase3-stories.test.js.
+// sync.js turns the lines into each story's stage, agent and PR. Tests: test/story/phase3-stories.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { readState } = require("../lib/state-read");

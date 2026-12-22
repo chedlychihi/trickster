@@ -1,4 +1,4 @@
-// Shared by test/journeys/session-settings*.test.js (#631, docs/specs/session-settings.md): a throwaway story project, its clone layer
+// Shared by test/lib/session-settings*.test.js (#631, docs/specs/session-settings.md): a throwaway story project, its clone layer
 // and `trickster set` / `trickster settings`, run as child processes. Owner proof is Claude Code's Allow tap, so nothing here proves it.
 // Choices of these tests (the spec leaves them): <trustDir>/settings.json = { "<full key>": { value, at: <ISO>, by: "owner" } } (the shape of
 // switches.json, one entry per full key path); a refusal is exit != 0 and stderr `<key>: not tunable: <reason>` (reason holds gate, safety,

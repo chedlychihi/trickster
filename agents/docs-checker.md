@@ -19,4 +19,4 @@ Follow skill `docs-check` for the pass's scope and commands.
 
 Hand-off and processes: rule `agent-reports`.
 
-Report: first line = the PR link, at most 8 lines, details in the hand-off file: the stale claims by doc in plain words, the code bugs found.
+Report (rule `agent-reports`): first line = the PR link, details in the hand-off file: the stale claims by doc in plain words, the code bugs found.

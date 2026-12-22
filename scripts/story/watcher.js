@@ -6,7 +6,7 @@
 //   trickster story watch           every 60 s until stopped (one per clone: <state>/watcher.pid { pid, start }; the
 //                                   dashboard started by --ensure runs it as its child)
 //   trickster story watch --once    one tick
-// Tests: test/journeys/two-clones.test.js.
+// Tests: test/unit/two-clones.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { readJson, writeJson, tryMachineLock, pauseAsync } = require("../lib/artifacts");

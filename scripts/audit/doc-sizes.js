@@ -2,7 +2,7 @@
 // may not grow past its baseline plus a little slack, so a needed line still fits; a new doc is NEW_DOC_MAX at most;
 // CLAUDE.md, read by every session, CAPS at most. `trickster doctor --audit --update-baseline` lowers a size, never
 // raises it: a doc that truly needs more room gets its number raised by hand, with the reason in the PR. Sizes are
-// UTF-8 bytes with Unix line ends, so every computer measures the same. Tests: test/phase4-tests-first.test.js.
+// UTF-8 bytes with Unix line ends, so every computer measures the same. Tests: test/story/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 
