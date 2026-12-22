@@ -17,8 +17,8 @@ const T = { timeout: 240000 };
 const ASKS = /ux-reviewer|design check/i;
 
 /** story #1 with an open PR #1 that changes web/page.html; p.verdict(value, sha) records a ux-reviewer's verdict */
-function project(t) {
-  const p = lookProject(t, { lookStep: false, uxReviewer: true });
+function project(t, ui = {}, before) {
+  const p = lookProject(t, { lookStep: false, uxReviewer: true, ...ui }, before);
   p.verdict = (value, sha = p.head()) => {
     const wait = Date.now() + 15; while (Date.now() < wait); // fact times differ by a tick
     p.store.record({ story: "1", kind: "verdict", by: "hook", data: { role: "ux-reviewer", verdict: value, sha } });
@@ -93,4 +93,14 @@ test("while the user is there an open design question holds the reviewers; at ni
   assert.match(day.stderr, /design/i);
   const night = open({ default: "night" });
   assert.equal(night.status, 0, night.stderr);
+});
+
+test("a drawing's page under docs/specs/ is no screen change: a verdict on its commit is no result verdict", T, (t) => {
+  const { isScreenChange } = require("../../scripts/lib/ui-targets");
+  const DRAWING = "docs/specs/pictures/x-1.html", files = ["**/*.html"];
+  assert.equal(isScreenChange([DRAWING], { ui: { files } }), false);
+  let drawn;
+  const p = project(t, { files }, (made) => { drawn = made.commit(DRAWING, "<p>drawn é</p>\n"); });
+  p.verdict("APPROVED", drawn);
+  p.refused("the verdict is on the drawing's page only");
 });
