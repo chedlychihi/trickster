@@ -7,8 +7,7 @@ Not included: lane balance (old part D, still unbuilt, needs its own story); sty
 
 ## Goal
 
-- One rule reads the diff and names the path: `short`, `normal` or `risky`.
-- Ship and merge ask it again, so a change that grew falls back by itself.
+- One rule reads the diff and names the path: `short`, `normal` or `risky`. Ship and merge ask it again, so a change that grew falls back.
 - It replaces values 5 and 6 (part C) of `docs/specs/faster-changes.md`. Parts A and B of that spec are in main.
 
 ## What the data says
@@ -60,7 +59,6 @@ Where PR 594 (17 lines) spent 171 minutes, from the first try to the merge:
 - A rule edit loosens a gate's words → Spec value 5
 - A text PR goes to merge without a reader → Spec value 6
 - The owner changes one label on a page → Spec value 7
-- A clone wants no short path → Spec value 2
 - A project ships a colour change → Not included
 
 ## User journeys
@@ -72,7 +70,7 @@ Failure and recovery:
 - 1. a short PR gets a commit with code 2. ship and merge print `path: normal` and the file 3. tests-first is asked → test: short-path
 - 1. a trial merge with the other story conflicts 2. ship refuses as today → test: short-path
 Another person or machine:
-- 1. a clone with its own lower limit 2. its ship uses the lower one, CI the committed one → test: short-path
+- 1. a clone sets a lower limit 2. its ship uses that one → test: short-path
 Leaving and off:
 - 1. `shortLines` 0 2. ship holds text as today → test: short-path
 
@@ -106,7 +104,7 @@ Leaving and off:
 | own branch, PR, never on `main` | spec, critic, Q&A | no behaviour changes; a gate's words are never short |
 | the required check, green at the head | failing test first | no code in any commit, proved at merge |
 | one independent reader | job card, builder, test-writer | the diff is the whole job, at most 150 lines |
-| secret scan, pinned copy, `--no-verify`, commit hooks | the wait for a story on the same file | only when git merges both cleanly; the other branch takes the text at its next sync |
+| secret scan, pinned-copy check, no `--no-verify` | the wait for a story on the same file | only when git merges both cleanly; the other branch takes the text at its next sync |
 | the merge gate, config and workflow rules of `--auto` | a hand choice of route | the script decides |
 
 ## Decisions
@@ -153,13 +151,13 @@ Leaving and off:
 |---|---|
 | Let rule texts of a fix or feature skip tests first | loosens a gate for nothing: a text change is a `docs` story |
 | A command of its own (#1163) | `story add` and `ship` already do it |
-| A parser that proves "text only" in any code file | heavy and easy to fool; the owner's words prove it line by line |
+| A parser that proves "text only" in code | easy to fool; the confirmed words prove it |
 
 ## Design probe
 
 Uncovered: a playbook in another language, whose gate words the script does not know → Not included; the card reader still reads it
 General form: one function from diff to path, read by check, ship and merge; dangerous paths stay one list
-Wins: the holds of PR 594 are gone; two gaps at merge close (values 3 and 6)
+Wins: no more holds like PR 594's; two gaps at merge close (values 3 and 6)
 Cost: one trial merge per clashing story at ship; a security review on text that names a gate
 Changeability: a new reason for "not small" is one row in `pathOf`; the limit is one number per profile
 
@@ -171,10 +169,7 @@ A sloppy agent, never a forger.
 |---|---|
 | Code called `docs` | the diff decides; tests first is asked (3) |
 | Code added after the review, or added and removed | the path is worked out again at the PR head, over every commit |
-| A rule edit that says "skip the review" | gate words: security reader (5) |
-| Tool rights widened in an agent's frontmatter | not small (1) |
 | The branch raises its own limit | a config change is never text; merge reads the base's config |
-| A clone raises its limit | the lower value counts (2) |
 | `Words:` hides a layout change | the line-by-line proof (7) |
 | `"true"` → `"false"` as words | the owner sees the pair; tests first, CI and the reader stay |
 
@@ -192,9 +187,8 @@ A sloppy agent, never a forger.
 | `path: …` line of check, ship, merge | new |
 | `Words:` line of a spec | new; `Targets:` unchanged |
 | "Undeclared change" at ship | a warning on a clean short change; else unchanged |
-| Merge without a card verdict, or with changed gate words | refused, names the reviewer |
+| Merge without a card verdict, or with changed gate words | refused |
 | `prGate.testsFirst` | same key; a `docs` story with code counts as `fix` |
-| `shortRoute`, `ui.styleFiles` | planned 16-12, never built, dropped |
 
 ## Test plan
 
