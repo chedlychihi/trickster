@@ -50,6 +50,8 @@ From the security and isolation reviews (16-12); each gets a refusal test.
 | C | The short route and the knobs (values 5, 6) | 4 |
 | D | Lane balance (value 7) | 3 |
 
+Part C is replaced by `short-route.md` (22-12).
+
 ## Spec values
 
 Owner decisions (16-12, not asked again): all four parts are in; a part is one concern of at most 4 build items; one fixed spec sheet; a style-only change is proved by screenshot and review; "looks" means style files only; before a push the knob offers `new` and `none`; per-clone settings are owner-only.
