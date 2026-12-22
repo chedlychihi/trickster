@@ -66,8 +66,13 @@ function unreadable(text) {
 function check(text, config = {}, { for: who = "either" } = {}) {
   const shape = require("./card-shape"), card = shape.parse(text);
   const missing = shape.gaps(card, who);
+  // review allows a Test cell's paths but the route reads File only: a path there that is no test would slip past it
+  const { isTestFile } = require("../checks/feature-tests");
+  (card.steps || []).forEach((step, at) => missing.push(...testPaths(step.test).filter((file) => !isTestFile(file, config))
+    .map((file) => `step ${at + 1} Test names ${file}, no test file: it belongs in File`)));
   const guarded = config.runtime?.protected || [];
-  if (filesOf(text).some((file) => guarded.some((one) => covers(one, file)))) {
+  // `src/core` is the protected folder `src/core/` too
+  if (filesOf(text).some((file) => guarded.some((one) => covers(one, file) || covers(one, `${file}/`)))) {
     missing.push(...FAILURE_MODES.filter((mode) => !shape.answered(card.risk?.[mode])).map((mode) => `Failure modes: ${mode}`));
   }
   const result = { ok: missing.length === 0, missing };

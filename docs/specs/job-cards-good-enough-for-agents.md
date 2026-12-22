@@ -86,6 +86,7 @@ Done when  The total matches the invoice for every cart in the fixtures.
 | Risk table | header `Can fail / Test`; only risky jobs: five failure modes for a `runtime.protected` file, `First real run` on the risky route | a missing required row |
 | Any table | each kind at most once; fenced text is not read | a second or unknown table |
 
+- A path in a Test cell that is no test file (by the project's test globs) is refused as "belongs in File", so the route reads File only.
 - Gone: the 8 sections, `Extras`, copied spec values and "You'd accept when" (its picks go into the spec and `Done when`).
 - `card brief` still appends the spec's `## Compare list` for a screen job, generated, never typed.
 - A Codex job drops the `Work in` row and keeps `Also run`; a cloud build ignores `Work in`.
