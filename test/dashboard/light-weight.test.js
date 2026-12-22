@@ -83,6 +83,8 @@ const codexRows = (data) => data.status.needsList.filter((one) => one.kind === "
 
 test("the first read starts 1 branch listing, 1 search per branch, 1 read per spec and clones only the job without a saved answer; after a change only the listing", { timeout: 120000 }, (t) => {
   const where = weight(t, { done: 20, git: true, records: 0, facts: 200 });
+  const at = Date.now();
+  t.mock.method(Date, "now", () => at); // a loaded PC must not spend the planner's 2 s git budget: the counts are of work, never of time
   const first = counted(() => draw(where));
   assert.deepEqual(codexRows(first.value), [JOBS.changed, JOBS.unsaved], "Needs: the jobs with changes");
   assert.deepEqual(work(first.starts), { listings: 1, searches: WITH_SPEC.length + 2, reads: WITH_SPEC.length, clones: 1 }, "five spec branches, the plain one and main");
