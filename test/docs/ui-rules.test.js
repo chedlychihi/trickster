@@ -174,7 +174,7 @@ test("the eight steps of the design way stand once, in order, in ux-round.md, wi
 
 const NINE = ["Chunking", "Proximity", "Alignment", "Focal point", "Graceful degradation", "Component consistency", "Visual hierarchy", "Stable disclosure", "Legibility"];
 const CONCEPTS = {
-  "skills/orchestrate/ux-round.md": ["jobs to be done", "content first", "information architecture", "component design", "usability test", "design regression", "interaction pattern"],
+  "skills/orchestrate/ux-round.md": ["jobs to be done", "content first", "information architecture", "component design", "usability test", "design regression", "interaction pattern", "fresh eyes", "artifact lifecycle", "design handoff"],
   "rules/component-sheet.md": ["interaction design", "progressive disclosure", "signifiers", "UX writing"],
   "rules/screen-drafting.md": [...NINE, "Visibility of system status", "User control", "Error prevention", "Constraints and defaults", "Error recovery", "Inline validation", "Labels and instructions", "Redundant entry", "Recognition over recall", "Action consistency", "Front-loading"],
   "rules/screen-building.md": ["Minimum content size", "Wrapping", "Content sets the size", "Reflow", "Shared column tracks", "Layout shift", "Late content", "Scrollbar gutter", "Scroll chaining", "Focus management", "Focus not obscured", "Status messages"],
@@ -230,5 +230,14 @@ test("every screen kind of ux-references has an offer line in the file's line sh
       assert.match(line, /^- offer: [^·]+ · [^·]+ · https:\/\/\S+ · \d{4}-\d\d-\d\d · \S/, `${kind}: the line shape`);
       assert.match(line, /fits when/i, `${kind}: when it fits`);
     }
+  }
+});
+
+// #1181 (docs/specs/design-way.md section 8, Spec value 18)
+test("both critic files run on opus at medium effort", () => {
+  for (const name of ["ux-reviewer", "spec-reviewer"]) {
+    const head = read(`agents/${name}.md`).split("\n---")[0];
+    assert.match(head, /^model: opus$/m, `${name}: model`);
+    assert.match(head, /^effort: medium$/m, `${name}: effort`);
   }
 });

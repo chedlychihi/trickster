@@ -16,18 +16,19 @@ const section = (text, name) => new RegExp(`^## ${name}[^\\n]*\\n([\\s\\S]*?)(?=
 /** every marker found one after the other (case kept): → the failing marker, or null */
 const outOfOrder = (text, markers) => { let at = 0; for (const marker of markers) { const found = text.indexOf(marker, at); if (found < 0) return marker; at = found + marker.length; } return null; };
 
-test("ux-reviewer.md has the runs Problems and Read again, with what each returns, and the labels Parts, Keeps and Needs for the build (#1181: Parts replaces Research)", { timeout: 120000 }, () => {
+test("ux-reviewer.md has the run Problems and a last read by a new agent (#1181 value 18), and the labels Parts, Keeps and Needs for the build (#1181: Parts replaces Research)", { timeout: 120000 }, () => {
   const text = read("agents", "ux-reviewer.md");
-  for (const label of ["Problems:", "Read again:", "Parts:", "Keeps:", "Needs for the build:"]) assert.ok(text.includes(label), label);
+  for (const label of ["Problems:", "Parts:", "Keeps:", "Needs for the build:"]) assert.ok(text.includes(label), label);
   const problems = flat(text.split("\n").filter((line) => line.includes("Problems:")).join(" "));
   assert.match(problems, /exist/i, "the Problems run knows a screen that exists (it opens it, read only)");
   assert.match(problems, /new/i, "and something new");
   assert.match(problems, /proof/i, "each problem has its proof");
   assert.match(problems, /nothing (is )?(drawn|draw)|draws? nothing|no drawing/i, "nothing is drawn in that run");
-  const again = flat(text.split("\n").filter((line) => line.includes("Read again:")).join(" "));
-  assert.match(again, /did not improve|not the run that improved/i, "a run that did not improve it reads it");
-  assert.match(again, /solved/i);
-  assert.match(again, /partly/i);
+  const whole = flat(text);
+  assert.doesNotMatch(whole, /did not improve|not the run that improved/i, "the known critic no longer reads again");
+  assert.match(whole, /neither drew|new agent/i, "every read is by a new agent");
+  assert.match(whole, /own list/i, "its own list first, then the older critique");
+  assert.match(whole, /solved/i);
 });
 
 test("ux-reviewer.md commits the pictures before a read: the old 'commit nothing' line is gone; the file stays at 40 lines", { timeout: 120000 }, () => {
@@ -39,15 +40,15 @@ test("ux-reviewer.md commits the pictures before a read: the old 'commit nothing
   assert.ok(lineCount("agents", "ux-reviewer.md") <= 40, "ux-reviewer stays at 40 lines");
 });
 
-test("ux-round.md: the way runs problems, parts, improve, read again, screen, in that order (#1181 replaces A draft)", { timeout: 120000 }, () => {
+test("ux-round.md: the way runs problems, parts, improve, screen, in that order (#1181 replaces A draft)", { timeout: 120000 }, () => {
   const whole = read("skills", "orchestrate", "ux-round.md");
   assert.equal(section(whole, "A draft"), "", "A draft is replaced by the design way");
-  assert.equal(outOfOrder(whole, ["Problems:", "Parts:", "Improve:", "Read again:", "Screen:"]), null, "order of the runs");
+  assert.equal(outOfOrder(whole, ["Problems:", "Parts:", "Improve:", "Screen:"]), null, "order of the runs");
   const text = flat(whole);
   assert.match(text, /word for word/i, "the owner's answers go on the story word for word");
-  assert.match(text, /at most (two|2)/i, "at most two rounds of read again");
+  assert.match(text, /at most (two|2)/i, "at most two reads a drawing");
   assert.match(text, /Draft read:/, "the spec's proof line");
-  assert.match(text, /commit[^.]{0,120}before[^.]{0,80}(draft read|Read again)/i, "the pictures are committed before a read");
+  assert.match(text, /commit[^.]{0,120}before[^.]{0,80}(draft read|last read)/i, "the pictures are committed before a read");
   assert.match(text, /Keeps:/);
 });
 
