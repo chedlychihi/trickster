@@ -155,7 +155,8 @@ function limitLines(store, cwd) {
 
 /** `trickster story orchestrate [--fix] [--batch-done] [--no-status] [--limits]` → exit code */
 async function main(rest, { store, env, out, cwd = process.cwd() }) {
-  for (const line of limitLines(store, cwd)) out(line); // first: nothing below may hide them
+  // first: nothing below may hide them. The session start (--no-status) leaves them out (its text budget): --limits is read before each job
+  if (rest.includes("--limits") || !rest.includes("--no-status")) for (const line of limitLines(store, cwd)) out(line);
   if (rest.includes("--limits")) return 0;
   const expired = require("./findings").expireIdeas(store);
   if (expired.error) { out(expired.error); return 1; }

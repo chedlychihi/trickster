@@ -55,7 +55,7 @@ Leaving and off:
 | R2 | The `nightRun` entry in `switches.json` gets an optional field `cap`. A new phrase replaces the entry, so no old cap stays; `off` and `--clear` delete it |
 | R3 | The switch line reads `night run: until HH:MM, night cap N%`, without the second half when there is none |
 | R4 | `modes.usageCap` joins the clone settings like `heavySlots`: `trickster set`, 50-100 or `off`. A wrong value: `modes.usageCap: a whole number from 50 to 100, or off` (a `custom` schema; `union` refuses with other words). The committed key keeps 50-100 only |
-| R5 | `trickster story orchestrate` prints, before anything that can stop it (idea expiry, the coordinator lock): `weekly stop: N% (modes.usageCap)` or `weekly stop: off (modes.usageCap)`, then the night run line, `night run: off` included. `--limits` prints those two lines and ends |
+| R5 | `trickster story orchestrate` prints, before anything that can stop it (idea expiry, the coordinator lock): `weekly stop: N% (modes.usageCap)` or `weekly stop: off (modes.usageCap)`, then the night run line, `night run: off` included; with `--no-status` (the session start, whose text has a budget) it leaves them out. `--limits` prints those two lines and ends |
 | R6 | A job is a `trickster:builder`, a `trickster:test-writer`, a Codex job, and each story or build item the main conversation starts itself (Light). Before each one the orchestrator runs `--limits`, never using an earlier reading, and compares the plan usage with each limit: at or over either, nothing new starts; running work finishes |
 | R7 | The hand-off says `paused: night cap N% reached` or `paused: weekly stop N% reached` |
 | R8 | Wherever the orchestrator reports plan usage it adds one line: `weekly usage N%, day estimate M%` |
