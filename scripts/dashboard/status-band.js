@@ -21,12 +21,12 @@ function planData(state, { full = false } = {}) {
   const { model, items, plan } = kept;
   const repo = require("./prs").githubRepo(state.store.root);
   const storyOf = (id) => items.get(id);
-  const steps = model.goal.steps.map((step) => {
+  const steps = stepsOf(model).map((step) => {
     const story = storyOf(step.story);
     const pr = step.pr ?? story?.link?.pr ?? story?.resolution?.pr ?? null;
     return { text: step.text, done: step.done, pr, ...(repo && pr ? { prUrl: `https://github.com/${repo}/pull/${pr}` } : {}),
-      story: story?.id ?? null, short: story ? shortOf(story) : null, title: story?.title,
-      state: step.done ? "done" : ["building", "tests", "doing", "checks", "look", "merge"].includes(story?.stage) ||
+      story: story?.id ?? null, short: story ? shortOf(story) : null, title: story?.title, ...(step.waits ? { waits: step.waits } : {}),
+      state: step.done ? "done" : step.hold ? "waiting" : ["building", "tests", "doing", "checks", "look", "merge"].includes(step.stage ?? story?.stage) ||
         (step.state.id === "typed" && /building/i.test(step.state.text)) ||
         ["building", "in-progress", "tests-written", "review", "approved", "shipped", "look", "waiting-merge", "check-running", "check-red", "pr-open"].includes(step.state.id) ? "building" : "waiting" };
   });
@@ -35,12 +35,15 @@ function planData(state, { full = false } = {}) {
   return kept.body;
 }
 
+/** With a plan the panel's steps are the plan's own (#1096); goal.steps stays for the terminal */
+const stepsOf = (model) => model.plan?.steps || model.goal.steps;
+
 function planOf(state) {
   const dir = state.store.dir, sig = require("./state-cache").filesSignature(dir), old = planKept.get(dir);
   if (old?.sig === sig) return old;
   const model = require("../story/cli-status").build(state.store, { modelOnly: true, snapshot: { list: state.list, plan: state.plan, view: state.list.view, drift: state.drift } }).model;
-  const { goal, tracks } = model, list = state.store.read(), items = new Map(list.items.map((item) => [item.id, item]));
-  const next = goal.steps.find((step) => !step.done), story = items.get(next?.story);
+  const { tracks } = model, goal = { steps: stepsOf(model) }, list = state.store.read(), items = new Map(list.items.map((item) => [item.id, item]));
+  const next = goal.steps.find((step) => !step.done && !step.hold), story = items.get(next?.story);
   const plan = { tracks: tracks.map((track) => { const rows = [...track.rows, ...(track.later || [])], merged = track.mergedCount || 0;
     return { id: track.id, name: track.name, direction: track.direction, done: merged + rows.filter((row) => /merged|ended/.test(row.state.id)).length, all: merged + rows.length, open: rows.length }; }),
   done: goal.steps.filter((step) => step.done).length, all: goal.steps.length,

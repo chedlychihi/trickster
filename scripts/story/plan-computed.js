@@ -3,6 +3,7 @@
 // Tests: test/story/plan-computed.test.js.
 const { theme, part } = require("./mains");
 const { DONE_IDS } = require("./status-state");
+const { waitsFor } = require("./links");
 
 const SKIPPED = ["inbox", "hold"];
 const waitsOf = (item, specs) => [...new Set([...(item.after || []).map((entry) => entry.id).filter((id) => id !== undefined), ...(specs?.get(item.id)?.depends || [])])];
@@ -63,9 +64,36 @@ function planView(list, { states, mergedAt, nameOf, clean }) {
   return { rows, lines, blockers: blockers.map(nameOf) };
 }
 
+/**
+ * The plan's own steps (#1096 value 4), for the dashboard: open ship-blockers, the owner's open typed steps, then the other batch stories
+ * in their order; each story once. A story is on hold by its own hold or with every open part held; else its first open part not on hold
+ * speaks for it. Context: list, blockers and typed (the step rows), states, nameOf, clean.
+ */
+function planSteps({ list, blockers, typed, states, nameOf, clean }) {
+  const byId = new Map(list.items.map((item) => [item.id, item]));
+  const held = (item) => Boolean(item.hold) || item.stage === "hold";
+  const isDone = (id) => DONE_IDS.includes(states.get(id)?.id);
+  const batch = (list.batch?.ids || []).map((id) => byId.get(id)).filter((item) => item && part(item) && !theme(item))
+    .map((item) => ({ n: null, text: nameOf(item), state: states.get(item.id), done: isDone(item.id), story: item.id, pr: null }));
+  const seen = new Set();
+  const once = [...blockers, ...typed.filter((row) => !row.done), ...batch].filter((row) => !row.story || (!seen.has(row.story) && seen.add(row.story)));
+  return once.map((row) => {
+    const item = byId.get(row.story);
+    if (!item) return row;
+    const open = item.level === "main" ? list.items.filter((one) => one.parent === item.id && one.stage !== "done" && !isDone(one.id)) : [];
+    const hold = !row.done && (held(item) || (open.length > 0 && open.every(held)));
+    const lead = open.find((one) => !held(one));
+    const state = lead && !hold ? states.get(lead.id) : row.state;
+    if (!hold) return { ...row, state, stage: (lead || item).stage };
+    const waits = waitsFor(list, item);
+    const reason = (held(item) ? item : open[0]).hold?.reason || "on hold";
+    return { ...row, state, hold: true, waits: clean(waits.length ? `Waits for ${waits.join(", ")}` : reason, 120) };
+  });
+}
+
 /** `batch set`: each open batch story in no track goes to the end of the track General (made when missing); the ones with no room are returned */
 function fileBatch(store, ids) {
   return require("./placement").fileBatch(store, ids);
 }
 
-module.exports = { computedSteps, planView, fileBatch };
+module.exports = { computedSteps, planSteps, planView, fileBatch };
