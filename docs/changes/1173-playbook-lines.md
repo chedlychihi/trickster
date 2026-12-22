@@ -1,0 +1,1 @@
+- This repository's playbooks: documents are structured, the batch's leftovers are done unattended, the current plan is finished before the next is built, and a loosely described concept gets its proper name (owner playbook) (#1173).
