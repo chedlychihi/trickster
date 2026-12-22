@@ -120,6 +120,7 @@ Critic: spec-reviewer at 52c6b19c, 8 findings
 - 6 taken: Light had two answers → value 5; the user is told.
 - 7 taken: nothing is remembered → value 4.
 - 8 taken: no Codex knob, fewer settings rows → values 2 and 6.
+Owner: recommended answers, unattended 22-12, values af898984, main 9bab971d8
 
 ## Status
 - 22-12: drafted from the user's answers of the same day. Next: a critic, then the tests.
