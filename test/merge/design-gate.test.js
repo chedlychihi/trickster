@@ -19,9 +19,9 @@ const ASKS = /ux-reviewer|design check/i;
 /** story #1 with an open PR #1 that changes web/page.html; p.verdict(value, sha) records a ux-reviewer's verdict */
 function shop(t, ui = {}, before) {
   const p = lookProject(t, { lookStep: false, uxReviewer: true, ...ui }, before, { template: tpls });
-  p.verdict = (value, sha = p.head()) => {
+  p.verdict = (value, sha = p.head(), mark = { lenses: 4 }) => { // lenses: the mark of a check of the built screen
     const wait = Date.now() + 15; while (Date.now() < wait); // fact times differ by a tick
-    p.store.record({ story: "1", kind: "verdict", by: "hook", data: { role: "ux-reviewer", verdict: value, sha } });
+    p.store.record({ story: "1", kind: "verdict", by: "hook", data: { role: "ux-reviewer", verdict: value, sha, ...mark } });
   };
   p.draft = () => p.verdict("APPROVED", gitIn(p.main, "rev-parse", "main").trim());
   p.refused = (why) => {
@@ -116,4 +116,41 @@ test("a drawing's page under docs/specs/ is no screen change: a verdict on its c
   const p = shop(t, { files }, (made) => { drawn = made.commit(DRAWING, "<p>drawn é</p>\n"); });
   p.verdict("APPROVED", drawn);
   p.refused("the verdict is on the drawing's page only");
+});
+
+test("a draft read after the build is no check of the built screen, and a later screen change voids an APPROVED", T, (t) => {
+  const p = shop(t);
+  p.verdict("APPROVED", p.head(), {});
+  p.refused("a draft read or Confirm: run on the built commit");
+  p.verdict("APPROVED");
+  p.fix("web/page.html");
+  p.refused("the screen changed after the check");
+  p.verdict("APPROVED");
+  p.fix("notes é.txt");
+  p.merges("checked, then no screen change");
+});
+
+test("reviewers: a draft read holds, a check of the built screen passes, a later screen change holds again", T, (t) => {
+  const p = designScreen(t, { template: tpls });
+  p.fact({ story: "1", kind: "verdict", data: { role: "ux-reviewer", verdict: "APPROVED", sha: p.head() } });
+  const draft = p.start("card-reviewer");
+  assert.equal(draft.status, 2, draft.stdout + draft.stderr);
+  p.verdict("ux-reviewer", "APPROVED");
+  const checked = p.start("card-reviewer");
+  assert.equal(checked.status, 0, checked.stderr);
+  p.commit("web/page.html", "<p>fixed é</p>");
+  const changed = p.start("card-reviewer");
+  assert.equal(changed.status, 2, changed.stdout + changed.stderr);
+});
+
+test("a forced design-skipped fact lifts nothing, and no refusal offers to force one", T, (t) => {
+  const p = shop(t);
+  const typed = p.run("story", ["fact", "1", "design-skipped", "--by", "you"]);
+  assert.notEqual(typed.status, 0);
+  assert.doesNotMatch(typed.stderr, /--force|story fact 1/);
+  p.run("story", ["fact", "1", "design-skipped", "--by", "you", "--force", "é"]);
+  assert.equal(p.facts("design-skipped").length, 1, "the forced fact is on the record");
+  p.refused("a forced skip");
+  p.say("Skip design check #1");
+  p.merges("the user's words in the chat");
 });
