@@ -69,7 +69,7 @@ The board check
 11. The check runs unasked before the next plan is drafted and at Batch done, and on "check the board". With `triage: off` it does not run. With `ask` it runs as with `on`: every proposal is asked anyway. In Away nothing is packed or written; the return report counts what waits, as the pass does today.
 
 Small findings are decided at once
-12. `trickster verdict` writes each low as its own `low` fact (story, file, text, sha, risk), also when the verdict itself is a duplicate, and prints how to answer it. Its id is its order among them; the same file, text and sha is written once. `--risk "<file>: <text>"` marks a low that can lose data or let a gate be passed; Codex answers `risks`.
+12. `trickster verdict` writes each low as its own `low` fact (story, file, text, sha, risk), also when the verdict itself is a duplicate, and prints how to answer it. Its id is its order among them; a repeat (same file and text) is new only after `fixed`. `--risk "<file>: <text>"` marks a low that can lose data or let a gate be passed; Codex answers `risks`.
 13. The main conversation answers once with `trickster story low <id>.<n> "<answer>"`, one answer fact per low; undecided means no answer. A subagent is refused.
    - `fixed <sha>`: the sha must be in `git rev-list --no-merges <low sha>..<branch head>`, checked when answered.
    - `drop <reason>`: refused for a risk.
