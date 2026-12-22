@@ -137,3 +137,4 @@ Owner: agreed 22-12, values d897e5a4, main 9177b0f1a
 
 ## Status
 - 22-12: drafted after the owner's answers. The critic's 8 findings are in. Next: agreed, then the tests. Build after #1181.
+- 22-12: tests first written (three files, 13 tests, failing).
