@@ -32,8 +32,9 @@
 .plan-step[data-state=done],.plan-earlier{--stage-done:var(--bg);--stage-done-soft:var(--green)}
 .plan-track-toggle .segs{width:100%}
 .plan-track{border-radius:var(--r-7)}
+.plan-track+.plan-track{border-top:1px solid var(--line)}
 .plan-track[data-open]{background:var(--card)}
-.plan-track-toggle{width:100%;display:grid;grid-template-columns:14px minmax(60px,1fr) minmax(70px,150px) max-content minmax(60px,max-content);gap:12px;align-items:center;min-height:30px;text-align:left;padding:3px 8px}
+.plan-track-toggle{width:100%;display:grid;grid-template-columns:14px minmax(60px,1fr) minmax(70px,150px) 104px 76px;gap:12px;align-items:center;min-height:36px;text-align:left;padding:3px 8px}
 .plan-track-toggle b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
 .plan-track-toggle>span:nth-last-child(-n+2){color:var(--muted);text-align:right;font-size:var(--fs-6);font-variant-numeric:tabular-nums}
 .plan-track-toggle>[data-track-open]:not([data-none]){color:var(--text)}
