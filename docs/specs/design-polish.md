@@ -235,7 +235,7 @@ The design way, 22-12 at bce0ba66, 8 findings, all taken in `design-way.md`:
 The names, 22-12 at deb56d57, 2 findings, taken:
 - 22: → Spec value 16 (defined in one of five texts)
 - 23: → Spec value 13 (three names changed)
-Owner: agreed 22-12, values 5e47c9a1, main 9177b0f1a
+Owner: agreed 22-12, values 4bcb3785, main 9177b0f1a
 
 Critic: a fresh spec-reviewer (Opus) 22-12 at fef22163, 8 findings: 7 taken (values 18, 19; place without automatic end; at most two reads; build order), the split into separate PRs declined: one story, one PR (owner's rule), built in two steps
 Builder's read (`Pass: builder`, Opus) 22-12 at 99b423ac, 8 findings, all taken
