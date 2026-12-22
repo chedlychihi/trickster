@@ -160,7 +160,7 @@ Leaving and off:
    | Shared lines | all blocks keep the same baselines and edges from row to row |
    | One lead | one thing leads, one supports, the rest is quiet and still readable |
    | No hole | when a piece is missing, its block closes up |
-   | Same block, same look | one block looks the same in every component of its level |
+   | Same block, same look | one block looks the same in every component of its level. Its sheet lists every place that uses it (`trickster map uses`, plus the drawing); the draft read judges a change in all of them, not only in the section at hand: it fits everywhere, or it becomes a named variant with its reason |
    | Levels | section, row and detail each have their own form, by position, spacing and quiet type, never by weight; a part looks the same open and closed; a parent never looks like its child, a row has one tile at most, and an open header does not repeat its first row. Test: at 25 percent size the sections can still be counted |
 
    - They stand on top of `rules/screen-drafting.md`. The draft read judges them first: one no is a finding, before any reason is read.
