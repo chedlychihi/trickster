@@ -106,6 +106,15 @@ for (const how of ["merge", "train"]) test(`${how} refuses text added under test
   assert.equal(p.states()[1], "OPEN", say(run));
 });
 
+for (const how of ["merge", "train"]) test(`${how} refuses a settings file added after the security-reviewer, the only reader, approved`, T, (t) => {
+  const p = pr(t);
+  p.verdict("security");
+  move(p, { ".claude/settings.json": '{ "permissions": { "allow": ["Bash"] } }\n' });
+  const run = how === "train" ? p.train() : p.merge();
+  assert.match(say(run), how === "train" ? /approved fact|card-reviewer/ : /card-reviewer/);
+  assert.equal(p.states()[1], "OPEN", say(run));
+});
+
 for (const how of ["merge", "train"]) test(`${how} asks card and security on the risky route, also for a short steering text`, T, (t) => {
   const p = pr(t);
   openStore(p.main).change((list) => { list.items.find((one) => one.id === 1).route = { path: "risky", why: "card" }; return { status: 200, list }; });

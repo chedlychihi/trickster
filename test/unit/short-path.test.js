@@ -146,6 +146,13 @@ test("steering: an imported text, also with the user's grep.lineNumber and grep.
   assert.equal(p.verdict().steering, true);
 });
 
+test("a data file over 32 MB full of @ does not stop the diff read", T, (t) => {
+  const p = scene(t);
+  p.commit({ "data.txt": "a@b.c\n".repeat(6e6) });
+  const got = p.verdict();
+  assert.match(got.why, /data\.txt runs/);
+});
+
 test("merge refuses a diff it cannot read, instead of asking no reader", T, (t) => {
   const p = scene(t);
   const store = openStore(p.main);
