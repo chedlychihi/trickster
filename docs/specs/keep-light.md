@@ -11,11 +11,11 @@ A copy of this repo's state, 22-12: 964 stories (866 done), 19,656 facts, 650 ch
 
 | `GET /api/state` | Today | Today's code, done stories deleted | Trial of part A, all stories kept |
 |---|---|---|---|
-| first after the server starts | 7.7 to 8.9 s (5 runs) | 10.8 to 12.1 s (2, PC busier) | 2.7 to 3.2 s (3) |
+| first after the server starts | 7.7 to 8.9 s (5 runs) | 10.8 to 12.1 s (2, busier) | 2.7 to 3.2 s (3) |
 | first after a change, a tab open | 2.1 to 2.6 s (15) | 2.1 to 3.8 s (6) | 0.55 to 0.81 s (9) |
 | size | 621 KB | 79 KB | 621 KB |
 
-**Old stories do not cause the wait.** Dashboard log, 1,047 reads: median 1.0 s.
+**Old stories do not cause the wait.**
 
 | Where the time goes | First | After a change |
 |---|---|---|
@@ -53,17 +53,18 @@ Leaving and off:
    - git's answers on a commit's specs stay in memory under its sha until no branch names it. One branch listing gives the shas for Plan and To do order. "No match" (`git grep` exit 1) is kept too, any other failure or a timeout never;
    - a kept check record drops `attempts` and the output of parts that are not red, without a deep copy;
    - the version the pages compare comes from the state cache's file stamps, not from file contents.
-2. **The board gets open stories only.** `stories` in `/api/state` and the live stream holds every story not done, plus a done bigger story of a drawn row, with those between.
+2. **The board gets open stories only.** `stories` in `/api/state` and the live stream holds every story not done, plus a done bigger story of a drawn row, with those between, and the done stories a project's stage after Merge draws (`placed`).
    - New: `doneSince` for `?since=<ms>`; `title` and `short` on each check run (its story by id, else by branch). Done count: still `status.stages.done`.
    - New: `row` (`id`, `title`, `short`, `link`) on a `needsList` entry of a done story (Drift's "Merged, but not done"); `needsOf` and `driftOf` fall back to it.
 3. **Done loads when seen.** `GET /api/done?since=<ms>&after=<doneAt>,<id>` gives 30 rows, newest first, and the range's total. Asked on Done coming into view, a range, "Show more" and a count change.
+   - Finish time: `doneAt`, else `resolution.at`; a story with neither stands last.
 4. **Search finds everything.** Open stories match at once; after 200 ms `GET /api/find?q=` adds at most 6 done ones under them, by title, short title, number, kind, tag. Enter opens the first shown.
    - At most 200 characters; archive not opened.
 5. **A done story's window** takes its row from a new `row` (`rowOf`) in `/api/state/story/<id>`, also for `expect`, and reads again on every `changed` message.
 6. **Archive.** A story done for `archiveDays` days keeps its row in `stories.json`; its `log`, `steps` and `details` move to `<state>/archive.jsonl`, one line per story, append-only. Each line goes first to a copy, `<state>/backups/archive.jsonl`.
    - Setting: `work.profiles.<name>.archiveDays`, 14; 0 is off, else 7 to 365.
    - The row gets `archived: { at, from, bytes, names }`: the line's place, and the spec files and issue numbers the moved texts name; and `about`, the first sentence.
-   - Whole stay: a story with an open bigger story, an open part, an open step, an open retro entry or a story waiting for it; punch lists; stories in the running plan.
+   - Whole stay: a story with an open bigger story, an open part, an open step, an open retro entry or a story waiting for it; punch lists; stories in the running plan or without a finish time (value 3).
    - `store.whole(item)` reads that one line by its place and checks its id, else searches the file, then the copy (the id's last line wins). In neither: the story says "archived text not found".
    - Late facts' or older versions' additions to the row are joined, after the archived texts.
 7. **Writing to an archived story** makes it whole first, in the same write; the daily run archives it again.
@@ -94,7 +95,7 @@ Leaving and off:
 
 - Title, count, range, loaded rows, number line stay. Count and "Show more N" use the range's total; empty only after the answer. A new range is a first load; a re-read keeps as many rows, quiet if it fails.
 - No "Done" search heading: rows have chips. Done matches: newest finished first.
-- Pattern: retry in place (`ux-references.md`).
+- Retry in place: `ux-references.md`.
 
 ## Who reads what
 Done stories on the board, besides values 2 to 5:
@@ -113,6 +114,7 @@ Done stories on the board, besides values 2 to 5:
 ## When things go wrong
 | Case | What holds |
 |---|---|
+| Two archivers at once | the list's lock: the second skips, no text lost |
 | Update with upkeep | one lock: no backup holds new list with old archive |
 | Half a line at the end | skipped; the next append closes it, as `appendFact` does |
 
@@ -159,11 +161,6 @@ Fixture: 100 open and 1,000 done stories, 20,000 facts, 60 check records of 100 
 - Not chosen: whole stories archived (titles would need a second file).
 - Not included: archiving facts: stories count the lines seen (`factsSeen`).
 
-## Open questions
-1. A project's stage after Merge (`registry.js:waitingIn`; none here) draws done stories: does its column go empty?
-   - (Recommended) No: `stories` keeps what `placed` puts in a column.
-   - Yes.
-
 ## Threat model
 - New addresses only read (row's allow list); text escaped, search not logged.
 - Upkeep deletes only per value 8. Security review: parts C, D.
@@ -176,7 +173,7 @@ Cost: one large PR.
 Changeability: moved fields are one list in `archive.js`; limits in one test.
 
 ## Rollout
-No migration: older versions keep unknown fields. First daily run here: at most 247 stories. Undo: `archiveDays` 0 or rollback.
+No migration: older versions keep unknown fields. Undo: `archiveDays` 0 or rollback.
 
 ## Contract
 Added: every new name in the Spec values, two lines of `trickster cleanup`. Agents may not write the archive or its copy (`agent-verbs.js`); later migrations of `log`, `steps`, `details` cover the archive too. Changed: `stories` in `/api/state` (value 2).
@@ -187,7 +184,7 @@ Journey light-board (`test/dashboard/light-board.test.js`):
   1. first page without done rows, count shown; Done in view → 30 rows; "Show more" → 60, none twice
   2. a story finishes while Done is open → it leaves its column, count and list follow
   3. search finds an archived title; a failed read → Try again; an old `/story/<id>` opens and follows a note added elsewhere
-  4. Drift titles and PR, check names, tracks, Done tile, grouping: as before
+  4. Drift titles and PR, check names, tracks, Done tile, grouping, a column after Merge: as before
 Journey light-archive (`test/story/light-archive.test.js`):
   1. at the limit → moved; every "stays whole" case → not
   2. show, log, window, step, new details, merge and reopen lose no text; documents keep their story
@@ -198,7 +195,7 @@ Journey light-upkeep (`test/story/light-upkeep.test.js`):
   2. first run of a clone, `cleanup` off, update lock held → nothing deleted; an update during upkeep waits, then runs; twice in a day → one run
 
 ## Decisions
-Orchestrator, 22-12, on the owner's "you decide": archive last, at 14 days (owner knows: no speed gain today); open matches first.
+Orchestrator, 22-12, on the owner's "you decide": archive last, at 14 days (owner knows: no speed gain); open matches first; finish time, column after Merge.
 
 ## Critique
 Critic: 1175-spec-reviewer at 168292d2, 8 findings
@@ -216,4 +213,4 @@ Owner: agreed 22-12, values f9e61cbc, main 87da31109
 
 ## Status
 Drafted 22-12 on 87da3110; only part A tried, in a copy.
-22-12: read again on main 519d15f4 (section folders, Plan panel, usage limits): readers of done stories listed, paths and counts corrected, one open question.
+22-12: read again on main 519d15f4 (section folders, Plan panel, usage limits): readers of done stories listed, paths and counts corrected, both open questions decided.
