@@ -35,6 +35,7 @@ const ROOT = path.join(__dirname, "..", "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
 const MARKER = "format.json"; // the state's format and the version that wrote it
 const HELD = "TRICKSTER_UPDATE_HELD"; // the pid of a parent that holds the update lock for this run (latest.js)
+const WAIT_MS = 10000; // the daily upkeep holds the lock for moments (docs/specs/keep-light.md, value 8)
 
 const ATTEMPTS = 3, RETRY_MS = 1000; // docs/specs/update-lock-race.md, value 3
 
@@ -216,11 +217,14 @@ function update(root, options = {}) {
   if (!trust) refuse(`not in a git checkout: ${root}`);
   const file = path.join(trust, "update");
   const run = () => (options.rollback ? rollbackNow(root, options) : updateRetrying(root, options));
+  const holder = (error) => error.message.startsWith(file) && /is locked by pid (\S+)/.exec(error.message)?.[1];
   try { return withLock(file, run, { timeoutMs: 0 }); } catch (error) {
-    const held = error.message.startsWith(file) && /is locked by pid (\S+)/.exec(error.message);
     // `update --latest` and the merge hold the lock around the new plugin's update, their child
-    if (held && held[1] === String(process.ppid) && process.env[HELD] === held[1]) return run();
-    if (held) refuse(`another trickster update is running in this clone (pid ${held[1]}): let it finish, then run update again. Nothing changed.`);
+    if (holder(error) === String(process.ppid) && process.env[HELD] === holder(error)) return run();
+    if (!holder(error)) throw error;
+  }
+  try { return withLock(file, run, { timeoutMs: WAIT_MS }); } catch (error) {
+    if (holder(error)) refuse(`another trickster update is running in this clone (pid ${holder(error)}): let it finish, then run update again. Nothing changed.`);
     throw error;
   }
 }

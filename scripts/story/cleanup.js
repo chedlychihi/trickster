@@ -1,6 +1,6 @@
 // `trickster cleanup [--dry-run]` and the sweep at Batch done (values 4 and 5 of docs/specs/own-cleanup.md): value 2's cleanup for
 // every story of this clone whose branch or folder still stands (the rule is worktree-rule.js, the removals worktree-do.js), loose
-// worktrees, saved versions, listed agents, old runs. One line per kind `<kind>: <n> removed, <n> kept`, then at most 5 `  kept <what>: <reason>`
+// worktrees, saved versions, broken update backups and the archive step (daily.js), listed agents, old runs. One line per kind `<kind>: <n> removed, <n> kept`, then at most 5 `  kept <what>: <reason>`
 // and `  +<n> more`. What cannot be read removes nothing of its kind. The first sweep in a clone (Batch done) only prints the list.
 // Tests: test/ship/own-cleanup-sweep*.test.js.
 const fs = require("node:fs");
@@ -11,8 +11,9 @@ const { judge, judgeTree, listTrees, local, first } = require("./worktree-rule")
 const { carryOut, removeFolder } = require("./worktree-do");
 const { openStore } = require("./store");
 const kinds = require("./cleanup-kinds");
+const daily = require("./daily");
 
-const KINDS = ["worktrees", "branches", "GitHub branches", "saved versions", "agents", "runs", "temp folders", "draft PRs"];
+const KINDS = ["worktrees", "branches", "GitHub branches", "saved versions", "update backups", "agents", "runs", "temp folders", "draft PRs"];
 const OF = { worktree: "worktrees", branch: "branches", "GitHub branch": "GitHub branches" };
 const ROUTINE = /^(newest 5|current|before the current|named by)/;
 const USAGE = "usage: trickster cleanup [--dry-run]";
@@ -90,6 +91,14 @@ function lines(report) {
   return out;
 }
 
+/** The archive's line of a sweep */
+function archived(ctx, dry) {
+  try {
+    const moved = daily.archive(ctx, { dry });
+    return moved === null ? "archive: skipped, an update runs" : `archive: ${moved} stories ${dry ? "to move" : "moved"}`;
+  } catch (error) { return `archive: not run (${first(error)})`; }
+}
+
 /** One sweep; `dry`: nothing removed. → the lines to print; a sweep running already says so and removes nothing */
 function sweep(ctx, { dry, first: firstTime = false, knob = "on" }) {
   const report = Object.fromEntries(KINDS.map((kind) => [kind, EMPTY()]));
@@ -105,11 +114,13 @@ function sweep(ctx, { dry, first: firstTime = false, knob = "on" }) {
       const guard = (kind, run) => { try { report[kind] = run(); } catch (error) { report[kind].kept.push([kind, `cannot be read (${first(error)})`]); } };
       if (report["draft PRs"]) guard("draft PRs", () => drafts(ctx));
       guard("saved versions", () => (found.trees ? kinds.versions(ctx, found.trees, { dry: stop }) : EMPTY()));
+      guard("update backups", () => daily.oldBackups(ctx, { dry: stop }));
       guard("agents", () => kinds.agents(ctx, found.merged, { dry: stop, list }));
       guard("runs", () => kinds.runs(ctx, { dry: stop }));
       guard("temp folders", () => require("../lib/own-temp").sweep({ dry: stop })); // #920: the run folders whose process is gone
+      const moved = archived(ctx, dry); // moves texts, deletes none: the first sweep runs it too
       if (!dry && !firstTime) writeJson(path.join(ctx.state, "cleanup-ran.json"), { at: new Date().toISOString() });
-      return [...(firstTime ? [FIRST] : dry ? ["Dry run: nothing removed"] : []), ...lines(report)];
+      return [...(firstTime ? [FIRST] : dry ? ["Dry run: nothing removed"] : []), ...lines(report), moved];
     });
   } catch (error) {
     const holder = /locked by pid (\d+)/.exec(error.message);
@@ -134,7 +145,7 @@ function main(args, cwd = process.cwd()) {
 function atBatchDone(root, out) {
   try {
     const ctx = context(root), knob = knobOf(ctx);
-    if (knob === "off") return;
+    if (knob === "off") { const moved = archived(ctx, false); if (!/ 0 stories/.test(moved)) out(moved); return; } // the archive has its own switch: archiveDays 0
     sweep(ctx, { dry: false, first: !ranBefore(ctx), knob }).forEach((line) => out(line));
   } catch (error) { out(`Sweep stopped: ${first(error)}`); }
 }

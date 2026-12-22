@@ -76,3 +76,8 @@
 /* the homeless row (shared/Triage.jsx) */
 .home-text{display:grid;min-width:0}
 .home-text>span:last-child{color:var(--muted)}
+
+/* a read that failed, in its place: the Plan's documents, Done, the search */
+.doc-failed{display:flex;align-items:center;gap:8px;color:var(--muted);margin:8px 0}
+.doc-failed svg{color:var(--you)}
+.doc-failed .lk{color:var(--muted);text-decoration:none;font-weight:600}
