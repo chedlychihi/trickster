@@ -32,5 +32,5 @@ Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts
 A Test plan line that is unclear or leaves a choice: stop and report, never guess.
 Hand-off and processes: rule `agent-reports`; the probe line (rule design-probe) comes before "Processes left".
 
-Report: at most 8 lines, details in the hand-off file; first line = DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT (with the question) or BLOCKED; each test and why it fails now,
+Report (rule `agent-reports`): details in the hand-off file; first line = DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT (with the question) or BLOCKED; each test and why it fails now,
 the commit, Test plan lines not testable and why.

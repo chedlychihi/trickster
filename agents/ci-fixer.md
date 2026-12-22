@@ -24,5 +24,5 @@ fix and the push.
 
 Hand-off and processes: rule `agent-reports`.
 
-Report (plain words): first line = DONE, DONE_WITH_CONCERNS or BLOCKED (with the question, if any), at most 8 lines,
+Report (plain words, rule `agent-reports`): first line = DONE, DONE_WITH_CONCERNS or BLOCKED (with the question, if any),
 details in the hand-off file: the failed check and test, the cause, the fix, the rerun and its result, the pushed commit, what the caller must do.
