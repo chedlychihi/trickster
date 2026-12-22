@@ -1,62 +1,53 @@
 <!-- template: spec v4 -->
 # A board that keeps itself true (#1151)
 
-Feature: a hook's own question closes when it is settled, and a board check proposes which open stories to keep, shrink or close. The owner confirms.
+Feature: a hook's own question closes when it is settled, a board check proposes which open stories to keep, shrink or close, and a reviewer's small finding (a low) is decided before the merge.
+Done when: A merge leaves no hook question and no undecided low; the board check proposes keep, shrink or close with proof.
 Targets: none (no screen changes).
-Threat model: a sloppy agent, never a hostile one. Bug classes: an open story proposed as finished on weak proof, story or PR text read as an order, a quote or path that escapes the check, an agent or a second clone applying what the owner decides, a stale answer written over a changed story, a round-cap finding lost when its question closes.
+Threat model: a sloppy agent, never a hostile one. Bug classes: a story proposed as finished on weak proof, story or PR text read as an order, a quote or path that escapes the check, an agent or second clone applying what the owner decides, a stale answer over a changed story, a round-cap finding lost, a low forgotten, a risk dropped.
 
 ## Goal
 
 | Today | After |
 |---|---|
-| Of 98 open stories checked by hand 22-12, 17 are finished or double and 32 partly done | The check runs before each next plan and proposes keep, shrink or close, with evidence |
+| Of 98 open stories, 17 are finished or double and 32 partly done | A check before each next plan proposes keep, shrink or close |
 | "No verdict" and "Round cap" questions stay open after the merge | The merge closes them, their findings are filed first |
-
-Known as backlog grooming. Preparing the next plan (#1169) belongs to #1172 value 17. A problem that finds its waiting fix stays its own open story (#852).
+| 442 lows are open on punch lists, none was ever closed | Each low is fixed, dropped or a story before the merge |
 
 ## What exists and is reused
 
-| Piece | Reuse |
-|---|---|
-| Triage pass (`scripts/story/triage-pass.js`, `triage-proofs.js`, `triage-state.js`) | Pack, one agent, `check`, rounds of 20, fingerprint, one undo. The board check is a second pile through it |
-| `scripts/story/round-cap.js` | Writes both hook questions |
-| `scripts/story/verdict-lows.js` `fileLows` | Files one line per finding on the track's punch list, no line twice |
-| `scripts/story/links.js` `staleMerge` | An old PR never touches a reopened story |
+- Triage pass (`triage-pass.js`, `triage-proofs.js`, `triage-state.js`): pack, `check`, rounds of 20, fingerprint, one undo; the board check is a second pile.
+- `verdict-lows.js` `fileLows`: value 3 only, no line twice.
+- `review-refusal.js` `reviews`: what a merge still needs, one list for merge and train.
 
 ## Measured, 22-12
-
-The hand check has 118 rows: 24 done, 10 double, 3 close, 32 shrink, 49 keep. 20 of the done ones already had stage Done; 98 were open.
-
-- Of those 20, 5 hold an open "No verdict" question (#756, #1005, #1020, #1089, #1116), #1020 also a round cap. The other 15 have no open step.
-
-Script rules on the 98 open ones:
-
-| Rule | Right | Wrong | Use |
-|---|---|---|---|
-| Part merged with its main story, or exact twin (values 4, 5) | 3 (#1122, #1123, #1071) | 0 | Listed first |
-| A merged code PR has the story in its branch or title | 2 of 8 | 6 (#20, #84, #327, #689, #965, #973) | Evidence only |
-| Another open story's spec names it | 3 (#1091, #1152, #1169) | 1 (#973) | Evidence only |
-
-- The other 14 finishable stories and all 32 shrinks need an agent that reads code.
-- Limits: the first rule was applied by hand to printed, partly cut texts, and chosen on this same data. The build repeats the count in code.
+- 118 stories judged by hand; 20 were already Done, 5 of them with an open "No verdict" question.
+- Values 4 and 5 on the 98 open ones: 3 right (#1122, #1123, #1071), 0 wrong.
+- A merged code PR with the story in its branch or title: 2 right, 6 wrong. Another open story's spec: 3 right, 1 wrong. Evidence only.
+- Rules were chosen on this same data; the build recounts.
 
 ## Use cases
-- A reviewer's verdict arrives after the hook asked for it → Spec value 1
+- A verdict arrives after the hook asked for it → Spec value 1
 - A story merges with a hook question still open → Spec value 2
-- A round cap with open findings is overtaken by the merge → Spec value 3
+- A merge overtakes a round cap with open findings → Spec value 3
 - A story was built inside its main story's PR → Spec value 4
 - The same idea was filed twice → Spec value 5
 - A PR names a story it did not finish → Spec value 6
 - A story is partly done → Spec value 9
-- An agent claims something is built that is not → Spec value 8
+- An agent wrongly claims something is built → Spec value 8
 - The owner is away or has triage off → Spec value 11
 - A story was closed wrongly → Spec value 10
+- A review approves with small findings → Spec value 12
+- A small finding is a real risk → Spec value 13
+- Small fixes start round after round → Spec value 14
+- Nobody decided a finding → Spec value 15
+- An old punch list remains → Spec value 16
 
 ## User journeys
-First and daily: 1. The next plan is due. 2. The check packs a group, the agent reads it. 3. The triage round shows the proposals with evidence. 4. The owner says yes. → test: board-check
-Failure and recovery: a quote that is not on the base turns the answer into keep; a wrong close is undone or reopened. → test: board-check-proof, board-check-undo
-Another person or machine: a story changed in between is dropped and named; an agent's call is refused. → test: board-check-undo
-Leaving and off: `triage: off` turns the check off. → test: board-check-modes
+First and daily: the check packs a group, an agent reads it, the owner says yes to the proposals. → test: board-check
+Failure and recovery: a quote not on the base means keep; a wrong close is undone; an undecided low stops the merge. → test: board-check-proof, board-check-undo, low-gate
+Another person or machine: a story changed in between is dropped and named; an agent is refused. → test: board-check-undo, lows
+Leaving and off: `triage: off`. → test: board-check-modes
 
 ## Spec values
 
@@ -80,92 +71,101 @@ The board check
 10. The proposals come in the triage round that exists: 20 a round, all, all but, or none. Nothing is closed or shrunk without that yes, at night too. `triage undo` takes back the last round, `story reopen` a later one.
 11. The check runs unasked before the next plan is drafted and at Batch done, and on "check the board". With `triage: off` it does not run. With `ask` it runs as with `on`: every proposal is asked anyway. In Away nothing is packed or written; the return report counts what waits, as the pass does today.
 
+Small findings are decided at once
+12. `trickster verdict` keeps each low in its own verdict fact, numbered per story, and prints how to answer it; no note is made. `--risk "<file>: <text>"` is a low that can lose data or let a gate be passed. The same file and text again is the same low.
+13. The main conversation answers with `trickster story low <id>.<n> "<answer>"`; a subagent is refused.
+   - `fix`: done when a later commit of the branch changes the low's file. Reported again after that: undecided again.
+   - `drop: <reason>`: refused for a risk.
+   - `story`: one accepted story in the same track, never two. A risk that is not fixed here is always one.
+14. `fix` joins the running fix round (open CHANGES or a red check). With none running it opens a small round, at most `lowRounds` per story (work-profile knob, 0 to 2, default 1, at night too), never on the risky route; else `fix` is refused: drop it or make a story. A risk may always be fixed.
+15. A merge (single, train, auto) waits while a low is undecided or its fix is not done, and names each with its command, at night too. No default answer: the main conversation decides, so nobody has to be awake; an automatic drop would forget silently. After a merge outside the gate `story status` names its lows until each is dropped or a story.
+16. Punch lists get no new lows: `story log <list> --kind note` is refused for everyone, triage neither packs nor counts notes. Two writers stay: value 3, and the slow and flaky tests of `trickster check` (`tests.onFinding`). `story show` still prints a list; resolving it clears it.
+
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
 | A | Hook questions close themselves | 2 |
 | B | A small attended board check | 3 |
+| C | Small findings are decided at once | 3 |
 
-One branch, one PR, in this order:
+One branch, one PR:
 - A1 the verdict closes it (1) · A2 the merge and `--fix` close it, findings filed first (2, 3)
-- B1 the pile and its evidence (4, 5, 6, 7) · B2 `shrink` and the quoted line (8, 9) · B3 modes, moments and skill texts (10, 11)
+- B1 the pile and its evidence (4, 5, 6, 7) · B2 `shrink`, the quoted line (8, 9) · B3 modes, moments, skill texts (10, 11)
+- C1 lows and answers (12, 13) · C2 round rule, the merge waits (14, 15) · C3 punch-list code and texts go (16)
 
 ## Touches
 **Files and callers**:
-- A: `scripts/story/round-cap.js`, `scripts/hooks/agent-gates.js` (stop hook), `scripts/story/sync.js` (`applyFact`, before `mergeEntries`), `scripts/story/store.js` (files the findings in the same locked write), `scripts/story/verdict-lows.js`, `scripts/story/orchestrate.js`
-- B: new `scripts/story/board-check.js`; `scripts/story/triage-proofs.js`, `scripts/story/triage-pass.js`, `scripts/story/triage-state.js`, `scripts/story/call-log.js` (verb list), `scripts/story/batch.js`, `scripts/lib/config-work.js`, `skills/triage/SKILL.md`, `skills/orchestrate/batch.md`
+- A: `scripts/story/round-cap.js`, `scripts/hooks/agent-gates.js`, `scripts/story/sync.js` (`applyFact`, before `mergeEntries`), `scripts/story/store.js`, `scripts/story/verdict-lows.js`, `scripts/story/orchestrate.js`
+- B: new `scripts/story/board-check.js`; `scripts/story/triage-proofs.js`, `scripts/story/triage-pass.js`, `scripts/story/triage-state.js`, `scripts/story/call-log.js`, `scripts/story/batch.js`, `scripts/lib/config-work.js`, `skills/triage/SKILL.md`, `skills/orchestrate/batch.md`
+- C: new `scripts/story/lows.js`; `scripts/story/verdict.js`, `scripts/story/verdict-record.js`, `scripts/story/facts.js`, `scripts/story/cli-more.js`, `scripts/story/cli-inbox.js`, `scripts/story/status.js`, `scripts/ship/review-refusal.js`, `scripts/hooks/fact-guard.js`, `rules/review-buckets.md`, `rules/agent-reports.md`, the three reviewer agents, `skills/orchestrate/notice.md`, `skills/feature-build/SKILL.md`, `docs/rules/team-playbook.md`
+- Deleted (C3): in `scripts/story/list-notes.js` the pack, proof, apply and undo of notes and `story notes`; the note branches of the triage files; `punchText` in `scripts/story/handoffs.js`; both punch-note refusals in `fact-guard.js`. Stays: `isPunch`, `notesOf`, `openNotes`, `showText`, `punchList`
 - Note: new `docs/changes/1151-board-keeps-itself.md`
 
-**Old tests**: `test/ship/dropped-verdicts.test.js`, `test/story/triage-pass.test.js`, `test/story/triage-proofs.test.js`, `test/unit/triage-caller.test.js`, `test/unit/triage-extra.test.js`, `test/unit/triage-rules.test.js`, `test/helpers/triage-pass.js`, `test/story/list-notes-batch.test.js`, `test/story/phase4-orchestration.test.js`, `test/unit/work-profiles.test.js`, `test/unit/story-management-skills.test.js`, `test/docs/orchestrate-skill.test.js`
-**Lanes**: story, ship, unit, docs
-**Build items**: 5
-**Route**: risky (a stop hook, review state): security review
-**Size**: `batch.md` is near its 6 KB limit: one pointer line; the text goes to `skills/triage/SKILL.md`.
+**Old tests**: `test/ship/dropped-verdicts.test.js`, `test/story/triage-pass.test.js`, `test/story/triage-proofs.test.js`, `test/unit/triage-caller.test.js`, `test/unit/triage-extra.test.js`, `test/unit/triage-rules.test.js`, `test/helpers/triage-pass.js`, `test/story/verdict-lows.test.js`, `test/story/list-notes.test.js`, `test/unit/list-notes-rules.test.js`, `test/unit/loosen-reviewers.test.js`, `test/story/phase4-orchestration.test.js`, `test/unit/work-profiles.test.js`, `test/unit/story-management-skills.test.js`, `test/docs/orchestrate-skill.test.js`; deleted: `test/story/list-notes-batch.test.js`, `test/story/list-notes-guards.test.js`
+**Lanes**: story, ship, merge, unit, docs
+**Build items**: 8
+**Route**: risky (hooks, review state, merge gate): security review
 **In flight**:
-- #1172 lands first and shares `scripts/story/round-cap.js` (its unattended answer), `scripts/story/call-log.js` (its call text), `scripts/story/batch.js` and `skills/orchestrate/batch.md`. Its start refusal reads the open round cap; value 2 closes it only after a merge.
-- #895 (first), #1096: no file shared. #1175 part D: `scripts/lib/config-work.js`, other lines.
+- #1172 lands first: `round-cap.js`, `call-log.js`, `batch.js`, `verdict.js`, `batch.md`, `review-buckets.md`, the reviewer agents.
+- #934: `call-log.js`, `batch.md`, `notice.md`. #1096: `status.js`. #1175 part D: `config-work.js`.
 
 ## Alternatives and non-goals
-- Close on any merged PR that names the story: 6 of 8 wrong. Declined.
-- Unattended closing: the strict rules find 3 of 17, too little for the risk. Declined.
-- Matching causes to stories by words: 3 shared title words found 1 match in 19 real cause texts, 2 words gave 14 of which 1 useful. Left to #852.
-- Not included: the next plan, punch-list notes (their own pass), a dashboard tile, GitHub issues.
+- Unattended closing: finds 3 of 17. Declined.
+- Not included: the next plan (#1169), cause matching (#852), the 442 old notes (cleared by hand).
 
 ## Design probe
 Uncovered: a Done story whose problem comes back: Not included.
 General form: one pass, one proof check, one undo for every way a story leaves the board.
-Wins: leftovers stop at the source; an unchanged story is read once.
-Cost: 87 stories to read at first (98 less 11 hand-kept lists), 9 groups of 10; later only changed ones.
+Wins: leftovers stop at the source.
+Cost: 9 groups of 10 stories at first; at most `lowRounds` small rounds per story.
 Changeability: a new listing rule is one entry in `board-check.js`.
 
 ## Rollout
-- No config FORMAT change: one optional knob with a default. An older pinned copy ignores the new field in `triage-pass.json`.
-- Undo: `triage: off`; part A by reverting.
+- No config FORMAT change: two optional knobs with defaults. Older copies ignore the new fields; older verdicts have no lows to decide.
+- Undo: `triage: off`; parts A and C by reverting.
 
 ## Contract
-- New: `triage pack --board`, the exit `shrink`, the knob `checkStories`, the note of value 2.
-- Kept: `story sweep`, the pass without `--board`, every hook's refusal bytes, the round count and the owner's round-cap answer before a merge.
+- New: `triage pack --board`, the exit `shrink`, `story low`, `--risk`, the knobs `checkStories` and `lowRounds`, the note of value 2.
+- Gone: `docs/specs/triage-pass.md` values 10 and 11, the hand-off's note count.
+- Kept: `story sweep`, the pass without `--board`, other hook refusal bytes, the round count, the owner's round-cap answer.
 
 ## Test plan
 Journey hook-questions (`test/story/hook-questions.test.js`):
-  1. A reviewer stops twice without a verdict, then records one → its question and needs-you line are gone; another role's question stays
-  2. The PR merges with both questions open → findings on the track's punch list, then both closed with the note, "Step home" names neither, no approval recorded
-  3. A merge outside the gate → closed, the note says no verdict was recorded
-  4. A part's PR merges → the main story's question stays
-  5. A reopened story, a question asked after the merge, a person's step → stay
-  6. Filing fails → the question stays and is named; `orchestrate --fix` run twice → one line per finding
+  1. A reviewer stops twice, then records a verdict → its question and needs-you line are gone; another role's stays
+  2. The PR merges with both open → findings filed, both closed with the note, not in "Step home", no approval recorded
+  3. A merge outside the gate → closed, the note says so
+  4. A part's PR merges → the main story's question stays, as do a reopened story's, a later one, a person's step
+  5. Filing fails → the question stays and is named; `orchestrate --fix` run twice → one line per finding
 Journey board-check (`test/story/board-check.test.js`):
-  1. `triage pack --board` on a store with a built part, a twin and twelve open stories → those two first with PR or story, the group holds the knob's number, the rest is counted
-  2. Check and apply after the owner's yes → closed and shrunk stories carry reason and proof; a filled "Done when", title and details unchanged
-  3. A second pack → only changed stories
-Journey board-check-proof (`test/story/board-check.test.js`):
-  1. A quote not on the base, an untracked file, a path outside the repository → keep, named
-Journey board-check-undo (`test/story/board-check.test.js`):
+  1. `triage pack --board` with a built part, a twin and twelve open stories → those two first, the knob's number packed, the rest counted
+  2. Apply after the yes → stories carry reason and proof; a filled "Done when", title and details unchanged; a second pack → only changed ones
+Journey board-check-proof (same file):
+  1. A quote not on the base, an untracked file, a path outside the repository → keep
+Journey board-check-undo (same file):
   1. Undo and reopen → the story is back
-  2. Refused: an agent packs or applies → told why, nothing written
-  3. Race: a story changed after the pack → dropped and named
-Journey board-check-modes (`test/story/board-check.test.js`): `off` → no pack; `ask` → as `on`; Away → nothing written, the count in the report
-Rules (unit tests): `test/unit/board-check-rules.test.js` with `test/fixtures/board-check-22-12.json`, the 98 judged stories: #1122, #1123 and #1071 are listed as built or twin, no `keep` or `shrink` story is. Never listed as built or twin:
-  - part A of a multi-PR story without steps
-  - a part whose PR was reverted
-  - `Fix #12` that means a GitHub issue
-  - a branch without an id, and an `ABC-20` branch
-  - a merge-train title that names several PRs
-  - `fix/a-20-…` while story 20 is about other work
-  - a PR that changed only docs or version files
-Test files: `test/story/hook-questions.test.js`, `test/story/board-check.test.js`, `test/unit/board-check-rules.test.js`
+  2. An agent packs or applies → refused; a story changed after the pack → dropped and named
+Journey board-check-modes (same file): `off` → no pack; `ask` → as `on`; Away → nothing written, the count in the report
+Journey lows (`test/story/lows.test.js`):
+  1. APPROVED with two lows and a risk → numbered, no list made; the same low again → no new number
+  2. Each answer; `story` twice → one story; `drop` of a risk, a drop without a reason, a subagent → refused
+  3. `fix`: open CHANGES → joins; none running → one round, the second refused; risky route → refused, a risk passes; `lowRounds` 0 → refused
+  4. A note on a punch list → refused; triage packs none
+Journey low-gate (`test/merge/low-gate.test.js`):
+  1. Undecided → merge and train refuse and name it, at night too; answered → merges; `fix` without a commit on its file → refused
+  2. Merged on GitHub → status names it until answered
+Rules (unit tests): `test/unit/board-check-rules.test.js` with `test/fixtures/board-check-22-12.json`: #1122, #1123 and #1071 are listed first, no `keep` or `shrink` story is. Never listed first:
+  - part A of a multi-PR story without steps; a part whose PR was reverted; a PR of only docs or version files
+  - `Fix #12` that means a GitHub issue; a branch without an id; an `ABC-20` branch
+  - a merge-train title naming several PRs; `fix/a-20-…` while story 20 is other work
 
 ## Critique
-Critic: spec-reviewer 22-12 at 5a05c5d5, 8 findings; decided by the orchestrator (night). Listed as its decisions name them; only the number 5 is the critic's own.
-- The merge closes too much (reopened story, later question) and loses round-cap findings → Spec values 2, 3
-- "Step home" would still list the closed questions; merge outside the gate and part PR untested → Spec value 2
-- A PR that names a story is weak proof; seven invented cases slip through → Spec values 4, 6, and the unit rules
-- Finding 5, the check is too big: small version taken, no unattended closing, no `checkDays`, no new state file or undo → Spec values 7, 10
-- `shrink` overwrites "Done when" → Spec value 9
-- Cause matching does not earn its place (1 of 19) → taken out, stays #852
-- `triage: off`, `ask` and Away undefined; "its spec has no part left" has no data behind it → Spec value 11, rule dropped
-- Touches miss `call-log.js` and #1172's use of `round-cap.js` → Touches, In flight
+Critic: spec-reviewer 22-12 at 5a05c5d5, 8 findings.
+- The merge closes too much, loses findings, "Step home" → Spec values 2, 3
+- A PR naming a story is weak proof, seven cases → Spec values 4, 6, unit rules
+- The check is too big → Spec values 7, 10; cause matching → out (#852)
+- "Done when" overwritten; `off`, `ask`, Away undefined → Spec values 9, 11
+- Part C, first version: 23 rounds, real notes stuck, risks closable → Spec values 12 to 16, no critic yet
 Owner: recommended answers, unattended 22-12, values 6f1ca11d, main a1858c810
 
 ## Status
-Revised 22-12 after the critic, not agreed, not built. Next: the Q&A.
+Part C rewritten 22-12, not built. Next: a critic for part C.
