@@ -23,6 +23,7 @@ lines only on the owner's yes; the code never moves them by itself (setup may ap
 - Lesson home: if a script can detect the mistake, a trap stops it; else one playbook line. The orchestrator proposes the home, the owner says yes, it lands in the fix's PR.
 - A refusal that repeats (`trickster story lessons`, at Batch done): when `[told: trap …]` shows, agents already read it, so the fix is a story for the check (the refusal prints the exact command to run, or the check does it itself), never more text; else a script can detect it: one trap line; else one playbook line.
 - Every new story or behaviour change, an owner-dictated rule included, gets one Q&A round before its test-writer.
+- A finding class seen twice in verdicts, or an important finding, goes to the lesson home above.
 - A mistake two agents made → one trap line queued with `trickster traps add "<line>"` (flushed to the traps file's
   docs PR at Batch done; the agent traps: `trickster rule rule:agent-traps`).
 - A product gap (the flow let a mistake through that any user could make without knowing the feature) is fixed in its
@@ -36,6 +37,7 @@ lines only on the owner's yes; the code never moves them by itself (setup may ap
 - The owner playbook (`playbook.owner`): only the owner's own workflow (their role, questions, focus, owner-only
   automation). Read on the owner's clone only: `project.owner` is this clone's GitHub login or git user name.
 - One rule per line, under topic headings; a rule said twice is merged into its one home.
+- Named concept: a rule opens with the established name of its idea ("Risk-based testing: ..."), then says it in plain words. No established name: none is made up.
 - A core rule the project wants different is an override (`trickster doctor` lists it), never an edit of the
   pinned package; safety gates are never overridden.
 - Templates: `trickster rule rule:team-playbook`, `trickster rule rule:owner-playbook` (headings only).

@@ -54,7 +54,8 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   const timeoutMinutes = flag ?? config.timeoutMinutes; // the --timeout-minutes flag, else config codex.timeoutMinutes, else 45
   if (!(timeoutMinutes > 0 && timeoutMinutes <= 1440)) throw new Error("timeout-minutes must be greater than 0 and at most 1440");
   const card = Cards.readCard(store.dir, item.id);
-  if (!card || card.for === "builder" || !Cards.check(card.text, store.config).ok) throw new Error("A complete Codex or either job card is required");
+  const lacks = card && card.for !== "builder" ? Cards.check(card.text, store.config, { for: card.for }).missing : null;
+  if (!lacks || lacks.length) throw new Error(`A complete Codex or either job card is required${lacks ? `: save it again (missing ${lacks.join(", ")})` : ""}`);
   const gate = Cards.gateRefusal(store, item, { for: "codex" }) || Cards.batchRefusal(store, item);
   if (gate) throw new Error(gate);
   const never = require("./kinds").refusal(item.id, card.text, store.config, root);
@@ -105,7 +106,7 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   let result;
   try {
     result = await require("../lanes/runner").attempt(job.worktree, { executable: launch.executable,
-      args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text}\n\n${rules}\n`, timeoutMinutes,
+      args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text.replace(/^[ \t]*\|[ \t]*Work in[ \t]*\|.*\n?/gim, "")}\n\n${rules}\n`, timeoutMinutes, // no `Work in` row: Codex works in its own clone
       lowerPriority: require("../lib/workflow-mode").profileOf(root, store.config).priority === "low" },
     { ...require("../lanes/environment").scrubEnvironment(env), TRICKSTER_HEAVY_HELD: String(process.pid), TRICKSTER_AGENT: "codex" });
   } finally { fs.rmSync(marker, { force: true }); }

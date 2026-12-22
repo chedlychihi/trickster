@@ -3,6 +3,7 @@
 - `<handoff-dir>` is the current profile's `work.profiles.<name>.handoffDir`, resolved inside the repository;
   its default is `.trickster/handoffs`. Use the job card's resolved path, create the folder when needed, and keep
   these reports across sessions. A path or junction outside the repository is a config error naming the key.
+- Write hand-offs and reports by the writing rule: rule `doc-templates`, `## Writing` (`trickster rule rule:doc-templates`).
 - Read rule `story-writing` before writing to the list (`trickster rule rule:story-writing`).
 - Write the full result to your hand-off file (`<handoff-dir>/<job>-<role>.md`) and return a short report;
   `trickster:builder` also saves its hand-off with `trickster story handoff write` (the hooks read only that file).

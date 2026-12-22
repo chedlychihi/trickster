@@ -22,30 +22,7 @@ const HOUR = 3600000;
 // The first project's words and its owner's folders, spelled in pieces (test/unit/phase1-hooks.test.js does the same)
 const GNG_WORDS = new RegExp([["\\bg", "ng\\b"], ["dis", "cord"], ["\\bw", "ow\\b"], ["gui", "ld"], ["chi", "hi"], ["desk", "top[\\\\/]"], ["\\bra", "id\\b"], ["myth", "ic"]].map((parts) => parts.join("")).join("|"), "i");
 
-const CARD = `## Problem
-The cart page is missing.
-
-## Files
-- \`src/cart.js\`
-
-## Build
-- The cart total in \`src/cart.js\`
-
-## Tests
-- \`test/cart.test.js\`: the total of two items
-
-## Spec values
-- \`docs/specs/cart.md\`: "Total" in bold
-
-## Don't touch
-- \`src/core/\`
-
-## Done
-- \`test/cart.test.js\` passes
-
-## You'd accept when
-- the total shows
-`;
+const CARD = require("../helpers/card").smallCard({ change: "The cart total in `total()`", know: [["Spec", "`docs/specs/cart.md`: \"Total\" in bold"]] });
 
 function writeFile(dir, name, text) {
   const file = path.join(dir, name);

@@ -4,7 +4,7 @@
 // `--write` writes rules/workflow.md whole. A test compares the file with this text (test/unit/workflow-map.test.js).
 const { ENTRIES } = require("./workflow-map");
 
-const SENTENCE = "The main conversation hands out work and reviews; it doesn't build, except a direct-path change (skill orchestrate).\nMessages to the user (rule chat-messages): only news; one sentence or a table.\nThe question stands last; a failure, a warning or a question in full.";
+const SENTENCE = "The main conversation hands out work and reviews; it doesn't build, except a direct-path change (skill orchestrate).\nMessages (rule chat-messages): only news; a sentence or table.\nQuestion last; a failure, warning or question in full.\nWriting: rule doc-templates.";
 
 /** The text of the rule: the chain of steps from "filed" by `after`, each once */
 function text(entries = ENTRIES) {

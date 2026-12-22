@@ -15,6 +15,7 @@
 .need-t .said{color:var(--muted);margin-left:8px;overflow:hidden;text-overflow:ellipsis}
 .need[data-state=answered]>summary{min-height:44px}
 .need[data-state=answered] .need-t{display:flex;align-items:baseline;white-space:nowrap}
+.need-home{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:55px;padding:8px 10px 8px 30px}
 .act{display:flex;align-items:center;gap:6px;color:var(--you);font-weight:550}
 .need-undo{display:flex;gap:8px;color:var(--muted)}
 .need-undo button{color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px;font-weight:550}
