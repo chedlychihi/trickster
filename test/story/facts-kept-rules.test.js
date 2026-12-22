@@ -98,7 +98,7 @@ test("a hand-back's fact lines are told although the last message is other text"
   const p = world(t, { n: 2 });
   const agent = p.agent("test-writer", "tw-1");
   agent.brief("Build #1 and #2 é.");
-  assert.equal(agent.tool("SubagentHandback", { message: REPORT(LINE) }).status, 0);
+  assert.equal(agent.handBack("call-1", REPORT(LINE)).status, 0); // #1172 value 21: the report waits from the PreToolUse event on
   told(p, agent.stop("Report delivered."), "", LINE);
 });
 

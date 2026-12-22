@@ -102,7 +102,8 @@ test("value 19 (guard): catch-up names no spec for a merge outside its area", T,
   assert.doesNotMatch(text, / merge [0-9a-f]+ changed /);
 });
 
-const NOTE = /#1\)? was reopened after PR #7 merged and is still on its branch feature\/old: trickster story set 1 --branch <new branch>/;
+// the story command renames a linked PR's mention to "<title> (PR 7)"
+const NOTE = /#1\)? was reopened after (PR #7|.+\(PR 7\)) merged and is still on its branch feature\/old: trickster story set 1 --branch <new branch>/;
 const OLD = { link: { pr: 7, branch: "feature/old" } };
 
 /** `card save` on story 1 (a chore, `fields`); → its stdout and stderr together */

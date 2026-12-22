@@ -50,6 +50,7 @@ Leaving and off:
 1. The pin: `spec-ready --agreed` (and `--unattended`) writes `Owner: agreed <dd-mm>, values <hash8>, main <sha9>`, where `main` is the merge base of the story's branch and the base branch: the state
    that was read. A line without that part (a spec agreed before this) is pinned to the merge base at the commit that wrote the line.
 2. Stale: since the pin, a merge on the base branch changed a file that the spec's `**Files and callers**` line names, changed a file in the same folder as one of them, or belongs to a story of the same track.
+   Since #1172: without that line the paths are those of `## Touches`, its test rows left out; a path the base holds matches from the root only; the same track counts by itself only for a spec that names no path.
    Not counted: `planner.sharedFiles`, the version files, files under `docs/` except a merged story's own spec, and the story's own branch.
 3. The refusal, at every door of `specReady`: `#<id>: the spec is stale: <n> merges since <dd-mm> touch its area: #<story> (<file>), …: compare them (trickster story spec-ready <id> --changes)`, at most 5, then
    `+<n> more`. `--changes` prints those merges, named files first, each with its story and the diff of the files that count; over 400 lines it prints the file list and how to read the rest.
@@ -62,6 +63,7 @@ Leaving and off:
    a round belong to it: the hash is taken once, when the line is written. #857's value 14 loses its sentence "No new critic is needed" in this story's branch, with the test that holds it.
 6. In planning: `story plan --path` prints `Stale: #a (<title>), …` for the open stories with an agreed spec and no tests yet. Before a batch and before a night they are compared in one go, the next to be built first; what
    needs the owner comes in one round. Unattended, the same comparison runs, also after a merge of the run itself: an unaffected story goes on, an affected one is skipped and named in the return report with its reason.
+   Since #1172: `story catch-up --merged <sha>` also prints one line per waiting spec (agreed, no tests or build, on hold too) that this merge counts for, whatever `merge.syncScope` says.
 7. `work.profiles.<name>.staleSpecs`: `block` | `warn`; default `warn` for light, `block` for normal, turbo and night. `warn` prints the line and goes on.
 8. A story with a `tests-written` fact is not asked: its branch takes main in and its tests tell.
 9. Cost: git commands only until a merge counts; then one read of a diff in the main conversation. No agent for an unaffected spec.
