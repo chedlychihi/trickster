@@ -9,7 +9,7 @@ const { riskyHit } = require("../story/route");
 const { parseConfig, loadConfig, CONFIG_FILE } = require("../lib/config");
 const { profileOf } = require("../lib/workflow-mode");
 
-const STEERING = /(?:^|\/)(?:claude|agents)\.md$|^(?:\.claude|agents|skills|rules|docs\/rules)\//;
+const STEERING = /(?:^|\/)(?:claude|claude\.local|agents)\.md$|^(?:\.claude|agents|skills|rules|docs\/rules)\/|(?:^|\/)\.claude\/commands\/.+\.md$|^commands\/.+\.md$/;
 const LOADS = /(?:^|[\s(])@(?:~?\.{0,2}\/|[\w-]+\/|[\w./-]*\.[A-Za-z0-9]+)[^\s)`'"]*|!`[^`]*`?/g;
 
 const lower = (file) => slash(String(file)).replace(/^\.\//, "").toLowerCase();
@@ -37,7 +37,7 @@ function steeringSet(root, config, revs, files) {
   const set = new Set(files.map(lower).filter(direct));
   for (const rev of revs) {
     let out = "";
-    try { out = git(root, "grep", "-I", "-z", "-F", "@", rev, "--"); } catch (error) { if (error.status !== 1) throw error; } // 1: no match
+    try { out = git(root, "grep", "-I", "-z", "-F", "--no-line-number", "--no-column", "--no-color", "@", rev, "--"); } catch (error) { if (error.status !== 1) throw error; } // 1: no match
     const imports = new Map();
     for (const row of out.split("\n")) {
       const [name, line] = row.split("\0");
@@ -118,8 +118,9 @@ function pathOf(root, store, branch) {
   try { return read(root, store, branch); } catch (error) { return { path: "normal", why: `diff not read: ${String(error.message).split("\n")[0]}` }; }
 }
 
-/** The reviewer roles a change asks by itself (value 5); null: today's rule */
-function readersOf(verdict) {
+/** Who must read a change (value 5), one rule for merge, train, --auto and next; the risky route asks card and security; null: today's rule */
+function readersOf(verdict, story) {
+  if (story?.route?.path === "risky") return ["card", "security"];
   if (verdict?.path === "short") return [verdict.steering ? "security" : "card"];
   return verdict?.text && verdict.steering ? ["card", "security"] : null;
 }
@@ -134,7 +135,7 @@ function nextText(root, store, item) {
     try { limit = baseOf(root, store).limit; } catch { return null; } // unread base: no path is promised
     return limit ? `short path open: text only, at most ${limit} lines; no card, no builder` : null;
   }
-  const readers = readersOf(found) || (found.path === "risky" ? ["card", "security"] : ["card"]);
+  const readers = readersOf(found, item) || (found.path === "risky" ? ["card", "security"] : ["card"]);
   return `${found.path}: ${found.why}; reader: ${readers.map((role) => `${role}-reviewer`).join(" and ")}`;
 }
 

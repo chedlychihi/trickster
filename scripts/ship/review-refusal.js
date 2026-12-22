@@ -14,7 +14,8 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved) 
   // #973: the diff at the PR head names its own reader
   const base = pr.baseRefName || gate.config.branches.base;
   const found = unread ? null : Short.pathOf(ctx.root, { ...store, config: { ...store.config, branches: { ...store.config.branches, base } } }, head);
-  const readers = Short.readersOf(found);
+  const readers = Short.readersOf(found, story);
+  if (found?.why.startsWith("diff not read")) lines.push(`PR #${pr.number}: ${found.why}: run merge again`);
   if (!story) {
     if (!strict && (found?.path === "short" || found?.steering)) lines.push(`PR #${pr.number} changes text that needs a reader, and a reader needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}`);
     if (strict) lines.push(`PR #${pr.number} ${touches}: its security review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}, then the security-reviewer`);

@@ -49,8 +49,7 @@ function greenAt(root, store, id, sha, { timeout = gate.budget() } = {}) {
 
 /** Whether the verdicts at `sha` are all there (a role in `carry`, #611: carried by the merge gate), the story is open and no round-cap question is */
 function open(item, list, refs, sha, carry, readers) {
-  const named = item?.route?.path === "risky" ? [...new Set(["card", "security", ...(readers || [])])] : readers || ["card"];
-  const roles = named.map((role) => `${role}-reviewer`);
+  const roles = (readers || ["card"]).map((role) => `${role}-reviewer`);
   return Boolean(item) && item.stage !== "done" && !RC.openOf(item) && roles.every((role) => carry?.roles?.[role.split("-")[0]] || Facts.verdictAt(list, refs, role, sha) === "APPROVED");
 }
 
@@ -75,7 +74,7 @@ function settle(ctx, id, sha, by, opts = {}) {
     let readers = null;
     if (FULL.test(sha) && story && story.stage !== "done") { // #973: the diff at this sha names who has to approve
       const Short = require("../checks/short-path");
-      readers = Short.readersOf(Short.pathOf(root, store, sha));
+      readers = Short.readersOf(Short.pathOf(root, store, sha), story);
     }
     const ready = (item) => open(item, facts(), refs, sha, carry, readers) && !AC.openChanges(facts(), refs, root, sha, { config: store.config }).length;
     if (!FULL.test(sha) || !ready(story)) return { skipped: true };

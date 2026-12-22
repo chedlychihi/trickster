@@ -79,20 +79,25 @@ Leaving and off:
    | the PR template | `prGate.prTemplate`: the merge reads it |
    | too long | over `shortLines` added plus removed lines |
 
-   **Steering text**: `CLAUDE.md`, `AGENTS.md`, `.claude/**`, `agents/**`, `skills/**`, `rules/**`, `docs/rules/**`, both playbooks, `traps.file`, every `override` file, and every file one of these imports with `@path` anywhere in a line, at the base or the head. Any letter case.
+   **Steering text**: `CLAUDE.md`, `AGENTS.md`, `CLAUDE.local.md`, `.claude/**`, `commands/*.md`, a nested `.claude/commands/**`, `agents/**`, `skills/**`, `rules/**`, `docs/rules/**`, both playbooks, `traps.file`, every `override` file, and every file one of these imports with `@path` anywhere in a line, at the base or the head. Any letter case.
 2. **The limit is a knob.** `shortLines`: 150 in light, normal and turbo, 0 (off) in night (owner 16-12). Check, ship and merge read the clone's active profile: its value in the base's config, or the clone's own setting when lower. CI never works out the path: it cannot know a clone's mode.
 3. **Said where the work starts.** `trickster next <id>` on a `docs` or `chore` story prints `short path open: text only, at most 150 lines; no card, no builder`; once it has commits, the path with its reason (`normal: scripts/x.js runs`) and the reader. No other command prints a path; a refusal names the file.
 4. **No hold.** A story whose diff is short does not count in the in-flight caps. At ship a file another story declares is a warning when a trial merge of the two branches is clean; a conflict or an unreadable branch refuses as today. A clean merge does not show contradicting rules, so every ship prints, per text both sides changed, `main changed <file> since your branch began: read the whole file`; that line goes into the reviewer's brief.
-5. **One independent reader.** Merge asks one APPROVED at the PR head (or carried, or the owner's accept) on every short change: the security-reviewer's when a steering text changed, else the card-reviewer's. The approval that releases a train or `--auto` follows the same reader.
+5. **One independent reader.** Merge asks one APPROVED at the PR head (or carried, or the owner's accept) on every short change: the security-reviewer's when a steering text changed, else the card-reviewer's. The approval that releases a train or `--auto` follows the same reader: one function (`readersOf`) names it.
+   - The risky route always asks both, also for a short steering text.
+   - A diff that is not read refuses the merge: `diff not read …: run merge again`.
+   - Where the security-reviewer is the only reader, its approval carries only over what the card-reviewer's would (`CHANGELOG.md`, `docs/changes/`), never `test/`, css or pictures.
    - A text-only change of a steering text that is not short asks both.
    - A PR without a linked story that is short, or changes a steering text, is refused: `story add "<title>"`, then `story set <id> --branch <branch>`. The traps flush prints both.
    - `review: "none"` stays as it is: today only printed, no gate reads it.
 6. **Code is never called text.** A `docs` or `chore` story whose own commits hold a code file counts as a fix for `prGate.testsFirst`. A base-sync merge counts only with the branch's own changes, as `docsOnly` does.
 7. **Words on a screen.** A spec may carry, in place of `Targets:`, the line `Words: "<old>" → "<new>"; … (owner confirmed)`. Old and new are visible text: not empty, at least one letter, none of `< > { } = ;`. Brief and ready check take it.
    - Ship and merge prove it: never a stylesheet; in each changed screen file removed and added lines pair one to one, and each removed line with those words replaced equals its added line.
+   - A binary screen file is never only words.
+   - A `Words:` line of a spec that is on the base and is not this story's (heading) is unproven: the brief asks a target picture.
    - Else: `not only words: <file>:<line>; a layout, colour or new part needs a target picture`.
    - A screen file is code: tests first, CI and the review stay.
-8. **The rule guards itself.** `scripts/checks/short-path.js` and `scripts/ship/review-refusal.js` join the risky list in `scripts/lib/config-router.js`, by name.
+8. **The rule guards itself.** `scripts/checks/short-path.js` and `scripts/ship/review-refusal.js` join the risky list in `scripts/lib/config-router.js`, by name, and the approval gate's own files (`GATE_FILES`).
 
 ## What stays, what goes
 

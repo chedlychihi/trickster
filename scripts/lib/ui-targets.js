@@ -33,6 +33,18 @@ function readWords(specText) {
   return pairs.every((pair) => pair && /\p{L}/u.test(pair[1]) && /\p{L}/u.test(pair[2])) ? pairs.map((pair) => [pair[1], pair[2]]) : null;
 }
 
+const heads = (text, story) => new RegExp(`#${story}(?!\\d)`).test(/^# .*$/m.exec(text)?.[0] || "");
+
+/** A spec the merge's words proof would not read: on the base exactly as it is, and its heading does not name this story */
+function otherStorys(root, base, spec, text, story) {
+  if (heads(text, story)) return false;
+  try {
+    const ref = require("../checks/feature-tests").baseRef(root, base);
+    const there = execFileSync("git", ["show", `${ref}:${spec}`], { cwd: root, encoding: "utf8", shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    return there.replace(/\r\n?/g, "\n") === text.replace(/\r\n?/g, "\n");
+  } catch { return false; } // not on the base: the branch brings it
+}
+
 /** The confirmed pairs of the story's specs at `head` (by heading, or changed by the branch) that carry no Targets line */
 function wordsOf(read, head, fork, story) {
   let found = [];
@@ -40,8 +52,7 @@ function wordsOf(read, head, fork, story) {
   const changed = new Set(read("diff", "--name-only", "--no-renames", fork, head, "--", "docs/specs").split("\n"));
   return found.flatMap((file) => {
     const text = read("show", `${head}:${file}`).replace(/\r\n?/g, "\n");
-    const heading = /^# .*$/m.exec(text)?.[0] || "";
-    if (/^Targets:/m.test(text) || !(changed.has(file) || new RegExp(`#${story}(?!\\d)`).test(heading))) return [];
+    if (/^Targets:/m.test(text) || !(changed.has(file) || heads(text, story))) return [];
     return readWords(text) || [];
   });
 }
@@ -49,7 +60,8 @@ function wordsOf(read, head, fork, story) {
 /** `file:line` of the first change in `file` that is more than the confirmed words, else null */
 function beyondWords(read, fork, head, file, pairs) {
   const to = new Map(pairs), olds = new RegExp([...to.keys()].sort((a, b) => b.length - a.length).map((one) => one.replace(/[.*+?^$()|[\]\\]/g, "\\$&")).join("|"), "g");
-  const hunks = read("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--unified=0", fork, head, "--", file).split(/^(?=@@ )/m).slice(1);
+  const out = read("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--unified=0", fork, head, "--", file), hunks = out.split(/^(?=@@ )/m).slice(1);
+  if (!hunks.length && /^Binary files /m.test(out)) return `${file}:1`;
   for (const hunk of hunks) {
     const [top, ...body] = hunk.split("\n");
     const start = Number(/\+(\d+)/.exec(top)[1]);
@@ -104,4 +116,4 @@ function readTargets(specText, root) {
   return { pictures };
 }
 
-module.exports = { isScreenChange, needsLook, readTargets, wordsRefusal };
+module.exports = { isScreenChange, needsLook, readTargets, wordsRefusal, otherStorys };
