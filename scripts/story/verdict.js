@@ -1,4 +1,4 @@
-// `trickster verdict <APPROVED|CHANGES> [--as <role>] --sha <40-char head> [--classes <a>;<b>] [--design-fix <file|function>] [--low "<file>: <text>"]...` (#884): a reviewer agent
+// `trickster verdict <APPROVED|CHANGES> [--as <role>] --sha <40-char head> [--classes <a>;<b>] [--design-fix <file|function>] [--low "<file>: <text>"]... [--lens "<lens>: <text>"]...` (#884): a reviewer agent
 // records its own verdict. The caller is the call log's line holding this command's word and sha, else TRICKSTER_AGENT (the fact-guard
 // hook logs it with the agent's id, call-log.js `verdictCaller`); the main conversation, a terminal and an agent's other command match
 // no agent line and are refused, never given "any agent line". The role must be a reviewer; the story is the one of the agent's job
@@ -7,20 +7,21 @@
 // Tests: test/story/verdict-command.test.js.
 const path = require("node:path");
 
-const FLAGS = ["--sha", "--as", "--classes", "--design-fix", "--low"];
+const FLAGS = ["--sha", "--as", "--classes", "--design-fix", "--low", "--lens"];
 
 function main(args, { cwd = process.cwd(), env = process.env, out = console.log, err = console.error } = {}) {
   const started = Date.now();
   const fail = (message) => { err(`trickster verdict: ${message}`); return 1; };
   const [value, ...rest] = args;
   if (!["APPROVED", "CHANGES"].includes(value)) return fail("the first word is APPROVED or CHANGES: trickster verdict <APPROVED|CHANGES> --sha <40-character head sha> [--classes <a>;<b>] [--design-fix <file|function>]");
-  const given = {}, rawLows = [];
+  const given = {}, rawLows = [], lensValues = [];
   for (let at = 0; at < rest.length; at += 2) {
     if (rest[at] === "--low") {
       if (!given.sha) return fail('--sha must come before --low "<file>: <text>"');
       rawLows.push(rest[at + 1]);
       continue;
     }
+    if (rest[at] === "--lens" && rest[at + 1] !== undefined) { lensValues.push(rest[at + 1]); continue; }
     if (!FLAGS.includes(rest[at]) || rest[at + 1] === undefined) return fail(`unknown or empty flag ${rest[at]} (flags: ${FLAGS.join(", ")})`);
     if (rest[at] === "--sha" && rawLows.length) return fail('--sha must come before every --low "<file>: <text>"');
     given[rest[at].slice(2)] = rest[at + 1];
@@ -50,7 +51,14 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const id = parsed?.id || null;
   if (!id) return fail(`no job card found for ${role}${agentId ? ` (${agentId})` : ""}: the verdict belongs to the story of its card`);
   const said = { verdict: value, sha: given.sha, ...(gates.briefLens(ctx, mine) ? { lens: gates.briefLens(ctx, mine) } : {}), classes: given.classes };
-  return require("./verdict-record").record(ctx, { id, role, agentId, mine, said, lows: checked.lows, fix: given["design-fix"] || "" }, { out, err });
+  const Lens = require("./verdict-lens");
+  const lenses = Lens.check(ctx, { role, id, sha: given.sha, value, values: lensValues, lensReview: Boolean(said.lens) }); // #1181: refused before anything is written
+  if (lenses.error) return fail(`refused, no verdict recorded: ${lenses.error}`);
+  if (lenses.proposals.length) said.proposals = lenses.proposals.length;
+  const code = require("./verdict-record").record(ctx, { id, role, agentId, mine, said, lows: checked.lows, fix: given["design-fix"] || "" }, { out, err });
+  if (code !== 0) return code;
+  const asked = Lens.ask(store, id, lenses.proposals, ctx.now);
+  return asked.error ? fail(`verdict recorded, but the design questions were not (${asked.error}): run the same command again`) : 0;
 }
 
 module.exports = { main };
