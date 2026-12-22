@@ -2,7 +2,8 @@
 # Board: sections with set heights, and the kanban as the main view of the work (#965)
 
 Feature: each section of the board has its own set height and scrolls inside, every story line opens its story, and the stage columns show at a glance what moves.
-Targets: docs/specs/pictures/board-cards-1.png@cbeea95, docs/specs/pictures/board-cards-2.png@fe7a18c, docs/specs/pictures/board-cards-3.png@9823c44, docs/specs/pictures/board-cards-4.png@d43f1db, docs/specs/pictures/board-cards-5.png@9e9269c, docs/specs/pictures/board-sections-1.png@7f2aa88, docs/specs/pictures/board-sections-2.png@5a3e1c0, docs/specs/pictures/board-sections-3.png@8af7619 (owner confirmed); board-cards 23-12 "ok for screens", board-sections 22-12 "yes, build it"; where they differ, board-cards wins
+Targets: docs/specs/pictures/board-cards-1.png@cbeea95, docs/specs/pictures/board-cards-2.png@fe7a18c, docs/specs/pictures/board-cards-3.png@9823c44, docs/specs/pictures/board-cards-4.png@d43f1db, docs/specs/pictures/board-cards-5.png@9e9269c, docs/specs/pictures/board-sections-1.png@7f2aa88, docs/specs/pictures/board-sections-2.png@5a3e1c0, docs/specs/pictures/board-sections-3.png@8af7619, docs/specs/pictures/board-sections-narrow.png@d54204f (owner confirmed); board-cards 23-12 "ok for screens", board-sections 22-12 "yes, build it"; where they differ, board-cards wins
+States: full docs/specs/pictures/board-cards-1.png; empty none: empty stages and lists stand in the full pictures, one sentence each; narrow docs/specs/pictures/board-sections-narrow.png
 Components: card, column, idea, Quick look docs/specs/pictures/board-cards-parts.png@5ed5e4e; header docs/specs/pictures/board-sections-part-header.png@c88597c; check docs/specs/pictures/board-sections-part-check.png@24c200f; agent docs/specs/pictures/board-sections-part-agent.png@804087a; plan docs/specs/pictures/board-sections-part-plan.png@df5cef8; resize docs/specs/pictures/board-sections-part-resize.png@ae8f445
 One spec in several files; a value named here is written out there:
 
@@ -127,12 +128,9 @@ Folders: `dashboard-src/board/` and `dashboard-src/shared/`, `scripts/dashboard/
 ## Alternatives and non-goals
 | Rejected | Why |
 |---|---|
-| Boxes with "Show all" in place | owner: a set height, scroll inside |
 | Free tiles, moved anywhere | owner: drag the edges only |
-| The whole row as `<a>` | a PR link or a button inside a link is invalid and breaks the keyboard |
-| Specs behind a filter | they are found in their story |
 | For the columns and the card | `board-cards.md`, "Rejected" |
-- Out: the Checks page's look (#1018), more ways to group (#968), the generated report (#1186).
+- Out: #1018, #968, #1186.
 
 ## Threat model
 Titles, reasons, check names, log lines and picture labels are text, never markup. GitHub's: `board-agents-checks.md`. No new write, no new address but the font's.
