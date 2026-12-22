@@ -29,6 +29,7 @@ The main break: recorded, never read.
 - A reviewer wants to say why a mistake was made when they ask for a change → Spec value 1
 - The main conversation wants to see what came back when a batch ends → Spec value 2
 - A user wants no new list when lessons are written → Spec value 7
+- A user wants the rule, the finding and the lesson to use one name for one idea → Spec value 10
 - A project wants its own lessons kept at an update → Spec value 8
 
 ## User journeys
@@ -45,16 +46,16 @@ Leaving and off:
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | A finding is recorded with its cause, and read back | 2 |
+| A | A finding is recorded with its cause and its concept, and read back | 3 |
 | B | A line reaches the job it fits, and leaves | 3 |
 | C | The texts | 1 |
 
-One branch, one PR: A1 the form and the offer (1) · A2 pairs, repeats, the retro (2) · B1 the line and its number (3) · B2 `traps for`, the job kinds, the `Traps` row, Codex (4) · B3 leaving, the knob (6) · C1 texts and change note (5, 7, 8).
+One branch, one PR: A1 the form and the offer (1) · A2 pairs, repeats, the retro (2) · A3 concept names from the rule texts (10) · B1 the line and its number (3) · B2 `traps for`, the job kinds, the `Traps` row, Codex (4) · B3 leaving, the knob (6) · C1 texts and change note (5, 7, 8).
 
 ## Spec values
 1. **Recorded with its cause.** For reviewers and Codex: `--classes "<class> @ <file>: <why it was made>"`, more than one split by `;`.
    - Needed for CHANGES by a card, security or lens reviewer; APPROVED stays as it is. Without it, or with a file that is not in the reviewed commit or its diff: refused with an example, nothing recorded. No file fits ("red ci at head"): `-`.
-   - **The offer**: when the name is new and lines or open names fit the file, the command records nothing yet and prints them, at most 15: the lines first, then the names seen in most stories. The reviewer runs it again with `L<n>`, one of the names, or `new: <class>`. A name fits when its entry has the same top folder; `-` fits `-`.
+   - **The offer**: when the name is new and lines or open names fit the file, the command records nothing yet and prints them, at most 15: the lines first, then the concept names of the texts this job's agent reads (value 10), then the names seen in most stories. The reviewer runs it again with `L<n>`, one of the names, or `new: <class>`. A name fits when its entry has the same top folder; `-` fits `-`.
    - Codex gets the offer in its prompt, for the branch's files.
    - Each class is one entry on the story, signal `class`, with name, file and why; a later round of that story adds to its count. The verdict fact and the check for a repeated class keep the name alone.
    - The ci-fixer writes the same entry: `trickster story retro log <id> --signal class --subject "<class>" --cause "<why>" --evidence "<file>"`. Beside `correction`, the one signal a subagent may write.
@@ -90,16 +91,32 @@ One branch, one PR: A1 the form and the offer (1) · A2 pairs, repeats, the retr
 8. **Project or product.** The project's file adds to the core traps; an override of the rule would replace them.
    - A lesson any project would meet goes into rule `agent-traps`, by a PR on trickster; from another project it is a `feedback` issue, on the user's yes. The core rule stays under 6 KB: a new trap there needs one out.
 9. **Did it help?** The repeats of value 2, per line. Overall: right the first time (#1178), now 41%.
+10. **One vocabulary, a closed loop** (shared vocabulary, feedback loop; owner 22-12). The rule, the job, the finding and the lesson use the same name for the same idea.
+
+   | Step | Who | What |
+   |---|---|---|
+   | 1 | the rule text | opens a rule with `**<Concept>**` (#1174, for screens #1181) |
+   | 2 | builder, test-writer, drafter | reads the texts of its own job at the start |
+   | 3 | every reviewer, for code and for screens | names the concept in the finding: `<Concept>: <what is wrong> (<file or part>)` |
+   | 4 | `trickster story lessons` | counts by that name (value 2) |
+   | 5 | the user, at Batch done | the rule's own line gets better, or becomes a check; only with no such rule a new line is written |
+
+   - The names are read by code from the bold openings in those texts, the project's override first; no list is kept by hand. A text without names offers none.
+   - The texts of a job: those its agent file names, with rule `screen-drafting` or `screen-building` for a screen.
+   - `new: <class>` stays possible. The same new name in two stories says that a rule is missing: it is offered as a new rule with its concept name.
+   - A concept that comes back in two stories whose agents had read it counts as a repeated line (value 5): never more text beside it.
+   - A ux-reviewer's `fix` lines are counted too, by the concept they open with.
 
 ## Touches
 **Files and callers**:
 - A: `scripts/story/fact-lines.js` (`classesOf`: verdict, `agent-gates.js`), `scripts/story/verdict.js`, `scripts/story/verdict-record.js` (called by the command and Codex), `scripts/codex/review.js`, `scripts/story/retro-log.js`, `scripts/story/retro.js`, `scripts/story/lessons.js`
+- A, value 10: `scripts/lib/concepts.js` (new, reads the bold openings), `scripts/story/verdict-lens.js` (from #1181), `agents/card-reviewer.md`, `agents/security-reviewer.md`, `agents/ux-reviewer.md`, `agents/spec-reviewer.md`
 - B: `scripts/lib/traps.js` (called by `bin/trickster.js`, `scripts/story/orchestrate.js`), `scripts/lib/traps-fit.js` (new), `scripts/story/cli-cards.js`, `scripts/codex/jobs.js`, `scripts/codex/kinds.js`, `scripts/lib/config-work.js`
 - C: `rules/playbook-loop.md`, `rules/agent-reports.md`, `rules/agent-traps.md`, `agents/test-writer.md`, `agents/ci-fixer.md`, `skills/orchestrate/batch.md`, `skills/feature-build/SKILL.md`, `docs/specs/work-profiles.md`, `docs/changes/982-lessons-reach-builders.md` (new)
 
 **Old tests**: `test/story/verdict-command.test.js`, `test/story/review-classes.test.js`, `test/story/agent-reports-grammar.test.js`, `test/story/guardrails-counting.test.js`, `test/story/guardrails-threats.test.js`, `test/helpers/verdict-command.js`, `test/codex/codex-reviews.test.js`, `test/codex/gate-lessons.test.js`, `test/lib/switch-part-d-traps.test.js`, `test/story/retro-intake-writer.test.js`, `test/story/retro-intake-close.test.js`, `test/unit/work-profiles.test.js`
 **Lanes**: story, codex, lib, unit, docs
-**Build items**: 6
+**Build items**: 7
 **In flight**; the owner put this one behind the guard fixes (#1184):
 
 | Story | Shared files | Order |
@@ -108,7 +125,8 @@ One branch, one PR: A1 the form and the offer (1) · A2 pairs, repeats, the retr
 | #895 | `cli-cards.js`, `jobs.js`, `kinds.js`, `test-writer.md`, `playbook-loop.md` | before: its `Traps` row and `filesOf` |
 | #1151 | `verdict.js`, `verdict-record.js`, `codex/review.js`, `config-work.js`, texts | before |
 | #1178 | `retro.js`, `config-work.js`, `batch.md` | before |
-| #1174 | all texts of C | never at the same time |
+| #1181 | `verdict.js`, `ux-reviewer.md` | before: the lens lines |
+| #1174 | all texts of C | before: the concept names stand there first |
 | #1128 | `playbook-loop.md`, `retro.js` | after: `class` stays |
 
 ## Alternatives and non-goals
@@ -157,7 +175,8 @@ Journey lesson-loop (`test/story/lessons-reach-builders.test.js`):
   1. CHANGES with a new name while one fits → the offer, no fact; again with that name → one entry; two stories → one pair with both causes; a retro in between → still open
   2. `traps add`, flush, merge → entries closed; a third story's `Traps` row holds `L1` after the hand-written one, other files do not; a second clone shows it
   3. Refused: no cause, an unknown file, a name open in one story, a subagent with `--from`, a glob that fits nothing → the reason, nothing written
-  4. Race: two verdicts in the same second → two entries
+  4. A free name while a rule text the builder read opens with a fitting concept → that concept is offered; chosen in two stories → one pair that names the rule's file; an override's names replace the core's; a text without bold openings → none offered
+  5. Race: two verdicts in the same second → two entries
 Journey lesson-repeats (`test/story/lessons-reach-builders.test.js`): `L1 @ …` in two stories that were shown it → `2 of 3`; shown twice in one story → counted once
 Journey lesson-leaves (`test/lib/traps-leave.test.js`): dead globs with an empty queue, line 31 → out, named in the commit; its number is not used again; the same text again → refused; an old entry → no pair; `lessonMin` 0 → nothing
 Rules (`test/unit/traps-fit.test.js`): order and limit; `all` past the limit, a sixth refused; two kinds at once, an unknown word; files from card, spec, branch; read from the base; `-`; Windows separators
@@ -178,4 +197,5 @@ Critic: spec-reviewer 22-12 at ed84322d, 8 findings, all taken
 Owner: recommended answers, unattended 22-12, values aab2229e, main 2e4a88fd3
 
 ## Status
+- 22-12: value 10 (one vocabulary, closed loop) added after the owner's yes; the critic reads it next, then the values are agreed again.
 - 22-12: the critic's findings, then the owner's job kinds (not seen by the critic) are in; no open question. Next: the Q&A.
