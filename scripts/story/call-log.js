@@ -15,7 +15,7 @@ const CMD_MAX = 300;
 function storyText(text, punch = () => true, mark = null) { // mark.cut: a part the hook itself cut at CMD_MAX or at a `;` (#1142: only the hook says so)
   const filing = /\bstory\s+(?:add|idea|main\s+add)\b/i.test(text) ? require("./placement").filingText(text) : [];
   const clean = String(text || "").replace(/["'`\\]/g, "");
-  const parts = [...clean.matchAll(/\b(?:story\s+(?:log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile|lanes\s+--unapproved)\b[^\n;&|]*/gi)]
+  const parts = [...clean.matchAll(/\b(?:story\s+(?:log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|merge|set|unset|switch|profile|lanes\s+--unapproved)\b[^\n;&|]*/gi)]
     .concat(filing).map((one) => { if (mark && (one[0].trim().length > CMD_MAX || clean[one.index + one[0].length] === ";")) mark.cut = true; return one[0].trim(); }).filter((part) => !/^story\s+log\b/i.test(part) || /\s--kind\s+note(?:\s|$)/i.test(part) && punch(/^story\s+log\s+(\S+)/i.exec(part)?.[1]))
     .map((part) => part.slice(0, CMD_MAX));
   return parts.length ? parts.slice(0, 4).join(" ; ") : null;
@@ -55,7 +55,7 @@ function matches(cmd, args) {
   }
   if (args[0] === "codex" && args[1] === "review") return cmd.split(" ; ").some((part) => part.trim().split(/\s+/).join(" ") === args.join(" "));
   if (args[0] === "lanes") return cmd.split(" ; ").some((part) => part.trim().split(/\s+/).join(" ") === args.join(" ")); // #1142: the harness logs it, so the main conversation has its own line
-  if (args[0] === "work") return cmd.split(" ; ").some((part) => part.trim().split(/\s+/).join(" ") === args.join(" ")); // the same words (#901)
+  if (args[0] === "work" || args[0] === "merge") return cmd.split(" ; ").some((part) => part.trim().split(/\s+/).join(" ") === args.join(" ")); // the same words (#901; merge #934)
   if (args[0] === "switch" || args[0] === "profile") { // #756: the whole verb, same words in any order: a hidden call (a script, node -e) matches none
     const words = (text) => String(text).replace(/["'`\\]/g, "").trim().split(/\s+/).sort().join(" ");
     return cmd.split(" ; ").some((part) => words(part) === words(args.join(" ")));
@@ -126,7 +126,7 @@ function callerAgent(dir, before = Date.now(), args = [], window = WINDOW_MS, te
       return agentOf(own) || agentOf(twin);
     }
     if (verbTier(calls, args)) return null;
-    if (["work", "switch", "clone-set", "clone-unset"].includes(args[0]) && !process.env.CLAUDECODE) return null; // #901: a plain terminal is the owner; inside Claude Code unmatched calls fall to the window rule
+    if (["work", "merge", "switch", "clone-set", "clone-unset"].includes(args[0]) && !process.env.CLAUDECODE) return null; // #901: a plain terminal is the owner; inside Claude Code unmatched calls fall to the window rule
     return agentOf(calls.findLast((call) => agentOf(call) && !(typeof call.verdict === "string" && fs.existsSync(claimOf(dir, call)))));
   } catch { return null; } // no log
 }

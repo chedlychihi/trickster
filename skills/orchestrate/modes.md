@@ -38,7 +38,8 @@ Away: no UX round before the merge; its numbers become one story `UX round: <scr
   - a merge needs an approved fact at the PR head, the `autoMerge` switch on and a PR that changes neither
     `trickster.config.json` nor `.github/**`. Away follows `work.awayMerge` (`any`, `train`, `none`; the base's config), from the
     main conversation only, and after away's time ran out it waits for the owner's next message. A night run also merges
-    a risky PR until its time, from the main conversation only; `work.awayMerge` does not apply to it;
+    a risky PR until its time, from the main conversation only, and leaves a ship-blocker's or hotfix's fix for the owner;
+    `work.awayMerge` does not apply to it;
   - stop at the length, an empty plan or a usage limit (the cap: `modes.usageCap`), with the list updated and a session hand-off
     saved, then run `trickster story status`: that output and `status.md` are the night report, no other report file is written.
 - Only a whole-message "back", "stop away" or "normal mode" ends Away (the keys unset; from profile `night` it returns to
