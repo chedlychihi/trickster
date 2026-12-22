@@ -82,15 +82,15 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
 }
 
 /** Remove, add, install. A claude that refuses --sparse gets the full package; when the add or the install fails,
- * the settings text read before the remove comes back and the two commands are printed. */
+ * both settings files' text read before the remove comes back and the two commands are printed. */
 function register(main, { cli, dev, scope, out }) {
-  const file = path.join(main, ".claude", "settings.json");
-  const before = fs.existsSync(file) ? fs.readFileSync(file) : null;
+  const before = ["settings.json", "settings.local.json"].map((name) => path.join(main, ".claude", name))
+    .filter((file) => fs.existsSync(file)).map((file) => [file, fs.readFileSync(file)]);
   cli(["plugin", "marketplace", "remove", "trickster", "--scope", scope]); // never without --scope: that removes it from every scope
   const add = ["plugin", "marketplace", "add", `${OWNER}/trickster${dev ? "" : "#stable"}`, "--scope", scope];
   const install = ["plugin", "install", PLUGIN, "--scope", scope];
   if ((cli([...add, "--sparse", ...FOLDERS]).ok || cli(add).ok) && cli(install).ok) return true;
-  if (before) fs.writeFileSync(file, before);
+  for (const [file, text] of before) fs.writeFileSync(file, text);
   out(`trickster update: the plugin is not registered; run these two in ${main}:`);
   out(`claude plugin marketplace add ${OWNER}/trickster#${dev ? "main" : "stable"} --scope ${scope} --sparse ${FOLDERS.join(" ")}`);
   out(`claude ${install.join(" ")}`);

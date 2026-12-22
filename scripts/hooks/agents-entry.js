@@ -27,6 +27,23 @@ function find(entries, input, ctx) {
   return { mine: waiting.find((entry) => lib.jobId(entry.job) === id && (id === null || entry.lens === lens)) || null };
 }
 
+/** `trickster verdict` has no transcript: its story and lens by the agent's id, else by find() with no brief, else by the
+ *  facts (the agent's own story, else the running starts of its role). → { ref, lens, mine }; null: it could be either of two */
+function pick(entries, input, ctx) {
+  const { mine, wait } = find(entries, input, { ...ctx, brief: null });
+  if (wait) return null;
+  if (mine) return { ref: /^#((?:[a-z]-)?\d+)(?!\d)/.exec(String(mine.job))?.[1], lens: mine.lens || null, mine };
+  const { facts } = require("../story/facts").readFacts(ctx.store.factsFile);
+  const own = lib.ownStory(input, ctx);
+  const starts = facts.map((one, at) => ({ one, at })).filter(({ one }) => one.kind === "agent-started" && one.data?.role === input.agent_type && (!own || one.story === own));
+  const running = starts.filter(({ one, at }) => !facts.slice(at + 1).some((later) => later.kind === "agent-stopped" && later.story === one.story && later.data?.role === input.agent_type));
+  const left = own && !running.length ? starts : running;
+  const distinct = [...new Set(left.map(({ one }) => JSON.stringify([one.story, one.data.lens || null])))];
+  if (distinct.length > 1) return null;
+  const [ref, lens] = distinct.length ? JSON.parse(distinct[0]) : [own, null];
+  return { ref, lens, mine: null };
+}
+
 /** The hand-back's report onto its entry, in place of an earlier one */
 function keep(entry, input) {
   drop(entry);
@@ -72,4 +89,4 @@ function settleKept(mine, input, ctx, { id, role }) {
   drop(mine);
 }
 
-module.exports = { find, keep, drop, firstLine, settleKept };
+module.exports = { find, pick, keep, drop, firstLine, settleKept };

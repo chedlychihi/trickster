@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: Use when a risky-route card's job is built (a hook, a process start, an allow list, a safety gate), next to the card-reviewer, before shipping; also the card's spec pass. Read-only.
+description: Use when a risky-route card's job is built (a hook, a process start, an allow list, a safety gate), next to the card-reviewer, before the merge; also the card's spec pass. Read-only.
 tools: Read, Grep, Glob, Bash, PowerShell, Write, Skill
 effort: high
 model: opus

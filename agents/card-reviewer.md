@@ -1,6 +1,6 @@
 ---
 name: card-reviewer
-description: Use when a builder or the main conversation has built a card's job (also a tiny-route fix), before shipping. Read-only.
+description: Use when a builder or the main conversation has built a card's job (also a tiny-route fix), before the merge. Read-only.
 tools: Read, Grep, Glob, Bash, PowerShell, Write, Skill
 effort: medium
 model: sonnet

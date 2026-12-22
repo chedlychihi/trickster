@@ -33,22 +33,23 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   try { store = require("./store").openStore(cwd); } catch (error) { return fail(error.message); }
   const logged = require("./call-log").verdictCaller(store.dir, started, value, given.sha, given.as);
   const agent = logged ? logged.agent : given.as ? null : env.TRICKSTER_AGENT; // a call-log line naming the caller wins: the env only grants when no line matches (a forged env never lifts an agent's own role), never past --as
-  if (!agent) return fail(`the call log holds no line of a running reviewer agent for \`trickster verdict ${value} --sha ${given.sha}\` (only a reviewer agent records a verdict; the main conversation and a terminal never do): a reviewer runs exactly that \`trickster verdict\` command from its own Bash tool, and its call-log line is written when it does`);
+  if (!agent) return fail(`the call log holds no line of a running reviewer agent for \`trickster verdict ${value} --as ${given.as || "<role>"} --sha ${given.sha}\` (only a reviewer agent records a verdict; the main conversation and a terminal never do): a reviewer runs exactly that \`trickster verdict\` command from its own Bash tool, and its call-log line is written when it does`);
   const gates = require("../hooks/agent-gates");
   const role = String(agent).replace(/^[\w.-]+:/, "");
   // #1092: an isolation-reviewer still at work over the update keeps its CHANGES (record only: openChanges blocks on it)
   if (!gates.reviewersOf(store.config).includes(role) && !(role === "isolation-reviewer" && value === "CHANGES")) return fail(`a ${role} is not a reviewer: only ${gates.reviewersOf(store.config).join(", ")} record a verdict`);
   const agentId = logged?.agentId || null;
-  const status = require("../hooks/agents-status");
   const ctx = { root: store.root, store, now: Number(env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json") };
   const entries = require("../lib/artifacts").readJson(ctx.agentsFile, [], { warn: () => {} });
-  const mine = (Array.isArray(entries) ? entries : []).find((one) => status.entryOf([one], { agent_id: agentId, agent_type: role })) || null;
-  const ref = mine ? /^#((?:[a-z]-)?\d+)(?!\d)/.exec(String(mine.job))?.[1] : status.storyOfAgent({ agent_id: agentId, agent_type: role }, ctx);
+  const picked = require("../hooks/agents-entry").pick(Array.isArray(entries) ? entries : [], { agent_id: agentId, agent_type: role }, ctx);
+  if (!picked) return fail(`two running ${role}s differ in story or \`Lens:\` line and nothing says which one${agentId ? ` ${agentId}` : ""} is: the main conversation starts it again, alone`);
+  const { ref, mine } = picked;
+  ctx.lens = picked.lens;
   const parsed = require("./clone").parseRef(ref);
   if (parsed?.clone && parsed.clone !== store.clone()) return fail(`${ref} is another clone's story: record its verdict in that clone`);
   const id = parsed?.id || null;
   if (!id) return fail(`no job card found for ${role}${agentId ? ` (${agentId})` : ""}: the verdict belongs to the story of its card`);
-  const said = { verdict: value, sha: given.sha, ...(gates.briefLens(ctx, id, role, mine) ? { lens: gates.briefLens(ctx, id, role, mine) } : {}), classes: given.classes };
+  const said = { verdict: value, sha: given.sha, ...(gates.briefLens(ctx, mine) ? { lens: gates.briefLens(ctx, mine) } : {}), classes: given.classes };
   return require("./verdict-record").record(ctx, { id, role, agentId, mine, said, lows: checked.lows, fix: given["design-fix"] || "" }, { out, err });
 }
 

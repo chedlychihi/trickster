@@ -51,8 +51,10 @@ else if (group === "plugin" && action === "marketplace" && args[2] === "add") {
   if (fail === "add" || (fail === "sparse" && args.includes("--sparse"))) { process.stderr.write("error: unknown option or failed add\n"); process.exit(1); }
   dirty();
 } else if (group === "plugin" && action === "marketplace" && args[2] === "remove" && ["add", "install"].includes(process.env.FAKE_CLAUDE_FAIL)) {
-  const file = path.join(process.cwd(), ".claude", "settings.json");
-  if (fs.existsSync(file)) fs.writeFileSync(file, "{}");
+  for (const name of ["settings.json", "settings.local.json"]) {
+    const file = path.join(process.cwd(), ".claude", name);
+    if (fs.existsSync(file)) fs.writeFileSync(file, "{}");
+  }
 }
 else if (group === "plugin" && action === "uninstall") {
   const file = path.join(process.cwd(), ".claude", "settings.json");

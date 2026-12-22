@@ -101,7 +101,9 @@ function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallb
   // #1172 value 16: a round cap the orchestrator answered: its approval holds at its sha, and while unattended only --auto takes it
   const head = String(pr.headRefOid).toLowerCase(), list = story ? readFacts(store.factsFile).facts : [], refs = story ? refsOf(store, story) : [];
   const accept = AC.latestAccept(list, refs), mine = accept?.by === "orchestrator";
-  if (mine && plain && require("../story/round-cap").unattendedSince(ctx.root, ctx.config) !== null) problems.push(`PR #${pr.number}: #${story.id}'s round cap was answered by the orchestrator: while unattended merge it with trickster merge ${pr.number} --auto; by day it is the owner's`);
+  // by day it is the owner's plain merge that takes it: --auto does not, unless the card-reviewer itself approved the head since
+  const unattended = mine && require("../story/round-cap").unattendedSince(ctx.root, ctx.config) !== null;
+  if (mine && (plain ? unattended : !unattended && require("../story/facts").verdictAt(list, refs, "card-reviewer", head) !== "APPROVED")) problems.push(`PR #${pr.number}: #${story.id}'s round cap was answered by the orchestrator: while unattended merge it with trickster merge ${pr.number} --auto; by day it is the owner's`);
   if (problems.some(Boolean)) problems.push(Refusal.reds(checks, requiring(gate, added).config.prGate.requiredChecks, repo, gate.config.prGate.ci === "github" && repo)); // a red check alone keeps its own reader: the merge's wait, the train's tip
   Refusal.refuse(problems, added); // before settling an approval or starting the existing CI wait
   // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held

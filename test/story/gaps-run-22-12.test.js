@@ -154,3 +154,28 @@ test("an agent's own call stays refused", { timeout: 120000 }, (t) => {
   assert.match(done.stderr, /Agents add ideas, not steps/);
   assert.deepEqual(p.bytes(), before, "nothing written");
 });
+
+// value 8, fix round: quote state never crosses text the shell does not run as words (comments, here-documents, escapes)
+const MERGE = "trickster merge 603 --auto";
+const SHELL_TEXT = [
+  ["Bash", "a comment with an apostrophe", `cd x # don't stop\n${MERGE}\necho 'done'`],
+  ["Bash", "a comment ending in a backslash", `# don't \\\n${MERGE} # it's last`],
+  ["Bash", "a here-document body with an apostrophe", `cat <<EOF\nit's text\nEOF\n${MERGE}\necho 'done'`],
+  ["Bash", "a quoted, tab-stripped here-document", `cat <<-'END' > f\n\tit's text\n\tEND\n${MERGE}\necho 'done'`],
+  ["Bash", "two here-documents on one line", `cat <<A <<B\n'\nA\n"\nB\n${MERGE}\necho 'done' "x"`],
+  ["Bash", "a here-document inside a quoted $( )", `git commit -m "$(cat <<'EOF'\nthe 5" line\nEOF\n)"\n${MERGE}\necho "done"`],
+  ["Bash", "command substitution in backticks", `x=\`date\`; ${MERGE}`],
+  ["PowerShell", "a comment with an apostrophe", `cd x # don't stop\r\n${MERGE}\r\necho 'done'`],
+  ["PowerShell", "a block comment", `<# don't\r\nstop #>\r\n${MERGE}\r\necho 'done'`],
+  ["PowerShell", "a here-string with an apostrophe", `$b = @'\r\nit's text\r\n'@\r\n${MERGE}\r\necho 'done'`],
+  ["PowerShell", "an escaped quote", `echo \`" ; ${MERGE} ; echo "done"`],
+  ["PowerShell", "a path ending in a backslash", `cd "C:\\x\\"; ${MERGE}; echo "done"`],
+];
+for (const [tool, name, command] of SHELL_TEXT) {
+  test(`${tool}: ${name} hides no later call`, () => assert.deepEqual(storyText(command, undefined, null, tool), ["merge 603 --auto"]));
+}
+
+test("a comment or here-document body is never a call", () => {
+  for (const tool of ["Bash", "PowerShell"]) assert.equal(storyText(`ls # ; ${MERGE}`, undefined, null, tool), null, tool);
+  assert.equal(storyText(`cat <<EOF\n${MERGE}\nEOF`, undefined, null, "Bash"), null);
+});

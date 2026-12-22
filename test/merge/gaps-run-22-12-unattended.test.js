@@ -79,3 +79,22 @@ test("a train --auto takes it in a night run; a plain train does not", { timeout
   const auto = p.train(["--auto"]);
   merged(p, auto);
 });
+
+test("the orchestrator's approval answers no security-reviewer CHANGES", { timeout: 300000 }, (t) => {
+  const p = accepted(t);
+  const file = path.join(p.state, "facts.jsonl"), lines = fs.readFileSync(file, "utf8").trim().split("\n");
+  const approval = lines.pop();
+  lines.push(JSON.stringify({ ts: new Date().toISOString(), story: "1", kind: "verdict", by: "security-reviewer", data: { role: "security-reviewer", verdict: "CHANGES", sha: p.heads[0] } }), approval);
+  fs.writeFileSync(file, `${lines.join("\n")}\n`);
+  night(p);
+  open(p, merge(p, "--auto"), /open CHANGES: security-reviewer/);
+});
+
+test("by day merge --auto and a train --auto refuse the orchestrator's approval; the owner's plain merge takes it", { timeout: 300000 }, (t) => {
+  const p = accepted(t);
+  day(p);
+  open(p, merge(p, "--auto"), /answered by the orchestrator/);
+  assert.match(say(p.train(["--auto"])), /answered by the orchestrator/);
+  assert.equal(p.states()[1], "OPEN");
+  merged(p, merge(p));
+});

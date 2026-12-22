@@ -93,8 +93,9 @@ test("trickster init names the onboarding guide by its GitHub URL", { timeout: 1
 // ---------- the repair of update from chat
 
 /** update from chat with a fake claude; `moves` false runs the repair (remove, add, install) */
-function chat(t, { moves = false, dev = false, fail = "" } = {}) {
+function chat(t, { moves = false, dev = false, fail = "", local = null } = {}) {
   const p = project(t, { config: minimalConfig(dev ? { channel: "dev" } : {}) });
+  if (local !== null) { fs.mkdirSync(path.join(p.main, ".claude"), { recursive: true }); fs.writeFileSync(path.join(p.main, ".claude", "settings.local.json"), local); }
   const home = temp(t);
   const files = { log: path.join(home, "calls.jsonl"), state: path.join(home, "state.json"), records: path.join(home, ".claude", "plugins", "installed_plugins.json") };
   fs.writeFileSync(files.state, JSON.stringify({ version: "0.0.1", target: PIN, moves }));
@@ -139,6 +140,13 @@ test("when the add fails both ways after the remove, the settings come back and 
   const said = c.said.filter((line) => !/^(ok|FAIL)\s/.test(line)).join("\n");
   assert.ok(said.includes(`claude plugin marketplace add ${OWNER}/trickster#stable --scope project --sparse `), said);
   assert.ok(said.includes("claude plugin install trickster@trickster --scope project"), said);
+});
+
+test("a failed add on the dev channel puts settings.local.json back to the exact text", { timeout: 120000 }, (t) => {
+  const text = '{ "enabledPlugins": {"trickster@trickster": true},\n\n  "mine é": 1 }\n';
+  const c = chat(t, { dev: true, fail: "add", local: text });
+  assert.notEqual(c.code, 0);
+  assert.equal(fs.readFileSync(path.join(c.p.main, ".claude", "settings.local.json"), "utf8"), text);
 });
 
 test("when the install fails after the add, the settings text read before the remove comes back", { timeout: 120000 }, (t) => {

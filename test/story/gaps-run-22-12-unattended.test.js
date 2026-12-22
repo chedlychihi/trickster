@@ -3,6 +3,9 @@
 // and night, named `orchestrator`. The question and the owner's four answers: guardrails-answers.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { ROOT } = require("../helpers/project");
 const { templateSet } = require("../helpers/project");
 const { rounding, asking } = require("../helpers/guardrails");
 const { seedState, HOUR } = require("../helpers/switch");
@@ -152,10 +155,35 @@ test("a night starts at the later turn-on: Away turned on after an answer allows
   assert.equal(again.status, 0, say(again));
 });
 
-test("without the flag an answer in a night run is the owner's, as today", { timeout: 120000 }, (t) => {
+test("in a night run an answer from inside Claude Code without the flag is refused and names it", { timeout: 120000 }, (t) => {
   const p = capped(t);
   night(p);
-  const done = p.answer("accept");
+  const done = p.answer("accept", { ...p.env, CLAUDECODE: "1" });
+  refused(p, done);
+  assert.match(say(done), /--unattended/);
+});
+
+test("in a night run the owner's own terminal answers without the flag", { timeout: 120000 }, (t) => {
+  const p = capped(t);
+  night(p);
+  const done = p.answer("accept", { ...p.env, CLAUDECODE: "" });
   assert.equal(done.status, 0, say(done));
   assert.equal(stepOf(p).doneBy, "owner");
+});
+
+test("a security CHANGES written while the unattended answer waits for the store refuses it", { timeout: 120000 }, (t) => {
+  const p = capped(t);
+  night(p);
+  const late = path.join(p.dir, "late verdict é.js");
+  const fact = { ts: new Date().toISOString(), story: "1", kind: "verdict", by: "security-reviewer", data: { role: "security-reviewer", verdict: "CHANGES", sha: p.step.sha } };
+  fs.writeFileSync(late, `const fs = require("node:fs");
+const cap = require(${JSON.stringify(path.join(ROOT, "scripts", "story", "round-cap.js"))});
+const real = cap.unattendedRefusal;
+let written = false;
+cap.unattendedRefusal = (store, ...rest) => {
+  const out = real(store, ...rest);
+  if (!written) { written = true; fs.appendFileSync(store.factsFile, ${JSON.stringify(`${JSON.stringify(fact)}\n`)}); }
+  return out;
+};`);
+  refused(p, unattended(p, "accept", p.step.id, { ...p.env, NODE_OPTIONS: `--require "${late.replace(/\\/g, "/")}"` }));
 });

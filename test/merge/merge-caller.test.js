@@ -25,6 +25,9 @@ const later = () => { const d = new Date(Date.now() + 2 * 36e5); return `${Strin
 // --- who the caller is, when the shell adds to the words or waits (security review, fix round 1) ----------------------
 
 const CLAUDE = { TRICKSTER_AGENT: "", CLAUDECODE: "1" };
+/** an agent's line as the hook writes it, for the verbs whose text the hook already refuses an agent */
+const agentLine = (p, agent, command) => logCall(p.state, { agent, cwd: p.wt, cmd: storyText(command, undefined, { agent: true }) });
+
 /** the command as the live hook fact-guard logs it (agent null: the main conversation), then moved `seconds` into the past */
 function hooked(p, agent, command, seconds = 0) {
   const input = { hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, cwd: p.wt, ...(agent ? { agent_id: `${agent}-1`, agent_type: `trickster:${agent}` } : {}) };
@@ -134,4 +137,35 @@ test("the owner's own terminal is not refused for an agent's old line", (t) => {
     [process.stdin.isTTY, process.stdout.isTTY] = had;
     if (had[2] !== undefined) process.env.TRICKSTER_AGENT = had[2];
   }
+});
+
+// #1172 value 8, security fix round: what an agent hides in quotes is still the agent's call
+const WRAPPED = [
+  (call) => `cmd /c "${call}"`,
+  (call) => `bash -lc '${call} && echo done'`,
+  (call) => `bash <<EOF\n${call}\nEOF`,
+  (call) => `# don't\n${call}\necho 'done'`,
+];
+
+test("an agent's quoted or wrapped call never leaves the main conversation's older line to decide", { timeout: 120000 }, (t) => {
+  const p = riskyNight(t), had = process.env.CLAUDECODE;
+  t.after(() => { if (had === undefined) delete process.env.CLAUDECODE; else process.env.CLAUDECODE = had; });
+  process.env.CLAUDECODE = "1";
+  for (const [typed, args] of [["merge 1 --auto", ["merge", "1", "--auto"]], ["merge --train --auto", ["merge", "--train", "--auto"]], ["switch autoMerge off", ["switch", "autoMerge", "off"]]]) {
+    for (const wrap of WRAPPED) {
+      const command = wrap(`trickster ${typed}`);
+      fs.rmSync(path.join(p.state, "hook-calls.jsonl"), { force: true });
+      hooked(p, null, `trickster ${typed}`, 20);
+      (args[0] === "switch" ? agentLine : hooked)(p, "pr-shipper", command);
+      assert.equal(callerAgent(p.state, Date.now(), args), "pr-shipper", command);
+    }
+  }
+});
+
+test("an agent's quoted call of a verb closes the verb tier of the main conversation's cut line", { timeout: 120000 }, (t) => {
+  const p = riskyNight(t), ids = Array.from({ length: 200 }, (_, at) => String(at + 1)).join(" ");
+  fs.rmSync(path.join(p.state, "hook-calls.jsonl"), { force: true });
+  hooked(p, null, `trickster story batch set ${ids} --goal h`, 20);
+  agentLine(p, "builder", "bash -c 'trickster story batch set 900 --goal y'");
+  assert.equal(callerAgent(p.state, Date.now(), ["batch", "set", ids, "--goal", "h"]), "builder");
 });

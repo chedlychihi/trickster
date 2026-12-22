@@ -16,10 +16,14 @@ const STORY = /\b(?:story\s+(?:add|idea|main\s+add|log|fact|refact|set|undo|rest
 const CALLS_MAX = 20;
 
 /** The story writes (including triage and sweep apply) of a command as a list, one per call (call-split.js), or null */
-function storyText(text, punch = () => true, mark = null) { // mark.cut: a part the hook itself cut at CMD_MAX (#1142: only the hook says so)
+function storyText(text, punch = () => true, mark = null, tool) { // mark.cut: a part the hook itself cut at CMD_MAX (#1142: only the hook says so)
   if (!/story|trickster|traps|codex/i.test(String(text))) return null; // #661: most commands hold no call, so the splitter is not loaded
-  const parts = require("./call-split").splitCalls(text).flatMap((call) => [...call.text.matchAll(STORY)].filter((one) => !call.quoted[one.index]))
-    .map((one) => one[0].trim()).filter((part) => !/^story\s+log\b/i.test(part) || /\s--kind\s+note(?:\s|$)/i.test(part) && punch(/^story\s+log\s+(\S+)/i.exec(part)?.[1]))
+  const split = require("./call-split").splitCalls;
+  const hits = (command) => split(command, tool).flatMap((call) => [...call.text.matchAll(STORY)].filter((one) => mark?.agent || !call.quoted[one.index])).map((one) => one[0].trim());
+  let found = hits(text);
+  // an agent's line (mark.agent) also reads what a wrapper runs (cmd /c "…", bash -lc '…', a here-document): no quote hides it
+  if (mark?.agent) found = [...new Set([...found, ...hits(String(text).replace(/[\\`]\r?\n/g, " ").replace(/["'`\\]|<<-?|@(?=["'])/g, ""))])];
+  const parts = found.filter((part) => !/^story\s+log\b/i.test(part) || /\s--kind\s+note(?:\s|$)/i.test(part) && punch(/^story\s+log\s+(\S+)/i.exec(part)?.[1]))
     .map((part) => { if (mark && part.length > CMD_MAX) mark.cut = true; return part.slice(0, CMD_MAX); });
   return parts.length ? parts.slice(0, CALLS_MAX) : null;
 }

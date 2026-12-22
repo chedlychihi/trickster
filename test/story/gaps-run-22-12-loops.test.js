@@ -138,3 +138,30 @@ test("value 23: two agents of one role on one story each take the entry of their
   ok(two.tool("Bash", { command: "git log é" }));
   assert.deepEqual(p.listed().map((one) => [one.lens || "none", one.agentId || "unclaimed"]), [["none", "unclaimed"], ["performance", "rev-2"]]);
 });
+
+// value 23, security fix round: `trickster verdict` takes the agent's own entry too
+const lensStart = (t) => {
+  const p = world(t);
+  ok(p.start("card-reviewer", CARD(1)));
+  ok(p.start("card-reviewer", `${CARD(1)}\nLens: performance`));
+  return p;
+};
+const verdictRoles = (p) => p.factsOf("verdict", 1).map((one) => one.data.role);
+
+test("value 23: a lens reviewer's approval takes its own entry, never the plain reviewer's unclaimed one", T, (t) => {
+  const p = lensStart(t);
+  const lensed = p.agent("card-reviewer", "rev-2");
+  lensed.brief(`${CARD(1)}\nLens: performance`);
+  ok(lensed.begin());
+  ok(lensed.verdict("APPROVED"));
+  assert.deepEqual(verdictRoles(p), ["card-reviewer/performance"]);
+});
+
+for (const [name, clear] of [["two unclaimed entries of its role differ", () => {}], ["no entry is left and two starts of its role differ", (p) => fs.writeFileSync(path.join(p.state, "agents-active.json"), "[]")]]) {
+  test(`value 23: a verdict is refused when ${name}`, T, (t) => {
+    const p = lensStart(t);
+    clear(p);
+    assert.notEqual(p.agent("card-reviewer", "rev-9").verdict("APPROVED").status, 0);
+    assert.deepEqual(verdictRoles(p), []);
+  });
+}
