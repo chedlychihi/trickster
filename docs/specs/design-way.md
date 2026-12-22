@@ -164,3 +164,11 @@ A text rule on the place here; the end comes with the general cleanup (story 112
 - **Who draws** is the same agent file as the critic, so Opus too; never the same run.
 - **The page is kept** with the picture for the builder: `docs/specs/pictures/<spec>-<n>.html`, only for the picture under judgement, replaced with it. No script, no address outside, no real user data. The job card's `Targets:` line names both.
 - No page exists (a picture from elsewhere): the component sheet's table gives the values; the card says so.
+
+## Test plan
+
+In `docs/specs/design-polish.md`: journey target-states, rule draft-read, rule critics, and the "Rules" line for the texts.
+
+## Status
+
+- 22-12: built (texts, ready check, draft read, Codex prompt); `--breaks`, `--lens`, the knob and the merge gate follow on the same branch.

@@ -1,0 +1,3 @@
+A screen is now designed by a set way (`Way: long` or `Way: short`): the user's brief, the real content, real product screens, each part drawn alone, a read by a new agent, then the screen. A spec with `Targets:` also needs a `States:` line (full, empty, narrow), and `spec-ready` asks for what the way names; a component picture changed after the draft read is refused.
+
+The design and spec critics run on Opus. A built screen is judged once through four lenses (task, look, real content, better fit); at night small proposals are built and big ones wait. Two new rules give whoever draws and whoever builds their own short list, and a Codex screen job gets the builder's.

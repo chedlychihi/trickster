@@ -246,3 +246,4 @@ Builder's read (`Pass: builder`, Opus) 22-12 at 99b423ac, 8 findings, all taken
 - 22-12: critic's findings taken, then the owner's four lenses (values 1, 4, 6). Nested scroll is not tried in Chrome yet.
 - 22-12: the owner's lists by role are in (value 10), the critic's 5 findings taken.
 - 22-12: values 11 to 18, added one by one during the board trial (#965), became one way: values 11 to 15. The owner moved this story to the front ("lets build that workflow story for ux design"). Next: critic, the owner's yes, tests.
+- 22-12: parts C and D built (every text, the two lists, the component sheet, ready check, draft read, Codex prompt); parts A and B follow on this branch.
