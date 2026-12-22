@@ -149,6 +149,9 @@ function mergeCaller(dir, logged, args) {
   return agent || claimMerge(dir, own.at(-1), args, Math.min(...logged.map((call) => Date.parse(call.at))));
 }
 
+/** A claim lives as long as its line is in the kept log: only claims of lines before the oldest kept one go (#1172, #1184) */
+const dropClaims = (claims, oldest) => { for (const old of fs.readdirSync(claims)) if (parseInt(old, 10) < oldest) fs.rmSync(path.join(claims, old), { force: true }); };
+
 /** null: this run holds the line's call; else why not. `oldest`: the earliest kept line's time (ms), claims of lines before it are dropped */
 function claimMerge(dir, call, args, oldest) {
   const claims = path.join(dir, "merge-claims"), auto = args.includes("--auto");
@@ -158,7 +161,7 @@ function claimMerge(dir, call, args, oldest) {
   if (claimed.has(file)) return null;
   try {
     fs.mkdirSync(claims, { recursive: true });
-    for (const old of fs.readdirSync(claims)) if (parseInt(old, 10) < oldest) fs.rmSync(path.join(claims, old), { force: true });
+    dropClaims(claims, oldest);
     fs.writeFileSync(file, "", { flag: "wx" });
   } catch (error) {
     if (error.code === "EEXIST" && fs.existsSync(file)) return ANSWERED;
@@ -210,8 +213,10 @@ function verdictCaller(dir, before, word, sha, as = null, window = WINDOW_MS) {
     // R4 (#1123): a line stays as long as its agent runs (an agents-active entry with its id), not only for the window
     let running = [];
     try { running = JSON.parse(fs.readFileSync(path.join(dir, "agents-active.json"), "utf8")).map((one) => one.agentId).filter(Boolean); } catch { /* no entries: the window alone */ }
-    for (const old of fs.readdirSync(claims)) { try { if (Date.now() - fs.statSync(path.join(claims, old)).mtimeMs > 10 * 60000) fs.rmSync(path.join(claims, old), { force: true }); } catch { continue; } }
-    for (const line of fs.readFileSync(path.join(dir, FILE), "utf8").split("\n").filter(Boolean).reverse()) {
+    const lines = fs.readFileSync(path.join(dir, FILE), "utf8").split("\n").filter(Boolean);
+    const kept = lines.map((line) => { try { return Date.parse(JSON.parse(line).at); } catch { return NaN; } }).filter(Number.isFinite);
+    try { dropClaims(claims, Math.min(...kept)); } catch { /* a claim that stays refuses, never passes */ }
+    for (const line of lines.reverse()) {
       let call;
       try { call = JSON.parse(line); } catch { continue; }
       const at = Date.parse(call?.at);
