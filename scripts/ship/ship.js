@@ -88,9 +88,14 @@ async function ship(ctx, opts) {
     if (!format.ok) return stop(2, format.errors.join("\n"));
     const linked = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
     // #1180: a story reopened over its merged PR ships again, from its own branch only
-    const reopened = Boolean(linked.story?.link?.pr) && linked.story.reopenedPr === linked.story.link.pr;
-    if (reopened && linked.story.link.branch !== ctx.branch)
-      return stop(2, `#${linked.story.id} was reopened and is linked to branch ${linked.story.link.branch}, not ${ctx.branch}; run trickster story set ${linked.story.id} --branch ${ctx.branch}, then ship again`);
+    const reopened = Boolean(linked.story?.link?.pr) && linked.story.reopenedPr === linked.story.link.pr && !linked.story.resolution;
+    const takenBy = (match) => linked.store.read().items.find((one) => one.id !== linked.story.id && match(one.link || {}));
+    if (reopened) {
+      const { id, link } = linked.story, holder = takenBy((other) => other.branch === ctx.branch);
+      if (holder) return stop(2, `${ctx.branch} is linked to #${holder.id}: one branch, one story; ship #${id} from a branch of its own`);
+      if (link.branch !== ctx.branch)
+        return stop(2, `#${id} was reopened and is linked to ${link.branch ? `branch ${link.branch}, not ${ctx.branch}` : "no branch"}; run trickster story set ${id} --branch ${ctx.branch}, then ship again`);
+    }
     if (linked.story?.link?.pr && !reopened) {
       const { readFacts } = require("../story/facts");
       const merged = linked.story.resolution?.pr || readFacts(linked.store.factsFile).facts.some((fact) => fact.kind === "merged" && require("../story/sync").localIdOf(fact, linked.store.clone()) === linked.story.id && fact.data?.pr === linked.story.link.pr)
@@ -158,7 +163,7 @@ async function ship(ctx, opts) {
       "--json", "number,url,headRefName,isCrossRepository,isDraft,labels", "--limit", "100"], { cwd: ctx.root })
       .find((one) => one.headRefName === ctx.branch && !one.isCrossRepository);
     const open = reopened && find();
-    const other = open && linked.store.read().items.find((one) => one.id !== linked.story.id && one.link?.pr === open.number);
+    const other = open && takenBy((link) => link.pr === open.number);
     if (other) return stop(2, `PR #${open.number} of ${ctx.branch} is linked to #${other.id}: one PR, one story; ship #${linked.story.id} from a branch of its own`);
     step("push", "running");
     git(ctx.root, "push", "--set-upstream", "origin", `${sha}:refs/heads/${ctx.branch}`);

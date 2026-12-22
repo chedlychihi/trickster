@@ -24,7 +24,8 @@ Leaving and off: none: no switch and no new state
 1. `trickster ship` treats a story whose `reopenedPr` equals its linked PR as a story without a PR. Ship writes `view.prs[<n>] = {state: "OPEN", branch}` for every PR it found or created, before it records the facts; then the new PR becomes the story's link, its merge closes the story, and the ship after that is refused.
 2. Every other story linked to a merged PR is refused with today's text.
 3. Value 1 holds only when the checked-out branch is the story's own `link.branch`; any other branch is refused with its own text, which names `trickster story set <id> --branch <checked-out branch>`. `--branch` alone keeps the merged PR in the link, as today.
-4. A reopened story whose found PR is linked by another story is refused, naming that story.
+4. A reopened story whose checked-out branch or found PR is linked by another story is refused, naming that story. A reopened story that was resolved again is refused as in value 2.
+5. The owner's forced accept of a story ends at the story's next merge: no later PR passes a merge gate on it.
 
 Root cause: `scripts/ship/ship.js:94` asks only whether the linked PR is merged. `docs/specs/one-pr-per-story.md` (Spec value 5) already agreed that a reopened story takes a new PR; `samePr` allows it only once that PR is open, which ship itself has to open.
 
@@ -37,6 +38,7 @@ Root cause: `scripts/ship/ship.js:94` asks only whether the linked PR is merged.
 ## Touches
 
 - `scripts/ship/ship.js`
+- `scripts/ship/approval-carry.js`, `scripts/ship/review-refusal.js`, `test/unit/review-approval-head.test.js` (value 5)
 - `test/ship/reopened-story-ship.test.js`
 - `docs/changes/1180-reopened-ship.md`
 
@@ -94,4 +96,4 @@ Owner: recommended answers, unattended 22-12, values 30c429bf, main 2e4a88fd3
 
 ## Status
 
-Built 22-12 (part A).
+Built 22-12 (part A), with value 5 and the review round's three lows.
