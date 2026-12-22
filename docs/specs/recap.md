@@ -122,8 +122,7 @@ Critic: spec-reviewer at d4a2b4eb, 8 findings
 - 6 taken: good sentences were refused → value 1.
 - 7 taken: full files and sizes → value 2, Touches.
 - 8 taken: no saved file → value 5.
-Owner: recommended answers, unattended 22-12, values 39be1483, main 9177b0f1a
-Checked: 22-12 at main 9bab971d8, The short route and the file rule add a knob and text lines; no value of the recap names or changes them
+Owner: recommended answers, unattended 22-12, values ac46a831, main 9bab971d8
 
 ## Status
 - 22-12: drafted from the user's answers of the same day. Next: a critic, then the tests.
