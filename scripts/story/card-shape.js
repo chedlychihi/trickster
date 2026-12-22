@@ -21,6 +21,9 @@ const pathWords = (text) => String(text).split(/[\s,;]+/).map(cleanPath)
   .filter((word) => word && looksLikePath(word) && !/^[<{]/.test(word));
 const fileLike = (word) => looksLikePath(word) || /^\.[\w-]/.test(word); // a File cell also names dot files
 
+// The characters of a File word: letters of any language, digits, what paths hold and trickster's globs (`*`, `**`)
+const PLAIN = /^[\p{L}\p{M}\p{N}_.\-/*@+~$]*$/u;
+
 /** Every backticked span of a File cell is a path, folder, glob or a list of them; a span of more words (a command, a note)
  *  gives each of its path words. What cannot be read is named, and still counts as a file, so no guarded one is missed. */
 function fileCell(cell, step, problems) {
@@ -35,14 +38,21 @@ function fileCell(cell, step, problems) {
     return words.length > 1 ? words.filter((word) => fileLike(word) && !word.startsWith("-")) : words;
   }));
   // outside backticks only list words and a note in brackets without a path are read past; anything else is named
+  const prose = /^(v?[\d.]+(\/v?[\d.]+)*|and\/or|e\.g|i\.e)$/i; // looks like a path, is none
   const outside = bare.replace(/`[^`]+`/g, " ")
-    .replace(/\([^()`]*\)/g, (note) => (note.slice(1, -1).split(/[\s,;]+/).map(cleanPath).some(fileLike) ? note : " "))
+    .replace(/\([^()`]*\)/g, (note) => (note.slice(1, -1).split(/[\s,;]+/).map(cleanPath).some((word) => !prose.test(word) && fileLike(word)) ? note : " "))
     .split(/[\s,;+&]+/).filter((word) => word && word !== "and");
   if (outside.length) say(`has text outside backticks (${outside.join(" ")})`);
-  return [...inside, ...outside.map((word) => cleanPath(word.replace(/^[`*]+|[`*.]+$/g, ""))).filter(fileLike)].map((word) => {
-    const file = path.posix.normalize(word);
+  return [...inside, ...outside.map((word) => cleanPath(word.replace(/^[`*]+|[`*.]+$/g, ""))).filter(fileLike)].flatMap((word) => {
+    let plain = word;
+    if (!PLAIN.test(word.replace(/\([^()/]+\)|\[[^[\]/]+\]/g, ""))) { // (group) and [id] folders are part of a name
+      say(`holds "${word}", not a plain path or glob`);
+      plain = word.split(/[:#?(]/)[0];
+    }
+    if (!plain) return [];
+    const file = path.posix.normalize(plain);
     if (/^(\/|[a-z]:|\.\.(\/|$))/i.test(file)) say("leaves the repository");
-    return file.replace(/^\/+/, "");
+    return [file.replace(/^\/+/, "")];
   });
 }
 
@@ -64,6 +74,7 @@ function parse(text) {
   const card = { brief: {}, steps: null, know: null, risk: null, problems: unclosed ? ["a code fence that is never closed"] : [] };
   const tables = [];
   let open = false, after = null;
+  const stray = [];
   for (const line of lines) {
     if (line.trim().startsWith("|")) {
       if (!open) tables.push([]);
@@ -82,10 +93,11 @@ function parse(text) {
     if (after && /^\s+\S/.test(line)) { card.problems.push(`a continued "${after}" line: "${line.trim()}"`); continue; }
     const found = /^(Goal|Why now|Done when)(?![\w-])[ \t]*(.*)$/.exec(line);
     after = found ? found[1] : null;
-    if (!found) continue;
+    if (!found) { if (line.trim() && !/^\s*#/.test(line)) stray.push(`a line before the first table that is no brief line: "${line.trim()}"`); continue; }
     if (found[1] in card.brief) card.problems.push(`a second "${found[1]}" line`);
     card.brief[found[1]] = found[2].trim();
   }
+  if (tables.length) card.problems.push(...stray); // a card with no table is an old one, not one stray line each
   for (const [head, separator, ...rows] of tables) {
     const header = cellsOf(head).map(plain);
     const table = TABLES.find((one) => one.header.length === header.length && one.header.every((cell, at) => cell === header[at]));
