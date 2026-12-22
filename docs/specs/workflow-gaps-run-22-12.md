@@ -7,25 +7,23 @@ Targets: none.
 
 Not included: "Next run"; the owner's playbook lines (own PR, #1173).
 
-Decisions: slim package for both channels (owner, 21-12), by folders (owner, 22-12). Builds after the current plan is merged.
+Decisions: slim package for both channels (owner, 21-12), by folders (owner, 22-12). Value 20 changes part of the owner's #894 answer (orchestrator, 22-12, in the night report). Builds after the current plan is merged.
 
 ## Use cases
 - A new user gets no tests, specs or dashboard sources → Spec value 1
-- A project with the full package gets the slim one → Spec value 3
-- Main edits stories while agents run → Spec value 8
-- A spec names a file with its line number → Spec value 10
-- A builder starts while the round cap is open → Spec value 14
+- A full package becomes slim → Spec value 3
 - A night batch leaves gaps or an open cap → Spec value 16
 - A merge changes a file of a waiting spec → Spec value 19
 - A finished agent leaves its story free → Spec value 21
 - A story is reopened after its PR merged → Spec value 22
+- Two agents of one role start together → Spec value 23
 - A new top-level product folder; a call typed in a loop → Not included
 
 ## User journeys
 First and daily: a slim tree runs `doctor`; a merge names the waiting spec it touched. → test: gaps-run-22-12
-Failure and recovery: a refused `--sparse` gets the full package; a reopened story is told the way out. → test: slim-package
+Failure and recovery: a refused `--sparse` gets the full package. → test: slim-package
 Another person or machine: a second clone gets the folders; two agents of one role start at once. → test: gaps-run-22-12
-Leaving and off: the one-command install still works; by day only the owner answers the cap. → test: gaps-run-22-12
+Leaving and off: the one-command install still works. → test: gaps-run-22-12
 
 ## Spec values
 1. Stable and dev channels both get the slim package; this repo's checkout stays full (owner). 547 files, about 3 MB, instead of 2006 and 27 MB.
@@ -50,10 +48,11 @@ Leaving and off: the one-command install still works; by day only the owner answ
    - Accepted: an owner at the keyboard that night sees the logged answer and can change the story's course until it merges; the answered step is not reopened, as today.
 17. `batch.md` (#1169): at about 70% of the batch merged, the orchestrator drafts the next batch as one proposal (specs, critique, one Q&A); nothing of it builds before Batch done.
 18. A shipped text stands without unshipped docs. The seven pointers to this repo's specs go (six skill files, `modes.md` twice). Only `modes.md` misses a fact; its knob line adds "`trickster settings` lists them all". Skill `where` and the `trickster init` message name `docs/onboarding.md` by its GitHub URL.
-19. `trickster story catch-up --merged <sha>` also rechecks the agreed specs without tests or build, on hold too, with any `merge.syncScope`. One line per spec whose Touches name a file the merge changed, else none: `#<id>: merge <sha9> changed <files> of its spec: compare them (trickster story spec-ready <id> --changes)`, at most 5 files, then `+<n> more`. No agent, no write, same exit code.
-20. The stale check compares whole paths: those of `**Files and callers**`, else of `## Touches` without its test rows; one with a slash matches from the repository root only. A same-track merge no longer counts by itself (changes #894 value 2); a named file, or another in its folder, still does.
-21. Every role's end clears its mark on the story: the report is kept at the hand-back's PreToolUse event, and its later PostToolUse event never brings the agent back; a message does. While entries of two stories wait for one role and the brief is not on disk, an event takes none; the next tool use takes the brief's (#796).
-22. A reopened story on its merged PR's branch is refused at `card save` and `ship`: `#<id> was reopened after PR #<n> merged and is still on its branch <b>: trickster story set <id> --branch <new branch>`. On another branch it ships and takes the new PR. That PR's branch unknown: `card save` passes, `ship` refuses.
+19. `trickster story catch-up --merged <sha>` also rechecks the agreed specs without tests or build, on hold too: after the base fetch, before the `syncScope` return, with the sha resolved in full. One line per spec for which value 20 counts this merge, else none: `#<id>: merge <sha9> changed <files> in its area: compare them (trickster story spec-ready <id> --changes)`, at most 5 files, then `+<n> more`. No agent, no write, same exit code.
+20. The stale check takes its paths from `**Files and callers**`, else from `## Touches` without its test rows: a table row or line that starts with `Test`, `Old test` or `New test`, up to the next row or label. A path with a slash that exists on the base matches from the repository root only; one that does not still matches by its end. A same-track merge counts by itself only for a spec that names no path. A named file, or another in its folder, counts as today.
+21. Every role's end clears its mark on the story. A hand-back's PreToolUse event, once `judge` passes it, restores a missing entry, then keeps the report in place of earlier lines. Its PostToolUse event touches no entry. A later tool use of that agent drops the kept report: a hand-back that was blocked leaves no verdict or fact. A message brings an agent back, as today.
+22. `card save` on a reopened story still on its merged PR's branch saves and notes: `#<id> was reopened after PR #<n> merged and is still on its branch <b>: trickster story set <id> --branch <new branch>`. That branch is `view.prs[<n>].branch`, else the merged fact's `data.branch`; unknown: no note. Ship is #1180.
+23. An agent event takes, among the unclaimed entries of its role, the one of its brief's story. While the brief is not on disk and entries of two stories wait, it changes no entry and records no resume (#796).
 
 ## Parts
 | Part | One concern | Build items |
@@ -64,20 +63,20 @@ Leaving and off: the one-command install still works; by day only the owner answ
 | D | Fewer fix rounds, fixes A to D | 4 |
 | E | Unattended leftovers, the round cap, the next batch | 3 |
 | F | Loops that close by themselves | 4 |
+| G | Agents of one role that start together | 1 |
 
-One branch, one PR, in this order; 19 build items:
+One branch, one PR, in this order; 20 build items:
 - A1 the real install (5) · A2 folders in settings, update (2, 3) · A3 install texts, pointers, URLs (4, 18)
 - B1 old-key notice (7) · B2 logged call and refusal texts (8) · B3 `--as`, reviewer texts (9)
 - C1 line suffix (10) · C2 `Targets: none` (11)
 - D1 builder text (12) · D2 `rules/review-buckets.md` (13) · D3 start refusal, `next` (14) · D4 order texts (15)
 - E1 `--unattended` (16) · E2 its texts (16) · E3 `batch.md` line, change note (17)
-- F1 whole paths (20) · F2 recheck after a merge (19) · F3 agent marks (21) · F4 the reopened story (22)
+- F1 whole paths (20) · F2 recheck after a merge (19) · F3 agent marks (21) · F4 the reopened story's note (22) · G1 the brief's entry (23)
 
-Causes of F (main 8a8e9647) and fixes:
+Causes (main 8a8e9647):
 - F1: `namedFiles` (`stale-specs.js:13`) reads no Touches table: this spec named 0 files. The same-track rule (line 79) held it, not `agents/*.md`.
-- F2: only the start doors run the check. `assess` also returns the merges; `catchUp` prints this one's.
-- F3: 1 to 7 s after the recorded stop the hand-back's PostToolUse finds no entry, and `resume` marks the agent again (45 of 91 stops on 22-12). #796: `ownEntry` takes the oldest entry without a brief.
-- F4: `ship.js:94` refuses any merged link and `set --branch` keeps the old PR: #1096 was refused on its new branch. One check in `links.js` for both; ship puts the new PR in the view before its fact.
+- F3: 1 to 7 s after the stop the hand-back's PostToolUse finds no entry; `resume` marks the agent again (45 of 91 on 22-12).
+- G1: `ownEntry` looks only at the role's oldest entry.
 
 ## Touches
 | What | Files |
@@ -85,41 +84,41 @@ Causes of F (main 8a8e9647) and fixes:
 | A | `scripts/install/plugin-settings.js`, `scripts/install/plugin-update.js`, `.claude/settings.json`, `README.md`, `docs/onboarding.md`, `docs/specs/simple-install.md`, `skills/update/SKILL.md`, `skills/where/SKILL.md`, `bin/trickster.js`, `skills/orchestrate/job-card.md`, `skills/orchestrate/ux-round.md`, `skills/regroup/SKILL.md`, `skills/setup/reference.md` |
 | B | `scripts/install/update.js`, `scripts/story/call-log.js`, `scripts/story/batch.js`, `scripts/story/placement.js`, `scripts/story/verdict.js`, `agents/card-reviewer.md`, `agents/security-reviewer.md`, `agents/ux-reviewer.md` |
 | C | `scripts/story/cards.js`, `scripts/hooks/picture-hold.js` |
-| D | `agents/builder.md`, `agents/pr-shipper.md`, `rules/review-buckets.md`, `scripts/hooks/agents-status-recover.js`, `scripts/story/workflow-lines.js`, `scripts/story/next.js`, `skills/orchestrate/notice.md`, `skills/ship-a-branch/SKILL.md` |
+| D, G | `agents/builder.md`, `agents/pr-shipper.md`, `rules/review-buckets.md`, `scripts/hooks/agents-status-recover.js`, `scripts/story/workflow-lines.js`, `scripts/story/next.js`, `skills/orchestrate/notice.md`, `skills/ship-a-branch/SKILL.md` |
 | E | `scripts/story/cli-inbox.js`, `scripts/story/round-cap.js`, `scripts/story/route.js`, `skills/orchestrate/modes.md`, `skills/orchestrate/batch.md`, `docs/changes/1172-gaps-run-22-12.md` |
-| F | `scripts/story/stale-specs.js`, `scripts/story/spec-ready.js`, `scripts/ship/base-sync.js`, `scripts/hooks/agents-status.js`, `scripts/story/links.js`, `scripts/story/cli-cards.js`, `scripts/ship/ship.js`, `docs/specs/stale-specs.md`; two more in D |
-| Old tests | `test/merge/auto-merge-switch.test.js`, `test/install/update.test.js`, `test/install/update-no-pr-update.test.js`, `test/install/setup.test.js`, `test/story/verdict-command.test.js`, `test/story/guardrails-answers.test.js`, `test/helpers/dev-pin.js`, `test/helpers/fake-claude.js`, `test/install/dev-pin.test.js`, `test/install/setup-install-part2.test.js`, `test/unit/gaps-run-21-12.test.js`, `test/story/placement-caller.test.js`, `test/unit/specs.test.js`, `test/unit/loosen-reviewers.test.js`, `test/unit/stale-specs.test.js`, `test/story/facts-kept-rules.test.js`, `test/story/review-classes.test.js` (hand-back as PreToolUse) |
+| F | `scripts/story/stale-specs.js`, `scripts/story/spec-ready.js`, `scripts/ship/base-sync.js`, `scripts/hooks/agents-status.js`, `scripts/story/links.js`, `scripts/story/cli-cards.js`, `docs/specs/stale-specs.md` |
+| Old tests | `test/merge/auto-merge-switch.test.js`, `test/install/update.test.js`, `test/install/update-no-pr-update.test.js`, `test/install/setup.test.js`, `test/story/verdict-command.test.js`, `test/story/guardrails-answers.test.js`, `test/helpers/dev-pin.js`, `test/helpers/fake-claude.js`, `test/install/dev-pin.test.js`, `test/install/setup-install-part2.test.js`, `test/unit/gaps-run-21-12.test.js`, `test/story/placement-caller.test.js`, `test/unit/specs.test.js`, `test/unit/loosen-reviewers.test.js`, `test/unit/stale-specs.test.js`, `test/story/facts-kept-rules.test.js`, `test/story/review-classes.test.js`, `test/ship/dropped-verdicts.test.js`, `test/story/story-facts-by-tool.test.js` |
 | New tests | `test/install/slim-package.test.js`, `test/*/gaps-run-22-12*.test.js` |
 
-Merged first, sharing files: #830, #934, #1003, #895 (F4 reads no card text), #1065, #1135, #1134. Later: #825, #973.
+Merged first, sharing files: #830, #934, #1003, #895 (F4 reads no card text), #1065, #1135, #1134, #1180. Later: #825.
 
 ## Alternatives and non-goals
-- Not chosen: an exact file list with a second branch (the fallback); registering a healthy marketplace again.
-- Left out of F: marks stuck today (a forced fact clears them); `{a,b}` names in Touches.
+- Not chosen: an exact file list with a second branch (the fallback).
+- Left out: marks stuck today (a forced fact clears them); `{a,b}` names.
 
 ## Next run
 Lost built fact · `triage accept --main` on itself · verdicts kept over a docs-only change · batch report file · #1157, #1151, #1163, #1162, #1167, #1147.
 
 ## Safety (risky route)
-- Threat model: sloppy agent or second clone; a removed plugin, our root files at users, the cap answered by a subagent, by day, twice, over a security finding or as the owner, a wrong role on a verdict.
+- Threat model: sloppy agent or second clone; a removed plugin, our root files at users, the cap answered by a subagent, by day, twice, over a security finding or as the owner, a wrong role on a verdict or fact.
 - A: the update still compares every `PARTS` file with the tag. `.mcp.json` starts two MCP servers, as today.
 - B: an unread call is judged as today. E: `accept` and `split` merge with card findings filed; a risky story still needs the security-reviewer's APPROVED.
-- F: a brief never read ties the agent to no story; main is told its fact lines. A new branch passes every gate.
+- G: a brief never read ties the agent to no story; main is told its fact lines.
 
 ## Design probe
 Uncovered: Claude Code without `--sparse`: Spec value 3.
-General form: one folder list for setup, update and package check.
+General form: one folder list, one stale rule.
 Wins: 24 MB less per version.
 Cost: a second install command.
-Changeability: a new top-level folder needs its own design.
+Changeability: a new top folder needs a design.
 
 ## Rollout
 1. After the merge a project's next `/trickster:update` writes the folders; its `.claude/settings.json` goes into a PR; the version after is slim. No migration.
-2. Specs with a Touches table are now compared: some waiting ones will ask for it once.
+2. Specs with a Touches table are now compared: some will ask once.
 3. Undo: revert the PR; the next update writes the source without folders.
 
 ## Contract
-- New: `sparsePaths` in a project's `.claude/settings.json`, `--as`, `--unattended`, the refusals of values 14 and 22, the line of value 19. Changed: the install and the plan-edit refusal.
+- New: `sparsePaths` in a project's `.claude/settings.json`, `--as`, `--unattended`, the refusal of value 14, the lines of values 19 and 22. Changed: the install and the plan-edit refusal.
 
 ## Test plan
 Red fails today, guard passes. Real CLI and hooks, fake `gh` and `claude`. A to E are committed (d95624993); value 8 is still to write.
@@ -128,17 +127,18 @@ Journey slim-package (`test/install/slim-package.test.js`): values 1 to 4, 18
 Journey gaps-run-22-12 (`test/install/gaps-run-22-12.test.js`, `test/story/gaps-run-22-12*.test.js`): values 7, 9 to 11, 14, 16
 - value 8, beside a running agent: `story idea … 2>&1 | tail -6`, a separator inside quotes, a `\` line end and a fifth call pass (red); a `$i` loop, a script and a call after 30 s get the new text (red); an agent's own call is refused (guard)
 
-Part F, to write (`test/story/gaps-run-22-12-loops.test.js`, lane story):
-- F1: a file in a Touches table holds the start (red); a same-track `web/agents/a.css` beside `agents/*.md` and `x/agents/b.md` beside `agents/b.md` do not (red); the same folder does (guard)
-- F2: a merge of a named file: one line, on hold and with `syncScope: "none"` (red); another: none, nothing written (guard)
-- F3: hand-back, stop, late PostToolUse: no agent on the story, general-purpose and a reviewer (red); a message brings it back (guard); two of one role in reverse, briefs late: each its own story (red)
-- F4: old branch: `card save` and `ship` name the way out (red); a new one ships and takes its PR (red); never reopened: as today (guard)
+F and G, to write (`test/story/gaps-run-22-12-loops.test.js`, lane story; old tests hand back at PreToolUse):
+- F1: a file in a Touches table holds the start (red); a same-track `web/agents/a.css` beside `agents/*.md`, and `x/agents/b.md` beside an existing `agents/b.md`, do not (red); the same folder, a missing path by its end and same track with no path do (guard)
+- F2: a counted merge, short sha: one line, on hold, `syncScope: "none"` (red); another: nothing (guard)
+- F3: hand-back, stop, late PostToolUse: no agent on the story, a new agent of the role untouched (red); blocked hand-back, tool use, stop: no fact of it (red); a message brings the agent back (guard)
+- F4: the note, from view and from fact (red); none on a new branch or when never reopened (guard)
+- G1: two of one role in reverse, briefs late: each its own story, no resume before (red)
 
 Rules (unit): value 10; unclosed quote, redirects, 20 calls.
-Not pinned: the texts of values 12, 13, 15 to 17. By hand: the real install; its result goes into Status.
+Not pinned: the texts of values 12, 13, 15 to 17. By hand: the real install.
 
 ## Open questions
-Does the owner agree to values 19 to 22, 20 dropping #894's same-track rule?
+None.
 
 ## Critique
 Critic: spec-reviewer 1172-spec-reviewer at 7b3853c, 8 findings
@@ -160,8 +160,15 @@ Critic: spec-reviewer 1172-gaps-run-2-spec-reviewer at 3802db3, 8 findings
 - `accept` clears too much → Spec value 16
 - Night condition → Spec value 16; a night run is Normal (#934)
 - Flag on other questions → Spec value 16
+
+Critic: spec-reviewer 22-12 at b0e04eb, 5 findings
+- Late event writes on another agent; a blocked hand-back stays → Spec value 21
+- #796 is its own change → Spec value 23, part G
+- Ship half blocks work now → Spec value 22, ship in #1180
+- Specs with no path, paths by their end, test rows → Spec value 20
+- Place of the recheck, second rule → Spec value 19
 Owner: agreed 22-12, values 7abeb4d7, main 8a8e9647a
 
 ## Status
-Values 1 to 18 agreed 22-12, tests written except value 8 (after #934). Part F added 22-12: critic, yes and tests open.
+Values 1 to 18 agreed 22-12, tests written except value 8 (after #934). Parts F and G added 22-12, critic read; the new Owner line and the tests are open.
 Next: the real install (A1).
