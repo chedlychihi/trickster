@@ -12,7 +12,7 @@ and correct. The template below is Claude's own checklist; the user sees only th
 - **Something a person uses** (an install, an update, a command, a page): the first round asks how comparable tools do
   it, and the spec follows that unless the user decides otherwise.
 - **Scope round (a Feature only)**: before its draft, one question-tool round of at most 3 questions on the goal, who it is for and what stays out of scope; what the request already answers is not asked, and with nothing left to ask there is no round. A Fix has no scope round.
-- **Order: draft, critic, Q&A**: the main conversation drafts the spec from the code, the request and the scope answers, commits it on the story's branch; the `trickster:spec-reviewer` (critic) reads that commit, reports at most 8 findings, its stop records the `critiqued` fact; each finding gets a line in `## Critique` (`→ Spec value <n>`, `declined: <reason>` or `owner: <answer>`); then the Q&A round (one for a fix, full for a feature or risky work), its open points from those lines. The owner's yes is written down with `trickster story spec-ready <id> --agreed`: it adds `Owner: agreed <dd-mm>, values <hash8>, main <sha9>`, commits it and records the fact. The agreeing round shows `## Parts`, journeys, reuse and screens; `spec-ready <id>` lists what would stop a build. No job card, test-writer, builder or Codex job starts before it; a changed `## Spec values` asks the critic and one question, before and after. Stale (a merge since `main` touched its area: `spec-ready <id> --changes`): nothing affected → `--still-right "<why>"`, no question; else a round.
+- **Order: draft, critic, Q&A**: the main conversation drafts the spec from the code, the request and the scope answers, commits it on the story's branch; the `trickster:spec-reviewer` (critic) reads that commit, reports at most 8 findings, its stop records the `critiqued` fact; each finding gets a line in `## Critique` (`→ Spec value <n>`, `declined: <reason>` or `owner: <answer>`); then the Q&A round (one for a fix, full for a feature or risky work), its open points from those lines. The owner's yes is written down with `trickster story spec-ready <id> --agreed`: it adds `Owner: agreed <dd-mm>, values <hash8>, main <sha9>`, commits it and records the fact. The agreeing round shows `## Parts`, journeys, reuse and screens; `spec-ready <id>` lists what would stop a build. A value added or reversed after the critique gets a last read by a new `trickster:spec-reviewer`. No job card, test-writer, builder or Codex job starts before it; a changed `## Spec values` asks the critic and one question, before and after. Stale (a merge since `main` touched its area: `spec-ready <id> --changes`): nothing affected → `--still-right "<why>"`, no question; else a round.
 - **Unattended (night run or Away)**: the critic still runs, open points take the recommended option, the line reads `Owner: recommended answers, unattended <dd-mm>, values <hash8>` (`trickster story spec-ready <id> --unattended`); the return report lists those points.
 - **Draft first**: before round 1, draft `## Use cases` and `## User journeys` from the code and the request; round 1
   shows the draft and asks what is wrong or missing. The owner never writes them from scratch. A bug fix states one
@@ -25,11 +25,11 @@ and correct. The template below is Claude's own checklist; the user sees only th
 - **Anything users see**: a drawing shown with that round's questions, saved as `docs/specs/pictures/<spec>-N.png`;
   the spec's `Targets:` line carries its SHA when the owner confirms. A screen story without a target or reference:
   `trickster:ux-reviewer` before the spec is final, one drawn target from 3-5 comparable-product references, at
-  `docs/specs/pictures/<spec>-N.png`, plus `ui.reference`'s screen when set. The owner says what is off in Q&A. Never ship a mock-up as product code.
+  `docs/specs/pictures/<spec>-N.png`, plus `ui.reference`'s screen when set; the design way: `orchestrate/ux-draw`. The owner says what is off in Q&A. Never ship a mock-up as product code.
 - **Never ask** what the project's rules already decide, technical choices or exact wording: pick the default and
   name it in the summary.
 - After the rounds: a summary of one line per template section, one line on what the tests will check (the Test
-  plan, decided from the answers, never asked), and one last question: build it / change something. The last round
+  plan, decided from the answers, never asked), the spec file and its pictures sent (rule `chat-messages`, point 3), and one last question: build it / change something. The last round
   also asks "you'd accept when…" (multi-select): the picks go into the spec and the card's `Done when`.
 - The same Q&A style outside a spec: two reasonable designs, before a risky action (live data, a migration, a
   deletion, someone else's branch), after each refine round, and to pick review findings (multi-select).
@@ -68,7 +68,7 @@ and correct. The template below is Claude's own checklist; the user sees only th
 ```
 <!-- template: spec v4 -->
 Feature: <name>
-Targets: docs/specs/pictures/<spec>-1.png@<sha7>, -2.png@<sha7> (owner confirmed); reference <page path>
+Targets: docs/specs/pictures/<spec>-1.png@<sha7>, -2.png@<sha7> (owner confirmed); reference <page path>; under it `Way:`, `States:`, `Components:` (rule `component-sheet`)
 Goal: <one sentence, the user's problem>
 Who: <who uses it, how often>
 Use case: <a fix only: the one use case the bug breaks>
@@ -148,6 +148,7 @@ Missing line, picture or matching SHA: BLOCKED, `screen change without an owner-
 plus `no Targets line`, `<picture> missing` or `<picture> changed since confirmed`, and the screen files. No tests/code.
 Only the owner confirms a target or answers a decision; never redraw a target to match the build or mark an unfixed
 difference same. The spec-reviewer flags `not buildable: no target` until confirmed.
+Words only: `Words: "<old>" → "<new>"; … (owner confirmed)` replaces `Targets:` (visible text); ship and merge refuse any other change.
 
 `## Compare list`, after `## Spec values`, holds each answer word for word:
 `- <element> <property>: today <value>, target <value> → <agreed value> (owner DD-MM)`; `no difference` when none.
@@ -178,7 +179,7 @@ Checked: <n> elements, <n> same, <n> fixed, <n> decisions.
 ```
 
 The short report carries the Checked line; the main conversation asks the owner once about decisions, then the UX round
-(`ui.uxReviewer`, skill `orchestrate`: `ux-round.md`) and the user's look (`ui.lookStep`). The builder serves its first visible change as a live
+(`ui.uxReviewer`, skill `orchestrate`: `ux-built.md`) and the user's look (`ui.lookStep`). The builder serves its first visible change as a live
 preview on a free port (never the owner's dashboard port, never `--restart`), posts the address as a story step for
 the dashboard agent line; self-stop after 30 minutes or job end. Stop preview/measure children before reporting.
 With the brief line `Look: first` it also stops there for the owner's first look (skill `orchestrate`, `notice.md`).

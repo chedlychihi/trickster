@@ -2,7 +2,7 @@
 // the facts an agent would have, via tool, when none exists: tests-written when the branch has its "Tests first:"
 // commit, built when the check goes green with code after it. Other modes keep the gate as it was.
 // Tests: test/story/story-facts-by-check.test.js.
-const { needsTests, testsWrittenOf } = require("../story/cards");
+const { testsWrittenOf } = require("../story/cards");
 const { currentMode } = require("../lib/workflow-mode");
 const { branchCommits, testsFirst, isCodeFile } = require("./feature-tests");
 
@@ -13,7 +13,7 @@ const withBase = (store, base) => ({ ...store, config: { ...store.config, branch
 
 /** Before the gates: the Tests first commit becomes the story's tests-written fact when no agent wrote one */
 function recordTestsWritten(root, store, story, { branch, base }) {
-  if (!light(root, store.config) || !needsTests(story, store.config) || testsWrittenOf(store, story.id, branch)) return;
+  if (!light(root, store.config) || !require("./feature-tests").mayNeedTests(story, store.config) || testsWrittenOf(store, story.id, branch)) return;
   const { tests } = testsFirst(branchCommits(root, withBase(store, base), "HEAD"), store.config);
   if (!tests.length) return;
   const unready = require("../story/spec-ready").notReady(store, story, { route: story.route?.path }); // before the record: value 11 would pass the story from then on (#857)

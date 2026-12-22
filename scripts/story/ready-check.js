@@ -1,6 +1,6 @@
 // The ready check (values 3 and 4, story #987): what would stop a build, listed at once for a spec
-// not agreed yet: its `## Parts` sheet against `partItems`, a screen spec's confirmed Targets; lane approval and Codex as
-// warnings. spec-ready.js calls it. Tests: test/story/ready-check.test.js.
+// not agreed yet: its `## Parts` sheet against `partItems`, a screen spec's confirmed Targets, its `States:` line and what its
+// `Way:` asks for (#1181, rule component-sheet); lane approval and Codex as warnings. spec-ready.js calls it. Tests: test/story/ready-check.test.js.
 const { spawnSync } = require("node:child_process");
 const Cards = require("./cards");
 
@@ -36,6 +36,23 @@ function limitOf(store) {
   try { return require("../lib/workflow-mode").profileOf(store.root, store.config).partItems ?? fallback; } catch { return fallback; }
 }
 
+/** #1181: what a screen spec with Targets still lacks: the bad days its drawing shows, and the parts its way asks for */
+function designStops(config, text) {
+  const targets = config.ui ? require("./draft-read").targetPictures(text) : [];
+  if (!targets.length) return [];
+  const stops = [];
+  const line = /^States:([^\n]*(?:\n[ \t]+[^\n]+)*)/m.exec(text)?.[1].replace(/`/g, "") ?? "";
+  const states = /^\s*full\s+(.+?\.png)\s*;\s*empty\s+(.+?\.png|none:\s*[^;\s][^;]*?)\s*;\s*narrow\s+(.+?\.png|none:\s*\S[\s\S]*?)\s*$/.exec(line);
+  const known = (name) => name.startsWith("none:") || targets.some((one) => one === name || (/^-\d+\.png$/.test(name) && one.endsWith(name)));
+  if (!states || !states.slice(1).every(known)) stops.push('a screen spec needs a "States: full <picture>; empty <picture>|none: <reason>; narrow <picture>|none: <reason>" line, each picture one of "Targets:"');
+  const way = config.ui.uxReviewer === false ? null : /^Way:\s*(long|short)\b/m.exec(text)?.[1];
+  if (!way) return stops;
+  const { sectionOf } = require("./spec-ready");
+  if (way === "long") for (const name of ["Screen brief", "Content"]) if (!sectionOf(text, name)?.trim()) stops.push(`Way: long needs a "## ${name}" section`);
+  if (!/^Components:[ \t]*\S/m.test(text)) stops.push(`Way: ${way} needs a "Components:" line (<name> <picture>@<sha7>; …, or none: <reason>)`);
+  return stops;
+}
+
 /** → { stops, warns } as lines without the story; `text` is the spec on `branch` */
 function check(store, { text, parts, touches, branch }) {
   const { config } = store;
@@ -52,6 +69,7 @@ function check(store, { text, parts, touches, branch }) {
     const { reason } = readTargets(text, worktreeOf(store.root, branch) || store.root); // the pictures are on the story's branch
     if (reason) stops.push(`a screen change needs an owner-confirmed "Targets:" line: ${reason}`);
   }
+  stops.push(...designStops(config, text));
   if (!files.length) return { stops, warns };
   const { refusal } = require("../lanes/approval");
   const trust = require("../lib/main-checkout").trustDir(store.root);

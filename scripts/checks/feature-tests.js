@@ -1,6 +1,6 @@
 // Feature-tests gate: a branch changing code has its tests written first and changed too.
 const { needsTests, testsWrittenOf } = require("../story/cards");
-const { slash, under, matches, git, gitWith, names } = require("./files");
+const { slash, under, matches, git, gitWith, names, couldNot } = require("./files");
 const { remoteBase } = require("../lib/branches");
 
 /** Test-side, never code: a top-level test/ or tests/ file (fixtures, helpers) or a test source; never under .claude/ or a runtime path */
@@ -70,12 +70,19 @@ const exempt = (commits, config = {}, net) => {
   return commits.some((one) => !one.merge) && commits.every((one) => !(one.links || []).length && (one.merge ? one.own || [] : one.files).every(plain)) && (!net || net.every(plain));
 };
 
+/** #973: a docs or chore story may grow code: where fixes are tested first, it counts as a fix */
+const codeLike = (story, config) => ["docs", "chore"].includes(story.kind) && (config.prGate?.testsFirst || []).includes("fix");
+/** Whether the branch's commits must be read to know if tests come first */
+const mayNeedTests = (story, config) => needsTests(story, config) || codeLike(story, config);
+
 // Commits are the branch's own (first-parent), oldest first: { hash, subject, files, added?, merge? }. `added` lists
 // the added or modified files (default: files); a merge brings the base's work in, so it is never "first code".
 // factCommit is the hash resolved as a git commit by the caller.
 // `branch`: the branch shipped; a fact of another branch is no fact. `net`: the PR's whole diff file list.
 function checkFeatureTests({ story, config, commits, fact, factCommit, branch, net }) {
-  if (!needsTests(story, config)) return [];
+  // #973: a base sync counts only with the branch's own changes
+  const code = codeLike(story, config) ? commits.flatMap((one) => (one.merge ? one.own || [] : one.files)).find((file) => isCodeFile(file, { runtime: config.runtime })) : undefined;
+  if (!needsTests(story, config) && code === undefined) return [];
   if (exempt(commits, config, net)) return [];
   if (branch && fact?.data?.branch !== branch) fact = factCommit = null;
   const problems = [];
@@ -84,13 +91,15 @@ function checkFeatureTests({ story, config, commits, fact, factCommit, branch, n
   const { tests } = testsFirst(commits, config);
   if (!tests.length) problems.push('branch needs a "Tests first:" commit adding or changing a test file before its first code commit');
   if (factCommit && !tests.some((one) => one.hash === factCommit) && !laterTests(commits, factCommit, config)) problems.push("tests-written commit is not a qualifying Tests first: commit on this branch");
+  if (problems.length && code !== undefined && !needsTests(story, config)) problems.unshift(`a ${story.kind} story that holds code (${code}) counts as a fix: tests first`);
   return problems;
 }
 
 /** origin/<base> first (a local base branch is often stale), then the local one; neither: a named error */
 function baseRef(root, base, run = git) {
   for (const ref of [remoteBase(base), `refs/heads/${base}`]) {
-    try { run(root, "rev-parse", "--verify", "--quiet", `${ref}^{commit}`); return ref; } catch { /* try the next */ }
+    // #1184: only exit 1 says "not there"; any other failure stops
+    try { run(root, "rev-parse", "--verify", "--quiet", `${ref}^{commit}`); return ref; } catch (error) { if (error.status !== 1) throw couldNot(error); }
   }
   throw new Error(`base branch not found: neither origin/${base} nor ${base} exists here (git fetch, or set branches.base)`);
 }
@@ -131,7 +140,7 @@ function netFiles(root, store, branch) {
 const branchExempt = (root, store, branch) => exempt(branchCommits(root, store, branch), store.config, netFiles(root, store, branch));
 
 function inspectFeatureTests(root, store, story, { factBranch } = {}) {
-  if (!needsTests(story, store.config)) return [];
+  if (!mayNeedTests(story, store.config)) return [];
   const named = factBranch || (story.link?.branch !== "HEAD" ? story.link?.branch : undefined);
   const fact = testsWrittenOf(store, story.id, named);
   let factCommit = null;
@@ -151,4 +160,4 @@ function run(root, store, id, { out = console.log, err = console.error } = {}) {
   return 0;
 }
 
-module.exports = { laterTests, isTestFile, isTestSource, isCodeFile, checkFeatureTests, testsFirst, branchCommits, testOnly, docsOnly, exempt, branchExempt, inspectFeatureTests, baseRef, run };
+module.exports = { laterTests, isTestFile, isTestSource, isCodeFile, checkFeatureTests, testsFirst, branchCommits, testOnly, docsOnly, exempt, isDocsFile, mayNeedTests, branchExempt, inspectFeatureTests, baseRef, run };

@@ -71,7 +71,7 @@ test("pre-commit (guard): one line more, a new file, a renamed one, one that cro
 /** The end check of story #1, B/long.js with 8 lines on the base and `count` on the branch */
 function endCheck(t, count) {
   const p = parallel(t, { prGate: { ci: "github", requiredChecks: NAMES }, lint: LINT, work: { profiles: { normal: { builderCheck: "none", builderCheckOn: "github" } } } });
-  p.story({ files: ["B/long.js"], branch: "feature/x", tree: false });
+  p.story({ files: ["B/long.js"], branch: "feature/x", tree: false, kind: "other" }); // #973: a chore with code is tested first
   p.land({ "B/long.js": lines(8) });
   gitIn(p.wt, "merge", "-q", "origin/main");
   p.commit("B/long.js", lines(count, "edited"));
