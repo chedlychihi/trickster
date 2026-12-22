@@ -167,7 +167,7 @@ Critic of part C, 22-12 at 305929f1, 5 findings:
 - A knob too many → Spec value 14
 - A low can arrive while the merge waits → Spec value 15
 - Lists still grow by value 3 → Spec values 3, 16
-Owner: recommended answers, unattended 22-12, values 6f1ca11d, main a1858c810
+Owner: recommended answers, unattended 22-12, values e863da4b, main 2e4a88fd3
 
 ## Status
 Revised after both critics, not built. Next: the owner's yes.
