@@ -29,3 +29,14 @@ A report's first line starts with one word, optionally `: <one clause>`.
   `NEEDS_CONTEXT` (a question for the owner, after the colon), `BLOCKED` (an obstacle no answer solves).
 - Reviewers: `APPROVED`, `CHANGES`, `BLOCKED`.
 - qa-runner: `GREEN`, `RED <n>`, `PARTIAL`.
+
+## Verdicts
+
+- Only the command records a verdict: `trickster verdict <APPROVED|CHANGES> --sha <full 40-character head sha>` of the
+  reviewed commit, run from the reviewer's Bash tool before it reports. A short sha or a `verdict:` text line records
+  nothing. It records the verdict and, on a green check, `approved`.
+- The report's first line equals the command's word. `BLOCKED` is text only, no verdict.
+- Each finding names its class (a short noun phrase); pass `--classes "<a>;<b>"`, reusing the spellings the start hook
+  listed. A class seen in an earlier round needs `--design-fix <file or function>` at round 2 (a `Design fix:` line in
+  the report counts for nothing; the command refuses without it).
+- A low goes after `--sha` as `--low "<file>: <text>"`.
