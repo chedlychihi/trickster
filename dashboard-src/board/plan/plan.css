@@ -1,14 +1,17 @@
 /* Plan only: the goal and steps left, track summaries and their capped stories right (dash-4, dash-30). */
 .plan-next{display:flex;align-items:center;gap:6px;color:var(--muted);white-space:nowrap}
 .plan-next b{color:var(--text);font-weight:550}
-.plan-panel{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);height:296px;margin:0 -16px 0 -44px;border-bottom:1px solid var(--line)}
+.plan-panel{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);height:312px;margin:0 -16px 0 -44px;border-bottom:1px solid var(--line)}
 .plan-panel:not([data-goal]):not(:has([data-plan-skeleton])){grid-template-columns:1fr}
 .plan-panel:not([data-goal]):not(:has([data-plan-skeleton])) .plan-tracks{max-width:640px}
 .plan-goal-column,.plan-tracks{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px 20px 6px}
 .plan-goal-column>[data-plan-goal]{flex:none}
-.plan-goal-column [data-plan-goal] p{margin:0 0 12px;line-height:1.7;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.plan-goal-column [data-plan-goal] p{margin:0 0 12px;height:44px;line-height:22px;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .plan-steps{display:flex;flex-direction:column;flex:1;min-height:0}
 .plan-scroll{flex:1;min-height:0;overflow:auto}
+/* whole rows at the top: four steps of 44px; seven track lines of 36px and six hairlines */
+.plan-steps .plan-scroll{flex:none;height:176px}
+.plan-tracks .plan-scroll{flex:none;height:258px}
 .plan-goal-column+.plan-tracks{border-left:1px solid var(--line)}
 .plan-panel>.plan-skeleton{grid-column:1/-1;padding:14px 20px}
 .plan-row{display:flex;align-items:center;gap:8px;height:48px;min-width:0;border-top:1px solid var(--line)}
@@ -40,7 +43,7 @@
 .plan-track{border-radius:var(--r-7)}
 .plan-track+.plan-track{border-top:1px solid var(--line)}
 .plan-track[data-open]{background:var(--card)}
-.plan-track-toggle{width:100%;display:grid;grid-template-columns:14px minmax(60px,1fr) minmax(70px,150px) 92px 68px;gap:10px;align-items:center;min-height:36px;text-align:left;padding:3px 8px}
+.plan-track-toggle{width:100%;display:grid;grid-template-columns:14px minmax(60px,1fr) minmax(70px,150px) 92px 68px;gap:10px;align-items:center;height:36px;text-align:left;padding:3px 8px}
 .plan-track-toggle b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
 .plan-track-toggle>span:nth-last-child(-n+2){color:var(--muted);text-align:right;font-size:var(--fs-6);font-variant-numeric:tabular-nums}
 .plan-track-toggle>[data-track-open]:not([data-none]){color:var(--text)}
@@ -66,7 +69,7 @@
 .plan-tiles:not(:has([data-tile=done])){grid-template-columns:repeat(2,minmax(0,1fr))}
 .strips:has(.doc-table) .plan-tiles{background:var(--panel);border-radius:0 0 var(--radius) var(--radius)}
 .plan-tile{min-width:0;padding:12px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
-.plan-tile-list{max-height:250px;overflow:auto}
+.plan-tile-list{height:240px;overflow:auto}
 .plan-tile-count{font-size:var(--fs-12);color:var(--faint)}
 .plan-tile[data-tone=amber] .plan-tile-count{color:var(--amber)}
 .plan-tile[data-tone=red] .plan-tile-count{color:var(--red)}
