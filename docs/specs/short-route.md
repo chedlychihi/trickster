@@ -212,4 +212,4 @@ Owner: recommended answers, unattended 22-12, values 9909c979, main 8a8e9647a
 
 ## Status
 
-Draft 22-12, critic answered. Next: the Q&A with the two decisions. Built after #1172, #895 and #1174.
+Draft 22-12, critic answered. Next: the Q&A with the two decisions. Built after #1172, #895 and #1174. Tests first: 7229e7aeac267f800a82702742ed5ce0f205022b.
