@@ -181,6 +181,17 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 | Saved | per browser; height as a number of rows, width as the left share, clamped when drawn, never rewritten |
 | Smallest | 2 rows (Agents one row of cards); each half 360 px |
 
+## Where picture and text differ, this counts
+
+| Spot | Counts |
+|---|---|
+| Checks with nothing running | the text: "All green", "3 passed today", the last passed story, no chevron |
+| Open Plan in `board-cards-3` | Done and Detours stand there too; the picture leaves them out to stay short |
+| Focus on a card | "Space" takes the place chip's spot; never both |
+| Agent card | commits only, times at the right edge; no running step |
+| "n more in <track>" | chevron down |
+| Agents with nobody at work | "next in the plan", as in the Plan |
+
 ## Narrower (the part's own width, not the window's)
 
 | Part | Under | Change |
