@@ -3,7 +3,7 @@
 //   card check <card.md> | card review <card.md> <diff-stat.txt> [--base <ref> --branch <b>]
 //   card rules builder|codex|either [--scratchpad <dir>]
 //   batch …                                   the plan (batch.js)
-//   orchestrate [--fix] [--batch-done]        the left-out stories (orchestrate.js)
+//   orchestrate [--fix] [--batch-done] [--limits]  the usage limits, then the left-out stories (orchestrate.js)
 // Small-route builders write tests first; risky and already started full chains keep the test-writer's fact gate.
 // Tests: test/story/phase4-tests-first.test.js.
 const fs = require("node:fs");
