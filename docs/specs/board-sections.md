@@ -1,18 +1,19 @@
 <!-- template: spec v4 -->
-# Board sections: own height, one story line, only what helps (#965)
+# Board sections: set heights, one story line, only what helps (#965)
 
-Feature: each section of the board is as tall as what it holds, every story line opens its story, and a section shows only what the owner acts on.
+Feature: each section of the board has its own set height and scrolls inside, every story line opens its story, and a section shows only what the owner acts on.
 Targets: to draw (ux-reviewer), then the owner confirms.
 Goal: the owner, 22-12: "ask yourself what is the utility vs how to display it best".
 Who: the owner, all day. Notifications, settings: none.
 Way: long (it replaces sections of a page).
 
-**Build items:** 1 own height · 2 one story line · 3 reports without specs · 4 agents · 5 checks · 6 detours
+**Build items:** 1 set heights · 2 one story line · 3 reports without specs · 4 agents · 5 checks · 6 detours
 
 Owner answers (22-12):
 | Question | Answer |
 |---|---|
 | Understood, and spec now | yes |
+| Plan and Tracks (after the first drawing) | a set height, scroll inside, not everything shown |
 | The four boxes under the plan | 5 lines, scroll beyond, lazy loading |
 | An agent's line | story, role, time, stuck |
 | Checks | running and red only, GitHub included |
@@ -20,7 +21,7 @@ Owner answers (22-12):
 ## Problem
 | Today | Effect | Where |
 |---|---|---|
-| Plan and Tracks share a fixed 312px, each scrolls inside | rows cut, empty space beside a full list | `board/plan/plan.css` |
+| Plan and Tracks share 312px, of which the Goal takes a part: four steps show beside seven tracks, their bottoms do not line up | looks unfinished, too little to read at once | `board/plan/plan.css` |
 | A story is drawn by about nine components; in some only the number links, in some nothing | the owner clicks a title and nothing happens | `StoryRow`, `PlanSteps`, `PlanTracks`, `PlanTiles`, `PlanNow`, `Strips`, `ChecksStrip`, `Docs` |
 | "All reports" lists every spec, dated by the last pull | hand-offs and night reports drown | `scripts/dashboard/reports.js` |
 | The Agents list keeps an agent up to 12 h, with no sign that it is stuck | an ended agent looks at work | `scripts/dashboard/running.js` |
@@ -28,7 +29,7 @@ Owner answers (22-12):
 | Every story added to an open batch counts as a detour, planned ones too | 49 detours, few real | `scripts/dashboard/status-band.js` |
 
 ## Use cases
-- Reads the whole plan and all tracks by scrolling the page only → Spec value 1
+- Reads the plan and the tracks in place, each scrolled by itself → Spec value 1
 - Opens a story from any line that names it → Spec value 2
 - Finds the last hand-off or night report at once → Spec value 3
 - Sees who works on what, and who is stuck → Spec value 4
@@ -37,7 +38,7 @@ Owner answers (22-12):
 
 ## User journeys
 First and daily:
-- 1. Open the Plan with 9 steps left and 7 tracks 2. every row shows, no inner scroll 3. open a track: the section grows, the page scrolls. → test: board-sections
+- 1. Open the Plan with 9 steps left and 12 tracks 2. seven steps show 3. scroll them: the tracks stay 4. open a track: it scrolls inside. → test: board-sections
 - 1. Click a story's title anywhere 2. its window opens 3. close it: the page is where it was. → test: board-story-line
 - 1. Done holds 79 2. five lines show 3. scroll inside the box: 20 more are drawn. → test: board-sections
 - 1. A PR's check runs on GitHub 2. Checks shows the story and "4 of 7 parts passed" 3. it turns red: the line goes on top with the failed part. → test: board-checks-line
@@ -53,8 +54,12 @@ Leaving and off:
 - 1. Keyboard only 2. Tab reaches a line once, then its buttons; Enter opens the story. → test: board-story-line
 
 ## Spec values
-1. **Own height** (natural height: a box as tall as its content).
-   - Goal, Steps, Tracks and Now have no fixed height and no scroll inside. The two columns start at the same top; the shorter one ends earlier.
+1. **Set heights** (fixed-height panels with inner scroll).
+   - The Goal and Steps column and the Tracks column are one panel: same top, same bottom. The headers stay, the lists scroll inside.
+   - Steps shows seven whole rows. Tracks fills the same height, whole rows while every track is closed; an open track scrolls inside, its own line stays on top.
+   - Now shows at most five rows, then scrolls; its head row stays.
+   - The one slim scroll bar of `shared/base.css`, with room beside it: it never touches a text or a button.
+   - A list shorter than its height keeps the height, so the page does not jump.
    - Done steps stay folded in one "n earlier steps" row. An open track shows 12 stories, then "Show n more", as today.
    - The four boxes (Needs you, Drift, Detours, Done) are equal: at most five rows, then they scroll inside. A box with fewer rows takes the height of the tallest box in its row.
    - Lazy loading: the plan's rows are read when the Plan opens; a box draws 20 rows, the next 20 when it is scrolled near its end. `/api/plan` sends every row of Detours and Done (`TILE_LIMIT` goes).
@@ -62,7 +67,7 @@ Leaving and off:
    - Order on the page: Needs you (Plan closed), Checks, Agents, Plan, the columns. In the open Plan: the four boxes, Now, Goal and Steps beside Tracks, Reports. What asks for the owner stands first.
    - The "n gaps" chip shows only while the Plan is closed. A detour's facts are `#id` and when it joined, the reason in `title`. Done has one count.
    - A step's word only when it says something: "Building", "Waits for you", "after #n"; a step that is simply next has none.
-   - Replaces value 4's fixed heights (312, 176, 258px) and value 2's Now scroll in `plan-panel.md`.
+   - Replaces value 4's heights (312, 176, 258px) in `plan-panel.md`; the new ones stand in the picture.
 2. **One story line.** Every line that names a story opens it. One component, `shared/StoryLine.jsx`, has the title's link, the click area, the shade and the focus ring.
 
    | Part | Rule |
@@ -123,7 +128,7 @@ Leaving and off:
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | Own height, the story line, the boxes' lazy loading | 1, 2 |
+| A | Set heights, the story line, the boxes' lazy loading | 1, 2 |
 | B | Agents and Checks on the story line | 4, 5 |
 | C | Reports without specs, planned joins | 3, 6 |
 
@@ -154,10 +159,10 @@ Leaving and off:
 - No new write.
 
 ## Design probe
-Uncovered: a plan of 60 open steps (a long page, folded parts help); a project with 30 tracks.
-General form: a section is as tall as its content; a list that can grow without end shows five rows and reads the rest on scroll; a story is always the same line.
-Wins: the owner reads one long clear page and learns one line.
-Cost: a longer page; a longer plan answer (about 80 done rows, read only when the Plan opens).
+Uncovered: a very low window, where a list's inner scroll and the page's meet.
+General form: every list has a set height in whole rows and scrolls inside; a story is always the same line.
+Wins: the page has one calm shape at any amount of data, and one line to learn.
+Cost: long lists are read through a window; a longer plan answer (about 80 done rows, read only when the Plan opens).
 Changeability: rows shown and rows drawn are two constants; the line is one component.
 
 ## Rollout
@@ -174,7 +179,7 @@ Changeability: rows shown and rows drawn are two constants; the line is one comp
 
 ## Test plan
 Journey board-sections (`test/dashboard/board-sections.test.js`):
-- no fixed height and no inner scroll on Plan and Tracks in the built css; a box shows five rows; 20 rows drawn, 20 more on scroll, no request; the plan's failure line
+- Plan and Tracks have one height and scroll inside in the built css; seven whole steps; Now five rows; a box shows five rows; 20 rows drawn, 20 more on scroll, no request; the plan's failure line
 Journey board-story-line (`test/dashboard/board-story-line.test.js`):
 - every listed section opens its story: one link a line to `/story/<id>`; the PR link and buttons keep their own action; the Needs line still unfolds its answers; no link without a story; markup in a title stays text
 Journey board-agents-line (`test/dashboard/board-agents-line.test.js`):
