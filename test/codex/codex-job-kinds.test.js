@@ -126,6 +126,17 @@ test("codex run still runs a code card (the rule refuses only never kinds)", { t
   assert.equal(done.status, 0, done.stderr);
 });
 
+test("codex run refuses a story with an open round-cap question, and starts no job", { timeout: 120000 }, (t) => {
+  const p = project(t);
+  Cards.saveCard(p.store.dir, 1, cardOf(["value.js"]), { for: "codex" });
+  const { ask } = require("../../scripts/story/round-cap");
+  p.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => (item.id === 1 ? ask(item, { sha: "a".repeat(40), findings: ["value.js:1 wrong"], fixRounds: 2, more: "", now: Date.now() }) : item)) } }));
+  const done = p.run(["run", "1"]);
+  assert.notEqual(done.status, 0, done.stdout);
+  assert.ok(done.stderr.includes("#1 has an open round-cap question: answer it first (trickster next 1)"), done.stderr);
+  assert.equal(fs.existsSync(path.join(p.store.dir, "codex", "1.json")), false, "no job record");
+});
+
 test("codex kind prints each kind and whether Codex takes it", { timeout: 120000 }, (t) => {
   const p = project(t, UI);
   for (const [files, kind, verdict] of [[["value.js"], "code", "takes"], [["web/cart.html"], "screen", "never"],

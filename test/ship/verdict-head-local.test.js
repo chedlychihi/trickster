@@ -137,6 +137,7 @@ test("6: the head moves between the read and the record: the read head is record
   const p = waiting(t);
   assert.equal(p.build().status, 0);
   p.baseGate();
+  gitIn(p.wt, "push", "-q", "origin", "feature/x"); // #1172 value 25: a reviewer starts on a pushed head
   put(p.dir, "github.json.checks", JSON.stringify({ 7: both() }));
   Object.assign(p.env, { TRICKSTER_GH: path.join(ROOT, "test", "helpers", "slow-gh.js"), SLOW_GH_MOVE_FROM: "1" }); // the PR's head on GitHub is another commit from the first gh read on
   p.pull(p.pr);

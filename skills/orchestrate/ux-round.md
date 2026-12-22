@@ -1,4 +1,4 @@
-# UX round (docs/specs/ux-round.md, story #892): after a screen is built the owner picks fixes, once
+# UX round (story #892): after a screen is built the owner picks fixes, once
 
 Read from `notice.md` for a screen build, and by `trickster:ux-reviewer`. Off when `ui.uxReviewer` is off or `work.profiles.<name>.uxFindings` is 0.
 

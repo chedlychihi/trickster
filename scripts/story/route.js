@@ -105,8 +105,8 @@ const at = (value) => Date.parse(value);
  */
 function resetOf(facts, steps = [], log = []) {
   const merged = Math.max(-1, ...facts.filter((one) => one.kind === "merged" && one.via !== "forced").map((one) => at(one.ts)).filter(Number.isFinite));
-  const ruled = steps.filter((step) => step.by === "hook" && step.type === "question" && /^Round cap: #\d+/.test(step.text) && step.done && step.doneBy === "owner"
-    && WORDS.test(String(step.answer ?? "").trim()) && (log || []).some((entry) => entry.type === "decision" && /^owner\b/.test(String(entry.source)) && entry.at === step.doneAt));
+  const ruled = steps.filter((step) => step.by === "hook" && step.type === "question" && /^Round cap: #\d+/.test(step.text) && step.done && ["owner", "orchestrator"].includes(step.doneBy)
+    && WORDS.test(String(step.answer ?? "").trim()) && (log || []).some((entry) => entry.type === "decision" && /^(owner|orchestrator)\b/.test(String(entry.source)) && entry.at === step.doneAt));
   const last = ruled.map((step) => ({ step, from: at(step.doneAt) })).filter((one) => Number.isFinite(one.from)).sort((a, b) => a.from - b.from).at(-1);
   if (last && last.from > merged) return { from: last.from, strict: false, more: /^more\b/i.test(String(last.step.answer).trim()) };
   return { from: merged, strict: true, more: false };

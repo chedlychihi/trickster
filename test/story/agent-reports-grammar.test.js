@@ -70,7 +70,7 @@ test("the rule's status words, the run log, the report verdicts and the dashboar
 
 test("the verdict way is in rule agent-reports; a reviewer file says no FIXES and keeps a short Report paragraph", T, () => {
   const verdicts = section("Verdicts");
-  for (const said of ["trickster verdict <APPROVED|CHANGES> --sha", "--classes", "--design-fix", "--low"]) assert.ok(verdicts.includes(said), `Verdicts says ${said}`);
+  for (const said of ["trickster verdict <APPROVED|CHANGES> --as <role> --sha","--classes", "--design-fix", "--low"]) assert.ok(verdicts.includes(said), `Verdicts says ${said}`);
   for (const name of ["card-reviewer", "security-reviewer"]) {
     const text = read("agents", `${name}.md`);
     assert.doesNotMatch(text, /FIXES/, name);

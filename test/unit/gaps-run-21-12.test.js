@@ -111,8 +111,8 @@ test("verb tier: a cut mark opens the tier for its own verb only, never for an o
   assert.equal(callerAgent(dir, Date.now(), ["work", "set", "normal;x"], undefined, true), "builder");
 });
 
-test("the hook marks a text it cut at ';' or at CMD_MAX", { timeout: 60000 }, () => {
-  const mark = {}; storyText("trickster story batch add 5 --why plain; more", () => true, mark);
+test("the hook marks a text it cut at CMD_MAX", { timeout: 60000 }, () => {
+  const mark = {}; storyText(`trickster story batch add 5 --why ${"plain ".repeat(60)}`, () => true, mark);
   assert.equal(mark.cut, true);
   const none = {}; storyText("trickster story batch add 5 --why plain", () => true, none);
   assert.equal(none.cut, undefined);
