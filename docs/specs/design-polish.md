@@ -182,7 +182,7 @@ The two lists, 22-12 at 30ada142, 5 findings, all taken in `design-polish-playbo
 - 11: → Spec value 10 (sources' limits)
 - 12: → Spec value 10 ("not here", never CHANGES)
 - 13: → Spec value 10 (practice or mistake)
-Owner: recommended answers, unattended 22-12, values dcf48be2, main 2e4a88fd3
+Owner: recommended answers, unattended 22-12, values 5cdcfcf7, main 28bc0b6ae
 
 ## Status
 - 22-12: critic's findings taken, then the owner's four lenses (values 1, 4, 6). Nested scroll is not tried in Chrome yet.
