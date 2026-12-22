@@ -55,7 +55,8 @@ function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
   const joined = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ");
   // #749, #750: the owner's proof files and the trust folder: a call naming one needs a reader first (scripts/hooks/trust-guard.js)
   const trust = require("./trust-guard").refusal(joined);
-  if (trust) return trust;
+  // a write of the saved checks keeps its own message, which names the file
+  if (trust) return (/(?:runs\.jsonl|checks\.json)/i.test(joined) && commandRefusal(command, { root: cwd, cwd: at, tool })) || trust;
   // #957: the repository variable says which systems CI runs: writing it straight with gh is writing `trickster profile --ci`
   const bare = joined.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
   const write = /(?:^|\s)(?:-[a-zA-Z]*[fF]|--field|--raw-field|--input)|(?:-X|--method)[=\s]*(?:POST|PATCH|PUT|DELETE)/i;
