@@ -2,7 +2,7 @@
 // the start reads no check state. Its refusals stay: the brief names the base, a protected branch or HEAD, or another branch than
 // the built fact's. An APPROVED counts only when the check at its sha is green: review-settle.js (`greenAt`, `settle`); the shared
 // reads (checks.json, the facts, the read bound) are in review-reads.js. Tests: test/story/review-gate.test.js.
-// #966: on a screen change the start also waits for the picture check (picture-hold.js).
+// #966, #1181: on a screen change the start also waits for the design check (picture-hold.js).
 const { execFileSync } = require("node:child_process");
 const { BUILDS, readMs, ghReadMs, facts, triggered, codeAt, budget } = require("./review-reads");
 const { settle, greenAt } = require("./review-settle");
@@ -55,7 +55,11 @@ function atStart(ctx, { role, story, prompt, requireBuilt = false }) {
   const lastBranch = (kinds, roles) => list.findLast((one) => kinds.includes(one.kind) && (!roles || roles.includes(one.kind === "codex-started" ? "codex" : one.data?.role)) && one.data?.branch)?.data.branch || null;
   const built = lastBranch(["built"]);
   const branch = brief || built || lastBranch(["agent-started", "codex-started"], BUILDS);
-  if (!branch) return null;
+  if (!branch) { // #1181: a brief with no branch never lets a screen change past the design check: the story's linked branch
+    const linked = story.link?.branch && headOf(ctx, story.link.branch);
+    const held = linked && require("./picture-hold").pictureHold(ctx, { story, head: linked, list }, read);
+    return held ? { refused: held } : null;
+  }
   const head = headOf(ctx, branch);
   if (!triggered(list) && !(head && codeAt(ctx, head, read))) return null; // not built (a Tests first commit or docs only): nothing to judge
   const { base, protected: guarded = [] } = ctx.store.config.branches || {};

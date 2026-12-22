@@ -93,8 +93,9 @@ test("the reviewers are held with no Targets line, no built fact and no branch i
 
 test("while the user is there an open design question holds the reviewers; at night it does not", T, (t) => {
   const { makeStep } = require("../../scripts/story/steps");
-  const open = (work) => {
-    const p = designScreen(t, { template: tpls, work });
+  const open = (profile) => {
+    const p = designScreen(t, { template: tpls });
+    if (profile) gitIn(p.main, "config", "--local", "trickster.work", profile); // night is no work.default: the clone chooses it
     p.verdict("ux-reviewer", "APPROVED");
     require("../../scripts/story/store").openStore(p.main).change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => (item.id === 1
       ? { ...item, steps: [...(item.steps || []), { ...makeStep(90, "Design, Look: small price column: aligned, because it reads faster", { now: Date.now(), type: "question" }), by: "hook" }] } : item)) } }));
@@ -103,7 +104,7 @@ test("while the user is there an open design question holds the reviewers; at ni
   const day = open();
   assert.equal(day.status, 2, day.stdout + day.stderr);
   assert.match(day.stderr, /design/i);
-  const night = open({ default: "night" });
+  const night = open("night");
   assert.equal(night.status, 0, night.stderr);
 });
 
