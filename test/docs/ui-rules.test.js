@@ -158,3 +158,65 @@ test("the docs lane runs this test file and names it", () => {
   assert.ok(lane.command.split(" ").includes("test/docs/ui-rules.test.js"), "in the lane command");
   assert.ok(lane.files.includes("test/docs/**"), "in the lane files");
 });
+
+// #1181 (docs/specs/design-polish.md, Spec values 1, 7, 10, 11 and 16; docs/specs/design-way.md section 6)
+const filesUnder = (dir) => fs.readdirSync(path.join(ROOT, dir), { recursive: true }).map((one) => `${dir}/${String(one).replace(/\\/g, "/")}`).filter((one) => one.endsWith(".md"));
+const inOrder = (text, markers) => { let at = 0; for (const marker of markers) { const found = text.indexOf(marker, at); assert.ok(found >= 0, `${marker} missing or out of order`); at = found + marker.length; } };
+
+test("the eight steps of the design way stand once, in order, in ux-round.md, with the four lenses and the night's commits", () => {
+  const round = read("skills/orchestrate/ux-round.md");
+  inOrder(round, ["Screen brief", "Content", "Real screens", "Parts", "Draft read", "judges", "screen", "Try-out"]);
+  inOrder(round, ["Task", "Look", "Real content", "Better fit"]);
+  assert.match(round, /Polish: <part>/, "the night rules");
+  const elsewhere = ["skills", "rules", "agents"].flatMap(filesUnder).filter((file) => file !== "skills/orchestrate/ux-round.md" && /Try-out/.test(read(file)));
+  assert.deepEqual(elsewhere, [], "the steps stand only once");
+});
+
+const NINE = ["Chunking", "Proximity", "Alignment", "Focal point", "Graceful degradation", "Component consistency", "Visual hierarchy", "Stable disclosure", "Legibility"];
+const CONCEPTS = {
+  "skills/orchestrate/ux-round.md": ["jobs to be done", "content first", "information architecture", "component design", "usability test", "design regression"],
+  "rules/component-sheet.md": ["interaction design", "progressive disclosure", "signifiers", "UX writing"],
+  "rules/screen-drafting.md": [...NINE, "Visibility of system status", "User control", "Error prevention", "Constraints and defaults", "Error recovery", "Inline validation", "Labels and instructions", "Redundant entry", "Recognition over recall", "Action consistency", "Front-loading"],
+  "rules/screen-building.md": ["Minimum content size", "Wrapping", "Content sets the size", "Reflow", "Shared column tracks", "Layout shift", "Late content", "Scrollbar gutter", "Scroll chaining", "Focus management", "Focus not obscured", "Status messages"],
+  "agents/ux-reviewer.md": [],
+};
+
+/** the lines of every section whose heading ends in "(named concepts)" */
+function namedLines(file) {
+  let inside = false;
+  return (fs.existsSync(path.join(ROOT, file)) ? lines(file) : []).filter((line) => {
+    if (/^#+ /.test(line)) { inside = /\(named concepts\)\s*$/.test(line); return false; }
+    return inside;
+  });
+}
+const listed = (line) => /^\s*(\|\s*\d+\s*\||- |\d+\. )/.test(line);
+
+test("under (named concepts) each of the five texts holds in bold its own concepts and no other word, in a list or a table", () => {
+  const wrong = [];
+  for (const [file, names] of Object.entries(CONCEPTS)) {
+    const bold = namedLines(file).flatMap((line) => [...line.matchAll(/\*\*([^*]+)\*\*/g)].map((one) => {
+      if (!/^\s*(\||- |\d+\. )/.test(line)) wrong.push(`${file}: **${one[1]}** is in no list or table`);
+      return one[1].replace(/:$/, "").trim().toLowerCase();
+    }));
+    const own = names.map((name) => name.toLowerCase());
+    for (const name of own.filter((one) => !bold.includes(one))) wrong.push(`${file}: ${name} is missing`);
+    for (const name of bold.filter((one) => !own.includes(one))) wrong.push(`${file}: ${name} does not belong there`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test("the two lists hold at most 12 lines each (the 9 of composition apart), every line a bold concept, each named by its own agent only", () => {
+  for (const [file, limit] of [["rules/screen-drafting.md", 9 + 12], ["rules/screen-building.md", 12]]) {
+    assert.ok(fs.existsSync(path.join(ROOT, file)), `${file} exists`);
+    const entries = namedLines(file).filter(listed);
+    assert.ok(entries.length > 0 && entries.length <= limit, `${file}: ${entries.length} lines`);
+    for (const entry of entries) assert.match(entry, /^\s*(\|\s*\d+\s*\|\s*|- |\d+\. )\*\*/, `${file}: opens with its concept`);
+  }
+  const ux = read("agents/ux-reviewer.md"), builder = read("agents/builder.md"), screens = read("rules/screens.md");
+  assert.match(ux, /screen-drafting/);
+  assert.doesNotMatch(ux, /screen-building/);
+  assert.match(builder, /screen-building/);
+  assert.doesNotMatch(builder, /screen-drafting/);
+  assert.match(screens, /screen-drafting/);
+  assert.match(screens, /screen-building/);
+});

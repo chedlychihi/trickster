@@ -71,10 +71,11 @@ test("agent rules: the refusal, 'Matches the targets' with the four properties, 
   assert.match(builder, /30 minutes/); assert.match(builder, /story step/i);
 });
 
-test("agent rules: ux-reviewer's runs (draft read, Findings, Improve, Keep; no 2-3 options, no taste ideas, #892); spec-reviewer's flag; 40 lines each", () => {
+test("agent rules: ux-reviewer's runs (draft read, Improve, Keep, no Findings run (#1181); no 2-3 options, no taste ideas, #892); spec-reviewer's flag; 40 lines each", () => {
   const ux = read("agents", "ux-reviewer.md");
   assert.match(ux, /before the spec is final/i); assert.match(ux, /without a target/i);
-  for (const phrase of ["Findings:", "Improve:", "Keep:"]) assert.ok(ux.includes(phrase), phrase);
+  for (const phrase of ["Improve:", "Keep:"]) assert.ok(ux.includes(phrase), phrase);
+  assert.doesNotMatch(ux, /Findings:/);
   assert.doesNotMatch(ux, /2-3 (target )?options/i); assert.doesNotMatch(ux, /-option-N\.png/);
   assert.doesNotMatch(ux, /taste ideas/i);
   assert.match(read("agents", "spec-reviewer.md"), /not buildable: no target/);

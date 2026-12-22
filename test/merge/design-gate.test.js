@@ -1,0 +1,96 @@
+// #1181 (docs/specs/design-polish.md, Spec value 5, journey polish-gate): a story that changes a screen file does not reach
+// the reviewers or `trickster merge` without a ux-reviewer's result verdict; the user's own "Skip design check #<id>" lifts it.
+// Real merge (fake gh, bare remote) and real hooks. The stories here have no Targets line, no built fact (#1160, #1020).
+// Choices of these tests: the refusal names the ux-reviewer or the design check; verdict facts are recorded straight into the store.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { gitIn, templateSet } = require("../helpers/project");
+const { lookProject } = require("../helpers/look-ok-chat");
+const { designScreen } = require("../helpers/design-screen");
+const { gating } = require("../helpers/review-gate");
+const { routeOf } = require("../helpers/review-hook");
+const { read } = require("../helpers/ship");
+
+const tpls = templateSet();
+test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
+const T = { timeout: 240000 };
+const ASKS = /ux-reviewer|design check/i;
+
+/** story #1 with an open PR #1 that changes web/page.html; p.verdict(value, sha) records a ux-reviewer's verdict */
+function project(t) {
+  const p = lookProject(t, { lookStep: false, uxReviewer: true });
+  p.verdict = (value, sha = p.head()) => {
+    const wait = Date.now() + 15; while (Date.now() < wait); // fact times differ by a tick
+    p.store.record({ story: "1", kind: "verdict", by: "hook", data: { role: "ux-reviewer", verdict: value, sha } });
+  };
+  p.draft = () => p.verdict("APPROVED", gitIn(p.main, "rev-parse", "main").trim());
+  p.refused = (why) => {
+    const run = p.run("merge", ["1"]);
+    assert.notEqual(run.status, 0, `${why}: ${run.stdout}${run.stderr}`);
+    assert.match(run.stderr, ASKS, why);
+    assert.notEqual(read(p.file)[0].state, "MERGED", why);
+  };
+  p.merges = (why) => {
+    const run = p.run("merge", ["1"]);
+    assert.equal(run.status, 0, `${why}: ${run.stdout}${run.stderr}`);
+    assert.equal(read(p.file)[0].state, "MERGED", why);
+  };
+  return p;
+}
+
+test("a screen story with only a draft read, or CHANGES last, is refused at the merge; an APPROVED on the screen change merges", T, (t) => {
+  const p = project(t);
+  p.refused("no verdict at all");
+  p.draft();
+  p.refused("a draft read is no result");
+  p.verdict("APPROVED");
+  p.verdict("CHANGES");
+  p.refused("the newest result verdict is CHANGES");
+  p.verdict("APPROVED");
+  p.merges("approved");
+});
+
+test("only the user's own Skip design check lifts the merge gate; an agent's is refused", T, (t) => {
+  const p = project(t);
+  p.say("Skip design check #1", { agent_id: "a1", agent_type: "trickster:builder" });
+  p.refused("an agent's skip");
+  assert.deepEqual(p.facts("design-skipped"), []);
+  p.say("Skip design check #1");
+  assert.equal(p.facts("design-skipped").length, 1, "the user's skip is kept as a fact");
+  p.merges("skipped by the user");
+});
+
+test("the tiny route stays exempt where a normal one is refused", T, (t) => {
+  const p = project(t);
+  p.refused("normal route");
+  routeOf(p, 1, "tiny");
+  p.merges("tiny");
+});
+
+test("the reviewers are held with no Targets line, no built fact and no branch in the brief", T, (t) => {
+  const p = gating(t, { template: tpls });
+  const config = require("node:path").join(p.main, "trickster.config.json");
+  const fs = require("node:fs");
+  fs.writeFileSync(config, JSON.stringify({ ...JSON.parse(fs.readFileSync(config, "utf8")), ui: { files: ["**/*.html"], uxReviewer: true } }, null, 2));
+  require("../../scripts/story/store").openStore(p.main).change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => (item.id === 1 ? { ...item, link: { ...item.link, branch: "feature/x" } } : item)) } }));
+  p.commit("web/page.html", "<p>é</p>");
+  const run = p.start("card-reviewer", { branch: "" });
+  assert.equal(run.status, 2, run.stdout + run.stderr);
+  assert.match(run.stderr, ASKS);
+});
+
+test("while the user is there an open design question holds the reviewers; at night it does not", T, (t) => {
+  const { makeStep } = require("../../scripts/story/steps");
+  const open = (work) => {
+    const p = designScreen(t, { template: tpls, work });
+    p.verdict("ux-reviewer", "APPROVED");
+    require("../../scripts/story/store").openStore(p.main).change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => (item.id === 1
+      ? { ...item, steps: [...(item.steps || []), { ...makeStep(90, "Design, Look: small price column: aligned, because it reads faster", { now: Date.now(), type: "question" }), by: "hook" }] } : item)) } }));
+    return p.start("card-reviewer");
+  };
+  const day = open();
+  assert.equal(day.status, 2, day.stdout + day.stderr);
+  assert.match(day.stderr, /design/i);
+  const night = open({ default: "night" });
+  assert.equal(night.status, 0, night.stderr);
+});

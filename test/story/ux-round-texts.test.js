@@ -26,9 +26,10 @@ test("notice.md names ux-round.md for a screen build, no longer taste ideas; the
   assert.match(run.stdout, /Works:/);
 });
 
-test("ux-reviewer.md has one line per kind of run (Findings, Improve, Keep) and no longer options or taste ideas", { timeout: 120000 }, () => {
+test("ux-reviewer.md has one line per kind of run (Improve, Keep; no Findings run, #1181) and no longer options or taste ideas", { timeout: 120000 }, () => {
   const text = read("agents", "ux-reviewer.md");
-  for (const phrase of ["Findings:", "Improve:", "Keep:"]) assert.ok(text.includes(phrase), phrase);
+  for (const phrase of ["Improve:", "Keep:"]) assert.ok(text.includes(phrase), phrase);
+  assert.doesNotMatch(text, /Findings:/);
   assert.match(text, /draft read/i);
   assert.doesNotMatch(text, /2-3 (target )?options/i);
   assert.doesNotMatch(text, /-option-N/);
@@ -41,7 +42,8 @@ test("ux-round.md holds the four points in order, Works, Not shown, the sources 
   const at = ["Finish", "Balance", "Lead", "Repetition"].map((point) => text.indexOf(point));
   assert.ok(at.every((one) => one >= 0), `the four points: ${at}`);
   assert.deepEqual([...at].sort((a, b) => a - b), at, "in the order Finish, Balance, Lead, Repetition");
-  for (const phrase of ["Works:", "Not shown:", "ux-references", "Findings:", "Improve:", "Keep:"]) assert.ok(text.includes(phrase), phrase);
+  for (const phrase of ["Works:", "Not shown:", "ux-references", "Improve:", "Keep:"]) assert.ok(text.includes(phrase), phrase);
+  assert.doesNotMatch(text, /Findings:/);
   assert.match(text, /different products|several products/i);
   assert.match(text, /no script/i);
   assert.match(text, /token/i);
@@ -49,11 +51,11 @@ test("ux-round.md holds the four points in order, Works, Not shown, the sources 
   assert.match(text, /live link/i);
 });
 
-test("ux-round.md asks one question with Keep all first, Drop some second; away makes a UX round story; the first look is not asked", { timeout: 120000 }, () => {
+test("ux-round.md asks one question with Keep all first, Drop some second; no more UX round story (#1181); the first look is not asked", { timeout: 120000 }, () => {
   const text = flat(read(...ROUND));
   assert.ok(text.indexOf("Keep all") >= 0 && text.indexOf("Keep all") < text.indexOf("Drop some"), "Keep all, then Drop some");
   assert.match(text, /\(Recommended\)/);
-  assert.match(text, /UX round: <screen>/);
+  assert.doesNotMatch(text, /UX round: <screen>/);
   assert.match(text, /Look: first[^.]*not asked|not ask[^.]*Look: first/i);
   assert.match(flat(read("skills", "orchestrate", "modes.md")), /UX round/);
   assert.match(text, /## UX round/, "the answers go into the spec's ## UX round");
