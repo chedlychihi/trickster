@@ -114,7 +114,7 @@ Leaving and off:
    - `ux-reviewer.md` names only the first; for a screen job `builder.md` and Codex's prompt only the second; `screens.md` says which is whose.
    - At most 12 lines each, the composition lines apart (9). The target, `taste.md` and a project's override win. Lessons go to #982's file, job kind `screen`, never here.
 
-Values 11 to 19 in full: `docs/specs/design-way.md`.
+Values 11 to 20 in full: `docs/specs/design-way.md`.
 
 11. **The design way**: eight steps from the user's first words to the built screen, small to large: brief, content, real screens, parts, draft read, the user judges the parts, the screen from the accepted parts, the try-out. It replaces `## A draft` in `ux-round.md`. `Way: long` or `Way: short` stands under `Targets:`; the short way is one drawing, one draft read, one round.
 12. **Component sheet**: one picture a part in all its data cases, its words under `## Components`: question, pieces, behaviour, any data, used in. A shared part is judged in every place that uses it.
@@ -125,6 +125,7 @@ Values 11 to 19 in full: `docs/specs/design-way.md`.
 17. **Features are offered before drawing** (interaction patterns): at most 3 that fit the user's own words, in the first round; from `offer:` lines in rule `ux-references`, which grow with each screen.
 18. **Fresh eyes judge last**: the design and the spec critic run on Opus, medium; every read of a drawing is by a new agent, page first, own list first, at most two reads.
 19. **Every draft has a place**: outside the repository; on the branch only the picture under judgement, one a screen or part. Its end is the general cleanup's work.
+20. **A finding is shown, not only told**: a marked cut-out, a small example and how to check it; the builder gets the drawing's page with its values, not a description.
 
 ## Decisions
 | # | Question | Answer |
@@ -144,7 +145,8 @@ Values 11 to 19 in full: `docs/specs/design-way.md`.
 | 13 | Suggest features such as resizable panels? | in the first round, at most 3 (owner 22-12, yes) |
 | 14 | Which model for the critics? | Opus and a fresh critic for design and spec; builder stays Sonnet (owner 22-12, yes) |
 | 15 | Loose files? | one place and an end for every kind (owner 22-12, yes); the place here, the automatic end with the general cleanup, so nothing waiting for the user is deleted (fresh critic, taken) |
-| 16 | Concept names? | in the matching docs and rules, "thats the important part" (owner 22-12) |
+| 16 | The critic finds it, but someone redraws it from text? | shown: cut-out, example, check; the builder gets the page (owner 22-12, yes) |
+| 17 | Concept names? | in the matching docs and rules, "thats the important part" (owner 22-12) |
 
 ## Touches
 **Files and callers**:
@@ -152,7 +154,7 @@ Values 11 to 19 in full: `docs/specs/design-way.md`.
 - B: `scripts/story/verdict.js`, `scripts/story/verdict-record.js`, `scripts/story/verdict-lens.js` (new), `scripts/story/facts.js`, `scripts/story/round-cap.js`, `scripts/hooks/picture-hold.js`, `scripts/hooks/review-gate.js`, `scripts/hooks/agent-gates.js`, `scripts/hooks/look-ok-chat.js`, `scripts/ship/design-gate.js` (new), `scripts/ship/merge.js`, `scripts/lib/config-work.js`, `scripts/lib/config.js`, `scripts/lib/migrations.js`, `trickster.config.json`
 - D: `scripts/story/draft-read.js`, `skills/orchestrate/job-card.md`, `docs/specs/draft-way.md`
 - C, D: `scripts/story/ready-check.js`, `scripts/lib/ui-targets.js`, `agents/ux-reviewer.md`, `agents/spec-reviewer.md`, `agents/builder.md`, `agents/card-reviewer.md`, `agents/screens-checker.md`, `skills/orchestrate/ux-round.md`, `skills/orchestrate/notice.md`, `skills/orchestrate/modes.md`, `rules/feature-spec.md`, `rules/visual-templates.md`, `rules/screens.md`, `rules/screen-drafting.md` (new), `rules/screen-building.md` (new), `rules/component-sheet.md` (new), `rules/ux-references.md`, `skills/feature-build/SKILL.md`, `scripts/story/card-rules.js`, `scripts/codex/jobs.js`, `docs/specs/ux-round.md`, `docs/specs/work-profiles.md`, `docs/changes/1181-design-polish.md` (new)
-**Build order**: one branch, one PR, two builders one after the other. First the design way (values 1 texts, 8, 10 to 19), then the round on the built screen (values 1 to 7, 9, try-out, merge gate, migration).
+**Build order**: one branch, one PR, two builders one after the other. First the design way (values 1 texts, 8, 10 to 20), then the round on the built screen (values 1 to 7, 9, try-out, merge gate, migration).
 **Limits**: the sheet, `States:`, `Way:`, `## Screen brief` and `## Content` stand in `rules/component-sheet.md` (new; `visual-templates.md` is full at 50 lines) and in the ready check's refusals; `feature-spec.md` (199 of 200) names that file in its `Targets:` line and `builder.md` (39 of 40) changes words, no line added.
 **Old tests**: `test/story/draft-read-gate.test.js`, `test/story/ux-round-knob.test.js`, `test/story/ux-round-texts.test.js`, `test/story/reviewers-once.test.js`, `test/story/verdict-command.test.js`, `test/story/ready-check.test.js`, `test/unit/work-profiles.test.js`, `test/unit/shot.test.js`, `test/docs/draft-way-texts.test.js`, `test/docs/phase4b-docs-targets.test.js`, `test/docs/phase4b-docs.test.js`, `test/docs/ui-rules.test.js`
 **Lanes**: unit, codex, story, docs, lib, merge, install, workflow-gaps

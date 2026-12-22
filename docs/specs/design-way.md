@@ -112,3 +112,19 @@ A text rule on the place here; the end comes with the general cleanup (story 112
 - Crops, variants, sheets in work and critique files stand with the agents' hand-offs (`.trickster/handoffs/<id>-drafts/`), never in the repository and never beside the spec.
 - In the repository, on the story's branch: only the picture under judgement, one a screen or part. An improved one replaces it under the same name, within this story; another spec's pictures are not touched.
 - A picture that still waits for the user (a proposal of the night) is saved on the story with `trickster story picture`, which no cleanup takes.
+
+### 10. A finding is shown, not only told (value 20, **design handoff**)
+
+"Make finished titles quieter" can be drawn in ten ways: text alone loses the idea between the one who sees it and the one who draws or builds it.
+
+| From, to | What goes along |
+|---|---|
+| Critic to drawer | A cut-out of the spot with the finding's number; the concept's name and what the user sees; a small example; how to check it ("at 25 percent the red check is seen first") |
+| Drawing to builder | The picture **and** the drawing's own page (HTML and CSS) with its values: sizes, colours, spacing, type. The builder takes values from there, never from a sentence or by eye |
+| Built screen to critic | Built and drawn side by side at the same width, as the check of the built screen does today |
+
+- **The small example**: the critic changes that one part in a copy of the drawing's page and shoots it, now and better. It never edits the drawing itself. For a finding about looks only; a wrong number or word needs text alone. For a big one, a picture of a real product (`ux-references`) may stand instead.
+- **It shows the idea, it is no order**: the drawer may find a better way, never a worse one. The last read lays old, example and new side by side.
+- **Who draws** is the same agent file as the critic, so Opus too; never the same run.
+- **The page is kept** with the picture for the builder: `docs/specs/pictures/<spec>-<n>.html`, only for the picture under judgement, replaced with it. No script, no address outside, no real user data. The job card's `Targets:` line names both.
+- No page exists (a picture from elsewhere): the component sheet's table gives the values; the card says so.
