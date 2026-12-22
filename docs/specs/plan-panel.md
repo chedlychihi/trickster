@@ -114,7 +114,7 @@ Basis: Owner 22-12 = the answer; Picture = read from it, not the owner's words; 
 - D1 `detours`, `done` and the totals. D2 the Detours tile. D3 the Done tile.
 
 ## Touches
-Paths after #1150.
+Paths after #1150 and PR 575, both merged.
 
 | What | Files |
 |---|---|
@@ -125,10 +125,10 @@ Paths after #1150.
 | Built | `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css` |
 | Notes | `docs/rules/dashboard-look.md`, new `docs/changes/1096-plan-panel-tiles.md` |
 | New tests | `test/dashboard/plan-panel-columns.test.js`, `test/dashboard/plan-panel-tiles.test.js` |
-| Old tests that change | `test/journeys/new-plan-full.test.js`: "Steps · 2 left", the bracketed PR title, "the tracks heading carries no count" |
-| Old tests that stay green | `test/status-view.test.js`; in `test/journeys/`: plan-panel-now, plan-open-only, new-plan-lazy, new-plan-docs, new-plan-docs-guards, new-board-view, new-board-answers, dashboard-needs, drift-lines, plan-computed |
+| Old tests that change | `test/dashboard/new-plan-full.test.js`: "Steps · 2 left", the bracketed PR title, "the tracks heading carries no count" |
+| Old tests that stay green | in `test/story/`: status-view, drift-lines, plan-computed; in `test/dashboard/`: plan-panel-now, plan-open-only, new-plan-lazy, new-plan-docs, new-plan-docs-guards, new-board-view, new-board-answers, dashboard-needs |
 
-Order: #1150, this. PR 575 moves these old tests: the later one merges main. #965, #1016, #1018, #1019 share the built files.
+Order: #1150 (merged), this, then #1175. #965, #1016, #1018, #1019 share the built files.
 
 ## Alternatives and non-goals
 Not chosen: answer fields in the tile (too narrow). Not included: narrow screens.
