@@ -18,6 +18,9 @@ const { sourceRepo } = require("../helpers/source");
 const { storyProject } = require("../helpers/story-mgmt");
 const { viaCommand } = require("../helpers/verdict-command");
 
+// #973: a docs PR with no story; the gate is under test, so the short path is off
+const NO_SHORT = { normal: { shortLines: 0 } };
+
 // the git fixture built once per file and copied per test (#711); a test that wrote into a template fails the file
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
@@ -85,7 +88,7 @@ test("check: a file in place of causes/ changes neither the exit code nor the ou
 });
 
 test("a red lane refuses the ship: one ship record, the cause line last", (t) => {
-  const p = gating(t, { lanes: lanesOf(), template: tpls });
+  const p = gating(t, { lanes: lanesOf(), template: tpls, work: { profiles: NO_SHORT } });
   p.commit("docs/guide.md", "# Guide\nBROKEN\n"); p.commit("B/input.txt", "two");
   const run = p.run("ship", p.args);
   assert.equal(run.status, 4, p.say(run));
@@ -93,7 +96,7 @@ test("a red lane refuses the ship: one ship record, the cause line last", (t) =>
 });
 
 test("a red lane refuses the merge: one merge record, the cause line last", (t) => {
-  const p = gating(t, { lanes: lanesOf(), template: tpls });
+  const p = gating(t, { lanes: lanesOf(), template: tpls, work: { profiles: NO_SHORT } });
   p.commit("docs/guide.md", "# Guide\nBROKEN\n"); p.publish();
   const run = p.merge();
   assert.equal(run.status, 1, p.say(run));
@@ -103,7 +106,7 @@ test("a red lane refuses the merge: one merge record, the cause line last", (t) 
 });
 
 test("a refused merge with a file in place of causes/: same exit code, nothing merged", (t) => {
-  const p = gating(t, { lanes: lanesOf(), template: tpls });
+  const p = gating(t, { lanes: lanesOf(), template: tpls, work: { profiles: NO_SHORT } });
   p.commit("docs/guide.md", "# Guide\nBROKEN\n"); p.publish();
   fs.mkdirSync(p.trust, { recursive: true });
   fs.writeFileSync(path.join(p.trust, "causes"), "a file");

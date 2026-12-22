@@ -21,7 +21,8 @@ const BODY = "## Changes\nAdded the requested behavior.\n";
  * the train did), so every branch is behind the base (#312).
  */
 function train(t, prs, { dev = false, behind = false, base = {}, ...extra } = {}) {
-  const p = helpers(gating(t, { ...(dev ? { channel: "dev" } : {}), ...extra }));
+  // designProbe off: a risky card on an "other" story then asks for no spec
+  const p = helpers(gating(t, { ...(dev ? { channel: "dev" } : {}), designProbe: { kinds: false }, ...extra }));
   p.git("config", "core.autocrlf", "false");
   Object.assign(p.env, { FAKE_GH_FOLLOW: "1", FAKE_GH_MERGE_COMMIT: "1" });
   if (dev) {
