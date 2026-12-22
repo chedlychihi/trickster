@@ -203,6 +203,14 @@ const askAsync = (t, dir) => new Promise((done, failed) => {
   t.after(() => { child.kill(); });
 });
 /** a log with one merge line of the main conversation */
+test("each different merge of one typed line passes once, and a later agent call of another wording never", { timeout: 120000 }, (t) => {
+  const dir = oneLine(t, "trickster merge 1 --auto && trickster merge 2 --auto");
+  for (const words of ["1 --auto", "2 --auto"]) assert.equal(ask(dir, words), null, words);
+  for (const words of ["1 --auto", "2 --auto"]) assert.match(String(ask(dir, words)), /already answered/, words);
+  logCall(dir, { agent: "pr-shipper", cmd: storyText("for n in 1 2; do trickster merge $n --auto; done", undefined, { agent: true }) });
+  for (const words of ["1 --auto", "2 --auto"]) assert.notEqual(ask(dir, words), null, words);
+});
+
 function oneLine(t, typed = "trickster merge 1 --auto") {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster claim é "));
   t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* temp */ } });
