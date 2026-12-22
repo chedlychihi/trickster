@@ -1,0 +1,1 @@
+- A yes asked for a document or a picture always comes with the file itself, in the same turn: the user no longer approves a spec from its summary (rule `chat-messages`).
