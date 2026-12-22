@@ -34,7 +34,7 @@ function Track({ track, openDoc, showAll }) {
     </button>
     {open && <div class="plan-track-stories">
       {stories.map((story) => <div class="plan-track-story" data-track-story={story.id} data-work={WORK.includes(story.stage) ? "" : undefined} key={story.id} style={{ "--plan-stage": `var(--stage-${story.stage}, var(--muted))` }}>
-        <i class="plan-dot" aria-hidden="true" /><span data-title title={story.title || story.short}>{titleOf(story)}</span><span class="plan-stage">{STAGE_WORDS[story.stage] || story.stage}</span> <StoryNumber id={story.id} />
+        <i class="plan-dot" aria-hidden="true" /><span data-title title={story.title || story.short}>{titleOf(story)}</span><span class="plan-stage">{story.stage === "inbox" ? "Idea" : STAGE_WORDS[story.stage] || story.stage}</span> <StoryNumber id={story.id} />
       </div>)}
       {more > 0 && track.stories && <button class="lk" type="button" data-track-more disabled={status === "loading"} onClick={load}>{status === "loading" ? "Loading stories…" : `Show ${more} more`}</button>}
       {status === "failed" && <p class="plan-error" role="alert">Could not load the track · <button class="lk" type="button" data-retry onClick={load}>Try again</button></p>}
