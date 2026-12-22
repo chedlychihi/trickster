@@ -20,12 +20,7 @@ From the last 25 merged PRs (#566 to #594), first commit to merge:
 | Text only | 5 | 5 to 122 | 11 (5, 8, 11, 24, 76) | 1, not shown, 1, 6, 3 |
 | Code, up to 200 lines | 7 | 13 to 189 | 18 (11, 11, 16, 18, 19, 36, 484) | 1 or 2; one not shown |
 
-Where PR 594 (17 lines) spent 171 minutes, from the first try to the merge:
-
-| Minutes | Why | Source |
-|---|---|---|
-| 94 | the builder start was held: 8 of 8 stories in flight | saved cause 22:59 UTC |
-| 65 | ship refused: the playbook is declared by #830; a trial merge with #830 is clean | saved cause 00:34 UTC |
+PR 594 (17 lines) took 171 minutes: 94 held at the builder start (8 of 8 stories in flight), 65 on a ship refusal for a file #830 declares, though a trial merge was clean.
 
 - The gain is the holds: about 159 minutes on that PR, a few minutes on the others.
 - Text-only PRs are rare: 7 of the last 100 merges (one week). Style-only: 0 of 100.
@@ -110,10 +105,8 @@ Leaving and off:
 
 ## Decisions
 
-| # | Question | Recommendation |
-|---|---|---|
-| 1 | Styles on the short path (owner said yes 16-12)? | Leave out: 0 of 100 merges; it needs a tests-first exemption and a picture proof. |
-| 2 | Stricter merges: the security-reviewer reads every small steering text, and such a PR needs a story? | Yes: about 3 minutes each; else the lighter path is the weaker one. |
+- Styles stay off the short path: 0 of 100 merges, and they need a tests-first exemption and a picture proof.
+- The security-reviewer reads every small steering text, and such a PR needs a story: else the lighter path is the weaker one.
 
 ## Parts
 
