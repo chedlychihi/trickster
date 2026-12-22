@@ -1,6 +1,6 @@
 // Phase 2 (docs/specs/trickster.md, Order 2): the config loader and its schema (unknown keys and bad types refused,
 // naming the key), branch names from the config (dev -> main by default, a single main allowed), the orchestration
-// modes, the owner, retention, the source and usage-limit helpers, a child that never outlives its parent, the Claude
+// modes, the owner, retention, the source helpers, a child that never outlives its parent, the Claude
 // Code deny list, and the git safety hooks (pre-commit, pre-merge-commit, pre-push) that read the branches from the
 // config and fail closed. The state files themselves: test/lib/state.test.js.
 const test = require("node:test");
@@ -82,15 +82,6 @@ test("source: .env and .env.* files are never read, tracked or not", (t) => {
   assert.equal(after.dirty, true, "an edited tracked .env file makes the tree dirty");
   fs.writeFileSync(path.join(p.wt, ".envrc-notes.md"), "x"); // only .env and .env.<suffix> are left out
   assert.equal(sameSource(before, sourceVersion(p.wt)), false);
-});
-
-test("usage limit: the reset time in the message, in its zone; none without one", () => {
-  const { resetTime } = lib("usage-limit");
-  const berlin = { timeZone: "Europe/Berlin" };
-  assert.equal(resetTime("You've hit your limit · resets 12:40am (Europe/Berlin)", new Date("2026-11-13T22:00:00Z")).toISOString(), "2026-11-13T23:40:00.000Z");
-  assert.equal(resetTime("You've hit your limit · resets 3pm", new Date("2026-11-13T10:00:00Z"), berlin).toISOString(), "2026-11-13T14:00:00.000Z");
-  assert.equal(resetTime("You've hit your limit · resets 3pm", new Date("2026-11-13T15:00:00Z"), berlin).toISOString(), "2026-11-14T14:00:00.000Z");
-  assert.equal(resetTime("You've hit your limit", new Date(), berlin), null);
 });
 
 test("a watched child exits when its parent is gone", () => {

@@ -78,18 +78,19 @@ test("normal (guard): the card-reviewer's APPROVED alone writes the approved fac
 
 // ---------- auto-ship in a busy worktree
 
-const AGENT = "auto-ship: feature/x skipped: an agent is still working there; ship it after (trickster ship --story 1)";
+const AGENT = /^auto-ship: feature\/x skipped: an agent is still working there; ship it after \(trickster ship --title "[^"]+" --body "[^"]+" --story 1\)$/;
 const DIRTY = "auto-ship: feature/x skipped: the worktree has uncommitted changes or a merge in progress";
 const spawned = (p) => fs.existsSync(path.join(p.state, "auto-ship-1.log"))
   || (fs.existsSync(path.join(p.trust, "ship-queue.json")) && read(path.join(p.trust, "ship-queue.json")).items.some((item) => item.branch === "feature/x"));
 
-test("auto-ship: a builder still working on the story: the skip line, no ship spawned", T, (t) => {
+test("auto-ship: a builder still working on the story: the skip line, no ship spawned", { timeout: 120000 }, (t) => {
   const p = story(t, null);
   const builder = p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "trickster:builder",
     prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } });
   assert.equal(builder.status, 0, builder.stderr);
   p.card("APPROVED");
-  assert.deepEqual(p.notes(), [AGENT]);
+  assert.equal(p.notes().length, 1, p.notes().join("\n"));
+  assert.match(p.notes()[0], AGENT);
   assert.equal(spawned(p), false, "no ship spawned");
 });
 

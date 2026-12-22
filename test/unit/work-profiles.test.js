@@ -143,14 +143,11 @@ test("old trickster.mode values are read only while trickster.work is unset", { 
   assert.equal(get(p, "trickster.mode"), "away", "an old night is still away");
 });
 
-test("work night turns away on until the night knob until (#1072; was modes.morning)", { timeout: 120000 }, (t) => {
+test("work night sets the profile only: it starts no away (#934; #1072's night start is gone)", { timeout: 120000 }, (t) => {
   const p = owned(t, { work: { profiles: { night: { until: "07:30" } } } });
   ok(p, "night");
   assert.equal(get(p, "trickster.work"), "night");
-  assert.equal(get(p, "trickster.mode"), "away");
-  const until = new Date(get(p, "trickster.awayUntil"));
-  assert.deepEqual([until.getHours(), until.getMinutes()], [7, 30]);
-  assert.ok(until > Date.now() && until - Date.now() <= 24 * H + 60e3);
+  assert.deepEqual(away(p), { mode: null, until: null, started: null });
 });
 
 test("--away takes hours, a clock time, open and off, stored in the keys an older copy reads", { timeout: 120000 }, (t) => {
@@ -208,7 +205,7 @@ test("neither a profile change nor --away off lifts the hold of an away whose ti
 
 test("back ends away; from night it returns to work.default, from another profile that profile stays", { timeout: 120000 }, (t) => {
   const p = owned(t, { work: { default: "turbo" } });
-  ok(p, "night");
+  ok(p, "night", "--away", "open"); // #934: the profile alone starts no away
   back(p);
   assert.equal(get(p, "trickster.mode"), null);
   assert.match(ok(p), /\bturbo\b/i);

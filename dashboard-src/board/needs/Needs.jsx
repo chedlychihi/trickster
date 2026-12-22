@@ -8,12 +8,12 @@ import { plural } from "../../shared/words.js";
 
 const SHOWN = 4; // more than this folds behind "Show n more"
 
-export function Needs({ items, queue, off, why, open, windowId }) {
+export function Needs({ items, queue, off, why, open, windowId, hidden }) {
   const [all, setAll] = useState(false);
   const shown = all ? items : items.slice(0, SHOWN);
   const rows = Math.ceil(shown.length / 2);
   return (
-    <section class="needs" data-needs>
+    <section class="needs" data-needs hidden={hidden}>
       {items.length > 0 && <h2><span>Needs you</span><em class="n" data-count="needs">{open}</em>{why ? <span class="why" data-why>{why}</span> : null}</h2>}
       {items.length === 0 ? (
         <div class="calm"><Dot status="green" /><b>Nothing needs you</b><span>No story is waiting for your answer.</span></div>

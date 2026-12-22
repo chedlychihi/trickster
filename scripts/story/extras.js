@@ -9,8 +9,8 @@ const { logEntry } = require("./management");
 function storyBranchOf(story, cardTexts = [], config = {}) {
   if (["on", "off"].includes(story.storyBranch)) return { on: story.storyBranch === "on", why: "owner" };
   if (story.kind === "feature" && story.size === "L") return { on: true, why: "size L" };
-  const { pathsIn, sectionsOf } = require("./cards");
-  const files = cardTexts.flatMap((text) => pathsIn(sectionsOf(text).Files));
+  const { filesOf } = require("./cards");
+  const files = cardTexts.flatMap(filesOf);
   return require("../lib/ui-targets").isScreenChange(files, config) ? { on: true, why: "screen files" } : { on: false, why: null };
 }
 
