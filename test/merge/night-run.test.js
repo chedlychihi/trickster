@@ -34,7 +34,10 @@ const nightRun = (p) => {
   assert.match(owner(p, "work").stdout, /^away: off$/m, "a night run is not Away");
 };
 const startNight = (p) => { nightRun(p); typed(p, "auto merge on"); };
-const auto = (p, n, env = {}) => p.run("merge", [String(n), "--auto"], { env: { ...p.env, ...env } });
+const auto = (p, n, env = {}) => {
+  if (!("TRICKSTER_AGENT" in env)) p.asked(`${n} --auto`);
+  return p.run("merge", [String(n), "--auto"], { env: { ...p.env, ...env } });
+};
 const secure = (p, n) => p.fact(n, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.heads[n - 1] });
 const holds = (p, n, run, pattern) => { assert.equal(run.status, 1, say(run)); assert.match(say(run), pattern); assert.equal(p.states()[n], "OPEN", `PR ${n} stays open`); };
 const merges = (p, n, run) => { assert.equal(run.status, 0, say(run)); assert.equal(p.states()[n], "MERGED", `PR ${n} merged`); };

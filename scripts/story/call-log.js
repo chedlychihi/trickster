@@ -10,6 +10,7 @@ const FILE = "hook-calls.jsonl";
 const KEEP = 200;
 const WINDOW_MS = 30000;
 const CMD_MAX = 300;
+const UNKNOWN = "an unknown caller (no logged call has these words)";
 
 /** Story writes (including triage and sweep apply), quotes and escapes dropped, or null when it names none */
 function storyText(text, punch = () => true, mark = null) { // mark.cut: a part the hook itself cut at CMD_MAX or at a `;` (#1142: only the hook says so)
@@ -108,27 +109,15 @@ function verbTier(calls, args) {
   return calls.some((call) => !agentOf(call) && call.cut === true && parts(call).some((part) => text.startsWith(cleaned(part).replace(/^story /, ""))));
 }
 
-/** The PR a `merge` call's words name: its number, "train", "any" (none given or a shell variable: unknown), else null */
-function targetOf(words) {
-  if (words.includes("--train")) return "train";
-  const word = words.find((one, at) => !one.startsWith("-") && words[at - 1] !== "--max");
-  return !word || /^[$%({<]/.test(word) ? "any" : /^[1-9]\d*$/.test(word) ? word : null;
-}
-const couldBe = (cmd, target) => String(cmd || "").split(" ; ").some((part) => {
-  const [verb, ...words] = part.trim().split(/\s+/);
-  return verb.toLowerCase() === "merge" && [target, "any"].includes(targetOf(words));
-});
-
 /**
- * #934: `merge` reads the whole kept log, since its words are logged when the shell command starts and the merge may start
- * much later. An agent's line for the same PR wins over the main conversation's; `--auto` with no line of the main
- * conversation's own words is nobody's, so it fails closed; undefined: the window rule decides
+ * #934: who asked for a `merge`: the latest logged call with exactly its words, in the whole kept log, since they are logged when
+ * the shell command starts and the merge may start much later; an agent's in the same second wins. No such call: `--auto` is
+ * nobody's, so it fails closed; undefined: the window rule decides
  */
 function mergeCaller(logged, args) {
-  const theirs = logged.findLast((call) => agentOf(call) && couldBe(call.cmd, targetOf(args.slice(1))));
-  if (theirs) return agentOf(theirs);
-  if (logged.some((call) => !agentOf(call) && matches(call.cmd, args))) return null;
-  return args.includes("--auto") ? "an unreadable call" : undefined;
+  const own = logged.filter((call) => matches(call.cmd, args)).sort((one, other) => Date.parse(one.at) - Date.parse(other.at));
+  if (!own.length) return args.includes("--auto") ? UNKNOWN : undefined;
+  return agentOf(own.findLast((call) => agentOf(call) && Date.parse(own.at(-1).at) - Date.parse(call.at) <= 1000));
 }
 
 /** The agent behind this CLI call (its name), or null: the main conversation, a terminal, or no log; see the header */
@@ -154,7 +143,7 @@ function callerAgent(dir, before = Date.now(), args = [], window = WINDOW_MS, te
     if (verbTier(calls, args)) return null;
     if (["work", "merge", "switch", "clone-set", "clone-unset"].includes(args[0]) && !process.env.CLAUDECODE) return null; // #901: a plain terminal is the owner; inside Claude Code unmatched calls fall to the window rule
     return agentOf(calls.findLast((call) => agentOf(call) && !(typeof call.verdict === "string" && fs.existsSync(claimOf(dir, call)))));
-  } catch { return null; } // no log
+  } catch { return args[0] === "merge" && args.includes("--auto") && process.env.CLAUDECODE ? UNKNOWN : null; } // no log: nobody, but a merge --auto fails closed
 }
 
 /**

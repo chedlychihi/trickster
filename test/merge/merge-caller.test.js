@@ -61,6 +61,22 @@ test("a subagent's redirected merge is refused though the main conversation type
   holds(p, 1, auto(p, 1, CLAUDE), /main conversation|subagent/i);
 });
 
+test("the shipper's --auto is refused, naming it and the way out; the main conversation's own --auto then merges", { timeout: 120000 }, (t) => {
+  const p = riskyNight(t);
+  hooked(p, "pr-shipper", "trickster merge 1 --auto", 20);
+  const refused = auto(p, 1, CLAUDE);
+  holds(p, 1, refused, /asked by pr-shipper.*ask from the main conversation: trickster merge 1 --auto/);
+  assert.doesNotMatch(say(refused), /trickster merge 1(?! --auto)/, "dropping --auto is not offered");
+  hooked(p, null, "trickster merge 1 --auto");
+  merges(p, 1, auto(p, 1, CLAUDE));
+});
+
+test("an agent's mentions of the merge command do not block the main conversation", { timeout: 120000 }, (t) => {
+  for (const mention of ['git grep "trickster merge" $F', "trickster merge <pr>", "trickster merge --help"]) {
+    assert.equal(who(t, [[null, "trickster merge 1 --auto", 20], ["builder", mention, 5]]), null, mention);
+  }
+});
+
 /** a throwaway log; `lines`: [agent, command, seconds ago] → who `trickster merge <words>` is read as */
 function who(t, lines, words = "1 --auto", terminal = false, claude = "1") {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster call é "));
@@ -80,14 +96,32 @@ const SAME = ["trickster merge 1 --auto", 'trickster merge "1" --auto', "trickst
 test("shell additions: each form is the main conversation's own call, and an agent's stays the agent's after 300 s", (t) => {
   for (const command of SAME) {
     assert.equal(who(t, [[null, command, 40], ["builder", "npm test", 5]]), null, `main: ${command}`);
-    assert.equal(who(t, [["builder", command, 300], [null, "trickster merge 1 --auto", 20]]), "builder", `agent: ${command}`);
+    assert.equal(who(t, [[null, "trickster merge 1 --auto", 400], ["builder", command, 300]]), "builder", `agent: ${command}`);
   }
 });
 
-test("what cannot be matched fails closed for --auto", (t) => {
-  for (const command of ["trickster merge $PR --auto", "trickster merge --auto 1", "trickster merge 1 > o --auto"]) assert.equal(who(t, [["builder", command, 300], [null, "trickster merge 1 --auto", 20]]), "builder", command);
-  assert.ok(who(t, [[null, "bash night.sh", 1]]), "a call hidden in a script is nobody's own");
-  assert.equal(who(t, [["builder", "trickster merge 2 --auto", 300], [null, "trickster merge 1 --auto", 1]]), null, "another PR's line does not count");
+test("the latest call with exactly these words decides, by its time and not its place in the log; the train the same", (t) => {
+  for (const words of ["1 --auto", "--train --auto"]) {
+    const call = `trickster merge ${words}`;
+    assert.equal(who(t, [[null, call, 20], ["builder", call, 5]], words), "builder", `${words}: an agent asked last`);
+    assert.equal(who(t, [["builder", call, 20], [null, call, 5]], words), null, `${words}: the main conversation asked last`);
+    assert.equal(who(t, [[null, call, 5], ["builder", call, 20]], words), null, `${words}: written last is not asked last`);
+  }
+});
+
+test("two callers in the same second, no line with these words, or an unreadable log: --auto is refused", (t) => {
+  const call = "trickster merge 1 --auto";
+  assert.equal(who(t, [["builder", call, 10], [null, call, 10]]), "builder", "agent then main");
+  assert.equal(who(t, [[null, call, 10], ["builder", call, 10]]), "builder", "main then agent");
+  for (const lines of [[], [[null, "bash night.sh", 1]], [[null, "trickster merge 2 --auto", 1]], [[null, "trickster merge 1 > o --auto", 1]]]) {
+    assert.equal(who(t, lines), "an unknown caller (no logged call has these words)", JSON.stringify(lines));
+  }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster call é "));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* temp */ } });
+  fs.mkdirSync(path.join(dir, "hook-calls.jsonl"));
+  const had = process.env.CLAUDECODE;
+  process.env.CLAUDECODE = "1";
+  try { assert.ok(callerAgent(dir, Date.now(), ["merge", "1", "--auto"]), "unreadable"); } finally { if (had === undefined) delete process.env.CLAUDECODE; else process.env.CLAUDECODE = had; }
 });
 
 test("the owner's own terminal is not refused for an agent's old line", (t) => {

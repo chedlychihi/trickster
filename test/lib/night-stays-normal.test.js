@@ -84,7 +84,7 @@ test("night run with auto merge on: a risky PR merges by --auto, a config PR wai
     const run = spawnSync(process.execPath, [HOOK], { cwd: p.wt, input: JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: "s1", cwd: p.wt, prompt }), encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, CLAUDECODE: "1", CLAUDE_PROJECT_DIR: p.wt, TRICKSTER_AGENT: "" } });
     assert.equal(run.status, 0, run.stderr);
   };
-  const auto = (n) => p.run("merge", [String(n), "--auto"], { env: p.env });
+  const auto = (n) => { p.asked(`${n} --auto`); return p.run("merge", [String(n), "--auto"], { env: p.env }); };
   const holds = (n, pattern) => { const run = auto(n); assert.equal(run.status, 1, say(run)); assert.match(say(run), pattern); assert.equal(p.states()[n], "OPEN"); };
 
   type("auto merge on");

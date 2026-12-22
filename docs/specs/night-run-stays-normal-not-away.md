@@ -59,7 +59,7 @@ Leaving and off:
 | R4 | `modes.md`: a **Night run** entry (Normal profile, unattended rules, `nightRun` + `autoMerge`, the clock time, lapses by itself, no Away) and the **Away** entry without night; one shared unattended list; the cap is `modes.usageCap` |
 | R5 | One block question in `SKILL.md`, `session-end/SKILL.md` and `guided-collab.js`: "Night run until <clock> / Away for 1 h / 3 h / 5 h"; `rules/feature-spec.md:16` reads "night run or Away"; `batch.md:6`, `notice.md`, the `looser` text and `README.md` follow |
 | R6 | `ship/auto-merge.js`: the risky refusal for a subagent no longer asks whether Away is on, only whether the night run is on; everything else there stays |
-| R7 | `merge` and `merge --train` read who runs them once, at their start, and the risky refusal uses that answer; the call log keeps `merge` with its words, matched as `work` is |
+| R7 | `merge` and `merge --train` read who runs them once, at their start, and the risky refusal uses that answer; latest logged call with the same words decides; none: refused |
 | R8 | While the night run is on, `--auto` leaves a ship-blocker's or hotfix's fix for the owner, as Away does |
 | R9 | Each train asks again right before each member's merge; a refused member leaves the train and the rest is rebuilt, as for a moved head |
 
