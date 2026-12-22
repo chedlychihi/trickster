@@ -121,6 +121,7 @@ None.
 - 6 taken → Spec value 5
 - 7 taken in part → Spec value 13: the shim leaves; the two others stay, each can open a gate
 - 8 taken → Touches, Safety
+Owner: recommended answers, unattended 22-12, values 369ce186, main a72b5b03e
 
 ## Status
 Drafted 22-12, unattended, from the 17 RISK notes (#1114, #1029, #1068, #1076, #1077, #1120) and two found while building #895. Critic 22-12: 8 findings in. Next: tests, after #1172 and #825.
