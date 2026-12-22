@@ -79,7 +79,7 @@ test("the start's flags and the typed time are gone from `work`: refused, nothin
 test("night run with auto merge on: a risky PR merges by --auto, a config PR waits, and after the time a risky PR waits again", { timeout: 120000 }, (t) => {
   const risky = { "scripts/hooks/guard.js": "// changed\n" };
   const p = train(t, [{ files: risky }, { files: { "trickster.config.json": "{}\n" } }, { files: { "scripts/hooks/other.js": "// changed\n" } }], { template: tpls });
-  for (const n of [1, 3]) p.fact(n, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.heads[n - 1] });
+  for (const n of [1, 2, 3]) p.fact(n, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.heads[n - 1] });
   const type = (prompt) => {
     const run = spawnSync(process.execPath, [HOOK], { cwd: p.wt, input: JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: "s1", cwd: p.wt, prompt }), encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, CLAUDECODE: "1", CLAUDE_PROJECT_DIR: p.wt, TRICKSTER_AGENT: "" } });
     assert.equal(run.status, 0, run.stderr);
