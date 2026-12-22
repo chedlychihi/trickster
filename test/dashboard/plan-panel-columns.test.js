@@ -9,10 +9,9 @@ const { spawnSync } = require("node:child_process");
 const { words, serve, patch, add, stateOf, ago, legacyMove, ask, json } = require("../helpers/new-board-sample");
 const { appendFact } = require("../../scripts/story/facts");
 const { docsSample, openDocs, put } = require("../helpers/new-docs-sample");
-const { bare, make, feature, finish, openBatch, opened, planOf, stepOf, headOf, titled, writePlan, track } = require("../helpers/plan-panel-sample");
+const { bare, make, feature, finish, openBatch, stepSample, opened, planOf, stepOf, headOf, titled, writePlan, track, step } = require("../helpers/plan-panel-sample");
 
-const TITLE = "A very long technical name for a story that goes on and on and on past sixty characters";
-const step = (n, story, text, done = false) => ({ n, text, story, pr: null, state: "", done });
+const { TITLE } = require("../helpers/plan-panel-sample");
 const openTrack = async (page, id) => {
   await page.until(() => page.$(`[data-track="${id}"] [data-track-toggle]`), 6000, `the track ${id}`);
   page.$(`[data-track="${id}"] [data-track-toggle]`).click();
@@ -42,20 +41,6 @@ test("a goal and a track name keep their full text in title", { timeout: 120000 
   assert.ok(titled(page.$("[data-plan-goal]"), goal.text), "the goal's whole text on hover");
 });
 
-/** Three planned features (sub-stories, part steps, a PR and a long title) and a typed step without a story */
-function stepSample(t) {
-  const where = bare(t);
-  const subs = feature(where, "Feature with sub-stories"), steps = feature(where, "Feature with part steps"), single = feature(where, TITLE);
-  finish(where, make(where, "Merged part", { parent: subs }), { pr: 500 });
-  make(where, "Open part", { parent: subs });
-  const part = (n, done) => ({ id: n, type: "task", text: `Part ${"AB"[n - 1]}: piece ${n}`, done, at: ago(1000), addedAt: ago(1000) });
-  patch(where, steps, { steps: [part(1, true), part(2, false)], nextStep: 3 });
-  patch(where, single, { short: "Long one", link: { branch: "feature/a-long", pr: 413 } });
-  openBatch(where, [subs, steps, single]);
-  writePlan(where, { goal: { batch: "Night", next: 2, steps: [step(1, null, "Call the host")] } });
-  return { where, subs, steps, single };
-}
-
 test("a step shows one number with its copy button, PR n without a title, and how many of its parts are through", { timeout: 120000 }, async (t) => {
   const s = stepSample(t);
   const { dashboard, page } = await opened(t, s.where);
@@ -63,10 +48,14 @@ test("a step shows one number with its copy button, PR n without a title, and ho
   for (const id of [s.subs, s.steps, s.single]) {
     assert.ok(row(id), `the step of #${id}`);
     assert.equal(words(row(id)).match(/#\d+/g).length, 1, `one number: ${words(row(id))}`);
-    assert.equal([...row(id).querySelectorAll("button")].filter((b) => /^Copy/.test(b.getAttribute("aria-label") || "")).length, 1, "one copy button");
+    const copies = [...row(id).querySelectorAll("button")].filter((b) => /^Copy/.test(b.getAttribute("aria-label") || ""));
+    assert.equal(copies.length, 1, "one copy button");
+    assert.ok(["tabindex", "disabled", "hidden"].every((name) => copies[0].getAttribute(name) === null), "reachable by keyboard");
   }
   assert.ok(titled(row(s.single), TITLE), "the whole title");
-  assert.ok([...page.$$("[data-plan-step]")].some((el) => /Call the host/.test(words(el))), "a typed step without a story is a step");
+  assert.ok([...page.$$("[data-plan-step]")].some((el) => /Call the host ?typed step/.test(words(el))), "a typed step without a story is a step, and says so");
+  assert.match(words(row(s.single)), new RegExp(`Long one ?#${s.single} · PR 413`), "line 1 the title, line 2 the number, then its facts");
+  assert.match(words(row(s.subs)), new RegExp(`#${s.subs} · parts 1/2 merged`));
   assert.match(words(row(s.single)), /PR ?413/);
   assert.doesNotMatch(words(row(s.single)), /PR ?413 ?\(/, "no title in brackets after the PR");
   assert.match(words(row(s.subs)), /parts 1\/2 merged/);
@@ -82,7 +71,10 @@ test("an open track lists open stories with their stage word and highlights the 
   legacyMove(s.where.store, tests, "tests");
   writePlan(s.where, { tracks: [track("dashboard", "Dashboard", [s.done[0], s.building, s.waiting, tests, 4]), track("over", "Over", [s.done[1]]), track("tests", "Tests", s.many)] });
   const page = await openDocs(t, s.where);
-  assert.match(words(page.$('[data-track="over"] [data-track-toggle]')), /1 of 1 done.*nothing left/);
+  const over = page.$('[data-track="over"] [data-track-toggle]');
+  assert.match(words(over), /nothing left/);
+  assert.doesNotMatch(words(over), /of \d+ done/, "the count is the bar's label, not text on the line");
+  assert.match(over.querySelector("[aria-label]").getAttribute("aria-label"), /1 of 1 done/);
   await openTrack(page, "tests");
   await page.until(() => page.$('[data-track="tests"] [data-docs="track"]'), 6000, "the track's documents");
   const more = page.$('[data-track="tests"] [data-track-more]');
@@ -234,6 +226,16 @@ test("an idea in a track says Idea", { timeout: 120000 }, async (t) => {
   const { page } = await opened(t, where, '[data-track="shop"]');
   await openTrack(page, "shop");
   assert.match(words(page.$(`[data-track-story="${idea}"]`)), /Idea ?#\d+$/);
+});
+
+test("a To do story with only a spec agent on it is Spec in its track and Waiting in Steps", { timeout: 120000 }, async (t) => {
+  const where = bare(t);
+  const specced = feature(where, "Being specced", { agent: "spec-reviewer" });
+  openBatch(where, [specced]);
+  writePlan(where, { tracks: [track("shop", "Shop", [specced])] });
+  const body = await planOf(await serve(t, where.main));
+  assert.deepEqual(body.tracks[0].stories.map((one) => one.stage), ["spec"]);
+  assert.deepEqual(body.steps.map((one) => one.state), ["waiting"]);
 });
 
 test("a done step draws no parts text", { timeout: 120000 }, async (t) => {

@@ -80,7 +80,7 @@ test("the open Plan shows the goal and the steps left, and an opened track its s
   assert.ok(link(waiting, s.waiting));
 
   await openTrack(page, "dashboard");
-  assert.match(words(page.$('[data-track="dashboard"]')), /1 of 3 done/);
+  assert.match(page.$('[data-track="dashboard"] [data-track-toggle] [aria-label]').getAttribute("aria-label"), /1 of 3 done/);
   assert.deepEqual(trackRows(page, "dashboard").map((el) => Number(el.getAttribute("data-track-story"))).sort((a, b) => a - b), [s.building, s.waiting].sort((a, b) => a - b)); // the merged story is a count, no row (#1127)
   for (const el of trackRows(page, "dashboard")) assert.ok(link(el, Number(el.getAttribute("data-track-story"))), "each story by its number");
 });

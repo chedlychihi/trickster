@@ -2,9 +2,9 @@
 // and a batch with stories that joined and finished.
 const fs = require("node:fs");
 const path = require("node:path");
-const { patch, ago, legacyMove } = require("./new-board-sample");
+const { patch, ago, legacyMove, board, serve, keyed, openPage } = require("./new-board-sample");
 const { placeAll } = require("./dashboard-live");
-const { bare, make, finish, openBatch, planFile, writePlan, track, DAY } = require("./plan-panel-sample");
+const { bare, make, finish, openBatch, planFile, writePlan, openPlan, track, DAY } = require("./plan-panel-sample");
 
 /** Adds a story to a stored track (made when missing) */
 function intoTrack(where, id, story) {
@@ -30,20 +30,22 @@ function waitingSample(t) {
 }
 
 /** One story for each drift gap: outside the batch, merged and not done, without a description. No question, no look */
-function driftSample(t) {
+function driftSample(t, { twice = false } = {}) {
   const where = bare(t);
   patch(where, 2, { needs: null });
   for (const id of [2, 3, 4]) finish(where, id, { at: ago(10 * DAY) });
   const merged = make(where, "Merged story"), bareOne = make(where, "Wordless story");
   legacyMove(where.store, merged, "merge", { pr: 90, branch: "feature/a-merged" });
+  const second = twice ? make(where, "Merged too") : null;
+  if (twice) legacyMove(where.store, second, "merge", { pr: 91, branch: "feature/a-merged-too" });
   placeAll(where);
   const view = path.join(where.dir, "view.json"), seen = JSON.parse(fs.readFileSync(view, "utf8"));
-  fs.writeFileSync(view, JSON.stringify({ ...seen, at: new Date().toISOString(), prs: { ...seen.prs, 90: { state: "MERGED", branch: "feature/a-merged" } } }));
+  fs.writeFileSync(view, JSON.stringify({ ...seen, at: new Date().toISOString(), prs: { ...seen.prs, 90: { state: "MERGED", branch: "feature/a-merged" }, 91: { state: "MERGED", branch: "feature/a-merged-too" } } }));
   patch(where, bareOne, { details: "" });
   const outside = make(where, "Outside story");
   intoTrack(where, "Shop", outside);
   legacyMove(where.store, outside, "tests");
-  return { where, merged, bareOne, outside };
+  return { where, merged, second, bareOne, outside };
 }
 
 const NAME = (word, n) => `${word} ${String(n).padStart(2, "0")}`;
@@ -75,4 +77,14 @@ function batchSample(t) {
   return { where };
 }
 
-module.exports = { intoTrack, waitingSample, driftSample, batchSample, LONG_ASK, NAME };
+const tile = (page, name) => page.$(`[data-tile="${name}"]`);
+/** The open Plan with its Needs you tile */
+async function panel(t, where, options) {
+  const dashboard = await serve(t, where.main);
+  const page = options ? await openPage(t, dashboard, "/new", { storage: keyed(), ...options }) : await board(t, dashboard);
+  await page.until(() => page.$('[data-strip="plan"] summary'), 6000, "a Plan row that opens");
+  openPlan(page);
+  await page.until(() => tile(page, "needs"), 6000, 'the tile [data-tile="needs"] in the open Plan');
+  return { dashboard, page };
+}
+module.exports = { intoTrack, waitingSample, driftSample, batchSample, panel, LONG_ASK, NAME };

@@ -53,10 +53,26 @@ const stepOf = (page, id) => [...page.$$("[data-plan-step]")].find((el) => new R
 /** The head of a section, as its words */
 const headOf = (page, place) => words(page.$(`${place} [data-head]`));
 const titled = (el, text) => Boolean(el) && [el, ...el.querySelectorAll("[title]")].some((one) => one.getAttribute("title") === text);
+const TITLE = "A very long technical name for a story that goes on and on and on past sixty characters";
+const step = (n, story, text, done = false) => ({ n, text, story, pr: null, state: "", done });
+/** Three planned features (sub-stories, part steps, a PR and a long title) and a typed step without a story */
+function stepSample(t) {
+  const where = bare(t);
+  const subs = feature(where, "Feature with sub-stories"), steps = feature(where, "Feature with part steps"), single = feature(where, TITLE);
+  finish(where, make(where, "Merged part", { parent: subs }), { pr: 500 });
+  make(where, "Open part", { parent: subs });
+  const part = (n, done) => ({ id: n, type: "task", text: `Part ${"AB"[n - 1]}: piece ${n}`, done, at: ago(1000), addedAt: ago(1000) });
+  patch(where, steps, { steps: [part(1, true), part(2, false)], nextStep: 3 });
+  patch(where, single, { short: "Long one", link: { branch: "feature/a-long", pr: 413 } });
+  openBatch(where, [subs, steps, single]);
+  writePlan(where, { goal: { batch: "Night", next: 2, steps: [step(1, null, "Call the host")] } });
+  return { where, subs, steps, single };
+}
+
 /** The smallest element under `box` that says `text` and holds a link or button whose words are `control` */
 function rowWith(box, text, control) {
   const has = (el) => !control || [...el.querySelectorAll("a, button")].some((one) => words(one) === control);
   return [...(box?.querySelectorAll("*") || [])].filter((el) => text.test(words(el)) && has(el)).sort((a, b) => words(a).length - words(b).length)[0];
 }
 
-module.exports = { bare, make, feature, finish, openBatch, planFile, opened, planOf, stepOf, headOf, titled, rowWith, openPlan, writePlan, track, DAY };
+module.exports = { TITLE, step, stepSample, bare, make, feature, finish, openBatch, planFile, opened, planOf, stepOf, headOf, titled, rowWith, openPlan, writePlan, track, DAY };
