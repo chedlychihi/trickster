@@ -111,6 +111,7 @@ for (const [name, cell, file] of [
   ["a bracketed, quoted path", '`["scripts/hooks/a.js"]`', HOOK],
   ["a path that walks up with ..", "`docs/../scripts/hooks/a.js`", HOOK],
   ["a doubled slash", "`scripts//hooks/a.js`", HOOK],
+  ["a sentence dot", "`scripts/hooks/a.js.`", HOOK],
 ]) {
   test(`parser: ${name} is read as its paths`, T, () => { passes(fileCard(cell)); risky(fileCard(cell), file); });
 }
@@ -147,4 +148,9 @@ test("parser: a closed fence after the tables is not read", T, () => passes(`${F
 test("parser: a File cell holds only backticked paths, `(new)` and list words: a bare name without a slash is named too", T, () => {
   for (const word of ["Makefile", "**db.js**", "db.js."]) refused(fileCard(`\`docs/a.md\`, ${word}`), undefined, /outside backticks/);
   passes(fileCard("`src/a.js` (new) and `src/b.js`, `src/c.js` + `src/d.js`"));
+});
+
+test("parser: a bracketed note without a path beside a File path is read past; a path in one is named (#393)", T, () => {
+  passes(fileCard("`scripts/x.js` (new, if needed)"));
+  refused(fileCard("`docs/a.md` (and scripts/hooks/a.js)"), undefined, /outside backticks/);
 });
