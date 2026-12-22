@@ -2,7 +2,7 @@
 // <state>/hook-calls.jsonl, { at, agent, agentId, cwd, cmd, verdict }, the last ~200 kept; cmd holds only story-write, traps flush and work
 // text (#901), verdict the verdict command's text (#884). callerAgent: the latest line in WINDOW_MS whose cmd matches the call decides;
 // no match: a main line of the same verb (its text cut or split, none of that verb by an agent, #1142) passes, else any agent line in the window refuses; none: nobody. Limits: an agent whose call reaches the CLI after the window passes; the
-// file is no more guarded than the hook's text layer. Tests: test/story/story-facts-by-tool.test.js.
+// file is no more guarded than the hook's text layer. `merge` is read by its own rule (mergeCaller, #934). Tests: test/story/story-facts-by-tool.test.js, test/merge/merge-caller.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -15,7 +15,7 @@ const CMD_MAX = 300;
 function storyText(text, punch = () => true, mark = null) { // mark.cut: a part the hook itself cut at CMD_MAX or at a `;` (#1142: only the hook says so)
   const filing = /\bstory\s+(?:add|idea|main\s+add)\b/i.test(text) ? require("./placement").filingText(text) : [];
   const clean = String(text || "").replace(/["'`\\]/g, "");
-  const parts = [...clean.matchAll(/\b(?:story\s+(?:log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|merge|set|unset|switch|profile|lanes\s+--unapproved)\b[^\n;&|]*/gi)]
+  const parts = [...clean.matchAll(/\b(?:story\s+(?:log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile|lanes\s+--unapproved)\b[^\n;&|]*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)merge\b(?:(?!\s*[0-9*]?[<>]|\s#)[^\n;&|)}])*/gi)]
     .concat(filing).map((one) => { if (mark && (one[0].trim().length > CMD_MAX || clean[one.index + one[0].length] === ";")) mark.cut = true; return one[0].trim(); }).filter((part) => !/^story\s+log\b/i.test(part) || /\s--kind\s+note(?:\s|$)/i.test(part) && punch(/^story\s+log\s+(\S+)/i.exec(part)?.[1]))
     .map((part) => part.slice(0, CMD_MAX));
   return parts.length ? parts.slice(0, 4).join(" ; ") : null;
@@ -108,18 +108,44 @@ function verbTier(calls, args) {
   return calls.some((call) => !agentOf(call) && call.cut === true && parts(call).some((part) => text.startsWith(cleaned(part).replace(/^story /, ""))));
 }
 
+/** The PR a `merge` call's words name: its number, "train", "any" (none given or a shell variable: unknown), else null */
+function targetOf(words) {
+  if (words.includes("--train")) return "train";
+  const word = words.find((one, at) => !one.startsWith("-") && words[at - 1] !== "--max");
+  return !word || /^[$%({<]/.test(word) ? "any" : /^[1-9]\d*$/.test(word) ? word : null;
+}
+const couldBe = (cmd, target) => String(cmd || "").split(" ; ").some((part) => {
+  const [verb, ...words] = part.trim().split(/\s+/);
+  return verb.toLowerCase() === "merge" && [target, "any"].includes(targetOf(words));
+});
+
+/**
+ * #934: `merge` reads the whole kept log, since its words are logged when the shell command starts and the merge may start
+ * much later. An agent's line for the same PR wins over the main conversation's; `--auto` with no line of the main
+ * conversation's own words is nobody's, so it fails closed; undefined: the window rule decides
+ */
+function mergeCaller(logged, args) {
+  const theirs = logged.findLast((call) => agentOf(call) && couldBe(call.cmd, targetOf(args.slice(1))));
+  if (theirs) return agentOf(theirs);
+  if (logged.some((call) => !agentOf(call) && matches(call.cmd, args))) return null;
+  return args.includes("--auto") ? "an unreadable call" : undefined;
+}
+
 /** The agent behind this CLI call (its name), or null: the main conversation, a terminal, or no log; see the header */
 function callerAgent(dir, before = Date.now(), args = [], window = WINDOW_MS, terminal = false) {
   if (terminal && process.stdin.isTTY && process.stdout.isTTY && !process.env.TRICKSTER_AGENT) return null; // #998: the owner's own terminal, read here only (the verbs pass true); a mark wins
   if (["switch", "profile", "clone-set", "clone-unset"].includes(args[0])) window = WINDOW_MS; // #756: an owner verb never has the endless window
   try {
-    const calls = [];
+    const calls = [], logged = [];
     for (const line of fs.readFileSync(path.join(dir, FILE), "utf8").split("\n").filter(Boolean)) {
       let call;
       try { call = JSON.parse(line); } catch { continue; }
       const at = Date.parse(call?.at);
+      if (at <= before) logged.push(call);
       if (at <= before && at >= before - window) calls.push(call);
     }
+    const merged = args[0] === "merge" && process.env.CLAUDECODE ? mergeCaller(logged, args) : undefined; // outside Claude Code: the owner's shell
+    if (merged !== undefined) return merged;
     const own = calls.findLast((call) => matches(call.cmd, args));
     if (own) { // #1142: an agent's matching line in the same second as the main one: nothing tells the two apart, both are refused
       const twin = agentOf(own) ? null : calls.find((call) => agentOf(call) && matches(call.cmd, args) && Math.abs(Date.parse(call.at) - Date.parse(own.at)) <= 1000);

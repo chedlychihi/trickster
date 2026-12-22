@@ -13,7 +13,7 @@ const away = (ctx) => WM.currentMode(ctx.root, ctx.config) === "Away";
 function agent(ctx, words = ["merge"]) {
   if (ctx.caller !== undefined) return ctx.caller;
   if (process.env.TRICKSTER_AGENT) return process.env.TRICKSTER_AGENT;
-  try { return require("../story/call-log").callerAgent(require("../lib/main-checkout").stateDir(ctx.root, { config: ctx.config }), Date.now(), words); } catch { return null; }
+  try { return require("../story/call-log").callerAgent(require("../lib/main-checkout").stateDir(ctx.root, { config: ctx.config }), Date.now(), words, undefined, true); } catch { return null; }
 }
 
 /** Why a merge waits (kind: "single" | "train"), or null; gate.config is the base's */

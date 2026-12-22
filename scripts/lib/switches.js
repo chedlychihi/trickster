@@ -151,7 +151,7 @@ function changeFromChat(root, { name, value, clear }) {
   return write(root, stateOf(root), { name, value, clear, via: "chat", wait: 3000 });
 }
 
-function write(root, dir, { name, value, clear, now = Date.now, via, wait, until }) {
+function write(root, dir, { name, value, clear, now = Date.now, via, wait }) {
   const row = SWITCHES.find((one) => one.name === name);
   const file = fileOf(root);
   if (!file) throw new Error("not in a git checkout");
@@ -163,11 +163,11 @@ function write(root, dir, { name, value, clear, now = Date.now, via, wait, until
     if (!state || typeof state !== "object" || Array.isArray(state)) throw new Error("switches.json must hold an object");
     const from = valid(row, state[name]?.value) ? state[name].value : row.default;
     const to = clear ? row.default : value;
-    if (from === to && row.type !== "time" && !(until || state[name]?.until) || (until && from === to && to !== row.default && !state[name]?.until)) return { from, to, row }; // a time is set again to start a new night run
+    if (from === to && row.type !== "time" && !state[name]?.until) return { from, to, row }; // a time is set again to start a new night run
     const at = typeof now === "function" ? now() : now;
     const next = { ...state };
     if (to === row.default) delete next[name];
-    else next[name] = { value: to, at: new Date(at).toISOString(), by: "owner", ...(until ? { until } : {}) };
+    else next[name] = { value: to, at: new Date(at).toISOString(), by: "owner" };
     writeJson(file, next);
     require("../story/facts").appendFact(path.join(dir, "facts.jsonl"), { kind: "switch-set", story: null, by: "owner", data: { by: "owner", name, from, to, ...(via ? { via } : {}) } }, at);
     return { from, to, row };
