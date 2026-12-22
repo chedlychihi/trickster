@@ -181,7 +181,7 @@ Critic: spec-reviewer 1096-plan-steps-spec-reviewer at f15a9556, 5 findings, all
 - 4: sub-stories counted.
 - 5: cuts.
 Draft read: ux-reviewer 22-12 at 2b2ef570, 6 findings, all taken: whole-row heights, an open track, the command box, a refused row, the scrollbar's cause, no label at 0. Before it: at 0fda3ff1, 6 findings
-Owner: agreed 22-12, values acd11cc0, main 87da31109
+Owner: agreed 22-12, values 2611638a, main 2e4a88fd3
 
 ## Status
 - 22-12: targets confirmed; the plan's own steps added (value 4).
