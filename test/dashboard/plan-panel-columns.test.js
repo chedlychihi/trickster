@@ -6,7 +6,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { words, serve, patch, add, stateOf, ago, legacyMove } = require("../helpers/new-board-sample");
+const { words, serve, patch, add, stateOf, ago, legacyMove, ask, json } = require("../helpers/new-board-sample");
+const { appendFact } = require("../../scripts/story/facts");
 const { docsSample, openDocs, put } = require("../helpers/new-docs-sample");
 const { bare, make, feature, finish, openBatch, opened, planOf, stepOf, headOf, titled, writePlan, track } = require("../helpers/plan-panel-sample");
 
@@ -182,4 +183,65 @@ test("a feature whose open parts are all held is on hold and never Next; with a 
   assert.match(words(stepOf(page, held).querySelector("[data-step-waits]")), /Waiting for the keys/, "the first part's reason");
   assert.equal(stepOf(page, going).getAttribute("data-state"), "building");
   assert.equal(stepOf(page, going).querySelector("[data-step-waits]"), null);
+});
+
+/** A built fact of a story whose saved stage nobody moved */
+const built = (where, id) => appendFact(where.store.factsFile, { story: String(id), kind: "built", by: "hook", via: "hook", data: { branch: "feature/a-built", sha: "a".repeat(40) } });
+const hold = (reason) => ({ hold: { reason, at: ago(1000).slice(0, 10) } });
+
+test("a started or looked-at story reads the same in Steps and in its track row; so do a held one and a feature's parts", { timeout: 120000 }, async (t) => {
+  const where = bare(t);
+  const branch = make(where, "Has a branch", { link: { branch: "feature/a-branch" } }), agent = make(where, "Has an agent", { agent: "builder" });
+  const fact = make(where, "Has a built fact"), held = make(where, "Held with a branch", { link: { branch: "feature/a-held" }, ...hold("No keys") });
+  const looking = make(where, "In a look"), parts = feature(where, "Feature whose second part started");
+  make(where, "Part held", { parent: parts, ...hold("Later") });
+  make(where, "Part started", { parent: parts, agent: "builder" });
+  built(where, fact);
+  legacyMove(where.store, looking, "look", { branch: "feature/a-look", pr: 21 });
+  const ids = [branch, agent, fact, held, looking, parts];
+  openBatch(where, ids);
+  writePlan(where, { tracks: [track("shop", "Shop", ids)] });
+  const { dashboard, page } = await opened(t, where);
+  const body = await planOf(dashboard);
+  const stages = Object.fromEntries(body.tracks[0].stories.map((one) => [one.id, one.stage]));
+  assert.deepEqual(stages, { [branch]: "building", [agent]: "building", [fact]: "checks", [held]: "hold", [looking]: "look", [parts]: "building" });
+  const steps = Object.fromEntries(body.steps.map((one) => [one.story, one.state]));
+  assert.deepEqual(steps, { [branch]: "building", [agent]: "building", [fact]: "building", [held]: "waiting", [looking]: "building", [parts]: "building" });
+  await openTrack(page, "shop");
+  const said = (id) => words(page.$(`[data-track-story="${id}"]`));
+  assert.match(said(branch), /Building/);
+  assert.match(said(held), /On hold/);
+  assert.equal(stepOf(page, branch).getAttribute("data-state"), "building");
+});
+
+test("a started story past the first page still lights its track's bar and reads Building on the next page", { timeout: 120000 }, async (t) => {
+  const where = bare(t);
+  const idle = Array.from({ length: 12 }, (_, at) => make(where, `Idle ${at}`)), late = make(where, "Late starter", { agent: "builder" });
+  writePlan(where, { tracks: [track("big", "Big", [...idle, late]), track("calm", "Calm", [make(where, "Calm one")])] });
+  const { dashboard, page } = await opened(t, where, '[data-track="big"]');
+  const lit = (id) => page.$$(`[data-track="${id}"] .segs i:not([data-tone="none"])`).length;
+  assert.equal(lit("big"), 1, "the highlight");
+  assert.equal(lit("calm"), 0);
+  assert.ok(!(await planOf(dashboard)).tracks[0].stories.some((one) => one.id === late), "not on the first page");
+  const next = json(await ask(dashboard, "/api/plan?track=big&from=12"));
+  assert.deepEqual(next.stories.map((one) => [one.id, one.stage]), [[late, "building"]]);
+});
+
+test("an idea in a track says Idea", { timeout: 120000 }, async (t) => {
+  const where = bare(t);
+  const idea = make(where, "Some idea", { inbox: true });
+  writePlan(where, { tracks: [track("shop", "Shop", [idea])] });
+  const { page } = await opened(t, where, '[data-track="shop"]');
+  await openTrack(page, "shop");
+  assert.match(words(page.$(`[data-track-story="${idea}"]`)), /Idea ?#\d+$/);
+});
+
+test("a done step draws no parts text", { timeout: 120000 }, async (t) => {
+  const where = bare(t);
+  const done = feature(where, "Done with open parts");
+  for (const name of ["Part one", "Part two"]) finish(where, make(where, name, { parent: done }), { kind: "wont-do" });
+  finish(where, done, { pr: 530 });
+  openBatch(where, [done]);
+  const steps = (await planOf(await serve(t, where.main))).steps;
+  assert.deepEqual(steps.map((one) => [one.story, one.done, one.parts]), [[done, true, undefined]]);
 });
