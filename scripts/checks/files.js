@@ -7,14 +7,19 @@ const under = (file, folder) => {
   return file === prefix || file.startsWith(`${prefix}/`);
 };
 
+/** git's first error line, else the error's own message (a timeout has none) */
+const firstLine = (error) => error.line || String(error.stderr || "").trim().split(/\r?\n/)[0] || error.message;
+/** #1184: a read that failed is never an empty answer */
+const couldNot = (error) => new Error(`git could not answer: ${firstLine(error)}`);
+
 /** git with an optional bound in ms, or a function giving it per call (#715: a hook's reads are cut, never waited for); none: unbounded */
 const gitWith = (timeout) => (root, ...args) => {
   try {
     const ms = typeof timeout === "function" ? timeout() : timeout;
     return execFileSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true, maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], ...(ms ? { timeout: ms } : {}) });
-  } catch {
-    // Git's stderr can contain source bytes; checks report the operation only.
-    throw new Error(`git ${args[0]} failed while checking files`);
+  } catch (error) {
+    // Git's stderr can contain source bytes; checks report the operation only. #1184: the status and first line stay for `couldNot`.
+    throw Object.assign(new Error(`git ${args[0]} failed while checking files`), { status: error.status, line: firstLine(error) });
   }
 };
 const git = gitWith();
@@ -38,4 +43,4 @@ function matches(file, pattern) {
   return new RegExp(`^${regex}$`).test(file);
 }
 
-module.exports = { slash, under, git, gitWith, names, changedFiles, matches };
+module.exports = { slash, under, git, gitWith, couldNot, names, changedFiles, matches };

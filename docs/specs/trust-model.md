@@ -49,12 +49,14 @@ as the owner, forcing a fact or answering the owner's question: that is accepted
 **Subagent.** A call with `agent_id`. Refused today:
 - forced facts, `look-ok`, `story answer|undo|restore`, `story retro close`, setting a switch or a profile other than `strict`, writing
   the git config, the call log, `runs.jsonl` or `checks.json` from a shell (`hooks/fact-guard.js:refusal`);
+- a write, move or removal in the state or trust folder outside `handoffs/`, `reports/`, `pictures/`, `tmp/` and the
+  profile's `handoffDir`, by shell or file tool (`hooks/own-folders.js`);
 - a shell call naming the trust folder or its proof files unless it only reads (`hooks/trust-guard.js:refusal`);
-- `trickster setup` and GitHub ref writes through `gh` (`hooks/git-flags.js:check`);
+- `trickster setup` and GitHub ref writes through `gh` (`hooks/git-flags.js:check`); for every caller, setting a git
+  include or alias, a detour past the hooks;
 - for a researcher, any file but one reference note (`hooks/references-write.js:main`).
 Not refused today: `trickster merge` (its gates and agent texts are the only stop), `trickster approve` (the ask
-rule is the only stop), and a Write or Edit of `stories.json`, `facts.jsonl`, `checks.json` or another worktree.
-A write guard for those is planned (`workflow-trust.md` value 3; no such hook exists).
+rule is the only stop), and a Write or Edit of another worktree.
 
 **Codex.** Runs with a workspace-only sandbox, no approvals and no network (`codex/settings.js:codexArgs`), in its
 own clone, never on a protected branch (`codex/jobs.js:run`). Claude Code's hooks and prompts do not apply to it.
@@ -121,8 +123,8 @@ What opens a merge should be read from GitHub, on a repository and base the bran
 ### The saved greens (#586)
 
 The trust folder's `checks.json` holds the green lanes. Any script can write it.
-- Prevented: a subagent's plain shell write.
-- Not prevented: its Write or Edit tool, a script, the main conversation.
+- Prevented: a subagent's plain shell write, Write and Edit.
+- Not prevented: a script, the main conversation.
 - Detected: no.
 - Effect: the local merge gate reuses a matching green instead of running the lane (`ship/merge-gate.js:runGate`,
   `ship/status.js:findGreens`), and a local-route approval reads it (`hooks/review-reads.js:greensOf`). A forged
