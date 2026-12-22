@@ -10,15 +10,18 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT } = require("../helpers/project");
 const { put } = require("../helpers/lanes");
-const { fixture, CARD } = require("../helpers/codex");
+const { fixture } = require("../helpers/codex");
+const { cardFor, knowWith } = require("../helpers/card");
 const Cards = require("../../scripts/story/cards");
 const { validateConfig } = require("../../scripts/lib/config");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const UI = { ui: { files: ["web/**"] } };
 
-/** a complete card whose ## Files names these paths (plus an optional extra line before the first heading) */
-const cardOf = (files, extra = "") => `${extra}${CARD.replace(/## Files\n[^\n]*/, `## Files\n${files.map((one) => `- ${one}`).join("\n")}`)}`;
+/** a complete card whose File column names these paths (parts: other `know` or `risk` rows) */
+const cardOf = (files, parts = {}) => cardFor(files, { risk: [], ...parts });
+const DRY_RUN = { risk: [["First real run", "A dry run."]] };
+const TARGETS = { know: knowWith("Targets", "shots/cart.png@abcdef1 (owner confirmed)") };
 
 /** a project with the fake Codex on, the given work knobs, and a chore story #2 for the card CLI */
 function project(t, extra = {}, { profile } = {}) {
@@ -26,9 +29,9 @@ function project(t, extra = {}, { profile } = {}) {
   p.store.change((list) => require("../../scripts/story/stories").addStory(list, { title: "Chore é", kind: "chore" }));
   if (profile) p.git("config", "--local", "trickster.work", profile);
   p.cli = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd: p.main, env: { ...p.env, TRICKSTER_AGENT: "" }, encoding: "utf8", windowsHide: true, shell: false, timeout: 60000 });
-  p.save = (files, who = "codex", extra2 = "") => {
+  p.save = (files, who = "codex", parts) => {
     const file = path.join(p.dir, "cards é", `${files[0].replace(/\W/g, "_")}.md`);
-    put(path.dirname(file), path.basename(file), cardOf(files, extra2));
+    put(path.dirname(file), path.basename(file), cardOf(files, parts));
     return p.cli("story", "card", "save", "2", file, "--for", who);
   };
   p.saved = () => fs.existsSync(path.join(p.store.dir, "cards", "2.json"));
@@ -45,9 +48,9 @@ test("config: codexNever and codexPromptPaths are valid work-profile keys; an un
 });
 
 for (const [kind, files, extra, route] of [
-  ["screen", ["web/cart.html"], "", UI],
-  ["prompts", ["skills/orchestrate/SKILL.md"], "", {}],
-  ["risky", ["scripts/hooks/guard.js"], "## First real run\nA dry run.\n\n", {}],
+  ["screen", ["web/cart.html"], {}, UI],
+  ["prompts", ["skills/orchestrate/SKILL.md"], {}, {}],
+  ["risky", ["scripts/hooks/guard.js"], DRY_RUN, {}],
 ]) {
   test(`card save --for codex refuses a ${kind} card, names the setting and saves nothing`, { timeout: 120000 }, (t) => {
     const p = project(t, route);
@@ -61,7 +64,7 @@ for (const [kind, files, extra, route] of [
 
 test("card save --for codex refuses a card with a Targets line as a screen card", { timeout: 120000 }, (t) => {
   const p = project(t);
-  const done = p.save(["scripts/lib/cart.js"], "codex", "Targets: shots/cart.png@abcdef1 (owner confirmed)\n\n");
+  const done = p.save(["scripts/lib/cart.js"], "codex", TARGETS);
   assert.notEqual(done.status, 0, done.stdout);
   assert.match(done.stderr, /screen/);
   assert.equal(p.saved(), false);
@@ -121,6 +124,17 @@ test("codex run still runs a code card (the rule refuses only never kinds)", { t
   Cards.saveCard(p.store.dir, 1, cardOf(["value.js"]), { for: "codex" });
   const done = p.run(["run", "1"]);
   assert.equal(done.status, 0, done.stderr);
+});
+
+test("codex run refuses a story with an open round-cap question, and starts no job", { timeout: 120000 }, (t) => {
+  const p = project(t);
+  Cards.saveCard(p.store.dir, 1, cardOf(["value.js"]), { for: "codex" });
+  const { ask } = require("../../scripts/story/round-cap");
+  p.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => (item.id === 1 ? ask(item, { sha: "a".repeat(40), findings: ["value.js:1 wrong"], fixRounds: 2, more: "", now: Date.now() }) : item)) } }));
+  const done = p.run(["run", "1"]);
+  assert.notEqual(done.status, 0, done.stdout);
+  assert.ok(done.stderr.includes("#1 has an open round-cap question: answer it first (trickster next 1)"), done.stderr);
+  assert.equal(fs.existsSync(path.join(p.store.dir, "codex", "1.json")), false, "no job record");
 });
 
 test("codex kind prints each kind and whether Codex takes it", { timeout: 120000 }, (t) => {

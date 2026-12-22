@@ -80,7 +80,7 @@ test("the plan strip shows its tracks as progress with their numbers", { timeout
   const page = await board(t, dashboard);
   page.$('[data-strip="plan"] summary').click();
   assert.deepEqual(page.$$("[data-track]").map((el) => el.getAttribute("data-track")), plan.tracks.map((track) => String(track.id)));
-  for (const track of plan.tracks) assert.match(words(page.$(`[data-track="${track.id}"]`)), new RegExp(`${track.name}.*${track.done} of ${track.all}`));
+  for (const track of plan.tracks) assert.match(page.$(`[data-track="${track.id}"] [data-track-toggle] [aria-label]`).getAttribute("aria-label"), new RegExp(`${track.name}.*${track.done} of ${track.all} done`));
   assert.match(words(page.$('[data-strip="plan"] summary')), new RegExp(`${plan.done} of ${plan.all} steps done`));
 });
 
@@ -114,6 +114,8 @@ test("search lists stories by title, number and label, and stands in the address
   type(page, search, "builder");
   assert.deepEqual(ids(page, "[data-search-results] [data-result]"), [3], "a label");
   type(page, search, "zzzz");
+  await page.advance(250); // the finished stories are asked after 200 ms (#1175)
+  await page.until(() => /No story matches/.test(words(page.$("[data-search-results]"))), 6000, "no match, once both answered");
   assert.match(words(page.$("[data-search-results]")), /No story matches/);
   type(page, search, "");
   assert.doesNotMatch(page.url(), /[?&]q=/, "an empty search leaves the address");

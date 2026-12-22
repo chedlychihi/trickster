@@ -29,6 +29,9 @@ const back = (p) => {
   assert.equal(run.status, 0, run.stderr);
 };
 
+// #973: shortLines has its own test below; the whole-table checks leave it out
+const noShort = (profiles) => Object.fromEntries(Object.entries(profiles).map(([name, { shortLines, ...rest }]) => [name, rest]));
+
 // --- config ------------------------------------------------------------------------------------------------------
 
 test("config: the four built-in profiles, work.default normal and work.awayMerge any are the defaults", { timeout: 120000 }, () => {
@@ -39,11 +42,11 @@ test("config: the four built-in profiles, work.default normal and work.awayMerge
   const { until, weeklyCap, ...nightKnobs } = got.profiles.night;
   assert.equal(until, "12:00");
   assert.ok(Number.isInteger(weeklyCap) && weeklyCap >= 50 && weeklyCap <= 100, `weeklyCap ${weeklyCap}`);
-  assert.deepEqual({ ...got.profiles, night: nightKnobs }, {
-    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "warn", specReady: "warn", partItems: 4, staleSpecs: "warn", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3 },
-    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3 },
-    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3 },
-    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", builderCheckOn: "pc", codexReviews: [], specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "never", uxFindings: { proposals: 3, rounds: 1 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3 },
+  assert.deepEqual(noShort({ ...got.profiles, night: nightKnobs }), {
+    light: { builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "warn", specReady: "warn", partItems: 4, staleSpecs: "warn", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3, archiveDays: 14 },
+    normal: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3, archiveDays: 14 },
+    turbo: { builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3, archiveDays: 14 },
+    night: { builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", builderCheckOn: "pc", codexReviews: [], specCases: "block", specReady: "block", partItems: 4, staleSpecs: "block", refinement: "never", uxFindings: { proposals: 3, rounds: 1 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3, archiveDays: 14 },
   });
 });
 
@@ -51,7 +54,7 @@ test("config: overriding one knob of a profile keeps its other knobs and the oth
   const raw = valid({ work: { profiles: { light: { builders: 0 } } } });
   assert.deepEqual(lib("config").validateConfig(raw), []);
   const { profiles } = lib("config").withDefaults(raw).work;
-  assert.deepEqual(profiles.light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "warn", specReady: "warn", partItems: 4, staleSpecs: "warn", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3 }); // #857: the two new knobs, a spec miss
+  assert.deepEqual(noShort(profiles).light, { builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "new", builderCheckOn: "pc", codexReviews: [], specCases: "warn", specReady: "warn", partItems: 4, staleSpecs: "warn", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 }, planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", quietMinutes: 10, planSize: 3, archiveDays: 14 }); // #857: the two new knobs, a spec miss
   assert.equal(profiles.turbo.builders, 3);
 });
 
@@ -66,6 +69,8 @@ test("config: knobs take their ranges; a bad value, a user's own profile name an
     assert.ok(found.some((line) => line.startsWith(`work.profiles.turbo.${key}: `)), `${key} ${bad}: ${found}`);
   }
   assert.ok(errors({ profiles: { mine: { builders: 1 } } }).some((line) => line.startsWith("work.profiles.mine")), "no user-defined profiles");
+  for (const archiveDays of [0, 7, 365]) assert.deepEqual(errors({ profiles: { turbo: { archiveDays } } }), [], `archiveDays ${archiveDays}`); // #1175
+  for (const archiveDays of [-1, 6, 366, 7.5]) assert.ok(errors({ profiles: { turbo: { archiveDays } } }).some((line) => line.startsWith("work.profiles.turbo.archiveDays: ")), `archiveDays ${archiveDays}`);
   assert.deepEqual(errors({ default: "turbo" }), []);
   for (const bad of ["night", "away", "fast"]) assert.ok(errors({ default: bad }).some((line) => line.startsWith("work.default: ")), bad);
 });
@@ -143,14 +148,11 @@ test("old trickster.mode values are read only while trickster.work is unset", { 
   assert.equal(get(p, "trickster.mode"), "away", "an old night is still away");
 });
 
-test("work night turns away on until the night knob until (#1072; was modes.morning)", { timeout: 120000 }, (t) => {
+test("work night sets the profile only: it starts no away (#934; #1072's night start is gone)", { timeout: 120000 }, (t) => {
   const p = owned(t, { work: { profiles: { night: { until: "07:30" } } } });
   ok(p, "night");
   assert.equal(get(p, "trickster.work"), "night");
-  assert.equal(get(p, "trickster.mode"), "away");
-  const until = new Date(get(p, "trickster.awayUntil"));
-  assert.deepEqual([until.getHours(), until.getMinutes()], [7, 30]);
-  assert.ok(until > Date.now() && until - Date.now() <= 24 * H + 60e3);
+  assert.deepEqual(away(p), { mode: null, until: null, started: null });
 });
 
 test("--away takes hours, a clock time, open and off, stored in the keys an older copy reads", { timeout: 120000 }, (t) => {
@@ -208,7 +210,7 @@ test("neither a profile change nor --away off lifts the hold of an away whose ti
 
 test("back ends away; from night it returns to work.default, from another profile that profile stays", { timeout: 120000 }, (t) => {
   const p = owned(t, { work: { default: "turbo" } });
-  ok(p, "night");
+  ok(p, "night", "--away", "open"); // #934: the profile alone starts no away
   back(p);
   assert.equal(get(p, "trickster.mode"), null);
   assert.match(ok(p), /\bturbo\b/i);

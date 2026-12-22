@@ -87,7 +87,16 @@ async function ship(ctx, opts) {
     const format = healed(template(ctx.root, ctx.config));
     if (!format.ok) return stop(2, format.errors.join("\n"));
     const linked = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
-    if (linked.story?.link?.pr) {
+    // #1180: a story reopened over its merged PR ships again, from its own branch only
+    const reopened = Boolean(linked.story?.link?.pr) && linked.story.reopenedPr === linked.story.link.pr && !linked.story.resolution;
+    const takenBy = (match) => linked.store.read().items.find((one) => one.id !== linked.story.id && match(one.link || {}));
+    if (reopened) {
+      const { id, link } = linked.story, holder = takenBy((other) => other.branch === ctx.branch);
+      if (holder) return stop(2, `${ctx.branch} is linked to #${holder.id}: one branch, one story; ship #${id} from a branch of its own`);
+      if (link.branch !== ctx.branch)
+        return stop(2, `#${id} was reopened and is linked to ${link.branch ? `branch ${link.branch}, not ${ctx.branch}` : "no branch"}; run trickster story set ${id} --branch ${ctx.branch}, then ship again`);
+    }
+    if (linked.story?.link?.pr && !reopened) {
       const { readFacts } = require("../story/facts");
       const merged = linked.story.resolution?.pr || readFacts(linked.store.factsFile).facts.some((fact) => fact.kind === "merged" && require("../story/sync").localIdOf(fact, linked.store.clone()) === linked.story.id && fact.data?.pr === linked.story.link.pr)
         || require("../story/view").readView(linked.store.dir).prs?.[linked.story.link.pr]?.state === "MERGED";
@@ -106,7 +115,9 @@ async function ship(ctx, opts) {
     Object.assign(ctx, context(ctx.root));
     step("sync", "green");
     // Files changed but never declared (story #742): another in-flight story declares one: stop before any lane or push
-    const undeclared = linked.story ? require("../story/overlap").undeclaredChanges(linked.store, linked.story.id, changedFiles(ctx.root, base)) : { lines: [], notes: [] };
+    const undeclared = linked.story ? require("../story/overlap").undeclaredChanges(linked.store, linked.story.id, changedFiles(ctx.root, base), { tree: ctx.root }) : { lines: [], warnings: [], notes: [] };
+    require("../story/overlap").mainChanged(ctx.root, base, ctx.config).forEach((line) => console.log(line));
+    undeclared.warnings.forEach((line) => console.error(`Warning: ${line}`));
     undeclared.notes.forEach((line) => console.log(line));
     if (undeclared.lines.length && ctx.config.planner?.overlap === "warn") undeclared.lines.forEach((line) => console.error(`Warning: ${line}`));
     else if (undeclared.lines.length) return stop(2, undeclared.lines.join("\n"));
@@ -131,6 +142,8 @@ async function ship(ctx, opts) {
     const { blocked } = await auditChanged(ctx, gate, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
     if (blocked.length) { reason = "audit"; return stop(4, ["Audit red: doctor --audit finds new problems in files this branch changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n")); }
     const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch, spec: true });
+    const words = require("../lib/ui-targets").wordsRefusal(ctx.root, { story, config: gate.config, base, head: sha }); // #973
+    if (words) return stop(4, words);
     let checked;
     try {
       if (github) {
@@ -149,13 +162,16 @@ async function ship(ctx, opts) {
     const repo = requireRepo(ctx);
     // gh's login first: a push whose PR step then fails leaves a pushed branch with no PR and no status
     try { gh(["auth", "status"], { cwd: ctx.root }); } catch (error) { return stop(1, `gh is not logged in or unreachable (${error.message}); run gh auth login, then ship again`); }
-    step("push", "running");
-    git(ctx.root, "push", "--set-upstream", "origin", `${sha}:refs/heads/${ctx.branch}`);
-    step("push", "green"); step("PR", "running");
     // Match our branch in this repository even while GitHub reports a stale head SHA after the push.
     const find = () => ghJson(["pr", "list", "--repo", repo, "--state", "open", "--head", ctx.branch, "--base", base,
       "--json", "number,url,headRefName,isCrossRepository,isDraft,labels", "--limit", "100"], { cwd: ctx.root })
       .find((one) => one.headRefName === ctx.branch && !one.isCrossRepository);
+    const open = reopened && find();
+    const other = open && takenBy((link) => link.pr === open.number);
+    if (other) return stop(2, `PR #${open.number} of ${ctx.branch} is linked to #${other.id}: one PR, one story; ship #${linked.story.id} from a branch of its own`);
+    step("push", "running");
+    git(ctx.root, "push", "--set-upstream", "origin", `${sha}:refs/heads/${ctx.branch}`);
+    step("push", "green"); step("PR", "running");
     let pr = find();
     const ref = story && refOf(story.id, store.clone());
     const title = ref && !opts.title.startsWith(`${ref}:`) ? `${ref}: ${opts.title}` : opts.title;
@@ -175,8 +191,11 @@ async function ship(ctx, opts) {
     if (pr.isDraft) {
       try { gh(["pr", "ready", String(pr.number), "--repo", repo], { cwd: ctx.root }); }
       catch (error) { return stop(1, `Draft PR ready failed: ${error.message}; ship again`); }
-      const View = require("../story/view"), view = View.readView(store.dir);
-      View.writeView(store.dir, { ...view, prs: { ...view.prs, [pr.number]: { state: "OPEN", branch: ctx.branch } } });
+    }
+    // Seen open before the facts: the link rule lets a reopened story take only an observed open PR (#1180)
+    const View = require("../story/view"), view = View.readView(store.dir);
+    View.writeView(store.dir, { ...view, prs: { ...view.prs, [pr.number]: { state: "OPEN", branch: ctx.branch } } });
+    if (pr.isDraft) {
       try { if (github) fullRun(ctx, repo, pr, gate, base); }
       catch (error) { return stop(1, `full check label failed: ${error.message}; trickster merge asks for the run again`); }
     }

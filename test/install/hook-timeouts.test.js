@@ -12,18 +12,18 @@ const { spawnSync } = require("node:child_process");
 const ROOT = path.join(__dirname, "..", "..");
 const HOOKS = path.join(ROOT, "scripts", "hooks");
 const FOUR = ["pr-format", "no-python", "shell-traps", "git-flags"];
-const stubName = (hook) => /^node "\$\{CLAUDE_PLUGIN_ROOT\}\/hooks\/pinned\.js" ([\w-]+)$/.exec(hook.command)?.[1];
+const stubNames = (hook) => /^node "\$\{CLAUDE_PLUGIN_ROOT\}\/hooks\/pinned\.js"((?: [\w-]+)+)$/.exec(hook.command)?.[1].trim().split(" ") || []; // #825: one command names its hooks
+const limits = (entries) => entries.flatMap((entry) => entry.hooks).map((hook) => [stubNames(hook).join(" "), hook.timeout]);
 
 test("hooks.json: one combined `shell-gates` hook for Bash|PowerShell replaces the four, and every hook of that group has a 60 s timeout", () => {
   const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
   const group = hooks.PreToolUse.filter((entry) => entry.matcher === "Bash|PowerShell").flatMap((entry) => entry.hooks);
-  const names = group.map(stubName);
+  const names = group.flatMap(stubNames);
   assert.equal(names.filter((name) => name === "shell-gates").length, 1, `one shell-gates hook: ${names}`);
   for (const old of FOUR) assert.ok(!names.includes(old), `${old} runs inside shell-gates, no longer on its own`);
-  for (const entry of hooks.PreToolUse) for (const hook of entry.hooks) assert.equal(hook.timeout, 60, `${stubName(hook)} timeout (a safety hook)`);
-  const post = [...hooks.PostToolUse, ...hooks.PostToolUseFailure].flatMap((entry) => entry.hooks).filter((hook) => ["story-state", "known-errors"].includes(stubName(hook)));
-  assert.equal(post.length, 2);
-  for (const hook of post) assert.equal(hook.timeout, 10, `${stubName(hook)} is not a gate: stays 10 s`);
+  for (const entry of hooks.PreToolUse) for (const hook of entry.hooks) assert.equal(hook.timeout, 60, `${stubNames(hook)} timeout (a safety hook)`);
+  // #825: the hooks after a call share one command, with the status limit of 15 s
+  assert.deepEqual(limits(hooks.PostToolUse), [["agents-status story-state", 15]]);
   assert.ok(fs.existsSync(path.join(HOOKS, "shell-gates.js")), "scripts/hooks/shell-gates.js");
 });
 
@@ -81,12 +81,10 @@ test("shell-gates: a subagent's call, an empty command and unreadable input nami
 
 test("hooks.json: the SubagentStop agents-status hook (the late verdict's gh call) has a 60 s timeout", () => {
   const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
-  for (const hook of hooks.SubagentStop.flatMap((entry) => entry.hooks)) assert.equal(hook.timeout, 60, stubName(hook));
+  for (const hook of hooks.SubagentStop.flatMap((entry) => entry.hooks)) assert.equal(hook.timeout, 60, String(stubNames(hook)));
 });
 
-test("hooks.json: agents-status also runs on a failed shell call (#983) with the 15 s limit of its PostToolUse run, and the known-errors hook keeps 10 s", () => {
+test("hooks.json: agents-status also runs on a failed shell call (#983), with known-errors in one 15 s command (#825)", () => {
   const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
-  const failure = hooks.PostToolUseFailure.flatMap((entry) => entry.hooks.map((hook) => ({ name: stubName(hook), timeout: hook.timeout })));
-  assert.deepEqual(failure.find((hook) => hook.name === "agents-status"), { name: "agents-status", timeout: 15 });
-  assert.equal(failure.find((hook) => hook.name === "known-errors")?.timeout, 10);
+  assert.deepEqual(limits(hooks.PostToolUseFailure), [["known-errors agents-status", 15]]);
 });

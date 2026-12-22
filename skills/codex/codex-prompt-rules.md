@@ -1,6 +1,8 @@
 # Rules for this Codex job
 
-Read AGENTS.md or CLAUDE.md and the card's files. Work only in this full clone and on its existing branch.
+Read AGENTS.md or CLAUDE.md, the team playbook (`playbook.team`, when the file exists), the card's files and `Spec` sections.
+Answers and docs you write: answer first, a table for two or more attributes, else bullets, no paragraph over two sentences.
+Work only in this full clone and on its existing branch.
 Do not create a linked worktree. The runner selected workspace-write, no network and approval_policy="never".
 Do not commit, push, open a PR or invoke taskkill: the sandbox cannot write .git or kill a process tree on Windows.
 Run the failing tests before implementation, then the affected tests after the change. Stop processes you started.

@@ -3,7 +3,7 @@
 const fs = require("node:fs");
 const Cards = require("./cards");
 const { isOpen } = require("./planner");
-const { specSources, runGit, filesIn } = require("./specs");
+const { specSources, runGit } = require("./specs");
 const { remoteBase } = require("../lib/branches");
 
 const TIMEOUT = 10000;
@@ -84,7 +84,7 @@ function startCheck(store, id, files, options) {
 function decide(store, id, files, mine, hits, planner) {
   const broad = mine.filter(wide);
   if (broad.length) return { refuse: broad.map((glob) => `refused: "${glob}" in #${id} is too wide; name folders or files`), warn: [] };
-  if (!mine.length && planner.requireTouches !== false) return { refuse: [`refused: #${id} declares no Touches; add a "Touches: <files>" line to its spec or card Files, then run again`], warn: [] };
+  if (!mine.length && planner.requireTouches !== false) return { refuse: [`refused: #${id} declares no Touches; add a "Touches: <files>" line to its spec or a File column step to its card, then run again`], warn: [] };
   const offer = planner.groupSmall !== false;
   const lines = unique(hits.map((hit) => `#${hit.other} declares ${hit.file}${offer ? `; put #${id} on its branch: trickster story set ${id} --parent ${hit.other}` : ""}`));
   if (planner.overlap === "warn") return { refuse: [], warn: lines.map((line) => `Warning: ${line}`) };
@@ -92,18 +92,42 @@ function decide(store, id, files, mine, hits, planner) {
   return { refuse: [...lines.map((line) => `refused: ${line}`), ...folded], warn: [] };
 }
 
+/** Does HEAD of `tree` merge cleanly with `branch`, local and origin's where both are there? Neither: no */
+function mergesCleanly(tree, branch, git = runGit) {
+  const run = (...args) => git(args, { cwd: tree, timeout: TIMEOUT });
+  const refs = [branch, `origin/${branch}`].filter((ref) => !ref.startsWith("-") && run("rev-parse", "--verify", "--quiet", `${ref}^{commit}`).status === 0);
+  return refs.length > 0 && refs.every((ref) => run("merge-tree", "--write-tree", "HEAD", ref).status === 0);
+}
+
+/** #973: per text both sides changed since the branch began, the line that says to read it whole */
+function mainChanged(tree, base, config, git = runGit) {
+  const read = (...args) => { const done = git(["-c", "core.quotepath=off", ...args], { cwd: tree, timeout: TIMEOUT }); return done.status === 0 ? lf(done.stdout).split("\n").filter(Boolean) : []; };
+  const tip = remoteBase(base);
+  const oldest = read("rev-list", "--first-parent", `${tip}..HEAD`).at(-1);
+  if (!oldest) return [];
+  const theirs = new Set(read("diff", "--name-only", `${oldest}^`, tip));
+  const { isDocsFile } = require("../checks/feature-tests");
+  return read("diff", "--name-only", `${tip}...HEAD`)
+    .filter((file) => theirs.has(file) && (/\.md$/i.test(file) || isDocsFile(file, config)))
+    .map((file) => `main changed ${file} since your branch began: read the whole file`);
+}
+
 /** At ship: the changed files outside the story's declared files → { lines, notes }; a line when another in-flight story declares one, a note for the rest */
 function undeclaredChanges(store, id, changed, options) {
   const shared = store.config?.planner?.sharedFiles || [];
   const card = Cards.readCard(store.dir, id);
-  const { mine: declared } = scan(store, id, card ? filesIn(Cards.sectionsOf(card.text).Files || "") : [], { ...options, declaredOnly: true });
+  const { mine: declared } = scan(store, id, card ? Cards.filesOf(card.text) : [], { ...options, declaredOnly: true });
   const outside = changed.filter((file) => !shared.includes(file) && !declared.some((one) => Cards.covers(one, file)));
-  if (!outside.length) return { lines: [], notes: [] };
+  if (!outside.length) return { lines: [], warnings: [], notes: [] };
   const { hits } = scan(store, id, outside, { ...options, declaredOnly: true, exact: true });
   const taken = new Set(hits.map((hit) => hit.mine));
-  const lines = unique(hits.map((hit) => `Undeclared change: ${hit.mine} is declared by #${hit.other}; #${id} did not declare it. Add it to Touches or put both stories on one branch`));
+  // #973: on a short change a shared file only warns when git merges both branches cleanly
+  const short = hits.length > 0 && options?.tree && require("../checks/short-path").pathOf(options.tree, store, "HEAD").path === "short";
+  const clean = short ? hits.filter((hit) => mergesCleanly(options.tree, hit.branch, options.git)) : [];
+  const warnings = unique(clean.map((hit) => `Undeclared change: ${hit.mine} is declared by #${hit.other}; a trial merge of ${hit.branch} is clean`));
+  const lines = unique(hits.filter((hit) => !clean.includes(hit)).map((hit) => `Undeclared change: ${hit.mine} is declared by #${hit.other}; #${id} did not declare it. Add it to Touches or put both stories on one branch`));
   const free = outside.filter((file) => !taken.has(file));
-  return { lines, notes: free.length ? [`note: ${free.length} changed file${free.length === 1 ? " is" : "s are"} outside #${id}'s declared Touches: ${free.slice(0, 5).join(", ")}${free.length > 5 ? ` and ${free.length - 5} more` : ""}`] : [] };
+  return { lines, warnings, notes: free.length ? [`note: ${free.length} changed file${free.length === 1 ? " is" : "s are"} outside #${id}'s declared Touches: ${free.slice(0, 5).join(", ")}${free.length > 5 ? ` and ${free.length - 5} more` : ""}`] : [] };
 }
 
-module.exports = { scan, startCheck, undeclaredChanges };
+module.exports = { scan, startCheck, undeclaredChanges, mainChanged };

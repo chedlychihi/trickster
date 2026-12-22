@@ -60,7 +60,8 @@ test("rules: the same file, the same folder, a pattern and a merged spec count; 
 });
 
 test("rules: a merge of a story of the same track counts, whatever it changed", { timeout: 120000 }, (t) => {
-  const p = scene(t, { stories: [story(7, { kind: "fix" })] });
+  // a spec that names no path (#1172 value 20)
+  const p = scene(t, { stories: [story(7, { kind: "fix" })], parts: { Touches: "The cart, as a whole." } });
   fs.writeFileSync(path.join(p.state, "plan.json"), JSON.stringify({ version: 1, tracks: [{ id: "cart", name: "Cart", direction: "one cart", stories: [1, 7] }], needs: [] }));
   land(p, { id: 7, pr: 50, files: { "lib/elsewhere/z.js": "z" } });
   assert.match(ready(p).text, /\(#7\) \(/);

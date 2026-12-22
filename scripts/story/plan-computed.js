@@ -63,9 +63,61 @@ function planView(list, { states, mergedAt, nameOf, clean }) {
   return { rows, lines, blockers: blockers.map(nameOf) };
 }
 
+// One derived stage (#1096): the saved stage, or how far the facts are when that is further. A branch, PR or agent only moves a To do.
+const FLOW = ["todo", "spec", "tests", "building", "checks", "look", "merge"];
+const WORK = FLOW.slice(2);
+const OF_STATE = { building: "building", "tests-written": "tests", "in-progress": "building", "check-running": "checks", "check-red": "checks",
+  approved: "checks", review: "checks", look: "look", "waiting-merge": "merge", shipped: "merge", "pr-open": "merge" };
+const held = (item) => Boolean(item.hold) || item.stage === "hold";
+const SPEC_AGENTS = ["spec-reviewer", "ux-reviewer"];
+
+function ownStage(item, stateId) {
+  if (held(item)) return "hold";
+  if (item.stage === "done" || DONE_IDS.includes(stateId)) return "done";
+  if (item.inbox || item.stage === "inbox") return "inbox";
+  const unmoved = ["todo", "doing"].includes(item.stage);
+  // only a spec agent on it: no branch, PR or fact of the build says more, so it is in Spec, not Building
+  if (unmoved && !OF_STATE[stateId] && !item.link?.branch && !item.link?.pr && SPEC_AGENTS.includes(item.agent)) return "spec";
+  const fact = OF_STATE[stateId] || (unmoved && (item.agent || item.link?.branch || item.link?.pr) ? "building" : null);
+  return fact && (item.stage === "doing" || (FLOW.includes(item.stage) && FLOW.indexOf(fact) > FLOW.indexOf(item.stage))) ? fact : item.stage;
+}
+
+/** What a story shows, for Steps and the track rows: on hold by its own hold or with every open part held, else its first open part not on hold speaks for it. idOf: story id → state id */
+function followOf(list, item, idOf) {
+  const open = item.level === "main" ? list.items.filter((one) => one.parent === item.id && part(one) && one.stage !== "done" && !DONE_IDS.includes(idOf(one.id))) : [];
+  const hold = held(item) || (open.length > 0 && open.every(held));
+  const lead = hold ? undefined : open.find((one) => !held(one));
+  const who = lead || item;
+  return { hold, lead, open, stage: hold ? "hold" : ownStage(who, idOf(who.id)) };
+}
+
+/**
+ * The plan's own steps (#1096 value 4), for the dashboard: open ship-blockers, the owner's open typed steps, then the other batch stories
+ * in their order; each story once. Hold and parts: followOf. Context: list, blockers and typed (the step rows), states, nameOf, clean.
+ */
+function planSteps({ list, blockers, typed, states, nameOf, clean }) {
+  const { waitsFor } = require("./links"); // links reaches batch.js, which reaches this file
+  const byId = new Map(list.items.map((item) => [item.id, item]));
+  const isDone = (id) => DONE_IDS.includes(states.get(id)?.id);
+  const batch = (list.batch?.ids || []).map((id) => byId.get(id)).filter((item) => item && part(item))
+    .map((item) => ({ n: null, text: nameOf(item), state: states.get(item.id), done: isDone(item.id), story: item.id, pr: null }));
+  const seen = new Set();
+  const once = [...blockers, ...typed.filter((row) => !row.done), ...batch].filter((row) => !row.story || (!seen.has(row.story) && seen.add(row.story)));
+  return once.map((row) => {
+    const item = byId.get(row.story);
+    if (!item) return row;
+    const { hold, lead, open } = followOf(list, item, (id) => states.get(id)?.id);
+    const state = lead ? states.get(lead.id) : row.state;
+    if (row.done || !hold) return { ...row, state };
+    const waits = waitsFor(list, item);
+    const reason = (held(item) ? item : open[0]).hold?.reason || "on hold";
+    return { ...row, state, hold: true, waits: clean(waits.length ? `Waits for ${waits.join(", ")}` : reason, 120) };
+  });
+}
+
 /** `batch set`: each open batch story in no track goes to the end of the track General (made when missing); the ones with no room are returned */
 function fileBatch(store, ids) {
   return require("./placement").fileBatch(store, ids);
 }
 
-module.exports = { computedSteps, planView, fileBatch };
+module.exports = { OF_STATE, WORK, followOf, computedSteps, planSteps, planView, fileBatch };

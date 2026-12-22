@@ -11,6 +11,7 @@ const proposals = (item) => (item.log || []).filter((entry) => entry.type === "p
 const diffs = new Map(); // job id + start + finish -> has changes; the Changes view's own diff (codex/tree.js) is read once a job
 /** Does the finished job have changes to collect? The Codex pages' own diff says "No changes."; a job whose diff cannot be read is shown (unknown) */
 function hasChanges(job) {
+  if (typeof job.changed === "boolean") return job.changed; // saved when the job ended (#1175)
   const key = `${job.id}|${job.startedAt}|${job.finishedAt}|${job.worktree}`;
   if (!diffs.has(key)) {
     try { diffs.set(key, require("./story-codex").jobChanges(job).length > 0); } catch { diffs.set(key, true); }
@@ -42,7 +43,7 @@ function needsList(state) {
     } else if (item.stage === "look") add("look", item, { address: `/api/story/${item.id}/look` });
     else if ((item.stage === "merge" || mergedByPr(item, state.prs)) && !held && !merged.has(item.id)) add("merge", item, { command: `trickster merge ${item.link?.pr || item.id}` });
     else if ((state.jobs || []).some((job) => job.id === item.id && job.state === "done" && hasChanges(job))) add("codex", item, { command: `trickster codex collect ${item.id}`, address: `/codex/${item.id}/changes` });
-    else if (proposals(item)) add("proposal", item, { address: `/story/${item.id}` });
+    else if (proposals(item)) add("proposal", item, { address: `/story/${item.id}`, count: proposals(item) });
   }
   const seen = new Set(rows.map((row) => row.id));
   for (const run of redChecks(state)) {
@@ -54,7 +55,7 @@ function needsList(state) {
   }
   for (const gap of drift) { // a new idea has no track yet: it waits in To do, not in Needs you (#1021)
     const item = state.list.items.find((one) => one.id === gap.id);
-    if (item.stage !== "inbox") add("drift", item, { command: gap.command });
+    if (item.stage !== "inbox") add("drift", item, { command: gap.command, gap: gap.gap });
   }
   return rows.map((row, at) => ({ row, at })).sort((a, b) => KINDS.indexOf(a.row.kind) - KINDS.indexOf(b.row.kind) || a.at - b.at).map((one) => one.row);
 }

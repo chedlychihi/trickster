@@ -3,7 +3,7 @@
 ## Merging
 
 - Merge a green, approved PR yourself with `trickster merge <pr> --auto`: it merges only when the owner's autoMerge switch is on
-  (`trickster switch`), and a risky PR only in a night run (the nightRun switch; it lapses by itself, a night run sets it, as a kind of Away).
+  (`trickster switch`), and a risky PR only in a night run (the nightRun switch; it lapses by itself at its clock time and starts no Away).
   A refused or risky PR stays open and your reply says "ready, waits for you". Never run a plain merge without the owner's yes.
 - Merge approved PRs as a train (`trickster merge --train --auto`: one gate run, merged in order, a red train split in halves).
   With the autoMerge switch on, start one when 2 or more PRs are ready, or one has waited `merge.trainWaitMinutes` (default 15);
@@ -30,6 +30,8 @@ its count as evidence and its fix chosen as in rule `playbook-loop`. Unattended,
 - The main chat stays open for new ideas: never dropped; an idea or wish first gets its Q&A
   (`idea.md`).
 - Taste: the user picks other than the recommended, or says "change something": a dated line in `docs/rules/taste.md`.
+
+- At about 70% of the batch merged, draft the next batch as one proposal (specs, critique, one Q&A); it builds only after Batch done.
 
 ## Batch done
 

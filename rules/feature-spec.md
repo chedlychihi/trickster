@@ -13,7 +13,7 @@ and correct. The template below is Claude's own checklist; the user sees only th
   it, and the spec follows that unless the user decides otherwise.
 - **Scope round (a Feature only)**: before its draft, one question-tool round of at most 3 questions on the goal, who it is for and what stays out of scope; what the request already answers is not asked, and with nothing left to ask there is no round. A Fix has no scope round.
 - **Order: draft, critic, Q&A**: the main conversation drafts the spec from the code, the request and the scope answers, commits it on the story's branch; the `trickster:spec-reviewer` (critic) reads that commit, reports at most 8 findings, its stop records the `critiqued` fact; each finding gets a line in `## Critique` (`→ Spec value <n>`, `declined: <reason>` or `owner: <answer>`); then the Q&A round (one for a fix, full for a feature or risky work), its open points from those lines. The owner's yes is written down with `trickster story spec-ready <id> --agreed`: it adds `Owner: agreed <dd-mm>, values <hash8>, main <sha9>`, commits it and records the fact. The agreeing round shows `## Parts`, journeys, reuse and screens; `spec-ready <id>` lists what would stop a build. No job card, test-writer, builder or Codex job starts before it; a changed `## Spec values` asks the critic and one question, before and after. Stale (a merge since `main` touched its area: `spec-ready <id> --changes`): nothing affected → `--still-right "<why>"`, no question; else a round.
-- **Unattended (Away, night)**: the critic still runs, open points take the recommended option, the line reads `Owner: recommended answers, unattended <dd-mm>, values <hash8>` (`trickster story spec-ready <id> --unattended`); the return report lists those points.
+- **Unattended (night run or Away)**: the critic still runs, open points take the recommended option, the line reads `Owner: recommended answers, unattended <dd-mm>, values <hash8>` (`trickster story spec-ready <id> --unattended`); the return report lists those points.
 - **Draft first**: before round 1, draft `## Use cases` and `## User journeys` from the code and the request; round 1
   shows the draft and asks what is wrong or missing. The owner never writes them from scratch. A bug fix states one
   `Use case:` line in its head: the use case it breaks.
@@ -30,13 +30,13 @@ and correct. The template below is Claude's own checklist; the user sees only th
   name it in the summary.
 - After the rounds: a summary of one line per template section, one line on what the tests will check (the Test
   plan, decided from the answers, never asked), and one last question: build it / change something. The last round
-  also asks "you'd accept when…" (multi-select): the picks become the job card's "You'd accept when".
+  also asks "you'd accept when…" (multi-select): the picks go into the spec and the card's `Done when`.
 - The same Q&A style outside a spec: two reasonable designs, before a risky action (live data, a migration, a
   deletion, someone else's branch), after each refine round, and to pick review findings (multi-select).
 
 ## Workflow
 
-1. **Spec** from the Q&A rounds, saved as `docs/specs/<feature>.md` (`<!-- template: spec v4 -->` first): the filled
+1. **Spec** from the Q&A rounds, written by the writing rule (rule `doc-templates`), saved as `docs/specs/<feature>.md` (`<!-- template: spec v4 -->` first): the filled
    template, `## Use cases`, `## User journeys`, `## Spec values` (the exact values the user fixed, word for word), `## Touches`, `## Alternatives and
    non-goals`, a `Design probe` section, `## Rollout`, `## Contract`, `## Test plan`, `## Status`. A fix fills Touches and Contract only; the
    others are for a feature. Specs marked `spec` (Spec values, Test plan, Status), `spec v2` or `spec v3` stay valid.
@@ -141,13 +141,14 @@ Test files: `<file>`, … (each in backticks)
 ## Screen comparison
 
 Without `ui`, this flow is off. A screen change has planned/changed files matching `ui.files` when set; otherwise
-`**/*.{html,css,scss,jsx,tsx,vue,svelte}`, plus a job whose spec has a `Targets:` line. The builder uses card Files;
+`**/*.{html,css,scss,jsx,tsx,vue,svelte}`, plus a job whose spec has a `Targets:` line. The builder uses the card's File column;
 the test-writer uses the spec's Targets, Touches and Test plan paths. Read every named picture and verify the first
 7 characters of `git hash-object <picture>` against its confirmed SHA (including `-N.png` shorthand).
 Missing line, picture or matching SHA: BLOCKED, `screen change without an owner-confirmed target picture: <spec path>`
 plus `no Targets line`, `<picture> missing` or `<picture> changed since confirmed`, and the screen files. No tests/code.
 Only the owner confirms a target or answers a decision; never redraw a target to match the build or mark an unfixed
 difference same. The spec-reviewer flags `not buildable: no target` until confirmed.
+Words only: `Words: "<old>" → "<new>"; … (owner confirmed)` replaces `Targets:` (visible text); ship and merge refuse any other change.
 
 `## Compare list`, after `## Spec values`, holds each answer word for word:
 `- <element> <property>: today <value>, target <value> → <agreed value> (owner DD-MM)`; `no difference` when none.

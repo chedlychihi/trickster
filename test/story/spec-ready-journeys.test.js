@@ -39,7 +39,7 @@ test("ready-fix: a Fix with a critiqued, answered, agreed spec passes the test-w
 
 test("ready-feature: a Feature on the risky route with a critiqued and agreed spec passes the same four doors", { timeout: 240000 }, (t) => {
   const p = withStory(t, "feature");
-  p.card = cardFile(p, "risky-card", { files: ["scripts/checks/cart.js"], extra: "\n## First real run\n- a fresh temp project\n" });
+  p.card = cardFile(p, "risky-card", { files: ["scripts/checks/cart.js"], risk: [["First real run", "a fresh temp project"]] });
   const draft = readySpec(p, 1, { critique: false });
   assert.equal(critic(p, draft, { findings: 1 }).status, 0);
   readySpec(p, 1, { at: draft.sha.slice(0, 9), findings: ["a gap → Spec value 1"] });
@@ -74,7 +74,7 @@ for (const [name, setup, line, repair] of STEPS) {
 
 test("ready-refused: the check runs before the tests-first gate and its early returns: a risky card with no spec is refused as not ready", { timeout: 180000 }, (t) => {
   const p = withStory(t);
-  const risky = cardFile(p, "risky-card", { files: ["scripts/checks/cart.js"], extra: "\n## First real run\n- a fresh temp project\n" });
+  const risky = cardFile(p, "risky-card", { files: ["scripts/checks/cart.js"], risk: [["First real run", "a fresh temp project"]] });
   const saved = p.run("card", "save", "1", risky);
   assert.equal(saved.status, 1, saved.stdout);
   assert.match(saved.stderr, /the spec is not ready: no spec found/);

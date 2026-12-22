@@ -1,7 +1,8 @@
 // The fixture of the merge train's journeys (docs/specs/merge-train.md, Test plan): the merge gate's project (fake gh,
 // a bare remote, gate-lane.js lanes docs/A/B) with N open PRs, PR #i on branch feature/pr<i> from the base, each linked
-// to story #i (a chore: no tests-first) with its `approved` fact and a green local-checks status. The fake gh makes real
+// to story #i ("other": no tests-first, also with code, #973) with its `approved` fact and a green local-checks status. The fake gh makes real
 // merge commits on the remote's base (FAKE_GH_MERGE_COMMIT), so the train's tree check and merge order are real.
+const { logCall, storyText } = require("../../scripts/story/call-log");
 const fs = require("node:fs");
 const path = require("node:path");
 const { gitIn, ROOT } = require("./project");
@@ -20,7 +21,8 @@ const BODY = "## Changes\nAdded the requested behavior.\n";
  * the train did), so every branch is behind the base (#312).
  */
 function train(t, prs, { dev = false, behind = false, base = {}, ...extra } = {}) {
-  const p = helpers(gating(t, { ...(dev ? { channel: "dev" } : {}), ...extra }));
+  // designProbe off: a risky card on an "other" story then asks for no spec
+  const p = helpers(gating(t, { ...(dev ? { channel: "dev" } : {}), designProbe: { kinds: false }, ...extra }));
   p.git("config", "core.autocrlf", "false");
   Object.assign(p.env, { FAKE_GH_FOLLOW: "1", FAKE_GH_MERGE_COMMIT: "1" });
   if (dev) {
@@ -51,7 +53,7 @@ function train(t, prs, { dev = false, behind = false, base = {}, ...extra } = {}
     entries.push({ number, state: "OPEN", title: `PR ${number} change`, body: BODY, headRefName: branch, headRefOid: sha, baseRefName: "main",
       url: `https://example.test/pr/${number}`, isCrossRepository: false, createdAt: new Date(Date.UTC(2026, 10, 1, 8, number)).toISOString() });
     if (pr.status !== false) statuses[sha] = [{ context: "local checks", state: "success" }];
-    const story = { kind: "chore", approved: true, ...pr.story };
+    const story = { kind: "other", approved: true, ...pr.story };
     const added = p.run("story", ["add", `PR ${number} change`, "--kind", story.kind, "--branch", branch]);
     if (added.status !== 0) throw new Error(`story add: ${added.stderr}`);
     if (story.approved) p.fact(number, "approved", "reviewer", { sha }); // the head it stands for (#702: `ready` reads approved at the head)
@@ -90,7 +92,12 @@ function helpers(p) {
   // a train gates several groups (a split reruns lanes per half): on a loaded machine it outlasts p.run's 120 s kill, which
   // left the PRs after the kill OPEN (#439); the budget leaves about 60 s for fixture setup under the journeys' 300 s test timeout; callers with a shorter test
   // timeout (load-safe 120 s, train-skips-green-lanes subtests 200 s) hit their own timeout first, as before
-  p.train = (args = [], env = {}) => p.run("merge", ["--train", ...args], { env: { ...p.env, ...env }, timeout: 240000 });
+  // the main conversation's own shell call, logged as the live hook does before the CLI runs: in Claude Code a merge --auto without it is refused (#934)
+  p.asked = (words) => logCall(p.state, { agent: null, cwd: p.main, cmd: storyText(`trickster merge ${words}`) });
+  p.train = (args = [], env = {}) => {
+    if (!("TRICKSTER_AGENT" in env)) p.asked(["--train", ...args].join(" "));
+    return p.run("merge", ["--train", ...args], { env: { ...p.env, ...env }, timeout: 240000 });
+  };
   /** the remote's tip of a branch, null once it is gone (#877: a merged story's branch goes with the merge's cleanup) */
   p.tipOf = (branch) => { try { return p.remoteGit("rev-parse", "--verify", "--quiet", `refs/heads/${branch}`); } catch (error) { return null; } };
   p.lockFile = () => path.join(p.main, ".git", "trickster", "merge");

@@ -57,10 +57,12 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
     const lines = linesFor(story, { config: store.config, profile, used, stage: state.id === "stage" ? { name: oneLine(own?.name ?? item.stage, 40), line: own?.line && oneLine(own.line, 120) } : undefined });
     const stale = staleVerdicts(store, item, facts);
     lines.push(...stale);
+    const short = require("../checks/short-path").nextText(store.root, store, item); // #973
+    if (short) lines.push(short);
     return { id: item.id, state: state.id, line: nextLine(story), lines, head: [`#${item.id} (${story.title}) ${nextLine(story) || state.text}`, ...stale.map((line) => `  ${line}`)].join("\n") };
   });
   if (args.includes("--json")) out(JSON.stringify({ version: 1, stories: stories.map(({ head, ...rest }) => rest) }, null, 2));
-  else if (words.length) out(stories[0].lines.join("\n"));
+  else if (words.length) out([require("./round-cap").openOf(items[0])?.text, ...stories[0].lines].filter(Boolean).join("\n")); // #1172: the whole round-cap question first
   else out(stories.length ? stories.map((one) => one.head).join("\n") : "Nothing in flight.");
   return 0;
 }

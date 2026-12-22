@@ -22,30 +22,7 @@ const HOUR = 3600000;
 // The first project's words and its owner's folders, spelled in pieces (test/unit/phase1-hooks.test.js does the same)
 const GNG_WORDS = new RegExp([["\\bg", "ng\\b"], ["dis", "cord"], ["\\bw", "ow\\b"], ["gui", "ld"], ["chi", "hi"], ["desk", "top[\\\\/]"], ["\\bra", "id\\b"], ["myth", "ic"]].map((parts) => parts.join("")).join("|"), "i");
 
-const CARD = `## Problem
-The cart page is missing.
-
-## Files
-- \`src/cart.js\`
-
-## Build
-- The cart total in \`src/cart.js\`
-
-## Tests
-- \`test/cart.test.js\`: the total of two items
-
-## Spec values
-- \`docs/specs/cart.md\`: "Total" in bold
-
-## Don't touch
-- \`src/core/\`
-
-## Done
-- \`test/cart.test.js\` passes
-
-## You'd accept when
-- the total shows
-`;
+const CARD = require("../helpers/card").smallCard({ change: "The cart total in `total()`", know: [["Spec", "`docs/specs/cart.md`: \"Total\" in bold"]] });
 
 function writeFile(dir, name, text) {
   const file = path.join(dir, name);
@@ -215,3 +192,33 @@ test("pr-format: a project without a PR template checks nothing but the Git Bash
   assert.equal(ran.status, 0, ran.stderr);
 });
 
+
+// #1179 (docs/specs/understands-the-wish.md, journeys understand-hint and understand-start): the hooks run as children
+const NOT_UNDERSTOOD = 'Not understood? Only if it is about your last message: say it another way with one example of the result; two readings: show both, ask which. Start nothing new before the answer. Log it: trickster story retro log <id> --signal correction --subject understanding --cause "<what was misread>" --evidence "<their words>"';
+const LOOSE_WISH = "A loose wish: name the concept; if two readings give different results, show both and ask which; give one example of the result. One clear reading or a default settles it: go on, don't ask. Not understood, in any language: say it another way and log it.";
+const hookContext = (name, input) => {
+  const ran = hook(name, input);
+  assert.equal(ran.status, 0, ran.stderr);
+  return ran.stdout.trim() ? JSON.parse(ran.stdout).hookSpecificOutput?.additionalContext || "" : "";
+};
+const times = (text, part) => text.split(part).length - 1;
+
+test("understand-hint: a user who says he was not understood gets the hint once, instead of the correction line", { timeout: 120000 }, (t) => {
+  const { main } = project(t);
+  const said = (prompt) => hookContext("guided-collab", { hook_event_name: "UserPromptSubmit", cwd: main, prompt });
+  const phrases = ["wdym", "what do you mean", "what does that mean", "not what i mean", "not what i meant", "not what i wanted", "did you understand",
+    "you misunderstood", "i don’t understand", "i didn’t understand", "i don’t get it", "wym"].map((phrase) => phrase.toUpperCase());
+  for (const prompt of [...phrases, "i dont understand", "i didnt understand", "i dont get it"]) assert.equal(times(said(prompt), NOT_UNDERSTOOD), 1, prompt);
+  const both = said("no, that's not what i meant");
+  assert.equal(times(both, NOT_UNDERSTOOD), 1, both);
+  assert.equal(times(both, "story retro log"), 1, "one log request, not the correction line too");
+  for (const prompt of ["i don't understand why it fails", "i didn’t understand how it works", "what does this function mean", "<task-notification>\nwdym\n</task-notification>"])
+    assert.doesNotMatch(said(prompt), /Not understood\?/, prompt);
+});
+
+test("understand-start: a clone without an owner playbook gets the loose-wish sentence at session start", { timeout: 120000 }, (t) => {
+  const { main } = project(t);
+  assert.ok(!fs.existsSync(path.join(main, "docs", "rules", "owner-playbook.md")));
+  const context = hookContext("welcome", { hook_event_name: "SessionStart", cwd: main, source: "startup" });
+  assert.ok(context.includes(LOOSE_WISH), context);
+});

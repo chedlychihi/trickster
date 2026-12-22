@@ -166,7 +166,7 @@ test("the picture check itself, the builder and a fix start are never held", { t
 
 test("a story whose files touch no safety gate takes the normal route; one that touches a gate takes the risky route (#871)", { timeout: 180000 }, () => {
   const { routeOf, riskyHit } = require(path.join(ROOT, "scripts", "story", "route.js"));
-  const card = (files) => `## Files\n${files.map((one) => `- \`${one}\``).join("\n")}\n\n## Build\n- The change\n`;
+  const card = (files) => require("../helpers/card").cardFor(files);
   assert.equal(routeOf(card(["web/page.html", "src/cart.js"]), {}, null).path, "normal");
   assert.equal(riskyHit(["web/page.html", "src/cart.js"], {}, null), null);
   assert.equal(routeOf(card(["web/page.html", "scripts/hooks/review-gate.js"]), {}, null).path, "risky");

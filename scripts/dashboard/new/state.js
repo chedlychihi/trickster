@@ -4,6 +4,7 @@ const { isRunning, resultOf } = require("../run-rows");
 const { extensionKinds } = require("../../story/stages");
 
 const { orderOf } = require("../../story/next-list");
+const { clip, MAX_TITLE } = require("../../story/text");
 
 const NEXT_SIZE = 6;
 const OUT = ["inbox", "done", "hold"];
@@ -24,7 +25,7 @@ function todoOrder(state, ids) {
   const last = input.facts.at(-1);
   const sig = [require("../state-cache").filesSignature(dir), ids.join(","), textOf(input.config), input.clone, JSON.stringify(input.planKnobs), input.facts.length, last ? JSON.stringify(last) : ""].join("|"), old = kept.get(dir);
   if (old?.sig === sig && Date.now() - old.at < SPEC_TTL_MS) return old.order;
-  input.specs = require("../../story/specs").specSources(state.store, state.list.items, { budgetMs: SPEC_BUDGET_MS });
+  input.specs = require("../../story/specs").specSources(state.store, state.list.items, { budgetMs: SPEC_BUDGET_MS, memo: state });
   const rank = orderOf(input, (item) => ids.includes(item.id)); // the one order status and nextList use
   const next = new Set(rank.slice(0, NEXT_SIZE)); // the cap of 6 is only here (#1160)
   const tracks = (input.plan.tracks || []).filter((track) => !track.retiredAt);
@@ -50,7 +51,13 @@ function boardExtras(state, registry, data) {
     if (column !== item.stage) placed[item.id] = [item.stage, column];
     if (column === "todo") todo.push(item.id);
   }
-  const checks = data.checks.map((run, at) => { const one = state.checks[at], running = isRunning(one, state.now); return { ...run, id: one.id, branch: one.branch, story: one.story, seconds: one.seconds, result: running ? "running" : resultOf(one, state.now), running }; });
+  // a run names its story, which the page may not hold (#1175): by its id, else by its branch
+  const byId = new Map(state.list.items.map((item) => [item.id, item]));
+  const nameOf = (one) => {
+    const item = byId.get(one.story) || (one.branch && state.list.items.find((each) => each.link?.branch === one.branch));
+    return item ? { title: clip(item.title, MAX_TITLE), ...(item.short ? { short: item.short } : {}) } : {};
+  };
+  const checks = data.checks.map((run, at) => { const one = state.checks[at], running = isRunning(one, state.now); return { ...run, ...nameOf(one), id: one.id, branch: one.branch, story: one.story, seconds: one.seconds, result: running ? "running" : resultOf(one, state.now), running }; });
   return { ...data, plan: { ...data.plan, todo: todoOrder(state, todo) }, columns, placed, checks };
 }
 

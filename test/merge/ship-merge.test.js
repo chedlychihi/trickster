@@ -17,12 +17,14 @@ const lines = (count, text = "line") => `${Array.from({ length: count }, (_, at)
 const SPEC = "<!-- template: spec -->\n## Status\nx\n"; // the spec template's Spec values and Test plan are missing
 const SLEEP = "setTimeout(() => {}, 500);\n"; // a literal delay: test-quality finding literal-delay
 const SPAWN = "const { spawn } = require('node:child_process');\nspawn(process.execPath, ['-v']);\n"; // child-not-stopped
+// #973: a short text PR needs a story and a reader; these docs-only PRs test the gate, so the short path is off
+const NO_SHORT = { work: { profiles: { normal: { shortLines: 0 } } } };
 const prState = (p) => read(p.file)[0].state;
 /** a commit on the branch that the base has too (feature/x and main alike): the base's own state */
 const seedBase = (p, file, text) => { p.commit(file, text, `base: ${file}`); p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "origin", "main"); };
 
 test("a docs-only PR that breaks the docs lane is refused naming the lane, pr merge never called; fixed, it merges", (t) => {
-  const p = gating(t);
+  const p = gating(t, NO_SHORT);
   p.commit("docs/guide.md", "# Guide\nBROKEN\n"); p.publish();
   const refused = p.merge();
   assert.equal(refused.status, 1, p.say(refused));
@@ -166,7 +168,7 @@ test("race: a push between the gate and the merge is refused by --match-head-com
 });
 
 test("an unapproved base lane is refused with the approve line and 'approve from a checkout of main', nothing run", (t) => {
-  const p = gating(t);
+  const p = gating(t, NO_SHORT);
   p.commit("docs/guide.md", "# Guide\n"); p.publish(); p.noApprovals();
   const run = p.merge();
   assert.equal(run.status, 1, p.say(run));
@@ -176,7 +178,7 @@ test("an unapproved base lane is refused with the approve line and 'approve from
 });
 
 test("cleanup: the gate's worktree and private ref are gone after red, after a thrown error and after green", (t) => {
-  const p = gating(t);
+  const p = gating(t, NO_SHORT);
   const clean = { worktrees: [], refs: [] };
   p.commit("docs/guide.md", "BROKEN\n"); p.publish();
   assert.equal(p.merge().status, 1);

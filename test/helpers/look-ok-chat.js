@@ -14,12 +14,12 @@ const { readFacts } = require("../../scripts/story/facts");
 
 const HOOK = path.join(ROOT, "scripts", "hooks", "look-ok-chat.js");
 
-/** Story #1 (chore, branch feature/x) with an open PR #1 that touches web/page.html, ui.lookStep on (`ui` overrides) */
+/** Story #1 (other: no tests-first with code, #973; branch feature/x) with an open PR #1 that touches web/page.html, ui.lookStep on (`ui` overrides) */
 function lookProject(t, ui = {}, before) {
   const p = shipping(t, { ui: { lookStep: true, files: ["web/**"], ...ui } });
   delete p.env.TRICKSTER_AGENT;
   p.store = openStore(p.wt);
-  p.store.change((list) => addStory(list, { title: "A change", kind: "chore", branch: "feature/x" }));
+  p.store.change((list) => addStory(list, { title: "A change", kind: "other", branch: "feature/x" }));
   before?.(p); // commits of the branch before the screen change
   p.commit("web/page.html", "<p>new</p>\n"); openPr(p);
   p.head = () => JSON.parse(fs.readFileSync(p.file, "utf8"))[0].headRefOid;

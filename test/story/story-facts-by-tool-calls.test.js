@@ -58,7 +58,8 @@ test("the hook logs the story fact and story set text of a call, quotes dropped,
   guardEnv(p, { tool_name: "Bash", tool_input: { command: "cd x && trickster story fact 1 merged --force 'live test repair' && echo done" } });
   guardEnv(p, { tool_name: "Bash", tool_input: { command: "git status" } });
   const [withText, other] = calls(p);
-  assert.match(withText.cmd, /story fact 1 merged --force live test repair/);
+  assert.equal(withText.cmd.length, 1);
+  assert.match(withText.cmd[0], /^story fact 1 merged --force live test repair/);
   assert.ok(!other.cmd, "no text for a command that names neither");
   assert.ok(JSON.stringify(calls(p)).length < 2000, "a short line");
 });

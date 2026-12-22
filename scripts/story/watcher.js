@@ -10,7 +10,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { readJson, writeJson, tryMachineLock, pauseAsync } = require("../lib/artifacts");
-const { pidAlive, exitWithParent, PARENT_ENV } = require("../lib/parent-watch");
+const { exitWithParent, PARENT_ENV } = require("../lib/parent-watch");
 const { processStart, sameStart } = require("../lib/process-start");
 const { ghJson } = require("../lib/gh");
 const { refIn, refOf, parseRef, titleWithoutRef } = require("./clone");
@@ -192,16 +192,6 @@ async function claim(pidFile) {
   return false;
 }
 
-/** Stops this clone's watcher: signals its pid only when the pid file's pid and start both match that process */
-async function stopWatcher(state) {
-  let held = null;
-  try { held = JSON.parse(fs.readFileSync(path.join(state, "watcher.pid"), "utf8")); } catch { return false; }
-  if (!Number.isInteger(held?.pid) || held.pid <= 0 || !held.start || !pidAlive(held.pid)) return false;
-  const start = await processStart(held.pid);
-  if (!start || !sameStart(start, held.start)) return false;
-  try { process.kill(held.pid); return true; } catch { return false; }
-}
-
 /** Started by a dashboard (TRICKSTER_PARENT_PID): ends when it is gone, its pid dead or its start changed */
 function followParent(env, stop) {
   if (!env[PARENT_ENV]) return () => {};
@@ -222,7 +212,12 @@ function watch(store, { once = false, env = process.env, out = console.log, err 
     for (const line of [...(done.cloud || []), ...(done.upkeep || [])]) out(line);
     return done.error ? 1 : 0;
   };
-  if (once) return report(tick(store, { env, caller }));
+  // the daily upkeep (daily.js), after the tick and whatever GitHub answered; a subagent's tick runs none
+  const upkeep = () => {
+    if (env.TRICKSTER_AGENT || caller?.()) return;
+    try { require("./daily").daily(store.root).forEach((line) => out(line)); } catch (error) { err(`daily upkeep failed: ${error.message}`); }
+  };
+  if (once) { const code = report(tick(store, { env, caller })); upkeep(); return code; }
   return (async () => {
     const pidFile = path.join(store.dir, "watcher.pid");
     let timer, finish, stopped = false;
@@ -238,7 +233,7 @@ function watch(store, { once = false, env = process.env, out = console.log, err 
     process.on("exit", () => { try { if (JSON.parse(fs.readFileSync(pidFile, "utf8")).pid === process.pid) fs.rmSync(pidFile); } catch { /* gone already */ } });
     for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => stop(0));
     const run = () => {
-      try { report(tick(store, { env, caller })); } catch (error) {
+      try { report(tick(store, { env, caller })); upkeep(); } catch (error) {
         if (error instanceof require("../lib/state-read").UnreadableStateError) stop(require("./state-refusal").reportStateError(error, { root: store.root, command: "story watch", err }));
         else err(`watcher tick failed: ${error.message}`);
       }
@@ -249,4 +244,4 @@ function watch(store, { once = false, env = process.env, out = console.log, err 
   })();
 }
 
-module.exports = { TICK_MS, factsOf, tick, claim, stopWatcher, watch, closedPrs };
+module.exports = { TICK_MS, factsOf, tick, claim, watch, closedPrs };
