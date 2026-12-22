@@ -189,15 +189,17 @@ const changedFiles = (diffStat) => lf(diffStat).split("\n").map((line) => line.s
   .filter((name) => name && !/^\d+ files? changed/.test(name) && !/\s/.test(name) && !name.includes("..."));
 
 /** unmet: steps none of whose File paths changed; outside: changed files the card never names; forbidden: in Don't touch */
-function review(text, diffStat) {
+function review(text, diffStat, config = {}) {
   const card = parseCard(text), steps = card.steps || [];
   const files = changedFiles(diffStat);
   const changed = (paths) => files.some((file) => paths.some((one) => covers(one, file)));
   const unmet = steps.flatMap((step, at) => (step.files.length && !changed(step.files) ? [`step ${at + 1}: ${step.change}`] : []));
-  const allowed = [...filesOf(text), ...steps.flatMap((step) => testPaths(step.test)), ...testPaths(card.know?.["Also run"] || "")];
+  // what the route read (File) plus test files; a path anywhere else in the card allows nothing
+  const { isTestFile } = require("../checks/feature-tests");
+  const allowed = filesOf(text);
   const barred = pathWords((card.know?.["Don't touch"] || "").replace(/`/g, " ")); // a bare path bars too
   const forbidden = files.filter((file) => barred.some((one) => covers(one, file)));
-  const outside = files.filter((file) => !allowed.some((one) => covers(one, file)));
+  const outside = files.filter((file) => !allowed.some((one) => covers(one, file)) && !isTestFile(file, config));
   return { ok: !unmet.length && !outside.length && !forbidden.length, unmet, outside, forbidden };
 }
 

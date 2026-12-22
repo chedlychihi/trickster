@@ -143,7 +143,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       if (text === null || stat === null) return fail("Usage: trickster story card review <card.md> <diff-stat.txt> [--base <ref> --branch <b>]");
       const old = Cards.unreadable(text);
       if (old) return fail(saveAgain("The card", old));
-      const result = Cards.review(text, stat);
+      const result = Cards.review(text, stat, store.config);
       out(Cards.formatReview(result));
       const base = option("--base");
       const branch = option("--branch");
