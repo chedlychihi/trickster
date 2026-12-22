@@ -165,3 +165,11 @@ test("parser: a path in a Test cell that is no test file is named: it belongs in
 test("parser: a protected folder named without its slash still asks for the failure modes", T, () => {
   refused(cardFor(["src/core"], { risk: [] }), GUARDED, /crash halfway/);
 });
+
+test("parser: honest Test cells and File notes pass; a hidden path stays refused", T, () => {
+  const tested = (cell) => cardText({ steps: [["x", "`docs/a.md`", cell]] });
+  for (const cell of ["none: docs and/or notes", "none: version 1.2/1.3 only", "none: read/write unchanged", "none: `scripts/hooks/a.js` unchanged", "test/a.test.js: 1.2 and/or 1.3"]) passes(tested(cell));
+  for (const note of ["(see 1.2)", "(e.g. new)", "(1.2/1.3, and/or later)"]) passes(fileCard(`\`src/a.js\` ${note}`));
+  for (const cell of [`\`${HOOK}\``, `\`test/a.test.js\`, \`${HOOK}\``]) refused(tested(cell), undefined, /belongs in File/);
+  for (const note of [`(also ${HOOK})`, "(also a.js)", "(see 1.2 and db.js)"]) refused(fileCard(`\`docs/a.md\` ${note}`), undefined, /outside backticks/);
+});
