@@ -14,14 +14,16 @@ const { v4Text, v4Parts } = require("../helpers/probe-spec");
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").replace(/\r\n/g, "\n");
 const lines = (...parts) => read(...parts).trimEnd().split("\n").length;
 const flat = (text) => text.replace(/\s+/g, " ");
-const ROUND = ["skills", "orchestrate", "ux-round.md"];
+const ROUND = ["skills", "orchestrate", "ux-round.md"]; // #1181: it names the file of each run
+const READ = ["skills", "orchestrate", "ux-read.md"], BUILT = ["skills", "orchestrate", "ux-built.md"];
 
-test("notice.md names ux-round.md for a screen build, no longer taste ideas; the file exists and prints as a skill file", { timeout: 120000 }, () => {
+test("notice.md names ux-round.md for a screen build, no longer taste ideas; the file exists, names the file of each run, and the built screen's prints as a skill file", { timeout: 120000 }, () => {
   const notice = flat(read("skills", "orchestrate", "notice.md"));
   assert.match(notice, /ux-round\.md/);
   assert.doesNotMatch(notice, /taste ideas/i);
   assert.ok(fs.existsSync(path.join(ROOT, ...ROUND)), "skills/orchestrate/ux-round.md exists");
-  const run = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "rule", "skill:orchestrate/ux-round"], { cwd: ROOT, encoding: "utf8", windowsHide: true, timeout: 60000 });
+  for (const name of ["ux-draw", "ux-read", "ux-built"]) assert.ok(read(...ROUND).includes(`\`${name}\``), name);
+  const run = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "rule", "skill:orchestrate/ux-built"], { cwd: ROOT, encoding: "utf8", windowsHide: true, timeout: 60000 });
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /Works:/);
 });
@@ -37,8 +39,8 @@ test("ux-reviewer.md has one line per kind of run (Improve, Keep; no Findings ru
   assert.doesNotMatch(text, /never propose a difference/i);
 });
 
-test("ux-round.md holds the four points in order, Works, Not shown, the sources and the copy's rules", { timeout: 120000 }, () => {
-  const text = read(...ROUND);
+test("the UX round's files hold the four points in order, Works, Not shown, the sources and the copy's rules", { timeout: 120000 }, () => {
+  const text = [ROUND, READ, BUILT].map((parts) => read(...parts)).join("\n");
   const at = ["Finish", "Balance", "Lead", "Repetition"].map((point) => text.indexOf(point));
   assert.ok(at.every((one) => one >= 0), `the four points: ${at}`);
   assert.deepEqual([...at].sort((a, b) => a - b), at, "in the order Finish, Balance, Lead, Repetition");
@@ -51,8 +53,8 @@ test("ux-round.md holds the four points in order, Works, Not shown, the sources 
   assert.match(text, /live link/i);
 });
 
-test("ux-round.md asks one question with Keep all first, Drop some second; no more UX round story (#1181); the first look is not asked", { timeout: 120000 }, () => {
-  const text = flat(read(...ROUND));
+test("ux-built.md asks one question with Keep all first, Drop some second; no more UX round story (#1181); the first look is not asked", { timeout: 120000 }, () => {
+  const text = flat(read(...BUILT));
   assert.ok(text.indexOf("Keep all") >= 0 && text.indexOf("Keep all") < text.indexOf("Drop some"), "Keep all, then Drop some");
   assert.match(text, /\(Recommended\)/);
   assert.doesNotMatch(text, /UX round: <screen>/);
@@ -74,7 +76,7 @@ test("feature-spec.md says the round, not taste ideas", { timeout: 120000 }, () 
 
 test("the line limits of the agent, skill and rule files hold", { timeout: 120000 }, () => {
   for (const [file, limit] of [["agents/ux-reviewer.md", 40], ["agents/builder.md", 40], ["agents/screens-checker.md", 40], ["skills/orchestrate/notice.md", 90],
-    ["skills/orchestrate/ux-round.md", 90], ["skills/orchestrate/modes.md", 90], ["skills/feature-build/SKILL.md", 90], ["rules/feature-spec.md", 200]]) {
+    ["skills/orchestrate/ux-round.md", 90], ["skills/orchestrate/ux-draw.md", 90], ["skills/orchestrate/ux-read.md", 90], ["skills/orchestrate/ux-built.md", 90], ["skills/orchestrate/modes.md", 90], ["skills/feature-build/SKILL.md", 90], ["rules/feature-spec.md", 200]]) {
     assert.ok(fs.existsSync(path.join(ROOT, file)), `${file} exists`);
     assert.ok(lines(...file.split("/")) <= limit, `${file}: ${lines(...file.split("/"))} lines, limit ${limit}`);
   }

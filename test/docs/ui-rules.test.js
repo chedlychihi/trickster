@@ -163,18 +163,20 @@ test("the docs lane runs this test file and names it", () => {
 const filesUnder = (dir) => fs.readdirSync(path.join(ROOT, dir), { recursive: true }).map((one) => `${dir}/${String(one).replace(/\\/g, "/")}`).filter((one) => one.endsWith(".md"));
 const inOrder = (text, markers) => { let at = 0; for (const marker of markers) { const found = text.indexOf(marker, at); assert.ok(found >= 0, `${marker} missing or out of order`); at = found + marker.length; } };
 
-test("the eight steps of the design way stand once, in order, in ux-round.md, with the four lenses and the night's commits", () => {
-  const round = read("skills/orchestrate/ux-round.md");
-  inOrder(round, ["Screen brief", "Content", "Real screens", "Parts", "Draft read", "judges", "screen", "Try-out"]);
-  inOrder(round, ["Task", "Look", "Real content", "Better fit"]);
-  assert.match(round, /Polish: <part>/, "the night rules");
-  const elsewhere = ["skills", "rules", "agents"].flatMap(filesUnder).filter((file) => file !== "skills/orchestrate/ux-round.md" && /Try-out/.test(read(file)));
+test("the eight steps of the design way stand once, in order, in ux-draw.md, the four lenses in ux-read.md, the night's commits in ux-round.md", () => {
+  inOrder(read("skills/orchestrate/ux-draw.md"), ["Screen brief", "Content", "Real screens", "Parts", "Draft read", "judges", "screen", "Try-out"]);
+  inOrder(read("skills/orchestrate/ux-read.md").split("## The four lenses")[1], ["Task", "Look", "Real content", "Better fit"]);
+  assert.match(read("skills/orchestrate/ux-round.md"), /Polish: <part>/, "the night rules");
+  const elsewhere = ["skills", "rules", "agents"].flatMap(filesUnder).filter((file) => file !== "skills/orchestrate/ux-draw.md" && /Try-out/.test(read(file)));
   assert.deepEqual(elsewhere, [], "the steps stand only once");
 });
 
 const NINE = ["Chunking", "Proximity", "Alignment", "Focal point", "Graceful degradation", "Component consistency", "Visual hierarchy", "Stable disclosure", "Legibility"];
 const CONCEPTS = {
-  "skills/orchestrate/ux-round.md": ["jobs to be done", "content first", "information architecture", "component design", "usability test", "design regression", "interaction pattern", "fresh eyes", "artifact lifecycle", "design handoff", "design critique", "purpose"],
+  "skills/orchestrate/ux-draw.md": ["jobs to be done", "content first", "content inventory", "information architecture", "component design", "usability test", "design regression", "interaction pattern", "fresh eyes", "artifact lifecycle"],
+  "skills/orchestrate/ux-read.md": ["design handoff", "design critique", "purpose"],
+  "skills/orchestrate/ux-round.md": [],
+  "skills/orchestrate/ux-built.md": [],
   "rules/component-sheet.md": ["interaction design", "progressive disclosure", "signifiers", "UX writing"],
   "rules/screen-drafting.md": [...NINE, "Visibility of system status", "User control", "Error prevention", "Constraints and defaults", "Error recovery", "Inline validation", "Labels and instructions", "Redundant entry", "Recognition over recall", "Action consistency", "Front-loading"],
   "rules/screen-building.md": ["Minimum content size", "Wrapping", "Content sets the size", "Reflow", "Shared column tracks", "Layout shift", "Late content", "Scrollbar gutter", "Scroll chaining", "Focus management", "Focus not obscured", "Status messages"],
@@ -191,7 +193,7 @@ function namedLines(file) {
 }
 const listed = (line) => /^\s*(\|\s*\d+\s*\||- |\d+\. )/.test(line);
 
-test("under (named concepts) each of the five texts holds in bold its own concepts and no other word, in a list or a table", () => {
+test("under (named concepts) each of these texts holds in bold its own concepts and no other word, in a list or a table", () => {
   const wrong = [];
   for (const [file, names] of Object.entries(CONCEPTS)) {
     const bold = namedLines(file).flatMap((line) => [...line.matchAll(/\*\*([^*]+)\*\*/g)].map((one) => {
@@ -206,12 +208,18 @@ test("under (named concepts) each of the five texts holds in bold its own concep
 });
 
 test("a drawing is read page first, then part by part, with a limit, and each changed spot again", () => {
-  const round = read("skills/orchestrate/ux-round.md");
+  const round = read("skills/orchestrate/ux-read.md");
   const at = ["25 percent", "Part by part", "Confirm:"].map((words) => round.indexOf(words));
   assert.ok(at.every((place) => place >= 0), `all three stand there: ${at}`);
   assert.deepEqual([...at].sort((a, b) => a - b), at, "in this order");
   assert.match(round, /At most 12 findings/);
   assert.match(round, /Way: short/);
+});
+
+test("what a draft leaves out is listed by the drawer, checked by the reader and shown to the user with the draft", () => {
+  assert.match(read("rules/component-sheet.md"), /^\| Given up \|/m);
+  for (const file of ["ux-draw", "ux-read"]) assert.match(read(`skills/orchestrate/${file}.md`), /content inventory[^\n]*"Given up"/, file);
+  assert.match(read("skills/orchestrate/ux-round.md"), /message that shows it[^\n]*leaves out[^\n]*content inventory/);
 });
 
 test("the two lists hold at most 12 lines each (the 9 of composition apart), every line a bold concept, each named by its own agent only", () => {
@@ -242,7 +250,7 @@ test("every screen kind of ux-references has an offer line in the file's line sh
   }
 });
 
-// #1181 (docs/specs/design-way.md section 8, Spec value 18)
+// #1181 (docs/specs/design-critic.md section 8, Spec value 18)
 test("both critic files run on opus at medium effort", () => {
   for (const name of ["ux-reviewer", "spec-reviewer"]) {
     const head = read(`agents/${name}.md`).split("\n---")[0];

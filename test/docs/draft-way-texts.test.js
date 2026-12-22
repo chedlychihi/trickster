@@ -49,7 +49,7 @@ test("ux-round.md: the way runs problems, parts, improve, screen, in that order 
   assert.match(text, /at most (two|2)/i, "at most two reads a drawing");
   assert.match(text, /Draft read:/, "the spec's proof line");
   assert.match(text, /commit[^.]{0,120}before[^.]{0,80}(draft read|last read)/i, "the pictures are committed before a read");
-  assert.match(text, /Keeps:/);
+  assert.match(read("skills", "orchestrate", "ux-draw.md"), /Keeps:/);
 });
 
 test("ux-round.md away: the problems, the parts and the drawing are made; nothing is confirmed, both wait in the return report", { timeout: 120000 }, () => {
@@ -77,7 +77,7 @@ test("rules/feature-spec.md forbids mock-up code as product code only; the click
 });
 
 test("the size limits of the changed files hold", { timeout: 120000 }, () => {
-  for (const [file, limit] of [["agents/ux-reviewer.md", 40], ["skills/orchestrate/ux-round.md", 90], ["skills/feature-build/SKILL.md", 90], ["rules/feature-spec.md", 200]]) {
+  for (const [file, limit] of [["agents/ux-reviewer.md", 40], ["skills/orchestrate/ux-round.md", 90], ["skills/orchestrate/ux-draw.md", 90], ["skills/orchestrate/ux-read.md", 90], ["skills/orchestrate/ux-built.md", 90], ["skills/feature-build/SKILL.md", 90], ["rules/feature-spec.md", 200]]) {
     assert.ok(lineCount(...file.split("/")) <= limit, `${file} is over ${limit} lines`);
   }
 });

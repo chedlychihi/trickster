@@ -1,7 +1,7 @@
 # Component sheet: each part drawn alone before the screen, and the lines a screen spec carries
 
 A builder cannot see the idea behind a part from a picture of the whole screen. The sheet says it. The steps that make
-it: `trickster rule skill:orchestrate/ux-round`.
+it: `trickster rule skill:orchestrate/ux-draw`.
 
 ## Lines under `Targets:`
 
@@ -26,12 +26,15 @@ read).
 ## The sheet (named concepts)
 
 The picture: `docs/specs/pictures/<spec>-part-<name>.png`, the part in each of its data cases, numbered. The numbers
-stay from one drawing to the next. The words: one table a part.
+run on over all sheets and stay with their piece from one drawing to the next; a new piece gets a new number. The words:
+one table a part.
 
 | Row | What it says |
 |---|---|
 | Question | the question of the brief this part serves; a part that serves none is not drawn |
 | Pieces | the numbers with a reason each; a piece without one goes. **UX writing**: does every word help, and does one thing have one name? |
+| Given up | what today's screen or its data show and the drawing leaves out, what else went, each with its reason |
+| Size and place | how large, where it stands, what it may cover, at each window width |
 | Behaviour | hover, click, keyboard, what scrolls and what stays, how it grows and closes up. **Interaction design**: does the user see what each action does? **Progressive disclosure**: is the short answer shown and the detail one click away? **Signifiers**: does what can be clicked show it? |
 | Any data | none, few, many, a very long text, a missing piece, loading, not read, bad; numbers from `## Content` |
 | Used in | every place that uses this part (`trickster map uses`, plus the drawing) |
