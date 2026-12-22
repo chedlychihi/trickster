@@ -221,8 +221,7 @@ Orchestrator, 22-12:
 - Causes had no start and end; "nothing running" was called avoidable → Spec value 2
 - The `waiting` fact is not needed for the first version → Not included, follow-up
 - Words, short stories, totals, own builds → Spec value 1
-Owner: recommended answers, unattended 22-12, values a97468d0, main 2e4a88fd3
-Checked: 22-12 at main 9bab971d8, The merged stories add knobs and text lines and #1172 value 21, which this spec expects; no value of the speedometer changes
+Owner: recommended answers, unattended 22-12, values 8286e722, main 9bab971d8
 
 ## Status
 Revised 22-12 after the critic, not agreed, not built. Order: after #1172. Next: the Q&A.
