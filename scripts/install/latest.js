@@ -3,7 +3,7 @@
 // of --source or the default source, never gh) moves the clone through `update --from-chat` (the claude CLI, then the
 // new plugin's update), under the clone's update lock (<git common dir>/trickster/update): a lock held prints the skip
 // line. After `trickster merge` tags a dev version, the main checkout is pulled and updated, unless it is busy: then
-// one line names why, and the merge and the tag stand. Tests: test/dev-pin.test.js, test/dev-pin-merge.test.js.
+// one line names why, and the merge and the tag stand. Tests: test/install/dev-pin.test.js, test/merge/dev-pin-merge.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");

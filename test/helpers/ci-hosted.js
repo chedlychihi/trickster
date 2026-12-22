@@ -1,5 +1,5 @@
-// A project whose base is on the github route, and the merge verdicts of its tests (test/ci-route-merge.test.js,
-// test/required-ci-run-merge.test.js). Moved out of test/ci-route-merge.test.js unchanged.
+// A project whose base is on the github route, and the merge verdicts of its tests (test/merge/ci-route-merge.test.js,
+// test/merge/required-ci-run-merge.test.js). Moved out of test/merge/ci-route-merge.test.js unchanged.
 const assert = require("node:assert/strict");
 const { gating } = require("./merge-gate");
 const { put, read } = require("./ship");

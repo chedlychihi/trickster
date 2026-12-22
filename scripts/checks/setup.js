@@ -1,6 +1,6 @@
 // The setup check (`trickster doctor --setup`; the end of /trickster:setup): one line per thing a new clone needs, each
 // gap with its fix. It runs no fix itself. "fail" lines make the exit 1; "warn" lines (gh, the clone letter, a long
-// worktree path) do not. Tests: test/journeys/installer.test.js.
+// worktree path) do not. Tests: test/install/setup.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

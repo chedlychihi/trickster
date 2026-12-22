@@ -1,4 +1,4 @@
-// The merge-train fixture of the approval-carry journeys (#611 Part 1; moved out of test/journeys/approval-carry-merge.test.js for #1142's
+// The merge-train fixture of the approval-carry journeys (#611 Part 1; moved out of test/ship/approval-carry-merge.test.js for #1142's
 // gaps-run-21-12-carry.test.js): open PRs with the reviewers' APPROVED verdicts at their heads, `advance` (a commit on origin's main) and
 // `mergeIn` (PR n merges origin/main, pushed, its GitHub ref, PR and green status updated).
 const assert = require("node:assert/strict");

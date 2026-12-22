@@ -3,7 +3,7 @@
 // only when that takes away no question or refusal the user has today and adds no new one; else it prints nothing and the command runs as typed.
 // Always exit code 0, never a refusal, never longer than 5 seconds. It starts rtk (the program it was given, by full path) and, only when a
 // rewrite is about to be passed on, the system's own tool that reads the policies (Windows reg.exe, macOS plutil). Node's own modules only.
-// Doubt: for an ask or deny rule it matches (as typed); for an allow rule it does not. Tests: test/journeys/rtk-step*.test.js.
+// Doubt: for an ask or deny rule it matches (as typed); for an allow rule it does not. Tests: test/install/rtk-step*.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

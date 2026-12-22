@@ -5,7 +5,7 @@
 // name. Away is `trickster.mode=away` (an older pinned copy reads it) and ends at `trickster.awayUntil` (an
 // ISO time: past or unreadable it reads as the default and the keys are unset); with no
 // awayUntil it is open-ended up to min(`trickster.awayStarted`, now) + 24 h (value 4).
-// Tests: test/phase2-config.test.js, test/attended-away.test.js, test/attended-away-rules.test.js, test/one-away-mode.test.js.
+// Tests: test/lib/phase2-config.test.js, test/unit/attended-away.test.js, test/lib/attended-away-rules.test.js, test/lib/one-away-mode.test.js.
 const { execFileSync } = require("node:child_process");
 const { MODES } = require("./config");
 

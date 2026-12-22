@@ -1,6 +1,6 @@
 // Usage-limit detection: "You've hit your limit · resets 12:40am (Europe/Berlin)" says when the agents can continue.
 // The orchestrator schedules one wake-up at that time; a message without a reset time is reported only.
-// Tests: test/phase2-config.test.js.
+// Tests: test/lib/phase2-config.test.js.
 
 const partsIn = (date, timeZone) => Object.fromEntries(
   new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })

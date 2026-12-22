@@ -35,7 +35,7 @@ test("config: the four built-in profiles, work.default normal and work.awayMerge
   const { work: got } = lib("config").withDefaults(valid());
   assert.equal(got?.default, "normal");
   assert.equal(got.awayMerge, "any");
-  // #1072 value 8: the night profile also carries its end (until) and cap (weeklyCap); their rules are in test/night-run-rules.test.js
+  // #1072 value 8: the night profile also carries its end (until) and cap (weeklyCap); their rules are in test/lib/night-run-rules.test.js
   const { until, weeklyCap, ...nightKnobs } = got.profiles.night;
   assert.equal(until, "12:00");
   assert.ok(Number.isInteger(weeklyCap) && weeklyCap >= 50 && weeklyCap <= 100, `weeklyCap ${weeklyCap}`);

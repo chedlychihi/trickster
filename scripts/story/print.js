@@ -1,7 +1,7 @@
 // The story list as text (`trickster story list`): Inbox, the groups in their order, Done, then the other clone's
 // stories; one story whole (`story show`), its long texts clipped to a line unless --full (then its log entries too);
 // its stage log and every log entry (`story log`).
-// Tests: test/phase3-stories.test.js.
+// Tests: test/story/phase3-stories.test.js.
 const { statesOf, stageLabel, kindLabel } = require("./stages");
 const { waitsFor } = require("./links");
 const { clip } = require("./text");

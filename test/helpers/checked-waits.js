@@ -1,4 +1,4 @@
-// Shared by test/journeys/checked-waits*.test.js (story #931, docs/specs/checked-waits.md): a throwaway story project whose
+// Shared by test/*/checked-waits*.test.js (story #931, docs/specs/checked-waits.md): a throwaway story project whose
 // story CLI runs on a clock passed in (env TRICKSTER_NOW, an ISO time; see the interface comment of checked-waits.test.js).
 const fs = require("node:fs");
 const path = require("node:path");

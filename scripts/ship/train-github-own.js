@@ -1,7 +1,7 @@
 // The GitHub merge train's ownership (steps 5, 8, 11; parts file "Part 1"): its state file
 // `<state>/train-github.json`, the one proof "this branch and PR are ours", the lease delete of our branch, and `mergedProof`
 // (what a merged train PR must show before a tag or a fact). Nothing is touched on GitHub without `ours`; Part 2 (recover) reads
-// the same file and calls the same functions. Tests: test/journeys/github-merge-train*.test.js.
+// the same file and calls the same functions. Tests: test/merge/github-merge-train*.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { git } = require("./context");

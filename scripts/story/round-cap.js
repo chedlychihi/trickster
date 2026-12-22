@@ -2,7 +2,7 @@
 // the agent-stop hook writes after `review.fixRounds` fix rounds, and the owner's four answers to it. Only
 // `trickster story answer` (never under TRICKSTER_AGENT) and the dashboard's answer button close it; each answer resolves
 // the step first (a story with an open step can neither merge nor be resolved), then does its effects.
-// Tests: test/journeys/guardrails-answers.test.js, guardrails-rounds.test.js, guardrails-threats.test.js.
+// Tests: test/story/guardrails-answers.test.js, guardrails-rounds.test.js, guardrails-threats.test.js.
 const S = require("./stories");
 const Inbox = require("./inbox");
 const { clean, clip, refused } = require("./text");

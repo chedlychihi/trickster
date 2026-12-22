@@ -3,8 +3,8 @@
 // commit-tree, held in refs/trickster-merge/<pid>), runs the merge gate once on that tip and merges each PR in order,
 // pinned to its tested head. A red tip splits in halves until the one red PR is found (a red fact, a needs-you line and
 // a PR comment); a base that moved rebuilds the rest; a PR pushed mid-train leaves it. On the dev channel the Version
-// commit goes on the group's last PR, gated in the tip, pushed only when green. Tests: test/merge-train.test.js (rules),
-// test/journeys/merge-train.test.js.
+// commit goes on the group's last PR, gated in the tip, pushed only when green. Tests: test/merge/merge-train.test.js (rules),
+// test/merge/merge-train-journey.test.js.
 const path = require("node:path");
 const { context, baseGate, trustedBranches, requireRepo, git } = require("./context");
 const { ghJson } = require("../lib/gh");

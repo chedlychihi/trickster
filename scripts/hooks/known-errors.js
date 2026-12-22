@@ -3,7 +3,7 @@
 // (id, pattern, why, fix, sample) adds its why and fix as context, so Claude says them in plain words. Each entry once
 // per session (a state file in the main checkout's state folder, shared by worktrees). A failed call carries `error`;
 // a PostToolUse payload carries `tool_response.stdout/stderr`. Never blocks: exit 0. A project's own entries (config
-// `knownErrors`, literal text) come first, framed. Tests: test/tools/known-errors.test.js, test/switch-part-d-errors.test.js.
+// `knownErrors`, literal text) come first, framed. Tests: test/unit/known-errors.test.js, test/lib/switch-part-d-errors.test.js.
 const fs = require("fs");
 const path = require("path");
 const os = require("os");

@@ -1,4 +1,4 @@
-// The dev-channel fixture of test/journeys/one-check-merge*.test.js (#953, docs/specs/one-check-per-merge.md): PR #1 on feature/pr1, a fake
+// The dev-channel fixture of test/ship/one-check-merge*.test.js (#953, docs/specs/one-check-per-merge.md): PR #1 on feature/pr1, a fake
 // gh whose checks answers follow files (`.green` heads, `.plist` the PR head's list, `.vlist` any other head's), a fake clock whose hook
 // records the branch tip at each wait.
 const assert = require("node:assert/strict");
