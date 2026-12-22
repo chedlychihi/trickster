@@ -134,6 +134,7 @@ Critic: spec-reviewer at 38481ef6, 8 findings
 - 7 taken: `design-way.md` section 9 says the same → value 2, Touches.
 - 8 taken: "no picture" counts only when newer than the last change → value 3.
 Owner: agreed 22-12, values d897e5a4, main 9177b0f1a
+Checked: 23-12 at main 0f8016d51, Written with #1181 and #1184 in view: value 1 builds on the Targets line and ux-round's section The story's pictures, both unchanged; neither merge touches spec-ready.js or pictures.js
 
 ## Status
 - 22-12: drafted after the owner's answers. The critic's 8 findings are in. Next: agreed, then the tests. Build after #1181.
