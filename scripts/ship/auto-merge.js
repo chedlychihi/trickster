@@ -18,7 +18,10 @@ function mayMerge(ctx, gate, pr, got) {
   if (bad.length) throw new Error(`PR #${pr.number} changes ${bad.join(", ")}: --auto never merges a config or workflow change, only the owner does`);
   const risky = got.story?.route?.path === "risky" || got.profile?.knobs?.review === "risky";
   const AM = require("./away-merge");
-  if (risky && Switches.nightOn(ctx.root) && AM.away(ctx) && AM.agent(ctx)) throw new Error(`PR #${pr.number} is risky: a night merges it from the main conversation only, never a subagent`); // #1072 value 5
+  const blocker = Switches.nightOn(ctx.root) && AM.blockerFix(ctx, pr);
+  if (blocker) throw new Error(`PR #${pr.number} is a ship-blocker's fix (#${blocker}): during a night run its merge waits for the owner`); // #934 R8
+  const asked = risky && Switches.nightOn(ctx.root) && AM.agent(ctx);
+  if (asked) throw new Error(`PR #${pr.number} is risky, asked by ${asked}: a night run merges it for the main conversation only; ask from the main conversation: trickster merge ${pr.number} --auto`); // #934 R6
   if (risky && !Switches.nightOn(ctx.root)) throw new Error(`PR #${pr.number} is risky: ready, waits for the owner (${Switches.switchLine(ctx.root, "nightRun")}); trickster merge ${pr.number} merges it with the owner's yes`);
 }
 
