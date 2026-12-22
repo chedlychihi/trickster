@@ -1,7 +1,7 @@
 // A Claude Code session transcript (one JSONL per session at <root>/projects/<folder>/<session-id>.jsonl): finding it
 // and reading its turns ("Locating the transcript", "Extraction"). Shared by
 // `story learn`, later #26 and #269. A line that does not parse is skipped; a missing field is no error.
-// Tests: test/watch-and-learn-lib.test.js, test/watch-and-learn.test.js.
+// Tests: test/lib/watch-and-learn-lib.test.js, test/story/watch-and-learn.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

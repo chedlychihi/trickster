@@ -1,6 +1,6 @@
 // A story's texts: a title from the user's text (its first line, cut at a word), the limits (a step or details stored
 // whole up to their limit, a longer one refused, never cut), and the one-line clip of what is printed.
-// Tests: test/phase3-stories.test.js.
+// Tests: test/story/phase3-stories.test.js.
 const MAX_TITLE = 120;
 const MAX_STEP = 20000;
 const MAX_DETAILS = 60000;

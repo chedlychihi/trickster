@@ -3,7 +3,7 @@
 // scripts/ship/merge-gate.js), with `devEnv.linkDirs` (default node_modules when the checkout has one) linked in as
 // junctions to the checkout's copies. Removal unlinks the links first, so git never deletes through them; a worktree
 // left by a dead process (Ctrl+C, a killed process) is removed before the next one of its prefix is added. Tests:
-// test/journeys/ui-look.test.js, test/ship-merge.test.js.
+// test/unit/ui-look.test.js, test/merge/ship-merge.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

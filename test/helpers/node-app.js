@@ -1,4 +1,4 @@
-// The setup tests' fixture (test/journeys/setup.test.js, test/install/setup-sweep.test.js).
+// The setup tests' fixture (test/install/setup.test.js, test/install/setup-sweep.test.js).
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

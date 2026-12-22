@@ -2,7 +2,7 @@
 // <state>/traps-pending.jsonl; `trickster traps flush [--batch]` writes the queue to the config's `traps.file` under
 // "## Collected" on the branch docs/traps (its own worktree), commits, pushes it and prints the ship line. The PR and the
 // merge are `trickster ship` and the merge gate, never the flush. The state folder is writable by agents: the queue is
-// untrusted and checked again at flush. Tests: test/switch-part-d-traps.test.js.
+// untrusted and checked again at flush. Tests: test/lib/switch-part-d-traps.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

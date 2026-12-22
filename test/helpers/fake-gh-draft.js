@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The fake gh of test/journeys/builder-check-github.test.js (#956): test/helpers/fake-gh.js plus what a draft PR and a
+// The fake gh of test/merge/builder-check-github.test.js (#956): test/helpers/fake-gh.js plus what a draft PR and a
 // failed run need. `pr create --draft` marks the PR a draft (isDraft); `pr edit <n> --title/--body-file` changes it;
 // `run view <id> --log-failed` prints FAKE_GH_FILE.log (GitHub's log of the failed jobs). Every call is logged as ever.
 const fs = require("node:fs");

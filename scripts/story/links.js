@@ -1,7 +1,7 @@
 // Linked stories and waits. A sub-story has `parent: <main story id>`, one level only, planned stories uncapped (the caps
 // count work in flight, mains.js); a plain main story (no PR of its own) takes its stage
 // from its sub-stories. A story may wait for other stories or PRs (`after`): it is ready once they are all merged
-// (readyAt, the top of Next). Pure rules on a list. Tests: test/phase3-stories.test.js.
+// (readyAt, the top of Next). Pure rules on a list. Tests: test/story/phase3-stories.test.js.
 const { WORKFLOW } = require("./stages");
 const { iso } = require("./text");
 

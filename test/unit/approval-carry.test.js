@@ -3,7 +3,7 @@
 // The module under test, scripts/ship/approval-carry.js, is required inside each test so a missing module fails that test only.
 // Choices of these tests (the spec leaves them): carryOf(ctx, { root, base, headSha: H2, pr, role: "card"|"security", verdictShas })
 // with ctx { root, config }; approvedShas(facts, refs, H2, { root }) takes the repository as a fourth argument (an ancestor
-// test needs one); a refusal is { carried: false, rule: "2a".."2f", why }. Gate-level tests: test/journeys/approval-carry-merge.test.js.
+// test needs one); a refusal is { carried: false, rule: "2a".."2f", why }. Gate-level tests: test/ship/approval-carry-merge.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");

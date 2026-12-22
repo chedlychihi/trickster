@@ -5,7 +5,7 @@
 //   batch …                                   the plan (batch.js)
 //   orchestrate [--fix] [--batch-done]        the left-out stories (orchestrate.js)
 // Small-route builders write tests first; risky and already started full chains keep the test-writer's fact gate.
-// Tests: test/phase4-tests-first.test.js.
+// Tests: test/story/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const { execFileSync } = require("node:child_process");
 const path = require("node:path");

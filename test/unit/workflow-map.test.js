@@ -1,6 +1,6 @@
 // #874 (docs/specs/workflow-map.md values 1, 5-8, Test plan "Rules"): the map and trickster's real parts agree both ways, rule
 // `workflow` is the printed map, the two skills name what the map names. The entry shape is in the header of
-// test/journeys/workflow-map.test.js. Every list is read from the code or the folders, never copied here:
+// test/story/workflow-map.test.js. Every list is read from the code or the folders, never copied here:
 //  state words: the `id: "..."` literals of scripts/story/status-state.js (it exports only the in-flight and done lists);
 //  modes: MODES of scripts/lib/config.js; work profiles: config-work NAMES; proofs: ship/proof MODES;
 //  merge routes (no list in the code): the values of prGate.ci (config-ci SCHEMA) plus "train" (scripts/ship/train.js exists);

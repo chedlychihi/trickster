@@ -6,7 +6,7 @@
 // runs from a child (shoot.js) with the scrubbed environment. Without a browser the lane is skipped and named, never
 // red. TRICKSTER_SCREENSHOTTER names a module used in the browser's place (the tests' fake, like TRICKSTER_GH);
 // TRICKSTER_BROWSER a fake browser script (browser.js).
-// Tests: test/journeys/ui-look.test.js.
+// Tests: test/unit/ui-look.test.js.
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { NO_BROWSER, BROWSER_ENV, browserCommand } = require("../lib/browser");

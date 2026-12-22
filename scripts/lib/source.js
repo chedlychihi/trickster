@@ -1,6 +1,6 @@
 // A check's source version (the commit, the branch, a fingerprint of the files, dirty or not) and whether two checks
 // ran on the same source. Tracked and untracked files count; ignored files do not. Env files use tracked blob ids,
-// never their secret bytes. Contents are hashed, never recorded. Tests: test/lane-reuse-guards.test.js.
+// never their secret bytes. Contents are hashed, never recorded. Tests: test/merge/lane-reuse-guards.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");

@@ -1,7 +1,7 @@
 // `trickster merge <pr> --auto` and `merge --train --auto` (#978): the one answer to "may this PR merge itself
 // now". It needs the owner's autoMerge switch on; a risky PR (the story's route, or the profile's risky review) waits by day and merges in a
 // night run (the nightRun switch, which lapses by itself). It only adds refusals: the approved fact and every other gate still run.
-// A plain `merge <pr>` never calls it. Tests: test/journeys/auto-merge-switch.test.js.
+// A plain `merge <pr>` never calls it. Tests: test/merge/auto-merge-switch.test.js.
 const Switches = require("../lib/switches");
 
 /** Throws when the autoMerge switch is off (checked first, before any repository work) */

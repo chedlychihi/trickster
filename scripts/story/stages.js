@@ -3,7 +3,7 @@
 // Done apart) and the work tag the tracker agent sets (spec Flow 3: counted per tag for the skill-gap rule).
 // A stage is derived, never stored (stageOf: flags, a resolution, the PR, the branch; workflow-simplify-part2.md Fix 7): todo, doing,
 // merge, done, plus the flags inbox and hold. spec, tests, building, checks and look are display words of doing and merge, read
-// from the story's latest fact (history.js displayOf). Tests: test/phase3-stories.test.js, test/journeys/derived-stage.test.js.
+// from the story's latest fact (history.js displayOf). Tests: test/story/phase3-stories.test.js, test/story/derived-stage.test.js.
 const STAGES = [
   { id: "inbox", label: "Inbox" },
   { id: "todo", label: "To do" },

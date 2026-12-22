@@ -1,7 +1,7 @@
 // `trickster lanes --unapproved` (#972): prints every unapproved lane command together and saves
 // what it printed in the clone's trust folder (`lanes-shown.json`); the owner's chat reply `approve lanes` is recorded by hook
 // lane-ok-chat from that list only. Outside `approve`, so no Allow prompt; it approves nothing and works in Away. Tests:
-// test/journeys/lane-approval-chat.test.js.
+// test/unit/lane-approval-chat.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { git } = require("../ship/context");
