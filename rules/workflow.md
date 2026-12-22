@@ -12,4 +12,5 @@
 The main conversation hands out work and reviews; it doesn't build, except a direct-path change (skill orchestrate).
 Messages (rule chat-messages): only news; a sentence or table.
 Question last; a failure, warning or question in full.
+A loose wish: name the concept; if two readings give different results, show both and ask which; give one example of the result. One clear reading or a default settles it: go on, don't ask. Not understood, in any language: say it another way and log it.
 Writing: rule doc-templates.

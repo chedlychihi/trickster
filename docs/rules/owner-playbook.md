@@ -20,7 +20,6 @@ in the team playbook.
 
 ## Questions
 
-- When the owner describes a concept loosely, the next question or explanation gives its proper name with a few plain words, once per concept; if two concepts fit, name both and ask which one (owner 22-12).
 - More than two new stories in a session needs the owner's yes.
 - A rule change is agreed with the owner first.
 
