@@ -134,14 +134,7 @@ Leaving and off:
 **Old tests**: `test/unit/work-profiles.test.js`, `test/ship/ship-undeclared-touches.test.js`, `test/ship/review-once.test.js`, `test/ship/risky-approval.test.js`, `test/story/phase4-tests-first.test.js`, `test/story/workflow-map.test.js`, `test/story/derived-caps.test.js`, `test/docs/orchestrate-skill.test.js`, `test/docs/screen-targets-docs.test.js`, `test/unit/phase5c-checks.test.js`, `test/story/review-release.test.js`, `test/merge/gates-read-profile.test.js`, `test/merge/ship-merge.test.js`, `test/helpers/merge-train.js`, `test/helpers/secured.js`, `test/ship/retro-intake-signals.test.js`, `test/helpers/look-ok-chat.js`, `test/helpers/ui-project.js`, `test/unit/phase5c-checks-router.test.js`, `test/ship/cause-records-writers.test.js`, `test/ship/red-evidence-writers.test.js`, `test/merge/gaps-run-22-12-lint.test.js`, `test/helpers/parallel-builds.js`
 **Lanes**: ship, merge, story, unit, docs, workflow-gaps, lib
 **Build items**: 6
-**In flight**, all land first:
-
-| Story | Shared files | What to watch |
-|---|---|---|
-| #1172 gaps run | cards, next, the texts | its `Targets: none` rule sits beside `Words:` |
-| #895 job cards | cards, ready-check, config-router, the texts | `targetComparison` then reads the `Spec` row |
-| #1174 structured files | every text of part F | F2 is written on its new form |
-| #825 fast hooks | none | |
+**In flight**, landed first: #1172, #895, #825 (#1174 rewrites the texts of part F).
 
 **Reuse:** `riskyHit`, `branchCommits`, `isDocsFile`, the steering list, `git merge-tree` as in the merge gate, the knob reader `profileOf`.
 
@@ -204,15 +197,7 @@ Test files: `test/ship/short-path.test.js`, `test/story/words-only.test.js`, `te
 
 ## Critique
 
-Critic: spec-reviewer 22-12 at f2f1d4f57, 8 findings
-- 1. Night and the profile that is read: taken → Spec value 2
-- 2. A PR without a story had no reader: taken → Spec value 5
-- 3. The gate-word list misses most rules: taken, list removed → Spec value 5
-- 4. The direct path exists, too much new: taken, smaller → Spec value 3
-- 5. The rule's own files were not risky: taken → Spec value 8
-- 6. A clean merge hides contradicting rules: taken → Spec value 4
-- 7. "Words only" was too loose: taken → Spec value 7
-- 8. `chore`, base sync, PR list, `review: "none"`, knob reader, old spec's note: taken → Spec value 6
+Critic: spec-reviewer 22-12 at f2f1d4f57, 8 findings, all taken (values 2, 3, 4, 5, 6, 7, 8; the gate-word list removed).
 Critic, second pass 22-12 at 5df6d153, value 1 only, 4 findings, all taken: the exact proof, the version files in the diff, two tests, the old wait.
 Owner: agreed 22-12, values fa01081d, main 57b982b4e
 
