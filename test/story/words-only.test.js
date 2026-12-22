@@ -18,10 +18,11 @@ const output = (run) => `${run.stdout}\n${run.stderr}`;
 // ---------- brief and ready check
 
 /** story #1 with a screen card (web/board.html) whose spec docs/specs/board.md carries `line` */
-function briefing(t, line) {
+function briefing(t, line, { onBase = false } = {}) {
   const { main, dir } = project(t, { config: minimalConfig({ ui: { lookStep: false } }) });
   const story = (...args) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", ...args], { cwd: main, encoding: "utf8", windowsHide: true, timeout: 60000 });
   put(main, "docs/specs/board.md", `# Board\n\nFeature: new words.\n\n${line}\n`);
+  if (onBase) { gitIn(main, "add", "--", "docs/specs/board.md"); gitIn(main, "commit", "-qm", "base: another story's spec"); }
   const card = require("../helpers/card").smallCard({ files: ["web/board.html"], check: "`test/board.test.js`", know: [["Spec", "`docs/specs/board.md`: the words"]] });
   fs.writeFileSync(path.join(dir, "card.md"), `${card}\n`);
   assert.equal(story("add", "Board words", "--kind", "feature").status, 0);
@@ -42,6 +43,12 @@ test("a confirmed Words line opens the brief without a picture", T, (t) => {
   const run = briefing(t, WORDS)();
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /Job card on story #1/);
+});
+
+test("a Words line of a spec already on the base that is not this story's is unproven: no brief", T, (t) => {
+  const run = briefing(t, WORDS, { onBase: true })();
+  assert.equal(run.status, 1, run.stdout);
+  assert.match(run.stderr, /board\.md: .*unproven/);
 });
 
 test("the ready check takes a confirmed Words line in place of Targets", T, (t) => {
@@ -82,6 +89,7 @@ const notWords = (where) => new RegExp(`not only words: ${where}.*a layout, colo
 for (const [name, files, where] of [
   ["a stylesheet", { "page/index.html": NEW, "page/style.css": STYLE.replace("Save", "Store") }, "page/style\\.css:1"],
   ["an extra line", { "page/index.html": `${NEW}<hr>\n` }, "page/index\\.html:4"],
+  ["a binary screen file", { "page/index.html": NEW, "page/logo.png": "\0PNG\0" }, "page/logo\\.png:1"],
   ["a changed class name", { "page/index.html": NEW.replace('class="main"', 'class="big"') }, "page/index\\.html:3"],
 ]) test(`ship refuses ${name}, naming file and line, nothing pushed`, T, (t) => {
   const p = screen(t, files);

@@ -132,6 +132,28 @@ test("risky: a path of the risky list, and a protected text", T, (t) => {
   expect(guarded, "risky", "docs/rules/gate.md");
 });
 
+for (const file of ["packages/a/.claude/commands/x.md", "commands/x.md", "CLAUDE.local.md"]) test(`steering: ${file}`, T, (t) => {
+  const p = scene(t);
+  p.commit({ [file]: "# Do it\n" });
+  assert.equal(p.verdict().steering, true);
+});
+
+test("steering: an imported text, also with the user's grep.lineNumber and grep.column on", T, (t) => {
+  const p = scene(t);
+  p.git("config", "grep.lineNumber", "true");
+  p.git("config", "grep.column", "true");
+  p.commit({ "docs/imported.md": "# Imported\n\nmore\n" });
+  assert.equal(p.verdict().steering, true);
+});
+
+test("merge refuses a diff it cannot read, instead of asking no reader", T, (t) => {
+  const p = scene(t);
+  const store = openStore(p.main);
+  const lines = require("../../scripts/ship/review-refusal").reviews({ root: p.main }, { config: store.config }, store, null,
+    { number: 1, headRefOid: "0".repeat(40), headRefName: "feature/x", baseRefName: "main" }, { knobs: {} }, null);
+  assert.match(lines.join("\n"), /diff not read.*run merge again/);
+});
+
 test("normal: a branch that cannot be read", T, (t) => {
   const p = scene(t);
   assert.equal(p.verdict("feature/gone").path, "normal");
