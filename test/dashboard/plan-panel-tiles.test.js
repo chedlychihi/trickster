@@ -50,7 +50,7 @@ test("open, the Plan's Needs you tile stands for the block with the same rows an
   assert.equal(words(page.$('[data-needs] [data-count="needs"]')), "6");
   const all = words(tile(page, "needs"));
   for (const id of [2, s.look, s.two, s.one]) assert.match(all, no(id));
-  assert.match(all, /A check is red/);
+  assert.match(all, /The newest check is red/);
   assert.match(all, homeless(2));
   openPlan(page);
   await page.until(() => !hidden(page), 6000, "the block back after the Plan closes");
@@ -61,7 +61,7 @@ test("a Needs you row has the block's word on its button and its full text on ho
   const s = waitingSample(t);
   const { dashboard, page } = await panel(t, s.where);
   const box = tile(page, "needs");
-  for (const [text, word] of [[no(2), "Answer"], [no(s.look), "Look"], [/A check is red/, "Open"], [/2 proposals wait/, "Review"], [/1 proposal waits/, "Review"]]) {
+  for (const [text, word] of [[no(2), "Answer"], [no(s.look), "Look"], [/The newest check is red/, "Open"], [/2 proposals wait/, "Review"], [/1 proposal waits/, "Review"]]) {
     assert.ok(rowWith(box, text, word), `a row ${text} with "${word}"`);
   }
   assert.match(words(rowWith(box, /2 proposals wait/, "Review")), no(s.two));
