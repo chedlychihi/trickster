@@ -245,7 +245,7 @@ Critic: spec-reviewer 895-spec-reviewer at 20d06f7, 8 findings
 - Finding 6 (writing rule reach): taken: a line in `workflow-block.md`, also `workflow.md` for installed projects; two sentences everywhere.
 - Finding 7 (size limits): taken: `feature-spec.md` and `job-card.md` named.
 - Finding 8 (story record): taken: parts F to J, old steps resolved first; the orchestrator updates Done-when.
-Owner: agreed 22-12, values 4d3a6635, main 5c943acd5
+Owner: recommended answers, unattended 22-12, values 4d3a6635, main 519d15f47
 
 ## Status
 
