@@ -170,7 +170,10 @@ function stopped(input, ctx) {
   try { require("../lib/agent-runs").appendAgentRun({ state: ctx.store.dir, config: ctx.store.config }, { input, mine, story: id, report, now: ctx.now }); } catch (error) { failed(ctx, error); }
   if (!id) { recover().tell(ctx, mine?.lines?.length ? mine.lines : input.last_assistant_message, role, found); return 0; }
   const agentId = input.agent_id || mine?.agentId || null;
-  fact(ctx, id, "agent-stopped", { role, agentId });
+  // #1172: a reviewer's lens stays on its own record, for a resume that cannot read its brief
+  const lens = mine ? (mine.lensUnknown ? undefined : mine.lens || null) : found.lens;
+  const lensed = lens !== undefined && agentId && require("./agent-gates").reviewersOf(ctx.store.config).includes(role);
+  fact(ctx, id, "agent-stopped", { role, agentId, ...(lensed ? { lens } : {}) });
   const bad = [...parsed.bad];
   // a fact or verdict line before other text counts for nothing: one finding says where they belong
   const stray = mine?.stray || (mine?.handed || mine?.lines?.length ? null : strayOf(input.last_assistant_message)[0]);

@@ -179,31 +179,31 @@ const FORMS = [
 ];
 
 test("a merge line that answered a run answers no agent's loop, variable or path form", { timeout: 300000 }, (t) => {
-  const p = train(t, [{ files: RISKY }], { template: tpls });
+  const p = train(t, [{ files: RISKY, story: { approved: false } }], { template: tpls });
   owner(p, "switch", "autoMerge", "on");
   owner(p, "switch", "nightRun", later());
   hooked(p, null, "trickster merge 1 --auto", 300);
   holds(p, 1, auto(p, 1, CLAUDE), /security/i); // the main conversation's run: not ready yet
   p.fact(1, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.heads[0] });
+  p.fact(1, "approved", "reviewer", { sha: p.heads[0] });
   for (const [, command] of FORMS) {
-    hooked(p, "pr-shipper", command);
+    agentLine(p, "pr-shipper", command);
     holds(p, 1, auto(p, 1, CLAUDE), /already answered/);
-    holds(p, 1, p.run("merge", ["1"], { env: { ...p.env, ...CLAUDE } }), /main conversation|subagent|owner|already answered/i);
   }
   hooked(p, null, "trickster merge 1 --auto"); // typed again: its own line
   merges(p, 1, auto(p, 1, CLAUDE));
 });
 
-const ASK = `process.stdout.write(JSON.stringify(require(${JSON.stringify(path.join(ROOT, "scripts", "story", "call-log.js"))}).callerAgent(process.argv[1], Date.now(), ["merge", "1", "--auto"])))`;
+const ASK = `process.stdout.write(JSON.stringify(require(${JSON.stringify(path.join(ROOT, "scripts", "story", "call-log.js"))}).callerAgent(process.argv[1], Date.now(), ["merge", ...process.argv[2].split(" ")])))`;
 const askEnv = () => ({ ...process.env, CLAUDECODE: "1", TRICKSTER_AGENT: "" });
 /** one merge run of its own process: null is the main conversation */
-const ask = (dir) => JSON.parse(spawnSync(process.execPath, ["-e", ASK, dir], { encoding: "utf8", windowsHide: true, timeout: 60000, env: askEnv() }).stdout);
-const askAsync = (dir) => new Promise((done, failed) => execFile(process.execPath, ["-e", ASK, dir], { windowsHide: true, timeout: 60000, env: askEnv() }, (error, out) => (error ? failed(error) : done(JSON.parse(out)))));
+const ask = (dir, words = "1 --auto") => JSON.parse(spawnSync(process.execPath, ["-e", ASK, dir, words], { encoding: "utf8", windowsHide: true, timeout: 60000, env: askEnv() }).stdout);
+const askAsync = (dir) => new Promise((done, failed) => execFile(process.execPath, ["-e", ASK, dir, "1 --auto"], { windowsHide: true, timeout: 60000, env: askEnv() }, (error, out) => (error ? failed(error) : done(JSON.parse(out)))));
 /** a log with one merge line of the main conversation */
-function oneLine(t) {
+function oneLine(t, typed = "trickster merge 1 --auto") {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster claim é "));
   t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* temp */ } });
-  logCall(dir, { cmd: storyText("trickster merge 1 --auto"), now: Date.now() - 2000 });
+  logCall(dir, { cmd: storyText(typed), now: Date.now() - 2000 });
   return dir;
 }
 
@@ -213,6 +213,12 @@ test("a second run on one merge line is refused; the same words typed again pass
   assert.match(String(ask(dir)), /already answered/);
   logCall(dir, { cmd: storyText("trickster merge 1 --auto") });
   assert.equal(ask(dir), null);
+});
+
+test("a used plain merge line is not accepted again by the window rule", { timeout: 120000 }, (t) => {
+  const dir = oneLine(t, "trickster merge 1");
+  assert.equal(ask(dir, "1"), null);
+  assert.match(String(ask(dir, "1")), /already answered/);
 });
 
 test("two merge runs at once on one line: exactly one passes", { timeout: 120000 }, async (t) => {

@@ -11,6 +11,9 @@ const KEEP = 200;
 const WINDOW_MS = 30000;
 const CMD_MAX = 300;
 const UNKNOWN = "an unknown caller (no logged call has these words)";
+const ANSWERED = "an unknown caller (the logged merge with these words already answered a run: type it again)";
+/** the merge claims this process made: a run that asks more than once claims once */
+const claimed = new Set();
 
 const STORY = /\b(?:story\s+(?:add|idea|main\s+add|log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b.*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile|lanes\s+--unapproved)\b.*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)merge\b(?:(?!\s#)[^)}])*/gi;
 const CALLS_MAX = 20;
@@ -136,12 +139,31 @@ function verbTier(calls, args) {
 /**
  * #934: who asked for a `merge`: the latest logged call with exactly its words, in the whole kept log, since they are logged when
  * the shell command starts and the merge may start much later; an agent's in the same second wins. No such call: `--auto` is
- * nobody's, so it fails closed; undefined: the window rule decides
+ * nobody's, so it fails closed; undefined: the window rule decides. #1172: the main conversation's line answers one run, held by an
+ * exclusive claim file under <dir>/merge-claims that lives as long as the line is in the kept log; a used one refuses, `--auto` or not
  */
-function mergeCaller(logged, args) {
+function mergeCaller(dir, logged, args) {
   const own = logged.filter((call) => matches(call.cmd, args)).sort((one, other) => Date.parse(one.at) - Date.parse(other.at));
   if (!own.length) return args.includes("--auto") ? UNKNOWN : undefined;
-  return agentOf(own.findLast((call) => agentOf(call) && Date.parse(own.at(-1).at) - Date.parse(call.at) <= 1000));
+  const agent = agentOf(own.findLast((call) => agentOf(call) && Date.parse(own.at(-1).at) - Date.parse(call.at) <= 1000));
+  return agent || claimMerge(dir, own.at(-1), Math.min(...logged.map((call) => Date.parse(call.at))), args.includes("--auto"));
+}
+
+/** null: this run holds the line; else why not. `oldest`: the earliest kept line's time (ms), claims of lines before it are dropped */
+function claimMerge(dir, call, oldest, auto) {
+  const claims = path.join(dir, "merge-claims");
+  const file = path.join(claims, path.basename(claimOf(dir, call)));
+  if (claimed.has(file)) return null;
+  try {
+    fs.mkdirSync(claims, { recursive: true });
+    for (const old of fs.readdirSync(claims)) if (parseInt(old, 10) < oldest) fs.rmSync(path.join(claims, old), { force: true });
+    fs.writeFileSync(file, "", { flag: "wx" });
+  } catch (error) {
+    if (error.code === "EEXIST" && fs.existsSync(file)) return ANSWERED;
+    return auto ? UNKNOWN : null; // no claim can be written: --auto fails closed
+  }
+  claimed.add(file);
+  return null;
 }
 
 /** The agent behind this CLI call (its name), or null: the main conversation, a terminal, or no log; see the header */
@@ -157,7 +179,7 @@ function callerAgent(dir, before = Date.now(), args = [], window = WINDOW_MS, te
       if (at <= before) logged.push(call);
       if (at <= before && at >= before - window) calls.push(call);
     }
-    const merged = args[0] === "merge" && process.env.CLAUDECODE ? mergeCaller(logged, args) : undefined; // outside Claude Code: the owner's shell
+    const merged = args[0] === "merge" && process.env.CLAUDECODE ? mergeCaller(dir, logged, args) : undefined; // outside Claude Code: the owner's shell
     if (merged !== undefined) return merged;
     const own = calls.findLast((call) => matches(call.cmd, args));
     if (own) { // #1142: an agent's matching line in the same second as the main one: nothing tells the two apart, both are refused

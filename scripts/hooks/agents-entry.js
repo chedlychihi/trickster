@@ -15,6 +15,7 @@ const firstLine = (text) => lib.clip(String(text || "").split("\n").find((line) 
 function find(entries, input, ctx) {
   const claimed = entries.find((entry) => !entry.cloud && input.agent_id && entry.agentId === input.agent_id);
   if (claimed) return { mine: claimed };
+  if (lib.ownStory(input, ctx)) return { mine: null }; // an agent the facts know never takes another's unclaimed entry
   const waiting = entries.filter((entry) => !entry.cloud && entry.role === input.agent_type && !entry.agentId);
   if (!waiting.length) return { mine: null };
   const brief = briefOf(input, ctx);
@@ -27,22 +28,25 @@ function find(entries, input, ctx) {
   return { mine: waiting.find((entry) => lib.jobId(entry.job) === id && (id === null || entry.lens === lens)) || null };
 }
 
-/** `trickster verdict` has no transcript: the entry with the agent's id; else its own story and lens as the facts know them;
- *  else, for an id no fact knows, find() with no brief, then the running starts of its role.
- *  → { ref, lens, mine }; null: it could be either of two */
+/** `trickster verdict` has no transcript: the entry with the agent's id; else, for an agent the facts know, its own story and its
+ *  own recorded lens; else find() with no brief, then the running starts of its role.
+ *  → { ref, lens, mine }; null: it could be either of two, or nothing made for this agent says its lens */
 function pick(entries, input, ctx) {
   const claimed = entries.find((entry) => !entry.cloud && input.agent_id && entry.agentId === input.agent_id);
   const own = claimed ? null : lib.ownStory(input, ctx);
   const { mine, wait } = claimed ? { mine: claimed } : own ? {} : find(entries, input, { ...ctx, brief: null });
-  if (wait) return null;
+  if (wait || mine?.lensUnknown) return null;
   if (mine) return { ref: /^#((?:[a-z]-)?\d+)(?!\d)/.exec(String(mine.job))?.[1], lens: mine.lens || null, mine };
   const { facts } = require("../story/facts").readFacts(ctx.store.factsFile);
-  const starts = facts.map((one, at) => ({ one, at })).filter(({ one }) => one.kind === "agent-started" && one.data?.role === input.agent_type && (!own || one.story === own));
-  // a known agent: every start of its role on its story, for a stopped one is as likely its own as a running one
-  const left = own ? starts : starts.filter(({ one, at }) => !facts.slice(at + 1).some((later) => later.kind === "agent-stopped" && later.story === one.story && later.data?.role === input.agent_type));
-  const distinct = [...new Set(left.map(({ one }) => JSON.stringify([one.story, one.data.lens || null])))];
+  if (own) {
+    const said = facts.findLast((one) => one.data?.agentId === input.agent_id && "lens" in one.data);
+    return said ? { ref: own, lens: said.data.lens || null, mine: null } : null;
+  }
+  const running = facts.filter((one, at) => one.kind === "agent-started" && one.data?.role === input.agent_type
+    && !facts.slice(at + 1).some((later) => later.kind === "agent-stopped" && later.story === one.story && later.data?.role === input.agent_type));
+  const distinct = [...new Set(running.map((one) => JSON.stringify([one.story, one.data.lens || null])))];
   if (distinct.length > 1) return null;
-  const [ref, lens] = distinct.length ? JSON.parse(distinct[0]) : [own, null];
+  const [ref, lens] = distinct.length ? JSON.parse(distinct[0]) : [null, null];
   return { ref, lens, mine: null };
 }
 

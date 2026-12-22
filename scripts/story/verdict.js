@@ -42,7 +42,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const ctx = { root: store.root, store, now: Number(env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json") };
   const entries = require("../lib/artifacts").readJson(ctx.agentsFile, [], { warn: () => {} });
   const picked = require("../hooks/agents-entry").pick(Array.isArray(entries) ? entries : [], { agent_id: agentId, agent_type: role }, ctx);
-  if (!picked) return fail(`two running ${role}s differ in story or \`Lens:\` line and nothing says which one${agentId ? ` ${agentId}` : ""} is: the main conversation starts it again, alone`);
+  if (!picked) return fail(`nothing says which story and \`Lens:\` line this ${role}${agentId ? ` ${agentId}` : ""} reviews: the main conversation must start a new ${role}, alone, with its \`Lens:\` line if it is a lens review`);
   const { ref, mine } = picked;
   ctx.lens = picked.lens;
   const parsed = require("./clone").parseRef(ref);

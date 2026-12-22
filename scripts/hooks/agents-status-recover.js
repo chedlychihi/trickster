@@ -79,11 +79,21 @@ function recover(ctx, role, brief) {
   return gate.why ? { story: null, refused: found.story.id, why: gate.why } : { story: found.story, data: briefFields(brief, found.story.id) };
 }
 
+/** #1172: the lens of this agent's run, from a record made for it alone: its brief, else its own latest fact that holds one
+ *  → { lens } (null: plain), or null: not knowable */
+function lensOf(input, ctx, id) {
+  const brief = briefOf(input, ctx);
+  if (typeof brief === "string") return { lens: briefFields(brief, id).lens || null };
+  const { facts } = require("../story/facts").readFacts(ctx.store.factsFile);
+  const own = facts.findLast((one) => input.agent_id && one.data?.agentId === input.agent_id && "lens" in one.data);
+  return own ? { lens: own.data.lens || null } : null;
+}
+
 /** The story of a stopping agent: its entry, its own facts, else its brief; the role guess only when the event names no transcript */
 function identify(mine, input, ctx, role) {
   const num = (ref) => Number(String(ref ?? "").replace(/^[a-z]-/, "")) || null;
   const known = lib.jobId(mine?.job) || num(lib.ownStory(input, ctx));
-  if (known) return { id: known };
+  if (known) return { id: known, lens: mine ? undefined : lensOf(input, ctx, known)?.lens };
   const brief = briefOf(input, ctx);
   if (brief === undefined) return { id: lib.storyId(mine, input, ctx) };
   const found = recover(ctx, role, brief);
@@ -115,8 +125,11 @@ function resume(input, ctx) {
   const items = ctx.store.read().items;
   story ||= items.find((one) => one.id === id) || { id, title: "" };
   if (require("../story/cards").mainStoryRefusal(items, story)) return;
-  lib.edit(ctx, (entries) => [...others(entries), lib.entryFor(role, story, since, { agentId: input.agent_id, ...ctx.session, ...(data.lens ? { lens: data.lens } : {}) })]);
-  lib.fact(ctx, id, "agent-resumed", { role, agentId: input.agent_id, ...data });
+  const reviewer = require("./agent-gates").reviewersOf(ctx.store.config).includes(role);
+  const known = reviewer ? lensOf(input, ctx, id) : null;
+  const lens = known?.lens || data.lens;
+  lib.edit(ctx, (entries) => [...others(entries), lib.entryFor(role, story, since, { agentId: input.agent_id, ...ctx.session, ...(lens ? { lens } : {}), ...(reviewer && !known ? { lensUnknown: true } : {}) })]);
+  lib.fact(ctx, id, "agent-resumed", { role, agentId: input.agent_id, ...data, ...(known ? { lens: known.lens } : {}) });
 }
 
 // A SubagentStop's added context goes to the subagent, so the lines wait in a file for the session's main conversation
@@ -143,4 +156,4 @@ function deliver(file) {
   if (texts.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: [...new Set(texts)].join("\n") } }));
 }
 
-module.exports = { stepTimer, briefOf, briefFields, startGates, identify, resume, tell, deliver };
+module.exports = { stepTimer, briefOf, briefFields, startGates, lensOf, identify, resume, tell, deliver };
