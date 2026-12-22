@@ -40,6 +40,8 @@ Example: `dash-35.png` beside the Plan panel built 22-12:
 - A user wants a drawing that holds with their real data → Spec value 13
 - A user wants a screen on which their tasks were tried → Spec value 14
 - A user wants to point at a part by its number → Spec value 15
+- A user wants a screen that looks designed, not like a printed table → Spec value 17
+- A user wants a drawing that learned from the best real products → Spec value 18
 - Whoever draws or builds a screen wants the good practice of that job at the start → Spec value 10
 
 ## User journeys
@@ -149,6 +151,23 @@ Leaving and off:
 
    - They stand in `rules/screen-drafting.md` beside its 11 checks; a check that says the same as a concept goes.
 
+17. **Composition before reasons** (gestalt grouping, visual hierarchy). A reason per piece is not enough: loose data fields in a row still look unfinished.
+
+   | Rule | Check |
+   |---|---|
+   | Blocks, not fields | a row is two or three blocks; each is a pair or trio that belongs together, such as a title over its reason or a state over its time |
+   | Nothing alone | no single small text stands by itself in empty space |
+   | Shared lines | all blocks keep the same baselines and edges from row to row |
+   | One lead | one thing leads, one supports, the rest is quiet and still readable |
+   | No hole | when a piece is missing, its block closes up |
+   | Same block, same look | one block looks the same in every component |
+
+   - They stand on top of `rules/screen-drafting.md`. The draft read judges them first: one no is a finding, before any reason is read.
+   - The owner sees new or changed components before the whole screen, before and after on one picture.
+18. **Real screens first.** Before drawing, the ux-reviewer takes pictures of 3 to 5 public pages that show real product lists or cards (`trickster shot`), looks at them at full size and names per component what it learned from which.
+   - The project's own earlier drawings do not count as references. The pictures stay in the agent's folder, only the links go into `ux-references`.
+   - No page can be reached: the hand-off says so and the draft read counts it as a finding.
+
 ## Decisions
 | # | Question | Answer |
 |---|---|---|
@@ -235,4 +254,4 @@ Owner: recommended answers, unattended 22-12, values 5cdcfcf7, main 28bc0b6ae
 - 22-12: critic's findings taken, then the owner's four lenses (values 1, 4, 6). Nested scroll is not tried in Chrome yet.
 - 22-12: the owner's lists by role are in (value 10), the critic's 5 findings taken.
 - 22-12: value 11 (component sheets) added after the owner's yes. The board (#965) tries it first; then the critic reads value 11 with what that trial taught, and the spec is agreed again.
-- 22-12: values 12 to 16 added after the owner's yes; not yet in Touches and Test plan, they follow with the critic's pass.
+- 22-12: values 12 to 18 added after the owner's yes; not yet in Touches and Test plan, they follow with the critic's pass.
