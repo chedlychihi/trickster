@@ -124,17 +124,15 @@ Journey story-pictures-ship (`test/ship/story-pictures-ship.test.js`):
 - ship refuses a screen change without After, Light too, and names screen and command; goes on with one, with a "no picture" line, without a UI, on a text-only change; an After older than the screen's last change does not count
 
 ## Critique
-Critic (spec-reviewer) 22-12 at 38481ef6: 8 findings, all taken.
-| # | Finding | Now |
-|---|---|---|
-| 1 | "older than the last change" stopped correct work after a merge of main | value 3: own, non-merge commits only |
-| 2 | the Parts table could not be read | one number a row |
-| 3 | value 1 misread the ready check | read by hash, after the agreement |
-| 4 | a user's own picture could be deleted | value 4: exact label and not `by: you` |
-| 5 | drafts pushed the After out of the look record | value 2: working ones left out |
-| 6 | ship could not name the missing screen | value 3: named only from a `: final` |
-| 7 | `design-way.md` 9 said something else | value 2 and Touches |
-| 8 | "no picture" never expired | value 3: newer than the last change |
+Critic: spec-reviewer at 38481ef6, 8 findings
+- 1 taken: only own, non-merge commits count as the last change → value 3.
+- 2 taken: one number a row → Parts.
+- 3 taken: read by hash, after the agreement → value 1, journeys.
+- 4 taken: exact label and not `by: you` → value 4.
+- 5 taken: the look record and the digest leave working pictures out → value 2.
+- 6 taken: a screen is named only from a `: final` → value 3.
+- 7 taken: `design-way.md` section 9 says the same → value 2, Touches.
+- 8 taken: "no picture" counts only when newer than the last change → value 3.
 
 ## Status
 - 22-12: drafted after the owner's answers. The critic's 8 findings are in. Next: agreed, then the tests. Build after #1181.
