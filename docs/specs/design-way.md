@@ -60,10 +60,9 @@ The 9 lines stand in `docs/specs/design-polish-playbooks.md`. The draft read ans
 |---|---|---|
 | Ready check | `scripts/story/ready-check.js` | `Way: long` without `## Screen brief`, `## Content` or `Components:`; `Way: short` without `Components:` |
 | Draft read | `scripts/story/draft-read.js`, `pictures()` reads `Components:` too | a picture of `Components:` or `Targets:` that changed after the `Draft read:` commit |
-| Sending a picture | a hook before `SendUserFile` | a picture whose content is one of the branch's `docs/specs/pictures/` files and in no commit a ux-reviewer's verdict stands on; a copy elsewhere counts too. It names the draft read to start |
 
-- No `Way:` line, `ui.uxReviewer` off, a tiny or a `Words:` spec: none of the three holds. Specs agreed before pass.
-- A picture shown in another way (inline, a path, not committed) cannot be seen by a hook: a text rule in `ux-round.md`. The message that shows a picture says what the read found.
+- No `Way:` line, `ui.uxReviewer` off, a tiny or a `Words:` spec: neither holds. Specs agreed before pass.
+- No picture reaches the user without a draft read, a single part or a correction too: a text rule in `ux-round.md`. The message that shows it says what the read found. A hook that refuses to send an unread picture is left out: the owner was not sure (22-12); it comes back when the rule is skipped again.
 
 ### 6. The name of the concept (value 16)
 

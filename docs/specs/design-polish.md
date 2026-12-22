@@ -118,7 +118,7 @@ Values 11 to 16 in full: `docs/specs/design-way.md`.
 12. **Component sheet**: one picture a part in all its data cases, its words under `## Components`: question, pieces, behaviour, any data, used in. A shared part is judged in every place that uses it.
 13. **Composition first**: 9 lines open `rules/screen-drafting.md`; the draft read answers each before anything else.
 14. **Never worse**: `Accepted: <picture>@<sha7>` records what the user liked; the draft read puts old and new side by side, only better stays. Any part may change.
-15. **Three holds**: the ready check, the draft read and a hook before a picture is sent. No `Way:` line or no ux-reviewer: none of them.
+15. **Two holds**: the ready check asks for the way's parts, the draft read covers every picture as it is now. No `Way:` line or no ux-reviewer: neither. Showing no unread picture is a text rule.
 16. **Every rule opens with the name of its concept**, each concept explained in one text.
 
 ## Decisions
@@ -134,13 +134,15 @@ Values 11 to 16 in full: `docs/specs/design-way.md`.
 | 8 | Drift between drafts? | "the drift is bad, a good drift is good" (owner 22-12) |
 | 9 | Shared parts? | judged where else they are used (owner 22-12) |
 | 10 | Agent runs? | content, real screens and parts in one run; the try-out inside the check of the built screen (critic, taken 22-12) |
-| 11 | Concept names? | in the matching docs and rules, "thats the important part" (owner 22-12) |
+| 11 | Refuse to send an unread picture? | not sure (owner 22-12): a text rule for now |
+| 12 | Small change? | the short way (owner 22-12) |
+| 13 | Concept names? | in the matching docs and rules, "thats the important part" (owner 22-12) |
 
 ## Touches
 **Files and callers**:
 - A: `scripts/lib/browser.js`, `scripts/lib/shot-breaks.js` (new)
 - B: `scripts/story/verdict.js`, `scripts/story/verdict-record.js`, `scripts/story/verdict-lens.js` (new), `scripts/story/facts.js`, `scripts/story/round-cap.js`, `scripts/hooks/picture-hold.js`, `scripts/hooks/review-gate.js`, `scripts/hooks/agent-gates.js`, `scripts/hooks/look-ok-chat.js`, `scripts/ship/design-gate.js` (new), `scripts/ship/merge.js`, `scripts/lib/config-work.js`, `scripts/lib/config.js`, `scripts/lib/migrations.js`, `trickster.config.json`
-- D: `scripts/story/draft-read.js`, `scripts/hooks/picture-sent.js` (new), `hooks/hooks.json`, `skills/orchestrate/job-card.md`, `docs/specs/draft-way.md`
+- D: `scripts/story/draft-read.js`, `skills/orchestrate/job-card.md`, `docs/specs/draft-way.md`
 - C, D: `scripts/story/ready-check.js`, `scripts/lib/ui-targets.js`, `agents/ux-reviewer.md`, `agents/builder.md`, `agents/card-reviewer.md`, `agents/screens-checker.md`, `skills/orchestrate/ux-round.md`, `skills/orchestrate/notice.md`, `skills/orchestrate/modes.md`, `rules/feature-spec.md`, `rules/visual-templates.md`, `rules/screens.md`, `rules/screen-drafting.md` (new), `rules/screen-building.md` (new), `rules/component-sheet.md` (new), `rules/ux-references.md`, `skills/feature-build/SKILL.md`, `scripts/story/card-rules.js`, `scripts/codex/jobs.js`, `docs/specs/ux-round.md`, `docs/specs/work-profiles.md`, `docs/changes/1181-design-polish.md` (new)
 **Limits**: the sheet, `States:`, `Way:`, `## Screen brief` and `## Content` stand in `rules/component-sheet.md` (new; `visual-templates.md` is full at 50 lines) and in the ready check's refusals; `feature-spec.md` (199 of 200) names that file in its `Targets:` line and `builder.md` (39 of 40) changes words, no line added.
 **Old tests**: `test/story/draft-read-gate.test.js`, `test/story/ux-round-knob.test.js`, `test/story/ux-round-texts.test.js`, `test/story/reviewers-once.test.js`, `test/story/verdict-command.test.js`, `test/story/ready-check.test.js`, `test/unit/work-profiles.test.js`, `test/unit/shot.test.js`, `test/docs/draft-way-texts.test.js`, `test/docs/phase4b-docs-targets.test.js`, `test/docs/phase4b-docs.test.js`, `test/docs/ui-rules.test.js`
@@ -189,11 +191,9 @@ Journey polish-gate (`test/merge/design-gate.test.js`):
 Journey target-states (`test/story/ready-check.test.js`):
   1. `States:`: no line, `full none`, a picture not in `Targets:` → a stop; agreed spec → pass
   2. `Way: long` without brief, content or `Components:` → a stop that names the missing one; `Way: short` asks only `Components:`; no `Way:`, ux-reviewer off → not asked
-Journey picture-sent (`test/story/draft-read-gate.test.js`, `test/story/picture-sent.test.js`):
-  1. a component picture changed after the `Draft read:` commit → a stop; unchanged → pass
-  2. an unread drawing, and a copy of it in another folder → not sent, the draft read named; read → sent; any other file, ux-reviewer off, git fails → sent
+Rule draft-read (`test/story/draft-read-gate.test.js`): a component picture changed after the `Draft read:` commit → a stop; unchanged → pass
 Rules: migration of 0/0, 10/5, 2/1, nothing set, a second run; texts: order, night rules, the four lenses in order; each list at most 12 lines plus the 9 composition lines, named by its own agent file only; the steps of the way stand once, in `ux-round.md`; each line of the lists opens with a bold concept, each concept of value 16 is bold in its own one of the five texts and in no other of them; a Codex screen job's prompt has the builder's, a code job's not.
-Test files: `test/story/draft-read-gate.test.js`, `test/story/picture-sent.test.js`, `test/unit/shot-breaks.test.js`, `test/story/design-polish.test.js`, `test/merge/design-gate.test.js`, `test/lib/ux-findings-migration.test.js`, `test/story/ready-check.test.js`, `test/story/ux-round-texts.test.js`, `test/docs/ui-rules.test.js`, `test/codex/codex-job-kinds.test.js`
+Test files: `test/story/draft-read-gate.test.js`, `test/unit/shot-breaks.test.js`, `test/story/design-polish.test.js`, `test/merge/design-gate.test.js`, `test/lib/ux-findings-migration.test.js`, `test/story/ready-check.test.js`, `test/story/ux-round-texts.test.js`, `test/docs/ui-rules.test.js`, `test/codex/codex-job-kinds.test.js`
 
 ## Critique
 Critic: spec-reviewer 22-12 at 54bb2ae2, 8 findings, all taken
@@ -215,7 +215,7 @@ The design way, 22-12 at bce0ba66, 8 findings, all taken in `design-way.md`:
 - 14: → Spec value 15 (`Way:` line, reviewer off)
 - 15: → Spec value 11 (replaces "A draft", a brief line a run)
 - 16: → Spec value 15 (`draft-read.js`)
-- 17: → Spec value 15 (hook before a picture is sent)
+- 17: → Spec value 15 (a text rule; the hook declined: owner not sure)
 - 18: → Spec value 11 (try-out in the check)
 - 19: → Spec value 11 (one run, short way)
 - 20: → Spec value 12 (paths, words, job card)
