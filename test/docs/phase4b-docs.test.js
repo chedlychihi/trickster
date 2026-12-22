@@ -163,9 +163,9 @@ test("overrides with the real core: a project agent and rule win, doctor lists e
 
 test("review: the builder's statuses are the hand-off's; one PR-body path; the worktree of an existing branch; no unbuilt flag", (t) => {
   const { STATUSES } = require(path.join(ROOT, "scripts", "story", "handoffs.js"));
-  for (const file of coreFiles()) assert.doesNotMatch(fs.readFileSync(file, "utf8"), /NEEDS_CONTEXT/, `${path.relative(ROOT, file)}: not a hand-off status (${STATUSES.join(", ")})`);
   const builder = read("agents", "builder.md");
   for (const status of STATUSES) assert.match(builder, new RegExp(`(^|[^A-Z_])${status}([^A-Z_]|$)`), status);
+  assert.match(builder, /PARTIAL: DONE_WITH_CONCERNS, NEEDS_CONTEXT: BLOCKED/, "the report words that are no hand-off status are mapped to one (#830)");
   assert.match(builder, /<handoff-dir>\/<id>-pr-body\.md/);
   const { main } = project(t);
   const rules = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", "card", "rules", "builder"], { cwd: main, encoding: "utf8", windowsHide: true }).stdout;

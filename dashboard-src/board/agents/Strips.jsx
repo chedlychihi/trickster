@@ -1,10 +1,10 @@
 // The agents under the needs (docs/specs/new-dashboard.md, value 4; dash-1, dash-6, dash-8): one line that opens in place.
 // PlanStrip.jsx and ChecksStrip.jsx hold the other rows. An agent has no Stop here: no address stops one from a page, and a control without a
 // result is not there (value 11).
-import { Strip } from "../shared/Strip.jsx";
-import { Dot } from "../shared/Dot.jsx";
-import { Icon } from "../shared/Icon.jsx";
-import { titleOf, plural, span } from "./words.js";
+import { Strip } from "../../shared/Strip.jsx";
+import { Dot } from "../../shared/Dot.jsx";
+import { Icon } from "../../shared/Icon.jsx";
+import { titleOf, plural, span } from "../../shared/words.js";
 
 export function AgentsStrip({ agents, rows, codex, ready }) {
   const story = (agent) => rows[agent.story];

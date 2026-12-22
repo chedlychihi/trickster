@@ -3,12 +3,12 @@
 // first cards and "Show more n"; the cards under it are drawn only when near the view (content-visibility in the sheet), so 300 cards
 // scroll smoothly. A column that held cards while an answer waits stays a column, empty ("Nothing here now"), until the page settles.
 import { useState } from "preact/hooks";
-import { Fold } from "../shared/Fold.jsx";
-import { Glyph } from "../shared/Icon.jsx";
+import { Fold } from "../../shared/Fold.jsx";
+import { Glyph } from "../../shared/Icon.jsx";
 import { Card } from "./Card.jsx";
-import { edgeOf } from "./data.js";
+import { edgeOf } from "../data.js";
 import { bigGroups } from "./groups.js";
-import { stageWord, titleOf } from "./words.js";
+import { stageWord, titleOf } from "../../shared/words.js";
 
 const FIRST = 5, FIRST_IDEAS = 3, STEP = 20;
 const filled = (column) => column.rows.length + (column.ideas?.length || 0);

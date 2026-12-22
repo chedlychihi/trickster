@@ -1,0 +1,19 @@
+.done{display:grid;gap:16px;margin-top:8px;padding-top:20px;border-top:1px solid var(--line)}
+.done-h{display:flex;align-items:center}
+.done-h h2{margin:0;font-size:var(--fs-11);font-weight:650}
+.done-h h2 span{margin-left:8px;font-size:var(--fs-8);font-weight:400;color:var(--muted)}
+.seg{display:flex;margin-left:auto;border:1px solid var(--line2);border-radius:var(--r-6);overflow:hidden}
+.seg button{padding:5px 12px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--card-h);color:var(--text)}
+.sum{margin:0;font-size:var(--fs-9);color:var(--muted)}
+.sum b{color:var(--text);font-weight:600}
+.day{display:grid;grid-template-columns:112px 1fr;gap:16px}
+.day h3{margin:13px 0 0;font-size:var(--fs-8);font-weight:600}
+.day h3 span{display:block;font-weight:400;color:var(--muted)}
+.tb{padding:6px;border-radius:var(--radius);background:var(--panel)}
+.ev{display:grid;grid-template-columns:18px 1fr auto 14px;gap:12px;align-items:center;padding:9px 10px;border-radius:var(--r-7);transition:background var(--t-fast)}
+.ev:hover{background:var(--card-h)}
+.ev-t b{font-weight:550}
+.ev p{margin:0;color:var(--muted)}
+.ev .n{font-size:var(--fs-6);color:var(--muted)}
+.tick{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--green);color:var(--bg)}

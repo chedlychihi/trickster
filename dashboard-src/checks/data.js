@@ -1,5 +1,5 @@
 // Checks uses the server's order, results and usual times; it never computes those facts again.
-import { clock } from "../board/words.js";
+import { clock } from "../shared/words.js";
 import { titleOf, cutTitle } from "../shared/title.js";
 import { kindOf } from "../shared/kinds.js";
 

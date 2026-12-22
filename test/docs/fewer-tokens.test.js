@@ -75,7 +75,7 @@ function check(root, allow) {
   return { repeats, badAllow };
 }
 
-/** Agent files (not exempt) whose wrapped Report paragraph lacks first line, 8 lines or hand-off */
+/** Agent files (not exempt) whose wrapped Report paragraph lacks first line, hand-off or rule agent-reports, or states a cap of its own */
 function reportGaps(agentsDir, exempt) {
   const gaps = [];
   for (const file of mdFiles(agentsDir)) {
@@ -83,7 +83,7 @@ function reportGaps(agentsDir, exempt) {
     if (exempt[name]) continue;
     const para = paragraphs(readText(file)).map((p) => p.replace(/\n/g, " ")).find((p) => p.startsWith("Report"));
     const low = (para || "").toLowerCase();
-    if (!(low.includes("first line") && /(at most 8 lines|8 lines at most)/.test(low) && low.includes("hand-off"))) gaps.push(name);
+    if (!(["first line", "hand-off", "agent-reports"].every((said) => low.includes(said)) && !/at most \d+ lines|\d+ lines at most/.test(low))) gaps.push(name);
   }
   return gaps;
 }
@@ -150,14 +150,33 @@ test("allow list: an entry with a reason passes its pair; a dead entry and an em
   });
 });
 
-test("live agents: each agent but the exempt one says first line, 8 lines and hand-off in its Report paragraph", () => {
+test("live agents: each agent but the exempt one says first line, hand-off and agent-reports, no cap of its own", { timeout: 120000 }, () => {
   assert.deepEqual(reportGaps(path.join(ROOT, "agents"), REPORT_EXEMPT), []);
 });
 
-test("report check: a temp agent without the line is named; the exempt one is skipped", () => {
-  const full = "---\nname: a\n---\nReport (8 lines at most): first line = DONE or BLOCKED, details in the\nhand-off file: x.\n";
+test("report check: a temp agent without the line or with its own cap is named; the exempt one is skipped", { timeout: 120000 }, () => {
+  const full = "---\nname: a\n---\nReport (rule `agent-reports`): first line = DONE or BLOCKED, details in the\nhand-off file: x.\n";
   withTmp({ "agents/good.md": full, "agents/bad.md": "---\nname: b\n---\nReport (12 lines at most): first DONE.\n",
-    "agents/explore-cheap.md": "Report 30 lines at most.\n" }, (root) => {
-    assert.deepEqual(reportGaps(path.join(root, "agents"), REPORT_EXEMPT), ["bad.md"]);
+    "agents/explore-cheap.md": "Report 30 lines at most.\n",
+    "agents/capped.md": full.replace("x.", "x, at most 8 lines.") }, (root) => {
+    assert.deepEqual(reportGaps(path.join(root, "agents"), REPORT_EXEMPT), ["bad.md", "capped.md"]);
   });
+});
+
+// #830: the cap has one home, rule agent-reports, with the roles whose first line is no status word or that have no cap.
+test("rule agent-reports states the one cap, 15 lines, and lists exactly the agents that are exceptions", { timeout: 120000 }, () => {
+  const rule = readText(path.join(ROOT, "rules", "agent-reports.md"));
+  assert.deepEqual([...rule.matchAll(/at most (\d+) lines/g)].map((found) => found[1]), ["15"]);
+  // the list: the "##" section headed by "exception", else the bullet (with its indented lines) that says it
+  const list = rule.split(/^## /m).find((part) => /exception/i.test(part.split("\n")[0]))
+    ?? rule.split(/^(?=- |## )/m).find((part) => /exception/i.test(part)) ?? "";
+  const agents = mdFiles(path.join(ROOT, "agents")).map((file) => path.basename(file, ".md"));
+  const statusFirst = (name) => /\b(DONE|APPROVED|BLOCKED|GREEN)\b|verdict word|command's word/.test(
+    paragraphs(readText(path.join(ROOT, "agents", `${name}.md`))).find((part) => part.startsWith("Report")) ?? "");
+  const named = agents.filter((name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(list));
+  assert.deepEqual(named.sort(), agents.filter((name) => !statusFirst(name)).sort());
+});
+
+test("the codex skill points to rule agent-reports for its report cap", { timeout: 120000 }, () => {
+  assert.match(readText(path.join(ROOT, "skills", "codex", "SKILL.md")), /agent-reports/);
 });

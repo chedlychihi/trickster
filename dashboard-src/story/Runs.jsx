@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { span } from "../board/words.js";
+import { span } from "../shared/words.js";
 import { Dot } from "../shared/Dot.jsx";
 import { Head } from "../shared/Head.jsx";
 export const time = (at) => Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "–";

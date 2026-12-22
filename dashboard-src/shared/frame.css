@@ -1,10 +1,35 @@
-/* A page that fills the frame (Checks), its search box and the new-idea window. */
+/* the frame: menu left, the page in a rounded panel right */
+#app{display:grid;grid-template-columns:var(--side-w) 1fr;height:100vh}
+[data-root]{display:contents}
+.side{padding:20px 12px 16px;display:flex;flex-direction:column;gap:2px;min-height:0;overflow:hidden auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:var(--fs-9);padding:0 10px 18px}
+.brand i{width:10px;height:10px;border-radius:var(--r-3);background:var(--accent)}
+[data-menu]{display:flex;flex-direction:column;gap:2px}
+[data-menu] a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r-6);color:var(--muted);transition:background var(--t-fast),color var(--t-fast)}
+[data-menu] a:hover{background:var(--card);color:var(--text)}
+[data-menu] a[aria-current]{background:var(--card-h);color:var(--text);font-weight:550}
+[data-menu] svg{flex:none}
+.side-foot{margin:auto 0 0;padding:12px 10px 0;color:var(--muted);font-size:var(--fs-6)}
+.frame{margin:8px 8px 8px 0;background:var(--main);border:1px solid var(--line);border-radius:var(--r-frame);display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.head{height:var(--head-h);display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:1px solid var(--line);flex:none}
+.head h1{font-size:var(--fs-12);font-weight:650;margin:0}
+.main{flex:1;min-height:0;overflow:auto;padding:20px 24px 24px;display:flex;flex-direction:column;gap:20px}
+.main>*{flex:none}
+.head-tools{margin-left:auto;display:flex;align-items:center;gap:8px}
+.head .sub{color:var(--muted)}
+.lk{color:var(--you);text-decoration:underline;text-underline-offset:3px;font-weight:500}
+.lk:hover{color:var(--text)}
+kbd{font:var(--fs-6) var(--mono);border:1px solid var(--line2);border-radius:var(--r-3);padding:0 5px;color:var(--muted)}
+.count{margin-left:auto;font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+.count[data-count=needs]{color:var(--you);font-weight:600}
+
+/* the red line of a lost connection */
+.lost{flex:0 1 auto;display:flex;align-items:center;gap:10px;min-width:0;max-width:760px;height:34px;padding:0 6px 0 12px;border-radius:var(--r-7);background:var(--red-soft);border:1px solid var(--red-line);color:var(--red-ink)}
+.lost b{color:var(--text);white-space:nowrap}
+.lost .why{color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lost .btn{margin-left:auto;flex:none;height:28px;background:var(--bg);border-color:var(--red-line);color:var(--red-ink)}
+
+.lost .why:not(.note){flex:none}
+
+/* A page that fills the frame (Checks). */
 .flush-frame>.main{padding:0;gap:0;overflow:hidden}
-.head-search{display:flex;gap:8px;align-items:center;height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:var(--r-6)}
-.head-search input{border:0;background:none;color:var(--text);font:inherit;width:210px;outline:0}
-.idea-form{display:grid;gap:16px}
-.idea-form h2{margin:0;font-size:var(--fs-12);font-weight:650}
-.idea-form textarea{height:160px;width:100%;resize:vertical;font:inherit;line-height:1.6;color:var(--text);background:var(--card);border:1px solid var(--line2);border-radius:var(--r-7);padding:12px}
-.idea-foot{display:flex;align-items:center;gap:8px}
-.idea-foot .sub{margin-right:auto;color:var(--muted);font-size:var(--fs-6)}
-.idea-foot [data-kind=primary] kbd{color:var(--bg);border-color:var(--bg)}

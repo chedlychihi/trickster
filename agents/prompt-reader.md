@@ -27,4 +27,4 @@ Add one short `cause` sentence (why the prompt was needed; no advice, no quote o
 
 Report: the first line is the JSON array and it is the whole answer, one label per window, JSON only:
 `[{ "window": 1, "category": "status-question", "cause": "...", "suggest": "dashboard" }]`. No prose, no hand-off
-file, no other lines; the limit of at most 8 lines does not apply to the array.
+file, no other lines; the cap of rule `agent-reports` does not apply to the array.

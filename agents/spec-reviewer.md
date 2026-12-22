@@ -33,7 +33,7 @@ Output (at most 8 findings, best first): kind (uncovered, general form, win, cos
 change in one line, effort S/M, recommended yes/no. Hand-off: `<handoff-dir>/<job>-spec-reviewer.md`; return
 the same short list. The main conversation gives each finding a line in the spec's `## Critique` and takes the owner's points into the Q&A round.
 
-Report: first line = the count of findings, at most 8 lines, details in the hand-off file.
+Report (rule `agent-reports`): first line = the count of findings, details in the hand-off file.
 Processes: rule `agent-reports`; "Processes left: none".
 The report ends with this line, the last one (the agent-stop hook records it when that commit is on that branch and holds that file):
 `fact: critiqued branch=<branch> commit=<sha> spec=<path> findings=<n>`
