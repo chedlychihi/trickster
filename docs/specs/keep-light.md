@@ -52,10 +52,10 @@ Leaving and off:
 2. **The board gets open stories only.** `stories` in `/api/state` and the live stream holds every story not done, plus a done bigger story of a drawn row, with those between, and the done stories a project's stage after Merge draws (`placed`).
    - New: `doneSince` for `?since=<ms>`; `title` and `short` on each check run (its story by id, else by branch). Done count: still `status.stages.done`.
    - New: `row` (`id`, `title`, `short`, `link`) on a `needsList` entry of a done story (Drift's "Merged, but not done"); `needsOf` and `driftOf` fall back to it.
-3. **Done loads when seen.** `GET /api/done?since=<ms>&after=<doneAt>,<id>` gives 30 rows, newest first, and the range's total. Asked on Done coming into view, a range, "Show more" and a count change.
+3. **Done loads when seen.** `GET /api/done?since=<ms>&after=<doneAt>,<id>` gives 30 rows, newest first, and the range's total: `{ rows, total }`. Asked on Done coming into view, a range, "Show more" and a count change.
    - Finish time: `doneAt`, else `resolution.at`; a story with neither stands last.
 4. **Search finds everything.** Open stories match at once; after 200 ms `GET /api/find?q=` adds at most 6 done ones under them, by title, short title, number, kind, tag. Enter opens the first shown.
-   - At most 200 characters; archive not opened.
+   - Answer: `{ rows }`. Text over 200 characters is cut there; archive not opened.
 5. **A done story's window** takes its row from a new `row` (`rowOf`) in `/api/state/story/<id>`, also for `expect`, and reads again on every `changed` message.
 6. **Archive.** A story done for `archiveDays` days keeps its row in `stories.json`; its `log`, `steps` and `details` move to `<state>/archive.jsonl`, one line per story, append-only. Each line goes first to a copy, `<state>/backups/archive.jsonl`.
    - Setting: `work.profiles.<name>.archiveDays`, 14; 0 is off, else 7 to 365.
@@ -69,7 +69,7 @@ Leaving and off:
    - Joining: a step id appears once, the row's wins; a text already in the archive is dropped.
 8. **Daily upkeep**, once a day by the watcher, also at Batch done and in `trickster cleanup`:
    - archive (value 6); update backups that lost their `backup.json` (four here, about 570 MB); saved versions and expired runs and logs (`cleanup-kinds.js`, today's rules);
-   - deletes nothing before the first `trickster cleanup` of a clone, nor with `cleanup` off; never follows a link; removes only `<time>-v<version>` names, never the one `update-in-progress.json` names;
+   - deletes nothing before the first `trickster cleanup` of a clone, nor with `cleanup` off (the archive only moves texts, so it runs then too; its own switch is `archiveDays` 0); never follows a link; removes only `<time>-v<version>` names, never the one `update-in-progress.json` names;
    - holds the update's lock (`<git common dir>/trickster/update`) for the archive step and per deleted folder. Only under it does a missing `backup.json` mean broken; `trickster update` waits up to 10 s for it;
    - deletes no backup unless a complete one exists. An unreadable `backup.json` is not complete, and not lost: that backup stays.
 9. **Kept, so a rollback works:** the newest complete update backup; the current version, the one before and the newest 5; the list copies, as today; all facts; the archive and its copy; `stories.json.before-*.bak`.
@@ -212,4 +212,4 @@ Draft read: ux-reviewer 22-12 at 01779bda4ef536a6c55489a009dd3da1d565ba2d
 Owner: recommended answers, unattended 22-12, values a40fffff, main 519d15f47
 
 ## Status
-Drafted 22-12 on 87da3110; only part A tried, in a copy.
+Drafted 22-12 on 87da3110; only part A tried, in a copy. Tests written 22-12: board a5604376, archive and backups a966d2a8. Next: the build, parts A and B beside C and D.
