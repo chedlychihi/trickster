@@ -99,7 +99,7 @@ Owner 22-12: "All, like the drawing". Kept: 1 whole rows, 2 titles not cut early
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| B | Section headers and the two columns | 4, then the UX round |
+| B | Section headers and the two columns | 4 |
 | C | Drift out of Needs, the Needs you and Drift tiles | 4 |
 | D | Detours and Done tiles | 3 |
 
