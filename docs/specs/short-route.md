@@ -208,6 +208,7 @@ Critic: spec-reviewer 22-12 at f2f1d4f57, 8 findings
 - 6. A clean merge hides contradicting rules: taken → Spec value 4
 - 7. "Words only" was too loose: taken → Spec value 7
 - 8. `chore`, base sync, PR list, `review: "none"`, knob reader, old spec's note: taken → Spec value 6
+Owner: recommended answers, unattended 22-12, values 9909c979, main 8a8e9647a
 
 ## Status
 
