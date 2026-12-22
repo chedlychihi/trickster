@@ -31,7 +31,7 @@ function NeedLine({ item, queue }) {
   const { need } = item, id = need.id;
   if (need.kind === "homeless") return <div class="plan-row"><Homeless count={need.count} /></div>;
   const entry = id != null ? queue.get(id) : null, failed = entry?.state === "failed", answered = entry && !failed;
-  const number = id != null && `#${id}`;
+  const number = id != null && <i>#{id}</i>;
   const href = need.kind === "codex" && need.address ? need.address : need.kind === "check" ? "/runs" : `/story/${id}`;
   const end = !answered ? <a class="btn" data-small href={href}>{VERBS[need.kind]}</a>
     : entry.state === "held" ? <span class="need-undo"><button type="button" data-undo onClick={() => queue.undo(id)}>Undo</button><Left due={entry.due} /></span> : <span class="when">Sent</span>;
@@ -43,7 +43,7 @@ const More = ({ total, shown }) => total > shown && <p class="plan-tile-more">an
 
 export function DetoursTile({ rows, total }) {
   return <Tile name="detours" icon="branch" tone="violet" title="Detours" count={total}>
-    {rows.length ? <ul class="plan-detours">{rows.map((one) => <li key={one.id}><StoryRow title={one.short} facts={[`#${one.id}`, one.why]} tip={one.why} /></li>)}</ul> : <p class="plan-tile-empty">No detours</p>}
+    {rows.length ? <ul class="plan-detours">{rows.map((one) => <li key={one.id}><StoryRow title={one.short} facts={[<i>#{one.id}</i>, one.why]} tip={one.why} /></li>)}</ul> : <p class="plan-tile-empty">No detours</p>}
     <More total={total} shown={rows.length} />
   </Tile>;
 }
@@ -52,7 +52,7 @@ export function DoneTile({ rows, total, merged, clock }) {
   const label = merged > 0 ? (merged === total ? "all merged" : `${merged} merged`) : null;
   return <Tile name="done" icon="done" tone="green" title="Done this batch" label={label} count={total}>
     {rows.length ? rows.map((one) => <StoryRow key={one.id} kind="plan-done-row" lead={<Glyph stage="done" />} title={one.short}
-      facts={[`#${one.id}`, one.pr && <PrLink pr={one.pr} url={one.prUrl} />, ago(one.at, clock)]} />) : <p class="plan-tile-empty">Nothing finished yet</p>}
+      facts={[<i>#{one.id}</i>, one.pr && <PrLink pr={one.pr} url={one.prUrl} />, ago(one.at, clock)]} />) : <p class="plan-tile-empty">Nothing finished yet</p>}
     <More total={total} shown={rows.length} />
   </Tile>;
 }
@@ -74,7 +74,7 @@ function GapGroup({ gap, items }) {
     <div class="plan-group"><b>{head} · {items.length}</b>{note && <span title={note}>{note}</span>}</div>
     {shared && <Copy text={command} line />}
     {items.map(({ need, row }) => <div key={need.id} data-gap={gap}>
-      <StoryRow {...nameOf(row, `#${need.id}`)} facts={[`#${need.id}`, lineOf(row)]} tip={lineOf(row)} />
+      <StoryRow {...nameOf(row, `#${need.id}`)} facts={[<i>#{need.id}</i>, lineOf(row)]} tip={lineOf(row)} />
       {!shared && need.command && <Copy text={need.command} line />}
     </div>)}
   </div>;

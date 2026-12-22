@@ -19,12 +19,13 @@
 .plan-row-text>*,.plan-row>.home-text>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plan-row-text>b,.plan-row>.home-text>b{font-weight:550;line-height:20px}
 .plan-row-text>span,.plan-row>.home-text>span:last-child{color:var(--muted);font-size:var(--fs-6);line-height:18px}
-.plan-row .plan-number{padding:0;border:0;background:none}
+.plan-row .plan-number{padding:0;border:0;background:none;font:inherit}
+.plan-row i,.plan-row .plan-story-number .plan-number{font-family:var(--mono);font-style:normal}
 .plan-row .plan-story-number{gap:0}
 .plan-row .plan-copy{width:0;overflow:hidden;padding:0}
 .plan-row .plan-story-number:hover .plan-copy,.plan-row .plan-story-number:focus-within .plan-copy{width:auto;padding:0 3px}
 .plan-row :focus-visible{outline-offset:-2px}
-.plan-row .err{color:var(--red-ink)}
+.plan-row .err{display:inline;margin:0;padding:0;font-size:inherit;color:var(--red-ink)}
 .plan-row>.btn{flex:none;height:22px;font-size:var(--fs-6)}
 .plan-step,.plan-earlier{display:flex;align-items:center;gap:12px;height:44px;border:0}
 .plan-step>.stage-glyph,.plan-earlier>.stage-glyph{flex:none;color:var(--muted)}
@@ -43,7 +44,7 @@
 .plan-track{border-radius:var(--r-7)}
 .plan-track+.plan-track{border-top:1px solid var(--line)}
 .plan-track[data-open]{background:var(--card)}
-.plan-track-toggle{width:100%;display:grid;grid-template-columns:14px minmax(60px,1fr) minmax(70px,150px) 68px;gap:10px;align-items:center;height:36px;text-align:left;padding:3px 8px}
+.plan-track-toggle{width:100%;display:grid;grid-template-columns:14px minmax(60px,1fr) minmax(70px,110px) 68px;gap:10px;align-items:center;height:36px;text-align:left;padding:3px 8px}
 .plan-track-toggle b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
 .plan-track-toggle>[data-track-open]{color:var(--muted);text-align:right;font-size:var(--fs-6);font-variant-numeric:tabular-nums}
 .plan-track-toggle>[data-track-open]:not([data-none]){color:var(--text)}
@@ -80,10 +81,10 @@
 .plan-detours li::before{content:"";position:absolute;left:1px;top:11px;width:7px;height:7px;border-radius:50%;background:var(--violet)}
 .plan-detours li:not(:last-child)::after{content:"";position:absolute;left:4px;top:20px;bottom:-11px;width:1px;background:var(--line2)}
 .plan-done-row{--stage-done:var(--bg);--stage-done-soft:var(--green)}
+.plan-done-row>.stage-glyph{align-self:flex-start;margin-top:8px}
 .plan-done-row>.stage-glyph{flex:none;color:var(--green)}
 .plan-tile-more{color:var(--muted);font-size:var(--fs-6)}
 .plan-tile-more{margin:8px 0 0}
-.plan-tile a.btn{background:none;border-color:var(--accent-line);color:var(--accent-ink)}
 .plan-group{display:grid;align-content:center;height:48px;border-top:1px solid var(--line)}
 .plan-group>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plan-group>b{font-weight:650;color:var(--red-ink)}
