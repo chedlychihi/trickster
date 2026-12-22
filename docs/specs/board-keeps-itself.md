@@ -11,16 +11,13 @@ Threat model: a sloppy agent, never a hostile one. Bug classes: a story or note 
 |---|---|
 | Of 98 open stories, 17 are finished or double and 32 partly done | The check runs before each next plan and proposes keep, shrink or close, with evidence |
 | "No verdict" and "Round cap" questions stay open after the merge | The merge closes them, findings filed first |
-| 442 notes are open on 17 punch lists, none was ever closed | Each triage pack brings a group out, each close has proof |
-
-The next plan (#1169) is #1172 value 17.
+| 442 notes are open on 17 punch lists, none was ever closed | Each triage pack brings a group out, each close has a reason |
 
 ## What exists and is reused
 
 | Piece | Reuse |
 |---|---|
 | Triage pass (`scripts/story/triage-pass.js`, `triage-proofs.js`, `triage-state.js`) | Pack, one agent, `check`, rounds of 20, fingerprint, one undo; the board check is a second pile |
-| `scripts/story/round-cap.js` | Writes both hook questions |
 | `scripts/story/verdict-lows.js` `fileLows` | Files one line per finding on the track's punch list, no line twice |
 | `scripts/story/list-notes.js` | Packs, proves, closes and reopens notes: exits `fix`, `outdated`, `keep` |
 
@@ -31,14 +28,13 @@ Stories: 118 judged by hand. 20 already had stage Done, 5 of them with an open "
 | Rule | Right | Wrong | Use |
 |---|---|---|---|
 | Part merged with its main story, or exact twin (values 4, 5) | 3 (#1122, #1123, #1071) | 0 | Listed first |
-| A merged code PR has the story in its branch or title | 2 | 6 | Evidence only, closing on it declined |
+| A merged code PR has the story in its branch or title | 2 | 6 | Evidence only |
 | Another open story's spec names it | 3 | 1 | Evidence only |
 
-- The other 14 finishable stories and all 32 shrinks need an agent.
-- Limits: every rule was chosen on this same data, the first applied by hand. The build repeats the counts in code.
+- Rules were chosen on this same data; the build repeats the counts.
 
 Notes: 286 of 442 judged by hand: 44 done, 11 gone, 8 covered, 38 double, 114 real, 66 refused, 5 unsure.
-- Today's pack takes 33 of the 442, those older than the batch start.
+- Today's pack takes 33: those older than the batch start.
 - 28 name a file that is gone; about 20 of these only moved: `outdated` is wrong.
 - Same file and 60% shared words: 34 of 35 pairs right.
 
@@ -55,7 +51,7 @@ Notes: 286 of 442 judged by hand: 44 done, 11 gone, 8 covered, 38 double, 114 re
 - A story was closed wrongly → Spec value 10
 - Small findings pile up unread → Spec value 12
 - The file of a finding moved → Spec value 13
-- A finding was fixed along the way → Spec value 14
+- A finding was fixed, is double or not worth it → Spec value 14
 - A finding is filed again in other words → Spec value 15
 
 ## User journeys
@@ -89,8 +85,8 @@ The board check
 Small findings come back out
 12. Every triage pack carries up to `checkNotes` open notes (work-profile knob, 0 to 100, default 20, 0: none), however new. The oldest note picks a file, its other open notes follow, then the next file; notes without a file are one group per list. The pack counts the rest. A note answered `keep` comes back only when its text or file changed, after the unread ones (fingerprint as in value 7).
 13. A note follows its file: git's rename history gives the new path, else the only tracked file with the same name. The pack shows both, groups use the new one. `outdated` is confirmed only for a deleted file with no new path; several candidates or unreadable history mean `keep`.
-14. New exit `fixed` for notes on one file: a tracked file and an exact line of it, looked up on the base as in value 8, else `keep`. After the owner's yes the notes close as `fixed`; `triage undo` reopens them.
-15. When a low is filed, an open note on the same file (value 13) that shares `nearNotes` percent of the shorter note's words (work-profile knob, 50 to 100, default 60) is named with list, number and text. The low is still filed. The pack shows both as one group.
+14. A note closes through one new exit, `close`, with a reason the round shows: `fixed` (a tracked file and an exact line of it, looked up as in value 8), `double` (the note that stays: another one, still open, not closed by the same answer) or `drop` (why it is not worth it, at most 15 words). A missing or failed reason means `keep`. The owner's yes and the undo are those of value 10.
+15. When a low is filed, an open note on the same file (value 13) that shares `nearNotes` percent of the shorter note's words (work-profile knob, 50 to 100, default 60) is named. The low is still filed. The pack shows both as one group.
 
 ## Parts
 | Part | One concern | Build items |
@@ -102,12 +98,12 @@ Small findings come back out
 One branch, one PR:
 - A1 the verdict closes it (1) · A2 the merge and `--fix` close it, findings filed first (2, 3)
 - B1 the pile and its evidence (4, 5, 6, 7) · B2 `shrink` and the quoted line (8, 9) · B3 modes, moments and skill texts (10, 11)
-- C1 the notes pack; the moved file, a bug with its own red test (12, 13) · C2 the exit `fixed` (14) · C3 near-identical notes (15)
+- C1 the notes pack; the moved file, a bug with its own red test (12, 13) · C2 the exit `close` with its reason (14) · C3 near-identical notes (15)
 
 ## Touches
 **Files and callers**:
-- A: `scripts/story/round-cap.js`, `scripts/hooks/agent-gates.js` (stop hook), `scripts/story/sync.js` (before `mergeEntries`), `scripts/story/store.js` (same locked write), `scripts/story/verdict-lows.js`, `scripts/story/orchestrate.js`
-- B: new `scripts/story/board-check.js`; `scripts/story/triage-proofs.js`, `scripts/story/triage-pass.js`, `scripts/story/triage-state.js`, `scripts/story/call-log.js` (verb list), `scripts/story/batch.js`, `scripts/lib/config-work.js`, `skills/triage/SKILL.md`, `skills/orchestrate/batch.md` (near 6 KB: one pointer line)
+- A: `scripts/story/round-cap.js`, `scripts/hooks/agent-gates.js`, `scripts/story/sync.js` (before `mergeEntries`), `scripts/story/store.js` (same locked write), `scripts/story/verdict-lows.js`, `scripts/story/orchestrate.js`
+- B: new `scripts/story/board-check.js`; `scripts/story/triage-proofs.js`, `scripts/story/triage-pass.js`, `scripts/story/triage-state.js`, `scripts/story/call-log.js` (verb list), `scripts/story/batch.js`, `scripts/lib/config-work.js`, `skills/triage/SKILL.md`, `skills/orchestrate/batch.md` (one pointer line)
 - C: new `scripts/story/note-proofs.js`; `scripts/story/list-notes.js`, `scripts/story/verdict-record.js`; also the lows, triage, knob and triage-skill files above
 - Note: new `docs/changes/1151-board-keeps-itself.md`
 
@@ -117,13 +113,13 @@ One branch, one PR:
 **Route**: risky (a stop hook, review state): security review
 **In flight**:
 - #1172 lands first and shares `scripts/story/round-cap.js`, `scripts/story/call-log.js`, `scripts/story/batch.js` and `skills/orchestrate/batch.md`.
-- #895, #1096: no file shared. #1175 part D: `scripts/lib/config-work.js`, other lines.
+- #1175 part D: `scripts/lib/config-work.js`, other lines. #1169 is #1172 value 17.
 
 ## Alternatives and non-goals
 - Unattended closing: strict rules find 3 of 17 stories. Declined.
 - Close a note when a merge changed its file: 240 of 259 notes hit, only 39 done. Declined.
 - Close a note when its named symbol is gone: 2 hits, both wrong. Declined.
-- Not included: an exit for double or refused notes, a dashboard tile.
+- Not included: a dashboard tile.
 
 ## Design probe
 Uncovered: a Done story whose problem comes back: Not included.
@@ -137,7 +133,7 @@ Changeability: a new listing rule is one entry in `board-check.js`.
 - Undo: `triage: off`; part A by reverting.
 
 ## Contract
-- New: `triage pack --board`, the exits `shrink` and `fixed`, the knobs `checkStories`, `checkNotes` and `nearNotes`, the note of value 2.
+- New: `triage pack --board`, the exits `shrink` and, for notes, `close`, the knobs `checkStories`, `checkNotes` and `nearNotes`, the note of value 2.
 - Changed: the batch-start filter on notes goes (`docs/specs/triage-pass.md` value 11).
 - Kept: `story sweep`, the story pile without `--board`, hook refusal bytes, the round count and the owner's round-cap answer before a merge.
 
@@ -162,9 +158,10 @@ Journey board-check-modes (same file): `off` → no pack; `ask` → as `on`; Awa
 Journey small-findings (`test/story/small-findings.test.js`):
   1. More notes than the knob, some newer than the batch → by file, oldest first, the rest counted; 0 → none
   2. Red first: `outdated` for a moved file → keep, new path shown; a deleted file → proposed; two candidates or no history → keep
-  3. `fixed` with a real line, after the yes → closed, undo reopens; a line not on the base → keep; a note changed or taken since → dropped and named
-  4. A kept note → back only when changed
-  5. A near-identical low → filed, the open note named, one group; below the knob or on another file → not named
+  3. `fixed`, `double`, `drop` after the yes → closed with the reason, undo reopens; without the yes → open
+  4. A line not on the base, a double of itself, of a closed or just closing note, a drop without a reason → keep; a note changed since → dropped, named
+  5. A kept note → back only when changed
+  6. A near-identical low → filed, the open note named, one group; below the knob or on another file → not named
 Rules (unit tests): `test/unit/board-check-rules.test.js` with `test/fixtures/board-check-22-12.json`, the 98 judged stories: #1122, #1123 and #1071 are listed first, no `keep` or `shrink` story is. Never listed first:
   - part A of a multi-PR story without steps; a part whose PR was reverted
   - `Fix #12` that means a GitHub issue; a branch without an id; an `ABC-20` branch
