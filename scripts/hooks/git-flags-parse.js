@@ -8,6 +8,8 @@ const WRAPPERS = new Map(Object.entries({ time: "-f -o --format --output", nohup
   nice: "-n --adjustment", env: "-u --unset -C --chdir -a --argv0 -P", stdbuf: "-i -o -e --input --output --error", command: "",
 }).map(([name, values]) => [name, new Set(values.split(" ").filter(Boolean))]));
 const program = (text) => String(text || "").split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, "");
+// #1184: the one answer to "is this word the trickster launcher?", by base name
+const LAUNCHER = /^trickster(?:\.(?:cmd|exe|ps1|js|bat))?$/i;
 // #391: an option not exactly known before a guarded command is refused, not read both ways (the redesign)
 const UNCLEAR = "unclear";
 // #391: one time budget for the whole check; git-flags.js sets start from performance.now() on its first line. Every
@@ -118,7 +120,7 @@ function rawRefusal(command, agent, powershell = false) {
       if (!["commit", "merge"].includes(rest[sub]) && ESCAPE.test(text) && /output(?!-indicator)/i.test(text.replace(/[^A-Za-z0-9=-]/g, ""))) return OUTPUT;
     }
     const script = PACKAGE_RUNNERS.has(name) ? rest.findIndex((word) => /trickster/i.test(word)) : -1;
-    if (!agent || !(/^trickster(?:\.cmd|\.ps1|\.bat)?$/.test(name) || script >= 0)) continue;
+    if (!agent || !(LAUNCHER.test(name) || script >= 0)) continue;
     const [word] = rest.slice(script + 1).filter((one) => one !== "--");
     if (call.includes("--%") || (word !== undefined && (!/^[a-z][a-z-]*$/.test(word) || word === "setup"))) return SETUP;
   }
@@ -178,4 +180,4 @@ function coreConfig(args) {
   return (section || /^(?:remove|rename)-section$/.test(words[0])) && words.some((word) => /^core$/i.test(word));
 }
 
-module.exports = { coreConfig, UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, program, plain, pastOptions, rawRefusal, unwrap, writeTarget, writeTargets };
+module.exports = { coreConfig, UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, program, plain, pastOptions, rawRefusal, unwrap, writeTarget, writeTargets, LAUNCHER };

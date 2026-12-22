@@ -2,8 +2,7 @@
 // write into trickster's own folders (R2, R3; own-folders.js, #1184). Limits: a script file, a name built at run time, a launcher behind
 // another program (the sloppy-agent limit).
 const { commandHit, fileHit, why, resolved } = require("./own-folders");
-
-const LAUNCHER = /^trickster(?:\.(?:cmd|exe))?$/i;
+const { LAUNCHER } = require("./git-flags-parse");
 
 /** The command split outside quotes into parts, each a list of unquoted words; `>` is its own word. Heredoc bodies are text */
 function parts(command, tool) {
@@ -16,7 +15,9 @@ function parts(command, tool) {
   const end = () => { if (word !== null) all.at(-1).push(word); word = null; };
   for (let at = 0; at < text.length; at++) {
     const char = text[at], next = text[at + 1];
-    if (char === escape && quote !== "'" && (next === '"' || (!quote && next === "'"))) { word = (word ?? "") + next; at++; }
+    // a doubled escape is one character: the quote after it is a real quote
+    if (char === escape && next === escape && quote !== "'") { word = (word ?? "") + char + next; at++; }
+    else if (char === escape && quote !== "'" && (next === '"' || (!quote && next === "'"))) { word = (word ?? "") + next; at++; }
     else if (quote) { if (char === quote) quote = null; else word += char; }
     else if (char === '"' || char === "'") { quote = char; word ??= ""; }
     else if (char === "#" && word === null) { while (at + 1 < text.length && text[at + 1] !== "\n") at++; }
@@ -47,7 +48,7 @@ function endsStory([verb, sub, id, choice, ...more]) {
   if (verb === "doctor") return [sub, id, choice, ...more].some((one) => /^--restore(?:=|$)/.test(one || ""));
   if (verb !== "story") return false;
   if (["done", "drop", "delete", "merge", "release-import"].includes(sub)) return true;
-  if (sub === "resolve") return Boolean(id) && !/^#?\d+\.\d+$/.test(id); // a step passes
+  if (sub === "resolve") return Boolean(id) && !/^#?(?:[a-z]+-)?\d+\.\d+$/i.test(id); // a step passes
   if (sub === "main") return id === "merge" || id === "retire";
   if (sub === "sweep") return id === "apply";
   return sub === "triage" && (choice === "decline" || choice === "duplicate");

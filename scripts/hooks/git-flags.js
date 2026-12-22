@@ -7,7 +7,7 @@
 const START = performance.now(); // #391: the check's time budget counts from here, the first statement
 const fs = require("node:fs");
 const { parse } = require("./shell-traps");
-const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget, coreConfig } = require("./git-flags-parse");
+const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget, coreConfig, LAUNCHER } = require("./git-flags-parse");
 const { ENCODED, nesting } = require("./git-flags-nest");
 const { REF_WRITE, ghRefWrite, storyPush } = require("./story-refs");
 clock.start = START;
@@ -29,7 +29,7 @@ const ESCAPED = "escaped";
 const CORE_CONFIG = "git config core";
 const output = (arg) => arg.split("=")[0] === OUTPUT;
 function setup(name, args) {
-  if (/^trickster(?:\.cmd|\.ps1)?$/.test(name)) return args[0] === "setup";
+  if (LAUNCHER.test(name)) return args[0] === "setup";
   if (!["node", "npx", "npm", "pnpm", "yarn", "bunx"].includes(name)) return false;
   const words = args.filter((arg) => arg !== "--"); // `npm exec trickster -- setup`; node's option values are skipped too
   return words.some((arg, at) => /trickster/i.test(arg) && words[at + 1] === "setup");
