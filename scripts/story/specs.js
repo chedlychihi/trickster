@@ -60,9 +60,8 @@ const markOf = (text) => SPEC_MARKS.find((mark) => lf(text).split("\n")[0] === `
 /** Pure: a spec's or card's { files, depends, formats } (every FORMAT n; globs skipped; the version and shared filters are clashesOf's) */
 function parseSource(text, kind = "spec") {
   if (kind === "card") {
-    const sections = Cards.sectionsOf(text);
-    const body = [sections.Files, sections.Build].filter(Boolean).join("\n");
-    return { files: unique(filesIn(body)), depends: [], formats: unique(formatsIn(body)) };
+    const changes = (Cards.parseCard(text).steps || []).map((step) => step.change).join("\n");
+    return { files: unique(Cards.filesOf(text)), depends: [], formats: unique(formatsIn(changes)) };
   }
   const lines = specLines(text);
   const v2 = new RegExp(`^<!--\\s*template:\\s*(?:${SPEC_MARKS.filter((mark) => mark !== "spec").join("|")})\\s*-->`).test(lf(text)); // v2 and later: the `## Touches` section; v1: the `Touches:` field

@@ -7,6 +7,7 @@ description: "Use when the user says /session-end, \"wrap up\", \"finish the ses
 
 Leave the story list as the whole state: the next session runs `orchestrate` and picks up from it alone. Read rule
 `story-writing` before writing; steps are to-dos within "Done when", ideas start in the Inbox, reports use the log.
+Write the session report by the writing rule: rule `doc-templates`, `## Writing`.
 
 1. **Running work settled.** Each agent: wait for its report if it ends within ~10 min, else ask it to checkpoint (a
    commit on its branch, a "stopped at …" line via `story log <id> --kind note "<text>"`) and stop it. No process

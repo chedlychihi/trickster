@@ -23,6 +23,7 @@ lines only on the owner's yes; the code never moves them by itself (setup may ap
 - Lesson home: if a script can detect the mistake, a trap stops it; else one playbook line. The orchestrator proposes the home, the owner says yes, it lands in the fix's PR.
 - A refusal that repeats (`trickster story lessons`, at Batch done): when `[told: trap …]` shows, agents already read it, so the fix is a story for the check (the refusal prints the exact command to run, or the check does it itself), never more text; else a script can detect it: one trap line; else one playbook line.
 - Every new story or behaviour change, an owner-dictated rule included, gets one Q&A round before its test-writer.
+- A finding class seen twice in verdicts, or an important finding, goes to the lesson home above.
 - A mistake two agents made → one trap line queued with `trickster traps add "<line>"` (flushed to the traps file's
   docs PR at Batch done; the agent traps: `trickster rule rule:agent-traps`).
 - A product gap (the flow let a mistake through that any user could make without knowing the feature) is fixed in its

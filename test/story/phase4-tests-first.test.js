@@ -22,30 +22,8 @@ const HOUR = 3600000;
 // The first project's words and its owner's folders, spelled in pieces (test/unit/phase1-hooks.test.js does the same)
 const GNG_WORDS = new RegExp([["\\bg", "ng\\b"], ["dis", "cord"], ["\\bw", "ow\\b"], ["gui", "ld"], ["chi", "hi"], ["desk", "top[\\\\/]"], ["\\bra", "id\\b"], ["myth", "ic"]].map((parts) => parts.join("")).join("|"), "i");
 
-const CARD = `## Problem
-The cart page is missing.
-
-## Files
-- \`src/cart.js\`
-
-## Build
-- The cart total in \`src/cart.js\`
-
-## Tests
-- \`test/cart.test.js\`: the total of two items
-
-## Spec values
-- \`docs/specs/cart.md\`: "Total" in bold
-
-## Don't touch
-- \`src/core/\`
-
-## Done
-- \`test/cart.test.js\` passes
-
-## You'd accept when
-- the total shows
-`;
+const { riskTable } = require("../helpers/card");
+const CARD = require("../helpers/card").smallCard({ change: "The cart total in `total()`", know: [["Spec", "`docs/specs/cart.md`: \"Total\" in bold"]] });
 
 function writeFile(dir, name, text) {
   const file = path.join(dir, name);
@@ -76,25 +54,23 @@ const testsWritten = (cwd, id, branch = "feature/x") => story(cwd, ["fact", Stri
 
 // ---------- the job card
 
-test("card check: every section with text, in the card's own words; a missing or empty one named", () => {
-  const { check, SECTIONS } = lib("story", "cards.js");
-  assert.deepEqual(SECTIONS, ["Problem", "Files", "Build", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"]);
+test("card check: a complete card passes; a missing Test cell and Work in row are named", () => {
+  const { check } = lib("story", "cards.js");
   assert.deepEqual(check(CARD), { ok: true, missing: [] });
-  const lacking = check(CARD.replace(/## Spec values\n[^\n]+\n/, "## Spec values\n\n").replace("## Done", "## Notes"));
+  const lacking = check(CARD.replace("| `test/cart.test.js` |", "|  |").replace(/^\| Work in .*\n/m, ""));
   assert.equal(lacking.ok, false);
-  assert.deepEqual(lacking.missing, ["Spec values", "Done"]);
+  assert.deepEqual(lacking.missing, ['step 1 Test (a test, or "none: <why>")', "Work in"]);
 });
 
-test("card check: a Files path under runtime.protected needs ## Failure modes, each mode with its test or n/a", () => {
+test("card check: a File path under runtime.protected needs a Can fail row per failure mode, with its test or why none", () => {
   const { check, FAILURE_MODES } = lib("story", "cards.js");
   const guarded = { runtime: { protected: ["src/core/"] } };
-  const card = CARD.replace("- `src/cart.js`", "- `src/core/store.js`");
+  const card = CARD.replace("`src/cart.js`", "`src/core/store.js`");
   assert.equal(check(card).ok, true, "no protected paths configured: no failure modes asked");
   const refused = check(card, guarded);
   assert.equal(refused.ok, false);
-  assert.ok(refused.missing.includes("Failure modes"));
-  const modes = FAILURE_MODES.map((mode) => `- ${mode}: n/a: read only`).join("\n");
-  assert.equal(check(`${card}\n## Failure modes\n${modes}\n`, guarded).ok, true);
+  assert.ok(refused.missing.includes("Failure modes: crash halfway"));
+  assert.equal(check(`${card}\n${riskTable(FAILURE_MODES.map((mode) => [mode, "none: read only"]))}\n`, guarded).ok, true);
 });
 
 test("tests first: a card or a brief for a feature story is refused without its tests-written fact, nothing saved", (t) => {
@@ -110,7 +86,7 @@ test("tests first: a card or a brief for a feature story is refused without its 
   assert.equal(testsWritten(main, 1).status, 0);
   commitSpec({ dir, main }, 1, { branch: "feature/x" }); // the fact names feature/x: the card's spec is read there (#675)
   assert.equal(story(main, ["card", "save", "1", card]).status, 0);
-  assert.match(story(main, ["card", "show", "1"]).stdout, /## Problem\nThe cart page is missing\./);
+  assert.match(story(main, ["card", "show", "1"]).stdout, /Goal +The cart shows the total the shop charges\./);
   const ok = story(main, ["card", "brief", "1"]);
   assert.equal(ok.status, 0, ok.stderr);
   assert.equal(ok.stdout.trim(), "Job card on story #1, branch feature/x. Read it with: trickster story card show 1\nChain: spec-reviewer, test-writer, builder, card-reviewer"); // the chain that started
@@ -124,15 +100,15 @@ test("tests first: the branch kinds come from prGate.testsFirst; a docs story's 
   assert.equal(story(main, ["card", "save", "3", card]).status, 1, "feature: tests first");
 });
 
-test("card save: an incomplete card is refused naming its missing sections", (t) => {
+test("card save: an incomplete card is refused naming its missing parts", (t) => {
   const { main, dir } = withStories(t, ["docs"]);
   const thin = writeFile(dir, "thin.md", "## Problem\nx\n");
   const saved = story(main, ["card", "save", "1", thin]);
   assert.equal(saved.status, 1);
-  assert.match(saved.stderr, /Card is missing: Files, Build, Tests, Spec values, Don't touch, Done, You'd accept when/);
+  assert.match(saved.stderr, /Card is missing: Goal, Why now, Done when, the steps table \([^)]*\), Work in/);
 });
 
-test("card review: unmet Build and Tests bullets, files outside the card or in Don't touch", () => {
+test("card review: unmet steps, files outside the card or in Don't touch", () => {
   const { review, formatReview } = lib("story", "cards.js");
   const clean = review(CARD, " src/cart.js       | 10 +\n test/cart.test.js |  8 +\n 2 files changed\n");
   assert.equal(clean.ok, true, formatReview(clean));
@@ -140,7 +116,7 @@ test("card review: unmet Build and Tests bullets, files outside the card or in D
   assert.equal(bad.ok, false);
   assert.deepEqual(bad.forbidden, ["src/core/db.js"]);
   assert.deepEqual(bad.outside, ["src/core/db.js", "README.md"]);
-  assert.equal(bad.unmet.length, 2);
+  assert.deepEqual(bad.unmet, ["step 1: The cart total in `total()`"]);
   assert.match(formatReview(bad), /In Don't touch: src\/core\/db\.js/);
 });
 

@@ -1,6 +1,6 @@
 // `trickster story …`, the orchestrator's part (cli.js keeps the list, cli-more.js the memory):
 //   card save <id> <card.md> [--for builder|codex|either] [--route tiny|normal|risky] | card show <id> | card brief <id> [--cloud] [--outside --why "<reason>"]
-//   card check <card.md> | card review <card.md> <diff-stat.txt> [--base <ref> --branch <b>]
+//   card check <card.md> [--for builder|codex|either] | card review <card.md> <diff-stat.txt> [--base <ref> --branch <b>]
 //   card rules builder|codex|either [--scratchpad <dir>]
 //   batch …                                   the plan (batch.js)
 //   orchestrate [--fix] [--batch-done] [--limits]  the usage limits, then the left-out stories (orchestrate.js)
@@ -20,6 +20,7 @@ const { logEntry } = require("./management");
 
 const COMMANDS = ["card", "batch", "orchestrate"];
 const readFile = (file) => (file && fs.existsSync(file) && fs.statSync(file).isFile() ? fs.readFileSync(file, "utf8") : null);
+const saveAgain = (card, why) => `${card} can't be read (${why}): save it again in the new shape (trickster story card save <id> <card.md>)`;
 
 function card(rest, { store, out, err, local, cwd, env, caller }) {
   const [sub, target] = rest;
@@ -34,9 +35,17 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
     case "check": case "save": {
       const text = readFile(sub === "check" ? target : rest[2]);
       if (text === null) return fail(`Usage: trickster story card ${sub === "check" ? "check <card.md>" : "save <id> <card.md>"}`);
-      const result = Cards.check(text, store.config);
-      const missing = result.ok ? null : `Card is missing: ${result.missing.join(", ")}${result.refusal ? `\n${result.refusal}` : ""}`;
-      if (sub === "check") { out(missing || "Card complete"); return missing ? 1 : 0; }
+      const lacks = (forWho) => {
+        const result = Cards.check(text, store.config, { for: forWho });
+        return result.ok ? null : `Card is missing: ${result.missing.join(", ")}${result.refusal ? `\n${result.refusal}` : ""}`;
+      };
+      if (sub === "check") {
+        const forWho = option("--for") || "either";
+        if (!Cards.FORS.includes(forWho)) return fail(`--for is one of ${Cards.FORS.join(", ")}`);
+        const missing = lacks(forWho);
+        out(missing || "Card complete");
+        return missing ? 1 : 0;
+      }
       const found = storyOf();
       if (found.error) return fail(found.error);
       const id = found.item.id;
@@ -58,10 +67,11 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       if (gate) return fail(`Card refused: ${gate}`);
       const never = who === "codex" && require("../codex/kinds").refusal(id, text, store.config, store.root);
       if (never) return fail(`Card refused: ${never}`);
+      const missing = lacks(who);
       if (missing) return fail(missing);
       if (!Cards.FORS.includes(who)) return fail(`--for is one of ${Cards.FORS.join(", ")}`);
       return withLock(path.join(store.dir, "story-start"), () => {
-        if (startRefused(store, id, Cards.pathsIn(Cards.sectionsOf(text).Files), { env, err })) return 1;
+        if (startRefused(store, id, Cards.filesOf(text), { env, err })) return 1;
         const items = Route.buildItems(text), big = items > Route.NIGHT_ITEMS && !require("./spec-parts").partSteps(found.item).length; // #438 Fix 9c: the mark rides on the route, which each save replaces
         const { tooBig: _, ...plain } = route;
         const stored = store.change((list) => withItem(list, id, (item) => ({ item: { ...item, route: big ? { ...plain, tooBig: true } : plain, storyBranchRule: Branch.ruleOf(store, item, text) } }), { now: store.now() }));
@@ -70,11 +80,11 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
         out(`Card saved on #${id} (for ${who})`);
         out(`#${id} route ${route.path}: ${route.why}`);
         if (big) {
-          out(`#${id} is too big for a night: ${items} Build items, at most ${Route.NIGHT_ITEMS} fit; split it (the parent keeps the shared spec):`);
+          out(`#${id} is too big for a night: ${items} code files, at most ${Route.NIGHT_ITEMS} fit; split it (the parent keeps the shared spec):`);
           for (let part = 1; part <= Math.ceil(items / Route.NIGHT_ITEMS); part += 1) out(`trickster story add ${JSON.stringify(`${found.item.title} (part ${part})`)} --parent ${id}`);
         }
-        // a missing `Probe:` line is a note, never a refusal (rule design-probe)
-        if (!/^Probe:/m.test(text) && hasSpecStage(found.item.kind, extensionKinds(store.config))) err(`note: #${id}'s card has no Probe: line (rule design-probe)`);
+        // a missing `Probe` row is a note, never a refusal (rule design-probe)
+        if (!Cards.parseCard(text).know?.Probe && hasSpecStage(found.item.kind, extensionKinds(store.config))) err(`note: #${id}'s card has no Probe row (rule design-probe)`);
         return 0;
       });
     }
@@ -96,6 +106,8 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       if (gate) return fail(gate);
       const saved = Cards.readCard(store.dir, found.item.id);
       if (!saved) return fail(`No job card on story #${found.item.id}: trickster story card save ${found.item.id} <card.md>`);
+      const old = Cards.unreadable(saved.text);
+      if (old) return fail(saveAgain(`#${found.item.id}'s card`, old));
       const comparison = Cards.targetComparison(saved.text, cwd, store.config);
       if (comparison.reason) return fail(comparison.reason);
       try { found.item = require("./shared-branch").moveOwn(store, found.item); } catch (error) { return fail(`Own branch: ${error.message}`); } // #1142: a story agreed on a shared docs branch builds on its own
@@ -103,7 +115,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       let base, refused = false;
       try {
         base = withLock(path.join(store.dir, "story-start"), () => {
-          if (startRefused(store, found.item.id, Cards.pathsIn(Cards.sectionsOf(saved.text).Files), { env, err })) { refused = true; return null; }
+          if (startRefused(store, found.item.id, Cards.filesOf(saved.text), { env, err })) { refused = true; return null; }
           return require("../ship/story-branch").open(store, found.item.id, { env });
         });
       } catch (error) { return fail(`Story branch: ${error.message}`); }
@@ -129,7 +141,9 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       const text = readFile(target);
       const stat = readFile(rest[2]);
       if (text === null || stat === null) return fail("Usage: trickster story card review <card.md> <diff-stat.txt> [--base <ref> --branch <b>]");
-      const result = Cards.review(text, stat);
+      const old = Cards.unreadable(text);
+      if (old) return fail(saveAgain("The card", old));
+      const result = Cards.review(text, stat, store.config);
       out(Cards.formatReview(result));
       const base = option("--base");
       const branch = option("--branch");

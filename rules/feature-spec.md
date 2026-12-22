@@ -30,13 +30,13 @@ and correct. The template below is Claude's own checklist; the user sees only th
   name it in the summary.
 - After the rounds: a summary of one line per template section, one line on what the tests will check (the Test
   plan, decided from the answers, never asked), and one last question: build it / change something. The last round
-  also asks "you'd accept when…" (multi-select): the picks become the job card's "You'd accept when".
+  also asks "you'd accept when…" (multi-select): the picks go into the spec and the card's `Done when`.
 - The same Q&A style outside a spec: two reasonable designs, before a risky action (live data, a migration, a
   deletion, someone else's branch), after each refine round, and to pick review findings (multi-select).
 
 ## Workflow
 
-1. **Spec** from the Q&A rounds, saved as `docs/specs/<feature>.md` (`<!-- template: spec v4 -->` first): the filled
+1. **Spec** from the Q&A rounds, written by the writing rule (rule `doc-templates`), saved as `docs/specs/<feature>.md` (`<!-- template: spec v4 -->` first): the filled
    template, `## Use cases`, `## User journeys`, `## Spec values` (the exact values the user fixed, word for word), `## Touches`, `## Alternatives and
    non-goals`, a `Design probe` section, `## Rollout`, `## Contract`, `## Test plan`, `## Status`. A fix fills Touches and Contract only; the
    others are for a feature. Specs marked `spec` (Spec values, Test plan, Status), `spec v2` or `spec v3` stay valid.
@@ -141,7 +141,7 @@ Test files: `<file>`, … (each in backticks)
 ## Screen comparison
 
 Without `ui`, this flow is off. A screen change has planned/changed files matching `ui.files` when set; otherwise
-`**/*.{html,css,scss,jsx,tsx,vue,svelte}`, plus a job whose spec has a `Targets:` line. The builder uses card Files;
+`**/*.{html,css,scss,jsx,tsx,vue,svelte}`, plus a job whose spec has a `Targets:` line. The builder uses the card's File column;
 the test-writer uses the spec's Targets, Touches and Test plan paths. Read every named picture and verify the first
 7 characters of `git hash-object <picture>` against its confirmed SHA (including `-N.png` shorthand).
 Missing line, picture or matching SHA: BLOCKED, `screen change without an owner-confirmed target picture: <spec path>`

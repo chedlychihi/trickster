@@ -3,7 +3,7 @@
 const fs = require("node:fs");
 const Cards = require("./cards");
 const { isOpen } = require("./planner");
-const { specSources, runGit, filesIn } = require("./specs");
+const { specSources, runGit } = require("./specs");
 const { remoteBase } = require("../lib/branches");
 
 const TIMEOUT = 10000;
@@ -84,7 +84,7 @@ function startCheck(store, id, files, options) {
 function decide(store, id, files, mine, hits, planner) {
   const broad = mine.filter(wide);
   if (broad.length) return { refuse: broad.map((glob) => `refused: "${glob}" in #${id} is too wide; name folders or files`), warn: [] };
-  if (!mine.length && planner.requireTouches !== false) return { refuse: [`refused: #${id} declares no Touches; add a "Touches: <files>" line to its spec or card Files, then run again`], warn: [] };
+  if (!mine.length && planner.requireTouches !== false) return { refuse: [`refused: #${id} declares no Touches; add a "Touches: <files>" line to its spec or a File column step to its card, then run again`], warn: [] };
   const offer = planner.groupSmall !== false;
   const lines = unique(hits.map((hit) => `#${hit.other} declares ${hit.file}${offer ? `; put #${id} on its branch: trickster story set ${id} --parent ${hit.other}` : ""}`));
   if (planner.overlap === "warn") return { refuse: [], warn: lines.map((line) => `Warning: ${line}`) };
@@ -96,7 +96,7 @@ function decide(store, id, files, mine, hits, planner) {
 function undeclaredChanges(store, id, changed, options) {
   const shared = store.config?.planner?.sharedFiles || [];
   const card = Cards.readCard(store.dir, id);
-  const { mine: declared } = scan(store, id, card ? filesIn(Cards.sectionsOf(card.text).Files || "") : [], { ...options, declaredOnly: true });
+  const { mine: declared } = scan(store, id, card ? Cards.filesOf(card.text) : [], { ...options, declaredOnly: true });
   const outside = changed.filter((file) => !shared.includes(file) && !declared.some((one) => Cards.covers(one, file)));
   if (!outside.length) return { lines: [], notes: [] };
   const { hits } = scan(store, id, outside, { ...options, declaredOnly: true, exact: true });
