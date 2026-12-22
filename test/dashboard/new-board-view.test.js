@@ -80,7 +80,7 @@ test("the plan strip shows its tracks as progress with their numbers", { timeout
   const page = await board(t, dashboard);
   page.$('[data-strip="plan"] summary').click();
   assert.deepEqual(page.$$("[data-track]").map((el) => el.getAttribute("data-track")), plan.tracks.map((track) => String(track.id)));
-  for (const track of plan.tracks) assert.match(words(page.$(`[data-track="${track.id}"]`)), new RegExp(`${track.name}.*${track.done} of ${track.all}`));
+  for (const track of plan.tracks) assert.match(page.$(`[data-track="${track.id}"] [data-track-toggle] [aria-label]`).getAttribute("aria-label"), new RegExp(`${track.name}.*${track.done} of ${track.all} done`));
   assert.match(words(page.$('[data-strip="plan"] summary')), new RegExp(`${plan.done} of ${plan.all} steps done`));
 });
 

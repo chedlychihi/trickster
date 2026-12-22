@@ -122,13 +122,10 @@ function punch(result, track, madeTrack) {
   return { ...result, placement: { ids: [result.item.id], agent: madeTrack || !track, track: madeTrack ? undefined : track?.id, overflow: true, generalOnly: true } };
 }
 
-// Filing titles are positional text, not story ids. Keep the existing call-log capture and length limits.
-function filingText(text) {
-  return [...String(text || "").replace(/["'`\\]/g, "").matchAll(/\bstory\s+(?:add|idea|main\s+add)\b[^\n;&|]*/gi)];
-}
+// Filing titles are positional text, not story ids: the call log's text (call-log.js) is compared whole.
 function matchesCall(cmd, args) {
   const clean = (text) => String(text).replace(/["'`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 300);
-  return cmd.split(" ; ").some((part) => clean(part) === clean(`story ${args.join(" ")}`));
+  return (Array.isArray(cmd) ? cmd : cmd.split(" ; ")).some((part) => clean(part) === clean(`story ${args.join(" ")}`));
 }
 
-module.exports = { place, prepare, project, recover, fileBatch, punch, filingText, matchesCall };
+module.exports = { place, prepare, project, recover, fileBatch, punch, matchesCall };

@@ -15,7 +15,7 @@ import { ChecksStrip } from "./checks/ChecksStrip.jsx";
 import { Search, FilterRow } from "./tools/Tools.jsx";
 import { Columns, Hold } from "./columns/Columns.jsx";
 import { Done } from "./done/Done.jsx";
-import { FILTERS, columnsOf, factsOf, needsOf, rowsOf } from "./data.js";
+import { FILTERS, columnsOf, driftOf, factsOf, needsOf, rowsOf } from "./data.js";
 import { plural } from "../shared/words.js";
 
 const ON = { needs: (row, facts) => facts.needs.has(row.id), failed: (row, facts) => facts.failed.has(row.id), risky: (row, facts) => facts.risky.has(row.id), codex: (row, facts) => facts.codex.has(row.id) };
@@ -25,13 +25,14 @@ export function Board({ state, store, queue, seen, windowId }) {
   useQueue(queue);
   const [route, update] = useRoute();
   const [range, setRange] = useState(seen.base > 0 ? "since" : "7d"), [back, setBack] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false); // open, the Plan's Needs you tile stands for the block
   const meta = state.meta, doneRef = useRef(null), lostBefore = useRef(false), frozen = useRef(null);
   const data = useMemo(() => {
     const rows = rowsOf(state), facts = factsOf(meta, rows);
     const drawn = columnsOf(meta, rows, state.now);
-    return { rows, facts, ...drawn, items: needsOf(meta, state), now: nowRows(meta, drawn.columns, drawn.hold) };
+    return { rows, facts, ...drawn, items: needsOf(meta, state), drift: driftOf(meta, state), now: nowRows(meta, drawn.columns, drawn.hold) };
   }, [state.rows, meta]);
-  const { rows, facts, columns, hold, done, items, now } = data;
+  const { rows, facts, columns, hold, done, items, drift, now } = data;
   const lost = Boolean(state.age), off = lost || !keyOf();
   const why = keyOf() ? "" : LOOK;
   const answered = (item) => ["held", "sending", "sent"].includes(queue.get(item.need.id)?.state); // its line is folded: it no longer waits
@@ -54,9 +55,9 @@ export function Board({ state, store, queue, seen, windowId }) {
       jump={state.ready && mine.length > 0 && <button type="button" class="lk" data-jump onClick={jump}>{mine.length} finished since you left</button>}
       tools={<Search rows={rows} facts={facts} query={route.q} onQuery={(q) => update({ q })} />}>
       {state.ready && <>
-        <Needs items={items} queue={queue} off={off} why={why} open={open} windowId={windowId} />
+        <Needs items={items} queue={queue} off={off} why={why} open={open} windowId={windowId} hidden={planOpen} />
         <div class="strips">
-          <PlanStrip plan={meta.plan} now={now} clock={state.now} />
+          <PlanStrip plan={meta.plan} now={now} clock={state.now} waits={{ items, open, queue }} drift={drift} onOpen={setPlanOpen} />
           <ChecksStrip checks={meta.checks || []} rows={state.rows} store={store} off={off} />
           <AgentsStrip agents={meta.agents || []} rows={state.rows} codex={items.filter((item) => item.need.kind === "codex").length} ready={columns.find((column) => column.id === "todo")?.rows.filter((row) => row.agreed).length} />
         </div>

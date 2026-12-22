@@ -39,7 +39,7 @@ The template in rule `feature-spec` holds each label's full prompt.
 
 ## Later stages
 
-- Job card: a `Probe:` line, last line of `## Problem`. A card without one saves with a note on stderr.
+- Job card: a `Probe` row in its `Know this` table. A card without one saves with a note on stderr.
 - Reports of the builder, test-writer, card- and security-reviewer, fix rounds too: one `probe:` line
   before "Processes left", never after the `verdict:` or `fact:` line:
   `probe: nothing new` or `probe: <a-e> <finding in one sentence> -> <spec change | follow-up #<id> | accepted: <why>>`

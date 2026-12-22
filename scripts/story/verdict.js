@@ -1,4 +1,4 @@
-// `trickster verdict <APPROVED|CHANGES> --sha <40-char head> [--classes <a>;<b>] [--design-fix <file|function>] [--low "<file>: <text>"]...` (#884): a reviewer agent
+// `trickster verdict <APPROVED|CHANGES> [--as <role>] --sha <40-char head> [--classes <a>;<b>] [--design-fix <file|function>] [--low "<file>: <text>"]...` (#884): a reviewer agent
 // records its own verdict. The caller is the call log's line holding this command's word and sha, else TRICKSTER_AGENT (the fact-guard
 // hook logs it with the agent's id, call-log.js `verdictCaller`); the main conversation, a terminal and an agent's other command match
 // no agent line and are refused, never given "any agent line". The role must be a reviewer; the story is the one of the agent's job
@@ -7,7 +7,7 @@
 // Tests: test/story/verdict-command.test.js.
 const path = require("node:path");
 
-const FLAGS = ["--sha", "--classes", "--design-fix", "--low"];
+const FLAGS = ["--sha", "--as", "--classes", "--design-fix", "--low"];
 
 function main(args, { cwd = process.cwd(), env = process.env, out = console.log, err = console.error } = {}) {
   const started = Date.now();
@@ -31,24 +31,25 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (checked.error) return fail(checked.error);
   let store;
   try { store = require("./store").openStore(cwd); } catch (error) { return fail(error.message); }
-  const logged = require("./call-log").verdictCaller(store.dir, started, value, given.sha);
-  const agent = logged ? logged.agent : env.TRICKSTER_AGENT; // a call-log line naming the caller wins: the env only grants when no line matches (a forged env never lifts an agent's own role)
-  if (!agent) return fail(`the call log holds no line of a running reviewer agent for \`trickster verdict ${value} --sha ${given.sha}\` (only a reviewer agent records a verdict; the main conversation and a terminal never do): a reviewer runs exactly that \`trickster verdict\` command from its own Bash tool, and its call-log line is written when it does`);
+  const logged = require("./call-log").verdictCaller(store.dir, started, value, given.sha, given.as);
+  const agent = logged ? logged.agent : given.as ? null : env.TRICKSTER_AGENT; // a call-log line naming the caller wins: the env only grants when no line matches (a forged env never lifts an agent's own role), never past --as
+  if (!agent) return fail(`the call log holds no line of a running reviewer agent for \`trickster verdict ${value} --as ${given.as || "<role>"} --sha ${given.sha}\` (only a reviewer agent records a verdict; the main conversation and a terminal never do): a reviewer runs exactly that \`trickster verdict\` command from its own Bash tool, and its call-log line is written when it does`);
   const gates = require("../hooks/agent-gates");
   const role = String(agent).replace(/^[\w.-]+:/, "");
   // #1092: an isolation-reviewer still at work over the update keeps its CHANGES (record only: openChanges blocks on it)
   if (!gates.reviewersOf(store.config).includes(role) && !(role === "isolation-reviewer" && value === "CHANGES")) return fail(`a ${role} is not a reviewer: only ${gates.reviewersOf(store.config).join(", ")} record a verdict`);
   const agentId = logged?.agentId || null;
-  const status = require("../hooks/agents-status");
   const ctx = { root: store.root, store, now: Number(env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json") };
   const entries = require("../lib/artifacts").readJson(ctx.agentsFile, [], { warn: () => {} });
-  const mine = (Array.isArray(entries) ? entries : []).find((one) => status.entryOf([one], { agent_id: agentId, agent_type: role })) || null;
-  const ref = mine ? /^#((?:[a-z]-)?\d+)(?!\d)/.exec(String(mine.job))?.[1] : status.storyOfAgent({ agent_id: agentId, agent_type: role }, ctx);
+  const picked = require("../hooks/agents-entry").pick(Array.isArray(entries) ? entries : [], { agent_id: agentId, agent_type: role }, ctx);
+  if (!picked) return fail(`nothing says which story and \`Lens:\` line this ${role}${agentId ? ` ${agentId}` : ""} reviews: the main conversation must start a new ${role}, alone, with its \`Lens:\` line if it is a lens review`);
+  const { ref, mine } = picked;
+  ctx.lens = picked.lens;
   const parsed = require("./clone").parseRef(ref);
   if (parsed?.clone && parsed.clone !== store.clone()) return fail(`${ref} is another clone's story: record its verdict in that clone`);
   const id = parsed?.id || null;
   if (!id) return fail(`no job card found for ${role}${agentId ? ` (${agentId})` : ""}: the verdict belongs to the story of its card`);
-  const said = { verdict: value, sha: given.sha, ...(gates.briefLens(ctx, id, role, mine) ? { lens: gates.briefLens(ctx, id, role, mine) } : {}), classes: given.classes };
+  const said = { verdict: value, sha: given.sha, ...(gates.briefLens(ctx, mine) ? { lens: gates.briefLens(ctx, mine) } : {}), classes: given.classes };
   return require("./verdict-record").record(ctx, { id, role, agentId, mine, said, lows: checked.lows, fix: given["design-fix"] || "" }, { out, err });
 }
 
