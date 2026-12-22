@@ -5,30 +5,13 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
-const { CARD, world } = require("../helpers/facts-kept");
+const { CARD, world, agentOf, running } = require("../helpers/facts-kept");
 const { testsLine } = require("../helpers/tests-first-line");
 
 const T = { timeout: 120000 };
 const SHIPPED = "DONE: shipped é\nProcesses left: none";
 
 const ok = (run) => { assert.equal(run.status, 0, run.stderr); return run; };
-
-/** The agent `id`, its hand-back events added: `pre` (the call is asked) and `post` (the call is done) */
-function agentOf(p, role, id) {
-  const agent = p.agent(role, id);
-  const event = (name, message) => p.hook("agents-status", { hook_event_name: name, session_id: "session-1", agent_id: id, agent_type: `trickster:${role}`,
-    transcript_path: path.join(p.env.CLAUDE_CONFIG_DIR, "projects", "a folder é", "session-1.jsonl"), tool_name: "SubagentHandback", tool_input: { message } });
-  return { ...agent, pre: (message) => event("PreToolUse", message), post: (message) => event("PostToolUse", message) };
-}
-
-/** An agent started on story `story`, its brief on disk and its entry claimed */
-function running(p, role, id, story = 1) {
-  ok(p.start(role, CARD(story)));
-  const agent = agentOf(p, role, id);
-  agent.brief(CARD(story));
-  ok(agent.begin());
-  return agent;
-}
 
 const ids = (p) => p.listed().map((one) => one.agentId).filter(Boolean);
 const claims = (p) => Object.fromEntries(p.listed().map((one) => [one.agentId || "unclaimed", one.job.split(" ")[0]]));
