@@ -101,3 +101,96 @@ test("folded: a story folded before this version stays closed when its target me
   merged(p);
   assert.deepEqual([p.item(2).resolution?.kind, p.item(1).steps], ["moved", []]);
 });
+
+test("folded: direct accept --story marks the transferred step and reopens its idea at merge", { timeout: 120000 }, (t) => {
+  const p = inbox(t, [target(), idea(2, { details: "The wish itself\n\nWhy: keep the reason here" })]);
+  ok(p, "triage", "2", "accept", "--story", "1");
+  assert.deepEqual(p.item(1).steps.map(({ from, text }) => [from, text]), [[2, "The wish itself"]]);
+  merged(p);
+  assert.equal(p.item(2).resolution, undefined);
+});
+
+test("folded: closure and step commit in one list write, and replay recovers an interrupted commit", { timeout: 120000 }, (t) => {
+  const fs = require("node:fs");
+  const { resolve } = require("../../scripts/story/resolve");
+  const p = inbox(t, [target(), wish(2), wish(3)]), store = p.store();
+  const rename = fs.renameSync, saved = fs.realpathSync.native(p.file);
+  let writes = 0, crash = false;
+  fs.renameSync = (from, to) => {
+    if (fs.existsSync(to) && fs.realpathSync.native(to) === saved) {
+      writes++;
+      if (crash) throw new Error("interrupted list commit");
+      const list = JSON.parse(fs.readFileSync(from, "utf8"));
+      assert.equal(list.items.find((one) => one.id === 2).resolution?.kind, "moved");
+      assert.equal(list.items.find((one) => one.id === 1).steps[0]?.from, 2);
+    }
+    return rename(from, to);
+  };
+  try {
+    assert.equal(store.change((list) => resolve(list, 2, "moved", { to: 1 }, { now: store.now() })).error, undefined);
+    assert.equal(writes, 1);
+    const before = p.raw();
+    crash = true;
+    assert.throws(() => store.change((list) => resolve(list, 3, "moved", { to: 1 }, { now: store.now() })), /interrupted list commit/);
+    assert.equal(p.raw(), before);
+  } finally { fs.renameSync = rename; }
+  assert.equal(store.reconcile().error, undefined);
+  assert.deepEqual(folded(p).map(([from]) => from), [2, 3]);
+  assert.equal(p.item(3).resolution?.kind, "moved");
+  store.reconcile();
+  assert.equal(folded(p).length, 2, "replayed once");
+});
+
+test("folded: simultaneous folds of the same story make one step", { timeout: 120000 }, async (t) => {
+  const { spawn } = require("node:child_process");
+  const { CLI } = require("../helpers/inbox-work");
+  const p = inbox(t, [target(), wish(2)]);
+  const run = () => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [CLI, "story", "resolve", "2", "moved", "--to", "1"], { cwd: p.wt, env: p.env, windowsHide: true });
+    t.after(() => { if (child.exitCode === null) child.kill(); });
+    let output = "";
+    child.stdout.on("data", (part) => { output += part; });
+    child.stderr.on("data", (part) => { output += part; });
+    child.on("error", reject);
+    child.on("close", (code) => resolve({ code, output }));
+  });
+  for (const result of await Promise.all([run(), run()])) assert.equal(result.code, 0, result.output);
+  assert.deepEqual(folded(p).map(([from]) => from), [2]);
+});
+
+test("folded: merge reconciliation reads late ticks and late folds from the current list", { timeout: 120000 }, (t) => {
+  const p = inbox(t, [target(), wish(2), wish(3)]), store = p.store();
+  ok(p, "resolve", "2", "moved", "--to", "1");
+  assert.equal(store.record({ story: "1", kind: "merged", by: "hook", via: "tool", data: { pr: 9 } }, { reconcile: false }).error, undefined);
+  ok(p, "tick", "1", String(p.item(1).steps[0].id));
+  // A stale caller's snapshot cannot hide a wish added while it waited to reconcile.
+  const fs = require("node:fs"), list = p.saved();
+  list.items.find((one) => one.id === 1).steps.push({ id: 2, type: "task", text: "from #3: late wish", from: 3, done: false, at: AT, addedAt: AT });
+  list.items.find((one) => one.id === 3).resolution = { kind: "moved", to: 1, by: "you", at: AT };
+  fs.writeFileSync(p.file, JSON.stringify(list));
+  store.reconcile();
+  assert.equal(p.item(2).resolution?.kind, "moved");
+  assert.equal(p.item(3).resolution, undefined);
+});
+
+test("folded: a resumed caller cannot tick or resolve a folded step without its environment", { timeout: 120000 }, (t) => {
+  const { logCall } = require("../../scripts/story/call-log");
+  const p = inbox(t, [target({ agent: "builder" }), wish(2)]);
+  ok(p, "resolve", "2", "moved", "--to", "1");
+  const step = p.item(1).steps[0]?.id || 1;
+  logCall(p.state, { agent: "builder", cwd: p.wt, cmd: ["story set 1 --title resumed"] });
+  assert.notEqual(p.cli(["tick", "1", String(step)]).status, 0);
+  assert.notEqual(p.cli(["resolve", `1.${step}`, "done", "--no-pr", "--reason", "built"]).status, 0);
+  assert.equal(p.item(1).steps[0]?.done, false);
+});
+
+test("folded: invariant and part limits exclude folded steps, including when unticked", { timeout: 120000 }, (t) => {
+  const { checkInvariants } = require("../../scripts/story/check-invariants");
+  const p = inbox(t, [target({ steps: tasks(10), nextStep: 11 }), wish(2)]);
+  ok(p, "resolve", "2", "moved", "--to", "1");
+  const item = p.store().read().items.find((one) => one.id === 1);
+  assert.deepEqual(checkInvariants({ items: [item] }).filter((one) => one.invariant === 4), []);
+  const step = item.steps.at(-1).id;
+  ok(p, "tick", "1", String(step));
+  ok(p, "untick", "1", String(step));
+});

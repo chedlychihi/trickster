@@ -91,7 +91,7 @@ function create(store, item, { key, text }) {
 /** The step text prefix of a part: `Part A:` */
 const PART = /^Part ([^\s:]+):/;
 const partLetter = (step) => PART.exec(String(step.text))?.[1];
-const partSteps = (item) => (item.steps || []).filter((step) => step.type === "task" && partLetter(step));
+const partSteps = (item) => (item.steps || []).filter((step) => !require("./steps").isFolded(step) && step.type === "task" && partLetter(step));
 const ticked = (step) => step.done || require("./steps").noTick(step);
 
 /** `parts n/m done` from the part steps of `item`, or null without any (story #1164 R5) */

@@ -20,7 +20,7 @@
 //   next-list                             the shared next 6 To do stories, in order (next-list.js)
 //   learn [--transcript <path>] | learn --apply <labels.json> (learn.js) | lessons [--since <date>] (lessons.js): prompts as a pack; repeated refusals
 //   status [--json] [--no-file] [--since <ISO>]  the plan as one view, local data only; written to <state>/status.md (cli-status.js)
-//   track add|set|order|move|remove|retire|list, status need add|done: the view's tracks and notes (tracks.js); status step …: goal-steps.js
+//   track add|set|first|order|move|remove|retire|list, status need add|done: tracks.js; status step …: goal-steps.js
 // The stage is derived (stageOf: flags, resolution, PR, branch), never typed: `story hold` and `story resume` set the flag. Tests: test/story/phase3-stories.test.js, test/unit/two-clones.test.js.
 const fs = require("node:fs");
 const S = require("./stories");
@@ -165,10 +165,9 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       return told(change((list) => {
         const found = S.find(list, id);
         if (found.error) return found;
-        // a resolved step has no tick for anyone: stepStory's guard answers before the agent's own-story rule
         const resolved = (found.item.steps || []).some((step) => step.id === Number(rest[1]) && noTick(step));
         if (!resolved && env.TRICKSTER_AGENT && found.item.agent !== env.TRICKSTER_AGENT) return { status: 409, error: `#${id}: an agent may tick only its own story's steps` };
-        return S.stepStory(list, id, { step: rest[1], done: ["tick", "step-done"].includes(command) }, { by: env.TRICKSTER_AGENT || who, now: now() });
+        return S.stepStory(list, id, { step: rest[1], done: ["tick", "step-done"].includes(command) }, { by: env.TRICKSTER_AGENT || who, agent: Boolean(caller()), now: now() });
       }), "Step of");
     }
     case "note": return told(change((list) => S.withItem(list, id, (item) => extras.saveNote(item, rest[1], { by, now: now() }), { now: now() })), "Note on");

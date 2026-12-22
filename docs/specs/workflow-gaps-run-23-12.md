@@ -153,3 +153,4 @@ Owner: recommended answers, unattended 22-12, values 2454c2cd, main 9177b0f1a
 
 ## Status
 - 22-12: drafted after the user's yes to the night plan. Next: a critic, then the tests of A, B and D.
+- 22-12: Parts A and B implemented: folded wishes, track first, the 2,000-cause limit and the Write tool line. Parts C, D and E remain for their follow-up cards on this branch.

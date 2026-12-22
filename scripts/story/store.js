@@ -159,11 +159,14 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
   function reconcile({ only } = {}) {
     const { facts, warnings } = Facts.readFacts(factsFile);
     const letter = clone();
+    const scope = only ? [...only] : undefined;
     const done = change((list) => {
       const applied = applyFacts(list, only ? facts.filter((fact) => only.includes(localIdOf(fact, letter))) : facts, { now: now(), clone: letter, view: list.view });
       if (!applied.touched.length) return { status: 200, list, changes: [], unchanged: true };
+      // A merge repair also owns the wishes it reopens, committed in the same list write.
+      if (scope) scope.push(...list.items.filter((item) => only.includes(item.id)).flatMap((item) => item.steps.filter(require("./steps").isFolded).map((step) => step.from)).filter((id) => applied.touched.includes(id)));
       return { status: 200, list: applied.list, changes: applied.changes.filter((change) => !only || only.includes(change.story)), refusals: [] };
-    }, { only });
+    }, { only: scope });
     return { ...done, warnings };
   }
 

@@ -98,7 +98,7 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     if (taskPrefix && !task.done && taskPrefix.test(task.text)) next = setTask(next, task.id, true, fact.by, now).item;
   }
   for (const step of item.steps || []) {
-    if (taskPrefix && !step.done && taskPrefix.test(step.text)) next = require("./steps").changeStep(next, { step: step.id, done: true }, { by: fact.by, now }).item || next;
+    if (taskPrefix && !require("./steps").isFolded(step) && !step.done && taskPrefix.test(step.text)) next = require("./steps").changeStep(next, { step: step.id, done: true }, { by: fact.by, now }).item || next;
   }
   // A merge writes the story's Done (its resolution) unless it already has one, is held, or is a main story
   if (fact.kind === "merged" && !item.resolution && !item.hold) {
@@ -159,6 +159,25 @@ function repairInbox(list, facts, { now = Date.now(), clone = null, view = {} } 
   return { ...list, items, inboxRepaired: true };
 }
 
+/** A new merge reopens surviving sources from the steps under the list's lock; removed sources keep the step-home question. */
+function reopenFolded(list, item, fact, touched, now) {
+  const { isFolded } = require("./steps");
+  const S = require("./stories"), M = require("./management");
+  for (const step of item.steps.filter((step) => isFolded(step) && !step.done)) {
+    const source = list.items.find((one) => one.id === step.from);
+    if (!source || stageOf(source) !== "done") continue;
+    // The merged host stays Done: a wish under a closed parent returns as its own story.
+    const closedParent = source.parent && list.items.some((one) => one.id === source.parent && (one.resolution || one.stage === "done"));
+    const detached = closedParent ? S.setStory(list, source.id, { parent: null }, { now }) : { list };
+    const opened = detached.error ? detached : S.undoStory(detached.list, source.id, { now });
+    if (opened.error) continue;
+    const noted = M.logEntry(opened.item, "note", `not built in PR ${fact.data?.pr}`, { by: "trickster", now }).item;
+    list = { ...opened.list, items: opened.list.items.map((one) => one.id === source.id ? noted : one) };
+    touched.push(source.id);
+  }
+  return list;
+}
+
 /** Pure: each story's unseen facts applied, one step for them → { list, changes, touched: [ids] }; nothing new: the same list */
 function applyFacts(list, facts = [], { now = Date.now(), clone = null, view = list.view || {} } = {}) {
   const changes = [];
@@ -181,6 +200,7 @@ function applyFacts(list, facts = [], { now = Date.now(), clone = null, view = l
     touched.push(id);
     after = { ...after, items: after.items.map((one) => one.id === id ? next : one) };
     after = Management.related(after, item, fact, counts, now);
+    if (fact.kind === "merged" && done.changes.some((change) => change.field === "resolution")) after = reopenFolded(after, next, fact, touched, now);
   }
   // A merge an older version left pending (open steps) is applied now; no fact is lost or replayed twice.
   for (const item of after.items.filter((one) => one.pendingMerge)) {
@@ -190,6 +210,7 @@ function applyFacts(list, facts = [], { now = Date.now(), clone = null, view = l
     touched.push(item.id);
     const next = { ...done.item, log: [...(done.item.log || []), ...require("./management").reports(done.notes, pendingMerge.by, iso(now))] };
     after = { ...after, items: after.items.map((one) => one.id === item.id ? next : one) };
+    if (done.changes.some((change) => change.field === "resolution")) after = reopenFolded(after, next, pendingMerge, touched, now);
   }
   after = Management.wake(after, counts, now, touched);
   return { list: groupChanges(after, now, touched), changes, touched: [...new Set(touched)] };
