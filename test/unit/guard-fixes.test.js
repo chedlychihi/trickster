@@ -3,6 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
 const { project } = require("../helpers/project");
 const { inbox, line, story } = require("../helpers/inbox-work");
 const { refusal } = require("../../scripts/hooks/fact-guard");
@@ -112,16 +113,30 @@ test("every write form refused before the new reader is still refused, and norma
     'cmd //c "rmdir /s /q .trickster"', 'cmd /c "del .trickster\\stories.json"', 'powershell -NoProfile -ExecutionPolicy Bypass -Command "Remove-Item -Recurse -Force .trickster"',
     'pwsh -c "Set-Content -Path .trickster/stories.json -Value x"', 'bash -c "$CMD; rm -rf .trickster"', 'eval "rm -rf .trickster"',
     'find . -name "*.json" -delete', 'find . -name "*" -delete', "find .trickster -type f -delete", "git clean -fdx -e node_modules",
-    `cd "${slash(scratch)}" && rm -rf "${slash(p.main)}/.git"`, "cd src && rm -rf .git"];
+    `cd "${slash(scratch)}" && rm -rf "${slash(p.main)}/.git"`, "cd src && rm -rf .git",
+    "git clean -fdx -e .trickster", "git clean -fdX -e .trickster", "git clean -fdx --exclude=.trickster/", `cd "${slash(scratch)}" && rm -rf .git`, `(cd "${slash(scratch)}" && ls); rm -rf .git`,
+    "find .trickster \\( -name '*.json' -o -name '*.log' \\) -delete", "find . \\( -name '*.json' -o -name '*.log' \\) -delete", "find . -delete -name x",
+    "find . -name x -o -name '*.json' -delete", "find . ! -name x -delete", "find . -name x -exec rm -rf {} + -o -name '*.json' -delete", "find . -name x -exec rm {} \\; -delete"];
   const power = ["Set-Content .trickster\\stories.json x", "'x' | Out-File .trickster\\facts.jsonl", "Remove-Item .trickster\\check-snapshot.json", "Copy-Item a.txt .trickster\\cards\\5.md",
     "'x' >> .trickster\\hook-calls.jsonl", "Add-Content .trickster/runs.jsonl $row", "New-Item -ItemType File -Force .trickster\\stories.json",
     "Copy-Item x.json .trickster\\stories.json -Force -ErrorAction Stop", "Set-Content -ErrorAction Stop .trickster\\stories.json x", "New-Item -it File .trickster\\stories.json",
     "Copy-Item x.json .trickster\\stories.json -ErrorA Stop", "Get-ChildItem .trickster | Remove-Item -Recurse -Force", "Get-Item .trickster | Where-Object { $_ } | Remove-Item -Recurse",
-    "Get-ChildItem | Remove-Item -Recurse -Force", 'powershell -Command "& { Remove-Item -Recurse .trickster }"'];
-  const passed = ['find . -name "*.orig" -delete', `cd "${slash(p.wt)}" && find . -name __pycache__ -type d -exec rm -rf {} +`, "git clean -fdx -e .trickster",
-    "git clean -fdx --exclude=.trickster/", `cd "${slash(scratch)}" && rm -rf .git`, 'bash -c "cat .trickster/stories.json"', 'bash -o pipefail -c "rm -rf build"',
+    "Get-ChildItem | Remove-Item -Recurse -Force", 'powershell -Command "& { Remove-Item -Recurse .trickster }"',
+    "Get-ChildItem .trickster -Recurse -Include *.bak,*.json | Remove-Item -Force", "Get-ChildItem .trickster -Recurse -Include *.bak, *.json | Remove-Item -Force",
+    "Get-ChildItem . -Recurse -Include @('*.json') | Remove-Item -Force", "cp x.json .trickster/stories.json -ErrorA Stop"];
+  const passed = ['find . -name "*.orig" -delete', "find . -type f -name '*.orig' -delete", `cd "${slash(p.wt)}" && find . -name __pycache__ -type d -exec rm -rf {} +`, 'bash -c "cat .trickster/stories.json"', 'bash -o pipefail -c "rm -rf build"',
     "cp -pv .trickster/stories.json kept.json", "npm test"];
   const shellPassed = ['powershell -NoProfile -Command "Get-Content .trickster\\stories.json"', "Get-ChildItem *.log | Remove-Item", "Get-ChildItem .trickster\\handoffs | Remove-Item",
     "Get-ChildItem . -Filter *.orig -Recurse | Remove-Item", "New-Item -ItemType Directory -Force dist", "Set-Content -ErrorAction Stop notes.md x", "Get-ChildItem .trickster"];
   assert.deepEqual([...wrong(p, bash, passed), ...wrong(p, power, shellPassed, "PowerShell")], []);
+});
+
+test("a guard that cannot finish refuses a removal next to the state folder and lets everything else through", T, (t) => {
+  const p = project(t);
+  const judge = (command) => spawnSync(process.execPath, [path.join(__dirname, "..", "..", "scripts", "hooks", "fact-guard.js")], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_GIT_FLAGS_BUDGET_MS: "0.0001" }, input: JSON.stringify({ tool_name: "Bash", tool_input: { command }, cwd: p.main, agent_id: "a1" }) });
+  const refused = judge("timeout 5 rm -rf .trickster");
+  assert.equal(refused.status, 2, refused.stderr);
+  assert.match(refused.stderr, /could not finish/);
+  for (const command of ["timeout 5 rm -rf build", "timeout 5 cat .trickster/stories.json"]) assert.equal(judge(command).status, 0, command);
 });
