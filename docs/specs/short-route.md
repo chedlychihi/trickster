@@ -74,7 +74,7 @@ Leaving and off:
 4. **No hold.** A story whose diff is short does not count in the in-flight caps. At ship a file another story declares is a warning when a trial merge of the two branches is clean; a conflict or an unreadable branch refuses as today. A clean merge does not show contradicting rules, so every ship prints, per text both sides changed, `main changed <file> since your branch began: read the whole file`; that line goes into the reviewer's brief.
 5. **One independent reader.** Merge asks one APPROVED at the PR head (or carried, or the owner's accept) on every short change: the security-reviewer's when a steering text changed, else the card-reviewer's. The approval that releases a train or `--auto` follows the same reader: one function (`readersOf`) names it.
    - The risky route always asks both, also for a short steering text.
-   - A verdict of either role counts as reviewed before: a later head asks its reader again.
+   - Reviewed before: a card verdict, or a security verdict at a head whose diff named a reader. A later head asks again.
    - A diff that is not read refuses the merge: `diff not read …: run merge again`.
    - Where the security-reviewer is the only reader, its approval carries only over what the card-reviewer's would (`CHANGELOG.md`, `docs/changes/`), never `test/`, css or pictures.
    - A text-only change of a steering text that is not short asks both.

@@ -13,7 +13,8 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved) 
   const touches = unread ? `diff not read (${unread})` : profile.file ? `touches ${profile.file} (strict)` : `is strict (${profile.why})`;
   // #973: the diff at the PR head names its own reader
   const base = pr.baseRefName || gate.config.branches.base;
-  const found = unread ? null : Short.pathOf(ctx.root, { ...store, config: { ...store.config, branches: { ...store.config.branches, base } } }, head);
+  const at = { ...store, config: { ...store.config, branches: { ...store.config.branches, base } } };
+  const found = unread ? null : Short.pathOf(ctx.root, at, head);
   const readers = Short.readersOf(found, story);
   if (found?.why.startsWith("diff not read")) lines.push(`PR #${pr.number}: ${found.why}: run merge again`);
   if (!story) {
@@ -31,7 +32,7 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved) 
   const cardAsked = Short.askedOf(readers).includes("card"); // a short steering text is the security-reviewer's alone
   if (cardAsked && !has("card")) try { AC.staleRefusal(ctx, gate, store, story, pr, { approved, carry, unread: Boolean(unread) }); } catch (error) { stale = true; lines.push(error.message); }
   // Keep the existing approved-fact / owner-accept contract for older stories with no reviewer verdict history.
-  const reviewed = story.route?.path === "risky" || Short.reviewedBefore(list, refs);
+  const reviewed = story.route?.path === "risky" || Short.reviewedBefore(list, refs, (old) => { const then = Short.pathOf(ctx.root, at, old); return then.why.startsWith("diff not read") || Short.readersOf(then, story) !== null; });
   const opts = { config: gate.config, pr };
   const accepted = AC.forcedAccept(list, refs, ctx.root, head, opts)
     || list.some((one) => refs.includes(String(one.story)) && one.kind === "approved" && one.via !== "forced" && String(one.data?.sha).toLowerCase() === head);

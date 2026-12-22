@@ -33,8 +33,11 @@ function baseOf(root, store) {
 const READERS = ["card", "security"];
 /** readersOf's null (today's rule) asks the card-reviewer: read one way by merge and settle */
 const askedOf = (readers) => readers || ["card"];
-/** Whether the story was reviewed before: a verdict of any role that may be the sole reader */
-const reviewedBefore = (list, refs) => list.some((one) => one.kind === "verdict" && refs.includes(String(one.story)) && READERS.some((role) => one.data?.role === `${role}-reviewer`));
+/** Whether the story was reviewed before: a card verdict, or one of another reader given where named(sha), the diff, asked for a reader */
+function reviewedBefore(list, refs, named) {
+  const of = (role) => list.filter((one) => one.kind === "verdict" && refs.includes(String(one.story)) && one.data?.role === `${role}-reviewer`);
+  return of("card").length > 0 || READERS.some((role) => of(role).some((one) => named(String(one.data.sha))));
+}
 
 /** The lower-case names of the steering texts: the fixed places, the config's files, and all they import with @path at any of `revs` */
 function steeringSet(root, config, revs, files) {
