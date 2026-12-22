@@ -140,3 +140,29 @@ test("a guard that cannot finish refuses a removal next to the state folder and 
   assert.match(refused.stderr, /could not finish/);
   for (const command of ["timeout 5 rm -rf build", "timeout 5 cat .trickster/stories.json"]) assert.equal(judge(command).status, 0, command);
 });
+
+// Fix round 3 of PR 609
+test("a name pattern narrows only when written in plain characters, and a redirect's number goes with its redirect", T, (t) => {
+  const p = project(t);
+  fs.mkdirSync(path.join(p.main, ".trickster"));
+  fs.writeFileSync(path.join(p.main, ".trickster", "stories.json"), "{}");
+  const wt = p.wt.split(path.sep).join("/");
+  const refused = ["find . -name \\*.json -delete", "find .trickster -name \\*.json -delete", "find . -name \\*.json -exec rm {} +", "bash -c 'find . -name \\*.json -delete'",
+    "find . -name '[!_]*' -delete", 'find . -name "*.orig" -delete 2>.trickster/stories.json', "echo x 2> .trickster/stories.json"];
+  const passed = ['find . -name "*.orig" -delete 2>/dev/null', 'find . -name "*.orig" -delete 2>&1', `cd "${wt}" && find . -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null`];
+  assert.deepEqual(wrong(p, refused, passed), []);
+});
+
+test("a git that times out while the guard looks for the folders is a guard that cannot finish", T, (t) => {
+  const p = project(t);
+  const faults = path.join(__dirname, "..", "helpers", "fake-faults.js");
+  const judge = (tool_name, tool_input) => spawnSync(process.execPath, ["--require", faults, path.join(__dirname, "..", "..", "scripts", "hooks", "fact-guard.js")], {
+    cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, input: JSON.stringify({ tool_name, tool_input, cwd: p.main, agent_id: "a1" }),
+    env: { ...process.env, CLAUDE_PROJECT_DIR: p.main, GIT_DIR: path.join(p.main, ".git"), FAKE_GIT_FAIL: JSON.stringify({ match: ["--git-common-dir"], code: "ETIMEDOUT", message: "spawnSync git ETIMEDOUT" }) } });
+  for (const [tool, input] of [["Bash", { command: "rm -rf .trickster" }], ["Write", { file_path: path.join(p.main, ".trickster", "stories.json") }]]) {
+    const done = judge(tool, input);
+    assert.equal(done.status, 2, `${tool}: ${done.stderr}`);
+    assert.match(done.stderr, /could not finish/);
+  }
+  assert.equal(judge("Bash", { command: "rm -rf build" }).status, 0);
+});
