@@ -90,6 +90,7 @@ Journey reopened-story-ship (`test/ship/reopened-story-ship.test.js`):
 - 2, taken: a PR that another story links passed silently (value 4).
 - 3, taken: the refusal texts are named (value 3, Contract).
 - 4, taken as not included: auto-ship of a reopened story (Alternatives and non-goals).
+Owner: recommended answers, unattended 22-12, values 30c429bf, main 2e4a88fd3
 
 ## Status
 
