@@ -14,7 +14,7 @@ It replaces `## A draft` and "What is judged" in `skills/orchestrate/ux-round.md
 | 2 Content (**content first**, **information architecture**) | `Parts:` (one run for 2, 3, 4; replaces `Research:`) | The real data: field, source, usual and largest count, longest text, how often empty; what belongs on which page, in what order | `## Content` |
 | 3 Real screens | same run | Pictures of 3 to 5 public product pages (`trickster shot`) at full size, per part what is learned from which; the project's own drawings do not count | links in `ux-references` |
 | 4 Parts (**component design**) | same run | A sheet for each new or changed part that shows data, and one picture with before and after of each, a number on each part | `## Components`, `Components:` |
-| 5 Draft read | another run | Composition, then the four lenses, then old beside new. `Improve:` and `Read again:` as today, at most two rounds | `Draft read:` |
+| 5 Draft read (**fresh eyes**) | another run; the last one by a new agent (section 8) | The whole page first, composition, then the four lenses, then old beside new. `Improve:` and `Read again:` as today, at most two rounds | `Draft read:` |
 | 6 The user judges the parts | the user's round | They answer by number ("3 and 7 are off"); numbers stay from one drawing to the next | `Accepted:` |
 | 7 The screen | `Screen:`, then steps 5 and 6 | Built from the accepted parts only | `Targets:`, `States:`, `Accepted:` |
 | 8 Try-out (**usability test**) | the check of the built screen (Spec value 1), lens Task; no run of its own | Each answer of the brief is tried as a task with `trickster shot --steps`, by mouse and by keyboard: done or stuck, and the number of steps | the verdict's lens Task |
@@ -92,3 +92,20 @@ A user often does not know what a screen could do (resizable panels, saved views
 - **From where**: rule `ux-references`, under the kind of screen, lines that open with `offer:`, in that file's line shape; the project's own file first.
 - **It grows**: step 3 (real screens) adds a pattern met in a real product that is not there yet, at most 2 a screen, to the project's file. The reader judges it as any other line.
 - **Answers**: a yes is a `decision` on the story, a line under `## Screen brief` and part of the drawing. A no is a line there too and is not offered again for that screen. Nothing is built because others have it.
+
+### 8. Who judges (value 18, **fresh eyes**)
+
+Trial 22-12, one board: the critic that knew it (Sonnet) said ready; a new one (Opus) found 12 weak spots, 6 serious.
+
+- `agents/ux-reviewer.md` and `agents/spec-reviewer.md`: `model: opus`, `effort: medium`. Builder, test-writer and card-reviewer stay as they are: tests and reviews catch their mistakes. A project changes a model with an override of the agent file, as today.
+- The last draft read before the user sees a screen is a new agent: it neither drew it nor read it before. `Read again:` by the known critic only checks its own findings and never ends the round.
+- A spec's last read after findings that changed its values is a new `trickster:spec-reviewer` too. Small wording fixes need none.
+- Its brief names the user and their questions, not the earlier verdicts. It writes its own list before it opens an older critique.
+- **Page first**: the whole screen at 25 percent: what is seen first, second, third, and is that what the user must know? Count what has emphasis (tiles, bold, colour). Then section by section, then each element: what is it for?
+- It names the three remarks the user will most likely make next, as findings.
+
+### 9. The files it leaves (value 19, **artifact lifecycle**)
+
+- Drafts, sheets in work, crops and critique files stand in the story's folder outside the repository (`<state>/drafts/<id>/`), never beside the spec.
+- In the repository: only an accepted picture, one a screen or part. A newer accepted one replaces it under the same name; git keeps the old.
+- The merge's own cleanup (`work.profiles.<name>.cleanup`) removes the story's drafts folder; `trickster cleanup` takes what a dropped story left, after `state.retentionDays`. A story not merged keeps its folder.

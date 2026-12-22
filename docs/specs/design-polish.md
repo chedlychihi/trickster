@@ -42,6 +42,7 @@ Example: `dash-35.png` beside the Plan panel built 22-12:
 - A user wants no picture that nobody checked → Spec value 15
 - An agent wants the known name of each design rule, to use all it knows about it → Spec value 16
 - A user wants to hear what a screen could do before it is drawn, and choose → Spec value 17
+- A user wants no loose draft files in their project → Spec value 19
 - Whoever draws or builds a screen wants the good practice of that job at the start → Spec value 10
 
 ## User journeys
@@ -113,7 +114,7 @@ Leaving and off:
    - `ux-reviewer.md` names only the first; for a screen job `builder.md` and Codex's prompt only the second; `screens.md` says which is whose.
    - At most 12 lines each, the composition lines apart (9). The target, `taste.md` and a project's override win. Lessons go to #982's file, job kind `screen`, never here.
 
-Values 11 to 17 in full: `docs/specs/design-way.md`.
+Values 11 to 19 in full: `docs/specs/design-way.md`.
 
 11. **The design way**: eight steps from the user's first words to the built screen, small to large: brief, content, real screens, parts, draft read, the user judges the parts, the screen from the accepted parts, the try-out. It replaces `## A draft` in `ux-round.md`. `Way: long` or `Way: short` stands under `Targets:`; the short way is one drawing, one draft read, one round.
 12. **Component sheet**: one picture a part in all its data cases, its words under `## Components`: question, pieces, behaviour, any data, used in. A shared part is judged in every place that uses it.
@@ -122,6 +123,8 @@ Values 11 to 17 in full: `docs/specs/design-way.md`.
 15. **Two holds**: the ready check asks for the way's parts, the draft read covers every picture as it is now. No `Way:` line or no ux-reviewer: neither. Showing no unread picture is a text rule.
 16. **Every rule opens with the name of its concept**, each concept explained in one text.
 17. **Features are offered before drawing** (interaction patterns): at most 3 that fit the user's own words, in the first round; from `offer:` lines in rule `ux-references`, which grow with each screen.
+18. **Fresh eyes judge last**: the design and the spec critic run on Opus, medium; the last read is by a new agent, page first, own list first.
+19. **Every draft has a place and an end**: outside the repository, gone with the merge; only the accepted picture stays, one a screen or part.
 
 ## Decisions
 | # | Question | Answer |
@@ -139,7 +142,9 @@ Values 11 to 17 in full: `docs/specs/design-way.md`.
 | 11 | Refuse to send an unread picture? | not sure (owner 22-12): a text rule for now |
 | 12 | Small change? | the short way (owner 22-12) |
 | 13 | Suggest features such as resizable panels? | in the first round, at most 3 (owner 22-12, yes) |
-| 14 | Concept names? | in the matching docs and rules, "thats the important part" (owner 22-12) |
+| 14 | Which model for the critics? | Opus and a fresh critic for design and spec; builder stays Sonnet (owner 22-12, yes) |
+| 15 | Loose files? | one place and an end for every kind (owner 22-12, yes); the general cleanup is its own work |
+| 16 | Concept names? | in the matching docs and rules, "thats the important part" (owner 22-12) |
 
 ## Touches
 **Files and callers**:
@@ -194,6 +199,7 @@ Journey polish-gate (`test/merge/design-gate.test.js`):
 Journey target-states (`test/story/ready-check.test.js`):
   1. `States:`: no line, `full none`, a picture not in `Targets:` → a stop; agreed spec → pass
   2. `Way: long` without brief, content or `Components:` → a stop that names the missing one; `Way: short` asks only `Components:`; no `Way:`, ux-reviewer off → not asked
+Rule drafts-go (`test/ship/own-cleanup-drafts.test.js`): story merged → its drafts folder goes, another story's stays; dropped and old → `trickster cleanup` takes it; a link out of the folder → never followed. Rule critics (`test/docs/ui-rules.test.js`): both critic files say opus and medium.
 Rule draft-read (`test/story/draft-read-gate.test.js`): a component picture changed after the `Draft read:` commit → a stop; unchanged → pass
 Rules: migration of 0/0, 10/5, 2/1, nothing set, a second run; texts: order, night rules, the four lenses in order; each list at most 12 lines plus the 9 composition lines, named by its own agent file only; the steps of the way stand once, in `ux-round.md`; every kind in `ux-references` has an `offer:` line in the file's line shape; each line of the lists opens with a bold concept, each concept of value 16 is bold under a `(named concepts)` heading in its own one of the five texts, no other word is bold there, and in no other of them; a Codex screen job's prompt has the builder's, a code job's not.
 Test files: `test/story/draft-read-gate.test.js`, `test/unit/shot-breaks.test.js`, `test/story/design-polish.test.js`, `test/merge/design-gate.test.js`, `test/lib/ux-findings-migration.test.js`, `test/story/ready-check.test.js`, `test/story/ux-round-texts.test.js`, `test/docs/ui-rules.test.js`, `test/codex/codex-job-kinds.test.js`
