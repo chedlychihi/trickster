@@ -167,7 +167,7 @@ Critic: spec-reviewer 22-12 at b0e04eb, 5 findings
 - Ship half blocks work now → Spec value 22, ship in #1180
 - Specs with no path, paths by their end, test rows → Spec value 20
 - Place of the recheck, second rule → Spec value 19
-Owner: agreed 22-12, values 7abeb4d7, main 8a8e9647a
+Owner: recommended answers, unattended 22-12, values e9f8fceb, main 2e4a88fd3
 
 ## Status
 Values 1 to 18 agreed 22-12, tests written except value 8 (after #934). Parts F and G added 22-12, critic read; the new Owner line and the tests are open.
