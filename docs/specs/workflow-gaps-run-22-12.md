@@ -168,6 +168,7 @@ Owner: recommended answers, unattended 22-12, values b5a105d2, main a72b5b03e
 ## Status
 Values 1 to 18 agreed 22-12, tests written. Parts F and G added 22-12, critic read, tests written (d95624993, c122ea516, d67b5328). Part H added 22-12: critic read; the new Owner line and the tests are open.
 Value 25 is a refusal: a hint comes when the agent already runs on a head without CI. A trial of it turned 20 old tests red, in the two `test/ship` files named in Touches: their fixture must push first.
+Value 23 is narrower since the security review of 22-12: an agent the facts already know takes no unclaimed entry, only its own record.
 A blocked hand-back in value 21: in this repo's agent transcripts every blocked call has an error result (40 of 40), no delivered one has.
 Proof of cause F3 (22-12, this clone's list and facts): 97 of 102 listed agents had handed back. All 91 on a story end with `agent-stopped`, then `agent-resumed` 1.1 to 16.6 s later, so SubagentStop fires and finds the story. The other 6 are on no story and write no facts (same cause, likely). Skipping the hand-back's PostToolUse in a trial turned both late-event tests of value 21 green.
 Causes (main 8a8e9647):
