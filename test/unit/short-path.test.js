@@ -36,12 +36,12 @@ function scene(t, { base = {}, config = {} } = {}) {
   p.git("add", "-A"); p.git("commit", "-qm", "base");
   gitIn(p.wt, "merge", "-q", "--ff-only", "main");
   p.wtGit = (...args) => gitIn(p.wt, ...args).trim();
-  p.commit = (files = {}) => {
+  p.commit = (files = {}, message = "change") => {
     for (const [file, text] of Object.entries(files)) {
       if (text === null) fs.rmSync(path.join(p.wt, file));
       else put(p.wt, file, text);
     }
-    p.wtGit("add", "-A"); p.wtGit("commit", "-qm", "change");
+    p.wtGit("add", "-A"); p.wtGit("commit", "-qm", message);
   };
   p.verdict = (branch = "feature/x") => {
     const file = path.join(ROOT, "scripts", "checks", "short-path.js");
@@ -135,6 +135,44 @@ test("risky: a path of the risky list, and a protected text", T, (t) => {
 test("normal: a branch that cannot be read", T, (t) => {
   const p = scene(t);
   assert.equal(p.verdict("feature/gone").path, "normal");
+});
+
+// Value 1: a real Version commit (only `version` changes in the version files) is left out; a title proves nothing
+const manifest = (version, extra = {}) => JSON.stringify({ name: "x", version, private: true, license: "MIT", description: "base", ...extra }, null, 2) + "\n";
+const versions = (version, extra) => ({ "package.json": manifest(version, extra), ".claude-plugin/plugin.json": manifest(version) });
+/** The dev merge's Version commit, checked to be one the merge gate's proof accepts */
+function release(p) {
+  p.commit(versions("1.0.1"), "Version 1.0.1");
+  assert.ok(require("../../scripts/ship/merge-gate").versionParent(p.main, p.wtGit("rev-parse", "HEAD")), "fixture: not a Version commit");
+}
+const RULE = { "rules/house.md": "# House\n\nkeep it very small\n" };
+
+test("short: a real Version commit is left out, its lines too", T, (t) => {
+  const p = scene(t, { base: versions("1.0.0") });
+  p.commit({ "docs/long.md": lines(150) });
+  release(p);
+  expect(p, "short");
+});
+
+test("short: a real Version commit stays left out after a base sync that also changes the version file", T, (t) => {
+  const p = scene(t, { base: versions("1.0.0") });
+  p.commit(RULE);
+  release(p);
+  put(p.main, "scripts/base.js", "1;\n");
+  put(p.main, "package.json", manifest("1.0.0", { description: "base moved" })); // merges cleanly: the sync's own file
+  p.git("add", "-A"); p.git("commit", "-qm", "base code");
+  p.wtGit("merge", "-q", "--no-edit", "main");
+  expect(p, "short");
+});
+
+for (const [name, files, named] of [
+  ["adds code", { ...versions("1.0.1"), "scripts/x.js": "1;\n" }, "scripts/x.js"],
+  ["changes another field of a version file", versions("1.0.1", { description: "other" }), "package.json"],
+]) test(`normal: a commit titled Version that ${name}`, T, (t) => {
+  const p = scene(t, { base: versions("1.0.0") });
+  p.commit(RULE);
+  p.commit(files, "Version 1.0.1");
+  expect(p, "normal", named);
 });
 
 // The files and added plus removed lines of PRs 538, 554, 573, 576, 580, 590 and 594, without the dev channel's version files
