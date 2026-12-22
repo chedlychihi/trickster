@@ -85,7 +85,7 @@ The line
    - Under 15 minutes in all: only the quality words. The same for an open story without a builder, test-writer or Codex span, unless it waits for a place or another story: the main conversation builds it itself.
 2. The clock runs from the first start or refused start to the merge; after a reopening it starts again.
    - A span goes from `agent-started`, `agent-resumed` or `codex-started` to its `agent-stopped`, `codex-done` or `codex-red`. Overlapping spans of a story are merged: a minute counts once.
-   - A span without a stop ends at the last activity recorded for it, else at the story's next fact. It is `unknown`, never work. An agent still on the running list goes on until now.
+   - A span without a stop ends at the last activity recorded for it (the newest fact with its agent id, or its last sign on the running list), else at the story's next fact. It is `unknown`, never work. An agent still on the running list goes on until now.
    - A minute with a span is work or rework (value 3). Any other minute has the first cause that fits:
 
 | Cause | Start | End | Avoidable |
@@ -115,8 +115,9 @@ Where it appears
 | Fix or review not started | The story's `next:` step |
 | Nothing was running | The `next:` step, only when one was due: the last fact is `tests-written` or `spec-agreed` |
 
+   - A held story is not in flight: its hint (another story) stands only in `trickster next <id>`.
    - Every other wait is only counted. A hint never suggests leaving out a check, a review or a question, a bigger cap or a smaller route.
-5. The full line stands in `trickster next <id>` and `story show <id>`. The status shows the hint only: a new session and its hand-off get it unasked.
+5. The full line stands in `trickster next <id>` and `story show <id>`, in `next <id>` with the hint under it. The status shows the hint only: a new session and its hand-off get it unasked.
 6. Never in an agent's brief or report, the chat after each step, `story list`, a PR, an issue or CI: a builder who sees a clock hurries. Nothing leaves the machine.
 
 Over many stories
@@ -184,7 +185,7 @@ No migration, no new fact kind: older stories are counted too. In older facts a 
 
 ## Contract
 - New: knob `work.profiles.<name>.waitHintMinutes`, gathered key `speed`, `retro gather --until`, `speed` in `next --json`.
-- Changed: `next <id>` and `story show <id>` gain one line, the all-stories `next` and the status at most one per story in flight; the retro's marks and allowed metrics (value 8).
+- Changed: `story show <id>` gains one line, `next <id>` one and the hint, the all-stories `next` and the status at most one per story in flight; the retro's marks and allowed metrics (value 8).
 - Kept: the 6 other lines of `next`, every number of the retro.
 
 ## Test plan
