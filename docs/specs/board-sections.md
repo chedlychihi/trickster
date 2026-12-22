@@ -181,6 +181,7 @@ Critic: spec-reviewer at dc4da51de4eae204e195dabe78e22dcc54ad7c88, 8 findings
 - 6 taken: a record for every row sent; Done and Detours keep title and PR → board-cards.md, record; board-lists.md, "Contract"
 - 7 taken: part 1 adds, part 7 switches and removes → "Parts", "Contract"
 - 8 taken: two more old tests, the "Reads" cells → "Touches"; board-cards-values.md
+Owner: recommended answers, unattended 23-12, values aeef349b, main 0f8016d51
 
 ## Status
 - 23-12: the columns, card and Quick look accepted ("ok for screens"); text brought in line and cut by concern; pictures `board-columns-1` to `-4` replaced. Critic taken; one PR; Needs you stays with the Plan open. Next: the owner's yes, tests.
