@@ -15,6 +15,8 @@ function parts(command, tool) {
   const end = () => { if (word !== null) all.at(-1).push(word); word = null; };
   for (let at = 0; at < text.length; at++) {
     const char = text[at], next = text[at + 1];
+    // `{}`, `\(` and `\;` are words of the command (find), never the end of it
+    if (!quote && (char === "{" && next === "}" || char === escape && "(){};".includes(next))) { word = (word ?? "") + char + next; at++; continue; }
     // a doubled escape is one character: the quote after it is a real quote
     if (char === escape && next === escape && quote !== "'") { word = (word ?? "") + char + next; at++; }
     else if (char === escape && quote !== "'" && (next === '"' || (!quote && next === "'"))) { word = (word ?? "") + next; at++; }

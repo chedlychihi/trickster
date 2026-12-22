@@ -181,7 +181,9 @@ function main(raw) {
   // #756: the shell fills a variable in before the CLI runs, so the CLI cannot see an owner verb's value: refused for every caller
   const literal = /\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+(?:switch|profile|work|story\s+(?:set|sweep\s+apply|fact\b[^\n;&|]*--force)|traps\s+flush)\b[^\n;&|]*\$/i.test(command.replace(/'[^']*'/g, "''"))
     ? "an owner command holds a variable the shell fills in later: run it with the literal value" : null;
-  const why = feed || literal || (input.agent_id ? refusal(command, { cwd: process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd(), at: input.cwd, tool: input.tool_name }) : null);
+  const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
+  let why = feed || literal;
+  try { why ||= input.agent_id ? refusal(command, { cwd: root, at: input.cwd, tool: input.tool_name }) : null; } catch (error) { why = require("./own-folders").unfinished(command, root, error); }
   if (why) {
     process.stderr.write(`Blocked: ${why}.\n`);
     try { require("../lib/causes").hookCause(input, "fact-guard", why); } catch { process.stderr.write("cause: could not save the cause record\n"); }

@@ -21,17 +21,21 @@ function pathsOf(args) {
   return out;
 }
 
-/** The -name patterns that narrow a find (or a listing's -Filter), undefined when something else can widen it */
-function namesOf(args, flag) {
-  if (args.some((one) => /^(?:-o|-or|!|-not)$/.test(one))) return undefined;
-  const found = args.filter((one, at) => flag.test(args[at - 1] || ""));
-  return found.length ? found : undefined;
+const literal = (text) => Boolean(text) && !/^[@-]|[$`(,]/.test(text);
+/** Only this form narrows a removal to a name: `find <path…> -name <pattern> [-type x] -delete | -exec rm <flags> {} +` */
+function findName(args) {
+  const found = /^(?:(?![-!(]|\\\()[^\0]*\0)*?(?:-type\0\w\0)?-i?name\0([^\0]*)\0(?:-type\0\w\0)?(?:-delete|-exec(?:dir)?\0rm(?:\0(?:-[rRfvi]+|\{\}|\+|\\;|;))*)\0$/.exec(args.map((one) => `${one}\0`).join(""));
+  return found && literal(found[1]) ? [found[1]] : undefined;
+}
+function filterName(args) { // exactly one -Filter or -Include, and no list anywhere
+  const at = args.flatMap((one, i) => (/^-(?:filter|include)$/i.test(one) ? [i + 1] : []));
+  return at.length === 1 && literal(args[at[0]]) && !args.some((one) => one.includes(",")) ? [args[at[0]]] : undefined;
 }
 
-/** [{ words, holder, names }] the write targets of one command */
-function targetsOf(name, args) {
+/** [{ words, holder, names }] the write targets of one command; ps: typed in PowerShell, where an alias takes abbreviations too */
+function targetsOf(name, args, ps) {
   const unknown = (one) => /^-[a-z]/i.test(one) && !PLAIN_PARAMS.test(one.split(":")[0]) && !PARAM_VALUES.has(one.split(":")[0].toLowerCase());
-  if (name.includes("-") && (COPY[name] || CONTENT.has(name)) && args.some(unknown)) return [{ words: pathsOf(args), holder: false }];
+  if ((ps || name.includes("-")) && (COPY[name] || CONTENT.has(name)) && args.some(unknown)) return [{ words: pathsOf(args), holder: false }];
   if (COPY[name]) return [{ words: writeTargets(COPY[name], args), holder: false }];
   if (CONTENT.has(name)) {
     const named = args.findIndex((one) => /^-name$/i.test(one));
@@ -59,9 +63,9 @@ function targetsOf(name, args) {
     const rest = args.filter((one) => !/^-[HLP]$/.test(one));
     const end = rest.findIndex((one) => /^[-!]/.test(one));
     const starts = rest.slice(0, end < 0 ? rest.length : end);
-    return [{ words: starts.length ? starts : ["."], holder: true, names: namesOf(args, /^-i?name$/) }];
+    return [{ words: starts.length ? starts : ["."], holder: true, names: findName(args) }];
   }
   return [];
 }
 
-module.exports = { targetsOf, pathsOf, namesOf, REMOVE };
+module.exports = { targetsOf, pathsOf, filterName, REMOVE };
