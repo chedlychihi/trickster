@@ -5,7 +5,7 @@
 //   startedAt, next, tracks: [{ id, name, done, all, stories: [{ id, short, stage }] (at most 12) }] }.
 // THE HOOKS (the builder gives the page these `data-` names):
 //   the row      [data-strip="plan"] summary: the counts, [data-plan-started] (its `title` = the exact date), [data-plan-next]
-//   open panel   [data-plan-goal], [data-plan-steps] (heading "Steps · <n> left"), [data-plan-step] with data-state="done|building|waiting";
+//   open panel   [data-plan-goal], [data-plan-steps] (header "Steps", count "<n> left"), [data-plan-step] with data-state="done|building|waiting";
 //                the done ones fold into "<n> earlier steps" with a control [data-plan-show]
 //   a track      [data-track="<id>"] holds [data-track-toggle] (opens it), [data-track-story="<id>"] rows with [data-title], [data-track-more]
 const test = require("node:test");
@@ -66,12 +66,13 @@ test("the open Plan shows the goal and the steps left, and an opened track its s
   await page.until(() => page.$("[data-plan-goal]"), 6000, "the goal in the open Plan");
   assert.ok(words(page.$("[data-plan-goal]")).includes(GOAL), "the goal sentence, markup as text");
   assert.ok(!page.$('[data-strip="plan"] img'), "no markup from the goal");
-  assert.match(words(page.$("[data-plan-steps]")), /Steps · 2 left/);
+  assert.match(words(page.$("[data-plan-steps] [data-head]")), /^Steps ?2 left$/);
   assert.match(words(page.$('[data-strip="plan"]')), /3 earlier steps/);
   page.$("[data-plan-show]").click();
   await page.until(() => page.$$('[data-plan-step][data-state="done"]').length === 3, 6000, "the three earlier steps");
   const building = page.$('[data-plan-step][data-state="building"]');
   assert.match(words(building), /Temp folders.*Building/);
+  assert.doesNotMatch(words(building), /\(Temp folders\)/, "PR n without the title in brackets (#1096)");
   assert.ok(link(building, s.building), "the building step links its story by number");
   assert.ok([...building.querySelectorAll("a")].some((one) => words(one) === "413"), "the PR number is its own link");
   const waiting = page.$('[data-plan-step][data-state="waiting"]');
@@ -112,12 +113,12 @@ test("Show more adds the next stories under the ones shown", { timeout: 120000 }
   assert.ok(!words(page.$('[data-track="tests"]')).includes("Back to"), "nothing to go back to");
 });
 
-test("the tracks heading carries no count", { timeout: 120000 }, async (t) => {
+test("the tracks heading carries the number of tracks", { timeout: 120000 }, async (t) => {
   const s = planSample(t);
   const page = await board(t, await serve(t, s.where.main));
   openPlan(page);
   await page.until(() => page.$("[data-plan-goal]"), 6000, "the open Plan");
-  assert.equal(words(page.$(".plan-tracks h3")), "Tracks");
+  assert.match(words(page.$(".plan-tracks [data-head]")), /^Tracks ?2$/);
 });
 
 test("with no batch the Plan shows the tracks and the computed Next steps (#981), and no start", { timeout: 120000 }, async (t) => {
