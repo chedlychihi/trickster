@@ -113,12 +113,30 @@ Dashboard page:
 
 Trial 22-12, one board: the critic that knew it (Sonnet) said ready; a new one (Opus, page-first brief) found 12 weak spots, 6 serious. Which of the three changes helped most is not known; all three are taken.
 
+Second trial, same day: three old drawings, the user's 8 remarks on them hidden, at most 12 findings each, one run each, counted by hand:
+
+| Critic | Found | Partly |
+|---|---|---|
+| page first, own list | 2 | 1 |
+| part by part | 4 | 1 |
+| part by part, best known form, "normal" refused (worded after the second row, on the same drawings) | 5 | 3 |
+
 - `agents/ux-reviewer.md` and `agents/spec-reviewer.md`: `model: opus`, `effort: medium`. Builder, test-writer and card-reviewer stay as they are: tests and reviews catch their mistakes. A project changes a model with an override of the agent file, as today.
 - **A drawing**: every read is by a new agent that neither drew it nor read it. It writes its own list first, then opens the older critique and says which of its findings are solved. `Read again:` by the known critic goes.
-- **The cap**: read, `Improve:`, last read. A clean first read is the last read. Findings of the last read are improved or told to the user with the picture. If they are improved, the same agent is continued once with `Confirm: <critique file>`: solved or not, nothing new. This is no third read. It records APPROVED at the new commit; what is unsolved is told to the user. A small change costs 3 runs (draw, read, built check), 5 with one improvement.
+- **The cap**: read, `Improve:`, last read. A clean first read is the last read. Findings of the last read are improved or told to the user with the picture. If they are improved, the same agent is continued once with `Confirm: <critique file>`: each finding solved or not, and **every spot changed since its read judged as if it were new**, with what is left where something was removed. Spots nobody touched are not read again: this is no third read. It records APPROVED at the new commit; what is unsolved is told to the user. A small change costs 3 runs (draw, read, built check), 5 with one improvement.
 - **A spec**: one more read by a new `trickster:spec-reviewer`, only when a value was added or reversed after its critique; its own findings start no further read. Stands in `rules/feature-spec.md` and `skills/feature-build/SKILL.md` step 3.
 - Its brief names the user and their questions, not the earlier verdicts.
-- **Page first**: the whole screen at 25 percent: what is seen first, second, third, and is that what the user must know? Count what has emphasis (tiles, bold, colour). Then section by section, then each element: what is it for?
+- **Page first**: the whole screen at 25 percent: what is seen first, second, third, and is that what the user must know? Count what has emphasis (tiles, bold, colour). Then part by part (below).
+- **Part by part** (**design critique** against known forms): list every visible part: each header with its left, middle and right, group line, row kind, button, open panel, line under a list, icon kind with its number on the page, empty area over 30 px, at the edges too. Each at full size, three answers in a few words:
+
+  | Question | Concept |
+  |---|---|
+  | What does the user get from it? Nothing: it goes | **purpose** |
+  | What does it belong to, and does it stand there with even room around it? | **proximity** |
+  | What is the best known form of this part in a strong product, and how far is this one from it? | **interaction pattern** |
+
+  "Normal", "consistent" and "acceptable" are no answers: the same weakness in every section is one big finding. A finding is a fault **or a clearly better form**. How each part is made comes before how the page is ordered. A product named from memory says so.
+- **The critic is tested too** (**evaluation set**): a remark the user makes on a drawing a critic let through is logged with the drawing (`trickster story retro log`, subject `ux-round`). Whoever changes the critic's text runs old and new text on such drawings, without the remarks, with the same limit of findings, and keeps the one that finds more.
 - It names the three remarks the user will most likely make next, as findings.
 
 ### 9. The files it leaves (value 19, **artifact lifecycle**)
@@ -139,7 +157,7 @@ A text rule on the place here; the end comes with the general cleanup (story 112
 | Drawing to builder | The picture **and** the drawing's own page (HTML and CSS) with its values: sizes, colours, spacing, type. The builder takes values from there, never from a sentence or by eye |
 | Built screen to critic | Built and drawn side by side at the same width, as the check of the built screen does today |
 
-- **The small example**: the critic changes that one part in a copy of the drawing's page and shoots it, now and better. It never edits the drawing itself. For a finding about looks only; a wrong number or word needs text alone. For a big one, a picture of a real product (`ux-references`) may stand instead.
+- **The small example** (a mini draft; for a fault and for a better form, the three findings a user would see first at least): the critic changes that one part in a copy of the drawing's page and shoots it, now and better. It never edits the drawing itself. For a finding about looks only; a wrong number or word needs text alone. For a big one, a picture of a real product (`ux-references`) may stand instead.
 - **It shows the idea, it is no order**: the drawer may find a better way, never a worse one. The last read lays old, example and new side by side.
 - **Who draws** is the same agent file as the critic, so Opus too; never the same run.
 - **The page is kept** with the picture for the builder: `docs/specs/pictures/<spec>-<n>.html`, only for the picture under judgement, replaced with it. No script, no address outside, no real user data. The job card's `Targets:` line names both.

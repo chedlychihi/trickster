@@ -123,7 +123,7 @@ Values 11 to 20 in full: `docs/specs/design-way.md`.
 15. **Two holds**: the ready check asks for the way's parts, the draft read covers every picture as it is now. No `Way:` line or no ux-reviewer: neither. Showing no unread picture is a text rule.
 16. **Every rule opens with the name of its concept**, each concept explained in one text.
 17. **Features are offered before drawing** (interaction patterns): at most 3 that fit the user's own words, in the first round; from `offer:` lines in rule `ux-references`, which grow with each screen.
-18. **Fresh eyes judge last**: the design and the spec critic run on Opus, medium; every read of a drawing is by a new agent, page first, own list first, at most two reads.
+18. **Fresh eyes judge last**: the design and the spec critic run on Opus, medium; every read of a drawing is by a new agent, page first, own list first, at most two reads. It goes part by part with three answers each, looks for a better form and not only for faults, and judges each changed spot as new; the critic's own text is tested on old drawings.
 19. **Every draft has a place**: outside the repository; on the branch only the picture under judgement, one a screen or part. Its end is the general cleanup's work.
 20. **A finding is shown, not only told**: a marked cut-out, a small example and how to check it; the builder gets the drawing's page with its values, not a description.
 
