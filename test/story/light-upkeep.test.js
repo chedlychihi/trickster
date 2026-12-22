@@ -113,7 +113,9 @@ test("upkeep deletes no backup while an update holds the lock", { timeout: 12000
 });
 
 test("an update that finds the upkeep's lock held waits for it, then runs", { timeout: 120000 }, (t) => {
-  const p = fixture(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
+  const config = minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } });
+  const p = fixture(t, { config });
+  fs.writeFileSync(path.join(p.wt, "trickster.config.json"), config); // the update reads the checkout it runs in
   const src = require("../helpers/source").sourceRepo(t);
   hold(p);
   // in the update's process: the holder lets go once the update has tried the lock a second time, so it did wait
