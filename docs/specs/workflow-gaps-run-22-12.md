@@ -79,14 +79,14 @@ One branch, one PR, 22 build items in order (values): A1 the real install (5) ·
 ## Touches
 | What | Files |
 |---|---|
-| A | `scripts/install/plugin-settings.js`, `scripts/install/plugin-update.js`, `.claude/settings.json`, `README.md`, `docs/onboarding.md`, `docs/specs/simple-install.md`, `skills/update/SKILL.md`, `skills/where/SKILL.md`, `bin/trickster.js`, `skills/orchestrate/job-card.md`, `skills/orchestrate/ux-round.md`, `skills/regroup/SKILL.md`, `skills/setup/reference.md` |
-| B, D3 | `scripts/codex/jobs.js`, `scripts/install/update.js`, `scripts/story/call-log.js`, `scripts/story/batch.js`, `scripts/story/placement.js`, `scripts/story/verdict.js`, `agents/card-reviewer.md`, `agents/security-reviewer.md`, `agents/ux-reviewer.md` |
-| C | `scripts/story/cards.js`, `scripts/hooks/picture-hold.js` |
+| A | `scripts/install/plugin-settings.js`, `scripts/install/plugin-update.js`, `.claude/settings.json`, `README.md`, `docs/onboarding.md`, `docs/specs/simple-install.md`, `skills/update/SKILL.md`, `skills/where/SKILL.md`, `bin/trickster.js`, `skills/orchestrate/job-card.md`, `skills/orchestrate/ux-round.md`, `skills/regroup/SKILL.md`, `skills/setup/reference.md`, `scripts/install/source.js` |
+| B, D3 | `scripts/codex/jobs.js`, `scripts/install/update.js`, `scripts/story/call-log.js`, `scripts/story/batch.js`, `scripts/story/placement.js`, `scripts/story/verdict.js`, `agents/card-reviewer.md`, `agents/security-reviewer.md`, `agents/ux-reviewer.md`, `scripts/story/call-split.js`, `scripts/story/cli.js` |
+| C | `scripts/story/cards.js`, `scripts/hooks/picture-hold.js`, `scripts/story/card-shape.js` |
 | D, G | `agents/builder.md`, `agents/pr-shipper.md`, `rules/review-buckets.md`, `scripts/hooks/agents-status-recover.js`, `scripts/story/workflow-lines.js`, `scripts/story/next.js`, `skills/orchestrate/notice.md`, `skills/ship-a-branch/SKILL.md` |
-| E | `scripts/story/cli-inbox.js`, `scripts/story/round-cap.js`, `scripts/story/route.js`, `skills/orchestrate/modes.md`, `skills/orchestrate/batch.md`, `docs/changes/1172-gaps-run-22-12.md` |
+| E | `scripts/story/cli-inbox.js`, `scripts/story/round-cap.js`, `scripts/story/route.js`, `skills/orchestrate/modes.md`, `skills/orchestrate/batch.md`, `docs/changes/1172-gaps-run-22-12.md`, `scripts/ship/accept.js`, `scripts/ship/approval-carry.js`, `scripts/ship/merge.js`, `scripts/ship/train.js`, `scripts/ship/review-refusal.js`, `scripts/hooks/review-settle.js` |
 | F | `scripts/story/stale-specs.js`, `scripts/story/spec-ready.js`, `scripts/ship/base-sync.js`, `scripts/hooks/agents-status.js`, `scripts/story/links.js`, `scripts/story/cli-cards.js`, `docs/specs/stale-specs.md` |
 | H | `scripts/hooks/review-gate.js`, `scripts/checks/cheap-gates.js`, `scripts/checks/staged-lint.js`, `scripts/lanes/end-check.js`, `scripts/ship/merge-gate.js`, `scripts/ship/ci-merge.js`, `docs/parity.md`, `docs/specs/lint-settings.md` |
-| Old tests | `test/merge/auto-merge-switch.test.js`, `test/install/update.test.js`, `test/install/update-no-pr-update.test.js`, `test/install/setup.test.js`, `test/story/verdict-command.test.js`, `test/story/guardrails-answers.test.js`, `test/helpers/dev-pin.js`, `test/helpers/fake-claude.js`, `test/install/dev-pin.test.js`, `test/install/setup-install-part2.test.js`, `test/unit/gaps-run-21-12.test.js`, `test/story/placement-caller.test.js`, `test/unit/specs.test.js`, `test/unit/loosen-reviewers.test.js`, `test/unit/stale-specs.test.js`, `test/story/facts-kept-rules.test.js`, `test/story/review-classes.test.js`, `test/ship/dropped-verdicts.test.js`, `test/story/story-facts-by-tool.test.js`, `test/ship/review-release-github.test.js`, `test/ship/verdict-head-local.test.js`, `test/unit/git-guard-lint.test.js` |
+| Old tests | `test/merge/auto-merge-switch.test.js`, `test/install/update.test.js`, `test/install/update-no-pr-update.test.js`, `test/install/setup.test.js`, `test/story/verdict-command.test.js`, `test/story/guardrails-answers.test.js`, `test/helpers/dev-pin.js`, `test/helpers/fake-claude.js`, `test/install/dev-pin.test.js`, `test/install/setup-install-part2.test.js`, `test/unit/gaps-run-21-12.test.js`, `test/story/placement-caller.test.js`, `test/unit/specs.test.js`, `test/unit/loosen-reviewers.test.js`, `test/unit/stale-specs.test.js`, `test/story/facts-kept-rules.test.js`, `test/story/review-classes.test.js`, `test/ship/dropped-verdicts.test.js`, `test/story/story-facts-by-tool.test.js`, `test/ship/review-release-github.test.js`, `test/ship/verdict-head-local.test.js`, `test/unit/git-guard-lint.test.js`, `test/unit/docs-neutral.test.js`, `test/ship/risky-approval.test.js` |
 | New tests | `test/install/slim-package.test.js`, `test/*/gaps-run-22-12*.test.js` |
 
 F4 reads no card text.
@@ -117,13 +117,7 @@ Value 3; `.claude/settings.json` goes into a PR, no migration. Specs with a Touc
 Real CLI and hooks, fake `gh` and `claude`.
 
 Journey slim-package (`test/install/slim-package.test.js`): values 1 to 4, 18
-Journey gaps-run-22-12 (`test/*/gaps-run-22-12*.test.js`): values 7 to 11, 14, 16, 19 to 23
-
-To write (`test/story/gaps-run-22-12-starts.test.js`, `test/merge/gaps-run-22-12-lint.test.js`):
-- 24: after a late PostToolUse `trickster agents` says `Nothing runs.`, a start the cap held passes (red)
-- 21: a hand-back blocked by another hook, then a stop: no fact of it; a last message with its own fact line wins (red)
-- 25: unpushed head, no tracking ref: refused (red); pushed, uncovered branch, git failure, `Spec pass:`, base's gate local, resumed: passes (guard)
-- 26: a long file, shorter or equal: all four pass (red); one line more, new, crossing, no `origin/<base>`: refused (guard)
+Journey gaps-run-22-12 (`test/*/gaps-run-22-12*.test.js`): values 7 to 11, 14, 16, 19 to 26
 
 Rules (unit): value 10; unclosed quote, redirects, 20 calls.
 Not pinned: texts of values 12, 13, 15, 17.
@@ -192,4 +186,4 @@ A1 real install (22-12, Claude Code 2.1.332, own `CLAUDE_CONFIG_DIR`, temp proje
 - GitHub has no `stable` branch yet: adding the marketplace at `#stable` fails (`Remote branch stable not found`) until a release.
 - A moving branch was simulated by changing the stored ref in the scratch config.
 - This branch's updater on a real full install (temp home, dev channel, stored ref a tag): `add --sparse` passed, the new cache copy is slim. The `local` record stayed on the old version (`FAIL install record`): the project's settings also declare the marketplace, so `remove --scope local` keeps the record. As before this change.
-Built (22-12): A1 to A3, B1 to B3 (values 1 to 5, 7 to 9, 18, with the security pass's words for 3, 8, 9). Open: C1 to H2 (values 10 to 17, 19 to 26) and the change note.
+Built (22-12): A1 to A3, B1 to B3 (values 1 to 5, 7 to 9, 18, with the security pass's words for 3, 8, 9). Then C1 to E3 (values 10 to 17) and the change note. Open: F1 to H2 (values 19 to 26).
