@@ -135,6 +135,20 @@ Leaving and off:
    - Per task: done or stuck, the steps, where it hesitated. Stuck is a `fix` (CHANGES); a detour is a proposal.
 15. **Numbers on the picture**: every picture shown for a yes has a number on each part. The user can answer "3 and 7 are off"; the numbers stay the same from one drawing to the next.
 
+16. **Seven named concepts**, no more: each is used at one step, and the draft read answers all seven in one line each.
+
+   | Concept | Question | Where |
+   |---|---|---|
+   | Information architecture | What belongs on which page, in what order? | before drawing, under `## Screen brief` |
+   | Visual hierarchy | What does the eye meet first, then second? | sheet and screen |
+   | Progressive disclosure | Is the short answer shown, the detail one click away? | sheet |
+   | Interaction design | Has every part its hover, click, loading, empty and error state? | sheet |
+   | Signifiers | Does it show what can be clicked? | sheet |
+   | Gestalt grouping | Does what belongs together stand together? | draft read |
+   | UX writing | Does every word help, and has the same thing one name everywhere? | sheet |
+
+   - They stand in `rules/screen-drafting.md` beside its 11 checks; a check that says the same as a concept goes.
+
 ## Decisions
 | # | Question | Answer |
 |---|---|---|
@@ -144,6 +158,7 @@ Leaving and off:
 | 4 | Lists by role? | "Screen drafters and builders should have their playbooks too based on best practices and tips and tricks for ux web design" (owner 22-12); two rule files |
 | 5 | Component sheets for every project? | "from the picture builders cannot see the idea behind it"; yes (owner 22-12) |
 | 6 | What else misses in the loop? | screen brief, content first, usability test, numbers on the picture (owner 22-12, yes); shared parts and the look back after use are the next story |
+| 7 | Other concepts like component design? | seven, each at one step (owner 22-12, yes) |
 
 ## Touches
 **Files and callers**:
@@ -220,4 +235,4 @@ Owner: recommended answers, unattended 22-12, values 5cdcfcf7, main 28bc0b6ae
 - 22-12: critic's findings taken, then the owner's four lenses (values 1, 4, 6). Nested scroll is not tried in Chrome yet.
 - 22-12: the owner's lists by role are in (value 10), the critic's 5 findings taken.
 - 22-12: value 11 (component sheets) added after the owner's yes. The board (#965) tries it first; then the critic reads value 11 with what that trial taught, and the spec is agreed again.
-- 22-12: values 12 to 15 added after the owner's yes; not yet in Touches and Test plan, they follow with the critic's pass.
+- 22-12: values 12 to 16 added after the owner's yes; not yet in Touches and Test plan, they follow with the critic's pass.
