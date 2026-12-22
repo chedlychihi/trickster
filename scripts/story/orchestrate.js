@@ -147,8 +147,16 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   return lines.length ? ["While you were away:", ...lines] : triage ? ["Nothing happened while you were away.", triage] : ["Nothing happened while you were away."];
 }
 
-/** `trickster story orchestrate [--fix] [--batch-done] [--no-status]` → exit code */
+/** The weekly stop (this clone's) and the night run with its night cap, read fresh before each job (#1003) */
+function limitLines(store, cwd) {
+  const stop = store.config.modes.usageCap;
+  return [`weekly stop: ${stop === "off" ? "off" : `${stop}%`} (modes.usageCap)`, require("../lib/switches").switchLine(cwd, "nightRun")];
+}
+
+/** `trickster story orchestrate [--fix] [--batch-done] [--no-status] [--limits]` → exit code */
 async function main(rest, { store, env, out, cwd = process.cwd() }) {
+  for (const line of limitLines(store, cwd)) out(line); // first: nothing below may hide them
+  if (rest.includes("--limits")) return 0;
   const expired = require("./findings").expireIdeas(store);
   if (expired.error) { out(expired.error); return 1; }
   let release;
