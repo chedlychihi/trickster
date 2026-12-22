@@ -1,3 +1,3 @@
 # Tests only for what matters (#1183)
 
-- `docs/rules/team-playbook.md`, "Checks": test-writers test only what would hurt a user if it broke; a test that passes anyway is left out, unless this change could really break what it guards (owner 22-12).
+- Rule `test-quality` (every project; read by the test-writer, the builder and the card-reviewer): test what would hurt a user if it broke; a test that would pass anyway is left out, unless the change could really break what it guards.
