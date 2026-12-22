@@ -113,7 +113,7 @@ test("two callers in the same second, no line with these words, or an unreadable
   const call = "trickster merge 1 --auto";
   assert.equal(who(t, [["builder", call, 10], [null, call, 10]]), "builder", "agent then main");
   assert.equal(who(t, [[null, call, 10], ["builder", call, 10]]), "builder", "main then agent");
-  for (const lines of [[], [[null, "bash night.sh", 1]], [[null, "trickster merge 2 --auto", 1]], [[null, "trickster merge 1 > o --auto", 1]]]) {
+  for (const lines of [[], [[null, "bash night.sh", 1]], [[null, "trickster merge 2 --auto", 1]]]) {
     assert.equal(who(t, lines), "an unknown caller (no logged call has these words)", JSON.stringify(lines));
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster call é "));

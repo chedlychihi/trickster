@@ -1,4 +1,4 @@
-// `trickster verdict <APPROVED|CHANGES> --sha <40-char head> [--classes <a>;<b>] [--design-fix <file|function>] [--low "<file>: <text>"]...` (#884): a reviewer agent
+// `trickster verdict <APPROVED|CHANGES> [--as <role>] --sha <40-char head> [--classes <a>;<b>] [--design-fix <file|function>] [--low "<file>: <text>"]...` (#884): a reviewer agent
 // records its own verdict. The caller is the call log's line holding this command's word and sha, else TRICKSTER_AGENT (the fact-guard
 // hook logs it with the agent's id, call-log.js `verdictCaller`); the main conversation, a terminal and an agent's other command match
 // no agent line and are refused, never given "any agent line". The role must be a reviewer; the story is the one of the agent's job
@@ -7,7 +7,7 @@
 // Tests: test/story/verdict-command.test.js.
 const path = require("node:path");
 
-const FLAGS = ["--sha", "--classes", "--design-fix", "--low"];
+const FLAGS = ["--sha", "--as", "--classes", "--design-fix", "--low"];
 
 function main(args, { cwd = process.cwd(), env = process.env, out = console.log, err = console.error } = {}) {
   const started = Date.now();
@@ -31,8 +31,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (checked.error) return fail(checked.error);
   let store;
   try { store = require("./store").openStore(cwd); } catch (error) { return fail(error.message); }
-  const logged = require("./call-log").verdictCaller(store.dir, started, value, given.sha);
-  const agent = logged ? logged.agent : env.TRICKSTER_AGENT; // a call-log line naming the caller wins: the env only grants when no line matches (a forged env never lifts an agent's own role)
+  const logged = require("./call-log").verdictCaller(store.dir, started, value, given.sha, given.as);
+  const agent = logged ? logged.agent : given.as ? null : env.TRICKSTER_AGENT; // a call-log line naming the caller wins: the env only grants when no line matches (a forged env never lifts an agent's own role), never past --as
   if (!agent) return fail(`the call log holds no line of a running reviewer agent for \`trickster verdict ${value} --sha ${given.sha}\` (only a reviewer agent records a verdict; the main conversation and a terminal never do): a reviewer runs exactly that \`trickster verdict\` command from its own Bash tool, and its call-log line is written when it does`);
   const gates = require("../hooks/agent-gates");
   const role = String(agent).replace(/^[\w.-]+:/, "");

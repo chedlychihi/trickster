@@ -34,6 +34,6 @@ and the isolation list (each shared state the job touches and how it stays apart
 Check the brief's `Head:` line against the branch tip first; a different tip means your review is stale (it started beside the check): BLOCKED, both commits named.
 Blocking or low: `trickster rule rule:review-buckets`. Lows under `Later:` use repeated `--low "<file>: <text>"` after `--sha`.
 A finding that weakens a safety gate in normal use or for a sloppy agent is a security hole: blocking (a must-fix). Run only the changed files' tests, never the full suite; change no project file (a test run in a throwaway copy in your scratchpad is fine).
-Before you report, run `trickster verdict <APPROVED|CHANGES> --sha <full 40-character head sha of the reviewed commit>` as rule `agent-reports` "Verdicts" says. Only lows: APPROVED. The findings and the probe line (rule design-probe) go to the hand-off, then "Processes left: none".
+Before you report, run `trickster verdict <APPROVED|CHANGES> --as security-reviewer --sha <full 40-character head sha of the reviewed commit>` as rule `agent-reports` "Verdicts" says. Only lows: APPROVED. The findings and the probe line (rule design-probe) go to the hand-off, then "Processes left: none".
 
 Report (rule `agent-reports`): first line = the verdict word; a CHANGES report then has one `<file>:<line>` line per blocking finding; the rest in the hand-off file. Hand-off and processes: rule `agent-reports`; the output `<handoff-dir>/<job>-security-reviewer.md`.

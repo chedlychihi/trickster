@@ -108,7 +108,7 @@ test("redirects are dropped; a quoted > stays, and an unclosed quote hides no la
   const holds = (command, args) => assert.ok(matches(storyText(command), args), `${command} -> ${storyText(command)}`);
   for (const redirect of ["> out.log", "2>err.log", ">> out.log"]) holds(`trickster story idea cart --why w ${redirect}`, idea("cart"));
   holds('trickster story idea cart --why "a > b"', idea("cart", "a > b"));
-  holds("echo it's; trickster story answer 1.1 more", ["answer", "1", "more"]);
+  holds("echo it's; trickster story answer 1.1 more", ["answer", "1.1", "more"]);
 });
 
 const UNSEEN = {

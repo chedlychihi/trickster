@@ -186,3 +186,4 @@ A1 real install (22-12, Claude Code 2.1.332, own `CLAUDE_CONFIG_DIR`, temp proje
 - Not run: whether a session start copies the changed settings source into the stored one. It needs a login (`claude -p`: `Not logged in · Please run /login`).
 - GitHub has no `stable` branch yet: adding the marketplace at `#stable` fails (`Remote branch stable not found`) until a release.
 - A moving branch was simulated by changing the stored ref in the scratch config.
+- This branch's updater on a real full install (temp home, dev channel, stored ref a tag): `add --sparse` passed, the new cache copy is slim. The `local` record stayed on the old version (`FAIL install record`): the project's settings also declare the marketplace, so `remove --scope local` keeps the record. As before this change.

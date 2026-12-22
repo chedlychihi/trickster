@@ -225,9 +225,9 @@ function update(root, options = {}) {
   }
 }
 
-/** #978: true while the old git key is still `true` (never throws) */
+/** #978: true while the old git key is still `true` and the switch that replaced it is not on (never throws) */
 function oldAutoMerge(cwd) {
-  try { return String(require("../lib/workflow-mode").gitConfig(cwd, "trickster.autoMerge")).trim().toLowerCase() === "true"; } catch { return false; }
+  try { return String(require("../lib/workflow-mode").gitConfig(cwd, "trickster.autoMerge")).trim().toLowerCase() === "true" && require("../lib/switches").get(cwd, "autoMerge").value !== "on"; } catch { return false; }
 }
 
 /** `trickster update [--source <repository>] [--to <version>] [--auto] [--rollback]` */
