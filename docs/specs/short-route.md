@@ -28,13 +28,7 @@ PR 594 (17 lines) took 171 minutes: 94 held at the builder start (8 of 8 stories
 
 ## What main misses
 
-| Missing | Where |
-|---|---|
-| Tiny is decided from the card's words; nothing reads the diff again (risky paths do: `scripts/lib/profile.js:86`) | `scripts/story/route.js:46` |
-| A `docs` or `chore` story that grew code skips the tests-first gate | `scripts/checks/feature-tests.js:78` |
-| A text change waits for every story that declares the file | `scripts/story/overlap.js:96`, `scripts/ship/ship.js:109` |
-| A story with no verdict yet, or a PR with no story, merges without a reader | `scripts/ship/review-refusal.js:14,26` |
-| One changed word on a screen needs a target picture | `scripts/story/cards.js`, `scripts/story/ready-check.js:50-53` |
+Tiny was decided from the card's words; a `docs` or `chore` story with code skipped tests first; a text change waited on shared files; a story with no verdict or PR merged unread; one word on a screen needed a target picture.
 
 ## Use cases
 
