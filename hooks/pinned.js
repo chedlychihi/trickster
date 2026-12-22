@@ -31,7 +31,6 @@ const OWNER = /github\.com[/:]([^/]+)\//.exec(`${PLUGIN.repository}/`)?.[1] || "
 
 // #825: the plugin's own runner, for what needs no copy; never loaded by the git hooks' lone copy of this file
 const plugin = () => require("../scripts/hooks/run.js");
-
 /** Text that reaches the model or the owner's screen: printable ASCII only (replace first, cut second) */
 const ascii = (text, max = 400) => String(text).replace(/[^\x20-\x7e]/g, "?").slice(0, max);
 
@@ -134,7 +133,7 @@ function newerThan(dir, pin, raw, state) {
   const config = raw.version ?? 1;
   if (config > format) return `${CONFIG} is format ${config}, newer than trickster ${pin} reads (${format}): update trickster to the version that wrote it`;
   let marker = {};
-  try { marker = readJson(path.join(state, "format.json")); } catch { /* no marker: a state no update migrated */ }
+  const file = path.join(state, "format.json");  try { if (fs.existsSync(file)) marker = readJson(file); } catch { /* no marker: a state no update migrated */ }
   if ((marker.format ?? 1) > format) return `the state was migrated to format ${marker.format} by trickster ${marker.version}; trickster ${pin} reads format ${format} (its update restores the backup it left)`;
   return null;
 }
@@ -186,11 +185,12 @@ const readStdin = () => { if (stdin === undefined) { try { stdin = fs.readFileSy
 const SAFETY = new Set(["fact-guard", "shell-gates", "references-write"]);
 const LONG = new Set(["PreToolUse", "Stop", "SubagentStop"]); // 60 s in hooks.json; every other event has 15 and answers within 12
 
-/** Writes the event's one answer and returns the exit code; `lost`: the hooks that did not answer */
-function answerWith({ code: said = 0, stderr = "", context, systemMessage }, lost, input) {
-  const code = lost.some(({ name }) => SAFETY.has(name) && refuses(input, name)) ? 2 : said;
-  process.stderr.write(stderr);
-  for (const one of lost) unfinished(one.name, input, one.cause, one.said);
+/** Writes the event's one answer, returns the exit code; `lost`: hooks with no answer (an older copy: any of them refuses) */
+function answerWith({ answer: { code: said = 0, stderr = "", context, systemMessage, raw }, lost, asToday }, input) {
+  const blocks = (name) => asToday || SAFETY.has(name);
+  const code = lost.some(({ name }) => blocks(name) && refuses(input, name)) ? 2 : said;
+  process.stdout.write(raw || ""); process.stderr.write(stderr);
+  for (const one of lost) unfinished(one.name, blocks(one.name) ? input : "", one.cause, one.said);
   if (code === 2) for (const one of [context, systemMessage]) { if (one) process.stderr.write(`${one}\n`); }
   else if (context || systemMessage) process.stdout.write(JSON.stringify({ ...(context ? { hookSpecificOutput: { hookEventName: eventOf(input), additionalContext: context } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return code;
@@ -221,14 +221,14 @@ async function main(names) {
   const left = (limit) => Math.max(1000, limit - (Date.now() - START)); // #824: inspect() used part of the stub's limit
   const runner = path.join(state.dir, "scripts", "hooks", "run.js");
   let done;
-  if (!fs.existsSync(runner)) done = await plugin().older(state.dir, names, input, process.env, left(HOOK_MS), SAFETY);
+  if (!fs.existsSync(runner) || (names.length === 1 && !plugin().hasMain(state.dir, names[0]))) done = await plugin().older(state.dir, names, input, process.env, left(HOOK_MS), SAFETY);
   else {
     const run = require(runner), ms = left(Math.min(HOOK_MS, LONG.has(eventOf(input)) ? 50000 : 12000));
     const answer = (guarded ? run.own(names, input, ms) : await run.run(names, input, ms)) || { answered: [] }; // own process: an exit, hang or garble is seen
-    const lost = names.filter((name) => !answer.answered.includes(name)).map((name) => ({ name, cause: answer.crashed?.includes(name) ? "crashed" : "did not finish" }));
+    const lost = names.filter((name) => !answer.answered.includes(name)).map((name) => ({ name, cause: answer.crashed?.includes(name) ? "crashed" : answer.cause || "did not finish" }));
     done = { answer, lost };
   }
-  const code = answerWith(done.answer, done.lost, input);
+  const code = answerWith(done, input);
   missing.clear();
   return code;
 }

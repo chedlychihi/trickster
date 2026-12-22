@@ -50,7 +50,13 @@ function join(list) {
   return { code: refusals.length ? 2 : 0, stderr: [...refusals, ...list.filter((one) => one.code !== 2)].map((one) => one.stderr || "").join(""), context: lines("context"), systemMessage: lines("systemMessage") };
 }
 
-/** A copy without run.js (an older one): each hook as before, side by side; a status hook it lacks is skipped */
+/** false for a hook that is a program only (one hooks.json never names, or an older copy's); told from the source, since
+ * requiring such a script would run it */
+function hasMain(dir, name) {
+  try { return /module\.exports = \{[^}]*\bmain\b/.test(fs.readFileSync(path.join(dir, "scripts", "hooks", `${name}.js`), "utf8")); } catch { return false; }
+}
+
+/** Each hook as before, its own program, side by side (an older copy, or a lone program): one hook's output goes through as it is */
 async function older(dir, names, input, env, budget, safety) {
   const ran = await Promise.all(names.map((name) => new Promise((resolve) => {
     const child = execFile(process.execPath, [path.join(dir, "bin", "trickster.js"), "hook", name], { encoding: "utf8", maxBuffer: 1 << 24, env, windowsHide: true, timeout: budget, killSignal: "SIGKILL" }, (error, stdout, stderr) => resolve({ name, error, stdout, stderr }));
@@ -60,12 +66,12 @@ async function older(dir, names, input, env, budget, safety) {
   const answers = [], lost = [];
   for (const { name, error, stdout, stderr } of ran) {
     const status = error ? error.code : 0;
-    if (status === 0 || status === 2) { answers.push(absorb({ code: status, stderr }, stdout)); continue; }
+    if (status === 0 || status === 2) { answers.push(names.length === 1 ? { code: status, stderr, raw: stdout } : absorb({ code: status, stderr }, stdout)); continue; }
     if (/^trickster hook: no hook /.test(stderr) && !safety.has(name)) continue;
     const cause = error.killed || status === 124 ? `timed out (limit ${budget} ms)` : typeof status === "string" ? `did not run (${error.message})` : error.signal ? `was stopped by ${error.signal}` : `exited with ${status}`;
     lost.push({ name, cause, said: String(stderr || "").trim().split(/\r?\n/).filter(Boolean).pop() });
   }
-  return { answer: join(answers), lost };
+  return { answer: names.length === 1 ? answers[0] || {} : join(answers), lost, asToday: true };
 }
 
 /** One hook's answer { code, stderr, context, systemMessage }, or null: it threw, at load, while running or async */
@@ -100,6 +106,7 @@ async function one(name, input) {
 /** The hooks in an own process, stopped after `ms`: its { answered, crashed, ...answer }, or null (stopped or unreadable) */
 function own(names, input, ms) {
   const ran = spawnSync(process.execPath, [__filename, String(Math.floor(ms)), ...names], { input, encoding: "utf8", windowsHide: true, maxBuffer: 1 << 24, timeout: Math.max(1, Math.floor(ms)), killSignal: "SIGKILL" });
+  if (ran.error?.code === "ETIMEDOUT") return { answered: [], crashed: [], cause: `timed out (limit ${Math.floor(ms)} ms)` };
   if (ran.error || ran.status !== 0) return null;
   try {
     const out = JSON.parse(ran.stdout);
@@ -120,7 +127,7 @@ async function run(names, input, ms) {
     const rest = names.slice(at + 1);
     if (rest.length && (answer.code === 2 || (WORDS.has(name) && answer.context))) {
       const later = own(rest, input, end - Date.now());
-      if (later) { answers.push(later); answered.push(...later.answered); crashed.push(...later.crashed); }
+      if (later) { answers.push(later); answered.push(...later.answered); crashed.push(...later.crashed || []); }
       break;
     }
   }
@@ -133,4 +140,4 @@ if (require.main === module) {
   run(names, fs.readFileSync(0, "utf8"), Number(ms) - 500).then((answer) => process.stdout.write(JSON.stringify(answer)));
 }
 
-module.exports = { run, own, older, diskPaths };
+module.exports = { run, own, older, hasMain, diskPaths };

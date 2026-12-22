@@ -31,12 +31,12 @@ if (LOG && ROOT) {
     const wrapped = function (file) {
       if (typeof file === "string" || Buffer.isBuffer(file)) { // a URL or a file descriptor is not counted
         const full = norm(file);
-        if (full.startsWith(ROOT)) note(`read ${full}`);
+        if (full.startsWith(ROOT) && !full.startsWith(`${ROOT}.trickster/pkg/`)) note(`read ${full}`); // the copy's hash is not the command's reading
       }
       return real.apply(this, arguments);
     };
     Object.defineProperties(wrapped, Object.getOwnPropertyDescriptors(real));
     fs[name] = wrapped;
   }
-  process.on("exit", () => note(`modules ${Object.keys(require.cache).length}`));
+  process.on("exit", () => { note(`modules ${Object.keys(require.cache).length}`); process.stderr.write(''); fs.appendFileSync(process.env.TRICKSTER_BUDGET_LOG + '.list', Object.keys(require.cache).join('\n') + '\n==\n'); });
 }
