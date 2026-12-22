@@ -164,7 +164,7 @@ Critic: spec-reviewer part H at 9e18ad70, 8 findings
 - 6: a blocked hand-back's report at the stop → Spec value 21
 - 7: parity rows by a commit reference → Spec value 26
 - 8: words lost in values 5 and 16 → Spec value 5, Spec value 16
-Owner: recommended answers, unattended 22-12, values bf20cbaa, main b2b802997
+Owner: recommended answers, unattended 22-12, values f16f9712, main a72b5b03e
 
 ## Status
 Values 1 to 18 agreed 22-12, tests written. Parts F and G added 22-12, critic read, tests written (d95624993, c122ea516, d67b5328). Part H added 22-12: critic read; the new Owner line and the tests are open.
