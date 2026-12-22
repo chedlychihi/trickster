@@ -40,6 +40,7 @@ Example: `dash-35.png` beside the Plan panel built 22-12:
 - A user wants a screen that looks designed, not like a printed table → Spec value 13
 - A user wants a new draft that never loses what they liked → Spec value 14
 - A user wants no picture that nobody checked → Spec value 15
+- An agent wants the known name of each design rule, to use all it knows about it → Spec value 16
 - Whoever draws or builds a screen wants the good practice of that job at the start → Spec value 10
 
 ## User journeys
@@ -61,7 +62,7 @@ Leaving and off:
 | C | Better targets, and the texts | 3 |
 | D | The design way | 2 |
 
-- A1 `--breaks` (2). B1 `--lens` (4). B2 the knob, its migration (3). B3 hold and merge gate (5). C1 `States:` (8). C2 texts (1, 6, 7, 9). C3 the two lists, Codex's prompt (10, 13). D1 the ready check (15). D2 the way in the texts (11, 12, 14).
+- A1 `--breaks` (2). B1 `--lens` (4). B2 the knob, its migration (3). B3 hold and merge gate (5). C1 `States:` (8). C2 texts (1, 6, 7, 9). C3 the two lists, Codex's prompt (10, 13). D1 the ready check (15). D2 the way in the texts (11, 12, 14, 16).
 
 ## Spec values
 1. **One run, four lenses.** The picture check becomes the one look at the result; the `Findings:` run of #892 goes. One reviewer goes through the lenses in this order, for drafts of a target too:
@@ -145,6 +146,19 @@ Leaving and off:
 14. **Never worse** (no design regression, a ratchet). The draft the user accepted last is the measure, not a cage: any part may change, also one nobody named. The draft read puts old and new side by side: better stays; equal or worse goes back.
 15. **The ready check asks for the way.** A spec with `Targets:` on the long way needs `## Screen brief`, `## Content` and a `Components:` line (`<name> <picture>; …` or `none: <reason>`); the `Draft read:` sha must hold the pictures of `Components:` and `Targets:` as they are now. Agreed specs, the short way (only `Components:` and `Draft read:`), tiny and `Words:` pass without them.
 
+16. **Every rule carries the name of its concept**, in every text this story writes: `**<Concept>** (<plain words>): <the check>`. The name lets an agent use all it knows about the concept; the plain words are for the user.
+
+   | Text | Concepts named there |
+   |---|---|
+   | `skills/orchestrate/ux-round.md` | jobs to be done, content first, information architecture, component design, usability test, design regression |
+   | `rules/screen-drafting.md` | the 9 of composition, then the drafter's 11 |
+   | `rules/visual-templates.md` (the sheet) | interaction design, progressive disclosure, signifiers, UX writing |
+   | `rules/screen-building.md` | the builder's 12 |
+   | `agents/ux-reviewer.md` | only which text to read, no second list |
+
+   - A concept stands in one text; the others point to it. A finding, a proposal and a sheet name the concept they are about; to the user the plain words come first, the name in brackets.
+   - A new line of the project's `taste.md` or a lesson about a screen carries its concept too.
+
 ## Decisions
 | # | Question | Answer |
 |---|---|---|
@@ -157,6 +171,7 @@ Leaving and off:
 | 7 | Other concepts like component design? | seven named ones (owner 22-12, yes); each now stands at its step or line, no list of its own |
 | 8 | Drift between drafts? | "the drift is bad, a good drift is good" (owner 22-12) |
 | 9 | Shared parts? | judged where else they are used (owner 22-12) |
+| 10 | Concept names? | in the matching docs and rules, "thats the important part" (owner 22-12) |
 
 ## Touches
 **Files and callers**:
@@ -211,7 +226,7 @@ Journey target-states (`test/story/ready-check.test.js`):
   1. `States:`: no line, `full none`, a picture not in `Targets:` → a stop; agreed spec → pass
   2. long way without brief, content or `Components:` → a stop that names the missing one; short way asks only `Components:` and `Draft read:`
   3. a component picture changed after the `Draft read:` sha → a stop; unchanged → pass; tiny, `Words:` → not asked
-Rules: migration of 0/0, 10/5, 2/1, nothing set, a second run; texts: order, night rules, the four lenses in order; each list at most 12 lines plus the 9 composition lines, named by its own agent file only; the steps of the way stand once, in `ux-round.md`; a Codex screen job's prompt has the builder's, a code job's not.
+Rules: migration of 0/0, 10/5, 2/1, nothing set, a second run; texts: order, night rules, the four lenses in order; each list at most 12 lines plus the 9 composition lines, named by its own agent file only; the steps of the way stand once, in `ux-round.md`; each line of the lists opens with a bold concept, each concept of value 16 stands in its text and in no other; a Codex screen job's prompt has the builder's, a code job's not.
 Test files: `test/unit/shot-breaks.test.js`, `test/story/design-polish.test.js`, `test/merge/design-gate.test.js`, `test/lib/ux-findings-migration.test.js`, `test/story/ready-check.test.js`, `test/story/ux-round-texts.test.js`, `test/docs/ui-rules.test.js`, `test/codex/codex-job-kinds.test.js`
 
 ## Critique

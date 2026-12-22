@@ -37,15 +37,15 @@ Learned on the board trial of 22-12, from the owner's remarks and pictures of re
 
 | # | Check |
 |---|---|
-| 1 | **Blocks, not fields**: is a row two or three blocks, each a pair or trio that belongs together (a title over its reason, a state over its time)? |
-| 2 | **Nothing alone**: does no single small text stand by itself in empty space? |
-| 3 | **Shared lines**: do all blocks keep the same edges and baselines from row to row, and does what opens under a row start on the row's own edges? |
-| 4 | **One lead**: does one thing lead and one support, with the rest quiet and still readable? |
-| 5 | **No hole**: does a block close up when a piece is missing, and when something was taken away, does its place do something now? |
-| 6 | **Same block, same look**: does a part look the same everywhere it is used, or is it a named variant with a reason? |
-| 7 | **Levels**: do section, row and detail each have their own form, by place, space and quiet type; does a parent never look like its child; can the sections still be counted at 25 percent size? |
-| 8 | **Open and closed**: does a header look the same in both, without repeating its first row when open? |
-| 9 | **Text strength**: is the font really loaded, and is supporting text large, strong and light enough beside a real product? |
+| 1 | **Chunking** (blocks, not fields): is a row two or three blocks, each a pair or trio that belongs together (a title over its reason, a state over its time)? |
+| 2 | **Proximity** (nothing alone): does no single small text stand by itself in empty space? |
+| 3 | **Alignment** (shared lines): do all blocks keep the same edges and baselines from row to row, and does what opens under a row start on the row's own edges? |
+| 4 | **Focal point** (one lead): does one thing lead and one support, with the rest quiet and still readable? |
+| 5 | **White space** (no hole): does a block close up when a piece is missing, and when something was taken away, does its place do something now? |
+| 6 | **Component reuse** (same block, same look): does a part look the same everywhere it is used, or is it a named variant with a reason? |
+| 7 | **Visual hierarchy** (levels): do section, row and detail each have their own form, by place, space and quiet type; does a parent never look like its child; can the sections still be counted at 25 percent size? |
+| 8 | **State consistency** (open and closed): does a header look the same in both, without repeating its first row when open? |
+| 9 | **Legibility** (text strength): is the font really loaded, and is supporting text large, strong and light enough beside a real product? |
 
 ### Drafter: 11 lines
 
