@@ -145,6 +145,7 @@ Critic: spec-reviewer at 4f836915, 10 findings
 - 8 taken: the queue does not know the session yet → value 7.
 - 9 taken → values 8 and 9 are one line each.
 - 10 taken → Touches, old tests.
+Owner: recommended answers, unattended 22-12, values 2454c2cd, main 9177b0f1a
 
 ## Status
 - 22-12: drafted after the user's yes to the night plan. Next: a critic, then the tests of A, B and D.
