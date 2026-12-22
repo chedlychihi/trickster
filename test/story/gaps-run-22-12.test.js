@@ -1,10 +1,13 @@
 // #1172 values 9 and 14 (docs/specs/workflow-gaps-run-22-12.md, Test plan): `trickster verdict … --as <role>` picks the logged line
 // of that role; a builder, codex or test-writer start on an open round-cap question is refused and `next` says so first.
-// Real hooks and CLI; the fixtures are test/helpers/review-gate.js and guardrails.js.
+// Value 8: what the hook logs of a call, and the refusal of one it cannot recognise.
+// Real hooks and CLI; the fixtures are test/helpers/review-gate.js, guardrails.js and story-facts-setup.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { gating } = require("../helpers/review-gate");
 const { logCall } = require("../helpers/verdict-command");
+const { setup, guard, loggedCmd } = require("../helpers/story-facts-setup");
+const { callerAgent, storyText, matches } = require("../../scripts/story/call-log");
 
 const say = (run) => `${run.stdout}\n${run.stderr}`;
 
@@ -68,4 +71,70 @@ test("trickster next prints the open round-cap question first", { timeout: 12000
   const done = p.run("next", ["1"], { cwd: p.main, env: p.env });
   assert.equal(done.status, 0, say(done));
   assert.match(done.stdout.split("\n")[0], /Round cap: .*src\/f3\.js:3 problem 3/, "the whole question, not a cut title line");
+});
+
+// Value 8: the hook's logged call. Real fact-guard logs it; the story CLI and call-log.js read who asked.
+const LOST = "your own call was not recognised: type it as one plain command";
+const BUILDER = { agent_id: "builder-1", agent_type: "trickster:builder" };
+/** the main conversation types `command` while a builder runs */
+function typed(t, command) {
+  const p = setup(t);
+  assert.equal(guard(p, command).status, 0);
+  assert.equal(guard(p, "npm test", BUILDER).status, 0);
+  return p;
+}
+/** who `story <args>` is read as; null: the main conversation */
+const asked = (p, args) => callerAgent(p.state, Date.now(), args);
+const idea = (title, why = "w") => ["idea", title, "--why", why];
+
+test("beside a running agent, a redirected and piped call is the main conversation's own", { timeout: 120000 }, (t) => {
+  assert.equal(asked(typed(t, 'trickster story idea "Cart total" --why w 2>&1 | tail -6'), idea("Cart total")), null);
+});
+
+test("beside a running agent, a separator inside quotes does not cut the call", { timeout: 120000 }, (t) => {
+  assert.equal(asked(typed(t, 'trickster story idea "cart; totals | tax" --why "a & b"'), idea("cart; totals | tax", "a & b")), null);
+});
+
+test("beside a running agent, a backslash line end joins the call", { timeout: 120000 }, (t) => {
+  assert.equal(asked(typed(t, 'trickster story idea "Cart total" \\\n  --why w'), idea("Cart total")), null);
+});
+
+test("beside a running agent, the fifth and the twentieth chained call are still logged", { timeout: 120000 }, (t) => {
+  const p = typed(t, Array.from({ length: 20 }, (_, at) => `trickster story idea item${at + 1} --why w`).join(" && "));
+  for (const at of [5, 20]) assert.equal(asked(p, idea(`item${at}`)), null, `call ${at}`);
+});
+
+test("redirects are dropped; a quoted > stays, and an unclosed quote hides no later call", () => {
+  const holds = (command, args) => assert.ok(matches(storyText(command), args), `${command} -> ${storyText(command)}`);
+  for (const redirect of ["> out.log", "2>err.log", ">> out.log"]) holds(`trickster story idea cart --why w ${redirect}`, idea("cart"));
+  holds('trickster story idea cart --why "a > b"', idea("cart", "a > b"));
+  holds("echo it's; trickster story answer 1.1 more", ["answer", "1", "more"]);
+});
+
+const UNSEEN = {
+  "a loop with a variable": (p) => guard(p, "for i in 1; do trickster story answer $i.1 more; done"),
+  "a script": (p) => guard(p, "bash answer.sh"),
+  "a call over 30 s into its chain": (p) => loggedCmd(p, null, 40000, "story answer 1.1 more"),
+};
+for (const [name, main] of Object.entries(UNSEEN)) {
+  test(`beside a running agent, ${name} stays refused and says to type one plain command`, { timeout: 120000 }, (t) => {
+    const p = setup(t);
+    main(p);
+    assert.equal(guard(p, "npm test", BUILDER).status, 0);
+    const before = p.bytes();
+    const done = p.as("", "answer", "1.1", "more");
+    assert.equal(done.status, 1, say(done));
+    assert.deepEqual(p.bytes(), before, "nothing written");
+    assert.ok(done.stderr.includes(LOST), done.stderr);
+  });
+}
+
+test("an agent's own call stays refused", { timeout: 120000 }, (t) => {
+  const p = setup(t);
+  assert.equal(guard(p, "trickster story add Tax --step pay", BUILDER).status, 0);
+  const before = p.bytes();
+  const done = p.as("", "add", "Tax", "--step", "pay");
+  assert.equal(done.status, 1, say(done));
+  assert.match(done.stderr, /Agents add ideas, not steps/);
+  assert.deepEqual(p.bytes(), before, "nothing written");
 });
