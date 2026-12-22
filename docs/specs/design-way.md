@@ -1,7 +1,7 @@
 <!-- template: spec -->
 # The design way: from the user's first words to the built screen (part of the design polish spec)
 
-Belongs to `docs/specs/design-polish.md`, Spec values 11 to 16. Tried on the project's own board, 22-12.
+Belongs to `docs/specs/design-polish.md`: its Spec values 11 to 17 in full. Sections 8 to 10 (values 18 to 20: who judges, the files, a finding shown): `docs/specs/design-critic.md`; after the build: `docs/specs/design-check.md`. Tried on the project's own board, 22-12.
 It replaces `## A draft` and "What is judged" in `skills/orchestrate/ux-round.md`, and the long and short way of `docs/specs/draft-way.md`.
 
 ## Spec values
@@ -70,7 +70,8 @@ Every rule this story writes opens with the usual name of its concept in bold: `
 
 | Text | Concepts named there |
 |---|---|
-| `skills/orchestrate/ux-round.md` | jobs to be done, content first, information architecture, component design, interaction pattern, usability test, design regression, fresh eyes, artifact lifecycle, design handoff, design critique, purpose |
+| `skills/orchestrate/ux-draw.md` | jobs to be done, content first, content inventory, information architecture, component design, interaction pattern, usability test, design regression, fresh eyes, artifact lifecycle |
+| `skills/orchestrate/ux-read.md` | design handoff, design critique, purpose |
 | `rules/component-sheet.md` (new: the sheet, `Way:`, the new sections) | interaction design, progressive disclosure, signifiers, UX writing |
 | `rules/screen-drafting.md` | the 9 of composition, then the drafter's 11 |
 | `rules/screen-building.md` | the builder's 12 |
@@ -78,8 +79,8 @@ Every rule this story writes opens with the usual name of its concept in bold: `
 
 - **The mark, for people and code**: the section that holds them has a heading ending in `(named concepts)`, for example `## Composition (named concepts)`. In such a section bold is used for concept names only, in a list or a table; bold anywhere else is no concept name. The rewrite of the other texts and the lessons story read the same mark.
 - A `fix` names its concept (`fix <part>: <Concept>: <what is wrong>`); a proposal does not.
-- Sections 8 to 10 stand in `ux-round.md`; `ux-reviewer.md` only points there.
-- A concept is defined (in bold, with its check) in one of these five texts; using the word elsewhere is free. The test reads these five files only.
+- Sections 8 and 10 stand in `ux-read.md`, section 9 in `ux-draw.md`; `ux-reviewer.md` only points there.
+- A concept is defined (in bold, with its check) in one of these texts; using the word elsewhere is free. The test reads these files only.
 - Names are the ones the field uses: a name that means something else there makes an agent judge the wrong way. A finding and a sheet name the concept they are about; to the user the plain words come first.
 - A new line of a project's `taste.md`, or a lesson about a screen, carries its concept too.
 
@@ -109,61 +110,24 @@ Dashboard page:
 - offer: pick a time range, or drag on a chart to zoom in · Grafana · https://grafana.com/docs/grafana/latest/visualizations/dashboards/use-dashboards/ · 2026-12-22 · fits when data over time; costs medium
 - offer: click a value in a chart to filter the other panels · Metabase · https://www.metabase.com/docs/latest/dashboards/interactive · 2026-12-22 · fits when panels share data; costs large
 
-### 8. Who judges (value 18, **fresh eyes**)
-
-Trial 22-12, one board: the critic that knew it (Sonnet) said ready; a new one (Opus, page-first brief) found 12 weak spots, 6 serious. Which of the three changes helped most is not known; all three are taken.
-
-Second trial, same day: three old drawings, the user's 8 remarks on them hidden, at most 12 findings each, one run each, counted by hand:
-
-| Critic | Found | Partly |
+## Decisions
+| # | Question | Answer |
 |---|---|---|
-| page first, own list | 2 | 1 |
-| part by part | 4 | 1 |
-| part by part, best known form, "normal" refused (worded after the second row, on the same drawings) | 5 | 3 |
-
-- `agents/ux-reviewer.md` and `agents/spec-reviewer.md`: `model: opus`, `effort: medium`. Builder, test-writer and card-reviewer stay as they are: tests and reviews catch their mistakes. A project changes a model with an override of the agent file, as today.
-- **A drawing**: every read is by a new agent that neither drew it nor read it. It writes its own list first, then opens the older critique and says which of its findings are solved. `Read again:` by the known critic goes.
-- **The cap**: read, `Improve:`, last read. A clean first read is the last read. Findings of the last read are improved or told to the user with the picture. If they are improved, the same agent is continued once with `Confirm: <critique file>`: each finding solved or not, and every spot changed since its read judged as if it were new, with what is left where something was removed. Spots nobody touched are not read again: this is no third read. It records APPROVED at the new commit. What is unsolved or new is told to the user with the picture and its number, never improved again before they answer; a changed spot that is worse than before goes back to the old form (section 4), without another read. A small change costs 3 runs (draw, read, built check), 5 with one improvement.
-- **A spec**: one more read by a new `trickster:spec-reviewer`, only when a value was added or reversed after its critique; its own findings start no further read. Stands in `rules/feature-spec.md` and `skills/feature-build/SKILL.md` step 3.
-- Its brief names the user and their questions, not the earlier verdicts.
-- **Page first**: the whole screen at 25 percent: what is seen first, second, third, and is that what the user must know? Count what has emphasis (tiles, bold, colour). Then part by part (below).
-- **Part by part** (**design critique** against known forms): list every visible part: each header with its left, middle and right, group line, row kind, button, chip, label, count, small bar, open panel, line under a list, icon kind with its number on the page, empty area over 30 px, at the edges too. Each at full size, three answers in a few words:
-
-  | Question | Concept |
-  |---|---|
-  | What does the user get from it? Nothing: it goes | **purpose** |
-  | What does it belong to, and does it stand there with even room around it? | proximity (line 2 of composition) |
-  | What is the best known form of this part in a strong product, and how far is this one from it? | **interaction pattern** |
-
-  "Normal", "consistent" and "acceptable" are no answers: the same weakness in every section is one big finding. At most 12 findings a read, worst first; `Way: short` at most 5. Small parts have their own list beside it, at most 6 (atomic design: a button or a chip stands in every row, so its fault stands there too): size, room inside, words, colour, its states, and every place it is used. Large findings never push them out. A finding is a fault or a clearly better form.
-- Order of a draft read: page first, part by part, the 9 composition lines, then the lenses Task, Real content and Better fit for what is still missing; the first three answer Look. `Way: short`, a correction and the built screen: list only the changed parts and what touches them. On a built screen a better form is a proposal under Better fit, within `proposals`.
-- A product named from memory says so.
-- **The critic is tested too** (evaluation set). Every project, in `ux-round.md`: a remark on a drawing the critic let through is logged, one entry each: `trickster story retro log <id> --signal correction --subject "ux-round <n> <picture>@<sha7>" --evidence "<the user's words>"`. Only when developing trickster, one line in `docs/rules/team-playbook.md` under Agents and cost, not shipped: whoever changes the critic's text runs old and new text on at least 3 such drawings, remarks hidden, at most 12 findings each, and keeps the one that finds more. Another project's drawings are never copied here.
-- It names the three remarks the user will most likely make next, as findings.
-
-### 9. The files it leaves (value 19, **artifact lifecycle**)
-
-A text rule on the place here; the end comes with the general cleanup (story 1121, owner 22-12), which removes by the story list, never by age alone.
-
-- Crops, variants, sheets in work and critique files stand with the agents' hand-offs (`.trickster/handoffs/<id>-drafts/`), never in the repository and never beside the spec.
-- In the repository, on the story's branch: only the picture under judgement, one a screen or part. An improved one replaces it under the same name, within this story; another spec's pictures are not touched.
-- A picture that still waits for the user (a proposal of the night) is saved on the story with `trickster story picture`, which no cleanup takes.
-
-### 10. A finding is shown, not only told (value 20, **design handoff**)
-
-"Make finished titles quieter" can be drawn in ten ways: text alone loses the idea between the one who sees it and the one who draws or builds it.
-
-| From, to | What goes along |
-|---|---|
-| Critic to drawer | A cut-out of the spot with the finding's number; the concept's name and what the user sees; a small example; how to check it ("at 25 percent the red check is seen first") |
-| Drawing to builder | The picture **and** the drawing's own page (HTML and CSS) with its values: sizes, colours, spacing, type. The builder takes values from there, never from a sentence or by eye |
-| Built screen to critic | Built and drawn side by side at the same width, as the check of the built screen does today |
-
-- **The small example** (a mini draft, for a fault or a better form: for the 3 worst findings about looks, or all when there are fewer; more only when words do not show it): the critic changes that one part in a copy of the drawing's page and shoots it, now and better. It never edits the drawing itself. For a finding about looks only; a wrong number or word needs text alone. For a big one, a picture of a real product (`ux-references`) may stand instead.
-- **It shows the idea, it is no order**: the drawer may find a better way, never a worse one. The last read lays old, example and new side by side.
-- **Who draws** is the same agent file as the critic, so Opus too; never the same run.
-- **The page is kept** with the picture for the builder: `docs/specs/pictures/<spec>-<n>.html`, only for the picture under judgement, replaced with it. No script, no address outside, no real user data. The job card's `Targets:` line names both.
-- No page exists (a picture from elsewhere): the component sheet's table gives the values; the card says so.
+| 4 | Lists by role? | "Screen drafters and builders should have their playbooks too based on best practices and tips and tricks for ux web design" (owner 22-12); two rule files |
+| 5 | Component sheets for every project? | "from the picture builders cannot see the idea behind it"; yes (owner 22-12) |
+| 6 | What else misses in the loop? | screen brief, content first, usability test, numbers on the picture (owner 22-12, yes); a design system and the look back after use are the next story |
+| 7 | Other concepts like component design? | seven named ones (owner 22-12, yes); each now stands at its step or line, no list of its own |
+| 8 | Drift between drafts? | "the drift is bad, a good drift is good" (owner 22-12) |
+| 9 | Shared parts? | judged where else they are used (owner 22-12) |
+| 10 | Agent runs? | content, real screens and parts in one run; the try-out inside the check of the built screen (critic, taken 22-12) |
+| 11 | Refuse to send an unread picture? | not sure (owner 22-12): a text rule for now |
+| 12 | Small change? | the short way (owner 22-12) |
+| 13 | Suggest features such as resizable panels? | in the first round, at most 3 (owner 22-12, yes) |
+| 14 | Which model for the critics? | Opus and a fresh critic for design and spec; builder stays Sonnet (owner 22-12, yes) |
+| 15 | Loose files? | one place and an end for every kind (owner 22-12, yes); the place here, the automatic end with the general cleanup, so nothing waiting for the user is deleted (fresh critic, taken) |
+| 16 | The critic finds it, but someone redraws it from text? | shown: cut-out, example, check; the builder gets the page (owner 22-12, yes) |
+| 18 | Things are still missed? | part by part, changed spots as new, the critic tested on old drawings, mini drafts (owner 22-12: "what suggested makes sens too") |
+| 17 | Concept names? | in the matching docs and rules, "thats the important part" (owner 22-12) |
 
 ## Test plan
 

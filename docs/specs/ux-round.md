@@ -1,7 +1,7 @@
 <!-- template: spec v4 -->
 # UX round: after each UI build the owner picks fixes for what still looks off (story #892)
 
-Changed by `docs/specs/design-polish.md` (#1181): four lenses replace "What is judged", the `Findings:` run and the `UX round: <screen>` story are gone, the round runs at night too. The steps as they stand: `skills/orchestrate/ux-round.md`.
+Changed by `docs/specs/design-polish.md` (#1181): four lenses replace "What is judged", the `Findings:` run and the `UX round: <screen>` story are gone, the round runs at night too. The steps as they stand: `skills/orchestrate/ux-round.md` and the files it names.
 
 Feature: a draft picture is critiqued and improved once before the owner sees it; a built screen gets its worst problems numbered and an improved drawing beside it, and the builder fixes the kept numbers in one round before the code reviews.
 Goal: the owner, 11-12: screens get better while they are built. Model run: the dashboard top (#890), whose ten problems cost a hotfix.

@@ -15,7 +15,7 @@ Read 22-12: every line comes from a source opened that day, in our own words. A 
 | Tokens a start (4 characters each) | about 380 | about 430; 0 for a job without a screen |
 | Never reads | the builder's list | the drafter's list |
 
-- The main conversation reads no agent file: when it does the job itself, one line in `rules/screens.md` says which file goes with drawing and which with building. The drawing step in `skills/orchestrate/ux-round.md` names the drafting list for whoever draws.
+- The main conversation reads no agent file: when it does the job itself, one line in `rules/screens.md` says which file goes with drawing and which with building. The drawing step in `skills/orchestrate/ux-draw.md` names the drafting list for whoever draws.
 - A Codex job of kind `screen` (`kindOf`, `scripts/codex/kinds.js`) gets the builder's list in its prompt; any other Codex job gets nothing extra. By default Codex takes no screen (`codexNever`); a project can allow it.
   - Where: `rules("codex", …)` in `scripts/story/card-rules.js`, after the text of `codex-prompt-rules`. The file comes from the same `resolve`, as `rule` `screen-building`: the project's override, else the verified core copy.
   - `run` in `scripts/codex/jobs.js` holds the card, so it passes the kind. `trickster story card rules codex` has no card and prints what it prints today.
