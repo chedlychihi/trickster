@@ -67,7 +67,7 @@ The 9 lines stand in `docs/specs/design-polish-playbooks.md`. The draft read ans
 
 ### 6. The name of the concept (value 16)
 
-Every rule this story writes opens `**<Concept>** (<plain words>): <the check>`. The name lets an agent use all it knows about the concept; the plain words are for the user.
+Every rule this story writes opens with the usual name of its concept in bold: `**<Concept>**: <the check as a plain question>`; the 9 composition lines add plain words in brackets. The name lets an agent use all it knows about the concept; the plain words are for the user.
 
 | Text | Concepts named there |
 |---|---|
@@ -77,5 +77,6 @@ Every rule this story writes opens `**<Concept>** (<plain words>): <the check>`.
 | `rules/screen-building.md` | the builder's 12 |
 | `agents/ux-reviewer.md` | none: it names the texts to read |
 
-- A concept is explained in one text; the others point to it. A finding, a proposal and a sheet name the concept they are about; to the user the plain words come first.
+- A concept is defined (in bold, with its check) in one of these five texts; using the word elsewhere is free. The test reads these five files only.
+- Names are the ones the field uses: a name that means something else there makes an agent judge the wrong way. A finding, a proposal and a sheet name the concept they are about; to the user the plain words come first.
 - A new line of a project's `taste.md`, or a lesson about a screen, carries its concept too.

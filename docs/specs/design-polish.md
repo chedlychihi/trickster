@@ -192,7 +192,7 @@ Journey target-states (`test/story/ready-check.test.js`):
 Journey picture-sent (`test/story/draft-read-gate.test.js`, `test/story/picture-sent.test.js`):
   1. a component picture changed after the `Draft read:` commit → a stop; unchanged → pass
   2. an unread drawing, and a copy of it in another folder → not sent, the draft read named; read → sent; any other file, ux-reviewer off, git fails → sent
-Rules: migration of 0/0, 10/5, 2/1, nothing set, a second run; texts: order, night rules, the four lenses in order; each list at most 12 lines plus the 9 composition lines, named by its own agent file only; the steps of the way stand once, in `ux-round.md`; each line of the lists opens with a bold concept, each concept of value 16 stands in its text and in no other; a Codex screen job's prompt has the builder's, a code job's not.
+Rules: migration of 0/0, 10/5, 2/1, nothing set, a second run; texts: order, night rules, the four lenses in order; each list at most 12 lines plus the 9 composition lines, named by its own agent file only; the steps of the way stand once, in `ux-round.md`; each line of the lists opens with a bold concept, each concept of value 16 is bold in its own one of the five texts and in no other of them; a Codex screen job's prompt has the builder's, a code job's not.
 Test files: `test/story/draft-read-gate.test.js`, `test/story/picture-sent.test.js`, `test/unit/shot-breaks.test.js`, `test/story/design-polish.test.js`, `test/merge/design-gate.test.js`, `test/lib/ux-findings-migration.test.js`, `test/story/ready-check.test.js`, `test/story/ux-round-texts.test.js`, `test/docs/ui-rules.test.js`, `test/codex/codex-job-kinds.test.js`
 
 ## Critique
@@ -220,6 +220,9 @@ The design way, 22-12 at bce0ba66, 8 findings, all taken in `design-way.md`:
 - 19: → Spec value 11 (one run, short way)
 - 20: → Spec value 12 (paths, words, job card)
 - 21: → Spec value 14 (`Accepted:`)
+The names, 22-12 at deb56d57, 2 findings, taken:
+- 22: → Spec value 16 (defined in one of five texts)
+- 23: → Spec value 13 (three names changed)
 Owner: recommended answers, unattended 22-12, values 5cdcfcf7, main 28bc0b6ae
 
 ## Status
