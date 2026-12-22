@@ -13,7 +13,9 @@ Decisions: slim package for both channels (owner, 21-12), by folders (owner, 22-
 - Slim install, new or full → Spec value 3
 - Night gaps, open cap → Spec value 16
 - Merge touches a waiting spec → Spec value 19
-- Finished, reopened, parallel agents → Spec value 21
+- An agent finishes → Spec value 21
+- A story is reopened → Spec value 22
+- Two agents of one role start together → Spec value 23
 - Unpushed review start → Spec value 25
 - A long file fix → Spec value 26
 - A call typed in a loop → Not included
@@ -29,7 +31,7 @@ Leaving and off: the one-command install still works. → test: gaps-run-22-12
 2. Claude Code fetches only the package's folders (owner). They are those of `PARTS` (`scripts/install/source.js`), frozen: new code goes inside. Setup and update write them as `sparsePaths` beside the marketplace ref in `.claude/settings.json`. Root files always come along, five of our own too (`CLAUDE.md`, `trickster.config.json`, `.mcp.json`, two git files).
 3. Existing installs: the first `/trickster:update` (old code) leaves the full package and writes the folders into the settings. Claude Code fetches a marketplace again when its source there changed, so the next version arrives slim. The existing repair (remove, add, install when the version did not move) passes `--sparse`; a failed `add` runs again without. If that, or the `install`, fails, it writes back the settings text read before the `remove` (never git) and prints value 4's commands.
 4. A new user types two commands: `claude plugin marketplace add <owner>/trickster#stable --scope project --sparse <folders>`, then `claude plugin install trickster@trickster --scope project` (dev: `#main`). `README.md` and `docs/onboarding.md` show them. The one-command install stays: full first, then slim (value 3).
-5. A real install comes first, in a temp project, `USERPROFILE` and `HOME` at a temp home, `CLAUDE_CONFIG_DIR` at its `.claude`. Passed when a fresh install, an update to a newer version, and a full install by a real old version with two updates each leave a cache copy with every `PARTS` file and no `test/`, `docs/` or `dashboard-src/`. Fallback: the exact list and the `dev-package` branch, values 2 to 5 at commit fc1e72f7f; `band.test.tsx` ships, `.mcp.json` stays out.
+5. A real install comes first, in a temp project, `USERPROFILE` and `HOME` at a temp home, `CLAUDE_CONFIG_DIR` at its `.claude`. Passed when a fresh install, an update to a newer version, and a full install by a real old version with two updates each leave a cache copy with every `PARTS` file and no `test/`, `docs/` or `dashboard-src/`. Passed 22-12.
 6. Unchanged: branches `main` and `stable`, merge tags, releases, the update's `PARTS` check against the tag.
 7. The old-key notice prints only with git key `trickster.autoMerge` true and the switch `autoMerge` not on.
 8. The logged call text is cut only at a separator outside quotes, joins a `\` line end, drops redirects (`2>&1`, `> file`), keeps up to 20 calls (today 4) as a list; quoted text is never a call of its own. A loop with a variable, a script, a call over 30 s into its chain stay refused: `your own call was not recognised: type it as one plain command`.
@@ -38,13 +40,13 @@ Leaving and off: the one-command install still works. → test: gaps-run-22-12
 11. A `Targets:` line that starts with `none` holds no reviewer back for a picture check.
 12. Fix A: a gate list or config value is derived from a scan, a test keeps it equal; every consumer of the old value is searched first and named in the hand-off.
 13. Fix B: in round 1 a reviewer searches for each finding's class and lists every place; never a sample.
-14. Fix C: a `builder`, `codex` or `test-writer` start on a story with an open round-cap question is refused: `#<id> has an open round-cap question: answer it first (trickster next <id>)`. `trickster codex` too. A resumed or recovered agent is not asked. `trickster next <id>` prints that question first.
+14. Fix C: a `builder`, `codex` or `test-writer` start on a story with an open round-cap question is refused: `#<id> has an open round-cap question: answer it first (trickster next <id>)`. `trickster codex run` too. A resumed or recovered agent is not asked. `trickster next <id>` prints that question first.
 15. Fix D: on the GitHub route every round ships first (ship merges the base); reviewers start on the shipped head. `trickster:pr-shipper` ships outside Light (#1152).
-16. Unattended means Away, or the `nightRun` switch on and its end time not passed; a night starts when either was turned on. The orchestrator then does the batch's gap lists and leftovers; only a big screen change or a hard decision waits. `modes.md`, `notice.md` and `agents/card-reviewer.md` say so. It answers a round cap with `trickster story answer <id>.<step> <answer> --unattended`:
+16. Unattended means Away, or the `nightRun` switch on and its end time not passed; a night starts at the later turn-on of those still on. The orchestrator then does the batch's gap lists and leftovers; only a big screen change or a hard decision waits. `modes.md`, `notice.md` and `agents/card-reviewer.md` say so. It answers a round cap with `trickster story answer <id>.<step> <answer> --unattended`:
    - Allowed: `more`, `accept`, `split`, once per story and night; at a second cap the story waits, the night goes on.
-   - Refused: not unattended, a subagent, `drop`, any step that is no round-cap question, and an open CHANGES of the security-reviewer or one of its lenses. `accept` and `split` also while any role but the card-reviewer has an open CHANGES (not filed).
+   - Refused: not unattended, a subagent, `drop`, any step that is no round-cap question, and an open CHANGES of the security-reviewer or one of its lenses. `accept` and `split` also while any role but the card-reviewer has an open CHANGES (not filed), or when the head is not the question's sha (base merges aside).
    - Recorded: step, decision and fact name `orchestrator`, never the owner. The round count starts again as after an owner's answer.
-   - Its approval carries the question's sha, counts only at that head (or carried when only the base was merged in) and merges only through `trickster merge --auto` or Away, whose refusals stay.
+   - Its approval names the question's sha. `merge --auto` (a train too) and Away take it at that head, or with only the base merged in: the CHANGES it answers ends no carry. A plain `trickster merge <pr>` is refused while unattended; by day the owner's takes it at that head.
    - Accepted: a present owner sees the logged answer and can change course until the merge; the step is not reopened.
 17. `batch.md` (#1169): at about 70% of the batch merged, the orchestrator drafts the next one as one proposal (specs, critique, one Q&A); it builds only after Batch done.
 18. A shipped text stands without unshipped docs. The seven pointers to this repo's specs go (six skill files, `modes.md` twice); the knob line of `modes.md` adds "`trickster settings` lists them all". Skill `where` and the `trickster init` message name `docs/onboarding.md` by its GitHub URL.
@@ -52,7 +54,7 @@ Leaving and off: the one-command install still works. → test: gaps-run-22-12
 20. The stale check takes its paths from `**Files and callers**`, else from `## Touches` without its test rows: a table row or line that starts with `Test`, `Old test` or `New test`, up to the next row or label. A path with a slash that exists on the base matches from the root only, another still by its end. A same-track merge counts by itself only for a spec that names no path. A named file, or another in its folder, counts as today.
 21. Every role's end clears its mark on the story. A hand-back's PreToolUse event, once `judge` passes it, restores a missing entry, then keeps the report in place of earlier lines. Its PostToolUse event touches no entry. A later tool use drops the kept report. The stop uses it only when the last message has no fact or verdict line and the agent's transcript shows no error result for its last hand-back: a blocked one leaves no verdict or fact. A message brings an agent back, as today. Transcript unreadable: the kept report is not used, the main conversation is told its lines.
 22. `card save` on a reopened story still on its merged PR's branch saves and notes: `#<id> was reopened after PR #<n> merged and is still on its branch <b>: trickster story set <id> --branch <new branch>`. That branch is `view.prs[<n>].branch`, else the merged fact's `data.branch`; unknown: no note.
-23. An agent event takes, among the unclaimed entries of its role, the one of its brief's story and `Lens:` line. While the brief is not on disk and entries of two stories or two lenses wait, it changes no entry and records no resume (#796).
+23. An agent event takes, among the unclaimed entries of its role, the one of its brief's story and `Lens:` line. While the brief is not on disk and entries of two stories or `Lens:` values (none is one) wait, it changes no entry and records no resume (#796).
 24. No reader needs its own filter: in-flight cap, `codex collect`, `trickster agents`, auto-ship, watcher, cleanup. An agent on no story goes too.
 25. With `prGate.ci: github` in the base's config, a card- or security-reviewer start on a built story (lenses, Codex reviews too) is refused while `refs/remotes/origin/<branch>` is missing or lacks the branch's head: `#<id>: <sha9> of <branch> is not on origin: ship it first (trickster ship --story <id>), then start the <role>`. It passes for a brief with `Spec pass:`, when `remote.origin.fetch` does not cover the branch, and on any other git failure; a resumed or recovered agent is not asked. `notice.md` says so, tiny route too.
 26. `lint.maxLines` is a ratchet: a file over the limit on the base's tip (never the merge-base) passes with no more lines than there. A new or renamed file, one that crosses the limit, or no such ref: refused as today. Pre-commit and the builder check read the fetched `origin/<base>`, both merge gates the PR's base as fetched. Then `docs/parity.md`, only if #1134's deletion of `usage-limit.js` and `story-id.js` is on main:
@@ -164,6 +166,9 @@ Critic: spec-reviewer part H at 9e18ad70, 8 findings
 - 6: a blocked hand-back's report at the stop → Spec value 21
 - 7: parity rows by a commit reference → Spec value 26
 - 8: words lost in values 5 and 16 → Spec value 5, Spec value 16
+Critic: spec-reviewer 22-12 at d02f3d83, 7 findings
+- 1 to 4: an answer that could never merge, or lock the owner out → Spec value 16
+- 5 → Spec value 14; 6 → Spec value 23; 7 → Use cases
 Owner: recommended answers, unattended 22-12, values f16f9712, main a72b5b03e
 
 ## Status
