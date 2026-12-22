@@ -16,7 +16,7 @@ Created / changed: one drawing and its picture on the story; the spec's `Targets
 Ends / cleanup: the marked picture and the drawing's HTML end with the ux-reviewer's folder.
 Settings: `work.profiles.<name>.uxFindings` (value 2); `ui.uxReviewer` off turns the whole round off, as today.
 Notifications: the questions only.
-Reuse: `trickster shot`, a static copy of the built page, `trickster mockup init` for a screen that does not exist yet, `trickster story picture`, the Targets rules (`docs/specs/screen-targets.md`), the owner's look (`ui.lookStep`), the Inbox.
+Reuse: `trickster shot`, a static copy of the built page, a mockup for a screen that does not exist yet, `trickster story picture`, the Targets rules (`docs/specs/screen-targets.md`), the owner's look (`ui.lookStep`), the Inbox.
 Not included: a round for a screen nobody changed; a gate that stops a merge while a problem is open.
 Open questions: none.
 Targets: docs/specs/pictures/ux-round-1.png@790f99a (owner confirmed); on 13-12

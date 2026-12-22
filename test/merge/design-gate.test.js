@@ -17,8 +17,8 @@ const T = { timeout: 240000 };
 const ASKS = /ux-reviewer|design check/i;
 
 /** story #1 with an open PR #1 that changes web/page.html; p.verdict(value, sha) records a ux-reviewer's verdict */
-function project(t, ui = {}, before) {
-  const p = lookProject(t, { lookStep: false, uxReviewer: true, ...ui }, before);
+function shop(t, ui = {}, before) {
+  const p = lookProject(t, { lookStep: false, uxReviewer: true, ...ui }, before, { template: tpls });
   p.verdict = (value, sha = p.head()) => {
     const wait = Date.now() + 15; while (Date.now() < wait); // fact times differ by a tick
     p.store.record({ story: "1", kind: "verdict", by: "hook", data: { role: "ux-reviewer", verdict: value, sha } });
@@ -39,7 +39,7 @@ function project(t, ui = {}, before) {
 }
 
 test("a confirmed Words spec and the tiny route stay free of the design gate", T, (t) => {
-  const p = project(t, {}, (made) => {
+  const p = shop(t, {}, (made) => {
     const fs = require("node:fs"), path = require("node:path");
     fs.mkdirSync(path.join(made.main, "web"), { recursive: true });
     fs.writeFileSync(path.join(made.main, "web", "page.html"), "<p>old é</p>\n");
@@ -51,7 +51,7 @@ test("a confirmed Words spec and the tiny route stay free of the design gate", T
 });
 
 test("a screen story with only a draft read, or CHANGES last, is refused at the merge; an APPROVED on the screen change merges", T, (t) => {
-  const p = project(t);
+  const p = shop(t);
   p.refused("no verdict at all");
   p.draft();
   p.refused("a draft read is no result");
@@ -63,7 +63,7 @@ test("a screen story with only a draft read, or CHANGES last, is refused at the 
 });
 
 test("only the user's own Skip design check lifts the merge gate; an agent's is refused", T, (t) => {
-  const p = project(t);
+  const p = shop(t);
   p.say("Skip design check #1", { agent_id: "a1", agent_type: "trickster:builder" });
   p.refused("an agent's skip");
   assert.deepEqual(p.facts("design-skipped"), []);
@@ -73,7 +73,7 @@ test("only the user's own Skip design check lifts the merge gate; an agent's is 
 });
 
 test("the tiny route stays exempt where a normal one is refused", T, (t) => {
-  const p = project(t);
+  const p = shop(t);
   p.refused("normal route");
   routeOf(p, 1, "tiny");
   p.merges("tiny");
@@ -113,7 +113,7 @@ test("a drawing's page under docs/specs/ is no screen change: a verdict on its c
   const DRAWING = "docs/specs/pictures/x-1.html", files = ["**/*.html"];
   assert.equal(isScreenChange([DRAWING], { ui: { files } }), false);
   let drawn;
-  const p = project(t, { files }, (made) => { drawn = made.commit(DRAWING, "<p>drawn é</p>\n"); });
+  const p = shop(t, { files }, (made) => { drawn = made.commit(DRAWING, "<p>drawn é</p>\n"); });
   p.verdict("APPROVED", drawn);
   p.refused("the verdict is on the drawing's page only");
 });
