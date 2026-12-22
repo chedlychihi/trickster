@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { inbox, idea, story } = require("../helpers/inbox-work");
 const { guard } = require("../helpers/story-facts-setup");
-const { readySpec, critic, hash8, VALUES } = require("../helpers/spec-ready");
+const { readySpec, specText, critic, hash8, VALUES } = require("../helpers/spec-ready");
 
 const PAST = "2026-11-01T09:00:00.000Z";
 const OWNER = (word) => new RegExp(`^Owner: ${word}, values ${hash8(VALUES)}, main [0-9a-f]{9}$`, "m");
@@ -122,4 +122,99 @@ test("ready-on-board: --agreed refuses with nothing written for no branch, no wo
   assert.equal(guard(p, 'trickster story spec-ready 1 --still-right "fine"', { agent_id: "ag-1", agent_type: "builder" }).status, 2, "#894: --still-right is the owner's too");
   assert.equal(kinds(p, "spec-agreed").length, 0, "nothing was recorded by any refusal");
   assert.doesNotMatch(fs.readFileSync(p.spec(1, p.wt), "utf8"), /^Owner:/m);
+});
+
+// #1134 (docs/specs/small-fixes-1134.md, Spec values 1 and 2): an agreed spec fills an empty Done when
+const TWO = "| Part | One concern | Build items |\n|---|---|---|\n| A | The first é | 1 |\n| B | The second é | 1 |";
+const T = { timeout: 120000 };
+
+/** p.until for story #1 with `head` as the spec's head lines and `parts` as its Parts table (default: one row) */
+function agreedSpec(p, head, parts) {
+  const text = (more) => specText(1, { parts: parts ? { Parts: parts } : {}, ...more }).replace("Not included: a dashboard view", () => `${head}\n\nNot included: a dashboard view`);
+  const draft = readySpec(p, 1, { branch: "feature/x", text: text({ critique: false }) });
+  assert.equal(critic(p, draft, { id: 1, findings: 1 }).status, 0);
+  readySpec(p, 1, { branch: "feature/x", text: text({ at: draft.sha.slice(0, 9), owner: null }) });
+}
+const served = (p, id = 1) => (p.item(id).steps || []).map((step) => [step.text, step.serves]);
+const BOTH = [["Part A: The first é", 1], ["Part B: The second é", 1]];
+/** board(t) with no Done when on any story (the helper's stories carry one) */
+function open(t) {
+  const p = board(t);
+  p.store().change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => ({ ...one, doneWhen: [] })) }, item: list.items[0] }));
+  return p;
+}
+const ran = (done) => assert.equal(done.status, 0, `${done.stdout}${done.stderr}`);
+
+test("done-when-from-spec: two parts and a wrapped Goal: the first sentence is Done when, both steps serve it; agreed again, unchanged", T, (t) => {
+  const p = open(t);
+  agreedSpec(p, "Goal: the 0.1.4 cart keeps\nits items é. A second sentence.", TWO);
+  const done = p.agreed(1, "--agreed");
+  ran(done);
+  const [line] = p.item(1).doneWhen;
+  assert.match(line, /^the 0\.1\.4 cart keeps its items é\.?$/);
+  assert.ok(done.stdout.includes(`done when: ${line}`), done.stdout);
+  assert.deepEqual(served(p), BOTH);
+  ran(p.agreed(1, "--agreed"));
+  assert.deepEqual([p.item(1).doneWhen, served(p)], [[line], BOTH]);
+});
+
+test("done-when-from-spec: a Done when head paragraph wins over Goal and fills a one-part story on --unattended", T, (t) => {
+  const p = open(t);
+  agreedSpec(p, "Goal: something else.\nDone when: the cart keeps\nits items é\nWho: the owner");
+  ran(p.agreed(1, "--unattended"));
+  assert.deepEqual(p.item(1).doneWhen, ["the cart keeps its items é"]);
+});
+
+test("done-when-from-spec: --split fills the parent's Done when", T, (t) => {
+  const p = open(t);
+  agreedSpec(p, "Done when: the cart keeps its items é", TWO);
+  ran(p.agreed(1, "--agreed", "--split"));
+  assert.deepEqual(p.item(1).doneWhen, ["the cart keeps its items é"]);
+});
+
+test("done-when-from-spec (guard): a typed Done when is never changed", T, (t) => {
+  const p = open(t);
+  ran(p.cli(["set", "1", "--done-when", "typed by hand é"]));
+  agreedSpec(p, "Done when: from the spec", TWO);
+  ran(p.agreed(1, "--agreed"));
+  assert.deepEqual(p.item(1).doneWhen, ["typed by hand é"]);
+});
+
+test("done-when-from-spec: a sub-story of a parent with Done when gets none; its part steps serve the parent's line 1", T, (t) => {
+  const p = open(t);
+  p.store().change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === 3 ? { ...one, level: "main", doneWhen: ["the parent's line é"] } : one.id === 1 ? { ...one, parent: 3 } : one)) }, item: list.items[0] }));
+  agreedSpec(p, "Done when: from the spec", TWO);
+  ran(p.agreed(1, "--agreed"));
+  assert.deepEqual([p.item(1).doneWhen || [], served(p)], [[], BOTH]);
+});
+
+test("done-when-from-spec: a Done when of 121 characters is refused and nothing is written", T, (t) => {
+  const p = open(t);
+  agreedSpec(p, `Done when: ${"é".repeat(121)}`);
+  const before = [p.git("-C", p.wt, "rev-parse", "HEAD"), p.raw()];
+  const done = p.agreed(1, "--agreed");
+  assert.notEqual(done.status, 0, done.stdout);
+  assert.match(`${done.stdout}${done.stderr}`, /120/);
+  assert.deepEqual([p.git("-C", p.wt, "rev-parse", "HEAD"), p.raw()], before);
+  assert.doesNotMatch(fs.readFileSync(p.spec(1, p.wt), "utf8"), /^Owner:/m);
+});
+
+test("done-when-from-spec: a long Goal sentence is cut at a word, 120 characters at most", T, (t) => {
+  const p = open(t);
+  const goal = Array.from({ length: 30 }, (_, at) => `word${at}é`).join(" ");
+  agreedSpec(p, `Goal: ${goal}.`);
+  ran(p.agreed(1, "--agreed"));
+  const [line = ""] = p.item(1).doneWhen || [];
+  assert.ok(line.length <= 120 && line.endsWith("…"), line);
+  assert.ok(goal.startsWith(`${line.slice(0, -1).trimEnd()} `), line);
+});
+
+test("done-when-from-spec (guard): two parts and neither line: today's refusal, nothing written", T, (t) => {
+  const p = open(t);
+  agreedSpec(p, "Who: the owner", TWO);
+  const before = p.raw();
+  const done = p.agreed(1, "--agreed");
+  assert.notEqual(done.status, 0, done.stdout);
+  assert.match(`${done.stdout}${done.stderr}`, /set a Done-when line first/);
+  assert.equal(p.raw(), before);
 });
