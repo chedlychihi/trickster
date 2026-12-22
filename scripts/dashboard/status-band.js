@@ -61,11 +61,11 @@ function planOf(state) {
   if (old?.sig === sig) return old;
   const model = require("../story/cli-status").build(state.store, { modelOnly: true, snapshot: { list: state.list, plan: state.plan, view: state.list.view, drift: state.drift } }).model;
   const { tracks } = model, goal = { steps: stepsOf(model) }, list = state.store.read(), items = new Map(list.items.map((item) => [item.id, item]));
-  const next = goal.steps.find((step) => !step.done && !step.hold), story = items.get(next?.story);
+  const next = goal.steps.find((step) => !step.done && !step.hold), story = items.get(next?.story); // a typed step may have no story: its text is Next
   const plan = { tracks: tracks.map((track) => { const rows = [...track.rows, ...(track.later || [])], merged = track.mergedCount || 0;
     return { id: track.id, name: track.name, direction: track.direction, done: merged + rows.filter((row) => /merged|ended/.test(row.state.id)).length, all: merged + rows.length, open: rows.length }; }),
   done: goal.steps.filter((step) => step.done).length, all: goal.steps.length,
-  ...(list.batch?.at ? { startedAt: list.batch.at } : {}), ...(story ? { next: { id: story.id, short: shortOf(story) } } : {}) };
+  ...(list.batch?.at ? { startedAt: list.batch.at } : {}), ...(story ? { next: { id: story.id, short: shortOf(story) } } : next ? { next: { short: next.text } } : {}) };
   const session = sessionOf(list);
   if (session) Object.assign(plan, { detoursTotal: session.detours.length, doneTotal: session.done.length, mergedTotal: session.done.filter((one) => one.pr).length });
   const kept = { sig, plan, model, items, batch: list.batch, session };

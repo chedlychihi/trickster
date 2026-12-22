@@ -30,7 +30,7 @@ function Track({ track, openDoc, showAll }) {
     <button class="plan-track-toggle" type="button" data-track-toggle aria-expanded={open} onClick={() => setOpen(!open)} title={track.direction}>
       <span class="chev"><Icon name="right" size={14} /></span><b title={track.name}>{track.name}</b>
       <Bar segments={segmentsOf(track.done, track.all, stories.some((story) => WORK.includes(story.stage)), 10)} label={`${track.name}: ${track.done} of ${track.all} done`} />
-      <span>{track.done} of {track.all} done</span><span data-track-open>{track.open === 0 ? "nothing left" : `${track.open} open`}</span>
+      <span>{track.done} of {track.all} done</span><span data-track-open data-none={track.open === 0 ? "" : undefined}>{track.open === 0 ? "nothing left" : `${track.open} open`}</span>
     </button>
     {open && <div class="plan-track-stories">
       {stories.map((story) => <div class="plan-track-story" data-track-story={story.id} data-work={WORK.includes(story.stage) ? "" : undefined} key={story.id} style={{ "--plan-stage": `var(--stage-${story.stage}, var(--muted))` }}>

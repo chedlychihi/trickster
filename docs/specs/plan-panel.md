@@ -190,3 +190,4 @@ Owner: agreed 22-12, values acd11cc0, main 87da31109
 
 ## Status
 - 22-12: targets confirmed; the plan's own steps added (value 4).
+- 22-12: parts B, C and D built (one branch).

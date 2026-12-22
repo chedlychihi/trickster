@@ -3,7 +3,6 @@
 // Tests: test/story/plan-computed.test.js.
 const { theme, part } = require("./mains");
 const { DONE_IDS } = require("./status-state");
-const { waitsFor } = require("./links");
 
 const SKIPPED = ["inbox", "hold"];
 const waitsOf = (item, specs) => [...new Set([...(item.after || []).map((entry) => entry.id).filter((id) => id !== undefined), ...(specs?.get(item.id)?.depends || [])])];
@@ -70,6 +69,7 @@ function planView(list, { states, mergedAt, nameOf, clean }) {
  * speaks for it. Context: list, blockers and typed (the step rows), states, nameOf, clean.
  */
 function planSteps({ list, blockers, typed, states, nameOf, clean }) {
+  const { waitsFor } = require("./links"); // links reaches batch.js, which reaches this file
   const byId = new Map(list.items.map((item) => [item.id, item]));
   const held = (item) => Boolean(item.hold) || item.stage === "hold";
   const isDone = (id) => DONE_IDS.includes(states.get(id)?.id);

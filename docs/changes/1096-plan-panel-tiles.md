@@ -1,0 +1,1 @@
+- The Board's open Plan shows the plan's own steps in two fixed-height columns, open tracks as one list, and four tiles: Needs you, Drift with its commands, Detours and Done this session. Drift rows left the Needs block.
