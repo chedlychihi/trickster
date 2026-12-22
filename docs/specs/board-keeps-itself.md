@@ -81,7 +81,7 @@ The check (#1151)
    - its branch or title carries this story alone, or
    - it is the PR of the story's own main story and its text names this part.
    And the story has no open step, open sub-story, running agent, hold or open PR, was not reopened after that merge, and its spec has no part left.
-3. Settled as duplicate, no agent: the same title, or the same first sentence of the details, as a Done story whose own merged PR passes value 2. Punch lists, session-problem lists, main stories and parts of one main are never compared.
+3. Settled as duplicate, no agent: the same title, or the same first sentence of the details, as a Done story whose own merged PR passes value 2. Punch lists, session-problem lists and parts of one main are never compared.
 4. A story whose stage is Done is never read, proposed or counted as open. Its leftover hook questions fall under value 12.
 5. Everything else goes to one read-only agent in groups of `checkStories` (default 10), evidence first, then oldest. The rest waits for the next run and is counted. A group line holds title, details, open steps and the script's evidence. Answers: `keep`, `duplicate`, `close`, `shrink` with what is done and 1 to 5 lines left.
 6. Proof: each done item gives a tracked file and an exact line of it. The script finds that line in the file on the base, else the answer becomes `keep`. The line shows the code exists; the owner's yes says it is enough. A close because the story is no longer wanted names the merged PR or story that replaced it, as in the pass today.
@@ -129,11 +129,9 @@ One branch, one PR, in this order:
 **Size**: `batch.md` is near its 6 KB limit: one pointer line; the check's text goes to `skills/triage/SKILL.md`.
 **In flight**:
 - #1172 first: shares `scripts/story/batch.js`, `scripts/story/cli-inbox.js`, `skills/orchestrate/batch.md`; its value 14 reads the open round cap that value 12 closes only after a merge.
-- #895 first: no file shared.
-- #1096: no file shared. #1175 part D: `scripts/lib/config-work.js`, other lines.
+- #895 (first), #1096: no file shared. #1175 part D: `scripts/lib/config-work.js`, other lines.
 
 ## Alternatives and non-goals
-- An agent reads all stories each time: mostly unchanged ones. Declined.
 - Close on any merged PR that names the story: 6 of 8 wrong. Declined.
 - Not included: the next plan, punch-list notes (their own pass), a dashboard tile for the check (needs a target), GitHub issues, backfilling cause keys.
 
@@ -185,7 +183,7 @@ Test files: `test/story/hook-questions.test.js`, `test/story/board-check.test.js
 | May a night run close stories? | Yes, only values 2 and 3: none of the 98 was wrong, and undo exists |
 | May the merge close a round-cap question? | Yes: the PR is in, the question decides nothing any more |
 | Word matches shown, or exact only? | Shown as "Maybe", at 3 words and only for a repeated cause |
-| Which agent reads? | `trickster:tracker` as in the pass, on a stronger model at medium effort: judging code is more than sorting |
+| Which agent reads? | `trickster:tracker` as in the pass, on a stronger model at medium effort |
 
 ## Critique
 
