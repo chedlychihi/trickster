@@ -131,10 +131,10 @@ Fixture: 100 open and 1,000 done stories, 20,000 facts, 60 check records of 100 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | The board answers fast (value 1) | 4: weight test; job answer; specs by commit, one branch listing; slim check records, version from stamps |
-| B | Done and search load when needed (values 2 to 5) | 4: open rows, `doneSince`, run titles; Done; search; story window |
-| C | Old backups go by themselves (values 8, 9) | 2: broken backups under the lock; daily run |
-| D | The archive (values 6, 7) | 3: archive, copy, setting; whole reads and writes; restore, retro |
+| A | The board answers fast (value 1): weight test; job answer; specs by commit, one branch listing; slim check records, version from stamps | 4 |
+| B | Done and search load when needed (values 2 to 5): open rows, `doneSince`, run titles; Done; search; story window | 4 |
+| C | Old backups go by themselves (values 8, 9): broken backups under the lock; daily run | 2 |
+| D | The archive (values 6, 7): archive, copy, setting; whole reads and writes; restore, retro | 3 |
 
 - One branch and PR, one commit a part, in order. A removes most of the wait.
 
