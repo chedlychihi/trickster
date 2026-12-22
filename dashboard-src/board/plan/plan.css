@@ -70,18 +70,16 @@
 .strips:has(.doc-table) .plan-tiles{background:var(--panel);border-radius:0 0 var(--radius) var(--radius)}
 .plan-tile{min-width:0;padding:12px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
 .plan-tile-list{height:240px;overflow:auto}
-.plan-tile-count{font-size:var(--fs-12);color:var(--faint)}
+.plan-tile-count{font-size:var(--fs-12);color:var(--muted)}
 .plan-tile[data-tone=amber] .plan-tile-count{color:var(--amber)}
 .plan-tile[data-tone=red] .plan-tile-count{color:var(--red)}
-.plan-tile[data-tone=violet] .plan-tile-count{color:var(--violet)}
-.plan-tile[data-tone=green] .plan-tile-count{color:var(--green)}
 .plan-detours{list-style:none;margin:0;padding:0}
 .plan-detours li{position:relative;padding-left:18px}
 .plan-detours li::before{content:"";position:absolute;left:1px;top:11px;width:7px;height:7px;border-radius:50%;background:var(--violet)}
 .plan-detours li:not(:last-child)::after{content:"";position:absolute;left:4px;top:20px;bottom:-11px;width:1px;background:var(--line2)}
 .plan-done-row{--stage-done:var(--bg);--stage-done-soft:var(--green)}
 .plan-done-row>.stage-glyph{flex:none;color:var(--green)}
-.plan-tile-sum,.plan-tile-more{margin:0 0 6px;color:var(--muted);font-size:var(--fs-6)}
+.plan-tile-more{color:var(--muted);font-size:var(--fs-6)}
 .plan-tile-more{margin:8px 0 0}
 .plan-tile a.btn{background:none;border-color:var(--accent-line);color:var(--accent-ink)}
 .plan-group{display:grid;align-content:center;height:48px;border-top:1px solid var(--line)}

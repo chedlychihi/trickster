@@ -79,7 +79,7 @@ export function PlanStrip({ plan, now = [], clock, waits, drift = [], onOpen }) 
         <NeedsTile {...waits} />
         <DriftTile gaps={drift} />
         {body?.detours && <DetoursTile rows={body.detours} total={plan.detoursTotal ?? 0} />}
-        {body?.done && plan.doneTotal != null && <DoneTile rows={body.done} total={plan.doneTotal} merged={plan.mergedTotal} />}
+        {body?.done && plan.doneTotal != null && <DoneTile rows={body.done} total={plan.doneTotal} merged={plan.mergedTotal} clock={clock} />}
       </div>
       {status !== "" && <AllReports docs={docs} open={setDoc} showAll={() => showAll()} />}
       {list && <DocList track={list.track} open={setDoc} onClose={() => setList(null)} />}

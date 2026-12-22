@@ -6,6 +6,7 @@ import { Copy } from "../../shared/Copy.jsx";
 import { Left } from "../../shared/Left.jsx";
 import { Homeless } from "../../shared/Triage.jsx";
 import { titleOf } from "../../shared/title.js";
+import { ago } from "../../shared/words.js";
 import { PrLink, StoryRow } from "./StoryRow.jsx";
 import { sayOf, askOf, VERBS } from "../data.js";
 
@@ -17,9 +18,9 @@ const GAPS = {
 };
 const replaces = /<[^>]*>/;
 
-function Tile({ name, icon, tone, title, count, children }) {
+function Tile({ name, icon, tone, title, label, count, children }) {
   return <section class="plan-tile" data-tile={name} data-tone={count ? tone : undefined}>
-    <Head icon={icon} boxed={tone} title={title} action={<b class="plan-tile-count" data-tile-count>{count}</b>} />
+    <Head icon={icon} boxed={tone} title={title} count={label} action={<b class="plan-tile-count" data-tile-count>{count}</b>} />
     <div class="plan-tile-list">{children}</div>
   </section>;
 }
@@ -47,11 +48,11 @@ export function DetoursTile({ rows, total }) {
   </Tile>;
 }
 
-export function DoneTile({ rows, total, merged }) {
-  return <Tile name="done" icon="done" tone="green" title="Done this session" count={total}>
-    {rows.length > 0 && <p class="plan-tile-sum">{merged} merged</p>}
+export function DoneTile({ rows, total, merged, clock }) {
+  const label = merged > 0 ? (merged === total ? "all merged" : `${merged} merged`) : null;
+  return <Tile name="done" icon="done" tone="green" title="Done this batch" label={label} count={total}>
     {rows.length ? rows.map((one) => <StoryRow key={one.id} kind="plan-done-row" lead={<Glyph stage="done" />} title={one.short}
-      facts={[`#${one.id}`, one.pr && <PrLink pr={one.pr} url={one.prUrl} />]} />) : <p class="plan-tile-empty">Nothing finished yet</p>}
+      facts={[`#${one.id}`, one.pr && <PrLink pr={one.pr} url={one.prUrl} />, ago(one.at, clock)]} />) : <p class="plan-tile-empty">Nothing finished yet</p>}
     <More total={total} shown={rows.length} />
   </Tile>;
 }
