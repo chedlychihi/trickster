@@ -47,7 +47,7 @@ Leaving and off: none: no setting and nothing new kept
 7. `docs/parity.md` after the deletion:
    - row 438: `| Usage limit: when the agents can continue | scripts/qa/usage-limit.js:1-33 | missing | core, taken out (no caller, 22-12): small-fixes-1134.md Spec value 6 | |`
    - row 452, third cell: `done lib/main-checkout.js:1-42, branches.js:1-20, story/stories.js:39 (find)`; the other cells stay
-   - counts line: `**Core rows done: 200 of 278** (22-12; Dashboard 55 of 107, Workflow 145 of 171)`
+   - counts line: `**Core rows done: 200 of 279** (22-12; Dashboard 55 of 107, Workflow 145 of 172)`
 8. Over a baseline, the size text reads: `a correction: raise its number in .trickster-baselines/doc-sizes.json first and say why in the PR; else shorten it (…)`. The new-doc and `CLAUDE.md` texts stay.
 
 ## Touches
