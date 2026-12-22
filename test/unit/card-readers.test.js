@@ -126,3 +126,10 @@ test("review: a bare path in Don't touch still bars, alone or in a list (#393)",
     assert.deepEqual(Cards.review(cardText({ know: knowWith("Don't touch", cell) }), stat("scripts/ship/x.js")).forbidden, ["scripts/ship/x.js"], cell);
   }
 });
+
+test("review: a guarded path in every cell but File is outside the card", T, () => {
+  const guarded = "`scripts/hooks/a.js`";
+  const text = cardText({ brief: [["Goal", guarded], ["Why now", guarded], ["Done when", guarded]], steps: [[guarded, "`docs/a.md`", guarded]],
+    know: ["Spec", "Reuse", "Traps", "Work in", "Also run", "Targets", "Probe"].map((name) => [name, guarded]), risk: RISK.map(([mode]) => [mode, guarded]) });
+  assert.deepEqual(Cards.review(text, stat("docs/a.md", "scripts/hooks/a.js", "test/a.test.js")).outside, ["scripts/hooks/a.js"]);
+});
