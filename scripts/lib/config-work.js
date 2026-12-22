@@ -1,7 +1,7 @@
 // Work profiles (#813): the knobs of light, normal, turbo and night, `work.default` and
 // `work.awayMerge`. Optional keys, merged down to each profile's four knobs. Tests: test/unit/work-profiles*.test.js.
 const NAMES = ["light", "normal", "turbo", "night"];
-const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, quietMinutes: 10, planSize: 3 };
+const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, quietMinutes: 10, planSize: 3, archiveDays: 14 };
 const DEFAULTS = {
   default: "normal", awayMerge: "any",
   profiles: {
@@ -19,6 +19,7 @@ const heavy = { type: "custom", check: (value, at) => (value === "heavySlots" ||
 const lessonMin = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 2 && value <= 20) ? [] : [`${at}: lessonMin must be 0 (off) or an integer from 2 to 20 (${JSON.stringify(value)})`]) }; // #891
 const chatTitles = { type: "custom", check: (value, at) => (value === "on" || value === "off" ? [] : [`${at}: must be "on" or "off" (${JSON.stringify(value)})`]) }; // #988
 const until = { type: "custom", check: (value, at) => (typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? [] : [`${at}: must be HH:MM, 24 h (${JSON.stringify(value)})`]) }; // #1072: a night's end
+const archiveDays = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 7 && value <= 365) ? [] : [`${at}: archiveDays must be 0 (off) or an integer from 7 to 365 (${JSON.stringify(value)})`]) }; // #1175
 const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8 }, heavy, priority: { type: "enum", values: ["low", "normal"] }, stories: { type: "integer", min: 1, max: 20 }, builderCheck: { type: "enum", values: ["new", "none", "related", "touched", "all"] }, specCases: { type: "enum", values: ["block", "warn"] }, // #896
   builderCheckOn: { type: "enum", values: ["pc", "github"] },
   until, weeklyCap: { type: "integer", min: 50, max: 100 }, // #1072: the night profile's end (HH:MM) and the weekly usage cap offered at its start
@@ -28,6 +29,7 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
   partItems: { type: "integer", min: 0 }, // #987: build items a spec part may have; 0: no parts check
   quietMinutes: { type: "integer", min: 0, max: 240 }, // #983: minutes an agent or background command is quiet before the orchestrator asks; 0: off
   planSize: { type: "integer", min: 3, max: 5 }, // #1116: unfinished features a plan holds before it warns
+  archiveDays, // #1175: a story done this many days keeps only its row in stories.json; 0: nothing more is archived
   chatTitles, // #988: the titles line under a reply that names a story or PR bare
   waitDays: { type: "integer", min: 0, max: 90 }, // #931: a hold in words is asked again after this many days (7, 14, 28); 0 asks never
   cleanup: { type: "enum", values: ["on", "local", "off"] }, // #877: a merge removes the story's folder, local branch and GitHub branch (on), not the GitHub branch (local), nothing (off)

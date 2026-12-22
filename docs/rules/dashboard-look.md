@@ -20,6 +20,7 @@ one source; no value here repeats a token. Dark only, desktop 1440 px only. The 
 ## States
 
 - Loading: grey blocks of the page's layout, without motion (`shared/Skeleton.jsx`).
+- Read on request (Done when seen, the search's finished stories): grey blocks where the rows will stand; a failed read says so in that place with "Try again" (`.doc-failed`, `shared/parts.css`). What is already shown stays.
 - Connection lost: a red line in the header with "Retry in n s" and Try now; the data stays, writes are off
   (`shared/Lost.jsx`).
 - A browser that can only look says why in one line, once per page.
@@ -46,6 +47,7 @@ Where a new file goes: the folder of the page or Board section that uses it (`bo
 | Fold | `<details>` that stays open across reloads | detail that is closed by default | `shared/Fold.jsx` |
 | Strip | one line: chevron, name, Bar, sentence, time; opens in place | a board summary | `shared/Strip.jsx` |
 | Toast | what was done, with Undo | after a write | `shared/Toast.jsx` |
+| Failed read | alert icon, one line, "Try again" | a part that could not load | `.doc-failed` in `shared/parts.css` |
 | Lost, Skeleton | red line; grey layout blocks | lost connection; loading | `shared/Lost.jsx`, `shared/Skeleton.jsx` |
 | Icon, Glyph | sprite icon; stage circle that fills | kinds and actions; a stage | `shared/Icon.jsx` |
 | Story number | `#id` link, copy button | a story mention | `board/plan/PlanSteps.jsx` |

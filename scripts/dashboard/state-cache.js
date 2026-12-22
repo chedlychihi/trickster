@@ -1,7 +1,7 @@
 // One state per signature change, shared by requests and streams; writes drop it before and after the action.
 const fs = require("node:fs");
 const path = require("node:path");
-const { versionOf } = require("./data");
+const crypto = require("node:crypto");
 
 const FILES = ["stories.json", "facts.jsonl", "agents-active.json", "view.json", "runs.jsonl", "plan.json"]; // in the state folder
 const ROOT_FILES = ["trickster.config.json", path.join(".git", "config"), path.join(".git", "HEAD")]; // the mode (git config), the profile (config), the branch
@@ -47,9 +47,9 @@ function createStateCache({ root, build, now = Date.now, gapMs = GAP_MS }) {
   };
 }
 
-/** The version of the files the pages read, once per drawn state */
+/** The version of the files the pages read, from their stamps (never their contents), once per drawn state */
 function versionIn(state) {
-  if (!state.drawn.has("version")) state.drawn.set("version", versionOf(state.store.dir));
+  if (!state.drawn.has("version")) state.drawn.set("version", crypto.createHash("sha256").update(signature(state.root, state.store.dir, null)).digest("hex"));
   return state.drawn.get("version");
 }
 

@@ -11,6 +11,7 @@ const proposals = (item) => (item.log || []).filter((entry) => entry.type === "p
 const diffs = new Map(); // job id + start + finish -> has changes; the Changes view's own diff (codex/tree.js) is read once a job
 /** Does the finished job have changes to collect? The Codex pages' own diff says "No changes."; a job whose diff cannot be read is shown (unknown) */
 function hasChanges(job) {
+  if (typeof job.changed === "boolean") return job.changed; // saved when the job ended (#1175)
   const key = `${job.id}|${job.startedAt}|${job.finishedAt}|${job.worktree}`;
   if (!diffs.has(key)) {
     try { diffs.set(key, require("./story-codex").jobChanges(job).length > 0); } catch { diffs.set(key, true); }

@@ -35,12 +35,12 @@ function normalize(raw, { kinds = [] } = {}) {
   return { ...raw, version: raw.version ?? FORMAT, next: Math.max(Number.isInteger(raw.next) ? raw.next : 1, ...items.map((item) => item.id + 1)), items, foreign: Array.isArray(raw.foreign) ? raw.foreign : [] };
 }
 
-/** The story a ref names: its number ("7", "#7", 7) → { item } or a refusal */
+/** The story a ref names: its number ("7", "#7", 7) → { item } or a refusal; an archived one with its texts */
 function find(list, ref) {
   const text = String(ref ?? "").trim();
   if (!/^#?\d+$/.test(text)) return refused(400, `A story is its number, not "${text}"`);
   const item = list.items.find((entry) => entry.id === Number(text.replace("#", "")));
-  return item ? { item } : refused(404, `No story #${text.replace("#", "")}`);
+  return item ? { item: require("./archive").whole(item) } : refused(404, `No story #${text.replace("#", "")}`);
 }
 
 const { moveTo } = require("./moves"); // a move logged with its from and before (moves.js)
