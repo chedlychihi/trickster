@@ -1,5 +1,6 @@
 <!-- template: spec v4 -->
-Feature: Guard fixes: an agent cannot delete or rewrite trickster's own state (#1184)
+# Guard fixes: an agent cannot delete or rewrite trickster's own state (#1184)
+
 Goal: a slip of an agent, or a git command that fails, never loses the story list and never opens a gate.
 Who: every project with trickster; the agents of each session.
 Use case: an agent tidies up with `rm -rf .trickster`; today the story list and its backups are gone.
