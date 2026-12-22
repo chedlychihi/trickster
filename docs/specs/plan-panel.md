@@ -126,7 +126,7 @@ Paths after #1150 and PR 575, both merged.
 | Notes | `docs/rules/dashboard-look.md`, new `docs/changes/1096-plan-panel-tiles.md` |
 | New tests | `test/dashboard/plan-panel-columns.test.js`, `test/dashboard/plan-panel-tiles.test.js` |
 | Old tests that change | `test/dashboard/new-plan-full.test.js`: "Steps · 2 left", the bracketed PR title, "the tracks heading carries no count" |
-| Old tests that stay green | in `test/story/`: status-view, drift-lines, plan-computed; in `test/dashboard/`: plan-panel-now, plan-open-only, new-plan-lazy, new-plan-docs, new-plan-docs-guards, new-board-view, new-board-answers, dashboard-needs |
+| Old tests that stay green | `test/story/status-view.test.js`, `test/story/drift-lines.test.js`, `test/story/plan-computed.test.js`, `test/dashboard/plan-panel-now.test.js`, `test/dashboard/plan-open-only.test.js`, `test/dashboard/new-plan-lazy.test.js`, `test/dashboard/new-plan-docs.test.js`, `test/dashboard/new-plan-docs-guards.test.js`, `test/dashboard/new-board-view.test.js`, `test/dashboard/new-board-answers.test.js`, `test/dashboard/dashboard-needs.test.js` |
 
 Order: #1150 (merged), this, then #1175. #965, #1016, #1018, #1019 share the built files.
 
