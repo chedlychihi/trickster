@@ -46,11 +46,12 @@ the ready PRs. Modes (say the word to switch):
 - **Light**: one story at a time, built by the main conversation.
 - **Normal** (default): up to 2 builder agents at once.
 - **Turbo**: every free slot proposed at once.
-- **Away**: you leave; Claude works on unattended and may merge an approved PR as `work.awayMerge` allows (default `any`; `train` or `none` hold more). Say "night" (a kind of Away: until 12:00 by default, with a weekly usage cap, and Claude asks "auto merge on?" at the start; or
-  pick a length) for the block and a plan with an end time, or "away" / "brb" to keep the current plan going (at most
-  24 h).
+- **Away**: you leave; Claude works on unattended and may merge an approved PR as `work.awayMerge` allows (default `any`; `train`
+  or `none` hold more). Say "away" / "brb" to keep the current plan going (at most 24 h), or pick a length with an end time.
 
-Merging by itself is your switch: `trickster switch autoMerge on` lets the session merge a green approved PR with `trickster merge <pr> --auto` (a risky PR waits for you by day); `trickster switch nightRun <HH:MM>` lets risky ones merge too until that time (a night sets it). Both pass in Away; the start's answer lapses with that Away or night. A config or workflow change is always yours to merge.
+A **night run** is no mode: type "night run until 12:00" and your own profile runs on, unattended, until that time.
+
+Merging by itself is your switch: `trickster switch autoMerge on` lets the session merge a green approved PR with `trickster merge <pr> --auto` (a risky PR waits for you by day); `trickster switch nightRun <HH:MM>` lets risky ones merge too until that time. Both pass in Away. A config or workflow change is always yours to merge.
 
 ### The daily loop
 
@@ -58,8 +59,8 @@ Merging by itself is your switch: `trickster switch autoMerge on` lets the sessi
    (`trickster dashboard --ensure`); open the address it prints (each clone gets its own port from 7777 to 8776; `trickster dashboard --address` prints it).
 2. Answer its questions ("Needs you": merges, specs, triage) with the buttons.
 3. Watch the Board while agents build, review and ship.
-4. Leaving? Say "going afk" or "done for today": Claude runs the Needs-you block, then offers Away for 1 h / 3 h / 5 h /
-   until morning. Say "back", "stop away" or "normal mode" when you return; any other message keeps Away.
+4. Leaving? Say "going afk" or "done for today": Claude runs the Needs-you block, then offers a night run until a clock time, or Away
+   for 1 h / 3 h / 5 h. Say "back", "stop away" or "normal mode" when you return; any other message keeps Away.
 
 ### Examples
 

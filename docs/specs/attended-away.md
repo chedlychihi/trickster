@@ -1,6 +1,9 @@
 <!-- template: spec -->
 # Feature spec: the attended block, then Away mode
 
+> Superseded for the night run by [night-run-stays-normal-not-away.md](night-run-stays-normal-not-away.md) (#934): a night run is
+> not Away; it is the `nightRun` switch on the clone's own profile.
+
 Feature: the orchestrator front-loads everything that needs the user (merges, triage, spec and re-spec Q&A, morning
   steps and looks) into one attended block, then runs unattended in Away mode while the user is away, gaming or asleep.
 Goal: the user's time goes only to decisions, and the machine works the rest of the day. On 25-11 the owner said they
