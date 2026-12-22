@@ -4,8 +4,9 @@
 // The stale spec check and the reopened story: test/story/gaps-run-22-12-loops-stale.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
-const { CARD, world, agentOf, running } = require("../helpers/facts-kept");
+const { CARD, world, agentOf, running, contextOf } = require("../helpers/facts-kept");
 const { testsLine } = require("../helpers/tests-first-line");
 
 const T = { timeout: 120000 };
@@ -109,4 +110,31 @@ test("value 23: with no brief on disk and two stories waiting, no entry changes 
   ok(one.tool("Bash", { command: "git log é" }));
   assert.deepEqual(claims(p), { "ship-1": "#1", "ship-2": "#2" });
   assert.equal(resumed(p), 0);
+});
+
+test("value 21: with the transcript unreadable the kept report records no fact and the main conversation is told its lines", T, (t) => {
+  const p = world(t, { kind: "feature" });
+  require("../helpers/spec-ready").readySpec(p, 1);
+  const agent = running(p, "test-writer", "tw-1");
+  const line = testsLine(p);
+  ok(agent.pre(`DONE: 3 tests failing.\nProcesses left: none\n${line}`));
+  fs.rmSync(path.join(p.env.CLAUDE_CONFIG_DIR, "projects", "a folder é", "session-1", "subagents", "agent-tw-1.jsonl"));
+  ok(agent.stop(""));
+  assert.equal(p.factsOf("tests-written", 1).length, 0);
+  assert.ok(contextOf(p.nextUse()).includes(line));
+});
+
+test("value 23: two agents of one role on one story each take the entry of their brief's `Lens:` line, none being one", T, (t) => {
+  const p = world(t);
+  const lensed = `${CARD(1)}\nLens: performance`;
+  ok(p.start("card-reviewer", CARD(1)));
+  ok(p.start("card-reviewer", lensed));
+  const two = agentOf(p, "card-reviewer", "rev-2");
+  const before = p.listed();
+  ok(two.begin());
+  assert.deepEqual(p.listed(), before, "no brief on disk: no entry changes");
+  assert.equal(resumed(p), 0);
+  two.brief(lensed);
+  ok(two.tool("Bash", { command: "git log é" }));
+  assert.deepEqual(p.listed().map((one) => [one.lens || "none", one.agentId || "unclaimed"]), [["none", "unclaimed"], ["performance", "rev-2"]]);
 });
