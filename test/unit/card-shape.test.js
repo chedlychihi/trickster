@@ -154,3 +154,14 @@ test("parser: a bracketed note without a path beside a File path is read past; a
   passes(fileCard("`scripts/x.js` (new, if needed)"));
   refused(fileCard("`docs/a.md` (and scripts/hooks/a.js)"), undefined, /outside backticks/);
 });
+
+test("parser: a path in a Test cell that is no test file is named: it belongs in File", T, () => {
+  const tested = (cell) => cardText({ steps: [["x", "`docs/a.md`", cell]] });
+  refused(tested(`\`${HOOK}\``), undefined, /scripts\/hooks\/a\.js.*belongs in File/);
+  passes(tested("`test/cart.test.js`: the total"));
+  passes(tested("`checks/total.js`"), { lanes: [{ name: "u", command: "node", files: ["checks/*.js"] }] });
+});
+
+test("parser: a protected folder named without its slash still asks for the failure modes", T, () => {
+  refused(cardFor(["src/core"], { risk: [] }), GUARDED, /crash halfway/);
+});
