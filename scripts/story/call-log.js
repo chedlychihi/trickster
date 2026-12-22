@@ -215,7 +215,7 @@ function verdictCaller(dir, before, word, sha, as = null, window = WINDOW_MS) {
     try { running = JSON.parse(fs.readFileSync(path.join(dir, "agents-active.json"), "utf8")).map((one) => one.agentId).filter(Boolean); } catch { /* no entries: the window alone */ }
     const lines = fs.readFileSync(path.join(dir, FILE), "utf8").split("\n").filter(Boolean);
     const kept = lines.map((line) => { try { return Date.parse(JSON.parse(line).at); } catch { return NaN; } }).filter(Number.isFinite);
-    try { dropClaims(claims, Math.min(...kept)); } catch { /* a claim that stays refuses, never passes */ }
+    dropClaims(claims, Math.min(...kept));
     for (const line of lines.reverse()) {
       let call;
       try { call = JSON.parse(line); } catch { continue; }

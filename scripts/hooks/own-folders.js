@@ -67,7 +67,7 @@ function handoffBelow(own) {
       const folder = resolved(require("../story/handoff-folder").handoffDir(own.main, own.config), own.main);
       const rel = segments(path.relative(own.state, folder));
       if (rel.length && rel[0] !== ".." && !path.isAbsolute(path.relative(own.state, folder)) && !CLOSED.has(rel[0])) own.handoff = rel;
-    } catch { /* no usable handoffDir: nothing more is open */ }
+    } catch { own.handoff = null; } // no usable handoffDir: nothing more is open
   }
   return own.handoff;
 }
@@ -95,7 +95,7 @@ function hitOf(own, words, at, options) {
     const name = segments(path.relative(own.main, own.state));
     const folders = at.unknown && segments(text.replace(/^(?:\.\/)+/, "")).slice(0, name.length).join("/") === name.join("/") ? [...at.folders, own.main] : [...at.folders];
     for (const folder of folders) {
-      try { if (reaches(own, resolved(text, folder), options)) return word; } catch { /* an unreadable folder: the next one */ }
+      try { if (reaches(own, resolved(text, folder), options)) return word; } catch { continue; } // an unreadable folder: the next one
     }
   }
   return null;
