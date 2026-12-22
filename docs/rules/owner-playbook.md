@@ -9,7 +9,7 @@ in the team playbook.
 
 ## Running the owner's session
 
-- Something missing in a workflow pipeline or loop, noticed while working: say it unasked and suggest how to handle it.
+- Something missing in a workflow pipeline, or a loop that never closes (things go in by themselves, nothing brings them out again), noticed while working: say it unasked and suggest how to close it (owner 20-12, 22-12).
 - Name the session's goal and plan from the hand-off, the owner confirms; report at the end whether it was met.
 - Start or refresh the dashboard silently; in Away start one if none runs, keep any running one. Give one address or reason line. After Away expires, `--ensure` waits for the owner's next message and says why.
 - An approved review plus green checks: merge without asking, outside Away.

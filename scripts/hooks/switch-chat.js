@@ -20,11 +20,9 @@ function answer(top, [typed, word]) {
   let value;
   try { value = clear ? undefined : Switches.parseValue(row, word); } catch (error) { return `Switch not set: ${error.message}`; }
   const held = !clear && value !== row.default && !row.stricter && !row.awayOk && require("../lib/workflow-mode").awayHold(top, config, "switch");  if (held) return `Nothing set: ${held}`;
-  const night = row.name === "nightRun" && !clear && value !== "off"; // #1072: the phrase starts a night, or turns plain Away into one, and asks the start's question
   try {
-    const { to } = night ? { to: value, ...require("../lib/night").startNight(top, config, { time: value }) } : Switches.changeFromChat(top, { name: row.name, value, clear });
-    return [...(night ? ["night run: Away on, profile night", `auto merge on? Answer yes or no; the weekly usage cap is ${config.work.profiles.night.weeklyCap}% (name another number to change it). The session sets both with trickster work night --auto-merge on|off --cap <pct>.`] : []),
-      Switches.switchLine(top, row.name), ...(to !== row.default ? [`${row.stricter ? "stricter" : "looser"}: ${row.looser}. Restore with trickster switch ${row.name} --clear`] : [])].join("\n");
+    const { to } = Switches.changeFromChat(top, { name: row.name, value, clear });
+    return [Switches.switchLine(top, row.name), ...(to !== row.default ? [`${row.stricter ? "stricter" : "looser"}: ${row.looser}. Restore with trickster switch ${row.name} --clear`] : [])].join("\n");
   } catch (error) {
     return /is locked/.test(error.message) ? "Switch not set: busy. Say it again." : `Switch not set: ${error.message.split("\n")[0]}`;
   }
