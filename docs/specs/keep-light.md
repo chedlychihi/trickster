@@ -27,17 +27,17 @@ A copy of this repo's state, 22-12: 955 stories (844 done), 18,838 facts, 650 ch
 Old stories cost 532 KB per read and a 6 MB list write per change.
 
 ## Use cases
-- The owner opens a changed board without waiting → Spec value 1
+- Opens a changed board without waiting → Spec value 1
 - Also with thousands of done stories → Spec value 2
-- The owner scrolls to Done or presses "finished since you left" → Spec value 3
-- The owner searches a story finished months ago → Spec value 4
+- Scrolls to Done or presses "finished since you left" → Spec value 3
+- Searches a story finished months ago → Spec value 4
 - An old story, opened or reopened, has its texts → Spec value 6
 - No hand cleanup; rollback still works → Spec value 8
-- A change making the board heavy fails a test → Spec value 10
+- A heavier board fails a test → Spec value 10
 
 ## User journeys
 First and daily:
-- 1. Open the board: open stories and the Done count 2. scroll down, Done loads 30 3. "Show more" loads 30 more. → test: light-board
+- 1. Open the board: open stories, Done count 2. scroll down, Done loads 30 3. "Show more" loads 30 more. → test: light-board
 - 1. Search an old title 2. it shows under the open matches 3. open it, its log is whole. → test: light-board
 Failure and recovery:
 - 1. Done or the search cannot load 2. one line says so. → test: light-board
@@ -48,29 +48,29 @@ Leaving and off:
 - 1. `archiveDays` is 0 2. nothing more is archived, archived stories stay readable. → test: light-archive
 
 ## Spec values
-1. **Fast after a change.** No answer changes, only the work behind it:
-   - the Codex runner saves `changed: true|false` in the job record when a job ends; Needs reads that. A diff that fails saves nothing; a record without the answer is read as today, once per server start. A hand edit of the clone after the end is not seen;
-   - what git says about a commit's specs is kept in memory under the commit's sha, dropped when no branch names it. One branch listing gives the shas and serves the Plan and the To do order. "No match" (`git grep` exit 1) is kept too, any other failure or a timeout never;
+1. **Fast after a change.** No answer changes, only work:
+   - the Codex runner saves `changed: true|false` in the job record when a job ends; Needs reads that. A diff that fails saves nothing; a record without the answer is read as today, once per server start. A later hand edit of the clone is not seen;
+   - git's answers on a commit's specs stay in memory under its sha until no branch names it. One branch listing gives the shas for Plan and To do order. "No match" (`git grep` exit 1) is kept too, any other failure or a timeout never;
    - a kept check record drops `attempts` and the output of parts that are not red, without a deep copy;
    - the version the pages compare comes from the state cache's file stamps, not from file contents.
-2. **The board gets open stories only.** `stories` in `/api/state` and in the live stream holds every story that is not done, plus a done bigger story of a drawn row.
-   - New: `doneSince` for `?since=<ms>`, and `title` on each check run. The Done count stays `status.stages.done`.
-3. **Done loads when seen.** `GET /api/done?since=<ms>&after=<doneAt>,<id>` gives 30 rows, newest first, and the range's total. Asked when Done comes into view, on a range or "Show more", and when the count changes.
-4. **Search finds everything.** Open stories match at once in the page; after 200 ms `GET /api/find?q=` adds at most 6 done ones under them, by title, short title, number, kind and tag. Enter opens the first one shown.
+2. **The board gets open stories only.** `stories` in `/api/state` and the live stream holds every story not done, plus a done bigger story of a drawn row.
+   - New: `doneSince` for `?since=<ms>`, and `title` on each check run. Done count: still `status.stages.done`.
+3. **Done loads when seen.** `GET /api/done?since=<ms>&after=<doneAt>,<id>` gives 30 rows, newest first, and the range's total. Asked on Done coming into view, a range, "Show more" and a count change.
+4. **Search finds everything.** Open stories match at once; after 200 ms `GET /api/find?q=` adds at most 6 done ones under them, by title, short title, number, kind, tag. Enter opens the first shown.
    - At most 200 characters; archive not opened.
 5. **A done story's window** takes its row from a new `row` (`rowOf`) in `/api/state/story/<id>`, also for `expect`, and reads again on every `changed` message.
-6. **Archive.** A story done for `archiveDays` days keeps its row in `stories.json`; its `log`, `steps` and `details` move to `<state>/archive.jsonl`, one line per story, only ever appended. Each line goes first to a copy, `<state>/backups/archive.jsonl`.
+6. **Archive.** A story done for `archiveDays` days keeps its row in `stories.json`; its `log`, `steps` and `details` move to `<state>/archive.jsonl`, one line per story, append-only. Each line goes first to a copy, `<state>/backups/archive.jsonl`.
    - Setting: `work.profiles.<name>.archiveDays`, 14; 0 is off, else 7 to 365.
    - The row gets `archived: { at, from, bytes }`, the line's place, and `about`, the first sentence.
    - Whole stay: a story with an open bigger story, an open part, an open step, an open retro entry or a story waiting for it; punch lists; stories in the running plan.
    - `store.whole(item)` reads that one line by its place and checks its id, else searches the file, then the copy (the id's last line wins). In neither: the story says "archived text not found".
-   - What a late fact or an older version added to the row is joined: archived texts first, then the row's.
+   - Late facts' or older versions' additions to the row are joined, after the archived texts.
 7. **Writing to an archived story** makes it whole first, in the same write; the daily run archives it again.
    - `find(list, ref)` in `stories.js` hands every command the whole story: step, note, details, merge, resolve, reopen.
    - `store.change` also makes whole any archived row that is not done, whoever reopened it.
-8. **Daily upkeep**, once in 24 hours by the watcher, also at Batch done and in `trickster cleanup`:
+8. **Daily upkeep**, once a day by the watcher, also at Batch done and in `trickster cleanup`:
    - archive (value 6); update backups that lost their `backup.json` (four here, about 570 MB); saved versions (today's rule); expired runs and logs (`state.retentionDays`);
-   - deletes nothing before the first `trickster cleanup` of a clone, nor with `cleanup` off; never follows a link; removes only names of the form `<time>-v<version>`, never the one `update-in-progress.json` names;
+   - deletes nothing before the first `trickster cleanup` of a clone, nor with `cleanup` off; never follows a link; removes only `<time>-v<version>` names, never the one `update-in-progress.json` names;
    - holds the update's lock (`<git common dir>/trickster/update`) for the archive step and per deleted folder. Only under it does a missing `backup.json` mean broken; `trickster update` waits up to 10 s for it.
 9. **Kept, so a rollback works:** the newest complete update backup; the current version, the one before and the newest 5; the list copies, as today; all facts; the archive and its copy; `stories.json.before-*.bak`.
 10. **Weight limits are tests** (Weight test): bytes and work.
@@ -83,22 +83,23 @@ Leaving and off:
 ## Screens
 | State | Drawn with | Text |
 |---|---|---|
-| Done, first rows loading | grey blocks: number line, rows | none |
+| Done, first rows loading | grey blocks: number line, day, rows | none |
 | Done, first rows failed | `.doc-failed`, alert icon, in place | `Could not load finished stories · Try again` |
 | "Show more" loading | grey blocks for the button | none |
 | "Show more" failed | the same, centred | `Could not load more stories · Try again` |
 | Search, done ones loading | two grey blocks under open ones | none |
 | Search, done ones failed | `.doc-failed` | `Could not search finished stories · Try again` |
-| Search, no match | today's, after both answer | `No story matches “<query>”.` |
+| Search, no match | today's, once both succeed | `No story matches “<query>”.` |
 
-- Title, count, range, loaded rows stay. No "Done" search heading: rows have chips.
+- Title, count, range, loaded rows (and number line) stay. It and "Show more N" use the range's total; empty only after the answer. A new range is a first load; a re-read keeps as many rows, quiet if it fails.
+- No "Done" search heading: rows have chips. Done matches: newest finished first.
 - Patterns: still grey blocks (`dashboard-look.md`); retry where it failed (Buildkite, `ux-references.md`).
 
 ## Who reads what
 | Reader | Needs archived texts? | How |
 |---|---|---|
 | Every command on one story, story window | one story | `find`, `store.whole` |
-| Retro gather | decisions since the last retro | reads the archive only when that is longer ago than `archiveDays` |
+| Retro gather | decisions since the last retro | reads the archive only if that is over `archiveDays` ago |
 | Others: planner, status, search, Done, merge gates | no | rows (with `about`) and facts |
 | `story restore <copy>` | checks | a copy that names a missing line is refused |
 | `doctor --restore` | yes | a done story with an archive line is marked archived again |
@@ -135,7 +136,7 @@ Fixture: 100 open and 1,000 done stories, 20,000 facts, 60 check records of 100 
 | C | Old backups go by themselves (values 8, 9) | 2: broken backups under the lock; daily run |
 | D | The archive (values 6, 7) | 3: archive, copy, setting; whole reads and writes; restore, retro |
 
-- One branch and PR, parts as commits in this order. A alone removes most of the wait.
+- One branch and PR, one commit a part, in order. A removes most of the wait.
 
 ## Reuse
 - `rows.js:rowOf`, `shared/Skeleton.jsx`, `update-parts.js:trimVersions`, `retention.js:cleanState`, `facts.js:appendFact`.
@@ -150,14 +151,14 @@ Fixture: 100 open and 1,000 done stories, 20,000 facts, 60 check records of 100 
 
 **Old tests**: `test/dashboard-speed-cache.test.js`, `test/journeys/fast-state.test.js`, `test/unit/dashboard-routes.test.js`, `test/unit/dashboard-new-board.test.js`, `test/dashboard/new-story-data.test.js`, `test/journeys/new-board-done.test.js`, `test/journeys/new-board-view.test.js`, `test/journeys/board-todo-orderof.test.js`, `test/specs.test.js`, `test/unit/own-cleanup.test.js`, `test/journeys/update.test.js`, `test/unit/work-profiles.test.js`
 **Lanes**: dashboard, story, codex, install, lib, unit. **Build items**: 13
-**In flight**: #1150 (section folders) moves Done and search into their own folders: it lands first. PR 575 (#1135) moves tests.
+**In flight**: #1150 (section folders) moves Done and search: it lands first. PR 575 (#1135) moves tests.
 
 ## Alternatives and non-goals
-- Not chosen: whole stories in the archive (titles would need a second file).
+- Not chosen: whole stories archived (titles would need a second file).
 - Not included: archiving facts: stories count the lines seen (`factsSeen`).
 
 ## Threat model
-- New addresses only read, through the row's allow list; shown text escaped, search text not logged.
+- New addresses only read (row's allow list); text escaped, search not logged.
 - Upkeep deletes only per value 8. Security review: parts C, D.
 
 ## Design probe
@@ -168,10 +169,10 @@ Cost: one large PR.
 Changeability: moved fields are one list in `archive.js`; limits in one test.
 
 ## Rollout
-No migration: older versions keep unknown fields. The first daily run moves about 200 stories here. Undo: `archiveDays` 0, or roll back.
+No migration: older versions keep unknown fields. First daily run: about 200 stories move here. Undo: `archiveDays` 0 or rollback.
 
 ## Contract
-Added: every new name in the Spec values, two lines of `trickster cleanup`. Agents may not write the archive or its copy (`agent-verbs.js`); a later migration of `log`, `steps` or `details` covers the archive too. Changed: `stories` in `/api/state` (value 2).
+Added: every new name in the Spec values, two lines of `trickster cleanup`. Agents may not write the archive or its copy (`agent-verbs.js`); later migrations of `log`, `steps`, `details` cover the archive too. Changed: `stories` in `/api/state` (value 2).
 
 ## Test plan
 Journey light-weight (`test/dashboard/light-weight.test.js`): every row of the Weight test; Needs (also for the third job), Plan and To do order equal before and after part A.
@@ -203,6 +204,8 @@ Critic: 1175-spec-reviewer at 168292d2, 8 findings
 - 6 taken → value 8.
 - 7 taken → value 1, Weight test.
 - 8 taken → Compare list, Screens.
+
+Draft read: ux-reviewer 22-12 at 01779bda4ef536a6c55489a009dd3da1d565ba2d
 
 ## Status
 Drafted 22-12 on 87da3110; only part A tried, in a copy.
