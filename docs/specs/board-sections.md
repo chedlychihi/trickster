@@ -15,8 +15,8 @@ Owner answers (22-12):
 | Understood, and spec now | yes |
 | Plan and Tracks (after the first drawing) | a set height, scroll inside, not everything shown |
 | The four boxes under the plan | 5 lines, scroll beyond, lazy loading |
-| An agent's line | story, role, time, stuck |
-| Checks | running and red only, GitHub included |
+| Agents | story, role, time, stuck; 22-12, after the drawing: keep the rich confirmed look, no plain list |
+| Checks | running and red only, GitHub included; keep the rich confirmed look |
 
 ## Problem
 | Today | Effect | Where |
@@ -79,7 +79,7 @@ Leaving and off:
    | End | optional: state, time or one button |
    | Hover, focus | the line is shaded; a focus ring around the line |
 
-   - Two lines (title over facts): Steps, the four boxes, Agents, Checks.
+   - Two lines (title over facts): Steps and the four boxes.
    - Own layout kept, only the link and the click area taken: Now (its pipeline bars), a track's stories (one line), the Plan row's "Next", a report's story.
    - The block "Needs you" with the Plan closed (`NeedRow.jsx`): the title is the link; the rest of its line still unfolds the answers.
    - Columns' cards, the hold list, the search and Done below the columns already link whole and stay.
@@ -93,29 +93,22 @@ Leaving and off:
    - Name: "Reports" (today "All reports"). Five rows, then "Show all n".
    - The newest night report stands first, then the rest by date. "Latest" goes: it repeated these rows.
    - A subject has no commit number, no file path and no leading `#id` (the story stands in its own column).
-4. **Agents at work.** One story line an agent: title, role, "12 min, usually 25 min".
-   - Stuck: no sign of life for the profile's `quietMinutes` (default 10; 0: never): amber, "quiet for 14 min". The server sends the time of the last sign and `quietMinutes`; the page counts, so it turns amber while nothing is written.
-   - Never stuck: a cloud agent, a Codex job, an agent with a shell call open (`agent-pulse.js`); they show their time only.
-   - An ended agent leaves at once. Order: stuck first, then the longest running.
-   - Now reads the same agent data: same role, time and amber quiet word. An agent at work wins over "On hold" in Tracks.
+4. **Agents at work: the confirmed cards (`dash-6.png`), finished.** Cards two across, a set height, scroll inside.
+   - A card: tinted role icon, story title, role and model, `#id`, its time with a bar against the usual, its steps with ticks and times, the current one last with "now".
+   - A Codex job's card: its files, "Collect the change", "Hide the change".
+   - The title's link covers the card and opens the story; buttons lie above it. No "Open story", no Stop. An agent without a story shows its job and is no link.
+   - Stuck: no sign of life for the profile's `quietMinutes` (default 10; 0: never): the card is amber, "quiet for 14 min". The server sends the time of the last sign and `quietMinutes`; the page counts.
+   - Never stuck: a cloud agent, a Codex job, an agent with a shell call open.
+   - An ended agent leaves at once. Order: stuck first, then the longest running. The closed row adds "1 quiet" in amber.
+   - Now reads the same agent data: same role, time and amber quiet word. An agent at work wins over "On hold" in Tracks. In Now a story that waits for the owner stands first.
    - "usually" only from five or more finished jobs of the role. A job is counted once per agent, from its first start to its last stop (`numbers.js` counts every stop of a resumed agent today, so a builder "usually takes 2 min").
-   - The closed row says "3 at work", in amber "1 quiet" when there is one.
-   - A running Codex job is a line too, role "Codex".
-   - No model, no step list, no last action (owner's answer; replaces value 5's agent part in `dashboard-complete.md`). Collecting a Codex job stays in Needs you.
-5. **Checks: running and red.** One story line a check:
-
-   | Line | Facts | End |
-   |---|---|---|
-   | red, first | "GitHub" or "this PC", the first failed part, "+n" for more | "2 h ago" |
-   | running | "GitHub" or "this PC", "4 of 7 parts passed" | "3 min, usually 18" |
-
+5. **Checks: the confirmed panel (`dash-5.png`), finished; running and red only.** A set height, scroll inside.
+   - The row: the segmented bar, the story, "1 of 4 parts passed, now the dashboard part"; with a red one "1 red" first.
+   - A check unfolded: its part tiles joined by lines (tick; amber running tile with time and usual; waiting circle; red), and the box with what the running part says now, or the failing lines of a red one. "Full log" and Stop (asks first) for this PC, "Open on GitHub" for GitHub.
+   - Several at once: red first, then the newest. The first is unfolded, each other is one line with its own small bar and unfolds on a click. Each says "GitHub" or "This PC". The title opens its story.
    - Red on this PC: only for `main` or the branch of an open story (the rule of `redChecks` in `needs.js`, "worked on" ones included), until a newer check of that branch starts or passes.
-   - Closed row: "1 red · 2 running". Every line shows; newest first in each group.
-   - A check with one part says "running", no count. A red line says "failed:" before the part. GitHub lines have no "usually".
-   - GitHub: the open PRs' checks the server already reads each minute (`scripts/dashboard/prs.js`), plus their counts, first failed part, start, end and address; no new `gh` call. Which checks count: today's filter in `ciOf`. The story: by `link.pr`, else by `link.branch`.
-   - A click opens the story; "Log" opens the check (this PC: the Checks page; GitHub: the check's page). Stop sits on the line of a running check of this PC and asks first.
-   - Nothing runs and nothing is red: one quiet row, "All green, last one 12 min ago".
-   - Part tiles, the live log and "Before this one" leave the board; the Checks page has them.
+   - GitHub: the open PRs' checks the server already reads each minute (`scripts/dashboard/prs.js`), plus their parts, first failed part, start, end and address; no new `gh` call. Which checks count: today's filter in `ciOf`. The story: by `link.pr`, else by `link.branch`.
+   - Nothing runs and nothing is red: one quiet row, "All green, last one 12 min ago". "Before this one" leaves the board; the Checks page has it.
 6. **Detours: unplanned work only.** `trickster story batch add <id> "<why>" --planned` marks the join as planned (`planned: true` in `batch.changes`): a step, no detour.
    - On a story already in the batch it marks its last join, so an open batch can be put right.
    - A sub-story whose main story is planned (from the start or by `--planned`) is planned too (`recordJoins`).
@@ -129,7 +122,7 @@ Leaving and off:
 | Part | One concern | Build items |
 |---|---|---|
 | A | Set heights, the story line, the boxes' lazy loading | 1, 2 |
-| B | Agents and Checks on the story line | 4, 5 |
+| B | Agents and Checks: the confirmed panels, finished | 4, 5 |
 | C | Reports without specs, planned joins | 3, 6 |
 
 ## Touches
