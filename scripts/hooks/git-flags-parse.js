@@ -180,4 +180,23 @@ function coreConfig(args) {
   return (section || /^(?:remove|rename)-section$/.test(words[0])) && words.some((word) => /^core$/i.test(word));
 }
 
-module.exports = { coreConfig, UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, program, plain, pastOptions, rawRefusal, unwrap, writeTarget, writeTargets, LAUNCHER };
+// #1184: an include or an alias can switch the git hooks off without naming them; so can a key nobody can read
+const detourKey = (key) => /^(?:include\.path|includeif\..*\.path|alias\..*)$|[\\$`]/i.test(key || "");
+/** Does this `git config …` set such a key? Every read and every removal passes */
+function detourConfig(args) {
+  const words = [];
+  let reads = false, renames = false;
+  for (let at = 0; at < args.length; at += 1) {
+    const arg = args[at];
+    if (CONFIG_VALUES.has(arg)) at += 1;
+    else if (arg === "-l" || /^--(?:get|list|unset|remove-section)/.test(arg)) reads = true;
+    else if (arg === "--rename-section") renames = true;
+    else if (!arg.startsWith("-")) words.push(arg);
+  }
+  if (renames || words[0] === "rename-section") return /^(?:alias|include|includeif)(?:\.|$)/i.test(words.at(-1) || "");
+  if (reads || ["get", "list", "unset", "remove-section"].includes(words[0])) return false;
+  if (words[0] === "set") words.shift();
+  return words.length > 1 && detourKey(words[0]);
+}
+
+module.exports = { detourKey, detourConfig,  coreConfig, UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, program, plain, pastOptions, rawRefusal, unwrap, writeTarget, writeTargets, LAUNCHER };
