@@ -95,7 +95,7 @@ Against `plan-panel-polish.png`. The answers on the two older pictures stand in 
 | Square labels | drawn | as drawn (`taste.md` 08-12) | Owner 08-12 |
 
 ## UX round
-Owner 22-12: "All, like the drawing". Kept: 1 whole rows, 2 titles not cut early, 3 Drift grouped, 4 one story row, 5 the command wraps, 6 "Done this batch", 7 two coloured counts, 8 no "n of m done" on a track line, 9 the open track's line stays. Dropped: none.
+Owner 22-12: "All, like the drawing": all nine kept, none dropped (values 4 to 6).
 
 ## Parts
 | Part | One concern | Build items |
@@ -103,10 +103,6 @@ Owner 22-12: "All, like the drawing". Kept: 1 whole rows, 2 titles not cut early
 | B | Section headers and the two columns | 4 |
 | C | Drift out of Needs, the Needs you and Drift tiles | 4 |
 | D | Detours and Done tiles | 3 |
-
-- B1 headers and columns. B2 the plan's own steps. B3 the step row, `steps[].parts`. B4 the track rows.
-- C1 `gap` and `count`. C2 `waitingOf`, "n gaps". C3 the Needs you tile for the block. C4 the Drift tile, its command box.
-- D1 `detours`, `done` and the totals. D2 the Detours tile. D3 the Done tile.
 
 ## Touches
 Paths after #1150 and PR 575, both merged.

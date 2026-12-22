@@ -7,7 +7,7 @@ one source; no value here repeats a token. Dark only, desktop 1440 px only. The 
 
 ## Pages
 
-- Scrollbars: one slim drawn bar (6px, no arrows) for every page and window, in `shared/base.css` only.
+- Scrollbar: one, slim, no arrows, in `shared/base.css`.
 - Frame: menu (Board, Checks) beside a header and one rounded panel (`shared/Frame.jsx`).
 - Board: Needs rows (hidden while the Plan is open: its Needs you tile stands for them), then three strips (Plan, Checks,
   Agents) that open in place (the open Plan: Now, goal and steps beside tracks, the tiles, All reports), then one column per stage; an empty
@@ -48,14 +48,14 @@ Where a new file goes: the folder of the page or Board section that uses it (`bo
 | Toast | what was done, with Undo | after a write | `shared/Toast.jsx` |
 | Lost, Skeleton | red line; grey layout blocks | lost connection; loading | `shared/Lost.jsx`, `shared/Skeleton.jsx` |
 | Icon, Glyph | sprite icon; stage circle that fills | kinds and actions; a stage | `shared/Icon.jsx` |
-| Story number | `#id` link with a copy button | every story mention in a panel | `board/plan/PlanSteps.jsx` |
-| Story row | two lines: the title (one line, ellipsis), then muted `#id` and facts parted by " · "; a glyph before, a button or state chip after; 44px in Steps, 48px in tiles | steps and lists of stories | `board/plan/StoryRow.jsx` |
+| Story number | `#id` link, copy button | a story mention | `board/plan/PlanSteps.jsx` |
+| Story row | title, then muted `#id · facts`; 44px in Steps, 48px in tiles | lists of stories | `board/plan/StoryRow.jsx` |
 | Needs row | question with its answer in place | something waits on the owner | `board/needs/NeedRow.jsx` |
 | Section header | icon, title, count chip; one action at the right | the top of every section or card | `shared/Head.jsx` |
-| Tile | bordered card, tinted icon box, title, big count (coloured only for what waits or drifted); one list of 240px, five whole rows | a group that waits or changed (Needs you amber, Drift red, Detours violet, Done green) | `board/plan/PlanTiles.jsx` |
-| Track row | 36px: chevron, name, segments (their label says "n of m done"), "n open"; the open line stays at the top; opens to one column: stage dot, title, stage word, number | progress of a group | `board/plan/PlanTracks.jsx` |
-| Command box | the whole command wraps in a box of whole 48px rows, copy icon in place; never scrolls sideways | a command in a narrow card | `shared/Copy.jsx` (`line`) |
-| Homeless row | "n stories without a home" with Triage, which copies `/triage` | stories in no track | `shared/Triage.jsx` |
+| Tile | bordered card, icon box, title, big count; 240px list, whole rows | what waits or changed | `board/plan/PlanTiles.jsx` |
+| Track row | chevron, name, segments, "n open"; the open line stays on top; stories in one column | progress of a group | `board/plan/PlanTracks.jsx` |
+| Command box | the command wraps in whole 48px rows, copy icon | a narrow card | `shared/Copy.jsx` (`line`) |
+| Homeless row | "n stories without a home", Triage copies `/triage` | stories in no track | `shared/Triage.jsx` |
 | Now card | stage names over segmented bars, "who has it" chip, time | where a story is | `story/Now.jsx`, bars `shared/Pipeline.jsx`, rules in `shared/pipeline.js` |
 | Now table | one row a story: number, title, segmented bars, "who has it" chip, time; 5 rows, then scroll | every story in flight | `board/plan/PlanNow.jsx` |
 
