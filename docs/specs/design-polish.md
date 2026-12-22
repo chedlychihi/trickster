@@ -176,8 +176,14 @@ Critic: spec-reviewer 22-12 at 54bb2ae2, 8 findings, all taken
 - 6: → Spec values 4 and 7 (`small`, the lines)
 - 7: → Spec value 3 (two numbers, migration)
 - 8: → Touches (tests, limits)
+The two lists, 22-12 at 30ada142, 5 findings, all taken in `design-polish-playbooks.md`:
+- 9: → Spec value 10 (Codex: no list)
+- 10: → Spec value 10 (sizes)
+- 11: → Spec value 10 (sources' limits)
+- 12: → Spec value 10 ("not here", never CHANGES)
+- 13: → Spec value 10 (practice or mistake)
 Owner: recommended answers, unattended 22-12, values dcf48be2, main 2e4a88fd3
 
 ## Status
 - 22-12: critic's findings taken, then the owner's four lenses (values 1, 4, 6). Nested scroll is not tried in Chrome yet.
-- 22-12: the owner's lists by role are in (value 10), not seen by the critic.
+- 22-12: the owner's lists by role are in (value 10), the critic's 5 findings taken.
