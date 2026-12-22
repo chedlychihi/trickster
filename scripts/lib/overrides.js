@@ -3,7 +3,7 @@
 // overridden (they change only through their config keys): an override naming one is refused at load, named, and the
 // core gate runs. The core files live in this package: agents/<name>.md, skills/<name>/SKILL.md (a skill's other files
 // beside it), rules/<name>.md. `trickster doctor` lists every override with the core version it replaced; the session
-// start (hook welcome) names them. Tests: test/phase4-tests-first.test.js.
+// start (hook welcome) names them. Tests: test/story/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");

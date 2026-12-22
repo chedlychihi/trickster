@@ -2,7 +2,7 @@
 // merges of the base and #1089's subject-preserving edits, proved from git by every consumer. `carryOf` is the rule
 // 2a-2e and 2g (#1142, the approval gate's own files) of one role; `atGate` is the one call merge.js (and so the train) makes: the switch, the facts (2f), the printed lines.
 // Fail closed: a git fact that is unreadable, a bound of 8 s that runs out or a merge-tree exit other than 0/1 is "not carried".
-// Tests: test/unit/approval-carry.test.js, test/journeys/approval-carry-merge.test.js.
+// Tests: test/unit/approval-carry.test.js, test/ship/approval-carry-merge.test.js.
 const { spawnSync } = require("node:child_process");
 const { isDeepStrictEqual } = require("node:util");
 const Facts = require("../story/facts");
@@ -198,11 +198,14 @@ function approvedAt(ctx, gate, store, story, pr, { unread = false } = {}) {
   return { counts: shas.toReversed().some((sha) => { const c = carryOf(ctx, { root: ctx.root, config: gate.config, base, headSha: head, pr, role: "card", verdictShas: { card: sha } }); return c.carried && !endedBy(story, list, refs, "card", [c.from, ...c.chain]); }), from };
 }
 
+/** The owner's forced accept (round cap or split); a later merge of the story ends it: it was given for that PR (#1180) */
+const forcedAccept = (list, refs) => list.findLast((one) => refs.includes(String(one.story)) && (one.kind === "merged" || (one.kind === "approved" && one.via === "forced")))?.kind === "approved";
+
 /** #730: throws the one-line refusal of an approval left behind (the approved sha, the head, the reviewer to run); `approved`: a train asks */
 function staleRefusal(ctx, gate, store, story, pr, { approved, carry, unread }) {
   const head = String(pr.headRefOid).toLowerCase(), list = Facts.readFacts(store.factsFile).facts, refs = [String(story.id), refOf(story.id, store.clone())];
   // `merge <pr>`: a forced accept is the owner's, a verdict held at the head or carried releases it; a train needs an approved fact that counts
-  if (!approved && (list.some((one) => one.kind === "approved" && one.via === "forced" && refs.includes(String(one.story)))
+  if (!approved && (forcedAccept(list, refs)
     || carry?.roles.card || Facts.verdictAt(list, refs, "card-reviewer", head) === "APPROVED")) return;
   const at = approvedAt(ctx, gate, store, story, pr, { unread });
   if (!at.counts && at.from) throw new Error(`PR #${pr.number}: #${story.id}'s approval is at ${at.from.slice(0, 7)}, not at the PR head ${head.slice(0, 7)}: run the card-reviewer on ${head.slice(0, 7)}`);
@@ -247,4 +250,4 @@ function openChanges(list, refs, root, head) {
   }));
 }
 
-module.exports = { RISKY_ROLES, carryOf, approvedShas, atGate, atHead, approvedAt, staleRefusal, behind, openChanges };
+module.exports = { RISKY_ROLES, carryOf, approvedShas, atGate, atHead, approvedAt, staleRefusal, behind, openChanges, forcedAccept };

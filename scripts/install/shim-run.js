@@ -1,7 +1,7 @@
 // What the PATH shim runs (spec setup-install, "PATH shim"): `installShim` copies this file beside the shim, so the
 // shim never depends on a plugin version. It finds the nearest trickster.config.json upward from the current folder and
 // runs that project's pinned copy, <main checkout>/<state dir>/pkg/v<pin>/bin/trickster.js, with the same arguments.
-// Plain node, no requires of this package. Tests: test/setup-install-part2.test.js.
+// Plain node, no requires of this package. Tests: test/install/setup-install-part2.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");

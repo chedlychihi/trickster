@@ -3,7 +3,7 @@
 // Done apart) and the work tag the tracker agent sets (spec Flow 3: counted per tag for the skill-gap rule).
 // A stage is derived, never stored (stageOf: flags, a resolution, the PR, the branch; workflow-simplify-part2.md Fix 7): todo, doing,
 // merge, done, plus the flags inbox and hold. spec, tests, building, checks and look are display words of doing and merge, read
-// from the story's latest fact (history.js displayOf). Tests: test/phase3-stories.test.js, test/journeys/derived-stage.test.js.
+// from the story's latest fact (history.js displayOf). Tests: test/story/phase3-stories.test.js, test/story/derived-stage.test.js.
 const STAGES = [
   { id: "inbox", label: "Inbox" },
   { id: "todo", label: "To do" },
@@ -105,13 +105,6 @@ const statesOf = (items) => STATES.map((state) => {
 // The work tag: one lowercase word (digits and - allowed), what kind of work a story is (research, writing, ui-tests)
 const isTag = (value) => typeof value === "string" && /^[a-z0-9][a-z0-9-]{0,29}$/.test(value);
 
-/** How many stories carry each tag, the other clone's stories counted too (spec: "a foreign story counts too") */
-function tagCounts(list) {
-  const counts = {};
-  for (const item of [...(list.items || []), ...(list.foreign || [])]) if (isTag(item.tag)) counts[item.tag] = (counts[item.tag] || 0) + 1;
-  return counts;
-}
-
 /**
  * A story's stage, derived: flags (inbox, hold), done (a resolution, a local merged fact, or the PR merged), merge (PR open),
  * doing (its branch ahead of the base, no PR), else todo. view: { prs: { n: { state } }, branches: { b: { ahead } } }
@@ -143,4 +136,4 @@ function storedStage(stored, item) {
   return { ...flagsOf(stored, { at: item.doneAt || item.updatedAt, by: item.closedBy?.by, pr: item.link?.pr }), ...legacy };
 }
 
-module.exports = { storedStage, flagsOf, stageOf, IN_FLIGHT, STAGES, STAGE_IDS, WORKFLOW, OPEN, STATES, KINDS, lookup, slug, coreStage, stagesOf, stageLabel, kindLabel, extensionKinds, likeOf, hasSpecStage, kindOf, nextStage, groupOf, sortedGroup, statesOf, isTag, tagCounts };
+module.exports = { storedStage, flagsOf, stageOf, IN_FLIGHT, STAGES, STAGE_IDS, WORKFLOW, OPEN, STATES, KINDS, lookup, slug, coreStage, stagesOf, stageLabel, kindLabel, extensionKinds, likeOf, hasSpecStage, kindOf, nextStage, groupOf, sortedGroup, statesOf, isTag };

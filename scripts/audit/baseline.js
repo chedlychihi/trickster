@@ -1,6 +1,6 @@
 // The audits' ratchets (doc sizes, near copies), one committed file per area in the project's .trickster-baselines/,
 // so updating one area leaves the others untouched; keys sorted, Unix line ends, a file unchanged when equal.
-// Tests: test/phase4-tests-first.test.js.
+// Tests: test/story/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 

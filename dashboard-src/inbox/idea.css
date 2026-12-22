@@ -1,0 +1,7 @@
+/* The new-idea window. */
+.idea-form{display:grid;gap:16px}
+.idea-form h2{margin:0;font-size:var(--fs-12);font-weight:650}
+.idea-form textarea{height:160px;width:100%;resize:vertical;font:inherit;line-height:1.6;color:var(--text);background:var(--card);border:1px solid var(--line2);border-radius:var(--r-7);padding:12px}
+.idea-foot{display:flex;align-items:center;gap:8px}
+.idea-foot .sub{margin-right:auto;color:var(--muted);font-size:var(--fs-6)}
+.idea-foot [data-kind=primary] kbd{color:var(--bg);border-color:var(--bg)}

@@ -2,7 +2,7 @@
 // every story of this clone whose branch or folder still stands (the rule is worktree-rule.js, the removals worktree-do.js), loose
 // worktrees, saved versions, listed agents, old runs. One line per kind `<kind>: <n> removed, <n> kept`, then at most 5 `  kept <what>: <reason>`
 // and `  +<n> more`. What cannot be read removes nothing of its kind. The first sweep in a clone (Batch done) only prints the list.
-// Tests: test/journeys/own-cleanup-sweep*.test.js.
+// Tests: test/ship/own-cleanup-sweep*.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { context } = require("../ship/context");

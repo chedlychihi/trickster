@@ -1,7 +1,7 @@
 // `trickster story learn [--transcript <path>]`: the session's prompts as windows (the
 // prompt, the 2 turns before it, the facts between), redacted and capped, printed as JSON (the "pack") and written to
 // <state>/tmp/learn-<hash>.json. It files nothing; `--apply <labels.json>` (learn-apply.js) does, after the
-// prompt-reader agent labelled the windows. Tests: test/watch-and-learn*.test.js.
+// prompt-reader agent labelled the windows. Tests: test/*/watch-and-learn*.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");

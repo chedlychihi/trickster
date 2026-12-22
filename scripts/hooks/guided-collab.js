@@ -9,7 +9,7 @@
 // transcript_path for `story learn`, and adds the context warning once the context
 // reaches handoff.warnPercent of the window (context-size.js).
 // An agent's report that arrives as a message of its own (a frame of not-the-user.js) gets one news line (#339).
-// Tests: test/journeys/short-messages-hooks.test.js, test/phase4-tests-first.test.js, test/watch-and-learn-lib.test.js, test/session-checkpoint-warn.test.js.
+// Tests: test/unit/short-messages-hooks.test.js, test/story/phase4-tests-first.test.js, test/lib/watch-and-learn-lib.test.js, test/story/session-checkpoint-warn.test.js.
 const fs = require("node:fs");
 
 const BRIEF_WORDS = /\bMission\b|Your mission|you are working on|implement the module/i;
@@ -43,7 +43,7 @@ const LEAVING = /\b(?:i['’]?m afk|i am afk|going afk|going gaming|going to bed
 const LEAVING_CONTEXT = [
   "The user is leaving: offer the attended block now (skill orchestrate, modes.md).",
   "Run trickster story orchestrate, say what needs them and what would run without them, then ask with the question tool: Do the block now / later / skip.",
-  "After the block (merges, morning steps and looks, triage, specs), ask: Away for 1 h / 3 h / 5 h / until morning, with the plan, then \"auto merge on?\" and the weekly cap; Away merges as work.awayMerge allows.",
+  "After the block (merges, morning steps and looks, triage, specs), ask: Night run until <clock> / Away for 1 h / 3 h / 5 h, with the plan; a night run starts with the owner's typed \"night run until HH:MM\", plus \"auto merge on\" if it should merge.",
 ].join(" ");
 const ONLY_DELTA = "Tell them only what changed while away, as one short list (below); never mention the backlog.";
 const BACK_CONTEXT = `Away ended: the user is back (only a whole-message "back", "stop away" or "normal mode" ends it). ${ONLY_DELTA}`;

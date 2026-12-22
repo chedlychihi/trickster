@@ -1,12 +1,13 @@
 // Per-clone owner switches (#749): one table, one state file in the trust folder
 // (<git dir>/trickster/switches.json = { <name>: { value, at, by } }), written only by `trickster switch`. The CLI, the ask
-// rules, the guards, the doctor and every reader's printed line come from this file. Tests: test/local-gate-switch-*.test.js.
+// rules, the guards, the doctor and every reader's printed line come from this file. Tests: test/*/local-gate-switch-*.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { withLock, writeJson } = require("./artifacts");
 const { trustDir } = require("./main-checkout");
 
 const ROOT = path.join(__dirname, "..", "..");
+const isNightCap = (cap) => Number.isInteger(cap) && cap >= 1 && cap <= 100;
 const DAY_WARN_HOURS = 24;
 /** A row (awayOk: the typed word passes in Away, #1072; every other loosening is held; silent: why its reader prints nothing; doctor prints it): name, type (onoff | number with min, max), default (the safe value), owner (always true), reader (files that print the line), line(value), looser, stricter (true: turning it off adds rules, the notice says so) */
 const SWITCHES = [{
@@ -37,8 +38,8 @@ const SWITCHES = [{
 }, {
   name: "nightRun", type: "time", default: "off", owner: true, awayOk: true,
   reader: ["scripts/ship/auto-merge.js"],
-  line: (value) => `night run: ${value === "off" ? "off" : `until ${value}`}`,
-  looser: "until that time, --auto also merges a green, approved risky PR; the owner's phrase \"night run until <time>\" also starts a night (Away, profile night); set with the switch verb it changes no mode",
+  line: (value, entry) => `night run: ${value === "off" ? "off" : `until ${value}${isNightCap(entry?.cap) ? `, night cap ${entry.cap}%` : ""}`}`, // #1003
+  looser: "until that time, --auto also merges a green, approved risky PR; it changes no mode",
 }];
 /** Gates no row may take (the secret scan, protected branches, --no-verify and hook bypass, the pinned-copy SHA, tests first) */
 const NOT_SWITCHABLE = ["secretScan", "protectedBranches", "noVerify", "hookBypass", "pinSha", "testsFirst"];
@@ -57,7 +58,8 @@ function parseValue(row, text) {
 /** The problems of a table (an empty list: fine): not-switchable names, owner, type, default, readers that print the line, a test row */
 function auditTable(rows) {
   const problems = [];
-  const tests = ["test", "test/journeys"].flatMap((dir) => { try { return fs.readdirSync(path.join(ROOT, dir)).filter((name) => /switch/.test(name)).map((name) => path.join(ROOT, dir, name)); } catch { return []; } });
+  const walk = (dir) => { try { return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)])); } catch { return []; } };
+  const tests = walk(path.join(ROOT, "test")).filter((file) => /switch.*\.test\.js$/.test(path.basename(file))); // the lane folders, any depth
   const testText = tests.map((file) => fs.readFileSync(file, "utf8")).join("\n");
   for (const row of rows) {
     const bad = (why) => problems.push(`switch ${row.name}: ${why}`);
@@ -115,9 +117,9 @@ function get(root, name) {
 
 /** The one line every reader prints, with the unreadable note when the state could not be read */
 function switchLine(root, name) {
-  const { row, value, why } = get(root, name);
+  const { row, value, entry, why } = get(root, name);
   if (name === "nightRun" && value !== "off" && !nightOn(root)) return `night run: off (lapsed at ${value})${why ? ` (unreadable: ${clean(why)})` : ""}`;
-  return `${row.line(value)}${why ? ` (switches.json unreadable: ${clean(why)})` : ""}`;
+  return `${row.line(value, entry)}${why ? ` (switches.json unreadable: ${clean(why)})` : ""}`;
 }
 
 /** The list rows of `trickster switch`: the table's switches, then the config keys that stay config keys (read-only) */
@@ -143,14 +145,14 @@ function change(root, { name, value, clear = false, agent, now = Date.now, args 
   return write(root, dir, { name, value, clear, now });
 }
 
-/** The owner's chat message, { name, value | clear }; only scripts/hooks/switch-chat.js may call it (#998) */
-function changeFromChat(root, { name, value, clear }) {
+/** The owner's chat message, { name, value | clear, cap? }; only scripts/hooks/switch-chat.js may call it (#998) */
+function changeFromChat(root, { name, value, clear, cap }) {
   const real = (file) => { try { return fs.realpathSync.native(file); } catch { return null; } };
   if (!require.main || real(require.main.filename) !== real(path.join(ROOT, "scripts", "hooks", "switch-chat.js"))) throw new Error("only the owner's chat message sets a switch from chat");
-  return write(root, stateOf(root), { name, value, clear, via: "chat", wait: 3000 });
+  return write(root, stateOf(root), { name, value, clear, cap, via: "chat", wait: 3000 });
 }
 
-function write(root, dir, { name, value, clear, now = Date.now, via, wait, until }) {
+function write(root, dir, { name, value, clear, cap, now = Date.now, via, wait }) {
   const row = SWITCHES.find((one) => one.name === name);
   const file = fileOf(root);
   if (!file) throw new Error("not in a git checkout");
@@ -162,21 +164,18 @@ function write(root, dir, { name, value, clear, now = Date.now, via, wait, until
     if (!state || typeof state !== "object" || Array.isArray(state)) throw new Error("switches.json must hold an object");
     const from = valid(row, state[name]?.value) ? state[name].value : row.default;
     const to = clear ? row.default : value;
-    if (from === to && row.type !== "time" && !(until || state[name]?.until) || (until && from === to && to !== row.default && !state[name]?.until)) return { from, to, row }; // a time is set again to start a new night run
+    if (from === to && row.type !== "time" && !state[name]?.until) return { from, to, row }; // a time is set again to start a new night run
     const at = typeof now === "function" ? now() : now;
     const next = { ...state };
     if (to === row.default) delete next[name];
-    else next[name] = { value: to, at: new Date(at).toISOString(), by: "owner", ...(until ? { until } : {}) };
+    else next[name] = { value: to, at: new Date(at).toISOString(), by: "owner", ...(cap === undefined ? {} : { cap }) };
     writeJson(file, next);
-    require("../story/facts").appendFact(path.join(dir, "facts.jsonl"), { kind: "switch-set", story: null, by: "owner", data: { by: "owner", name, from, to, ...(via ? { via } : {}) } }, at);
+    require("../story/facts").appendFact(path.join(dir, "facts.jsonl"), { kind: "switch-set", story: null, by: "owner", data: { by: "owner", name, from, to, ...(cap === undefined ? {} : { cap }), ...(via ? { via } : {}) } }, at);
     return { from, to, row };
   }, wait ? { timeoutMs: wait } : undefined);
 }
 
-/** The start's answer of an Away or night (`work --auto-merge`, the night phrase): the owner's own act, checked by the caller; `until` = the Away's end ISO */
-const setAnswer = (root, { name, value, until }) => write(root, stateOf(root), { name, value, until, via: "start" });
-
-/** Away ended: every entry bound to its end goes (a typed one has no `until` and stays) */
+/** Away ended: every entry an older version bound to its end goes (a typed one has no `until` and stays) */
 function dropUntil(root) {
   const file = fileOf(root);
   if (!file || !fs.existsSync(file)) return;
@@ -217,4 +216,4 @@ function lastChange(dir) {
   } catch { return null; }
 }
 
-module.exports = { requireOwner, setAnswer, dropUntil, nightOn, lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, changeFromChat, notes };
+module.exports = { isNightCap, requireOwner, dropUntil, nightOn, lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, changeFromChat, notes };

@@ -1,7 +1,7 @@
 // `trickster story learn --apply <labels.json>` ("Findings and threshold", "Dedupe"): the
 // prompt-reader's labels checked against the newest pack, the counts added to the session's `learned` facts, each
 // category over the threshold filed once as an Inbox idea (deduped, a declined one blocks 30 days), one `learned`
-// fact per pack (counts only), and both temp files removed, also on error. Tests: test/watch-and-learn*.test.js.
+// fact per pack (counts only), and both temp files removed, also on error. Tests: test/*/watch-and-learn*.test.js.
 const fs = require("node:fs");
 const { packFiles, learnedOf, sessionStart } = require("./learn");
 const { scanText } = require("../checks/secrets");

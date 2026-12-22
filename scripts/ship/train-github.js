@@ -2,7 +2,7 @@
 // checkout, pushed to its own branch `trickster-train/<pid>-<8 hex>` and opened as a draft train PR; the one `trickster-ci`
 // run on that tip decides; a green train PR is merged once (one Version commit, one tag, one `merged` fact per member), a red
 // one is split in halves. The branch, PR and state file are touched only after the ownership proof (train-github-own.js).
-// Tests: test/journeys/github-merge-train.test.js, -refusals, -frame.
+// Tests: test/merge/github-merge-train.test.js, -refusals, -frame.
 const crypto = require("node:crypto");
 const { git } = require("./context");
 const { gh, ghJson } = require("../lib/gh");
@@ -141,7 +141,7 @@ function reread(t, made) {
     const now = view(t, pr.number, "state,headRefOid");
     if (now.state !== "OPEN") continue; // merged or closed by hand: dropped silently
     if (String(now.headRefOid).toLowerCase() !== pr.headRefOid.toLowerCase()) console.log(`Train: PR #${pr.number} was pushed while in the train: it leaves; merge it again once it is checked`);
-    else keep.push(pr);
+    else if (T.stillMay(t, pr)) keep.push(pr); // #934 R9
   }
   return { keep, changed: T.remoteNow(t, made.members[0]).base !== made.base || keep.length !== made.members.length };
 }

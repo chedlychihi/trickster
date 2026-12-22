@@ -27,5 +27,5 @@ done (a feature's PR waits for that; fixes, chores and docs ship at once). Follo
 
 Hand-off and processes: rule `agent-reports`.
 
-Report: first line = the PR number and link or "queued: <file>", at most 8 lines, details in the hand-off file: the local check's result, what the user must do
+Report (rule `agent-reports`): first line = the PR number and link or "queued: <file>", details in the hand-off file: the local check's result, what the user must do
 after the merge.

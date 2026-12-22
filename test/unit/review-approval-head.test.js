@@ -86,3 +86,22 @@ test("#730 strict route: a security CHANGES at a version commit wins over the AP
   assert.notEqual(done.status, 0, say(done));
   assert.equal(read(p.file)[0].state, "OPEN");
 });
+
+test("#1180 a forced accept given before the story's merge does not release a later PR", { timeout: 300000 }, async (t) => {
+  const cases = {
+    "a card CHANGES was accepted": (p, sha) => said(p, 1, sha, "CHANGES"),
+    "an approval was left behind": (p, sha) => p.fact(1, "approved", "hook", { sha }),
+  };
+  for (const [name, before] of Object.entries(cases)) await t.test(name, { timeout: 300000 }, (t) => {
+    const { p, sha } = versioned(t);
+    before(p, sha);
+    forced(p, 1);
+    p.fact(1, "merged", "watcher", { pr: 99 });
+    STALE["a code commit"](p);
+    p.publish();
+    const done = p.merge();
+    assert.notEqual(done.status, 0, say(done));
+    assert.match(say(done), /card-reviewer/);
+    assert.equal(read(p.file)[0].state, "OPEN");
+  });
+});

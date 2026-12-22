@@ -36,6 +36,7 @@ lines only on the owner's yes; the code never moves them by itself (setup may ap
 - The owner playbook (`playbook.owner`): only the owner's own workflow (their role, questions, focus, owner-only
   automation). Read on the owner's clone only: `project.owner` is this clone's GitHub login or git user name.
 - One rule per line, under topic headings; a rule said twice is merged into its one home.
+- Named concept: a rule opens with the established name of its idea ("Risk-based testing: ..."), then says it in plain words. No established name: none is made up.
 - A core rule the project wants different is an override (`trickster doctor` lists it), never an edit of the
   pinned package; safety gates are never overridden.
 - Templates: `trickster rule rule:team-playbook`, `trickster rule rule:owner-playbook` (headings only).

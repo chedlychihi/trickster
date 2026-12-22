@@ -1,7 +1,7 @@
 // The orchestrator's check (skill orchestrate: session start, every completion notice, before Batch done): every story
 // the list no longer tells the truth about, ships first, each with its fix, then the view of `story status`. Also the
 // batch line (the batch's goal and next story, for the status line). Run by `trickster story orchestrate` under the clone's
-// coordinator lock (one orchestrator reconciles at a time). Tests: test/phase4-tests-first.test.js.
+// coordinator lock (one orchestrator reconciles at a time). Tests: test/story/phase4-tests-first.test.js.
 const { theme } = require("./mains");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
@@ -147,8 +147,17 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   return lines.length ? ["While you were away:", ...lines] : triage ? ["Nothing happened while you were away.", triage] : ["Nothing happened while you were away."];
 }
 
-/** `trickster story orchestrate [--fix] [--batch-done] [--no-status]` → exit code */
+/** The weekly stop (this clone's) and the night run with its night cap, read fresh before each job (#1003) */
+function limitLines(store, cwd) {
+  const stop = store.config.modes.usageCap;
+  return [`weekly stop: ${stop === "off" ? "off" : `${stop}%`} (modes.usageCap)`, require("../lib/switches").switchLine(cwd, "nightRun")];
+}
+
+/** `trickster story orchestrate [--fix] [--batch-done] [--no-status] [--limits]` → exit code */
 async function main(rest, { store, env, out, cwd = process.cwd() }) {
+  // first: nothing below may hide them. The session start (--no-status) leaves them out (its text budget): --limits is read before each job
+  if (rest.includes("--limits") || !rest.includes("--no-status")) for (const line of limitLines(store, cwd)) out(line);
+  if (rest.includes("--limits")) return 0;
   const expired = require("./findings").expireIdeas(store);
   if (expired.error) { out(expired.error); return 1; }
   let release;

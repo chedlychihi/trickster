@@ -2,7 +2,7 @@
 // names) in this clone's trust folder and says what it saved, or why it did not. Lane names: every config and extension
 // lane, `screenshot` (ui.screenshotLane), `local-check` (a custom prGate.localCheck). The config is the checkout's own (a
 // worktree's branch config), the file always the clone's. Claude runs it, and setup's `ask` permission rule makes Claude
-// Code show the owner an Allow prompt first, so Claude never approves its own lanes. Tests: test/journeys/approve.test.js.
+// Code show the owner an Allow prompt first, so Claude never approves its own lanes. Tests: test/unit/approve.test.js.
 const path = require("node:path");
 const { git } = require("../ship/context");
 const { loadConfig, CONFIG_FILE } = require("../lib/config");

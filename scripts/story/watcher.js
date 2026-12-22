@@ -6,11 +6,11 @@
 //   trickster story watch           every 60 s until stopped (one per clone: <state>/watcher.pid { pid, start }; the
 //                                   dashboard started by --ensure runs it as its child)
 //   trickster story watch --once    one tick
-// Tests: test/journeys/two-clones.test.js.
+// Tests: test/unit/two-clones.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { readJson, writeJson, tryMachineLock, pauseAsync } = require("../lib/artifacts");
-const { pidAlive, exitWithParent, PARENT_ENV } = require("../lib/parent-watch");
+const { exitWithParent, PARENT_ENV } = require("../lib/parent-watch");
 const { processStart, sameStart } = require("../lib/process-start");
 const { ghJson } = require("../lib/gh");
 const { refIn, refOf, parseRef, titleWithoutRef } = require("./clone");
@@ -192,16 +192,6 @@ async function claim(pidFile) {
   return false;
 }
 
-/** Stops this clone's watcher: signals its pid only when the pid file's pid and start both match that process */
-async function stopWatcher(state) {
-  let held = null;
-  try { held = JSON.parse(fs.readFileSync(path.join(state, "watcher.pid"), "utf8")); } catch { return false; }
-  if (!Number.isInteger(held?.pid) || held.pid <= 0 || !held.start || !pidAlive(held.pid)) return false;
-  const start = await processStart(held.pid);
-  if (!start || !sameStart(start, held.start)) return false;
-  try { process.kill(held.pid); return true; } catch { return false; }
-}
-
 /** Started by a dashboard (TRICKSTER_PARENT_PID): ends when it is gone, its pid dead or its start changed */
 function followParent(env, stop) {
   if (!env[PARENT_ENV]) return () => {};
@@ -249,4 +239,4 @@ function watch(store, { once = false, env = process.env, out = console.log, err 
   })();
 }
 
-module.exports = { TICK_MS, factsOf, tick, claim, stopWatcher, watch, closedPrs };
+module.exports = { TICK_MS, factsOf, tick, claim, watch, closedPrs };

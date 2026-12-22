@@ -1,5 +1,5 @@
 // The config's `learn` block (Settings), in config.js's schema form; config.js sits at
-// its line limit, so the keys live here. Every key has a default: no migration. Tests: test/watch-and-learn-lib.test.js.
+// its line limit, so the keys live here. Every key has a default: no migration. Tests: test/lib/watch-and-learn-lib.test.js.
 const int = (min) => ({ type: "integer", min, max: Infinity });
 
 const SCHEMA = { type: "object", required: [],

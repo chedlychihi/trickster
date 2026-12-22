@@ -1,4 +1,4 @@
-// The neutral scan of test/phase1-neutral.test.js: every file under some parts of a root, read as text and matched.
+// The neutral scan of test/docs/phase1-neutral.test.js: every file under some parts of a root, read as text and matched.
 const fs = require("node:fs");
 const path = require("node:path");
 

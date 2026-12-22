@@ -1,7 +1,7 @@
 // Values 2 and 9 of docs/specs/own-cleanup.md: what goes after a merge, in this order: the story's worktree (its links
 // first, never through them), its local branch, its GitHub branch, each by the sha the rule (worktree-rule.js) read,
 // never `branch -d`, `branch -D` or `worktree remove --force`. A failed step is one line; it never changes the merge's
-// exit code. Tests: test/journeys/own-cleanup*.test.js.
+// exit code. Tests: test/*/own-cleanup*.test.js.
 const fs = require("node:fs");
 const { judge, scan, first, keep, local, net } = require("./worktree-rule");
 const { isLink, unlink } = require("../lanes/base-worktree");

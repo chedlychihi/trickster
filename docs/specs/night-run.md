@@ -1,6 +1,12 @@
 <!-- template: spec v4 -->
 # A night is Away with a longer timer and a cap; auto merge is asked at the start and lapses with it (#1072)
 
+> Superseded for the night run by [night-run-stays-normal-not-away.md](night-run-stays-normal-not-away.md) (#934): a night run is
+> not Away; it is the `nightRun` switch on the clone's own profile.
+
+> Note (#1003, [usage-cap-profile-knob.md](usage-cap-profile-knob.md)): the night run takes a night cap again (`, cap N%`, ends with the run);
+> a clone can set or turn off the weekly stop `modes.usageCap`; the hand-off lines are `paused: night cap N% reached` and `paused: weekly stop N% reached`.
+
 Goal: "night" means one thing and a night merges. A night is a kind of Away (same holds) with a longer timer (until 12:00) and a weekly
 usage cap. Starting Away or night asks one question, "auto merge on?"; the answer lapses when that Away or night ends; the owner's typed
 "auto merge on|off" and "night run until <time>" work during Away. Feedback issue 533 (a project on dev.345, light profile): the owner

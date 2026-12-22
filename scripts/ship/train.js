@@ -3,8 +3,8 @@
 // commit-tree, held in refs/trickster-merge/<pid>), runs the merge gate once on that tip and merges each PR in order,
 // pinned to its tested head. A red tip splits in halves until the one red PR is found (a red fact, a needs-you line and
 // a PR comment); a base that moved rebuilds the rest; a PR pushed mid-train leaves it. On the dev channel the Version
-// commit goes on the group's last PR, gated in the tip, pushed only when green. Tests: test/merge-train.test.js (rules),
-// test/journeys/merge-train.test.js.
+// commit goes on the group's last PR, gated in the tip, pushed only when green. Tests: test/merge/merge-train.test.js (rules),
+// test/merge/merge-train-journey.test.js.
 const path = require("node:path");
 const { context, baseGate, trustedBranches, requireRepo, git } = require("./context");
 const { ghJson } = require("../lib/gh");
@@ -73,6 +73,12 @@ function redLeft(t, left) {
     t.red = true;
     redPr(t, one.pr, { reason: one.empty ? `changes no file over ${t.base} and the PRs before it: nothing to test` : one.with ? `conflicts with PR #${one.with.number}` : `conflicts with ${t.base}` });
   }
+}
+
+/** #934 R9: asked again right before a member's merge (the night run may have ended); false after the line that says why it leaves */
+function stillMay(t, pr, head = pr.headRefOid) {
+  if (!t.auto) return true;
+  try { require("./auto-merge").mayMerge(t.ctx, t.gate, { ...pr, headRefOid: head }, pr); return true; } catch (error) { console.log(`PR #${pr.number} left the train: ${clean(String(error.message).replace(/\s+/g, " "))}`); return false; }
 }
 
 /** One group of the train: built on the current base, gated once, merged in order, split in halves when red */
@@ -147,6 +153,10 @@ async function runGroup(t, prs) {
       await runGroup(t, members.slice(i + 1));
       return tidy();
     }
+    if (!stillMay(t, pr, head)) {
+      await runGroup(t, members.slice(i + 1));
+      return tidy();
+    }
     try { mergePr(ctx, repo, pr, head); } catch (error) { throw new Error(`Train: PR #${pr.number} not merged: ${firstLine(error.message)}; the train stops`); }
     lastMerge = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "mergeCommit"], { cwd: root })?.mergeCommit?.oid || null;
     fact(pr, "merged", { pr: pr.number, base: t.base, sha: lastMerge, train: members.length, proof: "train" });
@@ -192,17 +202,18 @@ function runRecord(ctx, numbers) {
 }
 
 async function main(args, cwd = process.cwd()) {
-  const auto = args.includes("--auto");
+  const auto = args.includes("--auto"), typed = ["merge", "--train", ...args];
   args = args.filter((one) => one !== "--auto");
   const at = args.indexOf("--max");
   const max = at < 0 ? null : Number(args[at + 1]);
   if (args.length !== (at < 0 ? 0 : 2) || (at >= 0 && !(Number.isInteger(max) && max >= 1))) throw new Error("merge --train [--max <n>]: n is a whole number of at least 1");
   const ctx = context(cwd);
+  ctx.caller = AM.agent(ctx, typed); // #934 R7
   if (auto) require("./auto-merge").enabled(ctx); // #978
   const repo = requireRepo(ctx), started = Date.now();
   // Away may merge a train (Flow 3); a single `merge <pr>` in Away stays refused
   const lock = await mergeLock(ctx.root, "train");
-  const t = { ctx, repo, red: false };
+  const t = { ctx, repo, red: false, auto };
   let record = null;
   try {
     clearStaleRefs(ctx.root);
@@ -245,4 +256,4 @@ async function main(args, cwd = process.cwd()) {
   }
 }
 
-module.exports = { pick, startRule, halves, main, build, remoteNow, fact, redPr, redLeft, listOf, firstLine, runRecord };
+module.exports = { pick, startRule, halves, main, build, remoteNow, fact, redPr, redLeft, listOf, firstLine, runRecord, stillMay };
