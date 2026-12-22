@@ -14,7 +14,7 @@ It replaces `## A draft` and "What is judged" in `skills/orchestrate/ux-round.md
 | 2 Content (**content first**, **information architecture**) | `Parts:` (one run for 2, 3, 4; replaces `Research:`) | The real data: field, source, usual and largest count, longest text, how often empty; what belongs on which page, in what order | `## Content` |
 | 3 Real screens | same run | Pictures of 3 to 5 public product pages (`trickster shot`) at full size, per part what is learned from which; the project's own drawings do not count | links in `ux-references` |
 | 4 Parts (**component design**) | same run | A sheet for each new or changed part that shows data, and one picture with before and after of each, a number on each part | `## Components`, `Components:` |
-| 5 Draft read (**fresh eyes**) | another run; the last one by a new agent (section 8) | The whole page first, composition, then the four lenses, then old beside new. `Improve:` and `Read again:` as today, at most two rounds | `Draft read:` |
+| 5 Draft read (**fresh eyes**) | another run; the last one by a new agent (section 8) | The whole page first, composition, then the four lenses, then old beside new. `Improve:`, then the last read by a new agent; at most two reads a drawing (section 8) | `Draft read:` |
 | 6 The user judges the parts | the user's round | They answer by number ("3 and 7 are off"); numbers stay from one drawing to the next | `Accepted:` |
 | 7 The screen | `Screen:`, then steps 5 and 6 | Built from the accepted parts only | `Targets:`, `States:`, `Accepted:` |
 | 8 Try-out (**usability test**) | the check of the built screen (Spec value 1), lens Task; no run of its own | Each answer of the brief is tried as a task with `trickster shot --steps`, by mouse and by keyboard: done or stuck, and the number of steps | the verdict's lens Task |
@@ -95,17 +95,20 @@ A user often does not know what a screen could do (resizable panels, saved views
 
 ### 8. Who judges (value 18, **fresh eyes**)
 
-Trial 22-12, one board: the critic that knew it (Sonnet) said ready; a new one (Opus) found 12 weak spots, 6 serious.
+Trial 22-12, one board: the critic that knew it (Sonnet) said ready; a new one (Opus, page-first brief) found 12 weak spots, 6 serious. Which of the three changes helped most is not known; all three are taken.
 
 - `agents/ux-reviewer.md` and `agents/spec-reviewer.md`: `model: opus`, `effort: medium`. Builder, test-writer and card-reviewer stay as they are: tests and reviews catch their mistakes. A project changes a model with an override of the agent file, as today.
-- The last draft read before the user sees a screen is a new agent: it neither drew it nor read it before. `Read again:` by the known critic only checks its own findings and never ends the round.
-- A spec's last read after findings that changed its values is a new `trickster:spec-reviewer` too. Small wording fixes need none.
-- Its brief names the user and their questions, not the earlier verdicts. It writes its own list before it opens an older critique.
+- **A drawing**: every read is by a new agent that neither drew it nor read it. It writes its own list first, then opens the older critique and says which of its findings are solved. `Read again:` by the known critic goes.
+- **The cap**: read, `Improve:`, last read. A clean first read is the last read. Findings of the last read are improved or told to the user with the picture; no third read. A small change costs 3 runs (draw, read, built check), 5 with one improvement.
+- **A spec**: one more read by a new `trickster:spec-reviewer`, only when a value was added or reversed after its critique; its own findings start no further read. Stands in `rules/feature-spec.md` and `skills/feature-build/SKILL.md` step 3.
+- Its brief names the user and their questions, not the earlier verdicts.
 - **Page first**: the whole screen at 25 percent: what is seen first, second, third, and is that what the user must know? Count what has emphasis (tiles, bold, colour). Then section by section, then each element: what is it for?
 - It names the three remarks the user will most likely make next, as findings.
 
 ### 9. The files it leaves (value 19, **artifact lifecycle**)
 
-- Drafts, sheets in work, crops and critique files stand in the story's folder outside the repository (`<state>/drafts/<id>/`), never beside the spec.
-- In the repository: only an accepted picture, one a screen or part. A newer accepted one replaces it under the same name; git keeps the old.
-- The merge's own cleanup (`work.profiles.<name>.cleanup`) removes the story's drafts folder; `trickster cleanup` takes what a dropped story left, after `state.retentionDays`. A story not merged keeps its folder.
+A text rule on the place here; the end comes with the general cleanup (story 1121, owner 22-12), which removes by the story list, never by age alone.
+
+- Crops, variants, sheets in work and critique files stand with the agents' hand-offs (`.trickster/handoffs/<id>-drafts/`), never in the repository and never beside the spec.
+- In the repository, on the story's branch: only the picture under judgement, one a screen or part. An improved one replaces it under the same name, within this story; another spec's pictures are not touched.
+- A picture that still waits for the user (a proposal of the night) is saved on the story with `trickster story picture`, which no cleanup takes.

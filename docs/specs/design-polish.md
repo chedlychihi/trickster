@@ -123,8 +123,8 @@ Values 11 to 19 in full: `docs/specs/design-way.md`.
 15. **Two holds**: the ready check asks for the way's parts, the draft read covers every picture as it is now. No `Way:` line or no ux-reviewer: neither. Showing no unread picture is a text rule.
 16. **Every rule opens with the name of its concept**, each concept explained in one text.
 17. **Features are offered before drawing** (interaction patterns): at most 3 that fit the user's own words, in the first round; from `offer:` lines in rule `ux-references`, which grow with each screen.
-18. **Fresh eyes judge last**: the design and the spec critic run on Opus, medium; the last read is by a new agent, page first, own list first.
-19. **Every draft has a place and an end**: outside the repository, gone with the merge; only the accepted picture stays, one a screen or part.
+18. **Fresh eyes judge last**: the design and the spec critic run on Opus, medium; every read of a drawing is by a new agent, page first, own list first, at most two reads.
+19. **Every draft has a place**: outside the repository; on the branch only the picture under judgement, one a screen or part. Its end is the general cleanup's work.
 
 ## Decisions
 | # | Question | Answer |
@@ -143,7 +143,7 @@ Values 11 to 19 in full: `docs/specs/design-way.md`.
 | 12 | Small change? | the short way (owner 22-12) |
 | 13 | Suggest features such as resizable panels? | in the first round, at most 3 (owner 22-12, yes) |
 | 14 | Which model for the critics? | Opus and a fresh critic for design and spec; builder stays Sonnet (owner 22-12, yes) |
-| 15 | Loose files? | one place and an end for every kind (owner 22-12, yes); the general cleanup is its own work |
+| 15 | Loose files? | one place and an end for every kind (owner 22-12, yes); the place here, the automatic end with the general cleanup, so nothing waiting for the user is deleted (fresh critic, taken) |
 | 16 | Concept names? | in the matching docs and rules, "thats the important part" (owner 22-12) |
 
 ## Touches
@@ -151,7 +151,8 @@ Values 11 to 19 in full: `docs/specs/design-way.md`.
 - A: `scripts/lib/browser.js`, `scripts/lib/shot-breaks.js` (new)
 - B: `scripts/story/verdict.js`, `scripts/story/verdict-record.js`, `scripts/story/verdict-lens.js` (new), `scripts/story/facts.js`, `scripts/story/round-cap.js`, `scripts/hooks/picture-hold.js`, `scripts/hooks/review-gate.js`, `scripts/hooks/agent-gates.js`, `scripts/hooks/look-ok-chat.js`, `scripts/ship/design-gate.js` (new), `scripts/ship/merge.js`, `scripts/lib/config-work.js`, `scripts/lib/config.js`, `scripts/lib/migrations.js`, `trickster.config.json`
 - D: `scripts/story/draft-read.js`, `skills/orchestrate/job-card.md`, `docs/specs/draft-way.md`
-- C, D: `scripts/story/ready-check.js`, `scripts/lib/ui-targets.js`, `agents/ux-reviewer.md`, `agents/builder.md`, `agents/card-reviewer.md`, `agents/screens-checker.md`, `skills/orchestrate/ux-round.md`, `skills/orchestrate/notice.md`, `skills/orchestrate/modes.md`, `rules/feature-spec.md`, `rules/visual-templates.md`, `rules/screens.md`, `rules/screen-drafting.md` (new), `rules/screen-building.md` (new), `rules/component-sheet.md` (new), `rules/ux-references.md`, `skills/feature-build/SKILL.md`, `scripts/story/card-rules.js`, `scripts/codex/jobs.js`, `docs/specs/ux-round.md`, `docs/specs/work-profiles.md`, `docs/changes/1181-design-polish.md` (new)
+- C, D: `scripts/story/ready-check.js`, `scripts/lib/ui-targets.js`, `agents/ux-reviewer.md`, `agents/spec-reviewer.md`, `agents/builder.md`, `agents/card-reviewer.md`, `agents/screens-checker.md`, `skills/orchestrate/ux-round.md`, `skills/orchestrate/notice.md`, `skills/orchestrate/modes.md`, `rules/feature-spec.md`, `rules/visual-templates.md`, `rules/screens.md`, `rules/screen-drafting.md` (new), `rules/screen-building.md` (new), `rules/component-sheet.md` (new), `rules/ux-references.md`, `skills/feature-build/SKILL.md`, `scripts/story/card-rules.js`, `scripts/codex/jobs.js`, `docs/specs/ux-round.md`, `docs/specs/work-profiles.md`, `docs/changes/1181-design-polish.md` (new)
+**Build order**: one branch, one PR, two builders one after the other. First the design way (values 1 texts, 8, 10 to 19), then the round on the built screen (values 1 to 7, 9, try-out, merge gate, migration).
 **Limits**: the sheet, `States:`, `Way:`, `## Screen brief` and `## Content` stand in `rules/component-sheet.md` (new; `visual-templates.md` is full at 50 lines) and in the ready check's refusals; `feature-spec.md` (199 of 200) names that file in its `Targets:` line and `builder.md` (39 of 40) changes words, no line added.
 **Old tests**: `test/story/draft-read-gate.test.js`, `test/story/ux-round-knob.test.js`, `test/story/ux-round-texts.test.js`, `test/story/reviewers-once.test.js`, `test/story/verdict-command.test.js`, `test/story/ready-check.test.js`, `test/unit/work-profiles.test.js`, `test/unit/shot.test.js`, `test/docs/draft-way-texts.test.js`, `test/docs/phase4b-docs-targets.test.js`, `test/docs/phase4b-docs.test.js`, `test/docs/ui-rules.test.js`
 **Lanes**: unit, codex, story, docs, lib, merge, install, workflow-gaps
@@ -199,7 +200,7 @@ Journey polish-gate (`test/merge/design-gate.test.js`):
 Journey target-states (`test/story/ready-check.test.js`):
   1. `States:`: no line, `full none`, a picture not in `Targets:` → a stop; agreed spec → pass
   2. `Way: long` without brief, content or `Components:` → a stop that names the missing one; `Way: short` asks only `Components:`; no `Way:`, ux-reviewer off → not asked
-Rule drafts-go (`test/ship/own-cleanup-drafts.test.js`): story merged → its drafts folder goes, another story's stays; dropped and old → `trickster cleanup` takes it; a link out of the folder → never followed. Rule critics (`test/docs/ui-rules.test.js`): both critic files say opus and medium.
+Rule critics (`test/docs/ui-rules.test.js`): both critic files say opus and medium.
 Rule draft-read (`test/story/draft-read-gate.test.js`): a component picture changed after the `Draft read:` commit → a stop; unchanged → pass
 Rules: migration of 0/0, 10/5, 2/1, nothing set, a second run; texts: order, night rules, the four lenses in order; each list at most 12 lines plus the 9 composition lines, named by its own agent file only; the steps of the way stand once, in `ux-round.md`; every kind in `ux-references` has an `offer:` line in the file's line shape; each line of the lists opens with a bold concept, each concept of value 16 is bold under a `(named concepts)` heading in its own one of the five texts, no other word is bold there, and in no other of them; a Codex screen job's prompt has the builder's, a code job's not.
 Test files: `test/story/draft-read-gate.test.js`, `test/unit/shot-breaks.test.js`, `test/story/design-polish.test.js`, `test/merge/design-gate.test.js`, `test/lib/ux-findings-migration.test.js`, `test/story/ready-check.test.js`, `test/story/ux-round-texts.test.js`, `test/docs/ui-rules.test.js`, `test/codex/codex-job-kinds.test.js`
@@ -233,6 +234,8 @@ The names, 22-12 at deb56d57, 2 findings, taken:
 - 22: → Spec value 16 (defined in one of five texts)
 - 23: → Spec value 13 (three names changed)
 Owner: agreed 22-12, values 63f43416, main 9177b0f1a
+
+Critic: a fresh spec-reviewer (Opus) 22-12 at fef22163, 8 findings: 7 taken (values 18, 19; place without automatic end; at most two reads; build order), the split into separate PRs declined: one story, one PR (owner's rule), built in two steps
 
 ## Status
 - 22-12: critic's findings taken, then the owner's four lenses (values 1, 4, 6). Nested scroll is not tried in Chrome yet.
