@@ -182,9 +182,9 @@ One branch, one PR, 16 items. Letters start at F because part steps match by let
 | Code | `scripts/story/{card-shape,cards,route,cli-cards,overlap,specs,extras,first-use,ready-check}.js`, `scripts/codex/{kinds,jobs}.js`, `scripts/lib/config-router.js` |
 | Texts | `rules/{doc-templates,agent-reports,feature-spec,design-probe,playbook-loop,story-writing,workflow,workflow-block}.md`, `agents/{builder,test-writer,card-reviewer}.md`, `skills/orchestrate/{job-card,notice}.md`, `skills/session-end/SKILL.md`, `skills/codex/codex-prompt-rules.md` |
 | Old tests | about 33 files and helpers with cards in the old shape: fixtures rebuilt, assertions on section names rewritten |
-| Guards | `test/fewer-tokens.test.js` (no sentence repeated across product files) |
+| Guards | `test/docs/fewer-tokens.test.js` (no sentence repeated across product files) |
 | Size limits | `builder.md`, `notice.md` and `feature-spec.md` are over 6 KB: each grows 400 bytes at most; `job-card.md` stays under 6 KB |
-| Lanes | `story`, `unit`, `codex` |
+| Lanes | `story`, `unit`, `codex`, `docs` |
 | #830, lands first | shares `agent-reports.md`, `builder.md`, `test-writer.md`, `card-reviewer.md` |
 | #934 | shares `feature-spec.md`, `notice.md`: other lines; merge main before shipping |
 | #1135, merges last | shares `cards.js`, `cli-cards.js` and moves tests; it moves the new tests too |
@@ -216,7 +216,7 @@ No config or state change. An older pinned copy reads new cards' files as none, 
 
 ## Test plan
 
-Journey card-gaps (`card-gaps.test.js`), new, real CLI in a temp project with spaces and non-ASCII letters:
+Journey card-gaps (`test/story/card-gaps.test.js`), new, real CLI in a temp project with spaces and non-ASCII letters:
 1. The full card above saves and shows, on `normal` and `light` alike.
 2. Refused: each missing brief line; a row with no file or no test; no `Work in`; nothing written.
 3. A protected file without its five risk rows, and a risky card without `First real run`, are refused.
@@ -226,7 +226,7 @@ Rules (unit tests):
 - parser: no table, two tables, CRLF, BOM, extra cells, `\|`, a fenced table, an unknown table or row name, a File cell without backticks.
 - `review`: unmet when only the test file changed; night size counts distinct code files.
 - route, kind and Targets read the new shape; agent and Codex texts name the playbook; each document's source points to the writing rule.
-Test files: `card-gaps.test.js`
+Test files: `test/story/card-gaps.test.js`, `test/unit/card-shape.test.js`, `test/unit/card-readers.test.js`, `test/docs/card-texts.test.js`
 
 ## Open questions
 
@@ -248,5 +248,5 @@ Owner: agreed 22-12, values 4d3a6635, main 5c943acd5
 
 ## Status
 
-- Spec only; no code, no tests. Not yet agreed.
+- tests first: the branch's `Tests first:` commit; no code yet.
 - Decided 21-12 under the owner's standing instruction: `Work in` is required on a builder card; `Traps` appears when it applies; the wall-of-text check is a later story.
