@@ -79,3 +79,12 @@ test("the verdict way is in rule agent-reports; a reviewer file says no FIXES an
     assert.match(report, /agent-reports/, name);
   }
 });
+
+// the stop hook reads a CHANGES report's findings from its `<file>:<line>` lines (scripts/story/fact-lines.js findingsOf)
+test("a CHANGES report lists each blocking finding on its own file:line line, and both reviewer files say so", T, () => {
+  assert.match(section("Verdicts").replace(/\s+/g, " "), /`CHANGES` report lists each blocking finding on its own line, starting `<file>:<line>`, then the problem and the fix/);
+  for (const name of ["card-reviewer", "security-reviewer"]) {
+    const report = read("agents", `${name}.md`).split(/\n\s*\n/).map((part) => part.trim()).find((part) => part.startsWith("Report"));
+    assert.match(report, /CHANGES[^.]*`<file>:<line>`/, name);
+  }
+});
