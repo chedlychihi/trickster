@@ -110,7 +110,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       if (!saved) return fail(`No job card on story #${found.item.id}: trickster story card save ${found.item.id} <card.md>`);
       const old = Cards.unreadable(saved.text);
       if (old) return fail(saveAgain(`#${found.item.id}'s card`, old));
-      const comparison = Cards.targetComparison(saved.text, cwd, store.config);
+      const comparison = Cards.targetComparison(saved.text, cwd, store.config, found.item.id);
       if (comparison.reason) return fail(comparison.reason);
       try { found.item = require("./shared-branch").moveOwn(store, found.item); } catch (error) { return fail(`Own branch: ${error.message}`); } // #1142: a story agreed on a shared docs branch builds on its own
       const branch = found.item.link?.branch || Cards.testsWrittenOf(store, found.item.id)?.data?.branch || branchName(found.item, store.clone(), store.config.branches.prefixes, store.kinds);

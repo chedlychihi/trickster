@@ -115,7 +115,9 @@ async function ship(ctx, opts) {
     Object.assign(ctx, context(ctx.root));
     step("sync", "green");
     // Files changed but never declared (story #742): another in-flight story declares one: stop before any lane or push
-    const undeclared = linked.story ? require("../story/overlap").undeclaredChanges(linked.store, linked.story.id, changedFiles(ctx.root, base)) : { lines: [], notes: [] };
+    const undeclared = linked.story ? require("../story/overlap").undeclaredChanges(linked.store, linked.story.id, changedFiles(ctx.root, base), { tree: ctx.root }) : { lines: [], warnings: [], notes: [] };
+    require("../story/overlap").mainChanged(ctx.root, base, ctx.config).forEach((line) => console.log(line));
+    undeclared.warnings.forEach((line) => console.error(`Warning: ${line}`));
     undeclared.notes.forEach((line) => console.log(line));
     if (undeclared.lines.length && ctx.config.planner?.overlap === "warn") undeclared.lines.forEach((line) => console.error(`Warning: ${line}`));
     else if (undeclared.lines.length) return stop(2, undeclared.lines.join("\n"));
@@ -140,6 +142,8 @@ async function ship(ctx, opts) {
     const { blocked } = await auditChanged(ctx, gate, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
     if (blocked.length) { reason = "audit"; return stop(4, ["Audit red: doctor --audit finds new problems in files this branch changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n")); }
     const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch, spec: true });
+    const words = require("../lib/ui-targets").wordsRefusal(ctx.root, { story, config: gate.config, base, head: sha }); // #973
+    if (words) return stop(4, words);
     let checked;
     try {
       if (github) {
