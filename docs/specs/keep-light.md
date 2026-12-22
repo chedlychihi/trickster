@@ -206,6 +206,7 @@ Critic: 1175-spec-reviewer at 168292d2, 8 findings
 - 8 taken → Compare list, Screens.
 
 Draft read: ux-reviewer 22-12 at 01779bda4ef536a6c55489a009dd3da1d565ba2d
+Owner: agreed 22-12, values f9e61cbc, main 87da31109
 
 ## Status
 Drafted 22-12 on 87da3110; only part A tried, in a copy.
