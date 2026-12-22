@@ -212,4 +212,4 @@ Draft read: ux-reviewer 22-12 at 01779bda4ef536a6c55489a009dd3da1d565ba2d
 Owner: recommended answers, unattended 22-12, values a40fffff, main 519d15f47
 
 ## Status
-Drafted 22-12 on 87da3110; only part A tried, in a copy. Tests written 22-12: board a5604376, archive and backups a966d2a8. Next: the build, parts A and B beside C and D.
+Drafted 22-12 on 87da3110. Tests written 22-12: board a5604376, archive and backups a966d2a8. Built 22-12: parts A to D on branch docs/a-1175-keep-light; next: review and merge.
