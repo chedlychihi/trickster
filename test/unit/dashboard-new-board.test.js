@@ -8,6 +8,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { sample, board, words, patch, add, serve, openRow, answerQuestion, type, openPage, ago, EVIL } = require("../helpers/new-board-sample");
+const { seeDone } = require("../helpers/light");
 const { controls } = require("../helpers/new-sources");
 const storyControls = require("../helpers/story-controls");
 
@@ -108,6 +109,7 @@ test("text from a story, an agent or an answer never becomes an element anywhere
   const page = await board(t, await serve(t, where.main));
   for (const strip of ["plan", "checks", "agents"]) page.$(`[data-strip="${strip}"] summary`).click();
   page.$('[data-done-range="7d"]').click();
+  await seeDone(page); // the finished rows come when Done is seen (#1175)
   type(page, page.$("input[data-search]"), "img");
   answerQuestion(page, 2, EVIL);
   await page.advance(1000);

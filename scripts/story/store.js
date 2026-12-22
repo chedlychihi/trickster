@@ -14,6 +14,7 @@ const { extensionKinds, stageOf } = require("./stages");
 const { cloneIdOf, setCloneId, refOf, parseRef } = require("./clone");
 const Facts = require("./facts");
 const Waits = require("./waits");
+const Archive = () => require("./archive"); // loaded only for an archived story: the bash hook's load has a ceiling
 const { applyFacts, repairInbox, localIdOf, isWork } = require("./sync");
 const { ruleFor } = require("./rules");
 const { displayOf, historyOf, agentAtOf, readyAtOf } = require("./history");
@@ -63,6 +64,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       const specOwn = facts.some((fact) => fact.kind === "spec-agreed");
       return { ...item, ...(leaf ? { leaf } : {}), ...(specOwn ? { specOwn } : {}), ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
     });
+    if (list.items.some((item) => item.archived)) Archive().bind(list, dir);
     const items = own.map((item) => (item.level === "main" && !item.leaf ? { ...item, stage: require("./spec-parts").stageWithParts(item, own) } : item)); // a parent with parts (#993)
     return Object.defineProperties({ ...list, items }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
   };
@@ -124,7 +126,8 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
         // a copy of the list this write replaces (copies.js); an unchanged write takes none; a copy that fails never fails the write
         // A merge repair owns only its story, including when unrelated inbox/hold repairs are pending.
         if (only) result.list = { ...loaded, items: loaded.items.map((item) => only.includes(item.id) ? result.list.items.find((one) => one.id === item.id) || item : item) };
-        result.list = bare(result.list);
+        // whoever reopened it: a row that is not done holds its texts (docs/specs/keep-light.md, value 7)
+        result.list = bare({ ...result.list, items: result.list.items.map((item) => (item.archived && stageOf(item) !== "done" ? Archive().whole(item, dir) : item)) });
         const Copies = require("./copies");
         let copy = null;
         let outside = false;
@@ -215,7 +218,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
     return done.error ? { status: 200, warning: `Fact recorded, stories not reconciled: ${done.error}` } : { status: 200, refusals: done.refusals || [], ...(held ? { capped: held } : {}) };
   }
 
-  const api = { root, dir, file, factsFile, config: settings, kinds, hasCard, clone, setClone: (letter) => setCloneId(dir, letter), read, change, record, reconcile, now };
+  const api = { whole: (item) => Archive().whole(item, dir), root, dir, file, factsFile, config: settings, kinds, hasCard, clone, setClone: (letter) => setCloneId(dir, letter), read, change, record, reconcile, now };
   return api;
 }
 

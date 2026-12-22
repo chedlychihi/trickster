@@ -4,6 +4,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const H = require("../helpers/new-story-window");
+const { seeDone } = require("../helpers/light");
 
 const { sample, serve, stateOf, story, opened, windowOf, win, part, shown, click, key, sent, type, words, legacyMove, add, patch, EVIL } = H;
 const served = async (t) => { const { where } = sample(t); return { where, dashboard: await serve(t, where.main) }; };
@@ -32,6 +33,7 @@ test("a Done line and a waiting row's 'Open story' open the same window", { time
   const { dashboard } = await served(t);
   const page = await H.board(t, dashboard);
   page.$('[data-done-range="all"]')?.click();
+  await seeDone(page); // the finished rows come when Done is seen (#1175)
   await page.until(() => page.$('[data-done-item="4"]'), 6000, "the Done line of #4");
   page.$('[data-done-item="4"]').click();
   await page.until(() => win(page)?.getAttribute("data-story-window") === "4", 6000, "the window of #4");
@@ -52,7 +54,7 @@ test("each stage has its form: the stage the story is in, with what happens now"
   const state = await stateOf(dashboard);
   const { at } = await opened(t, dashboard);
   for (const id of Object.keys(ids).map(Number)) {
-    const expected = state.placed[id]?.[1] ?? state.stories.find((one) => one.id === id).stage;
+    const expected = state.placed[id]?.[1] ?? state.stories.find((one) => one.id === id)?.stage ?? "done"; // a finished story is not in the state (#1175)
     const page = await H.board(t, dashboard, { address: at(id) });
     const form = await shown(page, "[data-stage-form]", `stage form of #${id} (${ids[id]})`);
     assert.equal(form.getAttribute("data-stage-form"), expected, `#${id} ${ids[id]}`);

@@ -63,7 +63,7 @@ const stepsOf = (model) => model.plan?.steps || model.goal.steps;
 function planOf(state) {
   const dir = state.store.dir, sig = require("./state-cache").filesSignature(dir), old = planKept.get(dir);
   if (old?.sig === sig) return old;
-  const model = require("../story/cli-status").build(state.store, { modelOnly: true, snapshot: { list: state.list, plan: state.plan, view: state.list.view, drift: state.drift } }).model;
+  const model = require("../story/cli-status").build(state.store, { modelOnly: true, snapshot: { list: state.list, plan: state.plan, view: state.list.view, drift: state.drift, memo: state } }).model;
   const { tracks } = model, goal = { steps: stepsOf(model) }, list = state.store.read(), items = new Map(list.items.map((item) => [item.id, item]));
   const next = goal.steps.find((step) => !step.done && !step.hold), story = items.get(next?.story); // a typed step may have no story: its text is Next
   const lit = (row) => WORK.includes(stageOfStory({ list, items, model }, row.id)); // the bar's highlight: any open story of the track

@@ -2,6 +2,7 @@
 // filter above the columns with the colours of the cards' edges. Both stand in the address (route.js). "/" goes to the search.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "../../shared/Icon.jsx";
+import { useFinished } from "./finished.js";
 import { FILTERS, searchRows } from "../data.js";
 import { stageWord, titleOf } from "../../shared/words.js";
 
@@ -15,7 +16,8 @@ export function Search({ rows, facts, query, onQuery }) {
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
   }, []);
-  const found = searchRows(rows, facts, query);
+  const open = searchRows(rows, facts, query), finished = useFinished(query);
+  const found = [...open, ...(finished.rows || []).filter((row) => !open.some((one) => one.id === row.id))];
   const keys = (event) => {
     if (event.key === "Escape") onQuery("");
     if (event.key === "Enter" && found[0]) location.href = `/story/${found[0].id}`;
@@ -29,7 +31,9 @@ export function Search({ rows, facts, query, onQuery }) {
         <div class="sres" data-search-results>
           <h4>Stories</h4>
           {found.map((row) => <a key={row.id} data-result={row.id} href={`/story/${row.id}`}><span title={row.title}>{titleOf(row)}</span><span class="chip">{stageWord({ id: row.stage })}</span><span class="n">#{row.id}</span></a>)}
-          {!found.length && <p>No story matches “{query.trim()}”.</p>}
+          {finished.loading && <><div class="sk" aria-hidden="true" /><div class="sk" aria-hidden="true" /></>}
+          {finished.failed && <p class="doc-failed" role="alert"><Icon name="alert" size={18} /> Could not search finished stories · <button type="button" class="lk" data-retry onClick={finished.retry}>Try again</button></p>}
+          {finished.rows && !found.length && <p>No story matches “{query.trim()}”.</p>}
         </div>
       ) : null}
     </div>
