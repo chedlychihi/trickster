@@ -2,12 +2,14 @@
 # Board sections: set heights, one story line, only what helps (#965)
 
 Feature: each section of the board has its own set height and scrolls inside, every story line opens its story, and a section shows only what the owner acts on.
-Targets: docs/specs/pictures/board-sections-1.png@976cc7c, docs/specs/pictures/board-sections-2.png@5523303, docs/specs/pictures/board-sections-3.png@82e7270 (owner confirmed); 22-12, "yes", then the four redrawn parts of value 10, "better now yes". Before them: `dash-5.png`, `dash-6.png`, `plan-panel-polish.png`
+Targets: docs/specs/pictures/board-sections-1.png@7f2aa88, docs/specs/pictures/board-sections-2.png@5a3e1c0, docs/specs/pictures/board-sections-3.png@8af7619 (owner confirmed); 22-12, "yes, build it"
+Components: header docs/specs/pictures/board-sections-part-header.png@c88597c; check docs/specs/pictures/board-sections-part-check.png@24c200f; agent docs/specs/pictures/board-sections-part-agent.png@804087a; plan docs/specs/pictures/board-sections-part-plan.png@df5cef8; resize docs/specs/pictures/board-sections-part-resize.png@ae8f445
+Look: `docs/specs/board-look.md`, the drawing in words; where a value here differs, that file wins.
 Goal: the owner, 22-12: "ask yourself what is the utility vs how to display it best".
 Who: the owner, all day. Notifications, settings: none.
 Way: long (it replaces sections of a page).
 
-**Build items:** 1 set heights · 2 one story line · 3 reports without specs · 4 agents · 5 checks · 6 detours · 7 columns and 20 cards · 8 quiet head and small notes
+**Build items:** 1 set heights · 2 one story line · 3 reports without specs · 4 agents · 5 checks · 6 detours · 7 columns and 20 cards · 8 quiet head and small notes · 9 resizable panels · 10 font
 
 Owner answers (22-12):
 | Question | Answer |
@@ -36,13 +38,15 @@ Owner answers (22-12):
 - Sees who works on what, and who is stuck → Spec value 4
 - Sees what is being checked and what is red, on GitHub or this PC → Spec value 5
 - Sees only unplanned work as a detour → Spec value 6
+- Makes a section higher or a part wider, and finds it so again → Spec value 11
 
 ## User journeys
 First and daily:
-- 1. Open the Plan with 9 steps left and 12 tracks 2. seven steps show 3. scroll them: the tracks stay 4. open a track: it scrolls inside. → test: board-sections
-- 1. Click a story's title anywhere 2. its window opens 3. close it: the page is where it was. → test: board-story-line
-- 1. Done holds 79 2. five lines show 3. scroll inside the box: 20 more are drawn. → test: board-sections
-- 1. A PR's check runs on GitHub 2. Checks shows the story and "4 of 7 parts passed" 3. it turns red: the line goes on top with the failed part. → test: board-checks-line
+- 1. Open the Plan 2. running stories stand above finished ones, Steps has only what comes next. → test: board-sections
+- 1. Drag Checks' edge two rows down 2. reload: still so 3. double-click: as before. → test: board-resize
+- 1. Click a story's title 2. its window opens 3. close it: the page is where it was. → test: board-story-line
+- 1. Done holds 79: "n more" 2. a click scrolls on, the box keeps its height. → test: board-sections
+- 1. A PR's check runs on GitHub: "4 of 7 parts passed" 2. it turns red: on top, with the failed part. → test: board-checks-line
 Failure and recovery:
 - 1. The plan cannot be read 2. it says so and offers "Try again"; Now, Needs you and Drift still show. → test: board-sections
 - 1. GitHub cannot be read 2. Checks says "GitHub: not read" and shows this PC's checks. → test: board-checks-line
@@ -51,24 +55,19 @@ Another person or machine:
 - 1. A project without GitHub 2. Checks shows this PC's checks, no GitHub words. → test: board-checks-line
 - 1. An agent without a story 2. its line says its job and is no link. → test: board-agents-line
 Leaving and off:
-- 1. No batch 2. Detours and Done are left out, Needs you and Drift share the width. → test: board-sections
+- 1. No batch 2. Detours and Done are left out. → test: board-sections
 - 1. Keyboard only 2. Tab reaches a line once, then its buttons; Enter opens the story. → test: board-story-line
 
 ## Spec values
-1. **Set heights** (fixed-height panels with inner scroll).
-   - The Goal and Steps column and the Tracks column are one panel: same top, same bottom. The headers stay, the lists scroll inside.
-   - Steps shows seven whole rows. Tracks fills the same height, whole rows while every track is closed; an open track scrolls inside, its own line stays on top.
-   - Now shows at most five rows, then scrolls; its head row stays.
-   - The one slim scroll bar of `shared/base.css`, with room beside it: it never touches a text or a button.
-   - A list shorter than its height keeps the height, so the page does not jump.
-   - Done steps stay folded in one "n earlier steps" row. An open track shows 12 stories, then "Show n more", as today.
-   - The four boxes (Needs you, Drift, Detours, Done) are equal: at most five rows, then they scroll inside. A box with fewer rows takes the height of the tallest box in its row.
-   - Lazy loading: the plan's rows are read when the Plan opens; a box draws 20 rows, the next 20 when it is scrolled near its end. `/api/plan` sends every row of Detours and Done (`TILE_LIMIT` goes).
-   - "and n more" goes; the count is in the head.
-   - Order on the page: Needs you (Plan closed), Checks, Agents, Plan, the columns. In the open Plan: the four boxes, Now, Goal and Steps beside Tracks, Reports. What asks for the owner stands first.
-   - The "n gaps" chip shows only while the Plan is closed. A detour's facts are `#id` and when it joined, the reason in `title`. Done has one count.
-   - A step's word only when it says something: "Building", "Waits for you", "after #n"; a step that is simply next has none.
-   - Replaces value 4's heights (312, 176, 258px) in `plan-panel.md`; the new ones stand in the picture.
+1. **Lists in set heights** (fixed-height panels with inner scroll). Order, contents and rows of every list: `board-look.md`.
+   - Inside the Plan: Needs you beside Drift, Now, Done beside Detours, Steps beside Tracks. A story stands in one of Now, Steps, Done and Detours, never in two: one function sorts them on the server.
+   - Steps holds only what has not started, in the plan's order; a done step is in Done, so no "Show done" under Steps.
+   - A list is as high as its content up to its rows, whole rows only, then it scrolls inside. A live update never moves what is read: scrolled or a row open, only counts change.
+   - One footer for every cut list: "n more", a click scrolls on by one view, at the end "Back to top". Never hides one single row.
+   - An empty group is one line with its sentence. No batch: Done and Detours are left out.
+   - Lazy loading: the plan's rows are read when the Plan opens; a list draws 20 rows, the next 20 near its end. `/api/plan` sends every row of Detours and Done (`TILE_LIMIT` goes).
+   - The one slim scroll bar of `shared/base.css`, with room beside it; at a list's end the page scrolls on.
+   - Replaces values 2 and 4 of `plan-panel.md`.
 2. **One story line.** Every line that names a story opens it. One component, `shared/StoryLine.jsx`, has the title's link, the click area, the shade and the focus ring.
 
    | Part | Rule |
@@ -80,19 +79,19 @@ Leaving and off:
    | End | optional: state, time or one button |
    | Hover, focus | the line is shaded; a focus ring around the line |
 
-   - Two lines (title over facts): Steps and the four boxes.
+   - Two lines (title over facts) everywhere; a story in an open track has one.
    - Own layout kept, only the link and the click area taken: Now (its pipeline bars), a track's stories (one line), the Plan row's "Next", a report's story.
    - The block "Needs you" with the Plan closed (`NeedRow.jsx`): the title is the link; the rest of its line still unfolds the answers.
    - Columns' cards, the hold list, the search and Done below the columns already link whole and stay.
    - "Open story" buttons go. The copy button of a number stays.
-   - `#id`: under the title in a line of two rows; muted right after the title in a line of one row. Now's "Story" heading goes.
+   - `#id`: under the title in a line of two rows. Now's "Story" heading goes.
    - Needs you, the box: the line opens the story; its button keeps the answer word. A row about Codex or a check without a story opens what it opens today.
    - A line without a story (a typed step, a red check on a branch) looks the same and is no link.
 3. **Reports: hand-offs and night reports only.**
    - The Plan's list, "Show all" and their filters show Hand-off, Night report and Review. Specs and pictures are left out of the answer without `track` (`/api/reports`).
    - A spec is read in its story's window (already there). A track's "Notes and specs" stays.
    - Name: "Reports" (today "All reports"). Five rows, then "Show all n".
-   - The newest night report stands first, then the rest by date. "Latest" goes: it repeated these rows.
+   - Newest first. "3 new" and "New" are what this browser has not opened yet (`createSeen`). "Latest" goes: it repeated these rows.
    - A subject has no commit number, no file path and no leading `#id` (the story stands in its own column).
 4. **Agents at work: the confirmed cards (`dash-6.png`), finished.** Cards two across, a set height, scroll inside.
    - A card: tinted role icon, story title, role and model, `#id`, its time with a bar against the usual, its steps with ticks and times, the current one last with "now".
@@ -125,12 +124,13 @@ Leaving and off:
    - Punch list Dashboard, notes about these files: 14, 22, 23, 25 to 31. Notes 10 and 24 are answered by value 1.
 9. Every text is a JSX text node; no project's own words; each file under 260 lines.
 
-10. **Four parts redrawn** (owner 22-12; where an older value differs, this one and the pictures win).
-    - Section headers: bar, then the answer in bold ("1 red, 4 running"), then the story in muted text (Plan: "Next: …"); only a time at the right.
-    - Story line: number in its own column in Now and Tracks; a PR number has no box.
-    - Status chips 96 px, box buttons 62 px, both lined up at the right.
-    - Reports: a dot and a plain word for the kind; the story column shows the title at 560 px.
-    - A failed part is red in its bar.
+10. **One look for all parts**: headers, groups, rows, tiles, colours, type: `board-look.md`. A closed section with something red is red. A tile only where the owner acts and for who holds a story. Orange words only in Needs you.
+11. **Resizable panels** (splitters with **container queries**).
+    - An open section's lower edge sets its height in whole rows; the line between the halves of a pair sets their width. Double-click or Enter resets.
+    - By keyboard: `role="separator"` with its values, arrows, Home, End.
+    - Kept per browser (local storage), read safely: a broken or foreign value counts as none. A closed section ignores it; fewer rows than the size: the list closes up. A live update never writes it.
+    - Every part follows its own panel's width, never the window's. Limits and widths: `board-look.md`, "Resizing" and "Narrower".
+12. **The font ships with the dashboard**: Inter (`inter-latin-wght-normal.woff2`, 48 KB, SIL Open Font License, its text beside it) in `scripts/dashboard/assets/`, served by the dashboard itself, no outside address. Not loaded: Segoe UI, nothing jumps.
 
 ## Reuse
 `StoryRow.jsx` (its two lines become `StoryLine`), `Head`, `Dot`, `Glyph`, `Copy`, `Strip`, the scroll draw of `Columns.jsx`, `useDocs`, `createPrs`, `quiet` of `scripts/story/agents-cli.js`.
@@ -138,14 +138,16 @@ Leaving and off:
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | Set heights, the story line, the boxes' lazy loading | 1, 2 |
+| A | The look, the lists, the story line, lazy loading, the font | 1, 2, 10 |
 | B | Agents and Checks: the confirmed panels, finished | 4, 5 |
 | C | Reports without specs, planned joins | 3, 6 |
 | D | Columns, 20 cards, quiet head, small notes | 7, 8 |
+| E | Resizable panels | 9 |
 
 ## Touches
 | What | Files |
 |---|---|
+| Look, font, resize | `dashboard-src/board/board.css`, new `dashboard-src/board/Section.jsx`, `Group.jsx`, `ListFoot.jsx`, `Splitter.jsx`, `sizes.js` (all `dashboard-src/board/`), `dashboard-src/shared/Lines.jsx`; `scripts/dashboard/assets/inter-latin-wght-normal.woff2`, `scripts/dashboard/assets/inter-OFL.txt`, `scripts/dashboard/server.js` (its assets are read as text today, the font is bytes), `scripts/dashboard/new/page.js`; `dashboard-src/shared/Strip.jsx` goes when nothing imports it |
 | Shared | new `dashboard-src/shared/StoryLine.jsx`, `dashboard-src/shared/parts.css`; `dashboard-src/board/plan/StoryRow.jsx` goes (its `PrLink` moves) |
 | Plan | `dashboard-src/board/plan/PlanStrip.jsx`, `PlanNow.jsx`, `PlanSteps.jsx`, `PlanTracks.jsx`, `PlanTiles.jsx`, `Docs.jsx`, `plan.css` |
 | Agents, Checks, Needs | `dashboard-src/board/agents/Strips.jsx`, `dashboard-src/board/checks/ChecksStrip.jsx`, `dashboard-src/board/needs/NeedRow.jsx`, `dashboard-src/board/needs/needs.css`, the css of the two strips, `dashboard-src/board/Board.jsx` |
@@ -153,17 +155,18 @@ Leaving and off:
 | Columns, head | `dashboard-src/board/columns/Columns.jsx`, `dashboard-src/board/columns/Card.jsx`, the columns' css, `dashboard-src/board/needs/Needs.jsx`, `dashboard-src/shared/base.css`, `dashboard-src/shared/Copy.jsx`, `scripts/dashboard/tokens.js` |
 | Batch | `scripts/story/batch.js`, `skills/orchestrate/plan.md` |
 | Built | `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css` |
-| Notes | `docs/specs/plan-panel.md` (values 2 and 4), `docs/specs/dashboard-complete.md` (values 5 and 6), `docs/rules/dashboard-look.md`, new `docs/changes/965-board-sections.md` |
-| New tests | `test/dashboard/board-sections.test.js`, `board-story-line.test.js`, `board-agents-line.test.js`, `board-checks-line.test.js`, `test/story/batch-planned.test.js`, `test/dashboard/board-columns-width.test.js`, `test/dashboard/board-columns-more.test.js`, `test/dashboard/board-quiet-head.test.js` |
+| Notes | `docs/specs/plan-panel.md` (values 2 and 4), `docs/specs/dashboard-complete.md` (values 5 and 6), `docs/rules/dashboard-look.md`, `docs/rules/taste.md` (five lines of `board-look.md`), new `docs/changes/965-board-sections.md` |
+| New tests | `test/dashboard/board-sections.test.js`, `board-story-line.test.js`, `board-agents-line.test.js`, `board-checks-line.test.js`, `board-resize.test.js`, `test/story/batch-planned.test.js`, `test/dashboard/board-columns-width.test.js`, `test/dashboard/board-columns-more.test.js`, `test/dashboard/board-quiet-head.test.js` |
 | Old tests that change | plan-panel-columns, plan-panel-tiles, plan-panel-now, new-plan-full, new-plan-docs, new-board-view, new-story-window (lines 31 and 40), `test/unit/dashboard-new-board.test.js` (line 53), `test/helpers/new-board-sample.js` |
 
 ## Alternatives and non-goals
 | Rejected | Why |
 |---|---|
-| Boxes with "Show all" in place | owner: scroll beyond five |
+| Boxes with "Show all" in place | owner: a set height, scroll inside |
+| Free tiles, moved anywhere | owner: drag the edges only |
 | The whole row as `<a>` | a PR link or a button inside a link is invalid and breaks the keyboard |
 | Specs behind a filter | they are found in their story |
-- Out: the Checks page's look (#1018), Group by (#968), narrow widths, the story window, the generated report and pictures on cards (#1186).
+- Out: the Checks page's look (#1018), Group by (#968), phones, the story window, the generated report and pictures on cards (#1186).
 - Joins here: #1016, #1019, #1045, and the Agents, Checks and Board parts of #989.
 
 ## Threat model
@@ -175,7 +178,7 @@ Uncovered: a very low window, where a list's inner scroll and the page's meet.
 General form: every list has a set height in whole rows and scrolls inside; a story is always the same line.
 Wins: the page has one calm shape at any amount of data, and one line to learn.
 Cost: long lists are read through a window; a longer plan answer (about 80 done rows, read only when the Plan opens).
-Changeability: rows shown and rows drawn are two constants; the line is one component.
+Changeability: rows shown and rows drawn are two constants; line, group and footer are one component each; sizes and colours are variables.
 
 ## Rollout
 - After #1175 (it changes `board/done/`, `board/tools/`, `plan.css`, `parts.css`, `Board.jsx` and `/api/state`).
@@ -193,7 +196,10 @@ Changeability: rows shown and rows drawn are two constants; the line is one comp
 
 ## Test plan
 Journey board-sections (`test/dashboard/board-sections.test.js`):
-- Plan and Tracks have one height and scroll inside in the built css; seven whole steps; Now five rows; a box shows five rows; 20 rows drawn, 20 more on scroll, no request; the plan's failure line
+- the lists' order; no story in two of Now, Steps, Done, Detours, for a detour at work, a waiting step and a done step; rows per list and the footer's count, never for one row; 80 rows: the box keeps its height, 20 drawn, 20 more near the end, no request; an empty group; the plan's failure line
+Journey board-resize (`test/dashboard/board-resize.test.js`):
+- rows and share kept and read back; a broken value counts as none; limits; keys; reset; a live update writes nothing
+Rule board-font (in `board-sections`): the font is served with its type, the licence lies beside it, no outside address in the page
 Journey board-story-line (`test/dashboard/board-story-line.test.js`):
 - every listed section opens its story: one link a line to `/story/<id>`; the PR link and buttons keep their own action; the Needs line still unfolds its answers; no link without a story; markup in a title stays text
 Journey board-agents-line (`test/dashboard/board-agents-line.test.js`):
@@ -222,4 +228,5 @@ Critic, second pass, 22-12, 5 findings, all taken: Collect copies its command, C
 Draft read of the drawing, 22-12, 8 findings: taken in values 1 to 5. Not taken: one list instead of Now and Agents (the owner chose an Agents line; both now read the same data), Drift folded behind its command (five lines, then scroll is settled).
 
 ## Status
-- 22-12: critic (two passes) and draft read taken, two corrections of the owner in, pictures confirmed, the Board leftovers grouped in. Next: the tests. Build after #1175.
+- 22-12: critic (two passes) and draft read taken, the Board leftovers grouped in.
+- 22-12, evening: the whole board drawn again with the owner in twelve drawings, read by two fresh critics (12 and 8 findings, all taken), accepted: "yes, build it". Resizable panels and the font are new. Next: a fresh critic on this text, the tests. Build after #973 and #1181.
