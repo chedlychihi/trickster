@@ -14,9 +14,9 @@ The last 8 merged stories that changed a screen's look (16-12 to 21-12, one at n
 | No round in 8 | nothing asks for it: only the picture check has a gate, and it asks "does it match?" | one run, its verdict asks (values 1, 4) |
 | #1160 To do order: no check | `picture-hold.js` looks for `Targets:` only in specs the branch itself changed; this one stood in #1127's branch. `built` was refused five times for a missing After picture and the work went on | the screen files decide, with or without `Targets:` (value 5) |
 | #1020 Story window: no check | no builder ran and no `built` fact exists; the reviewers' brief named no branch, so the hold had nothing to look at and let go | the merge asks once more, from the PR (value 5) |
-| #965 Board: no check | merged a day before the hold existed (#966); four "look" stories followed: #1015, #1017, #1018, #1020 | value 5 |
+| #965 Board: no check | merged a day before the hold existed (#966); four "look" stories followed | value 5 |
 | "ux-reviewer stopped twice without a verdict" on #965 and #1020 | drawing runs, which owe no verdict: a false question that hides a real miss | value 5 |
-| Nothing kept at night either | `ux-round.md` leaves unattended runs out | value 7 |
+| None at night either | `ux-round.md` leaves unattended runs out | value 7 |
 
 The worked example, `dash-35.png` beside the built Plan panel of 22-12:
 
@@ -54,10 +54,19 @@ Leaving and off:
 | B | The round that cannot be skipped | 3 |
 | C | Better targets, and the texts | 2 |
 
-- A1 `--breaks` (2). B1 `--better` (4). B2 the knob, its migration (3). B3 hold and merge gate (5). C1 `States:` (8). C2 texts (1, 6, 7, 9).
+- A1 `--breaks` (2). B1 `--lens` (4). B2 the knob, its migration (3). B3 hold and merge gate (5). C1 `States:` (8). C2 texts (1, 6, 7, 9).
 
 ## Spec values
-1. **One run, five points.** The picture check becomes the one look at the result: target, breaks, better design. The `Findings:` run of #892 goes. New first point, for drafts too: Fit, "is there a better form for this content than what was agreed?", beside 3 to 5 strong screens (as today). Then Finish, Balance, Lead, Repetition.
+1. **One run, four lenses.** The picture check becomes the one look at the result; the `Findings:` run of #892 goes. One reviewer goes through the lenses in this order, for drafts of a target too:
+
+   | Lens | Question |
+   |---|---|
+   | Task | Can the user do what they came for, quickly, without a dead end? Their job: the spec's Use cases, else one line the reviewer states |
+   | Look | Finish, balance, lead, repetition, as today |
+   | Real content | Do long titles, full and empty lists and errors hold? |
+   | Better fit | Is there a better form for this content than the agreed one? Beside 3 to 5 strong screens |
+
+   They replace "What is judged" in `ux-round.md`, also its "use comes after the look".
 2. **`trickster shot … --breaks`** prints a line per find, `<break|note>: <kind> <css path> "<first 40 characters>"`, then `breaks: <n>`; no browser: `breaks: not checked`.
 
    | Kind | `break:` | `note:` |
@@ -69,23 +78,23 @@ Leaving and off:
 
    - Boxes of 1 or 2 px are skipped. `data-intended="<reason>"` on the element makes its line a `note:` with the reason.
    - `--known <file>` takes the lines of the Before picture: those come out as `old:`, not counted.
-   - The builder fixes each `break:` in the parts the story changed, unasked. An `old:` one is a low, one each. What also stands in the confirmed target is not repaired silently: it is a proposal.
+   - The builder fixes each `break:` in the parts the story changed, unasked. An `old:` one is a low, one each. What also stands in the confirmed target is a proposal, never repaired silently.
    - A `note:` is for the ux-reviewer: a difference from the target (CHANGES), a proposal, or nothing.
-3. **Settings.** `uxFindings: { proposals: 3, rounds: 1 }` in all four profiles; `proposals` 1 to 10, `rounds` 0 to 3. `rounds` 0: no round, no hold, no merge gate. A round is proposals, answers, one fix, one check; then it stops, and a later idea is a new story.
-   - Migration, format 21: `big` and `small` both 0 → `rounds: 0`; else `proposals` is the larger one, at most 3 (they counted faults, which the script finds now). A notice names old and new.
-4. **The verdict asks for the better design.** While a round is left, the ux-reviewer's verdict on a built screen needs `--better`, once per proposal:
-   - `"<small|big> <part>: <better form>, because <what the user gains>"`, in the user's words: a path, a file ending or a CSS property is refused.
-   - or `"none: <weakest part>; tried <alternative>; rejected because <reason>"`. No number is expected: none is better than a made-up one.
-   - Missing or malformed: refused with the form, nothing recorded. A proposal alone is never CHANGES. Rounds used up: `--better` is refused.
-   - Each proposal is an open question on the story, `Design: …`; open at the merge, it is asked for a home, as today.
+3. **Settings.** `uxFindings: { proposals: 3, rounds: 1 }` in all four profiles; `proposals` 1 to 10, `rounds` 0 to 3. `rounds` 0: no round, no hold, no merge gate. A round: proposals, answers, one fix, one check. A later idea is a new story.
+   - Migration, format 21: `big` and `small` both 0 → `rounds: 0`; else `proposals` is the larger one, at most 3 (they counted faults). A notice names both.
+4. **The verdict speaks on every lens.** While a round is left, the ux-reviewer's verdict on a built screen needs `--lens "<lens>: <text>"` once or more for each. The text is one of:
+   - `<small|big> <part>: <better form>, because <what the user gains>`, a proposal; `fix <part>: <what is wrong>`, only with CHANGES;
+   - `nothing found: <what was looked at>`: an honest answer, better than a made-up proposal.
+   - The user's words: a path, a file ending or a CSS property is refused. A lens missing or malformed: refused with the form, nothing recorded. A proposal alone is never CHANGES. Rounds used up: proposals are refused.
+   - Each proposal is an open question on the story, `Design, <lens>: …`; open at the merge, it is asked for a home, as today.
    - `small`: same elements, same texts, same reading order, and nothing `## Compare list` or `## Spec values` name. Anything else is `big`.
 5. **Nobody passes unchecked.** A result verdict is a ux-reviewer's on a commit of the branch that already holds the story's screen change; a draft read never counts.
-   - The reviewers' start is held until there is one, also with no `Targets:`, no `built` fact or no branch in the brief (then the story's linked branch). While the user is there it also holds for an open `Design:` question, and for a check after the last answer that was built.
+   - The reviewers' start is held until there is one, also with no `Targets:`, no `built` fact or no branch in the brief (then the story's linked branch). While the user is there it also holds for an open design question, and for a check after the last answer that was built.
    - `trickster merge` refuses a story whose PR changes `ui.files` unless its newest result verdict is APPROVED. By night the same: the round has run, no answer is waited for.
    - The user's own message "Skip design check #<id>" lifts it, kept as a fact `design-skipped`; an agent's is refused. The tiny route and a `Words:` spec (#973) stay exempt.
    - A ux-reviewer that stops without a verdict is asked about only when the story holds a screen change.
-6. **The order.** 1 verdict, with the improved drawing. 2 answers: one message, the built screen with numbers beside the improved one, a plain reason each; "Keep all (Recommended)", "Drop some" or own words; `none`: no question. 3 one fix brief: breaks and kept numbers. 4 `built`. 5 the check. 6 the reviewers. The answers stand under `## UX round`; the yes makes the drawing the new target, as today.
-7. **Night or Away: step 2 is skipped.** Breaks and `small` proposals are built, a commit each (`Polish: <part> (#<id>)`); `big` ones are drawn and wait.
+6. **The order.** 1 verdict, with the improved drawing. 2 answers: one message, the built screen with numbers beside the improved one, its lens and a plain reason each; "Keep all (Recommended)", "Drop some" or own words; no proposal: no question. 3 one fix brief: breaks and kept numbers. 4 `built`. 5 the check. 6 the reviewers. The answers stand under `## UX round`; the yes makes the drawing the new target, as today.
+7. **Night or Away: no step 2.** Breaks and `small` proposals are built, a commit each (`Polish: <part> (#<id>)`); `big` ones are drawn and wait.
    - The target and its SHA stay. Each one built is a line under `## UX round`, `<element> <property>: target X, built Y`; picture check and card-reviewer take exactly these as agreed.
    - The return report lists them with before and after picture, reason and undo (a new PR reverts the commit), then the big ones with their picture.
    - One that turns a test red or reads worse is reverted and waits.
@@ -102,7 +111,7 @@ Leaving and off:
 ## Touches
 **Files and callers**:
 - A: `scripts/lib/browser.js`, `scripts/lib/shot-breaks.js` (new)
-- B: `scripts/story/verdict.js`, `scripts/story/verdict-record.js`, `scripts/story/verdict-better.js` (new), `scripts/story/facts.js`, `scripts/story/round-cap.js`, `scripts/hooks/picture-hold.js`, `scripts/hooks/review-gate.js`, `scripts/hooks/agent-gates.js`, `scripts/hooks/look-ok-chat.js`, `scripts/ship/design-gate.js` (new), `scripts/ship/merge.js`, `scripts/lib/config-work.js`, `scripts/lib/config.js`, `scripts/lib/migrations.js`, `trickster.config.json`
+- B: `scripts/story/verdict.js`, `scripts/story/verdict-record.js`, `scripts/story/verdict-lens.js` (new), `scripts/story/facts.js`, `scripts/story/round-cap.js`, `scripts/hooks/picture-hold.js`, `scripts/hooks/review-gate.js`, `scripts/hooks/agent-gates.js`, `scripts/hooks/look-ok-chat.js`, `scripts/ship/design-gate.js` (new), `scripts/ship/merge.js`, `scripts/lib/config-work.js`, `scripts/lib/config.js`, `scripts/lib/migrations.js`, `trickster.config.json`
 - C: `scripts/story/ready-check.js`, `scripts/lib/ui-targets.js`, `agents/ux-reviewer.md`, `agents/builder.md`, `agents/card-reviewer.md`, `agents/screens-checker.md`, `skills/orchestrate/ux-round.md`, `skills/orchestrate/notice.md`, `skills/orchestrate/modes.md`, `rules/feature-spec.md`, `rules/visual-templates.md`, `docs/specs/ux-round.md`, `docs/specs/work-profiles.md`, `docs/changes/1181-design-polish.md` (new)
 **Limits**: the `States:` text goes into `rules/visual-templates.md` (50 lines) and the ready check's refusal; `feature-spec.md` (199 of 200) and `builder.md` (39 of 40) change words inside a line, no line added.
 **Old tests**: `test/story/ux-round-knob.test.js`, `test/story/ux-round-texts.test.js`, `test/story/reviewers-once.test.js`, `test/story/verdict-command.test.js`, `test/story/ready-check.test.js`, `test/unit/work-profiles.test.js`, `test/unit/shot.test.js`, `test/docs/draft-way-texts.test.js`, `test/docs/phase4b-docs-targets.test.js`
@@ -111,12 +120,12 @@ Leaving and off:
 Absorbed: point 1 of #1130. Not: #1086 (After pictures at ship), #933 (in #973).
 
 ## Alternatives and non-goals
-Gate #892's own round: two runs a screen where one can do both. Compare pixels: real data always differs.
+Gate #892's own round: two runs a screen where one does both.
 
 ## Design probe
-Uncovered: a screen changed in a PR without a story → Not included
+Uncovered: a PR without a story → Not included
 General form: the page measures, a plain function judges; drafts and builds alike
-Wins: faults found before the user sees them
+Wins: faults found first by trickster
 Cost: one browser pass a picture; at most one question a screen story
 Changeability: a kind of break is one row; numbers are profile settings
 
@@ -125,31 +134,31 @@ A sloppy agent, never a forger.
 
 | Threat | Answer |
 |---|---|
-| `none` to be done quickly | it names what was tried and why not |
+| "Nothing found" to be done quickly | each lens names what was looked at |
 | A big change called small | value 4's test, own commit, a line the card-reviewer checks |
 | `data-intended` to silence a break | its reason is printed and read |
-| Page text steering an agent | control characters out, 40 characters, data only |
+| Page text steering an agent | cleaned, 40 characters, data only |
 | An agent lifting the gate | only the user's whole message counts |
 
 ## Rollout
 Format 21 by `trickster update`; an older pin refuses it, as with any format. PRs open that day need one check or the skip. Undo: `rounds` 0.
 
 ## Contract
-New: `shot --breaks`, `--known`; `verdict --better`; `States:`; `data-intended`; fact `design-skipped`. Changed: `uxFindings` keys. Gone: brief line `Findings:`, story `UX round: <screen>`.
+New: `shot --breaks`, `--known`; `verdict --lens`; `States:`; `data-intended`; fact `design-skipped`. Changed: `uxFindings` keys. Gone: brief line `Findings:`, story `UX round: <screen>`.
 
 ## Test plan
 Journey shot-breaks (`test/unit/shot-breaks.test.js`), on recorded measures:
   1. each kind: a `break:`, its `note:` twin, nothing without the fault; a 2 px box, a 1 px cut → nothing
   2. `data-intended` → note with reason; `--known` → `old:`, not counted; long text with control characters → clean, 40; no browser → "not checked"
 Journey polish-round (`test/story/design-polish.test.js`):
-  1. no `--better`, malformed, a bare `none`, a CSS word, 4 proposals → refused, no fact, no question
-  2. two proposals → two open questions, once; round used → refused; draft read, `rounds` 0 → not asked
+  1. three lenses, an unknown one, a bare "nothing found", a CSS word, 4 proposals → refused, no fact, no question
+  2. two proposals → two open questions with their lens, once; four "nothing found" → recorded, no question; round used → refused; draft read, `rounds` 0 → not asked
 Journey polish-gate (`test/merge/design-gate.test.js`):
   1. the cases of #1160 (`Targets:` in another branch) and #1020 (no `built`, no branch in the brief) → held, and refused at the merge
   2. a draft read only, CHANGES last → refused; APPROVED, the user's skip, tiny → merged; an agent's skip → refused
   3. user there: an open question holds; night: it does not, "Step home" names it
 Journey target-states (`test/story/ready-check.test.js`): no line, `full none`, a picture not in `Targets:` → a stop; agreed spec → pass
-Rules: migration of 0/0, 10/5, 2/1, nothing set, a second run; texts: order, night rules, five points.
+Rules: migration of 0/0, 10/5, 2/1, nothing set, a second run; texts: order, night rules, the four lenses in order.
 Test files: `test/unit/shot-breaks.test.js`, `test/story/design-polish.test.js`, `test/merge/design-gate.test.js`, `test/lib/ux-findings-migration.test.js`, `test/story/ready-check.test.js`, `test/story/ux-round-texts.test.js`
 
 ## Critique
@@ -157,7 +166,7 @@ Critic: spec-reviewer 22-12 at 54bb2ae2, 8 findings, all taken
 - 1: → Spec value 2 (breaks and notes)
 - 2: → Spec value 2 (`old:`, target, `data-intended`)
 - 3: → Spec value 5 and the cause table
-- 4: → Spec value 4 (`none`, the user's words)
+- 4: → Spec value 4 (`none`, now "nothing found" per lens; the user's words)
 - 5: → Spec values 5 and 6 (order, hold)
 - 6: → Spec values 4 and 7 (`small`, the lines)
 - 7: → Spec value 3 (two numbers, migration)
@@ -165,4 +174,4 @@ Critic: spec-reviewer 22-12 at 54bb2ae2, 8 findings, all taken
 Owner: recommended answers, unattended 22-12, values d086c8ec, main 2e4a88fd3
 
 ## Status
-- 22-12: critic's findings taken; next the agreeing round. Trial in Chrome: scrollbars, cut text and row edges read; nested scroll not tried.
+- 22-12: critic's findings taken, then the owner's four lenses (values 1, 4, 6). Tried in Chrome: scrollbars, cut text, row edges; not nested scroll.
