@@ -47,11 +47,11 @@ Leaving and off:
 3. **The start holds to it**: effort above medium is always refused. With a setting, a given or missing model that ends up different from it is refused, and so is a different effort; a missing effort passes with a warning.
    - A brief with `Route: tiny` or `Stronger: <why>` may name another model.
    - `trickster story orchestrate` prints a line for each setting (`start spec-reviewer with model: sonnet`), `card brief` the one of its own kind, so the first start is right. The number is checked first, and one refusal names everything that is wrong.
-4. **How many at once**: `most` of the kind; for the builder the knob `builders` (`most` is refused there). Defaults: test-writer 2, spec-reviewer 2, every other kind 1; the reviewers 1 per story and lens. Past it the start is refused: `2 builders run: guard fixes (12 min), UX workflow (4 min). Start it when one is done.` The completion notice is the reminder; nothing is stored.
+4. **How many at once**: `most` of the kind; for the builder the knob `builders` (`most` is refused there). Defaults: test-writer 2, spec-reviewer 2, every other kind 1; the card-, security- and ux-reviewer 1 per story and lens (the spec-reviewer keeps its 2 over all stories). Past it the start is refused: `2 builders run: guard fixes (12 min), UX workflow (4 min). Start it when one is done.` The completion notice is the reminder; nothing is stored.
    - Count and add happen under one lock of the list. An entry counts while its last sign (`doingAt`, else `since`) is under 30 minutes old; one that no agent claimed counts 5 minutes.
    - A resumed agent is never refused but counts. Cloud entries and agents that are not trickster's do not count. All sessions of a clone share the number.
    - A list that cannot be read refuses nothing and says so.
-5. **Light has two places**: the conversation builds, one Codex job runs beside it. `builders` in Light is 0 (today the setting says 1 and the text says 0), and the refusal says so. The idle-slot line reads `builders` instead of a table of its own.
+5. **Light has two places**: the conversation builds, one Codex job runs beside it. `builders` in Light is 0 (today the setting says 1 and the text says 0), and the refusal says so. The idle-slot line reads `builders` instead of a table of its own; Away keeps its 1.
 6. **One Codex job at a time**, as today in every profile; no knob.
 7. The Slots text of `notice.md` names the knobs and keeps no number of its own.
 
@@ -72,7 +72,7 @@ The running agents' list (`agents-status*.js`) and its lock; `profileOf`; the se
 | Texts | `agents/security-reviewer.md`, `skills/orchestrate/notice.md`, `skills/orchestrate/modes.md` |
 | Docs | new `docs/changes/1101-agents-per-profile.md`, `docs/specs/work-profiles.md` |
 | New tests | `test/story/agents-per-profile.test.js`, `test/unit/agents-per-profile.test.js` |
-| Old tests | `test/unit/work-profiles.test.js`, `test/story/story-list-safety-rules.test.js` |
+| Old tests | `test/unit/work-profiles.test.js`, `test/story/story-list-safety-rules.test.js`, `test/unit/agent-effort.test.js` |
 
 ## Alternatives and non-goals
 | Rejected | Why |
