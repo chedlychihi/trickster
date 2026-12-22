@@ -15,7 +15,7 @@
   and takes this path, not the tiny route: the main conversation commits it on a `docs/` or `chore/` branch, runs
   `check --light`, ships, then starts one `trickster:card-reviewer` with `model: haiku` and a prompt that begins
   `Review of card on story #<id>` (a start the hook cannot tie to one story is refused, #707) and says there is
-  no card: it reviews the diff against `trickster story show <id>` instead of `story card review`. Then the train. Pending direct changes share one branch and merge before the
+  no card: it reviews the diff against `trickster story show <id>` instead of `story card review`. `trickster next <id>` names the path and its reader from the diff; a steering text's is `trickster:security-reviewer`, and its brief carries ship's `read the whole file` lines. Then the train. Pending direct changes share one branch and merge before the
   feature branches, so those take them in one merge from the base.
 
 ## On every completion notice

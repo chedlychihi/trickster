@@ -17,10 +17,10 @@ const entriesOf = (p) => {
   const items = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")).items : [];
   return items.flatMap((item) => (item.log || []).filter((entry) => entry.type === "retro").map((entry) => ({ ...entry, story: item.id, storyTitle: item.title })));
 };
-/** a shipping project with story #1 (a chore: no tests-first gate) linked to its branch */
+/** a shipping project with story #1 ("other": no tests-first, also with code, #973) linked to its branch */
 function withStory(t) {
   const p = shipping(t);
-  const added = p.run("story", ["add", "Cart é", "--kind", "chore", "--branch", "feature/x"], { cwd: p.main });
+  const added = p.run("story", ["add", "Cart é", "--kind", "other", "--branch", "feature/x"], { cwd: p.main });
   assert.equal(added.status, 0, added.stderr);
   return p;
 }
@@ -92,7 +92,7 @@ test("the merge train leaves merge-gate on the story of the red PR: PR #2, the l
 });
 
 test("merge <pr> refused by the gate leaves merge-gate for that PR with the lane", TIMEOUT, (t) => {
-  const p = gating(t);
+  const p = gating(t, { work: { profiles: { normal: { shortLines: 0 } } } }); // #973: this docs PR has no story; the gate is under test
   p.commit("docs/guide.md", "# Guide\nBROKEN\n"); p.publish();
   assert.equal(p.merge().status, 1);
   const found = entriesOf(p).filter((entry) => entry.signal === "merge-gate");
