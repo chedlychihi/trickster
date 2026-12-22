@@ -118,7 +118,7 @@ Values 11 to 20 in full: `docs/specs/design-way.md`.
 
 11. **The design way**: eight steps from the user's first words to the built screen, small to large: brief, content, real screens, parts, draft read, the user judges the parts, the screen from the accepted parts, the try-out. It replaces `## A draft` in `ux-round.md`. `Way: long` or `Way: short` stands under `Targets:`; the short way is one drawing, one draft read, one round.
 12. **Component sheet**: one picture a part in all its data cases, its words under `## Components`: question, pieces, behaviour, any data, used in. A shared part is judged in every place that uses it.
-13. **Composition first**: 9 lines open `rules/screen-drafting.md`; the draft read answers each before anything else.
+13. **Composition first**: 9 lines open `rules/screen-drafting.md`; the draft read answers each.
 14. **Never worse**: `Accepted: <picture>@<sha7>` records what the user liked; the draft read puts old and new side by side, only better stays. Any part may change.
 15. **Two holds**: the ready check asks for the way's parts, the draft read covers every picture as it is now. No `Way:` line or no ux-reviewer: neither. Showing no unread picture is a text rule.
 16. **Every rule opens with the name of its concept**, each concept explained in one text.
@@ -146,6 +146,7 @@ Values 11 to 20 in full: `docs/specs/design-way.md`.
 | 14 | Which model for the critics? | Opus and a fresh critic for design and spec; builder stays Sonnet (owner 22-12, yes) |
 | 15 | Loose files? | one place and an end for every kind (owner 22-12, yes); the place here, the automatic end with the general cleanup, so nothing waiting for the user is deleted (fresh critic, taken) |
 | 16 | The critic finds it, but someone redraws it from text? | shown: cut-out, example, check; the builder gets the page (owner 22-12, yes) |
+| 18 | Things are still missed? | part by part, changed spots as new, the critic tested on old drawings, mini drafts (owner 22-12: "what suggested makes sens too") |
 | 17 | Concept names? | in the matching docs and rules, "thats the important part" (owner 22-12) |
 
 ## Touches
@@ -237,6 +238,7 @@ The names, 22-12 at deb56d57, 2 findings, taken:
 - 23: → Spec value 13 (three names changed)
 Owner: agreed 22-12, values 4bcb3785, main 9177b0f1a
 
+Critic: a fresh spec-reviewer (Opus) 22-12 at dbd1ac31, on value 18 only, 5 findings, all taken: how remarks are kept, one order of a read, what a new fault in `Confirm:` does, concept names, limits
 Critic: a fresh spec-reviewer (Opus) 22-12 at fef22163, 8 findings: 7 taken (values 18, 19; place without automatic end; at most two reads; build order), the split into separate PRs declined: one story, one PR (owner's rule), built in two steps
 Builder's read (`Pass: builder`, Opus) 22-12 at 99b423ac, 8 findings, all taken
 
