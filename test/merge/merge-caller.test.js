@@ -198,7 +198,10 @@ const ASK = `process.stdout.write(JSON.stringify(require(${JSON.stringify(path.j
 const askEnv = () => ({ ...process.env, CLAUDECODE: "1", TRICKSTER_AGENT: "" });
 /** one merge run of its own process: null is the main conversation */
 const ask = (dir, words = "1 --auto") => JSON.parse(spawnSync(process.execPath, ["-e", ASK, dir, words], { encoding: "utf8", windowsHide: true, timeout: 60000, env: askEnv() }).stdout);
-const askAsync = (dir) => new Promise((done, failed) => execFile(process.execPath, ["-e", ASK, dir, "1 --auto"], { windowsHide: true, timeout: 60000, env: askEnv() }, (error, out) => (error ? failed(error) : done(JSON.parse(out)))));
+const askAsync = (t, dir) => new Promise((done, failed) => {
+  const child = execFile(process.execPath, ["-e", ASK, dir, "1 --auto"], { windowsHide: true, timeout: 60000, env: askEnv() }, (error, out) => (error ? failed(error) : done(JSON.parse(out))));
+  t.after(() => { child.kill(); });
+});
 /** a log with one merge line of the main conversation */
 function oneLine(t, typed = "trickster merge 1 --auto") {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster claim é "));
@@ -223,7 +226,7 @@ test("a used plain merge line is not accepted again by the window rule", { timeo
 
 test("two merge runs at once on one line: exactly one passes", { timeout: 120000 }, async (t) => {
   const dir = oneLine(t);
-  const got = await Promise.all([askAsync(dir), askAsync(dir)]);
+  const got = await Promise.all([askAsync(t, dir), askAsync(t, dir)]);
   assert.equal(got.filter((one) => one === null).length, 1, JSON.stringify(got));
 });
 
