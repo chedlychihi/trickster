@@ -99,7 +99,7 @@ Critic: spec-reviewer 22-12 at f9621e4ca, 4 findings
 - 2: a sub-story uses its parent's Done when → Spec value 1
 - 3: wrapped head lines and the end of a sentence were undefined → Spec value 2
 - 4: the parity rows, the counts line and its test were missing → Spec value 7
-Owner: recommended answers, unattended 22-12, values 173158e4, main 003dfb69b
+Owner: recommended answers, unattended 22-12, values d2d2f607, main 003dfb69b
 
 ## Status
 Built 22-12: Parts A–C; all 11 regressions pass, 203/204 affected checks pass, and the audit names none of the removed helpers. The hook-install assertion with workspace-local temp folders and nine audit findings also reproduce on the starting tree; the next-spec board run remains pending, #796's hook fix waits for #1172, and the train and workflow-mode removals wait for #934.
