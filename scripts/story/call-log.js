@@ -139,20 +139,22 @@ function verbTier(calls, args) {
 /**
  * #934: who asked for a `merge`: the latest logged call with exactly its words, in the whole kept log, since they are logged when
  * the shell command starts and the merge may start much later; an agent's in the same second wins. No such call: `--auto` is
- * nobody's, so it fails closed; undefined: the window rule decides. #1172: the main conversation's line answers one run, held by an
+ * nobody's, so it fails closed; undefined: the window rule decides. #1172: each call of the main conversation's line answers one run, held by an
  * exclusive claim file under <dir>/merge-claims that lives as long as the line is in the kept log; a used one refuses, `--auto` or not
  */
 function mergeCaller(dir, logged, args) {
   const own = logged.filter((call) => matches(call.cmd, args)).sort((one, other) => Date.parse(one.at) - Date.parse(other.at));
   if (!own.length) return args.includes("--auto") ? UNKNOWN : undefined;
   const agent = agentOf(own.findLast((call) => agentOf(call) && Date.parse(own.at(-1).at) - Date.parse(call.at) <= 1000));
-  return agent || claimMerge(dir, own.at(-1), Math.min(...logged.map((call) => Date.parse(call.at))), args.includes("--auto"));
+  return agent || claimMerge(dir, own.at(-1), args, Math.min(...logged.map((call) => Date.parse(call.at))));
 }
 
-/** null: this run holds the line; else why not. `oldest`: the earliest kept line's time (ms), claims of lines before it are dropped */
-function claimMerge(dir, call, oldest, auto) {
-  const claims = path.join(dir, "merge-claims");
-  const file = path.join(claims, path.basename(claimOf(dir, call)));
+/** null: this run holds the line's call; else why not. `oldest`: the earliest kept line's time (ms), claims of lines before it are dropped */
+function claimMerge(dir, call, args, oldest) {
+  const claims = path.join(dir, "merge-claims"), auto = args.includes("--auto");
+  // one claim per line and call: a chain of two merges on one line is two runs
+  const words = require("node:crypto").createHash("sha256").update(args.join(" ")).digest("hex").slice(0, 12);
+  const file = path.join(claims, `${path.basename(claimOf(dir, call))}-${words}`);
   if (claimed.has(file)) return null;
   try {
     fs.mkdirSync(claims, { recursive: true });
