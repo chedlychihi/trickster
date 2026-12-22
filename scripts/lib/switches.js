@@ -7,6 +7,7 @@ const { withLock, writeJson } = require("./artifacts");
 const { trustDir } = require("./main-checkout");
 
 const ROOT = path.join(__dirname, "..", "..");
+const isNightCap = (cap) => Number.isInteger(cap) && cap >= 1 && cap <= 100;
 const DAY_WARN_HOURS = 24;
 /** A row (awayOk: the typed word passes in Away, #1072; every other loosening is held; silent: why its reader prints nothing; doctor prints it): name, type (onoff | number with min, max), default (the safe value), owner (always true), reader (files that print the line), line(value), looser, stricter (true: turning it off adds rules, the notice says so) */
 const SWITCHES = [{
@@ -37,7 +38,7 @@ const SWITCHES = [{
 }, {
   name: "nightRun", type: "time", default: "off", owner: true, awayOk: true,
   reader: ["scripts/ship/auto-merge.js"],
-  line: (value) => `night run: ${value === "off" ? "off" : `until ${value}`}`,
+  line: (value, entry) => `night run: ${value === "off" ? "off" : `until ${value}${isNightCap(entry?.cap) ? `, night cap ${entry.cap}%` : ""}`}`, // #1003
   looser: "until that time, --auto also merges a green, approved risky PR; it changes no mode",
 }];
 /** Gates no row may take (the secret scan, protected branches, --no-verify and hook bypass, the pinned-copy SHA, tests first) */
@@ -116,9 +117,9 @@ function get(root, name) {
 
 /** The one line every reader prints, with the unreadable note when the state could not be read */
 function switchLine(root, name) {
-  const { row, value, why } = get(root, name);
+  const { row, value, entry, why } = get(root, name);
   if (name === "nightRun" && value !== "off" && !nightOn(root)) return `night run: off (lapsed at ${value})${why ? ` (unreadable: ${clean(why)})` : ""}`;
-  return `${row.line(value)}${why ? ` (switches.json unreadable: ${clean(why)})` : ""}`;
+  return `${row.line(value, entry)}${why ? ` (switches.json unreadable: ${clean(why)})` : ""}`;
 }
 
 /** The list rows of `trickster switch`: the table's switches, then the config keys that stay config keys (read-only) */
@@ -144,14 +145,14 @@ function change(root, { name, value, clear = false, agent, now = Date.now, args 
   return write(root, dir, { name, value, clear, now });
 }
 
-/** The owner's chat message, { name, value | clear }; only scripts/hooks/switch-chat.js may call it (#998) */
-function changeFromChat(root, { name, value, clear }) {
+/** The owner's chat message, { name, value | clear, cap? }; only scripts/hooks/switch-chat.js may call it (#998) */
+function changeFromChat(root, { name, value, clear, cap }) {
   const real = (file) => { try { return fs.realpathSync.native(file); } catch { return null; } };
   if (!require.main || real(require.main.filename) !== real(path.join(ROOT, "scripts", "hooks", "switch-chat.js"))) throw new Error("only the owner's chat message sets a switch from chat");
-  return write(root, stateOf(root), { name, value, clear, via: "chat", wait: 3000 });
+  return write(root, stateOf(root), { name, value, clear, cap, via: "chat", wait: 3000 });
 }
 
-function write(root, dir, { name, value, clear, now = Date.now, via, wait }) {
+function write(root, dir, { name, value, clear, cap, now = Date.now, via, wait }) {
   const row = SWITCHES.find((one) => one.name === name);
   const file = fileOf(root);
   if (!file) throw new Error("not in a git checkout");
@@ -167,7 +168,7 @@ function write(root, dir, { name, value, clear, now = Date.now, via, wait }) {
     const at = typeof now === "function" ? now() : now;
     const next = { ...state };
     if (to === row.default) delete next[name];
-    else next[name] = { value: to, at: new Date(at).toISOString(), by: "owner" };
+    else next[name] = { value: to, at: new Date(at).toISOString(), by: "owner", ...(cap === undefined ? {} : { cap }) };
     writeJson(file, next);
     require("../story/facts").appendFact(path.join(dir, "facts.jsonl"), { kind: "switch-set", story: null, by: "owner", data: { by: "owner", name, from, to, ...(via ? { via } : {}) } }, at);
     return { from, to, row };
@@ -215,4 +216,4 @@ function lastChange(dir) {
   } catch { return null; }
 }
 
-module.exports = { requireOwner, dropUntil, nightOn, lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, changeFromChat, notes };
+module.exports = { isNightCap, requireOwner, dropUntil, nightOn, lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, changeFromChat, notes };

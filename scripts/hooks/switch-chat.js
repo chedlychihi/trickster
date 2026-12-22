@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 // UserPromptSubmit (#998): the owner's whole message sets one switch.
 const TIME = "(?:[01]\\d|2[0-3]):[0-5]\\d";
-const PHRASES = [[/^auto merge (on|off)$/i, (m) => ["autoMerge", m[1]]], [new RegExp(`^night run (?:until (${TIME})|(off))$`, "i"), (m) => ["nightRun", m[1] || m[2]]],
+const PHRASES = [[/^auto merge (on|off)$/i, (m) => ["autoMerge", m[1]]], [new RegExp(`^night run (?:until (${TIME})(?:\\s*,\\s*cap\\s+(\\S+))?|(off))$`, "i"), (m) => ["nightRun", m[1] || m[3], m[2]]],
   [/^switch (\S+) (\S+)$/i, (m) => [m[1], m[2]]]];
 
 function wordsOf(prompt) {
   const text = prompt.trim().replace(/[.!]$/, "").trim();
-  for (const [pattern, take] of PHRASES) { const match = pattern.exec(text); if (match) return take(match).map((word, at) => (at ? word.toLowerCase() : word)); }
+  for (const [pattern, take] of PHRASES) { const match = pattern.exec(text); if (match) return take(match).filter(Boolean).map((word, at) => (at ? word.toLowerCase() : word)); }
   return null;
 }
 
-function answer(top, [typed, word]) {
+function answer(top, [typed, word, capWord]) {
   const Switches = require("../lib/switches");
   const config = require("../lib/config").loadConfig(top);
   if (!config) return null; // not a trickster project
@@ -19,10 +19,13 @@ function answer(top, [typed, word]) {
   const clear = word === "clear";
   let value;
   try { value = clear ? undefined : Switches.parseValue(row, word); } catch (error) { return `Switch not set: ${error.message}`; }
+  const cap = capWord === undefined ? undefined : Number(/^(\d+)%?$/.exec(capWord)?.[1]);
+  if (capWord !== undefined && !Switches.isNightCap(cap)) return "Switch not set: the night cap is a whole number from 1 to 100";
   const held = !clear && value !== row.default && !row.stricter && !row.awayOk && require("../lib/workflow-mode").awayHold(top, config, "switch");  if (held) return `Nothing set: ${held}`;
   try {
-    const { to } = Switches.changeFromChat(top, { name: row.name, value, clear });
-    return [Switches.switchLine(top, row.name), ...(to !== row.default ? [`${row.stricter ? "stricter" : "looser"}: ${row.looser}. Restore with trickster switch ${row.name} --clear`] : [])].join("\n");
+    const { to } = Switches.changeFromChat(top, { name: row.name, value, clear, cap });
+    const stop = config.modes.usageCap; // this clone's own setting applied; "off" is never below a cap
+    return [Switches.switchLine(top, row.name), ...(stop < cap ? [`night cap ${cap}% never applies: weekly stop ${stop}% stops first`] : []), ...(to !== row.default ? [`${row.stricter ? "stricter" : "looser"}: ${row.looser}. Restore with trickster switch ${row.name} --clear`] : [])].join("\n");
   } catch (error) {
     return /is locked/.test(error.message) ? "Switch not set: busy. Say it again." : `Switch not set: ${error.message.split("\n")[0]}`;
   }
