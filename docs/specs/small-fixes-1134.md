@@ -102,7 +102,7 @@ Critic: spec-reviewer 22-12 at f9621e4ca, 4 findings
 - 2: a sub-story uses its parent's Done when → Spec value 1
 - 3: wrapped head lines and the end of a sentence were undefined → Spec value 2
 - 4: the parity rows, the counts line and its test were missing → Spec value 7
-Owner: recommended answers, unattended 22-12, values 80dd1b61, main 8a8e9647a
+Owner: recommended answers, unattended 22-12, values 081e65a0, main 8a8e9647a
 
 ## Status
 Drafted 22-12; critic read, 4 findings taken; next: one Q&A round.
