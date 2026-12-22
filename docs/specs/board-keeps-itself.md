@@ -165,6 +165,7 @@ Critic: spec-reviewer 22-12 at 5a05c5d5, 8 findings; decided by the orchestrator
 - Cause matching does not earn its place (1 of 19) → taken out, stays #852
 - `triage: off`, `ask` and Away undefined; "its spec has no part left" has no data behind it → Spec value 11, rule dropped
 - Touches miss `call-log.js` and #1172's use of `round-cap.js` → Touches, In flight
+Owner: recommended answers, unattended 22-12, values 6f1ca11d, main a1858c810
 
 ## Status
 Revised 22-12 after the critic, not agreed, not built. Next: the Q&A.
