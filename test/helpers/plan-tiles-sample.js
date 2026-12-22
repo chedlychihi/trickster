@@ -58,7 +58,7 @@ function batchSample(t) {
   const changes = [], joined = [];
   const change = (type, id, why, minutes) => changes.push({ type, id, why, at: at(minutes) });
   for (let n = 1; n <= 13; n += 1) {
-    const id = make(where, NAME("Detour", n), { short: NAME("Detour", n) });
+    const id = make(where, `${NAME("Detour", n)}, in full`, { short: NAME("Detour", n) });
     joined.push(id);
     change("joined", id, `why ${NAME("number", n)}`, 1000 - n * 10);
   }
@@ -67,7 +67,7 @@ function batchSample(t) {
   change("joined", gone, "came", 500);
   change("removed", gone, "went", 400);
   for (let n = 1; n <= 13; n += 1) {
-    const id = make(where, NAME("Finished", n), { short: NAME("Finished", n) });
+    const id = make(where, `${NAME("Finished", n)}, in full`, { short: NAME("Finished", n) });
     finish(where, id, { at: at(300 - n * 10), ...(n === 13 ? {} : { pr: 600 + n }) });
   }
   for (const [title, how, when] of [["Dropped story", { kind: "wont-do" }, at(5)], ["Moved story", { kind: "moved" }, at(5)], ["Old finish", { pr: 599 }, at(5000)]]) {

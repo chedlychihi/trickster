@@ -214,6 +214,7 @@ test("Detours and Done list what joined and what finished, newest first, 12 of t
   }
   assert.doesNotMatch(detours, /Detour 01|Left again/);
   assert.match(detours, /the second reason/);
+  assert.ok(S.titled(tile(page, "detours"), `${NAME("Detour", 13)}, in full`) && S.titled(tile(page, "done"), `${NAME("Finished", 13)}, in full`), "the full title on hover");
   assert.equal(detours.split("Detour 02").length, 2, "joined twice shows once");
   assert.match(done, /Done this batch ?12 merged/);
   assert.match(done, /PR 612 · 3 h ago/, "the PR, then when it was done");
