@@ -9,11 +9,11 @@ const path = require("node:path");
 const { ROOT } = require("../helpers/project");
 const { storyProject } = require("../helpers/story-mgmt");
 const { specText, commitSpec, cardFile } = require("../helpers/probe-spec");
+const { FIRST_RUN } = require("../helpers/card");
 
 const T = { timeout: 120000 };
 const errorsOf = (designProbe) => require(path.join(ROOT, "scripts", "lib", "config.js")).validateConfig({ version: 9, trickster: "1.0.0", designProbe }).join("\n");
 const SPIKE = { kind: "kind", name: "spike", like: "feature" };
-const RISKY = "## First real run\n- a stale-branch test: a branch behind its base\n";
 
 test("config: designProbe.kinds takes a list of strings, an empty list or false", () => {
   for (const kinds of [["feature"], ["feature", "spike"], [], false]) assert.equal(errorsOf({ kinds }), "", JSON.stringify(kinds));
@@ -45,7 +45,7 @@ test("card save: a project kind that behaves like feature gets the probe", T, (t
 });
 
 test("card save: kinds without feature leave a normal feature card alone, a risky one is still checked", T, (t) => {
-  const p = setup(t, { designProbe: { kinds: ["chore"] } }, { extra: RISKY });
+  const p = setup(t, { designProbe: { kinds: ["chore"] } }, { risk: FIRST_RUN });
   const normal = p.feature("Cart é");
   assert.equal(p.run("card", "save", String(normal), p.card).status, 0, "feature is not in kinds");
   const risky = p.feature("Ship é");

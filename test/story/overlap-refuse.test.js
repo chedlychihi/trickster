@@ -93,9 +93,9 @@ test("guard (passes today): another story with only a saved card, no branch, is 
 const spec = (...lines) => [`<!-- template: ${require("../../scripts/audit/doc-templates").SPEC_MARKS.at(-1)} -->`, "# Spec: the other change (story #1)", "", "## Touches", "", ...lines, "", "## Test plan", "", "- none", ""].join("\n");
 const SPEC_FILE = "docs/specs/other-é.md";
 
-test("row 7 (guard, passes today): a path under the other card's Don't touch heading is not a declared file", { timeout: 120000 }, (t) => {
+test("row 7 (guard, passes today): a path under the other card's Don't touch row is not a declared file", { timeout: 120000 }, (t) => {
   const p = parallel(t);
-  const card = require("../helpers/planner-specs").cardText("src/own.js").replace("- the rest", "- `src/a.js`\n- `src/b.js`");
+  const card = require("../helpers/planner-specs").cardText("src/own.js").replace("`src/core/`", "`src/a.js`, `src/b.js`");
   p.story({ branch: "feature/a-1-first", tree: false });
   Cards.saveCard(p.store.dir, 1, card, { for: "either", now: Date.now() });
   p.story();

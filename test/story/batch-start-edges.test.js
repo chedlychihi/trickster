@@ -11,7 +11,7 @@ const { openStore } = require("../../scripts/story/store");
 const { saveCard } = require("../../scripts/story/cards");
 const { appendFact } = require("../../scripts/story/facts");
 
-const carded = (p, id) => saveCard(p.state, id, JOB_CARD.replace(/## Files\n[^\n]*/, `## Files\n- \`docs/x${id}.md\``));
+const carded = (p, id) => saveCard(p.state, id, JOB_CARD.replace("`value.js`", `\`docs/x${id}.md\``));
 const view = (p, prs) => fs.writeFileSync(path.join(p.state, "view.json"), JSON.stringify({ prs, branches: {} }));
 const held = (result, id) => {
   assert.equal(result.status, 2, result.stderr);

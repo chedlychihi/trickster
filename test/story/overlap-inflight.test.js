@@ -10,8 +10,9 @@ const { parallel } = require("../helpers/parallel-builds");
 const Cards = require("../../scripts/story/cards");
 
 const T = { timeout: 120000 };
-const NO_FILES = ["Problem", "Files\n- nothing named yet", "Build\n- the change", "Tests\n- a test", "Spec values\n- none", "Don't touch\n- the rest", "Done\n- green", "You'd accept when\n- it works"]
-  .map((part) => (part.includes("\n") ? `## ${part}` : `## ${part}\nx`)).join("\n\n");
+// a card whose only file is a shared one declares nothing of its own (a card with no File at all is refused as incomplete)
+const NO_FILES = require("../helpers/card").smallCard({ files: ["docs/shared.md"] });
+const SHARED = { sharedFiles: ["docs/shared.md"] };
 
 test("row 4: a story whose PR is open blocks a start on its file", T, (t) => {
   const p = parallel(t);
@@ -63,17 +64,17 @@ test("row 5: a pattern with no literal first folder (**/*.md) is refused as too 
 });
 
 test("row 6: a card with no Touches and no Files is refused with the Contract 1 message", T, (t) => {
-  const p = parallel(t);
+  const p = parallel(t, { planner: SHARED });
   p.story();
   const file = path.join(p.dir, "no files.md");
   fs.writeFileSync(file, NO_FILES);
   const run = p.run("story", ["card", "save", "1", file]);
   assert.equal(run.status, 1, p.say(run));
-  assert.match(run.stderr, /refused: [^\n]*\(#1\) declares no Touches; add a "Touches: <files>" line to its spec or card Files, then run again/);
+  assert.match(run.stderr, /refused: [^\n]*\(#1\) declares no Touches; add a "Touches: <files>" line to its spec or a File column step to its card, then run again/);
 });
 
 test("row 6: requireTouches=false starts it (key unknown today)", T, (t) => {
-  const p = parallel(t, { planner: { requireTouches: false } });
+  const p = parallel(t, { planner: { requireTouches: false, ...SHARED } });
   p.story();
   const file = path.join(p.dir, "no files.md");
   fs.writeFileSync(file, NO_FILES);

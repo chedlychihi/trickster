@@ -24,9 +24,16 @@ const knowWith = (name, value) => [...KNOW.filter(([one]) => one !== name), ...(
 /** A card of one step per file */
 const cardFor = (files, parts = {}) => cardText({ steps: files.map((file) => ["`total()` rounds once", `\`${file}\``, "`test/cart.test.js`"]), ...parts });
 
+/** The short card most fixtures save: one step per file, `src/core/` barred, no risk table unless given rows */
+const smallCard = ({ files = ["src/cart.js"], change = "The cart total", check = "`test/cart.test.js`", risk = [], know = [] } = {}) => cardText({
+  steps: files.map((file) => [change, `\`${file}\``, check]), risk,
+  know: [["Don't touch", "`src/core/`"], ["Work in", "branch `feature/x`, worktree `<scratchpad>/x`"], ...know],
+});
+const FIRST_RUN = [["First real run", "a stale-branch test: a branch behind its base"]];
+
 /** A card as an older version saved it: the eight sections */
 const oldCard = ({ files = ["src/cart.js"], extra = "" } = {}) => ["## Problem\nThe cart total is wrong.", `## Files\n${files.map((one) => `- \`${one}\``).join("\n")}`,
   `## Build\n- The total in \`${files[0]}\``, "## Tests\n- `test/cart.test.js`: the total", "## Spec values\n- none", "## Don't touch\n- `src/invoice/`",
   "## Done\n- tests pass", "## You'd accept when\n- the total shows", extra].filter(Boolean).join("\n\n");
 
-module.exports = { BRIEF, STEPS, KNOW, RISK, stepsTable, knowTable, riskTable, cardText, knowWith, cardFor, oldCard };
+module.exports = { BRIEF, STEPS, KNOW, RISK, stepsTable, knowTable, riskTable, cardText, knowWith, cardFor, oldCard, smallCard, FIRST_RUN };

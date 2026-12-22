@@ -9,7 +9,7 @@ const { ROOT, gitIn } = require("./project");
 const { shipping, read } = require("./ship");
 const { command, viaCommand } = require("./verdict-command");
 
-const SECTIONS = ["Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"];
+const { smallCard, FIRST_RUN } = require("./card");
 
 /** p.hook(input) runs the hook; p.review(role, { story, branch, verdict, sha }) starts and stops one reviewer → the stop's run */
 function reviewing(p) {
@@ -42,8 +42,7 @@ function reviewing(p) {
 /** story `id`'s card saved by the owner on `route` (risky: with its ## First real run) through `trickster story card save` */
 function routeOf(p, id, route, cwd = p.main) {
   const card = path.join(p.dir, `card-${id}.md`);
-  fs.writeFileSync(card, ["## Files\n- `A/input.txt`\n", "## Build\n- The change\n", ...SECTIONS.map((name) => `## ${name}\n- text for ${name} é\n`),
-    "## First real run\n- a stale-branch test: a branch behind its base\n"].join("\n"));
+  fs.writeFileSync(card, smallCard({ files: ["A/input.txt"], risk: FIRST_RUN }));
   const saved = p.run("story", ["card", "save", String(id), card, ...(route ? ["--route", route] : [])], { cwd });
   assert.equal(saved.status, 0, saved.stdout + saved.stderr);
   const item = read(path.join(p.state, "stories.json")).items.find((one) => one.id === id);

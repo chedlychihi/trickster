@@ -30,7 +30,7 @@ function shared(t) {
   readySpec(p, 1, { branch: SHARED, file: "shared-21-12.md" });
   p.ok("set", "1", "--branch", SHARED);
   p.ok("set", "2", "--branch", `docs/${openStore(p.main).clone() ? `${openStore(p.main).clone()}-` : ""}2-own`);
-  for (const id of [1, 2]) saveCard(openStore(p.main).dir, id, JOB_CARD.replace(/## Files\n[^\n]*/, `## Files\n- \`docs/x${id}.md\``), { for: "either" });
+  for (const id of [1, 2]) saveCard(openStore(p.main).dir, id, JOB_CARD.replace("`value.js`", `\`docs/x${id}.md\``), { for: "either" });
   return p;
 }
 
