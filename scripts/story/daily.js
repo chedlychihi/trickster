@@ -1,13 +1,14 @@
 // The daily upkeep (docs/specs/keep-light.md, value 8): once a day by the watcher, also at Batch done and in
-// `trickster cleanup`. Update backups that lost their backup.json, saved
+// `trickster cleanup`. The archive step moves old texts (archive.js); update backups that lost their backup.json, saved
 // versions and expired runs and logs go (cleanup-kinds.js), never before the clone's first cleanup nor with `cleanup` off.
-// Each removal runs under the update's lock, so no update is making what goes.
+// The archive step and each removal run under the update's lock, so no update is making what goes.
 // Tests: test/story/light-upkeep.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { context } = require("../ship/context");
 const { withLock, writeJson, readJson } = require("../lib/artifacts");
 const { broken } = require("../install/backup");
+const { openStore } = require("./store");
 
 const knobs = (ctx) => { try { return require("../lib/workflow-mode").profileOf(ctx.root, ctx.config); } catch { return {}; } };
 
@@ -18,6 +19,12 @@ function underUpdateLock(ctx, run) {
     if (error.message.startsWith(file) && / is locked/.test(error.message)) return null;
     throw error;
   }
+}
+
+/** The archive step → how many stories went (`dry`: would go); null: an update runs */
+function archive(ctx, { dry = false } = {}) {
+  const step = () => require("./archive").run(openStore(ctx.root, { config: ctx.config }), { days: knobs(ctx).archiveDays ?? 14, dry });
+  return dry ? step() : underUpdateLock(ctx, step);
 }
 
 /** Broken update backups removed, each under the update's lock → { removed, kept: [[what, why]] } */
@@ -46,7 +53,9 @@ function daily(root, { now = Date.now() } = {}) {
   const ctx = context(root);
   const marker = path.join(ctx.state, "upkeep-day.json");
   if (readJson(marker, {}).day === localDay(now)) return [];
-  const out = [];
+  const moved = archive(ctx);
+  if (moved === null) return [];
+  const out = moved ? [`Upkeep: ${moved} stories archived`] : [];
   const knob = knobs(ctx).cleanup || "on";
   if (knob !== "off" && fs.existsSync(path.join(ctx.state, "cleanup-ran.json"))) {
     const kinds = require("./cleanup-kinds");
@@ -59,4 +68,4 @@ function daily(root, { now = Date.now() } = {}) {
   return out;
 }
 
-module.exports = { daily, oldBackups };
+module.exports = { daily, archive, oldBackups };
