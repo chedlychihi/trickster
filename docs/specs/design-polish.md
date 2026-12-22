@@ -35,6 +35,7 @@ Example: `dash-35.png` beside the Plan panel built 22-12:
 - A user wants a better screen, and a way back, when they return in the morning → Spec value 7
 - A user wants long titles and full lists in the draft when they confirm it → Spec value 8
 - A user wants the next draft to start from what they liked → Spec value 9
+- A builder wants the idea behind each part, for any data, when they build it → Spec value 11
 - Whoever draws or builds a screen wants the good practice of that job at the start → Spec value 10
 
 ## User journeys
@@ -55,7 +56,7 @@ Leaving and off:
 | B | The round that cannot be skipped | 3 |
 | C | Better targets, and the texts | 3 |
 
-- A1 `--breaks` (2). B1 `--lens` (4). B2 the knob, its migration (3). B3 hold and merge gate (5). C1 `States:` (8). C2 texts (1, 6, 7, 9). C3 the two lists, Codex's prompt (10).
+- A1 `--breaks` (2). B1 `--lens` (4). B2 the knob, its migration (3). B3 hold and merge gate (5). C1 `States:` and `Components:` (8, 11). C2 texts (1, 6, 7, 9). C3 the two lists, Codex's prompt (10).
 
 ## Spec values
 1. **One run, four lenses.** The picture check becomes the one look at the result; the `Findings:` run of #892 goes. One reviewer goes through the lenses in this order, for drafts of a target too:
@@ -105,6 +106,21 @@ Leaving and off:
    - `ux-reviewer.md` names only the first; for a screen job `builder.md` and Codex's prompt only the second; `screens.md` says which is whose.
    - At most 12 lines each. The target, `taste.md` and a project's override win. Lessons go to #982's file, job kind `screen`, never here.
 
+11. **Component sheets** (component design; owner 22-12). A picture shows how a screen looks, not the idea behind it. Each new or changed component that shows data gets one sheet, one picture.
+
+   | On the sheet | What it says |
+   |---|---|
+   | Question | the one question of the user this component answers |
+   | Pieces | numbered, one reason each; a piece without a reason goes |
+   | Left out | what was cut and why |
+   | Behaviour | pointer, keyboard, buttons, scroll |
+   | Any data | none, few, many, a very long text, missing data, the bad state |
+
+   - Under `Targets:` a line `Components: <name> <picture>; …`, or `none: <reason>`; the ready check stops a screen spec without it. Agreed specs, the tiny route and a `Words:` spec pass.
+   - The ux-reviewer draws the sheets first, from the product's existing components, then the screen from them. The draft read, another run, critiques both.
+   - The builder's brief names the sheets beside the target. The picture check compares the built component with its sheet, each data case included.
+   - A component with a sheet from an earlier story reuses it; only a change draws it again.
+
 ## Decisions
 | # | Question | Answer |
 |---|---|---|
@@ -112,6 +128,7 @@ Leaving and off:
 | 2 | Proposals per screen? | at most 3 (orchestrator, 22-12, recommended) |
 | 3 | Rounds? | a profile setting, 1, also at night (owner 22-12) |
 | 4 | Lists by role? | "Screen drafters and builders should have their playbooks too based on best practices and tips and tricks for ux web design" (owner 22-12); two rule files |
+| 5 | Component sheets for every project? | "from the picture builders cannot see the idea behind it"; yes (owner 22-12) |
 
 ## Touches
 **Files and callers**:
@@ -162,7 +179,7 @@ Journey polish-gate (`test/merge/design-gate.test.js`):
   1. the cases of #1160 (`Targets:` in another branch) and #1020 (no `built`, no branch in the brief) → held, and refused at the merge
   2. a draft read only, CHANGES last → refused; APPROVED, the user's skip, tiny → merged; an agent's skip → refused
   3. user there: an open question holds; night: it does not, "Step home" names it
-Journey target-states (`test/story/ready-check.test.js`): no line, `full none`, a picture not in `Targets:` → a stop; agreed spec → pass
+Journey target-states (`test/story/ready-check.test.js`), for `States:` and `Components:`: no line, `full none`, a picture not in `Targets:` → a stop; agreed spec → pass
 Rules: migration of 0/0, 10/5, 2/1, nothing set, a second run; texts: order, night rules, the four lenses in order; each list at most 12 lines, named by its own agent file only; a Codex screen job's prompt has the builder's, a code job's not.
 Test files: `test/unit/shot-breaks.test.js`, `test/story/design-polish.test.js`, `test/merge/design-gate.test.js`, `test/lib/ux-findings-migration.test.js`, `test/story/ready-check.test.js`, `test/story/ux-round-texts.test.js`, `test/docs/ui-rules.test.js`, `test/codex/codex-job-kinds.test.js`
 
@@ -187,3 +204,4 @@ Owner: recommended answers, unattended 22-12, values 5cdcfcf7, main 28bc0b6ae
 ## Status
 - 22-12: critic's findings taken, then the owner's four lenses (values 1, 4, 6). Nested scroll is not tried in Chrome yet.
 - 22-12: the owner's lists by role are in (value 10), the critic's 5 findings taken.
+- 22-12: value 11 (component sheets) added after the owner's yes. The board (#965) tries it first; then the critic reads value 11 with what that trial taught, and the spec is agreed again.
