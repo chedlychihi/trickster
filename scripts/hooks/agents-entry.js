@@ -1,17 +1,31 @@
-// #1172 value 21, for agents-status.js: which entry of the running list an agent's event takes, and the report its
+// #1172 values 21 and 23, for agents-status.js: which entry of the running list an agent's event takes, and the report its
 // hand-back leaves on that entry. Tests: test/story/gaps-run-22-12-loops.test.js, gaps-run-22-12-starts.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const lib = require("./agents-status-lib");
-const { ownEntry } = require("./agents-status-recover");
+const { briefOf, briefFields } = require("./agents-status-recover");
 const { linesOf, strayOf, findingsOf } = require("../story/fact-lines");
 
 const KEPT = ["report", "lines", "handed", "findings", "stray", "callId"];
 const drop = (entry) => KEPT.forEach((key) => delete entry[key]);
 const firstLine = (text) => lib.clip(String(text || "").split("\n").find((line) => line.trim()) || "", 200);
 
-/** The event's entry → { mine } (null: none) */
-const find = (entries, input, ctx) => ({ mine: ownEntry(entries, input, ctx) });
+/** The event's entry: its own by id, else the unclaimed one of its role with its brief's story and `Lens:` line.
+ *  → { mine } (null: none), or { mine: null, wait: true }: the brief is not on disk and it could be any of several */
+function find(entries, input, ctx) {
+  const claimed = entries.find((entry) => !entry.cloud && input.agent_id && entry.agentId === input.agent_id);
+  if (claimed) return { mine: claimed };
+  const waiting = entries.filter((entry) => !entry.cloud && entry.role === input.agent_type && !entry.agentId);
+  if (!waiting.length) return { mine: null };
+  const brief = briefOf(input, ctx);
+  if (typeof brief !== "string") {
+    const several = brief === null && new Set(waiting.map((entry) => `${lib.jobId(entry.job)}|${entry.lens || ""}`)).size > 1;
+    return several ? { mine: null, wait: true } : { mine: waiting[0] };
+  }
+  const id = require("./agent-gates").storyIn(brief, ctx.store.read().items, { done: true }).story?.id ?? null;
+  const lens = briefFields(brief, id).lens;
+  return { mine: waiting.find((entry) => lib.jobId(entry.job) === id && (id === null || entry.lens === lens)) || null };
+}
 
 /** The hand-back's report onto its entry, in place of an earlier one */
 function keep(entry, input) {
