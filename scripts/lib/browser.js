@@ -10,7 +10,6 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { validateSteps, runSteps } = require("./browser-steps");
-const Breaks = require("./shot-breaks");
 const { spawn } = require("node:child_process");
 
 const NO_BROWSER = "No Chrome or Edge found: screenshots are skipped; install one or set ui.browser";
@@ -121,7 +120,7 @@ function devtoolsHeight(child, state, url, width, waitMs, shoot) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: forced, deviceScaleFactor: 1, mobile: false }, sessionId);
     await send("Page.bringToFront", {}, sessionId); // a background tab gives no frame to capture
     const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
-    const records = shoot.breaks ? (await send("Runtime.evaluate", { expression: `(${Breaks.collect})()`, returnByValue: true }, sessionId)).result?.value : undefined;
+    const records = shoot.breaks ? (await send("Runtime.evaluate", { expression: `(${require("./shot-breaks").collect})()`, returnByValue: true }, sessionId)).result?.value : undefined;
     return { height: forced, data, records, capped: capped && !shoot.height };
   })();
   return Promise.race([steps, stop]).finally(() => clearTimeout(timer));
@@ -211,7 +210,7 @@ async function main(argv) {
   if (done.error) { process.stderr.write(`trickster shot: ${done.error}\n`); unchecked(); return 1; }
   if (done.note) process.stderr.write(`trickster shot: ${done.note}\n`);
   console.log(`shot: ${done.path}`);
-  if (breaks && done.records) for (const line of Breaks.judge(done.records, { known })) console.log(line);
+  if (breaks && done.records) for (const line of require("./shot-breaks").judge(done.records, { known })) console.log(line);
   else unchecked();
   return 0;
 }
