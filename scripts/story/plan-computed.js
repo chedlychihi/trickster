@@ -69,12 +69,15 @@ const WORK = FLOW.slice(2);
 const OF_STATE = { building: "building", "tests-written": "tests", "in-progress": "building", "check-running": "checks", "check-red": "checks",
   approved: "checks", review: "checks", look: "look", "waiting-merge": "merge", shipped: "merge", "pr-open": "merge" };
 const held = (item) => Boolean(item.hold) || item.stage === "hold";
+const SPEC_AGENTS = ["spec-reviewer", "ux-reviewer"];
 
 function ownStage(item, stateId) {
   if (held(item)) return "hold";
   if (item.stage === "done" || DONE_IDS.includes(stateId)) return "done";
   if (item.inbox || item.stage === "inbox") return "inbox";
   const unmoved = ["todo", "doing"].includes(item.stage);
+  // only a spec agent on it: no branch, PR or fact of the build says more, so it is in Spec, not Building
+  if (unmoved && !OF_STATE[stateId] && !item.link?.branch && !item.link?.pr && SPEC_AGENTS.includes(item.agent)) return "spec";
   const fact = OF_STATE[stateId] || (unmoved && (item.agent || item.link?.branch || item.link?.pr) ? "building" : null);
   return fact && (item.stage === "doing" || (FLOW.includes(item.stage) && FLOW.indexOf(fact) > FLOW.indexOf(item.stage))) ? fact : item.stage;
 }
