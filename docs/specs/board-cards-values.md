@@ -37,15 +37,15 @@ A round sign is a stage, on hold or done, never a step. Card fills: blue 9 %, re
 
 | Part | Size and spacing | Type | Reads |
 | --- | --- | --- | --- |
-| Stage column | 290 wide, 12 between, radius 10, line `--line2`; cards 8 from the edge, 8 between | | stories by `stage`; on hold: `placed[id]` says the column |
+| Stage column | 290 wide, 12 between, radius 10, line `--line2`; cards 8 from the edge, 8 between | | `stage` of the record (`board-cards.md`), on hold too |
 | Idea column | 240 wide | | `stage: inbox` |
-| Empty stage | 56 wide, 58 high | 12/16 | no story in the stage |
+| Empty stage | 56 wide, 58 high | 12/16 | no record with the stage |
 | Column height | As high as the window under head and stage line; scrolls inside; bar 6 wide | | |
 | Column head | 56 high, text 23 from the left, sign 16 | Name 15/22 600, count 13 600, second line 12.5 | counts, agents, checks |
 | Pieces under the head | 24 x 4, 4 between; over ten cards: shares | | one a card that moves: red, yellow, blue |
 | Stage line | 40 high, eight equal stages, radius 10 | 12.5 | counts, agents, checks |
 | Part of the row in view | Border #5a606c, white 5.5 % | | scroll position |
-| Group line | 36 high (first 28) | Name 12.5 700 capitals, .09em | plan order, track, `hold` |
+| Group line | 36 high (first 28) | Name 12.5 700 capitals, .09em | `group` of the record |
 
 **Opens on:** the last stage that moves stands whole at the right. A story that waits for its merge counts as moving. Nothing moves: at the left. Measure the room without the page's scrollbar (6 px), else Merge is cut at 1440.
 
@@ -60,18 +60,18 @@ A round sign is a stage, on hold or done, never a step. Card fills: blue 9 %, re
 | Title, at most 2 lines | 18 a line; 22 free at the right when it needs you | 13/18 600; on hold 450 | `short`, else `title`; a part drops its story's name |
 | Needs you | 14, corner, 11 from the top | | `status.needsList`; words on pointing |
 | Number line | 20 high, 8 between | 12.5 450 | `id` |
-| Track | Flag 13, 6 to the name; "No track" with a dashed flag | 12.5 | the track that holds the story, `/api/plan`. Under its story only when it differs |
-| Place in the plan | Chip 18 high, 7 inside, radius 5, right end | 11.5 500; Next 600 | plan order. Not on a moving card, on hold, an idea |
-| Steps on hold | Same place, "4 steps" | 12 | number of work steps |
+| Track | Flag 13, 6 to the name; "No track" with a dashed flag | 12.5 | `track` of the record. Under its story only when it differs |
+| Place in the plan | Chip 18 high, 7 inside, radius 5, right end | 11.5 500; Next 600 | `place` of the record. Not on a moving card, on hold, an idea |
+| Steps on hold | Same place, "4 steps" | 12 | `steps.all` of the record |
 | Part of … | Line of 20, underlined | 12.5 | `parent`; the number on pointing. Not when it hangs under the story |
-| Facts | Line of 20, only with a fact | 12.5 | `link.pr` on a moving card; the risk word when `route.path` is `risky`; "Spec not agreed yet"; "Tests written 15 min ago" |
+| Facts | Line of 20, only with a fact | 12.5 | `link.pr` on a moving card; the risk word when `route.path` is `risky`; "Spec not agreed yet": `stage` and `agreed`; "Tests written 15 min ago": `testsAt` of the record |
 | Picture | 124 high, full width inside, radius 6; name line 24 | 12/24 | `pictures`: newest, label, count |
 | Agent | Row of 20, tile 20 (sign 12), 8 to the name | 13 600, time 12.5 | `agents`: `role`, `since`, `usual` |
-| Check | Shield 16, bar 5, words under it | 12.5 | `checks` by branch |
+| Check | Shield 16, bar 5, words under it | 12.5 | `check` and `merging` of the record |
 | Reason on hold | Pause sign 16, at most 2 lines | 12.5/18 | `hold.reason`, or "Waits for #n" from `after` |
-| Steps | List sign 16; bar 5, at most 10 pieces, 3 between; count at the right; name under it | count 12, name 12.5/18 | work steps, name of the first open one |
-| Parts | Row of 20 over a hairline; signs 13 | 12 | stories with this `parent`, without ideas |
-| Part, open | Row of 26: stage sign 14, title, agent's tile, place | 12.5, place 12 | stage, plan order, `hold` |
+| Steps | List sign 16; bar 5, at most 10 pieces, 3 between; count at the right; name under it | count 12, name 12.5/18 | `steps` of the record: `done`, `all`, `next` |
+| Parts | Row of 20 over a hairline; signs 13 | 12 | `parts` of the record; signs: records of the open rows with this `parent` |
+| Part, open | Row of 26: stage sign 14, title, agent's tile, place | 12.5, place 12 | `stage`, `place`, `hold` of the part's record |
 
 | Rule | |
 | --- | --- |

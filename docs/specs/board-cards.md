@@ -22,14 +22,15 @@ Every section below, up to the Test plan.
 | Wanted on the card | track, place in the plan, steps, parts |
 | Done | later, its own story |
 | Plan and kanban | two views of the same information: same track, place, steps, parts and stage name |
+| Needs you with the Plan open (23-12) | stays a section, beside the Plan's own list |
 
 ## One record a story (coordinated views)
 
-`viewsOf(state)` in new `scripts/dashboard/story-view.js` gives each open story one record. `/api/state` sends them as `views: { [id]: record }`. Cards, Quick look, the Plan's Now, Next and opened tracks, and the stage line read this record and count nothing themselves; `/api/plan` rows name the story by id only.
+`viewsOf(state)` in new `scripts/dashboard/story-view.js` gives every row that `/api/state` sends one record, finished ones too (a bigger story with open parts, a project's stage after Merge). They go out as `views: { [id]: record }`. Cards, Quick look, the Plan's Now, Next and opened tracks, and the stage line read this record and count nothing themselves; `/api/plan` rows name an open story by id only; Done and Detours have no row, so they keep `short`, `title` and `pr`.
 
 | Field | Is | Made from |
 |---|---|---|
-| `from`, `stage` | the row's own stage; the column | table "Stage" |
+| `from`, `stage` | the row's own stage; the column (none: finished) | table "Stage" |
 | `hold` | true | stage `hold` |
 | `track` | `{ id, name }` | the active track with the story, else with its parent |
 | `place` | 1, 2, 3 … | table "Place" |
@@ -37,29 +38,42 @@ Every section below, up to the Test plan.
 | `steps` | `{ done, all, next }` | `item.steps` of type `task` that keep a tick (`stepCount` of `scripts/story/steps.js`); questions are no steps. `next`: text of the first open one, without "Part A: ", at most 120 signs |
 | `parts` | `{ done, all }` | stories with this `parent` that pass `part` of `mains.js` (no idea, none dropped). Steps called "Part A" are steps, never parts |
 | `check` | `{ state, done, all, part, at, from }` | table "Data" |
+| `merging` | true: its merge is queued or running | its PR has a file in `<git folder>/trickster/merge-queue/`, is named by the live merge lock `<git folder>/trickster/merge`, or stands in a running train (`heldByTrain`) |
 | `testsAt` | time | newest `tests-written` fact, only in stage Tests |
 
-A left-out field means "none". A row that arrives before its record (`from` is not the row's stage) stands in its own stage until the next read, as `placed` does today. `placed` and `plan.todo` go. Kept per state like the plan data: no git start, no file read on a redraw. `trickster story status` in the terminal is unchanged.
+A left-out field means "none". A row that arrives before its record (`from` is not the row's stage) stands in its own stage until the next read. Part 1 adds `views` beside `placed` and `plan.todo`; part 7 switches the page to it and removes both.
 
-**Stage**, first match wins, for a story on hold as if it were not:
+**Stage.** The base is the stage the store derives on each read (`stageOf`, `displayOf`, `stageWithParts`); the record never works it out a second way. One change there, in one function of `scripts/story/store.js` that the record calls too: for a reopened story only facts after its last merge count.
+
+First match wins:
 
 | A story that | Stands in |
 |---|---|
+| is on hold | the row below that fits when the store's function runs again without the hold; "finished" becomes Merge |
 | is an idea, not asleep | Idea |
-| is finished | no column (a project's own stage after Merge keeps it) |
-| has an open PR | Merge; Look while the owner's look is asked |
-| has tests or a build | Tests, Building, Checks or Look, by its newest fact, as today (`displayOf`) |
-| is agreed, was read by the critic, has or had a spec-reviewer or ux-reviewer on it, or has work on its branch and a kind with a Spec stage | Spec |
-| has work on its branch | Building |
+| is finished; with parts: its own PR and all parts, before that it takes the stage of its parts | no column (a project's own stage after Merge keeps it) |
+| has a draft PR | Building |
+| has an open PR, by the store or GitHub's list | Merge; Look while the owner's look is asked |
+| has the derived stage Tests, Building, Checks or Look | that one |
+| is agreed, was read by the critic, has or had a spec-reviewer or ux-reviewer on it, or has the derived stage "doing" and a kind with a Spec stage | Spec |
+| has the derived stage "doing" | Building |
 | is anything else | To do |
+
+**Cost.** Measured 23-12 on this PC with 1,000 To do stories and 20,000 facts: working the order out takes 760 to 990 ms, a kept order 70 to 80 ms.
+
+| Worked out | Kept until | Costs a redraw |
+|---|---|---|
+| `place`, `group`, `steps`, `parts`, `track` | stories, plan, facts, config (with the plan knobs) or the To do ids change. Not `agents-active.json`: a sign of life leaves the order alone | nothing |
+| `check`, `merging`, agents, `stage` by GitHub's list | the state changes; never with the order, whose key (`filesSignature`) has no checks and no PRs. The state's key (`signature` of `state-cache.js`) gets the merge queue and lock, so a queued merge shows at once | at most 100 ms at 1,000 stories |
+| spec files and branch heads (git) | the server refreshes them in a worker thread, at most every 5 s, one at a time; the order in use stays until the answer comes, then `changed` | no git start. Only the first read after a start waits, at most 2 s as today |
 
 **Place** (the plan's order, never changed here):
 
 | Rule | Text |
 |---|---|
-| Who has one | a story of the plan, or a part of one, in To do and not on hold; without a plan: the steps trickster works out |
+| Who has one | a story in To do and not on hold that is in the plan (batch, open typed step) or a part of one. No plan, or none of it left in To do: every such story, as today |
 | Order | `orderOf` of `scripts/story/next-list.js`: a part right after its story |
-| Words | "Next" for 1, then "2nd", "3rd"; "2nd in plan" where the group does not say it (part rows, Quick look) |
+| Words | "Next" for 1, then "2nd", "3rd"; "2nd in plan" where the group does not say it (part rows, Quick look). Without a plan "2nd" alone |
 | Same list | the Plan's Next shows exactly the stories with a place |
 
 ## The card, top to bottom
@@ -89,7 +103,8 @@ A round sign is a stage, on hold or done, never a step.
 | Moving | an agent, a Codex job or a check works on it | blue | agents and check lead the lower part |
 | Red | its newest check failed | red, over blue | also with an agent on it |
 | Quiet | every agent on it is quiet | amber | time and running step amber, no blue left. One of two quiet: only its row is amber |
-| Waits for the merge | Merge, check passed, nobody on it | none | last line "Passed, waits for your merge"; no steps row (they close with the merge); same in the Plan's Now |
+| Waits for the merge | Merge, check passed, nobody on it, not `merging` | none | last line "Passed, waits for your merge"; no steps row (they close with the merge); same in the Plan's Now |
+| Merge queued | `merging` | none | last line "Passed, merge is queued" (check not passed: its own line, then "Merge is queued"), never "waits for you": not on the card, in the column's head, in Now or Quick look. No "!" and no entry in Needs you |
 | Merge, check not passed | runs, failed or not read | blue, red, none | the check's own line; not read: no check row. Never "passed" |
 | Still | nobody on it | none | done pieces in dimmed green |
 | On hold | `hold` | none, title quieter | reason, no steps row; last in its column |
@@ -134,7 +149,7 @@ A preview beside the card, read only (a dialog named by the title; the board beh
 |---|---|---|---|
 | Steps without questions, next step's name | `progress` counts every step (`rows.js`) | `steps` of the record; `progress` stays for finished stories only | no steps row |
 | One part count | the track list and the story's list count differently (31 of 33, 40 of 43) | `parts` of the record, one filter; the Plan's "parts n/m merged" text is no longer read by the page | no Parts row |
-| Check a story | runs on this PC, by branch; "Checks passed" is written without looking | the newest answer: an open PR takes GitHub's, from the read each minute (`prs.js`); else this PC's newest run of the branch. `needsOf`'s merge line reads the same field | no check row; Needs you says "PR 607 waits to merge", without "passed" |
+| Check a story | runs on this PC, by branch; "Checks passed" is written without looking | an open PR takes GitHub's, from the read each minute (`prs.js`); else this PC's newest run of the branch, only while it runs or when its `sha` is the branch head. A stopped run or one of an older commit is no answer. `needsOf`'s merge line reads the same field | no check row; Needs you says "PR 607 waits to merge", without "passed" |
 | Quiet agent | no last sign of life | `doingAt` and `quietMinutes` of `board-agents-checks.md` | the running time |
 | Risk word | `route.why` holds a file or a reason | "security" for `route.path: risky`: that route is the one with a security reviewer; `route.why` in `title` | no word |
 | Tests written | not in the list | `testsAt` from facts already read | no line |
@@ -149,13 +164,12 @@ Reused: `orderOf`, `displayOf`, `stageOf`, `stepCount`, `part`, `isPunch` for th
 
 | Rejected | Why |
 |---|---|
-| Columns and Plan each work out steps, parts and stage | that is today's fault: two answers about one story |
 | A column Agreed, a column On hold | owner: agreed lasts minutes; on hold stays where it is |
 | Orange card for needs-you | owner: what moves leads, needs-you is small |
 
 ## Left out of the card
 
-They do not change what the owner does next: kind, tag and version, description, branch, dates of change, names of steps on hold, the text of a question, the date to ask again. They stand in the story's window; steps and question also in Quick look.
+Kind, tag and version, description, branch, dates of change, names of steps on hold, the text of a question, the date to ask again. They stand in the story's window.
 
 ## Limits
 
@@ -168,7 +182,9 @@ They do not change what the owner does next: kind, tag and version, description,
 
 | Journey | Cases |
 |---|---|
-| board-one-record | each row of the stage table, on hold too; a question is no step, an idea no part, "Part A" no part; places follow `orderOf` with a part after its story; the drawn Plan and the drawn card of one story show the same stage, steps, parts, place and track |
+| board-one-record | each row of the stage table; a bigger story with one merged part and open ones; on hold with a merged PR: Merge; reopened: old facts do not count; a draft: Building; a question is no step, an idea no part, "Part A" no part; places follow `orderOf` with a part after its story, without a plan too; the drawn Plan and card of one story say the same stage, steps, parts, place and track |
+| board-one-record, cost | 1,000 stories: after a sign of life, a new check and a changed story `viewsOf` starts git 0 times, and `orderOf` runs 0, 0 and 1 times. Counts, never seconds |
+| board-one-record, merge and check | PR in the queue, in the lock, in a running train: "merge is queued" on card, head, Now and no entry in Needs you; a dead lock does not count. A PC run at the branch head shows, a stopped one and one of an older commit do not |
 | board-cards | each state of the card; red wins over blue, one of two agents quiet stays blue; "passed" only from a passed check; nothing drawn without data; reasons in their order; parts open and stay open over a live update; keys; markup stays text |
 | board-quick-look | Space on focus and pointer, never in a field or on a button; the focus returns; arrows; a failed read |
 

@@ -34,7 +34,7 @@ One line with all stages in equal widths; it stays under the page's head while t
 | Moves there | one piece a moving card (red, amber, blue) and at the right how many: red first, else quiet, else at work |
 | Part in view | a frame over the whole stages that are in view; dragging it moves the row |
 | Click, Enter on a stage | the row moves until that column stands whole |
-| Opens on | the last stage that moves stands whole at the right edge; a story that waits for its merge counts as moving. Nothing moves: at the left. Once, when the page opens; after that only the owner moves it |
+| Opens on | the last stage that moves stands whole at the right edge; a story that waits for its merge, queued or not, counts as moving. Nothing moves: at the left. Once, when the page opens; after that only the owner moves it |
 | Names | `nav` "Stages"; each stage is a button named "Checks, 3 stories, 1 red" |
 
 ## A column
@@ -56,7 +56,7 @@ Second line of the head:
 | Idea | "4 new, 26 over a week old" |
 | To do | "6 next in the plan, 6 on hold" |
 | Spec | "4 agreed, all on hold"; with work: as below |
-| Others | "1 red, 1 quiet, 1 at work"; "Waits for you"; "Nobody on it"; "All on hold" |
+| Others | "1 red, 1 quiet, 1 at work"; "Waits for you", all with a queued merge: "Merge is queued"; "Nobody on it"; "All on hold" |
 
 ## Groups in To do
 
@@ -64,7 +64,7 @@ One line with name and count; the group's name stays under the head while its ca
 
 | Group | `group` | Holds |
 |---|---|---|
-| Next in the plan | `next` | places 1 to 6 |
+| Next in the plan; without a plan "Next" | `next` | places 1 to 6 |
 | Not in a track | `loose` | in no active track, without a place |
 | Later | `later` | everything else; places from 7 first, then track by track |
 | Punch lists | `punch` | `isPunch` of `scripts/story/list-notes.js` |
@@ -108,7 +108,7 @@ Filter and "Group by: Bigger story" work as today; the chips of an active choice
 
 | Journey | Cases |
 |---|---|
-| board-columns | 45 cards: 20, 40, 45 on scroll, no request; a shrink and a filter; the opening place with and without movement; the groups of To do, a punch list on hold; idea groups by day; a project's own stage with a limit; no order change under the pointer |
+| board-columns | 45 cards: 20, 40, 45 on scroll, no request; a shrink and a filter; the opening place with and without movement; the groups of To do, a punch list on hold; no plan: places over all of To do; idea groups by day; a project's own stage with a limit; no order change under the pointer |
 
 ## Status
 

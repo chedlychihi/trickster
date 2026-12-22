@@ -18,7 +18,7 @@ Every section below, up to the Test plan.
 
 ## Order
 
-Page: Needs you, Checks, Agents, Plan, Reports, then the stage line and the columns. Needs you stays while the Plan is open (`board-sections.md`, "Open questions"); nothing waits: no section.
+Page: Needs you, Checks, Agents, Plan, Reports, then the stage line and the columns. Needs you stays while the Plan is open (owner, 23-12); nothing waits: no section.
 
 Inside the Plan (owner, 22-12: running work first, then what comes next):
 
@@ -41,7 +41,7 @@ Inside the Plan (owner, 22-12: running work first, then what comes next):
 | Now | every story somebody works on or whose stage is past To do, in the plan or not; not on hold unless an agent is on it | waiting for the owner, quiet, at work, nobody on it | number | all, up to 8 |
 | Done this batch | finished stories without the detours; the plan's done steps are here too | newest first | "76 stories" | one less than Detours shows, at least 3 |
 | Detours | finished stories that joined the plan on the way | newest first | number | up to 4 |
-| Next | the plan's stories in To do, not on hold, each with its open parts in To do right after it | places in the plan, as To do's first group | "6 stories" | up to 8 |
+| Next | every story with a place (`board-cards.md`, "Place"): the plan's in To do, each with its open parts right after it; without a plan all of To do | places in the plan, as To do's first group | "6 stories" | up to 8 |
 | Tracks | all tracks | one that waits for the owner, then at work, then the plan's order | number | as many as Next, 4 to 8 |
 
 | Question | Answer |
@@ -55,14 +55,14 @@ Inside the Plan (owner, 22-12: running work first, then what comes next):
 | Closed Plan, lead story | the first row of Next, "next in the plan" |
 | A pair ends on one line | the footer takes the height of the last row beside it (36 to 51 px). Where Tracks has as many rows as Next, only its footer hangs below |
 | Few stories left | Tracks keeps at least 4 rows; the left half ends earlier |
-| Nothing left to start | "Next  All started" on one line, Tracks takes the full width in two columns |
+| Nothing left to start (only when To do has no story but held ones) | "Next  All started" on one line, Tracks takes the full width in two columns |
 | Open track | opens by a click only, the state is kept. The list grows by its stories, no track leaves the view; at 408 px it scrolls. board-3 and sheet-6 show one |
 
 ## Rows of the Plan
 
 | Row | Left | Right |
 |---|---|---|
-| Now | the column's stage sign (waits for you: still the stage sign, the holder says it); title; `#id`, list sign, step bar, "2 of 2 steps". Waits for its merge: no steps | the stages Spec to Merge as bar pieces, "Checks, stage 4 of 6"; who: "Ux-reviewer, 1 min", "Waits for you, to merge", "Nobody on it, for 15 min" |
+| Now | the column's stage sign (waits for you: still the stage sign, the holder says it); title; `#id`, list sign, step bar, "2 of 2 steps". Waits for its merge: no steps | the stages Spec to Merge as bar pieces, "Checks, stage 4 of 6"; who: "Ux-reviewer, 1 min", "Waits for you, to merge", "Merge is queued", "Nobody on it, for 15 min" |
 | Next | the To do sign; title; `#id`, step bar, "28 of 34 steps · 31 of 33 parts"; a part: "part of #64"; "after #n" only while #n is open | the Next chip on the first |
 | Needs you | "!" tile, title, what is asked | one button. Longest wait first, also in the closed section |
 | Track, open | the column's stage sign, title | `#965 · Checks` |

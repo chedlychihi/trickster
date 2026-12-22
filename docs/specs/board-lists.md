@@ -38,7 +38,7 @@ Every section below, up to the Test plan.
 | is finished otherwise; a done step without a story is a row without a link, undated last | Done |
 | is merged, but not done | Drift only; counts as a done step |
 | is on hold | its column only |
-| is anything else in the plan, or a part of such a story | Next, in To do's order |
+| has a place (`board-cards.md`, "Place") | Next, in To do's order |
 - The Plan's head and bar count the plan's stories, a part never apart from its story. Tracks and Needs you may name a story again. A done step is in Done, so no "Show done" under Next.
 - A list is as high as its content up to its rows, whole rows only, then it scrolls inside. A live update never moves what is read: scrolled or a row open, only counts change.
 - One footer for every cut list: "n more", a click scrolls on by one view, at the end "Back to top". Never hides one single row.
@@ -96,7 +96,7 @@ One component, `shared/StoryLine.jsx`, has the title's link, the click area, the
 
 | New or changed | Shape |
 |---|---|
-| `detours`, `done` in `/api/plan` | every row, no longer 12 |
+| `detours`, `done` in `/api/plan` | every row, no longer 12, each with `short`, `title` and `pr`: finished stories are no rows of `/api/state` |
 | `needsList[].since` | waiting since, for the order and the words |
 | `plan.shares` | `{ done, waiting, working, toStart }` of the plan's stories |
 | `doneTotal`, `detoursTotal`; `tracks[].waiting`, `.working` | counts |
@@ -142,7 +142,7 @@ The line of 08-12 about kind and risk icons is replaced already (22-12); its col
 
 | Journey | Cases |
 |---|---|
-| board-sections | each row of the sorting table; rows a list and the footer's count, never for one row; 80 rows: 20 drawn, 20 more, no request; an empty group; the plan's failure line; the font is served with its type |
+| board-sections | each row of the sorting table; "All started" only with an empty To do, never without a plan while a story waits there; Done and Detours show title and PR of a story the page has no row of; rows a list and the footer's count, never for one row; 80 rows: 20 drawn, 20 more, no request; an empty group; the plan's failure line; the font is served with its type |
 | board-resize | kept and read back; a broken value counts as none; limits; keys; reset; a live update writes nothing |
 | board-story-line | one link a line to `/story/<id>` in every section; buttons keep their own action; no link without a story |
 

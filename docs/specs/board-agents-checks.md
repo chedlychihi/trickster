@@ -28,7 +28,7 @@ Every section below, up to the Test plan.
 - GitHub: the open PRs' checks the server already reads each minute (`scripts/dashboard/prs.js`), plus their parts, first failed part, start, end and address. The failing lines: one read when a part turns red, kept until it changes (`gh run view --job <id> --log-failed`, GitHub Actions only, up to 16 MB, colour codes stripped, `--allow-escape-sequences` where this `gh` knows it): the first failing test with its lines, else the last 20 lines; unread or another service: the part's name and "Open on GitHub". Which checks count: today's filter in `ciOf`. The story: by `link.pr`, else by `link.branch`.
 - All green: "All green", "3 passed today", the last passed story. Not read: "1 red, GitHub not read since 14:05".
 
-The cards of the columns show the same agents and one check a story: `board-cards.md`, "One record a story" and "Data". GitHub's read therefore also keeps the passed state of an open PR with a story, for the record only; the Checks list stays running and red.
+The cards of the columns show the same agents and one check a story: `board-cards.md`, "One record a story" and "Data". GitHub's read therefore also keeps the passed state of an open PR with a story, for the record only; the Checks list stays running and red. A run on this PC counts for a card only while it runs or at the branch's head commit, so a red row here can stand beside a card without a check.
 
 ## Contract
 
