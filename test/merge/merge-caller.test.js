@@ -141,6 +141,7 @@ test("the owner's own terminal is not refused for an agent's old line", (t) => {
 
 // #1172 value 8, security fix round: what an agent hides in quotes is still the agent's call
 const WRAPPED = [
+  (call) => `echo "PR #1: $(${call} 2>&1 | tail -3)"`,
   (call) => `cmd /c "${call}"`,
   (call) => `bash -lc '${call} && echo done'`,
   (call) => `bash <<EOF\n${call}\nEOF`,

@@ -157,6 +157,20 @@ test("value 23: a lens reviewer's approval takes its own entry, never the plain 
   assert.deepEqual(verdictRoles(p), ["card-reviewer/performance"]);
 });
 
+test("value 23: a late lens reviewer never takes the unclaimed entry of a fresh plain one", T, (t) => {
+  const p = world(t);
+  const brief = `${CARD(1)}\nLens: performance`;
+  ok(p.start("card-reviewer", brief));
+  const lensed = p.agent("card-reviewer", "rev-2");
+  lensed.brief(brief);
+  ok(lensed.begin());
+  ok(lensed.stop("DONE é\nProcesses left: none"));
+  ok(p.start("card-reviewer", CARD(1)));
+  lensed.verdict("APPROVED");
+  assert.ok(!verdictRoles(p).includes("card-reviewer"), "never recorded as the plain review");
+  assert.deepEqual(p.factsOf("approved", 1), []);
+});
+
 for (const [name, clear] of [["two unclaimed entries of its role differ", () => {}], ["no entry is left and two starts of its role differ", (p) => fs.writeFileSync(path.join(p.state, "agents-active.json"), "[]")]]) {
   test(`value 23: a verdict is refused when ${name}`, T, (t) => {
     const p = lensStart(t);
