@@ -209,7 +209,7 @@ Critic at 8b41d705, 6 findings
 - 6 taken: no deletion without a complete backup; unreadable is not lost → value 8, light-upkeep 1.
 
 Draft read: ux-reviewer 22-12 at 01779bda4ef536a6c55489a009dd3da1d565ba2d
-Owner: agreed 22-12, values f9e61cbc, main 87da31109
+Owner: recommended answers, unattended 22-12, values a40fffff, main 519d15f47
 
 ## Status
 Drafted 22-12 on 87da3110; only part A tried, in a copy.
