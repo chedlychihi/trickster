@@ -74,6 +74,7 @@ Leaving and off:
 4. **No hold.** A story whose diff is short does not count in the in-flight caps. At ship a file another story declares is a warning when a trial merge of the two branches is clean; a conflict or an unreadable branch refuses as today. A clean merge does not show contradicting rules, so every ship prints, per text both sides changed, `main changed <file> since your branch began: read the whole file`; that line goes into the reviewer's brief.
 5. **One independent reader.** Merge asks one APPROVED at the PR head (or carried, or the owner's accept) on every short change: the security-reviewer's when a steering text changed, else the card-reviewer's. The approval that releases a train or `--auto` follows the same reader: one function (`readersOf`) names it.
    - The risky route always asks both, also for a short steering text.
+   - A verdict of either role counts as reviewed before: a later head asks its reader again.
    - A diff that is not read refuses the merge: `diff not read …: run merge again`.
    - Where the security-reviewer is the only reader, its approval carries only over what the card-reviewer's would (`CHANGELOG.md`, `docs/changes/`), never `test/`, css or pictures.
    - A text-only change of a steering text that is not short asks both.
@@ -118,11 +119,9 @@ Leaving and off:
 - E: `scripts/checks/short-path.js` (new), `scripts/checks/feature-tests.js`, `scripts/lanes/plan.js`, `scripts/lanes/end-check.js`, `scripts/lib/config-work.js`, `scripts/lib/config-router.js`, `scripts/lib/traps.js`, `scripts/story/overlap.js`, `scripts/story/mains.js`, `scripts/story/next.js`, `scripts/story/workflow-map-steps.js` (the knob), `scripts/hooks/review-settle.js`, `scripts/ship/approval-carry.js`, `scripts/ship/ship.js`, `scripts/ship/merge.js`, `scripts/ship/review-refusal.js`, `scripts/checks/tool-facts.js`
 - F: `scripts/lib/ui-targets.js`, `scripts/story/cards.js`, `scripts/story/ready-check.js`, `skills/orchestrate/notice.md`, `skills/orchestrate/job-card.md`, `rules/feature-spec.md`, `agents/builder.md`, `agents/test-writer.md`, `agents/card-reviewer.md`, `agents/security-reviewer.md`, `docs/checks.md`, `docs/changes/973-short-route.md` (new)
 
-**Old tests**: `test/unit/work-profiles.test.js`, `test/ship/ship-undeclared-touches.test.js`, `test/ship/review-once.test.js`, `test/ship/risky-approval.test.js`, `test/story/phase4-tests-first.test.js`, `test/story/workflow-map.test.js`, `test/story/derived-caps.test.js`, `test/docs/orchestrate-skill.test.js`, `test/docs/screen-targets-docs.test.js`, `test/unit/phase5c-checks.test.js`, `test/story/review-release.test.js`, `test/merge/gates-read-profile.test.js`, `test/merge/ship-merge.test.js`, `test/helpers/merge-train.js`, `test/helpers/secured.js`, `test/ship/retro-intake-signals.test.js`, `test/helpers/look-ok-chat.js`, `test/helpers/ui-project.js`, `test/unit/phase5c-checks-router.test.js`, `test/ship/cause-records-writers.test.js`, `test/ship/red-evidence-writers.test.js`, `test/merge/gaps-run-22-12-lint.test.js`, `test/helpers/parallel-builds.js`
+**Old tests**: `test/unit/work-profiles.test.js`, `test/ship/ship-undeclared-touches.test.js`, `test/ship/review-once.test.js`, `test/ship/risky-approval.test.js`, `test/story/phase4-tests-first.test.js`, `test/story/workflow-map.test.js`, `test/story/derived-caps.test.js`, `test/docs/orchestrate-skill.test.js`, `test/docs/screen-targets-docs.test.js`, `test/unit/phase5c-checks.test.js`, `test/story/review-release.test.js`, `test/merge/gates-read-profile.test.js`, `test/merge/ship-merge.test.js`, `test/helpers/merge-train.js`, `test/helpers/secured.js`, `test/ship/retro-intake-signals.test.js`, `test/helpers/look-ok-chat.js`, `test/helpers/ui-project.js`, `test/unit/phase5c-checks-router.test.js`, `test/ship/cause-records-writers.test.js`, `test/ship/red-evidence-writers.test.js`, `test/merge/gaps-run-22-12-lint.test.js`, `test/helpers/parallel-builds.js`, `test/merge/train-skips-green-lanes.test.js`
 **Lanes**: ship, merge, story, unit, docs, workflow-gaps, lib
 **Build items**: 6
-**In flight**, landed first: #1172, #895, #825 (#1174 rewrites the texts of part F).
-
 **Reuse:** `riskyHit`, `branchCommits`, `isDocsFile`, the steering list, `git merge-tree` as in the merge gate, the knob reader `profileOf`.
 
 ## Alternatives and non-goals
@@ -180,7 +179,7 @@ Journey words-only (`test/story/words-only.test.js`):
   1. Confirmed words → the brief opens without a picture; ship and merge pass
   2. Refused: an unconfirmed line, a stylesheet, an extra line, a changed class name → file and line named
 Rules (unit tests, `test/unit/short-path.test.js`): each row of value 1 alone; an import in the middle of a line; a base-sync merge; a real Version commit stays short, also after a base sync; one titled Version that adds code is normal; the 7 PRs above are all short; both files of value 8 are risky; CRLF
-Test files: `test/ship/short-path.test.js`, `test/story/words-only.test.js`, `test/unit/short-path.test.js`
+Test files: `test/ship/short-path.test.js`, `test/story/words-only.test.js`, `test/unit/short-path.test.js`, `test/story/short-path-caps.test.js`, `test/unit/gaps-run-21-12.test.js`
 
 ## Critique
 
@@ -190,4 +189,4 @@ Owner: agreed 22-12, values fa01081d, main 57b982b4e
 
 ## Status
 
-Draft 22-12, critic answered. Both decisions taken as recommended. #1172, #895 and #1175 merged 22-12; before #1174, which rewrites the texts of part F. Tests first: 7229e7aeac267f800a82702742ed5ce0f205022b.
+Built. Tests first: 7229e7aeac267f800a82702742ed5ce0f205022b.

@@ -49,7 +49,7 @@ function greenAt(root, store, id, sha, { timeout = gate.budget() } = {}) {
 
 /** Whether the verdicts at `sha` are all there (a role in `carry`, #611: carried by the merge gate), the story is open and no round-cap question is */
 function open(item, list, refs, sha, carry, readers) {
-  const roles = (readers || ["card"]).map((role) => `${role}-reviewer`);
+  const roles = require("../checks/short-path").askedOf(readers).map((role) => `${role}-reviewer`);
   return Boolean(item) && item.stage !== "done" && !RC.openOf(item) && roles.every((role) => carry?.roles?.[role.split("-")[0]] || Facts.verdictAt(list, refs, role, sha) === "APPROVED");
 }
 

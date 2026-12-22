@@ -28,10 +28,10 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved) 
     else lines.push(`#${story.id} ${touches}: ${unread ? "run merge again; if it stays unread, " : ""}run the security-reviewer on PR head ${sha}${AC.behind(store, story)}, then merge again`);
   }
   let stale = false;
-  const cardAsked = !readers || readers.includes("card"); // a short steering text is the security-reviewer's alone
+  const cardAsked = Short.askedOf(readers).includes("card"); // a short steering text is the security-reviewer's alone
   if (cardAsked && !has("card")) try { AC.staleRefusal(ctx, gate, store, story, pr, { approved, carry, unread: Boolean(unread) }); } catch (error) { stale = true; lines.push(error.message); }
-  // Keep the existing approved-fact / owner-accept contract for older stories with no card verdict history.
-  const reviewed = story.route?.path === "risky" || list.some((one) => refs.includes(String(one.story)) && one.kind === "verdict" && one.data?.role === "card-reviewer");
+  // Keep the existing approved-fact / owner-accept contract for older stories with no reviewer verdict history.
+  const reviewed = story.route?.path === "risky" || Short.reviewedBefore(list, refs);
   const opts = { config: gate.config, pr };
   const accepted = AC.forcedAccept(list, refs, ctx.root, head, opts)
     || list.some((one) => refs.includes(String(one.story)) && one.kind === "approved" && one.via !== "forced" && String(one.data?.sha).toLowerCase() === head);

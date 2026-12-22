@@ -29,6 +29,13 @@ function baseOf(root, store) {
   return { ref, config, limit, at };
 }
 
+/** The reviewer roles that read a change: the one list */
+const READERS = ["card", "security"];
+/** readersOf's null (today's rule) asks the card-reviewer: read one way by merge and settle */
+const askedOf = (readers) => readers || ["card"];
+/** Whether the story was reviewed before: a verdict of any role that may be the sole reader */
+const reviewedBefore = (list, refs) => list.some((one) => one.kind === "verdict" && refs.includes(String(one.story)) && READERS.some((role) => one.data?.role === `${role}-reviewer`));
+
 /** The lower-case names of the steering texts: the fixed places, the config's files, and all they import with @path at any of `revs` */
 function steeringSet(root, config, revs, files) {
   const named = [config.playbook?.team, config.playbook?.owner, config.traps?.file, ...(config.extensions || []).filter((one) => one.kind === "override").map((one) => one.file)]
@@ -37,7 +44,7 @@ function steeringSet(root, config, revs, files) {
   const set = new Set(files.map(lower).filter(direct));
   for (const rev of revs) {
     let out = "";
-    try { out = git(root, "grep", "-I", "-z", "-F", "--no-line-number", "--no-column", "--no-color", "@", rev, "--"); } catch (error) { if (error.status !== 1) throw error; } // 1: no match
+    try { out = git(root, "grep", "-I", "-z", "-F", "--no-line-number", "--no-column", "--no-color", "@", rev, "--", ...[":(icase)*.md", ...named.map((one) => `:(icase)${one}`)]); } catch (error) { if (error.status !== 1) throw error; } // 1: no match; texts only, a large data file overran the output limit
     const imports = new Map();
     for (const row of out.split("\n")) {
       const [name, line] = row.split("\0");
@@ -120,9 +127,9 @@ function pathOf(root, store, branch) {
 
 /** Who must read a change (value 5), one rule for merge, train, --auto and next; the risky route asks card and security; null: today's rule */
 function readersOf(verdict, story) {
-  if (story?.route?.path === "risky") return ["card", "security"];
+  if (story?.route?.path === "risky") return [...READERS];
   if (verdict?.path === "short") return [verdict.steering ? "security" : "card"];
-  return verdict?.text && verdict.steering ? ["card", "security"] : null;
+  return verdict?.text && verdict.steering ? [...READERS] : null;
 }
 
 /** `trickster next`'s line on a docs or chore story, else null (value 3) */
@@ -135,8 +142,8 @@ function nextText(root, store, item) {
     try { limit = baseOf(root, store).limit; } catch { return null; } // unread base: no path is promised
     return limit ? `short path open: text only, at most ${limit} lines; no card, no builder` : null;
   }
-  const readers = readersOf(found, item) || (found.path === "risky" ? ["card", "security"] : ["card"]);
+  const readers = readersOf(found, item) || (found.path === "risky" ? READERS : askedOf(null));
   return `${found.path}: ${found.why}; reader: ${readers.map((role) => `${role}-reviewer`).join(" and ")}`;
 }
 
-module.exports = { pathOf, readersOf, nextText };
+module.exports = { pathOf, readersOf, askedOf, reviewedBefore, READERS, nextText };
