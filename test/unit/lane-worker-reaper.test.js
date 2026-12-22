@@ -43,8 +43,12 @@ exports.kill = (pid) => {
 const kids = []; for (let i = 0; i < ${o.children || 0}; i += 1) { const k = cp.spawn(process.execPath, [${J(sleeper)}], { stdio: "ignore", detached: true, windowsHide: true }); k.unref(); kids.push(k.pid); }
 fs.writeFileSync(${J(at("children.json"))}, JSON.stringify(kids));
 const sub = (v) => ({ $RUNNER: process.ppid, $WORKER: process.pid, $CHILD0: kids[0], $CHILD1: kids[1] })[v] ?? v;
+// ends only once the runner handled every message: Linux's childOf reads the sleeper's parent, so this worker must still live
+const end = () => { const limit = Date.now() + 20000; setInterval(() => {
+  if (Date.now() > limit || (fs.existsSync(${J(at("handled"))}) && Number(fs.readFileSync(${J(at("handled"))}, "utf8")) >= ${o.messages.length})) process.exit(0);
+}, 10); };
 process.once("message", () => { let i = 0; const next = () => {
-  if (i >= ${o.messages.length}) process.exit(0);
+  if (i >= ${o.messages.length}) return end();
   const m = ${J(o.messages)}[i++];
   process.send(m.result ? { code: 0, output: "" } : m.error ? { error: "spawn failed" } : { lanePid: sub(m.lanePid), start: m.start }, next);
 }; next(); });\n`) : null;
@@ -56,6 +60,8 @@ cp.spawn = function (file, args, opts) {
   const worker = String(args?.[0]).endsWith("worker.js");
   const child = real.call(this, file, worker && ${J(fake)} ? [${J(fake)}] : args, opts);
   if (worker) fs.writeFileSync(${J(at("worker.pid"))}, String(child.pid));
+  let handled = 0; // written after the runner's own message handlers ran
+  if (worker) child.on("message", () => { handled += 1; const n = String(handled); setImmediate(() => fs.writeFileSync(${J(at("handled"))}, n)); });
   return child;
 };
 if (${J(o.stub ?? null)}) {

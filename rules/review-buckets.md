@@ -2,6 +2,8 @@
 
 Every review finding is in one of two buckets. This file is the one definition; other files use its two words.
 
+In round 1 search for each finding's class and list every place; never a sample.
+
 ## Blocking
 
 A blocking finding (a must-fix) makes the verdict CHANGES and stays in the PR, fixed before the merge.

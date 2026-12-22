@@ -141,7 +141,7 @@ function reread(t, made) {
     const now = view(t, pr.number, "state,headRefOid");
     if (now.state !== "OPEN") continue; // merged or closed by hand: dropped silently
     if (String(now.headRefOid).toLowerCase() !== pr.headRefOid.toLowerCase()) console.log(`Train: PR #${pr.number} was pushed while in the train: it leaves; merge it again once it is checked`);
-    else keep.push(pr);
+    else if (T.stillMay(t, pr)) keep.push(pr); // #934 R9
   }
   return { keep, changed: T.remoteNow(t, made.members[0]).base !== made.base || keep.length !== made.members.length };
 }

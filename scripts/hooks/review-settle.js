@@ -71,7 +71,7 @@ function settle(ctx, id, sha, by, opts = {}) {
     const carry = by === "merge" ? opts.carry : AC.atHead(ctx, store, story, sha); // verify git; a hook/check supplied carry is ignored
     const refs = [String(id), refOf(id, store.clone())];
     const facts = () => gate.facts({ store }, id);
-    const ready = (item) => open(item, facts(), refs, sha, carry) && !AC.openChanges(facts(), refs, root, sha).length;
+    const ready = (item) => open(item, facts(), refs, sha, carry) && !AC.openChanges(facts(), refs, root, sha, { config: store.config }).length;
     if (!FULL.test(sha) || !ready(story)) return { skipped: true };
     if (stands(facts(), sha)) return { stands: true };
     const timeout = opts.timeout || gate.budget(); // codeAt and greenAt share it

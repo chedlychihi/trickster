@@ -1,5 +1,5 @@
-// Job cards (spec Order 4, "the job card"): one brief format for a builder and a Codex job. A card is a text with the
-// sections of SECTIONS (skill orchestrate, job-card.md, describes them), saved on its story as <state>/cards/<id>.json.
+// Job cards (spec Order 4, "the job card"): one brief format for a builder and a Codex job, in the shape card-shape.js
+// reads (skill orchestrate, job-card.md, describes it), saved on its story as <state>/cards/<id>.json.
 // The tests-first gate (spec "Who can do what"): a card or a brief for a story whose kind is in prGate.testsFirst is
 // refused without the story's tests-written fact on a risky or already started full chain; small-route builders write it.
 // The review checks a card against a diff stat and the branch's commit order. The rules part of job-card.md is
@@ -15,12 +15,10 @@ const cloudRules = (...args) => require("./card-rules").cloudRules(...args);
 const { childrenOf } = require("./links");
 const { KINDS, extensionKinds, likeOf } = require("./stages");
 
-// Spec values: the exact values the spec fixes, word for word; You'd accept when: the spec's own checks, ticked with proof
-const SECTIONS = ["Problem", "Files", "Build", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"];
 const FORS = ["builder", "codex", "either"];
-// A card whose Files touch runtime.protected names how it fails: each mode, then its test or "n/a: <reason>"
+// A card whose File column touches runtime.protected names how it fails: each mode, then its test or "none: <why>"
 const FAILURE_MODES = ["crash halfway", "stale state", "two at once", "a resumed agent", "a manual change"];
-const FAILURE_REFUSAL = 'A card touching runtime.protected paths needs ## Failure modes: crash halfway, stale state, two at once, a resumed agent, a manual change (each with its test or "n/a: <reason>")';
+const FAILURE_REFUSAL = 'A card touching runtime.protected paths needs "| Can fail | Test |" rows: crash halfway, stale state, two at once, a resumed agent, a manual change (each with its test or "none: <why>")';
 // The risky route's core (route.js): runtime.protected and prGate.router.riskyPaths extend, never replace these safety gates.
 const LIGHT_EXCLUDED = ["scripts/checks/**", "scripts/hooks/**", "scripts/ship/**", "scripts/git-guard.js",
   "hooks/pinned.js", "scripts/lib/git-hooks.js", "trickster.config.json"];
@@ -28,47 +26,57 @@ const LIGHT_EXCLUDED = ["scripts/checks/**", "scripts/hooks/**", "scripts/ship/*
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 const plain = (name) => name.replace(/[’‘]/g, "'").toLowerCase();
 
-/** The card's sections as { name: body }: a heading line "## Name" (# to ####, "The problem" for Problem) opens one */
-function sectionsOf(text) {
-  const found = {};
-  let name = null;
+/** The body under a "## Name" heading (# to ####, "The" optional): old saved cards and specs */
+function headingSection(text, name) {
+  let on = false;
+  const body = [];
   for (const line of lf(text).split("\n")) {
     const heading = /^#{1,4}\s+(.+?)\s*$/.exec(line);
-    if (heading) {
-      const title = plain(heading[1]).replace(/^the\s+/, "");
-      name = [...SECTIONS, "Extras", "Failure modes", "First real run"].find((one) => plain(one) === title) || null;
-      if (name) found[name] = found[name] || "";
-      continue;
-    }
-    if (name) found[name] += `${line}\n`;
+    if (heading) on = plain(heading[1]).replace(/^the\s+/, "") === plain(name);
+    else if (on) body.push(line);
   }
-  for (const key of Object.keys(found)) found[key] = found[key].trim();
-  return found;
+  return body.join("\n").trim();
 }
 
-// A file name in a card line: a backticked word with a slash or an extension (not a flag, not a URL)
-const looksLikePath = (word) => !word.startsWith("-") && (word.includes("/") || /[\w-]\.[a-z0-9]{1,6}$/i.test(word)) && !/^https?:/.test(word);
-const cleanPath = (word) => word.replace(/^["'(]+|["'),:;]+$/g, "").replace(/\\/g, "/").replace(/^\.\//, "");
-const pathWords = (text) => String(text).split(/\s+/).map(cleanPath)
-  .filter((word) => word && looksLikePath(word) && !/^[<{]/.test(word));
+// The paths of a text, by card-shape.js's one cleaner
+const pathWords = (text) => require("./card-shape").pathWords(text);
 const leadingPaths = (text) => [...String(text).matchAll(/^\s*[-*]\s+([^`\s]\S*)/gm)].flatMap((one) => pathWords(one[1]));
 // Gates keep every word in backticks, including command arguments; bare bullets add their leading path.
 const pathsIn = (text) => [...String(text).matchAll(/`([^`]+)`/g)].flatMap((one) => pathWords(one[1])).concat(leadingPaths(text));
-// Review names a span's first word, never a command's arguments. Bare directories count only when explicitly listed.
-const reviewPathsIn = (text, bare = false) => [
-  ...[...String(text).matchAll(/`([^`]+)`/g)].flatMap((one) => pathWords(one[1].split(/\s+/)[0])),
-  ...(bare ? leadingPaths(text).filter((file) => bare === true || (file.includes("/") && /[\w-]\.[a-z0-9]{1,6}$/i.test(file))) : []),
-];
-const bulletsOf = (body) => String(body || "").split("\n").filter((line) => /^\s*[-*]\s+/.test(line)).map((line) => line.replace(/^\s*[-*]\s+/, "").trim());
+// A Test cell names a backticked span's first word, never a command's arguments; a `none:` reason names nothing.
+const testPaths = (cell) => (/^none\b/i.test(cell) ? [] : [...cell.matchAll(/`([^`]+)`/g)].flatMap((one) => pathWords(one[1].split(/\s+/)[0])));
 
-/** { ok, missing, refusal? }: the sections the card lacks (no heading or no text), in order; Failure modes when needed */
-function check(text, config = {}) {
-  const found = sectionsOf(text);
-  const missing = SECTIONS.filter((name) => !found[name]);
+// A card's test files: the project's test names, and a lane's own testGlob (never its `files`, which hold sources)
+const cardTests = (config) => ({ runtime: config.runtime, lanes: [{ files: [...(config.lanes || []), ...(config.extensions || []).filter((one) => one.kind === "lane")].flatMap((lane) => lane.testGlob || []) }] });
+
+// Loaded when a card is read, not by every gate (the module budget)
+const parseCard = (text) => require("./card-shape").parse(text);
+
+/** The files a card changes: its File column, else an old saved card's `## Files`; a list passes through */
+const filesOf = (text) => {
+  if (Array.isArray(text)) return text;
+  const { steps } = parseCard(text);
+  return steps ? [...new Set(steps.flatMap((step) => step.files))] : pathsIn(headingSection(text, "Files"));
+};
+
+/** Why `brief`, `review` and Codex cannot work from a saved card (old shape or an unreadable part), or null */
+function unreadable(text) {
+  const card = parseCard(text);
+  return card.steps && !card.problems.length ? null : card.problems.join(", ") || "it is in the old shape";
+}
+
+/** { ok, missing, refusal? }: what the card lacks, then the failure modes a protected file asks for */
+function check(text, config = {}, { for: who = "either" } = {}) {
+  const shape = require("./card-shape"), card = shape.parse(text);
+  const missing = shape.gaps(card, who);
+  // review allows a Test cell's paths but the route reads File only: a path there that is no test would slip past it
+  const { isTestFile } = require("../checks/feature-tests");
+  (card.steps || []).forEach((step, at) => missing.push(...testPaths(step.test).filter((file) => !isTestFile(file, cardTests(config)))
+    .map((file) => `step ${at + 1} Test names ${file}, no test file: it belongs in File`)));
   const guarded = config.runtime?.protected || [];
-  if (pathsIn(found.Files).some((file) => guarded.some((one) => covers(one, file)))) {
-    if (!found["Failure modes"]) missing.push("Failure modes");
-    else missing.push(...FAILURE_MODES.filter((mode) => !bulletsOf(found["Failure modes"]).some((bullet) => bullet.toLowerCase().startsWith(`${mode}:`) && bullet.length > mode.length + 1)).map((mode) => `Failure modes: ${mode}`));
+  // `src/core` is the protected folder `src/core/` too
+  if (filesOf(text).some((file) => guarded.some((one) => covers(one, file) || covers(one, `${file}/`)))) {
+    missing.push(...FAILURE_MODES.filter((mode) => !shape.answered(card.risk?.[mode])).map((mode) => `Failure modes: ${mode}`));
   }
   const result = { ok: missing.length === 0, missing };
   return missing.some((name) => name.startsWith("Failure modes")) ? { ...result, refusal: FAILURE_REFUSAL } : result;
@@ -152,9 +160,9 @@ const brief = ({ id, branch, compare = "" }) => `Job card on story #${id}, branc
 function targetComparison(text, root, config) {
   if (!config.ui) return {};
   const { isScreenChange, readTargets } = require("../lib/ui-targets");
-  const sections = sectionsOf(text), files = pathsIn(sections.Files);
+  const files = filesOf(text);
   const specPaths = (body) => pathsIn(body).filter((file) => /^docs\/specs\/.+\.md$/.test(file));
-  const named = specPaths(sections["Spec values"]), specs = [...new Set(named.length ? named : specPaths(text))];
+  const named = specPaths(parseCard(text).know?.Spec || ""), specs = [...new Set(named.length ? named : specPaths(text))];
   const sources = specs.map((spec) => {
     try { return { spec, text: fs.readFileSync(path.join(root, spec), "utf8") }; }
     catch { return { spec, text: "" }; }
@@ -183,23 +191,25 @@ function covers(pattern, file) {
 const changedFiles = (diffStat) => lf(diffStat).split("\n").map((line) => line.split("|")[0].trim().replace(/\\/g, "/"))
   .filter((name) => name && !/^\d+ files? changed/.test(name) && !/\s/.test(name) && !name.includes("..."));
 
-/** unmet: Build/Tests bullets whose files none changed; outside: changed files the card never names; forbidden: in Don't touch */
-function review(card, diffStat) {
-  const sections = sectionsOf(card);
+/** unmet: steps none of whose File paths changed; outside: changed files the card never names; forbidden: in Don't touch */
+function review(text, diffStat, config = {}) {
+  const card = parseCard(text), steps = card.steps || [];
   const files = changedFiles(diffStat);
-  const unmet = ["Build", "Tests"].flatMap((name) => bulletsOf(sections[name]))
-    .filter((bullet) => { const named = reviewPathsIn(`- ${bullet}`, "file"); return named.length > 0 && !files.some((file) => named.some((one) => covers(one, file))); });
-  const allowed = ["Files", "Build", "Tests", "Done"].flatMap((name) => reviewPathsIn(sections[name], name === "Files"));
-  const barred = pathsIn(sections["Don't touch"]);
+  const changed = (paths) => files.some((file) => paths.some((one) => covers(one, file)));
+  const unmet = steps.flatMap((step, at) => (step.files.length && !changed(step.files) ? [`step ${at + 1}: ${step.change}`] : []));
+  // what the route read (File) plus test files; a path anywhere else in the card allows nothing
+  const { isTestFile } = require("../checks/feature-tests");
+  const allowed = filesOf(text);
+  const barred = pathWords((card.know?.["Don't touch"] || "").replace(/`/g, " ")); // a bare path bars too
   const forbidden = files.filter((file) => barred.some((one) => covers(one, file)));
-  const outside = files.filter((file) => !allowed.some((one) => covers(one, file)));
+  const outside = files.filter((file) => !allowed.some((one) => covers(one, file)) && !isTestFile(file, cardTests(config)));
   return { ok: !unmet.length && !outside.length && !forbidden.length, unmet, outside, forbidden };
 }
 
 function formatReview(result) {
-  if (result.ok) return "Review: every Build and Tests bullet has its file in the diff; nothing outside the card.";
+  if (result.ok) return "Review: every step has its file in the diff; nothing outside the card.";
   return [
-    ...result.unmet.map((bullet) => `Unmet Build/Tests bullet (its file is not in the diff): ${bullet}`),
+    ...result.unmet.map((step) => `Unmet ${step} (none of its File paths is in the diff)`),
     ...result.forbidden.map((file) => `In Don't touch: ${file}`),
     ...result.outside.filter((file) => !result.forbidden.includes(file)).map((file) => `Outside the card's files: ${file}`),
   ].join("\n");
@@ -226,4 +236,4 @@ function testsFirst(commits) {
 }
 
 
-module.exports = { cloudRules, SECTIONS, FORS, FAILURE_MODES, LIGHT_EXCLUDED, sectionsOf, check, needsTests, testsWrittenOf, fullChain, chainOf, mainStoryRefusal, gateRefusal, batchRefusal, kindFixed, readCard, saveCard, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest };
+module.exports = { cloudRules, FORS, FAILURE_MODES, LIGHT_EXCLUDED, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, mainStoryRefusal, gateRefusal, batchRefusal, kindFixed, readCard, saveCard, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest, isCode };

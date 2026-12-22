@@ -24,9 +24,11 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved) 
   if (!has("card")) try { AC.staleRefusal(ctx, gate, store, story, pr, { approved, carry, unread: Boolean(unread) }); } catch (error) { stale = true; lines.push(error.message); }
   // Keep the existing approved-fact / owner-accept contract for older stories with no card verdict history.
   const reviewed = story.route?.path === "risky" || list.some((one) => refs.includes(String(one.story)) && one.kind === "verdict" && one.data?.role === "card-reviewer");
-  const accepted = list.some((one) => refs.includes(String(one.story)) && one.kind === "approved" && (one.via === "forced" || String(one.data?.sha).toLowerCase() === head));
+  const opts = { config: gate.config, pr };
+  const accepted = AC.forcedAccept(list, refs, ctx.root, head, opts)
+    || list.some((one) => refs.includes(String(one.story)) && one.kind === "approved" && one.via !== "forced" && String(one.data?.sha).toLowerCase() === head);
   if (!stale && reviewed && !has("card") && !accepted && !AC.approvedAt(ctx, gate, store, story, pr, { unread: Boolean(unread) }).counts) lines.push(`PR #${pr.number}: #${story.id} needs the card-reviewer's APPROVED at ${sha}`);
-  for (const one of AC.openChanges(list, refs, ctx.root, head)) lines.push(`open CHANGES: ${one.data.role} at ${String(one.data.sha).slice(0, 7)}${one.data.why ? ` (${one.data.why})` : ""}${String(one.data.role).startsWith("isolation-reviewer") ? `: only the security-reviewer's APPROVED at ${sha} answers it` : ""}`);
+  for (const one of AC.openChanges(list, refs, ctx.root, head, opts)) lines.push(`open CHANGES: ${one.data.role} at ${String(one.data.sha).slice(0, 7)}${one.data.why ? ` (${one.data.why})` : ""}${String(one.data.role).startsWith("isolation-reviewer") ? `: only the security-reviewer's APPROVED at ${sha} answers it` : ""}`);
   return lines;
 }
 
