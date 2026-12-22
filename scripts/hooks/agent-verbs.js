@@ -63,7 +63,7 @@ function fileRefusal(file, { root, cwd = root }) {
 /** R1, R3: the refusal for a command a subagent typed, or null */
 function commandRefusal(command, { root, cwd = root, tool }) {
   // `>|` is a redirect too: its `|` is no pipe
-  const split = (text) => parts(String(text || "").replace(/>\|/g, ">"), tool);
+  const split = (text, shell = tool) => parts(String(text || "").replace(/>\|/g, ">"), shell);
   const list = split(command);
   if (list.some((words) => { const args = tricksterArgs(words); return args && endsStory(args); })) return "ending a story or restoring the list is the main conversation's: report it in your hand-off";
   const hit = commandHit(list, { root, cwd, tool, split, also: (word) => /(?:^|[\\/])(?:runs\.jsonl|checks\.json)$/i.test(word) });

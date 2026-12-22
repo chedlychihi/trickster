@@ -132,7 +132,8 @@ const CONTENT = new Set(["out-file", "set-content", "add-content", "tee", "tee-o
 const COPY = new Set(["cp", "mv", "copy-item", "move-item"]);
 const REMOVE = new Set(["rm", "remove-item"]);
 const TARGETS = new Set(["-path", "-literalpath", "-filepath", "-destination", "-t", "--target-directory"]);
-const PARAM_VALUES = new Set(["-value", "-inputobject", "-encoding", "-filter", "-include", "-exclude", "-credential", "-stream", "-variable", "-width"]);
+const PARAM_VALUES = new Set(["-value", "-inputobject", "-encoding", "-filter", "-include", "-exclude", "-credential", "-stream", "-variable", "-width",
+  "-itemtype", "-type", "-erroraction", "-ea", "-warningaction", "-informationaction", "-errorvariable", "-warningvariable", "-informationvariable", "-outvariable", "-outbuffer", "-pipelinevariable"]);
 
 /** Only write targets count: cp/mv sources and Set-Content's value are data, just like a commit message. */
 function writeTargets(name, args) {
@@ -199,4 +200,4 @@ function detourConfig(args) {
   return words.length > 1 && detourKey(words[0]);
 }
 
-module.exports = { detourKey, detourConfig,  coreConfig, UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, program, plain, pastOptions, rawRefusal, unwrap, writeTarget, writeTargets, LAUNCHER };
+module.exports = { detourKey, detourConfig,  coreConfig, UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, program, plain, pastOptions, rawRefusal, unwrap, writeTarget, writeTargets, PARAM_VALUES, LAUNCHER };

@@ -6,19 +6,20 @@ const os = require("node:os");
 const path = require("node:path");
 const { loadConfig } = require("../lib/config");
 const { mainCheckout, stateDir, trustDir, STATE_DIR } = require("../lib/main-checkout");
-const { PREFIXES, unwrapAt, program, writeTargets } = require("./git-flags-parse");
+const { PREFIXES, unwrapAt, program } = require("./git-flags-parse");
+const { targetsOf, pathsOf, namesOf, REMOVE } = require("./write-targets");
 
 /** The places of the state folder a subagent writes, besides the profile's handoffDir */
 const OPEN = ["handoffs", "reports", "pictures", "tmp"];
 const CLOSED = new Set(["backups", "pkg", "cards"]); // a handoffDir never opens these
-const COPY = { cp: "cp", copy: "cp", install: "cp", cpi: "copy-item", "copy-item": "copy-item" }; // only the target counts
-const CONTENT = new Set(["set-content", "add-content", "out-file", "new-item", "sc", "ac", "ni", "tee-object"]); // the value is data
-const REMOVE = new Set(["rm", "rmdir", "rd", "del", "erase", "ri", "remove-item", "unlink", "shred"]);
-const MOVE = new Set(["mv", "move", "ren", "rename", "mi", "rni", "move-item", "rename-item"]);
-const OTHER = new Set(["tee", "truncate", "touch", "ln", "clear-content", "clc", "xcopy", "robocopy"]);
-const SHELLS = new Set(["bash", "sh", "zsh", "cmd", "powershell", "pwsh"]);
+// the flag after which a shell's command text stands; eval and iex take all their words
+const commandFlag = (flag) => /^-[a-z]+$/i.test(flag) && "command".startsWith(flag.slice(1).toLowerCase());
+const posix = (flag) => /^-[a-z]*c$/.test(flag);
+const SHELLS = { bash: posix, sh: posix, zsh: posix, cmd: (flag) => /^\/\/?[ck]$/i.test(flag), powershell: commandFlag, pwsh: commandFlag, eval: null, iex: null, "invoke-expression": null };
+const TAKES = /(?:^|[\s;&|{"'])(?:rm|rmdir|rd|del|erase|ri|remove-item|mv|move|move-item|ren|rename-item|set-content|add-content|out-file|clear-content|tee)(?=[\s"']|$)|>|-delete\b/i;
+const LIST = new Set(["get-childitem", "gci", "ls", "dir", "get-item", "gi"]);
+const PIPED = /^\$(?:_|psitem)\b/i;
 const CD = new Set(["cd", "chdir", "pushd", "sl", "set-location", "push-location"]);
-const DATA_PARAMS = /^-(?:value|inputobject|encoding|filter|include|exclude|credential|stream|variable|width|itemtype|type)$/i;
 
 /** The path with `..` and 8.3 names resolved (the deepest existing folder through realpath, the rest appended) */
 function resolved(file, cwd) {
@@ -87,13 +88,24 @@ function reaches(own, file, { holder, dots }) {
   });
 }
 
+/** An existing folder that is not the main checkout or in it */
+function outside(own, folder) {
+  try {
+    if (!fs.statSync(folder).isDirectory()) return false;
+    const rel = path.relative(own.main, resolved(folder, folder));
+    return rel.startsWith("..") || path.isAbsolute(rel);
+  } catch { return false; }
+}
+
 /** The first target that reaches a guarded folder, read from every folder the call may be in */
 function hitOf(own, words, at, options) {
   for (const word of words) {
     const text = typed(word);
     if (!text) continue;
     const name = segments(path.relative(own.main, own.state));
-    const folders = at.unknown && segments(text.replace(/^(?:\.\/)+/, "")).slice(0, name.length).join("/") === name.join("/") ? [...at.folders, own.main] : [...at.folders];
+    // `cd <elsewhere> && rm -rf .git` removes that folder's own: the folder exists and is outside, so the cd holds
+    const elsewhere = /^(?:\.\/)*\.git(?:\/|$)/i.test(text) && !at.unknown && at.here && at.here !== at.start && outside(own, at.here);
+    const folders = elsewhere ? [at.here] : at.unknown && segments(text.replace(/^(?:\.\/)+/, "")).slice(0, name.length).join("/") === name.join("/") ? [...at.folders, own.main] : [...at.folders];
     for (const folder of folders) {
       try { if (reaches(own, resolved(text, folder), options)) return word; } catch { continue; } // an unreadable folder: the next one
     }
@@ -101,50 +113,16 @@ function hitOf(own, words, at, options) {
   return null;
 }
 
-/** The paths among a command's arguments: parameter values that are data left out */
-function pathsOf(args) {
-  const out = [];
-  for (let i = 0; i < args.length; i++) {
-    const inline = /^(-\w+)[:=](.*)$/.exec(args[i]);
-    if (DATA_PARAMS.test(inline?.[1] ?? args[i])) { if (!inline) i++; }
-    else if (inline) out.push(inline[2]);
-    else if (!args[i].startsWith("-")) out.push(args[i]);
-  }
-  return out;
-}
-
-/** [{ words, holder }] the write targets of one command */
-function targetsOf(name, args) {
-  if (COPY[name]) return [{ words: writeTargets(COPY[name], args), holder: false }];
-  if (CONTENT.has(name)) {
-    const named = args.findIndex((one) => /^-name$/i.test(one));
-    const found = writeTargets("set-content", named < 0 ? args : args.filter((one, at) => at !== named && at !== named + 1));
-    return [{ words: named < 0 ? found : [`${found[0] || "."}/${args[named + 1]}`], holder: false }];
-  }
-  if (REMOVE.has(name)) return [{ words: pathsOf(args), holder: true }];
-  if (MOVE.has(name)) {
-    const words = pathsOf(args), to = args.some((one) => /^(?:-destination|-newname|-t|--target-directory)(?:[:=]|$)/i.test(one));
-    // the destination is written into, every source is moved itself
-    const at = to ? args.findIndex((one) => /^(?:-destination|-newname|-t|--target-directory)(?:[:=]|$)/i.test(one)) : -1;
-    const destination = to ? /[:=](.*)$/.exec(args[at])?.[1] ?? args[at + 1] : words.length > 1 ? words.at(-1) : undefined;
-    const sources = [...words];
-    if (destination !== undefined) sources.splice(sources.lastIndexOf(destination), 1);
-    return [{ words: sources, holder: true }, { words: destination === undefined ? [] : [destination], holder: false }];
-  }
-  if (OTHER.has(name)) return [{ words: pathsOf(args), holder: false }];
-  if (name === "dd") return [{ words: args.filter((one) => /^of=/i.test(one)).map((one) => one.slice(3)), holder: false }];
-  if ((name === "sed" || name === "perl") && args.some((one) => /^(?:-[a-hj-zE0-9]*i|--in-place)/.test(one))) {
-    const scripted = (one) => /^-[a-zA-Z]*[eEf]$/.test(one);
-    const rest = args.filter((one, at) => !one.startsWith("-") && !scripted(args[at - 1] || ""));
-    return [{ words: args.some(scripted) ? rest : rest.slice(1), holder: false }];
-  }
-  if (name === "find" && args.some((one, at) => one === "-delete" || (/^-exec(?:dir)?$/.test(one) && REMOVE.has(program(args[at + 1]))))) {
-    const rest = args.filter((one) => !/^-[HLP]$/.test(one));
-    const end = rest.findIndex((one) => /^[-!]/.test(one));
-    const starts = rest.slice(0, end < 0 ? rest.length : end);
-    return [{ words: starts.length ? starts : ["."], holder: true }];
-  }
-  return [];
+/** Can a name pattern match a guarded folder, a folder above it, or anything in it that is not open? */
+function matchable(own, patterns) {
+  const lower = patterns.map((one) => one.toLowerCase());
+  return [own.state, own.trust].some((folder) => {
+    let inside = [];
+    try { inside = fs.readdirSync(folder, { recursive: true }); } catch (error) { if (error.code !== "ENOENT") return true; }
+    const kept = folder === own.state ? inside.filter((one) => !OPEN.includes(segments(one)[0])) : inside;
+    const names = [...segments(path.relative(path.dirname(own.main), folder)), ...kept.map((one) => path.basename(one).toLowerCase())];
+    return names.some((name) => lower.some((pattern) => fits(pattern, name, true)));
+  });
 }
 
 /** `git clean -x|-X` without -n in the main checkout removes the ignored state folder */
@@ -155,15 +133,19 @@ function cleanHit(own, args, at, options) {
     else if (args[i] === "-c") i++;
   }
   if (args[i] !== "clean") return null;
-  const rest = args.slice(i + 1), paths = [];
+  const rest = args.slice(i + 1), paths = [], kept = [];
   let ignored = false, dry = false;
   for (let j = 0; j < rest.length; j++) {
     if (rest[j] === "--dry-run" || /^-[a-zA-Z]*n/.test(rest[j])) dry = true;
     if (/^-[a-df-zA-Z]*[xX]/.test(rest[j])) ignored = true;
-    if (rest[j] === "-e" || rest[j] === "--exclude") j++;
+    const excluded = /^(?:--exclude=|-e(?=.))(.*)$/.exec(rest[j]);
+    if (excluded) kept.push(excluded[1]);
+    else if (rest[j] === "-e" || rest[j] === "--exclude") kept.push(rest[++j] || "");
     else if (!rest[j].startsWith("-")) paths.push(rest[j]);
   }
   if (!ignored || dry) return null;
+  const state = segments(path.relative(own.main, own.state))[0];
+  if (!paths.length && kept.some((one) => fits(one.toLowerCase().replace(/^\/|\/$/g, ""), state, true))) return null;
   try {
     let top = resolved(here, here);
     while (!fs.existsSync(path.join(top, ".git")) && path.dirname(top) !== top) top = path.dirname(top);
@@ -193,22 +175,36 @@ function commandOf(words) {
  * folder, or null. `split(text)` re-reads a shell wrapper's command; `also(name)` names files refused wherever they are.
  */
 function commandHit(list, { root, cwd = root, tool, split, also }) {
-  const at = { folders: new Set([cwd]), here: cwd, unknown: false };
+  const at = { folders: new Set([cwd]), here: cwd, start: cwd, unknown: false };
   let own;
-  const options = { dots: /^powershell$/i.test(tool || "") };
-  const scan = (commands, depth) => {
+  const scan = (commands, depth, shell) => {
+    const ps = /^(?:powershell|pwsh)$/i.test(shell || ""), options = { dots: ps };
+    let listed; // what a later removal in the pipe takes when it names no path
     for (const words of commands) {
       const redirected = words.filter((one, i) => words[i - 1] === ">");
       const [name, args] = commandOf(words.filter((one, i) => one !== ">" && words[i - 1] !== ">"));
-      if (SHELLS.has(name) && depth < 3) {
-        const found = scan(split(args.filter((one) => !/^(?:-[a-z]+|\/[a-z])$/i.test(one)).join(" ")), depth + 1);
+      if (Object.hasOwn(SHELLS, name)) {
+        const flagged = SHELLS[name] ? args.findIndex(SHELLS[name]) : -1;
+        const text = (SHELLS[name] ? (flagged < 0 ? args.filter((one) => !/^(?:-[a-z]+|\/[a-z])$/i.test(one)) : args.slice(flagged + 1)) : args).join(" ");
+        const inner = /^p/.test(name) || name === "iex" ? "PowerShell" : name === "cmd" ? "cmd" : "Bash";
+        const found = depth < 3 && scan(split(text, inner), depth + 1, inner);
         if (found) return found;
+        // a text that cannot be read but names the state folder next to a removing or writing word: refused
+        if ((depth >= 3 || (SHELLS[name] && flagged < 0) || /[$`(]/.test(text)) && TAKES.test(text)) {
+          own ??= guarded(root);
+          const state = own && path.relative(own.main, own.state).replace(/\\/g, "/").toLowerCase();
+          if (state && text.replace(/\\/g, "/").toLowerCase().includes(state)) return { target: state, own: true };
+        }
       }
-      const targets = [{ words: redirected, holder: false }, ...targetsOf(name, /^powershell$/i.test(tool || "") ? args.flatMap((one) => one.split(",")) : args)];
+      const words_ = ps ? args.flatMap((one) => one.split(",")) : args;
+      const targets = [{ words: redirected, holder: false }, ...targetsOf(name, words_)];
+      if (LIST.has(name)) listed = { words: pathsOf(words_).length ? pathsOf(words_) : ["."], holder: true, names: namesOf(words_, /^-(?:filter|include)$/i) };
+      else if (listed && REMOVE.has(name) && pathsOf(words_).every((one) => PIPED.test(one))) targets.push(listed);
       for (const target of targets) {
         const other = also && target.words.find((one) => also(one));
         if (!target.words.length) continue;
         own ??= guarded(root);
+        if (own && target.names && !matchable(own, target.names)) continue;
         const found = own && hitOf(own, target.words, at, { ...options, holder: target.holder });
         if (found) return { target: found, own: true };
         if (other) return { target: other, own: false };
@@ -230,7 +226,7 @@ function commandHit(list, { root, cwd = root, tool, split, also }) {
     }
     return null;
   };
-  return scan(list, 0);
+  return scan(list, 0, tool);
 }
 
 /** The same question for a Write or Edit */
