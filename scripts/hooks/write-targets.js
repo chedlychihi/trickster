@@ -21,7 +21,7 @@ function pathsOf(args) {
   return out;
 }
 
-const literal = (text) => Boolean(text) && !/^[@-]|[$`(,]/.test(text);
+const literal = (text) => /^[\p{L}\p{N}._*-]+$/u.test(text || ""); // a list of what may stand, never of what may not
 /** Only this form narrows a removal to a name: `find <path…> -name <pattern> [-type x] -delete | -exec rm <flags> {} +` */
 function findName(args) {
   const found = /^(?:(?![-!(]|\\\()[^\0]*\0)*?(?:-type\0\w\0)?-i?name\0([^\0]*)\0(?:-type\0\w\0)?(?:-delete|-exec(?:dir)?\0rm(?:\0(?:-[rRfvi]+|\{\}|\+|\\;|;))*)\0$/.exec(args.map((one) => `${one}\0`).join(""));

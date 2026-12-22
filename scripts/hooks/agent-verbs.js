@@ -24,7 +24,11 @@ function parts(command, tool) {
     else if (char === '"' || char === "'") { quote = char; word ??= ""; }
     else if (char === "#" && word === null) { while (at + 1 < text.length && text[at + 1] !== "\n") at++; }
     else if (/[;&|\r\n(){}]/.test(char)) { end(); all.push([]); }
-    else if (char === ">") { end(); if (all.at(-1).at(-1) !== ">") all.at(-1).push(">"); }
+    else if (char === ">") {
+      // a stream's number (PowerShell: `*` too) goes with its redirect, it is no argument
+      if ((tool === "PowerShell" ? /^(?:\d|\*)$/ : /^\d+$/).test(word ?? "") && /[\d*]/.test(text[at - 1])) word = null;
+      end(); if (all.at(-1).at(-1) !== ">") all.at(-1).push(">");
+    }
     else if (/\s/.test(char)) end();
     else word = (word ?? "") + char;
   }

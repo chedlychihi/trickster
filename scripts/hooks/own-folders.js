@@ -57,7 +57,10 @@ function guarded(root) {
     const state = config ? stateDir(root, { config }) : path.join(main, STATE_DIR);
     const real = (folder) => resolved(folder, main);
     return { main: real(main), config, state: real(state), trust: real(trustDir(root)) };
-  } catch { return null; }
+  } catch (error) {
+    if (error.code === "ETIMEDOUT") throw error; // a git that hung says nothing about the project: the guard cannot finish
+    return null;
+  }
 }
 
 /** The profile's handoffDir as segments below the state folder, or null; read only when a call would be refused */
@@ -216,14 +219,20 @@ function commandHit(list, { root, cwd = root, tool, split, also }) {
 
 /** A guard that could not finish (a time budget, an odd text): refused only when the command removes or writes and names the state folder */
 function unfinished(command, root, error) {
-  const own = guarded(root), state = own ? path.relative(own.main, own.state).replace(/\\/g, "/") : STATE_DIR;
+  let own = null;
+  try { own = guarded(root); } catch { own = null; } // the same hung git: the default name stands
+  const state = own ? path.relative(own.main, own.state).replace(/\\/g, "/") : STATE_DIR;
   if (!TAKES.test(command) || !command.replace(/\\/g, "/").toLowerCase().includes(state.toLowerCase())) return null;
   return `the guard could not finish (${error.message}) and the command removes or writes next to ${state}: run it in smaller, plainer parts`;
 }
 
 /** The same question for a Write or Edit */
 function fileHit(file, { root, cwd = root }) {
-  const own = guarded(root);
+  let own;
+  try { own = guarded(root); } catch (error) {
+    if (!String(file).replace(/\\/g, "/").toLowerCase().includes(`${STATE_DIR}/`)) return null;
+    return `the guard could not finish (${error.message}): ${file}`;
+  }
   return own && hitOf(own, [file], { folders: [cwd], unknown: false }, { holder: false, dots: false });
 }
 
