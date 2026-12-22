@@ -68,7 +68,7 @@ Inside the Plan (owner, 22-12: running work first, Steps only what comes next):
 | Row | 51 px with its line, everywhere |
 | Wide row | story, then 380, 170 and 14 px, 40 px apart |
 | Halves | equal, 32 px apart |
-| Open track | head 52, stories 28 each, 8 under the last; three stories, then "n more in <track>" with an arrow right: it goes to the track's page |
+| Open track | head 52, stories 28 each, 8 under the last; three stories, then "n more in <track>" with a chevron down: loads the next 12 in place (`/api/plan?track=`) |
 | Agent cards | two columns, 12 px apart, 68 px or 148 px high |
 
 ## Type
@@ -142,11 +142,13 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 
 | Item | Rule |
 |---|---|
-| What moves | an open section's lower edge; the line between the halves of a pair |
+| What moves | an open section's lower edge (the Plan's sets the rows of Steps and Tracks only; Agents moves by 80 px; an open check adds its panel to the rows); the line between the halves of a pair |
+| Largest | all rows, at most 20 |
+| By pointer | pointer capture, `touch-action:none` on the grip, Escape cancels; an update during a drag waits for the release |
 | Grab | edge: 12 px along it and 80 x 24 px in its middle, never over a button. Divider: 24 px in the gap |
 | Shown | at rest nothing; near: accent line and grip; dragging: size beside it ("2 of 8 rows"); focus: ring |
 | Keys | `role="separator"`: arrows one row or 16 px, Home smallest, End largest, Enter resets; double-click resets |
-| Saved | per browser; height as a number of rows, width as the left share |
+| Saved | per browser; height as a number of rows, width as the left share, clamped when drawn, never rewritten |
 | Smallest | 2 rows (Agents one row of cards); each half 360 px |
 
 ## Narrower (the part's own width, not the window's)
@@ -159,7 +161,7 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 | Half | 520 | track bar 120; a track's story shows its number without the state |
 | Half | 480 | Needs you button 24 px, centred on the row |
 | Agent card | 460 | role over story |
-| Section | 752 | halves go under each other in the order of the table above, left before right (not drawn) |
+| Section | 786 | halves go under each other in the order of the table above, left before right, no divider (not drawn) |
 
 ## Data the board does not have yet
 
@@ -171,7 +173,7 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 | Quiet since, model, last commits, usual time per role | Agents, Now |
 | Codex job files | Codex card |
 | Stories ready, checks passed today | quiet headers |
-| Which documents are new to the reader | "3 new": kept in the browser (`createSeen`), no server data |
+| Which documents are new to the reader | "3 new": the opened ones are kept in the browser |
 | Finished detours apart from Done | the two lists and their counts |
 
 Sample values in the pictures: log lines, commit subjects, usual and quiet times, Codex files, "14:05", which stories have a check running.
@@ -202,4 +204,3 @@ Proposed for `docs/rules/taste.md`:
 | First 900 px | all six Now rows show |
 | One edge | group names over their marks, in both halves and in Now; goal and lead titles on one line |
 | One story, one list | no story twice among Now, Steps, Done, Detours |
-| Sample slips not to copy | sheet part-check: #1121 is red while the header's red is #64; a full title on hover is whole; loading blocks have today's row sizes |

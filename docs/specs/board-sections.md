@@ -60,7 +60,17 @@ Leaving and off:
 
 ## Spec values
 1. **Lists in set heights** (fixed-height panels with inner scroll). Order, contents and rows of every list: `board-look.md`.
-   - Inside the Plan: Needs you beside Drift, Now, Done beside Detours, Steps beside Tracks. A story stands in one of Now, Steps, Done and Detours, never in two: one function sorts them on the server.
+   - Inside the Plan: Needs you beside Drift, Now, Done beside Detours, Steps beside Tracks. A story stands in one of Now, Steps, Done and Detours, never in two: one function sorts them on the server, first match wins:
+
+   | A story that | Stands in |
+   |---|---|
+   | an agent, a Codex job or the owner's answer holds, or whose stage is past To do | Now (nobody on it: holder "Nobody") |
+   | is finished and joined unplanned | Detours |
+   | is finished otherwise; a done step without a story is a row without a link, undated last | Done |
+   | is merged, but not done | Drift only; counts as a done step |
+   | is on hold | the Hold list only |
+   | is anything else in the plan | Steps, unstarted detours last |
+   - A main story with a part in Now is not in Steps. The Plan's bar counts plan steps only. Tracks and Needs you may name a story again.
    - Steps holds only what has not started, in the plan's order; a done step is in Done, so no "Show done" under Steps.
    - A list is as high as its content up to its rows, whole rows only, then it scrolls inside. A live update never moves what is read: scrolled or a row open, only counts change.
    - One footer for every cut list: "n more", a click scrolls on by one view, at the end "Back to top". Never hides one single row.
@@ -81,45 +91,41 @@ Leaving and off:
 
    - Two lines (title over facts) everywhere; a story in an open track has one.
    - Own layout kept, only the link and the click area taken: Now (its pipeline bars), a track's stories (one line), the Plan row's "Next", a report's story.
-   - The block "Needs you" with the Plan closed (`NeedRow.jsx`): the title is the link; the rest of its line still unfolds the answers.
+   - Needs you, block and box: the line opens the story. Its button (Answer, Look, Choose) unfolds the answers under the row in the block, and opens the story window in the box. Answered: "Answered: …" with Undo in the button's place; a refusal opens it again with the reason.
    - Columns' cards, the hold list, the search and Done below the columns already link whole and stay.
    - "Open story" buttons go. The copy button of a number stays.
    - `#id`: under the title in a line of two rows. Now's "Story" heading goes.
-   - Needs you, the box: the line opens the story; its button keeps the answer word. A row about Codex or a check without a story opens what it opens today.
+   - A row about Codex or a check without a story opens what it opens today.
    - A line without a story (a typed step, a red check on a branch) looks the same and is no link.
-3. **Reports: hand-offs and night reports only.**
-   - The Plan's list, "Show all" and their filters show Hand-off, Night report and Review. Specs and pictures are left out of the answer without `track` (`/api/reports`).
-   - A spec is read in its story's window (already there). A track's "Notes and specs" stays.
-   - Name: "Reports" (today "All reports"). Five rows, then "Show all n".
-   - Newest first. "3 new" and "New" are what this browser has not opened yet (`createSeen`). "Latest" goes: it repeated these rows.
+3. **Reports: hand-offs, reviews and night reports only.**
+   - Specs and pictures are left out of the answer without `track` (`/api/reports`): a spec is read in its story's window. A track's "Notes and specs" goes for the same reason.
+   - Name: "Reports" (today "All reports"). Newest first, five rows, then the footer. "Show all n" stands on the closed header only and opens the section. No filters, no list window, no "Latest".
+   - "3 new", "New": `trickster-read:<project>` in local storage keeps the opened `dir/name@at`, the newest 200. First visit: all read. Unreadable: none new.
+   - The header needs the counts while the section is closed: `counts` by kind and the newest document in `/api/reports`, read with the page.
    - A subject has no commit number, no file path and no leading `#id` (the story stands in its own column).
-4. **Agents at work: the confirmed cards (`dash-6.png`), finished.** Cards two across, a set height, scroll inside.
-   - A card: tinted role icon, story title, role and model, `#id`, its time with a bar against the usual, its steps with ticks and times, the current one last with "now".
-   - Where the steps come from: the commits on its branch since it started (subject and time, the last three), then what it does now (`doing`). An agent without commits shows only the "now" line. Nothing is invented.
+4. **Agents at work: rich cards, two across.** Look and texts: part `agent`.
+   - A card: role with "13 of ~40 min", the story's title, `#id · model` or what it does now, its last three commits as ticked steps with times. An agent without commits shows no steps. Nothing is invented.
    - Cost: commits are kept per branch sha, from the one branch listing of #1175; no git process on a redraw. The branch: `link.branch`, else the `agent-started` fact. The model is saved when the agent starts; unknown: left out.
-   - A Codex job's card: "Wrote the change in n files", the first four names, "Finished". The runner saves the names in the job record when the job ends. "Collect the change" copies `trickster codex collect <id>` (collecting runs the job's code here, so it stays a command); "Hide the change" folds the names. No new write.
-   - The title's link covers the card and opens the story; buttons lie above it. No "Open story", no Stop. An agent without a story shows its job and is no link.
-   - Stuck: no sign of life for the profile's `quietMinutes` (default 10; 0: never): the card is amber, "quiet for 14 min". The server sends the time of the last sign and `quietMinutes`; the page counts.
-   - Never stuck: a cloud agent, a Codex job, an agent with a shell call open.
-   - An ended agent leaves at once. Order: stuck first, then the longest running. The closed row adds "1 quiet" in amber.
-   - Now reads the same agent data: same role, time and amber quiet word. An agent at work wins over "On hold" in Tracks. In Now a story that waits for the owner stands first.
-   - "usually" only from five or more finished jobs of the role. A job is one agent, all its working stretches added, without the idle time between (`numbers.js` counts every stretch as a job today, so a builder "usually takes 2 min").
-5. **Checks: the confirmed panel (`dash-5.png`), finished; running and red only.** A set height, scroll inside.
-   - The row: the segmented bar, the story, "1 of 4 parts passed, now the dashboard part"; with a red one "1 red" first.
-   - A check unfolded: its part tiles joined by lines (tick; amber running tile with time and usual; waiting circle; red), and the box with what the running part says now, or the failing lines of a red one. "Full log" and Stop (asks first) for this PC, "Open on GitHub" for GitHub.
-   - Several at once: red first, then the newest. The first is unfolded, each other is one line with its own small bar and unfolds on a click. Each says "GitHub" or "This PC". The title opens its story.
-   - The state gets its own list, `boardChecks`, picked from all check records; the ten newest in `checks` stay as they are (cards and Now read them by place).
+   - A Codex job's card: "done 26 min ago", "5 files changed", up to three names "and n more", its command `trickster codex collect <id>` with Copy (collecting runs the job's code here, so it stays a command). The runner saves the names in the job record when the job ends. No new write.
+   - The title's link covers the card and opens the story; buttons lie above it. No Stop. An agent without a story shows its job and is no link.
+   - Quiet: no sign of life for the profile's `quietMinutes` (default 10; 0: never): the card is amber, "quiet for 14 min". The server sends the time of the last sign and `quietMinutes`; the page counts. Never quiet: a cloud agent, a Codex job, an agent with a shell call open.
+   - An ended agent leaves at once. Order: quiet first, then the longest running.
+   - Now reads the same agent data: same role, time and quiet word.
+   - "~40 min" only from five or more finished jobs of the role. A job is one agent, all its working stretches added, without the idle time between (`numbers.js` counts every stretch as a job today).
+5. **Checks: running and red only.** Look and texts: part `check`.
+   - A row: story, one bar piece a part, "4 of 7 passed, now: story" or "1 of 3 failed", GitHub or This PC with its time. Red first, then the newest. The title opens the story, the rest of the line the check.
+   - Open: the parts as a list at the left, the lines of the chosen part at the right. "Full log" and Stop (asks first) for this PC, "Open on GitHub" for GitHub, Copy for both.
+   - Its own list `boardChecks`, picked from all check records; the ten newest in `checks` stay as they are (cards and Now read them by place).
    - Red on this PC: only for `main` or the branch of an open story (the rule of `redChecks` in `needs.js`, "worked on" ones included), until a newer check of that branch starts or passes.
-   - GitHub: the open PRs' checks the server already reads each minute (`scripts/dashboard/prs.js`), plus their parts, first failed part, start, end and address. The failing lines of a red one: one read when it turns red, kept until it changes (`gh run view --job <id> --log-failed`, GitHub Actions only, up to 16 MB, colour codes stripped): the first failing test with its lines, else the last 20 lines; unread or another service: the part's name and "Open on GitHub". Which checks count: today's filter in `ciOf`. The story: by `link.pr`, else by `link.branch`.
-   - In a bar a failed part is red (the drawing left it grey).
-   - Nothing runs and nothing is red: one quiet row, "All green, last one 12 min ago". "Before this one" leaves the board; the Checks page has it.
+   - GitHub: the open PRs' checks the server already reads each minute (`scripts/dashboard/prs.js`), plus their parts, first failed part, start, end and address. The failing lines: one read when a part turns red, kept until it changes (`gh run view --job <id> --log-failed`, GitHub Actions only, up to 16 MB, colour codes stripped, `--allow-escape-sequences` where this `gh` knows it): the first failing test with its lines, else the last 20 lines; unread or another service: the part's name and "Open on GitHub". Which checks count: today's filter in `ciOf`. The story: by `link.pr`, else by `link.branch`.
+   - All green: "All green", "3 passed today", the last passed story. Not read: "1 red, GitHub not read since 14:05".
 6. **Detours: unplanned work only.** `trickster story batch add <id> "<why>" --planned` marks the join as planned (`planned: true` in `batch.changes`): a step, no detour.
    - On a story already in the batch it marks its last join, so an open batch can be put right.
    - A sub-story whose main story is planned (from the start or by `--planned`) is planned too (`recordJoins`).
    - Without the flag: a detour, as today. `orchestrate/plan.md` says to use it when the next plan is added to an open batch.
-7. **Columns: `board-stages-rest.md` is built here** (its values, pictures `board-columns-1` to `-3` and test plan), with one change to its R1: the page keeps scrolling, since an open Plan is taller than a screen. `.cols` scrolls sideways only; each column keeps its own list scroll and height.
+7. **Columns: `board-stages-rest.md` is built here** (its values, pictures `board-columns-1` to `-3` and test plan), with one change to its R1: the page keeps scrolling. `.cols{overflow-x:auto}`, `.col{flex:0 0 var(--col-w)}`, `.col .list` keeps its `max-height`, `.main` stays. Its old file names are now `board/columns/Columns.jsx`, `board/columns/columns.css`, `shared/frame.css`, `test/dashboard/`.
 8. **Quiet head and small notes.**
-   - Nothing needs the owner: no "Needs you" block; the head says "Nothing needs you" as a small green chip (#1016).
+   - Nothing needs the owner: no "Needs you" block; the head says "Nothing needs you" in plain quiet text (#1016).
    - Every work in progress shows (#1045): agents, Codex jobs, checks of this PC and GitHub, stories in flight in Now. No further list.
    - Punch list Dashboard, notes about these files: 14, 22, 23, 25 to 31. Notes 10 and 24 are answered by value 1.
 9. Every text is a JSX text node; no project's own words; each file under 260 lines.
@@ -130,24 +136,27 @@ Leaving and off:
     - By keyboard: `role="separator"` with its values, arrows, Home, End.
     - Kept per browser (local storage), read safely: a broken or foreign value counts as none. A closed section ignores it; fewer rows than the size: the list closes up. A live update never writes it.
     - Every part follows its own panel's width, never the window's. Limits and widths: `board-look.md`, "Resizing" and "Narrower".
-12. **The font ships with the dashboard**: Inter (`inter-latin-wght-normal.woff2`, 48 KB, SIL Open Font License, its text beside it) in `scripts/dashboard/assets/`, served by the dashboard itself, no outside address. Not loaded: Segoe UI, nothing jumps.
+12. **The font ships with the dashboard**: Inter (`inter-latin-wght-normal.woff2`, 48 KB, SIL Open Font License, its text beside it) in `scripts/dashboard/assets/`, served as bytes (`font/woff2`) by the dashboard itself, no outside address; family name `Inter`. Not loaded: Segoe UI, nothing jumps.
 
 ## Reuse
 `StoryRow.jsx` (its two lines become `StoryLine`), `Head`, `Dot`, `Glyph`, `Copy`, `Strip`, the scroll draw of `Columns.jsx`, `useDocs`, `createPrs`, `quiet` of `scripts/story/agents-cli.js`.
 
 ## Parts
-| Part | One concern | Build items |
+One branch, one PR, six builders one after the other; each builds `app.js` and `app.css` (the only shared files) and takes the tests of its area.
+
+| Part | One concern | Files |
 |---|---|---|
-| A | The look, the lists, the story line, lazy loading, the font | 1, 2, 10 |
-| B | Agents and Checks: the confirmed panels, finished | 4, 5 |
-| C | Reports without specs, planned joins | 3, 6 |
-| D | Columns, 20 cards, quiet head, small notes | 7, 8 |
-| E | Resizable panels | 9 |
+| 1 | Plan data | `status-band.js`, `needs.js`, `documents.js`, `reports.js`, `plan-computed.js`, `status.js`, `batch.js`, `orchestrate/plan.md` |
+| 2 | Agent and check data | `running.js`, `rows.js`, `prs.js`, `numbers.js`, `new/state.js`, `gh.js`, `codex/jobs.js`, `agents-status.js` |
+| 3 | Frame: font, tokens, shared parts, resizing | `server.js`, `assets.js`, the font, `new/page.js`, `tokens.js`, `shared/`, `board/board.css`, `Section`, `Group`, `ListFoot`, `Splitter`, `sizes`, `StoryLine` |
+| 4 | Plan, Needs you, Reports | `board/plan/`, `board/needs/`, `Board.jsx` |
+| 5 | Agents, Checks | `board/agents/`, `board/checks/`, `shared/Lines.jsx`; `Strip.jsx` goes |
+| 6 | Columns, docs, all pictures | `board/columns/`, docs, rules, change note |
 
 ## Touches
 | What | Files |
 |---|---|
-| Look, font, resize | `dashboard-src/board/board.css`, new `dashboard-src/board/Section.jsx`, `Group.jsx`, `ListFoot.jsx`, `Splitter.jsx`, `sizes.js` (all `dashboard-src/board/`), `dashboard-src/shared/Lines.jsx`; `scripts/dashboard/assets/inter-latin-wght-normal.woff2`, `scripts/dashboard/assets/inter-OFL.txt`, `scripts/dashboard/server.js` (its assets are read as text today, the font is bytes), `scripts/dashboard/new/page.js`; `dashboard-src/shared/Strip.jsx` goes when nothing imports it |
+| Look, font, resize | `dashboard-src/board/board.css`, new `dashboard-src/board/Section.jsx`, `Group.jsx`, `ListFoot.jsx`, `Splitter.jsx`, `sizes.js` (all `dashboard-src/board/`), `dashboard-src/shared/Lines.jsx`; `scripts/dashboard/assets/inter-latin-wght-normal.woff2`, `scripts/dashboard/assets/inter-OFL.txt`, `scripts/dashboard/server.js` (258 of 260 lines: the asset table moves to new `scripts/dashboard/assets.js`; `send` passes bytes through, today it would send them as JSON), `scripts/dashboard/new/page.js`; `dashboard-src/shared/Strip.jsx` goes when nothing imports it |
 | Shared | new `dashboard-src/shared/StoryLine.jsx`, `dashboard-src/shared/parts.css`; `dashboard-src/board/plan/StoryRow.jsx` goes (its `PrLink` moves) |
 | Plan | `dashboard-src/board/plan/PlanStrip.jsx`, `PlanNow.jsx`, `PlanSteps.jsx`, `PlanTracks.jsx`, `PlanTiles.jsx`, `Docs.jsx`, `plan.css` |
 | Agents, Checks, Needs | `dashboard-src/board/agents/Strips.jsx`, `dashboard-src/board/checks/ChecksStrip.jsx`, `dashboard-src/board/needs/NeedRow.jsx`, `dashboard-src/board/needs/needs.css`, the css of the two strips, `dashboard-src/board/Board.jsx` |
@@ -181,7 +190,7 @@ Cost: long lists are read through a window; a longer plan answer (about 80 done 
 Changeability: rows shown and rows drawn are two constants; line, group and footer are one component each; sizes and colours are variables.
 
 ## Rollout
-- After #1175 (it changes `board/done/`, `board/tools/`, `plan.css`, `parts.css`, `Board.jsx` and `/api/state`).
+- After #973 and #1181 (its way is tried on this board).
 - No setting, no migration. After the update the orchestrator marks the planned stories of the open batch with `--planned`.
 
 ## Contract
@@ -189,26 +198,31 @@ Changeability: rows shown and rows drawn are two constants; line, group and foot
 |---|---|
 | `detours`, `done` in `/api/plan` | every row, no longer 12 |
 | `agents[]` in `/api/state` | adds `doingAt` (null: never stuck), `model`, `steps: [{ text, at }]` (at most 3 commits), `job`; beside the list `quietMinutes` |
-| a Codex job in `agents`, running or finished and not collected | adds `files` (at most 4 names and the total) |
+| a Codex job in `agents`, running or finished and not collected | adds `files` (at most 3 names and the total) |
 | `boardChecks` in `/api/state` | this PC's running checks and the red ones of value 5, with their parts |
-| `prChecks` in `/api/state` | `[{ pr, story, state, parts: [{ name, state, seconds }], failed, lines, startedAt, endedAt, url }]`, running and red only; absent: no GitHub; null: not read |
+| `prChecks` in `/api/state` | `{ readAt, failed, rows: [{ pr, story, state, parts: [{ name, state, seconds }], failed, lines, startedAt, endedAt, url }] }`, rows running and red only; absent: no GitHub; `failed`: the last read did not work, the rows are older |
+| `needsList[].since` | waiting since, for the order and the words |
+| `plan.shares`, `plan.next` | `{ done, waiting, working, toStart }` of the plan's steps; the first Steps row |
+| `doneTotal`, `detoursTotal`; `tracks[].waiting`, `.working` | counts |
+| `usual` on a check and its parts; `passedToday` with the last passed | from this clone's records |
+| `counts`, `newest` in `/api/reports` | documents by kind; the newest one |
 | `batch.changes[].planned` | true for `batch add --planned` |
 
 ## Test plan
 Journey board-sections (`test/dashboard/board-sections.test.js`):
-- the lists' order; no story in two of Now, Steps, Done, Detours, for a detour at work, a waiting step and a done step; rows per list and the footer's count, never for one row; 80 rows: the box keeps its height, 20 drawn, 20 more near the end, no request; an empty group; the plan's failure line
+- the lists' order; no story in two of Now, Steps, Done, Detours: each row of the sorting table, a main story with a part at work too; rows per list and the footer's count, never for one row; 80 rows: the box keeps its height, 20 drawn, 20 more near the end, no request; an empty group; the plan's failure line
 Journey board-resize (`test/dashboard/board-resize.test.js`):
 - rows and share kept and read back; a broken value counts as none; limits; keys; reset; a live update writes nothing
 Rule board-font (in `board-sections`): the font is served with its type, the licence lies beside it, no outside address in the page
 Journey board-story-line (`test/dashboard/board-story-line.test.js`):
 - every listed section opens its story: one link a line to `/story/<id>`; the PR link and buttons keep their own action; the Needs line still unfolds its answers; no link without a story; markup in a title stays text
 Journey board-agents-line (`test/dashboard/board-agents-line.test.js`):
-- a card shows role, model, time, the last three commits and the "now" line; none invented without commits; quiet turns amber at `quietMinutes` on the page's clock, 0 never; never for a cloud agent, a Codex job or an open shell call; stuck first; an ended agent is gone; a Codex job's card collects and hides; a resumed agent counts once in "usually"
+- a card shows role, model, time, the last three commits and the "now" line; none invented without commits; quiet turns amber at `quietMinutes` on the page's clock, 0 never; never for a cloud agent, a Codex job or an open shell call; stuck first; an ended agent is gone; a Codex job's card copies its command; a resumed agent counts once in "usually"
 Journey board-checks-line (`test/dashboard/board-checks-line.test.js`):
-- red first and until replaced, unfolded with its red part and its failing lines; the others unfold on a click; a red branch of no open story is left out; GitHub parts from the rollup, only counting checks; one `gh` read per red check, none on a redraw; no GitHub, unread GitHub, unread lines; a foreign address is no link
+- red first and until replaced, a click opens its parts and the failing lines; a red branch of no open story is left out; GitHub parts from the rollup, only counting checks; one `gh` read per red check, none on a redraw; no GitHub, unread GitHub, unread lines; a foreign address is no link
 - Rule batch-planned: `--planned` is a step and no detour, also on a story already inside and for the sub-stories of a planned main story; without it, a detour
-- Rules board-columns-width and board-columns-more: as in `board-stages-rest.md`; the page still scrolls with the Plan open
-- Rule board-quiet-head: nothing waits: a chip in the head and no block; one thing waits: the block
+- Rules board-columns-width and board-columns-more: as in `board-stages-rest.md`, but a column's `max-height` is still there and the page scrolls with the Plan open
+- Rule board-quiet-head: nothing waits: the words in the head and no block; one thing waits: the block
 
 ## Critique
 Critic, 22-12, 8 findings, all taken:
@@ -225,7 +239,7 @@ Critic, 22-12, 8 findings, all taken:
 
 Critic, second pass, 22-12, 5 findings, all taken: Collect copies its command, Codex files saved by the runner, steps and model without a git process per redraw, `boardChecks`, which log lines are read.
 
-Draft read of the drawing, 22-12, 8 findings: taken in values 1 to 5. Not taken: one list instead of Now and Agents (the owner chose an Agents line; both now read the same data), Drift folded behind its command (five lines, then scroll is settled).
+Fresh critic as builder (Opus), 22-12 at c865e9be, 10 findings, all taken: old panels in values 3 to 5 and 8, the sorting table, resizing limits, file names of the columns, "new", missing fields, Needs you, the font, six builders, leftovers.
 
 ## Status
 - 22-12: critic (two passes) and draft read taken, the Board leftovers grouped in.
