@@ -162,6 +162,7 @@ Critic: spec-reviewer 22-12 at 54bb2ae2, 8 findings, all taken
 - 6: → Spec values 4 and 7 (`small`, the lines)
 - 7: → Spec value 3 (two numbers, migration)
 - 8: → Touches (tests, limits)
+Owner: recommended answers, unattended 22-12, values d086c8ec, main 2e4a88fd3
 
 ## Status
 - 22-12: critic's findings taken; next the agreeing round. Trial in Chrome: scrollbars, cut text and row edges read; nested scroll not tried.
