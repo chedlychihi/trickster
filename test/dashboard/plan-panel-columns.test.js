@@ -191,9 +191,9 @@ const hold = (reason) => ({ hold: { reason, at: ago(1000).slice(0, 10) } });
 
 test("a started or looked-at story reads the same in Steps and in its track row; so do a held one and a feature's parts", { timeout: 120000 }, async (t) => {
   const where = bare(t);
-  const branch = make(where, "Has a branch", { link: { branch: "feature/a-branch" } }), agent = make(where, "Has an agent", { agent: "builder" });
-  const fact = make(where, "Has a built fact"), held = make(where, "Held with a branch", { link: { branch: "feature/a-held" }, ...hold("No keys") });
-  const looking = make(where, "In a look"), parts = feature(where, "Feature whose second part started");
+  const branch = feature(where, "Has a branch", { link: { branch: "feature/a-branch" } }), agent = feature(where, "Has an agent", { agent: "builder" });
+  const fact = feature(where, "Has a built fact"), held = feature(where, "Held with a branch", { link: { branch: "feature/a-held" }, ...hold("No keys") });
+  const looking = feature(where, "In a look"), parts = feature(where, "Feature whose second part started");
   make(where, "Part held", { parent: parts, ...hold("Later") });
   make(where, "Part started", { parent: parts, agent: "builder" });
   built(where, fact);
@@ -219,7 +219,7 @@ test("a started story past the first page still lights its track's bar and reads
   const idle = Array.from({ length: 12 }, (_, at) => make(where, `Idle ${at}`)), late = make(where, "Late starter", { agent: "builder" });
   writePlan(where, { tracks: [track("big", "Big", [...idle, late]), track("calm", "Calm", [make(where, "Calm one")])] });
   const { dashboard, page } = await opened(t, where, '[data-track="big"]');
-  const lit = (id) => page.$$(`[data-track="${id}"] .segs i:not([data-tone="none"])`).length;
+  const lit = (id) => [...page.$$(`[data-track="${id}"] .segs i`)].filter((el) => el.getAttribute("data-tone") !== "none").length;
   assert.equal(lit("big"), 1, "the highlight");
   assert.equal(lit("calm"), 0);
   assert.ok(!(await planOf(dashboard)).tracks[0].stories.some((one) => one.id === late), "not on the first page");
