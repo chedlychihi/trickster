@@ -38,6 +38,18 @@ function project(t, ui = {}, before) {
   return p;
 }
 
+test("a confirmed Words spec and the tiny route stay free of the design gate", T, (t) => {
+  const p = project(t, {}, (made) => {
+    const fs = require("node:fs"), path = require("node:path");
+    fs.mkdirSync(path.join(made.main, "web"), { recursive: true });
+    fs.writeFileSync(path.join(made.main, "web", "page.html"), "<p>old é</p>\n");
+    gitIn(made.main, "add", "-A"); gitIn(made.main, "commit", "-qm", "page é"); gitIn(made.main, "push", "-q", "origin", "main");
+    gitIn(made.wt, "merge", "-q", "main");
+    made.commit("docs/specs/words.md", '# Words é (#1)\n\nWords: "old é" → "new" (owner confirmed)\n');
+  });
+  p.merges("words only, no verdict");
+});
+
 test("a screen story with only a draft read, or CHANGES last, is refused at the merge; an APPROVED on the screen change merges", T, (t) => {
   const p = project(t);
   p.refused("no verdict at all");
