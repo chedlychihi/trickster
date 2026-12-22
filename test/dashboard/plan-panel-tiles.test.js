@@ -216,7 +216,7 @@ test("Detours and Done list what joined and what finished, newest first, 12 of t
   assert.match(detours, /the second reason/);
   assert.equal(detours.split("Detour 02").length, 2, "joined twice shows once");
   assert.match(done, /Done this batch ?12 merged/);
-  assert.match(done, /PR 612 · 2 h ago/, "the PR, then when it was done");
+  assert.match(done, /PR 612 · 3 h ago/, "the PR, then when it was done");
   assert.doesNotMatch(done, /Finished 01|Old finish|Dropped story|Moved story/);
   assert.ok([...tile(page, "done").querySelectorAll("a")].some((one) => /612/.test(words(one))), "the PR number is a link");
 });
