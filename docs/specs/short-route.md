@@ -67,7 +67,7 @@ Leaving and off:
 
 ## Spec values
 
-1. **One rule.** `pathOf` (new, `scripts/checks/short-path.js`) reads the branch's commits, the whole diff and the base's config, never the story's kind, route or card. First match wins: `risky` (today's list), `normal` (any row below), else `short`. An unread diff or base is `normal`.
+1. **One rule.** `pathOf` (new, `scripts/checks/short-path.js`) reads the branch's commits, the whole diff and the base's config, never the story's kind, route or card. First match wins: `risky` (today's list), `normal` (any row below), else `short`. An unread diff or base is `normal`. It returns `{ path, why }`. The Version commit of a dev merge is left out only when its own diff is proven to change nothing but the version number (the proof the carried checks use); its message alone proves nothing.
 
    | Not small | How the script sees it |
    |---|---|
@@ -212,4 +212,4 @@ Owner: recommended answers, unattended 22-12, values 9909c979, main 8a8e9647a
 
 ## Status
 
-Draft 22-12, critic answered. Next: the Q&A with the two decisions. Built after #1172, #895 and #1174. Tests first: 7229e7aeac267f800a82702742ed5ce0f205022b.
+Draft 22-12, critic answered. Both decisions taken as recommended. Built after #1172, #895 and #1175; before #1174, which rewrites the texts of part F. Tests first: 7229e7aeac267f800a82702742ed5ce0f205022b.
