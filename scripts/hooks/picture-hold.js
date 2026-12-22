@@ -4,6 +4,12 @@
 const settled = (facts, results) => results.some((one) => one.data.verdict === "APPROVED"
   || (one.data.verdict === "CHANGES" && facts.slice(facts.indexOf(one) + 1).some((x) => x.kind === "built")));
 
+/** #1172 value 11: every Targets line of the branch's own specs says none: no reviewer is held (the merge still asks) */
+function declaresNone(root, head, files, git) {
+  const lines = files.filter((file) => /^docs\/specs\/[^/]+\.md$/.test(file)).flatMap((file) => git(root, "show", `${head}:${file}`).match(/^Targets:.*$/gm) || []);
+  return lines.length > 0 && lines.every((line) => /^Targets:[ \t]*none\b/i.test(line));
+}
+
 /** Why the reviewers wait for the user's answers, or null; unattended (Away, a night): no answer is waited for */
 function answers(ctx, story, facts, results) {
   const { root, store } = ctx, WM = require("../lib/workflow-mode");
@@ -23,7 +29,7 @@ function pictureHold(ctx, { story, head, list }, timeout) {
     const files = require("../checks/feature-tests").branchCommits(ctx.root, ctx.store, head, { timeout }).filter((one) => !one.merge).flatMap((one) => one.files);
     if (!require("../lib/ui-targets").isScreenChange(files, config)) return null;
     const item = ctx.store.read().items.find((one) => one.id === story.id) || story;
-    if (G.exempt(ctx.root, item, list, base, head)) return null;
+    if (G.exempt(ctx.root, item, list, base, head) || declaresNone(ctx.root, head, files, require("../checks/files").gitWith(timeout))) return null;
     const results = G.results(ctx.root, config, list, base, head, timeout);
     if (!settled(list, results)) return `#${story.id}: design check first (picture check): start the ux-reviewer (ui.uxReviewer), then the reviewers`;
     return answers(ctx, story, list, results);
