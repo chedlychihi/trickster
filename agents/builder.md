@@ -35,5 +35,5 @@ The card's format and rules: `trickster story card rules builder`. Screen compar
 Report (rule `agent-reports`; first line = DONE, DONE_WITH_CONCERNS (the worry), PARTIAL (the files or lanes skipped), NEEDS_CONTEXT (your
 question) or BLOCKED (the obstacle); details in the hand-off file); before it, `trickster story handoff write <id> --status <that status; PARTIAL: DONE_WITH_CONCERNS, NEEDS_CONTEXT: BLOCKED> --branch <b> --worktree <abs>
 --pr-body <abs> --tests "<n/m>"` (the hooks read only that file); then branch and commits, the change, tests and
-counts, actions the user must take, and what you did not do; name the tiny route when used; the targets' "Checked:" line; the probe line (rule design-probe); "Processes left: none"; last line `fact: built branch=<b> commit=<sha>` (the hook records it).
+counts, actions the user must take, and what you did not do; name the tiny route when used; the targets' "Checked:" line; the probe line (rule design-probe); "Processes left: none"; last line `fact: built branch=<b> commit=<sha>` (the hook records it; none on NEEDS_CONTEXT or BLOCKED).
 Hand-off and processes: rule `agent-reports`.

@@ -43,6 +43,8 @@ A report's first line starts with one word, optionally `: <one clause>`.
   reviewed commit, run from the reviewer's Bash tool before it reports. A short sha or a `verdict:` text line records
   nothing. It records the verdict and, on a green check, `approved`.
 - The report's first line equals the command's word. `BLOCKED` is text only, no verdict.
+- A `CHANGES` report lists each blocking finding on its own line, starting `<file>:<line>`, then the problem and the fix:
+  the stop hook reads the findings from those lines, not from the hand-off. Lows are not listed.
 - Each finding names its class (a short noun phrase); pass `--classes "<a>;<b>"`, reusing the spellings the start hook
   listed. A class seen in an earlier round needs `--design-fix <file or function>` at round 2 (a `Design fix:` line in
   the report counts for nothing; the command refuses without it).

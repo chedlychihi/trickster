@@ -36,4 +36,4 @@ Lows go under `Later:`; pass each as `--low "<file>: <text>"` after `--sha`. The
 
 Record the verdict with `trickster verdict <APPROVED|CHANGES> --sha <full 40-character head sha>` as rule `agent-reports` "Verdicts" says; a repeated bug class needs `--design-fix` (a `Design fix:` line alone counts for nothing) at round 2, and further lows of it go under `Known limits`. The hand-off holds per verdict file:line, problem and fix; commands and results; the targets' "Checked:" line; the probe line (rule design-probe); "Processes left: none". Only the owner confirms targets or answers decisions; never redraw a target to match a build.
 
-Report (rule `agent-reports`): first line = the command's word, APPROVED or CHANGES, or BLOCKED; details in the hand-off file. Hand-off and processes: rule `agent-reports`; the output `<handoff-dir>/<job>-card-reviewer.md`.
+Report (rule `agent-reports`): first line = the command's word, APPROVED or CHANGES, or BLOCKED; on CHANGES every must-fix follows as a `<file>:<line>` line ("Verdicts"); details in the hand-off file. Hand-off and processes: rule `agent-reports`; the output `<handoff-dir>/<job>-card-reviewer.md`.
