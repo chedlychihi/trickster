@@ -67,6 +67,7 @@ export function Story({ id, state, store, queue, onClose }) {
       {row && data && tab === "story" && <>
         {row.stage === "done" && <WhatChanged row={row} data={data} />}
         <div class="story-panel">
+          {data.textMissing && <p class="hint" data-text-missing>{data.textMissing}</p>}
           {data.details && <section class="story-card"><Head title="Details" /><p class="story-details">{data.details}</p></section>}
           <Life life={data.life} data={data} />
           <Stage row={row} stage={stage} data={data} state={state} reload={load} />

@@ -41,6 +41,7 @@
     const about = aboutOf(item.details || item.about || item.gist); // an archived story keeps `gist`, its details' first sentence (#1175)
     if (about) row.about = about;
     if (Array.isArray(item.steps) && item.steps.length) row.progress = { done: item.steps.filter((step) => step.done).length, all: item.steps.length }; // the card's small bar (#939)
+    else if (item.progress) row.progress = item.progress; // an archived story keeps its count (#1175)
     if (row.pictures) row.pictures = [].concat(item.pictures).filter((one) => typeof one?.path === "string").map(pictureOf);
     return row;
   }

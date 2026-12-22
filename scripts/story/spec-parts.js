@@ -66,12 +66,13 @@ function create(store, item, { key, text }) {
   const touches = (sectionOf(text, "Touches") || "").trim();
   const targets = /^Targets:[^\n]*(?:\n[ \t]+[^\n]+)*/m.exec(text)?.[0];
   const created = [];
-  const letters = () => store.read().items.filter((one) => one.parent === item.id).map(letterOf);
+  const letter = (child) => letterOf(store.whole(child)); // a reopened story's done parts may stand archived (#1175)
+  const letters = () => store.read().items.filter((one) => one.parent === item.id).map(letter);
   const done = store.change((list) => {
     created.length = 0;
     const filled = fillDoneWhen(store, list, item.id, text);
     if (filled.error) return filled;
-    const have = new Map(list.items.filter((one) => one.parent === item.id).map((one) => [letterOf(one), one]));
+    const have = new Map(list.items.filter((one) => one.parent === item.id).map((one) => [letter(one), one]));
     let next = filled.list;
     for (const row of rows.slice(1).filter((one) => !have.has(one.part))) {
       const details = [`Part: ${key} ${row.part}`, `Part ${row.part} of ${key}: ${row.concern}`, ...(touches ? ["", "Touches:", touches] : []), ...(targets ? ["", targets] : [])].join("\n");
