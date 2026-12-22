@@ -29,7 +29,7 @@ and correct. The template below is Claude's own checklist; the user sees only th
 - **Never ask** what the project's rules already decide, technical choices or exact wording: pick the default and
   name it in the summary.
 - After the rounds: a summary of one line per template section, one line on what the tests will check (the Test
-  plan, decided from the answers, never asked), and one last question: build it / change something. The last round
+  plan, decided from the answers, never asked), the spec file and its pictures sent (rule `chat-messages`, point 3), and one last question: build it / change something. The last round
   also asks "you'd accept when…" (multi-select): the picks go into the spec and the card's `Done when`.
 - The same Q&A style outside a spec: two reasonable designs, before a risky action (live data, a migration, a
   deletion, someone else's branch), after each refine round, and to pick review findings (multi-select).
