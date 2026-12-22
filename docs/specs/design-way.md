@@ -10,7 +10,7 @@ It replaces `## A draft` and "What is judged" in `skills/orchestrate/ux-round.md
 
 | Step | Run (brief line) | What | Written in the spec |
 |---|---|---|---|
-| 1 Screen brief (**jobs to be done**) | `Problems:` as today, then the user's round | The problems with proof and `Keeps:`, then four questions: When do you open it? What must you know at first glance? When does it let you down? What may go? | `## Screen brief` |
+| 1 Screen brief (**jobs to be done**) | `Problems:` as today, then the user's round | The problems with proof and `Keeps:`, then four questions: When do you open it? What must you know at first glance? When does it let you down? What may go? Then the offers (section 7) | `## Screen brief` |
 | 2 Content (**content first**, **information architecture**) | `Parts:` (one run for 2, 3, 4; replaces `Research:`) | The real data: field, source, usual and largest count, longest text, how often empty; what belongs on which page, in what order | `## Content` |
 | 3 Real screens | same run | Pictures of 3 to 5 public product pages (`trickster shot`) at full size, per part what is learned from which; the project's own drawings do not count | links in `ux-references` |
 | 4 Parts (**component design**) | same run | A sheet for each new or changed part that shows data, and one picture with before and after of each, a number on each part | `## Components`, `Components:` |
@@ -70,7 +70,7 @@ Every rule this story writes opens with the usual name of its concept in bold: `
 
 | Text | Concepts named there |
 |---|---|
-| `skills/orchestrate/ux-round.md` | jobs to be done, content first, information architecture, component design, usability test, design regression |
+| `skills/orchestrate/ux-round.md` | jobs to be done, content first, information architecture, component design, interaction pattern, usability test, design regression |
 | `rules/component-sheet.md` (new: the sheet, `Way:`, the new sections) | interaction design, progressive disclosure, signifiers, UX writing |
 | `rules/screen-drafting.md` | the 9 of composition, then the drafter's 11 |
 | `rules/screen-building.md` | the builder's 12 |
@@ -81,3 +81,14 @@ Every rule this story writes opens with the usual name of its concept in bold: `
 - A concept is defined (in bold, with its check) in one of these five texts; using the word elsewhere is free. The test reads these five files only.
 - Names are the ones the field uses: a name that means something else there makes an agent judge the wrong way. A finding, a proposal and a sheet name the concept they are about; to the user the plain words come first.
 - A new line of a project's `taste.md`, or a lesson about a screen, carries its concept too.
+
+### 7. Features offered before drawing (value 17, **interaction pattern**)
+
+A user often does not know what a screen could do (resizable panels, saved views, a command palette). Later it costs a redraw.
+
+- **When**: in the round of step 1, one question with several choices, at most 3 offers; "none of these" is a full answer. The short way: only an offer for the one part that changes, at most 1. Unattended: none is built, they wait in the return report.
+- **Which**: the `Problems:` run picks those that fit: each names the user's own words or the content it helps ("you look at this all day"). None fits: no question.
+- **How it reads**: `<Pattern>: <what you can do with it>. <why here>. <what it costs>`, with a small sketch where words do not show it. The product it was seen in is named, never as the reason.
+- **From where**: rule `ux-references`, under the kind of screen, lines that open with `offer:`, in that file's line shape; the project's own file first.
+- **It grows**: step 3 (real screens) adds a pattern met in a real product that is not there yet, at most 2 a screen, to the project's file. The reader judges it as any other line.
+- **Answers**: a yes is a `decision` on the story, a line under `## Screen brief` and part of the drawing. A no is a line there too and is not offered again for that screen. Nothing is built because others have it.
