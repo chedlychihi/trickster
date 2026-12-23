@@ -19,15 +19,17 @@ function loadBaseConfig(root) {
     try { remote = git(root, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"); } catch { remote = null; }
     if (!branches.some((branch) => remote === `refs/remotes/origin/${branch}`)) remote = null;
   }
-  const refs = remote ? [remote] : branches.flatMap((branch) => hasOrigin ? [`refs/remotes/origin/${branch}`] : [`refs/heads/${branch}`]);
+  // #1193: origin/HEAD first, then base, then live; a ref without the file is passed over, a broken one stops
+  const refs = [...new Set([...(remote ? [remote] : []), ...branches.map((branch) => hasOrigin ? `refs/remotes/origin/${branch}` : `refs/heads/${branch}`)])];
+  let without;
   for (const ref of refs) {
     let exists;
     try { exists = git(root, "rev-parse", "--verify", ref); } catch { exists = null; }
     if (!exists) continue;
-    let text;
-    try { text = git(root, "show", `${ref}:${CONFIG_FILE}`); } catch { throw new Error(`${ref} has no ${CONFIG_FILE}; profiles need the base config`); }
-    return parseConfig(text, `${ref}:${CONFIG_FILE}`);
+    if (!git(root, "ls-tree", ref, "--", CONFIG_FILE)) { without ??= ref; continue; }
+    return parseConfig(git(root, "show", `${ref}:${CONFIG_FILE}`), `${ref}:${CONFIG_FILE}`);
   }
+  if (without) throw new Error(`${without} has no ${CONFIG_FILE}; profiles need the base config`);
   // An unborn install has no base commit yet; only its base/live checkout can supply the initial config.
   if (!hasOrigin && branches.includes(git(main, "symbolic-ref", "--short", "HEAD"))) return local;
   throw new Error(`cannot read the base config (${remote || local.branches.base}); fetch the base before choosing a profile`);
