@@ -2,7 +2,6 @@
 // … (about N min)" and "Then Away for up to <h> h: #a, #b (about N min)". Pure; `trickster story orchestrate` prints them.
 // A morning step is a `proposal` log entry (kind `later` before #313: a proposal waiting for the user). Minutes: 2 per merge, look or morning step, 3 per triage item, 20 per spec (two rounds of 10).
 // Tests: test/unit/attended-away.test.js, test/lib/attended-away-rules.test.js.
-const { theme } = require("./mains");
 const { statesOf, nextStage, extensionKinds } = require("./stages");
 const { storyEstimate } = require("./estimates");
 const { kindOf } = require("../lib/config-ci");
@@ -36,7 +35,7 @@ function needsYou({ prs = [], unlinked = [], stories = [], config, now = Date.no
     wait: waits, // the holds asked today (waits.js, #931)
   };
   const parts = Object.entries(counts).filter(([, count]) => count > 0);
-  const missing = open.filter((item) => !theme(item) && ["spec", "tests", "building", "checks", "look", "merge"].includes(item.stage) && !item.doneWhen?.length);
+  const missing = open.filter((item) => ["spec", "tests", "building", "checks", "look", "merge"].includes(item.stage) && !item.doneWhen?.length);
   if (missing.length) parts.push(["doneWhen", missing.length]);
   const minutes = parts.reduce((total, [kind, count]) => total + count * MINUTES[kind], 0);
   return { counts, minutes, line: parts.length ? `Needs you: ${parts.map(([kind, count]) => `${count} ${NAMES[kind][count === 1 ? 0 : 1]}`).join(", ")} (about ${minutes} min)` : "" };

@@ -23,17 +23,14 @@ function tracksOf(list) {
   return (list.tracks || []).map((track) => ({ ...track, stories: track.retiredAt ? [] : stories.filter((item) => item.track === track.id).map((item) => item.id) }));
 }
 
-/** { done, all } of the current stretch (value 3); null without a line. A main story counts once, its parts not */
+/** { done, all } of the current stretch (value 3); null without a line. Each story counts once */
 function countOf(list, facts = list.facts || []) {
   if (!list.line) return null;
-  const byId = new Map(list.items.map((item) => [item.id, item]));
   const merged = new Map(facts.filter(require("./facts").isWork).map((fact) => [String(fact.story).replace(/^[a-z]-/, ""), fact.ts]));
   const since = Date.parse(list.line.at);
   const stateOf = (item) => (item.stage !== "done" && !item.resolution ? "open"
     : ["done", "answered"].includes(item.resolution?.kind ?? "done") && Date.parse(item.doneAt || merged.get(String(item.id))) > since ? "done" : null);
-  // what counts above the line stands for its main story, wherever that one is: each once, by the main story's own state
-  const units = new Set(aboveLine(list).filter(stateOf).map((item) => (byId.has(item.parent) && placed(byId.get(item.parent)) ? byId.get(item.parent) : item)));
-  const states = [...units].map(stateOf);
+  const states = aboveLine(list).map(stateOf).filter(Boolean);
   const done = states.filter((state) => state === "done").length;
   return { done, all: done + states.filter((state) => state === "open").length };
 }
@@ -93,7 +90,7 @@ function convert(list, plan = {}) {
   };
 }
 
-/** New and reparented entries take their place (value 5), ideas lose theirs, the numbers are dealt again, the line stays
+/** New entries take their place (value 5), ideas lose theirs, the numbers are dealt again, the line stays
  * between the same neighbours; who comes above the line one by one is marked `joined`. → { list } or a refusal */
 function settle(before, list, { agent, why, now = Date.now(), lineMoved = false } = {}) {
   if (!(list.version >= VERSION)) return { list };
@@ -101,27 +98,17 @@ function settle(before, list, { agent, why, now = Date.now(), lineMoved = false 
   const items = list.items.map((item) => ({ ...item }));
   const byId = new Map(items.map((item) => [item.id, item]));
   const fresh = (item) => !prior.has(item.id) || Boolean(prior.get(item.id).inbox);
-  const isPart = (item) => byId.has(item.parent) && placed(byId.get(item.parent));
-  const moved = (item) => isPart(item) && (fresh(item) || prior.get(item.id).parent !== item.parent);
-  const sequence = items.filter((item) => placed(item) && !fresh(item) && !moved(item)).sort(byOrder);
+  const sequence = items.filter((item) => placed(item) && !fresh(item)).sort(byOrder);
   const LINE = { line: true };
   if (list.line) sequence.splice(sequence.filter((item) => item.order < list.line.order).length, 0, LINE);
   const done = (item) => item.stage === "done" || Boolean(item.resolution);
   const insert = (item) => {
-    if (isPart(item)) {
-      const parent = byId.get(item.parent);
-      if (!sequence.includes(parent)) insert(parent);
-      let last = sequence.indexOf(parent);
-      sequence.forEach((one, index) => { if (one.parent === parent.id && index > last) last = index; });
-      sequence.splice(last + 1, 0, item);
-      return;
-    }
     let after = -1;
     if (item.track) sequence.forEach((one, index) => { if (one.track === item.track && !done(one)) after = index; });
     if (after < 0) sequence.push(item);
     else sequence.splice(Math.max(after, sequence.indexOf(LINE)) + 1, 0, item); // a new story never lands above the line
   };
-  for (const item of items.filter((one) => placed(one) && (fresh(one) || moved(one))).sort((a, b) => a.id - b.id)) if (!sequence.includes(item)) insert(item);
+  for (const item of items.filter((one) => placed(one) && fresh(one)).sort((a, b) => a.id - b.id)) if (!sequence.includes(item)) insert(item);
   let order = 0, line = list.line;
   for (const entry of sequence) {
     if (entry === LINE) line = { ...list.line, order: order + 0.5 };
@@ -137,22 +124,20 @@ function settle(before, list, { agent, why, now = Date.now(), lineMoved = false 
     if (agent) return { status: 403, error: `#${item.id} would come above the line: only the main conversation adds work to the plan` };
     const accepted = prior.get(item.id)?.inbox;
     const reason = String(why || "").trim() || (accepted ? "taken out of the Inbox" : "");
-    if (moved(item) && prior.has(item.id) && !reason) return { status: 400, error: `#${item.id} would come above the line: say why (--why "<reason>")` };
     item.joined = { at: at(now), why: reason || "added above the line" };
   }
   return { list: result };
 }
 
-/** A story with its parts, put `first`, `before` another or last above the line (`above`) */
+/** A story put `first`, `before` another or last above the line (`above`) */
 function move(list, id, { first, before, above }, { now = Date.now() } = {}) {
   const item = list.items.find((one) => one.id === id);
   if (!item) return { status: 404, error: `No story #${id}` };
   if (!placed(item)) return { status: 400, error: `#${id} is an idea: it has no place in the list (trickster story idea list)` };
   if (item.stage === "done") return { status: 409, error: `#${id} is done: it has left the list` };
-  const taken = new Set([id, ...list.items.filter((one) => one.parent === id && placed(one)).map((one) => one.id)]);
   const all = sorted(list);
-  const block = all.filter((one) => taken.has(one.id)).sort((a, b) => (a.id === id ? -1 : b.id === id ? 1 : 0));
-  const rest = all.filter((one) => !taken.has(one.id));
+  const block = all.filter((one) => one.id === id);
+  const rest = all.filter((one) => one.id !== id);
   let index = 0, side = list.line ? rest.filter((one) => one.order < list.line.order).length : rest.length, line = side;
   if (before !== undefined) {
     index = rest.findIndex((one) => one.id === before);
@@ -164,7 +149,7 @@ function move(list, id, { first, before, above }, { now = Date.now() } = {}) {
   if (above || first || (list.line && rest[index].order < list.line.order)) line += block.length;
   rest.splice(index, 0, ...block);
   const orders = new Map(rest.map((one, position) => [one.id, position + 1]));
-  const items = list.items.map((one) => (orders.has(one.id) ? { ...one, order: orders.get(one.id), ...(taken.has(one.id) ? { updatedAt: at(now), touchedAt: at(now) } : {}) } : one));
+  const items = list.items.map((one) => (orders.has(one.id) ? { ...one, order: orders.get(one.id), ...(one.id === id ? { updatedAt: at(now), touchedAt: at(now) } : {}) } : one));
   const next = { ...list, items, ...(list.line ? { line: { ...list.line, order: line + 0.5 } } : {}) };
   return { status: 200, list: next, item: items.find((one) => one.id === id) };
 }
@@ -185,8 +170,6 @@ function setLine(list, id, { goal, until, fresh }, { now = Date.now() } = {}) {
   const all = sorted(list);
   const item = all.find((one) => one.id === id);
   if (!item) return { status: 404, error: `No story #${id} in the list` };
-  let last = all.indexOf(item); // a main story takes the parts that stand after it
-  while (all[last + 1]?.parent === id) last += 1;
   if (goal !== undefined && (!goal.trim() || [...goal.trim()].length > 120)) return { status: 400, error: "A goal is one sentence of 1 to 120 characters" };
   const old = list.line;
   const begins = fresh || !old || !aboveLine(list).some((one) => one.stage !== "done");
@@ -196,7 +179,7 @@ function setLine(list, id, { goal, until, fresh }, { now = Date.now() } = {}) {
     ...(until !== undefined ? { until } : {}),
     at: begins ? at(Math.max(now, Date.parse(old?.at || 0) + 1 || 0)) : old.at,
   };
-  line.order = all[last].order + 0.5;
+  line.order = item.order + 0.5;
   return { status: 200, list: { ...list, line }, item, lineMoved: true };
 }
 

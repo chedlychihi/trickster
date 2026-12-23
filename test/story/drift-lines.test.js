@@ -46,13 +46,10 @@ function gaps(t) {
 
 test("drift: one line per gap, each naming its own story and its fix command; the clean story has none", { timeout: 180000 }, (t) => {
   const lines = driftOf(gaps(t).text());
-  assert.equal(lines.length, 4, `one line per gap:\n${lines.join("\n")}`);
-  const [none, general, outside, merged] = [1, 2, 3, 5].map((id) => lineOf(lines, id));
-  for (const found of [none, general, outside, merged]) assert.equal(found.length, 1, "one line each");
-  assert.match(none[0], KINDS["no track"]);
-  assert.match(none[0], /trickster story set 1 --track/, "no track: the track command");
-  assert.match(general[0], KINDS["in General"]);
-  assert.match(general[0], /triage/, "in General: re-home it in triage");
+  assert.equal(lines.length, 2, `one line per gap:\n${lines.join("\n")}`);
+  const [outside, merged] = [3, 5].map((id) => lineOf(lines, id));
+  for (const found of [outside, merged]) assert.equal(found.length, 1, "one line each");
+  assert.equal(lineOf(lines, 1).length + lineOf(lines, 2).length, 0, "no track and General are no gap (#1192)");
   assert.match(outside[0], KINDS["below the line"]);
   assert.match(outside[0], /trickster story move 3 above --why/, "below the line: the move command");
   assert.match(merged[0], KINDS["merged, not done"]);

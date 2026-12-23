@@ -5,7 +5,6 @@ const { needsSpec } = require("./needs-you");
 const { extensionKinds } = require("./stages");
 const { clashesOf, shortName, mergedOf } = require("./planner");
 const { storyEstimate } = require("./estimates");
-const { theme } = require("./mains");
 const { oneLine } = require("./text");
 const titleOf = (item) => oneLine(shortName(item.title));
 
@@ -18,7 +17,7 @@ function startsOf(list, { store, config = store.config, facts = list.facts || []
   const mains = require("./mains"), extra = extensionKinds(config);
   const open = list.items.filter((item) => item.stage !== "done" && !item.inbox);
   const merged = new Set(mergedOf(list, facts, clone).map((one) => one.id));
-  const above = aboveLine(list).filter((item) => item.stage !== "done" && !merged.has(item.id) && !theme(item));
+  const above = aboveLine(list).filter((item) => item.stage !== "done" && !merged.has(item.id));
   const running = open.filter((item) => item.stage !== "hold" && (item.agent || RUNNING.includes(item.stage) && !(item.stage === "spec" && !item.agent)));
   const specs = require("./specs").specSources(store, open);
   const busy = new Set(running.map((item) => item.id));
@@ -58,7 +57,7 @@ function reachedText(list, { store, config, facts, clone, unattended, now, above
   // #1192 value 6: every open workflow gap is named, before the stories
   const open = list.items.filter((item) => item.gap && !item.resolution && item.stage !== "done");
   const gaps = open.length ? ` Open workflow gaps: ${open.map(named).join(", ")}.` : "";
-  const rest = sorted(list).filter((item) => item.stage !== "done" && !merged.has(item.id) && !theme(item));
+  const rest = sorted(list).filter((item) => item.stage !== "done" && !merged.has(item.id));
   if (unattended) {
     const specs = rest.filter((item) => needsSpec(item, extra)).slice(0, 3);
     return `Line reached: no new build.${gaps}${specs.length ? ` Write the specs of ${specs.map(named).join(", ")}` : ""}`;

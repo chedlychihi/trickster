@@ -51,7 +51,7 @@ function scan(store, id, files, { git, items = store.read().items, env = process
   const prMap = () => (cache === undefined ? (cache = require("../lib/gh").prsByBranch(store.root, env, { unread: true })) : cache);
   const planner = store.config?.planner || {}, shared = planner.sharedFiles || [], folder = planner.overlapGranularity === "folder";
   const self = items.find((item) => item.id === id);
-  const others = items.filter((item) => isOpen(item) && item.id !== id && !(self && (self.parent === item.id || item.parent === id || (self.parent && self.parent === item.parent))));
+  const others = items.filter((item) => isOpen(item) && item.id !== id);
   const sources = specSources(store, [...(self ? [self] : []), ...others], git ? { git } : {});
   const own = (sources.get(id)?.sources || []).filter((one) => !one.key.startsWith("card:"));
   const mine = unique([...files, ...(exact ? [] : own.flatMap((one) => one.files))]).filter((file) => !shared.includes(file));

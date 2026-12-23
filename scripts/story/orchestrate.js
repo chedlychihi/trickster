@@ -2,7 +2,6 @@
 // the list no longer tells the truth about, ships first, each with its fix, then the view of `story status`. Also the
 // status line (the line's goal, count and next story). Run by `trickster story orchestrate` under the clone's
 // coordinator lock (one orchestrator reconciles at a time). Tests: test/story/phase4-tests-first.test.js.
-const { theme } = require("./mains");
 const { oneLine } = require("./text");
 const { aboveLine, countOf } = require("./one-list");
 const path = require("node:path");
@@ -43,7 +42,7 @@ function leftOut({ stories, branches = [], prs = [], built = new Set(), now = Da
     const once = (entry) => { if (!flagged.has(branch)) { flagged.add(branch); found.push(entry); } };
     // Shippable only once the builder said so (a built fact, any story of the round): a branch holding only the failing tests is ahead too
     const done = isAhead && [story, ...roundOf(story)].some((one) => built.has(one.id));
-    if (pr?.state === "MERGED" && story.specsPr !== pr.number && !theme(story) && story.stage !== "done") {
+    if (pr?.state === "MERGED" && story.specsPr !== pr.number && story.stage !== "done") {
       found.push({ id: story.id, kind: "merged-not-moved", text: `#${story.id} ${story.title}: PR #${pr.number} merged${pr.baseRefName ? ` into ${pr.baseRefName}` : ""}, story still ${story.stage}`, fix: `trickster story watch --once (or ${FIX})` });
     } else if (done && (!pr || pr.isDraft) && SHIPPING.includes(story.stage)) {
       once({ id: story.id, kind: "ready-to-ship", text: `#${story.id} ${story.title}: built on ${branch}, ${pr ? `draft PR #${pr.number}` : "no PR"}${story.route ? `, route ${story.route.path}` : ""}${round(story)}`, fix: "ship it (skill ship-a-branch), then trickster story fact <id> shipped --data '{\"pr\":<n>}'" });

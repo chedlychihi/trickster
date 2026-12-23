@@ -219,8 +219,6 @@ async function ship(ctx, opts) {
       }
     }
     step("PR", "green");
-    const parts = story?.level === "main" && require("../story/spec-parts").shipLine(store.read().items, story.id); // #993: part A of a parent with open children
-    if (parts) console.log(parts);
     console.log(pr.url); code = 0; return code;
   } finally {
     for (const one of steps) if (["running", "waiting"].includes(one.status)) one.status = one.status === "running" ? "red" : "skipped";

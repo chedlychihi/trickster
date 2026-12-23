@@ -1,4 +1,4 @@
-// `trickster story check [--new] [--json]` (Flow 8, Invariants): the 8
+// `trickster story check [--new] [--json]` (Flow 8, Invariants): the
 // invariants of the story list, each break one line with its story and the command that fixes it, then the forced
 // facts. Read-only on the list and the facts; each plain run saves its breaks to <state>/check-snapshot.json, and
 // `--new` (the merge gate's mode) reports only breaks missing from it. Tests: test/story/story-invariants.test.js,
@@ -11,7 +11,6 @@ const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { localIdOf } = require("./sync");
 const { isWork } = require("./facts");
 const { noTick, isFolded } = require("./steps");
-const { inFlight, capOf, theme } = require("./mains");
 
 const MAX_OPEN = 10;
 const CUT_AT = 120; // the old step limit: a text stored at it with its whole text in details was cut
@@ -27,9 +26,9 @@ const merged = (item, facts, { prs = [], clone = null } = {}) => Boolean(item.li
 /**
  * The breaks of the list: [{ invariant, story, cause, fix }], at most one per invariant and story, in invariant
  * order. prs: gh's [{ number, state, headRefName }], null when gh is absent (invariant 8 skipped); worktrees:
- * [{ path, branch }]; config: the caps (stories.caps.inFlightPerMain).
+ * [{ path, branch }].
  */
-function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clone = null, config = {} }) {
+function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clone = null }) {
   const factsOf = new Map();
   for (const fact of facts) {
     const id = localIdOf(fact, clone);
@@ -38,16 +37,15 @@ function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clo
   const has = (id, kind, pr) => (factsOf.get(id) || []).some((one) => one.kind === kind && (pr === undefined || Number(one.data?.pr) === Number(pr)));
   const prOf = (number) => (prs || []).find((one) => Number(one.number) === Number(number)) || null;
   const isMerged = (item) => merged(item, factsOf.get(item.id), { prs, clone });
-  const cap = capOf(config, "inFlightPerMain");
   const found = [];
   const add = (invariant, item, cause, fix) => {
     if (!found.some((one) => one.invariant === invariant && one.story === item.id)) found.push({ invariant, story: item.id, title: item.title, cause, fix });
   };
   for (const item of items) {
     const done = item.stage === "done";
-    if (!done && !theme(item) && isMerged(item)) add(1, item, `PR #${item.link.pr} merged, story still ${item.stage}`, "trickster story orchestrate --fix");
+    if (!done && isMerged(item)) add(1, item, `PR #${item.link.pr} merged, story still ${item.stage}`, "trickster story orchestrate --fix");
     const record = has(item.id, "pr") && (factsOf.get(item.id) || []).some(isWork);
-    if (done && !theme(item) && !record && !item.resolution && !has(item.id, "resolved")) add(2, item, "Done without a merge record (pr and merged facts) or a resolution", `trickster story fact ${item.id} merged --data '{"pr":<n>}', or trickster story end ${item.id} answered --why "<why no PR>"`);
+    if (done && !record && !item.resolution && !has(item.id, "resolved")) add(2, item, "Done without a merge record (pr and merged facts) or a resolution", `trickster story fact ${item.id} merged --data '{"pr":<n>}', or trickster story end ${item.id} answered --why "<why no PR>"`);
     if (item.needs && (done || isMerged(item))) add(3, item, `needs-you line left after ${done ? "Done" : "the merge"}: ${String(item.needs).slice(0, 60)}`, `trickster story set ${item.id} --needs ""`);
     const open = (item.steps || []).filter((step) => !isFolded(step) && !step.done && !noTick(step));
     if (open.length > MAX_OPEN) add(4, item, `${open.length} open steps (at most ${MAX_OPEN})`, `trickster story step move ${item.id}.<step> --to <story>|track, or split the story`);
@@ -57,8 +55,6 @@ function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clo
     const agentForced = (factsOf.get(item.id) || []).find((one) => one.via === "forced" && one.agent);
     if (!hand && agentForced) add(6, item, `${agentForced.kind} fact forced by an agent (${agentForced.agent}): only the main conversation forces`, `trickster story log ${item.id} --kind note "<why it stands>"; ask the owner to review the forced fact`);
     if (hand) add(6, item, `${hand.kind} fact written by hand (via ${hand.via}, by ${hand.by})`, `trickster story log ${item.id} --kind note "<why it stands>"; the next one comes from its hook or tool`);
-    const main = item.stage === "inbox" && item.parent ? items.find((one) => one.id === Number(item.parent) && one.level === "main") : null;
-    if (main && inFlight({ items }, main.id).length >= cap) add(7, item, `queued in the Inbox by main #${main.id}'s cap (${cap} in flight), not in To do with a cap fact`, `trickster story triage ${item.id} accept --main ${main.id} once the main has room`);
   }
   if (prs) {
     for (const item of items) {
@@ -96,7 +92,7 @@ function gather(store, { env = process.env, repo = null, noGh = false } = {}) {
 function run(store, { env = process.env, save = true, repo = null, pulled = null } = {}) {
   const { prs, skipped, worktrees } = pulled ? { ...gather(store, { env, repo: null, noGh: true }), ...pulled } : gather(store, { env, repo });
   const { facts } = require("./facts").readFacts(store.factsFile);
-  const breaks = checkInvariants({ items: store.read().items, facts, prs, worktrees, clone: store.clone(), config: store.config });
+  const breaks = checkInvariants({ items: store.read().items, facts, prs, worktrees, clone: store.clone() });
   const file = path.join(store.dir, SNAPSHOT);
   const snapshot = fs.existsSync(file) ? readJson(file, null) : null;
   const known = new Set(snapshot?.breaks || []);

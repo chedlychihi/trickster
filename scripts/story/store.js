@@ -29,25 +29,20 @@ function asRead(dir, list, seen, now) {
     const id = localIdOf(fact, seen.letter);
     if (id !== null) mine.set(id, [...(mine.get(id) || []), fact]);
   }
-  const { part } = require("./mains");
-  const parents = new Set(list.items.filter(part).map((item) => item.parent));
-  const emptied = new Set(list.items.filter((item) => !item.inbox && !part(item)).map((item) => item.parent)); // parts it had and dropped
-  const own = list.items.map(({ leaf: _, ...item }) => {
-    const leaf = item.level === "main" && emptied.has(item.id) && !parents.has(item.id);
+  const own = list.items.map((item) => {
     const facts = mine.get(item.id) || [];
     const marks = Facts.marksOf(item, facts, view);
-    const stage = displayOf(stageOf({ ...item, ...marks }, view, { merged: (item.level !== "main" || leaf) && facts.some((fact) => Facts.isWork(fact) && !require("./links").staleMerge(item, fact.data?.pr)) }), facts);
+    const stage = displayOf(stageOf({ ...item, ...marks }, view, { merged: facts.some((fact) => Facts.isWork(fact) && !require("./links").staleMerge(item, fact.data?.pr)) }), facts);
     const closed = item.resolution ? { closedBy: item.resolution.merged ? { by: "merge", pr: item.resolution.pr } : { by: item.resolution.by, ...(item.resolution.pr ? { pr: item.resolution.pr } : {}) } } : {};
     const agreed = !item.resolution && !item.link?.pr && facts.some((fact) => fact.kind === "spec-agreed") && !facts.some(startsWork); // value 18: agreed until work begins
     // A draft is only an observation. Do not expose an empty shipped-PR field for it.
     const { pr: emptyPr, ...branchLink } = item.link || {};
     const draftLink = !emptyPr && require("./draft-prs").forStory(item, view) ? { link: branchLink } : {};
     const specOwn = facts.some((fact) => fact.kind === "spec-agreed");
-    return { ...item, ...marks, ...(leaf ? { leaf } : {}), ...(specOwn ? { specOwn } : {}), ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
+    return { ...item, ...marks, ...(specOwn ? { specOwn } : {}), ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
   });
   if (list.items.some((item) => item.archived)) Archive().bind(list, dir);
-  const items = own.map((item) => (item.level === "main" && !item.leaf ? { ...item, stage: require("./spec-parts").stageWithParts(item, own) } : item)); // a parent with parts (#993)
-  return Object.defineProperties({ ...list, items }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
+  return Object.defineProperties({ ...list, items: own }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
 }
 
 function openStore(root, { now = Waits.clock(), config, importing = false } = {}) {
@@ -116,7 +111,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
         const kept = new Set(result.list.items.map((item) => item.id));
         const created = result.restoring ? [] : result.list.items.filter((one) => !known.has(one.id));
         const added = created.map((item) => Facts.stamp({ story: refOf(item.id, clone()), kind: "added", by: item.by, ts: item.addedAt,
-          data: Object.fromEntries(["title", "details", "kind", "stage", "level", "milestone", "doneWhen", "parent"].filter((key) => item[key] !== undefined).map((key) => [key, item[key]])) }));
+          data: Object.fromEntries(["title", "details", "kind", "stage", "milestone", "doneWhen"].filter((key) => item[key] !== undefined).map((key) => [key, item[key]])) }));
         const events = (result.facts || []).map((fact) => Facts.stamp({ ...fact, story: refOf(Number(fact.story), clone()), ts: fact.ts || new Date(now()).toISOString() }));
         for (const fact of events) {
           const problem = Facts.problemOf(fact, factKinds);

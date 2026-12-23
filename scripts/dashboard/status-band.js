@@ -54,8 +54,7 @@ function planData(state, { full = false } = {}) {
   return kept.body;
 }
 
-/** With a plan the panel's steps are the plan's own (#1096); goal.steps stays for the terminal */
-const stepsOf = (model) => model.plan?.steps || model.goal.steps;
+const stepsOf = (model) => model.goal.steps;
 
 function planOf(state) {
   const dir = state.store.dir, sig = require("./state-cache").filesSignature(dir), old = planKept.get(dir);

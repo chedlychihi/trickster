@@ -73,12 +73,11 @@ function related(list, source, fact, counts, now) {
   const text = String(step?.details || step?.text || source.details || source.title);
   const stepText = text.split("\n\nWhy: ")[0]; // an idea's why stays on the idea, not on its step (#1118); a duplicate's log keeps all of it
   return { ...list, items: list.items.map((item) => {
-    if (fact.kind === "main-merged" && item.parent === source.id) return M.touch({ ...item, parent: Number(data.into) }, at);
     if (transfer && item.id === Number(transfer)) {
       if (item.stage === "inbox") return item;
       const from = data.folded ? source.id : step?.from;
       if (from !== undefined && item.steps.some((step) => step.from === from)) return item;
-      const added = require("./steps").changeStep(item, { add: stepText, type: data.stepType || "task", serves: data.serves || 1, ...(from !== undefined ? { from } : {}) }, { by: fact.by, now: at, lines: item.doneWhen?.length ? item.doneWhen : list.items.find((one) => one.id === item.parent)?.doneWhen || [] });
+      const added = require("./steps").changeStep(item, { add: stepText, type: data.stepType || "task", serves: data.serves || 1, ...(from !== undefined ? { from } : {}) }, { by: fact.by, now: at, lines: item.doneWhen || [] });
       return added.item ? M.touch(added.item, at) : item;
     }
     if (duplicate && item.id === Number(duplicate)) {

@@ -15,7 +15,7 @@ function line(list, item, when) {
   const steps = done.all ? `  ${done.done}/${done.all}` : "";
   const waits = waitsFor(list, item);
   const extra = [
-    item.stage === "todo" || item.stage === "done" ? "" : stageLabel(item.stage), item.parent ? `↑ #${item.parent}` : "", item.tag ? `tag: ${item.tag}` : "", item.back || "",
+    item.stage === "todo" || item.stage === "done" ? "" : stageLabel(item.stage), item.tag ? `tag: ${item.tag}` : "", item.back || "",
     item.agent ? `${item.agent} on it` : "", item.needs ? `needs you: ${clip(item.needs, 120)}` : "", waits.length ? `waits for ${waits.join(", ")}` : "",
     item.readyAt && !item.agent && item.stage !== "done" ? "ready" : "", item.release ? `release: ${item.release}` : "", item.changedByYou ? "changed by you" : "",
   ].filter(Boolean).map((text) => `  · ${text}`).join("");
@@ -51,7 +51,7 @@ function showText(item, { full = false, list, card = "" } = {}) {
   if (item.needs) lines.push(`  needs you: ${text(item.needs)}`);
   if (item.link) lines.push(`  → ${linkText(item.link)}`);
   if (item.details) lines.push(`  details: ${text(item.details)}`);
-  if (item.level === "main" && item.doneWhen?.length) lines.push(...doneWhenLines(item, list?.items || []));
+  for (const [at, line] of (item.doneWhen || []).entries()) lines.push(`  Done when ${at + 1}: ${line}`);
   // #1192: the job card's title names the parts its agent builds ("parts B and D")
   const named = /\bparts? ((?:[A-Z]\b(?:,| and| \+)? ?)+)/.exec(String(card).split("\n")[0])?.[1].match(/\b[A-Z]\b/g) || [];
   for (const step of item.steps) lines.push(`  ${step.done ? "[x]" : "[ ]"} ${step.id}. ${text(step.text)}${step.doneBy ? ` (${step.doneBy})` : ""}${item.agent && !step.done && named.includes(/^Part ([^\s:]+):/.exec(step.text)?.[1]) ? ` · ${item.agent} on it` : ""}`);
@@ -60,14 +60,6 @@ function showText(item, { full = false, list, card = "" } = {}) {
   if (item.note) lines.push(`  your note: ${text(item.note.text)}`);
   if (full) lines.push(...entries(item));
   return lines.join("\n");
-}
-
-/** A main's "Done when" lines, each with the stories that move it (their `moves`), then the ones tied to no line */
-function doneWhenLines(main, items) {
-  const kids = items.filter((one) => one.parent === main.id);
-  const row = (one) => `      #${one.id} ${one.title} · ${stageLabel(one.stage)}`;
-  const loose = kids.filter((one) => !(one.moves >= 1 && one.moves <= main.doneWhen.length));
-  return [...main.doneWhen.flatMap((line, at) => [`  Done when ${at + 1}: ${line}`, ...kids.filter((one) => one.moves === at + 1).map(row)]), ...(loose.length ? ["  no line yet:", ...loose.map(row)] : [])];
 }
 
 /** Every log entry of a story (decision, report, later, moved-in, note), whole */

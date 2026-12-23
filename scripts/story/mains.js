@@ -1,4 +1,5 @@
-// Main stories are explicit themes. Caps count work in flight (Tests, Build, Checks), never planned stories (#313 part 5).
+// The cap counts work in flight (Tests, Build, Checks) per story, never planned stories (#313 part 5, #1192). The main story
+// commands below go with #1192 part G.
 const { MAX_TITLE, clean, refused } = require("./text");
 const { event } = require("./management");
 /** A story with work of its own, its own first part (story-pipeline R2): a branch, a PR or an agreed spec (`specOwn`, set on read) */
@@ -10,9 +11,8 @@ const part = (item) => !item.inbox && !(item.resolution && !["done", "answered"]
 const active = (item) => item.level === "main" && item.stage !== "done";
 const openFor = (list, id) => list.items.filter((item) => item.parent === Number(id) && !["done", "inbox"].includes(item.stage));
 const { IN_FLIGHT } = require("./stages");
-/** The stories in flight (under main `id`, or all of them), `except` left out */
-const inFlight = (list, id, except) => list.items.filter((item) => !theme(item) && (IN_FLIGHT.includes(item.stage) || item.agent) && item.stage !== "done" && item.id !== except && (id === undefined || item.parent === Number(id)));
-const capOf = (config, key) => config?.stories?.caps?.[key] ?? { inFlightPerMain: 2 }[key];
+/** The stories in flight, `except` left out: a story with several lines running counts once */
+const inFlight = (list, except) => list.items.filter((item) => (IN_FLIGHT.includes(item.stage) || item.agent) && item.stage !== "done" && item.id !== except);
 
 /** The overall cap of stories in flight (#813 value 13): { cap, profile, knob } from, first that applies, (a) the active profile's `stories` set in
  * the config, (b) for normal only an explicit `stories.caps.inFlight`, (c) the profile's built-in value; read at every start, never cached */
@@ -26,16 +26,14 @@ function storyCap(config, root) {
   return { cap: work.profiles[name].stories, profile: name, knob };
 }
 
-/** The cap a start of `item` would break: { cap, reason } naming inFlightPerMain or inFlight and the stories in flight, else null (a story already in flight is no new start) */
+/** The cap a start of `item` would break: { cap, reason } naming inFlight and the stories in flight, else null (a story already in flight is no new start) */
 function heldBy(list, item, config, root) {
-  if (!item || IN_FLIGHT.includes(item.stage) || theme(item)) return null;
+  if (!item || IN_FLIGHT.includes(item.stage)) return null;
   const ids = (stories) => stories.map((one) => `#${one.id}`).join(", ");
   // #973: a story whose diff is short holds no start; git is asked only when a cap is full
   const short = (one) => one.link?.branch && require("../checks/short-path").pathOf(root, { config }, one.link.branch).path === "short";
   const counted = (stories, cap) => (!root || stories.length < cap ? stories : stories.filter((one) => !short(one)));
-  const mine = item.parent ? counted(inFlight(list, item.parent, item.id), capOf(config, "inFlightPerMain")) : [];
-  if (item.parent && mine.length >= capOf(config, "inFlightPerMain")) return { cap: "inFlightPerMain", reason: `#${item.parent}: ${mine.length}/${capOf(config, "inFlightPerMain")} in flight (${ids(mine)})` };
-  const { cap, profile, knob } = storyCap(config, root), all = counted(inFlight(list, undefined, item.id), cap);
+  const { cap, profile, knob } = storyCap(config, root), all = counted(inFlight(list, item.id), cap);
   return all.length >= cap ? { cap: "inFlight", knob, reason: `${all.length}/${cap} in flight (${ids(all)}; profile ${profile}: ${knob})` } : null;
 }
 
@@ -73,4 +71,4 @@ function mainStory(list, verb, args, { config = {}, by = "you", now } = {}) {
   return event(list, found.item, "main-retired", {}, { by, now });
 }
 
-module.exports = { active, ownWork, theme, part, openFor, inFlight, capOf, storyCap, heldBy, findMain, mainStory };
+module.exports = { active, ownWork, theme, part, openFor, inFlight, storyCap, heldBy, findMain, mainStory };

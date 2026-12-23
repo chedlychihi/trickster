@@ -54,9 +54,6 @@ function backlogPrs(sync, { startedAt, env, cwd }) {
     warning: `GitHub backlog walk reached ${MAX_PAGES} pages: the last sync is kept; older PRs continue next tick` };
 }
 
-/** A main story the old-merge repair leaves alone: it only groups, or has no part its own merge would be the first of */
-const bareMain = (list, own) => own.level === "main" && !own.leaf && (require("./mains").theme(own) || !list.items.some((item) => item.parent === own.id));
-
 /**
  * Pure: the facts and foreign stories the PRs add → { facts: [{ story, kind, by, data }], foreign: [...] }. A merge
  * matches a non-Inbox story's own PR and branch first, then its ref or link. Ambiguous open PR links are skipped.
@@ -76,7 +73,7 @@ function factsOf(list, prs, known, clone, behindDir, { linkedOnly = false } = {}
     // A lettered ref is this clone's only when the letters match: a clone with no letter yet owns none (b-1 is never #1)
     const own = linkedOnly ? open[0] : exact || (ref && ref.clone === clone ? list.items.find((item) => item.id === ref.id) : linked);
     if (own?.reopenedPr === pr.number) continue;
-    if (linkedOnly && (!own || own.link.branch !== pr.headRefName || own.hold || bareMain(list, own) || !Number.isFinite(Date.parse(pr.mergedAt)))) continue;
+    if (linkedOnly && (!own || own.link.branch !== pr.headRefName || own.hold || !Number.isFinite(Date.parse(pr.mergedAt)))) continue;
     const story = own ? refOf(own.id, clone) : ref && ref.clone !== clone && kind === "merged" ? `${ref.clone}-${ref.id}` : null;
     if (!story || (kind === "closed" && own?.link?.pr !== pr.number)) continue;
     // The foreign story is kept even when its fact was seen before (a tick whose save was refused tries again)

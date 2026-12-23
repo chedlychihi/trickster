@@ -13,7 +13,7 @@ function run(rest, { store, out, err, local, caller, cwd }) {
   if (!items.some((item) => String(item.id) === id)) return fail(`no story #${id}`);
   const keep = require("../hooks/fact-refusals");
   const all = keep.rowsOf(keep.evidenceFile({ root: cwd })).filter((row) => /^fact:/i.test(row.line));
-  const ids = [id, ...items.filter((item) => String(item.parent) === id).map((item) => String(item.id))];
+  const ids = [id];
   const mine = all.filter((row) => ids.includes(String(row?.story)));
   if (!mine.length) return fail(`no evidence for #${id}`);
   const ctx = { root: cwd, store, session: {} };

@@ -20,7 +20,7 @@ const activeOf = (plan) => (plan.tracks || []).filter((track) => !track.retiredA
 function readPlan(dir) {
   const file = path.join(dir, "stories.json");
   try {
-    let list = readState(file, null) || { version: OneList.VERSION, items: [] };
+    let list = readState(file, null) || require("./stories").emptyList();
     if (!Array.isArray(list.items)) throw new Error("invalid list structure");
     if (list.version < OneList.VERSION) {
       const old = OneList.oldPlan(dir, list);
@@ -118,16 +118,11 @@ function fillAccepted(store, id, ref) {
 
 /** The refusal for stories placed into `target` (active: the tracks as they would be), or null */
 function placeProblem(list, active, target, ids) {
-  const trackOf = (id) => active.find((track) => track.stories.includes(id));
   if (target.stories.length > MAX.stories) return `A track holds ${MAX.stories} stories: remove one first`;
   for (const id of ids) {
     const item = list.items.find((one) => one.id === id);
     if (!item) return `No story #${id}`;
     if (item.stage === "done") return `#${id} is closed: a track takes open stories`;
-    const home = item.parent && trackOf(item.parent);
-    if (home && home !== target) return `#${id} is a part of #${item.parent}, which is in track ${home.id}: trickster story set ${id} --track ${home.id}`;
-    const away = list.items.find((one) => one.parent === id && trackOf(one.id) && trackOf(one.id) !== target);
-    if (away) return `#${id} has part #${away.id} in track ${trackOf(away.id).id}: trickster story set ${away.id} --track none first`;
   }
   return null;
 }

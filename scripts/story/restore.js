@@ -79,7 +79,7 @@ function addBack(list, facts, { letter, gone, now }) {
     const ref = parseRef(fact.story);
     if (!ownRef(ref, letter) || gone.has(ref.id) || list.items.some((item) => item.id === ref.id)) continue;
     const at = fact.ts || iso(now);
-    const fields = Object.fromEntries(["level", "milestone", "doneWhen", "parent", "ext"].filter((key) => fact.data[key] !== undefined).map((key) => [key, fact.data[key]]));
+    const fields = Object.fromEntries(["milestone", "doneWhen", "ext"].filter((key) => fact.data[key] !== undefined).map((key) => [key, fact.data[key]]));
     list.items.push({ id: ref.id, title: fact.data.title, details: fact.data.details || "", kind: fact.data.kind, ...fields, ...flagsOf(fact.data.stage, { at, by: fact.by }), by: fact.by, addedAt: at, updatedAt: at, touchedAt: at, steps: [] });
   }
 }
@@ -135,6 +135,9 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
   });
   if (result.error) return result;
   store.reconcile();
+  // #1192: the replay of old facts gives stories, never main stories
+  const flat = store.change((list) => ({ status: 200, list: { ...list, items: list.items.map(({ parent, level, ...item }) => ({ ...item, level: "story" })) }, restoring: true }));
+  if (flat.error) return flat;
   const watched = tick(store, { env, cwd: root });
   if (watched.error) return watched;
   const marked = markArchived(store);

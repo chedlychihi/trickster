@@ -186,8 +186,6 @@ function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kin
   }
   const stage = fields.stage;
   if (stage !== undefined) {
-    const open = stage === "done" ? links.openMainLines(list, item) : [];
-    if (open.length) return refused(409, `#${item.id} has open Done-when lines: ${open.join("; ")}`);
     if (!SETTABLE.includes(stage)) return refused(400, `A stage is one of: ${SETTABLE.join(", ")}; the others follow the branch and the PR`);
     item = moveTo(item, stage, { now, by, why }); // its place in the one order stays (#1191)
   }
@@ -201,7 +199,7 @@ function stepStory(list, ref, change, options = {}) {
   return withItem(list, ref, (item) => changeStep(item, change, { ...options, lines: stepLines(list, item) }), options);
 }
 
-const stepLines = (list, item) => item.doneWhen?.length ? item.doneWhen : list.items.find((one) => one.id === item.parent)?.doneWhen || [];
+const stepLines = (list, item) => item.doneWhen || [];
 
 /** A story changed by one of the pure functions of extras.js (apply(item) → { item } or a refusal) */
 function withItem(list, ref, apply, { now } = {}) {

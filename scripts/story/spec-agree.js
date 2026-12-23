@@ -63,8 +63,7 @@ function run(rest, { store, env, out, err, local, caller }) {
   const modes = ["--agreed", "--unattended", "--still-right", "--changes"].filter((flag) => rest.includes(flag));
   if (modes.length > 1) return fail(`#${item.id}: --agreed or --unattended or --still-right or --changes, not together`);
   const mode = modes[0]?.slice(2);
-  const split = rest.includes("--split"); // the owner's yes to part stories (story #1164 R3)
-  if (split && mode !== "agreed") return fail(`#${item.id}: --split goes with --agreed only: it is the owner's yes to part stories`);
+  if (rest.includes("--split")) return fail(`#${item.id}: --split is gone: a Parts table's rows are steps of the story (run it without --split)`);
   if (!mode) {
     const { line, warnings = [], spec } = assess(store, item);
     for (const one of warnings) out(`warning: ${one}`);
@@ -101,10 +100,8 @@ function run(rest, { store, env, out, err, local, caller }) {
   const file = path.join(worktree, ...key.split("/"));
   if (git(worktree, ["status", "--porcelain", "--", key]).stdout.trim()) return fail(`#${item.id}: ${key} has other uncommitted changes in ${worktree}: commit or undo them first, then run this command again`);
   const Parts = require("./spec-parts");
-  if (split && Parts.partSteps(item).length) return fail(`#${item.id}: --split refused: the story has part steps, it stays one branch and one PR`);
-  const kids = store.read().items.some((one) => one.parent === item.id && /^Part: \S+ \S+/.test(String(one.details || "")));
-  // #1164: a Parts table's rows are steps; children (#993) only with --split, or where they exist already
-  const parts = mode === "still-right" ? { created: [], removed: [], quiet: true } : split || kids ? Parts.create(store, item, done.spec) : Parts.steps(store, item, done.spec);
+  // #1164: a Parts table's rows are steps
+  const parts = mode === "still-right" ? { created: [], removed: [], quiet: true } : Parts.steps(store, item, done.spec);
   if (parts.error) return fail(parts.error);
   const hash = valuesHash(text);
   const day = dayOf(store.now());
@@ -132,8 +129,8 @@ function run(rest, { store, env, out, err, local, caller }) {
   const size = require("./ready-check").splitLine(done.spec);
   if (size) out(size);
   if (parts.doneWhen) out(`done when: ${parts.doneWhen}`);
-  if (!parts.quiet) out(parts.created.length ? `parts: created ${parts.created.map((id) => (parts.steps ? `step Part ${id}` : `#${id}`)).join(", ")}` : "parts: none new");
-  if (parts.removed.length) out(`parts: removed from the table: ${parts.removed.join(", ")}; ${parts.steps ? "its line ended as spec changed" : "its child stays, retire it by hand"}`);
+  if (!parts.quiet) out(parts.created.length ? `parts: created ${parts.created.map((id) => `step Part ${id}`).join(", ")}` : "parts: none new");
+  if (parts.removed.length) out(`parts: removed from the table: ${parts.removed.join(", ")}; its line ended as spec changed`);
   out(`#${item.id}: ${owner} (${commit.slice(0, 9)} on ${branch})`);
   if (mode === "unattended") { const Related = require("./related"); Related.applyDuplicates(store, item, item.level === "main" ? Related.relatedOf(store, item) : [], out); } // #1142: duplicates only, the rest goes in the report
   return 0;

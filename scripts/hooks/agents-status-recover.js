@@ -124,7 +124,6 @@ function resume(input, ctx) {
   }
   const items = ctx.store.read().items;
   story ||= items.find((one) => one.id === id) || { id, title: "" };
-  if (require("../story/cards").mainStoryRefusal(items, story)) return;
   const reviewer = require("./agent-gates").reviewersOf(ctx.store.config).includes(role);
   const known = reviewer ? lensOf(input, ctx, id) : null;
   const lens = known?.lens || data.lens;

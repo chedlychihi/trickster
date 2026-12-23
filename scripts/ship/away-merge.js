@@ -38,11 +38,10 @@ function screen(ctx, gate, pr) {
   if (story) throw new Error(`PR #${pr.number} is a ship-blocker's fix (#${story}): while away its merge waits for the owner`);
 }
 
-/** The id of the PR's story when it (or its main story) is a ship-blocker or hotfix, else null */
+/** The id of the PR's story when it is a ship-blocker or hotfix, else null */
 function blockerFix(ctx, pr) {
   const { store, story } = require("./story").linkedStory(ctx.root, ctx.config, { number: pr.number, branch: pr.headRefName, title: pr.title });
-  const main = story?.parent && store.read().items.find((one) => one.id === story.parent);
-  return story && [story, main].some((one) => one && require("../story/one-list").blocker(one)) ? story.id : null;
+  return story && require("../story/one-list").blocker(story) ? story.id : null;
 }
 
 /** First thing of a merge: away's time ran out unseen holds, before any repository work (away on is judged later, with the base's config) */

@@ -3,7 +3,6 @@
 // wins; a merged fact writes the story's resolution (its Done). The stage is never decided here: it is derived (stageOf,
 // workflow-simplify-part2.md Fix 7). A forced fact (a typed --force with its reason) sets its fields. Pure: store.js reads
 // the facts and saves the list. Tests: test/story/phase3-stories.test.js, test/unit/two-clones.test.js.
-const { theme } = require("./mains");
 const { parseRef } = require("./clone");
 const { stageOf } = require("./stages");
 const { samePr } = require("./links");
@@ -84,7 +83,6 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     const open = resolution?.merged ? { ...rest, reopenedPr: fact.data.pr, reopened: (item.reopened || 0) + 1, reopenedAt: iso(now) } : item;
     return { item: require("./management").logEntry(open, "note", `reverted by PR #${fact.data.by}`, { by: fact.by, now }).item, changes: [], notes: [] };
   }
-  if (fact.kind === "merged" && theme(item)) return { item, changes: [], notes: [] };
   if (fact.kind === "merged" && require("./links").staleMerge(item, target.pr)) { // the old PR of a reopened story: it neither closes the story nor ticks its steps (story #1164)
     return { item: require("./management").logEntry(item, "note", `merged fact for PR #${target.pr} ignored: #${item.id} was reopened over it`, { by: fact.by, now }).item, changes: [], notes: [] };
   }
@@ -145,7 +143,7 @@ function repairInbox(list, facts, { now = Date.now(), clone = null, view = {} } 
     if (!item.inbox || item.resolution) return item;
     const seen = facts.filter((fact) => localIdOf(fact, clone) === item.id).slice(0, item.factsSeen || 0);
     const parked = seen.findLastIndex((fact) => fact.kind === "resolved" && fact.data?.kind === "parked" && fact.data.step === undefined);
-    const work = seen.slice(parked + 1).filter((fact) => startsWork(fact) && !(fact.kind === "merged" && theme(item)) && !(isMove(item, fact) || samePr(item, factTarget(item, fact), view)));
+    const work = seen.slice(parked + 1).filter((fact) => startsWork(fact) && !(isMove(item, fact) || samePr(item, factTarget(item, fact), view)));
     if (!work.length) return item;
     const merge = work.findLast((fact) => fact.kind === "merged");
     if (!merge) return outOfInbox(item);
@@ -163,10 +161,7 @@ function reopenFolded(list, item, fact, touched, now) {
     const source = list.items.find((one) => one.id === step.from);
     // only a wish that was folded away: one reopened by hand and merged by its own PR is built
     if (!source || stageOf(source) !== "done" || !["moved", "duplicate", "put into"].includes(source.resolution?.kind)) continue;
-    // The merged host stays Done: a wish under a closed parent returns as its own story.
-    const closedParent = source.parent && list.items.some((one) => one.id === source.parent && (one.resolution || one.stage === "done"));
-    const detached = closedParent ? S.setStory(list, source.id, { parent: null }, { now }) : { list };
-    const opened = detached.error ? detached : S.undoStory(detached.list, source.id, { now });
+    const opened = S.undoStory(list, source.id, { now });
     if (opened.error) continue;
     const noted = M.logEntry(opened.item, "note", `not built in PR ${fact.data?.pr}`, { by: "trickster", now }).item;
     list = { ...opened.list, items: opened.list.items.map((one) => one.id === source.id ? noted : one) };

@@ -18,7 +18,7 @@ function applyFields(item, fields, config = {}) {
 }
 
 function doneWhenGate(item, previous, stage) {
-  if (previous.stage === "todo" && !["todo", "inbox", "done", "hold"].includes(stage) && (item.level !== "main" || item.leaf) && !item.doneWhen?.length) {
+  if (previous.stage === "todo" && !["todo", "inbox", "done", "hold"].includes(stage) && !item.doneWhen?.length) {
     return refused(400, `#${item.id} needs Done when before leaving To do: trickster story set ${item.id} --done-when "…"`);
   }
   return null;
@@ -55,9 +55,9 @@ const event = (list, item, kind, data, { by = "you", now } = {}) => ({ status: 2
 const validDate = (date) => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
 
 function milestones(items) {
-  const names = [...new Set(items.filter((item) => item.level !== "main" && item.milestone).map((item) => item.milestone))];
+  const names = [...new Set(items.filter((item) => item.milestone).map((item) => item.milestone))];
   return names.map((name) => {
-    const all = items.filter((item) => item.level !== "main" && item.milestone === name);
+    const all = items.filter((item) => item.milestone === name);
     const done = all.filter((item) => item.stage === "done").length;
     return `${name}: ${done}/${all.length}${done === all.length ? " done" : ""}`;
   }).join("\n") || "No milestones";
