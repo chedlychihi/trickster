@@ -152,6 +152,7 @@ Critic: spec-reviewer at e01b94d60a5911088de8c689222066e01fd553d0, 8 findings
 - 6 taken: gates that would have opened → value 6
 - 7 taken: "line reached" at night with stories that cannot start → values 4, 7
 - 8 taken: too many parts, too much beside the point → Parts, Test plan
+Owner: agreed 23-12, values 10cf7a7e, main 0f8016d51
 
 ## Status
 - 23-12: after the second critic; the 8 findings of the first are in too. Next: the user's yes.
