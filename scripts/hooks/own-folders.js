@@ -247,7 +247,9 @@ function fileHit(file, { root, cwd = root }) {
     if (!String(file).replace(/\\/g, "/").toLowerCase().includes(`${STATE_DIR}/`)) return null;
     return `the guard could not finish (${error.message}): ${file}`;
   }
-  return own && hitOf(own, [file], { folders: [cwd], unknown: false }, { holder: false, dots: false });
+  clock.start = performance.now(); // git's time is not the reading's
+  // thrown on, the hook would exit 1, which blocks nothing
+  try { return own && hitOf(own, [file], { folders: [cwd], unknown: false }, { holder: false, dots: false }); } catch (error) { return `the guard could not finish (${error.message}): ${file}`; }
 }
 
 const why = (target) => `${target} is in trickster's own folders, written only by its commands: a subagent writes only into ${OPEN.map((one) => `${one}/`).join(", ")} and the profile's handoffDir of the state folder; report what should change in your hand-off`;
