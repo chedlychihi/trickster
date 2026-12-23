@@ -27,7 +27,7 @@ function newPage({ state, registry, checks = false, boot = "", title: ownTitle, 
   const title = ownTitle ?? (checks ? "Checks" : "Board");
   const warning = dashboardLine(VERSION, mainPin(state.root));
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)} · trickster</title><link rel="preload" href="/assets/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/app.css"><style data-theme>${rootCss(dashboard?.theme)}</style></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)} · trickster</title><link rel="stylesheet" href="/assets/app.css"><style data-theme>${rootCss(dashboard?.theme)}</style></head>
 <body data-boot="${esc(boot)}"><div id="app" data-project="${esc(project.name)}" data-title="${esc(title)}"><aside class="side"><div class="brand"><i></i>trickster</div>${menu(registry, active ?? (checks ? "checks" : "board"))}${warning ? `<p data-stale>${esc(warning)}</p>` : ""}${foot}</aside>${body === undefined ? '<div data-root></div>' : `<main class="content">${body}</main>`}</div>
 ${iconSprite()}${signs()}${body === undefined ? '<script src="/assets/rows.js"></script><script src="/assets/app.js"></script>' : ""}</body></html>`;
 }

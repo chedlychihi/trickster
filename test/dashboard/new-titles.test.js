@@ -82,7 +82,7 @@ test("a list with no short titles still reads cleanly, including repeated long d
   for (const card of home.$$("[data-card]")) {
     const row = where.store.read().items.find((one) => one.id === Number(card.getAttribute("data-card")));
     const title = card.querySelector("[data-card-title]");
-    assert.equal(words(title), cutTitle(row.title));
+    assert.equal(words(title), row.title); // a card holds it whole, the style cuts it (board-cards.md, "Title")
     assert.equal(title.getAttribute("title"), row.title);
   }
 });
@@ -92,7 +92,7 @@ test("a story with no short title shows its title cut at a word, and the full ti
   const found = await screens(t, dashboard);
   for (const [screen, el] of Object.entries(found)) {
     assert.ok(el, `${screen}: the title element is there (hook not built yet)`);
-    const want = cutTitle(FULL[screen]);
+    const want = screen === "card" ? LONG : cutTitle(FULL[screen]); // a card holds it whole, the style cuts it
     assert.equal(words(el), want, `${screen}: the title as this screen shows it`);
     assert.equal(el.getAttribute("title"), FULL[screen], `${screen}: the full title on hover`);
   }
@@ -114,7 +114,7 @@ test("a card has no description line, and a done story never repeats its title a
 test("after the short title is set, the same screens show it instead of the cut", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await project(t);
   const before = await screens(t, dashboard);
-  assert.equal(words(before.card), cutTitle(LONG), "before: the cut title");
+  assert.equal(words(before.card), LONG, "before: the whole title");
   for (const [id, text] of Object.entries(SHORT)) patch(where, Number(id), { short: text });
   const after = await screens(t, dashboard);
   for (const [screen, el] of Object.entries(after)) {
