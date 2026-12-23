@@ -107,9 +107,9 @@ Relies on it: Yes: every start, spec, ship and review. New checks fail open; sta
 Uncovered: Other test runners are not seen as wide → Not included
 General form: "Everything missing, at once": one list per moment (start, spec, commit, ship); a new gate adds a row.
 Wins: The search alone names two of #1192's three red tests; the third needs its route named.
-Loop: the spec's list opens it, the ship's search closes it, a red on GitHub shows what both missed.
 Cost: No new agent; one call before a brief, a search under 5 s.
 Changeability: Wide-run spellings and the saved-answer folders are two lists.
+Loop: the spec's list opens it, the ship's search closes it, a red on GitHub shows what both missed.
 
 ## Rollout
 - Agreed specs go on; value 4 is silent without the entries.
@@ -173,3 +173,4 @@ Owner: agreed 23-12, values 57c6dec0, main ae7293d90
 ## Status
 - 23-12: critic and Q&A done. Second read in.
 - 23-12: tests first: the "Tests first: refuse early" commit, parts A to H. Next: build C, D, A, E.
+- 23-12: built, parts A to H.

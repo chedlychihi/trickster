@@ -47,3 +47,11 @@ Tried: `sweep` on the story model's branch: 22 files, all 22 changed. A plain wh
 ### What the search cannot find (value 4)
 
 - A word search cannot find what the spec did not name, a call built from pieces, a changed count or order, a sub-command kept in a variable. Cover: the spec-reviewer compares the entry with the Contract; listed files really run; last, GitHub.
+
+## Test plan
+
+The tests and journeys are in `refuse-early.md`, `## Test plan`.
+
+## Status
+
+Built 23-12; state in `refuse-early.md`.

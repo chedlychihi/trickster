@@ -67,8 +67,9 @@ function review(ctx, command, args) {
   if (held) { console.log(`Review copy of #${story.id}: ${norm(folder)} (at ${local(folder, "rev-parse", "HEAD").trim()})`); return 0; }
   if (folder.length > MAX_PATH) throw new Error(`${folder} is ${folder.length} characters: over ${MAX_PATH}, so Windows paths in it break; choose a shorter devEnv.worktreeRoot`);
   const known = () => { try { local(ctx.root, "cat-file", "-e", `${sha}^{commit}`); return true; } catch { return false; } };
-  if (!known()) try { net(ctx.root, "fetch", "--quiet", "origin"); } catch { /* said below */ }
-  if (!known()) throw new Error(`worktree: no commit ${sha} here or on origin`);
+  let why = "";
+  if (!known()) try { net(ctx.root, "fetch", "--quiet", "origin"); } catch (error) { why = `: ${String(error.stderr || error.message).split(/\r?\n/)[0]}`; }
+  if (!known()) throw new Error(`worktree: no commit ${sha} here or on origin${why}`);
   fs.mkdirSync(path.dirname(folder), { recursive: true });
   local(ctx.root, "worktree", "add", "--detach", folder, sha);
   link(ctx, main, folder);
