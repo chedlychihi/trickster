@@ -1,0 +1,40 @@
+// What every ask for a next step does (#1256 values 1 and 7): the merge that is due, then the ship. Its own file, above
+// steps-plan and auto-ship, so that neither needs the other to start a merge. Tests: test/merge/next-step-merge.test.js.
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawn } = require("node:child_process");
+const Ship = require("./auto-ship");
+const { change, logOf } = require("../story/steps-merge");
+const { localIdOf } = require("../story/sync");
+
+/** Starts `merge <pr> --auto` for story `id` when its approved row is trickster's and green (value 7), once per head */
+function startMerge(root, store, id) {
+  if (require("../lib/switches").get(root, "autoMerge").value !== "on") return;
+  const clone = store.clone();
+  if (!store.read().facts.some((fact) => fact.kind === "verdict" && fact.data?.verdict === "APPROVED" && localIdOf(fact, clone) === id)) return;
+  const step = require("../story/steps-plan").stepsOf(store).steps.find((one) => one.item.id === id && one.row === "approved");
+  const story = step?.story;
+  if (!step || step.who !== "trickster" || step.waits || !story.pr || story.ship?.head !== story.head || story.ship.status !== "green") return;
+  const main = require("../lib/main-checkout").mainCheckout(root) || root;
+  change(store.dir, (state) => {
+    if (state.starts?.[id]?.head === story.head) return;
+    const log = fs.openSync(logOf(store.dir, id), "w");
+    try {
+      const env = require("../lib/own-temp").putBack({ ...process.env, TRICKSTER_AGENT: "auto-merge" });
+      const child = spawn(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "merge", String(story.pr), "--auto"], { cwd: main, env, detached: true, stdio: ["ignore", log, log], windowsHide: true });
+      child.on("error", () => {}); // no pid: the call says so
+      child.unref();
+      state.starts = { ...state.starts, [id]: { head: story.head, pid: child.pid || 0 } };
+    } finally { fs.closeSync(log); }
+  });
+}
+
+function autoShip(root, store, id, except = null) {
+  startMerge(root, store, id);
+  return Ship.autoShip(root, store, id, except);
+}
+
+/** Every story asked (the session start), or those of `ids` (the watch) → the new log lines */
+const askShips = (root, store, ids) => store.read().items.filter((item) => item.stage !== "done" && (!ids || ids.includes(item.id))).flatMap((item) => autoShip(root, store, item.id) || []);
+
+module.exports = { autoShip, askShips, startMerge };

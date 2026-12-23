@@ -93,7 +93,6 @@ function decide(root, store, id, except, dry = false) {
 
 /** Starts the ship of story `id` if one is due, and logs a new line on the story → that line, else null */
 function autoShip(root, store, id, except = null) {
-  require("../story/steps-merge").startMerge(root, store, id); // value 7: the merge is computed like the ship
   const line = decide(root, store, id, except);
   if (!line) return null;
   const Stories = require("../story/stories"), Management = require("../story/management");
@@ -105,10 +104,7 @@ function autoShip(root, store, id, except = null) {
   return line;
 }
 
-/** Every story asked (the session start), or those of `ids` (the watch) → the new lines */
-const askShips = (root, store, ids) => store.read().items.filter((item) => item.stage !== "done" && (!ids || ids.includes(item.id))).flatMap((item) => autoShip(root, store, item.id) || []);
-
 /** Why no ship of story `id` would start now (the log line), else null; starts nothing (#1256 value 9) */
 const whyNot = (root, store, id) => decide(root, store, id, null, true);
 
-module.exports = { autoShip, askShips, whyNot };
+module.exports = { autoShip, whyNot };

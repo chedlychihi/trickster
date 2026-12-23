@@ -232,7 +232,7 @@ async function ship(ctx, opts) {
 function askMerge(root, story) {
   try {
     const store = require("../story/store").openStore(root);
-    require("../story/steps-merge").startMerge(root, store, Number(String(story).replace(/^[a-z]-/, "")));
+    require("./auto-next").startMerge(root, store, Number(String(story).replace(/^[a-z]-/, "")));
   } catch (error) { console.log(`merge not started: ${error.message.split("\n")[0]}`); }
 }
 /** `ship --queue` (#375): this clone's ships waiting for a heavy slot, in the order they take it */

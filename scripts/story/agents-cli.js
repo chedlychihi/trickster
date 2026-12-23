@@ -49,7 +49,7 @@ async function main(args) {
         looked = now;
         for (const one of results.openOf(store, session)) if (one.kind === "run") results.readRun(store, one, quietMinutes);
         require("./steps-merge").readBase(store);
-        try { require("../ship/auto-ship").askShips(root, store, results.openOf(store, session).map((one) => one.id)); } catch (error) { process.stderr.write(`auto-ship not asked: ${error.message}\n`); }
+        try { require("../ship/auto-next").askShips(root, store, results.openOf(store, session).map((one) => one.id)); } catch (error) { process.stderr.write(`auto-ship not asked: ${error.message}\n`); }
       }
       open = results.openOf(store, session);
       open.filter((one) => one.kind === "ship").forEach((one) => shipping.add(one.id));

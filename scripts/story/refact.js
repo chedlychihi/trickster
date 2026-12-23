@@ -39,7 +39,7 @@ function run(rest, { store, out, err, local, caller, cwd }) {
       const done = store.record({ story: sid, kind, by: "hook", via: "refact", data: { agentId: row.agentId, ...fact.data, ...more } });
       if (done.error) { problems.push(done.error); continue; }
       out(`Fact ${kind} recorded for #${sid} (via refact)`);
-      const line = kind === "built" && require("../ship/auto-ship").autoShip(cwd, store, number); // #1256 value 2
+      const line = kind === "built" && require("../ship/auto-next").autoShip(cwd, store, number); // #1256 value 2
       if (line) out(line);
     }
   }

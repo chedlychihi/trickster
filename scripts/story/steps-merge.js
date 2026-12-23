@@ -4,7 +4,6 @@
 // Tests: test/merge/next-step-merge.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { spawn } = require("node:child_process");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { pidAlive } = require("../lib/parent-watch");
 const { oneLine } = require("./text");
@@ -43,28 +42,6 @@ function refusalOf(store, id, head, pr) {
 
 /** Is the merge of `head` running now */
 const running = (store, id, head) => { const one = read(store.dir).starts?.[id]; return one?.head === head && Boolean(one.pid) && pidAlive(one.pid); };
-
-/** Starts `merge <pr> --auto` for story `id` when its approved row is trickster's and green (value 7), once per head */
-function startMerge(root, store, id) {
-  if (require("../lib/switches").get(root, "autoMerge").value !== "on") return;
-  const clone = store.clone();
-  if (!store.read().facts.some((fact) => fact.kind === "verdict" && fact.data?.verdict === "APPROVED" && localIdOf(fact, clone) === id)) return;
-  const step = require("./steps-plan").stepsOf(store).steps.find((one) => one.item.id === id && one.row === "approved");
-  const story = step?.story;
-  if (!step || step.who !== "trickster" || step.waits || !story.pr || story.ship?.head !== story.head || story.ship.status !== "green") return;
-  const main = require("../lib/main-checkout").mainCheckout(root) || root;
-  change(store.dir, (state) => {
-    if (state.starts?.[id]?.head === story.head) return;
-    const log = fs.openSync(logOf(store.dir, id), "w");
-    try {
-      const env = require("../lib/own-temp").putBack({ ...process.env, TRICKSTER_AGENT: "auto-merge" });
-      const child = spawn(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "merge", String(story.pr), "--auto"], { cwd: main, env, detached: true, stdio: ["ignore", log, log], windowsHide: true });
-      child.on("error", () => {}); // no pid: the call says so
-      child.unref();
-      state.starts = { ...state.starts, [id]: { head: story.head, pid: child.pid || 0 } };
-    } finally { fs.closeSync(log); }
-  });
-}
 
 /** The "merged, no recap line" rows: merges after the start mark → [{ item, story, facts, row, who }] */
 function mergedRows(store, list) {
@@ -178,4 +155,4 @@ function baseLines(store, session) {
   return { first: required.length ? [line(required, "")] : [], last: optional.length ? [line(optional, " (not required: holds nothing)")] : [] };
 }
 
-module.exports = { noteMerge, running, startMerge, keysOf, addMerged, textOf, readBase, openBase, baseLines };
+module.exports = { noteMerge, running, change, logOf, keysOf, addMerged, textOf, readBase, openBase, baseLines };

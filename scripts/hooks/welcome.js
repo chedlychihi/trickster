@@ -71,7 +71,7 @@ function stepLines(root, config, session) {
     const { goneLines } = require("../story/agent-pulse"); // the profile (a git call) is read only with a stopped agent listed
     const gone = () => (goneLines(store.dir, store.now(), 1).length ? goneLines(store.dir, store.now(), quiet()) : []);
     if (!moved(store)) return block(gone());
-    const shipped = require("../ship/auto-ship").askShips(root, store);
+    const shipped = require("../ship/auto-next").askShips(root, store);
     const Plan = require("../story/steps-plan"), budget = { all: Plan.stepsOf(store, { budgetMs: VIEW_SPEC_MS }) };
     const late = Plan.overdueLines(store, budget);
     return block([...shipped, ...Plan.callLines(store, session, budget), ...(late.length ? ["Overdue:", ...late] : []), ...gone()]);
