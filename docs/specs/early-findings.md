@@ -35,7 +35,7 @@ Faults the critic found on 23-12, each after a full drawing run and a paid read:
    - Each `break:` is fixed, or carries the existing `data-intended="<why>"` (a title that may end in an ellipsis). No reader starts while one stands open.
    - The proof is one line, under the sheets and in the read's brief: `Breaks: 0 at 1280 and 375, notes 2 (<each answered>)`. A read without that line says so as its first finding.
    - After an improvement: every changed sheet again, without `--known`, which would hide a break that was not fixed.
-   - New note `changed part`: elements of one page with the same `data-part="<name>"` and the same state (selected, narrow and compact are states, named in the same word: `row selected`) differ in type size, weight, corner or inner space, on themselves or on a direct child. Always a `note:`, never a stop.
+   - New note `changed part`: elements of one page with the same `data-part="<name>"` and the same state (selected, narrow and compact are states, named in the same word: `row selected`) differ in type size, weight, corner or inner space, on themselves or on a direct child. Always a `note:`, never a stop. First word = part, the rest = state. The builder runs `trickster shot --breaks` once on a page with two different `data-part="row"` and puts the output line in the hand-off.
    - The script does not compare one sheet with another, and does not see a bar out of line in a small group: both stay with the drafter and the reader.
 4. **Every finding says where it could have been caught** (**root cause**). One word at its end: `brief`, `drawing`, `script` or `critic` (only a fresh reader could see it).
    - The line in `## Critique` counts them: `Caught earlier by: brief 2, drawing 1, script 1, critic 3`.

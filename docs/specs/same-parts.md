@@ -128,7 +128,7 @@ One PR.
 ## Touches
 **Files and callers**:
 - A: `scripts/story/ready-check.js`; `scripts/story/spec-agree.js` (deletes the trial). `ui-targets.js`: not changed
-- B: new `scripts/story/look-back.js`; `scripts/story/facts.js` (the kind); `scripts/story/orchestrate.js` (one line at the session start)
+- B: new `scripts/story/look-back.js` (all logic, behind `lines(store, { list, facts, cwd, env })`); `scripts/story/facts.js` (the kind); `scripts/story/orchestrate.js` (one call, no other change there)
 - C: `trickster.config.json` (one override line, merged by the user after the update); `scripts/hooks/guided-collab.js`, `scripts/hooks/welcome.js` ("one drawing for screens"); `scripts/hooks/references-write.js`, `scripts/story/draft-read.js`
 
 **Texts**, new: `rules/screen-look.md`, `docs/changes/1187-same-parts.md`. Changed: the Texts table in `docs/specs/same-parts-data.md`, with the old tests; most in `skills/orchestrate/ux-*.md`
@@ -212,4 +212,11 @@ First read, with the old value numbers (4 the trial, 5 the look back): spec-revi
 - 5 taken: one line a week after use, asked once → value 5.
 - 6 taken: the trial opens, closes and scrolls first; deleted at the yes; cost corrected → value 4, Design probe.
 - 7 taken: the message counts same, variant and new → value 2.
+Critic: spec-reviewer 2026-12-23 at 18842859, 6 findings, all taken
+- 1: a correction the user asked for passes the gate without a new read → data file, Texts and part C lines.
+- 2: old tests that hold the removed runs and phrases are rewritten → tests.
+- 3: which `Draft read:` line wins; `at` holds a picture; the refusal names the form → data file, part C lines.
+- 4: the screen story rule is smaller: text only → data file, Texts.
+- 5: two promised text checks cut; old phrases searched by hand → data file, Test plan.
+- 6: how `data-part` splits into part and state; one real run → `early-findings.md` value 3.
 Owner: recommended answers, unattended 23-12, values 54e93a3f, main 571073bcd

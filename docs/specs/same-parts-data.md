@@ -29,8 +29,9 @@ The Texts table:
 | no target: the ux-reviewer draws it, the pick confirmed in Targets | the looks and the pick, then the sections in Targets | `skills/orchestrate/list.md` lines 39-40 |
 | copy the nearest confirmed drawing, compare with `dash-35.png` | research and looks, then sections from the list | `docs/rules/dashboard-look.md` lines 66-76 |
 | the list | the project's file of rule `screen-look` | `docs/rules/dashboard-look.md` (first lines) |
-| a screen story is seen late | anything the user sees is a screen story, named so at the first message about it; filing a story asks "does the user see this?" (a menu section too) | `skills/orchestrate/list.md`, `rules/collaborating.md` |
+| a screen story is seen late | a story that changes how a page looks or what stands on it (a menu section too) is called a screen story in the first message about it; text only, no script. Not for `Words:` specs or projects without `ui.files` | `skills/orchestrate/list.md`, `rules/collaborating.md` |
 | a last read, or `Confirm:`, after the improvement | rounds are fixed: draft, one critique by another agent, one improvement checked by the improver against the critique's list, then the user | `ux-round.md`, `ux-read.md`, `agents/ux-reviewer.md` (changed with this spec) |
+| no drawing without a draft read, "a single part or a correction too" (`ux-round.md` step 5); a correction is "read again" (`ux-draw.md`) | ", a single part or a correction too" and "read again" are deleted: a correction the user asked for gets no new read | `skills/orchestrate/ux-round.md`, `skills/orchestrate/ux-draw.md` |
 | replaced, one line on top | the old text stays | `docs/specs/design-way.md`, `docs/specs/ux-round.md`, `docs/specs/design-polish.md` |
 
 - `rules/component-sheet.md` line 29 says "from one drawing to the next": it becomes "from one section draft to the next".
@@ -39,14 +40,14 @@ The Texts table:
 ## Build lines of part C from the night of 23-12
 
 - The researcher's guard (`scripts/hooks/references-write.js`) accepts `docs/references/<name>.md` in any worktree of the repository.
-- The draft read gate takes `Draft read: ux-reviewer <dd-mm> at <sha>, improved at <sha>`: `at` is the critique's commit, `improved at` comes after it and holds every picture as at the head.
+- The draft read gate takes `Draft read: ux-reviewer <dd-mm> at <sha>, improved at <sha>`: `at` is the critique's commit, `improved at` comes after it and holds every picture as at the head. With `improved at`, the line counts when `at` is the newest verdict's commit or a later one. `at` must hold at least one of the pictures, in any content. The refusal text names the new form. A correction the user asked for is drawn and self-checked without a new read; `improved at` then names its commit.
 
 ## Test plan
 
 Journey same-parts, more: 6. a researcher writes a reference in a worktree → passes; another path or repository → refused (`test/unit/references.test.js`)
-7. pictures changed by the improvement, the line names both commits → agreed; changed again, or no real critique commit → refused (`test/story/draft-read-gate.test.js`)
+7. pictures changed by the improvement, the line names both commits → agreed; changed again, no real critique commit, or an `at` without any picture → refused; a correction after the read, named by `improved at` → agreed (`test/story/draft-read-gate.test.js`)
 
-Texts (`test/docs/same-parts-texts.test.js`): the files of the Texts table (not its "replaced" row) and the two hook texts hold none of: "drawn once", "draw the screen once", "one drawing", "never 2-3 options", "never 3", "`Screen:`"; `ux-draw.md` names the runs of value 5 in that order; `ux-read.md` says no page is put together; `ux-built.md` has the three steps section, note, between, in that order; each look names product and pattern; the draft read compares new parts with the list; at night the pick waits
+Texts (`test/docs/same-parts-texts.test.js`): `ux-draw.md` names the runs of value 5 in that order; `ux-read.md` says no page is put together; `ux-built.md` has the three steps section, note, between, in that order; the draft read compares new parts with the list; at night the pick waits; a screen story is named in the first message. The old phrases are searched once by the builder and by the card-reviewer, no test.
 
 **Old tests**: `test/story/`: `ready-check`, `draft-read-gate`, `phase4-orchestration`, `drift-lines`, `ux-round-texts` (asks for "drawn once"); `test/docs/`: `draft-way-texts`, `design-before-drawing`, `ui-rules`, `phase4b-docs`, `phase4b-docs-targets`
 
