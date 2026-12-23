@@ -175,6 +175,13 @@ const wayBack = (at, main) => {
     "After the merge:", warn, "  steps 1 to 5 as they stand; step 5 is the revert (\"Revert\" on GitHub brings back each file)."].join("\n");
 };
 
+/** The GitHub titles of the table's rows: the open ones, and a pull request merged since ("finish first") */
+function githubParts(top, env, plan, states) {
+  if (!plan.parts.some((row) => /^(pr|issue):/.test(row.id))) return [];
+  const merged = [...(states?.titles || [])].map(([number, title]) => ({ id: `pr:${number}`, label: `PR #${number} \`${title.replace(/`/g, "'")}\`` }));
+  return [...merged, ...remote(top, env).parts];
+}
+
 function check(top, { env, out, err }) {
   const loaded = load(path.join(top, PLAN_FILE));
   if (loaded.error) { err(`trickster audit --check: ${loaded.error}`); return 1; }
@@ -210,7 +217,7 @@ function check(top, { env, out, err }) {
         `still there after that: ${LEFT}`, "to go on: settle each \"open:\" line, then trickster audit --check again"].join("\n"));
       return 1;
     }
-    out(["ok: every row is done, nothing is gone without a row, each lane is green", "", "For the pull request:", "", render(plan, plan.parts.some((row) => /^(pr|issue):/.test(row.id)) ? remote(top, env).parts : [], survey(top).secrets), "", wayBack(clean(plan.at), main), "", "How trickster works for you is changed with `/trickster:settings`."].join("\n"));
+    out(["ok: every row is done, nothing is gone without a row, each lane is green", "", "For the pull request:", "", render(plan, githubParts(top, env, plan, ctx.states), survey(top).secrets), "", wayBack(clean(plan.at), main), "", "How trickster works for you is changed with `/trickster:settings`."].join("\n"));
     return 0;
   } catch (error) { err(`trickster audit --check: ${error.message}`); return 1; }
 }

@@ -45,8 +45,8 @@ function lastRun(top, file, main, env = process.env) {
 
 /** Each pull request's state by number, or null when gh cannot be read */
 function prStates(top, env = process.env) {
-  const prs = ask(top, ["pr", "list", "--state", "all", "--limit", "500", "--json", "number,state"], env);
-  return prs && new Map(prs.map((pr) => [Number(pr.number), pr.state]));
+  const prs = ask(top, ["pr", "list", "--state", "all", "--limit", "500", "--json", "number,state,title"], env);
+  return prs && Object.assign(new Map(prs.map((pr) => [Number(pr.number), pr.state])), { titles: new Map(prs.map((pr) => [Number(pr.number), clean(pr.title)])) });
 }
 
 const mainBranch = (top) => loadConfig(top)?.branches.base || analyse(top, { home: require("node:os").homedir() }).base;

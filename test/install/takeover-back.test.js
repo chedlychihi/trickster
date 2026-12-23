@@ -16,6 +16,7 @@ test("Revert of the merged takeover branch brings every retired file back", { ti
   const proof = p.audit("--check");
   assert.equal(proof.status, 0, proof.text);
   assert.match(proof.text, /revert/i, "the proof prints the way back");
+  assert.match(proof.text, /PR #1 `Invoice export`/, "a merged pull request keeps the name the --plan table gave it");
 
   p.git("switch", "-q", "main");
   // what GitHub's merge and "Revert" buttons do; this clone's own guard is not the thing under test here
