@@ -34,6 +34,8 @@ An entry older than 6 months is researched again when its kind is next needed.
 - results grouped (Stories, Pages, Actions) with key hints and recents before typing · Linear · https://linear.app/docs/command-menu · 2026-11-17 · the palette
 - a parent's card shows a progress ring and "2/5"; sub-issues list in the panel with status icons; the board can show or hide sub-issues · Linear · https://linear.app/docs/parent-and-sub-issues · 2026-11-18 · board: main story and sub-stories
 - a PR chip on the card with the state in its dot (draft grey, open amber, checks green or red, merged violet) · Linear / GitHub Projects · https://linear.app/docs/github-integration · 2026-11-18 · a card's PR chip
+- finished work told as patch notes: New, Improvements, Fixes in this order, one sentence each · Raycast · https://www.raycast.com/changelog · 2026-12-23 · Done section: the groups
+- one bar for a time, merged against still open, over the list of what merged · GitHub Pulse · https://github.com/cli/cli/pulse · 2026-12-23 · Done section: head
 
 ## Status overview
 
