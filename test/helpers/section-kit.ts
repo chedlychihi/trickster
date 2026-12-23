@@ -16,6 +16,8 @@ export type World = {
   fill: 'ok' | 'refused' | 'other'
   ensure: { exitCode: number; stdout: string }
   refuse: boolean
+  /** how many conditional writes of `usual` find another session's write first */
+  conflicts: number
   hold: null | Promise<void>
   held: () => void
   runs: { argv: string[]; stdin: string }[]
@@ -24,25 +26,40 @@ export type World = {
   commands: string[]
 }
 
-export const STATE = { dir: '/copy', night: null, nightSince: null, autoMerge: true, repo: 'o/r', titles: {} }
+export const STATE = { dir: '/copy', night: null, nightSince: null, autoMerge: true, repo: 'o/r', titles: {}, questions: null, prs: {} }
 export const NIGHT = { ...STATE, night: '12:00', nightSince: '2026-12-22T22:00:00.000Z' }
+
+// ids apart from descriptions (#1258): spawn() and task() hand the next agent id and task number to the mocks beneath
+let nextAgent: string | null = null
+let nextTask: string | null = null
 
 export function world(on: any, more: Partial<World> = {}): World {
   const clock = mock.clock(on, { now: 3600 * M })
   const w = {
     pass: (ms: number) => clock.advance(ms), live: [], config: '{}', state: STATE, version: '2.1.353', store: {}, box: '', fill: 'ok',
-    ensure: { exitCode: 0, stdout: 'http://127.0.0.1:1' }, refuse: false, hold: null, held: () => {}, runs: [], sent: [], fills: [], commands: [], ...more,
+    ensure: { exitCode: 0, stdout: 'http://127.0.0.1:1' }, refuse: false, conflicts: 0, hold: null, held: () => {}, runs: [], sent: [], fills: [], commands: [], ...more,
   } as World
   Object.defineProperty(w, 'now', { get: () => clock.now() })
   on('agent.list', () => ({ value: w.live }))
-  on('agent.spawn', (_$: any, e: any) => ({ agentId: e.description, model: 'claude-opus-5-5' }))
+  on('agent.spawn', (_$: any, e: any) => ({ agentId: nextAgent ?? e.description, model: 'claude-opus-5-5' }))
+  on('agent.report', (_$: any, e: any) => ({ text: e.text }))
   on('session.start', (_$: any, e: any) => ({ cwd: e.cwd }))
   on('session.id', () => ({ value: 's1' }))
   on('session.version', () => { if (w.version === null) throw new Error('no version'); return { value: { version: w.version } } })
   on('fs.read', () => ({ value: w.config }))
   on('ui.status', () => ({ value: undefined }))
-  on('store.get', (_$: any, e: any) => ({ value: w.store[e.key] }))
-  on('store.set', (_$: any, e: any) => { w.store[e.key] = e.value; return { value: undefined } })
+  // the store with versions, as $.store answers them: 0 for an unset key, a conditional write only at that version
+  const versions: Record<string, number> = {}
+  const version = (key: string) => (key in w.store ? versions[key] ?? 1 : 0)
+  const put = (key: string, value: unknown) => { versions[key] = version(key) + 1; w.store[key] = value }
+  on('store.get', (_$: any, e: any) => ({ value: w.store[e.key], ...(e.isVersioned ? { version: version(e.key) } : {}) }))
+  on('store.set', (_$: any, e: any) => {
+    if (e.ifVersion === undefined) { put(e.key, e.value); return { value: undefined } }
+    if (e.key === 'usual' && w.conflicts > 0) { w.conflicts--; put(e.key, w.store[e.key] ?? {}) } // another session wrote first
+    const isSet = e.ifVersion === version(e.key)
+    if (isSet) put(e.key, e.value)
+    return { value: { isSet, version: version(e.key) } }
+  })
   on('store.delete', (_$: any, e: any) => { delete w.store[e.key]; return { value: undefined } })
   on('store.keys', () => ({ value: Object.keys(w.store) }))
   on('prompt.read', () => ({ value: { text: w.box, cursor: w.box.length } }))
@@ -65,7 +82,7 @@ export function world(on: any, more: Partial<World> = {}): World {
     }
     return done(0, '')
   })
-  on('tool.call', (_$: any, e: any) => ({ result: {}, text: `Command running in background with ID: ${e.description}` }))
+  on('tool.call', (_$: any, e: any) => ({ result: {}, text: `Command running in background with ID: ${nextTask ?? e.description}` }))
   return w
 }
 
@@ -74,10 +91,32 @@ export const agent = (w: World, id: string, more: any = {}) => ({ id, type: 'tri
 export const mount = ($: any, surface = 'terminal', bodyColumns = 115) =>
   $.ui.mount({ plugin: 'trickster', component: 'AbovePrompt', surface, props: { hasSurvey: false, bodyColumns } })
 
-/** A background command that started; `fails` sends its task notification */
-export const task = ($: any, id: string) => $.tool.call({ tool: 'Bash', command: 'npm test', description: id, run_in_background: true })
-export const fails = ($: any, id: string) =>
-  $.session.append({ message: { type: 'user', content: [{ type: 'text', text: `<task-notification><task-id>${id}</task-id><status>failed</status></task-notification>` }] }, door: 'prompt' })
+/** A background command that started (`command` is its own text); `fails` and `completes` send its task notification */
+export async function task($: any, id: string, more: { description?: string; command?: string } = {}) {
+  nextTask = id
+  try { return await $.tool.call({ tool: 'Bash', command: more.command ?? `npm test -- ${id}`, description: more.description ?? id, run_in_background: true }) } finally { nextTask = null }
+}
+const notice = ($: any, id: string, status: string) =>
+  $.session.append({ message: { type: 'user', content: [{ type: 'text', text: `<task-notification><task-id>${id}</task-id><status>${status}</status></task-notification>` }] }, door: 'prompt' })
+export const fails = ($: any, id: string) => notice($, id, 'failed')
+export const completes = ($: any, id: string) => notice($, id, 'completed')
+
+/** An agent that starts now: seen by the spawn hook and listed by agent.list from here on */
+export async function spawn($: any, w: World, id: string, more: { type?: string; prompt?: string; description?: string } = {}) {
+  const type = more.type ?? 'trickster:builder', description = more.description ?? id
+  nextAgent = id
+  try { await $.agent.spawn({ description, prompt: more.prompt ?? 'Do the job', subagentType: type }) } finally { nextAgent = null }
+  w.live = [...w.live, agent(w, id, { type, description, startTime: w.now, model: 'claude-opus-5-5' })]
+}
+export const listed = (w: World, id: string, more: any) => { w.live = w.live.map(a => (a.id === id ? { ...a, ...more } : a)) }
+/** The agent's report (its end), and the list saying the same */
+export async function report($: any, w: World, id: string, status = 'completed') {
+  const found = w.live.find(a => a.id === id)
+  await $.agent.report({ agentId: id, subagentType: found?.type ?? 'trickster:builder', provider: { kind: 'plugin', plugin: 'trickster' }, status, text: 'report' })
+  listed(w, id, { status })
+}
+/** The lines under the button row (and its rule), in a terminal */
+export const rowLines = async (ui: any): Promise<any[]> => (await ui.drawn()).children[0].children.filter((node: any) => node && !['buttons', 'rule'].includes(node.props?.key))
 
 const words = (node: any): string => {
   if (node === null || node === undefined || typeof node === 'boolean') return ''

@@ -17,10 +17,15 @@ test('(#1207) full view in the app: 7 px in the frame and around the thin line, 
   expect([band.props.paddingY * PX, band.props.gap * PX]).toEqual([7, 7])
   expect(rows.children.length).toBe(3)
   expect(rows.props.gap * PX).toBe(5)
-  for (const side of keyed(band, 'buttons').children) expect(side.props.gap).toBe(0.5)
+  // #1258: the buttons stand in pairs; inside a pair 4 px stay (the innermost box that holds Questions and Recap)
+  const holds = (box: any, label: string) => nodes(box, 'Button').some(one => String(one.props.label).startsWith(label))
+  const pair = nodes(keyed(band, 'buttons'), 'Box').filter(box => holds(box, 'Questions') && holds(box, 'Recap')).at(-1)
+  expect(Boolean(pair)).toBe(true)
+  expect(pair.props.gap).toBe(0.5)
   const rule = keyed(band, 'rule')
   expect([rule.props.height, rule.props.backgroundColor]).toEqual([0.05, 'promptBorderShimmer'])
-  expect(keyed(band, 'night').props.paddingX).toBe(1)
+  // #1258: the night is one block of pictures without a gap, so no padding cuts its round corners
+  expect([keyed(band, 'night').props.paddingX, keyed(band, 'night').props.gap ?? 0]).toEqual([undefined, 0])
   // icon, words and button of a line share one middle
   for (const line of [keyed(band, 'night'), keyed(band, 'buttons'), rows.children[0]]) expect(line.props.alignItems).toBe('center')
   // a question over two rows is as tall as the two rows with their space

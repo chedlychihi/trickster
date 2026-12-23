@@ -11,6 +11,8 @@ Components: button row, agent row, last line, block, label.
 Not included: an agent that waits for the user's answer; terminals under 80 columns; framing other plugins' rows; stopping one agent; choosing the night's end; a night status inside the section.
 Reuse: `hooks/band/` (icons, tones, `cut`, pages), `openUrl`, `githubRepo`, `shortOf`, `nightOn`, `dashboard --ensure` and `--link`, `story status --since`.
 
+Changed by #1258 (`section-by-kind.md`): rows, row order, compact chips, button order and the night block are read there.
+
 ## Use cases
 - Sees who works, what is in trouble → Spec value 1
 - Reads and writes, no jumping → Spec value 2
@@ -60,10 +62,10 @@ From code or type file (2.1.354), not tried live.
 | Piece | Stands |
 |---|---|
 | Frame | around our rows only; round, 7 px inside; compact has none |
-| Button row | night and its status icon left; Dashboard, Recap, End session, GitHub, fold right |
-| Agent row | sign ›, state, title, role, time; Dismiss at the right edge |
-| Last line | background tasks left, paging button right |
-| Block | over the two calmest lines; without agents over the button row |
+| Button row | night rectangle left; Questions, Recap · Dashboard, GitHub · End session, fold right |
+| Agent row | role, title with its number, progress or time; its buttons stand in the opened line |
+| Last line | paging button, under the titles |
+| Block | under the buttons, in place of the two calmest rows (#1258); without agents over the button row |
 | Label (compact) | under the button row, one chip per agent, two lines at most, then "+N more" (the user, 23-12) |
 
 - Space: 4 px between buttons, 7 px between button row, line and rows, columns aligned. Terminal: one space between buttons, no empty line.
@@ -97,7 +99,7 @@ From code or type file (2.1.354), not tried live.
    - Taking long: twice the usual time or more, known after two ended agents of that role.
    - Several failures share one row ("3 failed"); opened, each has Dismiss, and the last line "Dismiss all". A pressed row shows job, model and story in the line below it.
    - A paging button names what it hides ("8 more: 7 working, 1 done"); "Back" names the trouble.
-2. **Height.** About 54 px quiet (42 in the sheets; the app's round frame adds 12), 191 px at most; 3 and 8 terminal lines. Opening, paging or asking never changes it: one narrow line gets shorter words. When the place holds less, rows go to the next page; the section never scrolls.
+2. **Height.** The heights are value 9 of `section-by-kind.md`. Opening, paging or asking never changes it: one narrow line gets shorter words. When the place holds less, rows go to the next page; the section never scrolls.
 3. **How long.** Failed, background tasks too: until Dismiss. Stopped: until the next `prompt.submit` with origin `composer`, `bridge` or `unclassified`; that hook is built in part A. Value 7 (sending) stays strict. Done: 3 minutes. Dismissed ones stay away after a reload (`$.store`, one key per session, the newest 20 sessions).
 4. **Full or compact.** Full at first. The fold button switches, for all projects. Compact, without a frame: about 28 px, with agents 58 px, with a label open 90 px. Each agent has its own chip in its role's colour: role, story or job, time (an ended one its state's word); background tasks share one; two lines at most, then "+N more", whose press names the rest (the user, 23-12, #1207). An open block stays open.
 5. **Dashboard and GitHub** act at once, in the default browser (Windows, macOS, Linux).
@@ -156,6 +158,7 @@ Changeability: a new button is one entry.
 - No format change; `agentsBand: false` turns all of it off.
 
 ## Contract
+- Since #1258 the state answer also has `prs` and `questions` (`section-by-kind.md`, Contract).
 - `menu-section.js`: in `{"do":"state"}` or `{"do":"github"}`; out one JSON line `{ dir, night, nightSince, autoMerge, repo, titles }` or `{ ok, reason }`. Any other `do` is refused. It is a program without a `main` export, run as `node <plugin root>/hooks/pinned.js menu-section`, JSON on stdin. `dir` is the verified copy's folder; Dashboard runs `node <dir>/bin/trickster.js dashboard --ensure`, then `--link`.
 - Types: `night`: "HH:MM" or null (`nightOn`, a lapsed one is null); `nightSince`: ISO time or null; `autoMerge`: boolean; `repo`: "owner/name" or null; `titles`: { "<story id>": `shortOf` }.
 - `$.store`: `fold` = `full` or `compact`; `dismissed/<session>` = list of ids.
@@ -205,6 +208,7 @@ Draft read: ux-reviewer 23-12 at 1786b5625f8f06a190ac3b07f8cb8258aaa08901, appro
 Owner: recommended answers, unattended 23-12, values d5625a3e, main 6808d869d
 
 ## Status
+- 23-12: rows, chips and buttons redrawn by #1258 (`section-by-kind.md`).
 - 23-12: both critics' findings in; sheets confirmed at 264c20ad. Tests first: the branch's "Tests first" commits.
 - 23-12: parts A, B and C (C1 night, status, End session; C2 Recap, Ask why) built; the unit tests and `claude plugin test .` are green.
 - 23-12: the picture check of the built section (5 findings) fixed. Left as it is: "Less" (no arrow) beside a block.

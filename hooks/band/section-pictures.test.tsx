@@ -31,8 +31,8 @@ test('(#1206) the button row is small chips, violet at night, and no chip on a p
   const { w, ui } = await open($, on)
   await everyButtonSmall(ui)
   const quiet = await row(ui)
-  expect(quiet.map(c => c.label)).toEqual(['Start night', 'Dashboard', 'Recap', 'End session', 'GitHub', 'Less'])
-  expect(quiet.map(c => c.height)).toEqual([26, 26, 26, 26, 26, 26])
+  expect(quiet.map(c => c.label)).toEqual(['Start night', 'Questions', 'Recap', 'Dashboard', 'GitHub', 'End session', 'Less'])
+  expect(quiet.map(c => c.height)).toEqual([26, 26, 26, 26, 26, 26, 26])
   w.state = NIGHT
   await startSession($)
   await ui.redraw()
@@ -74,14 +74,15 @@ test('(#1206) End session pressed lights its own chip, Yes and No are chips, No 
   await ui.unmount()
 })
 
-test('(#1206) a failed agent has a small Dismiss in its row, its title opens Ask why, Dismiss takes the row away', { timeoutMs: 120000 }, async ($: any, on: any) => {
+test('(#1206) a failed agent has no button in its row; its title opens small Ask why and Dismiss, Dismiss takes the row away', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const { w, ui } = await open($, on)
   w.live = [agent(w, 'Never stuck', { status: 'failed' })]
   await startSession($)
   await ui.redraw()
   await everyButtonSmall(ui)
-  expect((await chip(ui, /^Dismiss$/)).height).toBe(22)
+  expect(await buttons(ui, /^Dismiss$/)).toHaveLength(0)
   await press(ui, /Never stuck/)
+  expect((await chip(ui, /^Dismiss$/)).height).toBe(22)
   await everyButtonSmall(ui)
   expect((await chip(ui, /^Ask why$/)).height).toBe(22)
   await press(ui, /^Dismiss$/)
