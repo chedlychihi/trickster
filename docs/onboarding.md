@@ -21,6 +21,13 @@ leaves out.
 
 Optional. Set it up like a teammate's, then run `trickster story clone b` there so its story ids differ.
 
+## A project with its own workflow
+
+Own agents, hooks, plan files or broken tests: type `trickster audit` in Claude Code. It shows what is there and
+changes nothing; then `/trickster:setup` proposes a home for each part in one table. After your yes Claude makes the
+change on a branch, `trickster audit --check` proves it, and you merge the pull request on GitHub. The way back is
+printed with the proof.
+
 ## Your own git hooks
 
 | Case | What happens |
