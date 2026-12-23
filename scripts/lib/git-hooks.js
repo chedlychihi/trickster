@@ -91,4 +91,16 @@ async function installGitHooks(root, { chain = false, out = console.log } = {}) 
   return true;
 }
 
-module.exports = { shPath, HOOKS, planInstall, installGitHooks, ownHooks };
+/** An install (husky) pointed core.hooksPath back to the chained folder: trickster's run first again (#1212, value 6).
+ * Only the agreed folder and a whole install; never installs. Returns the folder it was on, else null. */
+function chainAgain(top) {
+  const dir = path.join(require("./main-checkout").stateDir(top), "githooks");
+  const agreed = readJson(path.join(dir, "chain.json"), null)?.path;
+  const now = agreed && gitOut(top, ["config", "--get", "core.hooksPath"]);
+  if (!now || !same(path.resolve(top, now), path.resolve(top, agreed))) return null;
+  if (![...HOOKS, "pinned.js"].every((name) => fs.existsSync(path.join(dir, name)))) return null;
+  execFileSync("git", ["config", "--local", "core.hooksPath", dir.split(path.sep).join("/")], { cwd: top, windowsHide: true, stdio: "ignore" });
+  return now;
+}
+
+module.exports = { shPath, HOOKS, planInstall, installGitHooks, ownHooks, chainAgain };
