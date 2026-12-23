@@ -3,12 +3,12 @@
 
 Feature: event-driven hand-off. trickster runs the mechanical next step; an agent comes only for judgment.
 Targets: none (no screen change).
-Threat model: a sloppy agent, never a hostile one. Bug classes: a branch shipped twice or half edited, a merge that skips a gate, a step that dies unseen.
+Threat model: a sloppy agent, never a hostile one. Bug classes: a branch shipped twice, a merge that skips a gate, a step that dies unseen.
 Goal: from a written spec to the next story, no step waits because it was forgotten.
 Who: the main conversation, day and night. Settings: none new.
 Notifications: a call (value 5), an overdue line (value 9).
 Reuse: `autoShip`, the ship queue, `agents --watch`, `readChecks`, `assess` (spec ready), `startsOf` (what starts next), `can-start` (refuse early), "Free again", the run log, the workflow map.
-Not included: writing a spec; a new agent; calls on the dashboard; other harnesses than Claude Code.
+Not included: writing a spec; a new agent; calls on the dashboard; other harnesses.
 Side file, the table and samples: `docs/specs/next-step-starts-table.md`.
 
 **Root cause.** The next step is remembered, not given. Automatic shipping was built once and died unseen: it starts at the approval, but with `prGate.ci: github` the pull request is open by then. Last 7 days: 1 started, 84 skipped, said only in a story log.
@@ -61,19 +61,19 @@ Part B, from `built` to the next story:
 5. **One table, one function, one place.** The table names every event, its next step and who does it. `openSteps` computes the open rows from facts, run log and GitHub's checks; nothing is stored. `trickster next` prints them; session start, watch, starter and doctor reuse it.
    - A call is shown only when `can-start` would allow it. Otherwise its line says what it waits for. It ends when the role starts at that head, or the head moves.
    - **Whose**: the session that started the story's last agent; the `agent-started` fact now keeps the session id. After `quietMinutes` unanswered every session sees it.
-   - **One fix round**: while the run or a started reviewer still works, no fix call. Red run and findings go to the builder in one brief. Red with APPROVED: ci-fixer, then a delta review, not a whole one.
+   - **One fix round**: while the run or a started reviewer still works, no fix call. Red run and findings: one brief, by message to the builder when its last entry has this session, else to a fresh builder. Red without findings: ci-fixer, then a delta review.
    - Only "shown to session X" is stored; shown again after a compaction and at a session start.
    - GitHub's text (test names) is cleaned, cut at 200 characters, never a command.
 6. **Places and starts follow the story.** pr-shipper and ci-fixer are counted per story, like the reviewers: two stories can each have one.
    - A second start of the same role at the same head is refused while the first works or after its result. A lens counts as its own role; an agent that ended without a result may start again.
    - An agent that stops without its hand-back while its own background command runs still counts as working: no call, no ship, no second start into its folder. Its row keeps the agent's id; 2 hours at most, as today.
 7. **The merge starts by itself only where `--auto` may.** At the approved, green head, while `autoMerge` is on: `trickster merge <pr> --auto` with `TRICKSTER_AGENT` set, so every gate judges it as asked by an agent. One start per head.
-   - Refused as today, and the refusal is the call: switch off, risky by day, config or workflow change. Risky at night and Away: a call, only the main conversation may merge there.
-   - A feature waits for the user's word that it is done: no start, the call says `approved and green: merge when the user calls it done`. Fixes, chores and docs start.
+   - Refused as today, and the refusal is the call: risky by day, config or workflow change. Risky at night and Away: a call, only the main conversation may merge there.
+   - Features too. No start while something of the user's is open on the story (a due Look OK, a question, an owner-only step): the row names it. `autoMerge` off: a call, for every kind.
 8. **After the merge.**
    - The recap line is asked for once; the stories that waited are named by today's "Free again" line.
-   - **Main red**: the run at the merge commit is read once it ended, optional runs too (the call says so). Red: one ci-fixer call per commit, with lane and test, to the session that merged. It comes before new work.
-   - **Next stories**: from `startsOf`: above the line, card saved, files free, one call per free place. Order: first the story that most open stories wait for, then the smallest estimate, then the list.
+   - **Main red**: the runs at the merge commit are read once they ended; a red one is a ci-fixer call to the session that merged. Required run: once per commit, before new work. Optional run: at its normal place, once per failing test; it holds nothing.
+   - **Next stories**: above the line, card saved, files free, one call per free place. Order, kept in `startsOf` alone: most open stories wait for it, smallest estimate, the list.
 9. **What is overdue is said, with its reason.** Each row whose next step could start and has not after `quietMinutes` is one line at session start and in `trickster doctor`: `Title: built 40 min ago, not shipped: <reason>`. At most 5 lines, then `+N more`.
    - Silent: a step at work, a parked story, a call that waits for a place, a file or its turn, a step of the owner (under "Needs you" already).
    - A run "never comes" when GitHub shows none for the pushed head after `quietMinutes`, or it was cancelled. GitHub not reached: `runs not read`, nothing guessed.
@@ -85,7 +85,7 @@ Part C, from the written spec to the builder:
     - Tiny route, or a story that needs no tests: no critic and no test-writer, as today.
 
 All parts:
-11. **A pull request opens at `built`** (A), a feature's too; its merge waits for the user's word that it is done. Reviewers start beside the run, as today.
+11. **A pull request opens at `built`** (A), a feature's too. Reviewers start beside the run, as today.
 12. **One order for a fix** (A), one line in the team playbook: "**Fix order**: root cause with what was read (rule `playbook-loop`), then three angles (Local optimum), then its home: a product gap is fixed in this session on its own branch; anything else new is one line on its story."
 
 ## Touches
@@ -182,6 +182,6 @@ Not read by the critic yet: values 6, 8 and 10 (background work, after the merge
 
 ## Status
 - 23-12: smaller version after the critique, then widened to the whole chain by the owner. Next: the critic reads the added values, then the owner's yes.
-- Owner 23-12: reviewers start beside the run; a CHANGES waits for the run's end, red run and findings are one fix round. A feature's pull request opens at `built`, its merge waits for the user's word. In scope: before the build, after the merge, main red, an agent that looks finished.
-- `trickster merge` does not check the user's word that a feature is done, it is only a text: hence the call in value 7 instead of a start.
+- Owner 23-12: reviewers start beside the run; a CHANGES waits for the run's end, red run and findings are one fix round. A feature's pull request opens at `built`. In scope: before the build, after the merge, main red, an agent that looks finished.
+- To confirm at the owner's yes: value 7 merges a feature without the word "done" while `autoMerge` is on (the standing rule). The owner's answer of 23-12 to the pull request question was "Yes, merge still waits".
 - Build starts after #1208 (refuse early) merged.
