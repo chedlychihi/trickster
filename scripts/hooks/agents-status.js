@@ -148,7 +148,7 @@ function tool(input, ctx) {
     // never throttled (#983): a later tool event is what clears "waits on"
     const args = input.tool_input || {};
     const what = background ? "started in background" : args.command || args.file_path || args.path || args.pattern || args.description || "";
-    delete mine.askedAt;
+    delete mine.askedAt; delete mine.stoppedAt;
     Object.assign(mine, { agentId: input.agent_id, doing: require("../story/agent-pulse").runText(what ? `${input.tool_name}: ${what}` : input.tool_name), doingAt: new Date(ctx.now).toISOString() });
     return entries;
   };
@@ -166,9 +166,9 @@ function stop(input, ctx) {
 
 function stopped(input, ctx) {
   if (!input.agent_id && !input.agent_type) return 0;
-  // The entry off first: whatever fails after it, the agent never stays on the list
-  let mine = null;
-  edit(ctx, (entries) => { mine = own().find(entries, input, ctx).mine; return mine ? entries.filter((entry) => entry !== mine) : null; });
+  let mine = null; // the entry off first: whatever fails after it, the agent never stays on the list, unless it looks finished
+  edit(ctx, (entries) => { mine = own().find(entries, input, ctx).mine; return !mine ? null : own().stillRuns(mine, input, ctx) ? entries : entries.filter((entry) => entry !== mine); });
+  if (mine?.stoppedAt) return 0; // #1256 value 6: still working until its next event
   const role = mine?.role || input.agent_type;
   const found = recover().identify(mine, input, ctx, role), id = found.id;
   if (found.lens && mine) mine.lens = found.lens;
