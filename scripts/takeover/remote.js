@@ -55,6 +55,7 @@ const mainBranch = (top) => loadConfig(top)?.branches.base || analyse(top, { hom
 function mainState(top) {
   const main = mainBranch(top);
   const say = (problem) => ({ main, problem });
+  if (git(top, ["remote", "get-url", "origin"]).status !== 0) return say("no GitHub origin yet: /trickster:setup offers to create it; then push the main branch and run this again");
   if (git(top, ["fetch", "--quiet", "origin"]).status !== 0) return say("could not fetch origin: check the connection and `git remote -v`, then again");
   const branch = git(top, ["symbolic-ref", "--short", "-q", "HEAD"]).stdout.trim();
   if (branch !== main) return say(`this checkout is not on ${main}: git switch ${main}`);

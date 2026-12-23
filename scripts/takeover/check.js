@@ -132,9 +132,9 @@ function openGates(top, lanes, config, env) {
   const out = require("../checks/setup").setupChecks(top, { env }).filter((one) => one.level === "fail").map((one) => `doctor: ${one.text}`);
   const head = git(top, ["rev-parse", "HEAD"]).stdout.trim();
   const runs = require("../lib/runs").read(path.join(stateDir(top, { config }), "runs.jsonl"));
-  const { isApproved } = require("../lanes/approval");
+  const { isApproved, approveLine } = require("../lanes/approval");
   for (const lane of lanes) {
-    if (!isApproved(trustDir(top), lane.command, config.env.pass, top, lane.testGlob)) out.push(`lane ${lane.name}: not approved`);
+    if (!isApproved(trustDir(top), lane.command, config.env.pass, top, lane.testGlob)) out.push(`lane ${lane.name}: not approved: ${approveLine(lane.name, top)} (Claude Code asks you first)`);
     else if (!runs.some((row) => row.kind === "check" && row.sha === head && row.status === "green" && !row.dirty && row.lanes?.includes(lane.name))) out.push(`lane ${lane.name}: no green check on this commit: trickster check --all --no-post`);
   }
   return out;

@@ -171,6 +171,8 @@ test("--check names every open row of a branch stopped halfway and is green once
   assert.equal(half.status, 1, half.text);
   for (const name of ["code-reviewer", "old-sync", "block-main", "docs/plan.md", "TODO.md", "pr:1|PR #?1\\b"]) assert.match(half.text, new RegExp(name, "i"), `open: ${name}`);
 
+  assert.match(half.text, /lane unit: not approved: node ".*trickster\.js" approve unit/, "a friend reads what to do next");
+
   K.applyRows(p);
   K.prove(p);
   const done = p.audit("--check");
@@ -229,4 +231,25 @@ test("audit shows a CI file's last result on the main branch and, on a later run
   const id = K.partOf(K.parts(p), "old-sync").id;
   K.put(p.main, ".trickster-baselines/takeover.json", JSON.stringify({ parts: [{ id, do: "retire" }] }));
   assert.match(line("old-sync"), /last decision: retire/);
+});
+
+test("a project with no origin is told to put it on GitHub, not to check its connection", T, (t) => {
+  const p = K.grown(t);
+  p.git("remote", "remove", "origin");
+  const run = p.audit();
+  assert.equal(run.status, 0, run.text);
+  assert.match(run.text, /warning: no GitHub origin yet: \/trickster:setup offers to create it/);
+  assert.doesNotMatch(run.text, /check the connection/);
+});
+
+test("the --plan table names each plan file and each rule line that goes", T, (t) => {
+  const p = K.grown(t);
+  const found = K.parts(p);
+  const file = path.join(p.dir, "plan é.json");
+  const rows = { "docs/plan.md": { do: "turn into", why: "items" }, "TODO.md": { do: "turn into", why: "items" } };
+  fs.writeFileSync(file, JSON.stringify(K.planFor(p, found, rows, { items: [...K.items(), { file: "CLAUDE.md", lines: "4-4", left: "out of date" }] })));
+  const run = p.audit("--plan", file);
+  assert.equal(run.status, 0, run.text);
+  assert.match(run.stdout, /docs\/plan\.md.*TODO\.md|TODO\.md.*docs\/plan\.md/);
+  assert.match(run.stdout, /CLAUDE\.md:4-4 \| line goes \| out of date/);
 });

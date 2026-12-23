@@ -74,9 +74,13 @@ function render(plan, parts) {
     if (row.do === "keep") continue;
     const why = `${row.to ? `${clean(row.to)}: ` : ""}${clean(row.why)}`;
     const key = JSON.stringify([DO.indexOf(row.do), clean(row.do), why, String(row.id).split(":")[0]]);
-    groups.set(key, [...(groups.get(key) || []), found.get(row.id)?.label || code(row.id)]);
+    const part = found.get(row.id);
+    const where = part && ["rules", "plan", "ci", "githooks"].includes(part.kind) && part.file ? ` \`${clean(part.file).replace(/`/g, "'")}\`` : "";
+    groups.set(key, [...(groups.get(key) || []), `${part?.label || code(row.id)}${where}`]);
   }
   const rows = [...groups].map(([key, names]) => [JSON.parse(key), names]).sort((a, b) => a[0][0] - b[0][0]).map(([[, what, why], names]) => [names.join(", "), what, why]);
+  // a line of a rules file that goes is shown; a plan file's lines are covered by its own row
+  for (const item of plan.items.filter((one) => !one.title && one.left && !found.has(`plan:${one.file}`))) rows.push([`${clean(item.file)}:${clean(item.lines)}`, "line goes", clean(item.left)]);
   for (const item of plan.items.filter((one) => one.title)) rows.push([`${clean(item.file)}:${clean(item.lines)}`, "story", code(item.title)]);
   for (const one of plan.broken) rows.push([clean(one.file), "set aside", code(one.title || `Repair ${one.file}`)]);
   const kept = plan.parts.filter((row) => row.do === "keep").length;
