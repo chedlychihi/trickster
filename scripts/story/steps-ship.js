@@ -35,7 +35,7 @@ const shipMore = (store) => (item, story, facts) => {
   if (approved && String(approved.data?.sha || "").startsWith(story.head)) more.review = "APPROVED";
   if (!story.ship && startsAt(item, story.head) >= 2) {
     let said = "";
-    try { said = fs.readFileSync(path.join(store.dir, `auto-ship-${item.id}.log`), "utf8").trim().split(/\r?\n/).at(-1); } catch { /* no log */ }
+    try { said = fs.readFileSync(path.join(store.dir, `auto-ship-${item.id}.log`), "utf8").trim().split(/\r?\n/).at(-1); } catch { said = "no ship log"; }
     more.ship = { head: story.head, status: "red", reason: said };
   }
   return more;

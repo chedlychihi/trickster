@@ -19,7 +19,7 @@ function main(raw) {
     const added = results.fresh(store.dir, "asked", session, open.map((one) => one.key));
     const one = open.find((each) => added.includes(each.key));
     if (one) process.stdout.write(JSON.stringify({ decision: "block", reason: `A ${one.kind} of "${require("../story/text").oneLine(one.title)}" runs. Start in the background: trickster agents --watch --session ${session}` }));
-  } catch { /* never holds a session on its own error */ }
+  } catch { return 0; } // never holds a session on its own error
   return 0;
 }
 

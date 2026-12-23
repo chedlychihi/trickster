@@ -58,7 +58,7 @@ function decide(root, store, id, except) {
   if (!body) try {
     const file = path.join(require("../story/handoff-folder").handoffDir(mainCheckout(root), store.config), `${id}-pr-body.md`);
     if (fs.existsSync(file)) body = file;
-  } catch { /* no usable handoffDir: the call below */ }
+  } catch { body = ""; } // no usable handoffDir: the call below
   const command = `trickster ship --title "<title>" --body "${body || own?.prBody || "<file>"}" --story ${id}`;
   const worktree = own?.worktree && fs.existsSync(own.worktree) ? own.worktree : branch && worktreeOf(root, branch);
   if (!body || !worktree || own?.status === "BLOCKED") return `auto-ship: no shippable hand-off saved (no worktree or PR text ${id}-pr-body.md); ship it by hand (${command})`;

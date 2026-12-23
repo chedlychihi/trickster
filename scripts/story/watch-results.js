@@ -25,7 +25,7 @@ const fresh = (dir, list, session, keys) => edit(dir, (data) => {
 // a watch that runs: a file with its pid, so Stop does not ask for a second one
 const markerOf = (dir, session) => path.join(dir, `watch-${/^[\w-]+$/.test(session || "") ? session : "all"}.json`);
 const mark = (file) => writeJson(file, { pid: process.pid });
-const unmark = (file) => { try { if (readJson(file, {}, { warn: () => {} }).pid === process.pid) require("node:fs").rmSync(file, { force: true }); } catch { /* a stale marker's pid is dead */ } };
+const unmark = (file) => { if (readJson(file, {}, { warn: () => {} }).pid === process.pid) require("node:fs").rmSync(file, { force: true }); };
 const watched = (dir, session) => [session, null].some((one) => { const { pid } = readJson(markerOf(dir, one), {}, { warn: () => {} }); return Boolean(pid) && require("../lib/parent-watch").pidAlive(pid); }); // pid 0 reads as alive
 
 /** What is open for `session` (its story: the last agent started on it; no session: all) → [{ id, title, pr, kind, key, ... }]:
