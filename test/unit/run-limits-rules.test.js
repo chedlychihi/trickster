@@ -52,3 +52,29 @@ test("maxMemory is a percent per profile, 40 as shipped", T, () => {
   for (const good of [1, 40, 100]) assert.deepEqual(validateConfig(raw(good)), [], String(good));
   for (const bad of [0, 101, "40"]) assert.ok(validateConfig(raw(bad)).some((line) => line.startsWith("work.profiles.normal.maxMemory: ")), String(bad));
 });
+
+test("the first reading comes after 10 s, then every 5 s; the seam only shortens, never under 200 ms", T, () => {
+  const { timesOf } = watch();
+  const at = (TRICKSTER_RUN_READ_MS) => timesOf({ TRICKSTER_RUN_READ_MS });
+  assert.deepEqual(timesOf({}), { first: 10000, every: 5000 });
+  assert.deepEqual(at("500"), { first: 500, every: 500 });
+  assert.deepEqual(at("7000"), { first: 7000, every: 5000 });
+  assert.deepEqual(at("60000"), { first: 10000, every: 5000 });
+  assert.deepEqual(at("1"), { first: 200, every: 200 });
+});
+
+test("a reading that fails is said once, ends nothing, and the watch goes on", T, async (t) => {
+  const { startWatch } = watch();
+  const table = [{ pid: 10, parent: 1, start: "100" }];
+  const said = [], seen = [];
+  let reads = 0;
+  const running = startWatch({ times: { first: 10, every: 10 }, warn: (line) => said.push(line), onTable: (rows) => seen.push(rows),
+    read: async () => { reads += 1; if (reads <= 3) throw new Error("no reading é"); return table; } });
+  t.after(() => running.stop());
+  const end = Date.now() + 30000;
+  while (!seen.length && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 10));
+  running.stop();
+  assert.ok(reads >= 4, `the watch goes on after a failed reading: ${reads} readings`);
+  assert.deepEqual(seen[0], table, "only a reading that worked is judged");
+  assert.equal(said.length, 1, said.join("\n"));
+});
