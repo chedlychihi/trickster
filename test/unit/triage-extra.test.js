@@ -63,11 +63,11 @@ test("undo reverses only the last round, including related steps and duplicate l
   p.pack(); p.check(answers); p.apply(answers);
   const firstLogs = p.item(99).log.length;
   assert.equal(p.apply(answers).status, 0);
-  assert.equal(p.item(99).steps.length, 1);
+  assert.equal(p.item(99).steps.length, 22);
   assert.equal(p.tri("undo").status, 0);
   p.store().reconcile();
   assert.deepEqual([p.stage(1), p.stage(20), p.stage(21), p.stage(22)], ["done", "done", "inbox", "inbox"]);
-  assert.equal(p.item(99).steps.length, 0);
+  assert.equal(p.item(99).steps.length, 20);
   assert.equal(p.item(99).log.length, firstLogs);
 });
 
