@@ -101,7 +101,7 @@ The number is the Spec value; the three right columns say why each lost.
 - Any other runner, or a script that chains commands: the lane is not split. The build or lint command is the lane, and one story says "Make the tests run".
 
 Odd cases (value 7):
-- Only names of plain letters, digits and `._/-` go into a command; else the file's folder is set aside. The proof counts: files run plus files aside are all test files.
+- Only names of plain letters, digits and `._/-` go into a command; else the file's folder is set aside. The proof counts where the lanes name their files: each test file runs or is set aside. A lane that lists its own (vitest, pytest, `npm test`) is not counted and `--check` says so in a `note:`.
 - Over 10 files: one story per folder. All red, or tests that cannot start: the build or lint command is the lane, else setup's "No lane" way; one story "Make the tests run".
 - The user says no to the run: the last result on the main branch counts, and the row says "not run here".
 

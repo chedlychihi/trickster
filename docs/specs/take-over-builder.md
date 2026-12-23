@@ -52,7 +52,7 @@ They fill gaps of `take-over.md`; where the two differ, this file decides.
 - `broken[]`: `file`, `since`, `story` with its clone letter (`a-4`), `lane`. Doctor reads it from the checkout. In another clone the note names the files, not the stories, and no Done check runs.
 - jest: `^<rootDir>/<file>$`-style pattern, dots escaped, and the project's own `testPathIgnorePatterns` repeated beside it; both proven on a real jest project before the build. Not provable: the lane is not split.
 - `node --test`: `laneNotes` (`scripts/checks/doctor.js`) names a test file that no lane runs; files in `broken[]` are left out of that note.
-- "All test files": tracked files the runner lists itself (`jest --listTests`, `vitest list --filesOnly`, `pytest --collect-only -q`), read in the agreed test run; `node --test`: the named files.
+- "All test files": the tracked JS/TS test files, judged where test lanes name theirs (`node --test`). A lane that lists its own (vitest, pytest, `npm test`) is not counted: `--check` prints a `note:`. An `--exclude` or `--ignore` of a test lane must be in `broken[]`; lint and build lanes are not judged.
 
 ### Room, and the two stories before this one
 - `bin/trickster.js`: `USAGE` moves to `scripts/lib/usage.js` as the first commit of part A; no other change in it.

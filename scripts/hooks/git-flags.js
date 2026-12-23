@@ -7,7 +7,7 @@
 const START = performance.now(); // #391: the check's time budget counts from here, the first statement
 const fs = require("node:fs");
 const { parse } = require("./shell-traps");
-const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget, coreConfig, LAUNCHER, detourKey, detourConfig, mainOnly } = require("./git-flags-parse");
+const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget, coreConfig, LAUNCHER, detourKey, detourConfig, mainOnly, MAIN_ONLY } = require("./git-flags-parse");
 const { ENCODED, nesting } = require("./git-flags-nest");
 const { withCleaned, pastAssignment } = require("./shell-runs");
 const { REF_WRITE, ghRefWrite, storyPush } = require("./story-refs");
@@ -35,7 +35,7 @@ function setup(name, args) {
   if (LAUNCHER.test(name)) return mainOnly(args);
   if (!["node", "npx", "npm", "pnpm", "yarn", "bunx"].includes(name)) return false;
   const words = args.filter((arg) => arg !== "--"); // `npm exec trickster -- setup`; node's option values are skipped too
-  return words.some((arg, at) => /trickster/i.test(arg) && mainOnly(words.slice(at + 1)));
+  return words.map((arg, at) => /trickster/i.test(arg) && mainOnly(words.slice(at + 1))).find(Boolean);
 }
 /** git's subcommand, past its global options and their values */
 function gitSub(args) {
@@ -163,7 +163,7 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
     if (name === "export" || name === "set") {
       for (const arg of args) { const key = configEnv(arg); if (key) environment.add(key.toUpperCase()); }
     }
-    if (agent && setup(name, args)) return SETUP;
+    if (agent && setup(name, args)) return setup(name, args);
     if (name === "gh" && agent && ghRefWrite(args)) return REF_WRITE;
     if (name === "gh" && ghMerge(args)) return GH_MERGE;
     if (name === "git") {
@@ -189,7 +189,7 @@ const MESSAGES = {
   [ENCODED]: "git-flags: -EncodedCommand can't be checked; run the command as plain text",
   [UNCLEAR]: "git-flags: a wrapper option that is abbreviated or clustered can't be checked and may hide a flag that skips git hooks; write it in full",
   [ESCAPED]: "Blocked: a git subcommand or commit/push/merge flag written with an escape (\\ or `) cannot be checked and may hide one that skips git hooks: write it plainly.",
-  [SETUP]: "Blocked: a subagent never runs trickster setup (it widens the allow list) or audit --stories (it writes stories), and its trickster subcommand is a plain word as written: ask the owner to run setup.",
+  ...MAIN_ONLY,
   [STASH]: "Blocked: git stash is shared by every worktree: commit WIP on your own branch instead.",
   [OUTPUT]: "Blocked: git --output writes a file at any path: let the command print to the terminal instead.",
   [GH_MERGE]: "Blocked: gh's own PR merge skips the merge gate: use `trickster merge <pr>` (or `trickster merge --train`).",

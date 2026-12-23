@@ -61,7 +61,7 @@ function openRow(top, row, ctx) {
 }
 
 /** Lines that are gone and have no story or reason: of plan files, CLAUDE.md and .gitignore */
-function openLines(plan, ctx, top) {
+function openLines(plan, ctx, top, playbooks) {
   const out = [];
   for (const [file, status] of ctx.changed) {
     if (status === "A") continue;
@@ -70,7 +70,7 @@ function openLines(plan, ctx, top) {
     if (before !== null && (plan.parts.some((row) => row.id === `plan:${file}`) || (status === "D" && items.length))) {
       const lines = uncovered(before, items);
       if (lines.length) out.push(`${file} line ${lines.join(", ")}: no story and no reason`);
-    } else if (before !== null && (file === "CLAUDE.md" || file === ".gitignore" || plan.parts.some((row) => row.id === `rules:${file}` && row.do === "turn into"))) {
+    } else if (before !== null && (file === "CLAUDE.md" || file === ".gitignore" || (status === "M" && playbooks.has(file)) || plan.parts.some((row) => row.id === `rules:${file}` && row.do === "turn into"))) {
       const left = new Map();
       for (const line of (read(top, file) ?? "").split(/\r?\n/)) left.set(line, (left.get(line) || 0) + 1);
       const gone = new Set(before.split("\n").flatMap((line, at) => {
@@ -138,19 +138,28 @@ function leftOver(ctx, top) {
   return { open, notes };
 }
 
-/** Files run plus files set aside are all test files: judged where a lane names its test files (node --test); a runner's
- * exclude flag may only leave out a file the plan sets aside */
-function openAside(plan, top, config, lanes) {
-  const commands = lanes.map((lane) => (lane.testGlob ? require("../lanes/globs").expandLane(top, lane).command : lane.command)).join("\n");
+const LINT = /\b(eslint|biome|ruff|prettier|tsc|stylelint|flake8|mypy)\b|\bnpm run (lint|build|format|typecheck)\b/;
+const EXCLUDE = /--(?:exclude|ignore)[= ]["']?([\w./-]+)["']?/g;
+
+/** Every test file that exists runs in a lane or is set aside, judged where the lanes name their files (node --test). A lane
+ * that lists its own files (vitest, pytest, npm test) cannot be counted: a note says so. Lint and build lanes are not judged */
+function openAside(plan, top, lanes) {
+  const tests = lanes.map((lane) => ({ name: lane.name, command: lane.testGlob ? require("../lanes/globs").expandLane(top, lane).command : lane.command }))
+    .filter((lane) => !LINT.test(lane.command));
   const aside = new Set(plan.broken.map((one) => one.file));
-  const out = [...commands.matchAll(/--(?:exclude|ignore)[= ]["']?([\w./-]+)/g)].map((hit) => hit[1])
+  const out = tests.flatMap((lane) => [...lane.command.matchAll(EXCLUDE)].map((hit) => hit[1]))
     .filter((left) => ![...aside].some((file) => file === left || String(file).startsWith(`${left.replace(/\/$/, "")}/`)))
     .map((left) => `${clean(left)}: a lane leaves it out and no broken entry names it`);
   const files = tracked(top).filter((file) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file) && !/(^|\/)fixtures\//.test(file));
-  if (aside.size && files.some((file) => commands.includes(file))) {
-    out.push(...files.filter((file) => !commands.includes(file) && !aside.has(file)).map((file) => `${clean(file)}: no lane runs it and it is not set aside`));
+  const run = new Set(), blind = [];
+  for (const lane of tests) {
+    const words = new Set(lane.command.replace(EXCLUDE, "").split(/\s+/).map((word) => word.replace(/["']/g, "").replace(/^\.\//, "")));
+    const named = files.filter((file) => words.has(file));
+    for (const file of named) run.add(file);
+    if (!named.length) blind.push(clean(lane.name));
   }
-  return out;
+  if (blind.length) return { open: out, notes: [`test files not counted: lane ${blind.join(", ")} lists its own (vitest, pytest, npm test), so a file left out of it is not seen here`] };
+  return { open: [...out, ...files.filter((file) => !run.has(file) && !aside.has(file)).map((file) => `${clean(file)}: no lane runs it and it is not set aside`)], notes: [] };
 }
 
 /** Each lane approved and green on this commit; the setup check without a fail line */
@@ -200,17 +209,21 @@ function check(top, { env, out, err }) {
       if (why) open.push(`${clean(row.id)}: ${why}`);
     }
     // files changed or gone against the main branch: each has a row, or setup writes it
-    const own = new Set([CONFIG_FILE, ".gitignore", "CLAUDE.md", SETTINGS, ".github/workflows/trickster-ci.yml", ...Object.values((config || withDefaults({})).playbook)]);
-    const changed = [...ctx.changed].filter(([file, status]) => status !== "A" && !own.has(file) && !file.startsWith(".trickster-baselines/")).map(([file]) => file);
+    const own = new Set([CONFIG_FILE, ".gitignore", "CLAUDE.md", SETTINGS, ".github/workflows/trickster-ci.yml"]);
+    const playbooks = new Set(Object.values((config || withDefaults({})).playbook));
+    const changed = [...ctx.changed].filter(([file, status]) => status !== "A" && !own.has(file) && !(status === "M" && playbooks.has(file)) && !file.startsWith(".trickster-baselines/")).map(([file]) => file);
     const scripts = hooksOf(ctx.base(SETTINGS) ?? "{}").filter((hook) => plan.parts.some((row) => row.id === hook.id && ["retire", "replace"].includes(row.do)));
-    const named = changed.filter((file) => scripts.some((hook) => hook.script === file) || plan.items.some((item) => item.file === file && item.lines && (item.title || item.story || item.left))
+    // a row that goes may name its file: an MCP server lives in .mcp.json, a check in package.json
+    const rowFiles = new Set(plan.parts.filter((row) => ["retire", "replace"].includes(row.do)).map((row) => (/^mcp:/.test(row.id) ? ".mcp.json" : /^(check:|githooks:prepare$)/.test(row.id) ? "package.json" : null)));
+    const named = changed.filter((file) => rowFiles.has(file) || scripts.some((hook) => hook.script === file) || plan.items.some((item) => item.file === file && item.lines && (item.title || item.story || item.left))
       || plan.parts.some((row) => String(row.id).endsWith(`:${file}`) && row.do !== "keep" && row.do !== "leave"));
     for (const file of changed) if (!named.includes(file)) open.push(`${clean(file)}: changed or gone without a row that says so`);
     const left = leftOver(ctx, top);
-    open.push(...openStories(plan, ctx), ...(config ? openAside(plan, top, config, ctx.lanes) : []), ...openLines(plan, ctx, top), ...openSettings(plan, ctx, top), ...left.open);
+    const counted = config ? openAside(plan, top, ctx.lanes) : { open: [], notes: [] };
+    open.push(...openStories(plan, ctx), ...counted.open, ...openLines(plan, ctx, top, playbooks), ...openSettings(plan, ctx, top), ...left.open);
     if (config) open.push(...openGates(top, ctx.lanes, config, env));
     for (const line of open) out(`open: ${line}`);
-    for (const line of left.notes) out(`note: ${line}`);
+    for (const line of [...left.notes, ...counted.notes]) out(`note: ${line}`);
     out(`files changed: ${changed.length}, named in the table: ${named.length}`);
     if (open.length) {
       out([`way back: README "Stop or remove" step 2, then step 4; then git switch ${main} && git branch -D ${BRANCH} (step 4 deletes your stories)`,

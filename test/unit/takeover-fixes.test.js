@@ -28,7 +28,7 @@ test("a backtick in a name cannot leave its code span, and the prepare row names
 
 test("a subagent never runs `audit --stories`, as it never runs setup", { timeout: 120000 }, () => {
   for (const tool of ["Bash", "PowerShell"]) {
-    refusesAll(["trickster audit --stories", "node bin/trickster.js audit --stories", "trickster audit '--stories'"], tool, /subagent never runs/i, true);
+    refusesAll(["trickster audit --stories", "node bin/trickster.js audit --stories", "trickster audit '--stories'"], tool, /subagent never runs trickster audit --stories/i, true);
     allowsAll(["trickster audit", "trickster audit --check"], tool, true);
     allowsAll(["trickster audit --stories"], tool);
   }
@@ -47,4 +47,5 @@ test("the texts: way back, scope of the removal commands, settings after the mer
   const spec = read("docs", "specs", "take-over.md");
   assert.match(spec, /\/trickster:settings/);
   assert.match(spec, /install from `main` first/);
+  for (const file of ["take-over-data.md", "take-over-builder.md"]) assert.doesNotMatch(read("docs", "specs", file), /listTests|filesOnly|collect-only/, `${file}: no runner's own list is read`);
 });

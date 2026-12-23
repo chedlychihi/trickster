@@ -61,3 +61,42 @@ test("a file with a secret is never changed or copied: --plan refuses its row an
   assert.equal(table.status, 0, table.text);
   assert.match(table.stdout, /\| docs\/roadmap\.md \| yours \| holds a secret/);
 });
+
+/** The takeover branch of a grown project with these files, its lanes replaced; --check's text */
+function checked(t, { files, lanes, change = () => {} }) {
+  const p = K.grown(t, { files });
+  K.startBranch(p);
+  const config = JSON.parse(K.read(p.main, "trickster.config.json"));
+  config.lanes = lanes;
+  K.put(p.main, "trickster.config.json", JSON.stringify(config));
+  change(p);
+  p.savePlan();
+  K.commitAll(p, "half");
+  return p.audit("--check").text;
+}
+const lane = (name, command) => ({ name, command, files: ["test/**"] });
+
+test("a test file no lane runs is named though no broken entry was written", LONG, (t) => {
+  const text = checked(t, { files: { "test/a.test.js": "", "test/red.test.js": "" }, lanes: [lane("unit", "node --test test/a.test.js"), lane("lint", "npm run lint -- --ignore=dist")] });
+  assert.match(text, /open: test\/red\.test\.js: no lane runs it and it is not set aside/);
+  assert.doesNotMatch(text, /dist: a lane leaves it out/);
+  assert.doesNotMatch(text, /test files not counted/);
+});
+
+test("a lane that lists its own files: --check says it did not count them", LONG, (t) => {
+  const text = checked(t, { files: { "test/a.test.js": "" }, lanes: [lane("unit", "npx vitest run --exclude test/a.test.js")] });
+  assert.match(text, /note: test files not counted: lane unit lists its own/);
+  assert.match(text, /open: test\/a\.test\.js: a lane leaves it out and no broken entry names it/);
+});
+
+test("a retired MCP server or check row names its file; a team playbook the project had is judged like any file", LONG, (t) => {
+  const playbook = "docs/rules/team-playbook.md";
+  const text = checked(t, { files: { [playbook]: "# Team\n\nAsk first.\n" }, lanes: [lane("unit", "node run-tests.js")], change: (p) => {
+    p.git("rm", "-q", playbook);
+    for (const row of p.plan.parts) if (row.id === "mcp:tickets-server" || row.id === "check:unit") row.do = "retire";
+    K.put(p.main, ".mcp.json", "{}");
+    K.put(p.main, "package.json", JSON.stringify({ name: "shop" }));
+  } });
+  assert.match(text, /open: docs\/rules\/team-playbook\.md: changed or gone without a row/);
+  assert.doesNotMatch(text, /open: (\.mcp|package)\.json: changed or gone/);
+});
