@@ -140,7 +140,7 @@ export function buttonRow($: any, ui: any, view: View) {
           repo && (phone ? <Link href={`https://github.com/${repo}`} /> : chip('github', 'GitHub', () => openGithub($), { words: false })))}
         {pair('session',
           wait === 'session' ? busy('end', 'End session', 'Ending…') : chip('end', narrow ? 'End' : 'End session', () => question('session', view.redraw), { lit: open === 'session', icon: worded('End session') }),
-          chip('fold', view.compact ? 'More' : 'Less', view.fold, { words: false }))}
+          chip('fold', terminal && narrow ? (view.compact ? '^' : 'v') : view.compact ? 'More' : 'Less', view.fold, { words: false }))}
       </Box>
     </Box>
   )

@@ -96,14 +96,18 @@ function build(entries, now, view) {
   // fixed columns, the same calm and in trouble: the role, the bar's place, the words beside it
   const who = terminal ? 18 : cells(["Security reviewer"]) + icon;
   const slot = terminal ? (wide ? 6 : 4) : wide ? 7 : 4;
-  const said = cells([...rows.map((r) => timeText(r, wide)), ...(groups.length ? ["Failed"] : [])]);
-  const spoken = Math.max(terminal ? (wide ? 17 : 12) : cells([wide ? "25 min, usually 10" : "Failed 02:14"]), said);
+  // one width per size, so bar and time stand still when a row opens or a time gets longer
+  // shortcut: a narrow section widens for "Standing by N min", else every title there loses 6 cells for a rare state
+  const said = cells([...(wide ? ["25 min, usually 10", "1 h 05, usually 45", "50 of about 70 min", "Standing by 59 min"] : ["Failed 02:14", "13 of 20 min"]), ...rows.map((r) => timeText(r, wide))]);
+  // the letter table is for 12 px: the app's words are up to 4 % wider
+  const spoken = terminal ? Math.max(wide ? 18 : 12, said) : Math.ceil(said * 10.5) / 10;
+  const fit = (text, room) => cutTo(text, terminal ? room : room / 1.04 - 0.01);
   const number = rows.some((r) => r.story) ? cells(rows.map((r) => r.story || "")) + spare : 0;
   // three cells are gaps and padding: role to title, title to progress, inside the progress column
   const room = inner - who - slot - spoken - (number ? number + 1 : 0) - 3;
-  const contents = cells(rows.map(titleOf)) + spare;
+  const contents = cells(rows.map(titleOf)) * (terminal ? 1 : 1.04) + spare;
   // the title gives way; an app gives a short one the sheet's 32 cells, so title and progress stand apart
-  const column = (buttons) => Math.min(Math.max(terminal ? 0 : 32, contents), Math.max(buttons ? 6 : 8, room - buttons));
+  const column = (buttons) => Math.min(Math.max(terminal ? 0 : 32, contents), Math.max(buttons ? 4 : 8, room - buttons));
   const BUTTONS = terminal ? 24 : 19; // Ask why, Dismiss and the gap before each
 
   const progress = (r, state = r.state) => {
@@ -133,7 +137,7 @@ function build(entries, now, view) {
     const w = acts.length ? Math.min(column(BUTTONS), cells([titleOf(r)]) + spare) : column(0);
     return { key: r.id, id: r.id, parts: [
       { ...roleOf(r), w: who, text: cutTo(r.role.name, who - icon + 0.01) },
-      { w, key: `title:${r.id}`, text: cutTo(titleOf(r), w), bold: true, press: { open: r.id } },
+      { w, key: `title:${r.id}`, text: fit(titleOf(r), w), bold: true, press: { open: r.id } },
       ...(r.story ? [{ text: r.story, dim: true, join: true, room: number + (terminal ? 1 : 0) }] : []), // a terminal has no spare cell for the gap
       ...acts,
       ...progress(r),
@@ -147,7 +151,7 @@ function build(entries, now, view) {
     const w = Math.max(8, room + (number ? number + 1 : 0));
     return { key: item.key, parts: [
       { w: who, text: word, color: hex(TONES.gray[4]), ...(terminal ? {} : { svg: iconSvg(ROLE_ICONS[mark], "gray", 20), alt: mark }) },
-      { w, key, text: cutTo(names, w), bold: true, press },
+      { w, key, text: fit(names, w), bold: true, press },
       ...failedGroup(),
     ] };
   };

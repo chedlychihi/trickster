@@ -76,14 +76,17 @@ export function compactLines(all, titleOf, { open = "", wide = false, columns = 
     const acts = failed ? [whyButton(r), dismissButton(r)].map((a) => ({ ...a, end: true })) : [];
     const time = timeText(r, true), story = r.story ? cells([r.story]) : 0, title = titleOf(r);
     // the title gives way; the command's text takes what it leaves
-    const beside = cells([time]) + story + acts.reduce((n, a) => n + cells([a.text]) + 5, 0) + INDENT + 5;
-    const said = detailText(r, Math.max(10, columns - beside - Math.min(cells([title]), 20)));
-    const w = Math.max(8, Math.min(cells([title]) + 1, columns - beside - cells([said])));
-    line([{ w, text: cutTo(title, w), bold: true }, ...(r.story ? [{ text: r.story, dim: true }] : []), { text: time, color: colourOf(r), dim: !colourOf(r) }, { text: said, dim: true }, ...acts]);
+    // a button's own width: its picture in an app, `[ label ]` in a terminal
+    const button = (a) => (chips ? (chipWidth(a.text) + 18) / 7.4 : size(a.text) + 4);
+    const beside = cells([time]) + story + acts.reduce((n, a) => n + button(a), 0) + INDENT + 5;
+    // the title gives way first: an agent's down to a word, a command's keeps more, its text is long
+    const said = detailText(r, Math.max(10, columns - beside - Math.min(cells([title]), r.kind === "task" ? 20 : 8)));
+    const w = Math.max(8, Math.min(cells([title]) * 1.04 + 1, columns - beside - cells([said])));
+    line([{ w, text: cutTo(title, w / 1.04 - 0.01), bold: true }, ...(r.story ? [{ text: r.story, dim: true }] : []), { text: time, color: colourOf(r), dim: !colourOf(r) }, { text: said, dim: true }, ...acts]);
   } else if (open === "label:more" && hidden.length) {
     // short names, so that many fit: the role and the story, without one the title
     const names = hidden.map((item) => (item.group ? nameOf(item) : [item.kind === "task" ? "" : item.row.role.name, item.row.story || cut(titleOf(item.row), 18)].filter(Boolean).join(" ")));
-    line([{ text: cut(names.join(", "), 400), dim: true }]); // the surface cuts it to its width
+    line([{ text: cutTo(names.join(", "), columns - 4), dim: true }]);
   }
   return lines;
 }

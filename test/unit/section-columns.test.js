@@ -82,33 +82,53 @@ test("in a terminal the longest title leaves its story number whole", { timeout:
 });
 
 // widths plus gaps, as the lines are laid out: a `join` part stands inside the column of the one before it
-const wideOf = (parts, place) => parts.reduce((sum, p, i) => {
+const lineWide = (parts, terminal) => parts.reduce((sum, p, i) => {
   if (p.join) return sum;
-  const own = p.w ?? (p.button ? chip({ words: p.text }).width / 7.4 : [...p.text].length);
+  const button = () => (terminal ? [...p.text].length + 4 : chip({ words: p.text }).width / 7.4);
+  const own = p.w ?? (p.button ? button() : terminal ? [...p.text].length : cells(p.text));
   return sum + (i ? 1 : 0) + own + (parts[i + 1]?.join ? parts[i + 1].room : 0);
-}, 0) - place;
-const LONG = "A title that is far too long for any column ".repeat(3);
+}, 0);
+const LONG = "A title of sixty letters that no column of the section holds!";
 const bare = (id, job, status) => ({ ...agent(id, job, status), story: null });
 const command = (id, job, status = "running") => ({ ...bare(id, job, status), role: undefined, backgroundTaskId: id });
+const late = (id, job) => ({ ...agent(id, job), role: "trickster:security-reviewer", started: NOW - 65 * 60_000 });
+const usual = { "security-reviewer": { runs: [45 * 60_000, 45 * 60_000, 45 * 60_000], at: 1 } };
+const LISTS = {
+  numbered: [agent("a", LONG), agent("b", "Docs", "failed"), bare("c", LONG), command("d", LONG), late("e", LONG)],
+  bare: [bare("a", LONG), bare("b", "Docs", "waiting"), command("c", LONG), command("d", "Docs", "failed")],
+  failures: [...["a", "b", "c", "d", "e"].map((id) => agent(id, LONG, "failed")), command("f", LONG, "failed"), command("g", LONG, "failed")],
+  crowd: [...Array.from({ length: 12 }, (_, i) => agent(`a${i}`, LONG)), late("s", LONG), command("t", LONG)],
+};
+const VIEWS = [{}, { open: "a" }, { open: "d" }, { open: "group" }, { open: "group", page: 1 }, { page: 1 },
+  { compact: true }, { compact: true, open: "label:a" }, { compact: true, open: "label:d" }, { compact: true, open: "label:more" }, { compact: true, open: "label:group" }];
 
-test("no line is wider than its place, and the progress column has one width in every line", { timeout: 120000 }, () => {
-  const lists = {
-    numbered: [agent("a", LONG), agent("b", "Docs", "failed"), bare("c", LONG), command("d", LONG)],
-    bare: [bare("a", LONG), bare("b", "Docs", "waiting"), command("c", LONG), command("d", "Docs", "failed")],
-    shared: [agent("a", LONG, "failed"), agent("b", LONG, "failed"), command("c", LONG, "failed"), command("d", LONG, "failed")],
-    sharedBare: [bare("a", LONG, "failed"), bare("b", LONG, "failed")],
-  };
-  const usual = { builder: { runs: [60_000, 60_000, 60_000], at: 1 } };
+test("no line is wider than its place, and the time column stands still", { timeout: 120000 }, () => {
   for (const [surface, width] of [["desktop", 101], ["desktop", 69], ["terminal", 115], ["terminal", 75]]) {
-    const place = width - (surface === "terminal" ? 4 : 3);
-    for (const [name, list] of Object.entries(lists)) for (const view of [{}, { usual }, { open: "group" }]) {
-      const lines = render(list, NOW, { surface, width, ...view }).lines.filter((line) => line.parts.some((p) => p.end));
-      for (const line of lines) {
-        const over = wideOf(line.parts, place);
-        assert.ok(over < 1e-6, `${surface} ${width} ${name} ${JSON.stringify(view)} ${line.key}: ${over.toFixed(2)} too wide`);
+    const terminal = surface === "terminal", columns = new Set();
+    for (const [name, list] of Object.entries(LISTS)) for (const view of VIEWS) {
+      const where = `${surface} ${width} ${name} ${JSON.stringify(view)}`;
+      // the compact view has no frame; its chips wrap by their own measure
+      const place = width - (view.compact ? 0 : terminal ? 4 : 3);
+      for (const line of render(list, NOW, { surface, width, usual, ...view }).lines.filter((one) => !one.labels)) {
+        const over = lineWide(line.parts, terminal) - place;
+        assert.ok(over < 1e-6, `${where} ${line.key}: ${over.toFixed(2)} too wide`);
+        const ends = line.parts.filter((p) => p.end && p.w);
+        // a narrow section gives "Standing by N min" more room rather than cut every title for it
+        const rare = (width === 69 || width === 75) && list.some((one) => one.status === "waiting");
+        if (ends.length && !rare) columns.add(ends.reduce((n, p) => n + p.w + 1, -1).toFixed(2));
+        // the words stay whole in their column: the app's letters are up to 4 % wider than the table's
+        for (const p of line.parts.filter((one) => one.w && one.text && !one.join)) {
+          const room = p.end && p.slot ? p.w - p.slot - 1 : p.w - (p.svg ? 2.9 : 0);
+          const need = terminal ? [...p.text].length : cells(p.text) * (p.bold || p.end ? 1.04 : 1);
+          assert.ok(need <= room + 1e-6, `${where} ${line.key}: "${p.text}" needs ${need.toFixed(2)} of ${room.toFixed(2)}`);
+        }
       }
-      const columns = new Set(lines.map((line) => line.parts.filter((p) => p.end).reduce((n, p) => n + p.w + 1, -1)));
-      assert.equal(columns.size, 1, `${surface} ${width} ${name}: ${[...columns]}`);
     }
+    assert.equal(columns.size, 1, `${surface} ${width}: the time column is ${[...columns]}`);
   }
+});
+
+test("an opened chip keeps what it says about the run: the title gives way first", { timeout: 120000 }, () => {
+  const line = render([agent("a", LONG, "failed")], NOW, { surface: "desktop", width: 69, compact: true, open: "label:a" }).lines.at(-1);
+  assert.ok(line.parts.some((p) => p.text === "Ran 11 min"), line.parts.map((p) => p.text).join(" | "));
 });
