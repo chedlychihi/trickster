@@ -104,3 +104,15 @@ From the builder's read of 23-12. They fill gaps of `setup-asks.md`; where the t
 
 - Code: `scripts/work/cli.js` (the new line of value 6), `scripts/lib/workflow-mode.js` (`clearProfile`).
 - Old tests, all `keep`: `test/unit/usage-limits.test.js`, `test/lib/session-settings-commands.test.js`, `test/lib/session-settings-guards.test.js`, `test/install/switch-part-c-setup.test.js`, `test/install/setup-install-lows.test.js`, `test/install/screen-targets-install.test.js`.
+
+## Spec values
+
+In `setup-asks.md`; the tables above belong to them.
+
+## Test plan
+
+In `setup-asks.md`; more exact rows under "Tests, more exactly" above.
+
+## Status
+
+See `setup-asks.md`.
