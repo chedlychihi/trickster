@@ -11,7 +11,10 @@ const DEFAULTS = { tinyMaxLines: 20, tinyPaths: ["docs/**", "*.md"], riskyPaths:
   "scripts/lanes/check.js", "scripts/lanes/schedule.js", "scripts/lanes/cache.js", "scripts/lanes/plan.js", "scripts/lanes/import-map.js", "scripts/lib/profile.js",
   "scripts/lib/config-profiles.js", "scripts/lib/config-ci.js", "scripts/lib/config-router.js", "scripts/lib/migrations.js",
   "scripts/story/route.js", "scripts/story/cards.js", "scripts/story/card-shape.js", "scripts/profile/**",
-  "scripts/checks/short-path.js", "scripts/ship/review-refusal.js"] }; // #973: the short route guards itself
+  "scripts/checks/short-path.js", "scripts/ship/review-refusal.js", // #973: the short route guards itself
+  // the permission rules and the files that hold the user's switches and deny rules (#851)
+  "**/.claude/settings.json", "**/.claude/settings.local.json", "scripts/lib/switches.js", "scripts/lib/switch-rules.js",
+  "scripts/lib/settings-deny.js", "scripts/lib/settings.js", "scripts/lib/workflow-mode.js"] };
 
 /** The router setting with its defaults (each key given replaces the default's); false stays false */
 const withDefaults = (router) => (router === false ? false : { ...structuredClone(DEFAULTS), ...router });
