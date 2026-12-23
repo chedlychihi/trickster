@@ -90,7 +90,7 @@ test("package.json: the trickster bin, test, prepare, and tools, no dependencies
   assert.match(PKG.scripts.prepare, /scripts\/install-hooks\.js/);
   assert.match(PKG.scripts.tools, /scripts\/claude-tools\.js/);
   assert.equal(PKG.dependencies, undefined);
-  assert.equal(PKG.engines.node, ">=22", "node --test takes a glob from Node 22");
+  assert.equal(PKG.engines.node, ">=22.5", "node --test takes a glob from Node 22; node:sqlite is in from 22.5");
   assert.equal(PKG.private, true, "never a public npm package");
 });
 

@@ -108,7 +108,7 @@ const isTag = (value) => typeof value === "string" && /^[a-z0-9][a-z0-9-]{0,29}$
  * doing (its branch ahead of the base, no PR), else todo. view: { prs: { n: { state } }, branches: { b: { ahead } } }
  */
 function stageOf(item, view = {}, { merged = false } = {}) {
-  if (item.inbox) return "inbox";
+  if (item.inbox && !item.resolution) return "inbox"; // #1192: an ended idea is done, it keeps the flag (it never was in the order)
   if (item.hold) return "hold";
   const state = item.link?.pr ? view.prs?.[item.link.pr]?.state : undefined;
   const reopened = item.reopenedPr && item.reopenedPr === item.link?.pr; // a reopened story (story reopen, #993) is open although its old PR stays merged

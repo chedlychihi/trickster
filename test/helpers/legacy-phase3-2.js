@@ -84,21 +84,22 @@ test("CLI: add, list, show, step, task, tick, note, end; stories.json in the mai
   const p = project(t);
   const run = (...args) => { const done = story(p.wt, args); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
   run("clone", "a");
-  assert.match(run("add", "Fix the login", "--details", "It fails on Safari", "--step", "find it", "--done-when", "it works", "--tag", "auth"), /Added Fix the login \(#1\)/);
+  assert.match(run("add", "Fix the login", "--details", "It fails on Safari", "--step", "find it", "--done-when", "it works", "--branch", "feature/x"), /Added Fix the login \(#1\)/);
   run("add", "Write the README", "--needs", "which sections?");
   run("step", "add", "1", "task", "found it in the session code", "--serves", "1");
-  run("tick", "1", "1");
+  const head = require("node:child_process").spawnSync("git", ["rev-parse", "HEAD"], { cwd: p.wt, encoding: "utf8", windowsHide: true }).stdout.trim();
+  run("tick", "1.1", head);
   run("step", "add", "1", "task", "add the regression test", "--serves", "1");
-  run("tick", "1", "3", "--by", "builder"); // task is an alias of step now: the to-do is step 3 (story management, spec "Steps")
+  run("tick", "1.3", head, "--by", "builder"); // task is an alias of step now: the to-do is step 3 (story management, spec "Steps")
   run("note", "1", "Keep the old cookie");
   const list = run("list");
   assert.match(list, /Needs you \(1\):[\s\S]*Write the README \(#2\).*needs you: which sections\?/);
-  assert.match(list, /Next \(1\):[\s\S]*\[Fix\] Fix the login \(#1\).*2\/3.*tag: auth/);
+  assert.match(list, /Next \(1\):[\s\S]*\[Fix\] Fix the login \(#1\).*2\/3/);
   const shown = run("show", "1");
   assert.match(shown, /\[x\] 1\. find it/);
   assert.match(shown, /^ +\[x\] 3\. add the regression test \(builder\)/m);
   assert.match(shown, /your note: Keep the old cookie/);
-  run("tick", "1", "2");
+  run("tick", "1.2", head);
   run("end", "1", "answered", "--why", "works now");
   assert.match(run("list"), /Done \(1\):[\s\S]*#1/);
   assert.match(run("pr-name", "2"), /^docs\/a-2-write-the-readme\na-2: Write the README$/m);

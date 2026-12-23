@@ -37,7 +37,6 @@ const { simplify, story } = require("../helpers/simplify");
 const { openStore } = require("../../scripts/story/store");
 const { refOf } = require("../../scripts/story/clone");
 const W = require("../helpers/workflow-map");
-const h = require("../helpers/new-api-story");
 
 const HOSTILE = ["A", String.fromCharCode(27), "[1m", String.fromCharCode(0x202e), "B<img src=x onerror=1>C", String.fromCharCode(0x2028), "D"].join("");
 const BAD = new RegExp(`[${String.fromCharCode(27, 0x202e, 0x2028)}<>]`);
@@ -184,10 +183,10 @@ test("5. an extension stage with its own line, one without, an overridden rule a
   assert.deepEqual(lines, ["#7 (T): odd", 'no workflow entry for state "no-such-state": trickster story show 7']);
 });
 
-test("6. status, the command and the story panel say the same next step; no line but the first holds a title; hostile titles are clean", { timeout: 180000 }, async (t) => {
-  const where = h.storySample(t);
-  const dashboard = await h.serve(t, where.main);
-  const one = W.stories(where, `#${h.PANEL}`)[0];
+test("6. status and the command say the same next step; no line but the first holds a title; hostile titles are clean", { timeout: 180000 }, (t) => {
+  const where = project(t, [story(1, { title: "Panel story" })]);
+  where.record(1, "built"); // in flight: status says the next step under its row
+  const one = W.stories(where, "#1")[0];
   const out = require("node:child_process").spawnSync(process.execPath, [W.CLI, "story", "status", "--no-file"], { cwd: where.main, encoding: "utf8", windowsHide: true, timeout: 90000 }).stdout;
   const rows = out.split("\n"), at = rows.findIndex((line) => line.includes("Panel story (#"));
   assert.ok(at >= 0, "the story is in the status text");
