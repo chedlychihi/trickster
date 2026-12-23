@@ -121,6 +121,7 @@ Leaving and off:
 | A | The ready check: the word, the layout note, `States:` with several sheets; the trial goes at the yes | 4 |
 | B | The look back line; its fact | 2 |
 | C | Rule `screen-look`, the config line; the texts of the way | 2 |
+| D | Faults are found before the critic: `docs/specs/early-findings.md` | 3 |
 
 One PR.
 
@@ -132,7 +133,7 @@ One PR.
 
 **Texts**, new: `rules/screen-look.md`, `docs/changes/1187-same-parts.md`. Changed: the Texts table in `docs/specs/same-parts-data.md`, with the old tests; most in `skills/orchestrate/ux-*.md`
 **Lanes**: story, docs, install
-**Build items**: 8
+**Build items**: 11
 **Route**: risky (the config line, two hook texts)
 **In flight**: the new board (#965, `dashboard-look.md`) goes first; #1174 changes the same skill files
 
