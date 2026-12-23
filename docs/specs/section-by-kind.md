@@ -6,7 +6,7 @@ Who: every trickster user, all day, in the desktop app and in the terminal.
 Way: short (one section, one draft, corrected with the owner)
 Targets: docs/specs/pictures/section-by-kind-1.png@5f54457, docs/specs/pictures/section-by-kind-2.png@f4058e4, docs/specs/pictures/section-by-kind-3.png@52d49b0 (owner confirmed)
 States: full docs/specs/pictures/section-by-kind-1.png; empty docs/specs/pictures/section-by-kind-1.png; narrow docs/specs/pictures/section-by-kind-2.png
-Components: button row, night rectangle (new), agent row, progress bar (new), chip, opened line, question block, status line.
+Components: variant button row, new night rectangle, variant agent row, new progress bar, variant chip, variant opened line, same question block, variant status line
 Reuse: `rowsOf`, `pageOf`, `compactLines`, `chip`, `chipButton`, `drawLine`, `withBlock` (`hooks/band/`); `recap` (`ask.tsx`) for Questions; `menu-section.js` for the count; `needsLines` and the due waits (`scripts/story/`).
 Replaces in `menu-section.md`: values 1 to 4 (rows, height, how long, compact) and the row texts of value 7.
 
