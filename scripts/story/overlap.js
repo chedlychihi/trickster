@@ -88,7 +88,7 @@ function decide(store, id, files, mine, hits, planner) {
   const offer = planner.groupSmall !== false;
   const lines = unique(hits.map((hit) => `#${hit.other} declares ${hit.file}${offer ? `; put #${id} on its branch: trickster story set ${id} --parent ${hit.other}` : ""}`));
   if (planner.overlap === "warn") return { refuse: [], warn: lines.map((line) => `Warning: ${line}`) };
-  const folded = offer ? unique(hits.map((hit) => hit.other)).map((other) => `or fold #${id} into #${other}: trickster story merge ${id} ${other}`) : [];
+  const folded = offer ? unique(hits.map((hit) => hit.other)).map((other) => `or fold #${id} into #${other}: trickster story put ${id} into ${other}`) : [];
   return { refuse: [...lines.map((line) => `refused: ${line}`), ...folded], warn: [] };
 }
 
