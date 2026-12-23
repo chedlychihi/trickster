@@ -156,14 +156,17 @@ function unproven(plan, top, lanes) {
     for (const file of its) named.add(file);
     if (!its.length) own.push(`${clean(lane.name)} picks its files itself`);
   }
-  const list = [...new Set([...left, ...files.filter((file) => !named.has(file))])].filter((file) => !isAside(plan.broken, file));
+  const shown = (file) => !isAside(plan.broken, file);
+  const out = [...new Set(left)].filter(shown);
+  const rest = files.filter((file) => !named.has(file) && !out.includes(file) && shown(file));
   const unseen = all.some((file) => UNSEEN.test(file)) ? ["test files of other languages (Go, Ruby, Java and the like) are not looked at"] : [];
-  if (!list.length && !unseen.length) return null;
-  // every name is shown; only a folder with more than 10 of them is one line
+  if (!out.length && !rest.length && !unseen.length) return null;
+  // what a command leaves out is always named; only what no command names is grouped by folder, once it is many
   const folders = new Map();
-  for (const file of list) folders.set(path.posix.dirname(file), [...(folders.get(path.posix.dirname(file)) || []), file]);
+  for (const file of rest) folders.set(path.posix.dirname(file), [...(folders.get(path.posix.dirname(file)) || []), file]);
+  const grouped = (its) => its.length > 10 || (rest.length > 20 && its.length > 1);
   return (mark) => {
-    const names = [...folders].flatMap(([dir, its]) => (its.length > 10 && dir !== "." ? [`${mark(`${dir}/`)} (${its.length} files)`] : its.map(mark)));
+    const names = [...out.map(mark), ...[...folders].flatMap(([dir, its]) => (grouped(its) ? [`${mark(`${dir}/`)} (${its.length} files)`] : its.map(mark)))];
     return [`not proven to run${names.length ? `, look at them: ${names.join(", ")}` : ""}`, ...(names.length ? own : []), ...unseen].join("; ");
   };
 }

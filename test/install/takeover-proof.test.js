@@ -78,10 +78,10 @@ const NOTE = /^note: not proven to run, look at them: .*$/m;
 const block = (out) => NOTE.exec(out)?.[0] || "";
 
 /** A finished take over (every row done, lanes approved and green) with these files and, when given, this lane name */
-async function finished(t, files, name = "unit") {
+async function finished(t, files, name = "unit", command = "node run-tests.js") {
   const p = K.startBranch(K.grown(t, { files }));
   const config = JSON.parse(K.read(p.main, "trickster.config.json"));
-  config.lanes[0].name = name;
+  Object.assign(config.lanes[0], { name, command });
   K.put(p.main, "trickster.config.json", JSON.stringify(config));
   await K.setUp(p);
   K.makeStories(p);
@@ -119,6 +119,15 @@ test("every name a test file goes by is seen; an excluded build folder is no tes
   for (const name of names) assert.ok(out.includes(name), `${name}: ${out}`);
   assert.doesNotMatch(out, /\bdist\b|helpers|fixtures/);
   assert.match(out, /test files of other languages \(Go, Ruby, Java[^)]*\) are not looked at/);
+});
+
+test("an excluded file is printed by its own name, before the folder line, in the terminal and in the pull request", LONG, async (t) => {
+  const files = Object.fromEntries(["red", ...Array.from({ length: 11 }, (_, at) => `n${at}`)].map((name) => [`src/__tests__/${name}.js`, ""]));
+  const run = await finished(t, files, "unit", "node run-tests.js --exclude src/__tests__/red.js");
+  assert.equal(run.status, 0, run.text);
+  const [note, pull] = [block(run.stdout), run.stdout.slice(run.stdout.indexOf("For the pull request:"))];
+  assert.match(note, /look at them: src\/__tests__\/red\.js, src\/__tests__\/ \(11 files\)/);
+  assert.match(pull, /look at them: `src\/__tests__\/red\.js`, `src\/__tests__\/` \(11 files\)/);
 });
 
 test("a folder set aside covers its files; a set-aside path the base does not have is open", LONG, (t) => {
