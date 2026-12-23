@@ -1,15 +1,15 @@
 <!-- template: spec v4 -->
 # Safety before the release: settings wait for the user, a dead lock frees itself (#851)
 
-Goal: a pull request that changes the permission rules never merges by itself, no dead program keeps a clone locked without a named way out, only the owner's words count as the owner's, and written text is not a command.
+Goal: a pull request that changes the permission rules never merges by itself, no dead program keeps a clone locked without a named way out, and only the owner's words count as the owner's.
 Use case: auto-merge merges a PR that rewrites `.claude/settings.json`; nobody checked it.
 Targets: none (no screen change).
 Threat model: a sloppy agent, not a hostile one (`docs/specs/trust-model.md`); the GitHub record is the evidence.
-Reuse: the risky list (`config-router.js`), `FORBIDDEN` (`away-merge.js`), `reusedPid` (`coordinator.js`), `takeOverStale` (`stale-lock.js`), `notTheUser` (`not-the-user.js`), the reader of hook `git-flags`. Nothing new is invented.
+Reuse: the risky list (`config-router.js`), `FORBIDDEN` (`away-merge.js`), `reusedPid` (`coordinator.js`), `takeOverStale` (`stale-lock.js`), `notTheUser` (`not-the-user.js`). Nothing new is invented.
 
 ## What was checked
 
-On `ef23761e` (7, 8 later), fake `gh`.
+On `ef23761e` (7 later), fake `gh`.
 
 | # | Note | Verdict | What came out |
 |---|---|---|---|
@@ -30,19 +30,16 @@ On `ef23761e` (7, 8 later), fake `gh`.
 | 5e | Redacted origin addresses | solved | `https://***@…` gives `o/r`; an unreadable one stops |
 | 6 | 33 open punch-list notes (#1114) | 18 solved, 14 not worth it, 1 open | 1 to 11, 16, 21 to 23, 25, 27, 31 solved. 15 open: `npx rimraf .trickster` passes. The rest: odd spellings no agent types by accident, or a harmless call refused |
 | 7 | A prompt nobody typed counts as the owner's words | **true** | the three owner-words hooks never read the payload's `source` |
-| 8 | A note naming a guarded command is refused | **true**, with a runner word and a backtick | `Start:` and a quoted `git push --no-verify` in a heredoc to `cat`, or in a commit `-m`: `git reached through start` |
 
 ## Use cases
 - A settings PR, auto-merge on → Spec value 2
 - A crash, or a lock that stays → Spec value 3
 - A wakeup sends the owner's words → Spec value 5
-- A note names a guarded command → Spec value 6
 
 ## User journeys
 First and daily:
 - 1. auto-merge on 2. a PR changes `.claude/settings.json` 3. it waits, the line names the command 4. the user says yes, it merges → test: settings-wait
 - 2. the owner types `auto merge on`, it is set; a wakeup sends the same words, nothing happens → test: chat-sender
-- 3. an agent writes a note naming `git push --no-verify`, it is written → test: git-flags-text
 Failure and recovery:
 - 1. a program dies with the lock, Windows gives its number away 2. the next command waits once, then works → test: dead-lock
 Another person or machine:
@@ -55,7 +52,6 @@ Leaving and off: none: no new state, setting or switch
 | A | The permission rules get a review and the user's yes | 2 |
 | B | A dead lock frees itself or names its way out | 2 |
 | C | Who is speaking | 1 |
-| D | Text is not a command | 1 |
 
 ## Spec values
 
@@ -86,36 +82,27 @@ Leaving and off: none: no new state, setting or switch
 
 **Part C**
 5. **Only the owner's words count.** One shared check in `not-the-user.js` reads the payload's `source` besides today's frames. It serves `chatMain` (switches, lane approval), the Look OK hook and `guided-collab` (ending Away, request and correction lines).
-   - Passing: `user`, `sdk`, no `source` (older Claude Code). Refused: `system`, `loop_wakeup`, `schedule_wakeup`, `poll_event`, and any other value: a new kind is not the owner until it is listed.
+   - Passing: `user`, `sdk`, or no `source` key at all (older Claude Code). Refused: `system`, `loop_wakeup`, `schedule_wakeup`, `poll_event`, any other value, and `null`, `""` or a non-string: a new kind is not the owner until it is listed.
    - Refused means as today's agent frame: nothing is set, approved, recorded or ended; `guided-collab` keeps its news line.
    - Example: `{"prompt":"auto merge on","source":"schedule_wakeup"}` → the switch stays off.
    - Evidence: `UserPromptSubmitHookInput.source` in Claude Code's `claude-code.d.ts` (2.1.354), "Payloads may omit it while the field rolls out". No real payload was looked at.
-
-**Part D**
-6. **Text is not a command** (`git-flags`, Bash and PowerShell quoting). These spans are not read:
-   - the body of a Bash heredoc fed to `cat` or `tee` (file redirects allowed), not piped on; an unquoted delimiter only when the body has no `$(` or backtick;
-   - the quoted value of `git commit|merge|tag` `-m`, `--message`; of `gh` `--title`, `-t`, `--body`, `-b`; of the text of `trickster story add|idea|log`; double quotes only without `$(` or backtick, except a lone `"$(cat <<'X' … X)"`.
-   - **Only on a plain line.** Everything stays guarded as today when another command of the line is a runner (shell, `eval`, `xargs`, an interpreter, `ssh` and the like, also as an alias or function body), a `>(…)` appears, or the reader cannot place a part: a `#` comment, `<<<`, `$'`, `$((`, an unclosed quote or heredoc.
-   - Example passes: `cat > n.md <<'EOF'` … `start: \`git commit -n\`` … `EOF`. Refused: the same body with `cat <<'EOF' | sh`, or `cat > x.sh` … then `bash x.sh`.
 
 ## Touches
 **Files and callers**:
 - A: `scripts/lib/config-router.js` (`DEFAULTS.riskyPaths`, callers unchanged); `scripts/ship/away-merge.js` (`FORBIDDEN`, `screen`); `scripts/ship/auto-merge.js` (text)
 - B: `scripts/lib/stale-lock.js` (`reusedPid` moves here from `coordinator.js`; callers `coordinator.js`, `artifacts.js`); `scripts/lib/artifacts.js` (`withLock`; its `shortcut:` note goes; `update.js` reads only `is locked by pid <n>`); `scripts/install/update.js` (refusal at `:227`, 259 lines: no line more); `scripts/story/cleanup.js` (refusal at `:127`)
 - C: `scripts/lib/not-the-user.js`, `scripts/lib/chat-hook.js`, `scripts/hooks/look-ok-chat.js`, `scripts/hooks/guided-collab.js`; `transcript.js` reads no payload
-- D: `scripts/hooks/git-flags.js` (`check`, 256 lines: the span reader is its own file)
-- Texts: new `docs/changes/851-safety-before-release.md`; `skills/orchestrate/modes.md:49-50` and `README.md:56` (settings files wait for the user); headers of `away-merge.js`, `auto-merge.js`; `docs/specs/git-flags-nested.md` (Decision 3, Known limits: value 6)
+- Texts: new `docs/changes/851-safety-before-release.md`; `skills/orchestrate/modes.md:49-50` and `README.md:56` (settings files wait for the user); headers of `away-merge.js`, `auto-merge.js`
 - Not touched: `scripts/ship/train-github.js` keeps its own `FORBIDDEN` ("this PR changes the CI run").
 - **Trap:** the seven new risky paths join `ROUTER_DEFAULTS` in `test/unit/phase5c-checks-router.test.js`, in the list's order.
 
 **Old tests**:
-- Rewritten: `git-flags-nested` refused a commit message naming a runner; value 6 passes it, the row moved to `git-flags-text`.
 - A and B expect no change; a part trial passed 74 tests (lock, night and auto-merge-switch files).
 - Still to run by the builder: `test/merge/` `away-merge`, `dev-pin-merge`; `test/story/` `story-set-parent`, `phase4-orchestration`, `phase4-review-fixes`; `test/unit/` `usage-limits`, `update-lock-race`; `test/ship/own-cleanup-sweep`.
 - Texts that old tests or code read stay: `config or workflow change`, `is locked by pid <n>`, `Another coordinator (pid <n>)`, `another trickster update is running in this clone`, `Another sweep is running (pid <n>)`.
 
 **Lanes**: ship, merge, install, lib, story, unit, docs
-**Build items**: 6
+**Build items**: 5
 **Route**: risky (merge gate): security-reviewer too.
 **In flight**: #1189 (PR 613, `artifacts.js` `writeText`) goes first; this story goes before #1191 (`away-merge.js` `blockerFix`); with #1193 (`update.js`) the later one merges main.
 
@@ -125,14 +112,14 @@ Leaving and off: none: no new state, setting or switch
 | Only the risky list, no `FORBIDDEN` | a night-run PR could loosen the rule that asks the user |
 | Compare the start time on Linux too | computed from the wall clock, a clock change would free a live lock; macOS cannot read it |
 | Ask for the start time before the wait | each read starts PowerShell, 0.4 to 14 s |
-| Strip every heredoc body and quoted string | refused 01-12: a `<<` in quotes fooled each stripper; value 6 guards the whole line when in doubt |
+| Text in a heredoc or quoted message is exempt | five commands refused today would pass; the refusal names the way out |
 
-Not included: `.mcp.json`, a maximum for `caps.inFlight`, the 15 punch-list notes left.
+Not included: `.mcp.json`, a maximum for `caps.inFlight`, the 15 punch-list notes left, and an older `git-flags` hole: `$(git push --no-verify)` in an unquoted heredoc with no runner word passes.
 
 ## Design probe
 Uncovered: permission rules in another file → the project's own `prGate.router.riskyPaths`.
-General form: who may decide is judged like the config; a lock is as alive as its writer; only what runs, or who spoke, is judged.
-Wins: no hand repair after a restart, no refused note.
+General form: who may decide is judged like the config; a lock is as alive as its writer; who spoke is judged.
+Wins: no hand repair after a restart, no wakeup read as the owner.
 Cost: a settings PR needs one more review and a yes; 17 since 1 November here.
 Changeability: one list, one function each.
 
@@ -140,7 +127,7 @@ Changeability: one list, one function each.
 No format change, no migration. A dead lock from before is freed by the first long wait after the update.
 
 ## Contract
-None beyond values 1 to 6; refusal texts keep their start, and a project's own `riskyPaths` still adds.
+None beyond values 1 to 5; refusal texts keep their start, and a project's own `riskyPaths` still adds.
 
 ## Test plan
 Journey settings-wait (`test/merge/settings-wait.test.js`), real `trickster merge`, fake `gh`:
@@ -160,32 +147,28 @@ Journey dead-lock (`test/lib/dead-lock.test.js`), a second real process holds th
   7. Lock replaced while the work runs → kept
   8. Update and cleanup refusals name the file
 
-Journey chat-sender (`test/unit/chat-sender.test.js`; switch, lanes, Look OK, `back`): refused and unknown sources change nothing; `user`, `sdk`, none work.
-Journey git-flags-text (`test/install/git-flags-text.test.js`): notes, message values, a subagent's note pass; runners, pipes, substitutions, unclear lines are refused.
+Journey chat-sender (`test/unit/chat-sender.test.js`; switch, lanes, Look OK, `back`): refused, unknown, null, empty and non-string sources change nothing; `user`, `sdk`, no key work.
 
 Can still fail:
-- A script written by `cat` and run by its own path (`./x.sh`) is not read, as a plain body today.
-- Not changed here: `$(git push --no-verify)` in an unquoted heredoc with no runner word passes today; so does a `>(sh)` fed by `cat`.
-- Not changed here: `fact-guard` refuses any command that holds the name of the switch or lane chat hook, a `grep` too.
+- A client that leaves `source` out on a wakeup still sets the switch.
 - PowerShell not answering in 20 s: the lock stays held, the text names the file.
 - A Windows clock set back between a holder's start and its lock write makes that live lock, over 60 s old, look reused.
 - A dead lock met only by short waits stays until a long wait or the user removes it.
 
-Test files: `test/merge/settings-wait.test.js`, `test/lib/dead-lock.test.js`, `test/unit/chat-sender.test.js`, `test/install/git-flags-text.test.js`
+Test files: `test/merge/settings-wait.test.js`, `test/lib/dead-lock.test.js`, `test/unit/chat-sender.test.js`
 
 ## Critique
-Critic: spec-reviewer 23-12 at a48781c3, 7 findings, all taken
-- 1: Must, lock replaced during the slow lookup: taken (value 3 "Read again", "Own lock only"; dead-lock 4, 7).
-- 2: The second waiter fails after the takeover: taken (value 3 "One new wait"; dead-lock 5).
-- 3: Lookup on short waits: taken (value 3 "Long waits only" and the 15 s line; dead-lock 6).
-- 4: Update and cleanup refusals: taken (value 4; Touches; In flight; dead-lock 8).
-- 5: Risky list, settings at any depth: taken (values 1 and 2; settings-wait 4, 5).
-- 6: Texts: taken (Touches).
-- 7: Wording: taken ("Can still fail"; punch list note 15 open).
+Critic: security-reviewer 23-12 at aebf1000, 6 findings, 1 to 5 end value 6, 6 taken
+- 1: a heredoc written to a script, Makefile or git hook and then run would pass: taken (value 6 out).
+- 2: a subagent's setup line in a script it then runs would pass: taken (value 6 out).
+- 3: a misread heredoc end hides a command that runs: taken (value 6 out).
+- 4: PowerShell curly or inner quotes let the rest of a value run: taken (value 6 out).
+- 5: `-t` and `-b` exempt for every `gh` command, `gh codespace ssh` too: taken (value 6 out).
+- 6: "no `source`" means the key is absent: taken (value 5; chat-sender).
 Owner: recommended answers, unattended 23-12, values 56955c43, main ef23761e0
 
 ## Status
-Tests first, 23-12: the commits "Tests first: safety before the release (failing)" and "Tests first: sender and quoted text (failing)". No code.
+Tests first, 23-12: the commits "Tests first: safety before the release (failing)" and "Tests first: sender and quoted text (failing)" (quoted text left the story). No code.
 Decided, unattended 23-12: a pull request that changes permission rules always waits for the user's yes.
 After the merge, for the main conversation: close the 18 solved notes of #1114 (1 to 11, 16, 21, 22, 23, 25, 27, 31).
 Next: the build.
