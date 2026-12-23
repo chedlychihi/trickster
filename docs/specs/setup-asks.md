@@ -184,3 +184,4 @@ Owner: agreed 23-12, values 2a4cf270, main ae7293d90
 
 ## Status
 - 23-12: critic and the user's answers done. Built after #1192 is merged.
+- 23-12: tests first: the commit "Tests first: setup asks how trickster should work (failing)".

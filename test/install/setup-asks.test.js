@@ -1,0 +1,62 @@
+// #1211 (docs/specs/setup-asks.md and setup-asks-data.md, Test plan, journey setup-asks): setup reads its questions from
+// `trickster settings --ready --json`, doctor and `trickster work` say how the clone works, the skill asks and names `how`.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { ROOT } = require("../helpers/project");
+const { cli } = require("../helpers/switch");
+const { settingsProject } = require("../helpers/session-settings");
+
+const ok = (done) => { assert.equal(done.status, 0, `${done.stdout}${done.stderr}`); return done.stdout; };
+const questionsOf = (data) => data.topics.flatMap((topic) => topic.questions);
+const marked = (data, mark) => Object.fromEntries(questionsOf(data).map((one) => [one.id, one.options.filter((option) => option[mark]).map((option) => option.id).join()]));
+const lineOf = (data, id) => data.sets.find((set) => set.id === id).line;
+
+test("in an empty folder, without git or config, --ready --json gives every question with the shipped values", { timeout: 120000 }, (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é ü empty "));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+  const data = JSON.parse(ok(cli(["settings", "--ready", "--json"], dir)));
+  assert.deepEqual(data.sets.map((set) => set.id), ["balanced", "careful", "fast"]);
+  assert.deepEqual(data.topics.map((topic) => topic.id), ["pace", "control", "agents", "messages"]);
+  assert.deepEqual(marked(data, "now"), { pace: "few", stop: "85", refine: "ask", looks: "3", build: "sonnet", review: "sonnet", lines: "6", recap: "auto", cleanup: "on" });
+  assert.match(lineOf(data, "balanced"), /2 jobs side by side.*85%/);
+  assert.deepEqual(fs.readdirSync(dir), [], "reading writes nothing");
+});
+
+test("the Balanced line and the recommended answers follow the project and the set", { timeout: 120000 }, (t) => {
+  const three = settingsProject(t, { work: { profiles: { normal: { builders: 3 } } } });
+  assert.match(lineOf(JSON.parse(ok(three.settings(["--ready", "--json"]))), "balanced"), /3 jobs side by side/);
+  const none = settingsProject(t, { work: { profiles: { normal: { builders: 0 } } } });
+  const data = JSON.parse(ok(none.settings(["--ready", "fast", "--json"])));
+  assert.match(lineOf(data, "balanced"), /the main conversation builds, one job at a time/);
+  assert.equal(marked(data, "recommended").pace, "many");
+  assert.ok(!questionsOf(data).some((one) => one.id === "looks"), "a config without ui has no screen question");
+  const refused = none.set(["--ready", "looks=1"]);
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /pace/, "names the valid ids");
+});
+
+test("doctor --setup and `work <profile>` say the profile and the number of own values that apply to it", { timeout: 120000 }, (t) => {
+  const p = settingsProject(t);
+  for (const [key, value] of [["work.profiles.turbo.messageLines", "3"], ["modes.usageCap", "75"], ["work.profiles.normal.recap", "ask"]]) ok(p.set([key, value]));
+  const LINE = "works as: turbo, 2 values of your own (change it: /trickster:setup how)";
+  const work = ok(cli(["work", "turbo"], p.wt, { TRICKSTER_AGENT: "" }));
+  assert.ok(work.split(/\r?\n/).includes(LINE), work);
+  const doctor = cli(["doctor", "--setup"], p.wt).stdout;
+  assert.ok(doctor.split(/\r?\n/).includes(`ok   ${LINE}`), doctor);
+  assert.doesNotMatch(ok(cli(["work"], p.wt)), /works as/);
+});
+
+test("the setup skill asks from --ready --json, writes with set --ready and names `how`; the old question is gone, the description no longer", { timeout: 120000 }, () => {
+  const read = (file) => fs.readFileSync(path.join(ROOT, "skills", "setup", file), "utf8");
+  const skill = read("SKILL.md"), all = `${skill}\n${read("reference.md")}`;
+  assert.match(all, /settings --ready[^\n]*--json/);
+  assert.match(all, /set --ready/);
+  assert.match(all, /\/trickster:setup how/);
+  assert.doesNotMatch(all, /speed or safety first\?/i);
+  const description = /^description: "(.*)"/m.exec(skill)[1];
+  assert.match(description, /or how it works/);
+  assert.ok(description.length <= 182, `${description.length} characters: it was 182`);
+});
