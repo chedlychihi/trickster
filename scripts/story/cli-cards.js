@@ -63,7 +63,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       // the design probe speaks first for a feature with no spec (its line says where it looked), then the spec-ready gate, then the tests-first gate (#857)
       const probe = require("./design-probe").cardRefusal(store, found.item, { route: route.path, warn: (line) => err(`warning: ${line}`) });
       if (probe) return fail([probe, require("./spec-ready").specReady(store, found.item, { route: route.path })].filter(Boolean).join("\n")); // both lines: the probe's and, when the spec is not ready, the gate's
-      const gate = Cards.gateRefusal(store, found.item, { route: route.path, for: who });
+      const gate = Cards.gateRefusal(store, found.item, { route: route.path, for: who, start: false });
       if (gate) return fail(`Card refused: ${gate}`);
       const never = who === "codex" && require("../codex/kinds").refusal(id, text, store.config, store.root);
       if (never) return fail(`Card refused: ${never}`);
@@ -104,7 +104,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       if (outside && (!why || why.startsWith("--"))) return fail('card brief --outside needs --why "<reason>"');
       const found = storyOf();
       if (found.error) return fail(found.error);
-      const gate = Cards.gateRefusal(store, found.item);
+      const gate = Cards.gateRefusal(store, found.item, { start: false });
       if (gate) return fail(gate);
       const saved = Cards.readCard(store.dir, found.item.id);
       if (!saved) return fail(`No job card on story #${found.item.id}: trickster story card save ${found.item.id} <card.md>`);
@@ -131,6 +131,8 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
         if (noted.error) return fail(noted.error);
       }
       out(Cards.brief({ id: found.item.id, branch, compare: comparison.compare }));
+      const profile = require("../lib/workflow-mode").profileOf(store.root, store.config);
+      for (const line of require("../lib/config-work").startLines(profile.agents, "builder")) out(line);
       if (found.item.route?.path !== "tiny") out(`Chain: ${Cards.chainOf(store, found.item)}`);
       if (base) out(`Part base: origin/${base}`);
       if (!rest.includes("--cloud")) return 0;

@@ -23,7 +23,17 @@ function makeStep(id, value, { now, done = false, by = "claude", type = "task", 
 
 // A step resolved other than done (moved, duplicate, wont-do, parked) has no tick and is not one of the open steps.
 const noTick = (step) => Boolean(step.resolution) && step.resolution.kind !== "done";
-const openSteps = (steps) => steps.filter((step) => !step.done && !noTick(step)).length;
+const isFolded = (step) => Number.isInteger(step?.from);
+const openSteps = (steps) => steps.filter((step) => !isFolded(step) && !step.done && !noTick(step)).length;
+const canFold = (item, source) => item.stage !== "done" && (!item.resolution || item.resolution.kind === "parked") && !source.resolution?.merged && source.closedBy?.by !== "merge"
+  && !(source.resolution?.kind === "done" && source.resolution.pr) && !(source.stage === "done" && !source.resolution && source.link?.pr);
+const foldedRefusal = (id, step) => `#${id}.${step.id} is a folded wish: only the main conversation ticks or resolves it`;
+
+/** New folds only: the source id makes a repeated command or fact replay idempotent. */
+function foldStep(item, source, { text = `from #${source.id}: ${source.title}`, ...options } = {}) {
+  if (!canFold(item, source) || item.steps.some((step) => step.from === source.id)) return { item };
+  return changeStep(item, { add: text, from: source.id }, options);
+}
 /** The steps a count shows (the panel's `Steps · d/t`, a card's `☑ d/t`): those with a tick, d of them done */
 function stepCount(steps = []) {
   const counted = steps.filter((step) => !noTick(step));
@@ -56,25 +66,26 @@ function changeStep(item, change, { now, by = "claude", agent = false, lines = i
     if (require("./migrate-steps").AGENT_REPORT.test(text)) return refused(400, `A report is not a step: trickster story log ${item.id} --kind report --role <agent> --verdict <verdict> "<text>"`);
     if (require("./migrate-steps").IDEA.test(text)) return refused(400, `An idea is not a step: story idea "<text>" --from ${item.id}`);
     if (tooLong(text)) return refused(400, tooLong(text));
-    if (!change.done && openSteps(steps) >= MAX_OPEN) return refused(400, tooMany(item.id));
+    if (!isFolded(change) && !change.done && openSteps(steps) >= MAX_OPEN) return refused(400, tooMany(item.id));
     const serves = Number(change.serves);
-    if (type === "task" && (!Number.isInteger(serves) || serves < 1 || serves > lines.length)) {
+    if (!isFolded(change) && type === "task" && (!Number.isInteger(serves) || serves < 1 || serves > lines.length)) {
       return refused(400, `A task serves a Done-when line: --serves <1-n> (#${item.id} has: ${lines.map((line, at) => `${at + 1}. ${line}`).join("; ") || "no lines"})`);
     }
-    const step = makeStep(nextStep++, text, { now, by, done: Boolean(change.done), type, ...(type === "task" ? { serves } : {}) });
+    const step = { ...makeStep(nextStep++, text, { now, by, done: Boolean(change.done), type, ...(type === "task" && Number.isInteger(serves) ? { serves } : {}) }), ...(isFolded(change) ? { from: change.from } : {}) };
     steps.push(step);
     if (type === "question") needs = [needs, `${askLine(step.id)} ${clip(text, 160)}`].filter(Boolean).join("\n");
   } else {
     const at = steps.findIndex((step) => step.id === Number(change.step));
     if (at < 0) return refused(404, `No step ${change.step} in #${item.id}`);
+    if (agent && isFolded(steps[at])) return refused(403, foldedRefusal(item.id, steps[at]));
     if (noTick(steps[at])) return refused(409, `Step ${steps[at].id} is resolved ${steps[at].resolution.kind}: it has no tick`);
     if (isRoundCap(steps[at]) && !change.ruling) return refused(409, capRefusal(item.id, steps[at]));
     if (change.answer !== undefined) return answerStep({ ...item, nextStep }, steps, at, change.answer, { now, by });
-    if (!change.done && steps[at].done && openSteps(steps) >= MAX_OPEN) return refused(400, tooMany(item.id));
+    if (!isFolded(steps[at]) && !change.done && steps[at].done && openSteps(steps) >= MAX_OPEN) return refused(400, tooMany(item.id));
     const { doneAt, doneBy, resolution: oldResolution, ...step } = steps[at];
     steps[at] = { ...step, done: Boolean(change.done), ...(change.done ? { doneAt: iso(now), doneBy: by, resolution: resolution("done", {}, by, now) } : {}) };
   }
   return { item: { ...item, steps, nextStep, needs } };
 }
 
-module.exports = { askLine, isRoundCap, capRefusal, MAX_OPEN, MAX_POINTS, makeStep, changeStep, noTick, openSteps, stepCount, tooMany, tooLong };
+module.exports = { askLine, isRoundCap, capRefusal, MAX_OPEN, MAX_POINTS, makeStep, changeStep, noTick, isFolded, canFold, foldStep, foldedRefusal, openSteps, stepCount, tooMany, tooLong };
