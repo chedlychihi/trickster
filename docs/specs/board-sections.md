@@ -113,7 +113,7 @@ The sections come first; data is read right before the section that shows it. Af
 - Part 5 adds `views`; part 7 switches the columns to it and removes `placed` and `plan.todo`. After part 7 the new columns hold today's cards.
 
 ## Touches
-Folders: `dashboard-src/board/`, `dashboard-src/shared/`, `scripts/dashboard/`. Everything outside the dashboard:
+Only the files named here are claimed, no folder. Everything outside the dashboard:
 
 | File | Part | Change | Why not inside |
 |---|---|---|---|
@@ -137,7 +137,7 @@ Folders: `dashboard-src/board/`, `dashboard-src/shared/`, `scripts/dashboard/`. 
 | 8 | `dashboard-src/board/columns/Card.jsx`, `dashboard-src/board/Board.jsx`, `dashboard-src/main.jsx`, `dashboard-src/story/Actions.jsx` (`board-stages-rest.md`, "Old controls"); new `dashboard-src/board/columns/card.css`, `dashboard-src/board/look/QuickLook.jsx`, `dashboard-src/board/look/look.css` |
 | 8, now wrong elsewhere | `docs/rules/dashboard-look.md`, `docs/rules/taste.md` (with its number in `.trickster-baselines/doc-sizes.json`), `docs/specs/tracks-tidy.md`, `docs/specs/board-scroll-plan.md`, `docs/specs/plan-panel.md`, `docs/specs/new-dashboard.md`, `docs/specs/dashboard-complete.md`; new `docs/changes/965-board-sections.md` |
 | every part, built | `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css` |
-| each part, old tests | `test/dashboard/`: board-scroll-plan, board-todo-orderof, new-base, new-board-answers, new-board-view, new-step-rules, new-titles, no-inbox-page, light-board, light-weight, one-list-dashboard, plan-open-only, plan-panel-columns, plan-panel-tiles, plan-panel-now, new-plan-full, new-plan-lazy, new-plan-docs, new-story-window; `test/unit/dashboard-new-todo.test.js`, `test/unit/dashboard-new-board.test.js`; `test/story/derived-stage.test.js` (part 5); `test/helpers/`: new-board-sample, new-plan-sample, plan-panel-sample, plan-tiles-sample |
+| each part, old tests | in test/dashboard: board-scroll-plan, board-todo-orderof, new-base, new-board-answers, new-board-view, new-step-rules, new-titles, no-inbox-page, light-board, light-weight, one-list-dashboard, plan-open-only, plan-panel-columns, plan-panel-tiles, plan-panel-now, new-plan-full, new-plan-lazy, new-plan-docs, new-story-window; `test/unit/dashboard-new-todo.test.js`, `test/unit/dashboard-new-board.test.js`; `test/story/derived-stage.test.js` (part 5); in test/helpers: new-board-sample, new-plan-sample, plan-panel-sample, plan-tiles-sample |
 
 In flight elsewhere: #689 (also `scripts/codex/jobs.js`) and part 4: whichever is ready first; the second merges main. #1208 (also `scripts/hooks/agent-slots.js`) and #1199 (a waiting agent) go before the part that shares their file; #1186 and #1194 build on this one.
 
