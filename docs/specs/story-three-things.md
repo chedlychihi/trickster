@@ -1,7 +1,7 @@
 <!-- template: spec v4 -->
-# Idea, story and track are the only things, and a merge leaves nothing behind
+# Idea, story and track are the only things, and a merge leaves nothing behind (#1192)
 
-Feature: main stories, parts, triage and sweep go; a story has a checklist, a merge waits for it, and Done means built. Filed as #1192; the number joins the title when the story has its own branch. It starts after "One list with a line".
+Feature: main stories, parts, triage and sweep go; a story has a checklist, a merge waits for it, and Done means built. It builds on "One list with a line" (#1191).
 Targets: none (no screen change). No file under `ui.files` changes; what each control then does: `story-three-things-data.md`, "The page".
 Threat model: a sloppy agent, never a hostile one. Bug classes: a wish lost when stories are put together, a false Done, a merge that waits for ever, an entry lost in the update, a parent link that a reader still expects.
 Goal: the user, 22-12, about a story that counted as done: "I thought it was implemented".
@@ -90,7 +90,7 @@ Leaving and off:
 - F: `scripts/dashboard/needs.js`, `scripts/dashboard/actions.js`, `scripts/dashboard/actions-panel.js`, `scripts/dashboard/status-band.js`
 - G: deleted `triage-pass.js`, `triage-state.js`, `triage-proofs.js`, `sweep.js`, `sweep-apply.js`, `related.js`, `upkeep.js`, `parent-repair.js`, `criteria.js` in `scripts/story`; `scripts/codex/jobs.js`, `scripts/codex/review.js`, `bin/trickster.js`, `scripts/hooks/fact-guard.js`, `scripts/lanes/history.js`, `scripts/story/list-notes.js`. The in-flight limit moves to `one-list.js`
 - H: `scripts/lib/migrations.js`, `scripts/lib/config.js`, `scripts/story/one-list.js`, `scripts/story/store.js`
-- I: `skills/triage/SKILL.md` (goes), `skills/regroup/SKILL.md`, `skills/orchestrate/list.md`, `skills/orchestrate/idea.md`, `skills/feature-build/SKILL.md`, `skills/session-end/SKILL.md`, `rules/story-writing.md`, `agents/tracker.md`, `docs/rules/team-playbook.md`; new `docs/changes/three-things.md`
+- I: `skills/triage/SKILL.md` (goes), `skills/regroup/SKILL.md`, `skills/orchestrate/list.md`, `skills/orchestrate/idea.md`, `skills/feature-build/SKILL.md`, `skills/session-end/SKILL.md`, `rules/story-writing.md`, `agents/tracker.md`, `docs/rules/team-playbook.md` (its lines on the one gaps story and on `triage`); new `docs/changes/1192-three-things.md`
 
 **Old tests**: about 40 files on mains, parts, triage and sweep; each goes or is rewritten in the part that changes its code. Named before the test-writer starts: the first story changes many of them.
 **Lanes**: story, unit, ship, merge, dashboard, codex, lib, docs, install
@@ -115,7 +115,7 @@ Changeability: a new end or a new case of Done is one row and one function.
 ## Rollout
 - Its own FORMAT and list format 5, after the first story is on main.
 - Part A keeps the file list of a PR in its merged fact; for older merges it is read once from git by the merge commit. Unknown: the story stays done.
-- The way back is that of the first story.
+- The way back is that of the first story. The newer list is kept aside, because the version gone back to already has that code (#1191).
 
 ## Contract
 | Item | Change |
@@ -167,4 +167,4 @@ Critic: spec-reviewer at e01b94d60a5911088de8c689222066e01fd553d0, 8 findings
 - 8 taken: too many parts, two forms on read → Parts, value 8
 
 ## Status
-- 23-12: after the second critic. Next: the user's yes, its own branch with the number in the title, its Touches read again when the first story is merged.
+- 23-12: after the second critic; the user chose "Model first, then board". Branch on top of the first story. Next: read as a builder against the code the first story left, then spec ready.

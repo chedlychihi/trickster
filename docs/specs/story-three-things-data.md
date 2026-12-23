@@ -55,4 +55,4 @@ Journey three-update in `story-three-things.md`.
 
 ## Status
 
-- 23-12: written after the critic; not tried on the real list yet.
+- 23-12: written after the critic; not tried on the real list yet. A real case of "a hold of a done story": #1187, merged with PR 617, still shown On hold.
