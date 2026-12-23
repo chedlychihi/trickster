@@ -111,3 +111,26 @@ test("check --all that runs on GitHub passes, and so does the end check when the
   all.passes("trickster check --no-post --story 1 --all");
   all.refused("npm test");
 });
+
+test("a word the shell fills in is not judged: the ways agents here run affected files pass, value flags too", { timeout: 300000 }, (t) => {
+  const p = repo(t);
+  p.refused("node --test"); // the gate is there
+  for (const command of ['node --test "$f"', "node --test $files", "node --test $(git diff --name-only origin/main -- test)",
+    "for f in test/a/one.test.js test/b/one.test.js; do node --test $f 2>&1 | tail -5; done", "node --test `ls test/a/*.js`",
+    'node --test --test-name-pattern "^C:" test/a/one.test.js', "node --test --test-concurrency=2 test/a/one.test.js test/b/one.test.js 2>&1 | grep -E fail",
+    "node --test --test-isolation none test/a/one.test.js", "node --env-file .env.test --test test/a/one.test.js", "npm.cmd test -- $files"]) p.passes(command);
+  p.refused("npm test > $log");
+});
+
+test("two whole lanes in one command: a testGlob lane counts the files of its glob", { timeout: 300000 }, (t) => {
+  const lanes = ["a", "b"].map((name) => ({ name, command: "node --test --test-timeout=60000", testGlob: `test/${name}/*.test.js`, files: [`test/${name}/**`] }));
+  const p = repo(t, { base: config({ lanes }) });
+  for (const file of ["test/a/one.test.js", "test/a/two.test.js", "test/b/one.test.js"]) {
+    fs.mkdirSync(path.dirname(path.join(p.main, file)), { recursive: true });
+    fs.writeFileSync(path.join(p.main, file), "\n");
+  }
+  gitIn(p.main, "add", "-A");
+  p.passes("node --test test/a/one.test.js test/a/two.test.js");
+  p.passes("node --test test/a/one.test.js test/b/one.test.js");
+  p.refused("node --test test/a/one.test.js test/a/two.test.js test/b/one.test.js");
+});

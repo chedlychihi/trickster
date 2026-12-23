@@ -77,3 +77,16 @@ test("ready check: a new spec without the Loop row is stopped; with it, or with 
     assert.equal(listed.status, 0, `${loop}: ${listed.text}`);
   }
 });
+
+test("a timeout in the size reads keeps the refusals already found and says the size was not judged", { timeout: 120000 }, (t) => {
+  const p = repo(t, { onBase: lines(1) });
+  p.stage("const x = 1;\n".repeat(300), "big é.js");
+  p.stage(lines(20));
+  let calls = 0;
+  stagedLint(p.main, { now: () => { calls += 1; return 0; }, err: () => {} });
+  const total = calls, told = [];
+  calls = 0; // the clock runs out at the last read of the size part: the base's copy of the spec
+  const line = stagedLint(p.main, { now: () => (++calls >= total - 1 ? 1e9 : 0), err: (one) => told.push(one) });
+  assert.match(String(line), /big é\.js/);
+  assert.match(told.join("\n"), /size not judged/);
+});

@@ -82,3 +82,46 @@ test("trickster cleanup takes a forgotten copy", { timeout: 300000 }, (t) => {
   assert.equal(fs.existsSync(copy), false, p.say(done));
   assert.equal(fs.readFileSync(path.join(p.main, "node_modules", "marker.txt"), "utf8"), "main's own\n");
 });
+
+test("a copy that stands at another commit is refused with both shas and the ways out, never moved", { timeout: 300000 }, (t) => {
+  const p = reviewing(t);
+  const copy = p.copy("card-reviewer");
+  const next = gitIn(p.main, "commit-tree", `${p.sha}^{tree}`, "-p", p.sha, "-m", "a later head").trim();
+  gitIn(p.main, "update-ref", "refs/heads/feature/pr1", next);
+  const run = p.run("worktree", ["add", "1", "--review", next, "--as", "card-reviewer"]);
+  assert.equal(run.status, 1, p.say(run));
+  assert.match(p.say(run), new RegExp(p.sha.slice(0, 9)));
+  assert.match(p.say(run), new RegExp(next.slice(0, 9)));
+  assert.match(p.say(run), /switch --detach/);
+  assert.match(p.say(run), /worktree remove/);
+  assert.equal(headOf(copy), p.sha, "not moved");
+});
+
+test("remove names a hand-off in the copy instead of deleting it, counts other ignored files, and says the next step", { timeout: 300000 }, (t) => {
+  const p = reviewing(t);
+  fs.appendFileSync(path.join(p.main, ".git", "info", "exclude"), "*.log\n.trickster/\n");
+  const copy = p.copy("card-reviewer");
+  const handoff = path.join(copy, ".trickster", "handoffs", "1-card-reviewer.md");
+  fs.mkdirSync(path.dirname(handoff), { recursive: true });
+  fs.writeFileSync(handoff, "findings\n");
+  const kept = p.drop("card-reviewer");
+  assert.notEqual(kept.status, 0, p.say(kept));
+  assert.match(p.say(kept), /1-card-reviewer\.md/);
+  assert.match(p.say(kept), /main checkout/);
+  assert.ok(fs.existsSync(handoff));
+  fs.rmSync(handoff);
+  fs.writeFileSync(path.join(copy, "note é.txt"), "mine\n");
+  assert.match(p.say(p.drop("card-reviewer")), /commit|delete/, "changed files: the next step");
+  fs.rmSync(path.join(copy, "note é.txt"));
+  fs.writeFileSync(path.join(copy, "run.log"), "log\n");
+  const done = p.drop("card-reviewer");
+  assert.equal(done.status, 0, p.say(done));
+  assert.match(p.say(done), /1 ignored file/);
+});
+
+test("both reviewer files send the hand-off to the main checkout's folder", () => {
+  for (const name of ["card-reviewer", "security-reviewer"]) {
+    const text = fs.readFileSync(path.join(__dirname, "..", "..", "agents", `${name}.md`), "utf8");
+    assert.match(text, /hand-off.{0,80}main checkout/i, name);
+  }
+});
