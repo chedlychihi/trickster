@@ -47,8 +47,9 @@ test("rules: a story merged before the update without an end is ended done, so n
 
 /** A temp state folder (spaces, non-ASCII letters) with a list of format 4 and its merged facts */
 function stateDir(t, items, facts) {
-  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "three things é ")), ".trickster");
-  t.after(() => { try { fs.rmSync(path.dirname(dir), { recursive: true, force: true, maxRetries: 5 }); } catch { /* the next run's temp */ } });
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "three things é "));
+  const dir = path.join(root, ".trickster");
+  t.after(() => { try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }); } catch { /* the next run's temp */ } });
   fs.mkdirSync(dir);
   fs.writeFileSync(path.join(dir, "stories.json"), JSON.stringify({ version: 4, next: 9, foreign: [], tracks: [], needs: [], items }));
   fs.writeFileSync(path.join(dir, "facts.jsonl"), facts.map((fact) => `${JSON.stringify(fact)}\n`).join(""));
