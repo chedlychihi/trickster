@@ -9,6 +9,14 @@ const { put } = require("../helpers/ship");
 const { openChanges } = require("../../scripts/ship/approval-carry");
 const T = { timeout: 300000 };
 
+test("an own agent's CHANGES is open only while the base has its stop entry", { timeout: 120000 }, () => {
+  const list = [verdict("command-tester", "CHANGES", OLD)];
+  const open_ = (extensions) => openChanges(list, ["1"], __dirname, HEAD, { config: { extensions } }).length;
+  assert.equal(open_([{ kind: "agent", name: "command-tester", result: "stop" }]), 1);
+  assert.equal(open_([]), 0);
+  assert.equal(open_([{ kind: "agent", name: "command-tester" }]), 0);
+});
+
 // ---------- note 13: openChanges
 
 const HEAD = "b".repeat(40), OLD = "a".repeat(40);

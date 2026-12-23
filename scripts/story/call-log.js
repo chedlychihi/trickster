@@ -62,11 +62,11 @@ function verdictText(text) {
 }
 
 /** One call appended; past twice KEEP lines the log is cut to its last KEEP through a temp file renamed over it; never throws */
-function logCall(dir, { agent = null, agentId = null, cwd = null, cmd = null, verdict = null, run = null, cut = false, now = Date.now() } = {}) {
+function logCall(dir, { agent = null, from = null, agentId = null, cwd = null, cmd = null, verdict = null, run = null, cut = false, now = Date.now() } = {}) {
   try {
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, FILE);
-    fs.appendFileSync(file, `${JSON.stringify({ at: new Date(now).toISOString(), agent, ...(agentId ? { agentId } : {}), cwd, cmd, ...(verdict ? { verdict } : {}), ...(run ? { run } : {}), ...(cut ? { cut: true } : {}) })}\n`);
+    fs.appendFileSync(file, `${JSON.stringify({ at: new Date(now).toISOString(), agent, ...(from ? { from } : {}), ...(agentId ? { agentId } : {}), cwd, cmd, ...(verdict ? { verdict } : {}), ...(run ? { run } : {}), ...(cut ? { cut: true } : {}) })}\n`);
     const lines = fs.readFileSync(file, "utf8").split("\n").filter(Boolean);
     if (lines.length <= 2 * KEEP) return;
     const temp = `${file}.${process.pid}.tmp`;
@@ -243,7 +243,7 @@ function verdictCaller(dir, before, word, sha, as = null, window = WINDOW_MS) {
         if (String(agentOf(call)).replace(/^[\w.-]+:/, "") !== as) return null;
       }
       try { fs.writeFileSync(claimOf(dir, call), "", { flag: "wx" }); } catch { continue; } // taken by another run
-      return { agent: agentOf(call), agentId: call.agentId || null };
+      return { agent: agentOf(call), agentId: call.agentId || null, ...(call.from ? { from: call.from } : {}) };
     }
   } catch { return null; } // no log
   return null;

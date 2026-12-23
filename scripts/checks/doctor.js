@@ -39,7 +39,7 @@ function mapNotes(root, config) {
       if (file && fs.existsSync(file) && !described(file)) notes.push(`note: ${one.kind === "agents" ? "agent" : "skill"} ${entry.name.replace(/\.md$/, "")}: no description line for the workflow map (${path.relative(root, file).replace(/\\/g, "/")})`);
     }
   }
-  return notes;
+  return [...notes, ...require("../lib/own-gates").doctorNotes(root, config)];
 }
 
 /** doctor's switch lines (and the lost worktrees, #919): each switch's line once, a warning per switch left off its default over 24 h, and a problem for a table that fails its own audit */
