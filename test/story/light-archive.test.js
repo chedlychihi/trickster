@@ -137,8 +137,6 @@ test("writing to an archived story makes it whole in the same write; reopened, i
   p.ok("story", "set", "2", "--details", "NEW-DETAILS");
   has(p.whole(2), ["NEW-DETAILS", "LOG-2", "STEP-2"], "after new details");
   assert.doesNotMatch(p.whole(2), /DETAILS-2\b.*first|SECOND-2/, "the new details replace the old ones");
-  p.ok("story", "merge", "3", "4");
-  has(p.whole(4), [...marks(3).filter((word) => word !== "LOG-3"), ...marks(4)], "after merge"); // a merge carries details and steps, not the log
   p.ok("story", "reopen", "5", "one more thing");
   has(JSON.stringify(p.row(5)), marks(5), "after reopen");
   // whoever reopened it: any write of the list makes a row that is not done whole

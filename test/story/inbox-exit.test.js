@@ -69,14 +69,13 @@ test("a fact that is no work keeps the idea in the Inbox; its first built then t
   NOT_WORK.forEach(([name], at) => left(p, at + 1, name));
 });
 
-test("a hold fact keeps the idea in the Inbox, and a merge never closes a held one", T, (t) => {
+test("a hold fact keeps the idea in the Inbox, and a merge clears the hold and closes it (#1192 value 4)", T, (t) => {
   const p = inbox(t, [idea(1), idea(2)]);
   p.record(1, "hold", { reason: "waiting" });
   kept(p, 1, "hold");
   p.record(1, "merged", { pr: 4 });
   p.record(2, "merged", { pr: 5 });
-  assert.equal(p.item(1).hold.reason, "waiting");
-  assert.equal(p.item(1).resolution, undefined);
+  assert.deepEqual([p.item(1).hold, p.stage(1)], [undefined, "done"]);
   assert.equal(p.stage(2), "done", "the control idea closes");
 });
 
