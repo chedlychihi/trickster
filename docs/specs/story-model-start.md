@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Story model: the update, the clean start, the size (#689)
+# Story model: the update, the clean start, the size
 
 Part of `story-model.md`.
 

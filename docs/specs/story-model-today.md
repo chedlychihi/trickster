@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Story model: where everything of today goes (#689)
+# Story model: where everything of today goes
 
 Part of `story-model.md`. From reading `scripts/story`; something missing here is a mistake of the draft, not a decision.
 

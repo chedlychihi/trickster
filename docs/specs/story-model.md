@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# A smaller story model: idea, story, track (#689)
+# A smaller story model: idea, story, track (#1191)
 
 Feature: three things instead of ten, one list with a line, and no status that anyone types.
 State: first draft for a talk, 23-12. Not agreed, not built. Name of the problem: **accidental complexity** (rules that serve the tool, not the work).
