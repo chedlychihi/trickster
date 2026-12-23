@@ -36,13 +36,14 @@ Leaving and off:
 - 1. `maxMemory` is 100 2. no run ends for its size. → test: run-limits
 
 ## Spec values
-1. **The end check runs where the setting says, `new` too**: this clone's setting, else the project's, else GitHub when the base's `prGate.ci` is `github`, else this PC. `--here`: this PC, once.
+1. **The end check runs where the setting says, `new` too**: this clone's setting, else the project's, else this PC. `--here`: this PC, once.
+   - Asked, never assumed: while nothing is set and the base's `prGate.ci` is `github`, setup and `/trickster:settings` ask right after the set, whatever set is picked: "Where do agents test their finished work?" GitHub (recommended) or this PC. The answer is this clone's setting; the question comes no more.
    - On GitHub `new`, `touched` and `all` lint and audit here, then push, draft PR and wait. No test runs here.
    - With the place GitHub, and with `none`, #1208's old tests are named, not run.
    - As today: `related`, the rest of `none`, the proof of "built", and `codex collect` with its lanes here, since it writes "built" itself.
    - Out of reach: exit 3, "run the same command again, or `--here` once". Its `stopped` row proves nothing.
    - The plain `check --all` always runs here, yet `wide-run.js` lets it pass where the place is GitHub: now refused.
-2. **What is shown is what happens.** `trickster settings`, `trickster work`, the builder's card and the check print place and reason from one function: `end check: on GitHub`, `… on this PC (prGate.ci is not github)`, `… no tests (builderCheck none)`.
+2. **What is shown is what happens.** `trickster settings`, `trickster work`, the builder's card and the check print place and reason from one function: `end check: on GitHub`, `… on this PC (prGate.ci is not github)`, `… on this PC (not chosen: /trickster:settings asks)`, `… no tests (builderCheck none)`.
 3. **All agents' test runs on this PC share one limit**: `work.profiles.<name>.maxMemory`, percent of its memory, default 40 (12.7 GB of 31.8), 100: off. Why 40: on 23-12 all other programs held 10.7 GB, so 8 GB would have stayed free.
    - Each lane worker measures its own run every 5 s and writes the size beside the heavy slots (`lockFolder()`: every session and project). Over the total, the biggest run ends, one at a time, and only what it started. With different settings the lowest limit among the agents' live runs counts; a run with 100 is not counted. The lane's `timeoutMinutes` stays.
    - **The user's own run never ends for its size** and is not counted: `this run uses 12.9 GB, over maxMemory (12.7 GB); it goes on`.
@@ -99,12 +100,12 @@ Changeability: The limit is a setting; the next test tool goes into `testLane`.
 
 ## Rollout
 - No format step. An older copy refuses `maxMemory` in a project's config: the clone's settings first.
-- The price of GitHub as the default: a break only on Windows may show after the merge; Actions minutes in a private repository, a visible draft branch in a public one. Undo: `trickster work --checks pc`.
+- The price of choosing GitHub: a break only on Windows may show after the merge; Actions minutes in a private repository, a visible draft branch in a public one. Undo: `trickster work --checks pc`.
 - Real run on Windows before the merge: a test that grows on purpose, two at once, one end check on GitHub.
 
 ## Contract
 - New: `tests run` with `--name`, `maxMemory`, the lines `end check:` and `stopped:`, the reason `memory`, a `tests` row in `trickster runs`.
-- Changed: `builderCheckOn` counts for `new`; not set, it follows `prGate.ci`.
+- Changed: `builderCheckOn` counts for `new`; not set stays this PC, and setup asks.
 - Unchanged: the proof of "built", every merge gate and review.
 
 ## Test plan
@@ -149,4 +150,5 @@ Builder's read (`Pass: builder`) 23-12 at 33c2abdd, 8 findings, all taken
 Owner: recommended answers, unattended 23-12, values 737d5890, main 70a0be2f3
 
 ## Status
+- 24-12: the owner, question tool: "Ask at setup"; no silent change for a project already set up. Before that:
 - 23-12: after the critic and the builder's read; GitHub as the default decided unattended. Next: the yes to the values; tests first after #1208.
