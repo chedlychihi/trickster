@@ -11,7 +11,7 @@ const management = require("./management");
 const criteria = require("./criteria");
 const { changeStep, tooLong, tooMany, MAX_OPEN } = require("./steps");
 
-const FORMAT = 3; // the newest list format this package writes (3: typed steps and log entries, #313)
+const FORMAT = 4; // the newest list format this package writes (4: one order with a line, #1191)
 const { SIZES } = criteria;
 const MAX_AGENT = 40, BY = ["claude", "you"];
 const SETTABLE = ["inbox", "todo", "hold", "done"]; // the stages a typed change can reach: flags and a resolution; the rest follow the branch and the PR
@@ -189,9 +189,7 @@ function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kin
     const open = stage === "done" ? links.openMainLines(list, item) : [];
     if (open.length) return refused(409, `#${item.id} has open Done-when lines: ${open.join("; ")}`);
     if (!SETTABLE.includes(stage)) return refused(400, `A stage is one of: ${SETTABLE.join(", ")}; the others follow the branch and the PR`);
-    const group = groupOf(item);
-    item = moveTo(item, stage, { now, by, why });
-    if (groupOf(item) !== group || item.stage !== previous.stage) { item.order = lastOrder(list) + 1; }
+    item = moveTo(item, stage, { now, by, why }); // its place in the one order stays (#1191)
   }
   if ("seen" in fields) delete item.changedByYou;
   if (by === "you" && ("title" in fields || "details" in fields) && !["todo", "hold", "done"].includes(item.stage)) item.changedByYou = true;

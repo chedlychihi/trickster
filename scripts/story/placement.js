@@ -123,4 +123,4 @@ function matchesCall(cmd, args) {
   return (Array.isArray(cmd) ? cmd : cmd.split(" ; ")).some((part) => clean(part) === clean(`story ${args.join(" ")}`));
 }
 
-module.exports = { place, prepare, project, recover, fileBatch, matchesCall };
+module.exports = { place, prepare, project, recover, fileBatch, matchesCall, matches };
