@@ -10,7 +10,7 @@ const { project, minimalConfig, ROOT, DEV_CHANNEL } = require("../helpers/projec
 const { sourceRepo } = require("../helpers/source");
 const { settingsProject, entry } = require("../helpers/session-settings");
 const { trustDir } = require("../../scripts/lib/main-checkout");
-const { backUp, restore } = require("../../scripts/install/backup");
+const { backUp, restore, markRunning, recoverRunning } = require("../../scripts/install/backup");
 const Config = require("../../scripts/lib/config");
 
 const OLD = 22;
@@ -191,10 +191,26 @@ test("restore removes settings the backup found absent, and an older backup leav
   const covered = fs.readFileSync(marker, "utf8");
 
   fs.writeFileSync(marker, JSON.stringify({ existed: false })); // a backup from before this file was covered
-  restore(state, backup, p.configFile);
+  restore(state, backup, p.configFile, { ownSettings: true });
   assert.equal(fs.readFileSync(p.settingsFile, "utf8"), later);
 
   fs.writeFileSync(marker, covered);
-  restore(state, backup, p.configFile);
+  restore(state, backup, p.configFile, { ownSettings: true });
   assert.equal(fs.existsSync(p.settingsFile), false);
 });
+
+// The next update after one that died halfway must not undo what the user set since.
+for (const [had, clone] of [["a changed settings file", CLONE()], ["a first settings file", null]]) {
+  test(`recovery of a stopped update keeps ${had}`, { timeout: 120000 }, (t) => {
+    const p = oldProject(t, { profiles: { normal: { stories: 5 } }, clone });
+    const state = path.join(p.main, ".trickster");
+    markRunning(state, backUp(state, p.configFile, { from: "0.0.1", to: "0.0.2" }));
+    const later = JSON.stringify({ "modes.usageCap": entry(60) });
+    fs.mkdirSync(path.dirname(p.settingsFile), { recursive: true });
+    fs.writeFileSync(p.settingsFile, later);
+
+    assert.equal(recoverRunning(state, p.configFile, () => {}), true);
+
+    assert.equal(fs.readFileSync(p.settingsFile, "utf8"), later);
+  });
+}

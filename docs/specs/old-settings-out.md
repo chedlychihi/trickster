@@ -45,7 +45,6 @@ Leaving and off:
 | `test/unit/work-profiles.test.js` | update | the five leave the expected defaults, the `weeklyCap` assert and the `triage` test go | A |
 | `test/unit/ready-sets-rules.test.js` | update | the five leave the list of silent settings | A |
 | `test/unit/update-own-migration.test.js` | update | this repository's file may stay at 23 while the format is 25 | A |
-| `test/story/light-archive.test.js` | update | a race the story lane met: story 8 may rightly get two archive lines | A |
 | `test/story/light-archive.test.js` | update | a forced-order test for the second archive line the story lane met (`scripts/story/archive.js`) | A |
 | `test/unit/old-settings-out.test.js` | new | also the backup: a failed update keeps this computer's settings | A |
 
@@ -73,7 +72,7 @@ Cost: One small file; nothing per session.
 Changeability: The five names stand in one list in the step.
 
 ## Rollout
-- Projects get it at their next update. A failed update puts this computer's settings back with the rest of its backup.
+- Projects get it at their next update. An update that fails puts this computer's settings back in the same run. One that dies halfway leaves them as they are: they may have changed since, so only the five dead keys stay gone.
 - Going back: `update --rollback` only switches the version. Revert the settings file in git, then update to the older version; the keys removed from this computer's settings do not come back, and they did nothing.
 
 ## Contract
