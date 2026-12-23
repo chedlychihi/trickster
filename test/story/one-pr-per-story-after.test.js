@@ -101,7 +101,7 @@ test("one-pr-per-story: a card with 6 code files on a story with part steps is n
 });
 
 test("one-pr-per-story: the texts name one PR for a story with parts, the split only as the owner's yes", { timeout: 300000 }, () => {
-  const read = (...names) => fs.readFileSync(path.join(ROOT, ...names), "utf8");
+  const read = (...names) => fs.readFileSync(path.join(ROOT, ...names), "utf8").replace(/\r\n/g, "\n"); // line ends as LF: the same size on Windows
   assert.doesNotMatch(read("skills", "orchestrate", "plan.md"), /one branch and PR per part/);
   const [spec, skill] = [read("rules", "feature-spec.md"), read("skills", "feature-build", "SKILL.md")];
   assert.ok(spec.includes("--split") || skill.includes("--split"), "the owner's yes to a split is named");
