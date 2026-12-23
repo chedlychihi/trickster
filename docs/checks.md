@@ -3,12 +3,7 @@
 How a change is checked from a branch to a release. The lanes are the project's own commands (`lanes` in
 `trickster.config.json`); `prGate.ci` chooses the developer's machine (`local`, the default) or GitHub (`github`).
 
-## A project without a lane
-
-With no lane (extension lanes included) and no own `prGate.localCheck`, nothing tests the project: every `check`, `ship`,
-`merge` and the train are red with one line that names the lane to add, and `doctor` warns. The PR that adds the first lane
-is proven by its own lanes and `env.pass`, approved from that PR's checkout. With only an own `prGate.localCheck`, the merge
-gate runs it as the lane `local-check`. Spec: `docs/specs/never-stuck.md`.
+Without a lane or own `prGate.localCheck`, `check`, `ship` and `merge` are red ([spec](specs/never-stuck.md)).
 
 ## Choosing a check profile
 
@@ -64,9 +59,8 @@ green at the head. [Values](specs/faster-changes.md), [the GitHub wait](specs/bu
 Two more work-profile knobs (#855) steer the plan, not the checks: `planOrder` (`track`, default, or `gain`) is the path's order after ship-blockers, stories in progress and the ones others wait on;
 `prepareMinutes` (0 to 1440, default 180) is how much of the path's work `story plan --path` counts as prepared before a run. `triage` (#713) is `on` (default), `ask` (the homes come in the numbered list too) or `off` (no pass, the 14-day expiry as before).
 
-Updates write the defaults and announce that `standard` selects affected local tests instead of a full run; setting
-`prGate.profiles.default` to `strict` restores the full definition. Part b1 stores choices and records effective
-changes as `profile-set` facts, including knob overrides. Gates read the base's profile table and the clone/story choices.
+Updates write the defaults: `standard` runs the affected local tests, `prGate.profiles.default: strict` the full run.
+Choices and knob overrides are `profile-set` facts; gates read the base's profile table and the clone/story choices.
 
 ## Per-clone switches
 

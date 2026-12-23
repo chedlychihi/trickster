@@ -37,19 +37,16 @@ and existing ones are left byte for byte. New corrections go to their home under
 2. **Confirm** with the question tool (AskUserQuestion), naming the move: "Update trickster from <pin> to <version>?
    It moves the plugin, backs up the state and the config first, and saves the new pinned copy."
 3. **Run** `trickster update --from-chat <version>`. It does the following, one line per step:
-   - First checks, with nothing changed: the fetch, the main checkout's own unsaved files, a diverged branch, a merge in
-     progress and the version tags. Trickster's own lines in `.claude/settings.json` never block; the user's do.
-     A refusal ends with `The plugin was not touched`: solve what it names, then run it again. A new major is out: it
-     names the `--from-chat` line to run on the owner's yes.
+   - First checks, nothing changed: fetch, unsaved files (trickster's settings lines excepted), diverged branch, merge, tags.
+     A refusal says `The plugin was not touched`: solve what it names. A new major: it names the line for the owner's yes.
    - Keeps the marketplace ref in `.claude/settings.json` on the branch `stable` (dev channel: `main`), never a version, with the package's folders as `sparsePaths`.
    - Runs `claude plugin marketplace update trickster` and `claude plugin update trickster@trickster` in the main
      checkout.
    - Only when the plugin is still on the old version: removes the marketplace at project scope (always
      `--scope project`), adds it again at `#stable`, and installs the plugin at project scope. On the dev channel
      these three use `--scope local` and the add has no `#ref` (the settings keep `ref: main`). The two commands to finish by hand
-     are printed before the remove, and a failed add or install is tried once more.
-   - After the `claude` calls `.claude/settings.json` gets back the bytes it had before them. A newer version of the same
-     major that landed is taken and named.
+     are printed first.
+   - Then `.claude/settings.json` gets back its bytes. A newer version of the same major that landed is taken.
    - Runs `trickster update` from the new plugin: it checks the plugin's files against the tag's commit (a moved tag or
      a plugin that differs is refused, nothing changes), backs up the state and the config, saves the pinned copy,
      migrates the config and the state, and refreshes the git hooks. A failure restores the backup, so the clone
