@@ -3,7 +3,7 @@
 
 Goal: one **control strip**: who works on what, and what a user does most, in one place.
 Who: every trickster user.
-Targets: `docs/specs/pictures/menu-section-looks-1.png@b896e4b`, `-2.png@3f57529`, `-3.png@d12d58e`, `-4.png@7b8ddb6`, `-5.png@afb4b64`, `-6.png@fc7f073`, `-7.png@b60c4a3`, `-8.png@76251c0`, `-9.png@a38cce2` (owner confirmed: 6c0f4f70)
+Targets: `docs/specs/pictures/menu-section-looks-1.png@409a69e`, `-2.png@1d4fc3b`, `-3.png@b49a206`, `-4.png@c685690`, `-5.png@e2f15ed`, `-6.png@17f3d98`, `-7.png@c10762b`, `-8.png@0ac8281`, `-9.png@93725c9` (owner confirmed: 6c0f4f70)
 Way: look A as full view, look B as compact view; see `menu-section-looks.md`, `menu-section-problems.md`.
 States: quiet, night on, with agents, many agents, several failures, question, press Enter, waiting, not sent, not started, no repository, compact.
 Components: button row, agent row, last line, block, label.
@@ -70,7 +70,7 @@ From the code or Claude Code's type file (2.1.354), not tried live.
 | Width | Night on, then status | Agent row | Gives way, first to last |
 |---|---|---|---|
 | App 760 px | text, X ("End night"), speech bubble; 28 px, violet, name on hover | title with number, "failed 02:14, ran 12 min" | title |
-| App 520 px | button "Night to 12:00" (no room for the X), bubble | no number, "at 02:14" | night's text, number, title, a message's reason |
+| App 520 px | "Night to 12:00" without its moon, X, bubble | no number, "at 02:14" | night's text, number, title, a message's reason |
 | Terminal 120 | text, `[ x ]`, `[ Status ]` | number in its own column | title |
 | Terminal 80 | `Night [x] Status` | no number, "at 02:14" | night's text, number, title, a message's reason |
 
