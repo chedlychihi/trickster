@@ -97,7 +97,7 @@ export function buttonRow($: any, ui: any, view: View) {
   const middle = pictures ? 'center' : undefined
   const gap = terminal ? 1 : pictures ? SPACE.buttons : 'xs'
   const nightText = narrowTerminal ? 'Night' : view.compact || !view.wide ? `Night to ${night}` : `Night run until ${night}`
-  const moon = (text: string) => <Box key="night" flexDirection="row" alignItems={middle} gap={1}>{pictures && view.wide && <Svg source={chipSvg('Start night', 'purple')} alt="Night" width={14} height={14} />}<Text color={VIOLET} wrap="truncate-end">{text}</Text></Box>
+  const moon = (text: string) => <Box key="night" flexDirection="row" alignItems={middle} gap={1} paddingX={pictures ? 1 : undefined}>{pictures && view.wide && <Svg source={chipSvg('Start night', 'purple')} alt="Night" width={14} height={14} />}<Text color={VIOLET} wrap="truncate-end">{text}</Text></Box>
   // what runs now, in its button's place
   const busy = (key: string, icon: string, text: string) => <Box key={key} flexDirection="row" alignItems={middle} gap={1}>{pictures && <Svg source={chipSvg(icon)} alt={icon} width={14} height={14} />}<Text dimColor>{text}</Text></Box>
   const left = wait ? [moon(wait === 'start' ? 'Night starting…' : 'Night ending…')]

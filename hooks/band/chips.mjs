@@ -32,15 +32,18 @@ const lookOf = (tone) => {
   return [[darkGround, lightGround], [dark, light], [dark, light]];
 };
 
-/** A button's only card: ground, icon and words in one picture. `icon`: a name of PATHS, or { path, box, filled } */
-export function chip({ icon, words = "", tone = "quiet", height = 26, lit = false }) {
+// the colours of an agent label's words after its role (#1207)
+const SPANS = { words: LOOKS.quiet[2], time: ["#c2c2c2", "#4a4a4a"], failed: ["#ff8f86", "#b3261e"], long: ["#d9ab2b", "#7e6319"], done: ["#5abd8c", "#137243"], stopped: ["#c2c2c2", "#4a4a4a"] };
+
+/** A button's only card: ground, icon and words in one picture. `icon`: a name of PATHS, or { path, box, filled }; `spans`: the words in parts, [text, colour of SPANS] */
+export function chip({ icon, words = "", spans, tone = "quiet", height = 26, lit = false }) {
   const [own, mark, letters] = lookOf(tone), ground = lit ? LIT : own;
   const drawn = typeof icon === "string" ? PATHS[icon] && { path: PATHS[icon], box: 16 } : icon;
   const px = chipWidth(words), left = drawn ? 26 : 9;
   const width = words ? Math.ceil(left + px + 9) : 28;
-  const colours = (i) => `rect{fill:${ground[i]}}path{stroke:${mark[i]};fill:${drawn?.filled ? mark[i] : "none"}}text{fill:${letters[i]}}`;
+  const colours = (i) => `rect{fill:${ground[i]}}path{stroke:${mark[i]};fill:${drawn?.filled ? mark[i] : "none"}}text{fill:${letters[i]}}${(spans || []).map(([, kind]) => (kind ? `.${kind}{fill:${SPANS[kind][i]}}` : "")).join("")}`;
   const picture = drawn ? `<svg x="${words ? 6 : 7}" y="${(height - 14) / 2}" width="14" height="14" viewBox="0 0 ${drawn.box} ${drawn.box}"><path d="${esc(drawn.path)}" stroke-width="${drawn.box / 8}" stroke-linecap="round" stroke-linejoin="round"/></svg>` : "";
-  const text = words ? `<text x="${left}" y="${height / 2 + 4.5}" textLength="${px}" font-family="'Segoe UI', system-ui, sans-serif" font-size="12" font-weight="600">${esc(words)}</text>` : "";
+  const text = words ? `<text x="${left}" y="${height / 2 + 4.5}" textLength="${px}" font-family="'Segoe UI', system-ui, sans-serif" font-size="12" font-weight="600">${spans ? spans.map(([part, kind]) => `<tspan${kind ? ` class="${kind}"` : ""}>${esc(part)}</tspan>`).join(" ") : esc(words)}</text>` : "";
   return { width, height, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><style>${colours(0)}@media(prefers-color-scheme:light){${colours(1)}}</style><rect width="${width}" height="${height}" rx="7"/>${picture}${text}</svg>` };
 }
 

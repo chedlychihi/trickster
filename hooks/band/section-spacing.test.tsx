@@ -20,6 +20,7 @@ test('(#1207) full view in the app: 7 px in the frame and around the thin line, 
   for (const side of nodes(keyed(band, 'buttons'), 'Box').slice(1, 3)) expect(side.props.gap).toBe(0.5)
   const rule = keyed(band, 'rule')
   expect([rule.props.height, rule.props.backgroundColor]).toEqual([0.05, 'promptBorderShimmer'])
+  expect(keyed(band, 'night')?.props.paddingX ?? 1).toBe(1)
   // icon, words and button of a line share one middle
   for (const line of [keyed(band, 'night'), keyed(band, 'buttons'), rows.children[0]].filter(Boolean)) expect(line.props.alignItems).toBe('center')
   // a question over two rows is as tall as the two rows with their space

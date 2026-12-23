@@ -200,9 +200,10 @@ async function abovePrompt($: any, e: any, next: any) {
     const folding = { key: 'fold', label: compact ? 'More' : 'Less', run: () => fold($) }
     const head = buttonRow($, ui, { surface: e.surface, compact, wide, fold: () => fold($), redraw })
     const lines = (out?.lines ?? []).map((line: any) => drawLine(ui, line, what => press($, what), pictured(e.surface)))
+    const openAt = (out?.lines ?? []).findIndex((line: any) => line.key === 'open')
     // an app's thin line between the buttons and the rows, in the compact view above an opened label's line
-    const rule = !terminal && count > (compact ? 1 : 0) ? [drawRule(ui)] : []
-    if (compact && !block) lines.splice(1, 0, ...rule.splice(0))
+    const rule = !terminal && (compact ? openAt >= 0 : count > 0) ? [drawRule(ui)] : []
+    if (compact && !block) lines.splice(openAt, 0, ...rule.splice(0))
     return (
       <Box flexDirection="column">
         <Box key="band" flexDirection="column" borderStyle={compact ? undefined : 'round'} borderDimColor={compact ? undefined : true} paddingX={compact ? undefined : 1}

@@ -6,7 +6,7 @@
 **Improve**: tests hold every space and column width (Test plan); the built section is drawn with the app's own CSS rules and compared with the sheets before the merge.
 **Reuse**: the letter table of `hooks/band/chips.mjs`; `gap` and `paddingY` of the engine's `Box`.
 **Out of scope**: terminal, VS Code, phones, an app older than 2.1.354; words, colours of states, buttons.
-**Targets**: docs/specs/pictures/menu-section-looks-1.png, docs/specs/pictures/menu-section-looks-8.png (owner confirmed)
+Targets: `docs/specs/pictures/menu-section-looks-1.png@409a69e`, `docs/specs/pictures/menu-section-looks-8.png@0ac8281` (owner confirmed)
 States: full docs/specs/pictures/menu-section-looks-1.png; empty none: sheet 1a, the button row alone; narrow none: on the same sheet at 520 px
 
 ## Use cases
@@ -26,15 +26,15 @@ Leaving and off: none, `agentsBand` stays as it is
 
 ## Spec values
 1. Full view, app: 7 px between frame, button row, thin line and rows; 5 px between rows (one row each 25 px); buttons 4 px apart.
-2. Compact view, app: 5 px between button row, labels, line and opened line; labels 4 px apart.
+2. Compact view, app: 5 px between button row, labels, line and opened line; labels 4 px apart; the opened line has the full view's columns and starts 18 px in. One chip per agent, two lines at most, then "+N more" (`menu-section.md`, Spec value 4).
 3. The thin line is 1 px in the frame's quiet colour.
 4. A state word is never cut. A title is cut only when the row has no room left; a short title still gets 32 cells. At 520 px "Small findings" stands whole; `#1186` is never cut.
 5. A question over two rows is as tall as the two rows with their space.
-6. Icon, words and button of a line share one middle.
+6. Icon, words and button of a line share one middle; the night's text stands 7 px from the frame and from its X.
 7. A terminal and every other surface stay as they are.
 
 ## Touches
-**Files and callers**: `hooks/band/register.tsx`, `hooks/band/block.tsx`, `hooks/band/buttons.tsx`, `hooks/band/draw.mjs`, `hooks/band/chips.mjs`, `hooks/band/letters.mjs` (new, the letter table moved out of `chips.mjs`).
+**Files and callers**: `hooks/band/register.tsx`, `hooks/band/block.tsx`, `hooks/band/buttons.tsx`, `hooks/band/draw.mjs`, `hooks/band/compact.mjs`, `hooks/band/chips.mjs`, `hooks/band/letters.mjs` (new, the letter table moved out of `chips.mjs`).
 **Old tests**: none changes.
 **Lanes**: unit, docs, install
 **Build items**: 3

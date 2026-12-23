@@ -13,9 +13,9 @@ export const SPACE = { frame: 0.7, labels: 0.5, rows: 0.5, buttons: 0.5 }
 const spread = (ui: any, rows: any[], app: boolean) => (app && rows.length ? [<ui.Box key="rows" flexDirection="column" gap={SPACE.rows}>{rows}</ui.Box>] : rows)
 
 /** A button of a desktop that draws pictures (#1206): `plain` and one card, or the app draws its own large button around it */
-export function chipButton(ui: any, b: { key: string; label: string; run: () => unknown; words?: boolean; icon?: any; tone?: string; lit?: boolean; height?: number }) {
+export function chipButton(ui: any, b: { key: string; label: string; run: () => unknown; words?: boolean; icon?: any; spans?: any; tone?: string; lit?: boolean; height?: number }) {
   const { Button, Svg } = ui
-  const { svg, width, height } = chip({ icon: b.icon, words: b.words === false ? '' : b.label, tone: b.tone, lit: b.lit, height: b.height })
+  const { svg, width, height } = chip({ icon: b.icon, words: b.words === false ? '' : b.label, spans: b.spans, tone: b.tone, lit: b.lit, height: b.height })
   return <Button key={b.key} plain label={b.label} onPress={() => b.run()}><Svg source={svg} alt={b.label} width={width} height={height} /></Button>
 }
 
@@ -24,7 +24,7 @@ export function drawLine(ui: any, line: any, press: (what: any) => unknown, pict
   const { Box, Text, Button, Svg } = ui
   const words = (p: any) => <Button key={p.key} plain label={p.text} onPress={() => press(p.press)}><Box><Text bold={p.bold} color={p.color} wrap="truncate-end">{p.text}</Text></Box></Button>
   const part = (p: any, i: number) => p.button && pictures ? (
-    <Box key={p.key ?? i} flexShrink={0}>{chipButton(ui, { key: p.key, label: p.text, run: () => press(p.press), icon: p.icon, tone: p.tone, lit: p.lit, height: 22 })}</Box>
+    <Box key={p.key ?? i} flexShrink={0}>{chipButton(ui, { key: p.key, label: p.text, run: () => press(p.press), icon: p.icon, spans: p.spans, tone: p.tone, lit: p.lit, height: 22 })}</Box>
   ) : (
     <Box key={p.key ?? i} flexDirection="row" alignItems={pictures ? 'center' : undefined} flexShrink={p.bold ? 1 : 0} width={p.w} gap={p.svg ? 1 : undefined} backgroundColor={p.lit ? LIT : undefined}>
       {p.svg && <Svg source={p.svg} alt={p.alt} width={14} height={14} />}
@@ -38,8 +38,8 @@ export function drawLine(ui: any, line: any, press: (what: any) => unknown, pict
   const middle = pictures ? 'center' : undefined
   const left = line.parts.filter((p: any) => !p.end), right = line.parts.filter((p: any) => p.end)
   return (
-    <Box key={line.key} flexDirection="row" alignItems={middle} justifyContent="space-between" gap={1}>
-      <Box flexDirection="row" alignItems={middle} gap={pictures && line.key === 'labels' ? SPACE.buttons : 1}>{left.map(part)}</Box>
+    <Box key={line.key} flexDirection="row" alignItems={middle} justifyContent="space-between" gap={1} paddingLeft={line.indent}>
+      <Box flexDirection="row" alignItems={middle} gap={pictures && line.labels ? SPACE.buttons : 1}>{left.map(part)}</Box>
       {right.length > 0 && <Box flexDirection="row" gap={pictures ? SPACE.buttons : 1}>{right.map(part)}</Box>}
     </Box>
   )

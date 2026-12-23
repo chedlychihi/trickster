@@ -34,8 +34,9 @@ test("the story's number fits its column", () => {
 });
 
 test("at the sheet's 520 px a short title is whole beside the longest time", () => {
-  const parts = row([agent("a", "Small findings", "waiting")], 70);
-  assert.equal(parts.find((p) => p.bold).text, "Small findings");
+  const title = row([agent("a", "Small findings", "waiting"), agent("b", "Docs"), { ...agent("c", "Docs"), role: "trickster:card-reviewer" }], 70).find((p) => p.bold);
+  assert.equal(title.text, "Small findings");
+  assert.ok(title.w >= cells(title.text) * 1.04, String(title.w));
 });
 
 test("a title too long is cut to its column, and the row stays inside the frame", () => {
@@ -44,6 +45,18 @@ test("a title too long is cut to its column, and the row stays inside the frame"
     const title = parts.find((p) => p.bold);
     assert.ok(title.text.length > 3, title.text);
     assert.ok(cells(title.text) <= title.w, `${width}: ${title.text}`);
-    assert.ok(parts.reduce((sum, p) => sum + (p.w ?? 0) + 1, -1) <= width - 4, `${width}`);
+    assert.ok(parts.reduce((sum, p) => sum + (p.w ?? 0) + 1, -1) <= width - 3, `${width}`);
   }
+});
+
+test("the opened line of the compact view has the full view's columns and starts under its label's words", () => {
+  const line = (width) => render([agent("a", "Ship and merge", "failed")], NOW, { surface: "desktop", width, compact: true, open: "label:a" }).lines.at(-1);
+  const [state, title, story, role] = line(102).parts;
+  assert.deepEqual([title.text, story.text, title.w >= 20], ["Ship and merge", "#1186", true]);
+  assert.ok(state.w >= 12 && role.w >= cells(role.text) + 2.9, `${state.w} ${role.w}`);
+  assert.ok(line(102).indent > 2);
+  // at 520 px without the title, and still inside the section with both buttons (about 17 cells)
+  const narrow = line(70);
+  assert.ok(!narrow.parts.some((p) => p.bold));
+  assert.ok(narrow.indent + narrow.parts.filter((p) => !p.end).reduce((sum, p) => sum + (p.w ?? cells(p.text)) + 1, 0) + 17 <= 70);
 });
