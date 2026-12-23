@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Menu section: the problems before any drawing (story #1197)
+# Menu section: the problems before any drawing
 
 - Rendered on 23-12 from `hooks/band/` with sample agents: closed and Details at 640 and 320 px, terminal at 160, 80 and 45 columns. Not opened in the live app or in a real terminal.
 - "Suspected" marks what was not proven. Everything else was seen in a render or read in the code.
