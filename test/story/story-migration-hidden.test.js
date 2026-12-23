@@ -53,7 +53,7 @@ test("migration: the sweep leaves a freed idea in the Inbox, before and after th
   p.repair();
   p.sweep();
   assert.deepEqual([3, 4].map((id) => p.item(id).stage), ["inbox", "inbox"], "16 days untouched, still there");
-  p.ok("done", "2");
+  p.ok("end", "2", "answered", "--why", "built é");
   p.sweep();
   assert.deepEqual([3, 4].map((id) => p.item(id).stage), ["inbox", "inbox"], "finishing the plan starts no expiry for them");
   assert.equal(p.list().items.find((one) => one.id === 3).expiresAt ?? null, null);

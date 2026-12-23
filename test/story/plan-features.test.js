@@ -42,10 +42,10 @@ test("status shows each feature's parts done and added in place of the steps", {
   p.ok("set", "4", "--parent", "3");
   p.ok("set", "3", "--branch", "feature/own");
   p.ok("line", "after", "4"); // under the last part: #1-#3 with theirs
-  p.ok("done", "5");
+  openStore(p.main).record({ story: "5", kind: "merged", by: "watcher", via: "tool", data: { pr: 11 } });
   merge(p, 7, 9); // another clone's merge
   p.ok("set", "8", "--parent", "1", "--why", "review found it é");
-  p.ok("done", "2");
+  openStore(p.main).record({ story: "2", kind: "merged", by: "watcher", via: "tool", data: { pr: 12 } });
   openStore(p.main).record({ story: "3", kind: "merged", by: "watcher", via: "tool", data: { pr: 10, branch: "feature/own" } });
   const plan = shownPlan(p);
   assert.deepEqual([1, 2, 3].map((id) => [plan.row(id)[0], ...plan.row(id).slice(2, 4)]),

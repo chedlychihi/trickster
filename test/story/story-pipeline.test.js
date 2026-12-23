@@ -95,7 +95,7 @@ test("its own merge counts as its first part: it closes only when that and every
   p.watch();
   assert.equal(p.item(own).resolution?.kind, "done", "its own merge is recorded");
   assert.notEqual(p.stage(own), "done", "a part is still open");
-  p.ok("done", String(part));
+  p.ok("end", String(part), "answered", "--why", "built é");
   p.watch();
   assert.equal(p.stage(own), "done");
 });
@@ -104,9 +104,9 @@ test("parts done do not close a story whose own branch is not merged", { timeout
   const p = pipeline(t);
   const own = p.add("Cart é");
   p.ok("set", String(own), "--branch", "feature/own");
-  p.ok("done", String(p.part(own, "Totals é")));
+  p.ok("end", String(p.part(own, "Totals é")), "answered", "--why", "built é");
   const plain = p.add("Login é"); // the control: without a branch of its own it does close
-  p.ok("done", String(p.part(plain, "Reset é")));
+  p.ok("end", String(p.part(plain, "Reset é")), "answered", "--why", "built é");
   p.watch();
   assert.equal(p.stage(plain), "done");
   assert.notEqual(p.stage(own), "done");
@@ -116,11 +116,11 @@ test("a main closes by itself once its parts are all done or dropped, not before
   const p = pipeline(t);
   const cart = p.add("Cart é"), first = p.part(cart, "Totals é"), second = p.part(cart, "Coupons é");
   const login = p.add("Login é"), only = p.part(login, "Reset é");
-  p.ok("done", String(first));
+  p.ok("end", String(first), "answered", "--why", "built é");
   p.watch();
   assert.notEqual(p.stage(cart), "done", "a part is still open");
-  p.ok("drop", String(second), "--reason", "not needed é");
-  p.ok("drop", String(only), "--reason", "not needed é");
+  p.ok("end", String(second), "dropped", "--why", "not needed é");
+  p.ok("end", String(only), "dropped", "--why", "not needed é");
   p.watch();
   assert.deepEqual([p.stage(cart), p.stage(login)], ["done", "done"]);
 });
@@ -141,7 +141,7 @@ test("an Inbox part keeps its main open", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const cart = p.add("Cart é"), part = p.part(cart, "Totals é");
   p.ok("idea", "Rounding é", "--why", "Why and what", "--main", String(cart));
-  p.ok("done", String(part));
+  p.ok("end", String(part), "answered", "--why", "built é");
   p.watch();
   assert.notEqual(p.stage(cart), "done");
 });
@@ -149,16 +149,16 @@ test("an Inbox part keeps its main open", { timeout: 180000 }, (t) => {
 test("an open Done-when line holds a main until a part meets it", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const held = p.theme("Cart é", "--done-when", "totals show é");
-  p.ok("done", String(p.part(held, "Totals é")));
+  p.ok("end", String(p.part(held, "Totals é")), "answered", "--why", "built é");
   const free = p.theme("Login é");
-  p.ok("done", String(p.part(free, "Reset é")));
+  p.ok("end", String(p.part(free, "Reset é")), "answered", "--why", "built é");
   p.watch();
   assert.equal(p.stage(free), "done", "no lines: it closes");
   assert.notEqual(p.stage(held), "done", "an open line holds it");
   p.ok("idea", "Show totals é", "--why", "Why and what", "--main", String(held));
   const meets = p.id("Show totals é");
   p.ok("triage", String(meets), "accept", "--main", String(held), "--moves", "1");
-  p.ok("done", String(meets));
+  p.ok("end", String(meets), "answered", "--why", "built é");
   p.watch();
   assert.equal(p.stage(held), "done", "every line met");
 });
@@ -168,7 +168,7 @@ test("a story with parts above the line closes the same way, and its open Done-w
   const free = p.add("Cart é"), held = p.add("Login é", "--done-when", "reset works é");
   const parts = [p.part(free, "Totals é"), p.part(held, "Reset é")];
   p.ok("line", "after", String(held));
-  for (const part of parts) p.ok("done", String(part));
+  for (const part of parts) p.ok("end", String(part), "answered", "--why", "built é");
   p.watch();
   assert.equal(p.stage(free), "done");
   assert.notEqual(p.stage(held), "done");
@@ -177,7 +177,7 @@ test("a story with parts above the line closes the same way, and its open Done-w
 test("a wrong close is undone with story reopen: upkeep leaves it open and the record keeps both", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const cart = p.add("Cart é"), part = p.part(cart, "Totals é");
-  p.ok("done", String(part));
+  p.ok("end", String(part), "answered", "--why", "built é");
   const before = p.recorded(cart);
   p.watch();
   assert.equal(p.stage(cart), "done");
@@ -200,7 +200,7 @@ test("planSize is 3 to 5 in every work profile, default 3", { timeout: 180000 },
 test("a subagent's watch tick closes nothing: seen only through the call log", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const cart = p.add("Cart é");
-  p.ok("done", String(p.part(cart, "Totals é")));
+  p.ok("end", String(p.part(cart, "Totals é")), "answered", "--why", "built é");
   fs.rmSync(path.join(p.state, "upkeep.json"), { force: true });
   fs.appendFileSync(path.join(p.state, "hook-calls.jsonl"), `${JSON.stringify({ at: new Date().toISOString(), cmd: "trickster story watch --once", agent: "tracker", agentId: "x1" })}\n`);
   const run = require("node:child_process").spawnSync(process.execPath, [path.join(__dirname, "../../bin/trickster.js"),"story", "watch", "--once"], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...p.env, TRICKSTER_AGENT: "" } });
@@ -213,9 +213,9 @@ test("a parked part does not close its main story: only done or dropped parts do
   const p = pipeline(t);
   const cart = p.add("Cart é");
   const part = p.part(cart, "Totals é");
-  p.ok("resolve", String(part), "parked", "--until", "2099-01-01", "--reason", "later é");
-  assert.equal(p.item(part).resolution?.kind, "parked");
+  p.ok("hold", String(part), "later é", "--until", "2099-01-01");
+  assert.ok(p.item(part).hold);
   assert.match(p.run("upkeep").stdout, /nothing to close/, "a parked part is not finished");
-  p.ok("done", String(p.part(cart, "Reset é")));
+  p.ok("end", String(p.part(cart, "Reset é")), "answered", "--why", "built é");
   assert.match(p.run("upkeep").stdout, /nothing to close/, "one done part and one parked: the main waits");
 });

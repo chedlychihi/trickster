@@ -176,11 +176,11 @@ test("the guard refuses a subagent's track and plan-note writes and passes its r
 
 test("merged-into, removed and dropped stories leave a track at read", { timeout: 120000 }, (t) => {
   const p = project(t, undefined, [track("alpha", [1, 2, 3, 4])]);
-  p.ok("merge", "2", "5");
-  p.ok("delete", "3");
+  p.ok("put", "2", "into", "5");
+  require("../../scripts/story/store").openStore(p.main).change((list) => require("../../scripts/story/stories").removeStory(list, "3"));
   p.patch(4, { doneAt: ago(0), resolution: { kind: "wont-do", by: "you", at: ago(0) } });
   const part = section(p.status(), "## Track 1: alpha");
-  assert.deepEqual(rowIds(part), ["#1", "#5"]);
+  assert.deepEqual(rowIds(part), ["#1"]); // put does not move Y into X's place (#1192)
 });
 
 test("a plan.json beside an older list that does not parse is named in Not verified, left as it is, and refuses a write", { timeout: 120000 }, (t) => {

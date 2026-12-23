@@ -64,7 +64,7 @@ test("the yes closes what was listed, and later mains close by themselves", { ti
   const p = updated(t);
   p.ok("upkeep", "--yes");
   assert.deepEqual(p.closed(), [true, false]);
-  p.ok("done", "5");
+  p.ok("end", "5", "answered", "--why", "built é");
   p.ok("watch", "--once");
   assert.deepEqual(p.closed(), [true, true]);
 });
