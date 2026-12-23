@@ -10,7 +10,7 @@ const LONG = { timeout: 600000 };
 const KEY = ["-----BEGIN ", "RSA PRIVATE KEY-----"].join(""); // assembled: this file holds no key
 test.after(K.dispose);
 
-test("--check proves every claim: an item's story, a set-aside test's story, lines for a deletion, settings values, the test files", LONG, (t) => {
+test("--check proves every claim: an item's story, a set-aside test's story, lines for a deletion, settings values", LONG, (t) => {
   const settings = { ...JSON.parse(K.FILES[".claude/settings.json"]), sandbox: { enabled: true } };
   const p = K.grown(t, { files: { ".claude/settings.json": JSON.stringify(settings), "notes.txt": "one\ntwo\n", "other.txt": "one\ntwo\n",
     "test/a.test.js": "", "test/b.test.js": "", "test/c.test.js": "" } });
@@ -31,8 +31,6 @@ test("--check proves every claim: an item's story, a set-aside test's story, lin
   assert.match(run.text, /open: notes\.txt: changed or gone without a row/);
   assert.match(run.text, /open: other\.txt line 2: no story and no reason/);
   assert.match(run.text, /open: \.claude\/settings\.json: key sandbox changed or is gone/);
-  assert.match(run.text, /open: test\/c\.test\.js: no lane runs it and it is not set aside/);
-  assert.doesNotMatch(run.text, /open: test\/[ab]\.test\.js: no lane runs it/);
 });
 
 test("--plan refuses a retired plan file with lines no item covers", LONG, (t) => {
@@ -76,17 +74,56 @@ function checked(t, { files, lanes, change = () => {} }) {
 }
 const lane = (name, command) => ({ name, command, files: ["test/**"] });
 
-test("a test file no lane runs is named though no broken entry was written", LONG, (t) => {
-  const text = checked(t, { files: { "test/a.test.js": "", "test/red.test.js": "" }, lanes: [lane("unit", "node --test test/a.test.js"), lane("lint", "npm run lint -- --ignore=dist")] });
-  assert.match(text, /open: test\/red\.test\.js: no lane runs it and it is not set aside/);
-  assert.doesNotMatch(text, /dist: a lane leaves it out/);
-  assert.doesNotMatch(text, /test files not counted/);
+const NOTE = /^note: not proven to run, look at them: .*$/m;
+const block = (out) => NOTE.exec(out)?.[0] || "";
+
+/** A finished take over (every row done, lanes approved and green) with these files and, when given, this lane name */
+async function finished(t, files, name = "unit") {
+  const p = K.startBranch(K.grown(t, { files }));
+  const config = JSON.parse(K.read(p.main, "trickster.config.json"));
+  config.lanes[0].name = name;
+  K.put(p.main, "trickster.config.json", JSON.stringify(config));
+  await K.setUp(p);
+  K.makeStories(p);
+  K.applyRows(p);
+  K.prove(p);
+  return p.audit("--check");
+}
+
+test("a red test in no lane and not recorded: green, named in the block and in the pull request text", LONG, async (t) => {
+  const run = await finished(t, { "test/red.test.js": "process.exit(1);\n" });
+  assert.equal(run.status, 0, run.text);
+  assert.match(block(run.stdout), /test\/red\.test\.js.*unit picks its files itself/);
+  assert.match(run.stdout.slice(run.stdout.indexOf("For the pull request:")), /not proven to run, look at them: test\/red\.test\.js/);
 });
 
-test("a lane that lists its own files: --check says it did not count them", LONG, (t) => {
-  const text = checked(t, { files: { "test/a.test.js": "" }, lanes: [lane("unit", "npx vitest run --exclude test/a.test.js")] });
-  assert.match(text, /note: test files not counted: lane unit lists its own/);
-  assert.match(text, /open: test\/a\.test\.js: a lane leaves it out and no broken entry names it/);
+test("the only lane is lint: green, and the block is printed", LONG, async (t) => {
+  const run = await finished(t, { "test/a.test.js": "" }, "lint");
+  assert.equal(run.status, 0, run.text);
+  assert.match(block(run.stdout), /test\/a\.test\.js/);
+});
+
+test("a file a lane names counts as named, whatever its name says; more than 10 are counted", LONG, (t) => {
+  const many = Object.fromEntries(Array.from({ length: 12 }, (_, at) => [`test/n${String(at).padStart(2, "0")}.test.js`, ""]));
+  const out = block(checked(t, { files: { "test/eslint.test.js": "", ...many }, lanes: [lane("unit", "node --test test/eslint.test.js")] }));
+  assert.match(out, /test\/n00\.test\.js/);
+  assert.match(out, /test\/n09\.test\.js, \+2 more/);
+  assert.doesNotMatch(out, /eslint|n10|picks its files/);
+});
+
+test("a folder set aside covers its files; a set-aside path the base does not have is open", LONG, (t) => {
+  const text = checked(t, { files: { "test/red.test.js": "", "test/deep/red.test.js": "" }, lanes: [lane("unit", "node run-tests.js")], change: (p) => {
+    p.plan.broken.push({ file: "test/", since: K.AT, lane: "unit" }, { file: "gone", since: K.AT, lane: "unit" });
+  } });
+  assert.doesNotMatch(text, NOTE);
+  assert.match(text, /open: gone: set aside, but the base has no such file or folder/);
+  assert.doesNotMatch(text, /open: test\/: set aside, but/);
+});
+
+test("a chained lint and pytest lane: the ignored file is named, and blocks nothing by itself", LONG, (t) => {
+  const text = checked(t, { files: { "tests/test_red.py": "" }, lanes: [lane("unit", "npm run lint && pytest --ignore=tests/test_red.py")] });
+  assert.match(block(text), /tests\/test_red\.py.*unit picks its files itself/);
+  assert.doesNotMatch(text, /open: tests\/test_red/);
 });
 
 test("a retired MCP server or check row names its file; a team playbook the project had is judged like any file", LONG, (t) => {

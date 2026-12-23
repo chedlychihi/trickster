@@ -38,6 +38,10 @@ function labelOf(id) {
   return fixed || `${{ mcp: "MCP server", plugin: "plugin", check: "check" }[kind] || kind} ${span(name)}`;
 }
 const PREPARE = "sets core.hooksPath: each install turns trickster's git hooks off until the next session starts, which chains them again; a branch without trickster's config chains nothing";
+/** A path as broken[] and lane commands mean it: no leading ./, no trailing slash */
+const bare = (file) => String(file).replace(/^\.\//, "").replace(/\/+$/, "");
+/** Is this file set aside, by itself or by a folder of broken[]? */
+const isAside = (broken, file) => broken.some((one) => bare(file) === bare(one.file) || bare(file).startsWith(`${bare(one.file)}/`));
 const parse = (text) => { try { return JSON.parse(String(text).replace(/^\uFEFF/, "")) || {}; } catch { return {}; } };
 
 /** Every tracked file, never cut */
@@ -172,4 +176,4 @@ function survey(top) {
   return { parts, secrets: secrets.map((hit) => ({ file: clean(hit.file), where: clean(hitLine(hit)) })), stopped: stopped.map(hitLine), notes };
 }
 
-module.exports = { survey, labelOf, PREPARE, configParts, hooksOf, tracked, read, parse, clean, holdsSecret, SETTINGS, PLAN_FILE };
+module.exports = { survey, bare, isAside, labelOf, PREPARE, configParts, hooksOf, tracked, read, parse, clean, holdsSecret, SETTINGS, PLAN_FILE };

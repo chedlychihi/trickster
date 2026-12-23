@@ -5,7 +5,7 @@ const path = require("node:path");
 const { git } = require("../install/repo-state");
 const { loadConfig, withDefaults, CONFIG_FILE } = require("../lib/config");
 const { trustDir, stateDir } = require("../lib/main-checkout");
-const { survey, configParts, hooksOf, tracked, read, parse, clean, SETTINGS, PLAN_FILE } = require("./survey");
+const { survey, bare, isAside, configParts, hooksOf, tracked, read, parse, clean, SETTINGS, PLAN_FILE } = require("./survey");
 const { load, render, uncovered } = require("./plan");
 const { remote, prStates, mainBranch } = require("./remote");
 
@@ -90,7 +90,8 @@ function openLines(plan, ctx, top, playbooks) {
 function openStories(plan, ctx) {
   const items = plan.items.filter((one) => (one.title || one.story) && !ctx.hasStory(one.story))
     .map((one) => `${clean(one.file)}:${clean(one.lines)}: ${one.story ? `no story ${clean(one.story)}` : "its story is not made yet"}`);
-  return [...items, ...plan.broken.filter((one) => !ctx.hasStory(one.story)).map((one) => `${clean(one.file)}: no story for this set-aside test: trickster audit --stories`)];
+  const gone = plan.broken.filter((one) => ctx.base(bare(one.file)) === null).map((one) => `${clean(one.file)}: set aside, but the base has no such file or folder`);
+  return [...items, ...gone, ...plan.broken.filter((one) => !ctx.hasStory(one.story)).map((one) => `${clean(one.file)}: no story for this set-aside test: trickster audit --stories`)];
 }
 
 /** Every value the merge base had is still there; more is fine */
@@ -138,28 +139,26 @@ function leftOver(ctx, top) {
   return { open, notes };
 }
 
-const LINT = /\b(eslint|biome|ruff|prettier|tsc|stylelint|flake8|mypy)\b|\bnpm run (lint|build|format|typecheck)\b/;
 const EXCLUDE = /--(?:exclude|ignore)[= ]["']?([\w./-]+)["']?/g;
+const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)(test_[^/]*|[^/]*_test)\.py$/;
 
-/** Every test file that exists runs in a lane or is set aside, judged where the lanes name their files (node --test). A lane
- * that lists its own files (vitest, pytest, npm test) cannot be counted: a note says so. Lint and build lanes are not judged */
-function openAside(plan, top, lanes) {
-  const tests = lanes.map((lane) => ({ name: lane.name, command: lane.testGlob ? require("../lanes/globs").expandLane(top, lane).command : lane.command }))
-    .filter((lane) => !LINT.test(lane.command));
-  const aside = new Set(plan.broken.map((one) => one.file));
-  const out = tests.flatMap((lane) => [...lane.command.matchAll(EXCLUDE)].map((hit) => hit[1]))
-    .filter((left) => ![...aside].some((file) => file === left || String(file).startsWith(`${left.replace(/\/$/, "")}/`)))
-    .map((left) => `${clean(left)}: a lane leaves it out and no broken entry names it`);
-  const files = tracked(top).filter((file) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file) && !/(^|\/)fixtures\//.test(file));
-  const run = new Set(), blind = [];
-  for (const lane of tests) {
-    const words = new Set(lane.command.replace(EXCLUDE, "").split(/\s+/).map((word) => word.replace(/["']/g, "").replace(/^\.\//, "")));
-    const named = files.filter((file) => words.has(file));
-    for (const file of named) run.add(file);
-    if (!named.length) blind.push(clean(lane.name));
+/** What the lane commands do not show to run: a note to look at, never an open point, for a command's text proves no run.
+ * Named: each test file no command names and nothing sets aside, and each excluded path without a broken entry. "" for none */
+function unproven(plan, top, lanes) {
+  const files = tracked(top).filter((file) => TEST_FILE.test(file) && !/(^|\/)fixtures\//.test(file));
+  const named = new Set(), left = [], own = [];
+  for (const lane of lanes) {
+    const command = lane.testGlob ? require("../lanes/globs").expandLane(top, lane).command : lane.command;
+    left.push(...[...command.matchAll(EXCLUDE)].map((hit) => bare(hit[1])));
+    const words = new Set(command.replace(EXCLUDE, "").split(/\s+/).map((word) => bare(word.replace(/["']/g, ""))));
+    const its = files.filter((file) => words.has(file));
+    for (const file of its) named.add(file);
+    if (!its.length) own.push(`${clean(lane.name)} picks its files itself`);
   }
-  if (blind.length) return { open: out, notes: [`test files not counted: lane ${blind.join(", ")} lists its own (vitest, pytest, npm test), so a file left out of it is not seen here`] };
-  return { open: [...out, ...files.filter((file) => !run.has(file) && !aside.has(file)).map((file) => `${clean(file)}: no lane runs it and it is not set aside`)], notes: [] };
+  const list = [...new Set([...left, ...files.filter((file) => !named.has(file))])].filter((file) => !isAside(plan.broken, file));
+  if (!list.length) return "";
+  const more = list.length > 10 ? `, +${list.length - 10} more` : "";
+  return [`not proven to run, look at them: ${list.slice(0, 10).map(clean).join(", ")}${more}`, ...own].join("; ");
 }
 
 /** Each lane approved and green on this commit; the setup check without a fail line */
@@ -219,18 +218,18 @@ function check(top, { env, out, err }) {
       || plan.parts.some((row) => String(row.id).endsWith(`:${file}`) && row.do !== "keep" && row.do !== "leave"));
     for (const file of changed) if (!named.includes(file)) open.push(`${clean(file)}: changed or gone without a row that says so`);
     const left = leftOver(ctx, top);
-    const counted = config ? openAside(plan, top, ctx.lanes) : { open: [], notes: [] };
-    open.push(...openStories(plan, ctx), ...counted.open, ...openLines(plan, ctx, top, playbooks), ...openSettings(plan, ctx, top), ...left.open);
+    const look = config ? unproven(plan, top, ctx.lanes) : "";
+    open.push(...openStories(plan, ctx), ...openLines(plan, ctx, top, playbooks), ...openSettings(plan, ctx, top), ...left.open);
     if (config) open.push(...openGates(top, ctx.lanes, config, env));
     for (const line of open) out(`open: ${line}`);
-    for (const line of [...left.notes, ...counted.notes]) out(`note: ${line}`);
+    for (const line of [...left.notes, ...(look ? [look] : [])]) out(`note: ${line}`);
     out(`files changed: ${changed.length}, named in the table: ${named.length}`);
     if (open.length) {
       out([`way back: README "Stop or remove" step 2, then step 4; then git switch ${main} && git branch -D ${BRANCH} (step 4 deletes your stories)`,
         `still there after that: ${LEFT}`, "to go on: settle each \"open:\" line, then trickster audit --check again"].join("\n"));
       return 1;
     }
-    out(["ok: every row is done, nothing is gone without a row, each lane is green", "", "For the pull request:", "", render(plan, githubParts(top, env, plan, ctx.states), survey(top).secrets), "", wayBack(clean(plan.at), main), "", "How trickster works for you is changed with `/trickster:settings`."].join("\n"));
+    out(["ok: every row is done, nothing is gone without a row, each lane is green", "", "For the pull request:", "", render(plan, githubParts(top, env, plan, ctx.states), survey(top).secrets), ...(look ? ["", look] : []), "", wayBack(clean(plan.at), main), "", "How trickster works for you is changed with `/trickster:settings`."].join("\n"));
     return 0;
   } catch (error) { err(`trickster audit --check: ${error.message}`); return 1; }
 }

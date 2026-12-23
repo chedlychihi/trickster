@@ -68,6 +68,7 @@ Leaving and off:
    - An install of husky points git back to its own folder. Session start chains again by itself when it is the folder the user agreed to at setup, and says so; doctor's fix line names the `--chain` form. Until then the git hooks are off: a known limit, named in the row.
 7. **Broken tests: set aside, in sight.** Before the table Claude asks once to run the project's tests; red files run a second time alone.
    - Each red file, also one red only sometimes, is named and gets a story. The lane's command leaves out exactly those files, by the runner's own flag (table 6, with the odd cases); another runner or a chained script: the lane is not split. The user allows that command; a later change asks again.
+   - `--check` names, without blocking, each test file not proven to run: in its `note:` and in the pull request.
    - `trickster doctor` prints `note: 3 test files set aside since 23-12 (#4, #5, #6): no lane runs them`; a Done story whose file is still aside is named too.
 8. **Open pull requests stay whose they are.** Table 3 of the data file: finish first, a story, or leave. trickster merges, closes, rebases and pushes none of them.
    - A branch from before trickster has no config, and git refuses its commits. The refusal gets the way out: `Setup pull request not merged yet? Merge it on GitHub first. Then: git merge origin/main`, with the project's main branch.

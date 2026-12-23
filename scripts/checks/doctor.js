@@ -128,7 +128,7 @@ function laneNotes(root, config) {
   const commands = require("../lanes/plan").allLanes(config).map((lane) => lane.testGlob ? require("../lanes/globs").expandLane(root, lane).command : lane.command).join("\n");
   const { paths, note } = asideNotes(root, config);
   if (!files.some((file) => commands.includes(file))) return note; // lanes like `npm test` name no file: nothing to keep split
-  const unnamed = files.filter((file) => !commands.includes(file) && !paths.has(file));
+  const unnamed = files.filter((file) => !commands.includes(file) && !require("../takeover/survey").isAside([...paths].map((one) => ({ file: one })), file));
   return [...note, ...(unnamed.length ? [`note: test files no lane names (they run in no split lane): ${unnamed.join(", ")}`] : [])];
 }
 

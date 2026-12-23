@@ -48,7 +48,9 @@ the main branch is merged into it: the table says so, and "finish first" rows ar
 A red file is set aside by the runner's own flag in the lane's command (vitest `--exclude`, pytest `--ignore=`,
 `node --test`: the other files named), only for names of letters, digits and `._/-`. jest (not proven yet), another
 runner or a chained script: the lane is not split. Each file gets a story; over 10 files one per folder. All red,
-or tests that cannot start: the build or lint command is the lane, and one story "Make the tests run".
+or tests that cannot start: the build or lint command is the lane, and one story "Make the tests run", recorded in
+`broken[]` with the test folder. `--check` may print `not proven to run`: show the user that block; each file is
+recorded in `broken[]` with a story, put into a lane, or explained in the pull request.
 
 ## Do it
 7. Fetch again; main moved: read and ask only the changed parts. `git switch -c chore/trickster-takeover origin/<main>`. Save the plan as `.trickster-baselines/takeover.json`.
