@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Hook UserPromptSubmit: the owner's own typed "Look OK" records the look-ok fact (#962, docs/specs/look-ok-in-chat.md),
 // and "Skip design check #<id>" the design-skipped fact (#1181, docs/specs/design-polish.md), by the same proof.
-// Proof only from a string prompt that is not a frame of an agent (not-the-user.js) and has no agent_id; the whole message must be
+// Proof only from a string prompt that is not a frame of an agent or another sender (not-the-user.js) and has no agent_id; the whole message must be
 // the words (value 3); the story is the one waiting for a look, never guessed between several (value 4); the pictures must have
 // been shown (`story look-shown`, value 5). Only the message's receipt time is kept, never its text, and the hook's line never
 // holds it. Never blocks: always exit 0. Tests: test/unit/look-ok-chat*.test.js, test/unit/look-ok-chat-words.test.js.
 const fs = require("node:fs");
-const { notTheUser } = require("../lib/not-the-user");
+const { notTheOwner } = require("../lib/not-the-user");
 
 const LOCK_MS = 2000;
 const WORDS = /^look[ -]?ok(?:\s+(?:#|story\s+)(\d+))?$/i;
@@ -56,7 +56,7 @@ function answer(store, wanted, now) {
 function main(raw) {
   let payload;
   try { payload = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; } // unreadable input: never block the prompt
-  if (typeof payload?.prompt !== "string" || notTheUser(payload.prompt) || payload.agent_id) return 0;
+  if (typeof payload?.prompt !== "string" || notTheOwner(payload) || payload.agent_id) return 0;
   const wanted = wordsOf(payload.prompt), skipped = SKIP.exec(payload.prompt.trim().replace(/[.!]$/, "").trim());
   if (wanted === null && !skipped) return 0;
   let line = null;

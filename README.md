@@ -53,7 +53,7 @@ A **night run** is no mode: type "night run until 12:00" and your own profile ru
 "night run until 12:00, cap 75%" also stops new work at 75% of the weekly plan limit, for that night only. The weekly stop (85% unless the team
 sets another) can be changed per clone: `trickster set modes.usageCap off` or a number. `trickster story orchestrate --limits` prints both.
 
-Merging by itself is your switch: `trickster switch autoMerge on` lets the session merge a green approved PR with `trickster merge <pr> --auto` (a risky PR waits for you by day); `trickster switch nightRun <HH:MM>` lets risky ones merge too until that time. Both pass in Away. A config or workflow change is always yours to merge.
+Merging by itself is your switch: `trickster switch autoMerge on` lets the session merge a green approved PR with `trickster merge <pr> --auto` (a risky PR waits for you by day); `trickster switch nightRun <HH:MM>` lets risky ones merge too until that time. Both pass in Away. A config, workflow or permission-rule (`.claude/settings*.json`) change is always yours to merge.
 
 ### The daily loop
 

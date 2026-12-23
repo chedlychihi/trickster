@@ -123,8 +123,8 @@ function sweep(ctx, { dry, first: firstTime = false, knob = "on" }) {
       return [...(firstTime ? [FIRST] : dry ? ["Dry run: nothing removed"] : []), ...lines(report), moved];
     });
   } catch (error) {
-    const holder = /locked by pid (\d+)/.exec(error.message);
-    if (holder) return [`Another sweep is running (pid ${holder[1]}): nothing removed`];
+    const holder = /locked by pid (\d+) .*?delete (.+)\)$/.exec(error.message); // [2]: the lock that is held, the sweep's or an inner one
+    if (holder) return [`Another sweep is running (pid ${holder[1]}): nothing removed (if that process is not trickster, delete ${holder[2]})`];
     throw error;
   }
 }

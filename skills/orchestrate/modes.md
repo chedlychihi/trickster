@@ -46,8 +46,8 @@ Away or a night run: the UX round runs and no answer is waited for: breaks and `
   - never add `later: …`, `morning: …` or `Decided: …` steps;
   - never approve a lane, restart the user's dashboard or stop a process they started (in a night run no hold stops the
     first two: this rule does);
-  - a merge needs an approved fact at the PR head, the `autoMerge` switch on and a PR that changes neither
-    `trickster.config.json` nor `.github/**`. Away follows `work.awayMerge` (`any`, `train`, `none`; the base's config), from the
+  - a merge needs an approved fact at the PR head, the `autoMerge` switch on and a PR that changes no
+    `trickster.config.json`, `.github/**` or `.claude/settings*.json`. Away follows `work.awayMerge` (`any`, `train`, `none`; the base's config), from the
     main conversation only, and after away's time ran out it waits for the owner's next message. A night run also merges
     a risky PR until its time, from the main conversation only, and leaves a ship-blocker's or hotfix's fix for the owner;
     `work.awayMerge` does not apply to it;
