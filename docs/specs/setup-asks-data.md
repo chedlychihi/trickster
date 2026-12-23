@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Setup asks how trickster should work: every setting (#1211)
+# Setup asks how trickster should work: every setting
 
 Belongs to `setup-asks.md`. Read from the code on 23-12. Keys without a prefix are `work.profiles.<name>.<key>`.
 A setting gets a question only when a user can judge it without knowing the code.
