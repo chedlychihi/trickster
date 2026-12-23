@@ -50,6 +50,9 @@ function applyOwn(item, fact, now) {
       next.parent = Number(data.main);
       if (data.moves) next.moves = Number(data.moves);
       delete next.resolution;
+    } else if (data.exit === "accept" && !data.story) {
+      next = moveTo(next, "todo", { by, now: at, why: "accepted" });
+      delete next.resolution;
     } else {
       next = moveTo(next, "done", { by, now: at, why: data.exit });
       next.resolution = M.resolution(data.exit === "decline" ? "wont-do" : data.exit === "duplicate" ? "duplicate" : "moved", { ...data, ...(data.story ? { to: data.story } : {}) }, by, at);

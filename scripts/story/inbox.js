@@ -3,7 +3,7 @@ const { refused } = require("./text");
 const M = require("./management");
 const { findMain, theme } = require("./mains");
 
-function idea(list, text, { main, from, probe, short, by = "you", now, config } = {}) {
+function idea(list, text, { main, from, probe, gap, files, short, by = "you", now, config } = {}) {
   if (main !== undefined) {
     const target = findMain(list, main);
     if (target.error) return target;
@@ -11,6 +11,8 @@ function idea(list, text, { main, from, probe, short, by = "you", now, config } 
   const result = require("./stories").addStory(list, { text, stage: "inbox", ...(short !== undefined ? { short } : {}), ...(main !== undefined ? { parent: main, forceSplit: true } : {}) }, { by, now, config });
   if (!result.error && from !== undefined) result.item.from = Number(from);
   if (!result.error && probe) result.item.probe = true;
+  if (!result.error && gap) result.item.gap = true; // #1192: a workflow gap, named at "Line reached"
+  if (!result.error && files?.length) result.item.files = files;
   return result;
 }
 
@@ -41,7 +43,9 @@ function triage(list, id, exit, fields = {}, { by = "you", now, agent = false, a
     const bad = require("./criteria").applyFields(next, criteria);
     if (bad) return bad;
     list = { ...list, items: list.items.map((one) => one.id === item.id ? next : one) };
-    if ((fields.main === undefined) === (fields.story === undefined)) return refused(400, "Accept needs --main <id> or --story <id>");
+    // #1192: neither: the idea is a story of its own, below the line
+    if (fields.main !== undefined && fields.story !== undefined) return refused(400, "Accept takes --main <id> or --story <id>, not both");
+    if (fields.main === undefined && fields.moves !== undefined) return refused(400, "--moves goes with --main");
     if (fields.main !== undefined) {
       const target = findMain(list, fields.main);
       if (target.error) return target;
@@ -51,8 +55,7 @@ function triage(list, id, exit, fields = {}, { by = "you", now, agent = false, a
         if (!Number.isInteger(fields.moves) || fields.moves < 1 || fields.moves > lines) return refused(400, `--moves is a line of #${target.item.id}'s Done when (1-${lines || "none"})`);
         data.moves = fields.moves;
       }
-    } else {
-      if (fields.moves !== undefined) return refused(400, "--moves goes with --main");
+    } else if (fields.story !== undefined) {
       const target = S.find(list, fields.story);
       if (target.error) return target;
       if (target.item.id === item.id || target.item.stage === "done" || theme(target.item)) return refused(400, "Accept as a step needs another open story");

@@ -30,10 +30,10 @@ function project(t, items) {
   return p;
 }
 
-test("story idea without --why exits 1, names --why and files nothing", { timeout: 180000 }, (t) => {
-  const p = project(t, [story(1)]);
-  p.refuses(["idea", "Cart discount é"], /--why/);
-  p.refuses(["idea", "Cart discount é", "--why", ""], /--why/);
+test("story idea needs only its text: without --why it files; --why with no text files nothing", { timeout: 180000 }, (t) => {
+  const p = project(t, []);
+  p.refuses(["idea", "Cart discount é", "--why"], /--why/);
+  assert.equal(p.run("idea", "Cart discount é").status, 0);
 });
 
 test("story idea --why files the story in the Inbox with the why as its description", { timeout: 180000 }, (t) => {
