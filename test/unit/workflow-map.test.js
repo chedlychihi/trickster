@@ -136,7 +136,7 @@ test("every command of the map is accepted by the CLI with a story number; the h
   const p = simplify(t, {});
   p.seed([story(1)], {});
   p.view({});
-  const usage = read("bin", "trickster.js");
+  const usage = read("scripts", "lib", "usage.js");
   const commands = new Set(W.entries().flatMap((one) => [one.command, ...Object.values(one.byRoute || {}).map((change) => change.command)]).filter(Boolean));
   const refused = [];
   for (const command of commands) {

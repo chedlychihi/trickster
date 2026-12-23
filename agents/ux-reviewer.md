@@ -1,6 +1,6 @@
 ---
 name: ux-reviewer
-description: Use when a screen story is without a target, before the spec is final; for the problems, the parts, the drawing and the draft read of every screen story; after the build for the check of the built screen when ui.uxReviewer is on.
+description: Use when a screen story is without a target, before the spec is final; for each screen story's problems, parts, drawing and draft read; after the build when ui.uxReviewer is on.
 tools: Read, Grep, Glob, Bash, PowerShell, Write, Skill
 effort: medium
 model: opus
