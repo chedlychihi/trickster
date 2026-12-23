@@ -149,6 +149,17 @@ test("--stories makes each story once: only on the branch, only for the main con
   assert.equal(again.status, 0, again.text);
   assert.equal(stories(p).length, made.length, "nothing made twice");
   assert.equal(plan(p).items.find((one) => one.title === "new login").story, number, "the story is taken over");
+
+  // two lines of one plan file: each keeps its own story (the mark holds the lines, not only the file)
+  const both = plan(p);
+  const mine = both.items.filter((one) => one.file === "docs/plan.md" && one.title);
+  const numbers = mine.map((one) => one.story);
+  for (const one of mine) delete one.story;
+  mine.reverse();
+  K.put(p.main, ".trickster-baselines/takeover.json", JSON.stringify({ ...both, items: [...mine, ...both.items.filter((one) => !mine.includes(one))] }, null, 2));
+  assert.equal(p.audit("--stories").status, 0);
+  assert.equal(stories(p).length, made.length);
+  assert.deepEqual(mine.map((one) => plan(p).items.find((item) => item.title === one.title).story), [...numbers].reverse());
 });
 
 test("--check names every open row of a branch stopped halfway and is green once they are done, with the way back", LONG, async (t) => {

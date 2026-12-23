@@ -1,0 +1,185 @@
+// `trickster audit --check` (#1212, value 9): the proof of a take over, one line per open point, exit 1 while one is open.
+// Fails closed: what cannot be read is open. Tests: test/install/takeover.test.js, takeover-back.test.js.
+const fs = require("node:fs");
+const path = require("node:path");
+const { git } = require("../install/repo-state");
+const { loadConfig, withDefaults, CONFIG_FILE } = require("../lib/config");
+const { trustDir, stateDir } = require("../lib/main-checkout");
+const { configParts, hooksOf, tracked, read, parse, clean, SETTINGS, PLAN_FILE } = require("./survey");
+const { load, render, uncovered } = require("./plan");
+const { prStates, mainBranch } = require("./remote");
+
+const PATH_KINDS = ["agent", "skill", "command", "rules", "plan", "ci", "githooks"];
+const STRICT = /^(\.claude\/(settings\.json|settings\.local\.json|agents\/|skills\/|commands\/)|\.mcp\.json$|package\.json$|\.github\/workflows\/|trickster\.config\.json$|\.husky\/|lefthook\.yml$|\.pre-commit-config\.yaml$)|(^|\/)(CLAUDE|AGENTS)\.md$/;
+const esc = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** What the branch must show: { base (a file at the merge base), changed (path → A, M or D) } */
+function against(top, main) {
+  git(top, ["fetch", "--quiet", "origin"]);
+  const found = git(top, ["merge-base", "HEAD", `origin/${main}`]);
+  const from = found.status === 0 ? found.stdout.trim() : main;
+  const diff = git(top, ["diff", "--name-status", "--no-renames", "-z", from, "--"]);
+  if (diff.status !== 0) throw new Error(`cannot compare with ${main}: fetch origin first`);
+  const fields = diff.stdout.split("\0").filter(Boolean), changed = new Map();
+  for (let at = 0; at < fields.length; at += 2) changed.set(fields[at + 1], fields[at][0]);
+  return { changed, base: (file) => { const run = git(top, ["show", `${from}:${file}`]); return run.status === 0 ? run.stdout.replace(/\r\n/g, "\n") : null; } };
+}
+
+/** A part trickster has, or a file the facts went to */
+function exists(top, to) {
+  const root = path.join(__dirname, "..", "..");
+  const names = ["agents", "skills", "rules", "scripts", "scripts/hooks"].flatMap((dir) => fs.readdirSync(path.join(root, dir)).map((name) => name.replace(/\.(md|js)$/, "")));
+  return Boolean(to) && (names.includes(String(to)) || tracked(top).includes(String(to)));
+}
+
+/** Why one row is not done yet, or null */
+function openRow(top, row, ctx) {
+  const [kind, ...tail] = String(row.id).split(":");
+  const rest = tail.join(":"), isPath = PATH_KINDS.includes(kind) && rest !== "prepare";
+  const now = ctx.parts.get(row.id), there = isPath ? fs.existsSync(path.resolve(top, rest)) : Boolean(now);
+  if (["keep", "yours", "leave"].includes(row.do)) {
+    if (kind === "pr" || kind === "issue" || rest === "prepare") return null;
+    if (isPath) return rest !== "CLAUDE.md" && (ctx.changed.has(rest) || !there) ? `${row.do}, but changed or gone` : null;
+    if (kind === "hook" && now?.script && ctx.changed.has(now.script)) return `${row.do}, but its script ${now.script} changed or is gone`;
+    return now?.sha === row.sha ? null : `${row.do}, but changed or gone`;
+  }
+  if (row.do === "retire") return there ? "still there" : null;
+  if (row.do === "replace") return there ? "still there" : exists(top, row.to) ? null : "\"to\" names no trickster part and no file";
+  if (row.do === "finish first") {
+    const state = ctx.states?.get(Number(rest));
+    return !ctx.states || !state ? "not checked: GitHub could not be read" : state === "OPEN" ? `PR #${rest} is still open` : null;
+  }
+  if (row.do !== "turn into") return "unknown \"do\"";
+  if (["agent", "skill", "command"].includes(kind)) {
+    const result = require("../extend/cli").check(top, path.posix.basename(rest.replace(/\/SKILL\.md$/, ""), ".md"));
+    return result.found.length && !result.faults.length ? null : "extend check does not pass";
+  }
+  if (kind === "plan") return there ? "the file is still there: its lines become stories, then it goes" : null; // the lines: openLines
+  if (kind === "pr" || kind === "issue") return ctx.hasStory(row.story) ? null : "no story yet: trickster audit --stories";
+  if (kind === "check") return ctx.lanes.some((lane) => lane.name === (row.to || rest)) ? null : `no lane ${row.to || rest}`;
+  return kind === "rules" ? null : "no way to prove \"turn into\" here: use keep, retire or replace";
+}
+
+/** Lines that are gone and have no story or reason: of plan files, CLAUDE.md and .gitignore */
+function openLines(plan, ctx, top) {
+  const out = [];
+  for (const [file, status] of ctx.changed) {
+    if (status === "A") continue;
+    const before = ctx.base(file);
+    const items = plan.items.filter((item) => item.file === file);
+    if (before !== null && plan.parts.some((row) => row.id === `plan:${file}`)) {
+      const lines = uncovered(before, items);
+      if (lines.length) out.push(`${file} line ${lines.join(", ")}: no story and no reason`);
+      for (const item of items.filter((one) => one.title && !ctx.hasStory(one.story))) out.push(`${file}:${item.lines}: its story is not made yet`);
+    } else if (before !== null && (file === "CLAUDE.md" || file === ".gitignore" || plan.parts.some((row) => row.id === `rules:${file}` && row.do === "turn into"))) {
+      const left = new Map();
+      for (const line of (read(top, file) ?? "").split(/\r?\n/)) left.set(line, (left.get(line) || 0) + 1);
+      const gone = new Set(before.split("\n").flatMap((line, at) => {
+        if (!line.trim()) return [];
+        const have = left.get(line) || 0;
+        left.set(line, have - 1);
+        return have > 0 ? [] : [at + 1];
+      }));
+      const unsaid = uncovered(before, items).filter((line) => gone.has(line));
+      if (unsaid.length) out.push(`${file}:${unsaid.join(", ")}: a line is gone and no items entry says where it went`);
+    }
+  }
+  return out;
+}
+
+/** Every hook, permission, plugin and other key of the merge base's settings is still there, or has a row */
+function openSettings(plan, ctx, top) {
+  const before = ctx.base(SETTINGS);
+  if (before === null) return [];
+  const was = parse(before), now = parse(read(top, SETTINGS) ?? "{}");
+  const goes = (id) => plan.parts.some((row) => row.id === id && ["retire", "replace"].includes(row.do));
+  const out = [];
+  const kept = new Set(hooksOf(read(top, SETTINGS) ?? "{}").map((hook) => hook.id));
+  for (const hook of hooksOf(before)) if (!kept.has(hook.id) && !goes(hook.id)) out.push(`${SETTINGS}: ${hook.id} is gone without a row`);
+  for (const [list, rules] of Object.entries(was.permissions || {})) {
+    for (const rule of Array.isArray(rules) ? rules : [rules]) if (![now.permissions?.[list]].flat().includes(rule)) out.push(`${SETTINGS}: permissions.${list} lost ${clean(rule)}`);
+  }
+  for (const name of Object.keys(was.enabledPlugins || {})) if (!(name in (now.enabledPlugins || {})) && !goes(`plugin:${name}`)) out.push(`${SETTINGS}: plugin ${clean(name)} is gone without a row`);
+  for (const key of Object.keys(was)) if (!["hooks", "permissions", "enabledPlugins"].includes(key) && !(key in now)) out.push(`${SETTINGS}: key ${clean(key)} is gone`);
+  return out;
+}
+
+/** A removed file or agent still named: open where something would call it, else a note */
+function leftOver(ctx, top) {
+  const gone = [...ctx.changed].filter(([, status]) => status === "D").map(([file]) => file);
+  if (!gone.length) return { open: [], notes: [] };
+  const patterns = gone.map((file) => {
+    const agent = /^\.claude\/agents\/(.+)\.md$/.exec(file)?.[1];
+    const base = path.posix.basename(file);
+    const names = agent ? [esc(file.slice(0, -3)), `subagent_type\\W+${esc(agent)}(?![\\w-])`, `@${esc(agent)}(?![\\w-])`, `\`${esc(agent)}\``]
+      : [esc(file), ...(base === "SKILL.md" ? [] : [`(?<![\\w./-])${esc(base)}(?![\\w-])`])];
+    return { file, pattern: new RegExp(names.join("|")) };
+  });
+  const open = [], notes = [];
+  for (const file of [...tracked(top), ".claude/settings.local.json"]) {
+    if (file.startsWith(".trickster-baselines/")) continue;
+    (read(top, file) ?? "").split(/\r?\n/).forEach((line, at) => {
+      for (const one of patterns) {
+        if (one.pattern.test(line)) (STRICT.test(file) ? open : notes).push(`${clean(file)}:${at + 1} still names ${clean(one.file)}`);
+      }
+    });
+  }
+  return { open, notes };
+}
+
+/** Each lane approved and green on this commit; the setup check without a fail line */
+function openGates(top, lanes, config, env) {
+  const out = require("../checks/setup").setupChecks(top, { env }).filter((one) => one.level === "fail").map((one) => `doctor: ${one.text}`);
+  const head = git(top, ["rev-parse", "HEAD"]).stdout.trim();
+  const runs = require("../lib/runs").read(path.join(stateDir(top, { config }), "runs.jsonl"));
+  const { isApproved } = require("../lanes/approval");
+  for (const lane of lanes) {
+    if (!isApproved(trustDir(top), lane.command, config.env.pass, top, lane.testGlob)) out.push(`lane ${lane.name}: not approved`);
+    else if (!runs.some((row) => row.kind === "check" && row.sha === head && row.status === "green" && !row.dirty && row.lanes?.includes(lane.name))) out.push(`lane ${lane.name}: no green check on this commit: trickster check --all --no-post`);
+  }
+  return out;
+}
+
+const wayBack = (at, main) => {
+  const warn = `  Step 4 deletes your stories. The old plan files hold what stood in them on ${at}, nothing newer.`;
+  return ["The way back (README \"Stop or remove\")", "Before the merge:", warn, `  step 2, then step 4; then git switch ${main}, close the pull request and delete the branch.`,
+    "After the merge:", warn, "  steps 1 to 5 as they stand; step 5 is the revert (\"Revert\" on GitHub brings back each file)."].join("\n");
+};
+
+function check(top, { env, out, err }) {
+  const loaded = load(path.join(top, PLAN_FILE));
+  if (loaded.error) { err(`trickster audit --check: ${loaded.error}`); return 1; }
+  try {
+    const plan = loaded.plan, main = mainBranch(top);
+    const config = loadConfig(top);
+    const ctx = against(top, main);
+    const parts = new Map(configParts(top, (file) => read(top, file)).map((part) => [part.id, part]));
+    const store = config && require("../story/store").openStore(top, { config });
+    const made = new Set((store?.read().items || []).map((item) => String(item.id)));
+    Object.assign(ctx, { parts, lanes: config ? require("../lanes/plan").allLanes(config) : [], hasStory: (story) => made.has(String(story ?? "").replace(/^(#|[a-z]-)/, "")),
+      states: plan.parts.some((row) => row.do === "finish first") ? prStates(top, env) : null });
+    const open = config ? [] : [`no ${CONFIG_FILE}: setup is not done`];
+    for (const row of plan.parts) {
+      const why = openRow(top, row, ctx);
+      if (why) open.push(`${clean(row.id)}: ${why}`);
+    }
+    // files changed or gone against the main branch: each has a row, or setup writes it
+    const own = new Set([CONFIG_FILE, ".gitignore", "CLAUDE.md", SETTINGS, ".github/workflows/trickster-ci.yml", ...Object.values((config || withDefaults({})).playbook)]);
+    const changed = [...ctx.changed].filter(([file, status]) => status !== "A" && !own.has(file) && !file.startsWith(".trickster-baselines/")).map(([file]) => file);
+    const scripts = hooksOf(ctx.base(SETTINGS) ?? "{}").filter((hook) => plan.parts.some((row) => row.id === hook.id && ["retire", "replace"].includes(row.do)));
+    const named = changed.filter((file) => scripts.some((hook) => hook.script === file) || plan.items.some((item) => item.file === file)
+      || plan.parts.some((row) => String(row.id).endsWith(`:${file}`) && row.do !== "keep" && row.do !== "leave"));
+    for (const file of changed) if (!named.includes(file)) open.push(`${clean(file)}: changed or gone without a row that says so`);
+    const left = leftOver(ctx, top);
+    open.push(...openLines(plan, ctx, top), ...openSettings(plan, ctx, top), ...left.open);
+    if (config) open.push(...openGates(top, ctx.lanes, config, env));
+    for (const line of open) out(`open: ${line}`);
+    for (const line of left.notes) out(`note: ${line}`);
+    out(`files changed: ${changed.length}, named in the table: ${named.length}`);
+    if (open.length) return 1;
+    out(["ok: every row is done, nothing is gone without a row, each lane is green", "", "For the pull request:", "", render(plan, [...parts.values()]), "", wayBack(clean(plan.at), main)].join("\n"));
+    return 0;
+  } catch (error) { err(`trickster audit --check: ${error.message}`); return 1; }
+}
+
+module.exports = { check };
