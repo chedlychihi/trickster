@@ -24,8 +24,8 @@ Dashboard and story list read on 23-12 at 02:15.
 | D4 | It cannot tell whether the night went well | it counts work: "2795 agent runs, 84 problems caught". The night to 22-12: 13 merged, one story not finished, main red on Windows in 14 of 14 runs. None of it is said | Part 1, 3; part 2 |
 | D5 | The report and the pictures are not reachable | no link to the night report; "Plan panel" (#1096) has 11 pictures of the result, its row shows none | Part 2, 5; part 3, 14 |
 | D6 | "Since you left" is lost by a reload | the browser saves the time every minute while the page is open, and a reload starts from it: press F5 in the morning and the list is empty | Needs for the build, 3: a visit |
-| D7 | It stands where you do not see it | under all columns: at 1440 px it starts 1,000 to 2,000 px down | The question, below |
-| D8 | Two lists of finished stories | the accepted board has "Done this batch" and "Detours" in the Plan as well; there is no batch in the new story model | The question, below |
+| D7 | It stands where you do not see it | under all columns: at 1440 px it starts 1,000 to 2,000 px down | Answers of 23-12, below |
+| D8 | Two lists of finished stories | the accepted board has "Done this batch" and "Detours" in the Plan as well; there is no batch in the new story model | Answers of 23-12, below |
 
 ### Keeps
 
@@ -48,15 +48,11 @@ Dashboard and story list read on 23-12 at 02:15.
 1. **Release line** (version markers): a thin line between the days, "v0.1.5 released", shows which results your friends already have. Seen in Raycast and GitHub Releases. Costs a read of the release tags.
 2. **Copy as text**: the recap of the shown stories in one click, to send to a friend. Costs one button.
 
-### The question for the user
+### The user's answers (23-12)
 
-Does Done stand right under the Plan, and do "Done this batch" and "Detours" leave the Plan?
-
-- **Yes, both (recommended)**: what comes, then what came, and one list of finished stories. The Plan keeps "34 of 43 stories done"; that count opens this section. Given up: the sign that a story joined the plan on the way. With the Plan open, Done is about 1,400 px down; with it closed it is seen without scrolling.
-- Done right under Needs you: first thing in the morning, but it pushes running work down all day.
-- Both lists stay in the Plan: a finished story then stands in two places.
-
-It changes the accepted board and is built after it, in this story.
+- The four section drawings are ok. Every line opens its story.
+- "Done this batch" and "Detours" stay in the Plan, as on the accepted board: a finished story then stands in the Plan and in Done. The Plan's "34 of 43 stories done" opens the Done section.
+- Done stands right under the Plan.
 
 ## One place for a story
 
@@ -141,7 +137,7 @@ Rows since you last looked have the title in 600, older ones 500, as the board's
 | Question | What came when, before that? |
 | Pieces | 17 number of days · 18 day · 19 merged stories · 20 `what` of its first stories, unchanged, joined by " · ": New, Better, Fixed, inside newest first; as many as fit whole, at most three, then "and n more" · 21 a story: `what`, else its title, as 24 · 22 the rest of the day · 23 closed ones, as 16 |
 | Given up | 7 days, All, and pages of 30: 881 rows become 28 day rows |
-| Behaviour | a day opens in place, one at a time; days load as you scroll |
+| Behaviour | a day opens in place, one at a time; days load as you scroll · every line inside a day opens its story, and so does each name in the day's line · the arrow, the day and "n merged" open the day |
 | Any data | a day without recap lines: day and "19 merged" on one line, no text made from raw titles · only closed stories: "none merged" · no date and no merge: last row "No date" · nothing new since you looked: the newest day stands open |
 
 Loading, not read, connection lost, focus, resize handle, scroll shade and Quick look: as every section of the board, not drawn.
@@ -198,4 +194,4 @@ Corrected besides: by merge time Sunday has 15 and Saturday 13 merged stories, a
 
 ## Status
 
-- 23-12: problems, content, references and four parts. Read by a new agent: 11 findings, 6 small ones; all improved once as above. Next: the user's answer to the question and to the parts by number, then the test plan.
+- 23-12: problems, content, references and four parts. Read by a new agent: 11 findings, 6 small ones; all improved once as above. The user agreed to the parts and answered the question on 23-12. Next: the test plan.
