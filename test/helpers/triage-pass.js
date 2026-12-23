@@ -26,6 +26,9 @@ const open = (id, fields = {}) => story(id, { title: `Pile Ω ${id}`, addedAt: a
 /** A project with `items` and the plan's `tracks`; the pass commands as p.tri / p.pack / p.check / p.apply */
 function pile(t, items, { tracks = [track("alpha")], files = ["src/cart.js", "src/badge.js"], ...options } = {}) {
   const p = inbox(t, items, options);
+  // the list as the update leaves it (#1191): one order, the tracks on the list
+  const { convert } = require("../../scripts/story/one-list");
+  fs.writeFileSync(p.file, JSON.stringify(convert(p.saved(), { tracks, needs: [] }), null, 2));
   // a name in a story is a file only when the repository tracks it (spec value 7)
   for (const name of files) { fs.mkdirSync(path.dirname(path.join(p.wt, name)), { recursive: true }); fs.writeFileSync(path.join(p.wt, name), ""); }
   if (files.length) execFileSync("git", ["-C", p.wt, "add", ...files], { windowsHide: true });
