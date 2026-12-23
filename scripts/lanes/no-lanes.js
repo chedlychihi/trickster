@@ -9,7 +9,7 @@ const DOCS = "git -c core.whitespace=-blank-at-eol,-blank-at-eof,-space-before-t
 /** The one line; it names the project's own test command when setup would find one */
 function noLaneLine(root) {
   let found;
-  try { found = require("../install/analyse").analyse(root, { home: os.homedir() }).lanes[0]?.command; } catch { /* an unreadable project: the general form */ }
+  try { found = require("../install/analyse").analyse(root, { home: os.homedir() }).lanes[0]?.command; } catch { found = undefined; } // an unreadable project: the general form
   const lane = JSON.stringify([{ name: "unit", command: found || "<your test, build or lint command>", files: ["**"] }]);
   return `no lane in trickster.config.json, so nothing tests this project and no merge can pass. ${found ? "Found a test command: add" : "Add"} "lanes": ${lane} in a PR; that PR is proven by its own lane once the user replies "approve lanes"`
     + (found ? "" : `. only documents? This command finds merge conflict markers left in a file: ${DOCS}`);
