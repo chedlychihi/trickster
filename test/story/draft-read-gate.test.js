@@ -224,3 +224,10 @@ test("draft-read-gate 7d: an `at` older than the newest verdict does not count, 
   p.line(p.ready, false, p.pictures("three"));
   p.refused();
 });
+
+test("draft-read-gate 7e: a newest verdict the branch does not hold is refused with `improved at` too", { timeout: 300000 }, (t) => {
+  const p = board(t);
+  p.verdict("0123456789abcdef0123456789abcdef01234567");
+  p.line(p.ready, false, p.pictures("two"));
+  p.refused();
+});

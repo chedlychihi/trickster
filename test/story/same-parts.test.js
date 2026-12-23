@@ -102,12 +102,12 @@ for (const mode of ["--agreed", "--unattended"]) {
   test(`same-parts 4: the trial file is gone at the yes (${mode}); other files and another story's trial stay`, { timeout: 300000 }, (t) => {
     const p = scene(t);
     const file = (...parts) => path.join(p.main, ".trickster", "handoffs", ...parts);
-    const trial = file("1-drafts", "trial-cart.html"), kept = [file("1-drafts", "crop-1.png"), file("2-drafts", "trial-cart.html")];
-    for (const one of [trial, ...kept]) { fs.mkdirSync(path.dirname(one), { recursive: true }); fs.writeFileSync(one, "real rows é"); }
+    const trial = file("1-drafts", "trial-cart.html"), own = path.join(p.wt, ".trickster", "handoffs", "1-drafts", "trial-cart.html"), kept = [file("1-drafts", "crop-1.png"), file("2-drafts", "trial-cart.html")];
+    for (const one of [trial, own, ...kept]) { fs.mkdirSync(path.dirname(one), { recursive: true }); fs.writeFileSync(one, "real rows é"); }
     short(p, "same row");
     p.read();
     p.agreedOk(mode);
-    assert.equal(fs.existsSync(trial), false, "the trial is gone");
+    for (const one of [trial, own]) assert.equal(fs.existsSync(one), false, `the trial is gone: ${one}`);
     for (const one of kept) assert.ok(fs.existsSync(one), one);
   });
 }

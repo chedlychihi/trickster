@@ -55,7 +55,7 @@ function refusal(store, item, spec) {
   const same = (one, other) => git("rev-parse", one).stdout.trim() === git("rev-parse", other).stdout.trim();
   // one critique, one improvement, no second read
   const critiqued = improved && inBranch(line) && inBranch(improved) && !same(line, improved) && after(line, improved) && files.some((file) => blob(line, file))
-    && (!verdict || !inBranch(verdict.data.sha) || after(verdict.data.sha, line));
+    && (!verdict || (inBranch(verdict.data.sha) && after(verdict.data.sha, line))); // a verdict the branch does not hold: read again
   if (critiqued && holds(improved)) return null;
   const newer = verdict && line && inBranch(line) && inBranch(verdict.data.sha) && !same(line, verdict.data.sha) && after(verdict.data.sha, line);
   const named = verdict && !newer ? verdict.data.sha : line; // a line after the verdict in the history replaces it
