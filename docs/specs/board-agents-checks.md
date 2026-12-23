@@ -2,7 +2,7 @@
 # Board: the Agents and Checks sections
 
 Part of `board-sections.md` (values 4 and 5), which holds the agreement, the parts and the files. Agreed on 22-12; data sources checked against the code on 23-12.
-Look and texts: `board-look.md`; pictures `docs/specs/pictures/board-sections-part-agent.png`, `-part-check.png`; a red check and a quiet agent beside the columns: `board-cards-5.png`.
+Look and texts: `board-look.md`; pictures `board-sections-part-agent.png`, `-part-check.png`; a red check and a quiet agent beside the columns: `board-cards-5.png`.
 
 ## Spec values
 
