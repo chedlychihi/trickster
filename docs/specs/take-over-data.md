@@ -13,15 +13,16 @@ Reads tracked files, git and `gh` only. Starts no project command, writes nothin
 | Claude Code hooks | `hooks` in `.claude/settings.json` | event, matcher, the program's file name; never the command line | `readJson` |
 | Git hooks | `core.hooksPath`, `.git/hooks`, `.husky/`, `lefthook.yml`, `.pre-commit-config.yaml`; a `prepare` script that sets `core.hooksPath` | folder, hook names | `ownHooks` |
 | Rules for agents | each `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `.cursor/rules/`, `.github/copilot-instructions.md`, `CONTRIBUTING.md` | file, size | `projectFiles` |
-| Plan files | names with todo, plan, roadmap, backlog, tasks, status; any `.md` with an open `- [ ]` | file, number of open boxes with their lines | `projectFiles` |
+| Plan files | names with todo, plan, roadmap, backlog, tasks, status; any `.md` with an open `- [ ]` | file, number of lines of text, open boxes with their lines | `projectFiles` |
 | Checks | `analyse`'s lanes, lint and build scripts | name, script name | `analyse` |
 | CI | `.github/workflows/`, other known CI files | file, what starts it; last result on the main branch | `gh run list` |
 | Open pull requests | `gh pr list` | number, title, author, branch, red or green, conflict, last change, files | `ghRun` |
+| Open GitHub issues | `gh issue list` | number, title | `ghRun` |
 | MCP servers, plugins | names only | name | `sweep` |
 | Secrets | tracked env files, every file above | `file:line: rule`, never the text | `isEnvFile`, `scanSecrets` |
 
 - No `gh`, no sign-in, or not GitHub: one line says which rows were skipped.
-- Every printed name or title: control characters out, 200 characters at most, `|` escaped.
+- Every printed name, title, `to`, `why` and item: control characters out, 200 characters at most, `|` escaped.
 - Left out: trickster's own files (setup's list, both playbooks, `trickster-ci.yml`) and files git ignores.
 
 ## Table 2: what an agent must read, and the proposal
@@ -33,7 +34,7 @@ Reads tracked files, git and `gh` only. Starts no project command, writes nothin
 | Hook, same event as one of trickster's | What does it refuse, case by case? | Every case is also refused by trickster, each tried or found in the code: **replace**. One case is not: **keep**, both run |
 | Any other hook | Does it still work? | **Keep** |
 | Own git hooks | Which of them does trickster run too? | **Keep**, chained after trickster's (`doctor --git-hooks --chain`, setup's own question) |
-| `prepare` script that sets `core.hooksPath` | none | **Keep**; the row says: each install turns trickster's git hooks off, session start names it with the fix |
+| `prepare` script that sets `core.hooksPath` | none | **Keep**; the row says: each install turns trickster's git hooks off until the next session starts, which chains them again |
 | `CLAUDE.md`, other rule files | Which lines are working rules, which contradict trickster's? | Setup's split table (stays, team, owner, architecture). A line against a safety gate: **retire**, named word for word |
 | Plan file | Which items are open, done, twice, or no task at all? | Solo: **turn into** stories, then the file goes. A team: **keep**, only the ticked items become stories (a story list belongs to one clone) |
 | Test, lint, build command | Which are red today? | **Turn into** a lane; broken test files by value 7 |
@@ -52,8 +53,6 @@ trickster never merges, closes, rebases or pushes to one of them here.
 | The user's, green, no conflict | finish first, on GitHub, the way they do today | the user, before the setup pull request |
 | The user's, red, a draft or in conflict | a story "Finish PR #12: <title>" in the Inbox; the branch stays | later, as a story |
 | Somebody else's | leave; it merges as before | its author |
-| No change for 90 days | leave; the row asks "still wanted?" | the user |
-| Changes a file the takeover changes too | named in both rows, so the order is chosen | the user |
 
 How a story finishes such a pull request:
 - The branch gets the main branch merged in, so it has the config; until then git refuses commits there and says so (value 8).
@@ -68,7 +67,7 @@ Committed, so a teammate and the next run read the same decisions.
 |---|---|
 | `at`, `base` | day, commit the project was read at |
 | `parts[]` | `id` (kind and path, `pr:12` for a pull request), `sha` of what was read, `do`, `to`, `why` |
-| `items[]` | per open line of a plan file that goes: `file`, `line`, `story` or `left` with the reason |
+| `items[]` | for every line of text of a plan file that goes: `file`, `lines` (`12-30`), `story` or `left` with the reason |
 | `broken[]` | per test file set aside: `file`, `story` |
 
 ## Table 5: alternatives
@@ -84,6 +83,44 @@ The number is the Spec value; the three right columns say why each lost.
 | 6: the project's hook goes only when all its cases are covered | always keep both: two refusals for one thing, slower | always replace: a rule of the project is lost | nobody knows which one spoke |
 | 7: aside in the lane's command | compare with the main branch (`replay-red.js`): only `node --test`, red files run twice at each merge | a config key for red tests: a new gate to guard | first day blocked, or hidden |
 | 8: story or finish first | adopt them with a gate exception: weaker | wait until all ten are merged: weeks | commits refused without a hint |
-| 10: decisions in a committed file | compare with setup's config: holds no keep or retire | ask everything again: tiring, so nobody runs it | new hooks and agents stay unseen |
+| 6: agreed git hooks chained again | print the right command: repeated after every install | trickster's folder inside husky's: changes a file of the project | the guard is off most of the time |
+| 10: goes on where it stopped | a compare by content: after the release | ask everything again: tiring | a broken-off run starts over |
 | 11: git and the README | `update --rollback`: holds state and config, not project files | an `--undo` command: a second way to do what a revert does | no way back |
 | 12: skill `setup`, one more file | all steps in `SKILL.md`: 4 lines free | a skill of its own: a description over the full budget | the script alone changes nothing |
+
+## Table 6: leaving a test file out
+
+| Runner | Flag |
+|---|---|
+| jest | `--testPathIgnorePatterns <file>` |
+| vitest | `--exclude <file>` |
+| pytest | `--ignore=<file>` |
+| `node --test` | the files are named, without the ones aside |
+
+- Checked on a real project of each kind before the build (Test plan: made-up projects only).
+- Any other runner, or a script that chains commands: the lane is not split. The build or lint command is the lane, and one story says "Make the tests run".
+
+## Table 7: what the user sees, an example
+
+| # | Found | Do | Becomes, or why |
+|---|---|---|---|
+| 1 | agent `api-tester` | turn into | own agent, after each build, only reports |
+| 2 | agent `code-reviewer` | replace | `card-reviewer` does it; 3 project facts go to the team playbook |
+| 3 | hook `block-main.js` (before Bash) | replace | trickster refuses both its cases: commit and push on `main` |
+| 4 | hook `format.js` (after Edit) | keep | trickster formats nothing |
+| 5 | `docs/plan.md`, `TODO.md` | turn into | 41 lines: 11 stories, 3 done, the rest is explanation; the files go |
+| 6 | `npm test` | turn into | lane `unit`: 117 of 120 test files; 3 are red today, each gets a story |
+| 7 | `.github/workflows/deploy.yml` | keep | trickster does not deploy |
+| 8 | command `old-sync` | retire | it calls a script that is gone |
+| 9 | PR 12 "Invoice export", yours, green | finish first | merge it on GitHub before this one |
+| 10 | PR 9 "New login", yours, red | turn into | story "Finish PR #9: New login" |
+| 11 | `scripts/sync.sh:4` holds a key | yours | replace the key, then take it out |
+
+## Table 8: old tests
+
+| Test file | Do | What, or into which test | Part |
+|---|---|---|---|
+| `test/docs/phase4b-docs.test.js` | update | `COMMANDS` gets `audit` | A |
+| `test/install/setup-sweep.test.js` | keep | reads the setup skill, 90 lines at most | C |
+| `test/install/setup.test.js`, `test/unit/budgets.test.js`, `test/docs/phase4b-docs-targets.test.js` | keep | names in help and README; sizes | C |
+| `test/lib/phase2-git-hooks.test.js`, `test/unit/git-hooks-chain.test.js` | keep | still refused; no test reads the changed text | D |
