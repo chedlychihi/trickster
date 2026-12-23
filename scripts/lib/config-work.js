@@ -25,7 +25,7 @@ function startLines(agents, only) {
 }
 
 const NAMES = ["light", "normal", "turbo", "night"];
-const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, quietMinutes: 10, planSize: 3, archiveDays: 14 };
+const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, quietMinutes: 10, planSize: 3, archiveDays: 14, recap: "auto" };
 const DEFAULTS = {
   default: "normal", awayMerge: "any",
   profiles: {
@@ -55,6 +55,7 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
   partItems: { type: "integer", min: 0 }, // #987: build items a spec part may have; 0: no parts check
   quietMinutes: { type: "integer", min: 0, max: 240 }, // #983: minutes an agent or background command is quiet before the orchestrator asks; 0: off
   planSize: { type: "integer", min: 3, max: 5 }, // #1116: unfinished features a plan holds before it warns
+  recap: { type: "enum", values: ["auto", "ask"] }, // #1010: ask: the recap only on request
   archiveDays, // #1175: a story done this many days keeps only its row in stories.json; 0: nothing more is archived
   chatTitles, // #988: the titles line under a reply that names a story or PR bare
   waitDays: { type: "integer", min: 0, max: 90 }, // #931: a hold in words is asked again after this many days (7, 14, 28); 0 asks never
