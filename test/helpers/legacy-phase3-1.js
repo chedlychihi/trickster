@@ -175,7 +175,7 @@ test("merge stories: every step, link and wait of <from> carried into <to>, <fro
   const done = mergeStories(list, { from: byId(list, 2), into: byId(list, 1) }, at(2));
   const into = byId(done.list, 1);
   assert.equal(byId(done.list, 2), undefined);
-  assert.deepEqual(into.steps.map((step) => step.text), ["a", "b"]);
+  assert.deepEqual(into.steps.map((step) => step.text), ["a", "b", "from #2: from"]);
   assert.equal(into.link.pr, 12);
   assert.match(into.details, /Merged from #2: from\nmore/);
   assert.equal(into.mergedFrom[0].title, "from");

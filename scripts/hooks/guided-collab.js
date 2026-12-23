@@ -58,7 +58,7 @@ const TOUR_CONTEXT = [
 
 // An owner's correction (#395 Spec values): whole English words only; the orchestrator logs it in the same turn
 const CORRECTION = /^\s*(?:no|nope|wrong|stop)\b|\b(?:that['’]s wrong|that is wrong|not what i asked|i said|i told you|you should have|why did you|don['’]t do that|you forgot|that['’]s not right)\b/i;
-const CORRECTION_CONTEXT = 'Owner correction? Log it now: trickster story retro log <id> --signal correction --subject <rule> --cause "<what went wrong>" --evidence "<their words>"';
+const CORRECTION_CONTEXT = 'Owner correction? In this turn fix the playbook line it ran on (rule playbook-loop) and tell them: "Playbook: <file> now says …"';
 // The user did not follow, or was not followed (#1179): whole phrases, ' or ’ or none; it takes the correction line's place
 const NOT_UNDERSTOOD = /\b(?:wdym|wym|what do you mean|what does that mean|not what i (?:mean|meant|wanted)|did you understand|you misunderstood|i don['’]?t get it|i (?:don|didn)['’]?t understand(?!\s+(?:why|how)\b))\b/i;
 const NOT_UNDERSTOOD_CONTEXT = 'Not understood? Only if it is about your last message: say it another way with one example of the result; two readings: show both, ask which. Start nothing new before the answer. Log it: trickster story retro log <id> --signal correction --subject understanding --cause "<what was misread>" --evidence "<their words>"';

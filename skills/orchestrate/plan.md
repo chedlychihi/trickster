@@ -9,6 +9,7 @@ parked off the goal. Only the user confirms or changes it; agents never run it o
 - A new idea the user wants now (`list.md` triage), and a blocker (a needs-you line of kind `blocker`, a story put on
   hold), from `notice.md`.
 - By hand: the user says "replan", or skill `checkup` offers it.
+- "Put X first" or "next plan should be X": `trickster story track first <track>` puts X first, keeping the others' order.
 - Three or more open stories on one area, or a planned redesign: offer skill `regroup` first, once per area; its table replaces the overlapping rows.
 - Never after a merge on its own: the notice line only says the path moved on. Away keeps the confirmed plan and
   never replans (a blocker in Away becomes a needs-you line).

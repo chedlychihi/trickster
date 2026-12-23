@@ -52,8 +52,7 @@ function exit(list, entry, options) {
   if (entry.exit === "accept" || entry.exit === "step") {
     if (item.stage === "inbox") return Inbox.triage(list, entry.id, "accept", { ...entry, ...(entry.exit === "step" ? { story: entry.story } : {}) }, options);
     if (entry.exit === "accept") return { error: "accept needs an Inbox story" };
-    const stepped = S.stepStory(list, entry.story, { add: item.details || item.title, type: "task", serves: entry.serves || 1 }, options);
-    return stepped.error ? stepped : resolve(stepped.list, entry.id, "moved", { to: entry.story }, options);
+    return resolve(list, entry.id, "moved", { to: entry.story, asStep: true }, options);
   }
   if (entry.exit === "duplicate") return item.stage === "inbox" ? Inbox.triage(list, entry.id, "duplicate", { to: entry.to }, options)
     : resolve(list, entry.id, "duplicate", { to: entry.to }, options);

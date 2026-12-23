@@ -1,6 +1,7 @@
 // `story restore [<copy>]` (Spec values 1-3): puts a checked copy of the list back, keeps the
 // stories the copy lacks unless a removed or merged-into fact names them, and reconciles it with the facts (facts.jsonl never
-// replaced); refused for a subagent (TRICKSTER_AGENT or the call log, call-log.js). The move log went with the stored stage
+// replaced); a damaged list is replaced under its lock and the stories added since the copy come back (restore.js, #1189).
+// Refused for a subagent (TRICKSTER_AGENT or the call log, call-log.js). The move log went with the stored stage
 // (workflow-simplify-part2.md Fix 7). Tests: test/story/story-list-safety.test.js, test/story/story-list-safety-fixes.test.js.
 const S = require("./stories");
 const Copies = require("./copies");
@@ -38,14 +39,17 @@ function run(command, rest, { store, env, out, err, local, caller }) {
     const checked = Copies.checkCopy(store.dir, rest[0], S.FORMAT);
     if (checked.error) return fail(checked.error);
     // the change takes a copy of the current list first (store.js); the restored list is then reconciled with the facts
-    const done = restoreCopy(store, checked.list);
+    const { damaged, restoreDamaged } = require("./restore");
+    const broken = damaged(store.file);
+    const done = broken ? restoreDamaged(store, checked.list) : restoreCopy(store, checked.list);
     if (done.error) return fail(done.error);
     const reconciled = store.reconcile();
     if (reconciled.error) return fail(`Restored ${rest[0]}, not reconciled: ${reconciled.error}`);
     const seen = Copies.markSeen(store);
     if (seen.error) return fail(`Restored ${rest[0]}, not marked seen: ${seen.error}`);
     out(`Restored ${rest[0]}: ${done.list.items.length} stories, reconciled with the facts`);
-    if (done.kept.length) out(`Kept, not in the copy: ${done.kept.map((item) => `#${item.id} ${item.title}`).join(", ")}`);
+    if (broken) out("The damaged list is kept beside it (stories.damaged-*.json); the last change of steps or order may be missing");
+    if (done.kept?.length) out(`Kept, not in the copy: ${done.kept.map((item) => `#${item.id} ${item.title}`).join(", ")}`);
     return 0;
   }
   return 0;

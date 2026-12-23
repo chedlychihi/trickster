@@ -69,16 +69,26 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
     return Object.defineProperties({ ...list, items }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
   };
   const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, agreed, leaf, specOwn, ...item }) => item) });
-  const read = () => { const seen = look(); return observed(floored(normalize(readState(file, null), { kinds }), seen), seen); };
+  // a damaged list names the command that gets it back (#1189)
+  const raw = () => {
+    try { return readState(file, null); } catch (error) {
+      if (error.cause instanceof SyntaxError) {
+        const copy = require("./copies").newestCopy(dir, FORMAT);
+        error.message = `${file} could not be read: ${error.cause.message}; run trickster ${copy ? `story restore ${copy}` : "doctor --restore"}`;
+      }
+      throw error;
+    }
+  };
+  const read = () => { const seen = look(); return observed(floored(normalize(raw(), { kinds }), seen), seen); };
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
   function change(apply, { lockMs, only, placement, why, agent } = {}) {
     try {
       return withLock(file, () => {
-        const raw = readState(file, null);
-        if (raw?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${raw.version}): update trickster first` };
+        const stored = raw();
+        if (stored?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${raw.version}): update trickster first` };
         const seen = look();
-        const loaded = floored(normalize(raw, { kinds }), seen);
+        const loaded = floored(normalize(stored, { kinds }), seen);
         // the one-time Inbox repair (sync.js), saved only with a write that saves the list
         const before = observed(loaded.inboxRepaired ? loaded : repairInbox(loaded, seen.facts, { now: now(), clone: seen.letter, view: require("./view").readView(dir) }), seen);
         let result = apply(before);
@@ -144,7 +154,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
           const into = result.removed?.id === item.id && result.item ? { into: refOf(result.item.id, clone()) } : null;
           Facts.appendFact(factsFile, Facts.stamp({ story: refOf(item.id, clone()), kind: into ? "merged-into" : "removed", by: "claude", data: into || {} }), now());
         }
-        writeJson(file, result.list);
+        writeJson(file, result.list, { flush: true });
         if (result.list.trackPlacement) require("./placement").project(dir, result.list.trackPlacement);
         Copies.baseline(dir, undefined, outside && copy ? { outside: true, copy } : {});
         return result;
@@ -159,11 +169,14 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
   function reconcile({ only } = {}) {
     const { facts, warnings } = Facts.readFacts(factsFile);
     const letter = clone();
+    const scope = only ? [...only] : undefined;
     const done = change((list) => {
       const applied = applyFacts(list, only ? facts.filter((fact) => only.includes(localIdOf(fact, letter))) : facts, { now: now(), clone: letter, view: list.view });
       if (!applied.touched.length) return { status: 200, list, changes: [], unchanged: true };
+      // A merge repair also owns the wishes it reopens, committed in the same list write.
+      if (scope) scope.push(...list.items.filter((item) => only.includes(item.id)).flatMap((item) => item.steps.filter(require("./steps").isFolded).map((step) => step.from)).filter((id) => applied.touched.includes(id)));
       return { status: 200, list: applied.list, changes: applied.changes.filter((change) => !only || only.includes(change.story)), refusals: [] };
-    }, { only });
+    }, { only: scope });
     return { ...done, warnings };
   }
 
@@ -174,7 +187,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
   function record(fact, { foreign = false, reconcile: then = true } = {}) {
     const problem = Facts.problemOf(fact, factKinds);
     if (problem) return { status: 400, error: problem };
-    if (fact.kind !== "hook-failed") readState(file, null); // a fact must not append before discovering an unreadable list; the hook failure report itself must still land
+    if (fact.kind !== "hook-failed") raw(); // a fact must not append before discovering an unreadable list; the hook failure report itself must still land
     let story = null;
     let held = null;
     let starts = false;
@@ -218,7 +231,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
     return done.error ? { status: 200, warning: `Fact recorded, stories not reconciled: ${done.error}` } : { status: 200, refusals: done.refusals || [], ...(held ? { capped: held } : {}) };
   }
 
-  const api = { whole: (item) => Archive().whole(item, dir), root, dir, file, factsFile, config: settings, kinds, hasCard, clone, setClone: (letter) => setCloneId(dir, letter), read, change, record, reconcile, now };
+  const api = { whole: (item) => Archive().whole(item, dir), root, dir, file, factsFile, config: settings, kinds, hasCard, raw, clone, setClone: (letter) => setCloneId(dir, letter), read, change, record, reconcile, now };
   return api;
 }
 
