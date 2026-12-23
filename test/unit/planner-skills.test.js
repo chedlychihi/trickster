@@ -38,8 +38,8 @@ test("notice.md: a blocker replans, a merge does not", T, () => {
 // docs/specs/spec-aware-planner.md, "Rule changes" (story #326)
 test("plan.md names Depends on and the printed waits; two stories that share a file are settled out loud", T, () => {
   const text = read("skills", "orchestrate", "plan.md");
-  for (const word of [/Depends on/, /waits for #n/, /shares <file> with #n/]) assert.match(text, word);
-  assert.match(text, /share a file are settled out loud:[^\n]*story hold <id> "<why>" --after <other>[^\n]*rebases/);
+  for (const word of [/Depends on/, /waits for #n/, /shares <file> with #n/, /shares config FORMAT/]) assert.match(text, word);
+  assert.match(text, /share a file are settled out loud:[^\n]*story set <id> --after <other>[^\n]*rebases/);
 });
 
 // story #324 (owner 29-11): merge related stories by context; a grown story is built in ordered parts
@@ -71,8 +71,8 @@ test("notice.md: step 5 points at rule chat-messages and keeps no shape of its o
   assert.doesNotMatch(text, /Merged, Needs you, Running, Red, Approved/);
 });
 
-test("list.md's sweep carries the Clashes in its Path question", T, () => {
+test("list.md's sweep carries the shared files in its Path question", T, () => {
   const sweep = /\n## The sweep\n[\s\S]*?(?=\n## )/.exec(read("skills", "orchestrate", "list.md"));
   assert.ok(sweep, "a sweep section");
-  assert.match(sweep[0], /Clashes/);
+  assert.match(sweep[0], /`shares … with #n`[^.]*Path question/);
 });
