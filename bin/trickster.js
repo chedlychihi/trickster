@@ -9,7 +9,7 @@ const { spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
-const { USAGE } = require("../scripts/lib/usage");
+const usage = () => require("../scripts/lib/usage").USAGE;
 
 /** Runs scripts/hooks/<name>.js with this process's stdin and output; its exit code is the hook's */
 function hook(name) {
@@ -142,7 +142,7 @@ function rule(target) {
 function main(argv) {
   const [command, ...rest] = argv;
   if (command === "--version") { console.log(VERSION); return 0; }
-  if (!command || [command, ...rest].some((arg) => arg === "--help" || arg === "-h")) { console.log(USAGE); return 0; }
+  if (!command || [command, ...rest].some((arg) => arg === "--help" || arg === "-h")) { console.log(usage()); return 0; }
   if (command === "hook") return hook(rest[0]);
   try { require("../scripts/lib/own-temp").enter(); } catch (error) { process.stderr.write(`trickster: own temp folder not used: ${error.message}\n`); } // #920: the system's, as before
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
@@ -185,7 +185,7 @@ function main(argv) {
   if (command === "doctor" && rest.includes("--restore")) return restore(rest);
   if (command === "doctor" && rest.includes("--git-hooks")) return gitHooks(rest);
   if (command === "doctor") return doctor();
-  process.stderr.write(`trickster: unknown command ${command}\n${USAGE}\n`);
+  process.stderr.write(`trickster: unknown command ${command}\n${usage()}\n`);
   return 1;
 }
 

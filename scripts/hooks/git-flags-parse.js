@@ -69,6 +69,8 @@ const plain = (command, powershell = false) => String(command || "")
   .replace(/\$'/g, "'").replace(/@?\(|\)/g, " ");
 // #383: a subagent (hook input with agent_id) never runs trickster setup: it would widen its own allow list
 const SETUP = "trickster setup";
+/** The words after `trickster` that only the main conversation may run: setup, and `audit --stories` (#1212) */
+const mainOnly = (words) => { const [first, ...rest] = words.map((word) => word.replace(/["']/g, "")); return first === "setup" || (first === "audit" && rest.includes("--stories")); };
 
 // #383 fix round 2: allow lists on the raw text, since each unquoting step strips only one way of writing a word
 const PACKAGE_RUNNERS = new Set(["node", "npx", "npm", "pnpm", "yarn", "bunx"]);
@@ -121,8 +123,8 @@ function rawRefusal(command, agent, powershell = false) {
     }
     const script = PACKAGE_RUNNERS.has(name) ? rest.findIndex((word) => /trickster/i.test(word)) : -1;
     if (!agent || !(LAUNCHER.test(name) || script >= 0)) continue;
-    const [word] = rest.slice(script + 1).filter((one) => one !== "--");
-    if (call.includes("--%") || (word !== undefined && (!/^[a-z][a-z-]*$/.test(word) || word === "setup"))) return SETUP;
+    const tail = rest.slice(script + 1).filter((one) => one !== "--"), [word] = tail;
+    if (call.includes("--%") || (word !== undefined && (!/^[a-z][a-z-]*$/.test(word) || mainOnly(tail)))) return SETUP;
   }
   return null;
 }
@@ -200,4 +202,4 @@ function detourConfig(args) {
   return words.length > 1 && detourKey(words[0]);
 }
 
-module.exports = { detourKey, detourConfig,  coreConfig, UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, program, plain, pastOptions, rawRefusal, unwrap, writeTarget, writeTargets, PARAM_VALUES, LAUNCHER };
+module.exports = { mainOnly, detourKey, detourConfig,  coreConfig, UNCLEAR, TOO_COMPLEX, clock, tick, unwrapAt, PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, program, plain, pastOptions, rawRefusal, unwrap, writeTarget, writeTargets, PARAM_VALUES, LAUNCHER };

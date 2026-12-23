@@ -6,7 +6,8 @@ const { git } = require("../install/repo-state");
 const { onlyTrickster } = require("../install/plugin-settings");
 const { writeJson } = require("../lib/artifacts");
 const { titleFromText } = require("../story/text");
-const { read, parse, clean, holdsSecret, SETTINGS, PLAN_FILE } = require("./survey");
+const { read, parse, clean, holdsSecret, labelOf, SETTINGS, PLAN_FILE } = require("./survey");
+const { scanText, isEnvFile } = require("../checks/secrets");
 
 const BRANCH = "chore/trickster-takeover";
 const DO = ["yours", "retire", "replace", "turn into", "finish first", "leave", "keep"]; // the table's order
@@ -44,7 +45,15 @@ function dirty(top) {
   return files;
 }
 
-function faults(top, plan, parts, skipped) {
+/** The file of an item as the plan's base holds it has a secret hit: nothing of it goes into a story */
+function secretAt(top, base, file) {
+  if (isEnvFile(String(file))) return true;
+  const run = git(top, ["show", `${/^[0-9a-f]{7,64}$/.test(base) ? base : "HEAD"}:${file}`]);
+  return run.status === 0 && scanText(String(file), run.stdout).length > 0;
+}
+
+function faults(top, plan, parts, skipped, secrets) {
+  const hidden = new Set(secrets.map((hit) => hit.file));
   const out = [], found = new Map(parts.map((part) => [part.id, part])), changed = dirty(top);
   for (const part of parts) if (!plan.parts.some((row) => row.id === part.id)) out.push(`${part.id}: no row`);
   for (const row of plan.parts) {
@@ -54,11 +63,13 @@ function faults(top, plan, parts, skipped) {
     if (!String(row.why || "").trim()) out.push(`${id}: a row without a reason`);
     if (row.sha !== part.sha) out.push(`${id}: changed since it was read: run trickster audit --json again`);
     for (const file of [part.file, part.script]) if (file && changed.has(file)) out.push(`${id}: uncommitted work in ${file}: commit or undo it first`);
-    if (part.kind === "plan" && row.do === "turn into") {
+    if ([part.file, part.script].some((file) => file && hidden.has(clean(file))) && !["yours", "keep", "leave"].includes(row.do)) out.push(`${id}: holds a secret: only yours, keep or leave`);
+    if (part.kind === "plan" && ["turn into", "retire", "replace"].includes(row.do)) {
       const lines = uncovered(read(top, part.file) ?? "", plan.items.filter((item) => item.file === part.file));
       if (lines.length) out.push(`${part.file} lines ${lines.slice(0, 20).join(", ")}: no story and no reason`);
     }
   }
+  for (const item of plan.items) if (secretAt(top, plan.base, item.file)) out.push(`${clean(item.file)}:${clean(item.lines)}: the file holds a secret: no item may name it`);
   return out;
 }
 
@@ -66,33 +77,38 @@ function faults(top, plan, parts, skipped) {
 const code = (text) => `\`${clean(text).replace(/`/g, "'")}\``;
 const cell = (text) => String(text).replace(/\|/g, "\\|");
 
-/** The one table: yours, what goes, what changes, then the keeps in one line */
-function render(plan, parts) {
+const PAUSE = "From now until the setup pull request is merged, no other branch of this clone can commit.";
+
+/** The one table: yours, what goes, what changes, then the keeps in one line. `parts` only adds GitHub's titles */
+function render(plan, parts = [], secrets = []) {
   const found = new Map(parts.map((part) => [part.id, part]));
   const groups = new Map();
   for (const row of plan.parts) {
     if (row.do === "keep") continue;
     const why = `${row.to ? `${clean(row.to)}: ` : ""}${clean(row.why)}`;
-    const key = JSON.stringify([DO.indexOf(row.do), clean(row.do), why, String(row.id).split(":")[0]]);
-    const part = found.get(row.id);
-    const where = part && ["rules", "plan", "ci", "githooks"].includes(part.kind) && part.file ? ` \`${clean(part.file).replace(/`/g, "'")}\`` : "";
-    groups.set(key, [...(groups.get(key) || []), `${part?.label || code(row.id)}${where}`]);
+    const [kind, ...tail] = String(row.id).split(":");
+    const key = JSON.stringify([DO.indexOf(row.do), clean(row.do), why, kind]);
+    const label = ["pr", "issue"].includes(kind) ? found.get(row.id)?.label || code(row.id) : labelOf(row.id);
+    const where = ["rules", "plan", "ci", "githooks"].includes(kind) && tail.join(":") !== "prepare" ? ` ${code(tail.join(":"))}` : "";
+    groups.set(key, [...(groups.get(key) || []), `${label}${where}`]);
   }
-  const rows = [...groups].map(([key, names]) => [JSON.parse(key), names]).sort((a, b) => a[0][0] - b[0][0]).map(([[, what, why], names]) => [names.join(", "), what, why]);
+  const rows = [...new Set(secrets.map((hit) => hit.file))].map((file) => [clean(file), "yours", "holds a secret: trickster changes and copies nothing of it"]);
+  rows.push(...[...groups].map(([key, names]) => [JSON.parse(key), names]).sort((a, b) => a[0][0] - b[0][0]).map(([[, what, why], names]) => [names.join(", "), what, why]));
   // a line of a rules file that goes is shown; a plan file's lines are covered by its own row
-  for (const item of plan.items.filter((one) => !one.title && one.left && !found.has(`plan:${one.file}`))) rows.push([`${clean(item.file)}:${clean(item.lines)}`, "line goes", clean(item.left)]);
+  const planFiles = new Set(plan.parts.filter((row) => String(row.id).startsWith("plan:")).map((row) => String(row.id).slice(5)));
+  for (const item of plan.items.filter((one) => !one.title && one.left && !planFiles.has(one.file))) rows.push([`${clean(item.file)}:${clean(item.lines)}`, "line goes", clean(item.left)]);
   for (const item of plan.items.filter((one) => one.title)) rows.push([`${clean(item.file)}:${clean(item.lines)}`, "story", code(item.title)]);
   for (const one of plan.broken) rows.push([clean(one.file), "set aside", code(one.title || `Repair ${one.file}`)]);
   const kept = plan.parts.filter((row) => row.do === "keep").length;
-  return ["| # | Found | Do | Becomes, or why |", "|---|---|---|---|", ...rows.map((row, at) => `| ${at + 1} | ${row.map(cell).join(" | ")} |`), "", `Keep: ${kept} parts, unchanged`].join("\n");
+  return ["| # | Found | Do | Becomes, or why |", "|---|---|---|---|", ...rows.map((row, at) => `| ${at + 1} | ${row.map(cell).join(" | ")} |`), "", `Keep: ${kept} parts, unchanged`, PAUSE].join("\n");
 }
 
 function planCommand(top, file, { found, skipped, state, out, err }) {
   const loaded = load(file);
   if (loaded.error) { err(`trickster audit --plan: ${loaded.error}`); return 1; }
-  const open = state.problem ? [state.problem] : faults(top, loaded.plan, found.parts, skipped);
+  const open = state.problem ? [state.problem] : faults(top, loaded.plan, found.parts, skipped, found.secrets);
   if (open.length) { err(["trickster audit --plan: refused:", ...open.map((line) => `- ${line}`)].join("\n")); return 1; }
-  out(render(loaded.plan, found.parts));
+  out(render(loaded.plan, found.parts, found.secrets));
   return 0;
 }
 
@@ -100,6 +116,7 @@ function planCommand(top, file, { found, skipped, state, out, err }) {
 function wanted(top, plan, env) {
   const jobs = [];
   for (const item of plan.items.filter((one) => one.title && !one.story)) {
+    if (secretAt(top, plan.base, item.file)) throw new Error(`${clean(item.file)}: holds a secret: nothing of it becomes a story`);
     const [, from, to] = /^(\d+)(?:-(\d+))?$/.exec(String(item.lines)) || [];
     const base = git(top, ["show", `${/^[0-9a-f]{7,64}$/.test(plan.base) ? plan.base : "HEAD"}:${item.file}`]);
     const whole = base.status === 0 && from ? base.stdout.split(/\r?\n/).slice(from - 1, Number(to || from)).join("\n") : "";

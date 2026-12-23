@@ -7,7 +7,7 @@
 const START = performance.now(); // #391: the check's time budget counts from here, the first statement
 const fs = require("node:fs");
 const { parse } = require("./shell-traps");
-const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget, coreConfig, LAUNCHER, detourKey, detourConfig } = require("./git-flags-parse");
+const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget, coreConfig, LAUNCHER, detourKey, detourConfig, mainOnly } = require("./git-flags-parse");
 const { ENCODED, nesting } = require("./git-flags-nest");
 const { withCleaned, pastAssignment } = require("./shell-runs");
 const { REF_WRITE, ghRefWrite, storyPush } = require("./story-refs");
@@ -32,10 +32,10 @@ const DETOUR = "git config detour";
 const detours = (text) => detourKey(String(text || "").split("=")[0]);
 const output = (arg) => arg.split("=")[0] === OUTPUT;
 function setup(name, args) {
-  if (LAUNCHER.test(name)) return args[0] === "setup";
+  if (LAUNCHER.test(name)) return mainOnly(args);
   if (!["node", "npx", "npm", "pnpm", "yarn", "bunx"].includes(name)) return false;
   const words = args.filter((arg) => arg !== "--"); // `npm exec trickster -- setup`; node's option values are skipped too
-  return words.some((arg, at) => /trickster/i.test(arg) && words[at + 1] === "setup");
+  return words.some((arg, at) => /trickster/i.test(arg) && mainOnly(words.slice(at + 1)));
 }
 /** git's subcommand, past its global options and their values */
 function gitSub(args) {
@@ -189,7 +189,7 @@ const MESSAGES = {
   [ENCODED]: "git-flags: -EncodedCommand can't be checked; run the command as plain text",
   [UNCLEAR]: "git-flags: a wrapper option that is abbreviated or clustered can't be checked and may hide a flag that skips git hooks; write it in full",
   [ESCAPED]: "Blocked: a git subcommand or commit/push/merge flag written with an escape (\\ or `) cannot be checked and may hide one that skips git hooks: write it plainly.",
-  [SETUP]: "Blocked: a subagent never runs trickster setup (it widens the allow list), and its trickster subcommand is a plain word as written: ask the owner to run setup.",
+  [SETUP]: "Blocked: a subagent never runs trickster setup (it widens the allow list) or audit --stories (it writes stories), and its trickster subcommand is a plain word as written: ask the owner to run setup.",
   [STASH]: "Blocked: git stash is shared by every worktree: commit WIP on your own branch instead.",
   [OUTPUT]: "Blocked: git --output writes a file at any path: let the command print to the terminal instead.",
   [GH_MERGE]: "Blocked: gh's own PR merge skips the merge gate: use `trickster merge <pr>` (or `trickster merge --train`).",

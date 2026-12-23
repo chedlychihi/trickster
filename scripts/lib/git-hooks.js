@@ -99,6 +99,10 @@ function chainAgain(top) {
   const now = agreed && gitOut(top, ["config", "--get", "core.hooksPath"]);
   if (!now || !same(path.resolve(top, now), path.resolve(top, agreed))) return null;
   if (![...HOOKS, "pinned.js"].every((name) => fs.existsSync(path.join(dir, name)))) return null;
+  // a hook the user added since setup would stop running: its pass-through first, then the switch
+  const { names } = ownHooks(top, dir);
+  for (const hook of names.filter((name) => !HOOKS.includes(name))) fs.writeFileSync(path.join(dir, hook), passThrough(hook, agreed), { mode: 0o755 });
+  writeJson(path.join(dir, "chain.json"), { path: agreed, names });
   execFileSync("git", ["config", "--local", "core.hooksPath", dir.split(path.sep).join("/")], { cwd: top, windowsHide: true, stdio: "ignore" });
   return now;
 }

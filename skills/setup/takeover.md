@@ -51,8 +51,9 @@ runner or a chained script: the lane is not split. Each file gets a story; over 
 or tests that cannot start: the build or lint command is the lane, and one story "Make the tests run".
 
 ## Do it
-7. `git switch -c chore/trickster-takeover origin/<main>`. Save the plan as `.trickster-baselines/takeover.json`.
-8. Setup steps 4 to 8 (`SKILL.md`).
+7. Fetch again; main moved: read and ask only the changed parts. `git switch -c chore/trickster-takeover origin/<main>`. Save the plan as `.trickster-baselines/takeover.json`.
+8. Setup step 1 (`setup --detect`) and step 3's questions belong to the rounds above; here run steps 4 to 8 of
+   `SKILL.md`, without step 8's topics: after the merge, skill `settings`.
 9. `trickster audit --stories` (Claude Code asks the user; never a subagent).
 10. The rows in this order, one commit a kind: rules, agents, hooks, plan, checks. A row that turns out wrong becomes
     keep, named in the pull request. Anything beyond the table is a new question.

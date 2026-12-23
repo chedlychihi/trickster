@@ -56,15 +56,15 @@ To remove, in this order:
    No `trickster` command: `node .trickster/pkg/v<version>/bin/trickster.js setup --remove-rtk`.
 2. In every clone, in your own terminal: `git config core.hooksPath`. Only if it names `.trickster/githooks`, run
    `git config --unset core.hooksPath`. Had your own hooks folder? `.trickster/githooks/chain.json` names it: set
-   `core.hooksPath` back to it.
-3. In your main folder, one after the other (installed from `main`: `--scope local` in both):
+   `core.hooksPath` back to it. Then delete `.trickster/githooks/chain.json`.
+3. In your main folder, one after the other (installed from the release: `--scope project` in both):
 
    ```sh
-   claude plugin uninstall trickster@trickster --scope project
+   claude plugin uninstall trickster@trickster --scope local
    ```
 
    ```sh
-   claude plugin marketplace remove trickster --scope project
+   claude plugin marketplace remove trickster --scope local
    ```
 
 4. In every clone: delete `.trickster/` (your stories are in it), before the next step stops git from ignoring it.

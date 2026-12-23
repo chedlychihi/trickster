@@ -26,6 +26,18 @@ const clean = (text) => {
   return line.length > 200 ? `${line.slice(0, 199)}…` : line;
 };
 const hash = (text) => crypto.createHash("sha256").update(String(text)).digest("hex").slice(0, 16);
+/** A name as the inside of a code span: no backtick can close it */
+const span = (text) => `\`${clean(text).replace(/`/g, "'")}\``;
+/** A part's label from its id alone, so --plan and --check name it the same. PR and issue titles come from GitHub */
+function labelOf(id) {
+  const [kind, ...tail] = String(id).split(":"), rest = tail.join(":");
+  const name = /^\.claude\/(?:agents|commands)\/(.+)\.md$/.exec(rest)?.[1] ?? /^\.claude\/skills\/([^/]+)\/SKILL\.md$/.exec(rest)?.[1] ?? rest;
+  if (kind === "hook") return `hook ${span(rest.split(":").slice(2).join(":"))}`;
+  if (kind === "githooks") return rest === "prepare" ? "`prepare` script" : /^(\.husky\/|lefthook|\.pre-commit)/.test(rest) ? "git hook" : "git hooks folder";
+  const fixed = { rules: "rules for agents", ci: "CI file", plan: "plan file" }[kind];
+  return fixed || `${{ mcp: "MCP server", plugin: "plugin", check: "check" }[kind] || kind} ${span(name)}`;
+}
+const PREPARE = "sets core.hooksPath: each install turns trickster's git hooks off until the next session starts, which chains them again; a branch without trickster's config chains nothing";
 const parse = (text) => { try { return JSON.parse(String(text).replace(/^\uFEFF/, "")) || {}; } catch { return {}; } };
 
 /** Every tracked file, never cut */
@@ -69,18 +81,18 @@ function configParts(top, at) {
   const parts = [];
   for (const hook of hooksOf(at(SETTINGS) ?? "{}")) {
     parts.push({ id: hook.id, kind: "hook", file: SETTINGS, script: hook.script, sha: hash(`${hook.entry}\n${hook.script ? at(hook.script) : ""}`),
-      label: `hook \`${hook.name}\``, found: `${hook.event}, ${hook.matcher}` });
+      label: labelOf(hook.id), found: `${hook.event}, ${hook.matcher}` });
   }
   const { mcpServers, plugins } = sweep(top);
   const servers = parse(at(".mcp.json") ?? "{}").mcpServers || {};
-  for (const name of mcpServers) parts.push({ id: `mcp:${clean(name)}`, kind: "mcp", file: ".mcp.json", sha: hash(JSON.stringify(servers[name])), label: `MCP server \`${clean(name)}\``, found: ".mcp.json" });
-  for (const name of plugins) parts.push({ id: `plugin:${clean(name)}`, kind: "plugin", file: SETTINGS, sha: hash(name), label: `plugin \`${clean(name)}\``, found: SETTINGS });
+  for (const name of mcpServers) parts.push({ id: `mcp:${clean(name)}`, kind: "mcp", file: ".mcp.json", sha: hash(JSON.stringify(servers[name])), label: labelOf(`mcp:${clean(name)}`), found: ".mcp.json" });
+  for (const name of plugins) parts.push({ id: `plugin:${clean(name)}`, kind: "plugin", file: SETTINGS, sha: hash(name), label: labelOf(`plugin:${clean(name)}`), found: SETTINGS });
   const scripts = parse(at("package.json") ?? "{}").scripts || {};
   const checks = new Map(analyse(top, { home: require("node:os").homedir() }).lanes.map((lane) => [lane.name, lane.command]));
   for (const name of Object.keys(scripts)) if (/^(lint|build)(:|$)/.test(name)) checks.set(name, `npm run ${name}`);
   for (const [name, command] of checks) {
     const script = command === "npm test" ? scripts.test : scripts[command.replace(/^npm run /, "")];
-    parts.push({ id: `check:${clean(name)}`, kind: "check", file: "package.json", sha: hash(script ?? command), label: `check \`${clean(name)}\``, found: clean(command) });
+    parts.push({ id: `check:${clean(name)}`, kind: "check", file: "package.json", sha: hash(script ?? command), label: labelOf(`check:${clean(name)}`), found: clean(command) });
   }
   return parts;
 }
@@ -103,19 +115,19 @@ function fileParts(top, files) {
     if (text === null) continue;
     const size = `${Buffer.byteLength(text)} B`;
     const shown = clean(file);
-    const add = (kind, label, found) => parts.push({ id: `${kind}:${shown}`, kind, file, sha: hash(text), label, found });
+    const add = (kind, found) => parts.push({ id: `${kind}:${shown}`, kind, file, sha: hash(text), label: labelOf(`${kind}:${shown}`), found });
     const agent = /^\.claude\/agents\/(.+)\.md$/.exec(file)?.[1], skill = /^\.claude\/skills\/([^/]+)\/SKILL\.md$/.exec(file)?.[1], command = /^\.claude\/commands\/(.+)\.md$/.exec(file)?.[1];
     const lines = text.split(/\r?\n/);
     const boxes = lines.flatMap((line, at) => (/^\s*[-*]\s+\[ \]/.test(line) ? [at + 1] : []));
-    if (agent) add("agent", `agent \`${clean(agent)}\``, `${shown}, ${size}${formNote(top, agent)}`);
-    else if (skill) add("skill", `skill \`${clean(skill)}\``, `${shown}, ${size}${formNote(top, skill)}`);
-    else if (command) add("command", `command \`${clean(command)}\``, `${shown}, ${size}`);
+    if (agent) add("agent", `${shown}, ${size}${formNote(top, agent)}`);
+    else if (skill) add("skill", `${shown}, ${size}${formNote(top, skill)}`);
+    else if (command) add("command", `${shown}, ${size}`);
     else if (file.startsWith(".claude/")) continue;
-    else if (RULE_FILE.test(file)) add("rules", "rules for agents", `${shown}, ${size}`);
-    else if (CI_FILE.test(file)) add("ci", "CI file", `${shown}${startsOn(lines)}`);
-    else if (HOOK_FILE.test(file)) add("githooks", "git hook", shown);
+    else if (RULE_FILE.test(file)) add("rules", `${shown}, ${size}`);
+    else if (CI_FILE.test(file)) add("ci", `${shown}${startsOn(lines)}`);
+    else if (HOOK_FILE.test(file)) add("githooks", shown);
     else if ((/(todo|plan|roadmap|backlog|tasks|status)[^/]*$/i.test(file) && /(\.(md|txt|org|rst)|(^|\/)[^./]+)$/i.test(file)) || (/\.md$/i.test(file) && boxes.length)) {
-      add("plan", "plan file", `${shown}, ${lines.filter((line) => line.trim()).length} lines of text${boxes.length ? `, open boxes on lines ${boxes.slice(0, 30).join(", ")}` : ""}`);
+      add("plan", `${shown}, ${lines.filter((line) => line.trim()).length} lines of text${boxes.length ? `, open boxes on lines ${boxes.slice(0, 30).join(", ")}` : ""}`);
     }
   }
   return parts;
@@ -136,11 +148,11 @@ function localGitHooks(top, files) {
   const { stateDir } = require("../lib/main-checkout");
   const own = ownHooks(top, path.join(stateDir(top, { config }), "githooks"));
   if (own.path && !files.some((file) => file.startsWith(".husky/") && path.resolve(top, own.path).startsWith(path.resolve(top, ".husky")))) {
-    parts.push({ id: `githooks:${clean(own.path.replace(/\\/g, "/"))}`, kind: "githooks", sha: hash(own.names.join()), label: "git hooks folder", found: `${clean(own.path)}: ${clean(own.names.join(", "))}` });
+    parts.push({ id: `githooks:${clean(own.path.replace(/\\/g, "/"))}`, kind: "githooks", sha: hash(own.names.join()), label: labelOf("githooks:folder"), found: `${clean(own.path)}: ${clean(own.names.join(", "))}` });
   }
   const prepare = String(parse(read(top, "package.json") ?? "{}").scripts?.prepare || "");
   if (/hooksPath|husky|lefthook|pre-commit/.test(prepare)) {
-    parts.push({ id: "githooks:prepare", kind: "githooks", sha: hash(prepare), label: "`prepare` script", found: "sets core.hooksPath: each install turns trickster's git hooks off until the next session starts, which chains them again" });
+    parts.push({ id: "githooks:prepare", kind: "githooks", sha: hash(prepare), label: labelOf("githooks:prepare"), found: PREPARE });
   }
   return parts;
 }
@@ -160,4 +172,4 @@ function survey(top) {
   return { parts, secrets: secrets.map((hit) => ({ file: clean(hit.file), where: clean(hitLine(hit)) })), stopped: stopped.map(hitLine), notes };
 }
 
-module.exports = { survey, configParts, hooksOf, tracked, read, parse, clean, holdsSecret, SETTINGS, PLAN_FILE };
+module.exports = { survey, labelOf, PREPARE, configParts, hooksOf, tracked, read, parse, clean, holdsSecret, SETTINGS, PLAN_FILE };

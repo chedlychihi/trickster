@@ -67,3 +67,13 @@ test("Away chains too, and a missing stub changes nothing", { timeout: 120000 },
   await start();
   assert.equal(hooksPath(p), p.ours);
 });
+
+test("a hook the user added after setup still runs once session start chains again", { timeout: 120000 }, async (t) => {
+  const p = await chained(t);
+  fs.writeFileSync(path.join(p.main, ".husky", "post-checkout"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+  p.git("config", "core.hooksPath", ".husky");
+  assert.match(session(p), LINE);
+  const dir = path.join(p.state, "githooks");
+  assert.match(fs.readFileSync(path.join(dir, "post-checkout"), "utf8"), /\.husky\/post-checkout/);
+  assert.ok(JSON.parse(fs.readFileSync(path.join(dir, "chain.json"), "utf8")).names.includes("post-checkout"));
+});
